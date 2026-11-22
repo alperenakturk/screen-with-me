@@ -99,6 +99,8 @@ import type { SoloRoom } from '@swm/shared/games/catalog';
 import { createLive } from './ui/live.ts';
 import { createVoice } from './ui/voice.ts';
 import { flashHint } from './ui/hint.ts';
+import type { HandRemote } from './ui/hand-sync.ts';
+import type { HandSync } from '@swm/shared/hand-sync';
 import { createToasts } from './ui/toasts.ts';
 import { playSound, runningAudio, setFilmPlaying, unlockAudio } from './sound.ts';
 import { clearTvLink, tvLab, tvLink } from './tv-lab.ts';
@@ -483,15 +485,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 <button id="external-go" type="button" class="btn primary big" data-i18n="externalGoJoin"></button>
               </div>
               <div id="external-noext" class="stack external-box">
-                <p data-i18n="externalNoExt" class="desktop-only"></p>
-                <p data-i18n="externalMobile" class="mobile-only"></p>
-                <ol class="external-steps desktop-only">
-                  <li><a href="/extension.html" target="_blank" rel="noopener" data-i18n="externalStep1"></a></li>
-                  <li data-i18n="externalStep2"></li>
-                  <li data-i18n="externalStep3"></li>
-                </ol>
-                <p class="external-why desktop-only"><span data-i18n="externalWhy"></span> <a id="external-why-more" target="_blank" rel="noopener" data-help-link="permissions" data-i18n="externalWhyMore"></a></p>
-                <a id="external-alone" class="muted small" target="_blank" rel="noopener noreferrer" data-i18n="externalOpenAlone"></a>
+                <div id="hand" class="hand" hidden></div>
+                <details class="external-more desktop-only">
+                  <summary data-i18n="hand.extMore"></summary>
+                  <p data-i18n="externalNoExt"></p>
+                  <ol class="external-steps">
+                    <li><a href="/extension.html" target="_blank" rel="noopener" data-i18n="externalStep1"></a></li>
+                    <li data-i18n="externalStep2"></li>
+                    <li data-i18n="externalStep3"></li>
+                  </ol>
+                  <p class="external-why"><span data-i18n="externalWhy"></span> <a id="external-why-more" target="_blank" rel="noopener" data-help-link="permissions" data-i18n="externalWhyMore"></a></p>
+                </details>
               </div>
             </div>
             <div id="autoplay" class="overlay" hidden>
@@ -731,7 +735,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       <p data-i18n="extDialog.text"></p>
       <div class="dialog-actions">
         <a class="btn primary" href="/extension.html" target="_blank" rel="noopener" data-i18n="extDialog.install"></a>
-        <button type="button" class="btn" id="ext-add-anyway" data-i18n="extDialog.addAnyway"></button>
+        <button type="button" class="btn" id="ext-window" data-i18n="extDialog.window"></button>
         <button type="button" class="btn" id="ext-cancel" data-i18n="extDialog.cancel"></button>
       </div>
     </dialog>
@@ -1401,6 +1405,31 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   // ---- Senkron ----
   const clock = new ServerClock();
+  // Card NX2: the hand remote of a film page watched in a window (no extension); ui/hand-sync.ts.
+  // A lazy chunk: it loads when a film page comes on (the last `hand` message waits for it).
+  let handRemote: HandRemote | null = null;
+  /** The chunk itself (its `openFilmWindow` must run inside the dialog's click). */
+  let handMod: Awaited<ReturnType<typeof handChunk>> = null;
+  let handLast: HandSync | null = null;
+  const handChunk = () => loadChunk(() => import('./ui/hand-sync.ts'));
+  function handItem(item: QueueItem | null): void {
+    if (handRemote || item?.media.kind !== 'page') return handRemote?.item(item);
+    void handChunk().then((m) => {
+      if (!m) return;
+      handMod = m;
+      handRemote ??= m.createHandRemote($('#hand'), {
+        send: (op, at) => send(at ? { t: 'hand', op, at } : { t: 'hand', op }),
+        now: () => clock.now(),
+        people: () => members.map((p) => ({ id: p.id, name: p.name })),
+        myId: () => myId,
+        locked: () => roomSettings.hostOnly === true && !amHost(),
+        countdown: (left) => runCountdown(left),
+        log: (text) => addActivity(text),
+      });
+      handRemote.item(roomState?.item ?? null);
+      handRemote.set(handLast);
+    });
+  }
   const engine = new SyncEngine({
     clock,
     send,
@@ -1728,6 +1757,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         setMembers(message.members, message.hostId, true);
         games.membersChanged();
         renderRateButton();
+        handRemote?.render();
         break;
       case 'tv':
         tvRoom?.message(message);
@@ -1764,6 +1794,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         const planned = roomSettings.startsAt;
         if (planned !== undefined && message.settings.startsAt === undefined && clock.now() >= planned - 2000) playSound('filmTime');
         roomSettings = message.settings;
+        handRemote?.render();
         renderWaiting();
         break;
       }
@@ -1812,6 +1843,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'rate':
         filmRate = message.rate;
         applyRate();
+        break;
+      case 'hand':
+        handLast = message.hand;
+        handRemote?.set(message.hand);
         break;
       case 'recap-ask':
         if (amHost()) void recapChunk().then((m) => m?.askToast(message.name, () => send({ t: 'recap-show' })));
@@ -2099,6 +2134,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card 6 (owner's pick D): until the room's first video plays, only add a video, invite, chat and join voice show.
     if (state.item !== null) $('.room').classList.remove('fresh');
     externalEl.hidden = state.item?.media.kind !== 'page';
+    handItem(state.item);
     if (state.item === null) return;
 
     const media = state.item.media;
@@ -2477,7 +2513,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const note = $('#external-note');
     note.hidden = shellOk;
     note.textContent = shellOk ? '' : t('extensionOutdated');
-    $<HTMLAnchorElement>('#external-alone').href = url;
     const go = $<HTMLButtonElement>('#external-go');
     // Film sayfası (reklam yönlendirmesiyle) başka bir siteye gitti: oda hâlâ aynı filmde.
     const strayed = isShell && pageStrayed;
@@ -3793,14 +3828,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       extReload.hidden = false;
     }
   });
-  $('#ext-add-anyway').addEventListener('click', () => {
+  // Card NX2: "🪟 Watch in a window": the film is added and, from this same click (pop-up rules), opens in a window.
+  let pendingUrl: string | null = null;
+  $('#ext-window').addEventListener('click', () => {
     extDialog.close();
+    // The chunk loaded while the dialog was open; if not (rare), the card's "Open the film" does it.
+    if (pendingUrl) handMod?.openFilmWindow(pendingUrl);
     pendingAdd?.();
     pendingAdd = null;
+    pendingUrl = null;
   });
   $('#ext-cancel').addEventListener('click', () => {
     extDialog.close();
     pendingAdd = null;
+    pendingUrl = null;
   });
 
   const mediaForm = $<HTMLFormElement>('#media-form');
@@ -3963,15 +4004,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let countdownEl: HTMLElement | null = null;
   let countdownTimer: ReturnType<typeof setInterval> | null = null;
   function showCountdown(state: PlaybackState): void {
-    const stop = () => {
-      if (countdownTimer !== null) clearInterval(countdownTimer);
-      countdownTimer = null;
-    };
     // Card SH1 (2): a Short's short lead-in is silent (nothing of ours over the YouTube player); only a countdown
     // video shows the numbers.
     // Card VS1: alone the hold is a silent lead-in (my player loads), not a "3-2-1".
     const people = members.filter((m) => !m.tv).length;
-    const left = () => (state.paused || !state.item || !countdownMedia(state.item.media) || people < 2 ? 0 : state.updatedAt - clock.now());
+    runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || people < 2 ? 0 : state.updatedAt - clock.now()));
+  }
+  /** The 3-2-1 over the video's place until `left()` (ms) reaches 0; card NX2's hand start uses it too. */
+  function runCountdown(left: () => number): void {
+    const stop = () => {
+      if (countdownTimer !== null) clearInterval(countdownTimer);
+      countdownTimer = null;
+    };
     if (left() <= 0) {
       stop();
       countdownEl?.remove();
@@ -4148,6 +4192,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // YouTube ya da video dosyası değil, bir web sayfası: eklentisi yoksa önce ne gerektiğini anlat.
     if (media.kind === 'page' && !hasExtension()) {
       pendingAdd = add;
+      // Only a film page that plays now opens its window (a queued one waits for its turn).
+      pendingUrl = mode === 'load' || !roomState?.item ? media.url : null;
+      void handChunk().then((m) => (handMod ??= m));
       extDialog.showModal();
       return;
     }

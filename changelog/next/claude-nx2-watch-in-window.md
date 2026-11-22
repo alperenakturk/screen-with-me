@@ -1,0 +1,3 @@
+- No extension? A film page link can now be watched in a window: "🪟 Watch in a window" opens the film beside the room, and everyone starts together by hand with ✅ Ready, ▶ Start together (a shared 3-2-1) and ⏸ Pause everyone (with "we're at 1:02:15").
+- On Chrome and Edge, a small 📌 floating remote stays on top of the film window with the same buttons.
+- The privacy policy says what "Watch in a window" keeps: who pressed ✅ Ready, until another video comes on.
