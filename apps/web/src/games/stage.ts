@@ -17,7 +17,6 @@ import { slideIn } from './motion.ts';
 import { CLASSICS_SIZES, GAME_CATALOG, LATEST_NEWS, SOLO_CATALOG, isSoloKind, unseenNews, type SoloKind, type SoloRoom } from '@swm/shared/games/catalog';
 import { personOf, type Avatar, type ClientMessage, type Member, type RoomGame, type RoomGameKind } from '@swm/shared/protocol';
 import { hasMouse, isPhoneLayout, isSideways, isTouch, onPhoneLayout, onTabletUpright } from '../device.ts';
-import { flashHint } from '../ui/hint.ts';
 import { el } from '../dom.ts';
 import { lang, t } from '../i18n.ts';
 import { playSound } from '../sound.ts';
@@ -92,6 +91,11 @@ type Box = { left: number; top: number; width: number; height: number };
 const MIN_ZOOM = 0.45;
 /** GP1: the least zoom a table's frame starts at (its usual 13 px text stays ≥ 11 px). */
 const READ_ZOOM = 0.85;
+/**
+ * QA-5 (QA4 sweep): a side game's home on a computer keeps this much of the chat in view above it when the game still
+ * gets its smallest readable size below (at 1920 × 1080 the chat was down to one line).
+ */
+const CHAT_KEEP = 200;
 /** PROP: the most the video's place scales a game up, and the free window's head + border its `size` includes. */
 const MAX_STAGE = 2.2;
 const CHROME_W = 2;
@@ -109,8 +113,12 @@ const MAX_FILL = 1.6;
 const MIN_FIT = 0.4;
 /** PH2: the game's height on a phone's whole screen (a 390 × 664 page less the head), for games laid out for it. */
 const TAB_H = 600;
-/** PH2: the games with a layout of their own for the phone's Games tab: they fill the panel as it is (Game Studio). */
-const TAB_LAYOUT = new Set<string>(['classics', 'quiz', 'poker', 'duel', 'draw', 'sea', 'word', 'snack', 'garden']);
+/**
+ * PH2: the games with a layout of their own for the phone's Games tab: they fill the panel as it is (Game Studio).
+ * QA-4 (QA4 sweep): Tic-tac-toe and Four in a Row are Classics' own board page (`.mt`) opened as tables of their own; left
+ * out here they were scaled to 0.75 of the phone's whole-screen height, so their 44 px Easy / Medium / Just watch were 33.
+ */
+const TAB_LAYOUT = new Set<string>(['classics', 'xox', 'four', 'quiz', 'poker', 'duel', 'draw', 'sea', 'word', 'snack', 'garden']);
 /** Boxes inside a game that clip what doesn't fit: they count when fitting the game. */
 const FIT_INSIDE = '.draw-overlay, .quiz-main, .pk-fit, .sb, .sb-rows, .wg, .ff';
 const readPair = (key: string): { x: number; y: number } | null => {
@@ -184,7 +192,8 @@ export function createGameStage(opts: StageOptions) {
 
   const titleText = el('b', { class: 'game-stage-title-text' });
   const titleIcon = el('span', { class: 'game-stage-title-icon', 'aria-hidden': 'true' });
-  // GP1: the phone's "Video paused for the game" line takes the title's place for a moment (the label redraws leave it).
+  // GP1: the "Video paused for the game" note shows in the title line for a moment (the label redraws leave it); QA-9:
+  // beside the name, in the place of "· started by …" (stage.css `.noting`).
   const titleNote = el('b', { class: 'game-stage-title-text game-paused-note', role: 'status', hidden: '' });
   const title = el('span', { class: 'game-stage-title' }, titleIcon, titleText, titleNote);
   // Head buttons: icon + text (icon only on phones).
@@ -624,6 +633,34 @@ export function createGameStage(opts: StageOptions) {
       const height = Math.round((inPanel ? form.top - EDGE / 2 : panel.bottom) - panel.top);
       // A tablet's panel may be shorter (the game is fitted to it), but not so short that its text gets tiny.
       const tallEnough = height >= minSize[1] * (isTablet() ? 0.85 : 1);
+      // QA-5 (QA4 sweep): on a computer the home is the chat's own area, under the panel's Chat / Queue / People tabs (it
+      // covered them at 1366), foot-aligned, never smaller than the game's smallest readable size (`minSize`: its text
+      // stays ≥ 13 px). In order: (1) inside the panel, above the message box, leaving CHAT_KEEP px of chat above it
+      // when it can (at 1920 × 1080 the chat was down to one line); (2) as wide as the game needs, out over the theater
+      // card's padding but never over the video (QA2; a 1366 panel is 300 px, the games' smallest width 320); (3) on a
+      // short screen (1366 × 768: Snack Bar and Five Frames are taller than the chat's area) down over the message box.
+      // None of these fits (a shorter window): the older home below, over the tabs.
+      if (!isTablet() && panel.left >= video.right - 1) {
+        const [dw, dh] = sizeOf(kind).size;
+        const low = Math.max(minSize[0] / dw, minSize[1] / dh);
+        const tabs = document.querySelector<HTMLElement>('.room .side .tabs')?.getBoundingClientRect();
+        const top = tabs && tabs.height > 1 && tabs.bottom > panel.top ? tabs.bottom + EDGE / 2 : panel.top;
+        const aboveInput = inPanel ? form.top - EDGE / 2 : panel.bottom;
+        // Past the panel only as far as the smallest readable width needs (never over the video).
+        const widest = Math.min(Math.max(panel.width, dw * low), panel.right - Math.max(page.left + EDGE, wrap.getBoundingClientRect().right + EDGE / 2));
+        const tries: [number, number, number][] = [
+          [panel.width, aboveInput, aboveInput - top - CHAT_KEEP >= minSize[1] ? CHAT_KEEP : 0],
+          [widest, aboveInput, 0],
+          [widest, panel.bottom - EDGE / 2, 0],
+        ];
+        for (const [wide, bottom, keep] of tries) {
+          const zoom = Math.min(maxSize[0] / dw, wide / dw, (bottom - top - keep) / dh);
+          if (zoom < low - 0.001) continue;
+          const width = Math.round(dw * zoom);
+          const height = Math.round(dh * zoom);
+          return { left: Math.round(panel.right - width), top: Math.round(bottom - height), width, height };
+        }
+      }
       if (panel.left >= video.right - 1 && tallEnough) {
         const width = Math.round(Math.min(maxSize[0], Math.max(minSize[0], panel.width)));
         // (It keeps the game's smallest readable width even where that reaches a few px over the link box's edge on a
@@ -883,9 +920,13 @@ export function createGameStage(opts: StageOptions) {
   });
   // QA2: a window still at its home follows the page when the video box changes size (a video's first frame grows the
   // player; on an upright tablet the side panel under it moves down), so it never ends up over the video.
-  new ResizeObserver(() => {
+  const followHome = new ResizeObserver(() => {
     if (mode === 'float' && !spot && !stage.hidden && !drag) placeFloat();
-  }).observe(theater);
+  });
+  followHome.observe(theater);
+  // QA-5: the home sits under the side panel's tabs, so it follows the cards above them too (the voice card grows and
+  // shrinks with its status lines: the tabs moved 30 px while a side game opened and the window stayed over them).
+  for (const card of document.querySelectorAll<HTMLElement>('.room .side > :not(.tabs-card)')) followHome.observe(card);
   // Fullscreen without the Fullscreen API (iPhone, the film page) is a class on the theater.
   new MutationObserver(() => {
     const fs = inFullscreen();
@@ -1316,34 +1357,50 @@ export function createGameStage(opts: StageOptions) {
     if (mode === 'stage') pausedForPlace = true;
     // GP1 (first look): in a phone's Games tab a note under the head covered the game's own title and buttons; GW4: on a
     // computer it covered Sea Battle's "My sea" header the same way. The head's title line says it for 2.8 s instead,
-    // everywhere (it covers nothing).
+    // everywhere (it covers nothing). QA-9 (QA4 sweep): beside the game's name, in the place of "· started by …" (it
+    // replaced the name, so for those seconds nothing named the game); QA-7: no bubble above the head any more when the
+    // words don't fit (on a tablet it floated over "Now playing" and the head's top edge), see below.
     titleNote.textContent = `⏸ ${t('game.pausedForGame')}`;
     titleNote.hidden = false;
-    titleText.hidden = true;
-    // A narrow head (a tablet's: 20–90 px for the title once the game's own buttons are in) cut the note to "⏸ Vide…":
-    // the short words, and when even they don't fit, a bubble above the head (over the page, not the game; under it
-    // only with no room above). Watched while the note shows, as the head fills in after the window opens.
-    const fit = new ResizeObserver(() => {
-      if (titleNote.hidden || titleNote.scrollWidth <= titleNote.clientWidth + 1) return;
+    title.classList.add('noting');
+    const done = () => {
+      fit.disconnect();
+      titleNote.hidden = true;
+      title.classList.remove('noting');
+    };
+    // A narrow head (a tablet's: 20–90 px for the title once the game's own buttons are in) cut the note to "⏸ Vide…",
+    // a phone's cut the name too: the short words, and when the note or the name is still cut, ⏸ alone (its words for
+    // screen readers and as the tooltip). Checked as the head fills in after the window opens (its sizes change, and a
+    // little later for what doesn't resize: the first look caught "Video paus…" at 1366).
+    // Measured by the text's own width, not scrollWidth: whole pixels hid a 0.2 px overflow that still drew "…".
+    const cut = (node: Element | null): boolean => {
+      if (!node) return false;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const style = getComputedStyle(node);
+      const right = node.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+      return range.getBoundingClientRect().right > right + 0.05;
+    };
+    const fitNote = () => {
+      if (titleNote.hidden) return;
+      const name = titleText.querySelector('.game-stage-title-name');
+      if (!cut(titleNote) && !cut(name)) return;
       if (!titleNote.dataset.short) {
         titleNote.dataset.short = '1';
         titleNote.textContent = `⏸ ${t('game.pausedShort')}`;
-        if (titleNote.scrollWidth <= titleNote.clientWidth + 1) return;
+        if (!cut(titleNote) && !cut(name)) return;
       }
-      // A phone's Games tab keeps the short words: above its head is the video strip (0.9.97.135: nothing over it).
-      if (stage.classList.contains('in-tab')) return;
-      fit.disconnect();
-      titleNote.hidden = true;
-      titleText.hidden = false;
-      flashHint(head, `⏸ ${t('game.pausedForGame')}`, 2800);
-    });
+      if (titleNote.dataset.short === '2') return;
+      titleNote.dataset.short = '2';
+      titleNote.replaceChildren(el('span', { 'aria-hidden': 'true' }, '⏸'), el('span', { class: 'sr-only' }, t('game.pausedForGame')));
+    };
+    const fit = new ResizeObserver(fitNote);
+    titleNote.title = t('game.pausedForGame');
     delete titleNote.dataset.short;
     fit.observe(titleNote);
-    setTimeout(() => {
-      fit.disconnect();
-      titleNote.hidden = true;
-      titleText.hidden = false;
-    }, 2800);
+    fit.observe(title);
+    for (const ms of [250, 800]) setTimeout(fitNote, ms);
+    setTimeout(done, 2800);
   }
 
   /** Leave my table (for me only): the game closes, the room learns I'm no longer there. */

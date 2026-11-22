@@ -32,3 +32,12 @@ html:not(.phone) .theater.side-rail.dock-mode .player-wrap:has(> #game-stage.sta
 .game-invite .game-invite-text { min-width: 0; flex: 0 1 auto; }
 .game-invite .game-invite-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .game-invite .game-invite-text .ico, .game-invite .btn { flex: none; }
+
+/* QA-9 / QA-7 (QA4 sweep): "⏸ Video paused for the game" shows beside the game's name for 2.8 s, in the place of
+   "· started by …" (stage.ts `autoPause`); the note gives way long before the name does. */
+.game-stage-title.noting .game-stage-title-by { display: none; }
+.game-stage-title .game-paused-note {
+  flex: 0 100 auto; min-width: 0; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--border);
+  font-weight: 500; color: var(--muted);
+}
+.game-stage-title .game-paused-note[data-short='2'] { flex: none; }

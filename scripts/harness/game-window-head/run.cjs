@@ -135,7 +135,7 @@ const panelFit = (page) =>
     const w = document.getElementById('game-stage').getBoundingClientRect();
     const p = document.querySelector('.room .side').getBoundingClientRect();
     const f = document.getElementById('chat-form').getBoundingClientRect();
-    return { right: Math.abs(w.right - p.right) <= 2, top: w.top >= p.top - 2, aboveInput: w.bottom <= f.top + 1, gap: Math.round(f.top - w.bottom) };
+    return { right: Math.abs(w.right - p.right) <= 2, top: w.top >= p.top - 2, aboveInput: w.bottom <= f.top + 1, gap: Math.round(f.top - w.bottom), inPanel: w.bottom <= p.bottom + 1 };
   });
 const dblHead = (page) => page.evaluate(() => document.querySelector('#game-stage .game-stage-title').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
 const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <= d && Math.abs(a.w - b.w) <= d && Math.abs(a.h - b.h) <= d;
@@ -153,8 +153,10 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     const first = await box(page);
     // 0.9.97.114 (owner): side games only ever play in the free window, in the right column. SIDE340 (0.9.97.115): they
     // read well down to 320 px, so the column right of the video (about 354 px here) holds them: never over the video.
+    // QA-5 (QA4 sweep): under the panel's tabs at 1366 × 768 Snack Bar reaches down over the message box (its smallest
+    // readable size is taller than the chat's area), so here it ends at the panel's foot.
     const fit1 = await panelFit(page);
-    check(first.mode === 'float' && !first.overVideo && first.w >= 300 && fit1.right && fit1.top && fit1.aboveInput && fit1.gap <= 8, `${L} 117: Snack Bar's window lines up with the side panel down to just above the message box, never over the video`, { first, fit1 });
+    check(first.mode === 'float' && !first.overVideo && first.w >= 300 && fit1.right && fit1.top && fit1.inPanel, `${L} 117: Snack Bar's window lines up with the side panel (QA-5: down to its foot at 1366 × 768), never over the video`, { first, fit1 });
     check(await page.evaluate(() => document.querySelector('#game-stage .game-place').hidden), `${L} 114: a side game has no placement switch`);
     check(!(await page.$('#game-stage .game-full')), `${L} W1: Snack Bar has no ⛶`);
     await page.keyboard.press('Escape');
@@ -280,7 +282,7 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     const home = await box(page);
     // (The side panel may have grown since the first open: a video now plays. The home follows it.)
     const fitHome = await panelFit(page);
-    check(home.mode === 'float' && !home.overVideo && fitHome.right && fitHome.top && fitHome.aboveInput && fitHome.gap <= 8, `${L} W5: a double click on the head puts it back in its home beside the video`, { home, fitHome });
+    check(home.mode === 'float' && !home.overVideo && fitHome.right && fitHome.top && (fitHome.aboveInput ? fitHome.gap <= 8 : fitHome.inPanel), `${L} W5: a double click on the head puts it back in its home beside the video`, { home, fitHome });
     // The lab's reset does the same.
     await dragHead(page, -300, 0, 4);
     await page.evaluate(() => window.__swmLab.run('gameWindow.reset'));
@@ -385,7 +387,7 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       if (minW[kind]) {
         const fits = room >= minW[kind];
         const pf = await panelFit(page);
-        check(b.mode === 'float' && b.onScreen && !b.overVideo && pf.right && pf.top && pf.aboveInput && pf.gap <= 8, `${L} ${kind}: opens over the side panel, lined up with it down to just above the message box, never over the video`, { b, room, pf });
+        check(b.mode === 'float' && b.onScreen && !b.overVideo && pf.right && pf.top && (pf.aboveInput ? pf.gap <= 8 : pf.inPanel), `${L} ${kind}: opens over the side panel, lined up with it down to just above the message box (QA-5: or its foot when the game needs that height), never over the video`, { b, room, pf });
         check(!switchShown, `${L} ${kind}: a side game has no placement switch`);
       } else {
         // Until card .113 turns stage.ts STAGE_READY on, a table keeps its free window and the switch; then it plays
@@ -450,7 +452,7 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       await openGame(alex.page, 'classics');
       const paused = await until(async () => !(await playing(alex.page)) && !(await playing(sam.page)), 6000);
       check(!!paused, '114 + GW3: opening a table in the video\'s place pauses the video for everyone');
-      check(await alex.page.evaluate(() => [...document.querySelectorAll('.hint, [role="status"]')].some((e) => /paused for the game/i.test(e.textContent))), '114: a short note says "Video paused for the game"');
+      check(await alex.page.evaluate(() => [...document.querySelectorAll('.hint, [role="status"]')].some((e) => /video paused/i.test(e.textContent))), '114: a short note says "Video paused (for the game)"');
       await alex.page.evaluate(() => document.querySelector('#game-stage .game-minimize').click());
       // GW2/GW3: leaving the video's place plays the video again, for everyone, when the table paused it.
       const again = await until(async () => (await playing(alex.page)) && (await playing(sam.page)), 6000);
@@ -536,10 +538,23 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       return !r || r.width < 1 || w.left >= r.right || w.right <= r.left || w.top >= r.bottom || w.bottom <= r.top ? true : { w: [w.left, w.top], r: [r.right, r.bottom] };
     });
     check(play === true, `${L} 135: the window clears "Play now"`, play);
+    // QA-7 / QA-9 (QA4 sweep): a table's paused note on a tablet is in the head's title line beside the game's name; no
+    // bubble floats over "Now playing" and the head's top edge.
+    await openGame(page, 'xox');
+    await page.evaluate(() => window.__swmLab.run('gameWindow.autoPause'));
+    await wait(300);
+    const note = await page.evaluate(() => {
+      const h = document.querySelector('#game-stage .game-stage-head').getBoundingClientRect();
+      const n = document.querySelector('#game-stage .game-paused-note:not([hidden])')?.getBoundingClientRect();
+      const name = document.querySelector('#game-stage .game-stage-title-name')?.getBoundingClientRect();
+      return { inHead: !!n && n.width > 0 && n.top >= h.top - 1 && n.bottom <= h.bottom + 1, name: !!name && name.width > 0, bubble: !!document.querySelector('.hint-bubble') };
+    });
+    check(note.inHead && note.name && !note.bubble, `${L} QA-7: the paused note sits beside the game's name in the head, no bubble over the page`, note);
     await ctx.close();
   }
   // A computer: labels in a table's head where they fit, the paused note under the head (not over its buttons), the gap
   // to "Play now", and a side game leaving cinema mode.
+  // (114 / QA-9: beside the game's name the note may use its short words, "⏸ Video paused".)
   {
     const { ctx, page, errors } = await room(browser, { width: 1366, height: 768 });
     await load(page, WEBM);
@@ -549,6 +564,22 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     // the window may reach at most a few px over the link box's edge, never over the button's label.
     const gap = await page.evaluate(() => Math.round(document.getElementById('game-stage').getBoundingClientRect().left - document.getElementById('media-form').getBoundingClientRect().right));
     check(gap >= -8, '1366 QA2: a side game reaches at most a few px over the link box', { gap });
+    // QA-5 (QA4 sweep): each side game's home is the chat's own area: under the Chat / Queue / People tabs (it covered
+    // them), right-aligned to the side panel, never over the video, within the panel's foot (at 1366 × 768 Snack Bar and
+    // Five Frames need the message box's height too: their smallest readable size is taller than the chat's area).
+    for (const kind of ['snack', 'garden', 'word']) {
+      if (kind !== 'snack') await openGame(page, kind);
+      await wait(400);
+      const home = await page.evaluate(() => {
+        const r = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+        const s = r('#game-stage');
+        const tabs = r('.room .side .tabs');
+        const side = r('.room .side');
+        const video = r('.player-wrap');
+        return { top: Math.round(s.top), tabs: Math.round(tabs.bottom), left: Math.round(s.left), video: Math.round(video.right), right: Math.round(s.right), panelRight: Math.round(side.right), bottom: Math.round(s.bottom), panelBottom: Math.round(side.bottom) };
+      });
+      check(home.top >= home.tabs && home.left >= home.video && Math.abs(home.right - home.panelRight) <= 1 && home.bottom <= home.panelBottom, `1366 QA-5: ${kind}'s window sits under the side panel's tabs, right-aligned to it, never over the video`, home);
+    }
     await page.evaluate(() => document.querySelector('#game-stage .game-minimize').click());
     await page.evaluate(() => document.getElementById('side-toggle')?.click());
     await wait(600);
@@ -569,6 +600,12 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     check(head.labels && head.words >= 3, '1366 QA2: a table\'s head shows its buttons\' words when they fit', head);
     // GW4: the note is the head's title line for 2.8 s (under the head it covered Sea Battle's "My sea" header).
     check(head.inHead && !head.bubble, '1366 GW4: "Video paused for the game" shows in the head\'s title line, over none of the game', head);
+    // QA-9 (QA4 sweep): the note sits beside the game's name, never in its place.
+    const named = await page.evaluate(() => {
+      const n = document.querySelector('#game-stage .game-stage-title-name');
+      return { name: n?.textContent ?? '', shown: !!n && n.getBoundingClientRect().width > 0, note: !!document.querySelector('#game-stage .game-paused-note:not([hidden])') };
+    });
+    check(named.shown && named.name.length > 0 && named.note, '1366 QA-9: the game\'s name stays in the head while the paused note shows', named);
     check(!errors.length, '1366 QA2: no page errors', errors.slice(0, 2));
     await ctx.close();
   }

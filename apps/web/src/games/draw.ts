@@ -33,6 +33,7 @@ import { playSound } from '../sound.ts';
 import { setGameLive } from './live.ts';
 import { LOCAL_ONLY, labServerHere } from './lab-server.ts';
 import { debugHooks } from '../debug-lab.ts';
+import { isTextBox } from '../ui/keys.ts';
 import { referee } from './referee.ts';
 import { lang } from '../i18n.ts';
 import draw1Art from './art/tutorial/draw-1-pick.svg?raw';
@@ -291,6 +292,8 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
   renderTools();
   const onKey = (event: KeyboardEvent) => {
     if (!(event.ctrlKey || event.metaKey) || !iDraw()) return;
+    // Security review 5 (R5-6): in the chat box (or any text box) Ctrl+Z / Y is the box's own undo, not the drawing's.
+    if (isTextBox(event.target)) return;
     const key = event.key.toLowerCase();
     // KEYREP: one undo / redo per press; a held key's repeats are swallowed, never sent.
     if (key === 'y' || (key === 'z' && event.shiftKey)) {

@@ -126,6 +126,9 @@
 /* The lobby card keeps a margin from the screen's edges (its rounded corners showed cut). */
 #game-stage.in-tab .draw-page.draw-lobby .draw-main { padding: 4px 6px; box-sizing: border-box; }
 #game-stage.in-tab .draw-page.draw-lobby .quiz-main { margin: 0; height: 100%; box-sizing: border-box; }
+/* Quiz session via the Planner (22 Nov 2026): on a 360 px phone the Turkish "Başlamak için en az 2 kişi gerek…" wraps to
+   two lines and sat on the card's bottom border: a little more room under the last line. */
+#game-stage.in-tab .draw-page.draw-lobby .quiz-main { padding-bottom: 14px; }
 #game-stage.in-tab .draw-page.draw-lobby .quiz-body { padding: 0; }
 #game-stage.in-tab .lobby-card .game-settings { padding: 4px 8px; row-gap: 4px; }
 #game-stage.in-tab .pk-lobby { margin: 0 auto; padding: 8px 10px; }
