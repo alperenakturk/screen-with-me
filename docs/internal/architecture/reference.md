@@ -2714,17 +2714,19 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Extension users see no change (`#external-ext`, the overlay). **Adding:** `#ext-dialog` offers 🧩 Get the extension
   and **🪟 Watch in a window** (`#ext-window`, was "Add anyway"): it adds the item and, in the same click (pop-up
   rules), opens the film window when it plays now (`pendingUrl`; the chunk is preloaded when the dialog opens).
-  **Film window** (`openFilmWindow`): `window.open('', 'sidelit-film', 'popup,width=⅔ availWidth,height=availHeight,
-  left,top')` (phones: a tab), then, when it's our blank window, `opener = null` (the film site can't navigate the
-  room tab) and `location = url`; a second click focuses it (a reused name is read cross-origin → left alone). The
-  handle is kept only for `closed` (a 1 s poll flips "Show the film window" back to "Open the film") and `focus`.
-  **The remote** (`#hand` in `#external-noext`, built by the chunk): status line, "Ready: n of m · names", ✅ I'm ready
+  **Film window** (`openFilmWindow`): `window.open('', 'sidelit-film-<hash of the url>', 'popup,width=⅔ availWidth,
+  height=availHeight,left,top')` (phones: a tab), then, when it's our blank window, `opener = null` (the film site
+  can't navigate the room tab) and `location = url`; only http(s). Once the opener is cut the room may neither navigate
+  nor close that window, nor find it by name again (Chrome refuses: measured), so the handle serves only `closed`
+  (a 1 s poll flips "Show the film window" back to "Open the film") and `focus`, and only for the film page it was
+  opened for; another film page opens a window of its own (security review 5, R5-7). After a reload of the room tab
+  "Open the film" opens a new window too. **The remote** (`#hand` in `#external-noext`, built by the chunk): status line, "Ready: n of m · names", ✅ I'm ready
   / ↩ Not ready yet, ▶ Start together, "We're at" (`1:02:15`) + ⏸ Pause everyone, 📌 Floating remote, the accuracy
   note; the install steps fold into a `<details>` (`hand.extMore`). Phones hide everything but the buttons and status
   (`html.phone` rules in `room.css`; tablets drop the accuracy note, short screens the intro too). **Server:** `{t:'hand', op: 'ready'|'unready'|'start'|'pause', at?}` (protocol
   copies known ops; `at` only for pause and only through `cleanHandAt`: `m:ss` / `h:mm:ss`). Only while a film page
   is on; start / pause are the host's in a locked room (`hostOnly`, `not_host`); `commandLimit`. `applyHand` (pure,
-  unit tested): ready ticks per browser key; start = `startAt` now + `HAND_LEAD_MS` (3.5 s), once at a time, clears
+  unit tested): ready ticks per browser key (ticks of people no longer here drop on each press, at most `HAND_READY_MAX` 100; R5-3); start = `startAt` now + `HAND_LEAD_MS` (3.5 s), once at a time, clears
   ticks and pause; pause = `{by, at?, ts}`, clears start and ticks; a new item starts fresh. Stored as `hand` (keys
   never leave), broadcast as `{t:'hand', hand: HandSync | null}` with ready as the member ids of people here
   (`publicHand`), re-broadcast on every join (a reconnect keeps its tick), deleted when another item comes on

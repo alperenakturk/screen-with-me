@@ -1,0 +1,1 @@
+- Watch in a window: when the room moves on to another film page, "Open the film" opens that film in a window of its own instead of bringing back the old one.

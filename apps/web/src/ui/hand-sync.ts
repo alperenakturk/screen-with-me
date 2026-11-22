@@ -16,6 +16,15 @@ import { playSound } from "../sound.ts";
 const FILM_WINDOW = "sidelit-film";
 
 let filmWin: Window | null = null;
+/** The film page the window was opened for (R5-7). */
+let filmUrl: string | null = null;
+
+/** A short name part per film page (a window name: letters and digits only). */
+function nameOf(url: string): string {
+  let h = 0;
+  for (let i = 0; i < url.length; i++) h = (h * 31 + url.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
 
 /**
  * Opens (or brings forward) the film window. Called only from a click. The window starts blank and same-origin, loses
@@ -25,7 +34,10 @@ let filmWin: Window | null = null;
 export function openFilmWindow(url: string): boolean {
   // Only web pages (the server allows nothing else either): never a `javascript:` or `data:` address.
   if (!/^https?:\/\//i.test(url)) return false;
-  if (filmWin && !filmWin.closed) {
+  // Security review 5, R5-7: only the window of *this* film page is brought forward. Once its `opener` is cut, this
+  // page may neither navigate nor close that window (the browser refuses), so another film page opens a window of
+  // its own; the old one stays the person's to close.
+  if (filmWin && !filmWin.closed && filmUrl === url) {
     try {
       filmWin.focus();
     } catch {
@@ -41,7 +53,7 @@ export function openFilmWindow(url: string): boolean {
     : `popup,width=${Math.round(s.availWidth * (2 / 3))},height=${s.availHeight},left=${s.availLeft ?? 0},top=${s.availTop ?? 0}`;
   let w: Window | null = null;
   try {
-    w = window.open("", FILM_WINDOW, features);
+    w = window.open("", `${FILM_WINDOW}-${nameOf(url)}`, features);
   } catch {
     w = null;
   }
@@ -62,6 +74,7 @@ export function openFilmWindow(url: string): boolean {
     w.location.href = url;
   }
   filmWin = w;
+  filmUrl = url;
   try {
     w.focus();
   } catch {
