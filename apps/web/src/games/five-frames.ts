@@ -15,7 +15,7 @@ import {
 } from '@swm/shared/games/five-frames';
 import { el } from '../dom.ts';
 import { lang as pageLang } from '../i18n.ts';
-import { grabKeys, keepKeys } from './word-keys.ts';
+import { grabKeys, keepKeys, routeKeys } from './word-keys.ts';
 import { playSound } from '../sound.ts';
 import { load, save } from '../storage.ts';
 import { RESTORE_EVENT, registerSideLab } from './lab-tools.ts';
@@ -601,7 +601,7 @@ export function mountFiveFrames(root: HTMLElement): () => void {
         // shortcuts treat it as typing; this presses T, M, F and Space on it and reports what the room did.
         id: 'fiveFrames.keys',
         title: { en: 'Five Frames: room shortcuts stay quiet on the board', tr: 'Beş Kare: tahtada oda kısayolları çalışmasın' },
-        help: { en: 'Presses T, M, F and Space on the word board: no cinema mode, no fullscreen, and T M F land in the word (then they are cleared).', tr: 'Kelime tahtasında T, M, F ve Boşluk tuşlarına basar: sinema modu ya da tam ekran açılmaz, T M F kelimeye yazılır (sonra silinir).' },
+        help: { en: 'Presses T, M and F on the word board: no cinema mode, no fullscreen, and T M F land in the word (then they are cleared). Space is the room\'s play / pause (card KB1).', tr: 'Kelime tahtasında T, M ve F tuşlarına basar: sinema modu ya da tam ekran açılmaz, T M F kelimeye yazılır (sonra silinir). Boşluk odanın oynat / durdur tuşudur (KB1).' },
         tab: 'games',
         where: { en: 'Five Frames open', tr: 'Beş Kare açıkken' },
         available: () => (!!list && !finished(game(), answer)) || { en: 'needs an unfinished word', tr: 'bitmemiş bir kelime gerekir' },
@@ -610,7 +610,7 @@ export function mountFiveFrames(root: HTMLElement): () => void {
           const room = () => [document.documentElement.classList.contains('cinema-on'), !!document.fullscreenElement || !!document.querySelector('.fake-fs')];
           const [cinema0, full0] = room();
           board.focus({ preventScroll: true });
-          for (const key of ['t', 'm', 'f', ' ']) board.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+          for (const key of ['t', 'm', 'f']) board.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
           const [cinema, full] = room();
           const landed = typed.slice(before.length).toUpperCase();
           typed = before;
@@ -657,8 +657,17 @@ export function mountFiveFrames(root: HTMLElement): () => void {
   addEventListener(RESTORE_EVENT, onRestore);
 
   const offKeys = keepKeys(box, board);
+  // Card KB1: the word's keys come through the key router too, so no click on the game is needed.
+  const offRoute = routeKeys(
+    'fiveFrames',
+    box,
+    board,
+    (key) => !!list && !stopped && !finished(game(), answer) && (key === 'Enter' || key === 'Backspace' || ALPHABET[wordLang].includes(normalize(key, wordLang))),
+    (event) => press(event.key),
+  );
   return () => {
     offKeys();
+    offRoute();
     how.destroy();
     stopped = true;
     offLab();

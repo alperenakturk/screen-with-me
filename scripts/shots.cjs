@@ -89,6 +89,8 @@ const SCREENS = {
   extension: { what: 'Extension page', go: (p) => p.goto(`${SITE}/extension.html`) },
   join: { what: 'Join card (an invited person, before entering)', go: (p) => p.goto(`${SITE}/r/${room()}`).then(() => p.waitForSelector('#name')) },
   room: { what: 'Empty room after joining', room: true },
+  // Card KB1: the keyboard shortcuts card (? outside a text box).
+  shortcuts: { what: 'Keyboard shortcuts card (? pressed in the room)', room: true, after: async (p) => { await p.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur()); await p.keyboard.press('Shift+Slash'); await wait(500); } },
   invite: { what: 'Invite window (🔗 Invite)', room: true, after: (p) => p.evaluate(() => document.querySelector('#invite-btn')?.click()) },
   'games-hall': {
     what: 'Games hall (🎮: the games gallery)',
@@ -433,6 +435,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/public\/terms/, ['terms']],
   [/^apps\/web\/public\/extension|^apps\/extension\//, ['extension']],
   [/^apps\/web\/src\/(home|app)\.|^apps\/web\/index\.html|^apps\/web\/src\/styles\.css|^apps\/web\/src\/themes/, ['home', 'join', 'room']],
+  [/^apps\/web\/src\/ui\/(shortcuts|keys)\./, ['shortcuts', 'room-video']],
   [/^apps\/web\/src\/ui\/end-card/, ['end-card']],
   [/^apps\/web\/src\/ui\/(feed-window|feed-row|shorts-feed)/, ['feed-drawer', 'feed-window', 'feed-queue', 'shorts-feed']],
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],

@@ -8,6 +8,7 @@ import './how-to-play.css';
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 import { load, save } from '../storage.ts';
+import { addGameKeys } from '../ui/keys.ts';
 
 const TEXT = {
   en: { next: 'Next', play: "Let's play", back: 'Back', skip: 'Skip', open: 'How to play', card: 'Card {n} of {all}' },
@@ -105,9 +106,17 @@ export function howToPlay(host: HTMLElement, key: string, cards: () => HowCard[]
   next.addEventListener('click', () => go(1));
   back.addEventListener('click', () => go(-1));
   skip.addEventListener('click', close);
+  const keys: Record<string, () => void> = { Escape: close, ArrowRight: () => go(1), Enter: () => go(1), ArrowLeft: () => go(-1) };
+  // Card KB1: while the cards show, their keys work without a click on them (the room's key router asks here first).
+  const offKeys = addGameKeys({
+    id: 'howToPlay',
+    keys: '← / → / Enter / Esc',
+    root: host,
+    wants: (event) => !layer.hidden && layer.getClientRects().length > 0 && !event.ctrlKey && !event.metaKey && !event.altKey && Object.hasOwn(keys, event.key),
+    run: (event) => keys[event.key]?.(),
+  });
   layer.addEventListener('keydown', (event) => {
-    const keys: Record<string, () => void> = { Escape: close, ArrowRight: () => go(1), Enter: () => go(1), ArrowLeft: () => go(-1) };
-    const fn = keys[event.key];
+    const fn = Object.hasOwn(keys, event.key) ? keys[event.key] : undefined;
     if (!fn) return;
     // The game's keys: the room never sees them while the cards have the focus.
     event.preventDefault();
@@ -123,6 +132,7 @@ export function howToPlay(host: HTMLElement, key: string, cards: () => HowCard[]
     show,
     close,
     destroy: () => {
+      offKeys();
       removeEventListener('langchange', onLang);
       layer.remove();
     },

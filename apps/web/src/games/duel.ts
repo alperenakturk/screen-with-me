@@ -19,7 +19,7 @@ import { setGameLive } from './live.ts';
 import { LOCAL_ONLY, labServerHere } from './lab-server.ts';
 import { debugHooks } from '../debug-lab.ts';
 import { stubArt } from './stub.ts';
-import { grabKeys, keepKeys } from './word-keys.ts';
+import { grabKeys, keepKeys, routeKeys } from './word-keys.ts';
 import how1 from './art/tutorial/word-1-guess.svg?raw';
 import how2 from './art/tutorial/word-2-colours.svg?raw';
 import how3 from './art/tutorial/quiz-3-podium.svg?raw';
@@ -896,8 +896,19 @@ export function mountDuel(app: HTMLElement, gameId: string, name: string, avatar
     { art: how1, title: tx('how4'), line: tx('how4Line') },
   ]);
   const offKeys = keepKeys(box, board);
+  // Card KB1: the race's keys come through the key router too, so no click on the game is needed.
+  const offRoute = routeKeys(
+    'duel',
+    box,
+    board,
+    (key) => canType() && (key === 'Enter' || key === 'Backspace' || ALPHABET[wordLang()].includes(normalize(key, wordLang()))),
+    (event) => {
+      if (!event.repeat) press(event.key);
+    },
+  );
   return () => {
     offKeys();
+    offRoute();
     offLab();
     how.destroy();
     clearTimeout(noteTimer);

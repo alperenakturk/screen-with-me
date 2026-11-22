@@ -89,6 +89,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Rail: fixed or waiting for the edge', tr: 'Ray: sabit mi, kenarı mı bekliyor' },
     help: { en: 'Writes the saved choice of the rail\'s hide button, whether the rail is fixed now (fullscreen YouTube always waits for the edge) and whether it rests into the log.', tr: 'Rayın gizle düğmesinde kayıtlı seçimi, rayın şu an sabit olup olmadığını (tam ekran YouTube hep kenarı bekler) ve dinlenip dinlenmediğini kayda yazar.' },
   },
+  'keys.map': {
+    title: { en: 'Keys: who gets each key now', tr: 'Tuşlar: şu an hangi tuş kime gider' },
+    help: { en: 'Writes the key router’s table into the log, top priority first: typing, dialogs, the open game’s keys, the room’s keys, and who took the last key.', tr: 'Tuş yönlendiricisinin tablosunu kayda yazar, en öncelikli önce: yazı kutusu, pencereler, açık oyunun tuşları, odanın tuşları ve son tuşu kimin aldığı.' },
+  },
   'player.focus': {
     title: { en: 'Player: is the keyboard focus in it', tr: 'Oynatıcı: klavye odağı onda mı' },
     help: { en: 'Writes whether the keyboard focus is inside the player\'s frame now (after a click there it comes back to the room, later while YouTube\'s volume is being dragged) and the player\'s volume into the log.', tr: 'Klavye odağının şu an oynatıcının çerçevesinde olup olmadığını (oraya tıklayınca odaya geri döner, YouTube\'un sesi sürüklenirken daha geç) ve oynatıcının ses düzeyini kayda yazar.' },

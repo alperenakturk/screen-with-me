@@ -8,6 +8,7 @@ import { flashHint } from './hint.ts';
 import { setIcon } from './icons.ts';
 import { isTyping } from './reactions.ts';
 import { debugHooks } from '../debug-lab.ts';
+import { isTabbing } from './keys.ts';
 
 /** Tam ekrandaki hızlı mesaj kutusu kısa mesajlar içindir. */
 export const QUICK_CHAT_MAX = 120;
@@ -304,15 +305,13 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
    */
   function letGoOfRail(): void {
     const focused = document.activeElement;
-    if (!(focused instanceof HTMLElement) || !dock.contains(focused) || keepChat() || tabbing) return;
+    if (!(focused instanceof HTMLElement) || !dock.contains(focused) || keepChat() || isTabbing()) return;
     focused.blur();
   }
-  let tabbing = false;
   addEventListener(
     'keydown',
     (event) => {
       if (event.key !== 'Tab') return;
-      tabbing = true;
       // Card A11y (K2): a resting rail is out of the tab order (hidden); a Tab press brings it out so its buttons are
       // reachable right after the video, and it rests again once the focus has moved on (railBusy holds it meanwhile).
       if (theater.classList.contains('dock-idle') && !theater.matches(':fullscreen, .fake-fs')) {
@@ -327,8 +326,6 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
     },
     true,
   );
-  addEventListener('pointerdown', () => (tabbing = false), true);
-  addEventListener('mousemove', () => (tabbing = false), { capture: true, passive: true });
   const LEAVE_MS = 450;
   /** When the mouse last reached the rail or its edge (a film move reported just before it is old news). */
   let edgeAt = 0;
@@ -374,7 +371,7 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
       // player's frame, so none of the room's shortcuts (Enter, 1–8, P, M, T…) worked until a click on our page. The
       // page takes the focus back at once; the click itself, YouTube's seek bar, settings and captions still work,
       // only the player's own keyboard shortcuts are given up. Someone who Tabbed into the player keeps it.
-      if (!tabbing) focusBackFrom(frame);
+      if (!isTabbing()) focusBackFrom(frame);
       closeRailWindows();
       if (edgeMode()) {
         nearEdge = false;
@@ -458,7 +455,7 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
     (hoveringControls && dock.matches(':hover')) ||
     !!openButton ||
     !!dock.querySelector('.game-menu:not([hidden])') ||
-    (tabbing && !!dock.querySelector(':focus-visible')) ||
+    (isTabbing() && !!dock.querySelector(':focus-visible')) ||
     document.activeElement === dockChatInput;
   // Without the edge (film page, touch screens) a paused video keeps it too. A button's focus after a click no longer
   // does (0.9.93.6: after 🎙 / 📷 / ⋯ the rail stayed for good), only a keyboard user's (railBusy).
@@ -865,15 +862,11 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
     renderProgress();
   });
 
-  // Klavye: boşluk oynat/durdur, Enter hızlı mesaja odaklanır. Bir kutuya yazarken (hızlı mesaj, pin notu) değil:
-  // pin notunda boşluk herkes için oynat/durdur yapıyordu.
+  // Keyboard: Enter goes to the quick message box (not while typing in a box).
   document.addEventListener('keydown', (event) => {
+    // Space / K are the key router's (ui/keys.ts, card KB1: `playPause` below).
     if (!isActive() || isTyping(event.target)) return;
-    if (event.key === ' ' || event.key === 'k') {
-      event.preventDefault();
-      togglePlay();
-      wake();
-    } else if (event.key === 'Enter') {
+    if (event.key === 'Enter') {
       event.preventDefault();
       wake();
       if (theater.classList.contains('dock-mode')) openPop(dockChat);
@@ -941,6 +934,11 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
       else moved();
     },
     toggle,
+    /** Card KB1: Space / K from the key router: play / pause the room's video (and wake the controls in fullscreen). */
+    playPause(): void {
+      togglePlay();
+      if (isActive()) wake();
+    },
     /** Kabukta film sayfasının tam ekranı bitti/başladı (Esc vb.): görünüm de uysun. */
     syncShell(on: boolean): void {
       setFake(on, false);

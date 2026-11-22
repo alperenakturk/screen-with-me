@@ -75,6 +75,7 @@ import { createChatPanel } from './ui/chat.ts';
 import { ytLogoHtml } from './ui/yt-logo.ts';
 import { createQueuePanel } from './ui/queue.ts';
 import { createFullscreen } from './ui/fullscreen.ts';
+import { addRoomKey, plainKey, setKeyInfo } from './ui/keys.ts';
 import { createPeoplePanel } from './ui/people.ts';
 import { createReactions, isTyping } from './ui/reactions.ts';
 import { createSeats } from './ui/seats.ts';
@@ -3100,31 +3101,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   $('#shorts-next').addEventListener('click', (event) => shortsNext(event.currentTarget as HTMLElement));
   $('#shorts-prev').addEventListener('click', (event) => shortsPrev(event.currentTarget as HTMLElement));
-  document.addEventListener('keydown', (event) => {
-    // Oyun açıkken oklar oyunundur (video değişmesin).
-    if (!shortsOn || games.isOpen() || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return;
-    if (event.key === 'ArrowDown' || event.key === 'PageDown') {
-      event.preventDefault();
-      shortsNext($('#shorts-next'));
-    } else if (event.key === 'ArrowUp' || event.key === 'PageUp') {
-      event.preventDefault();
-      shortsPrev($('#shorts-prev'));
-    }
-  });
-  // Card YTK: ← / → move the room's video 5 s back / ahead in the room view (R26 gives the focus back to our page after a
-  // click in the player, so the player's own arrow keys never see them). A normal seek: host rules apply on the server.
-  // Not in the Shorts view (↑ ↓ are next / previous there), on the film page (the film site has its own keys), on a TV,
-  // while a game is open, in a text box, a menu, a list or the Test Lab, or on a focused <video> (its own keys seek).
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    if (event.defaultPrevented || shortsOn || isShell || tv || games.isOpen() || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    const target = event.target;
-    if (isTyping(target) || target instanceof HTMLVideoElement) return;
-    if (target instanceof Element && target.closest('[role="menu"], [role="listbox"], [role="tablist"], [role="radiogroup"], [role="slider"], [role="grid"], [role="dialog"], .lab-drawer, .dialog-backdrop')) return;
-    const kind = roomState?.item?.media.kind;
-    if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'soundcloud' && kind !== 'twitch' && kind !== 'test') return;
-    if (engine.requestSeek(event.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP)) event.preventDefault();
-  });
+  // Keys: ↑ / ↓ (Shorts), ← / → (seek), Space / K and T are the room's keys in the key router (ui/keys.ts, card KB1),
+  // registered with the others after the fullscreen view is made.
   // Fare tekerleği videonun çevresinde (card SHW1: videonun üstündeki teker `#player` yakalayıcısından gelir): bir
   // hareket bir video.
   $('.stage').addEventListener(
@@ -3488,6 +3466,50 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     onRate: requestRate,
   });
   const toasts = createToasts($('#toasts'), $('#fs-chat'), $('#fs-dock'));
+  // Card KB1: the room's video keys, asked by the key router (ui/keys.ts) after typing, dialogs and the open game. A
+  // game takes only the keys it uses (Five Frames' letters, Sea Battle's R), so Space and the arrows work beside one.
+  addRoomKey({
+    id: 'play',
+    // Everywhere the room shows a video: the room view, fullscreen, the Shorts view, with a side game or chat open.
+    run: (event) => {
+      if ((event.key !== ' ' && event.key.toLowerCase() !== 'k') || !plainKey(event) || tv || !current) return false;
+      if (!event.repeat) fullscreen.playPause();
+      return true;
+    },
+  });
+  // Card YTK: ← / → move the room's video 5 s back / ahead (a normal seek: host rules apply on the server). Not in the
+  // Shorts view (↑ ↓ are next / previous there), on the film page (the film site has its own keys), on a TV, or on a
+  // focused <video> (its own keys seek).
+  addRoomKey({
+    id: 'seek',
+    run: (event) => {
+      if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || !plainKey(event) || shortsOn || isShell || tv) return false;
+      if (event.target instanceof HTMLVideoElement) return false;
+      const kind = roomState?.item?.media.kind;
+      if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'soundcloud' && kind !== 'twitch' && kind !== 'test') return false;
+      return engine.requestSeek(event.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP);
+    },
+  });
+  setKeyInfo(() => ({
+    playerPaused: current ? current.player.isPaused() : null,
+    time: current ? Math.round(current.player.getTime()) : null,
+    shorts: shortsOn,
+    cinema: document.documentElement.classList.contains('cinema-on'),
+  }));
+  // The Shorts view: ↓ / Page Down the next Short, ↑ / Page Up the previous one (card SHW1 adds the slide here).
+  addRoomKey({
+    id: 'shorts',
+    run: (event) => {
+      if (!shortsOn || !plainKey(event)) return false;
+      const next = event.key === 'ArrowDown' || event.key === 'PageDown';
+      if (!next && event.key !== 'ArrowUp' && event.key !== 'PageUp') return false;
+      if (!event.repeat) {
+        if (next) shortsNext($('#shorts-next'));
+        else shortsPrev($('#shorts-prev'));
+      }
+      return true;
+    },
+  });
   // Card TG1: the Together card gets compact while a game window lies over the side panel.
   watchTogetherCompact($('#together'));
   /**
@@ -3674,15 +3696,19 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     });
     const busy = () => document.querySelector('.dialog-backdrop:not([hidden]), .dock-pop:not([hidden]), .profile-pop:not([hidden]), .room-more-pop:not([hidden]), .react-tray:not([hidden]), .game-menu:not([hidden])') !== null;
     // Capture phase: Esc leaves only when nothing else is open (a window's own Esc runs after and closes it first).
-    addEventListener('keydown', (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return;
-      if (event.key.toLowerCase() === 't' && !event.repeat && cinemaOk() && !busy()) {
-        event.preventDefault();
+    // Card KB1: T is one of the room's keys in the key router (a game that types T, Five Frames, gets it first).
+    addRoomKey({
+      id: 'cinema',
+      run: (event) => {
+        if (event.key.toLowerCase() !== 't' || event.ctrlKey || event.metaKey || event.altKey || !cinemaOk() || busy()) return false;
         // In fullscreen T always means "cinema mode" (out of fullscreen into it).
-        set(fullscreen.isActive() ? true : !sideHidden);
-      } else if (fullscreen.isActive()) {
-        return;
-      } else if (event.key === 'Escape' && sideHidden && roomEl.classList.contains('cinema') && !busy()) {
+        if (!event.repeat) set(fullscreen.isActive() ? true : !sideHidden);
+        return true;
+      },
+    });
+    addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target) || fullscreen.isActive()) return;
+      if (event.key === 'Escape' && sideHidden && roomEl.classList.contains('cinema') && !busy()) {
         event.preventDefault();
         set(false);
       }
