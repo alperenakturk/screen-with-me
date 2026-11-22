@@ -60,6 +60,28 @@ export function guessValue(entry: QuizEntry): number | null {
   return values.length && values.every((v) => v !== null && v === values[0]) ? values[0]! : null;
 }
 
+/**
+ * QZ6: the question's shape, so a game never asks two of the same shape back to back ("what year …" after "what year
+ * …"): a closest guess, odd one out, which came first, a year, a capital, a person (who), a number (how many / how
+ * long …), a place (where / in which country …), how something works (how / why), which one, what a word means, or
+ * any other "what" question. Read from the entry's kind, else from its English (or Turkish) text.
+ */
+export type QuizShape = 'guess' | 'odd' | 'first' | 'year' | 'capital' | 'who' | 'number' | 'where' | 'how' | 'which' | 'meaning' | 'what';
+export function questionShape(entry: QuizEntry): QuizShape {
+  if (guessValue(entry) !== null) return 'guess';
+  if (entry.k === 'odd' || entry.k === 'first') return entry.k;
+  const q = (entry.en ?? entry.tr)?.q.toLocaleLowerCase('en') ?? '';
+  if (entry.k === 'year' || /\b(what|which) (year|century)\b|\bin what year\b|\bwhen (was|did|were|do|does)\b|\byılı?\b|\byüzyıl/.test(q)) return 'year';
+  if (/capital|başkent/.test(q)) return 'capital';
+  if (/^who\b|\bwho (wrote|painted|invented|composed|discovered|built|designed|made|was)\b|\bkim(dir|in)?\b/.test(q)) return 'who';
+  if (/^(how many|how much|how long|how old|how far|how tall|how big|how fast|how deep|how high|about how)\b|\bkaç\b/.test(q)) return 'number';
+  if (/^where\b|\bin which (country|city|continent|ocean|sea|region|part)\b|^which (country|city|continent|ocean|river|sea|mountain)\b|\bnerede\b|hangi (ülke|şehir|kıta)/.test(q)) return 'where';
+  if (/^(how|why)\b|\bnasıl\b|\bneden\b/.test(q)) return 'how';
+  if (/^which\b/.test(q)) return 'which';
+  if (/^what (is|are) (a|an)\b|\bmean\b|\banlamı/.test(q)) return 'meaning';
+  return 'what';
+}
+
 /** QZ5 (owner, 21 Nov 2026): true / false statements and typed (word) answers are no longer asked; their ids stay so
  * browsers' seen lists keep meaning the same questions. A typed number became a closest guess (`guessValue`). */
 export const isRetired = (entry: QuizEntry): boolean => entry.tf !== undefined || (!!entry.typed && guessValue(entry) === null);

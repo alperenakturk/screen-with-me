@@ -3,7 +3,7 @@
 // questions a round, the round's best scorer wins it, the winner has the most round wins. Jokers: Double (×2 if
 // right), Second chance (a wrong answer may be tried once more, half points, only that player hears "again"),
 // 50:50; each kind once per game, one joker per question. QZ5: after the topic rounds a five-question closest-guess
-// finale (no jokers; with three players the closest guess gets 200, the next 100, the last 0).
+// finale (no jokers; QZ6: only the closest guess scores, 200; equally close ones by speed 200 / 150 / 100 / 50).
 import { GameSocket } from './game-socket.mjs';
 import { QUIZ_BANK, guessValue } from '../../packages/shared/src/games/quiz-questions.ts';
 import { quizLevelBonus } from '../../packages/shared/src/games/quiz.ts';
@@ -144,8 +144,9 @@ for (const n of [7, 8, 9]) {
   for (const c of [alex, sam, kim]) c.send(wrongMsg(q));
   await alex.wait((m) => m.t === 'state' && m.phase === 'reveal' && m.n === n, `r3 reveal ${n}`);
 }
-// QZ5: the finale: five closest-guess questions, nobody picks, no jokers. Alex guesses the number, Sam a bit off,
-// Kim far off: 200 / 100 / 0 each time.
+// QZ5: the finale: five closest-guess questions, nobody picks, no jokers. QZ6: only the closest scores. Mostly Alex
+// guesses the number, Sam a bit off, Kim far off: 200 / 0 / 0. Question 2: Sam, then Alex, both exact: 200 / 150.
+// Question 3: Kim 1 under, then Alex and Sam 1 over (all equally close): 200 / 150 / 100 by speed.
 const before = Object.fromEntries(alex.state.players.map((p) => [p.id, p.score]));
 for (let n = 10; n <= 14; n++) {
   q = await alex.wait((m) => m.t === 'state' && m.phase === 'question' && m.n === n, `finale q${n}`, 20000);
@@ -162,18 +163,28 @@ for (let n = 10; n <= 14; n++) {
     await sleep(300);
     ok(!alex.inbox.some((m) => m.t === 'fifty') && !alex.state.players.find((p) => p.id === wa.you).answered, 'No joker and no option pick on a closest guess');
   }
-  alex.send({ t: 'answer', n, num: v });
-  sam.send({ t: 'answer', n, num: v + Math.abs(v) * 0.1 + 1 });
-  kim.send({ t: 'answer', n, num: v + Math.abs(v) * 0.5 + 100 });
+  // One answer at a time, each seen by the server before the next (the tie order is the answer order).
+  const say = async (c, id, num, last) => {
+    c.send({ t: 'answer', n, num });
+    if (!last) await alex.wait((m) => m.t === 'state' && m.n === n && m.phase === 'question' && m.players.some((p) => p.id === id && p.answered), `finale ${n} answered`);
+  };
+  const plan =
+    n === 11 ? [[sam, ws.you, v], [alex, wa.you, v], [kim, wk.you, v + Math.abs(v) * 0.5 + 100]]
+    : n === 12 ? [[kim, wk.you, v - 1], [alex, wa.you, v + 1], [sam, ws.you, v + 1]]
+    : [[alex, wa.you, v], [sam, ws.you, v + Math.abs(v) * 0.1 + 1], [kim, wk.you, v + Math.abs(v) * 0.5 + 100]];
+  for (const [i, [c, id, num]] of plan.entries()) await say(c, id, num, i === plan.length - 1);
   const r = await alex.wait((m) => m.t === 'state' && m.phase === 'reveal' && m.n === n, `finale reveal ${n}`);
   const g = (id) => r.players.find((p) => p.id === id);
-  ok(r.value === v && g(wa.you).guess === v && g(wa.you).rank === 1 && g(wa.you).gained === 200 && g(ws.you).rank === 2 && g(ws.you).gained === 100 && g(wk.you).gained === 0, `Finale ${n - 9}: the number shown; closest 200, next 100, last 0 (three players)`);
+  const got = [wa.you, ws.you, wk.you].map((id) => g(id).gained).join(' / ');
+  if (n === 11) ok(r.value === v && g(ws.you).rank === 1 && got === '150 / 200 / 0', `Finale 2: Sam and Alex both exact, Sam first: Sam 200, Alex 150, Kim 0 (got Alex / Sam / Kim ${got})`);
+  else if (n === 12) ok(got === '150 / 100 / 200' && g(wk.you).rank === 1 && g(wa.you).rank === 2 && g(ws.you).rank === 3, `Finale 3: all three equally close: by speed Kim 200, Alex 150, Sam 100 (got ${got})`);
+  else ok(r.value === v && g(wa.you).guess === v && g(wa.you).rank === 1 && got === '200 / 0 / 0' && g(ws.you).rank === 2, `Finale ${n - 9}: the number shown; only the closest scores: 200 / 0 / 0 (got ${got})`);
 }
 const over = await alex.wait((m) => m.t === 'state' && m.phase === 'over', 'over', 20000);
 const wins = Object.fromEntries(over.players.map((p) => [p.id, p.wins]));
 const score = (id) => over.players.find((p) => p.id === id).score;
 ok(over.roundWin.length === 1 && over.roundWin[0] === wa.you && wins[wa.you] === 2 && wins[wk.you] === 1 && wins[ws.you] === 0, 'The finale is a round: Alex won it (2 round wins), Kim 1');
-ok(score(wa.you) - before[wa.you] === 1000 && score(ws.you) - before[ws.you] === 500 && score(wk.you) === before[wk.you], 'Finale points added: Alex +1000, Sam +500, Kim +0');
+ok(score(wa.you) - before[wa.you] === 900 && score(ws.you) - before[ws.you] === 300 && score(wk.you) - before[wk.you] === 200, 'Finale points added: Alex +900, Sam +300, Kim +200');
 
 for (const c of [alex, sam, kim]) c.ws.close();
 setTimeout(() => process.exit(0), 100);

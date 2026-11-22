@@ -68,7 +68,7 @@ alex.inbox.length = 0;
 alex.send({ t: 'start' });
 const q1 = await alex.wait((m) => m.t === 'state' && m.phase === 'question', 'q1');
 ok(q1.n === 1 && q1.total === 5 && q1.cat === 'general' && q1.options.length >= 2 && !q1.guess && !('correct' in q1), 'First question: general knowledge, options (four, or two on "which came first"), right option hidden');
-ok(q1.lv === 3 && QUIZ_BANK[q1.qid]?.d === 3, 'QZ4: a Hard game asks a hard question, and says so (lv 3)');
+ok(!('lv' in q1) && QUIZ_BANK[q1.qid]?.d === 3, 'QZ4: a Hard game asks a hard question; QZ6: the question does not show its level');
 // The bank's own English text (an ASCII test failed on names such as "László Bíró", a QZ4 hard question).
 ok(q1.question === QUIZ_BANK[q1.qid]?.en.q, 'The question is in English');
 
@@ -100,7 +100,8 @@ const rev = await alex.wait((m) => m.t === 'state' && m.phase === 'reveal', 'rev
 const a = rev.players.find((p) => p.id === wa.you);
 const y = rev.players.find((p) => p.id === wy.you);
 // Alex answered first: if right he is #1 (speed + 50 bonus); Sam, if right, is #1 or #2.
-const expectA = rev.correct === alexPick ? a.gained >= 150 && a.rank === 1 : a.gained === 0;
+// QZ6: a hard question is worth no more than any other (at most 150 speed + 50 first: 200; it was ×1.5).
+const expectA = rev.correct === alexPick ? a.gained >= 150 && a.gained <= 200 && a.rank === 1 : a.gained === 0;
 const expectY = rev.correct === samPick ? y.gained >= 75 && y.rank >= 1 : y.gained === 0;
 ok(Number.isInteger(rev.correct) && a.pick === alexPick && y.pick === samPick && expectA && expectY, 'Reveal: right option, picks, points with the first-answer bonus');
 if (fiftyHide) ok(!fiftyHide.includes(rev.correct), 'The 50:50 never hid the right option');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doubledAfter, QUIZ_DOUBLE_GRACE_MS, QUIZ_LEVELS, levelDifficulty, QUIZ_PROTOCOL_VERSION, QUIZ_QUESTIONS, SEEN_CHARS, decodeSeen, encodeSeen, fiftyFifty, parseQuizMessage, quizLevelBonus, roundWinners, tournamentOrder, QUIZ_OFFER, QUIZ_FINALE_QUESTIONS, QUIZ_GUESS_POINTS, guessPoints, parseGuess, quizGuessCount, quizAnswerMs, QUIZ_ROUND_QUESTIONS } from './quiz.ts';
+import { doubledAfter, QUIZ_DOUBLE_GRACE_MS, QUIZ_LEVELS, levelDifficulty, QUIZ_PROTOCOL_VERSION, QUIZ_QUESTIONS, SEEN_CHARS, decodeSeen, encodeSeen, fiftyFifty, parseQuizMessage, roundWinners, tournamentOrder, QUIZ_OFFER, QUIZ_FINALE_QUESTIONS, QUIZ_GUESS_POINTS, guessPoints, parseGuess, quizGuessCount, quizAnswerMs, QUIZ_ROUND_QUESTIONS } from './quiz.ts';
 import { QUIZ_BANK, QUIZ_CATEGORIES, guessValue, isRetired } from './quiz-questions.ts';
 import { pickQuestions, quizOffer, quizPool } from './quiz-pick.ts';
 
@@ -132,11 +132,6 @@ describe('Quiz', () => {
     expect(parseQuizMessage(JSON.stringify({ t: 'hello', v: 1, name: 'Sam', lang: 'en' }))).toEqual({ t: 'hello', v: 1, name: 'Sam', lang: 'en' });
   });
 
-  it('harder questions are worth more (QZ2)', () => {
-    expect(quizLevelBonus(1)).toBe(1);
-    expect(quizLevelBonus(undefined)).toBe(1.2);
-    expect(quizLevelBonus(3)).toBe(1.5);
-  });
 });
 
 describe('Quiz closest guesses (QZ5)', () => {
@@ -189,19 +184,34 @@ describe('Quiz closest guesses (QZ5)', () => {
     expect(QUIZ_FINALE_QUESTIONS).toBe(5);
   });
 
-  it('closest scoring: 200 / 100 / 50 / 0; two players 200 / 0, three 200 / 100 / 0; ties share the better place', () => {
-    expect(QUIZ_GUESS_POINTS).toEqual([200, 100, 50]);
-    const four = guessPoints({ a: 1890, b: 1900, c: 1850, d: 2000, e: 1700 }, 1889, 5);
-    expect(Object.fromEntries(Object.entries(four).map(([k, r]) => [k, r.points]))).toEqual({ a: 200, b: 100, c: 50, d: 0, e: 0 });
-    expect(four.a!.place).toBe(1);
-    expect(four.d!.place).toBe(4);
-    expect(guessPoints({ a: 10, b: 11 }, 10, 2)).toEqual({ a: { place: 1, points: 200 }, b: { place: 2, points: 0 } });
-    expect(guessPoints({ a: 10, b: 13, c: 20 }, 11, 3)).toEqual({ a: { place: 1, points: 200 }, b: { place: 2, points: 100 }, c: { place: 3, points: 0 } });
-    // Equal distance on either side: both closest; the next one is third.
-    expect(guessPoints({ a: 9, b: 11, c: 15, d: 30 }, 10, 4)).toEqual({ a: { place: 1, points: 200 }, b: { place: 1, points: 200 }, c: { place: 3, points: 50 }, d: { place: 4, points: 0 } });
-    // A player who did not answer still counts for the ladder (three at the table, two guessed).
-    expect(guessPoints({ a: 5, b: 7 }, 5, 3)).toEqual({ a: { place: 1, points: 200 }, b: { place: 2, points: 100 } });
-    expect(guessPoints({}, 5, 3)).toEqual({});
+  it('QZ6 closest scoring: only the closest scores; equally close ones by speed 200 / 150 / 100 / 50', () => {
+    expect(QUIZ_GUESS_POINTS).toEqual([200, 150, 100, 50]);
+    const pts = (r: Record<string, { points: number }>) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.points]));
+    const places = (r: Record<string, { place: number }>) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x.place]));
+    // 2 players: one closest 200, the other 0; the same number: the faster 200, the slower 150.
+    expect(guessPoints({ a: 10, b: 11 }, 10, ['b', 'a'])).toEqual({ a: { place: 1, points: 200 }, b: { place: 2, points: 0 } });
+    expect(pts(guessPoints({ a: 12, b: 12 }, 10, ['b', 'a']))).toEqual({ a: 150, b: 200 });
+    // 3 players: no points for second closest any more (it was 100).
+    expect(pts(guessPoints({ a: 10, b: 13, c: 20 }, 11, ['c', 'b', 'a']))).toEqual({ a: 200, b: 0, c: 0 });
+    // 3 players, the same distance on either side: both closest, the faster first; the third far off.
+    const three = guessPoints({ a: 9, b: 11, c: 15 }, 10, ['b', 'c', 'a']);
+    expect(pts(three)).toEqual({ a: 150, b: 200, c: 0 });
+    expect(places(three)).toEqual({ a: 2, b: 1, c: 3 });
+    // 4 players, all equally close: 200 / 150 / 100 / 50 by answer order.
+    expect(pts(guessPoints({ a: 5, b: 15, c: 5, d: 15 }, 10, ['d', 'a', 'c', 'b']))).toEqual({ d: 200, a: 150, c: 100, b: 50 });
+    // 4 players, one closest: 200 / 0 / 0 / 0 (it was 200 / 100 / 50 / 0).
+    expect(pts(guessPoints({ a: 1890, b: 1900, c: 1850, d: 2000 }, 1889, ['d', 'c', 'b', 'a']))).toEqual({ a: 200, b: 0, c: 0, d: 0 });
+    // 8 players, six tied: 200, 150, 100, 50, 50, 50 by speed; the two others 0, placed after the six.
+    const eight = guessPoints({ a: 100, b: 100, c: 100, d: 100, e: 100, f: 100, g: 90, h: 300 }, 100, ['h', 'f', 'e', 'd', 'c', 'b', 'a', 'g']);
+    expect(pts(eight)).toEqual({ f: 200, e: 150, d: 100, c: 50, b: 50, a: 50, g: 0, h: 0 });
+    expect(places(eight)).toEqual({ f: 1, e: 2, d: 3, c: 4, b: 5, a: 6, g: 7, h: 8 });
+    // 8 players, two tied for closest, the rest spread: only the two score.
+    expect(pts(guessPoints({ a: 50, b: 51, c: 49, d: 60, e: 70, f: 80, g: 90, h: 0 }, 50.5, ['c', 'h', 'b', 'a', 'd', 'e', 'f', 'g']))).toEqual({ a: 150, b: 200, c: 0, d: 0, e: 0, f: 0, g: 0, h: 0 });
+    // Decimals: 3.14 − 1 and 3.14 + 1 are equally close (no floating-point error decides).
+    expect(pts(guessPoints({ a: 2.14, b: 4.14 }, 3.14, ['a', 'b']))).toEqual({ a: 200, b: 150 });
+    // Someone missing from the order counts as the slowest; nobody guessed: nothing.
+    expect(pts(guessPoints({ a: 7, b: 7 }, 7, ['b']))).toEqual({ a: 150, b: 200 });
+    expect(guessPoints({}, 5, [])).toEqual({});
   });
 
   it('a typed guess reads like people write numbers', () => {

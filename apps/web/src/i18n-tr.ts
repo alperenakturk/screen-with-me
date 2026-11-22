@@ -373,7 +373,7 @@ export const tr: Record<I18nKey, string> = {
   'games.quiz.title': 'Bilgi yarışması',
   'games.quiz.text': '5750’ye yakın soru, 21 konu; kolay, orta, zor ya da karışık seç. Farklı olanı bul, hangisi önce, yılı tahmin et ve en yakın sayı tahmini. 2–8 kişi; ilk ve hızlı bilen daha çok puan alır, üç joker (50:50, Çift puan, İkinci şans) ve turnuva modu var, gördüğün sorular kolay kolay tekrar gelmez.',
   'quiz.n': 'Soru {n}/{total}',
-  'quiz.rules': '{count} soru, her biri 15 sn. Hızlı, ilk ve zor cevaplar daha çok puan alır; en yakın sayı tahmini 200 kazanır. Üç joker, her biri oyunda bir kez.',
+  'quiz.rules': '{count} soru, her biri 15 sn. Hızlı ve ilk cevaplar daha çok puan alır, her soru aynı değerde; yalnızca en yakın sayı tahmini puan alır. Üç joker, her biri oyunda bir kez.',
   'quiz.topic': 'Konu',
   'quiz.count': 'Soru sayısı',
   'quiz.cat.mix': '🎲 Karışık',

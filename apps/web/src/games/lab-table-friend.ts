@@ -102,8 +102,9 @@ export function sitFriend(kind: FriendTable, table: string): string {
       }
       if (s.phase === 'question' && mine && !mine.answered && done !== key && Array.isArray(s.options)) {
         done = key;
-        // QZ5: a closest-guess question gets a random number.
-        if (s.guess) later(2500 + Math.random() * 3000, () => send({ t: 'answer', n: s.n, num: Math.floor(Math.random() * 2000) }));
+        // QZ5: a closest-guess question gets a number; QZ6: a round one from a short list, so two friends (or a friend
+        // and the person, typing the same) often tie and the speed order of the points can be seen.
+        if (s.guess) later(2500 + Math.random() * 3000, () => send({ t: 'answer', n: s.n, num: pick([100, 500, 1000, 2000]) }));
         else later(1500 + Math.random() * 2500, () => send({ t: 'answer', n: s.n, pick: Math.floor(Math.random() * s.options.length) }));
       }
     } else if (kind === 'draw') {
