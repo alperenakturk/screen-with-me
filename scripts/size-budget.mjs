@@ -22,11 +22,11 @@ const assets = join(dist, 'assets');
 // room has room again for the next features.
 // Card SRC3 (22 Nov 2026): 145 → 146.5 kB for the link parsing and validation of five new sources (audio files,
 // SoundCloud, Twitch, Kick, HLS, web radio) in the room's entry; their players are lazy chunks.
-// Card KB1 (22 Nov 2026): the room's one key router (ui/keys.ts, ~0.8 kB net) loads with the room because it is heard
-// before every other key listener.
 // Card CAM4 (22 Nov 2026): the camera window's fill layout, strip, tile buttons and its lab hook live in the room chunk
 // (the camera window is built when the room opens): +2.2 kB, 147.7 kB with SRC3; the budget goes 146.5 → 149.
-const BUDGET = { js: 149, css: 38, entryCss: 12 };
+// Card KB1 (22 Nov 2026, the Planner's pick A: its own step): the room's one key router (ui/keys.ts, +0.86 kB) loads
+// with the room because it is heard before every other key listener; 149.3 kB with SHW1 and the radio; 149 → 150.
+const BUDGET = { js: 150, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

@@ -17,6 +17,7 @@ export function itemTitle(item: QueueItem): string {
   if (item.media.kind === 'tiktok') return item.media.user ? `TikTok · @${item.media.user}` : 'TikTok';
   if (item.media.kind === 'vimeo') return `Vimeo · ${item.media.id}`;
   if (item.media.kind === 'soundcloud') return `SoundCloud · ${item.media.track}`;
+  if (item.media.kind === 'radio') return `📻 ${new URL(item.media.url).hostname}`;
   if (item.media.kind === 'live') return `🔴 ${item.media.channel} · ${item.media.site === 'kick' ? 'Kick' : 'Twitch'}`;
   if (item.media.kind === 'twitch') return 'video' in item.media ? `Twitch · ${item.media.video}` : `Twitch · ${item.media.clip}`;
   return item.media.kind === 'youtube' ? `YouTube · ${item.media.id}` : item.media.url;

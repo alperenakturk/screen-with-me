@@ -64,7 +64,7 @@ const VIMEO_ITEMS = [
     });
     check(!!button && button.w >= (phone ? 44 : 24) && button.h >= (phone ? 44 : 24) && button.near && button.onScreen, `${label}: ⠿ sits beside the search box, big enough`, JSON.stringify(button));
     const picker = async () => JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('sources.picker')).text)).replace(/^[^{]*/, ''));
-    const ALL = 'youtube,shorts,videos,tiktok,vimeo,podcasts,ytmusic,dailymotion,link,web,extension,games';
+    const ALL = 'youtube,shorts,videos,tiktok,vimeo,podcasts,ytmusic,radio,link,web,extension,games';
     // The empty room's "🔍 Search a video" opens the picker (on a phone after the Search tab shows).
     if (phone) await page.click('#ph-tab-room');
     await page.click(phone ? '#empty-search' : '#empty-sources');
@@ -93,12 +93,12 @@ const VIMEO_ITEMS = [
     const music = await picker();
     await page.click('.srcp-chip[data-chip="shorts"]');
     const shorts = await picker();
-    check(music.tiles.join() === 'podcasts,ytmusic' && shorts.tiles.join() === 'shorts,tiktok' && music.chip === 'music', `${label}: the chips filter the tiles (Music, Shorts)`, `${music.tiles} | ${shorts.tiles}`);
+    check(music.tiles.join() === 'podcasts,ytmusic,radio' && shorts.tiles.join() === 'shorts,tiktok' && music.chip === 'music', `${label}: the chips filter the tiles (Music, Shorts)`, `${music.tiles} | ${shorts.tiles}`);
     await page.click('.srcp-chip[data-chip="all"]');
-    // A Coming tile explains and keeps the picker open.
-    await page.click('.sources-tile[data-source="dailymotion"]');
+    // Card SRC3: 📻 Radio holds the place the "Dailymotion · Coming" tile had; 🔗 names music and live links too.
     const soon = await picker();
-    check(soon.open && /Dailymotion/.test(soon.note), `${label}: a Coming tile says so and the picker stays`, JSON.stringify(soon.note));
+    const lines = await page.evaluate(() => ['radio', 'link'].map((id) => document.querySelector(`.sources-tile[data-source="${id}"]`)?.textContent ?? ''));
+    check(soon.open && /Live stations|Canlı istasyonlar/.test(lines[0]) && /music|müzik/.test(lines[1]), `${label}: the 📻 Radio tile and the 🔗 tile's "video, music or live link"`, JSON.stringify(lines));
     // Card UI4: the block sits in the middle of its place (not at the top with space below); one "Subscription
     // services · Coming" row names no service and explains itself.
     check(Math.abs(soon.balance.top - soon.balance.bottom) <= 24, `${label}: the picker's block is centred in its place`, JSON.stringify(soon.balance));
