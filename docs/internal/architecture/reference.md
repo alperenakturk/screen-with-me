@@ -1531,7 +1531,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   own pause, which the sync engine sends to everyone; nothing in a host-only room for a guest), once, with the note
   `game.pausedForGame` in the head's title line for 2.8 s, beside the game's name in the place of "· started by …"
   (`.game-stage-title.noting`, stage.css; QA-9, QA4 sweep: it used to replace the name). When it doesn't fit it takes
-  `game.pausedShort`, then ⏸ alone (its words `sr-only` and as the tooltip); a phone's Games tab keeps the short words.
+  `game.pausedShort`, then ⏸ alone (its words `sr-only` and as the tooltip), also when the name would be cut (a
+  phone); measured by the text's own width (`Range`), as whole-pixel `scrollWidth` missed a 0.2 px cut.
   No bubble above the head any more (QA-7: on a tablet it floated over "Now playing"); closing the
   table doesn't play it again. **The head's words** (`fitHeadLabels`, QA2): `.head-labels` on the stage shows each
   button's words whenever they fit beside the game's name (else icons only; never on a phone). **A phone's head** (QA2,

@@ -1368,24 +1368,38 @@ export function createGameStage(opts: StageOptions) {
       titleNote.hidden = true;
       title.classList.remove('noting');
     };
-    // A narrow head (a tablet's: 20–90 px for the title once the game's own buttons are in) cut the note to "⏸ Vide…":
-    // the short words, and when even they don't fit, ⏸ alone (its words for screen readers and as the tooltip). Watched
-    // while the note shows, as the head fills in after the window opens.
-    const fit = new ResizeObserver(() => {
-      if (titleNote.hidden || titleNote.scrollWidth <= titleNote.clientWidth + 1) return;
+    // A narrow head (a tablet's: 20–90 px for the title once the game's own buttons are in) cut the note to "⏸ Vide…",
+    // a phone's cut the name too: the short words, and when the note or the name is still cut, ⏸ alone (its words for
+    // screen readers and as the tooltip). Checked as the head fills in after the window opens (its sizes change, and a
+    // little later for what doesn't resize: the first look caught "Video paus…" at 1366).
+    // Measured by the text's own width, not scrollWidth: whole pixels hid a 0.2 px overflow that still drew "…".
+    const cut = (node: Element | null): boolean => {
+      if (!node) return false;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const style = getComputedStyle(node);
+      const right = node.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+      return range.getBoundingClientRect().right > right + 0.05;
+    };
+    const fitNote = () => {
+      if (titleNote.hidden) return;
+      const name = titleText.querySelector('.game-stage-title-name');
+      if (!cut(titleNote) && !cut(name)) return;
       if (!titleNote.dataset.short) {
         titleNote.dataset.short = '1';
         titleNote.textContent = `⏸ ${t('game.pausedShort')}`;
-        if (titleNote.scrollWidth <= titleNote.clientWidth + 1) return;
+        if (!cut(titleNote) && !cut(name)) return;
       }
-      // A phone's Games tab keeps the short words (its name gives way with "…" too).
-      if (stage.classList.contains('in-tab') || titleNote.dataset.short === '2') return;
+      if (titleNote.dataset.short === '2') return;
       titleNote.dataset.short = '2';
       titleNote.replaceChildren(el('span', { 'aria-hidden': 'true' }, '⏸'), el('span', { class: 'sr-only' }, t('game.pausedForGame')));
-    });
+    };
+    const fit = new ResizeObserver(fitNote);
     titleNote.title = t('game.pausedForGame');
     delete titleNote.dataset.short;
     fit.observe(titleNote);
+    fit.observe(title);
+    for (const ms of [250, 800]) setTimeout(fitNote, ms);
     setTimeout(done, 2800);
   }
 
