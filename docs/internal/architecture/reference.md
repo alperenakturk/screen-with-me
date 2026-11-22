@@ -484,7 +484,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`engine.isAutoplayBlocked()`). Test Lab `player.autoplay` (reads prompt / loading note / engine state; `block` acts
   as a refusal, `engine.labBlockAutoplay`); harness `scripts/harness/vimeo-autoplay/run.cjs` (CI job `site`: slow
   start, refusal + one click + later seeks, play from Vimeo's bar, the lab command). No muted-autoplay fallback (none
-  of our players has one; YouTube neither). `seekNoise: false` (a seek
+  of our players has one; YouTube neither). **Letterbox (part 2):** our pages are `color-scheme: dark`; a light,
+  transparent embed (Vimeo's default `transparent=1`) in a dark-scheme frame gets an opaque white canvas from Chrome
+  (white side bars on a 4:3 video). `room.css` `.slot iframe { color-scheme: light }` makes every player frame either
+  transparent over our `#000` or dark; `player.autoplay` reports `frame: {host, scheme}`; harness
+  `scripts/harness/player-letterbox/run.cjs` (CI `site`; Vimeo, SoundCloud, Twitch). TikTok: still `buffering` when
+  `PLAY_CONFIRM_MS` runs out = a slow start, not blocked. SoundCloud's widget never reports a refusal, so its timeout
+  still reads as blocked; `onAutoplayCleared` takes the prompt away once it plays. `seekNoise: false` (a seek
   gives `seeked`, no play / pause). Always 1× (`VIMEO_RATE`; speed only on paid accounts). Room view, gets the
   countdown. Titles from Vimeo's oEmbed (`titles.ts`), title key `vm:<id>`. CSP `frame-src https://player.vimeo.com`.
   Privacy policy "Vimeo videos". Harness `scripts/harness/vimeo/run.cjs` (fake player, 12 checks); the real player is
@@ -1586,7 +1592,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **Classics in the video's place (GFIT1):** `.xox-page.mt` carries `data-fill` (match.ts), so it fills the box
   (stage.ts `fills`). From a 6 : 5 box (`classics.css` "GFIT1") the board's column is the biggest square the height
   allows (backgammon 1.45 : 1, Four in a Row 7 : 6), capped by the width left beside the shared `--game-side` column;
-  the bar (score and 👁 on one line, Stub and its levels on their own), seats, status (three lines) and buttons stack in
+  the bar (score and 👁 on one line, Stub and its button on their own), seats, status (three lines) and buttons stack in
   that column, the two centred as one block. Its rows are `min-content`, not `auto` (QA-3, QA4 sweep): in an upright
   tablet's short box (≈ 714 × 304) auto rows were squeezed below what they hold and the "Waiting…" seat covered Stub's
   Easy / Medium; now the table overflows and `refit` scales the game a little. Under 720 px of layout "(you)" is for screen readers only and backgammon's
@@ -1602,7 +1608,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   seat O (`BOT_KEY`, `GamePerson.bot`) and answers after `BOT_DELAY_MS` 700; a person can take its seat. The hall hides
   the XOX / Four in a Row cards (`HALL_KINDS` in `gallery.ts`); `match.ts` `mountMatch(app, tableKind)` draws the shelf
   (`#cl-shelf-open`), the dama board (`.dama-board`, `.dama-cell` picked / target / movable / king), the referee
-  (`.cl-ref-mascot`) and the bot offer (`.cl-bot-level`). Tests: unit `dama.test.ts`, `bot.test.ts`, e2e `classics.mjs`,
+  (`.cl-ref-mascot`) and the bot offer (`.cl-bot-level`: since GP1 one "Play vs bot" button, no Easy / Medium choice; it sends level 2, tic-tac-toe level 1 because level 2 there is perfect play; the server and protocol still take both levels). Tests: unit `dama.test.ts`, `bot.test.ts`, e2e `classics.mjs`,
   harness `scripts/harness/classics/run.cjs`. **Chess (P7, 0.9.97.46):** kind `chess` in `GAME_KINDS`, rules
   `games/chess.ts` (`ChessState`: `kinds` one letter a cell, `castle`, `ep`, `halfmove`, `seen`, `check`, `end`
   mate / stalemate / fifty / repeat / material, `from`), checked by perft counts in `chess.test.ts`; the page's chess
@@ -1736,6 +1742,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   level select `.ff-level` sits beside the category select; the share line names a level other than Medium. The Duel's
   `settings` take `level` (state `level`, the tag shows it); the table's day word is the solo game's word at that level.
   Both "?" guides end with "Which words count". Lab `fiveFrames.level` (arg a level) switches it and reports the word count and today's answer.
+  **FW4 categories and word sources (22 Nov 2026, the owner's pick):** `CATEGORY_IDS` gained `body`, `clothes`,
+  `plants` (only ever appended: a category's shuffle uses its place); lists `scripts/words/<lang>-cat-<id>.txt`, English
+  picked by us from Open English WordNet candidates (CC BY 4.0, credited in `third-party-notices.txt`), Turkish from
+  Wikidata's Turkish labels (CC0) checked against Zemberek; ≥ 21 words each, none shared with another category
+  (`words.test.ts` "Five Frames categories (FW4)"); names in the chunk's `TEXT` (🫀 Body / Vücut, 👕 Clothes / Giysiler,
+  🌱 Plants / Bitkiler). English stopped using FrequencyWords (CC BY-SA): what shipped is frozen in
+  `en-answers-v2.txt` (answer + band), `en-guesses-v2.txt`, `en-catbands-v2.txt` (so no day's word moved: answers,
+  bands and the first seven categories are byte-identical), and SCOWL's size levels decide anything new
+  (`GUESS_SIZE` 60, `CATEGORY_SIZE` 70, `BAND_SIZE` 20 / 35; country and city names only count inside their category).
+  Turkish keeps the subtitle filter (no permissive Turkish frequency list). `python3 scripts/words/build-words.py
+  --check` stays the CI guard. Lab `fiveFrames.category` takes the new ids too.
   **⚔️ Five Frames Duel (card FFDUEL, `docs/internal/design/games/five-frames-duel.md`):** room kind `duel`, its own
   object `Duel` (`apps/server/src/duel.ts`, binding `DUELS`, migration `v14`, `/api/duel/:id/ws`) on the Sea pattern:
   the word and every guess live only there; each connection's `view` carries my own words, everyone's marks (`score`),

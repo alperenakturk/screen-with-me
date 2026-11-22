@@ -3445,6 +3445,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             started: engine.hasStarted(),
             paused: current?.player.isPaused() ?? null,
             muted: current?.player.isMuted?.() ?? null,
+            // Part 2: the player's frame (host) and its color scheme ("light" = a letterbox is never white).
+            frame: (() => {
+              const f = document.querySelector<HTMLIFrameElement>('#player .slot iframe');
+              return f ? { host: f.src ? new URL(f.src).host : '', scheme: getComputedStyle(f).colorScheme } : null;
+            })(),
           });
         },
       },

@@ -25,6 +25,9 @@ export const CATEGORIES: Record<string, string> = {
   jobs: 'aktöraskerbekçidekandişçihakemhakimhamalkahyakalfakasapkatipmanavmemurmimarmüdürnoterpilotpolisterzivekilyazarçaycıçobançırakşoför',
   nature: 'baharbitkibulutbuzuldalgadenizfidangüneşkavakkumulladinlimanlodosnehirormanpınarsahilsedirservisöğüttarlayaylayosunzirveçayırçimençiçekçınarırmak',
   home: 'bahçebanyobeşikbıçakdolapduvarfırçafırınhavlukapakkaşıkkepçekilerkilimküvetlambaperderadyorendesabunsalonsehpatabaktavantepsiyatakçatal',
+  body: 'bacakbedenbeyinbilekboyunburunbıyıkdalakdamardudakgövdegöğüskalçakarınkasıkkemikkulaksakalsinirtopukyanakyürek',
+  clothes: 'atletbaretceketfulargaloşhırkajüponkabankazakkemerkorsekuşakkülotpaltoparkatulumtunikyelekçizmeçorapönlükşapka',
+  plants: 'ardıçayrıkbambudefnedikenfilizfulyafundagoncahatmikamışkayınketenmeyanpamukpelinsamansumakvişneyoncayulaf',
 };
 
 /** FW2: each category word's level band, in its category's order (as BANDS). */
@@ -36,4 +39,7 @@ export const CATEGORY_BANDS: Record<string, string> = {
   jobs: '11122113231231213112113221',
   nature: '11121121331131121232121122132',
   home: '112111221113332211312311212',
+  body: '1112112312212131121332',
+  clothes: '2312323211211112312111',
+  plants: '211212323311121213111',
 };

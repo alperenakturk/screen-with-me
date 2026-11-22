@@ -74,6 +74,9 @@ const TEXT = {
     jobs: '🧰 Jobs',
     nature: '🌿 Nature',
     home: '🏠 At home',
+    body: '🫀 Body',
+    clothes: '👕 Clothes',
+    plants: '🌱 Plants',
     hint: 'Hint: {cat}',
   },
   tr: {
@@ -124,6 +127,9 @@ const TEXT = {
     jobs: '🧰 Meslekler',
     nature: '🌿 Doğa',
     home: '🏠 Evde',
+    body: '🫀 Vücut',
+    clothes: '👕 Giysiler',
+    plants: '🌱 Bitkiler',
     hint: 'İpucu: {cat}',
   },
 } as const;
