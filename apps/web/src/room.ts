@@ -2055,6 +2055,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               ? await (await import('./players/vimeo.ts')).createVimeoPlayer(slot, media.id, media.hash, onError)
               : media.kind === 'soundcloud'
                 ? await (await import('./players/soundcloud.ts')).createSoundCloudPlayer(slot, media, onError)
+              : media.kind === 'radio'
+                ? await (await import('./players/radio.ts')).createRadioPlayer(slot, media.url, onError)
               : media.kind === 'twitch' || media.kind === 'live'
                 ? await (await import('./players/twitch.ts')).createStreamPlayer(slot, media, onError)
               : media.kind === 'test'

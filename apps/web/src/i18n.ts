@@ -68,6 +68,7 @@ const en = {
   thanks: 'Thanks',
   licenses: 'Licenses',
   searchPodcasts: '🎧 Podcasts',
+  searchRadio: '📻 Radio',
   'move.open': 'Move to another device',
   'tab.chat': 'Chat',
   'tab.queue': 'Queue',

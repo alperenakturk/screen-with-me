@@ -49,6 +49,8 @@ export function createStreamPlayer(container: HTMLElement, media: StreamMedia, o
 
 /** Clips and live channels: the frame plays while the room plays; the reported time is the engine's own. */
 function follower(frame: HTMLIFrameElement, url: string): PlayerAdapter {
+  // The engine counts the events its commands cause: each command reports its own.
+  const listeners = new Set<(event: PlayerEvent) => void>();
   let playing = false;
   let time = 0;
   let timeAt = performance.now();
@@ -68,6 +70,7 @@ function follower(frame: HTMLIFrameElement, url: string): PlayerAdapter {
         timeAt = performance.now();
         playing = true;
         frame.src = url;
+        listeners.forEach((listener) => listener('play'));
       }
       return 'ok';
     },
@@ -76,12 +79,15 @@ function follower(frame: HTMLIFrameElement, url: string): PlayerAdapter {
       time = getTime();
       playing = false;
       frame.src = 'about:blank';
+      listeners.forEach((listener) => listener('pause'));
     },
     seek: (seconds) => {
       time = Math.max(0, seconds);
       timeAt = performance.now();
     },
-    onEvent: () => {},
+    onEvent: (listener) => {
+      listeners.add(listener);
+    },
     destroy: () => frame.remove(),
   };
 }

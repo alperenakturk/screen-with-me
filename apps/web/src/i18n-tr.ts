@@ -70,6 +70,7 @@ export const tr: Record<I18nKey, string> = {
   thanks: 'Teşekkürler',
   licenses: 'Lisanslar',
   searchPodcasts: '🎧 Podcastler',
+  searchRadio: '📻 Radyo',
   'move.open': 'Başka cihaza taşı',
   'tab.chat': 'Sohbet',
   'tab.queue': 'Sıra',

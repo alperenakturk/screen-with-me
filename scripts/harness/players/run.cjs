@@ -11,6 +11,9 @@
 //
 //   HLS (.m3u8): a real VP9 stream from hls/ (served at a fake https host) plays through hls.js in both browsers.
 //
+//   Web radio: "📻 Radio" on the search results lists stations (our Worker's answer stubbed), a station plays for both
+//   (a WAV stands in for the live stream), a pause closes the stream for everyone, a play opens it again.
+//
 //   npm run build && wrangler dev (port 8787), then: node scripts/harness/players/run.cjs [site]
 const { chromium } = require('playwright');
 
@@ -231,11 +234,69 @@ async function hls(browser) {
   await sam.context().close();
 }
 
+// 60 s of a quiet 440 Hz tone as a WAV file (a live station's stand-in).
+function wav(seconds = 60, rate = 8000) {
+  const n = seconds * rate;
+  const buf = Buffer.alloc(44 + n * 2);
+  buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22); buf.writeUInt32LE(rate, 24); buf.writeUInt32LE(rate * 2, 28);
+  buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin((2 * Math.PI * 440 * i) / rate) * 2000), 44 + i * 2);
+  return buf;
+}
+
+async function radio(browser) {
+  const room = 'rd' + Math.random().toString(36).slice(2, 8);
+  const STATIONS = { items: [{ name: 'Night Jazz FM', url: 'https://radio.example.com/jazz', country: 'NL', tags: 'jazz, smooth' }, { name: 'Morning Talk', url: 'https://radio.example.com/talk', country: '', tags: '' }] };
+  const stub = async (page) => {
+    await page.route('**/api/youtube/search*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [] }) }));
+    await page.route('**/api/radio/search', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(STATIONS) }));
+    await page.route('https://radio.example.com/**', (r) => r.fulfill({ contentType: 'audio/wav', body: wav() }));
+  };
+  const alex = await person(browser, room, 'Alex', 'wizard');
+  const sam = await person(browser, room, 'Sam', 'elf');
+  await stub(alex);
+  await stub(sam);
+  const listed = await alex.evaluate(async () => {
+    const i = document.getElementById('media-input');
+    i.value = 'jazz';
+    i.form.requestSubmit(i.form.querySelector('.media-search') ?? undefined);
+    for (let n = 0; n < 40 && !document.querySelector('#search-results .search-radio'); n++) await new Promise((r) => setTimeout(r, 100));
+    document.querySelector('#search-results .search-radio')?.click();
+    for (let n = 0; n < 40 && !document.querySelector('#search-results .radio-stations'); n++) await new Promise((r) => setTimeout(r, 100));
+    return [...document.querySelectorAll('#search-results .radio-stations .search-title')].map((e) => e.textContent);
+  });
+  check(listed.join() === 'Night Jazz FM,Morning Talk', 'Radio: "📻 Radio" on the results lists the stations', JSON.stringify(listed));
+  await alex.screenshot({ path: __dirname + '/radio-list.png' });
+  await alex.evaluate(() => document.querySelector('#search-results .radio-stations .search-main')?.click());
+  const stream = (page) => page.evaluate(() => {
+    const v = document.querySelector('#player .radio-stream');
+    return v ? { open: (v.getAttribute('src') ?? '').startsWith('https://radio.example.com/jazz'), playing: !v.paused, t: v.currentTime } : null;
+  });
+  const both = await until(async () => (await stream(alex))?.playing && (await stream(sam))?.playing && (await stream(sam)).t > 0.5, 15000);
+  check(!!both, 'Radio: the station plays for both people', JSON.stringify([await stream(alex), await stream(sam)]));
+  const title = await sam.evaluate(() => document.getElementById('now-title')?.textContent ?? '');
+  check(title.includes('Night Jazz FM'), 'Radio: the room shows the station’s name', title);
+  await alex.evaluate(() => document.querySelector('#player .radio-stream')?.pause());
+  const closed = await until(async () => {
+    const s = await stream(sam);
+    return s && !s.open && !s.playing;
+  }, 8000);
+  check(!!closed, 'Radio: Alex pauses → the stream closes for Sam too', JSON.stringify(await stream(sam)));
+  await sam.evaluate(() => void document.querySelector('#player .radio-stream')?.play().catch(() => {}));
+  const again = await until(async () => (await stream(alex))?.open && (await stream(alex)).playing, 8000);
+  check(!!again, 'Radio: Sam plays → the stream opens again for Alex (live, from now)', JSON.stringify(await stream(alex)));
+  await sam.screenshot({ path: __dirname + '/radio-sam.png' });
+  await alex.context().close();
+  await sam.context().close();
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   await soundcloud(browser);
   await twitch(browser);
   await hls(browser);
+  await radio(browser);
   await browser.close();
   console.log(failed ? `\n✗ ${failed} checks failed` : '\n✓ Players harness passed');
   process.exit(failed ? 1 : 0);

@@ -291,7 +291,7 @@ export function sameMedia(a: Media | null, b: Media | null): boolean {
   if (a.kind === 'soundcloud' || b.kind === 'soundcloud') return a.kind === 'soundcloud' && b.kind === 'soundcloud' && a.user === b.user && a.track === b.track;
   if (a.kind === 'twitch' || a.kind === 'live') return JSON.stringify(a) === JSON.stringify(b);
   if (a.kind === 'test' || b.kind === 'test') return a.kind === b.kind;
-  if ((a.kind === 'html5' || a.kind === 'page') && b.kind === a.kind) return a.url === b.url;
+  if ((a.kind === 'html5' || a.kind === 'page' || a.kind === 'radio') && b.kind === a.kind) return a.url === b.url;
   return false;
 }
 
