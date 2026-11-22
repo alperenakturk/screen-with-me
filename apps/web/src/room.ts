@@ -48,7 +48,8 @@ import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
 import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
 import { createShellPlayer, type ShellPlayer } from './players/shell.ts';
 import { createHtml5Player } from './players/html5.ts';
-import { createYouTubePlayer } from './players/youtube.ts';
+import { createYouTubePlayer, loadYouTubeApi } from './players/youtube.ts';
+import { StartTiming } from './ui/start-timing.ts';
 import {
   clientId,
   extensionSupportsShell,
@@ -1403,6 +1404,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // A TV is a weak device: calmer drift correction, and it never makes the room wait (ui/tv-room.ts).
     relaxed: tv !== undefined,
     onAutoplayBlocked: () => (autoplayEl.hidden = false),
+    // Card VS1: the fast start; a player that never showed a frame is built anew once, a second time it says so.
+    fastStart: true,
+    onStuck: () => rebuildStuck(),
     onEnded: (itemId) => {
       // Otomatik devam kapalıysa sıradaki kendiliğinden başlamaz: küçük "Sıradakini başlat" kartı.
       // (İstatistikler video sonunda değil, ayarlardaki oturum özetinde.)
@@ -1436,6 +1440,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       engine.labStall(ms);
       return true;
     },
+    startTiming: () => JSON.stringify(startTiming.report()),
     addLink: (url) => {
       const media = parseMediaInput(url);
       if (!media) throw new Error(`not a link: ${url}`);
@@ -1967,6 +1972,49 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** `own`: our bar is this player's remote (the sync test); otherwise the player shows its own controls. */
   let current: { player: PlayerAdapter; slot: HTMLElement; youtube: boolean; own: boolean } | null = null;
   let mediaToken = 0;
+  /** Card VS1: link → first frame, step by step (Test Lab `video.startTiming`). */
+  const startTiming = new StartTiming();
+  const roomTime = (): number | null => (roomState?.item && !roomState.paused ? expectedPosition(roomState, clock.now()) : null);
+  /** Card VS1: the item whose stuck player was rebuilt already (a second stuck says "reload"); the next build is new. */
+  let rebuiltFor: string | null = null;
+  let freshPlayer = false;
+  /** Card VS1: "Loading the video…" in the notes (never over the player) while my video has not moved for a while. */
+  let loadingNote: 'loading' | 'retry' | null = null;
+  let loadingTimer: ReturnType<typeof setInterval> | null = null;
+  const LOADING_NOTE_MS = 1200;
+  function watchLoading(itemId: string): void {
+    if (loadingTimer !== null) clearInterval(loadingTimer);
+    const set = (note: typeof loadingNote) => {
+      if (note === loadingNote) return;
+      loadingNote = note;
+      renderWaiting();
+    };
+    loadingTimer = setInterval(() => {
+      const waited = startTiming.waiting(itemId);
+      const s = roomState;
+      if (waited === null || s?.item?.id !== itemId) {
+        if (loadingTimer !== null) clearInterval(loadingTimer);
+        loadingTimer = null;
+        return set(null);
+      }
+      // Only while the room means to play (a paused room has no frame to wait for); a "3-2-1" shows its own numbers.
+      const countdownShown = countdownEl !== null;
+      set(!s.paused && !countdownShown && waited > LOADING_NOTE_MS ? (rebuiltFor === itemId ? 'retry' : 'loading') : null);
+    }, 250);
+  }
+  function rebuildStuck(): void {
+    const s = roomState;
+    if (!s?.item || film) return;
+    if (rebuiltFor === s.item.id) {
+      showError(() => t('videoStuck'));
+      return;
+    }
+    rebuiltFor = s.item.id;
+    startTiming.mark('rebuild', s.item.id);
+    freshPlayer = true;
+    currentItemId = null;
+    void applyState(s);
+  }
 
   async function applyState(state: PlaybackState): Promise<void> {
     const before = roomState?.item ?? null;
@@ -1995,10 +2043,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (!seenShorts.includes(state.item.id)) seenShorts.push(state.item.id);
     }
     const token = ++mediaToken;
+    if (state.item && !freshPlayer) startTiming.begin(state.item.id, state.item.media.kind, members.length);
+    if (state.item) watchLoading(state.item.id);
+    const rebuild = freshPlayer;
+    freshPlayer = false;
     // YouTube → YouTube (every scroll in Shorts): the same player opens the next video, no new iframe. Since
     // 0.9.91.18 every YouTube video (Shorts too) shows YouTube's own bar, so any YouTube player can be reused.
     const next = state.item?.media;
-    if (current?.youtube && next?.kind === 'youtube' && current.player.load && !film) {
+    if (current?.youtube && next?.kind === 'youtube' && current.player.load && !film && !rebuild) {
       const { player } = current;
       const load = current.player.load.bind(current.player);
       engine.detach();
@@ -2009,7 +2061,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       externalEl.hidden = true;
       await load(next.id);
       if (token !== mediaToken || current?.player !== player) return;
+      startTiming.mark('ready', state.item?.id);
+      if (state.item) startTiming.watch(state.item.id, player, roomTime);
       engine.attach(player);
+      startTiming.mark('attach', state.item?.id);
       measureSwitch(state, player, token);
       reportLayout();
       return;
@@ -2041,7 +2096,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     playerEl.append(slot);
     const onError = () => showError(() => t('playerError'));
     let player: PlayerAdapter;
+    const itemId0 = state.item.id;
     try {
+      if (media.kind === 'youtube') {
+        await loadYouTubeApi();
+        startTiming.mark('api', itemId0);
+      }
       player =
         media.kind === 'youtube'
           ? await createYouTubePlayer(slot, media.id, onError)
@@ -2065,10 +2125,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     // Our bar is the remote of the sync test only. YouTube (Shorts too, 0.9.91.18) keeps its own bar: YouTube's rules
     // forbid anything of ours in front of its player (owner: "in Shorts too, its player; our menu is at the bottom").
+    startTiming.mark('ready', itemId0);
+    player = startTiming.watch(itemId0, player, roomTime);
     current = { player, slot, youtube: media.kind === 'youtube', own: media.kind === 'test' };
     // YouTube: our rail sits beside the video, never on it (0.9.92.8, YouTube's rule, owner's pick 2A / 4A).
     $('#theater').classList.toggle('yt-rail', media.kind === 'youtube');
     engine.attach(player);
+    startTiming.mark('attach', itemId0);
     if (mutedForTv) player.setMuted?.(true);
     measureSwitch(state, player, token);
     reportLayout();
@@ -3835,7 +3898,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     };
     // Card SH1 (2): a Short's short lead-in is silent (nothing of ours over the YouTube player); only a countdown
     // video shows the numbers.
-    const left = () => (state.paused || !state.item || !countdownMedia(state.item.media) ? 0 : state.updatedAt - clock.now());
+    // Card VS1: alone the hold is a silent lead-in (my player loads), not a "3-2-1".
+    const people = members.filter((m) => !m.tv).length;
+    const left = () => (state.paused || !state.item || !countdownMedia(state.item.media) || people < 2 ? 0 : state.updatedAt - clock.now());
     if (left() <= 0) {
       stop();
       countdownEl?.remove();
@@ -3995,6 +4060,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** `fromList`: "＋ Queue" on a results list (card SR2): the box keeps its words and the list stays open. */
   function addMedia(media: Media, mode: 'load' | 'enqueue', title?: string, fromList = false): void {
     const add = () => {
+      if (mode === 'load' || !roomState?.item) startTiming.linkSent();
       send(title ? { t: mode, media, title } : { t: mode, media });
       if (!fromList) {
         mediaInput.value = '';
@@ -4235,8 +4301,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function renderWaiting(): void {
     const banner = $('#waiting-banner');
     const names = waitingNames();
-    banner.hidden = waitingIds.length === 0;
-    banner.textContent = waitingIds.includes(myId ?? '') ? t('waitingForYou') : t('waitingFor', { names: names || '…' });
+    banner.hidden = waitingIds.length === 0 && loadingNote === null;
+    banner.textContent =
+      waitingIds.length === 0
+        ? t(loadingNote === 'retry' ? 'videoRetry' : 'videoLoading')
+        : waitingIds.includes(myId ?? '')
+          ? t('waitingForYou')
+          : t('waitingFor', { names: names || '…' });
     const toggle = $<HTMLInputElement>('#opt-wait');
     toggle.checked = roomSettings.waitForAll;
     toggle.disabled = !amHost();
