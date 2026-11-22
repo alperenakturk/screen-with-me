@@ -9,6 +9,8 @@
 //   commands 2 pause, 3 play, 4 seek). The fake snaps seeks to 4-second segments like Twitch: the room must not jump
 //   again and again. Kick live: no protocol; the frame opens when the room plays and closes when it pauses.
 //
+//   HLS (.m3u8): a real VP9 stream from hls/ (served at a fake https host) plays through hls.js in both browsers.
+//
 //   npm run build && wrangler dev (port 8787), then: node scripts/harness/players/run.cjs [site]
 const { chromium } = require('playwright');
 
@@ -189,10 +191,51 @@ async function twitch(browser) {
   await ben.context().close();
 }
 
+async function hls(browser) {
+  const fs = require('fs');
+  const path = require('path');
+  const room = 'hl' + Math.random().toString(36).slice(2, 8);
+  const serve = async (page) =>
+    page.route('https://streams.example.com/hls/**', (r) => {
+      const file = path.join(__dirname, 'hls', path.basename(new URL(r.request().url()).pathname));
+      const type = file.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp4';
+      return r.fulfill({ status: 200, contentType: type, headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(file) });
+    });
+  const alex = await person(browser, room, 'Alex', 'wizard');
+  const sam = await person(browser, room, 'Sam', 'elf');
+  await serve(alex);
+  await serve(sam);
+  // Chromium now plays HLS by itself (Sam takes that road); Alex acts as a browser without it (Firefox, older
+  // Chromium), so his stream goes through hls.js.
+  await alex.evaluate(() => {
+    const own = HTMLMediaElement.prototype.canPlayType;
+    HTMLMediaElement.prototype.canPlayType = function (type) {
+      return /mpegurl/i.test(type) ? '' : own.call(this, type);
+    };
+  });
+  await paste(alex, 'https://streams.example.com/hls/stream.m3u8');
+  const at = (page) => page.evaluate(() => document.querySelector('#player video')?.currentTime ?? -1);
+  const moving = await until(async () => (await at(alex)) > 1 && (await at(sam)) > 1, 20000);
+  check(!!moving, 'HLS: an .m3u8 link plays for both people', JSON.stringify([await at(alex), await at(sam)]));
+  const viaHls = await alex.evaluate(() => (document.querySelector('#player video')?.currentSrc ?? '').startsWith('blob:'));
+  check(viaHls, 'HLS: without native HLS the stream goes through hls.js (a blob: source)');
+  const native = await sam.evaluate(() => (document.querySelector('#player video')?.currentSrc ?? '').endsWith('.m3u8'));
+  check(native, 'HLS: with native HLS the video plays the address itself');
+  await sam.evaluate(() => {
+    const v = document.querySelector('#player video');
+    v.currentTime = 20;
+  });
+  const seeked = await until(async () => Math.abs((await at(alex)) - (await at(sam))) < 1.5 && (await at(alex)) > 19, 10000);
+  check(!!seeked, 'HLS: Sam jumps to 0:20 → Alex follows', JSON.stringify([await at(alex), await at(sam)]));
+  await alex.context().close();
+  await sam.context().close();
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   await soundcloud(browser);
   await twitch(browser);
+  await hls(browser);
   await browser.close();
   console.log(failed ? `\n✗ ${failed} checks failed` : '\n✓ Players harness passed');
   process.exit(failed ? 1 : 0);
