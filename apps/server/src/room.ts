@@ -2698,10 +2698,11 @@ void _exhaustive;
 
 /**
  * Security L4: a film page's title is chosen by the person who opened it, so its site's name goes with it ("Title ·
- * site.example"), and nobody can make a page look like it is somewhere else.
+ * site.example"), and nobody can make a page look like it is somewhere else. A radio station's name is the
+ * sender's too (card SRC3, security review 5, R5-4): its stream's host goes with it ("Station · stream.example").
  */
 function withHost(media: Media, title: string): string {
-  if (media.kind !== 'page') return title;
+  if (media.kind !== 'page' && media.kind !== 'radio') return title;
   let host = '';
   try {
     host = new URL(media.url).hostname.replace(/^www\./, '');
