@@ -1,0 +1,9 @@
+# Well-known cities: a "city with millions of inhabitants" or a "metropolis" (wider classes such as "city" time out),
+# in exactly one UN member state, fame >= 60 sitelinks.
+SELECT DISTINCT ?x ?xEn ?xTr ?xSl ?c WHERE {
+  VALUES ?cls { wd:Q1637706 wd:Q200250 }
+  ?x wdt:P31 ?cls; wikibase:sitelinks ?xSl FILTER(?xSl >= 60)
+  ?x wdt:P17 ?c. ?c wdt:P463 wd:Q1065.
+  ?x rdfs:label ?xEn FILTER(lang(?xEn) = "en")
+  OPTIONAL { ?x rdfs:label ?xTr FILTER(lang(?xTr) = "tr") }
+}

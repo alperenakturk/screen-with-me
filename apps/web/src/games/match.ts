@@ -1,7 +1,7 @@
 // Two-player board games in the room's game window: tic-tac-toe, Four in a Row and, inside 🎲 Classics (P6, the owner's
 // picks in `docs/internal/design/games/classics.md`), dama, chess (P7), backgammon (P8) and reversi from a game shelf. The first two people sit (X / O, red /
 // yellow, white / black), later ones watch; when a seat is free, a watcher can sit, and a lone player can play against
-// Stub the bot (easy / medium; it plays on the server with the same rules). Stub is also the referee: it says
+// Stub the bot (one button, GP1; it plays on the server with the same rules). Stub is also the referee: it says
 // whose turn it is and cheers the winner. The server checks every move; this page only draws what it gets.
 
 import './classics.css';
@@ -776,14 +776,13 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
     const canBot = seat !== -1 && (!other || !other.online || !!other.bot);
     botBox.hidden = !canBot;
     if (canBot) {
-      const level = (n: 1 | 2, label: string) => {
-        const b = el('button', { type: 'button', class: `btn small-btn cl-bot-level${other?.bot === n ? ' on' : ''}` }, label);
-        b.addEventListener('click', () => send({ t: 'bot', level: n }));
-        return b;
-      };
+      // GP1 (owner, 22 Nov 2026): one bot, no Easy / Medium choice. Stub plays its stronger level everywhere except
+      // tic-tac-toe, where the stronger level is perfect play and could never be beaten.
+      const play = el('button', { type: 'button', class: 'btn small-btn cl-bot-level' }, stubArt('small', 'cl-bot-icon'), t('classics.botPlay'));
+      play.addEventListener('click', () => send({ t: 'bot', level: kind === 'xox' ? 1 : 2 }));
       const leave = el('button', { type: 'button', class: 'btn small-btn cl-bot-leave', title: t('classics.botLeave'), 'aria-label': t('classics.botLeave') }, '✕');
       leave.addEventListener('click', () => send({ t: 'bot', level: 0 }));
-      botBox.replaceChildren(el('span', { class: 'cl-bot-label' }, stubArt('small', 'cl-bot-icon'), other?.bot ? '' : t('classics.bot')), level(1, t('classics.botEasy')), level(2, t('classics.botMedium')), other?.bot ? leave : '');
+      botBox.replaceChildren(...(other?.bot ? [el('span', { class: 'cl-bot-label' }, stubArt('small', 'cl-bot-icon'), t('classics.botName')), leave] : [play]));
     }
     // Classics (CL2): the picker alone, or the board; "Change game" in the head brings the picker back at any time.
     shelfButton.hidden = !classics || shelfOpen || seat === -1;

@@ -9894,6 +9894,15 @@ html:not(.shell-film) :is(.player, .player iframe) {
   background: #000;
 }
 
+/* Card SRC3-fix1 part 2 (owner: white bars beside a 4:3 Vimeo video): our pages are `color-scheme: dark`, the players'
+   embed pages are light and transparent around the picture (Vimeo's default `transparent=1`). Chrome paints a
+   cross-origin frame whose scheme differs from its element's on an opaque canvas of the frame's own scheme: white.
+   A light scheme on the frame element matches light embeds (transparent: our #000 shows through) and gives dark
+   embeds their own dark canvas, so a letterbox is never white, for every player in a frame. */
+.slot iframe {
+  color-scheme: light;
+}
+
 /* Sweep-2 #12: on the film page in fullscreen our notes start below a typical player's own top bar. */
 html.shell .theater:is(:fullscreen, .fake-fs) .action-notice {
   top: 64px;

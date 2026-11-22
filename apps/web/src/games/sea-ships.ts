@@ -3,7 +3,7 @@
 // ship of length n is n × 100 wide and 100 high. The page lays a ship over its cells and turns it for a ship that runs
 // down. One source for the game and the design previews (`docs/internal/design/games/sea-ships/`).
 
-export const SEA_THEMES = ['navy', 'pirate', 'toys'] as const;
+export const SEA_THEMES = ['navy', 'pirate', 'toys', 'viking', 'snacks'] as const;
 export type SeaTheme = (typeof SEA_THEMES)[number];
 export const DEFAULT_SEA_THEME: SeaTheme = 'navy';
 
@@ -77,7 +77,56 @@ function toys(len: number): string {
   return svg(len, `${shadow}<path d="${hull(w)}" fill="#ffffff" stroke="#1a4f96" stroke-width="5"/><clipPath id="toy5"><path d="${hull(w, 22, 78, 20)}"/></clipPath><g clip-path="url(#toy5)">${stripes}</g>${funnels}<circle cx="${w - 40}" cy="50" r="8" fill="#e8413c"/>`);
 }
 
-const DRAW: Record<SeaTheme, (len: number) => string> = { navy, pirate, toys };
+/** GP1 Vikings: a dark longship seen from above, a few big round shields, a big red-and-white striped sail across
+ * it and a smiling green dragon head at the bow (the sail tells it apart from the Pirates at a glance). */
+function viking(len: number): string {
+  const w = len * 100;
+  let parts = `<path d="${hull(w, 20, 90)}" fill="#000" opacity=".28"/><path d="${hull(w)}" fill="#5c3b28" stroke="#2e1a0e" stroke-width="5"/><path d="${hull(w, 28, 72, 26)}" fill="#7d5235"/>`;
+  const colors = ['#2f7de1', '#ffd23f', '#e8413c'];
+  const shield = (x: number, y: number, i: number) => `<circle cx="${x}" cy="${y}" r="15" fill="${colors[i % 3]}" stroke="#2e1a0e" stroke-width="4"/><circle cx="${x}" cy="${y}" r="5" fill="#2e1a0e"/>`;
+  // One big sail per ship (two on the longest), wider than the hull like a real square sail.
+  const sails = len === 5 ? [w * 0.34, w * 0.66] : [w * (len === 2 ? 0.42 : 0.46)];
+  const free = (x: number) => sails.every((c) => Math.abs(x - c) > 48);
+  let i = 0;
+  for (let x = 46; x <= w - 84; x += 52) if (free(x)) parts += shield(x, 22, i) + shield(x, 78, i + 1), i++;
+  for (const cx of sails) {
+    parts += `<rect x="${cx - 24}" y="0" width="48" height="100" rx="10" fill="#fff3e0" stroke="#7a2a1a" stroke-width="4"/>`;
+    for (const y of [20, 60]) parts += `<rect x="${cx - 22}" y="${y}" width="44" height="20" fill="#e8413c"/>`;
+    parts += `<circle cx="${cx}" cy="50" r="7" fill="#2e1a0e"/>`;
+  }
+  // The dragon head at the bow and its tail curl at the stern.
+  parts += `<path d="M22 50q-16 -6 -10 -22" stroke="#3fae6a" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="${w - 20}" cy="50" r="19" fill="#3fae6a" stroke="#1e6b3c" stroke-width="4"/><circle cx="${w - 14}" cy="43" r="5.5" fill="#fff"/><circle cx="${w - 12.5}" cy="43" r="2.8" fill="#1d1d24"/><path d="M${w - 28} 57q7 6 14 0" stroke="#1e6b3c" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  return svg(len, parts);
+}
+
+/** GP1 Snack boats (a nod to Snack Bar): a banana, a watermelon slice, a hot dog and a long sandwich afloat. */
+function snacks(len: number): string {
+  const w = len * 100;
+  const shadow = `<ellipse cx="${w / 2}" cy="58" rx="${w / 2 - 10}" ry="36" fill="#000" opacity=".25"/>`;
+  const flag = (x: number, color: string) => `<path d="M${x} 56V4" stroke="#c99a5a" stroke-width="6" stroke-linecap="round"/><path d="M${x} 4l40 14l-40 14z" fill="${color}" stroke="#7a2a1a" stroke-width="3"/>`;
+  if (len === 2) {
+    return svg(len, `<path d="M16 22Q100 70 184 22Q198 18 194 36Q100 128 6 36Q2 18 16 22Z" fill="#000" opacity=".25" transform="translate(0 6)"/><path d="M16 14Q100 62 184 14Q198 10 194 30Q100 124 6 30Q2 10 16 14Z" fill="#ffd23f" stroke="#c99400" stroke-width="5" stroke-linejoin="round"/><path d="M34 52Q100 90 166 52" stroke="#f0b400" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="10" cy="20" r="9" fill="#6b4a1e"/><circle cx="190" cy="20" r="9" fill="#6b4a1e"/>`);
+  }
+  if (len === 3) {
+    const seeds = [70, 110, 150, 190, 230].map((x, i) => `<ellipse cx="${x}" cy="${i % 2 ? 58 : 44}" rx="5" ry="8" fill="#1d1d24" transform="rotate(${i % 2 ? 20 : -20} ${x} ${i % 2 ? 58 : 44})"/>`).join('');
+    return svg(len, `${shadow}<path d="${hull(w)}" fill="#ff5a6e" stroke="#2e8b4a" stroke-width="9"/><path d="${hull(w, 20, 80, 20)}" fill="none" stroke="#d9f5c7" stroke-width="5"/>${seeds}`);
+  }
+  if (len === 4) {
+    let mustard = `M30 50`;
+    for (let x = 30, i = 0; x < w - 30; x += 24, i++) mustard += `L${x + 12} ${i % 2 ? 42 : 58}`;
+    return svg(len, `${shadow}<rect x="10" y="12" width="${w - 20}" height="76" rx="38" fill="#e9a55a" stroke="#a5652a" stroke-width="5"/><rect x="4" y="33" width="${w - 8}" height="34" rx="17" fill="#c8503c" stroke="#7d2a1e" stroke-width="4"/><path d="${mustard}" stroke="#ffd23f" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
+  }
+  // Five: a long sandwich with lettuce, tomato and two toothpick flags.
+  let lettuce = `M24 26`;
+  for (let x = 24; x < w - 24; x += 20) lettuce += `q5 -10 10 0q5 10 10 0`;
+  let lettuceLow = `M24 74`;
+  for (let x = 24; x < w - 24; x += 20) lettuceLow += `q5 10 10 0q5 -10 10 0`;
+  const tomato = [90, 190, 290, 390].map((x) => `<circle cx="${x}" cy="${x % 200 === 90 ? 26 : 74}" r="15" fill="#e8413c" stroke="#8e1c19" stroke-width="2"/>`).join('');
+  const sesame = [60, 120, 170, 230, 280, 340, 400, 440].map((x, i) => `<ellipse cx="${x}" cy="${i % 2 ? 58 : 42}" rx="5" ry="3" fill="#fff3d6"/>`).join('');
+  return svg(len, `${shadow}<path d="${lettuce}" stroke="#6cc04a" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${lettuceLow}" stroke="#6cc04a" stroke-width="8" fill="none" stroke-linecap="round"/>${tomato}<rect x="12" y="30" width="${w - 24}" height="40" rx="20" fill="#e8b26a" stroke="#a5652a" stroke-width="5"/>${sesame}${flag(150, '#2f7de1')}${flag(350, '#e8413c')}`);
+}
+
+const DRAW: Record<SeaTheme, (len: number) => string> = { navy, pirate, toys, viking, snacks };
 
 /** The SVG of a ship of `len` cells in `theme`, lying left to right (bow right). */
 export function shipSvg(theme: SeaTheme, len: number): string {

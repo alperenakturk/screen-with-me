@@ -471,9 +471,26 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `/channels/<c>/<id>`, `/groups/<g>/videos/<id>`, `/showcase|album/<n>/video/<id>`, `player.vimeo.com/video/<id>?h=`;
   other Vimeo pages stay film pages. Played in Vimeo's own embed player `player.vimeo.com/video/<id>?h&dnt=1` (its own
   bar; no `fullscreen` in `allow`, the room's fullscreen holds it) driven by player.js's postMessage protocol spoken
-  directly (no SDK script): `{method, value}` out (`addEventListener` per event after `ready`, `play`, `pause`,
-  `setCurrentTime`, `setMuted`, `getDuration`, `ping`), `{event, data}` / `{method, value}` in, objects or JSON strings;
-  a refused `play` (`error` with `method: 'play'` / `NotAllowedError`) = autoplay blocked. `seekNoise: false` (a seek
+  directly (no SDK script; wire format in `packages/shared/src/vimeo-protocol.ts`, unit tested, matching @vimeo/player
+  2.30): `{method, value}` out (`addEventListener` per event after ready, `play` / `pause` with `value: {}` like
+  player.js, `setCurrentTime`, `setMuted`, `getDuration`, `ping`), `{event, data}` / `{method, value}` in, objects or
+  JSON strings; ready = the `ready` event or the answer to our `ping` (`{method:'ping'}`). **Autoplay (card
+  SRC3-fix1):** only `NotAllowedError` on `play` = blocked ("Start watching", `vimeoPlayFailure`); `PasswordError` /
+  `PrivacyError` = the video's error; anything else, and no "play" back within `PLAY_CONFIRM_MS` (Vimeo loads the
+  video on its first play), settles `'ok'` and the engine asks again (before the fix a slow first play read as blocked:
+  the owner's "prompt + Loading the video" on live). `play` / `playing` events and three advancing `timeupdate`s in a
+  row mark it playing. The engine's `onAutoplayCleared` hides the prompt when the player plays after all (late, or
+  from Vimeo's own bar; any player); `watchLoading` shows no "Loading the video…" while the prompt waits
+  (`engine.isAutoplayBlocked()`). Test Lab `player.autoplay` (reads prompt / loading note / engine state; `block` acts
+  as a refusal, `engine.labBlockAutoplay`); harness `scripts/harness/vimeo-autoplay/run.cjs` (CI job `site`: slow
+  start, refusal + one click + later seeks, play from Vimeo's bar, the lab command). No muted-autoplay fallback (none
+  of our players has one; YouTube neither). **Letterbox (part 2):** our pages are `color-scheme: dark`; a light,
+  transparent embed (Vimeo's default `transparent=1`) in a dark-scheme frame gets an opaque white canvas from Chrome
+  (white side bars on a 4:3 video). `room.css` `.slot iframe { color-scheme: light }` makes every player frame either
+  transparent over our `#000` or dark; `player.autoplay` reports `frame: {host, scheme}`; harness
+  `scripts/harness/player-letterbox/run.cjs` (CI `site`; Vimeo, SoundCloud, Twitch). TikTok: still `buffering` when
+  `PLAY_CONFIRM_MS` runs out = a slow start, not blocked. SoundCloud's widget never reports a refusal, so its timeout
+  still reads as blocked; `onAutoplayCleared` takes the prompt away once it plays. `seekNoise: false` (a seek
   gives `seeked`, no play / pause). Always 1× (`VIMEO_RATE`; speed only on paid accounts). Room view, gets the
   countdown. Titles from Vimeo's oEmbed (`titles.ts`), title key `vm:<id>`. CSP `frame-src https://player.vimeo.com`.
   Privacy policy "Vimeo videos". Harness `scripts/harness/vimeo/run.cjs` (fake player, 12 checks); the real player is
@@ -1591,7 +1608,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **Classics in the video's place (GFIT1):** `.xox-page.mt` carries `data-fill` (match.ts), so it fills the box
   (stage.ts `fills`). From a 6 : 5 box (`classics.css` "GFIT1") the board's column is the biggest square the height
   allows (backgammon 1.45 : 1, Four in a Row 7 : 6), capped by the width left beside the shared `--game-side` column;
-  the bar (score and 👁 on one line, Stub and its levels on their own), seats, status (three lines) and buttons stack in
+  the bar (score and 👁 on one line, Stub and its button on their own), seats, status (three lines) and buttons stack in
   that column, the two centred as one block. Its rows are `min-content`, not `auto` (QA-3, QA4 sweep): in an upright
   tablet's short box (≈ 714 × 304) auto rows were squeezed below what they hold and the "Waiting…" seat covered Stub's
   Easy / Medium; now the table overflows and `refit` scales the game a little. Under 720 px of layout "(you)" is for screen readers only and backgammon's
@@ -1607,7 +1624,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   seat O (`BOT_KEY`, `GamePerson.bot`) and answers after `BOT_DELAY_MS` 700; a person can take its seat. The hall hides
   the XOX / Four in a Row cards (`HALL_KINDS` in `gallery.ts`); `match.ts` `mountMatch(app, tableKind)` draws the shelf
   (`#cl-shelf-open`), the dama board (`.dama-board`, `.dama-cell` picked / target / movable / king), the referee
-  (`.cl-ref-mascot`) and the bot offer (`.cl-bot-level`). Tests: unit `dama.test.ts`, `bot.test.ts`, e2e `classics.mjs`,
+  (`.cl-ref-mascot`) and the bot offer (`.cl-bot-level`: since GP1 one "Play vs bot" button, no Easy / Medium choice; it sends level 2, tic-tac-toe level 1 because level 2 there is perfect play; the server and protocol still take both levels). Tests: unit `dama.test.ts`, `bot.test.ts`, e2e `classics.mjs`,
   harness `scripts/harness/classics/run.cjs`. **Chess (P7, 0.9.97.46):** kind `chess` in `GAME_KINDS`, rules
   `games/chess.ts` (`ChessState`: `kinds` one letter a cell, `castle`, `ep`, `halfmove`, `seen`, `check`, `end`
   mate / stalemate / fifty / repeat / material, `from`), checked by perft counts in `chess.test.ts`; the page's chess
@@ -1722,8 +1739,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`aim` parsing), e2e `sea-many.mjs` (relayed to players and the watcher, not to the shooter; out of turn / own sea
   dropped), sea harness (Kim's hover reaches the sockets; Lee's aim at Kim and at Max on Kim's page).
   SB2 part 3, ship themes: `games/sea-ships.ts` draws every ship as our own SVG (`shipSvg(theme, len)`, lying left to
-  right, one cell = 100 units; themes `navy` (default), `pirate`, `toys`; previews and their renderer in
-  `docs/internal/design/games/sea-ships/`). Each sea's grid has a `.sea-fleet` layer under the cells (rows `z-index 1`):
+  right, one cell = 100 units; themes `navy` (default), `pirate`, `toys`, and since GP1 (22 Nov 2026) `viking` (shields, striped sail, dragon head) and `snacks` (banana, watermelon slice, hot dog, long sandwich); previews and their renderer in
+  `docs/internal/design/games/sea-ships/`; the head's picker shows all five; on a phone, or where the head (as wide as the board) is under about 340 px, the avatar and "Ships" label give way). GP1 also made the bot offer one "Play vs bot" button (`.sea-bot-level`, level 2; Stub's name and ✕ once seated), as in the Classics. Each sea's grid has a `.sea-fleet` layer under the cells (rows `z-index 1`):
   one `.sea-ship` per known ship (mine, a watcher's or the end's `ships`, every sunk ship), placed by `--r` / `--c` /
   `--len` over the grid's 4 px padding, a ship running down is the same drawing turned (`container-type: size`,
   `100cqh` wide); ship cells stay see-through so hits, the sunk cross, the ghost and the picked outline show on the
@@ -1741,6 +1758,25 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   level select `.ff-level` sits beside the category select; the share line names a level other than Medium. The Duel's
   `settings` take `level` (state `level`, the tag shows it); the table's day word is the solo game's word at that level.
   Both "?" guides end with "Which words count". Lab `fiveFrames.level` (arg a level) switches it and reports the word count and today's answer.
+  **FW4 categories and word sources (22 Nov 2026, the owner's pick):** `CATEGORY_IDS` gained `body`, `clothes`,
+  `plants` (only ever appended: a category's shuffle uses its place); lists `scripts/words/<lang>-cat-<id>.txt`, English
+  picked by us from Open English WordNet candidates (CC BY 4.0, credited in `third-party-notices.txt`), Turkish from
+  Wikidata's Turkish labels (CC0) checked against Zemberek; ≥ 21 words each, none shared with another category
+  (`words.test.ts` "Five Frames categories (FW4)"); names in the chunk's `TEXT` (🫀 Body / Vücut, 👕 Clothes / Giysiler,
+  🌱 Plants / Bitkiler). English stopped using FrequencyWords (CC BY-SA): what shipped is frozen in
+  `en-answers-v2.txt` (answer + band), `en-guesses-v2.txt`, `en-catbands-v2.txt` (so no day's word moved: answers,
+  bands and the first seven categories are byte-identical), and SCOWL's size levels decide anything new
+  (`GUESS_SIZE` 60, `CATEGORY_SIZE` 70, `BAND_SIZE` 20 / 35; country and city names only count inside their category).
+  Turkish keeps the subtitle filter (no permissive Turkish frequency list). `python3 scripts/words/build-words.py
+  --check` stays the CI guard. Lab `fiveFrames.category` takes the new ids too.
+  **GC1 word trim (22 Nov 2026):** `words/retired.ts` (`RETIRED["<lang>:daily" | "<lang>:<category>"]`, `RETIRED_FROM_DAY` 25)
+  names obscure, odd and crude answers (EN 140 daily + 7 cities, TR 41 daily + 11 in categories); the words stay in
+  the lists and stay allowed guesses. `answerFor(…, retired)`: from day 25 a list with retired words plays a fresh walk
+  over the rest (`RETIRED_SALT`), days 1–24 keep drawing from the whole list, so no past day moves; `levelAnswer` /
+  `categoryAnswer` pass `retiredWords(lang, list)`; the Duel's practice words skip them too. `retired.ts` is frozen from
+  day 25 on (a later trim needs a second trim day). Test `five-frames.test.ts` "Five Frames answer trim (GC1)" (a
+  fingerprint of days 1–24 from before the change; 400 days from 25 without a retired word; categories keep ≥ 21).
+  Lab `fiveFrames.day` (arg 3 = 25 Nov) shows a day after the trim. Review: `docs/internal/design/games/five-frames-word-trim.md`.
   **⚔️ Five Frames Duel (card FFDUEL, `docs/internal/design/games/five-frames-duel.md`):** room kind `duel`, its own
   object `Duel` (`apps/server/src/duel.ts`, binding `DUELS`, migration `v14`, `/api/duel/:id/ws`) on the Sea pattern:
   the word and every guess live only there; each connection's `view` carries my own words, everyone's marks (`score`),
@@ -1901,6 +1937,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   no three levels in a row, the winner orders), e2e `quiz.mjs` (no `lv`, a hard right answer ≤ 200) and
   `quiz-tournament.mjs` (default `points`, only the host sets trophies; finale 200 / 0 / 0, an exact tie 200 / 150, a
   three-way distance tie 200 / 150 / 100; +900 / +300 / +200). Sources for more questions: `docs/internal/research/quiz-sources.md`.
+  **WD1 questions from Wikidata (22 Nov 2026, the owner's pick):** `scripts/quiz-import/` builds the seventh bank
+  (`quiz-questions-7.ts`, one file per family in `quiz-bank-7/`) from Wikidata facts (CC0; credited in
+  `third-party-notices.txt`). Steps: `queries/*.rq` (one SPARQL query per family; `#BATCH countries` runs one per 15
+  countries) → `NODE_USE_ENV_PROXY=1 node scripts/quiz-import/fetch.mjs [family]` (needs `query.wikidata.org`; writes
+  the checked-in snapshot `data/*.json`; without arguments only missing families, `REFETCH=1` all) →
+  `node --experimental-strip-types scripts/quiz-import/build.mjs` (offline, seeded per item: questions, wrong options of
+  the same type, same continent and similar fame, levels by fame thirds; checks: duplicates against the earlier banks,
+  the answer not in the question, no two readings alike, length, a UN-member and disputed-territory blocklist
+  (`CONTESTED`, `DISPUTED_SIZE`), counts not projections (populations ≤ 2024), caps per family and per answer;
+  writes `.cache/quiz-import/` and `review.md`) → a review pass reads `review.md` and adds turned-down ids with a
+  reason to `review-rejects.json` → `node scripts/quiz-import/emit.mjs` (writes the bank files, one entry a line with
+  `// wd:Q…` naming its source). Turkish: Wikidata's Turkish labels without their disambiguation, `trGenitive` for
+  the apostrophe suffix (`FRONT` lists names said with a front vowel: Nepal'in). Families: capital, city, currency,
+  language, population (guess, millions), area (guess, km²), element (symbol ↔ name, atomic number as a guess),
+  mountain (guess, m), river (guess, km). Once released a family file only grows at its end (ids are positions); a
+  wrong fact is fixed in place. `SEEN_CHARS` 1800 (10 800 ids) and the hello cap 2200 for the bigger bank (older
+  browsers send a shorter bitmap). Test: `quiz.test.ts` "Quiz bank from Wikidata" (bilingual, well formed, a source
+  per line).
   **QZ5b: Quiz fills the video's place (21 Nov 2026).** `.quiz-page` carries `data-fill` (quiz.ts, always: the lobby
   and podium keep lobby.css's card, centred in the box). Its own chunk stylesheet `games/quiz.css` (the older `.quiz-*`
   rules stay in room.css / lobby.css): in a question, reveal or topic pick the card (`.quiz-main`) takes the box's whole
@@ -2017,7 +2071,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `TEXT`, art from `docs/internal/design/side-games/garden/` in `games/art/garden/`). The scene's `#pot-1..3` groups are
   hidden and three pot buttons stand on the sill (26 / 50 / 74 %); a pot shows seed → sprout → the plant at 72 / 86 /
   100 %, a 💧 when water < 25 %, ✿ and a soft sway in bloom. The action bar acts on the chosen pot: 💧 Water, ✿ Pick,
-  or 🌰 seeds to plant; the album strip shows all 8 plants (found in colour). Ticks once a second with `room()`
+  or 🌰 seeds to plant; the album strip shows all 8 plants (found in colour). **GP1 (meters):** the pot's card is a grid (name + buttons on the first row, the text across the card under them; one column ≤ 420 px and in the wide-low layout); the text area is three lines (one column ≤ 420 px); a growing plant shows three meter rows (`.wg-meters`): 🌱 growth bar with a tick per stage and "Next stage in N min" (the bud: "Blooms in N min"; ✨ with Stub's lamp), 🌸 "Blooms in M min", 💧 water bar with "N min of water, then 4× slower" / "runs out in N min" (gold, under 25 %) / "Dry: grows 4× slower". Times are watched minutes from shared `secondsTo(pot, target, lamp)` / `nextStageAt` / `waterSecondsLeft` (no more watering assumed; unit tests in `garden.test.ts`); the Water button's tooltip says what watering does. Lab `garden.dry` empties every growing pot's water. The garden harness checks the meters. Ticks once a second with `room()`
   (`SoloRoom`: `catalog.ts`, now with `item {id, duration, position}`: `room.ts` reads the duration from the player and
   the position from the room's state); a film of ≥ 20 min within its last 10 s gives its seed once (`filmEnded`).
   Saves every 5 s, on a seed / bloom, on close and `pagehide`; one tab at a time (`windowGarden:tab`). Sounds
@@ -2277,7 +2331,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   times, still capped like a real second), `games.playing` "pretend the film plays" (`labRoom` gives the side games an
   hour-long `lab-film`, nothing is sent), `games.restore`); each side game registers its own while its window is open
   (`registerSideLab`): Snack Bar `snackBar.coins` / `.customer` / `.receipt` / `.badges` / `.place` / `.upgrades` (open recipes + all staff) / `.levels` (every stand to 30), Window Garden
-  `garden.grow` / `.bloom` / `.seeds` / `.hybrid` / `.sky` / `.rain` / `.visitor`, Five Frames `fiveFrames.answer` / `.day` / `.category` (FW1: a category or `daily`; logs its word count, hint and today's word).
+  `garden.grow` / `.dry` / `.bloom` / `.seeds` / `.hybrid` / `.sky` / `.rain` / `.visitor`, Five Frames `fiveFrames.answer` / `.day` / `.category` (FW1: a category or `daily`; logs its word count, hint and today's word).
   **Sandbox:** before a game's first cheat its real save is copied to `lab:real:<key>` (localStorage only, never synced);
   `games.restore` writes every copy back through `save` and fires `swm-lab-restore`, which the open games reload from.
   Harness `scripts/harness/lab-games/run.cjs` (25 checks, in CI). **Server powers (DL3b):** only a local test server has

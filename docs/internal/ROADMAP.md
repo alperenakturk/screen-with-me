@@ -301,6 +301,12 @@ implement, test, ship.
   the phone stays the remote (microphone, camera, typing, emojis), as in the hidden browser version. Senders: Chrome on
   Android (iPhone needs another path). Reuses the hidden 0.9.91.x code (TV room view, phone remote, pairing, calm sync
   profile). First a research note: Cast receiver limits, latency, Google's terms. Plan: `docs/internal/tv-design.md`.
+- **Party game "How well do you know us?"** (owner's idea, 22 Nov 2026; after 1.0, not to be built or shipped
+  before): a get-to-know-each-other table game for friends in a room. Each round asks a question about one player (or
+  everyone); the others guess or write what that person would answer, then the group picks the best or closest answer
+  and points go to the best guessers. Fun, light party-game tone. First step after 1.0: a Game Studio design note
+  (`docs/internal/design/games/`) with round types, scoring, safe question packs (EN first, then TR) and moderation of
+  typed answers (`cleanText`); then a card.
 - **Big services** (Netflix, Prime Video, Disney+, Spotify…): one service at a time; each starts with a research note
   (does the player accept commands, terms of service, regional differences). Everyone uses their own subscription;
   **DRM is never bypassed**; service names only in "works with …" form when it really works. Spotify is

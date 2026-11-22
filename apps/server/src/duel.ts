@@ -29,7 +29,7 @@ import {
   type DuelServerMessage,
   type DuelTime,
 } from '@swm/shared/games/duel';
-import { DEFAULT_LEVEL, dayNumber, decodeWords, levelAnswer, levelWords, normalize, score, type Lang, type Level } from '@swm/shared/games/five-frames';
+import { DEFAULT_LEVEL, dayNumber, decodeWords, levelAnswer, levelWords, normalize, retiredWords, score, type Lang, type Level } from '@swm/shared/games/five-frames';
 import * as EN from '@swm/shared/games/words/en';
 import * as TR from '@swm/shared/games/words/tr';
 import { GHOST_MS, closeAsGone, closeGhosts, nextGhostCheck, noteClose, touch, wasGhost } from './ghost.ts';
@@ -287,7 +287,9 @@ export class Duel extends DurableObject<Env> {
     // FW2: the level's word of the day (the same as the solo game's at that level), practice words from the level.
     const todays = levelAnswer(day, list.answers, list.bands, d.lang, d.level);
     if (d.dailyDone) {
-      d.answer = practiceWord(levelWords(list.answers, list.bands, d.level), todays, secureRandom);
+      // GC1: practice words skip the retired answers too (the solo game's daily walk does from day 25 on).
+      const retired = retiredWords(d.lang, 'daily');
+      d.answer = practiceWord(levelWords(list.answers, list.bands, d.level).filter((w) => !retired.has(w)), todays, secureRandom);
       d.daily = null;
     } else {
       d.answer = todays;

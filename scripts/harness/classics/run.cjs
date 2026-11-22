@@ -59,8 +59,8 @@ async function until(fn, ms = 6000) {
 
   await page.evaluate(() => document.querySelector('#game-stage .cl-box[data-board="dama"]').click());
   check(!!(await until(() => page.evaluate(() => document.querySelectorAll('#game-stage .dama-cell.mark-X').length === 16), 6000)), 'Dama is on the table: 16 white men');
-  const botOffer = await page.evaluate(() => { const b = document.querySelector('#game-stage .cl-bot'); return b && !b.hidden ? b.textContent : null; });
-  check(!!botOffer && /Stub/.test(botOffer), 'alone at the table: "Play against Stub" is offered', String(botOffer));
+  const botOffer = await page.evaluate(() => { const b = document.querySelector('#game-stage .cl-bot'); return b && !b.hidden ? { text: b.textContent, buttons: b.querySelectorAll('.cl-bot-level').length } : null; });
+  check(!!botOffer && /bot/i.test(botOffer.text) && botOffer.buttons === 1, 'alone at the table: one "Play vs bot" button, no level choice (GP1)', JSON.stringify(botOffer));
   await page.evaluate(() => [...document.querySelectorAll('#game-stage .cl-bot-level')][0].click());
   check(!!(await until(() => page.evaluate(() => document.querySelector('#game-stage #seat-1')?.classList.contains('bot')), 5000)), 'Stub takes the other seat');
 
@@ -130,8 +130,8 @@ async function until(fn, ms = 6000) {
   await page.evaluate(() => document.querySelector('#game-stage .cl-box[data-board="chess"]').click());
   const pieces = await until(() => page.evaluate(() => { const c = document.querySelectorAll('#game-stage .chess-board .dama-cell'); return c.length === 64 && document.querySelectorAll('#game-stage .chess-cell.piece-X').length === 16 ? [...c].slice(0, 8).map((x) => x.textContent.replace('\uFE0E', '')).join('') : null; }), 6000);
   check(pieces === '♜♞♝♛♚♝♞♜', 'chess is on the table: 16 white pieces, the black back row in order', String(pieces));
-  await page.evaluate(() => [...document.querySelectorAll('#game-stage .cl-bot-level')][1].click());
-  check(!!(await until(() => page.evaluate(() => document.querySelector('#game-stage #seat-1')?.classList.contains('bot')), 5000)), 'Stub (medium) sits down for chess');
+  await page.evaluate(() => [...document.querySelectorAll('#game-stage .cl-bot-level')][0].click());
+  check(!!(await until(() => page.evaluate(() => document.querySelector('#game-stage #seat-1')?.classList.contains('bot')), 5000)), 'Stub sits down for chess');
   // e2 → e4 by two clicks: the pawn lights e3 and e4.
   const targets = await page.evaluate(async () => {
     const cells = document.querySelectorAll('#game-stage .chess-board .dama-cell');
@@ -165,7 +165,7 @@ async function until(fn, ms = 6000) {
   await page.evaluate(() => document.querySelector('#game-stage .cl-box[data-board="backgammon"]').click());
   const start = await until(() => page.evaluate(() => { const p = document.querySelectorAll('#game-stage .bg-board .bg-point'); return p.length === 24 ? document.querySelectorAll('#game-stage .bg-board .bg-checker.piece-X').length : null; }), 6000);
   check(start === 15, 'backgammon is on the table: 24 points, 15 white checkers shown', String(start));
-  await page.evaluate(() => [...document.querySelectorAll('#game-stage .cl-bot-level')][1].click());
+  await page.evaluate(() => [...document.querySelectorAll('#game-stage .cl-bot-level')][0].click());
   await until(() => page.evaluate(() => document.querySelector('#game-stage #seat-1')?.classList.contains('bot')), 5000);
   const rollShown = await until(() => page.evaluate(() => { const r = document.getElementById('bg-roll'); return r && !r.hidden; }), 5000);
   check(!!rollShown, 'my turn: a Roll button under the board');
@@ -208,7 +208,7 @@ async function until(fn, ms = 6000) {
   await page.evaluate(() => document.querySelector('#game-stage .cl-box[data-board="reversi"]').click());
   const rvStart = await until(() => page.evaluate(() => { const c = document.querySelectorAll('#game-stage .rv-board .rv-cell'); return c.length === 64 ? [document.querySelectorAll('#game-stage .rv-cell.mark-X').length, document.querySelectorAll('#game-stage .rv-cell.mark-O').length].join('/') : null; }), 6000);
   check(rvStart === '2/2', 'reversi is on the table: 8 × 8, two discs each in the middle', String(rvStart));
-  await page.evaluate(() => [...document.querySelectorAll('#game-stage .cl-bot-level')][1].click());
+  await page.evaluate(() => [...document.querySelectorAll('#game-stage .cl-bot-level')][0].click());
   await until(() => page.evaluate(() => document.querySelector('#game-stage #seat-1')?.classList.contains('bot')), 5000);
   const hints = await until(() => page.evaluate(() => { const t = [...document.querySelectorAll('#game-stage .rv-cell.target:not(:disabled)')]; return t.length ? t.map((c) => [...c.parentNode.children].indexOf(c)).join(',') : null; }), 5000);
   check(hints === '19,26,37,44', 'my turn: the four legal cells light up (and only they can be pressed)', String(hints));

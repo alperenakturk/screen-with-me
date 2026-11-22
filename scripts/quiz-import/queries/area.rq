@@ -1,0 +1,5 @@
+# Area of UN member states, normalised to square metres.
+SELECT ?c ?n WHERE {
+  ?c wdt:P463 wd:Q1065; wdt:P31 wd:Q3624078; p:P2046 ?st.
+  ?st psn:P2046/wikibase:quantityAmount ?n; wikibase:rank ?rank FILTER(?rank != wikibase:DeprecatedRank)
+}

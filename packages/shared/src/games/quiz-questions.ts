@@ -16,6 +16,7 @@ import { QUIZ_BANK_3 } from './quiz-questions-3.ts';
 import { QUIZ_BANK_4 } from './quiz-questions-4.ts';
 import { QUIZ_BANK_5 } from './quiz-questions-5.ts';
 import { QUIZ_BANK_6 } from './quiz-questions-6.ts';
+import { QUIZ_BANK_7 } from './quiz-questions-7.ts';
 
 
 export type QuizOptions = readonly [correct: string, wrong1: string, wrong2: string, wrong3: string];
@@ -568,4 +569,5 @@ export const QUIZ_BANK: readonly QuizEntry[] = [
   ...QUIZ_BANK_4,
   ...QUIZ_BANK_5,
   ...QUIZ_BANK_6,
+  ...QUIZ_BANK_7,
 ];

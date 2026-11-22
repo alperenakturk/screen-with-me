@@ -365,3 +365,17 @@ html.phone .sea-theme { height: 44px; }
 @media (prefers-reduced-motion: reduce) { .sea-ship.sinking { animation: none; } .sea-ship { transition: none; } }
 /* First look: while I place, the head's small label reads "Ships" (what the picker beside it changes). */
 .sea-themes { align-items: center; }
+/* GP1: one "Play vs bot" button (Stub's icon inside); once Stub sits, "Stub" and ✕ share one line. */
+.sea-bot-level { display: inline-flex; align-items: center; gap: 4px; }
+.sea-bot-level .sea-bot-icon { width: 18px; height: 18px; flex: none; }
+.sea-bot .sea-bot-label { flex-basis: auto; color: var(--text); }
+/* GP1: five themes in my sea's head while placing: on a phone the picker takes the label's room (the group keeps its
+   "Ships" name for screen readers). */
+html.phone .sea-head:has(.sea-themes) :is(.sea-name, .sea-avatar) { display: none; }
+html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
+/* The head is as wide as the board (min(100cqw, 100cqh - 46px)): under about 340 px the five boats take the whole
+   head too (an upright tablet's game box), never cutting the label to one letter. */
+@container (max-width: 340px) or (max-height: 386px) {
+  .sea-head:has(.sea-themes) :is(.sea-name, .sea-avatar) { display: none; }
+  .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
+}

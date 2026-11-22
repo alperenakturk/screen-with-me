@@ -285,6 +285,11 @@ jobs:
       - name: A failed chunk waits for the network
         run: node scripts/harness/offline-reload/run.cjs http://localhost:8787
 
+      # Card SRC3-fix1: Vimeo and "Start watching": a slow first play shows no prompt, a real refusal shows it without
+      # "Loading the video…", one click plays for good, a play from Vimeo's own bar clears it; the Test Lab command.
+      - name: Vimeo autoplay prompt
+        run: node scripts/harness/vimeo-autoplay/run.cjs http://localhost:8787
+
       # BH13: the outdated-extension notice (the link's dot; the bubble waits for the first-time tips; none on a phone).
       - name: Outdated extension notice
         run: node scripts/harness/ext-update/run.cjs http://localhost:8787
@@ -303,6 +308,10 @@ jobs:
       # scroll).
       - name: Phone Games tab strip
         run: node scripts/harness/phone-games-tab/run.cjs http://localhost:8787
+
+      # Card SRC3-fix1 part 2: a player in a frame (Vimeo, SoundCloud, Twitch) never shows white side bars.
+      - name: Player letterbox never white
+        run: node scripts/harness/player-letterbox/run.cjs http://localhost:8787
 
       # Card CAM2: cameras on a laptop at 1366 and 1920 (a window folded before opens with my picture, the friend gets
       # it, a refused camera says why and how next to the 📷 pressed, the Test Lab's camera.open).

@@ -1,0 +1,7 @@
+# Well-known mountains (>= 40 sitelinks) and their elevation in metres (normalised).
+SELECT ?x ?xEn ?xTr ?xSl ?n WHERE {
+  ?x wdt:P31 wd:Q8502; wikibase:sitelinks ?xSl FILTER(?xSl >= 40)
+  ?x p:P2044 ?st. ?st psn:P2044/wikibase:quantityAmount ?n; wikibase:rank ?rank FILTER(?rank != wikibase:DeprecatedRank)
+  ?x rdfs:label ?xEn FILTER(lang(?xEn) = "en")
+  OPTIONAL { ?x rdfs:label ?xTr FILTER(lang(?xTr) = "tr") }
+}
