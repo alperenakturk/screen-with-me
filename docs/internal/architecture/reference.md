@@ -1753,7 +1753,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`GUESS_SIZE` 60, `CATEGORY_SIZE` 70, `BAND_SIZE` 20 / 35; country and city names only count inside their category).
   Turkish keeps the subtitle filter (no permissive Turkish frequency list). `python3 scripts/words/build-words.py
   --check` stays the CI guard. Lab `fiveFrames.category` takes the new ids too.
-  **GC1 word trim (22 Nov 2026):** `words/retired.ts` (`RETIRED[lang][daily | <category>]`, `RETIRED_FROM_DAY` 25)
+  **GC1 word trim (22 Nov 2026):** `words/retired.ts` (`RETIRED["<lang>:daily" | "<lang>:<category>"]`, `RETIRED_FROM_DAY` 25)
   names obscure, odd and crude answers (EN 140 daily + 7 cities, TR 41 daily + 11 in categories); the words stay in
   the lists and stay allowed guesses. `answerFor(…, retired)`: from day 25 a list with retired words plays a fresh walk
   over the rest (`RETIRED_SALT`), days 1–24 keep drawing from the whole list, so no past day moves; `levelAnswer` /

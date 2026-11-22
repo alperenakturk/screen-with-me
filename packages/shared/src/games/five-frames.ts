@@ -125,7 +125,7 @@ const retiredSets = new Map<string, Set<string>>();
 export function retiredWords(lang: Lang, list: 'daily' | Category): ReadonlySet<string> {
   const key = `${lang}:${list}`;
   let set = retiredSets.get(key);
-  if (!set) retiredSets.set(key, (set = new Set((RETIRED[lang][list] ?? '').split(' ').filter(Boolean))));
+  if (!set) retiredSets.set(key, (set = new Set((RETIRED[key] ?? '').split(' ').filter(Boolean))));
   return set;
 }
 /** A walk after the trim gets its own shuffle (so it does not replay the old order's start). */
