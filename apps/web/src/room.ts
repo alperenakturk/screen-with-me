@@ -42,6 +42,7 @@ import { SyncEngine } from '@swm/shared/sync-engine';
 import { JoinFilter, personKey } from '@swm/shared/sound-policy';
 import { isPoolRegionChoice, POOL_KINDS, type PoolKind, type PoolRegionChoice } from '@swm/shared/youtube-search';
 import type { FeedKind } from '@swm/shared/feed';
+import type { ShortsMotion } from './ui/shorts-motion.ts';
 import { canShareSheet, hasMouse, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
 import { el } from './dom.ts';
 import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
@@ -1994,7 +1995,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     renderShorts();
     if (state.item && isShortItem(state.item)) {
       // Shorts'tan Shorts'a: yeni video aşağıdan (daha önce oynayansa yukarıdan) kayarak gelir.
-      if (shortsOn && isShortItem(before)) swipe(seenShorts.includes(state.item.id) ? 'down' : 'up');
+      if (shortsOn && isShortItem(before)) motion?.swipe(seenShorts.includes(state.item.id) ? 'down' : 'up', before?.media.kind === 'youtube' ? before.media.id : null);
       if (!seenShorts.includes(state.item.id)) seenShorts.push(state.item.id);
     }
     const token = ++mediaToken;
@@ -2055,6 +2056,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               ? await (await import('./players/vimeo.ts')).createVimeoPlayer(slot, media.id, media.hash, onError)
               : media.kind === 'soundcloud'
                 ? await (await import('./players/soundcloud.ts')).createSoundCloudPlayer(slot, media, onError)
+              : media.kind === 'radio'
+                ? await (await import('./players/radio.ts')).createRadioPlayer(slot, media.url, onError)
               : media.kind === 'twitch' || media.kind === 'live'
                 ? await (await import('./players/twitch.ts')).createStreamPlayer(slot, media, onError)
               : media.kind === 'test'
@@ -2886,6 +2889,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             start: shortStart && shortStart.item === roomState?.item?.id ? shortStart.offset : null,
           }),
       },
+      // Card SHW1: the wheel / swipe gestures seen, the moves they made and the last slide.
+      {
+        id: 'shorts.slide',
+        tab: 'status',
+        run: () =>
+          JSON.stringify({
+            view: shortsOn,
+            playing: roomState?.item?.media.kind === 'youtube' ? roomState.item.media.id : null,
+            ...motion?.report(),
+          }),
+      },
     ],
   }));
 
@@ -2906,7 +2920,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let shortsCssReady = false;
   let shortsCss: Promise<void> | null = null;
   const loadShortsCss = () =>
-    (shortsCss ??= import('./shorts.css').then(
+    (shortsCss ??= Promise.all([
+      import('./shorts.css'),
+      // Card SHW1: the wheel, swipe and slide come with the view.
+      loadChunk(() => import('./ui/shorts-motion.ts')).then((chunk) => {
+        motion = chunk?.createShortsMotion({
+          wrap: $('.player-wrap'),
+          catcher: $('#player'),
+          on: () => shortsOn,
+          busy: () => games.isOpen(),
+          next: () => shortsNext($('#shorts-next')),
+          prev: () => shortsPrev($('#shorts-prev')),
+        }) ?? null;
+      }),
+    ]).then(
       () => void (shortsCssReady = true),
       () => void (shortsCssReady = true),
     ));
@@ -2946,6 +2973,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       document.documentElement.classList.toggle('shorts-view', shortsOn);
       if (!shortsOn) document.documentElement.classList.remove('topbar-peek');
       drawShortsPanel();
+      // Card SHW1: the wheel catcher around the player starts in its middle.
+      requestAnimationFrame(() => motion?.rest());
     };
     // Görünümler arasında yumuşak geçiş (tarayıcı destekliyorsa): video yerinden süzülerek büyür/küçülür.
     // Sayfa çizilmiyorsa (arka plandaki sekme) geçiş hiç başlamayabilir: en geç 0,6 sn'de yine değişir.
@@ -2969,15 +2998,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }, 600);
   }
 
-  function swipe(direction: 'up' | 'down'): void {
-    const wrap = $('.player-wrap');
-    wrap.classList.remove('swipe-up', 'swipe-down');
-    void wrap.offsetWidth; // animasyon baştan başlasın
-    wrap.classList.add(`swipe-${direction}`);
-  }
-  $('.player-wrap').addEventListener('animationend', (event) => {
-    if (event.target === event.currentTarget) (event.currentTarget as HTMLElement).classList.remove('swipe-up', 'swipe-down');
-  });
+  /** Card SHW1: wheel / swipe gestures and the slide (`ui/shorts-motion.ts`, lazy with the Shorts view). */
+  let motion: ShortsMotion | null = null;
 
   function shortsNext(anchor: HTMLElement): void {
     const id = roomState?.item?.id;
@@ -3025,17 +3047,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'soundcloud' && kind !== 'twitch' && kind !== 'test') return;
     if (engine.requestSeek(event.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP)) event.preventDefault();
   });
-  // Fare tekerleği (videonun dışında; YouTube çerçevesi tekerleği kendisi alır): bir tık bir video.
-  let wheelAt = 0;
+  // Fare tekerleği videonun çevresinde (card SHW1: videonun üstündeki teker `#player` yakalayıcısından gelir): bir
+  // hareket bir video.
   $('.stage').addEventListener(
     'wheel',
     (event) => {
-      if (!shortsOn || games.isOpen() || Math.abs(event.deltaY) < 20 || (event.target as Element).closest('.reaction-bar, .shorts-chat')) return;
+      if (!shortsOn || games.isOpen() || (event.target as Element).closest('.reaction-bar, .shorts-chat')) return;
       event.preventDefault();
-      if (Date.now() - wheelAt < 900) return;
-      wheelAt = Date.now();
-      if (event.deltaY > 0) shortsNext($('#shorts-next'));
-      else shortsPrev($('#shorts-prev'));
+      // Lines (an old mouse) or pages count as a full notch.
+      motion?.step(event.deltaMode === 0 ? event.deltaY : Math.sign(event.deltaY) * 100);
     },
     { passive: false },
   );
@@ -3726,6 +3746,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     } else if (sources.source === 'podcasts') {
       sources.note('podcasts', raw.trim(), 'searched');
       void search.podcasts(raw);
+    } else if (sources.source === 'radio') {
+      sources.note('radio', raw.trim(), 'searched');
+      void search.radio(raw);
     } else if (sources.source === 'vimeo') {
       void search.vimeo(raw, (result) => {
         sources.note('vimeo', raw.trim(), result);

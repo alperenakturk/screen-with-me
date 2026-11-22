@@ -57,6 +57,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Player: an HLS stream link (.m3u8)', tr: 'Oynatıcı: bir HLS akış linki (.m3u8)' },
     help: { en: 'Writes what the site makes of an .m3u8 link (the argument, else a sample) and what plays here now. A stream should be "html5": it plays on the site (through hls.js where the browser can\'t).', tr: 'Sitenin bir .m3u8 linkinden (argüman, yoksa örnek) ne anladığını ve burada şu an ne oynadığını kayda yazar. Akış "html5" olmalı: sitede oynar (tarayıcı oynatamıyorsa hls.js ile).' },
   },
+  'player.radio': {
+    title: { en: 'Player: the radio station playing here', tr: 'Oynatıcı: burada çalan radyo istasyonu' },
+    help: { en: 'Writes what plays here now and whether the station\'s stream is open (it opens when the room plays and closes on pause).', tr: 'Burada şu an ne oynadığını ve istasyonun akışının açık olup olmadığını kayda yazar (oda oynayınca açılır, durunca kapanır).' },
+  },
   'pwa.state': {
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },
@@ -100,6 +104,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   'shorts.state': {
     title: { en: 'Shorts: which view, the way back, who speaks and the start', tr: 'Shorts: hangi görünüm, geri dönüş yolu, kim konuşuyor ve başlangıç' },
     help: { en: 'Writes the view (Shorts, room or none), whether "📱 Shorts view" is offered, who is speaking, how many seat faces show the green ring and where this Short started playing here (0 = from its very start) into the log.', tr: 'Görünümü (Shorts, oda ya da yok), "📱 Shorts görünümü" düğmesinin sunulup sunulmadığını, kimin konuştuğunu, kaç koltuk yüzünde yeşil halka olduğunu ve bu Short\'un burada kaçıncı saniyeden oynamaya başladığını (0 = en baştan) kayda yazar.' },
+  },
+  'shorts.slide': {
+    title: { en: 'Shorts: wheel, swipe and the slide', tr: 'Shorts: teker, kaydırma ve kayma' },
+    help: { en: 'Writes how many wheel / swipe steps and gestures came in, how many moves they made (one per gesture), the last slide (up or down, whether the old Short\'s picture went out) and whether reduce motion is on into the log.', tr: 'Kaç teker / kaydırma adımı ve hareketi geldiğini, kaç geçiş yaptıklarını (her harekette bir), son kaymayı (yukarı ya da aşağı, eski Short\'un resmi çıktı mı) ve hareketi azalt ayarının açık olup olmadığını kayda yazar.' },
   },
   'film.rate': {
     title: { en: 'Rate the film: start the poll', tr: 'Filmi puanla: anketi başlat' },

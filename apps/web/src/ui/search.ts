@@ -69,6 +69,10 @@ export function createSearch(
         });
       });
       head.append(pods);
+      // Card SRC3: "📻 Radio": the same words as a station search (`radio.ts`, a lazy chunk).
+      const stations = el('button', { type: 'button', class: 'btn small-btn search-radio' }, t('searchRadio'));
+      stations.addEventListener('click', () => void radio(query));
+      head.append(stations);
     }
     head.append(x);
     return head;
@@ -202,6 +206,35 @@ export function createSearch(
     });
   }
 
+  /** Card SRC3: the words searched as radio stations ("📻 Radio" on the results; a lazy chunk, `radio.ts`). */
+  async function radio(raw: string): Promise<void> {
+    const query = normalizeQuery(raw);
+    if (query === null || !podcast) return;
+    lastQuery = raw.trim();
+    const mine = ++current;
+    await styles();
+    const chunk = await loadChunk(() => import('./radio.ts'));
+    if (mine !== current || !chunk) return;
+    const x = el('button', { type: 'button', class: 'icon-btn search-close', title: t('searchClose'), 'aria-label': t('searchClose') }, '✕');
+    x.addEventListener('click', () => {
+      close();
+      input.focus();
+    });
+    await chunk.showRadio(
+      panel,
+      query,
+      x,
+      (media, title, mode) => {
+        if (mode === 'load') {
+          close();
+          input.value = '';
+        }
+        podcast(media, title, mode);
+      },
+      () => mine !== current,
+    );
+  }
+
   // Arrow keys move between the input and the results, Esc closes (the box keeps its words).
   function buttons(): HTMLButtonElement[] {
     return [...panel.querySelectorAll<HTMLButtonElement>('.search-main')];
@@ -236,5 +269,5 @@ export function createSearch(
     if (!panel.hidden && !form.contains(event.target as Node)) close();
   });
 
-  return { search, vimeo, podcasts, close };
+  return { search, vimeo, podcasts, radio, close };
 }

@@ -236,6 +236,7 @@ function titleKey(media: Media): string {
   if (media.kind === 'soundcloud') return `sc:${media.user}/${media.track}`;
   if (media.kind === 'twitch') return 'video' in media ? `tw:${media.video}` : `twc:${media.clip}`;
   if (media.kind === 'live') return `live:${media.site}/${media.channel}`;
+  if (media.kind === 'radio') return `radio:${media.url}`;
   return media.kind === 'youtube' ? `yt:${media.id}` : media.url;
 }
 

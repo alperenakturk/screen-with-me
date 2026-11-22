@@ -2891,28 +2891,7 @@ html.shorts-view .footer {
   box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
 }
 
-/* Shorts'tan Shorts'a geçiş: yeni video aşağıdan (↓), geri dönülen yukarıdan (↑) kayarak gelir. */
-.player-wrap.swipe-up {
-  animation: swipe-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.player-wrap.swipe-down {
-  animation: swipe-down 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@keyframes swipe-up {
-  from {
-    transform: translateY(16%);
-    opacity: 0;
-  }
-}
-
-@keyframes swipe-down {
-  from {
-    transform: translateY(-16%);
-    opacity: 0;
-  }
-}
+/* Shorts'tan Shorts'a geçiş (card SHW1): shorts.css (lazy, with the view). */
 
 /* Koltuklar: avatar + ad; mesaj avatarın yanında (videoya doğru) baloncuk olur. */
 .seats {
@@ -3141,8 +3120,6 @@ html.shorts-view .footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .player-wrap.swipe-up,
-  .player-wrap.swipe-down,
   .seat-bubble {
     animation: none;
   }
