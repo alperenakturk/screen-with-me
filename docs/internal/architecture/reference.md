@@ -2444,7 +2444,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   loses at most a quarter, `cropShare`); the row count with the most cover minus half a point per point of crop wins
   (ties: fewer rows); `rowCount` forces a strip. `camNaturalHeight(n, w, maxH, { minTileW })`: a window with no set
   height is as tall as its rows of 4:3 tiles, with as few rows as keep each tile ≥ `minTileW` (cam-float passes
-  max(120, 9 % of the page)). A fresh window's width grows with the count (`DEFAULT_SHARE`: 1 → 20 % of the page,
+  max(120, 9 % of the page); QA-12: never more than a near-square grid allows, so a narrow window on an upright tablet
+  gets 2 × 2, not one tall column). A fresh window's width grows with the count (`DEFAULT_SHARE`: 1 → 20 % of the page,
   2 → 30 %, 3 → 36 %, 4 → 30 % as 2 × 2 …, ≤ `ROW_MAX_SHARE`; fullscreen × 1.3). (2) **Chrome:** `PAD` 3 px frame,
   `TILE_GAP` 4 px; the title strip (`.cam-bar`) lies over the top of the pictures (absolute, a dark gradient) and shows
   on `:hover` / `:focus-within` / `.dragging`, always on a touch screen with no mouse (`html.is-touch:not(.has-mouse)`)
