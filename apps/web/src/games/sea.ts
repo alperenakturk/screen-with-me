@@ -32,6 +32,7 @@ import sea2Art from './art/tutorial/sea-2-shoot.svg?raw';
 import sea3Art from './art/tutorial/sea-3-sink.svg?raw';
 import { tableHowTo } from './how-to-play.ts';
 import { isPhoneLayout } from '../device.ts';
+import { addGameKeys } from '../ui/keys.ts';
 import { resultCard } from './result.ts';
 import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
@@ -631,10 +632,14 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
     endDrag(e, true);
   });
   mine.grid.addEventListener('pointercancel', (e) => endDrag(e, false));
-  root.addEventListener('keydown', (e) => {
-    if ((e.key === 'r' || e.key === 'R') && placing()) {
-      e.preventDefault();
-      e.stopPropagation();
+  // Card KB1: R comes through the room's key router (ui/keys.ts) while my ships are being placed, wherever the focus is
+  // (no click on the board first); the router stops it there, so it never reaches the room.
+  const offKeys = addGameKeys({
+    id: 'seaBattle',
+    keys: 'R (turn the ship while placing)',
+    root,
+    wants: (e) => (e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && placing() && root.getClientRects().length > 0,
+    run: (e) => {
       // SB2: R mid-drag turns the ship being dragged (around the cell held).
       if (drag?.moved) {
         if (!e.repeat) {
@@ -647,7 +652,7 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
       // KEYREP: a held R turns the ship once; key-repeat sent a `place` ~30 times a second and could trip the
       // server's per-connection message limit (QUOTA1a).
       if (!e.repeat) turnShip();
-    }
+    },
   });
   for (const tab of [tabTheirs, tabMine]) {
     tab.addEventListener('click', () => {
@@ -1182,6 +1187,7 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
     ...(many() ? [{ art: sea2Art, title: tx('how4'), line: tx('how4Line') }] : []),
   ]);
   return () => {
+    offKeys();
     offLab();
     how.destroy();
     document.removeEventListener('pointerdown', closeWatch);

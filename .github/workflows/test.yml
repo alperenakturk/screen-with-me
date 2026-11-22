@@ -549,6 +549,8 @@ jobs:
           node scripts/harness/motion/run.cjs http://localhost:8787
           # BUG6: a word game (Five Frames, the Duel) takes the keyboard as it opens; the chat keeps its own keys.
           node scripts/harness/word-focus/run.cjs http://localhost:8787
+          # Card KB1: one key router: Space, ← / →, T, ↓ and a word game's letters work with the focus anywhere (no click first).
+          node scripts/harness/keys/run.cjs http://localhost:8787
           # WG2: Window Garden keeps still while you play (no button moves); views, pot colours, compost.
           node scripts/harness/garden-steady/run.cjs http://localhost:8787
 

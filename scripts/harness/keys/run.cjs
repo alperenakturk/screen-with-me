@@ -1,0 +1,158 @@
+// Card KB1 (owner, 22 Nov 2026: "every shortcut works without clicking first"): the room's one key router. Each key is
+// pressed with the focus in each place that matters and the right thing must happen:
+//   - the page (nothing focused): Space plays / pauses, → seeks 5 s, T toggles cinema mode;
+//   - the YouTube player after a click on it (R26 gives the focus back): Space and ← / → still work;
+//   - the chat box: Space and T are typed, nothing else happens;
+//   - Five Frames open, focus NOT on its board: letters (T too) go into the word, Space still plays / pauses, → seeks;
+//   - the Shorts view: ↓ is "next Short", Space plays / pauses;
+//   - Test Lab `keys.map` prints the table (typing > dialogs > game > room).
+// YouTube is the stand-in player (fake-youtube.cjs), so this needs no YouTube servers.
+//
+//   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LOCAL_UNPACED:1 --var SWM_LAB_SERVER:1)
+//   node scripts/harness/keys/run.cjs [site]
+const { chromium } = require('playwright');
+const { fakeYouTube } = require('../fake-youtube.cjs');
+
+const SITE = process.argv[2] || 'http://localhost:8787';
+let fails = 0;
+const check = (ok, label, extra) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${extra !== undefined && !ok ? ' → ' + JSON.stringify(extra) : ''}`);
+  if (!ok) fails++;
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms = 8000) {
+  for (let i = 0; i < ms / 100; i++) {
+    const v = await fn().catch(() => null);
+    if (v) return v;
+    await wait(100);
+  }
+  return null;
+}
+
+async function room(browser, link) {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  await fakeYouTube(ctx);
+  await ctx.addInitScript(() => {
+    for (const [k, v] of Object.entries({ lang: 'en', name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'fiveFrames:howSeen': '1' })) localStorage.setItem(k, v);
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${SITE}/r/kb${Math.random().toString(36).slice(2, 8)}?debug=1#back`);
+  await page.waitForFunction(() => !!window.__swmLab && !!document.querySelector('#media-input'), null, { timeout: 20000 });
+  await wait(1200);
+  await page.fill('#media-input', link);
+  await page.click('#media-form button[value=load]');
+  const map = async () => JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('keys.map')).text)).replace(/^[^{]*/, ''));
+  await until(async () => {
+    const m = await map();
+    return m.now.item && m.now.playerPaused === false;
+  }, 15000);
+  return { ctx, page, errors, map };
+}
+
+/** Presses `key`, waits, and returns the router's table afterwards. */
+async function press(r, key, ms = 1000) {
+  await r.page.keyboard.press(key);
+  await wait(ms);
+  return r.map();
+}
+const unfocus = (page) => page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+
+(async () => {
+  const browser = await chromium.launch();
+
+  // ---- A YouTube video in the room view ----
+  const a = await room(browser, 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
+  let m = await a.map();
+  check(m.now.playerPaused === false, 'the video plays', m.now);
+  check(['play', 'seek', 'shorts', 'cinema'].every((id) => m.room.some((k) => k.id === id)), 'keys.map lists the room keys play, seek, shorts, cinema', m.room);
+  check(m.order.join('>') === 'typing>dialog>game>widget>room', 'keys.map shows the priority typing > dialogs > game > focused widget > room', m.order);
+
+  // The page has the focus.
+  await unfocus(a.page);
+  m = await press(a, 'Space');
+  check(m.now.playerPaused === true && /room play/.test(m.last), 'page: Space pauses the video', m);
+  m = await press(a, 'Space');
+  check(m.now.playerPaused === false, 'page: Space plays it again', m.now);
+  const t0 = m.now.time;
+  m = await press(a, 'ArrowRight');
+  check(/room seek/.test(m.last) && m.now.time >= t0 + 4, 'page: → seeks 5 s ahead', { t0, m });
+  m = await press(a, 't');
+  check(m.now.cinema === true && /room cinema/.test(m.last), 'page: T turns cinema mode on', m);
+  m = await press(a, 't');
+  check(m.now.cinema === false, 'page: T turns it off again', m.now);
+
+  // A click in the YouTube player: the focus goes into its frame, then comes back (R26), and the keys work.
+  const frame = await (await a.page.$('#theater iframe')).boundingBox();
+  await a.page.mouse.click(frame.x + frame.width / 2, frame.y + frame.height / 3);
+  await wait(1000);
+  m = await a.map();
+  const wasPaused = m.now.playerPaused;
+  m = await press(a, 'Space');
+  check(m.now.playerPaused === !wasPaused && /room play/.test(m.last), 'after a click in the YouTube player: Space plays / pauses', { wasPaused, m });
+  if (m.now.playerPaused) m = await press(a, 'Space');
+  const t1 = m.now.time;
+  m = await press(a, 'ArrowLeft');
+  check(/room seek/.test(m.last) && m.now.time <= t1 - 3, 'after a click in the YouTube player: ← seeks 5 s back', { t1, m });
+
+  // The chat box: the keys are typed.
+  await a.page.click('#chat-input');
+  const before = (await a.map()).now.playerPaused;
+  await a.page.keyboard.type(' t');
+  await wait(400);
+  m = await a.map();
+  const chat = await a.page.evaluate(() => document.getElementById('chat-input').value);
+  check(chat === ' t' && m.now.playerPaused === before && m.now.cinema === false && /typing/.test(m.last), 'chat box: Space and T are typed, the video and cinema mode stay', { chat, m });
+  await a.page.evaluate(() => (document.getElementById('chat-input').value = ''));
+
+  // Five Frames open, the focus somewhere else (the page): its letters go into the word without a click on it.
+  await a.page.evaluate(() => window.__swmLab.run('games.open.word'));
+  await until(() => a.page.evaluate(() => !!document.querySelector('#game-stage .ff-board .ff-row')), 10000);
+  await wait(600);
+  await unfocus(a.page);
+  const typed = () =>
+    a.page.evaluate(() => {
+      const row = document.querySelector('#game-stage .ff-board .ff-row.current') ?? document.querySelector('#game-stage .ff-board .ff-row:not(.done)');
+      return row ? [...row.querySelectorAll('.ff-cell')].map((c) => c.textContent.trim()).join('') : null;
+    });
+  m = await a.map();
+  check(m.games.some((g) => g.id === 'fiveFrames' && g.open), 'keys.map lists Five Frames as an open game', m.games);
+  await a.page.keyboard.type('ct');
+  await wait(400);
+  m = await a.map();
+  check(/^CT/i.test((await typed()) ?? '') && m.now.cinema === false && /game fiveFrames/.test(m.last), 'Five Frames (no click on it): C and T go into the word, no cinema mode', { typed: await typed(), m });
+  const p0 = m.now.playerPaused;
+  m = await press(a, 'Space');
+  check(m.now.playerPaused === !p0 && /room play/.test(m.last), 'Five Frames open: Space still plays / pauses the video', m);
+  if (m.now.playerPaused) await press(a, 'Space');
+  m = await press(a, 'ArrowRight');
+  check(/room seek/.test(m.last), 'Five Frames open: → still seeks the video', m.last);
+  // With the board focused (a click on it) Space is still the room's.
+  await a.page.click('#game-stage .ff-board');
+  const p1 = (await a.map()).now.playerPaused;
+  m = await press(a, 'Space');
+  check(m.now.playerPaused === !p1, 'a click on the board, then Space: plays / pauses (not a letter)', m);
+  await press(a, 'Backspace', 150);
+  await press(a, 'Backspace', 150);
+  check(((await typed()) ?? '').replace(/\s/g, '') === '', 'Backspace goes into the word', await typed());
+  check(a.errors.length === 0, 'no page errors (room view)', a.errors);
+  await a.ctx.close();
+
+  // ---- The Shorts view ----
+  const s = await room(browser, 'https://www.youtube.com/shorts/aqz-KE-bpKQ');
+  await until(() => s.page.evaluate(() => document.documentElement.classList.contains('shorts-view')), 10000);
+  await wait(800);
+  await unfocus(s.page);
+  m = await press(s, 'Space');
+  check(m.now.shorts === true && m.now.playerPaused === true && /room play/.test(m.last), 'Shorts view: Space pauses', m);
+  await press(s, 'Space');
+  m = await press(s, 'ArrowDown');
+  check(/room shorts/.test(m.last), 'Shorts view: ↓ is "next Short"', m.last);
+  check(s.errors.length === 0, 'no page errors (Shorts view)', s.errors);
+  await s.ctx.close();
+
+  await browser.close();
+  console.log(fails ? `\n${fails} FAILED` : '\nall ok');
+  process.exit(fails ? 1 : 0);
+})();

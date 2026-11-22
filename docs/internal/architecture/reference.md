@@ -1255,8 +1255,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fullscreen `.full`); opens immediately for the opener, others get an "Ali opened XOX · Join / Later" card
   (`#game-invite`), "▶ Videoya dön" minimizes it (connection stays open, a blinking dot on 🎮), a grey chat line.
   Game pages are mountable pieces: `mountMatch` / `mountDraw` / `mountQuiz` (the returned function closes the
-  connection and timers; name/avatar/cid come from the room). In Shorts, while a game is open, arrows/wheel don't
-  change the video. In a room empty for more than 1 min the game closes (`freezeIfLongEmpty`). Old `/oyun…` URLs fall
+  connection and timers; name/avatar/cid come from the room). In Shorts, while a game is open, the wheel doesn't
+  change the video (the arrows: the key router, card KB1 in the Keyboard section). In a room empty for more than 1 min the game closes (`freezeIfLongEmpty`). Old `/oyun…` URLs fall
   back to the home page. Test: `scripts/e2e/roomgame.mjs`.
   **Games quality (card BHG):** a tab remembers the table or side game it has open and whether it is minimized
   (`sessionStorage` `swm:table:<path>`, `rememberAt` in `stage.ts`) and reopens it from the entry list after a reload;
@@ -2390,6 +2390,28 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `reactions.ts` + `room.ts`, fullscreen `fullscreen.ts`). On the film page (shell) keys are captured in the capture
   phase and forwarded to the site, never shown to the film site: players seek with digits (3 = 30%), otherwise
   sending an emoji would seek everyone.
+- **Key router (card KB1, 22 Nov 2026; owner: "every shortcut works without clicking first"):** `ui/keys.ts` is heard
+  before every other key listener (the window's capture phase, added when the module loads) and decides who gets a key,
+  top first: (1) typing in a real text box (`isTextBox`: input, textarea, select, contenteditable; a word game's
+  `[data-takes-keys]` board is not one); (2) an open modal (`.dialog-backdrop:not([hidden])`, `.recap-backdrop`,
+  `dialog[open]`) or a focused `[role=dialog|menu|listbox]` / `.lab-drawer`; (3) the open game (`addGameKeys`: Five
+  Frames and the Duel's letters / Enter / Backspace via `games/word-keys.ts` `routeKeys`, Sea Battle's R while placing,
+  the How-to-play cards' ← / → / Enter / Esc while they show), with the game pressed last winning when two want a key;
+  (4) a focused tab list, radio group, slider or grid keeps its arrows, Space, Enter, Home, End; a button reached with
+  Tab (`tabbing`: a Tab since the last mouse press or move) keeps Space and Enter; (5) the room's keys (`addRoomKey`,
+  `room.ts`): `play` Space / K (everywhere a video shows: room view, fullscreen, Shorts, with a side game or chat open;
+  `fullscreen.playPause`), `seek` ← / → (5 s, YTK rules: not in Shorts, the film page or a TV), `shorts` ↑ / ↓ and
+  Page Up / Down (card SHW1 adds its slide inside this key), `cinema` T. A claimed key is `preventDefault` +
+  `stopImmediatePropagation`, so a letter typed into Five Frames never also opens cinema mode. Keys nobody claims
+  (Enter, 1–8, P, M, push-to-talk, ?, Esc) go on to their own listeners as before. No game needs a click or the focus
+  for its keys any more (BUG6's `grabKeys` focus stays harmless); after a click in the YouTube player R26's
+  `focusBackFrom` gives the focus back (≈ 400 ms), then every key works. The shortcuts card (`ui/shortcuts.ts`) says
+  "Play / pause the video" and that an open game gets its keys first. Test Lab `keys.map` (status tab): the table, who
+  took the last key and `now` (paused, time, Shorts, cinema, focus; `setKeyInfo` from the room). Harness
+  `scripts/harness/keys/run.cjs` (CI `games-more`, after word-focus): Space / → / T on the page, Space / ← after a click
+  in the (stand-in) YouTube player, Space / T typed in the chat box, Five Frames' letters with the focus elsewhere while
+  Space and → stay the room's, Space and ↓ in the Shorts view. The extension is unchanged (the film page still forwards
+  only 1–8, Enter, P and the push-to-talk key).
 - **Host modes (`settings.hostOnly` / `lockQueue`):** the server answers `not_host` to a non-host's play/pause/seek/
   rate/load/jump (hostOnly) or enqueue/dequeue/move (lockQueue); `next` is open to everyone (auto-advance when the
   video ends). On `not_host` the client returns the player to the room state (site `engine.receive(roomState)`; in the
