@@ -1592,7 +1592,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **Classics in the video's place (GFIT1):** `.xox-page.mt` carries `data-fill` (match.ts), so it fills the box
   (stage.ts `fills`). From a 6 : 5 box (`classics.css` "GFIT1") the board's column is the biggest square the height
   allows (backgammon 1.45 : 1, Four in a Row 7 : 6), capped by the width left beside the shared `--game-side` column;
-  the bar (score and 👁 on one line, Stub and its levels on their own), seats, status (three lines) and buttons stack in
+  the bar (score and 👁 on one line, Stub and its button on their own), seats, status (three lines) and buttons stack in
   that column, the two centred as one block. Its rows are `min-content`, not `auto` (QA-3, QA4 sweep): in an upright
   tablet's short box (≈ 714 × 304) auto rows were squeezed below what they hold and the "Waiting…" seat covered Stub's
   Easy / Medium; now the table overflows and `refit` scales the game a little. Under 720 px of layout "(you)" is for screen readers only and backgammon's
@@ -1608,7 +1608,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   seat O (`BOT_KEY`, `GamePerson.bot`) and answers after `BOT_DELAY_MS` 700; a person can take its seat. The hall hides
   the XOX / Four in a Row cards (`HALL_KINDS` in `gallery.ts`); `match.ts` `mountMatch(app, tableKind)` draws the shelf
   (`#cl-shelf-open`), the dama board (`.dama-board`, `.dama-cell` picked / target / movable / king), the referee
-  (`.cl-ref-mascot`) and the bot offer (`.cl-bot-level`). Tests: unit `dama.test.ts`, `bot.test.ts`, e2e `classics.mjs`,
+  (`.cl-ref-mascot`) and the bot offer (`.cl-bot-level`: since GP1 one "Play vs bot" button, no Easy / Medium choice; it sends level 2, tic-tac-toe level 1 because level 2 there is perfect play; the server and protocol still take both levels). Tests: unit `dama.test.ts`, `bot.test.ts`, e2e `classics.mjs`,
   harness `scripts/harness/classics/run.cjs`. **Chess (P7, 0.9.97.46):** kind `chess` in `GAME_KINDS`, rules
   `games/chess.ts` (`ChessState`: `kinds` one letter a cell, `castle`, `ep`, `halfmove`, `seen`, `check`, `end`
   mate / stalemate / fifty / repeat / material, `from`), checked by perft counts in `chess.test.ts`; the page's chess
