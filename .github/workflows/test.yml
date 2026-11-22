@@ -343,6 +343,10 @@ jobs:
       # rail and the video, the phone bar's ♾ Feed); YouTube faked.
       - name: Shorts view tidy
         run: node scripts/harness/shorts-tidy/run.cjs http://localhost:8787
+      # A tab picked before the room's first answer stays picked (the first-tab choice used to take a Queue click back
+      # on a slow runner, so shorts-tidy lost its Queue tab now and then).
+      - name: A tab picked early stays
+        run: node scripts/harness/tab-early/run.cjs http://localhost:8787
 
       # Card RC1: the session recap shown to everyone (in step, in the video's place, once per session).
       - name: Session recap show

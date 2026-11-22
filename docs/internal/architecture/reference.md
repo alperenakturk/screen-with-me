@@ -2755,7 +2755,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Tabs:** 💬 Chat, 🎵 Queue, 👥 People (equal widths); 👤 Profile is not a tab: the button at the top right (my
   avatar; ⚙️ Settings sits right of it, the only settings entry point since 0.9.87) opens a menu below it (`.profile-pop`; closes on outside click/Esc;
   in the shell the hole closes while it is open). Everyone starts on 💬 Chat; a reload in the same tab keeps the tab
-  (`sessionStorage` `tab:<room>`).
+  (`sessionStorage` `tab:<room>`). A tab the person picks before the room's first answer is kept: the first-tab choice (`chooseFirstTab`) does not take it back (a capture-phase click on `[data-tab]` sets `tabChosen`; harness `scripts/harness/tab-early`, CI `site`).
 - **Room UI 0.9.80 (user chose 1B 2C 3B 4A 5A, design page `oda-arayuzu`):**
   - **Chat bubbles** (`ui/chat.ts`): mine on the right in the accent color (no avatar), others on the left with avatar
     + name; consecutive messages from the same person within 3 min merge (`.cont`); room actions centered between thin
