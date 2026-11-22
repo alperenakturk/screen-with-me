@@ -504,7 +504,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   search (room CSS budget); context rules (film page, Shorts view, phone tab) stay in `room.css`. Test Lab
   `search.results` (each row's title, play name, queue label and sizes). The Shorts bar's "＋ Add" search
   (`shorts-search.ts`) is a queue-only list and keeps one tap = queue.
-- **Media kinds:** `youtube`, `html5`, `tiktok`, `vimeo`, `soundcloud` and `test` play on the site; `page` (any other web address) plays on the film
+- **Media kinds:** `youtube`, `html5`, `tiktok`, `vimeo`, `soundcloud`, `twitch`, `live` and `test` play on the site; `page` (any other web address) plays on the film
   site itself, everyone in their own tab, with the room overlay opened by the extension (see "Shell").
   `html5` = a link whose path ends in a file extension the browser plays (`VIDEO_FILE` in `media.ts`): video
   (`.mp4 .m4v .webm .ogv .ogg .mov`) and, since card SRC3, audio (`.mp3 .m4a .aac .oga .opus .flac .wav`,
@@ -525,6 +525,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   3-2-1 countdown. Title: the server asks SoundCloud's oEmbed (`titles.ts` `oembedTitle`, `titleKey` `sc:user/track`).
   CSP `frame-src https://w.soundcloud.com`; privacy policy line (EN + TR). Harness: `scripts/harness/players/run.cjs`
   (site job, "More players"): a fake widget, link → both players, play / pause / play / seek reach the other person.
+- **Twitch and Kick (card SRC3):** `parseStream` (`media.ts`): `twitch.tv/videos/<n>` / `player.twitch.tv/?video=v<n>`
+  → `{kind:'twitch', video}` (synced); `clips.twitch.tv/<slug>`, `twitch.tv/<ch>/clip/<slug>`, `clips.twitch.tv/embed?clip=`
+  → `{kind:'twitch', clip}`; `twitch.tv/<ch>` / `?channel=` → `{kind:'live', site:'twitch', channel}`;
+  `kick.com/<ch>` / `player.kick.com/<ch>` → `{kind:'live', site:'kick', channel}` (Kick has no embed for past
+  broadcasts: those stay `page`). `NOT_CHANNEL` keeps the sites' own pages out. Optional kinds, no protocol bump
+  (`TWITCH_VIDEO`, `TWITCH_CLIP`, `LIVE_CHANNEL`). `players/twitch.ts` (lazy chunk) `createStreamPlayer`:
+  - a past broadcast: `player.twitch.tv/?video=v<n>&parent=<location.hostname>&autoplay=false`, Twitch's embed
+    protocol spoken directly (no `embed/v1.js`): commands `{namespace:'twitch-embed-player-proxy', eventName: 2 pause
+    | 3 play | 4 seek s | 10 muted | 11 volume}`; events `{namespace:'twitch-embed', eventName: ready | play | playing
+    | pause | seek | ended | offline}` and `UPDATE_STATE` `{currentTime, duration, muted, volume}`. Twitch seeks only
+    while playing (a seek while paused is held until the next play) and snaps to its segments: the gap after our own
+    seek (≤ `SNAP_SECONDS` 6) is taken off the reported time so the engine does not jump again and again. 1×, 3-2-1.
+  - a clip or a live channel: `follower` adapter, nothing to sync. The frame stays `about:blank` until the room plays,
+    then opens with autoplay (everyone's clip starts together; live is live) and goes blank on pause; it reports the
+    engine's own time back, so it never shows a gap. No "ended" (the room does not move on by itself).
+  `parent` is the page's own host name, so it works on workers.dev and on any later domain. Twitch's player needs at
+  least 400 × 300 px (narrow upright phones may show its "too small" note); Twitch / Kick show their own ads and
+  mature-content click-throughs. Titles: none from the server (no keyless service); the queue shows `Twitch · <n>` /
+  `🔴 <channel> · Kick`. CSP `frame-src` `player.twitch.tv clips.twitch.tv player.kick.com`; privacy policy line (EN +
+  TR). Test Lab `player.twitch`, `player.live`. Harness: the same `players/run.cjs` (fake Twitch with snapped seeks,
+  fake Kick).
 - **Extension rules:** does nothing while not in a room (frames check `storage.session` `sessions`; sleeps if there is
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"
