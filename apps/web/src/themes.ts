@@ -10,14 +10,14 @@ export type { ThemeId };
 /**
  * Colours and pictures come from styles.css's [data-theme] blocks; the ids (and the fallback for a removed theme:
  * 'uzay', 'siber', 'opera', 'gemi' become Night) live in @swm/shared/themes. Matinee (card NP1) is the only light
- * theme; the ones after Neon have a drawn scene and a costumed mascot (public/themes/*.svg).
+ * theme; Neon (NEON2) and the ones after it have a drawn scene, every theme a costumed mascot (public/themes/*.svg).
  */
 const SWATCHES: Record<ThemeId, readonly [string, string]> = {
   gece: ['#141936', '#8b6cff'],
   matinee: ['#f4ede1', '#b03f1c'],
   okyanus: ['#0b2a45', '#2ec5e8'],
   gunbatimi: ['#3a1530', '#ff7a4d'],
-  neon: ['#0c0809', '#ff5a7a'],
+  neon: ['#0a0618', '#ff2bd6'],
   lokum: ['#18224a', '#e0a84a'],
   binbirgece: ['#141236', '#e8c27a'],
   sinema: ['#0d1020', '#e9b949'],
@@ -44,9 +44,11 @@ function shown(id: ThemeId): ThemeId {
 
 /** Sahnesi (public/themes/<tema>.svg) olan temalar; diğerlerinin sadece maskotu var. */
 const SCENE_THEMES: readonly ThemeId[] = [
-  'lokum', 'binbirgece',
+  'neon', 'lokum', 'binbirgece',
   'sinema', 'acikhava', 'tren',
 ];
+/** Whether this screen shows the theme's scene: Neon (NEON2) is a plain theme on a phone, its scene off (phone.css). */
+const hasScene = (id: ThemeId): boolean => SCENE_THEMES.includes(id) && !(isPhone() && PLAIN_THEMES.includes(id));
 
 /** Ana sayfa şeridinde kaç tema görünsün (kaydırma çubuğu çıkmasın). */
 const STRIP_COUNT = 6;
@@ -54,7 +56,7 @@ const STRIP_COUNT = 6;
 /** Temanın resimleri (styles.css'teki --scene / --mascot / desen ile aynı adresler). */
 function themeImages(id: ThemeId): string[] {
   const urls = [`/themes/${id}-maskot.svg`];
-  if (SCENE_THEMES.includes(id)) urls.push(`/themes/${id}.svg`);
+  if (hasScene(id)) urls.push(`/themes/${id}.svg`);
   return urls;
 }
 
@@ -162,7 +164,7 @@ export function openThemeDialog(): void {
   const draw = () =>
     grid.replaceChildren(
       ...offered().map((theme) => {
-        const scene = SCENE_THEMES.includes(theme.id) ? `url('/themes/${theme.id}.svg') center bottom / cover no-repeat, ` : '';
+        const scene = hasScene(theme.id) ? `url('/themes/${theme.id}.svg') center bottom / cover no-repeat, ` : '';
         const preview = el(
           'span',
           { class: 'theme-preview', style: `background: ${scene}linear-gradient(160deg, ${theme.swatch[0]} 55%, ${theme.swatch[1]})` },

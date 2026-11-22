@@ -1,3 +1,4 @@
+import { soundcloudPage } from '@swm/shared/media';
 import { cleanTitle, type Media } from '@swm/shared/protocol';
 
 const TIMEOUT_MS = 2500;
@@ -22,6 +23,9 @@ async function lookUpTitle(media: Media): Promise<string | null> {
   if (media.kind === 'page') return hostOf(media.url);
   if (media.kind === 'tiktok') return tiktokTitle(media.id, media.user);
   if (media.kind === 'vimeo') return vimeoTitle(media.id, media.hash);
+  // Twitch and Kick have no keyless title service: the queue shows the channel or the video's number.
+  if (media.kind === 'twitch' || media.kind === 'live') return null;
+  if (media.kind === 'soundcloud') return oembedTitle(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(soundcloudPage(media))}`);
 
   const videoUrl = `https://www.youtube.com/watch?v=${media.id}`;
   try {
@@ -32,6 +36,19 @@ async function lookUpTitle(media: Media): Promise<string | null> {
     const data: unknown = await response.json();
     const title = typeof data === 'object' && data !== null ? (data as { title?: unknown }).title : null;
     return typeof title === 'string' ? title.slice(0, MAX_TITLE_LENGTH) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** An official oEmbed answer's `title` (no key): SoundCloud (card SRC3). */
+async function oembedTitle(endpoint: string): Promise<string | null> {
+  try {
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!response.ok) return null;
+    const data: unknown = await response.json();
+    const title = typeof data === 'object' && data !== null ? (data as { title?: unknown }).title : null;
+    return typeof title === 'string' && title.trim() ? title.trim().slice(0, MAX_TITLE_LENGTH) : null;
   } catch {
     return null;
   }

@@ -10,6 +10,12 @@ SoundCloud API registration is self-service again, but it needs Artist Pro, so w
 hostname. Kick is confirmed to have no API, and its terms bar unofficial stream URLs. YouTube Music `watch?v=` links
 already work. That page also has the new ranking.
 
+**Update 22 Nov 2026 (card SRC3):** the current status of every source, what each needs and the build order are in
+`competitors/no-extension-sources.md` "Refresh 22 Nov 2026". In short: YouTube Music playlists / albums are built (CR2);
+Vimeo search waits only for the `VIMEO_TOKEN` secret; Dailymotion waits for the owner's Player ID (DM1); next to build:
+audio file links, SoundCloud, Twitch (+ Kick live); `media-src *` means web radio needs no CSP change; Spotify, Apple
+Music and Deezer cannot be synced (previews / each listener's login).
+
 **Limits.** The players' developer sites (developer.vimeo.com, developers.soundcloud.com, dev.twitch.tv,
 developers.dailymotion.com) could not be opened from this cloud session (not in the allowed network domains); facts
 come from web search excerpts of those pages, GitHub (Vimeo's SDK README) and forums. Each row is marked **(firm)** or

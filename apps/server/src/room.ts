@@ -233,6 +233,9 @@ function titleKey(media: Media): string {
   if (media.kind === 'test') return 'test';
   if (media.kind === 'tiktok') return `tt:${media.id}`;
   if (media.kind === 'vimeo') return `vm:${media.id}`;
+  if (media.kind === 'soundcloud') return `sc:${media.user}/${media.track}`;
+  if (media.kind === 'twitch') return 'video' in media ? `tw:${media.video}` : `twc:${media.clip}`;
+  if (media.kind === 'live') return `live:${media.site}/${media.channel}`;
   return media.kind === 'youtube' ? `yt:${media.id}` : media.url;
 }
 
