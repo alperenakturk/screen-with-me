@@ -16,12 +16,12 @@ import { confirmDialog } from './confirm.ts';
 const TEXT = {
   en: {
     title: 'Start fresh on this browser?',
-    text: "Everything Sidelit remembers on this browser is deleted: your name and avatar, theme, language, saved rooms and settings (the extension's copy too, if you have it). The page then reloads and Sidelit starts fresh. Rooms and what others saw stay as they are.",
+    text: "Everything Sidelit remembers on this browser is deleted: your name and avatar, saved rooms, settings and game progress (the extension's copy too, if you have it). The page then reloads and Sidelit starts fresh. Rooms and what others saw stay as they are.",
     yes: 'Reset and reload',
   },
   tr: {
     title: 'Bu tarayıcıda sıfırdan başlansın mı?',
-    text: "Sidelit'in bu tarayıcıda hatırladığı her şey silinir: adın ve avatarın, temanın, dilin, kayıtlı odaların ve ayarların (eklenti kuruluysa onun kopyası da). Sonra sayfa yenilenir ve Sidelit sıfırdan başlar. Odalar ve başkalarının gördükleri olduğu gibi kalır.",
+    text: "Sidelit'in bu tarayıcıda hatırladığı her şey silinir: adın ve avatarın, kayıtlı odaların, ayarların ve oyunlardaki ilerlemen (eklenti kuruluysa onun kopyası da). Sonra sayfa yenilenir ve Sidelit sıfırdan başlar. Odalar ve başkalarının gördükleri olduğu gibi kalır.",
     yes: 'Sıfırla ve yenile',
   },
 };

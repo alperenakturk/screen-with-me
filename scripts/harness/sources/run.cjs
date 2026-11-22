@@ -143,8 +143,9 @@ const VIMEO_ITEMS = [
     await page.waitForSelector('.room');
     await page.waitForTimeout(600);
     await showSearch();
+    const oldPick = await page.evaluate(() => localStorage.getItem('searchSource'));
     const fresh = JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('sources.state')).text)).replace(/^[^{]*/, ''));
-    check(fresh.source === 'youtube' && fresh.oldPick === null && !/Vimeo/.test(await page.getAttribute('#media-input', 'placeholder')) && fresh.focused === !phone, `${label}: after a reload the search is YouTube again, the old remembered pick is removed`, JSON.stringify(fresh));
+    check(fresh.source === 'youtube' && oldPick === null && !/Vimeo/.test(await page.getAttribute('#media-input', 'placeholder')) && fresh.focused === !phone, `${label}: after a reload the search is YouTube again, the old remembered pick is removed`, JSON.stringify(fresh));
     await page.click('#media-sources');
     await page.waitForSelector('#sources-pop:not([hidden])');
     await page.click('.sources-tile[data-source="vimeo"]');

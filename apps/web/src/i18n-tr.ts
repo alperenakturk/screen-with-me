@@ -1212,7 +1212,7 @@ export const tr: Record<I18nKey, string> = {
   'settings.whoSees': 'Kim neyi görür (gizlilik)',
   'settings.about': 'Ücretsiz, hesap yok. Yardım, gizlilik ve kurallar:',
   'settings.reset': 'Bu tarayıcıdaki Sidelit verilerini sıfırla',
-  'settings.reset.d': 'Adın, avatarın, teman, dilin, kayıtlı odaların ve seçimlerin burada unutulur',
+  'settings.reset.d': 'Adın, avatarın, odaların, ayarların ve oyun ilerlemen burada unutulur',
   'settings.resetBtn': 'Sıfırla',
   joinInfo: 'Gizlilik, kurallar ve yardım',
   'settings.rulesBy': 'Bu kuralları oda yöneticisi {name} belirliyor.',

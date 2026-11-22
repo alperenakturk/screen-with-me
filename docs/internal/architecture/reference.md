@@ -534,7 +534,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`swm-joined`) calls `sources.ready()` once, right away (never later, so it can't take the keys from someone who
   already clicked the video): on a computer the box takes the focus unless something else already holds it; not on a
   touch screen / phone layout (no keyboard popping up), the film page's overlay or a TV. `sources.state` (Test Lab)
-  adds `focused` and `oldPick`. The source sets the box's placeholder (`sources.ts` owns it; `#media-input` has no `data-i18n-placeholder`, `langchange` relabels).
+  adds `focused`. The source sets the box's placeholder (`sources.ts` owns it; `#media-input` has no `data-i18n-placeholder`, `langchange` relabels).
   `room.ts` `searchWords` sends typed words where ⠿ points:
   - **YouTube:** today's `search.search` (unchanged).
   - **🎙 Podcasts (SRC2):** `search.podcasts` → P2's `ui/podcasts.ts` list under the box (the same as its "🎧 Podcasts"

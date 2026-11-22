@@ -1210,7 +1210,7 @@ const en = {
   'settings.whoSees': 'Who sees what (privacy)',
   'settings.about': 'Free, no account. Help, privacy and the small print:',
   'settings.reset': "Reset this browser's Sidelit data",
-  'settings.reset.d': 'Forget your name, avatar, theme, language, saved rooms and choices on this browser',
+  'settings.reset.d': 'Name, avatar, rooms, settings and game progress',
   'settings.resetBtn': 'Reset',
   joinInfo: 'Privacy, terms and help',
   'settings.rulesBy': 'The room host {name} sets these rules.',

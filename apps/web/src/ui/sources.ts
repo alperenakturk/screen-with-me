@@ -160,7 +160,7 @@ export function createSources(form: HTMLFormElement, input: HTMLInputElement, bu
       {
         id: 'sources.state',
         tab: 'status',
-        run: async () => JSON.stringify({ source, vimeoOn: await checkVimeo(), last, pasteShown: picker?.pasteShown() ?? false, focused: document.activeElement === input, oldPick: localStorage.getItem(OLD_KEY) }),
+        run: async () => JSON.stringify({ source, vimeoOn: await checkVimeo(), last, pasteShown: picker?.pasteShown() ?? false, focused: document.activeElement === input }),
       },
       {
         id: 'sources.picker',

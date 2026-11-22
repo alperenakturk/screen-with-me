@@ -26,7 +26,10 @@ const assets = join(dist, 'assets');
 // (the camera window is built when the room opens): +2.2 kB, 147.7 kB with SRC3; the budget goes 146.5 → 149.
 // Card KB1 (22 Nov 2026, the Planner's pick A: its own step): the room's one key router (ui/keys.ts, +0.86 kB) loads
 // with the room because it is heard before every other key listener; 149.3 kB with SHW1 and the radio; 149 → 150.
-const BUDGET = { js: 150, css: 38, entryCss: 12 };
+// Card SET1 (22 Nov 2026): "YouTube search ready when the room opens" (sources.ts `ready`, keys.ts handing the focus
+// to a game) and the About row + lab hook of "Reset this browser's Sidelit data" (the reset itself is a lazy chunk):
+// +0.4 kB, 150.0 kB; 150 → 151.
+const BUDGET = { js: 151, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
