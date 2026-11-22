@@ -5,7 +5,7 @@
 // (`GET /api/film/movie`, cached there 30 days). Every card with TMDB data carries TMDB's credit. A lazy chunk that
 // film-rate.ts and recap.ts import too (Vite puts it in one shared file, so its fake switch and memory are shared).
 
-import { fakeFilmDetails, fakeFilmSearch, posterUrl, readFilmDetails, readFilmSearch, tmdbPage, type FilmDetails, type FilmHit, type FilmSearchAnswer } from '@swm/shared/film-data';
+import { cleanFilmTitle, fakeFilmDetails, fakeFilmSearch, posterUrl, readFilmDetails, readFilmSearch, tmdbPage, type FilmDetails, type FilmHit, type FilmSearchAnswer } from '@swm/shared/film-data';
 import { wordsRequest } from '@swm/shared/youtube-search';
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
@@ -71,7 +71,10 @@ export function setFakeFilms(on: boolean): void {
 let requests = 0;
 
 async function search(words: string): Promise<FilmSearchAnswer> {
-  if (fake) return { query: words, items: fakeFilmSearch(words) };
+  if (fake) {
+    const clean = cleanFilmTitle(words);
+    return clean ? { query: clean.title, items: fakeFilmSearch(clean.title) } : { query: words, items: [] };
+  }
   requests++;
   try {
     const response = await fetch(`/api/film/search?hl=${lang() === 'tr' ? 'tr' : 'en'}`, wordsRequest(words));
