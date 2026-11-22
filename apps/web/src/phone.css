@@ -46,3 +46,8 @@ html.phone *::after {
 html.phone body::before {
   animation: none !important;
 }
+
+/* Neon (NEON2) is a plain theme on a phone: its skyline scene doesn't fit a phone (0.9.91.5), the violet --art stays. */
+html.phone[data-theme='neon'] {
+  --scene: none;
+}

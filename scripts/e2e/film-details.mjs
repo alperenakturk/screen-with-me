@@ -59,6 +59,9 @@ alex.send({ t: 'film', itemId: file.id, film: 900001 });
 const set = await sam.wait((m) => m.t === 'film', 'film to Sam');
 ok(set.itemId === file.id && set.film === 900001, 'the host sets it; everyone gets the id');
 ok(Object.keys(set).sort().join() === 'film,itemId,t', 'only the id goes on the wire', set);
+alex.send({ t: 'film', itemId: file.id, film: 900002 });
+await alex.wait((m) => m.t === 'error' && m.code === 'rate_limited', 'second film too soon');
+ok(true, 'a new film within 10 s is refused (security R5-2)');
 
 const kim = client({ name: 'Kim', cid: 'filmKim123456' });
 const kimHello = await kim.wait((m) => m.t === 'welcome', 'welcome Kim');

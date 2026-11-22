@@ -234,6 +234,8 @@ function titleKey(media: Media): string {
   if (media.kind === 'tiktok') return `tt:${media.id}`;
   if (media.kind === 'vimeo') return `vm:${media.id}`;
   if (media.kind === 'soundcloud') return `sc:${media.user}/${media.track}`;
+  if (media.kind === 'twitch') return 'video' in media ? `tw:${media.video}` : `twc:${media.clip}`;
+  if (media.kind === 'live') return `live:${media.site}/${media.channel}`;
   return media.kind === 'youtube' ? `yt:${media.id}` : media.url;
 }
 
@@ -254,6 +256,9 @@ function newId(): string {
  * sayfayı yenilese de yönetici kalır. Odada değilken, odadaki en eski kişi
  * geçici olarak yönetici sayılır; asıl yönetici dönünce yetki ona geri geçer.
  */
+/** Card FILM1 (security review 5, R5-2): a room takes a new film at most once in this long. */
+const FILM_GAP_MS = 10_000;
+
 export class Room extends DurableObject<Env> {
   private room: RoomData = initialRoom(Date.now());
   /**
@@ -299,6 +304,8 @@ export class Room extends DurableObject<Env> {
   /** Card RC1: the recap showing for everyone now, and whether the video was playing when it started (resumes after). */
   private recapShow: (RecapShow & { resume: boolean }) | null = null;
   /** Card FR1: the film poll; `answers` and `expect` are browser keys and never leave the server. */
+  /** Card FILM1: when the host last set a film (R5-2 cooldown; memory only, a restart may allow one more). */
+  private filmAt = 0;
   private filmRate: { pub: FilmRate; answers: Record<string, RateAnswer>; expect: string[] } | null = null;
   /** Card RC1: last "ask the host" per person key (in memory only, never stored). */
   private recapAsks = new Map<string, number>();
@@ -894,7 +901,12 @@ export class Room extends DurableObject<Env> {
         const item = this.room.state.item?.id === message.itemId ? this.room.state.item : this.room.queue.find((q) => q.id === message.itemId);
         if (!item || (item.media.kind !== 'page' && item.media.kind !== 'html5')) return this.sendTo(ws, { t: 'error', code: 'bad_message' });
         if ((item.film ?? null) === message.film) return;
+        // Security R5-2: every change makes each viewer ask our Worker for the film, so a new film is taken at most once
+        // per FILM_GAP_MS per room (removing one is always allowed).
+        const now = Date.now();
+        if (message.film !== null && now - this.filmAt < FILM_GAP_MS) return this.sendTo(ws, { t: 'error', code: 'rate_limited' });
         if (!this.commandLimit.allow(me.id)) return;
+        if (message.film !== null) this.filmAt = now;
         const next = setItemFilm(this.room, message.itemId, message.film);
         if (next === null) return;
         this.room = next;

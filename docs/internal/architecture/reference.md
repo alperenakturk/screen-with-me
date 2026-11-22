@@ -504,7 +504,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   search (room CSS budget); context rules (film page, Shorts view, phone tab) stay in `room.css`. Test Lab
   `search.results` (each row's title, play name, queue label and sizes). The Shorts bar's "＋ Add" search
   (`shorts-search.ts`) is a queue-only list and keeps one tap = queue.
-- **Media kinds:** `youtube`, `html5`, `tiktok`, `vimeo`, `soundcloud` and `test` play on the site; `page` (any other web address) plays on the film
+- **Media kinds:** `youtube`, `html5`, `tiktok`, `vimeo`, `soundcloud`, `twitch`, `live` and `test` play on the site; `page` (any other web address) plays on the film
   site itself, everyone in their own tab, with the room overlay opened by the extension (see "Shell").
   `html5` = a link whose path ends in a file extension the browser plays (`VIDEO_FILE` in `media.ts`): video
   (`.mp4 .m4v .webm .ogv .ogg .mov`) and, since card SRC3, audio (`.mp3 .m4a .aac .oga .opus .flac .wav`,
@@ -525,6 +525,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   3-2-1 countdown. Title: the server asks SoundCloud's oEmbed (`titles.ts` `oembedTitle`, `titleKey` `sc:user/track`).
   CSP `frame-src https://w.soundcloud.com`; privacy policy line (EN + TR). Harness: `scripts/harness/players/run.cjs`
   (site job, "More players"): a fake widget, link → both players, play / pause / play / seek reach the other person.
+- **Twitch and Kick (card SRC3):** `parseStream` (`media.ts`): `twitch.tv/videos/<n>` / `player.twitch.tv/?video=v<n>`
+  → `{kind:'twitch', video}` (synced); `clips.twitch.tv/<slug>`, `twitch.tv/<ch>/clip/<slug>`, `clips.twitch.tv/embed?clip=`
+  → `{kind:'twitch', clip}`; `twitch.tv/<ch>` / `?channel=` → `{kind:'live', site:'twitch', channel}`;
+  `kick.com/<ch>` / `player.kick.com/<ch>` → `{kind:'live', site:'kick', channel}` (Kick has no embed for past
+  broadcasts: those stay `page`). `NOT_CHANNEL` keeps the sites' own pages out. Optional kinds, no protocol bump
+  (`TWITCH_VIDEO`, `TWITCH_CLIP`, `LIVE_CHANNEL`). `players/twitch.ts` (lazy chunk) `createStreamPlayer`:
+  - a past broadcast: `player.twitch.tv/?video=v<n>&parent=<location.hostname>&autoplay=false`, Twitch's embed
+    protocol spoken directly (no `embed/v1.js`): commands `{namespace:'twitch-embed-player-proxy', eventName: 2 pause
+    | 3 play | 4 seek s | 10 muted | 11 volume}`; events `{namespace:'twitch-embed', eventName: ready | play | playing
+    | pause | seek | ended | offline}` and `UPDATE_STATE` `{currentTime, duration, muted, volume}`. Twitch seeks only
+    while playing (a seek while paused is held until the next play) and snaps to its segments: the gap after our own
+    seek (≤ `SNAP_SECONDS` 6) is taken off the reported time so the engine does not jump again and again. 1×, 3-2-1.
+  - a clip or a live channel: `follower` adapter, nothing to sync. The frame stays `about:blank` until the room plays,
+    then opens with autoplay (everyone's clip starts together; live is live) and goes blank on pause; it reports the
+    engine's own time back, so it never shows a gap. No "ended" (the room does not move on by itself).
+  `parent` is the page's own host name, so it works on workers.dev and on any later domain. Twitch's player needs at
+  least 400 × 300 px (narrow upright phones may show its "too small" note); Twitch / Kick show their own ads and
+  mature-content click-throughs. Titles: none from the server (no keyless service); the queue shows `Twitch · <n>` /
+  `🔴 <channel> · Kick`. CSP `frame-src` `player.twitch.tv clips.twitch.tv player.kick.com`; privacy policy line (EN +
+  TR). Test Lab `player.twitch`, `player.live`. Harness: the same `players/run.cjs` (fake Twitch with snapped seeks,
+  fake Kick).
 - **Extension rules:** does nothing while not in a room (frames check `storage.session` `sessions`; sleeps if there is
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"
@@ -844,7 +865,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `isIOS`, `isStandalone`, `isApp`, `canElementFullscreen`, `canShareSheet`, `lockLandscape`, `onTurn`; `<html>`
   classes `is-touch` / `is-ios` / `is-standalone` / `is-app`; `isPhone()` = touch + ≤ 700 px wide or ≤ 500 px tall, not
   tablets): ask there, never sniff in feature code. **Themes on phones (0.9.91.7, owner):** only the plain ones
-  (gece / matinee / okyanus / gunbatimi / neon, Matinee since card NP1) are offered; a saved scene theme shows as Gece there and stays saved
+  (gece / matinee / okyanus / gunbatimi / neon, Matinee since card NP1; Neon without its scene) are offered; a saved scene theme shows as Gece there and stays saved
   (`themes.ts` `shown`, `offered`). Store-app path
   (Google Play TWA, App Store shell, what Apple requires: report / block for user content, push, universal links):
   `docs/internal/apps.md`. At ≤ 700 px
@@ -2560,14 +2581,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   is set, and TMDB's credit + the required notice ("This product uses the TMDB API but is not endorsed or certified by
   TMDB."). Yes sends `{t:'film', itemId, film: <tmdb id> | null}` (host only, else `not_host`; the item must be the
   playing or a queued `page` / `html5` item, else `bad_message`; `commandLimit`); the room stores `QueueItem.film`
-  (`setItemFilm`; optional field, no protocol bump), adds it to the session's `StatsData.films` (≤ 5, newest last; the
+  (`setItemFilm`; optional field, no protocol bump; R5-2: a new film at most once per `FILM_GAP_MS` 10 s per room,
+  else `rate_limited`, removing always allowed; viewers fetch details only when a strip is shown), adds it to the session's `StatsData.films` (≤ 5, newest last; the
   recap's `Recap.films`) and broadcasts `{t:'film', itemId, film}`; late joiners get it with the item. Clients then ask
   `GET /api/film/movie?id=&hl=` (TMDB `movie/{id}` + `movie/{id}/recommendations`; `FilmDetails`: genres ≤ 3, runtime,
   `similar` ≤ 3) only for a confirmed id: `filmStrip(id)` on FR1's results card (`RateContext.film`) and, with
   `similar`, on the recap's last (summary) scene ("Next time? 3 films like this", each a link to its TMDB page). The
   `TMDB_TOKEN` secret (TMDB's "API Read Access Token", GitHub secret uploaded by the deploy job like `VIMEO_TOKEN`)
   goes only into the Bearer header; answers are cached 30 days by words / id + language (`caches.default`, TMDB allows
-  6 months), only real calls count against `SEARCH_LIMIT`, other sites' `Origin` gets 403, logs carry only the call's
+  6 months), only real calls count against `FILM_LIMIT` (20 per IP and minute, its own bucket so YouTube search never
+  turns "busy"; security review 5 R5-2), other sites' `Origin` gets 403, logs carry only the call's
   name and status. Without the secret `/api/film/status` says `{on:false}` and the finder "not available yet"; a local
   lab server (`SWM_LAB_SERVER`) answers from the made-up `FAKE_FILMS` instead. Every text from TMDB goes through
   `cleanText`, posters only as TMDB image paths (`isPosterPath`) on `image.tmdb.org` (`_headers` img-src; `<img
@@ -2707,16 +2730,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   half and the beam; the balloon is inside the `<use>` copies, where a selector on `<html>` doesn't reach, so it stops
   through the inherited custom property `--hm-drift: none`. Test Lab `home.art` (`registerArtLab` in `home.ts`): the
   next theme on this page only + the frozen art, Undo puts both back; `scripts/shots.cjs`'s `home` screen sets
-  `hm-frozen`. **Neon home (TH3, Design's `docs/internal/design/home-neon-people.md`):** the last block of `home.css`,
-  every rule under `html.in-home[data-theme='neon']`: tube letters (core `--neon-core` `#ffd3dc` + a coral
-  `text-shadow` halo) on the wordmark and the slogan's second line, an outlined pill, glowing buttons (focus ring 2 px
-  core colour, offset 3 px), coral / amber (tablet) `drop-shadow` frames on the devices (each device group's first
-  `<rect>` is its frame), a coral light cone, faint feature-card edges; static), the three feature cards (`.hm-feat`) at its foot.
+  `hm-frozen`. **Neon home (NEON2 "Night City", Design's `docs/internal/design/neon2.md`; replaced TH3):** the last block of `home.css`, every rule under `html.in-home[data-theme='neon']`: the slogan's second line in tube letters (`--neon-core` + `--tube`, the tube tokens live in styles.css' Neon block, which also lights the wordmark on every page and sets Neon's focus ring), an outlined cyan pill, a magenta button with dark ink + `--glow` and an outlined cyan second button, magenta / cyan (tablet) `drop-shadow` frames on the devices (each device group's first `<rect>` is its frame), a magenta light cone, glass feature cards with a cyan edge; static), the three feature cards (`.hm-feat`) at its foot.
   Then `#how`: three steps, the extension card, saved rooms (`#recent`), a Help line. No video link box (3A) and no theme strip; 🎨 in the top bar (back since card 15d). Computer / sideways tablet: two columns (slogan 64 px); upright tablet: one centred
   column with the art on top (72 px); phone (`html.phone`): art on top, full-width buttons, compact tiles (40 px). A
   scene theme gets a quiet zone behind the text column (THEME1: `.hm-text::before`, a blurred block of `--hero-scrim`;
   the second section's heading and help line get the same block). The footer shows the site version (`index.html`
-  `.footer-version`, bump on every release). Plain themes (gece/matinee/okyanus/gunbatimi/neon) have one layered `--art`
+  `.footer-version`, bump on every release). Plain themes (gece/matinee/okyanus/gunbatimi; neon has a scene since NEON2) have one layered `--art`
   (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Theme tokens
   (THEME1, Design's `docs/internal/design/themes-2.md`):** `--field-border` (inputs, selects, the switch's off edge;
   `--muted` 62 % into `--surface`, ≥ 3:1) and `--hero-scrim` (`--bg` at 88 % on the six scene themes, `none` on plain
@@ -2766,8 +2785,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   page's title and on the extension's "Start watching" card (`start-card.ts`, `createMascot`, waiting). The scenes keep
   their landmarks out of the home's text column: Moonlit Nights' tile panel, column, arch and kandil are mirrored to the
   right edge (one cypress), Drive-In's sign mast stands by the screen and its bulb chain sags low, Night Express's clock
-  tower stands left of the locomotive. **Neon** is one warm neon sign on a dark brick wall (`#ff5a7a` coral, amber
-  second light, faint brick courses; Design's `mascot-3/neon.css`). The games' Stub art and texts are Game Studio's. Harness
+  tower stands left of the locomotive. **Neon** is Night City (card NEON2, `docs/internal/design/neon2.md`): violet-black `#0a0618`, magenta
+  `#ff2bd6` tube, cyan `#00f0ff` second tube, a skyline scene `public/themes/neon.svg` (copied by `theme-art.mjs` from
+  `neon2/options/a-scene.svg`; `--scene: none` on a phone in `phone.css`, where Neon stays a plain theme: `themes.ts`
+  `PLAIN_THEMES` + `hasScene`), the room's cards with a thin cyan edge (`room.css`), Stub's headphones refitted. The games' Stub art and texts are Game Studio's. Harness
   `scripts/harness/home/run.cjs` (5 sizes × EN + TR).
 - **Bigger room on a computer (0.9.92.7, owner: "too much empty space"):** above 860 px wide (not the film page,
   Shorts view, TV or phone) `main` has no 1280 px cap; the room's grid is `minmax(0, max(--stage-w, 560px))` +

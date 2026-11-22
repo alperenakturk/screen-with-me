@@ -2060,6 +2060,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               ? await (await import('./players/vimeo.ts')).createVimeoPlayer(slot, media.id, media.hash, onError)
               : media.kind === 'soundcloud'
                 ? await (await import('./players/soundcloud.ts')).createSoundCloudPlayer(slot, media, onError)
+              : media.kind === 'twitch' || media.kind === 'live'
+                ? await (await import('./players/twitch.ts')).createStreamPlayer(slot, media, onError)
               : media.kind === 'test'
                 ? (await import('./players/test.ts')).createTestPlayer(slot)
                 : createHtml5Player(slot, media.url, onError, media.poster);
@@ -3025,7 +3027,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (isTyping(target) || target instanceof HTMLVideoElement) return;
     if (target instanceof Element && target.closest('[role="menu"], [role="listbox"], [role="tablist"], [role="radiogroup"], [role="slider"], [role="grid"], [role="dialog"], .lab-drawer, .dialog-backdrop')) return;
     const kind = roomState?.item?.media.kind;
-    if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'soundcloud' && kind !== 'test') return;
+    if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'soundcloud' && kind !== 'twitch' && kind !== 'test') return;
     if (engine.requestSeek(event.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP)) event.preventDefault();
   });
   // Fare tekerleği (videonun dışında; YouTube çerçevesi tekerleği kendisi alır): bir tık bir video.

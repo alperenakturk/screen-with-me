@@ -25,7 +25,7 @@ import {
  * - `GET /api/film/status` → `{on}`.
  * The `TMDB_TOKEN` secret (TMDB's "API Read Access Token") goes only into the header of the call to api.themoviedb.org,
  * never into an answer, a log line or a cache key. TMDB sees our server and a film's name, nothing about a person.
- * Answers are cached 30 days (TMDB allows 6 months); only real calls count against `SEARCH_LIMIT`. Without the secret
+ * Answers are cached 30 days (TMDB allows 6 months); only real calls count against `FILM_LIMIT` (its own bucket, R5-2). Without the secret
  * the answer is `{error:'off'}`, except on a local lab server, which answers from the made-up `FAKE_FILMS`.
  */
 const TIMEOUT_MS = 6000;
@@ -76,7 +76,7 @@ export async function filmSearch(request: Request, url: URL, env: Env, ipKey: ()
   const key = cacheKey(url.origin, `film-search1?q=${encodeURIComponent(clean.title)}&y=${clean.year ?? ''}&hl=${lang}`);
   const cached = await cache.match(key);
   if (cached) return cached;
-  if (env.SEARCH_LIMIT && !(await env.SEARCH_LIMIT.limit({ key: await ipKey() })).success) return json({ error: 'busy' });
+  if (env.FILM_LIMIT && !(await env.FILM_LIMIT.limit({ key: await ipKey() })).success) return json({ error: 'busy' });
 
   let answer = await callTmdb(tmdbSearchUrl(clean.title, lang, clean.year), src.token);
   // A wrong year in a page title should not hide the film: once more without it.
@@ -104,7 +104,7 @@ export async function filmMovie(request: Request, url: URL, env: Env, ipKey: () 
   const key = cacheKey(url.origin, `film-movie1?id=${id}&hl=${lang}`);
   const cached = await cache.match(key);
   if (cached) return cached;
-  if (env.SEARCH_LIMIT && !(await env.SEARCH_LIMIT.limit({ key: await ipKey() })).success) return json({ error: 'busy' });
+  if (env.FILM_LIMIT && !(await env.FILM_LIMIT.limit({ key: await ipKey() })).success) return json({ error: 'busy' });
 
   const [movie, similar] = await Promise.all([callTmdb(tmdbMovieUrl(id, lang), src.token), callTmdb(tmdbSimilarUrl(id, lang), src.token)]);
   if (!movie.ok) return failed('movie', movie.status);

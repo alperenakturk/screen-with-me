@@ -77,7 +77,10 @@
     // HTTP fallback requests (send / poll / close) per IP and minute (security M4). A room polls about every 20 s and
     // sends one batch at a time (the next waits for the answer, so a fast network may send ~10 a second while drawing);
     // 1200 leaves room for a room plus a game in two tabs. A 429 only makes the client wait 1.5 s (socket.ts).
-    { "name": "FALLBACK_LIMIT", "namespace_id": "1005", "simple": { "limit": 1200, "period": 60 } }
+    { "name": "FALLBACK_LIMIT", "namespace_id": "1005", "simple": { "limit": 1200, "period": 60 } },
+    // Card FILM1 (security review 5, R5-2): film lookups (/api/film/*) that reach TMDB, per IP and minute; their own
+    // bucket so a busy room never makes YouTube search answer "busy". Cache hits are free.
+    { "name": "FILM_LIMIT", "namespace_id": "1006", "simple": { "limit": 20, "period": 60 } }
   ],
   // The deployed version's id (`/api/version`): after a deploy the live e2e waits until the Worker and a Durable Object
   // both answer with it, so no test room starts on the old code and gets restarted mid-test.

@@ -37,6 +37,8 @@ interface Env {
   VIMEO_TOKEN?: string;
   /** Card FILM1: TMDB's "API Read Access Token" for `/api/film/*` (Bearer header to api.themoviedb.org); unset = off. */
   TMDB_TOKEN?: string;
+  /** Card FILM1 / R5-2: film lookups per IP and minute that reach TMDB (cache hits are free; missing = no limit). */
+  FILM_LIMIT?: RateLimit;
   /** YouTube searches per IP and minute that reach YouTube (cache hits are free). */
   SEARCH_LIMIT?: RateLimit;
   /** Feedback (card 9): a fine-grained GitHub token (Issues: write on this repository only); without it feedback is off. */
