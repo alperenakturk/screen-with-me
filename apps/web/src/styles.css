@@ -1118,6 +1118,13 @@ html.phone .topbar .nav-link[href='/extension.html'] {
   margin: 0;
 }
 
+/* Card UX7 first look: the question reads above its explanation (the room's h3 rules made it smaller than the text). */
+.confirm-dialog h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
 .confirm-actions {
   display: flex;
   justify-content: center;

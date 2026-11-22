@@ -297,7 +297,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`warmNextShort`) so the cued player shows it at once.
   **0.9.90.9 (owner's idea):** in the Shorts view there are no camera tiles (`html.shorts-view .voice-cams` hidden);
   a person's camera fills their seat's avatar circle (`seats.setCams`, fed by voice's `onCams` with the cameras on
-  screen, hidden ones and "hide myself" left out; videos kept between redraws, mine mirrored, green ring); the bottom
+  screen, hidden ones and "hide myself" left out; videos kept between redraws, mine never mirrored (card UX7), green ring); the bottom
   bar has only 🎙 / 📷 (`#shorts-voice`; not in voice yet, 🎙 joins); seats are bigger there (80 px, 52 px on phones).
   **0.9.91.7 (owner):** the Shorts bar's emojis are the room's "😀 Tepki" tray (`.tray-bar`: custom emojis, the three
   recent) and "＋ Ekle" (`#shorts-add`) queues links (one or many, same paths as the link box; words point to the ♾
@@ -734,6 +734,22 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   shell).
 - **Kicks and the same browser:** same `cid` + different name → only that name is banned (`cid|n:name`); same cid +
   same name → the host's own tab, closed with a ban-less "kicked".
+- **Our own dialogs, never the browser's (card UX7, 22 Nov 2026):** the site and the extension never call `confirm()`,
+  `alert()` or `prompt()` (their "<address> says:" box; `scripts/check-texts.mjs` fails CI on one). `ui/confirm.ts`:
+  `confirmDialog({ icon, title, text, yes, no?, extra?, focus? })` → `Promise<boolean>` (`.dialog-backdrop.confirm-backdrop`
+  > `.confirm-dialog`, centred, themed; Esc / a click outside / Cancel = no; Enter outside a button or field = yes,
+  a focused button answers by itself; Tab stays inside via `ui/dialog-focus.ts`; `no: false` → one OK button,
+  `role="alertdialog"`); `noticeDialog(title)` replaces `alert()` (chat image / custom emoji errors);
+  `copyTextDialog(title, text)` replaces `prompt()` (invite link when the clipboard is refused: a selected read-only
+  field); `kickDialog(name)` = "Remove {name} from the room?" + what happens (`kickTitle` / `kickText` / `kickYes`),
+  used by the People tab and the voice person menu. Also: unsave a room (`saveOffTitle`), remove my saved room from
+  the home list (`unsaveHostTitle`), the lab's "first-time visitor". `confirm.ts` is imported by `app.ts` so it sits in
+  the first chunk the home page and the room share (no extra file in the room budget). The room's "keys stay out of
+  the room while a dialog is open" guard (`room.ts`) lets Enter through to a confirm dialog. The removed person sees
+  the room's own `#kicked` screen ("You were removed"). Test Lab: `ui.kickDialog [name]` (opens it for a made-up
+  person, logs yes / no; the lab sweep skips it), `voice.myCamTransform` (my camera pictures' transforms, all
+  `none`). Harness: `scripts/harness/knock/run.cjs` (CI `checks` job: names the person, centred, focus, ≥ 24 px,
+  Tab trap, Esc keeps, Enter removes, no native dialog); `cam-phone` checks no picture is a mirror. Shots: `kick-dialog`.
 - **Shared settings (`storage.ts` + extension `store.ts`):** every `save()` on the site also goes to the extension with
   its write time (`__at`) (in the extension each setting has its own key: `site:<key>`; the old single object
   `siteStore` is read-only. With a single object, two quick read-modify-writes overwrote each other: the name got
@@ -2314,7 +2330,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ≤280 kbit/s; the video channel is always created with the connection, turning the camera on/off only does
   `replaceTrack`, no renegotiation; old versions' audio-only offers have no video). Member `voice.cam` (no version
   bump), `{t:'voice', on, mic, cam}`; no video on the Cloudflare path. Site: tiles (`#voice-cams`, my own preview
-  mirrored); **0.9.81 free windows** (`ui/cam-float.ts`, user's request): the same tile set lives in the card
+  never mirrored, card UX7); **0.9.81 free windows** (`ui/cam-float.ts`, user's request): the same tile set lives in the card
   ("⧉ Serbest bırak"), in a floating window on the page (drag anywhere, resize from the bottom-right corner, "−"
   minimizes, "⤓" puts it back in the card, double-click resets position; `localStorage` `opt:camFloat`,
   `camFloat:spot` as a ratio) or automatically inside `.player-wrap` in fullscreen (separate spot `camFloat:fsSpot`).
@@ -2402,8 +2418,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `MemberVoice.switching`, the server keeps it only with `cam`) shows "Camera changing…" over that picture; a camera
   track the system ended is reopened (`watchCam`, ≤ every 5 s). `ui/cam-watch.ts` watches every camera picture (tiles,
   the phone's row and sheet): replays a paused one, on `unmute` and `visibilitychange` at once, "Waiting for the
-  picture…" (`data-cam-note`, CSS `::after`) after 2 s without a frame, a fresh `srcObject` after 5 s. Only my own
-  front-camera preview is a mirror (`html[data-swm-cam-facing]` from the track's `facingMode`). The phone's faces strip
+  picture…" (`data-cam-note`, CSS `::after`) after 2 s without a frame, a fresh `srcObject` after 5 s. No camera
+  picture is a mirror, my own preview included, front or rear camera (card UX7, owner 22 Nov 2026: I see myself as
+  the others see me; `html[data-swm-cam-facing]` from the track's `facingMode` stays for the lab and the harness). The phone's faces strip
   has 🔄 `#strip-flip` (camera on, 2+ cameras; also "Switch camera" in my person menu) cycling the device's cameras.
   Test Lab: `voice.switchCam`, `voice.camPause` (🎬), "My camera" / "Camera pictures" (📊). Harness
   `scripts/harness/cam-phone/run.cjs` (computer + iPhone 13, in CI).

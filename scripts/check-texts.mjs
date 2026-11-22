@@ -157,8 +157,27 @@ for (const base of siblingTr.keys()) {
   if (!loneEn.has(base)) problems.push(`${relative(process.cwd(), `${base}-tr.ts`)}: a Turkish table without its English one`);
 }
 
+// Card UX7: no native `confirm()`, `alert()` or `prompt()` in the site or the extension: their "<address> says:" box
+// is foreign to the product; use ui/confirm.ts (`confirmDialog`, `noticeDialog`, `copyTextDialog`, `kickDialog`).
+const nativeDialog = /(?:^|[^.\w$])(?:window\.)?(confirm|alert|prompt)\s*\(/;
+const scanNative = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) scanNative(path);
+    else if (/\.ts$/.test(name) && !/\.test\.ts$/.test(name)) {
+      readFileSync(path, 'utf8').split('\n').forEach((line, i) => {
+        const code = line.replace(/\/\/.*$/, '').replace(/^\s*\*.*$/, '').replace(/'[^']*'|`[^`]*`|"[^"]*"/g, "''");
+        const hit = nativeDialog.exec(code);
+        if (hit) problems.push(`${relative(process.cwd(), path)}:${i + 1}: native ${hit[1]}() (card UX7: use ui/confirm.ts)`);
+      });
+    }
+  }
+};
+scanNative('apps/web/src');
+scanNative('apps/extension/src');
+
 if (problems.length) {
-  console.error(`✗ ${problems.length} text(s) without both languages:`);
+  console.error(`✗ ${problems.length} problem(s): texts without both languages or native dialogs`);
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }

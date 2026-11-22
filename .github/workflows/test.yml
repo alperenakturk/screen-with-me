@@ -210,6 +210,11 @@ jobs:
       - name: Block for me and Report
         run: node scripts/harness/safety/run.cjs http://localhost:8787
 
+      # Card R12 / BH5 / UX7: "Ask before letting people in", removed and refused people, and the kick question in our
+      # own dialog (names the person, Esc keeps them, Enter removes them, Tab stays inside, never a native dialog).
+      - name: Door, kick dialog and removed screen
+        run: node scripts/harness/knock/run.cjs http://localhost:8787
+
       # Only its end: the whole log of every run buried the failing step's own output.
       - name: Server log (on failure)
         if: failure()

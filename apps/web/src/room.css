@@ -3564,17 +3564,7 @@ html.shorts-view .footer {
   display: block;
 }
 
-/* Kendi önizlemem ayna gibi */
-.cam-tile.mine video {
-  transform: scaleX(-1);
-}
-
-/* CAM1: only the front (selfie) camera is a mirror; the rear camera shows the world as it is (moving left looks left).
-   What the others receive is never mirrored: these rules only touch my own picture. */
-html[data-swm-cam-facing='environment'] :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .person-cam.mine),
-.voice-check-video.rear {
-  transform: none;
-}
+/* Card UX7 (owner, 22 Nov 2026): my own camera is never a mirror, front or rear: I see it exactly as the others do. */
 
 /* CAM1: a camera picture with no new frame ("waiting for the picture…") or one being switched ("camera changing…"). */
 [data-cam-note]::after {
@@ -8007,7 +7997,6 @@ button.together-person:focus-visible .together-name {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scaleX(-1);
   display: block;
 }
 
@@ -8179,10 +8168,6 @@ html.shorts-view .voice-cams {
   border-radius: 50%;
   object-fit: cover;
   background: #000;
-}
-
-.seat-cam.mine {
-  transform: scaleX(-1);
 }
 
 .seat.has-cam .seat-av {
@@ -10371,10 +10356,6 @@ html.ph-room .room .voice-face.has-cam .voice-avatar {
   border-radius: 50%;
   object-fit: cover;
   background: #000;
-}
-
-:is(.face-cam, .person-cam).mine {
-  transform: scaleX(-1);
 }
 
 /* PH1 "fast": one button shape on the phone room (44 px, radius 10, no shadow): the strip's tools, the input row. */

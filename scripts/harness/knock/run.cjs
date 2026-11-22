@@ -63,9 +63,49 @@ const check = (ok, label, extra = '') => {
   // BH5 "removed from the room": the home page never offers to continue in a room that removed me (also after the
   // page closes, when the room is remembered on pagehide).
   check(await friend.evaluate(() => !!localStorage.getItem('lastRoom')), 'in the room: the room is remembered for "Continue"');
-  host.once('dialog', (d) => d.accept());
-  await host.evaluate(() => document.querySelector('.people-list .kick, .kick')?.click());
+  // Card UX7: removing someone asks in our own dialog (never the browser's "<address> says:" box), names the person,
+  // Esc keeps them, Enter removes them; their own screen says so in the site's style.
+  let native = 0;
+  host.on('dialog', (d) => {
+    native++;
+    d.dismiss().catch(() => {});
+  });
+  const kickButton = () => host.evaluate(() => document.querySelector('.people-list .kick, .kick')?.click());
+  await kickButton();
+  await host.waitForSelector('.confirm-dialog', { timeout: 4000 }).catch(() => {});
+  const asked = await host.evaluate(() => {
+    const d = document.querySelector('.confirm-dialog');
+    if (!d) return null;
+    const r = d.getBoundingClientRect();
+    const yes = d.querySelector('[data-confirm="yes"]');
+    return {
+      title: d.querySelector('h3')?.textContent ?? '',
+      text: d.querySelector('p')?.textContent ?? '',
+      centred: Math.abs(r.left + r.width / 2 - innerWidth / 2) < 4 && Math.abs(r.top + r.height / 2 - innerHeight / 2) < 4,
+      focus: document.activeElement === yes,
+      tall: Math.min(...[...d.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height)),
+    };
+  });
+  check(!!asked && /Remove Sam from the room\?/.test(asked.title) && /Sam leaves the room right away/.test(asked.text), 'UX7: kick asks in our own dialog and names the person', JSON.stringify(asked));
+  check(!!asked && asked.centred && asked.focus && asked.tall >= 24, 'UX7: the dialog is centred, its "Remove" is focused, buttons ≥ 24 px', JSON.stringify(asked));
+  await host.keyboard.press('Tab');
+  await host.keyboard.press('Tab');
+  await host.keyboard.press('Tab');
+  check(await host.evaluate(() => !!document.activeElement?.closest('.confirm-dialog')), 'UX7: Tab stays inside the dialog');
+  await host.keyboard.press('Escape');
+  await host.waitForTimeout(600);
+  check(await host.evaluate(() => !document.querySelector('.confirm-dialog')) && (await friend.evaluate(() => document.getElementById('kicked').hidden)), 'UX7: Esc closes it and Sam stays');
+  await kickButton();
+  await host.waitForSelector('.confirm-dialog', { timeout: 4000 }).catch(() => {});
+  await host.click('.confirm-dialog h3'); // focus off the buttons: Enter still answers yes
+  await host.keyboard.press('Enter');
   await friend.waitForSelector('#kicked:not([hidden])', { timeout: 8000 }).catch(() => {});
+  const gone = await friend.evaluate(() => {
+    const k = document.getElementById('kicked');
+    return { shown: !k.hidden, title: k.querySelector('h2')?.textContent ?? '' };
+  });
+  check(gone.shown && /You were removed/.test(gone.title), "UX7: Enter removes Sam; Sam's own screen says so in the site's style", JSON.stringify(gone));
+  check(native === 0, 'UX7: no native browser dialog anywhere', String(native));
   await friend.goto(`${SITE}/`);
   await friend.waitForTimeout(1500);
   const after = await friend.evaluate(() => ({ last: localStorage.getItem('lastRoom'), line: !!document.querySelector('#continue:not([hidden])') }));

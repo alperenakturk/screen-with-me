@@ -800,8 +800,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
 
   function renderCams(): void {
     const me = myId();
-    // CAM1: my own preview is a mirror only for the front (selfie) camera; the rear one shows the world as it is.
-    // What the others get is never mirrored (only CSS on my own picture).
+    // Which camera I send (front / rear), for the Test Lab and the harness; my own picture is never a mirror (card UX7).
     document.documentElement.dataset.swmCamFacing = (client.camEnabled && p2p?.camFacing) || '';
     // Who is switching cameras (me: my own client knows first; the others: the room says so).
     markSwitching([...members.filter((m) => m.id !== me && m.voice?.switching).map((m) => m.id), ...(p2p?.camSwitching && me ? [me] : [])]);
