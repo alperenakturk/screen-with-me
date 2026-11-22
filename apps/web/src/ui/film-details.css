@@ -23,7 +23,16 @@
 }
 
 .fd-match .fd-poster {
-  width: clamp(64px, 18dvh, 120px);
+  width: clamp(48px, 11dvh, 110px);
+}
+
+/* The finder never scrolls: its parts keep their size and the card holds only what fits (at most 3 other matches). */
+.fd-card > * {
+  flex-shrink: 0;
+}
+
+.fd-card .fd-body .fr-q {
+  margin-top: 4px;
 }
 
 .fd-poster {
@@ -193,5 +202,56 @@ a.fd-name:hover {
 @media (max-height: 520px) {
   .fd-like-one .fd-poster {
     display: none;
+  }
+}
+
+/* On the recap's cream marquee sign: dark text (the night colours above are for the dark ticket). */
+.fd-light,
+.fd-light .fd-name,
+.fd-light .fd-like-one {
+  color: #2a1606;
+}
+
+.fd-light .fd-meta {
+  color: #5b3a12;
+}
+
+.fd-light .fd-credit {
+  color: #7a3d00;
+}
+
+.fd-light .fd-credit:focus-visible,
+.fd-light a:focus-visible {
+  outline-color: #2a1606;
+}
+
+/* Small screens: the finder's note and chips get smaller; on the recap's sign only the film's name and genres stay (no
+   posters, no "films like this" row), so the sign never clips. */
+@media (max-width: 600px), (max-height: 600px) {
+  .fd-card .fr-by {
+    font-size: 12px;
+  }
+
+  .fd-others .fr-chip {
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+
+  .fd-light .fd-like,
+  .fd-light .fd-poster {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .fd-light .fd-like {
+    display: none;
+  }
+}
+
+/* A phone's recap sign already holds all it can: the film strip stays off it there. */
+@media (max-width: 600px) {
+  .fd-light {
+    display: none !important;
   }
 }

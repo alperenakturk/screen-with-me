@@ -122,8 +122,8 @@ function credit(): HTMLElement {
  * `similar` the "3 films like this" (each a link to its TMDB page). Fills itself when the details arrive; stays empty
  * (hidden) when they don't.
  */
-export function filmStrip(id: number, options: { similar?: boolean } = {}): HTMLElement {
-  const box = el('div', { class: 'fd-strip', hidden: '' });
+export function filmStrip(id: number, options: { similar?: boolean; light?: boolean } = {}): HTMLElement {
+  const box = el('div', { class: `fd-strip${options.light ? ' fd-light' : ''}`, hidden: '' });
   void filmDetails(id).then((film) => {
     if (!film) return;
     const meta = [film.genres.join(', '), film.runtime ? tx('minutes', { n: film.runtime }) : ''].filter(Boolean).join(' · ');
@@ -231,7 +231,7 @@ export function openFinder(ctx: FinderContext): void {
           closeFinder();
         }),
       ),
-      others.length ? el('div', { class: 'fd-others' }, el('span', { class: 'fd-meta' }, tx('others')), ...others.map((o) => button(`${o.title}${yearText(o)}`, 'fr-chip fd-other', () => ((shownHit = hits.indexOf(o)), draw())))) : '',
+      others.length ? el('div', { class: 'fd-others' }, el('span', { class: 'fd-meta' }, tx('others')), ...others.slice(0, 3).map((o) => button(`${o.title}${yearText(o)}`, 'fr-chip fd-other', () => ((shownHit = hits.indexOf(o)), draw())))) : '',
     );
     body.querySelector<HTMLElement>('.fd-yes')?.focus({ preventScroll: true });
   }

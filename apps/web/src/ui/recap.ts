@@ -487,7 +487,7 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
         el('h2', { class: 'rc-title' }, text.title),
         el('div', { class: 'rc-grid' }, ...summaryLines(show.recap).map((line) => el('span', {}, line))),
         // Card FILM1: the last film the host confirmed this session: poster, genres and "3 films like this".
-        show.recap.films?.length ? filmStrip(show.recap.films[show.recap.films.length - 1]!, { similar: true }) : '',
+        show.recap.films?.length ? filmStrip(show.recap.films[show.recap.films.length - 1]!, { similar: true, light: true }) : '',
         el('div', { class: 'rc-actions' }, save),
       );
     } else {

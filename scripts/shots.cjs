@@ -259,8 +259,7 @@ const SCREENS = {
       await p.waitForSelector('.fr-card.fr-ask');
       await p.locator('.fr-half').nth(8).click();
       for (let i = 0; i < 5; i++) await p.click('.fr-next, .fr-skip');
-      await p.waitForSelector('.fr-wait .btn.primary', { timeout: 8000 });
-      await p.click('.fr-wait .btn.primary');
+      // Alone in the room, the one answer brings the results out at once.
       await p.waitForSelector('.fr-results .fd-strip:not([hidden])', { timeout: 8000 });
       await wait(300);
     },
@@ -280,7 +279,7 @@ const SCREENS = {
       await p.waitForSelector('.rc-stage');
       await wait(3800);
       for (let i = 0; i < 12 && !(await p.isDisabled('.rc-next')); i++) await p.click('.rc-next');
-      await p.waitForSelector('.rc-stage .fd-strip:not([hidden])', { timeout: 8000 });
+      await p.waitForSelector('.rc-stage .fd-strip:not([hidden])', { state: 'attached', timeout: 8000 });
       await wait(700);
     },
   },
