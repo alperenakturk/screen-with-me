@@ -38,6 +38,79 @@ Two sessions never edit the same lines; the Planner splits work by files.
 (see `STATUS.md` "Task queue")
 
 ## Ready
+### KB1. Every shortcut works without clicking first; one clear priority (owner, 22 Nov 2026; lane A)
+- Why: today a key often needs a click on the player or the game first (focus is inside the YouTube iframe or
+  nowhere useful); the owner wants keys to "just work" wherever they make sense.
+- What: one key router for the room. Priority: typing in a text box > the open game (in the video's place or a free
+  frame, the game gets every key it uses, e.g. Five Frames' letters, T, Enter, without a click on it) > the room's
+  keys (Space = play / pause the video everywhere, also in the Shorts view and with a side game open; ← / → seek 5 s;
+  ↑ / ↓ next / previous Short; T cinema mode; M mute in voice …). Focus never stays trapped in the YouTube iframe
+  (after a click on the player, focus comes back to the page so keys keep working); no frame "selection" ring just
+  to enable keys. A small "Keyboard shortcuts" list in help / `?` shows the table. Computer first; phones unchanged.
+- Done when: a harness presses each key with focus in each place (body, YouTube iframe after a click, game frame,
+  chat box) and checks the right action; Test Lab hook `keys.map` prints the active table; reference section; first
+  look; owner's hand test.
+
+### VS1. A video starts fast; never a silent black screen (owner, 22 Nov 2026; lane B)
+- Why: opening a video sometimes shows black for ~8 s or needs a reload, even alone in the room; Watch2Gether
+  starts at once.
+- What: measure every step from link to first frame (`?measure=1`, server round trips, the everyone-ready wait, the
+  YouTube iframe load, `command()` retries) alone and with 2 people; find why the black screen happens; start the
+  video for whoever is ready (alone = at once) and show a clear "Loading video…" / "Waiting for Alex…" state, never a
+  silent black; a stuck load retries by itself before asking for a reload.
+- Done when: alone a YouTube video shows its first frame within ~2 s on the fake player harness and on live (timed);
+  a `sync-engine.test.ts` scenario for the fix; Test Lab hook `video.startTiming`; the cause written in reference.
+
+### SHW1. Shorts move like Reels: wheel, swipe and keys with a smooth slide (owner, 22 Nov 2026; lane B, after VS1)
+- Why: the owner wants Shorts to scroll like Reels on a computer: the mouse wheel moves to the next one, and the
+  move slides (the old one goes up while the new one comes in).
+- What: in the Shorts view the wheel / trackpad moves one Short per gesture (debounced), with a slide animation
+  (off with reduce motion); the same slide for ↑ / ↓ (keys come from KB1's router) and phone swipes; everyone in the
+  room still moves together.
+- Done when: harness: one wheel gesture = one move for both people; Test Lab hook `shorts.slide`; first look.
+
+### CAM4. Camera window done properly, studied from Meet, Zoom and Discord (owner, 22 Nov 2026; a fresh session)
+- Why: in the framed camera window most of the frame is background, not the camera (the owner sees ~5–10 % video);
+  he wants it as good as the big call apps, on a computer first.
+- What: research first (`docs/internal/research/camera-ui.md`: Meet, Zoom, Discord, Teams, FaceTime web: tile
+  layouts, resize, pin, hide self, spotlight, minimise); then the camera fills ~95 % of its window, tiles reflow as
+  the window is resized from all four sides and corners, pin a person, hide my own tile, a compact strip mode. Phone
+  and tablet: keep it simple (only what is needed, nothing broken). Anything that would make the picture worse goes
+  to the owner as a question instead.
+- Done when: research file; 1366 / 1920 shots with 1–6 cameras show ≥ 90 % camera area; resize harness; Test Lab hook
+  `cam.layout`; first look; owner's hand test with friends.
+
+### UI5. The room's video sits centred: a small empty band at the bottom (owner's friend, 22 Nov 2026; lane A, after KB1)
+- Why: on a computer the video frame sits high; the friend wants it lower. The footer (privacy, terms…) stays gone.
+- What: the room layout ends a little above the window's bottom: a plain empty band (no footer, no chat, no panel
+  reaching into it), so the video frame reads as centred; the chat column ends at the same line. Computer only.
+- Done when: shots at 1366 and 1920 (before / after) to the Planner for the owner's pick; first look.
+
+### NEON2. A new Neon theme: cyberpunk, bright, not dark-and-gridded (owner, 22 Nov 2026; Design, then lane A)
+- Why: the owner dislikes today's Neon (dark, grid-like, odd mood, worst on the home screen) and Stub's Neon
+  headphones do not sit on his head.
+- What: Design makes 2–3 options of a cyberpunk neon look (colours, glow, home screen + room), and refits Stub's
+  headphones; the owner picks in the Planner's chat; then a developer builds it (`themes.ts`, theme art scripts).
+- Done when: the pick is live; contrast rules (§7 Accessibility) hold; first look.
+
+### NX1. Watching a film site without the extension (owner, 22 Nov 2026; Research, then lane A)
+- Why: Watch2Gether lets people paste a film site link without an extension (it opens the site in a separate window
+  and keeps its own room below); many people won't install an extension.
+- What: research how Watch2Gether (and SyncUp, Teleparty, Kosmi) do it, what sync is possible without the extension
+  (a page cannot read or control another site's video: manual "3-2-1 start together", room chat, voice), new tab vs
+  new window and why; then a proposal: "Open the film in a window" + a simple sync remote for people without the
+  extension, while extension users keep today's overlay.
+- Done when: `docs/internal/research/no-extension-films.md` + a build card the Planner sends to the owner.
+
+### SRC3. Every source we can play without the extension (owner, 22 Nov 2026; Research, then lane B)
+- Why: the owner wants YouTube Music, Spotify, Dailymotion, Vimeo, SoundCloud, Twitch and any other source that can
+  work, added now.
+- What: refresh `research/more-players.md` + `no-extension-sources.md` (what works today, what each needs: a key, a
+  login per listener, our own domain); then build in order of value: Vimeo (needs `VIMEO_TOKEN`), Dailymotion (DM1,
+  needs the Player ID), SoundCloud, HLS / audio files, Twitch (after the domain), YouTube Music links (already playlists:
+  check albums / songs); Spotify only if full tracks work (research said previews only).
+- Done when: the research table to the Planner; each source as its own PR with a fake-player harness.
+
 ### STORE2. PRIORITY: Chrome Web Store submission by ~25 Nov (owner, 21 Nov 2026; lane B, owner submits)
 - Why: the owner wants the extension in the store before Spotify Wrapped (~3 Dec); review can take days to 3 weeks.
   This moves the store step ahead of 1.0 (ROADMAP "Then"), owner's pick.
@@ -98,6 +171,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
   = Worker secret), the host confirms the match; the room keeps the TMDB id; RC2 / FR1 show poster + genres, the recap
   ends with 3 suggestions; KV cache ≤ 30 days; TMDB attribution (help, third-party notices, cards); `_headers`
   img-src; `privacy.html` dated line EN + TR; never on YouTube. Before donations go live the owner asks TMDB in writing.
+- Owner's pick (22 Nov 2026): "start everything today" (unfrozen with KB1 … SRC3).
 - Done when: opt-in, confirm step, cache, attribution on a demo film page; no TMDB call without the host's press (e2e);
   Test Lab `film.details` with a fake response; privacy page; first look. Owner: a free TMDB account + API key.
 

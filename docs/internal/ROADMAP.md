@@ -33,6 +33,7 @@ and four screen sizes at the same time. From now on work follows this list; anyt
 | **Now** (8 Nov 2026) | **The 0.9.98 gate** (`gate-0.9.98.md`): live e2e first-attempt green 3 deploys in a row, the owner's hand-test round on a real phone and computer, no open owner bug; then the owner says "0.9.98" |
 | **Next** | **0.9.99, feature complete:** only the cards already on the board (games, polish, the owner's test-round bugs); no new features after it |
 | **Then** | **1.0 work:** bug fixes and security, the store submission (Chrome, then Edge), own domain and support e-mail, legal (trademark, final policy and terms), launch content |
+| **Unfrozen now (owner, 22 Nov 2026)** | KB1, VS1, SHW1, CAM4, UI5, NEON2, NX1, SRC3 (+ DM1, Vimeo), FILM1: "start everything today", next to the store submission |
 | **Frozen** | New features and ideas (they go to "Ideas waiting for the owner's pick" in `STATUS.md`); the TV version (after 1.0, with Google Cast) |
 | **Version plan (owner, 3 Nov 2026)** | All current work lands by **0.9.99** (feature complete); 0.9.99 → 1.0 is bug fixes, security, KVKK / legal, design fixes and the official work; then the store submission. Cloudflare: Workers **Free** (paid only with income and users) |
 | **Name (owner, 3 Nov 2026)** | **Sidelit** from now on (card 6c); trademark + domain checks by the owner before 1.0 (`research/name-sidelit-check.md`) |
