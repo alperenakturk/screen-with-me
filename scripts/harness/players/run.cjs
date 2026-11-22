@@ -5,6 +5,10 @@
 //   SoundCloud: the Widget API (JSON strings `{ method, value }` both ways; events `ready`, `play`, `pause`, `seek`,
 //   `playProgress` with `{ currentPosition }` ms; `seekTo` ms). Speed stays 1×.
 //
+//   Twitch past broadcast: Twitch's embed protocol (objects; `twitch-embed` events, `UPDATE_STATE` with currentTime;
+//   commands 2 pause, 3 play, 4 seek). The fake snaps seeks to 4-second segments like Twitch: the room must not jump
+//   again and again. Kick live: no protocol; the frame opens when the room plays and closes when it pauses.
+//
 //   npm run build && wrangler dev (port 8787), then: node scripts/harness/players/run.cjs [site]
 const { chromium } = require('playwright');
 
@@ -57,10 +61,43 @@ const FAKE_SOUNDCLOUD = `<!doctype html><html><body style="margin:0;background:#
   setTimeout(() => out('ready'), 100);
 </script></body></html>`;
 
+const FAKE_TWITCH = `<!doctype html><html><body style="margin:0;background:#6441a5;color:#fff;font:14px sans-serif">fake Twitch
+<script>
+  window.cmds = [];
+  let t = 0, playing = false, last = performance.now();
+  const D = 3600;
+  const out = (o) => parent.postMessage(o, '*');
+  const ev = (eventName) => out({ namespace: 'twitch-embed', eventName });
+  const state = () => out({ namespace: 'twitch-embed-player-proxy', eventName: 'UPDATE_STATE', params: { currentTime: t, duration: D, playback: playing ? 'Playing' : 'Idle', muted: false, volume: 1 } });
+  addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.namespace !== 'twitch-embed-player-proxy') return;
+    const name = { 2: 'pause', 3: 'play', 4: 'seek', 10: 'muted', 11: 'volume' }[d.eventName] ?? String(d.eventName);
+    window.cmds.push(name);
+    if (name === 'play') { playing = true; last = performance.now(); ev('play'); ev('playing'); }
+    if (name === 'pause') { playing = false; ev('pause'); }
+    // Twitch seeks only while playing, and lands on a segment boundary.
+    if (name === 'seek' && playing) { t = Math.floor(Number(d.params) / 4) * 4 + 3; last = performance.now(); window.seekedTo = t; ev('seek'); state(); }
+  });
+  setInterval(() => {
+    const now = performance.now();
+    if (playing) t += (now - last) / 1000;
+    last = now;
+    state();
+  }, 250);
+  window.userPause = () => { playing = false; ev('pause'); };
+  window.userPlay = () => { playing = true; last = performance.now(); ev('play'); };
+  window.userSeek = (s) => { t = s; last = performance.now(); ev('seek'); state(); };
+  window.time = () => t;
+  setTimeout(() => ev('ready'), 100);
+</script></body></html>`;
+
 async function person(browser, room, name, avatar) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
   await page.route('https://w.soundcloud.com/player/**', (r) => r.fulfill({ contentType: 'text/html', body: FAKE_SOUNDCLOUD }));
+  await page.route('https://player.twitch.tv/**', (r) => r.fulfill({ contentType: 'text/html', body: FAKE_TWITCH }));
+  await page.route('https://player.kick.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="background:#53fc18">fake Kick</body>' }));
   await page.goto(`${SITE}/`);
   await page.waitForTimeout(800);
   await page.evaluate(([n, a]) => {
@@ -120,9 +157,42 @@ async function soundcloud(browser) {
   await sam.context().close();
 }
 
+async function twitch(browser) {
+  const room = 'tw' + Math.random().toString(36).slice(2, 8);
+  const alex = await person(browser, room, 'Alex', 'wizard');
+  const sam = await person(browser, room, 'Sam', 'elf');
+  const frameOf = (page) => page.frames().find((f) => f.url().startsWith('https://player.twitch.tv/'));
+  await paste(alex, 'https://www.twitch.tv/videos/1234567890');
+  await syncs('Twitch', alex, sam, frameOf);
+  const src = await alex.evaluate(() => document.querySelector('#player iframe')?.src ?? '');
+  const host = new URL(SITE).hostname;
+  check(src.includes('video=v1234567890') && src.includes(`parent=${host}`) && src.includes('autoplay=false'), 'Twitch: the embed names the video and our own host as parent', src);
+  // After the snapped seek, the room settles: no more than a couple of seeks in the next 7 s.
+  const before = await frameOf(alex).evaluate(() => window.cmds.filter((c) => c === 'seek').length);
+  await alex.waitForTimeout(7000);
+  const after = await frameOf(alex).evaluate(() => window.cmds.filter((c) => c === 'seek').length);
+  check(after - before <= 1, 'Twitch: a seek that lands on a segment does not make the room jump again and again', `${before} → ${after}`);
+  await alex.context().close();
+  await sam.context().close();
+
+  // Kick live: nothing to sync; the frame opens when the room plays and closes on pause.
+  const room2 = 'kk' + Math.random().toString(36).slice(2, 8);
+  const ana = await person(browser, room2, 'Alex', 'wizard');
+  const ben = await person(browser, room2, 'Sam', 'elf');
+  await paste(ana, 'https://kick.com/sample-channel');
+  const live = await until(() => ben.evaluate(() => document.querySelector('#player iframe')?.src.startsWith('https://player.kick.com/sample-channel')), 15000);
+  check(!!live, 'Kick live: the channel opens in Kick’s player for the other person once the room plays');
+  const title = await ben.evaluate(() => document.getElementById('now-title')?.textContent ?? '');
+  check(/🔴 sample-channel · Kick/.test(title), 'Kick live: the queue says it is a live channel', title);
+  await ben.screenshot({ path: __dirname + '/kick-sam.png' });
+  await ana.context().close();
+  await ben.context().close();
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   await soundcloud(browser);
+  await twitch(browser);
   await browser.close();
   console.log(failed ? `\n✗ ${failed} checks failed` : '\n✓ Players harness passed');
   process.exit(failed ? 1 : 0);

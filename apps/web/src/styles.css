@@ -40,7 +40,7 @@
   --hero-scrim: none;
 }
 
-:root:is([data-theme='lokum'], [data-theme='binbirgece'], [data-theme='sinema'], [data-theme='acikhava'], [data-theme='tren']) {
+:root:is([data-theme='neon'], [data-theme='lokum'], [data-theme='binbirgece'], [data-theme='sinema'], [data-theme='acikhava'], [data-theme='tren']) {
   --hero-scrim: color-mix(in srgb, var(--bg) 88%, transparent);
 }
 
@@ -92,30 +92,48 @@
   --mascot: url('/themes/gunbatimi-maskot.svg');
 }
 
-/* Neon (card NP3, Design's MASCOT3 neon.css): one warm neon sign on a dark brick wall, a coral-red tube and an amber
-   second light; faint brick courses instead of the stock magenta + cyan grid. */
+/* Neon: Night City (card NEON2, Design's docs/internal/design/neon2.md, option A): a violet-black city night, a hot
+   magenta tube and an electric cyan second one, a drawn skyline along the bottom (--scene; off on a phone, phone.css).
+   No grid, no brick lines. --neon / --neon-2 / --neon-core / --tube* are the tube colours the home and room use. */
 :root[data-theme='neon'] {
-  --bg: #0c0809;
-  --surface: #171013;
-  --surface-2: #21171b;
-  --border: #3a2a30;
-  --text: #f7eef0;
-  --muted: #b9a3aa;
-  --accent: #ff5a7a;
-  --accent-hover: #ff7a93;
-  --on-accent: #2a0610;
-  --ok: #5fe0a0;
-  --warn: #ffb347;
-  --glow: 0 0 16px rgb(255 90 122 / 0.45);
-  /* Brick courses (faint mortar lines every 28 px), the sign's glow at the top right, an amber spill at the bottom left. */
-  --art:
-    linear-gradient(rgb(255 240 240 / 0.03) 1px, transparent 1px),
-    radial-gradient(ellipse 42% 30% at 88% 4%, rgb(255 90 122 / 0.22), transparent 70%),
-    radial-gradient(ellipse 30% 22% at 8% 98%, rgb(255 179 71 / 0.1), transparent 70%),
-    linear-gradient(#150d10, #0c0809);
-  --art-size: 100% 28px, 100% 100%, 100% 100%, 100% 100%;
+  --bg: #0a0618;
+  --surface: rgb(20 12 42 / 0.9);
+  --surface-2: rgb(29 18 56 / 0.94);
+  --border: #3a2566;
+  --field-border: #7d5fc4; /* 3.9:1 on the surface (WCAG 1.4.11) */
+  --text: #f5f0ff;
+  --muted: #b4a6d8;
+  --accent: #ff2bd6;
+  --accent-hover: #ff63e2;
+  --on-accent: #1a0322; /* dark ink on the magenta button: 6.1:1 (hover 7.5:1) */
+  --ok: #2bffc6;
+  --warn: #ffd23f;
+  --danger: #ff4d6d;
+  --glow: 0 0 0 1px rgb(255 43 214 / 0.9), 0 0 14px rgb(255 43 214 / 0.55), 0 0 32px rgb(255 43 214 / 0.25);
+  /* Shown until the scene loads, and a phone's only background. */
+  --art: linear-gradient(#05030f, #140a33);
+  --art-size: 100% 100%;
+  --scene: url('/themes/neon.svg');
   --aura: none;
   --mascot: url('/themes/neon-maskot.svg');
+  --neon: #ff2bd6;
+  --neon-2: #00f0ff;
+  --neon-core: #ffe3fa; /* the tube's hot white core: text in a glow is drawn in this, 16.7:1 on bg */
+  --tube: 0 0 1px #ffe3fa, 0 0 6px rgb(255 43 214 / 0.9), 0 0 18px rgb(255 43 214 / 0.6), 0 0 42px rgb(255 43 214 / 0.35);
+  --tube-2: 0 0 1px #ffe3fa, 0 0 6px rgb(0 240 255 / 0.9), 0 0 18px rgb(0 240 255 / 0.55);
+  --tube-box: 0 0 0 1px #ff2bd6, 0 0 10px rgb(255 43 214 / 0.6), 0 0 26px rgb(255 43 214 / 0.25), inset 0 0 10px rgb(255 43 214 / 0.2);
+}
+
+/* The wordmark is a magenta tube on every page. */
+:root[data-theme='neon'] .brand .wordmark {
+  color: var(--neon-core);
+  text-shadow: var(--tube);
+}
+
+/* Focus: the tube's white core, so it shows on magenta, cyan and the dark wall alike (never outline: none). */
+:root[data-theme='neon'] :focus-visible {
+  outline: 2px solid var(--neon-core);
+  outline-offset: 3px;
 }
 
 /* Matinee (MATINEE2, Design 10 Nov 2026: calmer paper, deeper ink; docs/internal/design/themes-2/matinee2/): warm paper,
@@ -702,9 +720,9 @@ main {
   background: color-mix(in srgb, var(--accent-btn, var(--accent)) 86%, #000);
 }
 
-/* Neon's buttons carry dark text: there the hover gets lighter. */
+/* Neon's buttons carry dark ink: the hover gets lighter (NEON2). */
 :root[data-theme='neon'] .btn.primary:hover {
-  background: color-mix(in srgb, var(--accent-btn, var(--accent)) 88%, #fff);
+  background: color-mix(in srgb, var(--accent) 80%, #fff);
 }
 
 input,

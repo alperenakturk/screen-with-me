@@ -2056,6 +2056,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               ? await (await import('./players/vimeo.ts')).createVimeoPlayer(slot, media.id, media.hash, onError)
               : media.kind === 'soundcloud'
                 ? await (await import('./players/soundcloud.ts')).createSoundCloudPlayer(slot, media, onError)
+              : media.kind === 'twitch' || media.kind === 'live'
+                ? await (await import('./players/twitch.ts')).createStreamPlayer(slot, media, onError)
               : media.kind === 'test'
                 ? (await import('./players/test.ts')).createTestPlayer(slot)
                 : createHtml5Player(slot, media.url, onError, media.poster);
@@ -3386,7 +3388,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || !plainKey(event) || shortsOn || isShell || tv) return false;
       if (event.target instanceof HTMLVideoElement) return false;
       const kind = roomState?.item?.media.kind;
-      if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'soundcloud' && kind !== 'test') return false;
+      if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'soundcloud' && kind !== 'twitch' && kind !== 'test') return false;
       return engine.requestSeek(event.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP);
     },
   });
