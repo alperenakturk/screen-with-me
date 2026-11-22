@@ -1907,7 +1907,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   from before QZ5 have no `finale` and end as before. `QUIZ_PROTOCOL_VERSION` 4 (text answers gone). Client: the number
   field reuses `.quiz-type` (`inputmode="decimal"`), "🎯 Closest guess wins" above the question (in the finale
   "🏁 Finale: closest wins 200 / 100 / 50", the ladder this table's player count pays; numbers under 10 000 ungrouped), the reveal lists the
-  guesses by place (`.quiz-said`), the head says "🏁 Finale · i/5", the joker row is off on a guess; Stub cheers an exact
+  guesses by place (`.quiz-said`; GP1, 22 Nov 2026: `.quiz-said.quiz-gr`, a grid with subgrid rows: "Right answer" big on top (`.quiz-gr-answer`), column names Guess / Off by / Points (`.quiz-gr-head`), one `.quiz-gr-row` per player (name, guess, how far off or "Exact!", points; the winner `.right` with 🎯, mine `.me`); the number field hides in the reveal so the table fits; one number format per table (separators from 1000 up only when a number reaches 10 000); five players or more get tighter rows and a smaller question (`.quiz-gr.many`) so eight fit; harness `quiz-guess` at 1366 EN and a phone TR, 3 and 8 players), the head says "🏁 Finale · i/5", the joker row is off on a guess; Stub cheers an exact
   hit. Test Lab `quiz.guess` (lab op `guess`: the next classic game asks only guesses) and `quiz.finale` (lab op `finale`:
   the next tournament plays only its finale), local lab server only. Tests: `quiz.test.ts` (no true / false or typed
   in any pool or game, the ladder, ties, `parseGuess`, placement), e2e `quiz.mjs` (the 5th of 5 is a guess; lab part:

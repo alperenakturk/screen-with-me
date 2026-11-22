@@ -585,3 +585,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
 /* GP1: Stub's icon sits inside the one "Play vs bot" button. */
 .cl-bot-level { display: inline-flex; align-items: center; gap: 4px; }
 .cl-bot-level .cl-bot-icon, .cl-bot-level .cl-bot-icon svg { width: 18px; height: 18px; flex: none; }
+/* The 👁 button gets its text with the table's first state: until then it is empty, a 22 px stub the games sweep
+   flagged as a too-small target (CI, 22 Nov 2026). It shows once it has its words. */
+#game-stage .mt .mt-watch-open:empty { display: none; }
