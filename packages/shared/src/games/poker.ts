@@ -195,6 +195,8 @@ export interface HandResult {
   shielded: Record<string, number>;
   /** LH4: what each player's life changed by over the hand (won + shield − put in; special moves not counted). */
   net?: Record<string, number>;
+  /** GP1: the part of a bet nobody matched, handed back before the showdown (never counted as won). */
+  returned?: Record<string, number>;
 }
 
 export interface PokerData {
@@ -211,6 +213,10 @@ export interface PokerData {
   result: HandResult | null;
   /** The last thing that happened (for the table's feed). */
   last: PokerEvent | null;
+  /** GP1: games started at this table (hands count from 1 again each game; the page keys a hand by both). */
+  game?: number;
+  /** GP1: the winner's key, fixed when the game ends (a newcomer seated afterwards must not become the winner). */
+  winner?: string;
 }
 
 export type PokerEvent =
@@ -220,7 +226,7 @@ export type PokerEvent =
   | { e: 'timeout'; by: string };
 
 export type MoveResult = { ok: true; peek?: { card: Card } } | { ok: false; why: PokerError };
-export type PokerError = 'not_your_turn' | 'bad_action' | 'used' | 'no_life' | 'too_few' | 'bad_target' | 'phase';
+export type PokerError = 'not_your_turn' | 'bad_action' | 'used' | 'no_life' | 'too_few' | 'need_three' | 'bad_target' | 'phase';
 
 const freshUsed = (): Record<PokerMove, boolean> => ({ dq: false, free: false, shield: false, peek: false });
 
@@ -283,6 +289,8 @@ export class PokerEngine {
   startGame(): boolean {
     if (this.seats.length < 2) return false;
     for (const s of this.seats) Object.assign(s, { life: POKER_START_LIFE, out: false, used: freshUsed() });
+    this.data.game = (this.data.game ?? 0) + 1;
+    delete this.data.winner;
     this.data.hand = 0;
     this.data.dealer = -1;
     return this.startHand();
@@ -298,6 +306,7 @@ export class PokerEngine {
     if (alive.length < 2) {
       d.phase = 'over';
       d.toAct = -1;
+      if (alive[0]) d.winner = alive[0].key;
       return false;
     }
     d.hand += 1;
@@ -312,7 +321,8 @@ export class PokerEngine {
     const bbSeat = this.next(sbSeat, (s) => !s.out);
     const sbPaid = this.pay(this.seats[sbSeat]!, sb);
     const bbPaid = this.pay(this.seats[bbSeat]!, bb);
-    d.currentBet = Math.max(sbPaid, bbPaid);
+    // GP1: a big blind all-in for less still leaves the full big blind to call (the short part is its own side pot).
+    d.currentBet = Math.max(sbPaid, bbPaid, bb);
     d.minRaise = bb;
     d.phase = 'preflop';
     d.last = { e: 'blinds', sb: this.seats[sbSeat]!.pid, bb: this.seats[bbSeat]!.pid, amounts: [sbPaid, bbPaid] };
@@ -336,7 +346,9 @@ export class PokerEngine {
     const seat = this.seats[this.data.toAct];
     if (!seat || !this.isBetting()) return null;
     const call = Math.min(this.data.currentBet - seat.bet, seat.life);
-    return { call, minTo: this.data.currentBet + this.data.minRaise, maxTo: seat.bet + seat.life };
+    // GP1: no raise for a player the betting did not reopen to (maxTo = what calling reaches: the page offers no raise).
+    const maxTo = seat.acted ? Math.min(this.data.currentBet, seat.bet + seat.life) : seat.bet + seat.life;
+    return { call, minTo: this.data.currentBet + this.data.minRaise, maxTo };
   }
 
   isBetting(): boolean {
@@ -366,6 +378,8 @@ export class PokerEngine {
         const to = Math.min(Math.floor(action.to), max);
         const allIn = to === max;
         if (to <= d.currentBet || (!allIn && to - d.currentBet < d.minRaise)) return { ok: false, why: 'bad_action' };
+        // GP1: a player who already acted faces only a short all-in (it did not reopen the betting): call or fold.
+        if (seat.acted) return { ok: false, why: 'bad_action' };
         amount = this.pay(seat, to - seat.bet);
         // A short all-in does not reopen the betting for those who already acted.
         if (to - d.currentBet >= d.minRaise) {
@@ -405,7 +419,7 @@ export class PokerEngine {
     switch (m) {
       case 'dq': {
         if (!target || target === seat || !this.inHand(target)) return { ok: false, why: 'bad_target' };
-        if (this.seats.filter((s) => this.inHand(s)).length < 3) return { ok: false, why: 'too_few' };
+        if (this.seats.filter((s) => this.inHand(s)).length < 3) return { ok: false, why: 'need_three' };
         target.life += target.paid;
         target.paid = 0;
         target.bet = 0;
@@ -499,6 +513,18 @@ export class PokerEngine {
       live[0]!.life += total;
       result.won[live[0]!.key] = total;
     } else {
+      // GP1: the part of the top bet nobody matched goes back to its owner first: it is not won (it read as a split pot)
+      // and it was never at risk (a shield pays half of what really was).
+      const top = Math.max(...live.map((s) => s.paid));
+      const bettor = live.find((s) => s.paid === top)!;
+      const matched = Math.max(0, ...this.seats.filter((s) => s !== bettor).map((s) => s.paid));
+      if (top > matched) {
+        const back = top - matched;
+        bettor.life += back;
+        bettor.paid -= back;
+        paid[bettor.key] = bettor.paid;
+        result.returned = { [bettor.key]: back };
+      }
       // Run out the board if the hand ended all-in.
       while (d.board.length < 5) d.board.push(d.deck.pop()!);
       const scores = new Map<string, { score: Score; cards: Card[] }>();
@@ -569,7 +595,10 @@ export class PokerEngine {
 
   /** The winner once the game is over. */
   winner(): PokerSeat | null {
-    return this.data.phase === 'over' ? (this.seats.find((s) => !s.out && s.life > 0) ?? null) : null;
+    if (this.data.phase !== 'over') return null;
+    // GP1: the one who won, even if a newcomer took their seat after they left (then there is no seat to show).
+    if (this.data.winner) return this.seats.find((s) => s.key === this.data.winner) ?? null;
+    return this.seats.find((s) => !s.out && s.life > 0) ?? null;
   }
 }
 
@@ -630,6 +659,8 @@ export type PokerServerMessage =
       options?: { call: number; minTo: number; maxTo: number };
       blinds: [number, number];
       hand: number;
+      /** GP1: which game this hand is in (optional: an older server sends none). */
+      game?: number;
       jokers: boolean;
       endsAt: number | null;
       host: string | null;
@@ -637,7 +668,7 @@ export type PokerServerMessage =
       winner?: string;
     }
   /** Only to the owner: their two cards. */
-  | { t: 'cards'; hand: number; cards: Card[] }
+  | { t: 'cards'; hand: number; cards: Card[]; game?: number }
   /** Only to the one who peeked. */
   | { t: 'peek'; target: string; card: Card }
   | { t: 'error'; code: PokerErrorCode }

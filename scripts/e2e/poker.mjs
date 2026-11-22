@@ -123,5 +123,65 @@ clearInterval(pinger);
 ok(next.cards.length === 2, 'The next hand is dealt after the showdown');
 
 for (const c of [alex, sam, max]) c.ws.close();
+
+// GP1: a rematch deals again. Heads-up, both all-in every hand until the game is over (usually at hand 1), then the
+// host starts again: everyone gets new cards for the new game's hand 1 (the server skipped them when the last game also
+// ended at hand 1, and the page then showed the old ones), and the state names the new game.
+{
+  const room = 'pokerre' + Math.random().toString(36).slice(2, 8);
+  const seat = (name, cid) => {
+    const ws = new GameSocket(`${base}/api/poker/${room}/ws`);
+    const inbox = [];
+    let last = null;
+    ws.addEventListener('message', (e) => {
+      const m = JSON.parse(e.data);
+      inbox.push(m);
+      if (m.t === 'state') last = m;
+    });
+    ws.addEventListener('open', () => ws.send(JSON.stringify({ t: 'hello', v: 1, name, cid })));
+    const wait = async (pred, label, ms = 12000) => {
+      for (let i = 0; i < ms / 50; i++) {
+        const idx = inbox.findIndex(pred);
+        if (idx >= 0) return inbox.splice(idx, 1)[0];
+        await sleep(50);
+      }
+      throw new Error(`${name}: timeout ${label}`);
+    };
+    return { ws, wait, inbox, send: (m) => ws.send(JSON.stringify(m)), get state() { return last; } };
+  };
+  const kim = seat('Kim', 'pokerKim00001');
+  const kimHi = await kim.wait((m) => m.t === 'welcome', 'welcome kim');
+  const lee = seat('Lee', 'pokerLee00001');
+  const leeHi = await lee.wait((m) => m.t === 'welcome', 'welcome lee');
+  await sleep(300);
+  const byPid = { [kimHi.you]: kim, [leeHi.you]: lee };
+  const pinger = setInterval(() => {
+    for (const c of [kim, lee]) if (c.ws.readyState === WebSocket.OPEN) c.send({ t: 'ping' });
+  }, 1000);
+  const playOut = async () => {
+    for (let i = 0; i < 200 && kim.state?.phase !== 'over'; i++) {
+      const s = kim.state;
+      const c = s && s.options && byPid[s.toAct];
+      if (c) {
+        c.send(s.options.call > 0 ? { t: 'act', a: 'call' } : { t: 'act', a: 'raise', to: s.options.maxTo });
+        await kim.wait((m) => m.t === 'state' && (m.toAct !== s.toAct || m.phase !== s.phase || m.hand !== s.hand), 'next', 12000);
+      } else await sleep(100);
+    }
+    return kim.state;
+  };
+  kim.send({ t: 'start' });
+  const g1 = await kim.wait((m) => m.t === 'cards', 'game 1 cards');
+  const over1 = await playOut();
+  ok(over1.phase === 'over' && !!over1.winner && over1.players.find((p) => p.id === over1.winner)?.life > 0, `Heads-up all-in: game 1 is over at hand ${over1.hand}, the winner is named`);
+  kim.inbox.length = 0;
+  lee.inbox.length = 0;
+  kim.send({ t: 'start' });
+  const k2 = await kim.wait((m) => m.t === 'cards', 'game 2 cards kim');
+  const l2 = await lee.wait((m) => m.t === 'cards', 'game 2 cards lee');
+  await sleep(300);
+  ok(k2.hand === 1 && l2.hand === 1 && k2.cards.length === 2 && l2.cards.length === 2 && k2.game === g1.game + 1 && kim.state.game === k2.game, 'A rematch deals everyone new cards for the new game\'s hand 1 (the state names the new game)');
+  clearInterval(pinger);
+  for (const c of [kim, lee]) c.ws.close();
+}
 console.log('poker: all passed');
 setTimeout(() => process.exit(0), 100);

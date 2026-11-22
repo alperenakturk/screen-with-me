@@ -287,6 +287,7 @@ export const tr: Record<I18nKey, string> = {
   'poker.withJokers': 'Jokerli (2 joker, her karta dönüşür)',
   'poker.seats': '{n}/{max} koltuk dolu',
   'poker.err.too_few': 'Başlamak için en az 2 kişi gerek.',
+  'poker.err.need_three': 'Diskalifiye için elde en az 3 kişi kalmalı.',
   'poker.err.not_host': 'Ayarları masayı ilk açan seçer.',
   'poker.err.not_your_turn': 'Sıra sende değil.',
   'poker.err.bad_action': 'Bu hamle şu an olmaz.',

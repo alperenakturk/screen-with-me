@@ -1692,6 +1692,19 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   against Glowbeam, a finished game, Glowbeam moving first, two people), `games-sweep` (the board is the largest thing
   and nothing sits beside it; lobbies without a side column), harness `classics` (Change game asks, Cancel, End and
   change).
+  **🃏 Last Heart rules (GP1 bug hunt, 22 Nov 2026):** the engine is `packages/shared/src/games/poker.ts` (`PokerEngine`,
+  pure, `poker.test.ts`), the table `apps/server/src/poker.ts`, the page `apps/web/src/games/poker.ts`. A randomized run of
+  ~80k hands (2–6 players, jokers, every move) kept life conserved and never stuck. Fixed then: `PokerData.game` counts
+  games (state and `cards` carry it, optional); the server sends cards once per `game:hand` in any dealt phase (a rematch
+  ending like the last game at hand 1 got none, a hand whose blinds were all-in went straight to the showdown without
+  them) and the page keys my cards, peeks, feed, flips and the result card by `hid(game, hand)`; `PokerData.winner` is
+  fixed when the game ends (a newcomer seated afterwards took a left winner's seat and "won"; that seat is kept now, and
+  the end podium lists only who played); before the showdown the part of the top bet nobody matched goes back
+  (`HandResult.returned`, never "won": it read as a split pot and blocked the loser's shield, which pays half of what was
+  really at risk); a short all-in big blind still leaves the full big blind to call; a short all-in does not reopen the
+  betting (who already acted may call or fold, `options().maxTo` = the call); a disqualify with fewer than 3 in the hand
+  answers `need_three` (it said "You need at least 2 players"). e2e `poker.mjs` plays a heads-up game out and checks the
+  rematch deals again.
   **🚢 Sea Battle (Game Studio, owner's pick C, `docs/internal/design/games/sea-battle.md`):** room kind `sea`, its own
   object `Sea` (`apps/server/src/sea.ts`, binding `FLEETS`, migration `v12`, `/api/sea/:id/ws`) on the Poker pattern:
   both fleets live only there and every connection gets its own view (`view`: my ships, the other sea's shots and sunk
