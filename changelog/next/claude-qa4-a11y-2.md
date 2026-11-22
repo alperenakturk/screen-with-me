@@ -1,0 +1,2 @@
+- The TR / EN language buttons at the top are a little taller, so they are easier to hit.
+- On a phone, an empty room's chat no longer shows a "Hide activity" button with nothing to hide.
