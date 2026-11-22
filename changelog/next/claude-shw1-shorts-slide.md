@@ -1,0 +1,2 @@
+- Shorts scroll like Reels on a computer: one turn of the mouse wheel or one trackpad flick moves to the next Short, also with the pointer on the video, and everyone in the room moves with you.
+- Moving between Shorts slides: the old one goes up while the new one comes in from below (back slides the other way; off when your system asks for less motion).
