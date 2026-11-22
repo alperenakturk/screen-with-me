@@ -1,5 +1,6 @@
 import type { Recap, RecapShow, RecapStatus } from './recap.ts';
 import { cleanRateAnswer, type FilmRate, type RateAnswer } from './film-rate.ts';
+import { cleanHandAt, HAND_OPS, type HandOp, type HandSync } from './hand-sync.ts';
 import { cleanFeedIn, type FeedIn, type FeedInfo } from './feed.ts';
 
 // Sunucu ile istemciler (site ve ileride eklenti) arasındaki mesaj formatı.
@@ -521,6 +522,8 @@ export type ClientMessage =
   | ({ t: 'rate-answer'; id: string } & RateAnswer)
   /** Card FR1: the host shows the results now (still running) or closes the poll for everyone (results out). */
   | { t: 'rate-end' }
+  /** Card NX2: the hand remote of a film page watched in a window (ready / start together / pause everyone). */
+  | { t: 'hand'; op: HandOp; at?: string }
   /** Card CH1: one older page of the room's chat (the number from `welcome.chatMore` or the last `chat-older`). */
   | { t: 'chat-older'; page: number }
   /** Card MSG1: delete a chat message for everyone (my own, or anyone's when I am the (acting) host). */
@@ -740,6 +743,8 @@ export type ServerMessage =
   | { t: 'recap-ask'; name: string }
   /** Card FR1: the room's film poll changed (started, someone answered, results out) or closed (`null`). */
   | { t: 'rate'; rate: FilmRate | null }
+  /** Card NX2: the hand remote of the film page now in the room changed (`null`: nothing pressed yet). */
+  | { t: 'hand'; hand: HandSync | null }
   /** Card CH1: an older page of the chat (oldest first); `more`: the page before it, if any. */
   | { t: 'chat-older'; page: number; messages: ChatMessage[]; more?: number }
   /** Card SH2: the room's feed changed (null: it stopped). */
@@ -1123,6 +1128,11 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       if (typeof m.id !== 'string' || m.id.length === 0 || m.id.length > 40) return null;
       const answer = cleanRateAnswer(m);
       return answer ? { t: 'rate-answer', id: m.id, ...answer } : null;
+    }
+    case 'hand': {
+      if (!(HAND_OPS as readonly unknown[]).includes(m.op)) return null;
+      const at = m.op === 'pause' ? cleanHandAt(m.at) : null;
+      return at ? { t: 'hand', op: 'pause', at } : { t: 'hand', op: m.op as HandOp };
     }
     case 'rate-start':
     case 'rate-end':

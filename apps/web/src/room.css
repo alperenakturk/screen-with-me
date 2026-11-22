@@ -11754,3 +11754,71 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
 .side:has(.together-card.compact .live-menu:not([hidden])) {
   z-index: 960;
 }
+
+/* Card NX2: the hand remote of a film page watched in a window (no extension). */
+.hand {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.hand[hidden] {
+  display: none;
+}
+.hand .hand-status {
+  font-weight: 600;
+}
+.hand-status[data-phase='countdown'] {
+  color: var(--warn);
+}
+.hand-who,
+.hand-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+.hand-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+}
+.hand-at {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.hand-at input {
+  width: 5.5em;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.hand #hand-ready[aria-pressed='true'] {
+  border-color: var(--ok, #43d18a);
+}
+.external-more {
+  font-size: 13px;
+  text-align: left;
+}
+.external-more summary {
+  cursor: pointer;
+  text-align: center;
+  color: var(--accent-hover);
+}
+.external-more > * + * {
+  margin-top: 8px;
+}
+/* A short video place: the remote keeps its buttons, the explaining lines go. */
+@media (max-height: 820px) {
+  .hand .hand-intro,
+  .hand .hand-note:not([role='alert']) {
+    display: none;
+  }
+}
