@@ -280,6 +280,11 @@ jobs:
       - name: A failed chunk waits for the network
         run: node scripts/harness/offline-reload/run.cjs http://localhost:8787
 
+      # Card SRC3-fix1: Vimeo and "Start watching": a slow first play shows no prompt, a real refusal shows it without
+      # "Loading the video…", one click plays for good, a play from Vimeo's own bar clears it; the Test Lab command.
+      - name: Vimeo autoplay prompt
+        run: node scripts/harness/vimeo-autoplay/run.cjs http://localhost:8787
+
       # BH13: the outdated-extension notice (the link's dot; the bubble waits for the first-time tips; none on a phone).
       - name: Outdated extension notice
         run: node scripts/harness/ext-update/run.cjs http://localhost:8787

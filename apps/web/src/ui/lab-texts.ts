@@ -37,6 +37,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Phone: the "turn upright" note', tr: 'Telefon: "dik tut" notu' },
     help: { en: 'Writes whether the note shows, whether the phone is sideways and whether only the video is on screen.', tr: 'Notun görünüp görünmediğini, telefonun yan olup olmadığını ve ekranda yalnızca videonun olup olmadığını kayda yazar.' },
   },
+  'player.autoplay': {
+    title: { en: 'Player: the "Start watching" prompt', tr: 'Oynatıcı: "İzlemeye başla" istemi' },
+    help: { en: 'Writes whether the prompt shows, whether the "Loading the video" note shows and whether the video plays. "block" acts as if the browser refused to play: the prompt must show without the loading note, and one click on it must play the video for good (also after a seek).', tr: 'İstemin ve "Video yükleniyor" notunun görünüp görünmediğini, videonun oynayıp oynamadığını kayda yazar. "block" tarayıcı oynatmayı reddetmiş gibi davranır: istem yükleniyor notu olmadan çıkmalı, ona bir tıklama videoyu kalıcı olarak oynatmalı (sarmadan sonra da).' },
+  },
   'player.audio': {
     title: { en: 'Player: an audio file link (.mp3, .flac …)', tr: 'Oynatıcı: bir ses dosyası linki (.mp3, .flac …)' },
     help: { en: 'Writes what the site makes of an audio link (the argument, else a sample) and what plays here now. An audio file should be "html5": it plays on the site, no extension.', tr: 'Sitenin bir ses linkinden (argüman, yoksa örnek) ne anladığını ve burada şu an ne oynadığını kayda yazar. Ses dosyası "html5" olmalı: sitede oynar, eklenti gerekmez.' },
