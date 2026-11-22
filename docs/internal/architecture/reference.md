@@ -546,6 +546,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `🔴 <channel> · Kick`. CSP `frame-src` `player.twitch.tv clips.twitch.tv player.kick.com`; privacy policy line (EN +
   TR). Test Lab `player.twitch`, `player.live`. Harness: the same `players/run.cjs` (fake Twitch with snapped seeks,
   fake Kick).
+- **HLS streams (card SRC3):** an `.m3u8` link is the `html5` kind (`VIDEO_FILE`, `isHlsUrl`). `players/html5.ts` gives
+  it to the `<video>` itself where the browser plays HLS (Safari, iOS, current Chrome:
+  `canPlayType('application/vnd.apple.mpegurl')`), else loads `players/hls.ts` with `loadChunk` (hls.js 1.7.4 light
+  build, Apache-2.0, ≈ 115 kB gz, only for a room that plays HLS; `third-party-notices.txt`), which attaches the stream
+  to the same `<video>` (`enableWorker: false`: `worker-src` has no `blob:`), so the engine syncs it like a file. hls.js
+  fetches the playlist and pieces itself: CSP `connect-src 'self' https:`, and the stream's host must send CORS. A
+  fatal hls.js error shows the player error. `players/hls-light.d.ts` types the light build. Test Lab `player.hls`.
+  Harness: `players/run.cjs` plays a real VP9 fMP4 stream (`scripts/harness/players/hls/`, served at a fake https
+  host) with one person forced onto hls.js and one native; a seek reaches the other.
 - **Extension rules:** does nothing while not in a room (frames check `storage.session` `sessions`; sleeps if there is
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"

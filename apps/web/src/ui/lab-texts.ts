@@ -53,6 +53,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Player: a live channel link (Twitch, Kick)', tr: 'Oynatıcı: bir canlı kanal linki (Twitch, Kick)' },
     help: { en: 'Writes what the site makes of a live channel link (the argument, else a Kick channel) and what plays here now. A channel should be "live": nothing to sync, everyone watches live.', tr: 'Sitenin bir canlı kanal linkinden (argüman, yoksa bir Kick kanalı) ne anladığını ve burada şu an ne oynadığını kayda yazar. Kanal "live" olmalı: eşitlenecek bir şey yok, herkes canlı izler.' },
   },
+  'player.hls': {
+    title: { en: 'Player: an HLS stream link (.m3u8)', tr: 'Oynatıcı: bir HLS akış linki (.m3u8)' },
+    help: { en: 'Writes what the site makes of an .m3u8 link (the argument, else a sample) and what plays here now. A stream should be "html5": it plays on the site (through hls.js where the browser can\'t).', tr: 'Sitenin bir .m3u8 linkinden (argüman, yoksa örnek) ne anladığını ve burada şu an ne oynadığını kayda yazar. Akış "html5" olmalı: sitede oynar (tarayıcı oynatamıyorsa hls.js ile).' },
+  },
   'pwa.state': {
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },

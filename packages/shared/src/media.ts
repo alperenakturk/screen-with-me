@@ -125,9 +125,18 @@ export function isTikTokHop(url: URL): boolean {
 }
 
 /** File extensions the browser's own player plays directly: video files and (card SRC3) audio files. */
-const VIDEO_FILE = /\.(mp4|m4v|webm|ogv|ogg|mov|mp3|m4a|aac|oga|opus|flac|wav)$/i;
+const VIDEO_FILE = /\.(mp4|m4v|webm|ogv|ogg|mov|m3u8|mp3|m4a|aac|oga|opus|flac|wav)$/i;
 /** Audio-only files among them (card SRC3): the player shows a music card instead of a black video box. */
 const AUDIO_FILE = /\.(mp3|m4a|aac|oga|opus|flac|wav)$/i;
+
+/** Is this address an HLS stream (`.m3u8`, card SRC3)? Played by the html5 player, through hls.js where needed. */
+export function isHlsUrl(raw: string): boolean {
+  try {
+    return /\.m3u8$/i.test(new URL(raw).pathname);
+  } catch {
+    return false;
+  }
+}
 
 /** Is this address an audio-only file (`.mp3`, `.m4a`, `.flac` …)? */
 export function isAudioFileUrl(raw: string): boolean {
