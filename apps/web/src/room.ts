@@ -1101,6 +1101,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     () => document.documentElement.classList.contains('tablet-up'),
   );
   onTabletUpright(() => tabs.refresh());
+  // A tab the person picks before the room's first answer is their choice: the first-tab choice below must not take it
+  // back (on a slow connection a click on Queue went back to Chat; CI's shorts-tidy lost its Queue tab this way).
+  app.addEventListener(
+    'click',
+    (event) => {
+      if ((event.target as Element | null)?.closest?.('[data-tab]')) tabChosen = true;
+    },
+    true,
+  );
   /** İlk girişte açılacak sekme: bu sekmede daha önce açılan, yoksa Sohbet (ayarlar artık ⚙️ penceresinde). */
   function chooseFirstTab(): void {
     if (tabChosen) return;
