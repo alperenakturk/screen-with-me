@@ -19,6 +19,7 @@ import {
   QUIZ_FINALE_QUESTIONS,
   QUIZ_GUESS_POINTS,
   QUIZ_LAPS,
+  QUIZ_WIN_BY,
   QUIZ_LEVELS,
   QUIZ_PICK_MS,
   QUIZ_ROUND_QUESTIONS,
@@ -26,9 +27,11 @@ import {
   parseGuess,
   quizAnswerMs,
   type QuizJoker,
+  type QuizPlayer,
   type QuizClientMessage,
   type QuizServerMessage,
   type QuizLevel,
+  type QuizWinBy,
   type QuizTopic,
 } from '@swm/shared/games/quiz';
 import type { Avatar } from '@swm/shared/protocol';
@@ -112,15 +115,22 @@ const TEXT = {
     'roundNone': 'Nobody scored in round {n}',
     'wins': '🏆 {n} round wins',
     'podium': '🏆{wins} · {points} pts',
-    'rulesTourFinale': '{rounds} rounds of 3 questions; everyone picks a topic in turn. The best score wins a round. Then a 5-question finale: the closest number guess wins 200, the next 100, the third 50. Most rounds win (a tie goes to points).',
+    'rulesTourFinale': '{rounds} rounds of 3 questions; everyone picks a topic in turn. The best score wins a round. Then a 5-question finale: only the closest number guess scores, 200 (equally close guesses: the faster gets more).',
+    'rulesWinPoints': 'Most points win (a tie goes to round wins).',
+    'rulesWinTrophies': 'Most rounds won win (a tie goes to points).',
+    'winBy': 'Winner by',
+    'winBy.points': '⭐ Points',
+    'winBy.trophies': '🏆 Trophies',
+    'podiumPoints': '{points} pts · 🏆{wins}',
     'guessTag': '🎯 Closest guess wins',
     'guessBad': 'Type a number, like 1889 or 3.5',
     'guessAnswer': 'Answer: {value}',
-    'guessPlace': '🎯 #{place} closest · +{points}',
+    'guessWin': '🎯 Closest! +{points}',
+    'guessTie': '🎯 Tied for closest · #{place} to answer · +{points}',
     'guessNone': 'Not the closest this time',
     'refExact': 'Spot on! Exactly right!',
     'finale': '🏁 Finale · {i}/{n}',
-    'finaleTag': '🏁 Finale: closest wins {points}',
+    'finaleTag': '🏁 Finale: only the closest scores, {points}',
   },
   tr: {
     how1: 'Hızlı cevapla',
@@ -158,15 +168,22 @@ const TEXT = {
     'roundNone': '{n}. turda kimse puan alamadı',
     'wins': '🏆 {n} tur kazandı',
     'podium': '🏆{wins} · {points} puan',
-    'rulesTourFinale': '3 soruluk {rounds} tur; herkes sırayla konu seçer. Turu en çok puanı alan kazanır. Sonra 5 soruluk final: en yakın sayı tahmini 200, sonraki 100, üçüncü 50 alır. En çok tur kazanan alır (eşitlikte puan).',
+    'rulesTourFinale': '3 soruluk {rounds} tur; herkes sırayla konu seçer. Turu en çok puanı alan kazanır. Sonra 5 soruluk final: yalnızca en yakın sayı tahmini puan alır, 200 (eşit yakın tahminlerde hızlı olan daha çok alır).',
+    'rulesWinPoints': 'En çok puanı olan kazanır (eşitlikte kazanılan tur sayısı).',
+    'rulesWinTrophies': 'En çok tur kazanan kazanır (eşitlikte puan).',
+    'winBy': 'Kazanma',
+    'winBy.points': '⭐ Puan',
+    'winBy.trophies': '🏆 Kupa',
+    'podiumPoints': '{points} puan · 🏆{wins}',
     'guessTag': '🎯 En yakın tahmin kazanır',
     'guessBad': 'Bir sayı yaz, örneğin 1889 ya da 3,5',
     'guessAnswer': 'Cevap: {value}',
-    'guessPlace': '🎯 En yakın {place}. · +{points}',
+    'guessWin': '🎯 En yakın sen! +{points}',
+    'guessTie': '🎯 En yakınlarla berabere · {place}. cevaplayan · +{points}',
     'guessNone': 'Bu sefer en yakın sen değilsin',
     'refExact': 'Tam isabet! Birebir doğru!',
     'finale': '🏁 Final · {i}/{n}',
-    'finaleTag': '🏁 Final: en yakın {points} kazanır',
+    'finaleTag': '🏁 Final: yalnızca en yakın {points} alır',
   },
 } as const;
 const tx = (key: keyof (typeof TEXT)['en']): string => (lang() === 'tr' ? TEXT.tr : TEXT.en)[key];
@@ -270,10 +287,8 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
     const said = el('ul', { class: 'quiz-said' });
     const note = el('p', { class: 'quiz-note' });
     // The note sits right under the field, so "locked in" and the reveal's answer appear in the same place.
-    // The points a place earns at this table (2 players: only the closest scores; 3: two places; 4+: three).
-    const playing = Math.max(2, state?.players.filter((p) => p.online).length ?? 2);
-    const ladder = QUIZ_GUESS_POINTS.slice(0, Math.min(QUIZ_GUESS_POINTS.length, playing - 1)).join(' / ');
-    body.replaceChildren(el('p', { class: 'quiz-round-result' }, state?.finale ? tq('finaleTag', { points: ladder }) : tq('guessTag')), el('h3', { class: 'quiz-question' }, question), form, note, said);
+    // QZ6: only the closest guess scores (200; equally close ones by speed).
+    body.replaceChildren(el('p', { class: 'quiz-round-result' }, state?.finale ? tq('finaleTag', { points: QUIZ_GUESS_POINTS[0] }) : tq('guessTag')), el('h3', { class: 'quiz-question' }, question), form, note, said);
     shownN = n;
     // A keyboard is there: the field is ready to type into (a phone's keyboard opens on a tap).
     if (hasMouse()) queueMicrotask(() => input.focus({ preventScroll: true }));
@@ -403,7 +418,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
     primed = true;
     if (s.phase === 'lobby' || s.phase === 'over' || s.phase === 'pick') retry = null;
     $('#quiz-players').replaceChildren(
-      ...(s.rounds ? tournamentOrder(s.players) : [...s.players].sort((a, b) => b.score - a.score))
+      ...(s.rounds ? tournamentOrder(s.players, s.win) : [...s.players].sort((a, b) => b.score - a.score))
         .map((p) =>
           el(
             'li',
@@ -433,10 +448,8 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
             : s.rounds
             ? `${tq('roundN', { round: s.round ?? 1, rounds: s.rounds })}${s.phase === 'pick' ? '' : ` · ${inRound}/${QUIZ_ROUND_QUESTIONS}`}`
             : t('quiz.n', { n: s.n, total: s.total });
-    // The topic, and the question's difficulty as stars (QZ4: the server sends it; easy questions first in Mixed).
-    const level = s.lv ?? 0;
-    $('#quiz-cat').textContent =
-      s.cat && (s.phase === 'question' || s.phase === 'reveal') ? `${t(`quiz.cat.${s.cat}`)}${level ? ` · ${'★'.repeat(level)}${'☆'.repeat(3 - level)}` : ''}` : '';
+    // The topic (QZ6: no difficulty stars any more: every question is worth the same).
+    $('#quiz-cat').textContent = s.cat && (s.phase === 'question' || s.phase === 'reveal') ? t(`quiz.cat.${s.cat}`) : '';
     // QZ2 jokers: while I can still answer; each kind once a game, one per question (the server checks too); ×2 also
     // after my answer, until the reveal (QZ3: "double points for this one"). The row
     // keeps its place off a question (hidden, not removed), so nothing below it moves.
@@ -458,8 +471,16 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
       b.title = `${label}: ` + (usedKinds.has(kind) && !(onThis && myJoker?.kind === kind) ? t('quiz.jokerUsed') : (kind === 'fifty' ? t('quiz.jokerTitle') : tq(kind === 'double' ? 'doubleTitle' : 'secondTitle')));
     }
 
-    // A tournament ranks by round wins, then points: the podium shows both (the score only orders it).
-    const ranked = s.rounds ? tournamentOrder(s.players).map((p) => ({ ...p, score: (p.wins ?? 0) * 1_000_000 + p.score, label: tq('podium', { wins: p.wins ?? 0, points: p.score }) })) : s.players;
+    // QZ6: a tournament ranks by the host's rule (points, a tie to round wins; or trophies, a tie to points): the
+    // podium shows both (the score only orders it).
+    const byTrophies = s.win === 'trophies';
+    const ranked = s.rounds
+      ? tournamentOrder(s.players, s.win).map((p) => ({
+          ...p,
+          score: byTrophies ? (p.wins ?? 0) * 1_000_000 + p.score : p.score * 100 + (p.wins ?? 0),
+          label: tq(byTrophies ? 'podium' : 'podiumPoints', { wins: p.wins ?? 0, points: p.score }),
+        }))
+      : s.players;
     if (s.phase === 'over') showPointsResult(result, `quiz:${gameId}`, ranked, s.host, me, endLines(), () => send({ t: 'start' }));
     else result.hide();
     const tour = s.mode === 'tournament';
@@ -481,7 +502,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
       const intro =
         s.phase === 'over'
           ? el('div', { class: 'quiz-intro lobby-intro' }, el('h3', {}, t('games.over')), podium(ranked))
-          : el('div', { class: 'quiz-intro lobby-intro' }, el('h3', {}, t('games.quiz.title')), el('p', { class: 'quiz-rules' }, tour ? tq('rulesTourFinale', { rounds: Math.max(2, online) * (s.laps ?? 1) }) : t('quiz.rules', { count: s.count })));
+          : el('div', { class: 'quiz-intro lobby-intro' }, el('h3', {}, t('games.quiz.title')), el('p', { class: 'quiz-rules' }, tour ? `${tq('rulesTourFinale', { rounds: Math.max(2, online) * (s.laps ?? 1) })} ${tq(s.win === 'trophies' ? 'rulesWinTrophies' : 'rulesWinPoints')}` : t('quiz.rules', { count: s.count })));
       const parts: HTMLElement[] = [];
       const host = s.players.find((p) => p.id === s.host);
       const topics: QuizTopic[] = ['mix', ...QUIZ_CATEGORIES];
@@ -492,7 +513,11 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
             // QZ2: the mode shares a row (the lobby keeps three rows, so it keeps its full size on a phone): Classic's
             // length row ends in "🏆 Tournament"; a tournament's picks row ends in "Classic".
             ...(tour
-              ? [{ label: tq('laps'), value: s.laps ?? 1, choices: [...QUIZ_LAPS.map((n) => ({ value: n as string | number, label: String(n) })), { value: 'classic', label: tq('mode.classic') }], pick: (v: string | number) => send(v === 'classic' ? { t: 'settings', mode: 'classic' } : { t: 'settings', laps: v as 1 | 2 }) }]
+              ? [
+                  { label: tq('laps'), value: s.laps ?? 1, choices: [...QUIZ_LAPS.map((n) => ({ value: n as string | number, label: String(n) })), { value: 'classic', label: tq('mode.classic') }], pick: (v: string | number) => send(v === 'classic' ? { t: 'settings', mode: 'classic' } : { t: 'settings', laps: v as 1 | 2 }) },
+                  // QZ6: how the winner is decided (by points by default).
+                  { label: tq('winBy'), value: s.win ?? 'points', choices: QUIZ_WIN_BY.map((w) => ({ value: w, label: tq(`winBy.${w}`) })), pick: (w: string | number) => send({ t: 'settings', win: w as QuizWinBy }) },
+                ]
               : [
                   { label: t('quiz.topic'), value: s.topic, select: true, choices: topics.map((topic) => ({ value: topic, label: t(`quiz.cat.${topic}`) })), pick: (topic: string | number) => send({ t: 'settings', topic: topic as QuizTopic }) },
                   { label: t('quiz.count'), value: s.count, choices: [...QUIZ_COUNTS.map((n) => ({ value: n as string | number, label: String(n) })), { value: 'tournament', label: '🏆' }], pick: (v: string | number) => send(v === 'tournament' ? { t: 'settings', mode: 'tournament' } : { t: 'settings', count: v as 5 | 10 | 15 }) },
@@ -567,7 +592,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
       });
       const note = v.guess
         ? reveal
-          ? `${tq('guessAnswer', { value: s.value === undefined ? '…' : showNum(s.value) })} · ${mine?.gained ? tq('guessPlace', { place: mine.rank ?? 1, points: mine.gained }) : picked === null && mine?.guess === undefined ? t('quiz.late') : tq('guessNone')}`
+          ? `${tq('guessAnswer', { value: s.value === undefined ? '…' : showNum(s.value) })} · ${mine?.gained ? (s.players.filter((p) => p.gained).length > 1 ? tq('guessTie', { place: mine.rank ?? 1, points: mine.gained }) : tq('guessWin', { points: mine.gained })) : picked === null && mine?.guess === undefined ? t('quiz.late') : tq('guessNone')}`
           : picked !== null
             ? t('quiz.waiting')
             : ''
@@ -711,10 +736,25 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
       { id: 'quiz.tournament', title: { en: 'Quiz: start a tournament', tr: 'Bilgi yarışması: turnuva başlat' }, help: { en: 'Sets Tournament, one pick each, and starts: everyone picks a round’s topic in turn. Add a 🤖 friend first if you are alone.', tr: 'Turnuvayı seçer (kişi başı bir seçim) ve başlatır: herkes sırayla bir turun konusunu seçer. Yalnızsan önce bir 🤖 arkadaş ekle.' }, tab: 'games' as const, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, available: () => (!state ? { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' } : state.phase !== 'lobby' && state.phase !== 'over' ? { en: 'only between games', tr: 'sadece oyunlar arasında' } : state.host !== me ? { en: 'only the table’s host can start', tr: 'sadece masanın yöneticisi başlatabilir' } : state.players.filter((p) => p.online).length < 2 ? { en: 'needs two players: add a 🤖 friend', tr: 'iki oyuncu gerekir: bir 🤖 arkadaş ekle' } : true), run: () => { send({ t: 'settings', mode: 'tournament', laps: 1 }); send({ t: 'start' }); } },
       // QZ5 (card hook): the next classic game asks only closest-guess questions; the next tournament goes straight to
       // its five-question finale.
-      { id: 'quiz.guess', title: { en: 'Quiz: next game only closest guesses', tr: 'Bilgi yarışması: sonraki oyun sadece en yakın tahmin' }, help: { en: 'Local lab server only: the next classic game this table starts asks only number questions where the closest guess wins (200 / 100 / 50).', tr: 'Sadece yerel test sunucusunda: bu masanın başlattığı sonraki klasik oyun yalnızca en yakın tahminin kazandığı sayı soruları sorar (200 / 100 / 50).' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : !!state || { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' }, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => send({ t: 'lab', op: 'guess' }) },
+      { id: 'quiz.guess', title: { en: 'Quiz: next game only closest guesses', tr: 'Bilgi yarışması: sonraki oyun sadece en yakın tahmin' }, help: { en: 'Local lab server only: the next classic game this table starts asks only number questions where only the closest guess scores (equally close: 200 / 150 / 100 / 50 by speed).', tr: 'Sadece yerel test sunucusunda: bu masanın başlattığı sonraki klasik oyun yalnızca en yakın tahminin puan aldığı sayı soruları sorar (eşit yakınlarda hıza göre 200 / 150 / 100 / 50).' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : !!state || { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' }, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => send({ t: 'lab', op: 'guess' }) },
       { id: 'quiz.finale', title: { en: 'Quiz: next tournament only the finale', tr: 'Bilgi yarışması: sonraki turnuva sadece final' }, help: { en: 'Local lab server only: the next tournament this table starts skips the topic rounds and plays only its five closest-guess questions (no jokers).', tr: 'Sadece yerel test sunucusunda: bu masanın başlattığı sonraki turnuva konu turlarını atlar, yalnızca beş tahmin sorusunu oynar (jokersiz).' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : !!state || { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' }, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => send({ t: 'lab', op: 'finale' }) },
-      // QZ4 (card hook): the host's level moves on (Mixed → Easy → Medium → Hard → Mixed); the stars on each question show it.
-      { id: 'quiz.level', title: { en: 'Quiz: next level', tr: 'Bilgi yarışması: sonraki seviye' }, help: { en: 'Sets the table’s level to the next one (Mixed, Easy, Medium, Hard); the next game asks only that level, shown as stars beside the topic.', tr: 'Masanın seviyesini bir sonrakine geçirir (Karışık, Kolay, Orta, Zor); sonraki oyun yalnızca o seviyeden sorar, konunun yanında yıldızlarla görünür.' }, tab: 'games' as const, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, available: () => (!state ? { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' } : state.phase !== 'lobby' && state.phase !== 'over' ? { en: 'only between games', tr: 'sadece oyunlar arasında' } : state.host !== me ? { en: 'only the table’s host sets the level', tr: 'seviyeyi sadece masanın yöneticisi seçer' } : true), run: () => { const now = QUIZ_LEVELS.indexOf(state?.level ?? 'mix'); send({ t: 'settings', level: QUIZ_LEVELS[(now + 1) % QUIZ_LEVELS.length]! }); } },
+      // QZ6 (card hook): in the reveal of a closest-guess question, check the points against the rule: only the
+      // closest score, equally close ones 200 / 150 / 100 / 50 in their places (by speed), everyone else 0.
+      { id: 'quiz.guessPoints', title: { en: 'Quiz: check the closest-guess points', tr: 'Bilgi yarışması: en yakın tahmin puanlarını denetle' }, help: { en: 'In the reveal of a number question: only the closest guess scores; equally close guesses get 200 / 150 / 100 / 50 by speed, the rest 0. 🤖 friends guess round numbers, so type the same number as one to see a tie.', tr: 'Bir sayı sorusunun cevap ekranında: yalnızca en yakın tahmin puan alır; eşit yakın tahminler hıza göre 200 / 150 / 100 / 50, diğerleri 0. 🤖 arkadaşlar yuvarlak sayılar tahmin eder; berabere görmek için biriyle aynı sayıyı yaz.' }, tab: 'games' as const, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, available: () => (!state || state.phase !== 'reveal' || !state.guess || state.value === undefined ? { en: 'only in the reveal of a number question', tr: 'sadece bir sayı sorusunun cevap ekranında' } : true), run: () => {
+        const s = state!;
+        const off = (p: QuizPlayer) => Math.round(Math.abs(p.guess! - s.value!) * 100) / 100;
+        const guessed = s.players.filter((p) => p.guess !== undefined);
+        const best = Math.min(...guessed.map(off));
+        const closest = guessed.filter((p) => off(p) === best).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+        const line = guessed.map((p) => `${p.name} ${showNum(p.guess!)} → +${p.gained ?? 0}`).join(' · ');
+        const right = closest.every((p, i) => p.rank === i + 1 && p.gained === QUIZ_GUESS_POINTS[Math.min(i, QUIZ_GUESS_POINTS.length - 1)]) && guessed.every((p) => closest.includes(p) || !p.gained);
+        if (!right) throw new Error(`Closest-guess points break the rule (answer ${showNum(s.value!)}): ${line}`);
+        return `Closest-guess points follow the rule (answer ${showNum(s.value!)}, ${closest.length} closest): ${line}`;
+      } },
+      // QZ6 (card hook): the tournament's winner rule switches (points ↔ trophies); the lobby and the podium follow it.
+      { id: 'quiz.winBy', title: { en: 'Quiz: switch the tournament winner rule', tr: 'Bilgi yarışması: turnuva kazanma kuralını değiştir' }, help: { en: 'Switches between By points (default; a tie goes to round wins) and By trophies (most rounds won; a tie goes to points). The lobby row, the rules line and the final podium follow.', tr: 'Puana göre (varsayılan; eşitlikte tur sayısı) ile Kupaya göre (en çok tur kazanan; eşitlikte puan) arasında geçiş yapar. Lobideki satır, kural yazısı ve son kürsü buna uyar.' }, tab: 'games' as const, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, available: () => (!state ? { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' } : state.phase !== 'lobby' && state.phase !== 'over' ? { en: 'only between games', tr: 'sadece oyunlar arasında' } : state.host !== me ? { en: 'only the table’s host sets it', tr: 'bunu sadece masanın yöneticisi seçer' } : true), run: () => { const win = state?.win === 'trophies' ? 'points' : 'trophies'; send({ t: 'settings', mode: 'tournament', win }); return `Tournament winner: ${win}`; } },
+      // QZ4 (card hook): the host's level moves on (Mixed → Easy → Medium → Hard → Mixed); the next game asks only it.
+      { id: 'quiz.level', title: { en: 'Quiz: next level', tr: 'Bilgi yarışması: sonraki seviye' }, help: { en: 'Sets the table’s level to the next one (Mixed, Easy, Medium, Hard); the next game asks only that level (questions do not show it, and all are worth the same).', tr: 'Masanın seviyesini bir sonrakine geçirir (Karışık, Kolay, Orta, Zor); sonraki oyun yalnızca o seviyeden sorar (sorular seviyesini göstermez, hepsi aynı puandır).' }, tab: 'games' as const, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, available: () => (!state ? { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' } : state.phase !== 'lobby' && state.phase !== 'over' ? { en: 'only between games', tr: 'sadece oyunlar arasında' } : state.host !== me ? { en: 'only the table’s host sets the level', tr: 'seviyeyi sadece masanın yöneticisi seçer' } : true), run: () => { const now = QUIZ_LEVELS.indexOf(state?.level ?? 'mix'); send({ t: 'settings', level: QUIZ_LEVELS[(now + 1) % QUIZ_LEVELS.length]! }); } },
       // QZ3 (card hook): ×2 on this question now (after my answer it doubles that answer's points if it is right).
       { id: 'quiz.joker.double', title: { en: 'Quiz: press ×2 now', tr: 'Bilgi yarışması: şimdi ×2’ye bas' }, help: { en: 'Plays the ×2 Double joker on the current question, as the button does. Answer first: a right answer then scores double (the scoreboard shows it at the reveal), a wrong one 0.', tr: '×2 Çift puan jokerini şu anki soruda oynar, düğme gibi. Önce cevapla: doğruysa puan iki katına çıkar (cevap görününce tabloda), yanlışsa 0.' }, tab: 'games' as const, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, available: () => { const b = jokerButtons.find((j) => j.kind === 'double')!.b; return !state || state.phase !== 'question' ? { en: 'only while a question is open', tr: 'sadece bir soru açıkken' } : b.disabled ? { en: '×2 is used up or not allowed on this question', tr: '×2 kullanıldı ya da bu soruda olmaz' } : true; }, run: () => jokerButtons.find((j) => j.kind === 'double')!.b.click() },
       // QZ5b (card hook): does the table fill the video's place? The card and the side column against the box (a band

@@ -1,8 +1,9 @@
 // Quiz: 2–8 players, 5 / 10 / 15 questions (the host also picks the language, a topic and a level), four options, 15 s
 // each. QZ5 (owner, 21 Nov 2026): no true / false and no typed words any more; instead 1–3 closest-guess questions a
-// game (a number, 20 s; the closest guess wins 200, the next 100, the third 50: `guessPoints`), and a tournament ends
-// with a five-question closest-guess finale. Harder option questions are worth more (`quizLevelBonus`). Points come
-// from `scoring.ts` (speed, being among the first, streaks). When everyone answered or the time is up the right answer
+// game (a number, 20 s; QZ6: only the closest guess scores, ties ranked by speed: `guessPoints`), and a tournament
+// ends with a five-question closest-guess finale. QZ6 (owner, 22 Nov 2026): every option question is worth the same,
+// whatever its level (the host still picks a level; questions no longer show it). Points come from `scoring.ts`
+// (speed, being among the first, streaks). When everyone answered or the time is up the right answer
 // and who picked what are shown, then the next question; a podium at the end. The server (Durable Object `Quiz`)
 // picks the questions, shuffles the options and only tells the answer at the reveal. This file: messages and
 // validation (the browser loads it); question picking, which needs the whole bank, is in `quiz-pick.ts`.
@@ -25,14 +26,6 @@ export const QUIZ_REVEAL_MS = 4_000;
 export const QUIZ_GUESS_MS = 20_000;
 /** The answer time of a question. */
 export const quizAnswerMs = (guess: boolean | undefined): number => (guess ? QUIZ_GUESS_MS : QUIZ_ANSWER_MS);
-/**
- * QZ2: harder questions are worth more: easy ×1, medium ×1.2, hard ×1.5. The bank's older entries have no difficulty:
- * medium. (Closest-guess questions score by place instead: `guessPoints`.)
- */
-export function quizLevelBonus(level: 1 | 2 | 3 | undefined): number {
-  return ({ 1: 1, 2: 1.2, 3: 1.5 } as const)[level ?? 2];
-}
-
 /**
  * QZ5: a typed guess as a number, or null. Spaces, underscores and a thousands separator are dropped ("1 440",
  * "1,440", "1.440" → 1440: a separator followed by exactly three digits, unless the whole part is 0), the other separator is
@@ -59,23 +52,31 @@ export function parseGuess(text: string): number | null {
 export const quizGuessCount = (count: number): number => Math.max(1, Math.min(3, Math.round(count / 5)));
 /** QZ5: the tournament's finale: this many closest-guess questions after the last topic round, no jokers. */
 export const QUIZ_FINALE_QUESTIONS = 5;
-/** QZ5: the points of the closest, the next and the third guess. */
-export const QUIZ_GUESS_POINTS = [200, 100, 50] as const;
+/** QZ6: the points of the closest guess; when several are equally close, of the fastest, the second, the third and
+ * every later one of them. */
+export const QUIZ_GUESS_POINTS = [200, 150, 100, 50] as const;
 /** The biggest number a guess may be (kept to two decimals). */
 export const QUIZ_GUESS_MAX = 1e12;
 
 /**
- * QZ5: places and points of closest guesses. A place is 1 + how many guessed strictly closer (equal distances share the
- * better place). With 2 players only the closest scores (200 / 0), with 3 the closest two (200 / 100 / 0), with 4 or
- * more the closest three (200 / 100 / 50 / 0). `players`: the players in the game (those who did not answer get 0).
+ * QZ6 (owner, 22 Nov 2026): only the closest guess scores. One closest: 200, everyone else 0. Several equally close
+ * (the same number or the same distance): ranked by answer speed, 1st 200, 2nd 150, 3rd 100, 4th and later 50; the
+ * rest 0. `order`: the keys in the order they answered (first first; a key missing from it counts as the slowest).
+ * `place`: 1… among the closest, by speed; for the others 1 + how many guessed strictly closer (so after the closest).
+ * The same rule in a classic game and in the tournament's finale.
  */
-export function guessPoints(guesses: Readonly<Record<string, number>>, value: number, players: number): Record<string, { place: number; points: number }> {
-  const off = Object.fromEntries(Object.entries(guesses).map(([k, g]) => [k, Math.abs(g - value)]));
-  const paid = Math.max(1, Math.min(QUIZ_GUESS_POINTS.length, players - 1));
+export function guessPoints(guesses: Readonly<Record<string, number>>, value: number, order: readonly string[] = []): Record<string, { place: number; points: number }> {
+  // Guesses and numbers have at most two decimals: the distance is rounded so 3.14 ± 1 are equally close.
+  const off = Object.fromEntries(Object.entries(guesses).map(([k, g]) => [k, Math.round(Math.abs(g - value) * 100) / 100]));
+  const best = Math.min(...Object.values(off));
+  const speed = (k: string) => (order.includes(k) ? order.indexOf(k) : order.length);
+  const closest = Object.keys(off)
+    .filter((k) => off[k] === best)
+    .sort((a, b) => speed(a) - speed(b));
   const out: Record<string, { place: number; points: number }> = {};
   for (const [k, d] of Object.entries(off)) {
-    const place = 1 + Object.values(off).filter((o) => o < d).length;
-    out[k] = { place, points: place <= paid ? QUIZ_GUESS_POINTS[place - 1]! : 0 };
+    const i = closest.indexOf(k);
+    out[k] = i >= 0 ? { place: i + 1, points: QUIZ_GUESS_POINTS[Math.min(i, QUIZ_GUESS_POINTS.length - 1)]! } : { place: 1 + Object.values(off).filter((o) => o < d).length, points: 0 };
   }
   return out;
 }
@@ -117,6 +118,10 @@ export type QuizLang = 'tr' | 'en';
 export type QuizPhase = 'lobby' | 'pick' | 'question' | 'reveal' | 'over';
 /** QZ2: Classic (one run of questions) or Tournament (rounds; each player picks a round's category in turn). */
 export type QuizMode = 'classic' | 'tournament';
+/** QZ6 (owner, 22 Nov 2026): how a tournament's winner is decided, the host's pick in the lobby: by points (the
+ * default; a tie goes to round wins) or by trophies (most rounds won; a tie goes to points). */
+export const QUIZ_WIN_BY = ['points', 'trophies'] as const;
+export type QuizWinBy = (typeof QUIZ_WIN_BY)[number];
 /** A tournament goes round the table once or twice. */
 export const QUIZ_LAPS = [1, 2] as const;
 export type QuizLaps = (typeof QUIZ_LAPS)[number];
@@ -179,7 +184,7 @@ export type QuizLabOp = (typeof QUIZ_LAB_OPS)[number];
 export type QuizClientMessage =
   | { t: 'hello'; v: number; name: string; avatar?: Avatar; cid?: string; lang?: QuizLang; seen?: string }
   /** Host only, in the lobby or on the podium. */
-  | { t: 'settings'; lang?: QuizLang; topic?: QuizTopic; count?: QuizCount; mode?: QuizMode; laps?: QuizLaps; level?: QuizLevel }
+  | { t: 'settings'; lang?: QuizLang; topic?: QuizTopic; count?: QuizCount; mode?: QuizMode; laps?: QuizLaps; level?: QuizLevel; win?: QuizWinBy }
   | { t: 'start' }
   /** `n`: which question (a late answer must not count for the next). `pick` an option, or `num` a closest guess. */
   | { t: 'answer'; n: number; pick: number }
@@ -209,7 +214,8 @@ export type QuizServerMessage =
       cat?: QuizCategory;
       /** The question's bank id (the browser remembers what it has seen, `encodeSeen`). */
       qid?: number;
-      /** QZ4: the question's difficulty (1 easy, 2 medium, 3 hard), shown as stars. */
+      /** QZ4: the question's difficulty (1 easy, 2 medium, 3 hard). QZ6: no longer sent or shown (every question is
+       * worth the same); kept for older servers. */
       lv?: 1 | 2 | 3;
       /** Only in the reveal (not on a closest-guess question). */
       correct?: number;
@@ -233,6 +239,8 @@ export type QuizServerMessage =
       count: QuizCount;
       /** QZ4: the host's level (absent from an older server: `mix`). */
       level?: QuizLevel;
+      /** QZ6: how a tournament's winner is decided (absent from an older server: `points`). */
+      win?: QuizWinBy;
       /** Who sets the language / topic / length (the first player still here). */
       host: string | null;
     }
@@ -277,6 +285,7 @@ export function parseQuizMessage(raw: string): QuizClientMessage | null {
       if (m.mode === 'classic' || m.mode === 'tournament') out.mode = m.mode;
       if ((QUIZ_LAPS as readonly unknown[]).includes(m.laps)) out.laps = m.laps as QuizLaps;
       if ((QUIZ_LEVELS as readonly unknown[]).includes(m.level)) out.level = m.level as QuizLevel;
+      if ((QUIZ_WIN_BY as readonly unknown[]).includes(m.win)) out.win = m.win as QuizWinBy;
       return Object.keys(out).length > 1 ? out : null;
     }
     case 'answer': {
@@ -322,9 +331,12 @@ export function roundWinners(points: Readonly<Record<string, number>>): string[]
   return best > 0 ? Object.keys(points).filter((k) => points[k] === best) : [];
 }
 
-/** Tournament standings: most round wins first, a tie goes to points (equal in both: a shared place). */
-export function tournamentOrder<T extends { wins?: number; score: number }>(players: readonly T[]): T[] {
-  return [...players].sort((a, b) => (b.wins ?? 0) - (a.wins ?? 0) || b.score - a.score);
+/** Tournament standings (QZ6: the host's `by`): by points, a tie goes to round wins (the default); by trophies, most
+ * round wins first, a tie goes to points. Equal in both: a shared place. */
+export function tournamentOrder<T extends { wins?: number; score: number }>(players: readonly T[], by: QuizWinBy = 'points'): T[] {
+  const wins = (a: T, b: T) => (b.wins ?? 0) - (a.wins ?? 0);
+  const points = (a: T, b: T) => b.score - a.score;
+  return [...players].sort(by === 'trophies' ? (a, b) => wins(a, b) || points(a, b) : (a, b) => points(a, b) || wins(a, b));
 }
 
 /** 50:50: two random wrong options to hide (none on a question with fewer than four options). */

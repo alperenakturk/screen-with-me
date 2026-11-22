@@ -13,7 +13,6 @@ import {
   guessPoints,
   parseQuizMessage,
   quizAnswerMs,
-  quizLevelBonus,
   roundWinners,
   quizGuessCount,
   QUIZ_FINALE_QUESTIONS,
@@ -24,6 +23,7 @@ import {
   type QuizCategory,
   type QuizJoker,
   type QuizLaps,
+  type QuizWinBy,
   type QuizMode,
   QUIZ_SEEN_KEEP,
   decodeSeen,
@@ -38,7 +38,6 @@ import {
   type QuizTopic,
 } from '@swm/shared/games/quiz';
 import { quizPoints } from '@swm/shared/games/scoring';
-import { QUIZ_BANK } from '@swm/shared/games/quiz-questions';
 import { pickQuestions, quizOffer } from '@swm/shared/games/quiz-pick';
 import type { Avatar } from '@swm/shared/protocol';
 import { RateLimiter } from './rate-limit.ts';
@@ -81,7 +80,7 @@ interface Saved {
   index: number;
   /** This question's answers: key → option, points and (when right) which right answer it was; on a closest-guess
    * question (QZ5) the number, and from the reveal on its place as `rank`. */
-  answers: Record<string, { pick: number; gained: number; rank?: number; guess?: number }>;
+  answers: Record<string, { pick: number; gained: number; rank?: number; guess?: number; at?: number }>;
   endsAt: number | null;
   emptySince: number | null;
   /** Since when fewer than two players are online in a running game (`FEW_GRACE_MS`). */
@@ -100,6 +99,8 @@ interface Saved {
   /** QZ2: Classic or Tournament, and a tournament's laps. */
   mode: QuizMode;
   laps: QuizLaps;
+  /** QZ6: how the tournament's winner is decided (older saved tables have none: `points`). */
+  win?: QuizWinBy;
   /** QZ2 jokers: the kinds each key used this game, the question each key last used one on (one per question), and
    * what is armed on the current question (Double; Second chance with the first wrong answer once tried). */
   used: Record<string, QuizJoker[]>;
@@ -354,6 +355,7 @@ export class Quiz extends DurableObject<Env> {
         if (message.level) d.level = message.level;
         if (message.mode) d.mode = message.mode;
         if (message.laps) d.laps = message.laps;
+        if (message.win) d.win = message.win;
         await this.save();
         this.broadcastState();
         return;
@@ -425,10 +427,11 @@ export class Quiz extends DurableObject<Env> {
         if (d.phase !== 'question' || message.n !== this.qn() || d.answers[key]) return;
         const q = d.questions[d.index]!;
         // A closest-guess question takes only a number, an option question only a pick (QZ5). A guess is scored at the
-        // reveal, by its place among the others (`guessPoints`): no speed or first-answer bonus, no streak.
+        // reveal (`guessPoints`, QZ6: only the closest scores, equally close ones ranked by when they answered, `at`): no
+        // speed or first-answer bonus, no streak.
         if ('num' in message) {
           if (!q.guess) return;
-          d.answers[key] = { pick: 0, gained: 0, guess: message.num };
+          d.answers[key] = { pick: 0, gained: 0, guess: message.num, at: Date.now() };
           if (this.onlineKeys().every((k) => d.answers[k])) return this.reveal();
           await this.save();
           this.broadcastState();
@@ -452,8 +455,8 @@ export class Quiz extends DurableObject<Env> {
           const streak = (d.streak[key] ?? 0) + 1;
           // QZ3: ×2 armed before answering costs the first-answer bonus.
           const base = quizPoints((d.endsAt ?? Date.now()) - Date.now(), quizAnswerMs(false), rank, streak, !armed?.double);
-          // QZ2: a hard question is worth more; Double ×2, a second try half.
-          let gained = Math.round(base * quizLevelBonus(q.level ?? QUIZ_BANK[q.id]?.d));
+          // QZ6: every question is worth the same, whatever its level; Double ×2, a second try half.
+          let gained = base;
           if (armed?.double) gained *= 2;
           if (armed?.tried) gained = Math.round(gained / 2);
           d.answers[key] = { pick, gained, rank };
@@ -579,12 +582,12 @@ export class Quiz extends DurableObject<Env> {
     // A Second chance whose second try never came: the first (wrong) answer stands.
     for (const [key, armed] of Object.entries(d.armed)) if (armed.tried && !d.answers[key]) d.answers[key] = { pick: armed.tried.pick, gained: 0 };
     const q = d.questions[d.index];
-    // QZ5: closest guesses get their place and points now (the players in the game count, answered or not).
+    // QZ5 / QZ6: closest guesses get their place and points now (only the closest score; ties by answer speed).
     if (q?.guess && q.value !== undefined) {
       const guesses: Record<string, number> = {};
       for (const [key, a] of Object.entries(d.answers)) if (a.guess !== undefined) guesses[key] = a.guess;
-      const players = new Set([...this.onlineKeys(), ...Object.keys(guesses)]).size;
-      for (const [key, r] of Object.entries(guessPoints(guesses, q.value, players))) Object.assign(d.answers[key]!, { gained: r.points, rank: r.place });
+      const order = Object.keys(guesses).sort((a, b) => (d.answers[a]!.at ?? 0) - (d.answers[b]!.at ?? 0));
+      for (const [key, r] of Object.entries(guessPoints(guesses, q.value, order))) Object.assign(d.answers[key]!, { gained: r.points, rank: r.place });
     }
     for (const [key, answer] of Object.entries(d.answers)) {
       if (d.people[key]) d.people[key]!.score += answer.gained;
@@ -698,13 +701,14 @@ export class Quiz extends DurableObject<Env> {
       players,
       n: d.phase === 'lobby' ? 0 : this.base() + Math.min(d.index + 1, d.questions.length),
       total: d.rounds > 0 ? (d.finale ? (d.rounds - 1) * QUIZ_ROUND_QUESTIONS + QUIZ_FINALE_QUESTIONS : d.rounds * QUIZ_ROUND_QUESTIONS) : d.questions.length || d.count,
-      ...(q ? { question: q.question, options: q.options, cat: q.cat, qid: q.id, lv: q.level ?? QUIZ_BANK[q.id]?.d ?? 2, ...(q.guess ? { guess: true } : {}) } : {}),
+      ...(q ? { question: q.question, options: q.options, cat: q.cat, qid: q.id, ...(q.guess ? { guess: true } : {}) } : {}),
       // The right option / number only in the reveal.
       ...(q && reveal ? (q.guess ? { value: q.value } : { correct: q.correct }) : {}),
       ...(d.finale && d.round === d.finale && d.phase !== 'over' && d.phase !== 'lobby' ? { finale: true } : {}),
       endsAt: d.endsAt,
       mode: d.mode,
       laps: d.laps,
+      win: d.win ?? 'points',
       ...(d.rounds > 0
         ? {
             round: Math.min(d.round, d.rounds),

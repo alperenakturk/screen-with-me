@@ -1862,6 +1862,29 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   in any pool or game, the ladder, ties, `parseGuess`, placement), e2e `quiz.mjs` (the 5th of 5 is a guess; lab part:
   200 / 0, hidden until the reveal, jokers and picks refused) and `quiz-tournament.mjs` (the finale: 200 / 100 / 0 five
   times, a round win, +1000 / +500 / 0).
+  **QZ6 equal points, closest-only guesses, balance, winner rule (22 Nov 2026, the owner's rules):** `quizLevelBonus`
+  is gone: every option question is worth the same (`quizPoints` only), whatever its level; the host still picks a
+  level, but the state no longer sends `lv` and the topic chip shows no stars. `guessPoints(guesses, value, order)`:
+  only the closest guess scores; equally close guesses (distance rounded to two decimals) are ranked by answer order
+  (the server stores `at` on a guess answer): `QUIZ_GUESS_POINTS` 200 / 150 / 100 / 50 (4th and later 50), the rest 0;
+  `rank` = 1… among the closest by speed, the others 1 + how many were strictly closer. The same in a classic game and
+  the finale. Client: "🎯 Closest! +200" or "🎯 Tied for closest · #2 to answer · +150" (`guessWin` / `guessTie`).
+  Balance (`quiz-pick.ts`): `questionShape` (`quiz-questions.ts`) reads a question's shape (guess, odd, first, year,
+  capital, who, number, where, how, which, meaning, what) from `k` or the English (else Turkish) text; `drawIds` caps
+  each named shape at a quarter of the game, draws a third of each level in Mixed, and in Mixed one topic per game at
+  most (the guesses come from topics the option questions did not use); `balance` orders them with a short search
+  (equal questions tried once, ≤ 4000 steps, ~1 ms) so no named shape and (Mixed) no topic follow themselves and no
+  level comes three times in a row, closest to an easy → hard ramp, falling back to the least-clash greedy order. The
+  sixth bank `quiz-questions-6.ts` (`QUIZ_BANK_6`) adds where / how / what / which questions, EN + TR. Tournament winner
+  (`QUIZ_WIN_BY`: `points` default, `trophies`; `{t:'settings', win}`, `Saved.win`, the state's `win`): the lobby's
+  "Winner" row; `tournamentOrder(players, by)` (points then round wins, or round wins then points) orders the
+  scoreboard, the result card and the podium (`podiumPoints` / `podium` labels). Optional fields only:
+  `QUIZ_PROTOCOL_VERSION` stays 4. 🤖 friends guess 100 / 500 / 1000 / 2000 (ties happen). Test Lab
+  `quiz.guessPoints` (in a guess reveal: checks the points against the rule) and `quiz.winBy` (switches the rule).
+  Tests: `quiz.test.ts` (2, 3, 4 and 8 players with ties, decimals, shapes, no shape / topic repeats in 400 games,
+  no three levels in a row, the winner orders), e2e `quiz.mjs` (no `lv`, a hard right answer ≤ 200) and
+  `quiz-tournament.mjs` (default `points`, only the host sets trophies; finale 200 / 0 / 0, an exact tie 200 / 150, a
+  three-way distance tie 200 / 150 / 100; +900 / +300 / +200). Sources for more questions: `docs/internal/research/quiz-sources.md`.
   **QZ5b: Quiz fills the video's place (21 Nov 2026).** `.quiz-page` carries `data-fill` (quiz.ts, always: the lobby
   and podium keep lobby.css's card, centred in the box). Its own chunk stylesheet `games/quiz.css` (the older `.quiz-*`
   rules stay in room.css / lobby.css): in a question, reveal or topic pick the card (`.quiz-main`) takes the box's whole

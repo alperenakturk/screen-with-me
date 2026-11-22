@@ -15,6 +15,7 @@ import { QUIZ_BANK_2 } from './quiz-questions-2.ts';
 import { QUIZ_BANK_3 } from './quiz-questions-3.ts';
 import { QUIZ_BANK_4 } from './quiz-questions-4.ts';
 import { QUIZ_BANK_5 } from './quiz-questions-5.ts';
+import { QUIZ_BANK_6 } from './quiz-questions-6.ts';
 
 
 export type QuizOptions = readonly [correct: string, wrong1: string, wrong2: string, wrong3: string];
@@ -58,6 +59,30 @@ export function guessValue(entry: QuizEntry): number | null {
   if (!entry.typed) return null;
   const values = [entry.en, entry.tr].filter((t) => !!t).map((t) => plainNumber(t!.a?.[0]));
   return values.length && values.every((v) => v !== null && v === values[0]) ? values[0]! : null;
+}
+
+/**
+ * QZ6: the question's shape, so a game never asks two of the same shape back to back ("what year …" after "what year
+ * …"): a closest guess, odd one out, which came first, a year, a capital, a person (who), a number (how many / how
+ * long …), a place (where / in which country …), how something works (how / why), which one, what a word means, or
+ * any other "what" question. Read from the entry's kind, else from its English (or Turkish) text.
+ */
+export type QuizShape = 'guess' | 'odd' | 'first' | 'year' | 'capital' | 'who' | 'number' | 'where' | 'how' | 'which' | 'meaning' | 'what';
+export function questionShape(entry: QuizEntry): QuizShape {
+  if (guessValue(entry) !== null) return 'guess';
+  if (entry.k === 'odd' || entry.k === 'first') return entry.k;
+  const q = entry.en ? entry.en.q.toLocaleLowerCase('en') : (entry.tr?.q.toLocaleLowerCase('tr') ?? '');
+  // A Turkish word as a whole word (`\b` does not see "ç", "ş" … as letters).
+  const tr = (words: string) => new RegExp(`(^|[^\\p{L}])(${words})([^\\p{L}]|$)`, 'u').test(q);
+  if (entry.k === 'year' || /\b(what|which) (year|century)\b|\bin what year\b|\bwhen (was|did|were|do|does)\b/.test(q) || tr('yıl|yılı|yılda|yüzyıl|yüzyılda|hangi yıl')) return 'year';
+  if (/capital|başkent/.test(q)) return 'capital';
+  if (/^who\b|\bwho (wrote|painted|invented|composed|discovered|built|designed|made|was)\b/.test(q) || tr('kim|kimdir|kimin|kimdi')) return 'who';
+  if (/^(how many|how much|how long|how old|how far|how tall|how big|how fast|how deep|how high|about how)\b/.test(q) || tr('kaç|kaçtır')) return 'number';
+  if (/^where\b|\bin which (country|city|continent|ocean|sea|region|part)\b|^which (country|city|continent|ocean|river|sea|mountain)\b/.test(q) || tr('nerede|nerededir|hangi ülke|hangi şehir|hangi kıta|hangi ülkede|hangi şehirde')) return 'where';
+  if (/^(how|why)\b/.test(q) || tr('nasıl|neden|niçin')) return 'how';
+  if (/^which\b/.test(q)) return 'which';
+  if (/^what (is|are) (a|an)\b|\bmean\b/.test(q) || tr('anlamı|anlamına')) return 'meaning';
+  return 'what';
 }
 
 /** QZ5 (owner, 21 Nov 2026): true / false statements and typed (word) answers are no longer asked; their ids stay so
@@ -542,4 +567,5 @@ export const QUIZ_BANK: readonly QuizEntry[] = [
   ...QUIZ_BANK_3,
   ...QUIZ_BANK_4,
   ...QUIZ_BANK_5,
+  ...QUIZ_BANK_6,
 ];

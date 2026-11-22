@@ -5,7 +5,6 @@
 import { dropFor } from './drop.mjs';
 import { GameSocket } from './game-socket.mjs';
 import { QUIZ_BANK, guessValue } from '../../packages/shared/src/games/quiz-questions.ts';
-import { quizLevelBonus } from '../../packages/shared/src/games/quiz.ts';
 const base = process.argv[2] ?? 'ws://localhost:8787';
 const game = 'quiz' + Math.random().toString(36).slice(2, 8);
 
@@ -68,7 +67,7 @@ alex.inbox.length = 0;
 alex.send({ t: 'start' });
 const q1 = await alex.wait((m) => m.t === 'state' && m.phase === 'question', 'q1');
 ok(q1.n === 1 && q1.total === 5 && q1.cat === 'general' && q1.options.length >= 2 && !q1.guess && !('correct' in q1), 'First question: general knowledge, options (four, or two on "which came first"), right option hidden');
-ok(q1.lv === 3 && QUIZ_BANK[q1.qid]?.d === 3, 'QZ4: a Hard game asks a hard question, and says so (lv 3)');
+ok(!('lv' in q1) && QUIZ_BANK[q1.qid]?.d === 3, 'QZ4: a Hard game asks a hard question; QZ6: the question does not show its level');
 // The bank's own English text (an ASCII test failed on names such as "László Bíró", a QZ4 hard question).
 ok(q1.question === QUIZ_BANK[q1.qid]?.en.q, 'The question is in English');
 
@@ -100,7 +99,8 @@ const rev = await alex.wait((m) => m.t === 'state' && m.phase === 'reveal', 'rev
 const a = rev.players.find((p) => p.id === wa.you);
 const y = rev.players.find((p) => p.id === wy.you);
 // Alex answered first: if right he is #1 (speed + 50 bonus); Sam, if right, is #1 or #2.
-const expectA = rev.correct === alexPick ? a.gained >= 150 && a.rank === 1 : a.gained === 0;
+// QZ6: a hard question is worth no more than any other (at most 150 speed + 50 first: 200; it was ×1.5).
+const expectA = rev.correct === alexPick ? a.gained >= 150 && a.gained <= 200 && a.rank === 1 : a.gained === 0;
 const expectY = rev.correct === samPick ? y.gained >= 75 && y.rank >= 1 : y.gained === 0;
 ok(Number.isInteger(rev.correct) && a.pick === alexPick && y.pick === samPick && expectA && expectY, 'Reveal: right option, picks, points with the first-answer bonus');
 if (fiftyHide) ok(!fiftyHide.includes(rev.correct), 'The 50:50 never hid the right option');
@@ -205,8 +205,8 @@ for (const c of [alex, sam2]) c.ws.close();
   const r = await eve.wait((m) => m.t === 'state' && m.phase === 'reveal', 'double reveal', 6000);
   const a = r.players.find((p) => p.id === we.you);
   const b = r.players.find((p) => p.id === wf.you);
-  // A fast first right answer is about 200 points × the level bonus; doubled it is about twice that.
-  const plain = 200 * quizLevelBonus(entry.d);
+  // A fast first right answer is about 200 points (QZ6: whatever its level); doubled it is about twice that.
+  const plain = 200;
   ok(a.pick === 0 || a.pick === rightPick, 'Alex answered right');
   ok(a.gained >= Math.round(plain * 2 * 0.9), `×2 after a right answer doubles it (${a.gained} ≥ ${Math.round(plain * 1.8)})`);
   ok(b.gained === 0 && b.jokers?.includes('double'), '×2 after a wrong answer: still 0, no penalty');
@@ -219,7 +219,7 @@ for (const c of [alex, sam2]) c.ws.close();
   fay.send({ t: 'answer', n: 2, pick: (r2pick + 1) % q2.options.length });
   const r2 = await eve.wait((m) => m.t === 'state' && m.phase === 'reveal' && m.n === 2, 'double reveal 2', 6000);
   const a2 = r2.players.find((p) => p.id === we.you);
-  ok(a2.gained > 0 && a2.gained < Math.round(400 * quizLevelBonus(e2.d)) && a2.jokers.filter((k) => k === 'double').length === 1, '×2 works once a game');
+  ok(a2.gained > 0 && a2.gained < 400 && a2.jokers.filter((k) => k === 'double').length === 1, '×2 works once a game');
   eve.ws.close();
   fay.ws.close();
 }
