@@ -89,6 +89,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Rail: fixed or waiting for the edge', tr: 'Ray: sabit mi, kenarı mı bekliyor' },
     help: { en: 'Writes the saved choice of the rail\'s hide button, whether the rail is fixed now (fullscreen YouTube always waits for the edge) and whether it rests into the log.', tr: 'Rayın gizle düğmesinde kayıtlı seçimi, rayın şu an sabit olup olmadığını (tam ekran YouTube hep kenarı bekler) ve dinlenip dinlenmediğini kayda yazar.' },
   },
+  'keys.map': {
+    title: { en: 'Keys: who gets each key now', tr: 'Tuşlar: şu an hangi tuş kime gider' },
+    help: { en: 'Writes the key router’s table into the log, top priority first: typing, dialogs, the open game’s keys, the room’s keys, and who took the last key.', tr: 'Tuş yönlendiricisinin tablosunu kayda yazar, en öncelikli önce: yazı kutusu, pencereler, açık oyunun tuşları, odanın tuşları ve son tuşu kimin aldığı.' },
+  },
   'player.focus': {
     title: { en: 'Player: is the keyboard focus in it', tr: 'Oynatıcı: klavye odağı onda mı' },
     help: { en: 'Writes whether the keyboard focus is inside the player\'s frame now (after a click there it comes back to the room, later while YouTube\'s volume is being dragged) and the player\'s volume into the log.', tr: 'Klavye odağının şu an oynatıcının çerçevesinde olup olmadığını (oraya tıklayınca odaya geri döner, YouTube\'un sesi sürüklenirken daha geç) ve oynatıcının ses düzeyini kayda yazar.' },
@@ -104,6 +108,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   'shorts.state': {
     title: { en: 'Shorts: which view, the way back, who speaks and the start', tr: 'Shorts: hangi görünüm, geri dönüş yolu, kim konuşuyor ve başlangıç' },
     help: { en: 'Writes the view (Shorts, room or none), whether "📱 Shorts view" is offered, who is speaking, how many seat faces show the green ring and where this Short started playing here (0 = from its very start) into the log.', tr: 'Görünümü (Shorts, oda ya da yok), "📱 Shorts görünümü" düğmesinin sunulup sunulmadığını, kimin konuştuğunu, kaç koltuk yüzünde yeşil halka olduğunu ve bu Short\'un burada kaçıncı saniyeden oynamaya başladığını (0 = en baştan) kayda yazar.' },
+  },
+  'shorts.slide': {
+    title: { en: 'Shorts: wheel, swipe and the slide', tr: 'Shorts: teker, kaydırma ve kayma' },
+    help: { en: 'Writes how many wheel / swipe steps and gestures came in, how many moves they made (one per gesture), the last slide (up or down, whether the old Short\'s picture went out) and whether reduce motion is on into the log.', tr: 'Kaç teker / kaydırma adımı ve hareketi geldiğini, kaç geçiş yaptıklarını (her harekette bir), son kaymayı (yukarı ya da aşağı, eski Short\'un resmi çıktı mı) ve hareketi azalt ayarının açık olup olmadığını kayda yazar.' },
   },
   'film.rate': {
     title: { en: 'Rate the film: start the poll', tr: 'Filmi puanla: anketi başlat' },

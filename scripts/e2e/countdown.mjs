@@ -29,7 +29,11 @@ const alex = client('Alex', 'countAlex0001');
 await alex.wait((m) => m.t === 'welcome', 'welcome alex');
 alex.send({ t: 'load', media: video('M7lc1UVf-VE') });
 const alone = await alex.wait((m) => m.t === 'state' && m.state.item, 'alone');
-ok(ahead(alone.state) < 500, 'Alone: the video starts at once');
+// Card VS1: alone, no countdown but a silent lead-in of at most 3 s, ended by my player saying it is loaded.
+ok(!alone.state.paused && ahead(alone.state) > 2000 && ahead(alone.state) <= 3200 && alone.state.position < 1, `Alone: a silent lead-in at 0:00, at most 3 s (${ahead(alone.state)} ms)`);
+alex.send({ t: 'ready', ready: true, primed: alone.state.item.id });
+const go = await alex.wait((m) => m.t === 'state' && m.state.item?.id === alone.state.item.id && m.by?.id === 'system', 'primed start');
+ok(ahead(go.state) < 500 && go.state.position < 1, `Alone: once my player is loaded it starts at once (${ahead(go.state)} ms)`);
 
 const sam = client('Sam', 'countSam00001');
 await sam.wait((m) => m.t === 'welcome', 'welcome sam');

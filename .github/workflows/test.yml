@@ -375,6 +375,14 @@ jobs:
       # beside Next), and it works again and again. YouTube's player is the test stand-in (fake-youtube.cjs, card CI4).
       - name: Shorts view way back
         run: node scripts/harness/shorts-back/run.cjs http://localhost:8787
+      # Card VS1: link → first frame with real-world player delays (alone, two people, dropped plays, a dead player
+      # rebuilt, "Loading the video…" beside the player), read from Test Lab `video.startTiming`.
+      - name: Video start time
+        run: node scripts/harness/video-start/run.cjs http://localhost:8787
+      # Card SHW1: Shorts move like Reels: one wheel gesture over YouTube's frame (or beside it), ↓ / ↑ and a phone swipe
+      # each move exactly one Short for both people, with the slide (none with reduce motion); Test Lab `shorts.slide`.
+      - name: Shorts wheel and slide
+        run: node scripts/harness/shorts-slide/run.cjs http://localhost:8787
       # Card SH1 (4): a pasted list mixing YouTube Shorts, a TikTok share link and a TikTok swipes through in paste order
       # (computer and phone); the ♾ window says TikTok has no feed. TikTok's player and the link lookup are stubbed.
       - name: Mixed Shorts and TikTok queue
@@ -556,6 +564,8 @@ jobs:
           node scripts/harness/motion/run.cjs http://localhost:8787
           # BUG6: a word game (Five Frames, the Duel) takes the keyboard as it opens; the chat keeps its own keys.
           node scripts/harness/word-focus/run.cjs http://localhost:8787
+          # Card KB1: one key router: Space, ← / →, T, ↓ and a word game's letters work with the focus anywhere (no click first).
+          node scripts/harness/keys/run.cjs http://localhost:8787
           # WG2: Window Garden keeps still while you play (no button moves); views, pot colours, compost.
           node scripts/harness/garden-steady/run.cjs http://localhost:8787
 

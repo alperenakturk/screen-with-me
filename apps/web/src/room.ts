@@ -42,14 +42,15 @@ import { SyncEngine } from '@swm/shared/sync-engine';
 import { JoinFilter, personKey } from '@swm/shared/sound-policy';
 import { isPoolRegionChoice, POOL_KINDS, type PoolKind, type PoolRegionChoice } from '@swm/shared/youtube-search';
 import type { FeedKind } from '@swm/shared/feed';
+import type { ShortsMotion } from './ui/shorts-motion.ts';
 import { canShareSheet, hasMouse, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
 import { el } from './dom.ts';
 import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
 import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
 import { createShellPlayer, type ShellPlayer } from './players/shell.ts';
 import { createHtml5Player } from './players/html5.ts';
+import type { StartTiming } from './ui/start-timing.ts';
 import { registerPlayerLab } from './players/lab.ts';
-import { createYouTubePlayer } from './players/youtube.ts';
 import {
   clientId,
   extensionSupportsShell,
@@ -74,6 +75,7 @@ import { createChatPanel } from './ui/chat.ts';
 import { ytLogoHtml } from './ui/yt-logo.ts';
 import { createQueuePanel } from './ui/queue.ts';
 import { createFullscreen } from './ui/fullscreen.ts';
+import { addRoomKey, plainKey, setKeyInfo } from './ui/keys.ts';
 import { createPeoplePanel } from './ui/people.ts';
 import { createReactions, isTyping } from './ui/reactions.ts';
 import { createSeats } from './ui/seats.ts';
@@ -372,6 +374,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               <span class="muted small" data-i18n="nowPlaying"></span>
               <span id="now-title" class="now-title"></span>
             </div>
+            <span id="now-loading" class="now-loading" role="status" hidden></span>
             <button id="shorts-enter" type="button" class="btn small-btn shorts-enter" style="margin-left:auto" hidden>📱 <span data-i18n="shorts.view"></span></button>
             <button id="skip" type="button" class="btn small-btn"><span data-i18n="skip"></span> ⏭</button>
           </div>
@@ -1433,6 +1436,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // A TV is a weak device: calmer drift correction, and it never makes the room wait (ui/tv-room.ts).
     relaxed: tv !== undefined,
     onAutoplayBlocked: () => (autoplayEl.hidden = false),
+    // Card VS1: the fast start; a player that never showed a frame is built anew once, a second time it says so.
+    fastStart: true,
+    onStuck: () => rebuildStuck(),
     onEnded: (itemId) => {
       // Otomatik devam kapalıysa sıradaki kendiliğinden başlamaz: küçük "Sıradakini başlat" kartı.
       // (İstatistikler video sonunda değil, ayarlardaki oturum özetinde.)
@@ -1466,6 +1472,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       engine.labStall(ms);
       return true;
     },
+    startTiming: () => JSON.stringify(startTiming?.report() ?? null),
     addLink: (url) => {
       const media = parseMediaInput(url);
       if (!media) throw new Error(`not a link: ${url}`);
@@ -2005,6 +2012,62 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Card SRC3: Test Lab `player.<kind>` (what a link plays as, what plays here now).
   registerPlayerLab(() => ({ media: roomState?.item?.media ?? null, player: current?.player ?? null }));
   let mediaToken = 0;
+  /**
+   * Card VS1: link → first frame, step by step (Test Lab `video.startTiming`). A small lazy chunk (room page budget):
+   * fetched as the room opens, so only a video that is already playing when the room opens can miss its timeline.
+   */
+  let startTiming: StartTiming | null = null;
+  void loadChunk(() => import('./ui/start-timing.ts')).then((chunk) => {
+    if (chunk) startTiming = new chunk.StartTiming();
+  });
+  // YouTube's player wrapper is a lazy chunk too (room page budget), fetched as the room opens: by the time a video
+  // starts it is there (YouTube's own player code takes far longer).
+  const youtubeChunk = () => loadChunk(() => import('./players/youtube.ts'));
+  void youtubeChunk();
+  /** When the current item began to wait for its first frame (the loading note). */
+  let loadingSince = 0;
+  const roomTime = (): number | null => (roomState?.item && !roomState.paused ? expectedPosition(roomState, clock.now()) : null);
+  /** Card VS1: the item whose stuck player was rebuilt already (a second stuck says "reload"); the next build is new. */
+  let rebuiltFor: string | null = null;
+  let freshPlayer = false;
+  /** Card VS1: "Loading the video…" in the notes (never over the player) while my video has not moved for a while. */
+  let loadingNote: 'loading' | 'retry' | null = null;
+  let loadingTimer: ReturnType<typeof setInterval> | null = null;
+  const LOADING_NOTE_MS = 1200;
+  function watchLoading(itemId: string): void {
+    if (loadingTimer !== null) clearInterval(loadingTimer);
+    const set = (note: typeof loadingNote) => {
+      if (note === loadingNote) return;
+      loadingNote = note;
+      renderWaiting();
+    };
+    loadingSince = performance.now();
+    loadingTimer = setInterval(() => {
+      const s = roomState;
+      const waited = performance.now() - loadingSince;
+      if (engine.hasStarted() || s?.item?.id !== itemId) {
+        if (loadingTimer !== null) clearInterval(loadingTimer);
+        loadingTimer = null;
+        return set(null);
+      }
+      // Only while the room means to play (a paused room has no frame to wait for); a "3-2-1" shows its own numbers.
+      const countdownShown = countdownEl !== null;
+      set(!s.paused && !countdownShown && waited > LOADING_NOTE_MS ? (rebuiltFor === itemId ? 'retry' : 'loading') : null);
+    }, 250);
+  }
+  function rebuildStuck(): void {
+    const s = roomState;
+    if (!s?.item || film) return;
+    if (rebuiltFor === s.item.id) {
+      showError(() => t('videoStuck'));
+      return;
+    }
+    rebuiltFor = s.item.id;
+    startTiming?.mark('rebuild', s.item.id);
+    freshPlayer = true;
+    currentItemId = null;
+    void applyState(s);
+  }
 
   async function applyState(state: PlaybackState): Promise<void> {
     const before = roomState?.item ?? null;
@@ -2029,14 +2092,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     renderShorts();
     if (state.item && isShortItem(state.item)) {
       // Shorts'tan Shorts'a: yeni video aşağıdan (daha önce oynayansa yukarıdan) kayarak gelir.
-      if (shortsOn && isShortItem(before)) swipe(seenShorts.includes(state.item.id) ? 'down' : 'up');
+      if (shortsOn && isShortItem(before)) motion?.swipe(seenShorts.includes(state.item.id) ? 'down' : 'up', before?.media.kind === 'youtube' ? before.media.id : null);
       if (!seenShorts.includes(state.item.id)) seenShorts.push(state.item.id);
     }
     const token = ++mediaToken;
+    if (state.item && !freshPlayer) startTiming?.begin(state.item.id, state.item.media.kind, members.length);
+    if (state.item) watchLoading(state.item.id);
+    const rebuild = freshPlayer;
+    freshPlayer = false;
     // YouTube → YouTube (every scroll in Shorts): the same player opens the next video, no new iframe. Since
     // 0.9.91.18 every YouTube video (Shorts too) shows YouTube's own bar, so any YouTube player can be reused.
     const next = state.item?.media;
-    if (current?.youtube && next?.kind === 'youtube' && current.player.load && !film) {
+    if (current?.youtube && next?.kind === 'youtube' && current.player.load && !film && !rebuild) {
       const { player } = current;
       const load = current.player.load.bind(current.player);
       engine.detach();
@@ -2047,7 +2114,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       externalEl.hidden = true;
       await load(next.id);
       if (token !== mediaToken || current?.player !== player) return;
+      startTiming?.mark('ready', state.item?.id);
+      if (state.item) startTiming?.watch(state.item.id, player, roomTime);
       engine.attach(player);
+      startTiming?.mark('attach', state.item?.id);
       measureSwitch(state, player, token);
       reportLayout();
       return;
@@ -2080,10 +2150,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     playerEl.append(slot);
     const onError = () => showError(() => t('playerError'));
     let player: PlayerAdapter;
+    const itemId0 = state.item.id;
     try {
+      const youtube = media.kind === 'youtube' ? await youtubeChunk() : null;
+      if (media.kind === 'youtube') {
+        if (!youtube) throw new Error('YouTube chunk missing');
+        await youtube.loadYouTubeApi();
+        startTiming?.mark('api', itemId0);
+      }
       player =
         media.kind === 'youtube'
-          ? await createYouTubePlayer(slot, media.id, onError)
+          ? await youtube!.createYouTubePlayer(slot, media.id, onError)
           : // Card SZ: the TikTok, Vimeo and sync-test players are lazy chunks (most rooms never play one).
             media.kind === 'tiktok'
             ? await (await import('./players/tiktok.ts')).createTikTokPlayer(slot, media.id, onError)
@@ -2110,10 +2187,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     // Our bar is the remote of the sync test only. YouTube (Shorts too, 0.9.91.18) keeps its own bar: YouTube's rules
     // forbid anything of ours in front of its player (owner: "in Shorts too, its player; our menu is at the bottom").
+    startTiming?.mark('ready', itemId0);
+    player = startTiming?.watch(itemId0, player, roomTime) ?? player;
     current = { player, slot, youtube: media.kind === 'youtube', own: media.kind === 'test' };
     // YouTube: our rail sits beside the video, never on it (0.9.92.8, YouTube's rule, owner's pick 2A / 4A).
     $('#theater').classList.toggle('yt-rail', media.kind === 'youtube');
     engine.attach(player);
+    startTiming?.mark('attach', itemId0);
     if (mutedForTv) player.setMuted?.(true);
     measureSwitch(state, player, token);
     reportLayout();
@@ -2923,6 +3003,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             start: shortStart && shortStart.item === roomState?.item?.id ? shortStart.offset : null,
           }),
       },
+      // Card SHW1: the wheel / swipe gestures seen, the moves they made and the last slide.
+      {
+        id: 'shorts.slide',
+        tab: 'status',
+        run: () =>
+          JSON.stringify({
+            view: shortsOn,
+            playing: roomState?.item?.media.kind === 'youtube' ? roomState.item.media.id : null,
+            ...motion?.report(),
+          }),
+      },
     ],
   }));
 
@@ -2943,7 +3034,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let shortsCssReady = false;
   let shortsCss: Promise<void> | null = null;
   const loadShortsCss = () =>
-    (shortsCss ??= import('./shorts.css').then(
+    (shortsCss ??= Promise.all([
+      import('./shorts.css'),
+      // Card SHW1: the wheel, swipe and slide come with the view.
+      loadChunk(() => import('./ui/shorts-motion.ts')).then((chunk) => {
+        motion = chunk?.createShortsMotion({
+          wrap: $('.player-wrap'),
+          catcher: $('#player'),
+          on: () => shortsOn,
+          busy: () => games.isOpen(),
+          next: () => shortsNext($('#shorts-next')),
+          prev: () => shortsPrev($('#shorts-prev')),
+        }) ?? null;
+      }),
+    ]).then(
       () => void (shortsCssReady = true),
       () => void (shortsCssReady = true),
     ));
@@ -2983,6 +3087,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       document.documentElement.classList.toggle('shorts-view', shortsOn);
       if (!shortsOn) document.documentElement.classList.remove('topbar-peek');
       drawShortsPanel();
+      // Card SHW1: the wheel catcher around the player starts in its middle.
+      requestAnimationFrame(() => motion?.rest());
     };
     // Görünümler arasında yumuşak geçiş (tarayıcı destekliyorsa): video yerinden süzülerek büyür/küçülür.
     // Sayfa çizilmiyorsa (arka plandaki sekme) geçiş hiç başlamayabilir: en geç 0,6 sn'de yine değişir.
@@ -3006,15 +3112,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }, 600);
   }
 
-  function swipe(direction: 'up' | 'down'): void {
-    const wrap = $('.player-wrap');
-    wrap.classList.remove('swipe-up', 'swipe-down');
-    void wrap.offsetWidth; // animasyon baştan başlasın
-    wrap.classList.add(`swipe-${direction}`);
-  }
-  $('.player-wrap').addEventListener('animationend', (event) => {
-    if (event.target === event.currentTarget) (event.currentTarget as HTMLElement).classList.remove('swipe-up', 'swipe-down');
-  });
+  /** Card SHW1: wheel / swipe gestures and the slide (`ui/shorts-motion.ts`, lazy with the Shorts view). */
+  let motion: ShortsMotion | null = null;
 
   function shortsNext(anchor: HTMLElement): void {
     const id = roomState?.item?.id;
@@ -3037,42 +3136,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   $('#shorts-next').addEventListener('click', (event) => shortsNext(event.currentTarget as HTMLElement));
   $('#shorts-prev').addEventListener('click', (event) => shortsPrev(event.currentTarget as HTMLElement));
-  document.addEventListener('keydown', (event) => {
-    // Oyun açıkken oklar oyunundur (video değişmesin).
-    if (!shortsOn || games.isOpen() || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return;
-    if (event.key === 'ArrowDown' || event.key === 'PageDown') {
-      event.preventDefault();
-      shortsNext($('#shorts-next'));
-    } else if (event.key === 'ArrowUp' || event.key === 'PageUp') {
-      event.preventDefault();
-      shortsPrev($('#shorts-prev'));
-    }
-  });
-  // Card YTK: ← / → move the room's video 5 s back / ahead in the room view (R26 gives the focus back to our page after a
-  // click in the player, so the player's own arrow keys never see them). A normal seek: host rules apply on the server.
-  // Not in the Shorts view (↑ ↓ are next / previous there), on the film page (the film site has its own keys), on a TV,
-  // while a game is open, in a text box, a menu, a list or the Test Lab, or on a focused <video> (its own keys seek).
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    if (event.defaultPrevented || shortsOn || isShell || tv || games.isOpen() || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    const target = event.target;
-    if (isTyping(target) || target instanceof HTMLVideoElement) return;
-    if (target instanceof Element && target.closest('[role="menu"], [role="listbox"], [role="tablist"], [role="radiogroup"], [role="slider"], [role="grid"], [role="dialog"], .lab-drawer, .dialog-backdrop')) return;
-    const kind = roomState?.item?.media.kind;
-    if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'soundcloud' && kind !== 'twitch' && kind !== 'test') return;
-    if (engine.requestSeek(event.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP)) event.preventDefault();
-  });
-  // Fare tekerleği (videonun dışında; YouTube çerçevesi tekerleği kendisi alır): bir tık bir video.
-  let wheelAt = 0;
+  // Keys: ↑ / ↓ (Shorts), ← / → (seek), Space / K and T are the room's keys in the key router (ui/keys.ts, card KB1),
+  // registered with the others after the fullscreen view is made.
+  // Fare tekerleği videonun çevresinde (card SHW1: videonun üstündeki teker `#player` yakalayıcısından gelir): bir
+  // hareket bir video.
   $('.stage').addEventListener(
     'wheel',
     (event) => {
-      if (!shortsOn || games.isOpen() || Math.abs(event.deltaY) < 20 || (event.target as Element).closest('.reaction-bar, .shorts-chat')) return;
+      if (!shortsOn || games.isOpen() || (event.target as Element).closest('.reaction-bar, .shorts-chat')) return;
       event.preventDefault();
-      if (Date.now() - wheelAt < 900) return;
-      wheelAt = Date.now();
-      if (event.deltaY > 0) shortsNext($('#shorts-next'));
-      else shortsPrev($('#shorts-prev'));
+      // Lines (an old mouse) or pages count as a full notch.
+      motion?.step(event.deltaMode === 0 ? event.deltaY : Math.sign(event.deltaY) * 100);
     },
     { passive: false },
   );
@@ -3427,6 +3501,50 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     onRate: requestRate,
   });
   const toasts = createToasts($('#toasts'), $('#fs-chat'), $('#fs-dock'));
+  // Card KB1: the room's video keys, asked by the key router (ui/keys.ts) after typing, dialogs and the open game. A
+  // game takes only the keys it uses (Five Frames' letters, Sea Battle's R), so Space and the arrows work beside one.
+  addRoomKey({
+    id: 'play',
+    // Everywhere the room shows a video: the room view, fullscreen, the Shorts view, with a side game or chat open.
+    run: (event) => {
+      if ((event.key !== ' ' && event.key.toLowerCase() !== 'k') || !plainKey(event) || tv || !current) return false;
+      if (!event.repeat) fullscreen.playPause();
+      return true;
+    },
+  });
+  // Card YTK: ← / → move the room's video 5 s back / ahead (a normal seek: host rules apply on the server). Not in the
+  // Shorts view (↑ ↓ are next / previous there), on the film page (the film site has its own keys), on a TV, or on a
+  // focused <video> (its own keys seek).
+  addRoomKey({
+    id: 'seek',
+    run: (event) => {
+      if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || !plainKey(event) || shortsOn || isShell || tv) return false;
+      if (event.target instanceof HTMLVideoElement) return false;
+      const kind = roomState?.item?.media.kind;
+      if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'soundcloud' && kind !== 'twitch' && kind !== 'test') return false;
+      return engine.requestSeek(event.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP);
+    },
+  });
+  setKeyInfo(() => ({
+    playerPaused: current ? current.player.isPaused() : null,
+    time: current ? Math.round(current.player.getTime()) : null,
+    shorts: shortsOn,
+    cinema: document.documentElement.classList.contains('cinema-on'),
+  }));
+  // The Shorts view: ↓ / Page Down the next Short, ↑ / Page Up the previous one (card SHW1 adds the slide here).
+  addRoomKey({
+    id: 'shorts',
+    run: (event) => {
+      if (!shortsOn || !plainKey(event)) return false;
+      const next = event.key === 'ArrowDown' || event.key === 'PageDown';
+      if (!next && event.key !== 'ArrowUp' && event.key !== 'PageUp') return false;
+      if (!event.repeat) {
+        if (next) shortsNext($('#shorts-next'));
+        else shortsPrev($('#shorts-prev'));
+      }
+      return true;
+    },
+  });
   // Card TG1: the Together card gets compact while a game window lies over the side panel.
   watchTogetherCompact($('#together'));
   /**
@@ -3613,15 +3731,19 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     });
     const busy = () => document.querySelector('.dialog-backdrop:not([hidden]), .dock-pop:not([hidden]), .profile-pop:not([hidden]), .room-more-pop:not([hidden]), .react-tray:not([hidden]), .game-menu:not([hidden])') !== null;
     // Capture phase: Esc leaves only when nothing else is open (a window's own Esc runs after and closes it first).
-    addEventListener('keydown', (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return;
-      if (event.key.toLowerCase() === 't' && !event.repeat && cinemaOk() && !busy()) {
-        event.preventDefault();
+    // Card KB1: T is one of the room's keys in the key router (a game that types T, Five Frames, gets it first).
+    addRoomKey({
+      id: 'cinema',
+      run: (event) => {
+        if (event.key.toLowerCase() !== 't' || event.ctrlKey || event.metaKey || event.altKey || !cinemaOk() || busy()) return false;
         // In fullscreen T always means "cinema mode" (out of fullscreen into it).
-        set(fullscreen.isActive() ? true : !sideHidden);
-      } else if (fullscreen.isActive()) {
-        return;
-      } else if (event.key === 'Escape' && sideHidden && roomEl.classList.contains('cinema') && !busy()) {
+        if (!event.repeat) set(fullscreen.isActive() ? true : !sideHidden);
+        return true;
+      },
+    });
+    addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target) || fullscreen.isActive()) return;
+      if (event.key === 'Escape' && sideHidden && roomEl.classList.contains('cinema') && !busy()) {
         event.preventDefault();
         set(false);
       }
@@ -3884,7 +4006,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function showCountdown(state: PlaybackState): void {
     // Card SH1 (2): a Short's short lead-in is silent (nothing of ours over the YouTube player); only a countdown
     // video shows the numbers.
-    runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) ? 0 : state.updatedAt - clock.now()));
+    // Card VS1: alone the hold is a silent lead-in (my player loads), not a "3-2-1".
+    const people = members.filter((m) => !m.tv).length;
+    runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || people < 2 ? 0 : state.updatedAt - clock.now()));
   }
   /** The 3-2-1 over the video's place until `left()` (ms) reaches 0; card NX2's hand start uses it too. */
   function runCountdown(left: () => number): void {
@@ -4051,6 +4175,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** `fromList`: "＋ Queue" on a results list (card SR2): the box keeps its words and the list stays open. */
   function addMedia(media: Media, mode: 'load' | 'enqueue', title?: string, fromList = false): void {
     const add = () => {
+      if (mode === 'load' || !roomState?.item) startTiming?.linkSent();
       send(title ? { t: mode, media, title } : { t: mode, media });
       if (!fromList) {
         mediaInput.value = '';
@@ -4294,8 +4419,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function renderWaiting(): void {
     const banner = $('#waiting-banner');
     const names = waitingNames();
-    banner.hidden = waitingIds.length === 0;
-    banner.textContent = waitingIds.includes(myId ?? '') ? t('waitingForYou') : t('waitingFor', { names: names || '…' });
+    // Card VS1 first look: on a computer "Loading the video…" sits in the "Now playing" row right above the video (in
+    // the chat panel's notes it was easy to miss); phones, the Shorts view and fullscreen keep it in the notes.
+    const loadingOnly = waitingIds.length === 0 && loadingNote !== null;
+    const nearVideo = loadingOnly && !isPhoneLayout() && !shortsOn && !fullscreen.isActive() && !nowPlayingEl.hidden;
+    const nowLoading = $('#now-loading');
+    nowLoading.hidden = !nearVideo;
+    nowLoading.textContent = nearVideo ? t(loadingNote === 'retry' ? 'videoRetry' : 'videoLoading') : '';
+    banner.hidden = (waitingIds.length === 0 && loadingNote === null) || nearVideo;
+    banner.textContent =
+      waitingIds.length === 0
+        ? t(loadingNote === 'retry' ? 'videoRetry' : 'videoLoading')
+        : waitingIds.includes(myId ?? '')
+          ? t('waitingForYou')
+          : t('waitingFor', { names: names || '…' });
     const toggle = $<HTMLInputElement>('#opt-wait');
     toggle.checked = roomSettings.waitForAll;
     toggle.disabled = !amHost();

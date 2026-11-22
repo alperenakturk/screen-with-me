@@ -9,10 +9,23 @@
  *   const { fakeYouTube } = require('../fake-youtube.cjs');
  *   await fakeYouTube(ctx);                 // every page in this context gets the stand-in
  *   await fakeYouTube(ctx, { duration: 30 }); // seconds each video lasts (default 60)
+ *
+ * Card VS1: optional real-world delays for start-time measurements (all default to the old instant behaviour):
+ *   readyMs   time from `new YT.Player` to `onReady` (the iframe and YouTube's player code loading)
+ *   bufferMs  time a play from an unbuffered spot stays BUFFERING (the first play, a seek outside the buffer)
+ *   aheadS    seconds buffered ahead of a playing position (a seek inside it is instant)
+ *   dropPlays the first N `playVideo` calls are silently ignored (YouTube sometimes drops a play sent right after
+ *             `onReady` or a seek: the player stays UNSTARTED / CUED)
+ *   deadPlayers the first N players built in the page never play at all (a player that is stuck for good)
  */
-const PLAYER = (duration) => `(() => {
+const PLAYER = (duration, o = {}) => `(() => {
   const S = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
   const DURATION = ${Number(duration) || 60};
+  const READY_MS = ${Number(o.readyMs) || 30};
+  const BUFFER_MS = ${Number(o.bufferMs) || 80};
+  const AHEAD_S = ${Number(o.aheadS) || 0};
+  let dropPlays = ${Number(o.dropPlays) || 0};
+  let deadPlayers = ${Number(o.deadPlayers) || 0};
   class Player {
     constructor(host, opts = {}) {
       const el = typeof host === 'string' ? document.getElementById(host) : host;
@@ -33,10 +46,14 @@ const PLAYER = (duration) => `(() => {
       this._volume = 100;
       this._muted = false;
       this._video = opts.videoId || '';
+      this._dead = deadPlayers > 0;
+      if (this._dead) deadPlayers--;
+      // Card VS1: what has been buffered (seconds, [from, to]); null = nothing yet.
+      this._buf = null;
       this._timer = setInterval(() => {
         if (this._state === S.PLAYING && this._now() >= DURATION) this._set(S.ENDED, DURATION);
       }, 200);
-      setTimeout(() => this._events.onReady && this._events.onReady({ target: this }), 30);
+      setTimeout(() => this._events.onReady && this._events.onReady({ target: this }), READY_MS);
       if (opts.playerVars && opts.playerVars.autoplay) setTimeout(() => this.playVideo(), 40);
     }
     _now() {
@@ -49,19 +66,46 @@ const PLAYER = (duration) => `(() => {
       this._state = state;
       setTimeout(() => this._events.onStateChange && this._events.onStateChange({ target: this, data: state }), 0);
     }
+    _buffered(t) {
+      if (!AHEAD_S) return false;
+      const b = this._buf;
+      return !!b && t >= b[0] - 0.01 && t <= b[1] + (this._state === S.PLAYING ? AHEAD_S : 0);
+    }
+    _grow() {
+      const t = this._now();
+      if (this._buf && this._buffered(t)) this._buf[1] = Math.max(this._buf[1], t);
+      else this._buf = [t, t];
+    }
     playVideo() {
-      if (this._state === S.PLAYING) return;
+      if (this._state === S.PLAYING || this._state === S.BUFFERING) return;
+      if (this._dead) return;
+      if (dropPlays > 0) { dropPlays--; return; }
       if (this._now() >= DURATION) this._time = 0;
+      const wait = this._buffered(this._now()) ? 30 : BUFFER_MS;
+      const at = this._now();
       this._set(S.BUFFERING);
-      setTimeout(() => this._state === S.BUFFERING && this._set(S.PLAYING), 80);
+      setTimeout(() => {
+        if (this._state === S.BUFFERING) { this._set(S.PLAYING); this._grow(); }
+        // Like YouTube, a load that was paused meanwhile still fills its buffer.
+        else if (AHEAD_S && !this._buffered(at)) this._buf = [at, at + AHEAD_S];
+      }, wait);
     }
     pauseVideo() { if (this._state !== S.ENDED) this._set(S.PAUSED); }
     stopVideo() { this._set(S.CUED, 0); }
     seekTo(seconds) {
       const to = Math.max(0, Math.min(DURATION, Number(seconds) || 0));
+      const playing = this._state === S.PLAYING;
+      if (playing) this._grow();
+      const inBuffer = this._buffered(to);
       this._time = to;
       this._at = performance.now();
       if (this._state === S.ENDED && to < DURATION) this._set(S.PAUSED, to);
+      // Card VS1 (only with bufferMs / aheadS): a seek outside the buffer rebuffers; YouTube plays an unstarted or cued
+      // video on seekTo.
+      if (AHEAD_S && playing && !inBuffer) {
+        this._set(S.BUFFERING, to);
+        setTimeout(() => { if (this._state === S.BUFFERING) { this._set(S.PLAYING); this._buf = [to, to]; } }, BUFFER_MS);
+      } else if (AHEAD_S && (this._state === S.UNSTARTED || this._state === S.CUED)) this.playVideo();
     }
     loadVideoById(id, start) {
       this._video = typeof id === 'object' ? id.videoId : id;
@@ -78,7 +122,10 @@ const PLAYER = (duration) => `(() => {
     getPlaybackRate() { return this._rate; }
     setPlaybackRate(rate) { this._time = this._now(); this._at = performance.now(); this._rate = Number(rate) || 1; }
     getAvailablePlaybackRates() { return [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]; }
-    getVideoLoadedFraction() { return 1; }
+    getVideoLoadedFraction() {
+      if (!AHEAD_S) return 1;
+      return this._buf ? Math.min(1, (this._buf[1] + (this._state === S.PLAYING ? AHEAD_S : 0)) / DURATION) : 0;
+    }
     getVolume() { return this._volume; }
     setVolume(v) { this._volume = Math.max(0, Math.min(100, Number(v) || 0)); }
     isMuted() { return this._muted; }
@@ -97,8 +144,8 @@ const PLAYER = (duration) => `(() => {
 
 const EMBED = '<!doctype html><meta charset="utf-8"><title>YouTube</title><body style="margin:0;background:#000"></body>';
 
-exports.fakeYouTube = async (ctx, { duration = 60 } = {}) => {
-  await ctx.route('https://www.youtube.com/iframe_api*', (route) => route.fulfill({ contentType: 'text/javascript', body: PLAYER(duration) }));
+exports.fakeYouTube = async (ctx, { duration = 60, ...delays } = {}) => {
+  await ctx.route('https://www.youtube.com/iframe_api*', (route) => route.fulfill({ contentType: 'text/javascript', body: PLAYER(duration, delays) }));
   for (const host of ['https://www.youtube.com/embed/**', 'https://www.youtube-nocookie.com/embed/**']) {
     await ctx.route(host, (route) => route.fulfill({ contentType: 'text/html', body: EMBED }));
   }

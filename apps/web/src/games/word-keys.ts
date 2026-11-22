@@ -4,6 +4,7 @@
 // a click anywhere on the game, or Esc in that text box, brings them back. On a touch-only device the game's own
 // letter tray is the keyboard, so nothing is focused there.
 import { hasMouse, isTouch } from '../device.ts';
+import { addGameKeys } from '../ui/keys.ts';
 
 const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
 
@@ -39,4 +40,20 @@ export function keepKeys(box: HTMLElement, board: HTMLElement): () => void {
     document.removeEventListener('keydown', onKey, true);
     box.removeEventListener('htp-close', onHow);
   };
+}
+
+/**
+ * Card KB1 (owner, 22 Nov 2026: "all its keys work at once, no click on the game"): the word's letters, Enter and
+ * Backspace reach the game through the room's key router (ui/keys.ts) wherever the focus is (the page, a button, back
+ * from the YouTube player), not only while the board has it. A text box keeps its keys; Space and digits stay the room's.
+ */
+export function routeKeys(id: string, box: HTMLElement, board: HTMLElement, wants: (key: string) => boolean, run: (event: KeyboardEvent) => void): () => void {
+  return addGameKeys({
+    id,
+    keys: 'letters, Enter, Backspace',
+    root: box,
+    wants: (event) =>
+      !event.ctrlKey && !event.metaKey && !event.altKey && event.key !== ' ' && board.getClientRects().length > 0 && !box.querySelector('.htp:not([hidden])') && wants(event.key),
+    run,
+  });
 }
