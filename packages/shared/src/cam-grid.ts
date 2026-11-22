@@ -157,7 +157,9 @@ export function camFill(n: number, width: number, height: number, opts: CamFillO
 export function camNaturalHeight(n: number, width: number, maxHeight: number, opts: CamFillOptions = {}): number {
   if (n <= 0 || width <= 0) return 0;
   const { gap, ratio } = defaults(opts);
-  const minTileW = opts.minTileW ?? 120;
+  // QA-12 (upright tablet): a narrow window can't keep tiles that wide in any row count; then a near-square grid
+  // (4 = 2 × 2, 5 = 3 + 2) is the floor, never one tall column.
+  const minTileW = Math.min(opts.minTileW ?? 120, (width - (Math.ceil(Math.sqrt(n)) - 1) * gap) / Math.ceil(Math.sqrt(n)));
   let h = 0;
   for (const r of rowCounts(n, opts.rowCount)) {
     const rows = splitRows(n, r);
