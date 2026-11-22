@@ -542,6 +542,7 @@ const en = {
   'error.tv_code': 'No TV is waiting with this code. Check the code on the TV screen (it changes every 10 minutes).',
   'error.tv_token': "This TV's link has ended. The TV shows a new code; connect it again from your phone.",
   'rate.title': 'Rate the film',
+  'film.find': 'Find film details',
   'recap.title': 'Session recap',
   'recap.savedTitle': 'Saved recaps',
   'recap.saved': '✓ Saved',

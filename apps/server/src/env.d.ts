@@ -35,6 +35,8 @@ interface Env {
   YOUTUBE_API_KEY?: string;
   /** Card SRC1: the Vimeo API token (an unauthenticated app token, scope `public`) for `/api/vimeo/search`; unset = off. */
   VIMEO_TOKEN?: string;
+  /** Card FILM1: TMDB's "API Read Access Token" for `/api/film/*` (Bearer header to api.themoviedb.org); unset = off. */
+  TMDB_TOKEN?: string;
   /** YouTube searches per IP and minute that reach YouTube (cache hits are free). */
   SEARCH_LIMIT?: RateLimit;
   /** Feedback (card 9): a fine-grained GitHub token (Issues: write on this repository only); without it feedback is off. */

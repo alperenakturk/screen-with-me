@@ -24,6 +24,13 @@ Bricolage Grotesque ExtraBold.
 
 ------------------------------------------------------------------------------------------------------------------
 
+Film data: TMDB. "Find film details" (only when a room's host asks) shows film titles, years, genres, posters and
+similar films from The Movie Database (https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed
+or certified by TMDB. Posters load from TMDB's image server (image.tmdb.org); TMDB's data stays under its own terms
+(https://www.themoviedb.org/api-terms-of-use).
+
+------------------------------------------------------------------------------------------------------------------
+
 The Five Frames word game (the daily word game played beside the video) and the Five Frames Duel table ship two
 word lists, built by scripts/words/build-words.py.
 

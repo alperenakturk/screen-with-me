@@ -14,6 +14,7 @@ import { tiktokResolve } from './tiktok.ts';
 import { podcasts } from './podcasts.ts';
 import { youtubeChannel, youtubeChart, youtubeLike, youtubePlaylist, youtubePool, youtubeSearch } from './youtube.ts';
 import { youtubeUsage } from './usage.ts';
+import { filmMovie, filmSearch, filmStatus } from './film.ts';
 import { vimeoSearch, vimeoStatus } from './vimeo.ts';
 import { ipKey } from './ip-key.ts';
 import { runUptime } from './uptime.ts';
@@ -249,6 +250,12 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/vimeo/search') {
       if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });
       return vimeoSearch(request, url, env, () => ipKey(request, env));
+    }
+    // Card FILM1: film details from TMDB after the host's "🔎 Find film details" (the TMDB_TOKEN secret stays here).
+    if (url.pathname === '/api/film/status') return filmStatus(request, env);
+    if (url.pathname === '/api/film/search' || url.pathname === '/api/film/movie') {
+      if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });
+      return (url.pathname.endsWith('/search') ? filmSearch : filmMovie)(request, url, env, () => ipKey(request, env));
     }
     // Podcasts from the link box (Apple's iTunes Search + the show's RSS feed, card P2).
     if (url.pathname === '/api/podcasts/search' || url.pathname === '/api/podcasts/episodes') {

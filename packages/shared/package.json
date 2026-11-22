@@ -13,6 +13,7 @@
     "./waiting": "./src/waiting.ts",
     "./media": "./src/media.ts",
     "./vimeo-search": "./src/vimeo-search.ts",
+    "./film-data": "./src/film-data.ts",
     "./chat-store": "./src/chat-store.ts",
     "./chat-delete": "./src/chat-delete.ts",
     "./embed": "./src/embed.ts",

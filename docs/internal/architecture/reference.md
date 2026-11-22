@@ -2525,6 +2525,39 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `film.rate` (start it anywhere, host only) / `film.rate.state`; unit `film-rate.test.ts`; e2e
   `scripts/e2e/film-rate.mjs`; harness `scripts/harness/film-rate/run.cjs` (CI `site`); the embed harness clicks ⭐ on
   the film page; shots `rate-ask`, `rate-results`.
+- **Film details (card FILM1, 22 Nov 2026; `packages/shared/src/film-data.ts`, Worker `apps/server/src/film.ts`, site
+  `ui/film-details.ts` + `.css`, a lazy chunk shared with FR1 and the recap):** TMDB data, only after the host's press.
+  "🔎 Find film details" `#dock-film` sits beside ⭐ in the rail and shows for the host only while the item is a film
+  page or a video file (`media.kind` `page` / `html5`, never YouTube; `renderFilmButton`, on every state and
+  `members`). Pressing it opens the finder (FR1's ticket look) and is the only thing that sends a title: `POST
+  /api/film/search?hl=en|tr` with `q=<the item's title, or the file's name>` in the body (security M6). The Worker
+  cleans it (`cleanFilmTitle`: the site's name after `|` / `–` / ` - ` / `·`, "Watch … online", quality tags, Turkish
+  "izle / altyazılı", a file's dots and extension; the year in brackets or the last 19xx / 20xx becomes TMDB's `year`,
+  retried once without it when nothing matches) and asks TMDB `search/movie` (`include_adult=false`, the page's
+  language); answer `{query, items: FilmHit[] (≤ 5: id, title, year?, poster?)}` or `{error: off | busy | failed}`.
+  The host sees the first match (poster, title, year): "✓ Yes, that's it", "Not this one" (the next match, then "No
+  film found … type its name"), the other matches as chips, a name field + Search, "Remove the film details" when one
+  is set, and TMDB's credit + the required notice ("This product uses the TMDB API but is not endorsed or certified by
+  TMDB."). Yes sends `{t:'film', itemId, film: <tmdb id> | null}` (host only, else `not_host`; the item must be the
+  playing or a queued `page` / `html5` item, else `bad_message`; `commandLimit`); the room stores `QueueItem.film`
+  (`setItemFilm`; optional field, no protocol bump), adds it to the session's `StatsData.films` (≤ 5, newest last; the
+  recap's `Recap.films`) and broadcasts `{t:'film', itemId, film}`; late joiners get it with the item. Clients then ask
+  `GET /api/film/movie?id=&hl=` (TMDB `movie/{id}` + `movie/{id}/recommendations`; `FilmDetails`: genres ≤ 3, runtime,
+  `similar` ≤ 3) only for a confirmed id: `filmStrip(id)` on FR1's results card (`RateContext.film`) and, with
+  `similar`, on the recap's last (summary) scene ("Next time? 3 films like this", each a link to its TMDB page). The
+  `TMDB_TOKEN` secret (TMDB's "API Read Access Token", GitHub secret uploaded by the deploy job like `VIMEO_TOKEN`)
+  goes only into the Bearer header; answers are cached 30 days by words / id + language (`caches.default`, TMDB allows
+  6 months), only real calls count against `SEARCH_LIMIT`, other sites' `Origin` gets 403, logs carry only the call's
+  name and status. Without the secret `/api/film/status` says `{on:false}` and the finder "not available yet"; a local
+  lab server (`SWM_LAB_SERVER`) answers from the made-up `FAKE_FILMS` instead. Every text from TMDB goes through
+  `cleanText`, posters only as TMDB image paths (`isPosterPath`) on `image.tmdb.org` (`_headers` img-src; `<img
+  referrerpolicy=no-referrer>`). Attribution: the finder, every strip ("Film data: TMDB"), help's licences line,
+  `third-party-notices.txt`; privacy.html "Find film details" in both languages (22 Nov 2026). Before donations go live
+  the owner asks TMDB in writing whether a donation-funded free app stays non-commercial. Test Lab `film.details`
+  (the host, with a film page / file playing: the finder with fake answers, nothing leaves the page) /
+  `film.details.state` (button, the room's film, finder phase, match, lookups sent, fake); unit `film-data.test.ts`;
+  e2e `scripts/e2e/film-details.mjs` (no lookup on live; refusals, the id on the wire, welcome, recap, fake routes
+  locally); harness `scripts/harness/film-details/run.cjs` (CI `site`: no `/api/film/*` request before the press).
 - **Simpler room (0.9.93.13, card 6, owner's picks C + D):** `ui/room-more.ts` `roomMoreItems` = the room's "⋯ More"
   list (games (phones), film time (host), save, recap, shortcuts (computer), sync test (dimmed while something plays),
   rules; R9, 0.9.97.16: nothing else, Help · Feedback · Privacy are one small line at the foot of the profile menu,

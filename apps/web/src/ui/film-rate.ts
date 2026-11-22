@@ -3,6 +3,7 @@ import { RATE_AGAIN, RATE_WORDS, topWord, type FilmRate, type RateAgain, type Ra
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 import { sessionLoad, sessionSave } from '../storage.ts';
+import { filmStrip } from './film-details.ts';
 import './film-rate.css';
 
 /**
@@ -116,6 +117,8 @@ export interface RateContext {
   closeAll: () => void;
   /** Opens the chat and puts the cursor in it. */
   toChat: () => void;
+  /** Card FILM1: the film the host confirmed for the item now (a TMDB id; null: none, nothing is looked up). */
+  film?: () => number | null;
 }
 
 const STEPS = ['stars', 'most', 'least', 'again', 'word'] as const;
@@ -337,6 +340,8 @@ function starsShow(v: number): HTMLElement {
 
 function resultsBody(r: RateResults): HTMLElement[] {
   const body = el('div', { class: 'fr-body fr-res' });
+  const film = ctx?.film?.() ?? null;
+  if (film !== null) body.append(filmStrip(film));
   if (!r.votes) body.append(el('p', { class: 'fr-hint' }, tx('noVotes')));
   else {
     const peak = Math.max(...r.hist, 1);

@@ -145,7 +145,7 @@ jobs:
       - name: Game texts (EN = TR keys)
         run: |
           node --test scripts/check-game-text.test.mjs
-          node scripts/check-game-text.mjs apps/web/src/games apps/web/src/ui/report.ts apps/web/src/ui/vimeo-results.ts apps/web/src/ui/feed-window.ts apps/web/src/ui/sources-pop.ts apps/web/src/ui/recap.ts apps/web/src/ui/film-rate.ts
+          node scripts/check-game-text.mjs apps/web/src/games apps/web/src/ui/report.ts apps/web/src/ui/vimeo-results.ts apps/web/src/ui/feed-window.ts apps/web/src/ui/sources-pop.ts apps/web/src/ui/recap.ts apps/web/src/ui/film-rate.ts apps/web/src/ui/film-details.ts
 
       # Card GW3: only videos go fullscreen; no game asks for the browser's full screen.
       - name: No game in full screen
@@ -346,6 +346,9 @@ jobs:
       # Card FR1: "Rate the film": two people answer through the real UI and see the same results.
       - name: Rate the film
         run: node scripts/harness/film-rate/run.cjs http://localhost:8787
+      # Card FILM1: "Find film details": nothing is looked up before the host's press; the fake TMDB of the lab server.
+      - name: Find film details
+        run: node scripts/harness/film-details/run.cjs http://localhost:8787
 
       # Card CH1: a long chat stays (500 lab messages), pages back in on scroll-up, and room activity never pushes it out.
       - name: Chat kept until the room is deleted
@@ -728,7 +731,7 @@ jobs:
           npm ci
           npm run build
           # R3-2 guard: no deploy secret may be in this step's environment.
-          if env | grep -qE '^(CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID|YOUTUBE_API_KEY|VIMEO_TOKEN|FEEDBACK_GITHUB_TOKEN|USAGE_TOKEN|LAB_CODE)='; then
+          if env | grep -qE '^(CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID|YOUTUBE_API_KEY|VIMEO_TOKEN|TMDB_TOKEN|FEEDBACK_GITHUB_TOKEN|USAGE_TOKEN|LAB_CODE)='; then
             echo "::error::A deploy secret is in the install / build environment."; exit 1
           fi
 
@@ -749,6 +752,9 @@ jobs:
           # Card SRC1 (optional): Vimeo search in the ⠿ Sources picker (an unauthenticated app token, scope public);
           # uploaded as a Worker secret like the YouTube key. Without it the Vimeo tile says "not available yet".
           VIMEO_TOKEN: ${{ secrets.VIMEO_TOKEN }}
+          # Card FILM1 (optional): TMDB's "API Read Access Token" for the host's "Find film details"; uploaded as a Worker
+          # secret like the YouTube key. Without it the dialog says "not available yet".
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
           # "Send feedback" (card 9, optional): a fine-grained token, Issues: write on this repository only. Only this
           # step sees it (security review 3 R3-2); it goes to the Worker as a secret like the YouTube key.
           FEEDBACK_GITHUB_TOKEN: ${{ secrets.FEEDBACK_GITHUB_TOKEN }}
@@ -768,10 +774,11 @@ jobs:
           [ -n "$FEEDBACK_GITHUB_TOKEN" ] && [ -n "$FEEDBACK_REPO" ] || echo "::warning::FEEDBACK_GITHUB_TOKEN or the FEEDBACK_REPO variable is missing, feedback answers 'off'."
           [ -n "$LAB_CODE" ] || echo "::warning::LAB_CODE is missing, the Test Lab stays shut on the live site."
           [ -n "$VIMEO_TOKEN" ] || echo "::warning::VIMEO_TOKEN is missing, Vimeo search says 'not available yet'."
-          if [ -n "$YOUTUBE_API_KEY$VIMEO_TOKEN$FEEDBACK_GITHUB_TOKEN$FEEDBACK_REPO$USAGE_TOKEN$LAB_CODE" ]; then
+          [ -n "$TMDB_TOKEN" ] || echo "::warning::TMDB_TOKEN is missing, film details say 'not available yet'."
+          if [ -n "$YOUTUBE_API_KEY$VIMEO_TOKEN$TMDB_TOKEN$FEEDBACK_GITHUB_TOKEN$FEEDBACK_REPO$USAGE_TOKEN$LAB_CODE" ]; then
             # The keys go from the environment into a temporary file outside the repo, never into the log; only the
             # ones that are set (an empty value would overwrite a working secret).
-            node -e 'const e = process.env, s = {}; for (const k of ["YOUTUBE_API_KEY", "VIMEO_TOKEN", "FEEDBACK_GITHUB_TOKEN", "FEEDBACK_REPO", "USAGE_TOKEN", "LAB_CODE"]) if (e[k]) s[k] = e[k]; require("fs").writeFileSync(process.argv[1], JSON.stringify(s))' "$RUNNER_TEMP/secrets.json"
+            node -e 'const e = process.env, s = {}; for (const k of ["YOUTUBE_API_KEY", "VIMEO_TOKEN", "TMDB_TOKEN", "FEEDBACK_GITHUB_TOKEN", "FEEDBACK_REPO", "USAGE_TOKEN", "LAB_CODE"]) if (e[k]) s[k] = e[k]; require("fs").writeFileSync(process.argv[1], JSON.stringify(s))' "$RUNNER_TEMP/secrets.json"
             npm run deploy -w @swm/server -- --secrets-file "$RUNNER_TEMP/secrets.json" | tee "$RUNNER_TEMP/deploy.log"
             rm -f "$RUNNER_TEMP/secrets.json"
           else

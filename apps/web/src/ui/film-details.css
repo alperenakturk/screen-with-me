@@ -1,0 +1,197 @@
+/* Card FILM1: "Find film details" (ui/film-details.ts) reuses FR1's ticket window (film-rate.css); these are its own
+   parts, plus the film strip inside FR1's results and RC2's recap. Fits a phone without scrolling (the poster shrinks);
+   targets ≥ 44 px; cream on night ≥ 12:1. */
+.fd-card .fr-by {
+  line-height: 1.35;
+}
+
+.fd-body {
+  min-height: 120px;
+  justify-content: center;
+}
+
+.fd-body .fr-nav {
+  align-self: stretch;
+  border-top: 0;
+  padding-top: 0;
+}
+
+.fd-match {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fd-match .fd-poster {
+  width: clamp(64px, 18dvh, 120px);
+}
+
+.fd-poster {
+  flex: none;
+  width: 46px;
+  aspect-ratio: 2 / 3;
+  height: auto;
+  border-radius: 6px;
+  object-fit: cover;
+  background: rgb(255 243 214 / 0.08);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+}
+
+.fd-blank {
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+
+.fd-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.fd-name {
+  color: var(--fr-cream, #fff3d6);
+  font-size: 17px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+a.fd-name {
+  text-decoration: none;
+}
+
+a.fd-name:hover {
+  text-decoration: underline;
+}
+
+.fd-meta {
+  font-size: 13px;
+  color: rgb(255 243 214 / 0.82);
+}
+
+.fd-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.fd-others .fr-chip {
+  min-height: 44px;
+  font-size: 13px;
+}
+
+.fd-form {
+  display: flex;
+  gap: 8px;
+}
+
+.fd-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid rgb(255 198 90 / 0.55);
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.3);
+  color: #fff3d6;
+  font: inherit;
+}
+
+.fd-field::placeholder {
+  color: rgb(255 243 214 / 0.6);
+}
+
+.fd-field:focus-visible {
+  outline: 2px solid #fff3d6;
+  outline-offset: 2px;
+}
+
+.fd-form .btn {
+  min-height: 44px;
+}
+
+.fd-foot {
+  flex-wrap: wrap;
+}
+
+.fd-attr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  max-width: 260px;
+  text-align: right;
+}
+
+.fd-attr small {
+  font-size: 11px;
+  line-height: 1.3;
+  color: rgb(255 243 214 / 0.75);
+}
+
+.fd-credit {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffc65a;
+}
+
+.fd-credit:focus-visible,
+.fd-strip a:focus-visible {
+  outline: 2px solid #fff3d6;
+  outline-offset: 2px;
+}
+
+/* The strip on FR1's results card and on the recap's last scene. */
+.fd-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  color: #fff3d6;
+  text-align: left;
+}
+
+.fd-strip[hidden] {
+  display: none;
+}
+
+.fd-like {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-basis: 100%;
+}
+
+.fd-like-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.fd-like-one {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 84px;
+  min-height: 44px;
+  color: #fff3d6;
+  font-size: 12px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.fd-like-one .fd-poster {
+  width: 40px;
+}
+
+@media (max-height: 520px) {
+  .fd-like-one .fd-poster {
+    display: none;
+  }
+}

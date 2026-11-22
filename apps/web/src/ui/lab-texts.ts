@@ -89,6 +89,14 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Rate the film: state', tr: 'Filmi puanla: durum' },
     help: { en: 'Writes the poll into the log: whether ⭐ shows on the rail, the poll, which window is open (questions, waiting, results), the question, how many answered and the results.', tr: 'Anketi kayda yazar: rayda ⭐ görünüyor mu, anket, hangi pencere açık (sorular, bekleme, sonuçlar), hangi soru, kaç kişi cevapladı ve sonuçlar.' },
   },
+  'film.details': {
+    title: { en: 'Film details: open the finder with fake answers', tr: 'Film bilgisi: bulucuyu sahte cevaplarla aç' },
+    help: { en: 'As the host, with a film page or a video file playing, opens "🔎 Find film details" with made-up films instead of TMDB (nothing leaves the page). "✓ Yes, that\'s it" sets the film for everyone; the results card of ⭐ and the recap then show it.', tr: 'Yönetici olarak, bir film sayfası ya da video dosyası açıkken "🔎 Film bilgisini bul"u TMDB yerine uydurma filmlerle açar (sayfadan hiçbir şey çıkmaz). "✓ Evet, bu" filmi herkes için seçer; ⭐ sonuç kartı ve özet onu gösterir.' },
+  },
+  'film.details.state': {
+    title: { en: 'Film details: state', tr: 'Film bilgisi: durum' },
+    help: { en: 'Writes into the log: whether 🔎 shows on the rail, the film the room keeps for this item, whether the finder is open, its step, the match shown, how many lookups this page sent and whether the answers are fake.', tr: 'Kayda yazar: rayda 🔎 görünüyor mu, odanın bu öğe için tuttuğu film, bulucu açık mı, hangi adımda, gösterilen eşleşme, bu sayfanın kaç arama gönderdiği ve cevapların sahte olup olmadığı.' },
+  },
   'recap.button': {
     title: { en: 'Recap: 2 hours together now', tr: 'Özet: şimdi 2 saat birlikte' },
     help: { en: 'Counts this session as 2 hours watched together (test server only): the ✨ button shows for everyone.', tr: 'Bu oturumu 2 saat birlikte izlenmiş sayar (yalnız test sunucusu): ✨ düğmesi herkese görünür.' },

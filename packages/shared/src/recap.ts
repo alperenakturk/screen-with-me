@@ -36,6 +36,8 @@ export interface StatsData {
   togetherMs?: number;
   /** Card RC1: when the host showed this session's recap to everyone (once per session). */
   shownAt?: number;
+  /** Card FILM1: TMDB ids of the films the host confirmed this session (newest last, at most 5). */
+  films?: number[];
 }
 
 export interface RecapPerson {
@@ -71,6 +73,8 @@ export interface Recap {
   people: RecapPerson[];
   /** Card RC1: a finished session's recap that was shown to everyone (one that wasn't is offered next time, N4). */
   shown?: boolean;
+  /** Card FILM1: the films the host confirmed this session (TMDB ids, newest last); the recap shows the last one. */
+  films?: number[];
 }
 
 const SAD = new Set(['😢', '💔', '😭']);
@@ -221,6 +225,11 @@ export class StatsTracker {
     if (this.data.lastItem === itemId && !this.data.titles.includes(title)) this.data.titles = [...this.data.titles, title].slice(-5);
   }
 
+  /** Card FILM1: the host confirmed a film (TMDB id) for the room's item. */
+  film(id: number): void {
+    this.data.films = [...(this.data.films ?? []).filter((x) => x !== id), id].slice(-5);
+  }
+
   people(count: number): void {
     if (count > this.data.peak) this.data.peak = count;
   }
@@ -269,6 +278,7 @@ export class StatsTracker {
       seeks: sum('seeks'),
       emojis: Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 3),
       people,
+      ...(d.films?.length ? { films: [...d.films] } : {}),
     };
   }
 

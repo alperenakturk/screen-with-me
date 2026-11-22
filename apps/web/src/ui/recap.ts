@@ -4,6 +4,7 @@ import { chooseFacts, RECAP_SCENE_MS, STICKER_MARK, type Fact, type Recap, type 
 import { el } from '../dom.ts';
 import { lang, t, type I18nKey } from '../i18n.ts';
 import { runningAudio, soundsOn, soundVolume } from '../sound.ts';
+import { filmStrip } from './film-details.ts';
 import './recap.css';
 
 /**
@@ -485,6 +486,8 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
         el('p', { class: 'rc-kicker' }, tx().nowShowing),
         el('h2', { class: 'rc-title' }, text.title),
         el('div', { class: 'rc-grid' }, ...summaryLines(show.recap).map((line) => el('span', {}, line))),
+        // Card FILM1: the last film the host confirmed this session: poster, genres and "3 films like this".
+        show.recap.films?.length ? filmStrip(show.recap.films[show.recap.films.length - 1]!, { similar: true }) : '',
         el('div', { class: 'rc-actions' }, save),
       );
     } else {

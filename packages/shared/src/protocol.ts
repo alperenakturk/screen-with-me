@@ -236,6 +236,8 @@ export interface QueueItem {
   votes?: number;
   /** Card SH2: the room's feed added it (a new or steered feed takes these out again). */
   feed?: true;
+  /** Card FILM1: the TMDB movie id the host confirmed for this item ("🔎 Find film details"; absent: none). */
+  film?: number;
 }
 
 /**
@@ -521,6 +523,8 @@ export type ClientMessage =
   | ({ t: 'rate-answer'; id: string } & RateAnswer)
   /** Card FR1: the host shows the results now (still running) or closes the poll for everyone (results out). */
   | { t: 'rate-end' }
+  /** Card FILM1: the host confirms (a TMDB movie id) or removes (`null`) the film of a film-page or video-file item. */
+  | { t: 'film'; itemId: string; film: number | null }
   /** Card CH1: one older page of the room's chat (the number from `welcome.chatMore` or the last `chat-older`). */
   | { t: 'chat-older'; page: number }
   /** Card MSG1: delete a chat message for everyone (my own, or anyone's when I am the (acting) host). */
@@ -740,6 +744,8 @@ export type ServerMessage =
   | { t: 'recap-ask'; name: string }
   /** Card FR1: the room's film poll changed (started, someone answered, results out) or closed (`null`). */
   | { t: 'rate'; rate: FilmRate | null }
+  /** Card FILM1: the host confirmed (or removed, `null`) the film of an item; clients ask our server for its details. */
+  | { t: 'film'; itemId: string; film: number | null }
   /** Card CH1: an older page of the chat (oldest first); `more`: the page before it, if any. */
   | { t: 'chat-older'; page: number; messages: ChatMessage[]; more?: number }
   /** Card SH2: the room's feed changed (null: it stopped). */
@@ -1119,6 +1125,9 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return Number.isInteger(m.page) && (m.page as number) >= 0 && (m.page as number) < 1e9 ? { t: 'chat-older', page: m.page as number } : null;
     case 'recap-show':
       return m.lab === true ? { t: 'recap-show', lab: true } : { t: 'recap-show' };
+    case 'film':
+      if (!isItemId(m.itemId) || !(m.film === null || (Number.isInteger(m.film) && (m.film as number) > 0 && (m.film as number) < 1e9))) return null;
+      return { t: 'film', itemId: m.itemId, film: m.film as number | null };
     case 'rate-answer': {
       if (typeof m.id !== 'string' || m.id.length === 0 || m.id.length > 40) return null;
       const answer = cleanRateAnswer(m);

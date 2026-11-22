@@ -48,7 +48,7 @@ import {
   type RoomGameKind,
 } from '@swm/shared/protocol';
 import { readMemory, rememberPlayed, sameFeed, type FeedInfo, type FeedMemoryEntries } from '@swm/shared/feed';
-import { applyRoomAction, freshItem, freshRoom, initialRoom, setItemTitle, TITLE_MAX_AGE_MS, type RoomAction, type RoomData } from '@swm/shared/room-logic';
+import { applyRoomAction, freshItem, freshRoom, initialRoom, setItemFilm, setItemTitle, TITLE_MAX_AGE_MS, type RoomAction, type RoomData } from '@swm/shared/room-logic';
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
 import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateAnswer, type RatePerson } from '@swm/shared/film-rate';
 import { chooseFacts, freshRecaps, RECAP_ASK_GAP_MS, RECAP_COUNTDOWN_MS, RECAP_READY_MS, RECAP_MAX_AGE_MS, recapShowEnd, RECAPS_KEEP, RECAPS_KEEP_SAVED, SESSION_GAP_MS, StatsTracker, type Recap, type RecapShow, type StatsData } from '@swm/shared/recap';
@@ -885,6 +885,24 @@ export class Room extends DurableObject<Env> {
         }
         this.broadcast({ t: 'recap-show', show: this.publicShow(this.recapShow) });
         this.tellRecapStatus(true);
+        return;
+      }
+      case 'film': {
+        // Card FILM1: the host only; film pages and video files only (never YouTube). The room keeps just the TMDB id.
+        if (!this.isHost(ws)) return this.sendTo(ws, { t: 'error', code: 'not_host' });
+        const item = this.room.state.item?.id === message.itemId ? this.room.state.item : this.room.queue.find((q) => q.id === message.itemId);
+        if (!item || (item.media.kind !== 'page' && item.media.kind !== 'html5')) return this.sendTo(ws, { t: 'error', code: 'bad_message' });
+        if ((item.film ?? null) === message.film) return;
+        if (!this.commandLimit.allow(me.id)) return;
+        const next = setItemFilm(this.room, message.itemId, message.film);
+        if (next === null) return;
+        this.room = next;
+        await this.ctx.storage.put('room', this.room);
+        if (message.film !== null) {
+          this.stats.film(message.film);
+          await this.saveStats();
+        }
+        this.broadcast({ t: 'film', itemId: message.itemId, film: message.film });
         return;
       }
       case 'rate-start': {
@@ -2687,7 +2705,7 @@ export class Room extends DurableObject<Env> {
 // ClientMessage'ın tüm türlerinin yukarıda ele alındığını derleyiciye kontrol ettirir.
 type _Handled = Exclude<
   ClientMessage['t'],
-  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'rate-start' | 'rate-answer' | 'rate-end' | 'chat-older' | 'chat-delete' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | RoomAction['t']
+  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'rate-start' | 'rate-answer' | 'rate-end' | 'film' | 'chat-older' | 'chat-delete' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | RoomAction['t']
 >;
 const _exhaustive: [_Handled] extends [never] ? true : never = true;
 void _exhaustive;

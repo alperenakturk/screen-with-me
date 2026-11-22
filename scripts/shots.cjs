@@ -232,6 +232,58 @@ const SCREENS = {
       await wait(300);
     },
   },
+  // Card FILM1: "🔎 Find film details" over a playing video file (Test Lab `film.details`: made-up films, no TMDB), and
+  // FR1's results card once the host said "Yes" (the film strip with TMDB's credit).
+  'film-finder': {
+    what: 'Card FILM1: "Find film details" (🔎 on the rail, host only): the ticket-like window with a short note, "Is this the film?", the match (a blank poster 🎬 for the made-up film, title, year), "Not this one" / "✓ Yes, that\'s it", other matches as chips, the name field + Search, and TMDB\'s credit + notice at the foot',
+    room: true,
+    video: true,
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => window.__swmLab.run('film.details'));
+      await p.waitForSelector('.fd-card .fd-yes', { timeout: 8000 });
+      await wait(300);
+    },
+  },
+  'film-results': {
+    what: 'Card FILM1: "Rate the film" results after the host confirmed the film: above the average, the film strip (poster 🎬, "The Lighthouse Keeper (2019)" as a link, genres · minutes, "Film data: TMDB")',
+    room: true,
+    video: true,
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => window.__swmLab.run('film.details'));
+      await p.waitForSelector('.fd-card .fd-yes', { timeout: 8000 });
+      await p.click('.fd-yes');
+      await wait(500);
+      await p.evaluate(() => window.__swmLab.run('film.rate'));
+      await p.waitForSelector('.fr-card.fr-ask');
+      await p.locator('.fr-half').nth(8).click();
+      for (let i = 0; i < 5; i++) await p.click('.fr-next, .fr-skip');
+      await p.waitForSelector('.fr-wait .btn.primary', { timeout: 8000 });
+      await p.click('.fr-wait .btn.primary');
+      await p.waitForSelector('.fr-results .fd-strip:not([hidden])', { timeout: 8000 });
+      await wait(300);
+    },
+  },
+  'film-recap': {
+    what: 'Card FILM1: the recap\'s last scene after the host confirmed a film: under the numbers, the film strip (poster 🎬, title (year), genres, "Film data: TMDB") and "Next time? 3 films like this" with three small posters + names, all on the marquee sign without scrolling',
+    room: true,
+    video: true,
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => window.__swmLab.run('film.details'));
+      await p.waitForSelector('.fd-card .fd-yes', { timeout: 8000 });
+      await p.click('.fd-yes');
+      await wait(500);
+      if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
+      await p.evaluate(() => window.__swmLab.run('recap.show'));
+      await p.waitForSelector('.rc-stage');
+      await wait(3800);
+      for (let i = 0; i < 12 && !(await p.isDisabled('.rc-next')); i++) await p.click('.rc-next');
+      await p.waitForSelector('.rc-stage .fd-strip:not([hidden])', { timeout: 8000 });
+      await wait(700);
+    },
+  },
   'rate-results': {
     what: 'Card FR1: the results card: the average with stars, "from 1 person", a small bar chart of the stars, liked it most, again (👍 · 🤔 · 👎), in one word, "Why? Tell each other in the chat 💬", "Close for everyone" and "💬 To the chat"',
     room: true,
@@ -415,6 +467,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],
   [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary']],
   [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-results']],
+  [/^apps\/web\/src\/ui\/film-details/, ['film-finder', 'film-results', 'film-recap']],
   [/^apps\/web\/src\/ui\/(search|sources|result-row|vimeo-results|podcasts)/, ['sources', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
   [/^apps\/web\/src\/ui\/settings|^apps\/web\/src\/ui\/room-more/, ['settings-me', 'settings-view', 'settings-room', 'settings-rules', 'settings-sound', 'settings-about']],
   [/^apps\/web\/src\/games\/|^packages\/shared\/src\/games\//, ['games']],

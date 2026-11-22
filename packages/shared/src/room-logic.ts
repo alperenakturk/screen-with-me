@@ -52,6 +52,22 @@ export function setItemTitle(data: RoomData, itemId: string, title: string, at?:
   };
 }
 
+/** Card FILM1: the item's confirmed TMDB film (`null` removes it); null when the item is neither playing nor queued. */
+export function setItemFilm(data: RoomData, itemId: string, film: number | null): RoomData | null {
+  const set = (item: QueueItem): QueueItem => {
+    if (item.id !== itemId) return item;
+    const { film: _old, ...rest } = item;
+    return film === null ? rest : { ...rest, film };
+  };
+  const playing = data.state.item?.id === itemId;
+  const queued = data.queue.some((q) => q.id === itemId);
+  if (!playing && !queued) return null;
+  return {
+    state: playing && data.state.item ? { ...data.state, item: set(data.state.item) } : data.state,
+    queue: queued ? data.queue.map(set) : data.queue,
+  };
+}
+
 /**
  * YouTube's Developer Policies let us keep data from YouTube (here: video titles) at most 30 days (card Y2). A stored
  * YouTube title without a lookup time, or older than this, is dropped; the room looks it up again when the item is in
