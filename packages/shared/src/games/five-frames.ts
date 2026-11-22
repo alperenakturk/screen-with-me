@@ -2,7 +2,9 @@
 // game", research `docs/internal/research/word-game.md`, look `docs/internal/design/side-games/word/`). Pure rules,
 // no DOM and no network: the same word for everyone on the same local day, seven tries, marks per letter, a share
 // line without spoilers, one versioned JSON save in `localStorage` (`FRAMES_KEY`). Word lists live in their own
-// modules; these rules take them as arguments.
+// modules; these rules take them as arguments (GC1: except the small retired-answers list).
+
+import { RETIRED, RETIRED_FROM_DAY } from './words/retired.ts';
 
 export const FRAMES_KEY = 'fiveFrames';
 export const FRAMES_VERSION = 1;
@@ -104,9 +106,28 @@ const LANG_SEED: Record<Lang, number> = { en: 0x5eed_0001, tr: 0x5eed_0002 };
 /**
  * The answer of a day: the list shuffled with a fixed seed, one word a day, a new shuffle every time the list runs
  * out (so every word comes once per round). Days before day 1 count as day 1.
+ *
+ * GC1 (owner, 22 Nov 2026): from `RETIRED_FROM_DAY` on, a list that holds a retired word (`./words/retired.ts`:
+ * obscure, odd or crude answers) plays without it, as a fresh walk that starts on that day. Every earlier day keeps
+ * its word, because it is still drawn from the whole list; the retired words stay allowed guesses.
  */
 export function answerFor(day: number, answers: readonly string[], lang: Lang, salt = 0): string {
   if (!answers.length) throw new Error('no answers');
+  if (day >= RETIRED_FROM_DAY) {
+    const retired = retiredWords(lang);
+    const kept = answers.filter((w) => !retired.has(w));
+    if (kept.length && kept.length < answers.length) return walk(day - RETIRED_FROM_DAY + 1, kept, lang, salt + RETIRED_SALT);
+  }
+  return walk(day, answers, lang, salt);
+}
+
+const retiredSets: Partial<Record<Lang, Set<string>>> = {};
+/** The retired answers of a language (words separated by spaces in `RETIRED`), unpacked once. */
+export const retiredWords = (lang: Lang): Set<string> => (retiredSets[lang] ??= new Set(RETIRED[lang].split(' ').filter(Boolean)));
+/** A walk after the trim gets its own shuffle (so it does not replay the old order's start). */
+const RETIRED_SALT = 31_337;
+
+function walk(day: number, answers: readonly string[], lang: Lang, salt: number): string {
   const index = Math.max(0, Math.floor(day) - 1);
   const round = Math.floor(index / answers.length);
   const order = answers.map((_, i) => i);
