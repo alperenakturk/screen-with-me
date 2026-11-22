@@ -756,10 +756,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `confirmDialog({ icon, title, text, yes, no?, extra?, focus? })` → `Promise<boolean>` (`.dialog-backdrop.confirm-backdrop`
   > `.confirm-dialog`, centred, themed; Esc / a click outside / Cancel = no; Enter outside a button or field = yes,
   a focused button answers by itself; Tab stays inside via `ui/dialog-focus.ts`; `no: false` → one OK button,
-  `role="alertdialog"`); `noticeDialog(title)` replaces `alert()` (chat image / custom emoji errors);
-  `copyTextDialog(title, text)` replaces `prompt()` (invite link when the clipboard is refused: a selected read-only
-  field); `kickDialog(name)` = "Remove {name} from the room?" + what happens (`kickTitle` / `kickText` / `kickYes`),
-  used by the People tab and the voice person menu. Also: unsave a room (`saveOffTitle`), remove my saved room from
+  `role="alertdialog"`). The rarer ones live in the lazy chunk `ui/confirm-more.ts` (its own EN / TR `TEXT`;
+  `confirm.ts` exports thin wrappers that load it): `noticeDialog(title)` replaces `alert()` (chat image / custom emoji
+  errors); `copyTextDialog(title, text)` replaces `prompt()` (invite link when the clipboard is refused: a selected
+  read-only field); `kickDialog(name)` = "Remove {name} from the room?" + what happens, used by the People tab and the
+  voice person menu. Also: unsave a room (`saveOffTitle`), remove my saved room from
   the home list (`unsaveHostTitle`), the lab's "first-time visitor". `confirm.ts` is imported by `app.ts` so it sits in
   the first chunk the home page and the room share (no extra file in the room budget). The room's "keys stay out of
   the room while a dialog is open" guard (`room.ts`) lets Enter through to a confirm dialog. The removed person sees

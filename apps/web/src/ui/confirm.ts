@@ -1,5 +1,6 @@
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
+import { loadChunk } from './lazy.ts';
 
 export interface ConfirmOptions {
   icon?: string;
@@ -66,25 +67,11 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
   });
 }
 
+// Card UX7: the rarer dialogs live in a lazy chunk (ui/confirm-more.ts); these load it when one is needed.
+const more = () => loadChunk(() => import('./confirm-more.ts'));
 /** A notice with one OK button, in place of the browser's `alert()`. */
-export function noticeDialog(title: string, text = '', icon = '⚠️'): Promise<void> {
-  return confirmDialog({ icon, title, text, yes: t('ok'), no: false }).then(() => undefined);
-}
-
-/**
- * Shows a text to copy by hand (when the clipboard is refused), in place of `prompt(label, text)`: a read-only field
- * with the text selected, and a Copy button that tries the clipboard once more.
- */
-export function copyTextDialog(title: string, text: string): Promise<void> {
-  const field = el('input', { type: 'text', class: 'confirm-copy', readonly: '', value: text, 'aria-label': title }) as HTMLInputElement;
-  field.value = text;
-  field.addEventListener('focus', () => field.select());
-  const done = confirmDialog({ icon: '🔗', title, text: t('copyByHand'), yes: t('ok'), no: false, extra: field, focus: field });
-  field.select();
-  return done.then(() => undefined);
-}
-
-/** Card UX7: "Remove Alex from the room?" in our own dialog, naming the person and what happens. */
-export function kickDialog(name: string): Promise<boolean> {
-  return confirmDialog({ icon: '🚪', title: t('kickTitle', { name }), text: t('kickText', { name }), yes: t('kickYes') });
-}
+export const noticeDialog = (title: string): Promise<void> => more().then((m) => m?.noticeDialog(title));
+/** A text to copy by hand (clipboard refused), in place of `prompt(label, text)`. */
+export const copyTextDialog = (title: string, text: string): Promise<void> => more().then((m) => m?.copyTextDialog(title, text));
+/** "Remove Alex from the room?" naming the person and what happens; no if the chunk can't load. */
+export const kickDialog = (name: string): Promise<boolean> => more().then((m) => !!m && m.kickDialog(name));
