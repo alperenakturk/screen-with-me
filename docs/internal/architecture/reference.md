@@ -506,6 +506,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`shorts-search.ts`) is a queue-only list and keeps one tap = queue.
 - **Media kinds:** `youtube`, `html5`, `tiktok`, `vimeo` and `test` play on the site; `page` (any other web address) plays on the film
   site itself, everyone in their own tab, with the room overlay opened by the extension (see "Shell").
+  `html5` = a link whose path ends in a file extension the browser plays (`VIDEO_FILE` in `media.ts`): video
+  (`.mp4 .m4v .webm .ogv .ogg .mov`) and, since card SRC3, audio (`.mp3 .m4a .aac .oga .opus .flac .wav`,
+  `AUDIO_FILE` / `isAudioFileUrl`). An audio file without cover art shows `AUDIO_POSTER` (`players/html5.ts`, a
+  `data:` SVG music note) as the video's poster, class `audio-cover`. No protocol change: it is the same `html5` kind.
+  Test Lab `player.<kind>` (`players/lab.ts`, titles in `ui/lab-texts.ts`): writes what a link (argument or a fixture)
+  parses to and what plays here now; it loads nothing, so the sweep can run it. One fixture per SRC3 source.
 - **Extension rules:** does nothing while not in a room (frames check `storage.session` `sessions`; sleeps if there is
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"

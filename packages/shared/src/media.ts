@@ -62,8 +62,19 @@ export function isTikTokHop(url: URL): boolean {
   return url.protocol === 'https:' && url.port === '' && url.username === '' && url.password === '' && /(^|\.)tiktok\.com$/.test(url.hostname.toLowerCase());
 }
 
-/** Doğrudan oynatılabilen video dosyası uzantıları. */
-const VIDEO_FILE = /\.(mp4|m4v|webm|ogv|ogg|mov)$/i;
+/** File extensions the browser's own player plays directly: video files and (card SRC3) audio files. */
+const VIDEO_FILE = /\.(mp4|m4v|webm|ogv|ogg|mov|mp3|m4a|aac|oga|opus|flac|wav)$/i;
+/** Audio-only files among them (card SRC3): the player shows a music card instead of a black video box. */
+const AUDIO_FILE = /\.(mp3|m4a|aac|oga|opus|flac|wav)$/i;
+
+/** Is this address an audio-only file (`.mp3`, `.m4a`, `.flac` …)? */
+export function isAudioFileUrl(raw: string): boolean {
+  try {
+    return AUDIO_FILE.test(new URL(raw).pathname);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Kullanıcının yapıştırdığı metni bir videoya çevirir:

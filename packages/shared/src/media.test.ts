@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTikTokHop, isTikTokShortLink, parseMediaInput, parseMediaList, parseTikTok, parseVimeo, sameMedia, samePage, sharedLink, TIKTOK_SHORT_MAX, parsePlaylist } from './media.ts';
+import { isAudioFileUrl, isTikTokHop, isTikTokShortLink, parseMediaInput, parseMediaList, parseTikTok, parseVimeo, sameMedia, samePage, sharedLink, TIKTOK_SHORT_MAX, parsePlaylist } from './media.ts';
 import { cleanMedia, countdownMedia, isValidMedia, maxRateFor } from './protocol.ts';
 
 describe('samePage', () => {
@@ -35,6 +35,16 @@ describe('parseMediaInput', () => {
       url: 'https://example.com/movie.mp4',
     });
     expect(parseMediaInput('https://cdn.example.com/a/b/clip.WEBM?token=1')).toMatchObject({ kind: 'html5' });
+  });
+
+  it('plays audio file links on the site too (card SRC3)', () => {
+    for (const ext of ['mp3', 'm4a', 'aac', 'oga', 'opus', 'flac', 'wav', 'MP3']) {
+      expect(parseMediaInput(`https://cdn.example.com/music/track.${ext}?x=1`)).toMatchObject({ kind: 'html5' });
+    }
+    expect(isAudioFileUrl('https://cdn.example.com/a/song.flac')).toBe(true);
+    expect(isAudioFileUrl('https://cdn.example.com/a/movie.mp4')).toBe(false);
+    expect(isAudioFileUrl('not a url')).toBe(false);
+    expect(parseMediaInput('https://example.com/mp3-player')).toMatchObject({ kind: 'page' });
   });
 
   it('treats any other web address as a page to watch with the extension', () => {

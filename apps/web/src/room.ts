@@ -48,6 +48,7 @@ import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
 import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
 import { createShellPlayer, type ShellPlayer } from './players/shell.ts';
 import { createHtml5Player } from './players/html5.ts';
+import { registerPlayerLab } from './players/lab.ts';
 import { createYouTubePlayer } from './players/youtube.ts';
 import {
   clientId,
@@ -1966,6 +1967,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let currentItemId: string | null = null;
   /** `own`: our bar is this player's remote (the sync test); otherwise the player shows its own controls. */
   let current: { player: PlayerAdapter; slot: HTMLElement; youtube: boolean; own: boolean } | null = null;
+  // Card SRC3: Test Lab `player.<kind>` (what a link plays as, what plays here now).
+  registerPlayerLab(() => ({ media: roomState?.item?.media ?? null, player: current?.player ?? null }));
   let mediaToken = 0;
 
   async function applyState(state: PlaybackState): Promise<void> {

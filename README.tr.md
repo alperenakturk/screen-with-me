@@ -19,7 +19,7 @@ Sidelit ile arkadaşlar aynı videoyu aynı saniyede, herkes kendi ekranında iz
 Biri durdurur, sarar ya da hızı değiştirirse herkeste olur. Sohbet, ses, kameralar, emojiler, oyunlar ve ortak sıra
 videonun etrafında. Ücretsiz, hesap yok, reklam yok.
 
-- **YouTube, YouTube Shorts, TikTok, Vimeo, podcast bölümleri ve video dosyaları** doğrudan sitede oynar. Kurulum
+- **YouTube, YouTube Shorts, TikTok, Vimeo, podcast bölümleri, video dosyaları ve ses dosyaları** (.mp3, .m4a, .flac …) doğrudan sitede oynar. Kurulum
   yok. Linkin yoksa aynı kutuya birkaç kelime yazıp YouTube'da ara.
 - **Başka herhangi bir site** (HTML5 videosu varsa, iframe içinde bile) tarayıcı eklentisiyle çalışır: sekme o siteye
   gider ve oda onun üstünde açılır, sitenin kendi oynatıcısı odanın video alanına oturur.
