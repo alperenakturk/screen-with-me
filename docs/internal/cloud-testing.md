@@ -42,7 +42,7 @@ bash scripts/harness/run-all.sh                   # every run.cjs harness in one
 - **YouTube in harnesses (card CI4, 21 Nov 2026):** every harness except `yt-focus` loads
   `scripts/harness/fake-youtube.cjs`: the page's `https://www.youtube.com/iframe_api` is answered with a small stand-in
   `YT.Player` (keeps time like the real one: buffering → playing, pause, seek, rate, volume, end) and the embed pages
-  with a black page. So they pass with YouTube blocked or slow (here and on CI). `yt-focus` clicks inside YouTube's own
+  with a black page. So they pass with YouTube blocked or slow (here and on CI). The first-look shots (`scripts/shots.cjs`) use it too (card QA5): a blocked real YouTube showed the network's white page in the player. `yt-focus` clicks inside YouTube's own
   player, so it still needs real YouTube; in CI it is `continue-on-error` (reports, doesn't block). A new harness that
   only needs "a YouTube video in the room" uses `fakeYouTube(ctx)`; one that tests YouTube itself uses `viaYouTube`.
 - **`cam-phone` in a cloud container (card CI4):** part 5 ("a stopped picture says waiting for the picture…" and

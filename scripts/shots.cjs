@@ -11,6 +11,7 @@
 // `--screens list` prints every screen. A game screen per game: `game:<kind>` (kinds from the Test Lab's
 // `games.open.<kind>` commands), `games` = all of them. Output: --out (default `.shots/<branch>`, git-ignored).
 const { chromium, devices } = require('playwright');
+const { fakeYouTube } = require('./harness/fake-youtube.cjs');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -129,7 +130,7 @@ const SCREENS = {
   // Card SR2: the link box's results and the ⠿ Sources picker. YouTube's answer is a fixed list (no quota, no network).
   sources: { what: '"What are we watching?" (card SRC2): ⠿ opens 12 big tiles with category chips, in the video\'s place (a sheet on a phone); YouTube is the source in use (✓)', room: true, after: async (p) => { await searchTab(p); await p.click('#media-sources'); await p.waitForSelector('#sources-pop:not([hidden]) .sources-tile'); } },
   'sources-youtube': {
-    what: '"What are we watching?" while a YouTube video plays: it takes the side panel\'s place, 3 a row; nothing may cover the YouTube player (the player may stay blank here: YouTube is blocked in this test)',
+    what: '"What are we watching?" while a YouTube video plays: it takes the side panel\'s place, 3 a row; nothing may cover the YouTube player (the player is a stand-in black box here)',
     room: true,
     sizes: ['laptop', 'desktop'],
     after: async (p) => {
@@ -204,7 +205,7 @@ const SCREENS = {
     ].map(([id, what, steps]) => [
       id,
       {
-        what: `Card RC1: the session recap shown to everyone in the video's place: ${what}; the player is hidden behind it, never covered (it may stay blank: YouTube is blocked in this test)`,
+        what: `Card RC1: the session recap shown to everyone in the video's place: ${what}; the player is hidden behind it, never covered (the player is a stand-in black box here)`,
         room: true,
         after: async (p) => {
           await searchTab(p);
@@ -254,7 +255,7 @@ const SCREENS = {
   // Card FD1b: the Shorts view with a ♾ Shorts feed running: the rail in three labelled groups, "N left" under ▲, the
   // feed pill above the Short (never on the player), the phone's bar with ♾ Feed.
   'shorts-feed': {
-    what: 'Card FD1b: the Shorts view while a ♾ Shorts feed runs: the rail in three labelled groups (Talk · Watch · Room; labels beside the icons when there is room), ♾ Feed marked on, "N left" under ▲, no feed pill (UI4); on a phone the bar 💬 Chat · 😀 React · ♾ Feed · ▲ N left ▼ · ⋯ More (the player may stay blank: YouTube is blocked in this test)',
+    what: 'Card FD1b: the Shorts view while a ♾ Shorts feed runs: the rail in three labelled groups (Talk · Watch · Room; labels beside the icons when there is room), ♾ Feed marked on, "N left" under ▲, no feed pill (UI4); on a phone the bar 💬 Chat · 😀 React · ♾ Feed · ▲ N left ▼ · ⋯ More (the player is a stand-in black box here)',
     room: true,
     sizes: ['laptop', 'desktop', 'tablet', 'phone'],
     after: async (p) => {
@@ -526,6 +527,9 @@ async function lab(page, id) {
     for (const size of sizeNames.filter((n) => !s.sizes || s.sizes.includes(n))) {
       for (const lang of LANGS) {
         const ctx = await browser.newContext({ ...SIZES[size] });
+        // Card QA5: YouTube's player is the test stand-in (a black box, card CI4), as in every harness: a blocked or slow
+        // real YouTube showed the network's own white page in the player and made reviewers report it.
+        await fakeYouTube(ctx);
         await ctx.addInitScript(({ lang, theme }) => {
           // Also runs in a YouTube frame (the Shorts screens), where storage is off limits.
           try {
