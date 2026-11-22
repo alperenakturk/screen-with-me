@@ -11432,6 +11432,12 @@ html.ph-game .game-stage .xox-page:not(.draw-page) {
   opacity: 0.7;
 }
 
+/* Neon (card NEON2, Night City): the room's cards are glass under signs, a thin cyan edge (no fill change). */
+:root[data-theme='neon'] .room .card {
+  border-color: rgb(0 240 255 / 0.35);
+  box-shadow: 0 0 0 1px rgb(0 240 255 / 0.12), 0 0 22px rgb(0 240 255 / 0.08);
+}
+
 /* ==== Card SIMP1: a calmer room screen ==== */
 /* The room's footer line (privacy, terms, version …) lives in Settings → About; the join screen's goes behind ⓘ. The
    footer stays in the page (hidden): the version is read from it. */

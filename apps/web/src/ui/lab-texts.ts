@@ -37,6 +37,22 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Phone: the "turn upright" note', tr: 'Telefon: "dik tut" notu' },
     help: { en: 'Writes whether the note shows, whether the phone is sideways and whether only the video is on screen.', tr: 'Notun görünüp görünmediğini, telefonun yan olup olmadığını ve ekranda yalnızca videonun olup olmadığını kayda yazar.' },
   },
+  'player.audio': {
+    title: { en: 'Player: an audio file link (.mp3, .flac …)', tr: 'Oynatıcı: bir ses dosyası linki (.mp3, .flac …)' },
+    help: { en: 'Writes what the site makes of an audio link (the argument, else a sample) and what plays here now. An audio file should be "html5": it plays on the site, no extension.', tr: 'Sitenin bir ses linkinden (argüman, yoksa örnek) ne anladığını ve burada şu an ne oynadığını kayda yazar. Ses dosyası "html5" olmalı: sitede oynar, eklenti gerekmez.' },
+  },
+  'player.soundcloud': {
+    title: { en: 'Player: a SoundCloud track link', tr: 'Oynatıcı: bir SoundCloud parça linki' },
+    help: { en: 'Writes what the site makes of a SoundCloud link (the argument, else a sample) and what plays here now. A track should be "soundcloud"; a profile or set stays "page".', tr: 'Sitenin bir SoundCloud linkinden (argüman, yoksa örnek) ne anladığını ve burada şu an ne oynadığını kayda yazar. Parça "soundcloud" olmalı; profil ya da liste "page" kalır.' },
+  },
+  'player.twitch': {
+    title: { en: 'Player: a Twitch link (broadcast, clip, channel)', tr: 'Oynatıcı: bir Twitch linki (yayın kaydı, klip, kanal)' },
+    help: { en: 'Writes what the site makes of a Twitch link (the argument, else a past broadcast) and what plays here now: "twitch" with video or clip, or "live" for a channel.', tr: 'Sitenin bir Twitch linkinden (argüman, yoksa bir yayın kaydı) ne anladığını ve burada şu an ne oynadığını kayda yazar: video ya da klip ile "twitch", kanal için "live".' },
+  },
+  'player.live': {
+    title: { en: 'Player: a live channel link (Twitch, Kick)', tr: 'Oynatıcı: bir canlı kanal linki (Twitch, Kick)' },
+    help: { en: 'Writes what the site makes of a live channel link (the argument, else a Kick channel) and what plays here now. A channel should be "live": nothing to sync, everyone watches live.', tr: 'Sitenin bir canlı kanal linkinden (argüman, yoksa bir Kick kanalı) ne anladığını ve burada şu an ne oynadığını kayda yazar. Kanal "live" olmalı: eşitlenecek bir şey yok, herkes canlı izler.' },
+  },
   'pwa.state': {
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },
