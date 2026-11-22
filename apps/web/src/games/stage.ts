@@ -648,8 +648,8 @@ export function createGameStage(opts: StageOptions) {
         const tall = room - CHAT_KEEP >= minSize[1] ? room - CHAT_KEEP : room;
         const zoom = Math.min(maxSize[0] / dw, panel.width / dw, tall / dh);
         if (zoom >= (minSize[0] / dw) * READ_ZOOM) {
-          const width = Math.floor(dw * zoom);
-          const height = Math.floor(dh * zoom);
+          const width = Math.round(dw * zoom);
+          const height = Math.round(dh * zoom);
           return { left: Math.round(panel.right - width), top: Math.round(bottom - height), width, height };
         }
       }
@@ -1350,8 +1350,8 @@ export function createGameStage(opts: StageOptions) {
     // GP1 (first look): in a phone's Games tab a note under the head covered the game's own title and buttons; GW4: on a
     // computer it covered Sea Battle's "My sea" header the same way. The head's title line says it for 2.8 s instead,
     // everywhere (it covers nothing). QA-9 (QA4 sweep): beside the game's name, in the place of "· started by …" (it
-    // replaced the name, so for those seconds nothing named the game); QA-7: when even the short words don't fit, the note
-    // is left out (a bubble above a tablet's head floated over "Now playing" and the head's top edge).
+    // replaced the name, so for those seconds nothing named the game); QA-7: no bubble above the head any more when the
+    // words don't fit (on a tablet it floated over "Now playing" and the head's top edge), see below.
     titleNote.textContent = `⏸ ${t('game.pausedForGame')}`;
     titleNote.hidden = false;
     title.classList.add('noting');
@@ -1361,8 +1361,8 @@ export function createGameStage(opts: StageOptions) {
       title.classList.remove('noting');
     };
     // A narrow head (a tablet's: 20–90 px for the title once the game's own buttons are in) cut the note to "⏸ Vide…":
-    // the short words, and when even they don't fit, nothing. Watched while the note shows, as the head fills in after
-    // the window opens.
+    // the short words, and when even they don't fit, ⏸ alone (its words for screen readers and as the tooltip). Watched
+    // while the note shows, as the head fills in after the window opens.
     const fit = new ResizeObserver(() => {
       if (titleNote.hidden || titleNote.scrollWidth <= titleNote.clientWidth + 1) return;
       if (!titleNote.dataset.short) {
@@ -1371,9 +1371,11 @@ export function createGameStage(opts: StageOptions) {
         if (titleNote.scrollWidth <= titleNote.clientWidth + 1) return;
       }
       // A phone's Games tab keeps the short words (its name gives way with "…" too).
-      if (stage.classList.contains('in-tab')) return;
-      done();
+      if (stage.classList.contains('in-tab') || titleNote.dataset.short === '2') return;
+      titleNote.dataset.short = '2';
+      titleNote.replaceChildren(el('span', { 'aria-hidden': 'true' }, '⏸'), el('span', { class: 'sr-only' }, t('game.pausedForGame')));
     });
+    titleNote.title = t('game.pausedForGame');
     delete titleNote.dataset.short;
     fit.observe(titleNote);
     setTimeout(done, 2800);

@@ -1075,7 +1075,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   dot on 🎮 for a minimized table or a game left running on another tab. Tables pause the video here too (`autoPause`).
   Fit: a game not in `TAB_LAYOUT` (Game Studio adds each one with its own tab layout) lays out at `TAB_H` (600 px, its
   height on the phone's whole screen) and is scaled into the panel; one in it fills the panel and only overflow shrinks
-  it. Upright only (PH4 replaced PH2's `holdUpright` / `html.upright-turned` scaled column): held sideways, the
+  it (QA-4, QA4 sweep: `xox` and `four`, the Classics board page opened as tables of their own, are in it too; outside
+  it they were scaled to 0.75 and their 44 px buttons were 33). Upright only (PH4 replaced PH2's `holdUpright` / `html.upright-turned` scaled column): held sideways, the
   turn note ("Phones: upright only, except the video") covers the Games tab; the game keeps running under it. 0.9.97.135 (B2 on .132): `phone-room.ts` puts a
   `.ph-strip-back` "▶ Back to video" bar (28 px, `game.minimize`) first in the Games panel, under the strip and never
   over the player (YouTube's controls may cover the strip), shown only while a game shows in the tab; the strip is
@@ -1501,7 +1502,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   sideways tablet's side-game window, catalog `fit` 388 px), so it keeps 13 px text instead of being scaled down.
   Harness `game-open` (CI games-more): every game opens with one click, Classics and Snack Bar in ≤ 300 ms, and on a touch
   tablet real taps open the hall, the Classics table, Connect Four, seat Stub and drop a disc, each on the first tap.
-  The free window's **home** (`homeBox`): with the side panel showing, the window lines up with it (its top and right
+  The free window's **home** (`homeBox`): **on a computer (QA-5, QA4 sweep)** it is the chat's own area: under the
+  side panel's Chat / Queue / People tabs (`.side .tabs`), never wider than the panel, foot-aligned just above
+  `#chat-form`, the game's shape at the zoom that fits, leaving `CHAT_KEEP` (200 px) of chat above it when the game
+  still gets its `minSize` there, and going down to `READ_ZOOM` × `minSize` to stay inside (a 1366 × 768 laptop: Snack
+  Bar ≈ 299 × 449, Five Frames ≈ 282 × 448); it follows the cards above the tabs (`followHome` observes them). Smaller
+  than that (a short laptop window) it falls back to the older home below. Before QA-5 (and still on tablets): with the
+  side panel showing, the window lines up with it (its top and right
   edge, down to just above `#chat-form`, at least the game's `minSize` wide, never over the video box itself), so no
   sliver of chat shows and the message box stays free (0.9.97.117, Game Studio's review); otherwise the column right of the theater, under the top bar, over the side panel,
   right-aligned at its top, as big as the column allows up to `maxSize` and never below `minSize` (a column narrower
@@ -1520,7 +1527,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   click on a game's head; room.ts's observer sees it leave). **A table pauses the video** (`autoPause`, 0.9.97.114): opening a table (not coming back
   to it after a reload) in the video's place while the video plays calls the room's `pauseVideo` (`room.ts`: the player's
   own pause, which the sync engine sends to everyone; nothing in a host-only room for a guest), once, with the note
-  `game.pausedForGame` under the head (`flashHint(…, below)`, QA2: by the 🎮 it covered ?, 🎮 and Leave); closing the
+  `game.pausedForGame` in the head's title line for 2.8 s, beside the game's name in the place of "· started by …"
+  (`.game-stage-title.noting`, stage.css; QA-9, QA4 sweep: it used to replace the name). When it doesn't fit it takes
+  `game.pausedShort`, then ⏸ alone (its words `sr-only` and as the tooltip); a phone's Games tab keeps the short words.
+  No bubble above the head any more (QA-7: on a tablet it floated over "Now playing"); closing the
   table doesn't play it again. **The head's words** (`fitHeadLabels`, QA2): `.head-labels` on the stage shows each
   button's words whenever they fit beside the game's name (else icons only; never on a phone). **A phone's head** (QA2,
   Planner's pick 1): one row, the video thumbnail is "back" (a "‹" on it; "‹ Back to video" only with no video), the
@@ -1560,7 +1570,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (stage.ts `fills`). From a 6 : 5 box (`classics.css` "GFIT1") the board's column is the biggest square the height
   allows (backgammon 1.45 : 1, Four in a Row 7 : 6), capped by the width left beside the shared `--game-side` column;
   the bar (score and 👁 on one line, Stub and its levels on their own), seats, status (three lines) and buttons stack in
-  that column, the two centred as one block. Under 720 px of layout "(you)" is for screen readers only and backgammon's
+  that column, the two centred as one block. Its rows are `min-content`, not `auto` (QA-3, QA4 sweep): in an upright
+  tablet's short box (≈ 714 × 304) auto rows were squeezed below what they hold and the "Waiting…" seat covered Stub's
+  Easy / Medium; now the table overflows and `refit` scales the game a little. Under 720 px of layout "(you)" is for screen readers only and backgammon's
   home / pips line gives way with "…" so names stay whole. `game-proportions` checks the square boards are ≥ 80 % of
   the room left beside the column.
   **Classics (0.9.97.35, Game Studio, `docs/internal/design/games/classics.md`):** room kind `classics` (`ROOM_GAME_KINDS`) is
@@ -1753,7 +1765,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Timers via storage alarm, and since 0.9.93.2 any message (the page pings every 15 s, and once the time is up) moves
   an overdue phase on (`overdue` / `advance`; Quiz the same): live alarms ran > 25 s late right after a deploy. The drawing only in memory (1000×750 grid, 50 ms chunks, latecomers get `strokes`).
   Guessers/drawer chat privately with `secret`. Piece `games/draw.ts`. Test: `scripts/e2e/draw.mjs`. Ctrl+Z / Ctrl+Y
-  send one undo / redo per press, never per key-repeat (KEYREP, 0.9.97.94).
+  send one undo / redo per press, never per key-repeat (KEYREP, 0.9.97.94), and never while the focus is in a text box
+  (`isTextBox`, ui/keys.ts; security review 5 R5-6: the chat box's own undo was blocked and the drawing undone).
   **DG2 layout (21 Nov 2026):** Draw's own styles are `games/draw.css` (its chunk), scoped to `.dg-page` (Draw's page
   only; Quiz shares the `draw-*` classes and keeps room.css / lobby.css). A computer (the video's place and the free
   window): `.draw-left` is a grid `tools | top, bar, canvas`; the canvas sits in `.draw-canvas-cell`, a size container
@@ -1988,7 +2001,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   dictionary-only words gone, every category ≥ 21 words). **Categories (FW1):** each module also exports `CATEGORIES`
   (`countries`, `cities`, `animals`, `food`, `jobs`, `nature`, `home`; packed five-letter words, hand-written in
   `scripts/words/<lang>-cat-<id>.txt`, ≥ 21 each, seen ≥ 3 times in the subtitles). A select under the head
-  (`.ff-cat`, `fiveFrames:cat`) picks the daily word or a category; the picked category stays in view as the hint
+  (`.ff-cat`, `fiveFrames:cat`; FF5: in the phone layout the daily option reads `catDailyShort`, "🎟️ Daily" /
+  "🎟️ Günlük", and a streak of 0 hides in the compact head, so the picker is no longer cut to "Dail…") picks the daily
+  word or a category; the picked category stays in view as the hint
   (gold). A category has its own daily word (`categoryAnswer`, its own shuffle), its own game per language
   (`save.cats['en:countries']`, `todayIn`), its words are guesses while playing it (country / city names are not in
   `WORDS`), its share line names it (`🍿 Five Frames #12 · 🌍 Countries · 4/7`); stats and the streak stay the daily

@@ -539,7 +539,10 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
 @container game (min-aspect-ratio: 6 / 5) {
   #game-stage.fill.stage[data-place='stage'] .xox-page.mt > .mt-table {
     grid-template-columns: min(100cqh - 24px, 100cqw - 24px - var(--game-side) - var(--game-gap)) var(--game-side);
-    grid-template-rows: minmax(0, 1fr) auto auto auto auto auto auto minmax(0, 1fr);
+    /* QA-3 (QA4 sweep): min-content, not auto: in a short box (an upright tablet's 714 × 304) auto rows were squeezed
+       below what they hold (the bar's 88 px row got 62.5, the "Waiting…" seat covered Easy / Medium); now the table
+       overflows instead and stage.ts `refit` scales the whole game down a little. */
+    grid-template-rows: minmax(0, 1fr) min-content min-content min-content min-content min-content min-content minmax(0, 1fr);
     grid-template-areas: 'board .' 'board bar' 'board top' 'board bottom' 'board tray' 'board status' 'board actions' 'board .';
     justify-content: center; gap: 8px var(--game-gap);
   }

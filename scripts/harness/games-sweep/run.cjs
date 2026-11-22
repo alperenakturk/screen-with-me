@@ -45,6 +45,10 @@ const GAMES = {
   // PH2: a board in play against Stub (Easy), where its squares and points can be tapped.
   chessPlay: { table: 'classics', board: 'chess', bot: true },
   backgammonPlay: { table: 'classics', board: 'backgammon', bot: true },
+  // QA4 sweep (QA-3, QA-4): Tic-tac-toe and Four in a Row opened as tables of their own (the games hall's cards), the
+  // same board page as the Classics' but sized by their own catalog entries.
+  xoxTable: { table: 'xox' },
+  fourTable: { table: 'four' },
   draw: { table: 'draw' },
   quiz: { table: 'quiz' },
   poker: { table: 'poker' },
