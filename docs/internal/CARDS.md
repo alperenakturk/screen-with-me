@@ -77,6 +77,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
   the window is resized from all four sides and corners, pin a person, hide my own tile, a compact strip mode. Phone
   and tablet: keep it simple (only what is needed, nothing broken). Anything that would make the picture worse goes
   to the owner as a question instead.
+- Owner's pick (22 Nov 2026): crop a little (never more than a quarter, face kept top-middle; window snaps to the cameras).
 - Done when: research file; 1366 / 1920 shots with 1–6 cameras show ≥ 90 % camera area; resize harness; Test Lab hook
   `cam.layout`; first look; owner's hand test with friends.
 
@@ -84,6 +85,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Why: on a computer the video frame sits high; the friend wants it lower. The footer (privacy, terms…) stays gone.
 - What: the room layout ends a little above the window's bottom: a plain empty band (no footer, no chat, no panel
   reaching into it), so the video frame reads as centred; the chat column ends at the same line. Computer only.
+- Owner's pick (22 Nov 2026): A, a small band (~35 px at 1366, ~48 px at 1920).
 - Done when: shots at 1366 and 1920 (before / after) to the Planner for the owner's pick; first look.
 
 ### NEON2. A new Neon theme: cyberpunk, bright, not dark-and-gridded (owner, 22 Nov 2026; Design, then lane A)
@@ -91,6 +93,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
   headphones do not sit on his head.
 - What: Design makes 2–3 options of a cyberpunk neon look (colours, glow, home screen + room), and refits Stub's
   headphones; the owner picks in the Planner's chat; then a developer builds it (`themes.ts`, theme art scripts).
+- Owner's pick (22 Nov 2026): A · Night City + the headphone refit (spec `docs/internal/design/neon2.md`).
 - Done when: the pick is live; contrast rules (§7 Accessibility) hold; first look.
 
 ### NX1. Watching a film site without the extension (owner, 22 Nov 2026; Research, then lane A)
@@ -100,6 +103,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
   (a page cannot read or control another site's video: manual "3-2-1 start together", room chat, voice), new tab vs
   new window and why; then a proposal: "Open the film in a window" + a simple sync remote for people without the
   extension, while extension users keep today's overlay.
+- Owner's pick (22 Nov 2026): A, a film window + hand remote (Ready, 3-2-1, Pause everyone) + the always-on-top remote (built as NX2).
 - Done when: `docs/internal/research/no-extension-films.md` + a build card the Planner sends to the owner.
 
 ### SRC3. Every source we can play without the extension (owner, 22 Nov 2026; Research, then lane B)
@@ -109,6 +113,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
   login per listener, our own domain); then build in order of value: Vimeo (needs `VIMEO_TOKEN`), Dailymotion (DM1,
   needs the Player ID), SoundCloud, HLS / audio files, Twitch (after the domain), YouTube Music links (already playlists:
   check albums / songs); Spotify only if full tracks work (research said previews only).
+- Owner's pick (22 Nov 2026): "add everything that can work"; picker: keep 12 tiles, 🔗 tile "Video, music or live link", 📻 Radio in place of "Dailymotion · Coming" until DM1. Spotify / Apple Music: the owner is still deciding. "JartJurt": dropped.
 - Done when: the research table to the Planner; each source as its own PR with a fake-player harness.
 
 ### STORE2. PRIORITY: Chrome Web Store submission by ~25 Nov (owner, 21 Nov 2026; lane B, owner submits)
@@ -172,6 +177,9 @@ Two sessions never edit the same lines; the Planner splits work by files.
   ends with 3 suggestions; KV cache ≤ 30 days; TMDB attribution (help, third-party notices, cards); `_headers`
   img-src; `privacy.html` dated line EN + TR; never on YouTube. Before donations go live the owner asks TMDB in writing.
 - Owner's pick (22 Nov 2026): "start everything today" (unfrozen with KB1 … SRC3).
+- FILM1b (owner, 22 Nov 2026): a "🎬 Film" search in the room opens a shared film card for everyone (backdrop, poster,
+  year, runtime, genres, overview in each viewer's language with English fallback, director / cast, trailer link,
+  "Where to watch" with JustWatch attribution, similar films); never automatic on YouTube.
 - Done when: opt-in, confirm step, cache, attribution on a demo film page; no TMDB call without the host's press (e2e);
   Test Lab `film.details` with a fake response; privacy page; first look. Owner: a free TMDB account + API key.
 

@@ -71,6 +71,12 @@ word lists, built by scripts/words/build-words.py.
 
 ------------------------------------------------------------------------------------------------------------------
 
+hls.js 1.7.4 (https://github.com/video-dev/hls.js), Copyright (c) 2017 Dailymotion (http://www.dailymotion.com),
+licensed under the Apache License, Version 2.0 (full text below). Shipped unmodified (its "light" build) in a separate
+file the site loads only to play an HLS stream (.m3u8) in a browser that can't play one by itself.
+
+------------------------------------------------------------------------------------------------------------------
+
 
                                  Apache License
                            Version 2.0, January 2004

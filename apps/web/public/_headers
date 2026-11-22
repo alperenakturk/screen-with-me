@@ -3,10 +3,12 @@
 #   frame itself is www.youtube-nocookie.com, the only YouTube frame host; security review 3, R3-5).
 # - style-src 'unsafe-inline': static pages keep small <style> blocks; scripts stay strict.
 # - media-src *: the HTML5 player plays video files from any address people paste.
+# - connect-src https: (card SRC3): hls.js reads an HLS stream's playlist and pieces itself, from whatever host the
+#   pasted .m3u8 is on. Adds little: media-src * and img-src https hosts can already reach any address by GET.
 # - No frame-ancestors / X-Frame-Options: the extension shows the site inside its overlay on film pages (any site is
 #   an ancestor there). The site refuses to run in any other frame instead (src/main.ts, frame guard).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.mzstatic.com https://i.vimeocdn.com https://image.tmdb.org; media-src * data: blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://player.vimeo.com https://w.soundcloud.com https://player.twitch.tv https://clips.twitch.tv https://player.kick.com; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.mzstatic.com https://i.vimeocdn.com https://image.tmdb.org; media-src * data: blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://player.vimeo.com https://w.soundcloud.com https://player.twitch.tv https://clips.twitch.tv https://player.kick.com; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=()
