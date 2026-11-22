@@ -107,10 +107,10 @@ const TEXT = {
     pick: '✿ Pick it',
     plantSeed: 'Plant a seed',
     noSeeds: 'No seeds yet: one comes every 30 watched minutes',
-    growLine: 'Next stage {s} min · bloom {b} min',
+    growLine: 'Next stage in {n} min',
     growLast: 'Blooms in {n} min',
     growTitle: 'Minutes of the film playing: plants grow only while the film plays.',
-    waterLine: 'Water lasts {n} more min',
+    waterLine: '{n} min of water, then {x}× slower',
     waterLow: 'Water runs out in {n} min: water it',
     waterDry: 'Dry: grows {x}× slower. Water it!',
     waterTitle: 'Watering gives full speed for {n} film minutes. A dry plant grows {x}× slower.',
@@ -220,10 +220,10 @@ const TEXT = {
     pick: '✿ Topla',
     plantSeed: 'Tohum ek',
     noSeeds: 'Henüz tohum yok: her 30 izlenen dakikada bir gelir',
-    growLine: 'Sonraki aşama {s} dk · açması {b} dk',
+    growLine: 'Sonraki aşamaya {n} dk',
     growLast: 'Açmasına {n} dk',
     growTitle: 'Film oynarken geçen dakikalar: bitkiler yalnızca film oynarken büyür.',
-    waterLine: 'Su {n} dk daha yeter',
+    waterLine: '{n} dk su var, sonra {x} kat yavaş',
     waterLow: 'Su {n} dk sonra bitiyor: sula',
     waterDry: 'Kurudu: {x} kat yavaş büyür. Sula!',
     waterTitle: 'Sulamak {n} film dakikası boyunca tam hız verir. Kuru bitki {x} kat yavaş büyür.',
@@ -396,9 +396,12 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
   const growText = el('span', { class: 'wg-meter-text' });
   const waterFill = el('span', { class: 'wg-meter-fill' });
   const waterText = el('span', { class: 'wg-meter-text' });
-  const growRow = el('span', { class: 'wg-meter-row wg-grow' }, el('span', { class: 'wg-meter', 'aria-hidden': 'true' }, growFill), growText);
-  const waterRow = el('span', { class: 'wg-meter-row wg-water' }, el('span', { class: 'wg-meter', 'aria-hidden': 'true' }, waterFill), waterText);
-  const meters = el('small', { class: 'wg-meters' }, growRow, waterRow);
+  const bloomText = el('span', { class: 'wg-meter-text' });
+  const icon = (glyph: string) => el('span', { class: 'wg-meter-icon', 'aria-hidden': 'true' }, glyph);
+  const growRow = el('span', { class: 'wg-meter-row wg-grow' }, icon('🌱'), el('span', { class: 'wg-meter', 'aria-hidden': 'true' }, growFill), growText);
+  const bloomRow = el('span', { class: 'wg-meter-row wg-bloom' }, icon('🌸'), bloomText);
+  const waterRow = el('span', { class: 'wg-meter-row wg-water' }, icon('💧'), el('span', { class: 'wg-meter', 'aria-hidden': 'true' }, waterFill), waterText);
+  const meters = el('small', { class: 'wg-meters' }, growRow, bloomRow, waterRow);
   const action = el('div', { class: 'wg-action' }, el('span', { class: 'wg-action-words' }, actionTitle, actionText, meters), actionButtons);
 
   // ---- The album: every plant, found ones in colour ----
@@ -587,16 +590,21 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
     const min = (seconds: number) => Math.max(1, Math.ceil(seconds / 60 - 1e-9));
     const bloomS = secondsTo(p, 1, lit);
     const lastStage = nextStageAt(p) >= 1;
-    const words = lastStage ? t('growLast', { n: min(bloomS) }) : t('growLine', { s: min(secondsTo(p, nextStageAt(p), lit)), b: min(bloomS) });
-    growText.textContent = lit ? `✨ ${words}` : words;
+    const spark = lit ? '✨ ' : '';
+    // The bud's next stage is the bloom: the first line says so, the second stays (same height) and repeats it quietly.
+    growText.textContent = spark + (lastStage ? t('growLast', { n: min(bloomS) }) : t('growLine', { n: min(secondsTo(p, nextStageAt(p), lit)) }));
+    bloomText.textContent = t('growLast', { n: min(bloomS) });
+    bloomRow.title = t('growTitle');
+    growText.title = growText.textContent;
+    bloomText.title = bloomText.textContent;
     growFill.style.width = `${Math.round(p.growth * 100)}%`;
     growRow.title = lit ? `${t('lampOn', { n: Math.round(LAMP_BONUS * 100) })}. ${t('growTitle')}` : t('growTitle');
     const left = waterSecondsLeft(p);
     const slower = Math.round(1 / DRY_SPEED);
-    waterText.textContent = left <= 0 ? t('waterDry', { x: slower }) : p.water < THIRSTY ? t('waterLow', { n: min(left) }) : t('waterLine', { n: min(left) });
+    waterText.textContent = left <= 0 ? t('waterDry', { x: slower }) : p.water < THIRSTY ? t('waterLow', { n: min(left) }) : t('waterLine', { n: min(left), x: slower });
     waterFill.style.width = `${Math.round(Math.max(0, p.water) * 100)}%`;
     waterRow.classList.toggle('low', p.water < THIRSTY);
-    waterRow.title = t('waterTitle', { n: WATER_LAST_S / 60, x: slower });
+    waterRow.title = `${waterText.textContent}. ${t('waterTitle', { n: WATER_LAST_S / 60, x: slower })}`;
   }
 
   function draw(): void {
