@@ -9007,10 +9007,19 @@ html.is-touch:not(.has-mouse) .theater.dock-mode.dock-idle .fs-dock:not(:has(:fo
   /* GW4 (owner, 17 Nov 2026): the same while a game is open. Opening, playing or closing a game never moves or resizes
      the video and the side panel; a game in the video's place scales to that box (`refit`). 212 = what is really above
      and below the picture (top bar, link box, "Now playing" line, the card's padding). */
+  /* Card UI5 (owner's friend, 22 Nov 2026: "the video sits high"): the room stops a small plain band above the window's
+     bottom (`--room-band`, no footer or panel in it), so the video's card reads as centred; the side panel ends on the
+     same line. The band is added to what lies around the picture (`--stage-over`), so nothing grows past the window. */
   .in-room:not(.shell, .shorts-view, .tv-mode, .phone, .tablet-up) main {
-    --stage-over: 212px;
+    --room-band: clamp(24px, 4.5dvh, 56px);
+    --stage-over: calc(212px + var(--room-band) - 12px);
     display: flex;
     flex-direction: column;
+  }
+
+  /* As specific as the bigger room's `main` padding above, so the band wins over its 12 px. */
+  html.in-room:not(.shell, .shorts-view, .tv-mode, .phone, .tablet-up) main {
+    padding-bottom: var(--room-band);
   }
 
   .in-room:not(.shell, .shorts-view, .tv-mode, .phone, .tablet-up) .room:not(.shorts) {
