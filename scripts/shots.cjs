@@ -461,6 +461,7 @@ const SCREENS = {
       await p.evaluate(() => window.__swmLab.run('together.layout', 'sound'));
     },
   },
+  'kick-dialog': { what: 'Card UX7: the host presses ✕ "Remove from room" on Alex: our own centred dialog names the person and says what happens (never the browser\'s "<address> says:" box)', room: true, keepLab: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => void window.__swmLab.run('ui.kickDialog', 'Alex')); await p.waitForSelector('.confirm-dialog'); await wait(300); } },
   'camera-refused': { what: 'Card CAM2: 📷 pressed and the browser refused the camera: a message next to the 📷 says why and how to allow it', room: true, after: (p) => camera(p, 'blocked') },
   ...Object.fromEntries(
     ['me', 'view', 'room', 'rules', 'schedule', 'sound', 'about'].map((sec) => [
@@ -474,6 +475,7 @@ const SCREEN_FOR = [
   [/^docs\/|\.md$|^\.github\/|^scripts\/(?!shots)/, []],
   [/^apps\/web\/src\/ui\/chat\.ts$/, ['chat-delete', 'room']],
   [/^apps\/web\/src\/ui\/(ptt-key|talk-window)/, ['sound-settings', 'together', 'room']],
+  [/^apps\/web\/src\/ui\/(confirm|people)\.ts$/, ['kick-dialog']],
   [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-1', 'camera-2', 'camera-3', 'camera-4', 'camera-5', 'camera-6', 'camera-pin', 'camera-strip', 'camera-hover', 'camera-grid', 'camera-refused', 'room']],
   [/^apps\/web\/src\/ui\/together-compact/, ['together', 'together-compact', 'room']],
   [/^apps\/web\/public\/help/, ['help']],

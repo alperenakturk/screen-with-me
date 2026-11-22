@@ -3,7 +3,7 @@ import { el } from '../dom.ts';
 import { t, type I18nKey } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import { avatarNode } from './avatar.ts';
-import { confirmDialog } from './confirm.ts';
+import { confirmDialog, noticeDialog } from './confirm.ts';
 import { flashHint } from './hint.ts';
 import { icon } from './icons.ts';
 import { debugHooks } from '../debug-lab.ts';
@@ -338,7 +338,7 @@ export function createReactions(
       send({ t: 'sticker-add', data });
     } catch (error) {
       const code = error instanceof Error && ['type', 'too_big'].includes(error.message) ? error.message : 'broken';
-      alert(t(`stickerError.${code}` as I18nKey));
+      void noticeDialog(t(`stickerError.${code}` as I18nKey));
     }
   });
 

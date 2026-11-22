@@ -2,6 +2,7 @@ import type { BanEntry, ClientMessage, Member } from '@swm/shared/protocol';
 import { el } from '../dom.ts';
 import { avatarNode } from './avatar.ts';
 import { t } from '../i18n.ts';
+import { kickDialog } from './confirm.ts';
 
 /**
  * Kişiler sekmesi: odadakiler, oda yöneticisi (👑), yönetici için "çıkar" butonu
@@ -31,7 +32,7 @@ export function createPeoplePanel(root: HTMLElement, send: (message: ClientMessa
         const isMe = member.id === myId;
         const kick = el('button', { type: 'button', class: 'icon-btn kick', title: t('kick'), 'aria-label': t('kick') }, '✕');
         kick.addEventListener('click', () => {
-          if (confirm(t('kickConfirm', { name: member.name }))) send({ t: 'kick', id: member.id });
+          void kickDialog(member.name).then((yes) => yes && send({ t: 'kick', id: member.id }));
         });
         // Hand the host role to them (0.9.93.2).
         const crown = el('button', { type: 'button', class: 'icon-btn make-host', title: t('makeHost'), 'aria-label': t('makeHost') }, '👑');

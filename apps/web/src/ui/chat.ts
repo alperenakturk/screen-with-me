@@ -2,7 +2,7 @@ import { CHAT_MAX_LENGTH, cleanChatText, personOf, type ChatMessage, type Client
 import { el } from '../dom.ts';
 import { avatarNode } from './avatar.ts';
 import { lang, t, type I18nKey } from '../i18n.ts';
-import { confirmDialog } from './confirm.ts';
+import { confirmDialog, noticeDialog } from './confirm.ts';
 import { load, save } from '../storage.ts';
 import { linkify } from './links.ts';
 import { setIcon } from './icons.ts';
@@ -182,7 +182,7 @@ export function createChatPanel(
       data = await (await import('@swm/shared/sticker-file')).fileToChatImage(file);
     } catch (error) {
       const code = error instanceof Error && ['type', 'too_big'].includes(error.message) ? error.message : 'broken';
-      alert(t(`chatImageError.${code}` as I18nKey));
+      void noticeDialog(t(`chatImageError.${code}` as I18nKey));
       return;
     }
     const caption = cleanChatText(input.value);

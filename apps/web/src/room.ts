@@ -83,7 +83,7 @@ import { createShortsFeed } from './ui/shorts-feed.ts';
 import { createFeedRow } from './ui/feed-row.ts';
 import { createPins } from './ui/pins.ts';
 import { closeNextCard, showNextCard } from './ui/end-card.ts';
-import { confirmDialog } from './ui/confirm.ts';
+import { confirmDialog, copyTextDialog, kickDialog } from './ui/confirm.ts';
 import { openExternalLink } from './ui/links.ts';
 import { createSearch } from './ui/search.ts';
 import { createSources } from './ui/sources.ts';
@@ -1236,7 +1236,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     },
     isHost: () => myId !== null && myId === hostId,
     kick: (member) => {
-      if (confirm(t('kickConfirm', { name: member.name }))) send({ t: 'kick', id: member.id });
+      void kickDialog(member.name).then((yes) => yes && send({ t: 'kick', id: member.id }));
     },
     makeHost: (member) => void askMakeHost(member),
     messagePrivately: (member) => openPrivate(member),
@@ -1399,6 +1399,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     'keydown',
     (event) => {
       if (!document.querySelector('.dialog-backdrop:not([hidden]), .recap-backdrop') || isTyping(event.target)) return;
+      // Card UX7: Enter answers our own confirm dialog (ui/confirm.ts takes it and stops it there).
+      if (event.key === 'Enter' && document.querySelector('.confirm-backdrop')) return;
       if (isForwardedKey(event.key) || [' ', 'k', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown'].includes(event.key)) event.stopImmediatePropagation();
     },
     true,
@@ -4317,7 +4319,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       await navigator.clipboard.writeText(inviteUrl);
     } catch {
       // No clipboard: on a computer the link is shown to copy by hand; a phone already had its share sheet.
-      if (!canShare) window.prompt(t('invite'), inviteUrl);
+      if (!canShare) void copyTextDialog(t('invite'), inviteUrl);
       return;
     }
     text.textContent = t('copied');
@@ -4825,7 +4827,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     send({ t: 'settings', saved: true, name });
   });
   $('#save-off').addEventListener('click', () => {
-    if (confirm(t('saveOffConfirm'))) send({ t: 'settings', saved: false });
+    void confirmDialog({ icon: '🗑️', title: t('saveOffTitle'), text: t('saveOffConfirm'), yes: t('saveOffYes') }).then((yes) => yes && send({ t: 'settings', saved: false }));
   });
   $<HTMLInputElement>('#opt-autonext').addEventListener('change', (event) => {
     send({ t: 'settings', autoNext: (event.target as HTMLInputElement).checked });
@@ -4866,7 +4868,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       button.textContent = t('copied');
       setTimeout(() => (button.textContent = t('schedule.invite')), 1500);
     } catch {
-      window.prompt(t('invite'), text);
+      void copyTextDialog(t('invite'), text);
     }
   });
   $<HTMLInputElement>('#opt-wait').addEventListener('change', (event) => {

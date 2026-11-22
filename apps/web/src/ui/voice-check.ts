@@ -165,11 +165,10 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
     fill(speakerSel.s, 'audiooutput', before.speaker);
   }
 
-  /** CAM1: my live camera in the preview; a rear camera is not mirrored. */
+  /** CAM1: my live camera in the preview, never a mirror (card UX7), as the others see it. */
   function showLive(): void {
     const stream = opts.live?.stream() ?? null;
     preview.srcObject = stream;
-    preview.classList.toggle('rear', stream?.getVideoTracks()[0]?.getSettings().facingMode === 'environment');
     void preview.play().catch(() => {});
   }
   micSel.s.addEventListener('change', () => void startMic());

@@ -10,6 +10,7 @@ import { debugHooks } from './debug-lab.ts';
 import { applyTheme, currentTheme } from './themes.ts';
 import { THEME_IDS, resolveTheme } from '@swm/shared/themes';
 import { helpHref, lang, t, translate } from './i18n.ts';
+import { confirmDialog } from './ui/confirm.ts';
 import './home.css';
 
 /**
@@ -587,7 +588,8 @@ function savedRow(app: HTMLElement, room: SavedRoom): HTMLElement {
   const remove = el('button', { type: 'button', class: 'icon-btn', title: t('remove'), 'aria-label': t('remove') }, '✕');
   remove.addEventListener('click', async () => {
     if (room.mine) {
-      if (!confirm(t('unsaveHostConfirm', { name: room.name }))) return;
+      const yes = await confirmDialog({ icon: '🗑️', title: t('unsaveHostTitle', { name: room.name }), text: t('unsaveHostConfirm', { name: room.name }), yes: t('unsaveHostYes') });
+      if (!yes) return;
       const cid = load('cid');
       await fetch(`/api/rooms/${room.id}/unsave`, { method: 'POST', body: JSON.stringify({ cid }) }).catch(() => null);
     }

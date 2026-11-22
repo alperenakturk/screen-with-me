@@ -8,6 +8,8 @@ import { readTvLabSwitch, tvLab } from './tv-lab.ts';
 import { checkExtensionVersion } from './ext-update.ts';
 import { startDebugLab } from './debug-lab.ts';
 import { startDialogFocus } from './ui/dialog-focus.ts';
+// Card UX7: our own confirm dialog lives in the first chunk, which the home page and the room share (no extra file).
+import './ui/confirm.ts';
 import { isShell, replaceRemovedAvatars } from './storage.ts';
 import { startTurnNote } from './ui/turn-note.ts';
 

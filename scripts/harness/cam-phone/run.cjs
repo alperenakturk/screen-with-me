@@ -4,7 +4,7 @@
 //  2. the phone's camera row and person sheet fit the screen, nothing covers the message box;
 //  3. a camera switch goes in place: Alex never sees Sam's camera go off, the room says "switching" meanwhile, and
 //     Sam's picture moves again quickly;
-//  4. only the front camera's own preview is a mirror: a rear camera is not, and the others never see a mirror;
+//  4. no picture is ever a mirror (card UX7): not my own preview (front or rear camera, computer or phone), not the others';
 //  5. a picture that stops (Test Lab: "the others get no picture for N s") says "waiting for the picture…" and comes
 //     back by itself; a paused picture plays again; the Test Lab's Status lists every camera picture.
 //
@@ -176,14 +176,14 @@ const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name
 
   // ---- 4. Mirrors ----
   const tf = (page, sel) => page.evaluate((sel) => (document.querySelector(sel) ? getComputedStyle(document.querySelector(sel)).transform : 'none'), sel);
-  check(/^matrix\(-1/.test(await tf(alex.page, '.cam-tile.mine video')), 'front camera: my own preview is a mirror (computer)');
+  check((await tf(alex.page, '.cam-tile.mine video')) === 'none', 'front camera: my own preview is not a mirror (computer, card UX7)');
   check((await tf(alex.page, remoteOnAlex)) === 'none', "nobody else's picture is a mirror");
-  check(/^matrix\(-1/.test(await tf(sam.page, '.ph-cam .face-cam.mine')), 'front camera: my own preview is a mirror (phone)');
+  check((await tf(sam.page, '.ph-cam .face-cam.mine')) === 'none', 'front camera: my own preview is not a mirror (phone, card UX7)');
   await sam.page.evaluate(() => (window.__facing = 'environment'));
   await sam.page.evaluate(() => window.__swmLab.run('voice.switchCam'));
   await until(() => sam.page.evaluate(() => document.documentElement.dataset.swmCamFacing === 'environment'), 5000);
   await sam.page.waitForTimeout(400);
-  check((await tf(sam.page, '.ph-cam .face-cam.mine')) === 'none', 'rear camera: my own preview is not a mirror (moving left looks left)');
+  check((await tf(sam.page, '.ph-cam .face-cam.mine')) === 'none', 'rear camera: my own preview is not a mirror either');
   check((await tf(alex.page, remoteOnAlex)) === 'none', 'rear camera: what the others see is not a mirror either');
   await sam.page.evaluate(() => (window.__facing = 'user'));
   await sam.page.evaluate(() => window.__swmLab.run('voice.switchCam'));

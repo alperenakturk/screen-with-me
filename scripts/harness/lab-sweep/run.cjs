@@ -22,8 +22,9 @@ const LANGS = pick('LANGS', ['en', 'tr']);
 const TABS = pick('TABS', ['status', 'friends', 'video', 'scenarios', 'screen', 'log']);
 /** Commands that fail on purpose. */
 const EXPECTED_RED = new Set(['lab.selfTest', 'scenario.selfTest']);
-/** Commands the sweep leaves to their own checks: they reload, leave the page or switch the lab off. */
-const SKIP = new Set(['lab.reload', 'lab.firstVisit', 'lab.off', 'round.n2old', 'round.n4']);
+/** Commands the sweep leaves to their own checks: they reload, leave the page, switch the lab off or wait for an
+ * answer (`ui.kickDialog`: the knock harness answers it, card UX7). */
+const SKIP = new Set(['lab.reload', 'lab.firstVisit', 'lab.off', 'round.n2old', 'round.n4', 'ui.kickDialog']);
 /** Run in this order where it matters (the rest follow in the lab's order). */
 const FIRST = ['friends.add'];
 const LAST = ['friends.removeAll'];

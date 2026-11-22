@@ -29,6 +29,7 @@ import { createVideoLab } from './lab-video.ts';
 import { createScenarios } from './lab-scenarios.ts';
 import { createTestRound, ROUND_PREFIX } from './lab-round.ts';
 import { both, errorText, say } from './lab-text.ts';
+import { confirmDialog, kickDialog } from './confirm.ts';
 import './test-lab.css';
 
 const TEXT = {
@@ -439,6 +440,12 @@ function toggle(label: HTMLElement, on: boolean, change: (on: boolean) => void, 
 export function mountDebugPanel(): void {
   if (document.querySelector('#debug-panel-root')) return;
   let tx = currentText();
+  /** Card UX7: our own dialog, never the browser's `confirm()`. */
+  const askFirstVisit = async (): Promise<void> => {
+    if (!(await confirmDialog({ icon: '🌱', title: tx.firstTime, text: tx.firstAsk, yes: tx.reload }))) return;
+    forgetVisits();
+    location.reload();
+  };
   // LABTR: the lab follows the page's language. Fixed labels register here and are set again on `langchange`; lists,
   // status lines and commands are drawn from `tx` / `say` each time anyway.
   const labels: (() => void)[] = [];
@@ -474,7 +481,10 @@ export function mountDebugPanel(): void {
     { id: 'lab.clearErrors', title: { en: 'Lab: clear the errors', tr: 'Pano: hataları temizle' }, help: { en: 'Empties the list of recent errors; 🐞 turns back to normal.', tr: 'Son hatalar listesini boşaltır; 🐞 normale döner.' }, tab: 'status', run: () => { clearDebugErrors(); fab.classList.remove('has-error'); draw(); } },
     { id: 'lab.selfTest', title: { en: 'Lab: self-test (a command that fails)', tr: 'Pano: kendini dene (bozuk bir komut)' }, help: { en: 'Runs a command that fails on purpose: you see a red line in the log and the room keeps working.', tr: 'Bilerek bozulan bir komut çalışır: kayıtta kırmızı bir satır görürsün, oda çalışmaya devam eder.' }, tab: 'log', run: () => { throw labFail({ en: 'self-test: this error is expected', tr: 'kendini deneme: bu hata bekleniyor' }); } },
     { id: 'lab.reload', title: { en: 'Lab: reload the page', tr: 'Pano: sayfayı yenile' }, help: { en: 'Reloads this tab; the lab stays on.', tr: 'Bu sekmeyi yeniler; pano açık kalır.' }, tab: 'status', run: () => location.reload() },
-    { id: 'lab.firstVisit', title: { en: 'Lab: start as a first-time visitor', tr: 'Pano: ilk kez gelen biri gibi başla' }, help: { en: 'Forgets my name, avatar, tips and room names in this browser (never the browser id), then reloads.', tr: 'Bu tarayıcıdaki adımı, avatarımı, ipuçlarını ve oda adlarını unutur (tarayıcı kimliğini asla), sonra yeniler.' }, tab: 'screen', run: () => { if (confirm(tx.firstAsk)) { forgetVisits(); location.reload(); } } },
+    { id: 'lab.firstVisit', title: { en: 'Lab: start as a first-time visitor', tr: 'Pano: ilk kez gelen biri gibi başla' }, help: { en: 'Forgets my name, avatar, tips and room names in this browser (never the browser id), then reloads.', tr: 'Bu tarayıcıdaki adımı, avatarımı, ipuçlarını ve oda adlarını unutur (tarayıcı kimliğini asla), sonra yeniler.' }, tab: 'screen', run: () => void askFirstVisit() },
+    // Card UX7: our own kick dialog for a made-up Alex (nobody is removed), and whether my own camera is a mirror.
+    { id: 'ui.kickDialog', title: { en: 'Room: show the "remove from the room" dialog', tr: 'Oda: "odadan çıkar" penceresini göster' }, help: { en: 'Opens the kick question for a made-up Alex (or the name typed after the command); nobody is removed. Writes what you pressed (yes / no) into the log.', tr: 'Uydurma bir Alex (ya da komuttan sonra yazılan ad) için çıkarma sorusunu açar; kimse çıkarılmaz. Neye bastığını (yes / no) kayda yazar.' }, tab: 'screen', run: async (arg?: string) => ((await kickDialog(arg || 'Alex')) ? 'yes' : 'no') },
+    { id: 'voice.myCamTransform', title: { en: 'Camera: is my own picture a mirror?', tr: 'Kamera: kendi görüntüm ayna mı?' }, help: { en: 'Writes the transform of each of my own camera pictures into the log; "none" everywhere means none of them is a mirror.', tr: 'Kendi kamera görüntülerimin her birinin dönüşümünü kayda yazar; her yerde "none" hiçbirinin ayna olmadığı demek.' }, tab: 'status', run: () => JSON.stringify([...document.querySelectorAll<HTMLElement>('.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .person-cam.mine, .voice-check-video')].map((v) => getComputedStyle(v).transform)) },
     { id: 'lab.off', title: { en: 'Lab: turn the lab off', tr: 'Pano: panoyu tamamen kapat' }, help: { en: 'Removes the lab from this tab (same as ?debug=0).', tr: 'Panoyu bu sekmeden kaldırır (?debug=0 ile aynı).' }, tab: 'status', run: () => turnOff() },
   ];
   const unregisterOwn = debugHooks.register('lab', () => ({ commands: own }));
@@ -894,11 +904,7 @@ export function mountDebugPanel(): void {
     draw();
   });
   reloadButton.addEventListener('click', () => location.reload());
-  firstButton.addEventListener('click', () => {
-    if (!confirm(tx.firstAsk)) return;
-    forgetVisits();
-    location.reload();
-  });
+  firstButton.addEventListener('click', () => void askFirstVisit());
   function turnOff(): void {
     friends.close();
     offFriends();
