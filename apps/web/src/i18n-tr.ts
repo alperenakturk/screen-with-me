@@ -399,6 +399,7 @@ export const tr: Record<I18nKey, string> = {
   'quiz.cat.screen': 'Film ve dizi',
   'quiz.cat.games': 'Oyunlar',
   'quiz.cat.travel': 'Seyahat',
+  'quiz.cat.psychology': 'Psikoloji',
   'quiz.joker': '50:50',
   'quiz.jokerTitle': 'Joker: iki yanlış şıkkı kaldırır (oyunda bir kez)',
   'quiz.jokerUsed': 'Jokerini kullandın',

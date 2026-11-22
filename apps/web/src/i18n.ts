@@ -397,6 +397,7 @@ const en = {
   'quiz.cat.screen': 'Film and TV',
   'quiz.cat.games': 'Games',
   'quiz.cat.travel': 'Travel',
+  'quiz.cat.psychology': 'Psychology',
   'quiz.joker': '50:50',
   'quiz.jokerTitle': 'Joker: removes two wrong options (once per game)',
   'quiz.jokerUsed': 'You used your joker',
