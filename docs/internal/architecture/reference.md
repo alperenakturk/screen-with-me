@@ -2396,7 +2396,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `[data-takes-keys]` board is not one); (2) an open modal (`.dialog-backdrop:not([hidden])`, `.recap-backdrop`,
   `dialog[open]`) or a focused `[role=dialog|menu|listbox]` / `.lab-drawer`; (3) the open game (`addGameKeys`: Five
   Frames and the Duel's letters / Enter / Backspace via `games/word-keys.ts` `routeKeys`, Sea Battle's R while placing,
-  the How-to-play cards' ← / → / Enter / Esc while they show), with the game pressed last winning when two want a key;
+  the How-to-play cards' ← / → / Enter / Esc while they show), the game opened last asking first;
   (4) a focused tab list, radio group, slider or grid keeps its arrows, Space, Enter, Home, End; a button reached with
   Tab (`tabbing`: a Tab since the last mouse press or move) keeps Space and Enter; (5) the room's keys (`addRoomKey`,
   `room.ts`): `play` Space / K (everywhere a video shows: room view, fullscreen, Shorts, with a side game or chat open;

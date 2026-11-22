@@ -3365,7 +3365,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // game takes only the keys it uses (Five Frames' letters, Sea Battle's R), so Space and the arrows work beside one.
   addRoomKey({
     id: 'play',
-    keys: 'Space / K',
     // Everywhere the room shows a video: the room view, fullscreen, the Shorts view, with a side game or chat open.
     run: (event) => {
       if ((event.key !== ' ' && event.key.toLowerCase() !== 'k') || !plainKey(event) || tv || !current) return false;
@@ -3378,7 +3377,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // focused <video> (its own keys seek).
   addRoomKey({
     id: 'seek',
-    keys: '← / →',
     run: (event) => {
       if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || !plainKey(event) || shortsOn || isShell || tv) return false;
       if (event.target instanceof HTMLVideoElement) return false;
@@ -3388,18 +3386,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     },
   });
   setKeyInfo(() => ({
-    paused: roomState?.paused ?? null,
     playerPaused: current ? current.player.isPaused() : null,
     time: current ? Math.round(current.player.getTime()) : null,
     shorts: shortsOn,
-    item: roomState?.item?.id ?? null,
     cinema: document.documentElement.classList.contains('cinema-on'),
-    focus: document.activeElement === document.body ? 'page' : document.activeElement?.tagName.toLowerCase() ?? null,
   }));
   // The Shorts view: ↓ / Page Down the next Short, ↑ / Page Up the previous one (card SHW1 adds the slide here).
   addRoomKey({
     id: 'shorts',
-    keys: '↑ / ↓ (Page Up / Page Down)',
     run: (event) => {
       if (!shortsOn || !plainKey(event)) return false;
       const next = event.key === 'ArrowDown' || event.key === 'PageDown';
@@ -3600,7 +3594,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card KB1: T is one of the room's keys in the key router (a game that types T, Five Frames, gets it first).
     addRoomKey({
       id: 'cinema',
-      keys: 'T',
       run: (event) => {
         if (event.key.toLowerCase() !== 't' || event.ctrlKey || event.metaKey || event.altKey || !cinemaOk() || busy()) return false;
         // In fullscreen T always means "cinema mode" (out of fullscreen into it).

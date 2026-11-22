@@ -46,7 +46,7 @@ async function room(browser, link) {
   const map = async () => JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('keys.map')).text)).replace(/^[^{]*/, ''));
   await until(async () => {
     const m = await map();
-    return m.now.item && m.now.playerPaused === false;
+    return m.now.playerPaused === false;
   }, 15000);
   return { ctx, page, errors, map };
 }
@@ -66,7 +66,7 @@ const unfocus = (page) => page.evaluate(() => document.activeElement instanceof 
   const a = await room(browser, 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
   let m = await a.map();
   check(m.now.playerPaused === false, 'the video plays', m.now);
-  check(['play', 'seek', 'shorts', 'cinema'].every((id) => m.room.some((k) => k.id === id)), 'keys.map lists the room keys play, seek, shorts, cinema', m.room);
+  check(['play', 'seek', 'shorts', 'cinema'].every((id) => m.room.includes(id)), 'keys.map lists the room keys play, seek, shorts, cinema', m.room);
   check(m.order.join('>') === 'typing>dialog>game>widget>room', 'keys.map shows the priority typing > dialogs > game > focused widget > room', m.order);
 
   // The page has the focus.

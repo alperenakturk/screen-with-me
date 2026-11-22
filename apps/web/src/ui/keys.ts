@@ -16,7 +16,7 @@ export interface GameKeys {
   id: string;
   /** Which keys it takes, for `keys.map` ("letters, Enter, Backspace"). */
   keys: string;
-  /** The game's box: a press inside it makes it the game keys go to first when two are open. */
+  /** The game's box (the game counts as open while it is on the page). */
   root: HTMLElement;
   /** True when it uses this key now (it is shown, a round is on, no cards over it …). */
   wants(event: KeyboardEvent): boolean;
@@ -26,14 +26,11 @@ export interface GameKeys {
 /** One of the room's own keys. `run` returns false when it does nothing now (the key then goes on). */
 export interface RoomKey {
   id: string;
-  keys: string;
   run(event: KeyboardEvent): boolean;
 }
 
 const games: GameKeys[] = [];
 const room: RoomKey[] = [];
-/** The game pressed last (it wins when two games want the same key). */
-let lastGame: GameKeys | null = null;
 /** Who took the last key, for the lab and the harness. */
 let lastRoute = '';
 
@@ -71,11 +68,9 @@ function keyboardButton(target: EventTarget | null): boolean {
   return target.matches('button, a[href], summary, [role="button"], input[type="checkbox"], input[type="radio"], input[type="button"], input[type="submit"]');
 }
 
+/** The game registered last (the one opened last) asks first. */
 function pickGame(event: KeyboardEvent): GameKeys | null {
-  const order = lastGame && games.includes(lastGame) ? [lastGame, ...games.slice().reverse()] : games.slice().reverse();
-  for (const game of order) {
-    if (game.root.isConnected && game.wants(event)) return game;
-  }
+  for (let i = games.length - 1; i >= 0; i--) if (games[i]!.root.isConnected && games[i]!.wants(event)) return games[i]!;
   return null;
 }
 
@@ -131,15 +126,9 @@ if (typeof window !== 'undefined') {
 /** A game takes its keys while it is open; returns the cleanup (call it when the game closes). */
 export function addGameKeys(game: GameKeys): () => void {
   games.push(game);
-  const onDown = () => {
-    lastGame = game;
-  };
-  game.root.addEventListener('pointerdown', onDown, true);
   return () => {
     const at = games.indexOf(game);
     if (at >= 0) games.splice(at, 1);
-    if (lastGame === game) lastGame = null;
-    game.root.removeEventListener('pointerdown', onDown, true);
   };
 }
 
@@ -164,14 +153,14 @@ export function setKeyInfo(fn: () => Record<string, unknown>): void {
 }
 
 /** The active table, top priority first (Test Lab `keys.map`, the harness). */
-export function keyMap(): { order: string[]; games: { id: string; keys: string; open: boolean }[]; room: { id: string; keys: string }[]; last: string; now: Record<string, unknown> } {
+export function keyMap(): { order: string[]; games: { id: string; keys: string; open: boolean }[]; room: string[]; last: string; now: Record<string, unknown> } {
   return {
     order: ['typing', 'dialog', 'game', 'widget', 'room'],
     games: games
       .slice()
       .reverse()
       .map((g) => ({ id: g.id, keys: g.keys, open: g.root.isConnected && g.root.closest('[hidden]') === null })),
-    room: room.map((k) => ({ id: k.id, keys: k.keys })),
+    room: room.map((k) => k.id),
     last: lastRoute,
     now: roomInfo(),
   };
