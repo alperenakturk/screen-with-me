@@ -4463,6 +4463,24 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     );
   }
   $('#dock-rate').addEventListener('click', () => send({ t: 'rate-start' }));
+  debugHooks.register('film-rate', () => ({
+    commands: [
+      {
+        id: 'film.rate',
+        tab: 'screen',
+        run: () => {
+          if (!amHost()) return 'not host';
+          send({ t: 'rate-start' });
+          return 'asked';
+        },
+      },
+      {
+        id: 'film.rate.state',
+        tab: 'status',
+        run: async () => JSON.stringify({ button: !$('#dock-rate').hidden, ...((await rateChunk())?.rateState() ?? {}) }),
+      },
+    ],
+  }));
   const recapChunk = () => loadChunk(() => import('./ui/recap.ts'));
   /** Seconds watched together, with the time since the server's last word while the room plays with two or more. */
   const recapSec = () => {
