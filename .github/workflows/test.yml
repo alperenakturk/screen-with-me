@@ -308,6 +308,11 @@ jobs:
       - name: Player letterbox never white
         run: node scripts/harness/player-letterbox/run.cjs http://localhost:8787
 
+      # Card SRC3-fix1 part 3: on a computer the video's box takes the picture's ratio (4:3, 9:16; 16:9 unchanged),
+      # centred, no scrolling, cinema mode too, a game in the video's place gets the full box, a phone keeps its layout.
+      - name: Video box takes the picture's ratio
+        run: node scripts/harness/video-aspect/run.cjs http://localhost:8787
+
       # Card CAM2: cameras on a laptop at 1366 and 1920 (a window folded before opens with my picture, the friend gets
       # it, a refused camera says why and how next to the 📷 pressed, the Test Lab's camera.open).
       - name: Laptop cameras

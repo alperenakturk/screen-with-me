@@ -59,6 +59,13 @@ export function createVimeoPlayer(container: HTMLElement, id: string, hash: stri
   let timeAt = performance.now();
   let duration = 0;
   let muted = false;
+  /** Card SRC3-fix1 part 3: the picture's size (`getVideoWidth` / `getVideoHeight` answers), 0 while unknown. */
+  let videoWidth = 0;
+  let videoHeight = 0;
+  const askSize = () => {
+    send('getVideoWidth');
+    send('getVideoHeight');
+  };
   /** The pending play's answer (`play()` waits for "play" back or a refusal). */
   let settle: ((result: 'ok' | 'blocked') => void) | null = null;
   /** `timeupdate`s in a row that moved forward while we thought the video stood (see "timeupdate"). */
@@ -85,12 +92,14 @@ export function createVimeoPlayer(container: HTMLElement, id: string, hash: stri
       ready = true;
       for (const name of EVENTS) send('addEventListener', name);
       send('getDuration');
+      askSize();
       for (const { method, value } of queued.splice(0)) send(method, value);
       resolve(adapter);
     };
     const started = () => {
       advances = 0;
       ended = false;
+      if (!videoWidth || !videoHeight) askSize(); // Some embeds only know the size once the video loaded.
       settle?.('ok');
       settle = null;
       if (playing) return;
@@ -103,7 +112,10 @@ export function createVimeoPlayer(container: HTMLElement, id: string, hash: stri
       if (message === null) return;
       if (message.kind === 'ready') return becomeReady();
       if (message.kind === 'answer') {
+        const value = typeof message.value === 'number' && Number.isFinite(message.value) && message.value > 0 ? message.value : 0;
         if (message.method === 'getDuration') setTime(undefined, message.value);
+        else if (message.method === 'getVideoWidth') videoWidth = value;
+        else if (message.method === 'getVideoHeight') videoHeight = value;
         return;
       }
       const { info } = message;
@@ -198,6 +210,7 @@ export function createVimeoPlayer(container: HTMLElement, id: string, hash: stri
       onEvent: (listener) => {
         listeners.add(listener);
       },
+      getAspect: () => (videoWidth > 0 && videoHeight > 0 ? videoWidth / videoHeight : null),
       isMuted: () => muted,
       setMuted: (on) => {
         muted = on;

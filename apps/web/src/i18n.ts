@@ -1298,7 +1298,7 @@ const en = {
   voiceJoined: '🎙 {name} joined voice',
   voiceLeft: '{name} left voice',
   left: '{name} left',
-  autoplayBlocked: 'Your browser blocked autoplay.',
+  autoplayBlocked: "Your browser didn't let the video start by itself.",
   startPlayback: 'Start watching',
   playerError: "This video can't be played here (its owner may have turned off playback on other sites).",
   'error.room_full': 'The room is full.',

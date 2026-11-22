@@ -55,9 +55,28 @@ export interface PlayerAdapter {
    * once, or when it gives up (never rejects). Meanwhile the player counts as paused and reports no play / pause.
    */
   prime?(): Promise<void>;
+  /**
+   * Card SRC3-fix1 part 3: the picture's own width / height (4:3 → 1.333), `null` while unknown or for a player that
+   * cannot tell (YouTube, SoundCloud, Twitch: the room keeps 16:9). The room sizes the video's box to it on a computer.
+   */
+  getAspect?(): number | null;
   /** Captions: `null` = this video has none (the button stays hidden). */
   captions?(): boolean | null;
   setCaptions?(on: boolean): void;
 }
 
 export type PlayerEvent = 'play' | 'pause' | 'ratechange';
+
+/** The room's video box ratio when nothing better is known. */
+export const DEFAULT_ASPECT = 16 / 9;
+
+/**
+ * Card SRC3-fix1 part 3: the ratio the room's video box takes for a picture of `width` × `height`, or `null` to keep
+ * the default 16:9 box (unknown size, or within 3% of 16:9, so a 1920×1088 file does not shrink the box by 6 px).
+ * Clamped to 9:16 … 21:9 so an odd file never makes a sliver or a strip.
+ */
+export function boxAspect(width: number, height: number): number | null {
+  if (!(width > 0) || !(height > 0) || !Number.isFinite(width) || !Number.isFinite(height)) return null;
+  const ratio = Math.min(21 / 9, Math.max(9 / 16, width / height));
+  return Math.abs(ratio / DEFAULT_ASPECT - 1) < 0.03 ? null : Math.round(ratio * 10000) / 10000;
+}

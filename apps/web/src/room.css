@@ -9761,11 +9761,37 @@ html:not(.phone) .room.fresh #sync-test {
   right: 0;
 }
 
+/* Card SRC3-fix1 part 3 (owner: "the box takes the video's ratio"): on a computer, a picture that is not 16:9 (4:3,
+   9:16 …; room.ts `watchAspect`, `--video-ar` = width / height) keeps the box's height and narrows its width to the
+   picture, centred in the card, the rail on its right edge; a picture wider than the box keeps the full width
+   (`max-width`) and the player puts thin black bands above and below. A table in the video's place
+   (`#game-stage.stage`) gets today's full box back while it is open: a game is not squeezed into a 9:16 strip.
+   Phones, tablets, Shorts, the film page and fullscreen keep their layouts; cinema mode sizes its own box from
+   `--video-ar` (below). */
+@media (min-width: 861px) {
+  .in-room:not(.shell, .shorts-view, .tv-mode, .phone, .tablet-up) .room:not(.shorts, .cinema) .theater.has-ar:not(:fullscreen, .fake-fs, .pseudo-fs) > .player-wrap:not(:has(#game-stage.stage:not([hidden]))) {
+    align-self: center;
+    width: auto;
+    max-width: calc(100% - 58px);
+    /* The ratio is the picture's (content box); the rail, when it shows, is padding on the right: the box grows by the
+       rail instead of the picture shrinking for it. */
+    box-sizing: content-box;
+    aspect-ratio: var(--video-ar);
+    padding-right: 0;
+    transition: padding-right 0.22s ease;
+  }
+
+  html.in-room:not(.phone, .shell, .shorts-view, .tv-mode, .tablet-up) .room:not(.shorts, .cinema) .theater.has-ar.side-rail.dock-mode:not(:fullscreen, .fake-fs, .pseudo-fs):is(:not(.dock-idle), :has(.fs-dock:hover, .dock-pop:not([hidden]))) > .player-wrap:not(:has(#game-stage.stage:not([hidden]))),
+  html.is-touch.in-room:not(.phone, .has-mouse, .shell, .shorts-view, .tv-mode, .tablet-up) .room:not(.shorts, .cinema) .theater.has-ar.side-rail.dock-mode:not(:fullscreen, .fake-fs, .pseudo-fs) > .player-wrap:not(:has(#game-stage.stage:not([hidden]))) {
+    padding-right: var(--rail-w);
+  }
+}
+
 /* Cinema mode (card 14, docs/internal/design/cinema-mode.md): on a computer the page around the video goes near-black,
    the video takes the largest 16:9 that fits beside the rail (1366×768 → 1223×688), the top bar hides until the mouse
    reaches the top edge, and chat comes as a strip under the video (never on it). `.side-hidden` stays as an alias. */
 html.cinema-on:not(.phone, .shell) .room.cinema:not(.shorts) .theater:not(:fullscreen, .fake-fs) {
-  --cw: min(100vw - 110px, (100dvh - 80px) * 16 / 9);
+  --cw: min(100vw - 110px, (100dvh - 80px) * (var(--video-ar, 16 / 9)));
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -9786,7 +9812,7 @@ html.cinema-on:not(.phone, .shell) .room.cinema:not(.shorts) .theater:not(:fulls
 html.cinema-on:not(.phone, .shell) .room.cinema:not(.shorts) .theater:not(:fullscreen, .fake-fs) .player-wrap {
   flex: none;
   width: calc(var(--cw) + 58px);
-  height: calc(var(--cw) * 9 / 16);
+  height: calc(var(--cw) / (var(--video-ar, 16 / 9)));
   aspect-ratio: auto;
   overflow: visible;
   border: 0;
