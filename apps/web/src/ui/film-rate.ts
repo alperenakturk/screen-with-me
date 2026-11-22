@@ -3,7 +3,7 @@ import { RATE_AGAIN, RATE_WORDS, topWord, type FilmRate, type RateAgain, type Ra
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 import { sessionLoad, sessionSave } from '../storage.ts';
-import { filmStrip } from './film-details.ts';
+import { filmStrip } from './film-strip.ts';
 import './film-rate.css';
 
 /**

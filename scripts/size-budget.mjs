@@ -20,7 +20,9 @@ const assets = join(dist, 'assets');
 // in both files so phone rules still come last on the room page (36.9 → 37.3 kB); the home page gains 31.5 kB.
 // The games window (games/stage.ts) became a lazy chunk (16 Nov 2026): JS 139.1 → 124.8 kB; the budget stays 145, the
 // room has room again for the next features.
-const BUDGET = { js: 145, css: 38, entryCss: 12 };
+// Card FILM1 (22 Nov 2026): JS 145 → 146. Main was at 144.8; the rail's 🔎 button, the `film` message and its two Test
+// Lab commands add ≈ 0.3 kB to the room chunk (the finder, the strip and their texts are lazy chunks).
+const BUDGET = { js: 146, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

@@ -4,7 +4,7 @@ import { chooseFacts, RECAP_SCENE_MS, STICKER_MARK, type Fact, type Recap, type 
 import { el } from '../dom.ts';
 import { lang, t, type I18nKey } from '../i18n.ts';
 import { runningAudio, soundsOn, soundVolume } from '../sound.ts';
-import { filmStrip } from './film-details.ts';
+import { filmStrip } from './film-strip.ts';
 import './recap.css';
 
 /**

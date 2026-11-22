@@ -1808,7 +1808,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         applyRate();
         break;
       case 'film':
-        applyFilm(message.itemId, message.film);
+        for (const item of [roomState?.item, ...queue.items]) if (item?.id === message.itemId) item.film = message.film ?? undefined;
         break;
       case 'recap-ask':
         if (amHost()) void recapChunk().then((m) => m?.askToast(message.name, () => send({ t: 'recap-show' })));
@@ -4419,59 +4419,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Card FILM1: "🔎 Find film details": the host's opt-in, on the rail for film pages and video files (never YouTube).
   // Nothing is looked up until it is pressed; the room keeps only the confirmed TMDB id (`QueueItem.film`).
   const filmChunk = () => loadChunk(() => import('./ui/film-details.ts'));
-  function filmKind(item: QueueItem | null | undefined): boolean {
-    return !!item && (item.media.kind === 'page' || item.media.kind === 'html5');
-  }
+  const filmItem = () => (amHost() && /^(page|html5)$/.test(roomState?.item?.media.kind ?? '') ? roomState!.item : null);
   function renderFilmButton(): void {
-    $('#dock-film').hidden = !(amHost() && filmKind(roomState?.item));
-  }
-  /** The words the lookup starts from: the item's title, or a video file's name. */
-  function filmGuess(item: QueueItem): string {
-    if (item.title) return item.title;
-    if (item.media.kind !== 'html5' && item.media.kind !== 'page') return '';
-    try {
-      return decodeURIComponent(new URL(item.media.url).pathname.split('/').pop() ?? '');
-    } catch {
-      return '';
-    }
+    $('#dock-film').hidden = !filmItem();
   }
   function openFilmFinder(): string {
-    const item = roomState?.item;
-    if (!amHost()) return 'not host';
-    if (!item || !filmKind(item)) return 'no film page or video file';
-    void filmChunk().then((m) =>
-      m?.openFinder({ title: filmGuess(item), current: item.film ?? null, send: (film) => send({ t: 'film', itemId: item.id, film }) }),
-    );
-    return 'opened';
+    const item = filmItem();
+    if (item) void filmChunk().then((m) => m?.openFinder(item, (film) => send({ t: 'film', itemId: item.id, film })));
+    return item ? 'opened' : 'not host, or no film page / video file';
   }
-  function applyFilm(itemId: string, filmId: number | null): void {
-    const set = (item: QueueItem): QueueItem => {
-      if (item.id !== itemId) return item;
-      const { film: _old, ...rest } = item;
-      return filmId === null ? rest : { ...rest, film: filmId };
-    };
-    if (roomState?.item?.id === itemId) roomState = { ...roomState, item: set(roomState.item) };
-    if (queue.items.some((q) => q.id === itemId)) queue.set(queue.items.map(set));
-  }
-  $('#dock-film').addEventListener('click', () => openFilmFinder());
-  debugHooks.register('film-details', () => ({
-    commands: [
-      {
-        id: 'film.details',
-        tab: 'screen',
-        // Fake TMDB answers (made-up films): the finder opens with them, nothing leaves the page.
-        run: async () => {
-          if (amHost() && filmKind(roomState?.item)) (await filmChunk())?.setFakeFilms(true);
-          return openFilmFinder();
-        },
-      },
-      {
-        id: 'film.details.state',
-        tab: 'status',
-        run: async () => JSON.stringify({ button: !$('#dock-film').hidden, film: roomState?.item?.film ?? null, ...((await filmChunk())?.finderState() ?? {}) }),
-      },
-    ],
-  }));
+  $('#dock-film').addEventListener('click', openFilmFinder);
   debugHooks.register('film-rate', () => ({
     commands: [
       {
@@ -4483,6 +4440,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           return 'asked';
         },
       },
+      // Card FILM1: the finder with fake TMDB answers (made-up films; nothing leaves the page), and its state.
+      { id: 'film.details', tab: 'screen', run: async () => ((await filmChunk())?.setFakeFilms(!!filmItem()), openFilmFinder()) },
+      { id: 'film.details.state', tab: 'status', run: async () => JSON.stringify({ button: !$('#dock-film').hidden, film: roomState?.item?.film ?? null, ...(await filmChunk())?.finderState() }) },
       {
         id: 'film.rate.state',
         tab: 'status',

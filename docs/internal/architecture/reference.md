@@ -2545,7 +2545,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `scripts/e2e/film-rate.mjs`; harness `scripts/harness/film-rate/run.cjs` (CI `site`); the embed harness clicks ⭐ on
   the film page; shots `rate-ask`, `rate-results`.
 - **Film details (card FILM1, 22 Nov 2026; `packages/shared/src/film-data.ts`, Worker `apps/server/src/film.ts`, site
-  `ui/film-details.ts` + `.css`, a lazy chunk shared with FR1 and the recap):** TMDB data, only after the host's press.
+  `ui/film-details.ts` (the finder, a lazy chunk) + `ui/film-strip.ts` (texts, answers, the strip; imported by FR1, the
+  recap and the finder) + `film-details.css`):** TMDB data, only after the host's press.
   "🔎 Find film details" `#dock-film` sits beside ⭐ in the rail and shows for the host only while the item is a film
   page or a video file (`media.kind` `page` / `html5`, never YouTube; `renderFilmButton`, on every state and
   `members`). Pressing it opens the finder (FR1's ticket look) and is the only thing that sends a title: `POST

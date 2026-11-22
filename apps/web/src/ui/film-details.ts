@@ -2,154 +2,25 @@
 // page's title to our Worker (`POST /api/film/search`), which cleans it and asks TMDB; the host confirms the match
 // ("✓ Yes, that's it") or picks another / types the name. The room then keeps only the TMDB id (`{t:'film'}`), and
 // FR1's results card and RC2's recap ask our Worker for that film's poster, genres and "3 films like this"
-// (`GET /api/film/movie`, cached there 30 days). Every card with TMDB data carries TMDB's credit. A lazy chunk that
-// film-rate.ts and recap.ts import too (Vite puts it in one shared file, so its fake switch and memory are shared).
+// (`GET /api/film/movie`, cached there 30 days). Every card with TMDB data carries TMDB's credit. A lazy chunk loaded only
+// by room.ts; the strip, the answers and the texts it shares with FR1 and the recap live in film-strip.ts.
 
-import { cleanFilmTitle, fakeFilmDetails, fakeFilmSearch, posterUrl, readFilmDetails, readFilmSearch, tmdbPage, type FilmDetails, type FilmHit, type FilmSearchAnswer } from '@swm/shared/film-data';
-import { wordsRequest } from '@swm/shared/youtube-search';
+import type { FilmHit } from '@swm/shared/film-data';
+import type { QueueItem } from '@swm/shared/protocol';
 import { el } from '../dom.ts';
-import { lang } from '../i18n.ts';
+import { credit, lookups, poster, search, tx, yearText } from './film-strip.ts';
 import './film-rate.css';
-import './film-details.css';
 
-/** This chunk's own words (EN + TR; `check-game-text.mjs` checks the keys match). */
-const TEXT = {
-  en: {
-    title: 'Find film details',
-    intro: 'Our server looks the film up on TMDB by its name, to show its poster, genres and films like it. Nothing about you is sent.',
-    searching: 'Looking it up…',
-    isIt: 'Is this the film?',
-    yes: '✓ Yes, that’s it',
-    no: 'Not this one',
-    others: 'Other matches',
-    none: 'No film found for “{q}”. Type its name:',
-    name: 'The film’s name',
-    search: 'Search',
-    off: 'Film details are not available yet.',
-    busy: 'Too many lookups just now. Try again in a minute.',
-    failed: 'The lookup didn’t work. Try again.',
-    remove: 'Remove the film details',
-    close: 'Close',
-    credit: 'Film data: TMDB',
-    attribution: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
-    likeThis: 'Next time? 3 films like this',
-    minutes: '{n} min',
-    poster: 'Poster of {title}',
-  },
-  tr: {
-    title: 'Film bilgisini bul',
-    intro: 'Sunucumuz filmi adıyla TMDB’de arar; afişini, türlerini ve benzer filmleri göstermek için. Senin hakkında hiçbir şey gönderilmez.',
-    searching: 'Aranıyor…',
-    isIt: 'Film bu mu?',
-    yes: '✓ Evet, bu',
-    no: 'Bu değil',
-    others: 'Diğer sonuçlar',
-    none: '“{q}” için film bulunamadı. Adını yaz:',
-    name: 'Filmin adı',
-    search: 'Ara',
-    off: 'Film bilgisi henüz kullanılamıyor.',
-    busy: 'Az önce çok arama yapıldı. Bir dakika sonra yine dene.',
-    failed: 'Arama olmadı. Yine dene.',
-    remove: 'Film bilgisini kaldır',
-    close: 'Kapat',
-    credit: 'Film verisi: TMDB',
-    attribution: 'Bu ürün TMDB API’sini kullanır ama TMDB tarafından onaylanmış ya da sertifikalandırılmış değildir.',
-    likeThis: 'Bir dahaki sefere? Buna benzer 3 film',
-    minutes: '{n} dk',
-    poster: '{title} afişi',
-  },
-};
-type Key = keyof (typeof TEXT)['en'];
-const tx = (key: Key, params: Record<string, string | number> = {}) => TEXT[lang() === 'tr' ? 'tr' : 'en'][key].replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? ''));
-
-/** Test Lab `film.details`: answers come from the made-up films, no request leaves the page. */
-let fake = false;
-export function setFakeFilms(on: boolean): void {
-  fake = on;
-}
-/** How many lookups this page sent to our Worker (Test Lab state; the e2e checks it stays 0 before the host's press). */
-let requests = 0;
-
-async function search(words: string): Promise<FilmSearchAnswer> {
-  if (fake) {
-    const clean = cleanFilmTitle(words);
-    return clean ? { query: clean.title, items: fakeFilmSearch(clean.title) } : { query: words, items: [] };
-  }
-  requests++;
+export { setFakeFilms } from './film-strip.ts';
+/** The words the lookup starts from: the item's title, or a video file's (or film page's) name. */
+function guess(item: QueueItem): string {
+  if (item.title) return item.title;
+  if (item.media.kind !== 'html5' && item.media.kind !== 'page') return '';
   try {
-    const response = await fetch(`/api/film/search?hl=${lang() === 'tr' ? 'tr' : 'en'}`, wordsRequest(words));
-    if (response.status === 400) return { query: words, items: [] };
-    return readFilmSearch(await response.json());
+    return decodeURIComponent(new URL(item.media.url).pathname.split('/').pop() ?? '');
   } catch {
-    return { error: 'failed' };
+    return '';
   }
-}
-
-/** One film's details (kept in memory per language; a failed lookup is asked again next time). */
-const known = new Map<string, Promise<FilmDetails | null>>();
-export function filmDetails(id: number): Promise<FilmDetails | null> {
-  if (fake) return Promise.resolve(fakeFilmDetails(id) ?? null);
-  const key = `${id}:${lang()}`;
-  let entry = known.get(key);
-  if (!entry) {
-    requests++;
-    entry = fetch(`/api/film/movie?id=${id}&hl=${lang() === 'tr' ? 'tr' : 'en'}`)
-      .then((r) => r.json())
-      .then((json) => {
-        const answer = readFilmDetails(json);
-        return 'film' in answer ? answer.film : null;
-      })
-      .catch(() => null);
-    entry.then((film) => {
-      if (!film) known.delete(key);
-    });
-    known.set(key, entry);
-  }
-  return entry;
-}
-
-function poster(hit: FilmHit, size: 'w92' | 'w185'): HTMLElement {
-  if (!hit.poster) return el('span', { class: 'fd-poster fd-blank', 'aria-hidden': 'true' }, '🎬');
-  return el('img', { class: 'fd-poster', src: posterUrl(hit.poster, size), alt: tx('poster', { title: hit.title }), loading: 'lazy', referrerpolicy: 'no-referrer' });
-}
-const yearText = (hit: FilmHit) => (hit.year ? ` (${hit.year})` : '');
-function credit(): HTMLElement {
-  return el('a', { class: 'fd-credit', href: 'https://www.themoviedb.org/', target: '_blank', rel: 'noopener noreferrer', title: tx('attribution') }, tx('credit'));
-}
-
-/**
- * The film's strip for FR1's results and RC2's recap: poster, title (year), genres · minutes, the TMDB credit, and with
- * `similar` the "3 films like this" (each a link to its TMDB page). Fills itself when the details arrive; stays empty
- * (hidden) when they don't.
- */
-export function filmStrip(id: number, options: { similar?: boolean; light?: boolean } = {}): HTMLElement {
-  const box = el('div', { class: `fd-strip${options.light ? ' fd-light' : ''}`, hidden: '' });
-  void filmDetails(id).then((film) => {
-    if (!film) return;
-    const meta = [film.genres.join(', '), film.runtime ? tx('minutes', { n: film.runtime }) : ''].filter(Boolean).join(' · ');
-    box.append(poster(film, 'w92'), el('div', { class: 'fd-info' }, el('a', { class: 'fd-name', href: tmdbPage(film.id), target: '_blank', rel: 'noopener noreferrer' }, `${film.title}${yearText(film)}`), meta ? el('span', { class: 'fd-meta' }, meta) : null, credit()));
-    if (options.similar && film.similar.length) {
-      box.append(
-        el(
-          'div',
-          { class: 'fd-like' },
-          el('span', { class: 'fd-meta' }, tx('likeThis')),
-          el('div', { class: 'fd-like-row' }, ...film.similar.map((s) => el('a', { class: 'fd-like-one', href: tmdbPage(s.id), target: '_blank', rel: 'noopener noreferrer' }, poster(s, 'w92'), el('span', {}, `${s.title}${yearText(s)}`)))),
-        ),
-      );
-    }
-    box.hidden = false;
-  });
-  return box;
-}
-
-export interface FinderContext {
-  /** The film page's title (or the file's name) the lookup starts from. */
-  title: string;
-  /** The item's confirmed film now (null: none). */
-  current: number | null;
-  /** Confirms (an id) or removes (`null`) the film for everyone. */
-  send: (film: number | null) => void;
 }
 
 let backdrop: HTMLElement | null = null;
@@ -159,7 +30,7 @@ let shownHit = 0;
 
 /** Test Lab `film.details.state`. */
 export function finderState(): { open: boolean; phase: string | null; shown: FilmHit | null; hits: number; requests: number; fake: boolean } {
-  return { open: !!backdrop, phase, shown: phase === 'pick' ? (hits[shownHit] ?? null) : null, hits: hits.length, requests, fake };
+  return { open: !!backdrop, phase, shown: phase === 'pick' ? (hits[shownHit] ?? null) : null, hits: hits.length, ...lookups() };
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -182,8 +53,9 @@ function button(text: string, cls: string, onClick: () => void, extra: Record<st
 }
 
 /** The host pressed "🔎 Find film details": the one moment a film's name goes to our server and on to TMDB. */
-export function openFinder(ctx: FinderContext): void {
+export function openFinder(item: QueueItem, send: (film: number | null) => void): void {
   closeFinder();
+  const ctx = { title: guess(item), current: item.film ?? null, send };
   const card = el('div', { class: 'fr-card card fd-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': tx('title') });
   const x = button('✕', 'icon-btn fr-x', closeFinder, { 'aria-label': tx('close'), title: tx('close') });
   const head = el('div', { class: 'fr-head' }, el('span', { class: 'fr-ticket', 'aria-hidden': 'true' }, '🔎'), el('div', {}, el('b', {}, tx('title')), el('span', { class: 'fr-by' }, tx('intro'))), x);

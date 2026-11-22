@@ -74,7 +74,7 @@ const fit = (page, selector) =>
   await s.waitForTimeout(1500);
   check((await state(a)).button === true, 'the host gets 🔎 for a video file');
   check((await state(s)).button === false, 'a guest never gets it');
-  check((await lab(s, 'film.details')) === 'not host', 'a guest cannot open it from the lab either');
+  check((await lab(s, 'film.details')).startsWith('not host'), 'a guest cannot open it from the lab either');
     check(alex.lookups.length === 0 && sam.lookups.length === 0, 'no film lookup before the host presses 🔎', [...alex.lookups, ...sam.lookups]);
 
   await a.evaluate(() => document.getElementById('dock-film').click());
