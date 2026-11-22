@@ -353,6 +353,29 @@ const SCREENS = {
   // Card CAM3: the camera window as a grid (the Test Lab's drawn cameras: 5 = 3 + 2) and as 4 (2 × 2).
   'camera-grid': { what: 'Card CAM3: the one camera window with 5 drawn test cameras: a grid of equal 4:3 tiles, 3 on top and 2 centred below, never more lower down; it can be resized from any edge', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('camera.grid', '5')); } },
   'camera-grid-4': { what: 'Card CAM3: the camera window with 4 drawn test cameras: 2 × 2', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('camera.grid', '4')); } },
+  // Card CAM4: the camera window is ≥ 90 % camera with 1–6 cameras (Test Lab `cam.layout`), pinned, a strip, on hover.
+  ...Object.fromEntries(
+    [1, 2, 3, 4, 5, 6].map((n) => [
+      `camera-${n}`,
+      { what: `Card CAM4: a fresh camera window with ${n} drawn test camera${n > 1 ? 's' : ''}: the window is cameras (≥ 90 %), no band of background; the title strip shows only on hover`, room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate((n) => window.__swmLab.run('cam.layout', `${n} grid`), n); } },
+    ]),
+  ),
+  'camera-pin': { what: 'Card CAM4: 4 cameras with the first pinned (📌): it is the big one, the other three a strip beside it, all inside the window', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('cam.layout', '4 pin')); } },
+  'camera-strip': { what: 'Card CAM4: 4 cameras as a strip (▭): one row of small cameras', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('cam.layout', '4 strip')); } },
+  'camera-hover': {
+    what: 'Card CAM4: the pointer over a camera: the title strip (count, ▭, ⊡, −) lies over the top of the pictures and the tile shows its 📌 and 🙈',
+    room: true,
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => window.__swmLab.run('cam.layout', '3 grid'));
+      const r = await p.evaluate(() => {
+        const b = document.querySelector('#voice-cams .cam-tile')?.getBoundingClientRect();
+        return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
+      });
+      if (r) await p.mouse.move(r.x, r.y);
+      await p.waitForTimeout(300);
+    },
+  },
   // Card VC4: past 4 cameras the chat shows one note (the Test Lab's voice.crowdNote), room activity lines hidden.
   'voice-crowd-note': { what: 'Card VC4: the chat note shown once when a room has more than 4 cameras or 6 people in voice (room activity lines hidden: only the note shows)', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => { localStorage.setItem('opt:chatEvents', '0'); return window.__swmLab.run('voice.crowdNote', '5 5'); }); } },
   // Card PTT1: in voice with push-to-talk on and the key changed to B: the key button and 🪟 Talk window show.
@@ -405,7 +428,7 @@ const SCREEN_FOR = [
   [/^docs\/|\.md$|^\.github\/|^scripts\/(?!shots)/, []],
   [/^apps\/web\/src\/ui\/chat\.ts$/, ['chat-delete', 'room']],
   [/^apps\/web\/src\/ui\/(ptt-key|talk-window)/, ['sound-settings', 'together', 'room']],
-  [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-grid', 'camera-grid-4', 'camera-refused', 'room']],
+  [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-1', 'camera-2', 'camera-3', 'camera-4', 'camera-5', 'camera-6', 'camera-pin', 'camera-strip', 'camera-hover', 'camera-grid', 'camera-refused', 'room']],
   [/^apps\/web\/src\/ui\/together-compact/, ['together', 'together-compact', 'room']],
   [/^apps\/web\/public\/help/, ['help']],
   [/^apps\/web\/public\/privacy/, ['privacy']],

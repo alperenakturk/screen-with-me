@@ -1,5 +1,6 @@
 import type { PlayerAdapter } from '@swm/shared/player';
-import { isAudioFileUrl } from '@swm/shared/media';
+import { isAudioFileUrl, isHlsUrl } from '@swm/shared/media';
+import { loadChunk } from '../ui/lazy.ts';
 import { wrapVideoElement } from '@swm/shared/video-element';
 
 /**
@@ -11,7 +12,15 @@ export const AUDIO_POSTER = '/audio-poster.svg';
 /** Doğrudan video linkleri (.mp4, .webm) için tarayıcının kendi oynatıcısı. */
 export function createHtml5Player(container: HTMLElement, url: string, onError: () => void, poster?: string): PlayerAdapter {
   const video = document.createElement('video');
-  video.src = url;
+  // Card SRC3: an HLS stream plays by itself in Safari / iOS; elsewhere hls.js (a lazy chunk) feeds it in.
+  let stopHls: (() => void) | null = null;
+  let gone = false;
+  if (isHlsUrl(url) && !video.canPlayType('application/vnd.apple.mpegurl')) {
+    void loadChunk(() => import('./hls.ts')).then((hls) => {
+      if (!hls) return onError();
+      if (!gone) stopHls = hls.attachHls(video, url, onError);
+    });
+  } else video.src = url;
   // A podcast episode (card P2): an audio file shows its cover art instead of a black box.
   if (poster) {
     video.poster = poster;
@@ -38,6 +47,8 @@ export function createHtml5Player(container: HTMLElement, url: string, onError: 
     isMuted: () => video.muted,
     setMuted: (muted) => (video.muted = muted),
     destroy: () => {
+      gone = true;
+      stopHls?.();
       adapter.release();
       video.removeAttribute('src');
       video.load();

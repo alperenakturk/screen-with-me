@@ -1269,6 +1269,8 @@ export const tr: Record<I18nKey, string> = {
   'cam.reset': 'Varsayılan yer ve boyutlara dön',
   'cam.group': 'Hepsini tek pencerede topla',
   'cam.free': 'Her kamera ayrı kutu olsun',
+  'cam.strip': 'Küçük kameralar tek sırada',
+  'cam.unstrip': 'Kameraları büyük göster',
   'status.connecting': 'Bağlanıyor…',
   'status.open': 'Bağlı',
   'status.reconnecting': 'Bağlantı koptu, yeniden deneniyor…',
