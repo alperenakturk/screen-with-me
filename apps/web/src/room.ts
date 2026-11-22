@@ -48,6 +48,7 @@ import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
 import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
 import { createShellPlayer, type ShellPlayer } from './players/shell.ts';
 import { createHtml5Player } from './players/html5.ts';
+import { registerPlayerLab } from './players/lab.ts';
 import { createYouTubePlayer } from './players/youtube.ts';
 import {
   clientId,
@@ -2004,6 +2005,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let currentItemId: string | null = null;
   /** `own`: our bar is this player's remote (the sync test); otherwise the player shows its own controls. */
   let current: { player: PlayerAdapter; slot: HTMLElement; youtube: boolean; own: boolean } | null = null;
+  // Card SRC3: Test Lab `player.<kind>` (what a link plays as, what plays here now).
+  registerPlayerLab(() => ({ media: roomState?.item?.media ?? null, player: current?.player ?? null }));
   let mediaToken = 0;
 
   async function applyState(state: PlaybackState): Promise<void> {
@@ -2089,6 +2092,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             ? await (await import('./players/tiktok.ts')).createTikTokPlayer(slot, media.id, onError)
             : media.kind === 'vimeo'
               ? await (await import('./players/vimeo.ts')).createVimeoPlayer(slot, media.id, media.hash, onError)
+              : media.kind === 'soundcloud'
+                ? await (await import('./players/soundcloud.ts')).createSoundCloudPlayer(slot, media, onError)
               : media.kind === 'test'
                 ? (await import('./players/test.ts')).createTestPlayer(slot)
                 : createHtml5Player(slot, media.url, onError, media.poster);
@@ -3053,7 +3058,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (isTyping(target) || target instanceof HTMLVideoElement) return;
     if (target instanceof Element && target.closest('[role="menu"], [role="listbox"], [role="tablist"], [role="radiogroup"], [role="slider"], [role="grid"], [role="dialog"], .lab-drawer, .dialog-backdrop')) return;
     const kind = roomState?.item?.media.kind;
-    if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'test') return;
+    if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'soundcloud' && kind !== 'test') return;
     if (engine.requestSeek(event.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP)) event.preventDefault();
   });
   // Fare tekerleği (videonun dışında; YouTube çerçevesi tekerleği kendisi alır): bir tık bir video.

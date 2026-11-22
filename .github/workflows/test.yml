@@ -326,6 +326,10 @@ jobs:
       - name: Home page
         run: node scripts/harness/home/run.cjs http://localhost:8787
 
+      # Card SRC3: more players without the extension (SoundCloud …), each embed replaced by a fake speaking its protocol.
+      - name: More players
+        run: node scripts/harness/players/run.cjs http://localhost:8787
+
       # Card SRC1: the ⠿ Sources picker (YouTube, Vimeo, search the web) on a computer (EN) and a phone (TR); Vimeo's
       # answers are stubbed in the browser, and without the secret the real route says "not available yet".
       - name: Sources picker
