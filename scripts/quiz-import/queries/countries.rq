@@ -1,0 +1,7 @@
+# UN member states: name (EN / TR), fame (sitelinks), continent. Politics filter: UN members only.
+SELECT ?c ?cEn ?cTr ?sl ?cont WHERE {
+  ?c wdt:P463 wd:Q1065; wdt:P31 wd:Q3624078; wikibase:sitelinks ?sl.
+  ?c rdfs:label ?cEn FILTER(lang(?cEn) = "en")
+  OPTIONAL { ?c rdfs:label ?cTr FILTER(lang(?cTr) = "tr") }
+  OPTIONAL { ?c wdt:P30 ?cont }
+}

@@ -1,0 +1,7 @@
+# Well-known rivers (>= 40 sitelinks) and their length in metres (normalised).
+SELECT ?x ?xEn ?xTr ?xSl ?n WHERE {
+  ?x wdt:P31 wd:Q4022; wikibase:sitelinks ?xSl FILTER(?xSl >= 40)
+  ?x p:P2043 ?st. ?st psn:P2043/wikibase:quantityAmount ?n; wikibase:rank ?rank FILTER(?rank != wikibase:DeprecatedRank)
+  ?x rdfs:label ?xEn FILTER(lang(?xEn) = "en")
+  OPTIONAL { ?x rdfs:label ?xTr FILTER(lang(?xTr) = "tr") }
+}

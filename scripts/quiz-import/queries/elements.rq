@@ -1,0 +1,6 @@
+# Chemical elements: symbol, atomic number, name (EN / TR), fame.
+SELECT ?x ?xEn ?xTr ?xSl ?sym ?num WHERE {
+  ?x wdt:P31 wd:Q11344; wdt:P246 ?sym; wdt:P1086 ?num; wikibase:sitelinks ?xSl.
+  ?x rdfs:label ?xEn FILTER(lang(?xEn) = "en")
+  OPTIONAL { ?x rdfs:label ?xTr FILTER(lang(?xTr) = "tr") }
+}
