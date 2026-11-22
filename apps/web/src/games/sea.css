@@ -371,4 +371,11 @@ html.phone .sea-theme { height: 44px; }
 .sea-bot .sea-bot-label { flex-basis: auto; color: var(--text); }
 /* GP1: five themes in my sea's head while placing: on a phone the picker takes the label's room (the group keeps its
    "Ships" name for screen readers). */
-html.phone .sea-head:has(.sea-themes) .sea-name { display: none; }
+html.phone .sea-head:has(.sea-themes) :is(.sea-name, .sea-avatar) { display: none; }
+html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
+/* The head is as wide as the board (min(100cqw, 100cqh - 46px)): under about 340 px the five boats take the whole
+   head too (an upright tablet's game box), never cutting the label to one letter. */
+@container (max-width: 340px) or (max-height: 386px) {
+  .sea-head:has(.sea-themes) :is(.sea-name, .sea-avatar) { display: none; }
+  .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
+}

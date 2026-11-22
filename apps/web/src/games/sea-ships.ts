@@ -77,29 +77,25 @@ function toys(len: number): string {
   return svg(len, `${shadow}<path d="${hull(w)}" fill="#ffffff" stroke="#1a4f96" stroke-width="5"/><clipPath id="toy5"><path d="${hull(w, 22, 78, 20)}"/></clipPath><g clip-path="url(#toy5)">${stripes}</g>${funnels}<circle cx="${w - 40}" cy="50" r="8" fill="#e8413c"/>`);
 }
 
-/** GP1 Vikings: longships seen from above, round shields along both sides, a striped sail and a friendly dragon head. */
+/** GP1 Vikings: a dark longship seen from above, a few big round shields, a big red-and-white striped sail across
+ * it and a smiling green dragon head at the bow (the sail tells it apart from the Pirates at a glance). */
 function viking(len: number): string {
   const w = len * 100;
-  let parts = `<path d="${hull(w, 20, 90)}" fill="#000" opacity=".28"/><path d="${hull(w)}" fill="#a0603a" stroke="#4e2816" stroke-width="5"/><path d="${hull(w, 26, 74, 24)}" fill="#c98a56"/>`;
-  for (let y = 40; y <= 60; y += 10) parts += `<path d="M30 ${y}H${w - 46}" stroke="#8a4e2a" stroke-width="2.5" opacity=".8"/>`;
-  const colors = ['#e8413c', '#ffd23f', '#2f7de1'];
-  const shield = (x: number, y: number, i: number) => `<circle cx="${x}" cy="${y}" r="11" fill="${colors[i % 3]}" stroke="#4e2816" stroke-width="3"/><circle cx="${x}" cy="${y}" r="3.5" fill="#4e2816"/>`;
-  if (len === 2) {
-    // A small rowing boat: two oars a side, a shield on each rail.
-    parts += `<path d="M62 20L48 0M62 80L48 100M108 20L94 0M108 80L94 100" stroke="#4e2816" stroke-width="6" stroke-linecap="round"/>${shield(84, 20, 0)}${shield(84, 80, 1)}`;
-  } else {
-    let i = 0;
-    for (let x = 54; x <= w - 90; x += 44) parts += shield(x, 20, i) + shield(x, 80, i + 1), i++;
-    // One striped square sail (two on the longest ship), seen from above across the deck.
-    const sails = len === 5 ? [w * 0.36, w * 0.64] : [w * 0.48];
-    for (const cx of sails) {
-      parts += `<rect x="${cx - 15}" y="6" width="30" height="88" rx="8" fill="#fff3e0" stroke="#7a2a1a" stroke-width="3"/>`;
-      for (let y = 6 + 22; y < 94; y += 44) parts += `<rect x="${cx - 13.5}" y="${y}" width="27" height="22" fill="#e8413c"/>`;
-      parts += `<circle cx="${cx}" cy="50" r="6" fill="#4e2816"/>`;
-    }
+  let parts = `<path d="${hull(w, 20, 90)}" fill="#000" opacity=".28"/><path d="${hull(w)}" fill="#5c3b28" stroke="#2e1a0e" stroke-width="5"/><path d="${hull(w, 28, 72, 26)}" fill="#7d5235"/>`;
+  const colors = ['#2f7de1', '#ffd23f', '#e8413c'];
+  const shield = (x: number, y: number, i: number) => `<circle cx="${x}" cy="${y}" r="15" fill="${colors[i % 3]}" stroke="#2e1a0e" stroke-width="4"/><circle cx="${x}" cy="${y}" r="5" fill="#2e1a0e"/>`;
+  // One big sail per ship (two on the longest), wider than the hull like a real square sail.
+  const sails = len === 5 ? [w * 0.34, w * 0.66] : [w * (len === 2 ? 0.42 : 0.46)];
+  const free = (x: number) => sails.every((c) => Math.abs(x - c) > 48);
+  let i = 0;
+  for (let x = 46; x <= w - 84; x += 52) if (free(x)) parts += shield(x, 22, i) + shield(x, 78, i + 1), i++;
+  for (const cx of sails) {
+    parts += `<rect x="${cx - 24}" y="0" width="48" height="100" rx="10" fill="#fff3e0" stroke="#7a2a1a" stroke-width="4"/>`;
+    for (const y of [20, 60]) parts += `<rect x="${cx - 22}" y="${y}" width="44" height="20" fill="#e8413c"/>`;
+    parts += `<circle cx="${cx}" cy="50" r="7" fill="#2e1a0e"/>`;
   }
-  // The dragon head at the bow (a smiling green curl) and its tail at the stern.
-  parts += `<path d="M20 50q-14 -6 -8 -18" stroke="#3fae6a" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="${w - 18}" cy="50" r="14" fill="#3fae6a" stroke="#1e6b3c" stroke-width="4"/><circle cx="${w - 14}" cy="44" r="4" fill="#fff"/><circle cx="${w - 13}" cy="44" r="2" fill="#1d1d24"/><path d="M${w - 22} 56q5 4 10 0" stroke="#1e6b3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  // The dragon head at the bow and its tail curl at the stern.
+  parts += `<path d="M22 50q-16 -6 -10 -22" stroke="#3fae6a" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="${w - 20}" cy="50" r="19" fill="#3fae6a" stroke="#1e6b3c" stroke-width="4"/><circle cx="${w - 14}" cy="43" r="5.5" fill="#fff"/><circle cx="${w - 12.5}" cy="43" r="2.8" fill="#1d1d24"/><path d="M${w - 28} 57q7 6 14 0" stroke="#1e6b3c" stroke-width="3" fill="none" stroke-linecap="round"/>`;
   return svg(len, parts);
 }
 
@@ -107,9 +103,9 @@ function viking(len: number): string {
 function snacks(len: number): string {
   const w = len * 100;
   const shadow = `<ellipse cx="${w / 2}" cy="58" rx="${w / 2 - 10}" ry="36" fill="#000" opacity=".25"/>`;
-  const flag = (x: number, color: string) => `<path d="M${x} 52V8" stroke="#c99a5a" stroke-width="5" stroke-linecap="round"/><path d="M${x} 8l30 10l-30 10z" fill="${color}" stroke="#7a2a1a" stroke-width="2.5"/>`;
+  const flag = (x: number, color: string) => `<path d="M${x} 56V4" stroke="#c99a5a" stroke-width="6" stroke-linecap="round"/><path d="M${x} 4l40 14l-40 14z" fill="${color}" stroke="#7a2a1a" stroke-width="3"/>`;
   if (len === 2) {
-    return svg(len, `${shadow}<path d="M14 24Q100 72 186 24Q196 22 192 34Q100 124 8 34Q4 22 14 24Z" fill="#ffd23f" stroke="#c99400" stroke-width="5" stroke-linejoin="round"/><path d="M36 56Q100 92 164 56" stroke="#f0b400" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="11" cy="28" r="7" fill="#6b4a1e"/><circle cx="189" cy="28" r="7" fill="#6b4a1e"/>`);
+    return svg(len, `<path d="M16 22Q100 70 184 22Q198 18 194 36Q100 128 6 36Q2 18 16 22Z" fill="#000" opacity=".25" transform="translate(0 6)"/><path d="M16 14Q100 62 184 14Q198 10 194 30Q100 124 6 30Q2 10 16 14Z" fill="#ffd23f" stroke="#c99400" stroke-width="5" stroke-linejoin="round"/><path d="M34 52Q100 90 166 52" stroke="#f0b400" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="10" cy="20" r="9" fill="#6b4a1e"/><circle cx="190" cy="20" r="9" fill="#6b4a1e"/>`);
   }
   if (len === 3) {
     const seeds = [70, 110, 150, 190, 230].map((x, i) => `<ellipse cx="${x}" cy="${i % 2 ? 58 : 44}" rx="5" ry="8" fill="#1d1d24" transform="rotate(${i % 2 ? 20 : -20} ${x} ${i % 2 ? 58 : 44})"/>`).join('');
@@ -125,7 +121,7 @@ function snacks(len: number): string {
   for (let x = 24; x < w - 24; x += 20) lettuce += `q5 -10 10 0q5 10 10 0`;
   let lettuceLow = `M24 74`;
   for (let x = 24; x < w - 24; x += 20) lettuceLow += `q5 10 10 0q5 -10 10 0`;
-  const tomato = [90, 190, 290, 390].map((x) => `<circle cx="${x}" cy="${x % 200 === 90 ? 26 : 74}" r="11" fill="#e8413c" stroke="#8e1c19" stroke-width="2"/>`).join('');
+  const tomato = [90, 190, 290, 390].map((x) => `<circle cx="${x}" cy="${x % 200 === 90 ? 26 : 74}" r="15" fill="#e8413c" stroke="#8e1c19" stroke-width="2"/>`).join('');
   const sesame = [60, 120, 170, 230, 280, 340, 400, 440].map((x, i) => `<ellipse cx="${x}" cy="${i % 2 ? 58 : 42}" rx="5" ry="3" fill="#fff3d6"/>`).join('');
   return svg(len, `${shadow}<path d="${lettuce}" stroke="#6cc04a" stroke-width="8" fill="none" stroke-linecap="round"/><path d="${lettuceLow}" stroke="#6cc04a" stroke-width="8" fill="none" stroke-linecap="round"/>${tomato}<rect x="12" y="30" width="${w - 24}" height="40" rx="20" fill="#e8b26a" stroke="#a5652a" stroke-width="5"/>${sesame}${flag(150, '#2f7de1')}${flag(350, '#e8413c')}`);
 }
