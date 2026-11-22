@@ -21,7 +21,7 @@ const until = async (fn, ms = 15000) => {
   return null;
 };
 
-async function run(browser, label, options, lang) {
+async function run(browser, label, options, lang, extra = 0) {
   const ctx = await browser.newContext(options);
   await ctx.addInitScript((lang) => {
     for (const [k, v] of Object.entries({ lang, name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'quiz:howSeen': '1' })) localStorage.setItem(k, v);
@@ -47,12 +47,13 @@ async function run(browser, label, options, lang) {
   await page.evaluate(() => window.__swmLab.run('games.open.quiz'));
   check(!!(await until(async () => last && quizUrl)), `${label}: the Quiz table opens`);
   const others = [];
-  for (const name of ['Sam', 'Alexandra Longname']) {
+  const names = ['Sam', 'Alexandra Longname', ...['Kim', 'Lee', 'Max', 'Ana', 'Joe'].slice(0, extra)];
+  for (const name of names) {
     const ws = new WebSocket(quizUrl);
     ws.addEventListener('open', () => ws.send(JSON.stringify({ t: 'hello', v: 4, name, avatar: 'fox', lang })));
     others.push(ws);
   }
-  check(!!(await until(async () => last.players.filter((p) => p.online).length === 3)), `${label}: three players at the table`);
+  check(!!(await until(async () => last.players.filter((p) => p.online).length === names.length + 1)), `${label}: ${names.length + 1} players at the table`);
   await page.evaluate(() => window.__swmLab.run('quiz.guess'));
   await wait(300);
   await page.evaluate(() => [...document.querySelectorAll('#game-stage button')].find((b) => /start|başlat/i.test(b.textContent) && !b.disabled)?.click());
@@ -62,6 +63,7 @@ async function run(browser, label, options, lang) {
   // Sam guesses 1000, Alexandra 12345.5, I type 1500: someone is closest whatever the answer.
   others[0].send(JSON.stringify({ t: 'answer', n: q.n, num: 1000 }));
   others[1].send(JSON.stringify({ t: 'answer', n: q.n, num: 12345.5 }));
+  others.slice(2).forEach((ws, i) => ws.send(JSON.stringify({ t: 'answer', n: q.n, num: 3000 + i * 1111 })));
   await page.fill('#game-stage .quiz-type-input', '1500');
   await page.evaluate(() => document.querySelector('#game-stage .quiz-type-go').click());
   const r = await until(async () => last.phase === 'reveal' && last.value !== undefined && last, 15000);
@@ -85,20 +87,27 @@ async function run(browser, label, options, lang) {
     return { rows, answer: answer?.textContent, answerSize: answer ? parseFloat(getComputedStyle(answer).fontSize) : 0, inside: box.left >= stage.left - 1 && box.right <= stage.right + 1 && lastRow.bottom <= stage.bottom + 1, field: !!document.querySelector('#game-stage .quiz-type:not([hidden])'), scrollers, cut, head };
   });
   const value = r?.value;
-  check(!!table && table.rows.length === 3 && table.rows.every((x) => x.cells.length === 4), `${label}: one row per player, each with name, guess, how far off, points`, JSON.stringify(table?.rows));
+  check(!!table && table.rows.length === names.length + 1 && table.rows.every((x) => x.cells.length === 4), `${label}: one row per player, each with name, guess, how far off, points`, JSON.stringify(table?.rows));
   check(!!table && table.answerSize >= 24 && table.answer && table.answer.replace(/[.,\s]/g, '') === String(value).replace(/[.,]/g, ''), `${label}: the right answer stands big on top`, `${table?.answer} (${table?.answerSize}px) vs ${value}`);
   check(!!table && table.head.length === 4 && table.head.slice(1).every(Boolean), `${label}: the columns are named`, JSON.stringify(table?.head));
   if (table && value !== undefined) {
-    const off = [1500, 1000, 12345.5].map((g) => Math.abs(g - value)).sort((a, b) => a - b);
+    const off = [1500, 1000, 12345.5, ...others.slice(2).map((_, i) => 3000 + i * 1111)].map((g) => Math.abs(g - value)).sort((a, b) => a - b);
     const shownOff = table.rows.map((x) => x.cells[2]);
     check(table.rows[0].right && table.rows.filter((x) => x.right).length === 1 && /^\+\d+/.test(table.rows[0].cells[3]) && table.rows.slice(1).every((x) => x.cells[3] === '0'), `${label}: closest first, only its row wins points`, JSON.stringify(table.rows));
-    check(shownOff.length === 3 && Number(shownOff[0].replace(/[^\d]/g, '')) <= Number(shownOff[2].replace(/[^\d]/g, '')) || off[0] === 0, `${label}: "off by" grows down the list`, JSON.stringify(shownOff));
+    // Read a shown number in either language ("12,345.5" EN, "12.345,5" TR; "Exact!" = 0).
+    const num = (text) => (/\d/.test(text) ? Number(lang === 'tr' ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, '')) : 0);
+    const shownNums = shownOff.map(num);
+    check(shownNums.every((x, i) => Math.abs(x - off[i]) < 0.01), `${label}: "off by" shows each guess's distance, smallest first`, JSON.stringify({ shownOff, off }));
+    // One number format in the table: a separator on every number from 1000 up, or on none.
+    const cells = table.rows.flatMap((x) => [x.cells[1], x.cells[2]]).filter((c) => num(c) >= 1000);
+    const sep = lang === 'tr' ? /\d\.\d{3}/ : /\d,\d{3}/;
+    check(cells.every((c) => sep.test(c)) || cells.every((c) => !sep.test(c)), `${label}: one number format in the table`, JSON.stringify(cells));
     check(table.rows.some((x) => x.me), `${label}: my row is marked`);
   }
   check(!!table && table.inside && table.cut === 0, `${label}: the table fits the game window, no number cut`, JSON.stringify({ inside: table?.inside, cut: table?.cut }));
   check(!!table && !table.field, `${label}: the reveal hides the number field (my guess is in the table)`);
   check(!!table && table.scrollers.length === 0, `${label}: nothing scrolls`, JSON.stringify(table?.scrollers));
-  await page.screenshot({ path: `${__dirname}/quiz-guess-${label}-${lang}.png` });
+  await page.screenshot({ path: `${__dirname}/quiz-guess-${label}-${lang}${extra ? `-${names.length + 1}` : ''}.png` });
   check(errors.length === 0, `${label}: no page errors`, errors.join('; '));
   for (const ws of others) ws.close();
   await ctx.close();
@@ -108,6 +117,9 @@ async function run(browser, label, options, lang) {
   const browser = await chromium.launch();
   await run(browser, 'laptop', { viewport: { width: 1366, height: 768 } }, 'en');
   await run(browser, 'phone', devices['iPhone 13'], 'tr');
+  // The biggest table: eight players.
+  await run(browser, 'laptop', { viewport: { width: 1366, height: 768 } }, 'en', 5);
+  await run(browser, 'phone', devices['iPhone 13'], 'tr', 5);
   await browser.close();
   console.log(fails ? `\n✗ ${fails} checks failed` : '\n✓ quiz-guess harness passed');
   process.exit(fails ? 1 : 0);

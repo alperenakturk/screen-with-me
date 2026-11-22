@@ -250,16 +250,22 @@
 }
 .quiz-gr > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
 .quiz-gr-answer { display: flex !important; justify-content: center; align-items: baseline; gap: 10px; margin-bottom: 4px; padding: 6px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ok) 16%, transparent); border: 1px solid var(--ok); }
-.quiz-gr-answer span { font-size: 14px; color: var(--muted); }
+.quiz-gr-answer span { font-size: 15px; font-weight: 600; color: var(--text); }
 .quiz-gr-answer b { font-size: 26px; line-height: 1.1; color: var(--text); }
-.quiz-gr-head { padding: 0 10px; font-size: 13px; color: var(--muted); }
+.quiz-gr-head { padding: 0 10px; font-size: 13px; font-weight: 700; color: var(--text); opacity: 0.85; }
 .quiz-gr-head span, .quiz-gr-row > span:not(.quiz-gr-name) { text-align: right; }
 .quiz-gr-row { padding: 3px 10px 3px 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); font-size: 15px; }
-.quiz-gr-row.me { border-color: var(--accent); }
+.quiz-gr-row.me .quiz-gr-who { font-weight: 700; }
 .quiz-gr-row.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--surface-2)); }
 .quiz-gr-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .quiz-gr-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .quiz-gr-guess { font-weight: 700; }
-.quiz-gr-off { color: var(--muted); }
+.quiz-gr-off { font-weight: 600; }
 .quiz-gr-points { font-weight: 800; min-width: 3ch; }
 .quiz-gr-row.right .quiz-gr-points::before { content: '🎯 '; }
+.quiz-gr.many { row-gap: 2px; }
+.quiz-gr.many .quiz-gr-row { padding-block: 1px; font-size: 14px; }
+.quiz-gr.many .quiz-gr-row .quiz-picker { width: 22px; height: 22px; }
+.quiz-gr.many .quiz-gr-answer { padding-block: 3px; margin-bottom: 2px; }
+.quiz-gr.many .quiz-gr-answer b { font-size: 24px; }
+#game-stage .quiz-page:not(.draw-lobby) .quiz-question:has(~ .quiz-gr.many) { font-size: clamp(16px, 4.5cqh, 22px); margin-block: 2px; }

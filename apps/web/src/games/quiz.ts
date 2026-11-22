@@ -573,21 +573,28 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
         // the right answer big above it.
         g.said.classList.toggle('quiz-gr', reveal);
         const guessed = reveal ? s.players.filter((p) => p.guess !== undefined).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)) : [];
+        // One format for the whole table: thousands separators from 1000 up when any number in it reaches 10 000 (a
+        // column of "1000" beside "12,345.5" read as two formats), none otherwise (years stay "1889").
+        const offOf = (g: number) => (s.value === undefined ? null : Math.round(Math.abs(g - s.value) * 100) / 100);
+        const grouped = [s.value ?? 0, ...guessed.flatMap((p) => [p.guess!, offOf(p.guess!) ?? 0])].some((x) => Math.abs(x) >= 10_000);
+        // Five players or more: tighter rows (and a smaller question above them) so eight still fit without scrolling.
+        g.said.classList.toggle('many', guessed.length > 4);
+        const cellNum = (x: number) => x.toLocaleString(lang() === 'tr' ? 'tr-TR' : 'en-GB', { maximumFractionDigits: 2, useGrouping: grouped && Math.abs(x) >= 1000 });
         g.said.replaceChildren(
           ...(reveal
             ? [
-                el('li', { class: 'quiz-gr-answer' }, el('span', {}, tq('answerLabel')), el('b', {}, s.value === undefined ? '…' : showNum(s.value))),
+                el('li', { class: 'quiz-gr-answer' }, el('span', {}, tq('answerLabel')), el('b', {}, s.value === undefined ? '…' : cellNum(s.value))),
                 ...(guessed.length
                   ? [
                       el('li', { class: 'quiz-gr-head', 'aria-hidden': 'true' }, el('span', {}), el('span', {}, tq('colGuess')), el('span', {}, tq('colOff')), el('span', {}, tq('colPoints'))),
                       ...guessed.map((p) => {
-                        const off = s.value === undefined ? null : Math.round(Math.abs(p.guess! - s.value) * 100) / 100;
+                        const off = offOf(p.guess!);
                         return el(
                           'li',
                           { class: `quiz-gr-row${p.gained ? ' right' : ''}${p.id === me ? ' me' : ''}` },
                           el('span', { class: 'quiz-gr-name' }, avatarNode(p.avatar, 'quiz-picker'), el('span', { class: 'quiz-gr-who' }, p.id === me ? `${p.name} (${t('games.you')})` : p.name)),
-                          el('span', { class: 'quiz-gr-guess', 'aria-label': `${tq('colGuess')} ${showNum(p.guess!)}` }, showNum(p.guess!)),
-                          el('span', { class: 'quiz-gr-off', 'aria-label': off === 0 ? tq('exact') : `${tq('colOff')} ${off === null ? '…' : showNum(off)}` }, off === 0 ? tq('exact') : off === null ? '…' : showNum(off)),
+                          el('span', { class: 'quiz-gr-guess', 'aria-label': `${tq('colGuess')} ${cellNum(p.guess!)}` }, cellNum(p.guess!)),
+                          el('span', { class: 'quiz-gr-off', 'aria-label': off === 0 ? tq('exact') : `${tq('colOff')} ${off === null ? '…' : cellNum(off)}` }, off === 0 ? tq('exact') : off === null ? '…' : cellNum(off)),
                           el('span', { class: 'quiz-gr-points', 'aria-label': `${tq('colPoints')} ${p.gained ?? 0}` }, p.gained ? `+${p.gained}` : '0'),
                         );
                       }),
