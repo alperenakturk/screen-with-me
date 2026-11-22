@@ -1736,6 +1736,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   level select `.ff-level` sits beside the category select; the share line names a level other than Medium. The Duel's
   `settings` take `level` (state `level`, the tag shows it); the table's day word is the solo game's word at that level.
   Both "?" guides end with "Which words count". Lab `fiveFrames.level` (arg a level) switches it and reports the word count and today's answer.
+  **FW4 categories and word sources (22 Nov 2026, the owner's pick):** `CATEGORY_IDS` gained `body`, `clothes`,
+  `plants` (only ever appended: a category's shuffle uses its place); lists `scripts/words/<lang>-cat-<id>.txt`, English
+  picked by us from Open English WordNet candidates (CC BY 4.0, credited in `third-party-notices.txt`), Turkish from
+  Wikidata's Turkish labels (CC0) checked against Zemberek; ≥ 21 words each, none shared with another category
+  (`words.test.ts` "Five Frames categories (FW4)"); names in the chunk's `TEXT` (🫀 Body / Vücut, 👕 Clothes / Giysiler,
+  🌱 Plants / Bitkiler). English stopped using FrequencyWords (CC BY-SA): what shipped is frozen in
+  `en-answers-v2.txt` (answer + band), `en-guesses-v2.txt`, `en-catbands-v2.txt` (so no day's word moved: answers,
+  bands and the first seven categories are byte-identical), and SCOWL's size levels decide anything new
+  (`GUESS_SIZE` 60, `CATEGORY_SIZE` 70, `BAND_SIZE` 20 / 35; country and city names only count inside their category).
+  Turkish keeps the subtitle filter (no permissive Turkish frequency list). `python3 scripts/words/build-words.py
+  --check` stays the CI guard. Lab `fiveFrames.category` takes the new ids too.
   **⚔️ Five Frames Duel (card FFDUEL, `docs/internal/design/games/five-frames-duel.md`):** room kind `duel`, its own
   object `Duel` (`apps/server/src/duel.ts`, binding `DUELS`, migration `v14`, `/api/duel/:id/ws`) on the Sea pattern:
   the word and every guess live only there; each connection's `view` carries my own words, everyone's marks (`score`),

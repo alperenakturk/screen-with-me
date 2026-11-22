@@ -1,0 +1,2 @@
+- Five Frames: three new categories, Body, Clothes and Plants, in English and Turkish.
+- Five Frames: a few hundred more everyday English words count as guesses.

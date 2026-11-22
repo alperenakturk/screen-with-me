@@ -150,7 +150,8 @@ export function levelAnswer(day: number, answers: readonly string[], bands: stri
 // ---- Categories (card FW1): a daily word from one list (countries, cities, …), the category shown as the hint ----
 
 /** The categories, in the order the game lists them (the word modules have one packed list each). */
-export const CATEGORY_IDS = ['countries', 'cities', 'animals', 'food', 'jobs', 'nature', 'home'] as const;
+/** FW4 (22 Nov 2026) added body, clothes and plants; only ever add at the end (each category's shuffle uses its place). */
+export const CATEGORY_IDS = ['countries', 'cities', 'animals', 'food', 'jobs', 'nature', 'home', 'body', 'clothes', 'plants'] as const;
 export type Category = (typeof CATEGORY_IDS)[number];
 export const isCategory = (value: unknown): value is Category => CATEGORY_IDS.includes(value as Category);
 

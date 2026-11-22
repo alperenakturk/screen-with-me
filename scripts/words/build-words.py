@@ -14,7 +14,11 @@ Sources and licences (also in apps/web/public/third-party-notices.txt and docs/i
   marks; the guesses are the five-letter lemmas and the five-letter forms we make from them below (plural, cases,
   possessives, a few verb forms), the answer candidates are the lemmas only.
 - LDNOOBW (CC BY 4.0, Shutterstock): the bad-word filter for answers.
-- FrequencyWords (OpenSubtitles 2018, Hermit Dave, content CC BY-SA 4.0): used **only here, offline, as a filter** (card
+- FW4 (22 Nov 2026): English no longer uses FrequencyWords: what shipped is frozen (`en-answers-v2.txt`, `en-guesses-v2.txt`,
+  `en-catbands-v2.txt`, so no day's word changes) and SCOWL's size levels decide anything new (GUESS_SIZE, CATEGORY_SIZE,
+  BAND_SIZE). The FW4 categories (body, clothes, plants) are our picks from candidates of Open English WordNet (CC BY 4.0,
+  English) and Wikidata's Turkish labels (CC0) checked against Zemberek.
+- FrequencyWords (OpenSubtitles 2018, Hermit Dave, content CC BY-SA 4.0), Turkish only since FW4: used **only here, offline, as a filter** (card
   FW1, "real words only"): a guess must be seen at least GUESS_SEEN times in the subtitles, a general answer at least
   ANSWER_SEEN times, a category word CATEGORY_SEEN times (or be in `<lang>-keep.txt`). Nothing of it is shipped: no counts, no ranks, no word that is not in
   the dictionaries above. FW2: two more thresholds sort each answer into a level band (BANDS); only the band ships.
@@ -47,7 +51,6 @@ SOURCES = {
     'zemberek.dict': 'https://raw.githubusercontent.com/ahmetaa/zemberek-nlp/master/morphology/src/main/resources/tr/master-dictionary.dict',
     'ldnoobw-en.txt': 'https://raw.githubusercontent.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words/master/en',
     'ldnoobw-tr.txt': 'https://raw.githubusercontent.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words/master/tr',
-    'freq-en.txt': 'https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_full.txt',
     'freq-tr.txt': 'https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/tr/tr_full.txt',
 }
 
@@ -57,13 +60,18 @@ GUESS_SEEN = 5
 ANSWER_SEEN = 20
 CATEGORY_SEEN = 3
 # The categories, in the order the game lists them. Each needs at least this many words (three weeks of daily play).
-CATEGORY_IDS = ['countries', 'cities', 'animals', 'food', 'jobs', 'nature', 'home']
+CATEGORY_IDS = ['countries', 'cities', 'animals', 'food', 'jobs', 'nature', 'home', 'body', 'clothes', 'plants']
 CATEGORY_MIN = 21
 # FW2 (owner: Easy / Medium / Hard / Mixed): every answer gets a band from two thresholds on how often the subtitles use
 # it: 1 = common (at least EASY_SEEN), 2 = known (at least KNOWN_SEEN, or kept by hand), 3 = rare. Easy plays band 1,
 # Medium 1-2, Hard 2-3, Mixed all. Only the band ships (no counts, no ranks), like the yes / no filter above. A category
 # is short, so its words are split by their order instead: the most used half band 1, the next 30 % band 2, the rest 3.
 BAND_SEEN = {'en': (3000, 400), 'tr': (1200, 180)}
+# FW4: English uses SCOWL's size levels instead (10 = the most common words … 80 = rare): a new guess up to GUESS_SIZE,
+# a category word up to CATEGORY_SIZE, a new answer's band 1 up to BAND_SIZE[0], 2 up to BAND_SIZE[1], else 3.
+GUESS_SIZE = 60
+CATEGORY_SIZE = 70
+BAND_SIZE = (20, 35)
 CHECK = {'on': False, 'problems': []}
 
 
@@ -99,13 +107,13 @@ def seen(cache, lang):
     return counts
 
 
-def categories(lang, counts, bad, alphabet, keep):
-    """The hand-written category lists, checked: five letters of the alphabet, no repeats, seen, not blocked."""
+def categories(lang, known, bad, alphabet, keep):
+    """The hand-written category lists, checked: five letters of the alphabet, no repeats, a known word, not blocked."""
     out = {}
     for cat in CATEGORY_IDS:
         words = listed(f'{lang}-cat-{cat}.txt')
         problems = [w for w in words if len(w) != 5 or not set(w) <= alphabet]
-        problems += [w for w in words if counts.get(w, 0) < CATEGORY_SEEN and w not in keep]
+        problems += [w for w in words if not known(w) and w not in keep]
         problems += [w for w in words if w in bad]
         problems += sorted({w for w in words if words.count(w) > 1})
         if problems:
@@ -262,23 +270,41 @@ def build_en(cache):
         return any(len(s) >= 2 and s in lexicon for s in stems)
 
     bad = bad_words(cache, 'en')
-    counts = seen(cache, 'en')
     exclude = set(listed('en-exclude.txt'))
     keep = set(listed('en-keep.txt'))
-    picked = {w for w, s in level.items() if s <= 35 and not inflected(w) and w not in proper}
-    answers = (set(listed('en-answers-v1.txt')) | picked | set(listed('en-extra.txt'))) - exclude - bad
-    # FW1: only words people really use (an answer seen ANSWER_SEEN times, a guess GUESS_SEEN times).
-    answers = {w for w in answers if counts.get(w, 0) >= ANSWER_SEEN or w in keep}
-    guesses = {w for w in enable | guesses if counts.get(w, 0) >= GUESS_SEEN} | answers
-    cats = categories('en', counts, bad, set('abcdefghijklmnopqrstuvwxyz'), keep)
+    # FW4: English no longer uses the subtitle frequency list (CC BY-SA). What shipped before is frozen (en-answers-v2,
+    # en-guesses-v2, en-catbands-v2), so no day's word changes and no playable word disappears; SCOWL's size levels
+    # (how common a word is, 10 = most common) decide what is new: a guess up to GUESS_SIZE, a category word up to
+    # CATEGORY_SIZE, a new answer's band (BAND_SIZE). `inflected`, `picked` and ENABLE now only matter for --check.
+    size = {}
+    for w, s in level.items():
+        size[w] = s
+    frozen = dict(line.split() for line in open(os.path.join(HERE, 'en-answers-v2.txt'), encoding='utf-8') if line[:1].isalpha())
+    # The answers are exactly the frozen ones (en-extra.txt was already applied to them); a word added later goes into
+    # en-answers-v2.txt by hand with its band (it changes the order of the days from then on).
+    answers = set(frozen) - exclude - bad
+    common = {w for w in guesses if w not in proper and level.get(w, 99) <= GUESS_SIZE}
+    guesses = set(listed('en-guesses-v2.txt')) | common | answers
+    shipped = {w for line in open(os.path.join(HERE, 'en-catbands-v2.txt'), encoding='utf-8') if line[:1].isalpha() for w in [line.split()[1]]}
+    cats = categories('en', lambda w: size.get(w, 99) <= CATEGORY_SIZE or w in shipped, bad, set('abcdefghijklmnopqrstuvwxyz'), keep)
     header = (
         '// Five Frames word list, English ({guesses} allowed guesses, {answers} answers). Generated by\n'
         '// scripts/words/build-words.py; see docs/internal/research/word-game.md "Shipped lists" and /third-party-notices.txt.\n'
         '// Guesses: ENABLE (public domain) and SCOWL (Copyright 2000-2018 by Kevin Atkinson, permissive licence), five-letter words\n'
-        '// that are really in use (FW1). Answers: our own picks of common words from them, stored as base-36 indices (not\n'
-        '// plain text). Categories: our own hand-written lists.\n'
+        '// that are really in use (FW1; since FW4 by SCOWL\'s size levels). Answers: our own picks of common words from them,\n'
+        '// stored as base-36 indices (not plain text). Categories: our own lists (FW4 ones picked from Open English WordNet).\n'
     )
-    write('en', guesses, answers, header, cats, {w: band('en', counts, keep, w) for w in answers}, category_bands(cats, counts))
+    cat_frozen = {}
+    for line in open(os.path.join(HERE, 'en-catbands-v2.txt'), encoding='utf-8'):
+        if line[:1].isalpha():
+            c, w, b = line.split()
+            cat_frozen[(c, w)] = b
+    by_size = lambda w: '1' if size.get(w, 99) <= BAND_SIZE[0] else '2' if size.get(w, 99) <= BAND_SIZE[1] else '3'
+    bands = {w: frozen.get(w) or by_size(w) for w in answers}
+    cat_bands = category_bands(cats, {w: -size.get(w, 99) for ws in cats.values() for w in ws})
+    for c, ws in cats.items():
+        cat_bands[c] = ''.join(cat_frozen.get((c, w), b) for w, b in zip(ws, cat_bands[c]))
+    write('en', guesses, answers, header, cats, bands, cat_bands)
 
 
 VOWELS = 'aeıioöuü'
@@ -370,7 +396,7 @@ def build_tr(cache):
     # FW1: only words people really use (an answer seen ANSWER_SEEN times, a guess GUESS_SEEN times).
     answers = {w for w in answers if counts.get(w, 0) >= ANSWER_SEEN or w in keep}
     guesses = {w for w in guesses | lemmas if set(w) <= letters and counts.get(w, 0) >= GUESS_SEEN} | answers
-    cats = categories('tr', counts, bad, letters, keep)
+    cats = categories('tr', lambda w: counts.get(w, 0) >= CATEGORY_SEEN, bad, letters, keep)
     header = (
         '// Five Frames word list, Turkish ({guesses} allowed guesses, {answers} answers). Generated by\n'
         '// scripts/words/build-words.py; see docs/internal/research/word-game.md "Shipped lists" and /third-party-notices.txt.\n'

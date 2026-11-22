@@ -1,0 +1,3 @@
+# Five Frames category list (card FW4): five-letter words, one category, shown to the player as a hint. Our own picks
+# (English candidates from Open English WordNet, CC BY 4.0; Turkish from Wikidata labels, CC0, checked against Zemberek).
+ardıç kayın vişne defne pelin fulya yonca keten pamuk hatmi meyan funda kamış saman sumak ayrık yulaf diken bambu filiz gonca

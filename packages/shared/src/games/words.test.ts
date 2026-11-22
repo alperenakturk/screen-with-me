@@ -109,3 +109,19 @@ describe('word list levels (FW2)', () => {
     });
   }
 });
+
+describe('Five Frames categories (FW4)', () => {
+  it('body, clothes and plants have three weeks of words in both languages, after the first seven', () => {
+    expect(CATEGORY_IDS.slice(0, 7)).toEqual(['countries', 'cities', 'animals', 'food', 'jobs', 'nature', 'home']);
+    expect(CATEGORY_IDS.slice(7)).toEqual(['body', 'clothes', 'plants']);
+    for (const mod of [EN, TR]) {
+      const cats = decodeCategories(mod.CATEGORIES);
+      for (const cat of ['body', 'clothes', 'plants'] as const) {
+        expect(cats[cat].length, cat).toBeGreaterThanOrEqual(21);
+        expect(mod.CATEGORY_BANDS[cat], cat).toHaveLength(cats[cat].length);
+        // A new category's words are its own: none of them is in another category.
+        for (const other of CATEGORY_IDS) if (other !== cat) expect(cats[cat].filter((w) => cats[other].includes(w)), `${cat} / ${other}`).toEqual([]);
+      }
+    }
+  });
+});
