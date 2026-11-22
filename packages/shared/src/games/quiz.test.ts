@@ -4,6 +4,8 @@ import { QUIZ_BANK, QUIZ_CATEGORIES, guessValue, isRetired } from './quiz-questi
 import { pickQuestions, quizOffer, quizPool } from './quiz-pick.ts';
 import { questionShape, type QuizEntry } from './quiz-questions.ts';
 import { QUIZ_BANK_7 } from './quiz-questions-7.ts';
+import { QUIZ_BANK_8 } from './quiz-questions-8.ts';
+import { QUIZ_TRIM } from './quiz-trim.ts';
 
 describe('Quiz', () => {
   it('question bank: lots of questions, every category, four different options, no duplicates', () => {
@@ -384,5 +386,33 @@ describe('Quiz bank from Wikidata (WD1)', () => {
     }
     // The bank still fits the seen bitmap browsers send.
     expect(QUIZ_BANK.length).toBeLessThanOrEqual(SEEN_CHARS * 6);
+  });
+});
+
+describe('Quiz content trim and Psychology (GC1)', () => {
+  it('each trimmed id still names the question it was meant for, and is never asked', () => {
+    const ids = QUIZ_TRIM.map(([id]) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const [id, reason, start] of QUIZ_TRIM) {
+      const entry = QUIZ_BANK[id]!;
+      expect((entry.en ?? entry.tr)!.q.startsWith(start), `trim ${id}`).toBe(true);
+      expect(['unknowable', 'silly', 'useless', 'duplicate', 'repetitive', 'wrong']).toContain(reason);
+      expect(isRetired(entry)).toBe(true);
+    }
+    const trimmed = new Set(ids);
+    for (const lang of ['en', 'tr'] as const)
+      for (const kind of ['choice', 'guess'] as const) expect(quizPool(lang, 'mix', undefined, 'mix', kind).some((id) => trimmed.has(id))).toBe(false);
+    // A trim, not a purge: 5–15 % of the questions asked before it.
+    const before = QUIZ_BANK.filter((e, id) => !isRetired(e) || trimmed.has(id)).length - QUIZ_BANK_8.length;
+    expect(ids.length / before).toBeGreaterThan(0.05);
+    expect(ids.length / before).toBeLessThan(0.15);
+  });
+
+  it('Psychology sits with the other topics: both languages, every level, some closest guesses', () => {
+    expect(QUIZ_BANK_8.every((e) => e.c === 'psychology' && e.en && e.tr && e.d)).toBe(true);
+    for (const lang of ['en', 'tr'] as const) {
+      for (const level of ['easy', 'medium', 'hard'] as const) expect(quizPool(lang, 'psychology', undefined, level).length).toBeGreaterThanOrEqual(50);
+      expect(quizPool(lang, 'psychology', undefined, 'mix', 'guess').length).toBeGreaterThanOrEqual(15);
+    }
   });
 });
