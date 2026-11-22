@@ -113,9 +113,8 @@ statements of the same rank that differ by more than 2 %.
 
 **Turkish:** take `rdfs:label` with `"tr"`; if any option lacks a Turkish label, the question becomes English-only
 (`tr` left out, as the format allows) or is dropped. Turkish question templates are written by us ("… ülkesinin
-başkenti neresidir?"), with suffixes handled by templates that avoid case endings on the label ("Başkenti hangisidir:
-Japonya?" style is wrong; prefer "Japonya'nın başkenti hangisidir?" with an apostrophe rule and a vowel-harmony
-helper, and a review of every generated line). Country / currency names: prefer CLDR's Turkish names over Wikidata's
+başkenti neresidir?"). Labels that take a suffix ("Japonya'nın") need an apostrophe rule and a vowel-harmony
+helper; every generated Turkish line is reviewed. Country / currency names: prefer CLDR's Turkish names over Wikidata's
 where they differ.
 
 ## 5. Recommended pipeline

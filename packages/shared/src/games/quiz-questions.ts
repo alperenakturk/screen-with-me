@@ -70,15 +70,17 @@ export type QuizShape = 'guess' | 'odd' | 'first' | 'year' | 'capital' | 'who' |
 export function questionShape(entry: QuizEntry): QuizShape {
   if (guessValue(entry) !== null) return 'guess';
   if (entry.k === 'odd' || entry.k === 'first') return entry.k;
-  const q = (entry.en ?? entry.tr)?.q.toLocaleLowerCase('en') ?? '';
-  if (entry.k === 'year' || /\b(what|which) (year|century)\b|\bin what year\b|\bwhen (was|did|were|do|does)\b|\byılı?\b|\byüzyıl/.test(q)) return 'year';
+  const q = entry.en ? entry.en.q.toLocaleLowerCase('en') : (entry.tr?.q.toLocaleLowerCase('tr') ?? '');
+  // A Turkish word as a whole word (`\b` does not see "ç", "ş" … as letters).
+  const tr = (words: string) => new RegExp(`(^|[^\\p{L}])(${words})([^\\p{L}]|$)`, 'u').test(q);
+  if (entry.k === 'year' || /\b(what|which) (year|century)\b|\bin what year\b|\bwhen (was|did|were|do|does)\b/.test(q) || tr('yıl|yılı|yılda|yüzyıl|yüzyılda|hangi yıl')) return 'year';
   if (/capital|başkent/.test(q)) return 'capital';
-  if (/^who\b|\bwho (wrote|painted|invented|composed|discovered|built|designed|made|was)\b|\bkim(dir|in)?\b/.test(q)) return 'who';
-  if (/^(how many|how much|how long|how old|how far|how tall|how big|how fast|how deep|how high|about how)\b|\bkaç\b/.test(q)) return 'number';
-  if (/^where\b|\bin which (country|city|continent|ocean|sea|region|part)\b|^which (country|city|continent|ocean|river|sea|mountain)\b|\bnerede\b|hangi (ülke|şehir|kıta)/.test(q)) return 'where';
-  if (/^(how|why)\b|\bnasıl\b|\bneden\b/.test(q)) return 'how';
+  if (/^who\b|\bwho (wrote|painted|invented|composed|discovered|built|designed|made|was)\b/.test(q) || tr('kim|kimdir|kimin|kimdi')) return 'who';
+  if (/^(how many|how much|how long|how old|how far|how tall|how big|how fast|how deep|how high|about how)\b/.test(q) || tr('kaç|kaçtır')) return 'number';
+  if (/^where\b|\bin which (country|city|continent|ocean|sea|region|part)\b|^which (country|city|continent|ocean|river|sea|mountain)\b/.test(q) || tr('nerede|nerededir|hangi ülke|hangi şehir|hangi kıta|hangi ülkede|hangi şehirde')) return 'where';
+  if (/^(how|why)\b/.test(q) || tr('nasıl|neden|niçin')) return 'how';
   if (/^which\b/.test(q)) return 'which';
-  if (/^what (is|are) (a|an)\b|\bmean\b|\banlamı/.test(q)) return 'meaning';
+  if (/^what (is|are) (a|an)\b|\bmean\b/.test(q) || tr('anlamı|anlamına')) return 'meaning';
   return 'what';
 }
 

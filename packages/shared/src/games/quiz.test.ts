@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { doubledAfter, QUIZ_DOUBLE_GRACE_MS, QUIZ_LEVELS, levelDifficulty, QUIZ_PROTOCOL_VERSION, QUIZ_QUESTIONS, SEEN_CHARS, decodeSeen, encodeSeen, fiftyFifty, parseQuizMessage, roundWinners, tournamentOrder, QUIZ_OFFER, QUIZ_FINALE_QUESTIONS, QUIZ_GUESS_POINTS, guessPoints, parseGuess, quizGuessCount, quizAnswerMs, QUIZ_ROUND_QUESTIONS } from './quiz.ts';
 import { QUIZ_BANK, QUIZ_CATEGORIES, guessValue, isRetired } from './quiz-questions.ts';
 import { pickQuestions, quizOffer, quizPool } from './quiz-pick.ts';
+import { questionShape, type QuizEntry } from './quiz-questions.ts';
 
 describe('Quiz', () => {
   it('question bank: lots of questions, every category, four different options, no duplicates', () => {
@@ -50,14 +51,19 @@ describe('Quiz', () => {
         for (const level of ['easy', 'medium', 'hard'] as const) expect(quizPool(lang, category, undefined, level).length, `${lang} ${category} ${level}`).toBeGreaterThanOrEqual(15);
   });
 
-  it('QZ4: a level picks only that level (Mixed: every level, easier first) and is a valid setting', () => {
+  it('QZ4: a level picks only that level (Mixed: every level, warming up) and is a valid setting', () => {
     for (const level of ['easy', 'medium', 'hard'] as const) {
       const qs = pickQuestions('en', 15, Math.random, 'mix', [], undefined, level);
       expect(qs).toHaveLength(15);
       expect(qs.every((q) => q.level === levelDifficulty(level) && QUIZ_BANK[q.id]!.d === q.level)).toBe(true);
     }
-    const mixed = pickQuestions('tr', 15, Math.random, 'history');
-    expect(mixed.map((q) => q.level)).toEqual([...mixed.map((q) => q.level)].sort());
+    // QZ6: Mixed still warms up (the first third no harder than the last) but never three of one level in a row.
+    for (let run = 0; run < 50; run++) {
+      const mixed = pickQuestions('tr', 15, Math.random, 'history').map((q) => q.level);
+      const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+      expect(avg(mixed.slice(0, 5))).toBeLessThanOrEqual(avg(mixed.slice(10)));
+      expect(mixed.some((l, i) => i >= 2 && l === mixed[i - 1] && l === mixed[i - 2]), mixed.join()).toBe(false);
+    }
     // A level too small for the game tops up from the topic's other levels.
     const oddHard = pickQuestions('en', 15, Math.random, 'general', [], (e) => e.k === 'odd', 'hard');
     expect(oddHard).toHaveLength(15);
@@ -256,13 +262,13 @@ describe('quiz bank 2 and rotation (P9)', () => {
     expect(hello && hello.t === 'hello' && hello.seen && decodeSeen(hello.seen)).toHaveLength(600);
   });
 
-  it('skips seen questions while enough are left, and warms up from easy to hard', () => {
+  it('skips seen questions while enough are left, and starts no harder than it ends', () => {
     const pool = quizPool('en', 'space');
     const avoid = pool.slice(0, pool.length - 12);
     const picked = pickQuestions('en', 10, Math.random, 'space', avoid);
     expect(picked.every((q) => !avoid.includes(q.id))).toBe(true);
     const levels = picked.map((q) => QUIZ_BANK[q.id]!.d ?? 2);
-    expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    expect(levels[0]).toBeLessThanOrEqual(levels[levels.length - 1]!);
   });
 });
 
@@ -313,5 +319,48 @@ describe('Quiz tournament and jokers (QZ2)', () => {
       { id: 'd', score: 2000 },
     ]);
     expect(order.map((p) => p.id)).toEqual(['b', 'c', 'a', 'd']);
+  });
+});
+
+describe('Quiz balance (QZ6)', () => {
+  it('never asks the same shape twice in a row, in Mixed never the same topic, and caps each shape', () => {
+    for (const lang of ['en', 'tr'] as const)
+      for (let run = 0; run < 200; run++) {
+        const count = ([5, 10, 15] as const)[run % 3];
+        const qs = pickQuestions(lang, count, Math.random, 'mix', [], undefined, 'mix', quizGuessCount(count));
+        const shapes = qs.map((q) => questionShape(QUIZ_BANK[q.id]!));
+        for (let i = 1; i < qs.length; i++) {
+          // The plain "what …?" / "which …?" questions (half the bank) may follow each other on different topics.
+          if (shapes[i] !== 'what' && shapes[i] !== 'which') expect(shapes[i], `${lang} ${shapes.join(',')}`).not.toBe(shapes[i - 1]);
+          expect(qs[i]!.cat, `${lang} ${qs.map((q) => q.cat).join(',')}`).not.toBe(qs[i - 1]!.cat);
+        }
+        for (const shape of ['year', 'capital', 'who', 'number', 'where', 'odd', 'first'])
+          expect(shapes.filter((x) => x === shape).length, `${shape} in ${shapes.join(',')}`).toBeLessThanOrEqual(Math.ceil((count - quizGuessCount(count)) / 4));
+      }
+  });
+
+  it('in one topic, the same shape back to back is rare (only when the topic has nothing else left)', () => {
+    let pairs = 0;
+    let repeats = 0;
+    for (const topic of QUIZ_CATEGORIES)
+      for (let run = 0; run < 20; run++) {
+        const shapes = pickQuestions('en', 10, Math.random, topic).map((q) => questionShape(QUIZ_BANK[q.id]!));
+        for (let i = 1; i < shapes.length; i++, pairs++) if (shapes[i] === shapes[i - 1] && shapes[i] !== 'what' && shapes[i] !== 'which') repeats++;
+      }
+    expect(repeats / pairs).toBeLessThan(0.02);
+  });
+
+  it('reads the shape of a question', () => {
+    const e = (q: string, k?: QuizEntry['k']): QuizEntry => ({ c: 'general', en: { q, o: ['a', 'b', 'c', 'd'] }, ...(k ? { k } : {}) });
+    expect(questionShape(e('In which year did the Berlin Wall fall?'))).toBe('year');
+    expect(questionShape(e('What is the capital of Peru?'))).toBe('capital');
+    expect(questionShape(e('Who painted the ceiling of the Sistine Chapel?'))).toBe('who');
+    expect(questionShape(e('How many legs does a spider have?'))).toBe('number');
+    expect(questionShape(e('In which country is Machu Picchu?'))).toBe('where');
+    expect(questionShape(e('How does a rainbow form?'))).toBe('how');
+    expect(questionShape(e('Which of these is a mammal?'))).toBe('which');
+    expect(questionShape(e('What is the largest ocean?'))).toBe('what');
+    expect(questionShape(e('Odd one out?', 'odd'))).toBe('odd');
+    expect(questionShape({ c: 'general', tr: { q: 'Kaç gezegen var?', o: ['8', '7', '9', '10'] } })).toBe('number');
   });
 });
