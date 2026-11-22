@@ -11,6 +11,7 @@ const { chromium, devices } = require("playwright");
 const SITE = process.argv[2] || "http://localhost:8787";
 // A film page on another origin (127.0.0.1 is not localhost for the browser), served by the same server.
 const FILM = SITE.replace("localhost", "127.0.0.1") + "/terms.html";
+const FILM_URL_NEXT = FILM.replace("terms", "privacy");
 let failed = 0;
 const check = (ok, label, detail) => {
   if (!ok) failed++;
@@ -204,6 +205,21 @@ const fit = (page) =>
     (await sam.page.textContent("#hand-ready")).includes("ready"),
     "after a pause everyone presses ✅ again",
   );
+
+  // ---- Another film page: a window of its own, never the old film (security review 5, R5-7). The room can't move or
+  // close the old window once its opener is cut; it stays the person's to close. ----
+  if (popup) {
+    const next = FILM_URL_NEXT;
+    await alex.page.fill("#media-input", next);
+    await alex.page.click('#media-form button[value="load"]');
+    await alex.page.waitForSelector("#ext-dialog[open]");
+    const [win2] = await Promise.all([alex.ctx.waitForEvent("page", { timeout: 8000 }).catch(() => null), alex.page.click("#ext-window")]);
+    if (win2) await win2.waitForURL(/privacy/, { timeout: 8000 }).catch(() => {});
+    check(!!win2 && win2.url().includes("privacy") && (await win2.evaluate(() => window.opener)) === null, "a new film page opens in a window of its own (opener null), not the old film", win2?.url());
+    await alex.page.click("#hand-open");
+    await alex.page.waitForTimeout(500);
+    check(alex.ctx.pages().length === 3, '"Show the film window" then brings that window forward (no third window)', alex.ctx.pages().length);
+  }
 
   // ---- The floating remote (Document Picture-in-Picture, where the browser has it) ----
   const pipApi = await sam.page.evaluate(

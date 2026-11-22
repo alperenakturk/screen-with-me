@@ -70,7 +70,12 @@ export interface HandPress {
   item: string;
   now: number;
   at?: string;
+  /** Browser keys of the people in the room now: a tick of someone who left is dropped (security review 5, R5-3). */
+  present?: readonly string[];
 }
+
+/** At most this many ready ticks are kept (a room never has more people; R5-3). */
+export const HAND_READY_MAX = 100;
 
 /**
  * The next state after a press, or `null` when nothing changes (a second "start" during the countdown, "ready" twice).
@@ -80,15 +85,27 @@ export function applyHand(
   state: HandState | null,
   press: HandPress,
 ): HandState | null {
-  const base: HandState =
+  let base: HandState =
     state && state.item === press.item
       ? state
       : { item: press.item, ready: [] };
-  const fresh = base !== state;
+  let fresh = base !== state;
+  // Ticks of people who left go (only those here count); the list never grows past HAND_READY_MAX.
+  if (press.present) {
+    const here = press.present;
+    const kept = base.ready.filter((k) => here.includes(k));
+    if (kept.length !== base.ready.length) {
+      base = { ...base, ready: kept };
+      fresh = true;
+    }
+  }
   switch (press.op) {
     case "ready":
       if (base.ready.includes(press.key)) return fresh ? base : null;
-      return { ...base, ready: [...base.ready, press.key] };
+      return {
+        ...base,
+        ready: [...base.ready, press.key].slice(-HAND_READY_MAX),
+      };
     case "unready":
       if (!base.ready.includes(press.key)) return fresh ? base : null;
       return { ...base, ready: base.ready.filter((k) => k !== press.key) };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyHand,
+  HAND_READY_MAX,
   cleanHandAt,
   HAND_LEAD_MS,
   handPhase,
@@ -154,5 +155,25 @@ describe("hand sync (card NX2)", () => {
     expect(
       parseClientMessage(JSON.stringify({ t: "hand", op: "play" })),
     ).toBeNull();
+  });
+  it("drops ticks of people who left and caps the list (security review 5, R5-3)", () => {
+    const s0: HandState = { item: "film", ready: ["gone", "k2"] };
+    expect(
+      applyHand(s0, { ...press("ready"), present: ["k1", "k2"] })!.ready,
+    ).toEqual(["k2", "k1"]);
+    // Nothing new from me, but a stale tick went: the cleaned state is returned.
+    expect(
+      applyHand(
+        { item: "film", ready: ["k1", "gone"] },
+        { ...press("ready"), present: ["k1"] },
+      )!.ready,
+    ).toEqual(["k1"]);
+    let big: HandState = {
+      item: "film",
+      ready: Array.from({ length: HAND_READY_MAX }, (_, i) => `x${i}`),
+    };
+    big = applyHand(big, press("ready", { key: "new" }))!;
+    expect(big.ready.length).toBe(HAND_READY_MAX);
+    expect(big.ready.at(-1)).toBe("new");
   });
 });

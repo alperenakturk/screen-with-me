@@ -932,7 +932,7 @@ export class Room extends DurableObject<Env> {
         const item = this.room.state.item;
         if (!item || item.media.kind !== 'page') return;
         if ((message.op === 'start' || message.op === 'pause') && this.settings.hostOnly && !this.isHost(ws)) return this.sendTo(ws, { t: 'error', code: 'not_host' });
-        const next = applyHand(this.hand, { op: message.op, key: keyOf(attachment), name: me.name, item: item.id, now: Date.now(), ...(message.at ? { at: message.at } : {}) });
+        const next = applyHand(this.hand, { op: message.op, key: keyOf(attachment), name: me.name, item: item.id, now: Date.now(), present: this.joined().map((j) => keyOf(j)), ...(message.at ? { at: message.at } : {}) });
         if (!next) return;
         this.hand = next;
         await this.ctx.storage.put('hand', next);
