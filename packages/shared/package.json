@@ -72,7 +72,8 @@
     "./podcasts": "./src/podcasts.ts",
     "./upload-budget": "./src/upload-budget.ts",
     "./uptime": "./src/uptime.ts",
-    "./lab-pass": "./src/lab-pass.ts"
+    "./lab-pass": "./src/lab-pass.ts",
+    "./radio": "./src/radio.ts"
   },
   "scripts": {
     "test": "vitest run",

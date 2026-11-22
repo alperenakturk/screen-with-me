@@ -12,6 +12,7 @@ import { labCheck } from './lab-check.ts';
 import { labServer } from './lab.ts';
 import { tiktokResolve } from './tiktok.ts';
 import { podcasts } from './podcasts.ts';
+import { radio } from './radio.ts';
 import { youtubeChannel, youtubeChart, youtubeLike, youtubePlaylist, youtubePool, youtubeSearch } from './youtube.ts';
 import { youtubeUsage } from './usage.ts';
 import { vimeoSearch, vimeoStatus } from './vimeo.ts';
@@ -254,6 +255,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/podcasts/search' || url.pathname === '/api/podcasts/episodes') {
       if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });
       return podcasts(request, url, env, () => ipKey(request, env));
+    }
+    // Web radio stations from the link box (Radio Browser, card SRC3).
+    if (url.pathname === '/api/radio/search') {
+      if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });
+      return radio(request, url, env, () => ipKey(request, env));
     }
     if (url.pathname === '/api/tiktok/resolve') {
       if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });
