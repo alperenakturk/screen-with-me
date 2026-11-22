@@ -2030,7 +2030,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `TEXT`, art from `docs/internal/design/side-games/garden/` in `games/art/garden/`). The scene's `#pot-1..3` groups are
   hidden and three pot buttons stand on the sill (26 / 50 / 74 %); a pot shows seed → sprout → the plant at 72 / 86 /
   100 %, a 💧 when water < 25 %, ✿ and a soft sway in bloom. The action bar acts on the chosen pot: 💧 Water, ✿ Pick,
-  or 🌰 seeds to plant; the album strip shows all 8 plants (found in colour). Ticks once a second with `room()`
+  or 🌰 seeds to plant; the album strip shows all 8 plants (found in colour). **GP1 (meters):** the pot's card is a grid (name + buttons on the first row, the text across the card under them; one column ≤ 380 px and in the wide-low layout); a growing plant's two text lines are meters (`.wg-meters`): growth with a tick per stage and "Next stage N min · bloom M min" (the bud: "Blooms in M min"; ✨ with Stub's lamp), water in blue with "Water lasts N more min" / "runs out in N min" (gold, under 25 %) / "Dry: grows 4× slower". Times are watched minutes from shared `secondsTo(pot, target, lamp)` / `nextStageAt` / `waterSecondsLeft` (no more watering assumed; unit tests in `garden.test.ts`); the Water button's tooltip says what watering does. Lab `garden.dry` empties every growing pot's water. The garden harness checks the meters. Ticks once a second with `room()`
   (`SoloRoom`: `catalog.ts`, now with `item {id, duration, position}`: `room.ts` reads the duration from the player and
   the position from the room's state); a film of ≥ 20 min within its last 10 s gives its seed once (`filmEnded`).
   Saves every 5 s, on a seed / bloom, on close and `pagehide`; one tab at a time (`windowGarden:tab`). Sounds
@@ -2290,7 +2290,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   times, still capped like a real second), `games.playing` "pretend the film plays" (`labRoom` gives the side games an
   hour-long `lab-film`, nothing is sent), `games.restore`); each side game registers its own while its window is open
   (`registerSideLab`): Snack Bar `snackBar.coins` / `.customer` / `.receipt` / `.badges` / `.place` / `.upgrades` (open recipes + all staff) / `.levels` (every stand to 30), Window Garden
-  `garden.grow` / `.bloom` / `.seeds` / `.hybrid` / `.sky` / `.rain` / `.visitor`, Five Frames `fiveFrames.answer` / `.day` / `.category` (FW1: a category or `daily`; logs its word count, hint and today's word).
+  `garden.grow` / `.dry` / `.bloom` / `.seeds` / `.hybrid` / `.sky` / `.rain` / `.visitor`, Five Frames `fiveFrames.answer` / `.day` / `.category` (FW1: a category or `daily`; logs its word count, hint and today's word).
   **Sandbox:** before a game's first cheat its real save is copied to `lab:real:<key>` (localStorage only, never synced);
   `games.restore` writes every copy back through `save` and fires `swm-lab-restore`, which the open games reload from.
   Harness `scripts/harness/lab-games/run.cjs` (25 checks, in CI). **Server powers (DL3b):** only a local test server has

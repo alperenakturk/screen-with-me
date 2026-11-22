@@ -3,7 +3,7 @@ import {
   DRY_SPEED, EVENING_GAP_MS, EVENING_S, FILM_MIN_S, GARDEN_VERSION, PLANTS, PLANT_IDS, POTS,
   SEEDS_MAX, SEED_EVERY_S, WATER_LAST_S,
   ALBUM_IDS, COLOR_SEEDS_MAX, PETALS_NEW, PETALS_PICK, buyGardenDecor, seeVisitor, visitorFor, HYBRID_COLORS, LAMP_BONUS, plantColor, filmEnded, found, freshGarden, lampFree, placeLamp, inBloom, loadGarden, minutesLeft, pick, plant, rarityOf, saveGarden,
-  stageOf, tickGarden, water, type GardenSave,
+  stageOf, tickGarden, water, type GardenSave, nextStageAt, secondsTo, waterSecondsLeft,
 } from './garden.ts';
 
 const play = { playing: true, others: 0 };
@@ -375,5 +375,30 @@ describe('Window Garden extras (WG2)', () => {
     expect(g.pots[0]!.water).toBe(1);
     expect(g.pots[1]!.water).toBe(0);
     expect(g.pots[2]!.water).toBe(0.9);
+  });
+});
+
+describe('GP1: time to the next stage and to bloom', () => {
+  const pot = (growth: number, waterLevel: number) => ({ plant: 'fern', growth, water: waterLevel });
+  it('a watered common plant reaches each stage at full speed', () => {
+    // Common = 20 min to bloom: a stage every 5 min.
+    expect(nextStageAt(pot(0, 1))).toBe(0.25);
+    expect(secondsTo(pot(0, 1), 0.25)).toBeCloseTo(300);
+    expect(secondsTo(pot(0.6, 1), nextStageAt(pot(0.6, 1)))).toBeCloseTo(0.15 * 1200);
+    expect(nextStageAt(pot(0.8, 1))).toBe(1);
+  });
+  it('a dry plant grows at the dry speed; water that runs out mid-way counts both', () => {
+    expect(secondsTo(pot(0, 0), 0.25)).toBeCloseTo(300 / DRY_SPEED);
+    const halfWet = pot(0, 120 / WATER_LAST_S); // 2 min of water left, then dry
+    expect(secondsTo(halfWet, 0.25)).toBeCloseTo(120 + 180 / DRY_SPEED);
+  });
+  it('the lamp speeds it up; the estimate matches the tick', () => {
+    expect(secondsTo(pot(0, 1), 0.25, true)).toBeCloseTo(300 / (1 + LAMP_BONUS));
+    const g = freshGarden();
+    g.pots[0] = pot(0, 0.1);
+    const want = secondsTo(g.pots[0], 0.25);
+    watch(g, Math.round(want));
+    expect(g.pots[0]!.growth).toBeCloseTo(0.25, 2);
+    expect(waterSecondsLeft(g.pots[0]!)).toBe(0);
   });
 });

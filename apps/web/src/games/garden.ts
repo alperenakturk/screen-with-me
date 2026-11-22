@@ -6,7 +6,7 @@
 import './garden.css';
 import { gameHint } from './hint.ts';
 import {
-  ALBUM_IDS, GARDEN_DECOR, GARDEN_VIEWS, POT_COLORS, COMPOST_PETALS, compost, waterAll, type GardenView, type PotColor, GARDEN_KEY, VISITORS, buyGardenDecor, seeVisitor, visitorFor, type GardenDecorId, type VisitorId, HYBRID_COLORS, LAMP_BONUS, PLANT_IDS, POTS, RARITIES, albumId, plantColor, type HybridColor, filmEnded, found, freshGarden, lampFree, lampOn, placeLamp, inBloom, loadGarden, minutesLeft, pick, plant, rarityOf,
+  ALBUM_IDS, GARDEN_DECOR, GARDEN_VIEWS, POT_COLORS, COMPOST_PETALS, compost, waterAll, type GardenView, type PotColor, GARDEN_KEY, VISITORS, buyGardenDecor, seeVisitor, visitorFor, type GardenDecorId, type VisitorId, HYBRID_COLORS, LAMP_BONUS, PLANT_IDS, POTS, RARITIES, albumId, plantColor, type HybridColor, filmEnded, found, freshGarden, lampFree, lampOn, placeLamp, inBloom, loadGarden, pick, nextStageAt, secondsTo, waterSecondsLeft, DRY_SPEED, WATER_LAST_S, plant, rarityOf,
   saveGarden, stageOf, tickGarden, water, type GardenSave, type Rarity, canGift, giveCutting, plantGift, receiveCutting, type PlantId,
 } from '@swm/shared/games/garden';
 import type { SoloRoom } from '@swm/shared/games/catalog';
@@ -90,7 +90,7 @@ const TEXT = {
     how1Title: 'Plant a seed',
     how1: 'Pick a pot and plant one of your seeds.',
     how2Title: 'Water it, then watch',
-    how2: "Plants grow only in a room while its video plays, and never dry out while you're away. Water them when you see 💧.",
+    how2: "Plants grow only while the room's video plays. Water gives full speed for 25 minutes; a dry plant grows 4× slower. The pot's card shows when the next stage comes.",
     how3Title: 'Pick the flower',
     how3: 'Every bloom goes into your album. Find all 8 plants.',
     how4Title: 'Films give seeds',
@@ -107,8 +107,13 @@ const TEXT = {
     pick: '✿ Pick it',
     plantSeed: 'Plant a seed',
     noSeeds: 'No seeds yet: one comes every 30 watched minutes',
-    left: 'about {n} watched min to bloom',
-    dry: 'Thirsty: it grows slowly until you water it',
+    growLine: 'Next stage {s} min · bloom {b} min',
+    growLast: 'Blooms in {n} min',
+    growTitle: 'Minutes of the film playing: plants grow only while the film plays.',
+    waterLine: 'Water lasts {n} more min',
+    waterLow: 'Water runs out in {n} min: water it',
+    waterDry: 'Dry: grows {x}× slower. Water it!',
+    waterTitle: 'Watering gives full speed for {n} film minutes. A dry plant grows {x}× slower.',
     bloom: 'In bloom!',
     empty: 'Empty pot',
     sprouting: 'sprouting',
@@ -198,7 +203,7 @@ const TEXT = {
     how1Title: 'Tohum ek',
     how1: 'Bir saksı seç, tohumlarından birini ek.',
     how2Title: 'Sula, sonra izle',
-    how2: 'Bitkiler yalnızca bir odada, video oynarken büyür; sen yokken kurumaz. 💧 görünce sula.',
+    how2: 'Bitkiler yalnızca odanın videosu oynarken büyür. Su 25 dakika tam hız verir; kuru bitki 4 kat yavaş büyür. Saksının kartı sonraki aşamanın ne zaman geleceğini gösterir.',
     how3Title: 'Çiçeği topla',
     how3: 'Her çiçek albümüne girer. 8 bitkinin hepsini bul.',
     how4Title: 'Filmler tohum verir',
@@ -215,8 +220,13 @@ const TEXT = {
     pick: '✿ Topla',
     plantSeed: 'Tohum ek',
     noSeeds: 'Henüz tohum yok: her 30 izlenen dakikada bir gelir',
-    left: 'açmasına yaklaşık {n} izlenen dk',
-    dry: 'Susadı: sulayana kadar yavaş büyür',
+    growLine: 'Sonraki aşama {s} dk · açması {b} dk',
+    growLast: 'Açmasına {n} dk',
+    growTitle: 'Film oynarken geçen dakikalar: bitkiler yalnızca film oynarken büyür.',
+    waterLine: 'Su {n} dk daha yeter',
+    waterLow: 'Su {n} dk sonra bitiyor: sula',
+    waterDry: 'Kurudu: {x} kat yavaş büyür. Sula!',
+    waterTitle: 'Sulamak {n} film dakikası boyunca tam hız verir. Kuru bitki {x} kat yavaş büyür.',
     bloom: 'Çiçek açtı!',
     empty: 'Boş saksı',
     sprouting: 'filizleniyor',
@@ -381,7 +391,15 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
   const actionTitle = el('b', { class: 'wg-action-title' });
   const actionText = el('small', { class: 'wg-action-text' });
   const actionButtons = el('div', { class: 'wg-action-buttons' });
-  const action = el('div', { class: 'wg-action' }, el('span', { class: 'wg-action-words' }, actionTitle, actionText), actionButtons);
+  // GP1: a growing plant's card shows two meters in the text's two lines: growth (a tick per stage) and water.
+  const growFill = el('span', { class: 'wg-meter-fill' });
+  const growText = el('span', { class: 'wg-meter-text' });
+  const waterFill = el('span', { class: 'wg-meter-fill' });
+  const waterText = el('span', { class: 'wg-meter-text' });
+  const growRow = el('span', { class: 'wg-meter-row wg-grow' }, el('span', { class: 'wg-meter', 'aria-hidden': 'true' }, growFill), growText);
+  const waterRow = el('span', { class: 'wg-meter-row wg-water' }, el('span', { class: 'wg-meter', 'aria-hidden': 'true' }, waterFill), waterText);
+  const meters = el('small', { class: 'wg-meters' }, growRow, waterRow);
+  const action = el('div', { class: 'wg-action' }, el('span', { class: 'wg-action-words' }, actionTitle, actionText, meters), actionButtons);
 
   // ---- The album: every plant, found ones in colour ----
   const album = el('div', { class: 'wg-album' });
@@ -464,6 +482,8 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
   function drawAction(): void {
     const p = garden.pots[selected] ?? null;
     actionButtons.replaceChildren();
+    actionText.hidden = false;
+    meters.hidden = true;
     if (!p) {
       actionTitle.textContent = `${t('pot', { n: selected + 1 })} · ${t('empty')}`;
       const have = RARITIES.filter((r) => garden.seeds[r] > 0);
@@ -531,7 +551,7 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
     const itemId = room().item?.id;
     const lit = lampOn(garden, selected, itemId);
     const bonus = Math.round(LAMP_BONUS * 100);
-    actionText.textContent = p.water < THIRSTY ? t('dry') : lit ? t('lampOn', { n: bonus }) : t('left', { n: minutesLeft(p) });
+    showMeters(p, lit);
     const full = p.water >= 0.98;
     // THEMEG: always "💧 Water" (present tense); a full pot shows it as the quiet outlined button, full contrast, with
     // "Full of water" on hover, instead of a faded "Watered" that read as a broken button.
@@ -544,7 +564,7 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
       persist();
       draw();
     }, full);
-    if (full) waterButton.title = t('watered');
+    waterButton.title = full ? t('watered') : t('waterTitle', { n: WATER_LAST_S / 60, x: Math.round(1 / DRY_SPEED) });
     actionButtons.append(waterButton);
     // Stub the grow lamp: once per film, on a growing plant (owner's pick 9).
     if (!lit && itemId) {
@@ -558,6 +578,25 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
       lampButton.title = free ? t('lampTitle', { n: bonus }) : t('lampUsed');
       actionButtons.append(lampButton);
     }
+  }
+
+  /** GP1: how far the plant is, when its next stage and its bloom come, and how long its water lasts. */
+  function showMeters(p: NonNullable<GardenSave['pots'][number]>, lit: boolean): void {
+    actionText.hidden = true;
+    meters.hidden = false;
+    const min = (seconds: number) => Math.max(1, Math.ceil(seconds / 60 - 1e-9));
+    const bloomS = secondsTo(p, 1, lit);
+    const lastStage = nextStageAt(p) >= 1;
+    const words = lastStage ? t('growLast', { n: min(bloomS) }) : t('growLine', { s: min(secondsTo(p, nextStageAt(p), lit)), b: min(bloomS) });
+    growText.textContent = lit ? `✨ ${words}` : words;
+    growFill.style.width = `${Math.round(p.growth * 100)}%`;
+    growRow.title = lit ? `${t('lampOn', { n: Math.round(LAMP_BONUS * 100) })}. ${t('growTitle')}` : t('growTitle');
+    const left = waterSecondsLeft(p);
+    const slower = Math.round(1 / DRY_SPEED);
+    waterText.textContent = left <= 0 ? t('waterDry', { x: slower }) : p.water < THIRSTY ? t('waterLow', { n: min(left) }) : t('waterLine', { n: min(left) });
+    waterFill.style.width = `${Math.round(Math.max(0, p.water) * 100)}%`;
+    waterRow.classList.toggle('low', p.water < THIRSTY);
+    waterRow.title = t('waterTitle', { n: WATER_LAST_S / 60, x: slower });
   }
 
   function draw(): void {
@@ -925,6 +964,19 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
         run: () => {
           for (const p of garden.pots) if (p && p.growth < 1) (p.growth = Math.min(0.999, p.growth + 0.5)), (p.water = 1);
           return changed('grown');
+        },
+      },
+      // GP1 (card hook): a dry pot, to see the card's water meter say "Dry: grows 4× slower".
+      {
+        id: 'garden.dry',
+        title: { en: 'Window Garden: dry every pot', tr: 'Pencere Bahçesi: her saksı kurusun' },
+        help: { en: 'Every growing pot loses its water: the card shows the dry meter and 💧 shows above the pots.', tr: 'Büyüyen her saksının suyu biter: kart kuru su göstergesini, saksıların üstü 💧 gösterir.' },
+        tab: 'games',
+        where,
+        available: () => garden.pots.some((p) => p && p.growth < 1) || { en: 'nothing is growing', tr: 'büyüyen bir şey yok' },
+        run: () => {
+          for (const p of garden.pots) if (p && p.growth < 1) p.water = 0;
+          return changed('dry');
         },
       },
       {

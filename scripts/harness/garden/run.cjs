@@ -104,6 +104,9 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   check(fern && fern.water > 0.9, 'watering fills the pot’s water (saved)', JSON.stringify(fern));
   const focus = await alex.evaluate(() => document.activeElement?.id);
   check(focus === 'chat-input', 'the message box keeps the focus', String(focus));
+  // GP1: the growing plant's card shows its two meters: when the next stage / the bloom come, how long the water lasts.
+  const meters = await alex.evaluate(() => { const m = document.querySelector('.wg-meters'); return m && !m.hidden ? { grow: m.querySelector('.wg-grow').textContent, water: m.querySelector('.wg-water').textContent, w: m.querySelector('.wg-water .wg-meter-fill').style.width } : null; });
+  check(!!meters && /(Next stage \d+ min · bloom \d+ min|Blooms in \d+ min)/.test(meters.grow) && /Water lasts 25 more min/.test(meters.water) && meters.w === '100%', 'the card shows the next stage, the bloom and the water left (full)', JSON.stringify(meters));
 
   // Plant a seed in the empty pot.
   await alex.click('.wg-pot[data-pot="2"]');
