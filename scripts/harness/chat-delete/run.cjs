@@ -1,5 +1,5 @@
 // Card MSG1: "Delete for everyone" as people see it. Computer (EN): Sam opens ⋯ on his own message, the menu offers
-// "🗑 Delete for everyone", the question, then everyone sees "Sam deleted a message"; Sam has no ⋯ on Alex's message;
+// "🗑 Delete for everyone", the question, then everyone sees "Sam deleted a message" (Sam: "You deleted a message"); Sam has no ⋯ on Alex's message;
 // Alex (host) deletes Sam's next one ("Alex (host) deleted Sam's message"); the lines stay after a reload. Phone
 // (TR): Kim long-presses her bubble, the same menu opens ("🗑 Herkesten sil"). Test Lab hook `chat.delete`.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LAB_SERVER:1 --var LAB_CODE:harness-lab-code)
@@ -89,7 +89,8 @@ async function deleteByMenu(page, text) {
   const del = await deleteByMenu(sam.page, 'Oops from Sam');
   check(del.focused, 'computer: the menu opens with the focus on its item');
   check(await waitDeleted(alex.page, 'Sam deleted a message'), 'computer: Alex sees "Sam deleted a message"', JSON.stringify(await deletedLines(alex.page)));
-  check(await waitDeleted(sam.page, 'Sam deleted a message'), 'computer: Sam sees it too');
+  // QA4 (QA-10): my own deleted message says "You", as everywhere else.
+  check(await waitDeleted(sam.page, 'You deleted a message'), 'computer: Sam sees "You deleted a message"', JSON.stringify(await deletedLines(sam.page)));
   check((await lineOf(alex.page, 'Oops from Sam').count()) === 0, 'computer: the text is gone');
 
   // The host deletes Sam's next message.
@@ -104,7 +105,7 @@ async function deleteByMenu(page, text) {
   await sam.page.waitForSelector('.room');
   await lineOf(sam.page, 'Hello from Alex').waitFor({ timeout: 10000 });
   const after = await deletedLines(sam.page);
-  check(after.length === 2 && after.includes('Sam deleted a message') && after.includes("Alex (host) deleted Sam's message"), 'computer: both lines stay after a reload', JSON.stringify(after));
+  check(after.length === 2 && after.includes('You deleted a message') && after.includes("Alex (host) deleted Sam's message"), 'computer: both lines stay after a reload', JSON.stringify(after));
 
   // Phone (TR): Kim long-presses her bubble.
   const kim = await join(browser, 'Kim', { ...devices['Pixel 7'] }, 'tr');
@@ -129,7 +130,7 @@ async function deleteByMenu(page, text) {
   await kim.page.waitForSelector('.confirm-dialog');
   await kim.page.click('.confirm-dialog .btn.primary');
   check(await waitDeleted(alex.page, 'Kim deleted a message'), 'phone: Alex sees "Kim deleted a message"');
-  check(await waitDeleted(kim.page, 'Kim bir mesajı sildi'), 'phone: Kim sees "Kim bir mesajı sildi"');
+  check(await waitDeleted(kim.page, 'Bir mesajını sildin'), 'phone: Kim sees "Bir mesajını sildin"', JSON.stringify(await deletedLines(kim.page)));
 
   // Test Lab hook.
   await say(alex.page, 'Lab deletes this', [sam.page]);

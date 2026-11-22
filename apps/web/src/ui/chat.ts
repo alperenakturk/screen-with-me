@@ -253,7 +253,8 @@ export function createChatPanel(
     const { message } = line;
     if (message.deleted) {
       const own = personOf(message.deleted.by) === personOf(message.by);
-      const text = own ? t('chat.deleted', { name: message.by.name }) : t('chat.deletedByHost', { host: message.deleted.by.name, name: message.by.name });
+      // QA4 (QA-10): my own deleted message says "You", as everywhere else.
+      const text = own ? (isMe(message.by) ? t('chat.deletedMine') : t('chat.deleted', { name: message.by.name })) : t('chat.deletedByHost', { host: message.deleted.by.name, name: message.by.name });
       return el('li', { class: `chat-deleted${message.to ? ' private' : ''}`, 'data-id': message.id }, el('span', {}, el('time', {}, time(message.at)), ' ', text));
     }
     const mine = message.by.id === myId();

@@ -652,7 +652,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Security headers live in `apps/web/public/_headers` (CSP: scripts only from us + YouTube; no inline scripts, so
   static pages load `extension.js` / `gizlilik.js` / `offline.js`; if you add a third-party script, image or frame host,
   add it to the CSP). `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
-  refuses to run in any frame except the extension overlay (`isShell`).
+  refuses to run in any frame except the extension overlay (`isShell`). `Permissions-Policy` names only features
+  Chromium knows (QA4 dropped `bluetooth`, which logged "Unrecognized feature" on every page; `a11y/run.cjs` checks).
 - **Shell (room overlay, `packages/shared/src/shell.ts`):** when a `page` opens in the room, the site sends
   `{source:'screenwithme-site', type:'go', roomId, url}` → site-bridge → background `site-go` (records the tab in
   `shells`, `storage.session`) → the tab goes to the film page. The person who opened it goes there directly; others
@@ -2782,8 +2783,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     2 s (`rate_limited`). Client (`ui/chat.ts`): `⋯` (`.chat-more`, shown on hover / focus) on lines I may delete
     (`isMe`: my member id or my person key; `amHost` for others' room messages) opens `.chat-menu` ("🗑 Delete for
     everyone", `menuKeys`), a long press (500 ms touch timer, or `contextmenu` from touch) opens it on a phone; a
-    question (`confirmDialog`), then the send. A deleted message draws as `li.chat-deleted` ("Alex deleted a message"
-    / "Alex (host) deleted Sam's message", not a `.chat-line`, so unread counters skip it) and breaks bubble grouping.
+    question (`confirmDialog`), then the send. A deleted message draws as `li.chat-deleted` ("Alex deleted a message",
+    to its writer "You deleted a message" (`chat.deletedMine`, QA4) / "Alex (host) deleted Sam's message", not a `.chat-line`, so unread counters skip it) and breaks bubble grouping.
     Test Lab `chat.delete` (deletes my newest message, no question). e2e `chat-delete.mjs`; harness
     `scripts/harness/chat-delete` (CI `site`); shots screen `chat-delete`.
   - **A game table in the chat (card GN1, 21 Nov 2026):** a `tables` message with `opened` posts `li.chat-game`
@@ -3045,7 +3046,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (sticky, also the list's bottom padding); sideways the category column is tighter and scrolls as the last resort;
   upright the "⚙️ Settings" title shows. Settings categories share plain buttons (no `primary`), the host line
   (`settings.youAreHost`) in Room (`#room-host-line`) and Film time, "Feedback" styled as a link, and the room-name
-  placeholder `roomNameExample` ("e.g. {name}"). Generated names follow the page language (`friendlyRoomName(id,
+  placeholder `roomNameExample`, a fixed example ("e.g. Friday film club" / "Örn. Cuma film kulübü"; QA4: the room's
+  own generated name there read as a name already set; `settings/run.cjs` checks). Generated names follow the page language (`friendlyRoomName(id,
   lang())`, 32 × 32 Turkish words); `percent()` in `i18n.ts` writes "%70" in Turkish. Phones never show the top bar's
   🧩 Extension link (`styles.css`); the extension page shows a "for computers" note and a quiet download on
   `(hover: none) and (pointer: coarse)`. The Test Lab drawer lies over the room on a touch screen without a mouse (no

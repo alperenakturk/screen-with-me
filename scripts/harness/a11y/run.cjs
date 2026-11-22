@@ -49,9 +49,14 @@ async function join(page) {
     const ctx = await browser.newContext({ ...opts, bypassCSP: true });
     await ctx.addInitScript(`${ours} && (localStorage.setItem('lang', 'en'), localStorage.setItem('tipsSeen', '1'), localStorage.setItem('opt:autoInvite', '0'))`);
     const page = await ctx.newPage();
+    // QA4 (QA-14): our Permissions-Policy names only features the browser knows (Chromium logged "Unrecognized feature:
+    // 'bluetooth'" on every page).
+    const policy = [];
+    page.on('console', (m) => /Permissions-Policy/.test(m.text()) && policy.push(m.text()));
     await page.goto(SITE);
     await page.waitForSelector('.hm-first');
     await page.waitForTimeout(500);
+    check(policy.length === 0, `${label} home: no Permissions-Policy warning in the console`, policy.join(' | '));
     await axe(page, `${label} home`);
 
     await page.goto(`${SITE}/help.html`);

@@ -4461,8 +4461,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     $('#save-submit').textContent = saved ? t('rename') : t('saveRoom');
     const input = $<HTMLInputElement>('#save-name');
     if (document.activeElement !== input) input.value = name;
-    // QA2-A #4: "e.g. Velvet Lounge", so the grey suggestion isn't read as a name already set.
-    input.placeholder = t('roomNameExample', { name: friendlyRoomName(roomId, lang()) });
+    // QA4 (QA-11): a fixed example, not the room's own generated name (shown as the title right above, it read as a name
+    // already set).
+    input.placeholder = t('roomNameExample');
     $('#room-host-line').hidden = !host;
     drawRoomTitle();
     baseTitle = `${saved && name ? name : friendlyRoomName(roomId, lang())} · Sidelit`;
