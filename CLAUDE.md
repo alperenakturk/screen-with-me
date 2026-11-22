@@ -126,9 +126,10 @@ Rules for all:
   Don't list future entries in advance. Never ask him to paste a secret into the chat.
 - **Tell the Planner at once when anything runs out (owner, 4 Nov 2026):** tokens, usage limits, Actions minutes or
   billing, API quotas, disk, anything: every session sends the Planner a `send_message` the moment it sees it.
-- **Skills and tools:** the owner's catalogue is `alperenakturk/my-awesome-list` (private, `add_repo`). When a task
-  would go better with a skill or tool from it that this session lacks, say which, why, and how to run it (his
-  computer's command from its `REHBER.md`, or follow its `SKILL.md` here). List and likely fits: `docs/internal/tools.md`.
+- **Skills and tools:** the owner's catalogue `alperenakturk/my-awesome-list` (private, `add_repo`); suggest a fitting
+  skill (which, why, how to run it); list: `docs/internal/tools.md`.
+- **Owner's planner (22 Nov 2026):** the Planner attaches `alperenakturk/zihnimin-kivrimlari` (+ repos it names) and
+  follows its `CLAUDE.md`: owner tasks go into its `Görevler.md`. Never copy his data here.
 
 ## 6. Product rules
 - **Focus (owner, 2 + 22 Nov 2026):** check `ROADMAP.md` "Focus" first. Computer / laptop first: it must be easy
@@ -255,7 +256,7 @@ node scripts/avatars.mjs     # drawn avatars (apps/web/public/avatars + apps/ext
 Store form texts: `docs/internal/web-store.md`. Screenshots are taken from `store/src/shots.html` (the script opens it
 from a local server); the room part is `store/src/room.html`, fixed content using the site's real `styles.css` +
 `room.ts` markup. If the room page or popup changes, update that copy too.
-Windows/PowerShell: commit with `git commit -F <file>`; UTF-8 without BOM; `gh` at `C:\Program Files\GitHub CLI\gh.exe`.
+Windows: `git commit -F <file>`, UTF-8 without BOM.
 
 ## 9. Release checklist
 Milestone gates to 1.0 (what must be fully done before the third version part moves, and "live e2e green on the
