@@ -1503,11 +1503,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Harness `game-open` (CI games-more): every game opens with one click, Classics and Snack Bar in ≤ 300 ms, and on a touch
   tablet real taps open the hall, the Classics table, Connect Four, seat Stub and drop a disc, each on the first tap.
   The free window's **home** (`homeBox`): **on a computer (QA-5, QA4 sweep)** it is the chat's own area: under the
-  side panel's Chat / Queue / People tabs (`.side .tabs`), never wider than the panel, foot-aligned just above
-  `#chat-form`, the game's shape at the zoom that fits, leaving `CHAT_KEEP` (200 px) of chat above it when the game
-  still gets its `minSize` there, and going down to `READ_ZOOM` × `minSize` to stay inside (a 1366 × 768 laptop: Snack
-  Bar ≈ 299 × 449, Five Frames ≈ 282 × 448); it follows the cards above the tabs (`followHome` observes them). Smaller
-  than that (a short laptop window) it falls back to the older home below. Before QA-5 (and still on tablets): with the
+  side panel's Chat / Queue / People tabs (`.side .tabs`), right-aligned to the panel, foot-aligned, the game's shape,
+  never below its `minSize` (text ≥ 13 px). In order: inside the panel above `#chat-form`, leaving `CHAT_KEEP` (200 px)
+  of chat above it when it can; as wide as `minSize` needs, out over the theater card's padding but never over the
+  video (a 1366 panel is 300 px, the side games 320); on a short screen down over the message box too (1366 × 768:
+  Snack Bar and Five Frames 320 × 480 / 508 against 449 px of chat area; Window Garden stays above it). It follows the
+  cards above the tabs (`followHome` observes them). None fits (a shorter window, 1366 × 657): the older home below.
+  Before QA-5 (and still on tablets): with the
   side panel showing, the window lines up with it (its top and right
   edge, down to just above `#chat-form`, at least the game's `minSize` wide, never over the video box itself), so no
   sliver of chat shows and the message box stays free (0.9.97.117, Game Studio's review); otherwise the column right of the theater, under the top bar, over the side panel,

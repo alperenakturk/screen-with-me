@@ -135,7 +135,7 @@ const panelFit = (page) =>
     const w = document.getElementById('game-stage').getBoundingClientRect();
     const p = document.querySelector('.room .side').getBoundingClientRect();
     const f = document.getElementById('chat-form').getBoundingClientRect();
-    return { right: Math.abs(w.right - p.right) <= 2, top: w.top >= p.top - 2, aboveInput: w.bottom <= f.top + 1, gap: Math.round(f.top - w.bottom) };
+    return { right: Math.abs(w.right - p.right) <= 2, top: w.top >= p.top - 2, aboveInput: w.bottom <= f.top + 1, gap: Math.round(f.top - w.bottom), inPanel: w.bottom <= p.bottom + 1 };
   });
 const dblHead = (page) => page.evaluate(() => document.querySelector('#game-stage .game-stage-title').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
 const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <= d && Math.abs(a.w - b.w) <= d && Math.abs(a.h - b.h) <= d;
@@ -153,9 +153,10 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     const first = await box(page);
     // 0.9.97.114 (owner): side games only ever play in the free window, in the right column. SIDE340 (0.9.97.115): they
     // read well down to 320 px, so the column right of the video (about 354 px here) holds them: never over the video.
-    // QA-5 (QA4 sweep): under the panel's tabs it is a little smaller at 1366 (Snack Bar ≈ 299 px wide, READ_ZOOM's floor).
+    // QA-5 (QA4 sweep): under the panel's tabs at 1366 × 768 Snack Bar reaches down over the message box (its smallest
+    // readable size is taller than the chat's area), so here it ends at the panel's foot.
     const fit1 = await panelFit(page);
-    check(first.mode === 'float' && !first.overVideo && first.w >= 290 && fit1.right && fit1.top && fit1.aboveInput && fit1.gap <= 8, `${L} 117: Snack Bar's window lines up with the side panel down to just above the message box, never over the video`, { first, fit1 });
+    check(first.mode === 'float' && !first.overVideo && first.w >= 300 && fit1.right && fit1.top && fit1.inPanel, `${L} 117: Snack Bar's window lines up with the side panel (QA-5: down to its foot at 1366 × 768), never over the video`, { first, fit1 });
     check(await page.evaluate(() => document.querySelector('#game-stage .game-place').hidden), `${L} 114: a side game has no placement switch`);
     check(!(await page.$('#game-stage .game-full')), `${L} W1: Snack Bar has no ⛶`);
     await page.keyboard.press('Escape');
@@ -281,7 +282,7 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     const home = await box(page);
     // (The side panel may have grown since the first open: a video now plays. The home follows it.)
     const fitHome = await panelFit(page);
-    check(home.mode === 'float' && !home.overVideo && fitHome.right && fitHome.top && fitHome.aboveInput && fitHome.gap <= 8, `${L} W5: a double click on the head puts it back in its home beside the video`, { home, fitHome });
+    check(home.mode === 'float' && !home.overVideo && fitHome.right && fitHome.top && (fitHome.aboveInput ? fitHome.gap <= 8 : fitHome.inPanel), `${L} W5: a double click on the head puts it back in its home beside the video`, { home, fitHome });
     // The lab's reset does the same.
     await dragHead(page, -300, 0, 4);
     await page.evaluate(() => window.__swmLab.run('gameWindow.reset'));
@@ -386,7 +387,7 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       if (minW[kind]) {
         const fits = room >= minW[kind];
         const pf = await panelFit(page);
-        check(b.mode === 'float' && b.onScreen && !b.overVideo && pf.right && pf.top && pf.aboveInput && pf.gap <= 8, `${L} ${kind}: opens over the side panel, lined up with it down to just above the message box, never over the video`, { b, room, pf });
+        check(b.mode === 'float' && b.onScreen && !b.overVideo && pf.right && pf.top && (pf.aboveInput ? pf.gap <= 8 : pf.inPanel), `${L} ${kind}: opens over the side panel, lined up with it down to just above the message box (QA-5: or its foot when the game needs that height), never over the video`, { b, room, pf });
         check(!switchShown, `${L} ${kind}: a side game has no placement switch`);
       } else {
         // Until card .113 turns stage.ts STAGE_READY on, a table keeps its free window and the switch; then it plays
@@ -564,7 +565,8 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     const gap = await page.evaluate(() => Math.round(document.getElementById('game-stage').getBoundingClientRect().left - document.getElementById('media-form').getBoundingClientRect().right));
     check(gap >= -8, '1366 QA2: a side game reaches at most a few px over the link box', { gap });
     // QA-5 (QA4 sweep): each side game's home is the chat's own area: under the Chat / Queue / People tabs (it covered
-    // them), inside the side panel (Five Frames stuck out 20 px toward the video), above the message box.
+    // them), right-aligned to the side panel, never over the video, within the panel's foot (at 1366 × 768 Snack Bar and
+    // Five Frames need the message box's height too: their smallest readable size is taller than the chat's area).
     for (const kind of ['snack', 'garden', 'word']) {
       if (kind !== 'snack') await openGame(page, kind);
       await wait(400);
@@ -573,10 +575,10 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
         const s = r('#game-stage');
         const tabs = r('.room .side .tabs');
         const side = r('.room .side');
-        const form = r('#chat-form');
-        return { top: Math.round(s.top), tabs: Math.round(tabs.bottom), left: Math.round(s.left), panel: Math.round(side.left), right: Math.round(s.right), panelRight: Math.round(side.right), bottom: Math.round(s.bottom), form: Math.round(form.top) };
+        const video = r('.player-wrap');
+        return { top: Math.round(s.top), tabs: Math.round(tabs.bottom), left: Math.round(s.left), video: Math.round(video.right), right: Math.round(s.right), panelRight: Math.round(side.right), bottom: Math.round(s.bottom), panelBottom: Math.round(side.bottom) };
       });
-      check(home.top >= home.tabs && home.left >= home.panel - 1 && home.right <= home.panelRight + 1 && home.bottom <= home.form, `1366 QA-5: ${kind}'s window sits under the side panel's tabs, inside the panel, above the message box`, home);
+      check(home.top >= home.tabs && home.left >= home.video && Math.abs(home.right - home.panelRight) <= 1 && home.bottom <= home.panelBottom, `1366 QA-5: ${kind}'s window sits under the side panel's tabs, right-aligned to it, never over the video`, home);
     }
     await page.evaluate(() => document.querySelector('#game-stage .game-minimize').click());
     await page.evaluate(() => document.getElementById('side-toggle')?.click());

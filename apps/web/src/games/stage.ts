@@ -93,8 +93,7 @@ const MIN_ZOOM = 0.45;
 const READ_ZOOM = 0.85;
 /**
  * QA-5 (QA4 sweep): a side game's home on a computer keeps this much of the chat in view above it when the game still
- * gets its smallest readable size below (at 1920 × 1080 the chat was down to one line), and may go down to READ_ZOOM of
- * that smallest size to stay inside the side panel, under its Chat / Queue / People tabs (a 1366 laptop).
+ * gets its smallest readable size below (at 1920 × 1080 the chat was down to one line).
  */
 const CHAT_KEEP = 200;
 /** PROP: the most the video's place scales a game up, and the free window's head + border its `size` includes. */
@@ -634,20 +633,29 @@ export function createGameStage(opts: StageOptions) {
       const height = Math.round((inPanel ? form.top - EDGE / 2 : panel.bottom) - panel.top);
       // A tablet's panel may be shorter (the game is fitted to it), but not so short that its text gets tiny.
       const tallEnough = height >= minSize[1] * (isTablet() ? 0.85 : 1);
-      // QA-5 (QA4 sweep): on a computer the home is the chat's own area: under the panel's Chat / Queue / People tabs
-      // (it covered them at 1366, so the chat could not be reached), never wider than the panel (Five Frames stuck out
-      // 20 px toward the video), foot-aligned above the message box, leaving CHAT_KEEP px of chat above it when the game
-      // keeps its smallest readable size; else as big as the area allows, down to READ_ZOOM of that size. Smaller than
-      // that (a short laptop window), the older home below, over the tabs.
+      // QA-5 (QA4 sweep): on a computer the home is the chat's own area, under the panel's Chat / Queue / People tabs (it
+      // covered them at 1366), foot-aligned, never smaller than the game's smallest readable size (`minSize`: its text
+      // stays ≥ 13 px). In order: (1) inside the panel, above the message box, leaving CHAT_KEEP px of chat above it
+      // when it can (at 1920 × 1080 the chat was down to one line); (2) as wide as the game needs, out over the theater
+      // card's padding but never over the video (QA2; a 1366 panel is 300 px, the games' smallest width 320); (3) on a
+      // short screen (1366 × 768: Snack Bar and Five Frames are taller than the chat's area) down over the message box.
+      // None of these fits (a shorter window): the older home below, over the tabs.
       if (!isTablet() && panel.left >= video.right - 1) {
         const [dw, dh] = sizeOf(kind).size;
+        const low = Math.max(minSize[0] / dw, minSize[1] / dh);
         const tabs = document.querySelector<HTMLElement>('.room .side .tabs')?.getBoundingClientRect();
         const top = tabs && tabs.height > 1 && tabs.bottom > panel.top ? tabs.bottom + EDGE / 2 : panel.top;
-        const bottom = inPanel ? form.top - EDGE / 2 : panel.bottom;
-        const room = bottom - top;
-        const tall = room - CHAT_KEEP >= minSize[1] ? room - CHAT_KEEP : room;
-        const zoom = Math.min(maxSize[0] / dw, panel.width / dw, tall / dh);
-        if (zoom >= (minSize[0] / dw) * READ_ZOOM) {
+        const aboveInput = inPanel ? form.top - EDGE / 2 : panel.bottom;
+        // Past the panel only as far as the smallest readable width needs (never over the video).
+        const widest = Math.min(Math.max(panel.width, dw * low), panel.right - Math.max(page.left + EDGE, wrap.getBoundingClientRect().right + EDGE / 2));
+        const tries: [number, number, number][] = [
+          [panel.width, aboveInput, aboveInput - top - CHAT_KEEP >= minSize[1] ? CHAT_KEEP : 0],
+          [widest, aboveInput, 0],
+          [widest, panel.bottom - EDGE / 2, 0],
+        ];
+        for (const [wide, bottom, keep] of tries) {
+          const zoom = Math.min(maxSize[0] / dw, wide / dw, (bottom - top - keep) / dh);
+          if (zoom < low - 0.001) continue;
           const width = Math.round(dw * zoom);
           const height = Math.round(dh * zoom);
           return { left: Math.round(panel.right - width), top: Math.round(bottom - height), width, height };
