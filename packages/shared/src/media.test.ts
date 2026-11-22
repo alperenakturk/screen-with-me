@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAudioFileUrl, parseStream, parseSoundCloud, soundcloudPage, isTikTokHop, isTikTokShortLink, parseMediaInput, parseMediaList, parseTikTok, parseVimeo, sameMedia, samePage, sharedLink, TIKTOK_SHORT_MAX, parsePlaylist } from './media.ts';
+import { isAudioFileUrl, isHlsUrl, parseStream, parseSoundCloud, soundcloudPage, isTikTokHop, isTikTokShortLink, parseMediaInput, parseMediaList, parseTikTok, parseVimeo, sameMedia, samePage, sharedLink, TIKTOK_SHORT_MAX, parsePlaylist } from './media.ts';
 import { cleanMedia, countdownMedia, isValidMedia, maxRateFor } from './protocol.ts';
 
 describe('samePage', () => {
@@ -89,6 +89,10 @@ describe('parseMediaInput', () => {
     expect(isAudioFileUrl('https://cdn.example.com/a/movie.mp4')).toBe(false);
     expect(isAudioFileUrl('not a url')).toBe(false);
     expect(parseMediaInput('https://example.com/mp3-player')).toMatchObject({ kind: 'page' });
+    // HLS streams (card SRC3) are the html5 kind too.
+    expect(parseMediaInput('https://cdn.example.com/live/index.M3U8?token=x')).toMatchObject({ kind: 'html5' });
+    expect(isHlsUrl('https://cdn.example.com/a/master.m3u8')).toBe(true);
+    expect(isHlsUrl('https://cdn.example.com/a/movie.mp4')).toBe(false);
   });
 
   it('treats any other web address as a page to watch with the extension', () => {

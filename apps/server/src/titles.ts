@@ -25,6 +25,8 @@ async function lookUpTitle(media: Media): Promise<string | null> {
   if (media.kind === 'vimeo') return vimeoTitle(media.id, media.hash);
   // Twitch and Kick have no keyless title service: the queue shows the channel or the video's number.
   if (media.kind === 'twitch' || media.kind === 'live') return null;
+  // A station's name comes with it from the search; a bare stream shows its host.
+  if (media.kind === 'radio') return hostOf(media.url);
   if (media.kind === 'soundcloud') return oembedTitle(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(soundcloudPage(media))}`);
 
   const videoUrl = `https://www.youtube.com/watch?v=${media.id}`;

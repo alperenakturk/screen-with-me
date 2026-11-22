@@ -1,4 +1,4 @@
-import { camGrid, camGridBoxes } from '@swm/shared/cam-grid';
+import { camFill, camNaturalHeight, type CamFill } from '@swm/shared/cam-grid';
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
@@ -32,11 +32,12 @@ const FS_DEFAULT: Spot = { x: 0, y: 0, w: 0.26 };
 /** Room left free under a default camera window for the player's own bar (YouTube's is ≈ 48 px plus its seek line). */
 const PLAYER_BAR = 72;
 /**
- * The one window keeps its cameras side by side (owner, 0.9.93.2: in fullscreen it was narrow and stacked them): at
- * least this wide per camera (up to three in a row), but never more than this share of its container.
+ * The one window keeps its cameras side by side (owner, 0.9.93.2: in fullscreen it was narrow and stacked them), but a
+ * fresh one is never more than this share of its container.
  */
-const ROW_TILE_W = 150;
 const ROW_MAX_SHARE = 0.5;
+/** CAM4: a fresh one window's width for 1, 2, 3 … cameras (share of the page's width; fullscreen a bit more). */
+const DEFAULT_SHARE = [0.2, 0.3, 0.36, 0.3, 0.36, 0.36, 0.4, 0.4];
 const MIN_WIDTH = 140;
 const MIN_HEIGHT = 110;
 /** A window may grow to at most this share of its container (it must not cover the whole video). */
@@ -51,8 +52,18 @@ const SIZES: Record<CamSize, { normal: number; fs: number }> = {
   large: { normal: 0.27, fs: 0.26 },
 };
 const GAP = 8;
-/** Space between tiles in the one window (CAM3 grid). */
-const TILE_GAP = 6;
+/** Space between tiles in the one window (CAM4: 4 px, like Meet's thin gaps). */
+const TILE_GAP = 4;
+/** CAM4: the one window's frame around its cameras (its padding); the title strip lies over the picture. */
+const PAD = 3;
+/** CAM4 strip (▭): each camera's width in a fresh strip. */
+const STRIP_TILE_W = 128;
+/**
+ * CAM4: a tile may be any shape from square to 16:9 and the picture is cropped to fill it (like Meet, Discord, Zoom);
+ * our cameras are 4:3, so at most a quarter of the picture's edge is cut, the face kept (room.css `object-position`).
+ */
+const MIN_RATIO = 1;
+const MAX_RATIO = 16 / 9;
 /** A tile's shape: a webcam picture (the grid keeps every tile at it, so faces are never cut by a squeezed tile). */
 const TILE_RATIO = 4 / 3;
 /** The eight resize handles (CAM3, owner: "resize from any edge"); "se" keeps the old corner grip's class. */
@@ -124,6 +135,8 @@ export function createCamWindow(opts: {
   onTileClick?: (tile: HTMLElement) => void;
   /** "👁 N": show the cameras I hid again. */
   onShowHidden?: () => void;
+  /** CAM4: a tile's own 📌 (pin for me) or 🙈 (hide myself / hide for me) was pressed. */
+  onTileTool?: (tile: HTMLElement, tool: 'pin' | 'hide') => void;
 }) {
   const { box, theater, wrap } = opts;
   // Where it sits in the card (to come back).
@@ -137,6 +150,8 @@ export function createCamWindow(opts: {
   const lineUpButton = el('button', { type: 'button', class: 'cam-btn cam-lineup' }, '⊞');
   const resetButton = el('button', { type: 'button', class: 'cam-btn cam-reset' }, '↺');
   const layoutButton = el('button', { type: 'button', class: 'cam-btn cam-layout' });
+  /** CAM4: ▭ puts the cameras in one small row (a strip), ⊞ back to the grid. */
+  const stripButton = el('button', { type: 'button', class: 'cam-btn cam-strip' });
   const bar = el(
     'div',
     { class: 'cam-bar' },
@@ -145,6 +160,7 @@ export function createCamWindow(opts: {
     hiddenButton,
     lineUpButton,
     resetButton,
+    stripButton,
     layoutButton,
     foldButton,
   );
@@ -170,6 +186,8 @@ export function createCamWindow(opts: {
   // old default was never saved), so it is kept.
   let folded = load('opt:camFolded') === '1';
   let layout: 'free' | 'group' = load(LAYOUT_KEY) === 'free' ? 'free' : 'group';
+  /** CAM4: the one window as a strip (one row, or a column when it stands up). */
+  let strip = load('opt:camStrip') === '1';
   /** A saved place, or null: the default place (bottom left of the video). A reset saves 'null'. */
   const savedSpot = (key: string, fallback: Spot): Spot | null => (load(key) && load(key) !== 'null' ? readSpot(key, fallback) : null);
   let spots = { normal: savedSpot('camFloat:spot', NORMAL_DEFAULT), fs: savedSpot('camFloat:fsSpot', FS_DEFAULT) };
@@ -208,6 +226,36 @@ export function createCamWindow(opts: {
     set(resetButton, t('cam.reset'));
     layoutButton.textContent = layout === 'free' ? '▣' : '⊡';
     set(layoutButton, t(layout === 'free' ? 'cam.group' : 'cam.free'));
+    stripButton.hidden = layout === 'free';
+    stripButton.textContent = strip ? '⊞' : '▭';
+    set(stripButton, t(strip ? 'cam.unstrip' : 'cam.strip'));
+    stripButton.setAttribute('aria-pressed', String(strip));
+    for (const tile of tilesNow()) toolLabels(tile);
+  }
+
+  /** CAM4: a tile's own buttons (shown while the pointer is over it, like Meet's): 📌 pin, 🙈 hide. */
+  function tools(tile: HTMLElement): void {
+    if (tile.querySelector(':scope > .cam-tile-tools')) return;
+    const pin = el('button', { type: 'button', class: 'cam-btn cam-tile-pin', 'data-tool': 'pin' }, '📌');
+    const hide = el('button', { type: 'button', class: 'cam-btn cam-tile-hide', 'data-tool': 'hide' }, '🙈');
+    tile.append(el('span', { class: 'cam-tile-tools' }, pin, hide));
+    toolLabels(tile);
+  }
+  function toolLabels(tile: HTMLElement): void {
+    const pin = tile.querySelector<HTMLElement>(':scope > .cam-tile-tools .cam-tile-pin');
+    const hide = tile.querySelector<HTMLElement>(':scope > .cam-tile-tools .cam-tile-hide');
+    if (!pin || !hide) return;
+    const pinned = tile.classList.contains('pinned');
+    // Pinning makes sense with two cameras or more, in the one window, not in a strip.
+    pin.hidden = isFree() || strip || count < 2;
+    pin.setAttribute('aria-pressed', String(pinned));
+    for (const [button, text] of [
+      [pin, t(pinned ? 'voice.unpin' : 'voice.pin')],
+      [hide, t(tile.classList.contains('mine') ? 'voice.hideSelf' : 'voice.hideCam')],
+    ] as const) {
+      button.title = text;
+      button.setAttribute('aria-label', text);
+    }
   }
 
   function saveTiles(at: 'normal' | 'fs'): void {
@@ -306,50 +354,95 @@ export function createCamWindow(opts: {
 
   /** The tiles' rows in the one window right now (Test Lab `camera.grid`, harness). */
   let rowsNow: number[] = [];
+  /** CAM4: the space the tiles really use inside the grid (the window hugs it). */
+  let usedNow = { w: 0, h: 0 };
+  /** CAM4: the window's frame (padding + border) on each axis. */
+  const frameW = () => box.offsetWidth - grid.clientWidth;
+  const frameH = () => box.offsetHeight - grid.offsetHeight;
+  /** A strip that stands up (the window is taller than wide) is one column. */
+  const stripRows = (n: number, w: number, h: number) => (strip ? (h > w * 1.2 ? n : 1) : undefined);
   /**
-   * CAM3: the one window's tiles as a real grid (`camGrid`: never more tiles lower down, the row count that gives the
-   * biggest picture for this window's shape, every tile 4:3, rows centred). With no set height the window is as tall
-   * as its grid at most ¾ of its width; with a set height the grid fills it. A pinned camera (spotlight) takes the left
-   * ¾, the others share the right strip as their own grid.
+   * CAM3 + CAM4: the one window's tiles. Every row has the same height; tiles flex from square to 16:9 and the picture
+   * is cropped to fill them (`camFill`: the row count that covers the most, a short last row gets wider tiles). With no
+   * set height the window is as tall as its rows of 4:3 tiles (`camNaturalHeight`). A pinned camera takes the left ¾
+   * (a wide window) or the top ¾ (a tall one); the others share the rest. In a strip (▭) they are one row (a column
+   * when the window stands up).
    */
   function layoutGrid(): void {
     const tiles = tilesNow();
     const width = grid.clientWidth;
     if (!tiles.length || width <= 0 || folded) {
       rowsNow = [];
+      usedNow = { w: 0, h: 0 };
+      grid.style.height = '';
       return;
     }
     const sized = box.classList.contains('sized');
     const c = container();
-    const barH = bar.offsetHeight;
-    const pad = box.offsetHeight - box.clientHeight + 12;
-    const maxH = Math.max(MIN_TILE_H, c.h * MAX_SHARE - barH - pad);
-    const height = sized ? Math.max(MIN_TILE_H, box.clientHeight - barH - 12) : Math.min(maxH, width / TILE_RATIO);
-    const pinned = tiles.length > 1 ? tiles.find((tile) => tile.classList.contains('pinned')) : undefined;
+    const maxH = Math.max(MIN_TILE_H, c.h * MAX_SHARE - 2 * PAD);
+    const pinned = tiles.length > 1 && !strip ? tiles.find((tile) => tile.classList.contains('pinned')) : undefined;
+    const fillOpts = { gap: TILE_GAP, ratio: TILE_RATIO, minRatio: MIN_RATIO, maxRatio: MAX_RATIO };
     const put = (tile: HTMLElement, b: { x: number; y: number; w: number; h: number }) => {
       tile.style.left = `${Math.round(b.x)}px`;
       tile.style.top = `${Math.round(b.y)}px`;
       tile.style.width = `${Math.round(b.w)}px`;
       tile.style.height = `${Math.round(b.h)}px`;
     };
+    let height = sized ? Math.max(MIN_TILE_H, box.clientHeight - 2 * PAD) : 0;
     if (pinned) {
       const others = tiles.filter((tile) => tile !== pinned);
-      const mainW = Math.round((width - TILE_GAP) * 0.75);
-      const stripW = width - mainW - TILE_GAP;
-      const main = camGrid(1, mainW, height, TILE_GAP, TILE_RATIO);
-      const strip = camGrid(others.length, stripW, height, TILE_GAP, TILE_RATIO);
-      const used = sized ? height : Math.max(main.usedH, strip.usedH);
-      put(pinned, camGridBoxes(main, mainW, used, TILE_GAP)[0]!);
-      camGridBoxes(strip, stripW, used, TILE_GAP).forEach((b, i) => put(others[i]!, { ...b, x: b.x + mainW + TILE_GAP }));
-      grid.style.height = `${Math.round(used)}px`;
-      rowsNow = [1, ...strip.rows];
+      if (!sized) height = Math.min(maxH, Math.round((width * 0.75) / TILE_RATIO));
+      const side = width >= height * 1.2;
+      // The big picture's share, the strip gets the rest (a gap between).
+      const mainW = side ? Math.round((width - TILE_GAP) * 0.75) : width;
+      const mainH = side ? height : Math.round((height - TILE_GAP) * 0.75);
+      const stripW = side ? width - mainW - TILE_GAP : width;
+      const stripH = side ? height : height - mainH - TILE_GAP;
+      const main = camFill(1, mainW, mainH, fillOpts);
+      const rest = camFill(others.length, stripW, stripH, side ? fillOpts : { ...fillOpts, rowCount: 1 });
+      // Both parts side by side (or one above the other), the pair centred in the window.
+      const pairW = side ? main.usedW + TILE_GAP + rest.usedW : Math.max(main.usedW, rest.usedW);
+      const pairH = side ? Math.max(main.usedH, rest.usedH) : main.usedH + TILE_GAP + rest.usedH;
+      const ox = (width - pairW) / 2;
+      const oy = (height - pairH) / 2;
+      const shift = (out: CamFill, w: number, h: number, x: number, y: number) =>
+        out.boxes.map((b) => ({ ...b, x: b.x - (w - out.usedW) / 2 + x, y: b.y - (h - out.usedH) / 2 + y }));
+      put(pinned, shift(main, mainW, mainH, side ? ox : (width - main.usedW) / 2, side ? (height - main.usedH) / 2 : oy)[0]!);
+      shift(rest, stripW, stripH, side ? ox + main.usedW + TILE_GAP : (width - rest.usedW) / 2, side ? (height - rest.usedH) / 2 : oy + main.usedH + TILE_GAP).forEach((b, i) => put(others[i]!, b));
+      grid.style.height = `${Math.round(height)}px`;
+      usedNow = { w: pairW, h: pairH };
+      rowsNow = [1, ...rest.rows];
       return;
     }
-    const layout = camGrid(tiles.length, width, height, TILE_GAP, TILE_RATIO);
-    const used = sized ? height : layout.usedH;
-    camGridBoxes(layout, width, used, TILE_GAP).forEach((b, i) => put(tiles[i]!, b));
-    grid.style.height = `${Math.round(used)}px`;
-    rowsNow = layout.rows;
+    const rowCount = stripRows(tiles.length, width, sized ? height : 0);
+    // A row of cameras only while each is at least ~9 % of the page wide (else they stack: 4 = 2 × 2).
+    if (!sized) height = camNaturalHeight(tiles.length, width, maxH, { ...fillOpts, rowCount, minTileW: Math.max(120, c.w * 0.09) });
+    const out = camFill(tiles.length, width, height, { ...fillOpts, rowCount });
+    out.boxes.forEach((b, i) => put(tiles[i]!, b));
+    grid.style.height = `${Math.round(height)}px`;
+    usedNow = { w: out.usedW, h: out.usedH };
+    rowsNow = out.rows;
+  }
+
+  /**
+   * CAM4: the window hugs its cameras (no band of background left): it shrinks to the space the tiles use. `anchor`
+   * says which edges stay put: the ones opposite the pulled handle, or (a camera came or went) the ones nearer the
+   * container's edges.
+   */
+  function hug(anchor: { right: boolean; bottom: boolean }): void {
+    if (!box.classList.contains('sized') || !usedNow.w) return;
+    const w = Math.round(usedNow.w + frameW());
+    const h = Math.round(usedNow.h + frameH());
+    const dw = box.offsetWidth - w;
+    const dh = box.offsetHeight - h;
+    if (dw < 2 && dh < 2) return;
+    const left = box.offsetLeft + (anchor.right ? Math.max(0, dw) : 0);
+    const top = box.offsetTop + (anchor.bottom ? Math.max(0, dh) : 0);
+    if (dw >= 2) box.style.width = `${w}px`;
+    if (dh >= 2) box.style.height = `${h}px`;
+    box.style.left = `${Math.round(left)}px`;
+    box.style.top = `${Math.round(top)}px`;
+    layoutGrid();
   }
 
   /** Places the box (and in the free layout every tile) by the saved shares, inside the container. */
@@ -370,16 +463,27 @@ export function createCamWindow(opts: {
     const spot = saved ?? (m === 'fs' ? FS_DEFAULT : NORMAL_DEFAULT);
     // The default window is wide enough for its cameras side by side; a size the person pulled is kept as it is
     // (CAM3: the grid picks the rows for any shape).
-    const inRow = saved ? 0 : Math.min(3, tilesNow().length);
-    const row = inRow > 1 ? Math.min(inRow * ROW_TILE_W + (inRow - 1) * 6 + 16, c.w * ROW_MAX_SHARE) : 0;
-    const width = Math.round(Math.min(Math.max(spot.w * c.w, MIN_WIDTH, row), c.w * MAX_SHARE));
+    const n = tilesNow().length;
+    // CAM4: a fresh window's width grows with its cameras (1: a fifth of the page, 2 side by side, 3 in a row, 4 as
+    // 2 × 2 …), so the first layout is already big cameras with no background.
+    const row = saved || !n ? 0 : Math.min(DEFAULT_SHARE[Math.min(n, DEFAULT_SHARE.length) - 1]! * (m === 'fs' ? FS_DEFAULT.w / NORMAL_DEFAULT.w : 1) * c.w, c.w * ROW_MAX_SHARE);
+    // CAM4 strip: a fresh strip is as wide as its cameras at their strip size.
+    const stripW = strip && !saved?.h ? Math.min(n * STRIP_TILE_W + (n - 1) * TILE_GAP + 2 * PAD + 2, c.w * MAX_SHARE) : 0;
+    const width = Math.round(Math.min(stripW || Math.max(spot.w * c.w, MIN_WIDTH, row), c.w * MAX_SHARE));
     box.style.width = `${width}px`;
     // A set height: the tiles fill it (CSS .sized); folded shows only the title strip.
-    const sized = spot.h !== undefined && !folded;
+    const sized = spot.h !== undefined && !folded && !stripW;
     box.classList.toggle('sized', sized);
     box.style.height = sized ? `${Math.round(Math.min(Math.max(spot.h! * c.h, MIN_HEIGHT), c.h * MAX_SHARE))}px` : '';
     layoutGrid();
+    // CAM4: a window with a set height hugs its cameras (a camera came or went, or the container changed).
+    if (sized && saved) {
+      box.style.left = `${Math.round(saved.x * c.w)}px`;
+      box.style.top = `${Math.round(saved.y * c.h)}px`;
+      hug({ right: saved.x * c.w + width / 2 > c.w / 2, bottom: saved.y * c.h + box.offsetHeight / 2 > c.h / 2 });
+    }
     const height = box.offsetHeight;
+    const shown = box.offsetWidth;
     let left = spot.x * c.w;
     let top = spot.y * c.h;
     if (!saved) {
@@ -389,7 +493,11 @@ export function createCamWindow(opts: {
       top = video.bottom - PLAYER_BAR - height;
       if (top < video.top + EDGE) top = video.bottom - height - EDGE;
     }
-    box.style.left = `${Math.round(Math.min(Math.max(0, left), Math.max(0, c.w - width)))}px`;
+    if (sized && saved) {
+      left = box.offsetLeft;
+      top = box.offsetTop;
+    }
+    box.style.left = `${Math.round(Math.min(Math.max(0, left), Math.max(0, c.w - shown)))}px`;
     box.style.top = `${Math.round(Math.min(Math.max(0, top), Math.max(0, c.h - height)))}px`;
   }
 
@@ -399,6 +507,7 @@ export function createCamWindow(opts: {
     const tiles = tilesNow();
     for (const tile of tiles) {
       if (!tile.querySelector('.cam-tile-resize')) tile.append(...handles('cam-tile-resize', 'cam-tile-edge'));
+      tools(tile);
       tile.toggleAttribute('data-island', free);
     }
     // A pinned camera in the one-window layout (owner: pinning made the window look broken, the others spilled out):
@@ -432,6 +541,7 @@ export function createCamWindow(opts: {
     box.classList.toggle('in-fs', m === 'fs');
     box.classList.toggle('free', free);
     box.classList.toggle('folded', folded && m !== 'card');
+    box.classList.toggle('strip', strip && !free);
     // In the shell a floating window may lie over the hole (inside the video it is an island anyway). In the free
     // layout the box covers the whole page and lets clicks through; the tiles and the pill are the islands.
     box.toggleAttribute('data-island', m === 'float' && !free);
@@ -501,9 +611,36 @@ export function createCamWindow(opts: {
     true,
   );
   box.addEventListener('click', (event) => {
+    const tool = (event.target as Element).closest<HTMLElement>('.cam-tile-tools button');
+    if (tool) {
+      const tile = tool.closest<HTMLElement>('.cam-tile');
+      if (tile) tileTool(tile, tool.dataset.tool === 'pin' ? 'pin' : 'hide');
+      return;
+    }
     if ((event.target as Element).closest('button') || !downTile || moved) return;
     opts.onTileClick?.(downTile);
   });
+  /** A tile's 📌 / 🙈: the Test Lab's drawn cameras are handled here, real ones by voice.ts. */
+  function tileTool(tile: HTMLElement, tool: 'pin' | 'hide'): void {
+    if (!tile.classList.contains('lab')) {
+      opts.onTileTool?.(tile, tool);
+      return;
+    }
+    if (tool === 'pin') {
+      const on = !tile.classList.contains('pinned');
+      for (const other of labTiles) other.classList.toggle('pinned', on && other === tile);
+      labTiles.sort((a, b) => Number(b.classList.contains('pinned')) - Number(a.classList.contains('pinned')));
+      grid.append(...labTiles);
+    } else {
+      tile.dataset.labHidden = '1';
+      tile.classList.remove('pinned');
+      tile.remove();
+    }
+    labAgain?.();
+  }
+  /** The Test Lab's re-render (voice.ts `renderCams`), so a drawn camera's 📌 / 🙈 redraws like a real one's. */
+  let labAgain: (() => void) | null = null;
+  const labShown = () => labTiles.filter((tile) => !tile.dataset.labHidden);
   let frame = 0;
   box.addEventListener('pointerdown', (event) => {
     if (mode() === 'card' || event.button !== 0) return;
@@ -566,13 +703,13 @@ export function createCamWindow(opts: {
       target.style.left = `${r.left}px`;
       target.style.top = `${r.top}px`;
       target.style.width = `${r.width}px`;
-      // The one window: a side handle changes only the width (its grid finds a new shape); any handle with a top or
-      // bottom sets its height too. A tile always keeps the camera's shape.
-      if (tile || /[ns]/.test(drag.edge) || box.classList.contains('sized')) {
-        target.style.height = `${r.height}px`;
-        if (!tile) box.classList.add('sized');
+      // CAM4: every handle sets the one window's size (a side handle in proportion); the tiles fill it while the
+      // pointer moves and the window hugs them when it lets go. A tile always keeps the camera's shape.
+      target.style.height = `${r.height}px`;
+      if (!tile) {
+        box.classList.add('sized');
+        layoutGrid();
       }
-      if (!tile) layoutGrid();
     }
     // In the shell the hole and islands are reported once per frame.
     if (!frame) {
@@ -611,24 +748,36 @@ export function createCamWindow(opts: {
       else width = height * TILE_RATIO;
       width = Math.min(Math.max(width, minW), maxW, maxH * TILE_RATIO);
       height = width / TILE_RATIO;
+    } else if (across !== down) {
+      // CAM4: a side handle resizes the window in proportion (like every free window on the site): the pulled side
+      // leads, the other follows, both within their limits.
+      const shape = d.width / Math.max(1, d.height);
+      if (across) height = width / shape;
+      else width = height * shape;
+      const k = Math.min(1, maxW / width, maxH / height);
+      const g = Math.max(1, minW / (width * k), minH / (height * k));
+      width = Math.min(width * k * g, maxW);
+      height = Math.min(height * k * g, maxH);
     } else {
       width = Math.min(Math.max(width, minW), maxW);
       height = Math.min(Math.max(height, minH), maxH);
     }
     width = Math.round(width);
     height = Math.round(height);
-    // A tile pulled from its top or bottom only grows sideways from its middle.
-    const left = west ? d.left + d.width - width : tile && !across ? d.left + (d.width - width) / 2 : d.left;
+    // A tile (or, CAM4, the window) pulled from its top or bottom only grows sideways from its middle.
+    const left = west ? d.left + d.width - width : !across ? d.left + (d.width - width) / 2 : d.left;
     const top = north ? d.top + d.height - height : d.top;
     return { left: Math.round(Math.min(Math.max(0, left), Math.max(0, c.w - width))), top: Math.round(Math.max(0, top)), width, height };
   }
 
   const stop = (event: PointerEvent) => {
     if (!drag || event.pointerId !== drag.id) return;
-    const { target, kind } = drag;
+    const { target, kind, edge } = drag;
     drag = null;
     box.classList.remove('dragging');
     target.classList.remove('dragging');
+    // CAM4: the window hugs its cameras; the side opposite the pulled handle stays put (as it did while pulling).
+    if (moved && target === box && kind === 'size') hug({ right: edge.includes('w'), bottom: edge.includes('n') });
     // A still click on a tile is not a move (the person menu opens; the tile keeps its automatic place).
     if (moved) remember(target, kind);
     apply();
@@ -676,7 +825,10 @@ export function createCamWindow(opts: {
     place();
   }
   foldButton.addEventListener('click', () => setFolded(!folded));
-  hiddenButton.addEventListener('click', () => opts.onShowHidden?.());
+  hiddenButton.addEventListener('click', () => {
+    for (const tile of labTiles) delete tile.dataset.labHidden;
+    opts.onShowHidden?.();
+  });
   // "⊞": line them up again (each keeps its width; places and set heights go).
   lineUpButton.addEventListener('click', () => {
     const at = where();
@@ -695,6 +847,20 @@ export function createCamWindow(opts: {
     apply();
     opts.onMove();
   });
+  stripButton.addEventListener('click', () => setStrip(!strip));
+  /** CAM4: strip on / off; the window starts at the new layout's own size (its place stays). */
+  function setStrip(on: boolean): void {
+    strip = on;
+    save('opt:camStrip', on ? '1' : '0');
+    const at = where();
+    const prev = spots[at];
+    if (prev) {
+      const spot: Spot = { x: prev.x, y: prev.y, w: on ? prev.w : Math.max(prev.w, NORMAL_DEFAULT.w) };
+      spots = { ...spots, [at]: spot };
+      save(at === 'fs' ? 'camFloat:fsSpot' : 'camFloat:spot', JSON.stringify(spot));
+    }
+    place();
+  }
   layoutButton.addEventListener('click', () => {
     layout = layout === 'free' ? 'group' : 'free';
     save(LAYOUT_KEY, layout);
@@ -714,9 +880,10 @@ export function createCamWindow(opts: {
     /** The tiles changed: the count and the hidden count are written, places kept inside the container. */
     update(n: number, hidden = 0): void {
       const wasHidden = box.hidden;
-      if (labTiles.length) grid.append(...labTiles);
-      count = n + labTiles.length;
-      hiddenCount = hidden;
+      const lab = labShown();
+      if (lab.length) grid.append(...lab);
+      count = n + lab.length;
+      hiddenCount = hidden + labTiles.length - lab.length;
       markTiles();
       labels();
       box.hidden = count === 0 && hiddenCount === 0;
@@ -735,6 +902,7 @@ export function createCamWindow(opts: {
      * each tile's size, so the grid rule can be read.
      */
     labGrid(n: number, again: () => void): { rows: number[]; tiles: string[]; layout: string } {
+      labAgain = again;
       labTiles.splice(0).forEach((tile) => tile.remove());
       for (let i = 1; i <= n; i++) {
         const tile = el('div', { class: 'cam-tile lab', 'data-person': `lab|${i}` }, el('span', { class: 'cam-name' }, `Lab ${i}`));
@@ -744,6 +912,43 @@ export function createCamWindow(opts: {
       again();
       apply();
       return { rows: rowsNow, tiles: tilesNow().map((tile) => `${tile.offsetWidth}×${tile.offsetHeight}`), layout: isFree() ? 'free' : 'group' };
+    },
+    /**
+     * Test Lab `cam.layout` (CAM4): `n` drawn cameras as a grid, a strip or with the first one pinned, the window
+     * optionally pulled to `size` (as if from its corner, then hugging its cameras); returns how much of the window is
+     * camera.
+     */
+    labLayout(
+      n: number,
+      how: 'grid' | 'strip' | 'pin',
+      size: { w: number; h: number } | null,
+      again: () => void,
+    ): { fill: number; rows: number[]; window: string; layout: string } {
+      if (layout === 'free') {
+        layout = 'group';
+        save(LAYOUT_KEY, layout);
+      }
+      if (folded) setFolded(false);
+      if (strip !== (how === 'strip')) setStrip(how === 'strip');
+      this.labGrid(n, again);
+      if (how === 'pin' && labTiles[0]) tileTool(labTiles[0], 'pin');
+      if (size && mode() !== 'card') {
+        const c = container();
+        box.classList.add('sized');
+        box.style.width = `${Math.round(Math.min(Math.max(size.w, MIN_WIDTH), c.w * MAX_SHARE))}px`;
+        box.style.height = `${Math.round(Math.min(Math.max(size.h, MIN_HEIGHT), c.h * MAX_SHARE))}px`;
+        layoutGrid();
+        hug({ right: false, bottom: false });
+        remember(box, 'size');
+        apply();
+      }
+      return { ...this.labFill(), layout: isFree() ? 'free' : strip ? 'strip' : how === 'pin' ? 'pin' : 'grid' };
+    },
+    /** How much of the one window is camera right now (Test Lab, harness). */
+    labFill(): { fill: number; rows: number[]; window: string } {
+      const area = tilesNow().reduce((sum, tile) => sum + tile.offsetWidth * tile.offsetHeight, 0);
+      const fill = box.offsetWidth * box.offsetHeight ? area / (box.offsetWidth * box.offsetHeight) : 0;
+      return { fill: Math.round(fill * 1000) / 1000, rows: rowsNow, window: `${box.offsetWidth}×${box.offsetHeight}` };
     },
     /** Test Lab: fold the window to its title strip, as "−" does. */
     fold: () => setFolded(true),
