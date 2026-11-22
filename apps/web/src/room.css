@@ -8661,7 +8661,8 @@ html.is-touch:not(.has-mouse) .theater.dock-mode.dock-idle .fs-dock:not(:has(:fo
 .voice-cams.free .cam-tile-edge:not([data-edge='se']) {
   display: block;
   position: absolute;
-  z-index: 3;
+  /* CAM4: above the title strip that lies over the pictures. */
+  z-index: 5;
   touch-action: none;
 }
 
@@ -8706,6 +8707,91 @@ html.is-touch:not(.has-mouse) .theater.dock-mode.dock-idle .fs-dock:not(:has(:fo
 
 :is(.cam-edge, .cam-tile-edge)[data-edge='nw'] {
   cursor: nwse-resize;
+}
+
+/* CAM4 (owner, 22 Nov 2026: "the camera should fill ~90–95 % of the window"): the one window is its cameras. A 3 px
+   frame (cam-float.ts PAD); the title strip lies over the top of the pictures and shows while the pointer is over the
+   window, the keyboard is inside it or it is being pulled (always on a touch screen with no mouse, and while folded). */
+.voice-cams.floating:not(.free) {
+  padding: 3px;
+  border-radius: 12px;
+}
+
+.voice-cams.floating:not(.free) .cam-tile {
+  border-radius: 8px;
+}
+
+.voice-cams.floating:not(.free, .folded) .cam-bar {
+  position: absolute;
+  z-index: 4;
+  top: 3px;
+  left: 3px;
+  right: 3px;
+  padding: 4px 4px 16px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(rgb(0 0 0 / 0.66), transparent);
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.voice-cams.floating:not(.free, .folded):is(:hover, :focus-within, .dragging) .cam-bar,
+html.is-touch:not(.has-mouse) .voice-cams.floating:not(.free, .folded) .cam-bar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.voice-cams.floating.folded:not(.free) .cam-bar {
+  padding: 1px 2px;
+}
+
+/* CAM4: a tile's own 📌 / 🙈 (bottom right; the name is bottom left), shown while the pointer is over the tile. On a
+   touch screen a tap opens the person menu, which has the same two. */
+.cam-tile-tools {
+  display: none;
+}
+
+.voice-cams.floating .cam-tile-tools {
+  position: absolute;
+  z-index: 3;
+  right: 5px;
+  bottom: 5px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.voice-cams.free .cam-tile-tools {
+  right: 22px;
+}
+
+html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-tools,
+.voice-cams.floating .cam-tile:focus-within .cam-tile-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* A pinned camera keeps its 📌 in view (first look: the big tile must say why it is big). */
+.voice-cams.floating:not(.free) .cam-tile.pinned .cam-tile-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.voice-cams.floating:not(.free) .cam-tile.pinned:not(:hover, :focus-within) .cam-tile-hide {
+  visibility: hidden;
+}
+
+.cam-tile-tools .cam-btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* A strip's tiles are small: the name keeps to one short line. */
+.voice-cams.strip .cam-name {
+  font-size: 10px;
 }
 
 /* 0.9.91.20: first-visit tips (ui/first-tips.ts), a bubble pointing at its button. */

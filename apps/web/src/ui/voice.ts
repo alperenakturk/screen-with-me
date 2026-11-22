@@ -201,7 +201,25 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     onShowHidden: () => {
       hiddenCams = new Set();
       save('camHidden', '[]');
+      // CAM4: "👁 N" counts my own hidden picture too, so it brings me back as well.
+      hideSelf = false;
+      save('opt:hideSelfCam', '0');
       renderCams();
+    },
+    // CAM4: a tile's own 📌 / 🙈 (the same as the person menu's pin and hide).
+    onTileTool: (tileEl, tool) => {
+      const key = tileEl.dataset.person;
+      if (!key) return;
+      if (tool === 'pin') pinned = pinned === key ? null : key;
+      else if (tileEl.classList.contains('mine')) {
+        hideSelf = true;
+        save('opt:hideSelfCam', '1');
+      } else {
+        hiddenCams.add(key);
+        save('camHidden', JSON.stringify([...hiddenCams]));
+      }
+      closeMenu();
+      render();
     },
   });
   /** Camera shown big (person key); only in this tab. */
@@ -441,6 +459,28 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
           await new Promise((r) => requestAnimationFrame(r));
           const text = n ? `${out.layout}: rows ${out.rows.join(' + ') || '-'} · ${out.tiles.join(', ')}` : 'drawn cameras removed';
           return { en: text, tr: n ? `${out.layout}: satırlar ${out.rows.join(' + ') || '-'} · ${out.tiles.join(', ')}` : 'çizilmiş kameralar kaldırıldı' };
+        },
+      },
+      {
+        // CAM4: `cam.layout [cameras] [grid|strip|pin] [W×H]`: drawn cameras in the camera window as a grid, a strip
+        // or with the first one pinned, the window optionally pulled to W×H; reports how much of it is camera.
+        id: 'cam.layout',
+        tab: 'video',
+        run: async (arg?: string) => {
+          const parts = (arg ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+          const n = Math.round(Number(parts.find((p) => /^\d+$/.test(p)) ?? 3));
+          const how = (parts.find((p) => p === 'grid' || p === 'strip' || p === 'pin') ?? 'grid') as 'grid' | 'strip' | 'pin';
+          const sizeArg = parts.map((p) => /^(\d+)[x×](\d+)$/.exec(p)).find(Boolean);
+          if (!Number.isFinite(n) || n < 1 || n > 8) throw labFail({ en: 'use: [1–8] [grid|strip|pin] [W×H]', tr: 'kullanım: [1–8] [grid|strip|pin] [G×Y]' });
+          const size = sizeArg ? { w: Number(sizeArg[1]), h: Number(sizeArg[2]) } : null;
+          const out = camWindow.labLayout(n, how, size, renderCams);
+          await new Promise((r) => requestAnimationFrame(r));
+          const now = camWindow.labFill();
+          const pct = Math.round(now.fill * 100);
+          return {
+            en: `${out.layout}: ${now.window}, ${pct} % camera, rows ${now.rows.join(' + ') || '-'}`,
+            tr: `${out.layout}: ${now.window}, %${pct} kamera, satırlar ${now.rows.join(' + ') || '-'}`,
+          };
         },
       },
       {
@@ -786,7 +826,11 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         if (member.id !== me && self && personOf(member) === personOf(self)) continue;
         if (member.id !== me && newest.get(personOf(member)) !== member) continue;
         // "Hide myself" only hides my own preview here; the others still see me. Hidden people: for me only.
-        if (member.id === me && hideSelf) continue;
+        if (member.id === me && hideSelf) {
+          // CAM4: counted in "👁 N" (the way back), like a hidden friend.
+          hidden++;
+          continue;
+        }
         if (member.id !== me && hiddenCams.has(person(member))) {
           hidden++;
           continue;
