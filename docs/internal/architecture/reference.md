@@ -186,7 +186,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     the seconds over the video (`showCountdown`, `.countdown`). A user's play during the hold starts the room at once.
     A Short (`isShortMedia`: YouTube Short or TikTok) gets no countdown but a silent lead-in instead (card SH1 (2)):
     the server holds it at 0:00 for at most `SHORT_LEAD_MS` (1.5 s, alone too). Each viewer's engine, when it
-    attaches a player during the lead-in (loaded, holding at 0:00), sends `{t:'ready', primed: itemId}`; once every
+    attaches a player during the lead-in (loaded, holding at 0:00; since card VS1 a YouTube player first primes, see "Fast
+    start"), sends `{t:'ready', primed: itemId}`; once every
     joined non-TV viewer is primed the server moves the start to `SHORT_START_MARGIN_MS` (250 ms) from now (`primed`,
     memory-only `lead`) and broadcasts it as a SYSTEM `play`. `showCountdown` draws nothing for a Short (nothing of
     ours over the YouTube player). e2e `shorts-start.mjs` measures swipe → start: both primed at once ≈ 0.3 s, one
@@ -200,6 +201,63 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Card SH1 (2): a wait that starts in a video's first `WAIT_REWIND_S` (3 s) pauses at 0:00 (`waitPausePosition`), so
   a slow viewer never makes everyone lose the start.
   System actions arrive with `by.id === SYSTEM_MEMBER_ID`.
+- **Fast start, never a silent black screen (card VS1, 22 Nov 2026):** the owner waited ~8 s on black after opening a
+  video, sometimes until a reload, even alone. Measured step by step (harness `scripts/harness/video-start`, Test Lab
+  `video.startTiming`; the YouTube stand-in `fake-youtube.cjs` takes `readyMs` 900 / `bufferMs` 1200–2500 / `aheadS`,
+  `dropPlays`, `deadPlayers`): our own steps are fast (server answer ~10 ms, YouTube's player code ~40 ms when cached);
+  the time went to three faults of ours on top of YouTube's own load:
+  (1) **The room's clock ran while the player loaded.** A video starts "playing from 0:00 now"; a player ready 1–2 s
+  later was sought ahead to the moving target, which threw its loading away and made it load again (alone: first frame
+  at 2.2 s but from 0:01, then a jump; slow buffer 3.5 s with two seeks). (2) **A held YouTube player loads nothing.**
+  The "3-2-1" and the Shorts lead-in hold the player paused, and YouTube does not load a video it was never asked to
+  play, so the hold was wasted and the slow one then stalled, made the room wait (`WaitTracker`, up to 12 s) and was
+  paused mid-load (two people, slow buffer: no first frame within 15 s; normal: 4.3 s). (3) **A dropped play was never
+  asked again.** YouTube sometimes drops a play sent right after `onReady` or a seek and sits UNSTARTED; the adapter
+  then reports "playing" (`wantsToPlay`), so the engine's paused-retry never fired and only a drift seek seconds later
+  woke it, or nothing did (three dropped plays: 10.2 s).
+  Fixes: **prime** (`PlayerAdapter.prime`, YouTube only): during a hold the player plays muted until its first frame,
+  then waits paused at its start (its events are swallowed, `quietPause`); the engine sends `{t:'ready', primed}` only
+  once the prime is done (it used to on attach). **Alone lead-in** (server `countdown()`): a video starting from its
+  beginning alone (no "3-2-1": that needs two people) is held silently at 0:00 for at most `START_LEAD_MS` (3 s) and
+  starts the moment my player is primed (no `SHORT_START_MARGIN_MS` when alone); the page draws no countdown for it
+  (`showCountdown` needs two non-TV people). **Engine `fastStart`** (the site only; the extension keeps the old
+  behaviour until it opts in): before a player's first moving frame (`hasStarted`), a room at most `START_GRACE_S` (4 s)
+  ahead of where it stands is not chased (`lateStart`), the drift correction brings it in once it plays; a player that
+  says it loads but never moved is told to play again every `STUCK_RETRY_MS` (4 s) and after `STUCK_REBUILD_MS` (8 s)
+  `onStuck` → the room builds the player anew once (`rebuildStuck`, never the reused YouTube player); a second time the
+  error line says "The video won't start. Reload the page to try again." The YouTube adapter also re-sends a play that
+  has not begun loading after `PLAY_RESEND_MS` (0.8 s; the prime every 0.8 s). **Loading note:** while my video has not
+  moved for 1.2 s and the room means to play (no "3-2-1" on screen), `#waiting-banner` says "⏳ Loading the video…"
+  ("…trying again…" after a rebuild): on a computer in the "Now playing" row right above the video (`#now-loading`; first look: in the chat panel it was easy to miss), on phones / the Shorts view / fullscreen in `#waiting-banner`, one of the notes `placeNotices` keeps beside a YouTube player, never on it. The YouTube wrapper (`players/youtube.ts`) and `ui/start-timing.ts` became lazy chunks fetched as the room opens (room page budget: 144.0 → 143.8 kB).
+  Measured after (same stand-in): alone 2.3 s from 0:00 (floor 2.1 s), dropped play 3.1 s, three dropped 4.3 s, slow
+  buffer 3.5 s, dead player rebuilt 13.7 s; two people 3.1 s (the 3 s countdown) and slow buffer 3.5 s, together.
+  `video.startTiming` (🎬 tab): per video the ms from the link (when this tab sent it) to `state`, `api`, `ready`,
+  `attach`, `play`, `frame` (two steady steps, not a seek), `rebuild`; plays / seeks before the frame, `startAt`,
+  `roomAhead` (`ui/start-timing.ts`, nothing is sent). Unit scenarios `sync-engine.test.ts` "card VS1"; e2e
+  `countdown.mjs` (alone: a ≤ 3 s lead-in that a primed message ends at once). Real YouTube timing is the owner's hand
+  test (the cloud cannot play YouTube).
+- **Shorts move like Reels (card SHW1, 22 Nov 2026, `ui/shorts-motion.ts`, a lazy chunk loaded with the view and its `shorts.css`, so the room page pays 0 kB):** every input moves
+  one Short per gesture through `scrollStep(dy)`: a gesture ends after `GESTURE_GAP_MS` (220 ms) without steps and
+  moves once, when its steps add up to `MOVE_AT` (40 px), at most every `MOVE_EVERY_MS` (450 ms), so a trackpad flick
+  with its long momentum tail is one move and each separate mouse-wheel notch is one. **Wheel over the video:**
+  YouTube's frame is another site, so its wheel events never reach our page (the old wheel handler only worked
+  beside the video). A wheel the frame does not use scrolls the nearest scrollable box around it, so in the Shorts
+  view `#player` is that box: `overflow-y: scroll` with no scrollbar, an invisible `--catch` (240 px) margin above
+  and below (`#player::before`), the slot in the middle. Its `scroll` event is read as a step and it goes straight back
+  to the middle (`restCatcher`, also on resize and on entering the view). Nothing of ours is drawn over the player.
+  The `.stage` wheel handler (beside the video) feeds the same `scrollStep` (line / page deltas count as a 100 px notch).
+  ↑ / ↓ / PageUp / PageDown keep their keydown handler (KB1's key router takes them over when it lands). Phone swipes
+  keep the `.stage` touch handler. A finger's scroll on the frame reaches the catcher where the browser passes it on;
+  headless Chromium doesn't, so that is the owner's phone hand test. Each move is the room's `next` / `prev`, so
+  everyone moves together. **Slide** (`swipe(dir, oldItem)`): the new Short's slot comes in from below
+  (`short-in-up`) while `.short-ghost`, the old Short's picture (`i.ytimg.com/vi/<id>/hqdefault.jpg`, covering), goes
+  out at the top (`short-out-up`). They move side by side inside `.player-wrap`'s rounded clip, never on top of each
+  other; back is the other way. The player itself is reused (`cueVideoById`), so the old frame cannot be kept. TikTok
+  slides without a picture. With reduce motion there is no animation and no picture. Test Lab `shorts.slide`: steps
+  (`events`), `gestures`, `moves`, the last slide (`dir`, `ghost`), the catcher's rest / position and the playing
+  id. Harness `scripts/harness/shorts-slide` (CI `site`): two people; a 30-step trackpad burst over the frame,
+  one notch beside it, ↓, ↑ and an upward burst each move exactly one Short for both; the video sits back in place
+  with no scrollbar; with reduce motion too; a phone swipe.
 - **Protocol (`protocol.ts`):** the server validates everything from clients and copies it into a new object. On a
   backward-incompatible change bump `PROTOCOL_VERSION` (old clients get a "refresh the page" error; extension users
   must update, careful). Optional new fields (avatar, cid, hostId…) can be added without a bump.
@@ -551,7 +609,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `canPlayType('application/vnd.apple.mpegurl')`), else loads `players/hls.ts` with `loadChunk` (hls.js 1.7.4 light
   build, Apache-2.0, ≈ 115 kB gz, only for a room that plays HLS; `third-party-notices.txt`), which attaches the stream
   to the same `<video>` (`enableWorker: false`: `worker-src` has no `blob:`), so the engine syncs it like a file. hls.js
-  fetches the playlist and pieces itself: CSP `connect-src 'self' https:`, and the stream's host must send CORS. A
+  fetches the playlist and pieces itself: CSP `connect-src 'self' https:` on the room's path only (`/r/*` in
+  `_headers`, which first removes the general policy with `! Content-Security-Policy`; every other page keeps
+  `connect-src 'self'`, security review 5, R5-1), and the stream's host must send CORS. A
   fatal hls.js error shows the player error. `players/hls-light.d.ts` types the light build. Test Lab `player.hls`.
   Harness: `players/run.cjs` plays a real VP9 fMP4 stream (`scripts/harness/players/hls/`, served at a fake https
   host) with one person forced onto hls.js and one native; a seek reaches the other.
@@ -564,7 +624,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Sidelit/1.0`), cached 1 h per words, `SEARCH_LIMIT`. `packages/shared/src/radio.ts` `parseRadioBrowser` keeps https
   streams with `lastcheckok`, no HLS, codec MP3 / AAC / AAC+ / OGG / OPUS, deduped, ≤ `RADIO_RESULTS` 20;
   `parseRadioAnswer` checks the answer again in the page. A station is `{kind:'radio', url}` (optional kind, https only,
-  `isPublicMedia`; the `load` / `enqueue` title is accepted for it: the station's name). `players/radio.ts` (lazy): a
+  `isPublicMedia`; the `load` / `enqueue` title is accepted for it: the station's name, which the server's `withHost`
+  follows with the stream's host, "Station · stream.example", security review 5, R5-4). `players/radio.ts` (lazy): a
   `<video>` with `AUDIO_POSTER`, class `radio-stream`; a live stream has nothing to seek, so it reports the engine's
   own time; play opens the stream fresh (`src` = url), pause closes it (`src` removed). Its own commands report
   their play / pause event (the engine counts the events its commands cause; the Twitch / Kick `follower` does the

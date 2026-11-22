@@ -28,6 +28,13 @@ export function loadYouTubeApi(): Promise<void> {
 
 /** Oynat dedikten sonra en fazla bu kadar "engellendi" haberi beklenir. */
 const PLAY_CONFIRM_MS = 5000;
+/** Card VS1: a prime (muted load, see `prime`) gives up after this long. */
+const PRIME_MAX_MS = 8000;
+/**
+ * Card VS1: YouTube sometimes drops a play sent right after `onReady` or a seek (it stays UNSTARTED / CUED, no error):
+ * a play that has not even begun to load after this long is sent again.
+ */
+const PLAY_RESEND_MS = 800;
 
 export async function createYouTubePlayer(
   container: HTMLElement,
@@ -49,6 +56,27 @@ export async function createYouTubePlayer(
     let wantsToPlay = false;
     let destroyed = false;
     let onBlocked: (() => void) | null = null;
+    /** Card VS1: a prime is running (muted play until the first frame, then back to the start, paused). */
+    let priming: { at: number; muted: boolean; done: () => void; timer: ReturnType<typeof setTimeout>; resend: ReturnType<typeof setInterval> } | null = null;
+    /** Not loading at all yet (a dropped play leaves it here). */
+    const idle = () => state() === YT.PlayerState.UNSTARTED || state() === YT.PlayerState.CUED;
+    /** The PAUSED that ends a prime is ours too. */
+    let quietPause = 0;
+    /** `hold`: stop where it started (paused); otherwise a real play takes over and it keeps going. */
+    const endPrime = (hold: boolean) => {
+      const p = priming;
+      if (!p) return;
+      priming = null;
+      clearTimeout(p.timer);
+      clearInterval(p.resend);
+      if (hold) {
+        quietPause = state() !== YT.PlayerState.PAUSED ? Date.now() + 1500 : 0;
+        player.pauseVideo();
+        player.seekTo(p.at, true);
+      }
+      if (!p.muted) player.unMute();
+      p.done();
+    };
 
     const player: YT.Player = new YT.Player(host, {
       // Privacy-enhanced mode (card 6a, security review 2 H2): the player comes from youtube-nocookie.com, so YouTube
@@ -65,6 +93,14 @@ export async function createYouTubePlayer(
       events: {
         onReady: () => resolve(adapter),
         onStateChange: (event) => {
+          // Card VS1: while priming, YouTube's own play / pause are ours, not the person's.
+          if (priming) {
+            if (event.data === YT.PlayerState.PLAYING) endPrime(true);
+            return;
+          }
+          const quiet = Date.now() < quietPause;
+          quietPause = 0;
+          if (quiet && event.data === YT.PlayerState.PAUSED) return;
           if (event.data === YT.PlayerState.PLAYING) {
             wantsToPlay = true;
             emit('play');
@@ -97,6 +133,7 @@ export async function createYouTubePlayer(
       getTime: () => player.getCurrentTime(),
       getDuration: () => player.getDuration() || 0,
       isPaused: () => {
+        if (priming) return true;
         const current = state();
         if (current === YT.PlayerState.PLAYING) return false;
         if (current === YT.PlayerState.PAUSED || current === YT.PlayerState.ENDED) return true;
@@ -109,6 +146,8 @@ export async function createYouTubePlayer(
         player.getVideoLoadedFraction() * (player.getDuration() || 0) - player.getCurrentTime() > 2,
       getRate: () => player.getPlaybackRate(),
       play() {
+        // A real play during a prime: the prime has done its job (the video is loading), play from here.
+        if (priming) endPrime(false);
         wantsToPlay = true;
         player.playVideo();
         // Sadece YouTube "engellendi" derse engellenmiş sayılır. Yükleme uzun sürse
@@ -121,20 +160,44 @@ export async function createYouTubePlayer(
             done(result);
           };
           onBlocked = () => finish('blocked');
+          let resent = false;
           const timer = setInterval(() => {
             // Oynatıcı bu arada kapatıldıysa yoklamayı bırak.
-            if (destroyed || state() === YT.PlayerState.PLAYING || Date.now() - started > PLAY_CONFIRM_MS) finish('ok');
+            if (destroyed || state() === YT.PlayerState.PLAYING || Date.now() - started > PLAY_CONFIRM_MS) return finish('ok');
+            if (!resent && wantsToPlay && Date.now() - started > PLAY_RESEND_MS && idle()) {
+              resent = true;
+              player.playVideo();
+            }
           }, 200);
         });
       },
       pause: () => {
         wantsToPlay = false;
+        if (priming) return;
         player.pauseVideo();
       },
+      prime: () =>
+        new Promise<void>((done) => {
+          const current = state();
+          // Only a video that has not started loading yet needs it (a played or paused one has its buffer).
+          if (destroyed || priming || (current !== YT.PlayerState.UNSTARTED && current !== YT.PlayerState.CUED)) return done();
+          const muted = player.isMuted();
+          priming = {
+            at: player.getCurrentTime(),
+            muted,
+            done,
+            timer: setTimeout(() => endPrime(true), PRIME_MAX_MS),
+            resend: setInterval(() => idle() && player.playVideo(), PLAY_RESEND_MS),
+          };
+          // Muted, so the browser always allows it and nobody hears the first frames.
+          if (!muted) player.mute();
+          player.playVideo();
+        }),
       seek: (seconds) => player.seekTo(seconds, true),
       setRate: (rate) => player.setPlaybackRate(rate),
       load: (id) =>
         new Promise<void>((done) => {
+          endPrime(false);
           wantsToPlay = false;
           captionsOn = false;
           player.cueVideoById(id);
@@ -159,6 +222,12 @@ export async function createYouTubePlayer(
       onEvent: (listener) => listeners.add(listener),
       destroy: () => {
         destroyed = true;
+        if (priming) {
+          clearTimeout(priming.timer);
+          clearInterval(priming.resend);
+          priming.done();
+          priming = null;
+        }
         listeners.clear();
         player.destroy();
         container.replaceChildren();

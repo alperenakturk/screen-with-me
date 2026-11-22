@@ -27,5 +27,10 @@ ws.send(JSON.stringify({ t: 'enqueue', media: { kind: 'page', url: 'https://film
 const q = await wait((m) => m.t === 'queue');
 const t = await wait((m) => m.t === 'title');
 check(q.queue[0].media.kind === 'page' && t.title === 'film.example', 'A film page without a title gets its site name', [q, t]);
+// Card SRC3, security review 5 (R5-4): a radio station's name carries its stream's host too.
+ws.send(JSON.stringify({ t: 'enqueue', media: { kind: 'radio', url: 'https://stream.example/jazz' }, title: 'Night Jazz FM' }));
+const r = await wait((m) => m.t === 'queue' && m.queue.some((item) => item.media.kind === 'radio'));
+const radio = r.queue.find((item) => item.media.kind === 'radio');
+check(radio.title === 'Night Jazz FM · stream.example', 'A radio station\'s name gets its stream\'s host', radio);
 ws.close();
 setTimeout(() => process.exit(0), 100);

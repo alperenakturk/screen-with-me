@@ -34,6 +34,17 @@ export const PLAY_RETRY_MS = 3000;
 export const STALL_REPORT_MS = 1500;
 /** Kullanıcının ileri/geri sarması: beklenen ilerlemeden bu kadar fazla sıçrama. */
 export const SEEK_DETECT_SECONDS = 0.75;
+/**
+ * Card VS1: until a new player shows its first moving frame, a room clock at most this far ahead of where the player
+ * stands is not chased with a seek. The room's clock runs from the moment the video was started, so a player that is
+ * still loading is always a little behind; seeking it ahead threw its loading away and made it load again (a black
+ * screen twice as long). It starts where it is and the drift correction brings it in line once it plays.
+ */
+export const START_GRACE_S = 4;
+/** Card VS1: a player that says it is loading but has not moved this long after a play is told to play again. */
+export const STUCK_RETRY_MS = 4000;
+/** Card VS1: …and after this long without a first frame the page rebuilds it (`onStuck`, once per player). */
+export const STUCK_REBUILD_MS = 8000;
 
 export interface SyncEngineOptions {
   clock: Clock;
@@ -52,6 +63,13 @@ export interface SyncEngineOptions {
   onRateLocked?: () => void;
   /** Weak device (TV): see RELAXED_DRIFT_SEEK_SECONDS. */
   relaxed?: boolean;
+  /**
+   * Card VS1: the fast start (the site; the extension keeps its old behaviour until it opts in): a loading player is not
+   * sent chasing the room clock (START_GRACE_S) and a player that never moves is asked again (STUCK_RETRY_MS).
+   */
+  fastStart?: boolean;
+  /** Card VS1: the player has not shown a frame for `STUCK_REBUILD_MS` after the first play (once per player). */
+  onStuck?: () => void;
   /** Test için değiştirilebilir. */
   wallNow?: () => number;
 }
@@ -106,6 +124,10 @@ export class SyncEngine {
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
   /** 🐞 Test Lab (card DL4) only: until this wall time the video counts as stuck (see `labStall`). */
   private labStallUntil = 0;
+  /** Card VS1: this player has shown a moving frame; when it was first told to play; `onStuck` already called. */
+  private started = false;
+  private firstPlayAt: number | null = null;
+  private stuckReported = false;
 
   constructor(private readonly options: SyncEngineOptions) {
     this.wallNow = options.wallNow ?? (() => performance.now());
@@ -119,6 +141,9 @@ export class SyncEngine {
     this.player = player;
     this.lastSample = null;
     this.nudgeRate = null;
+    this.started = false;
+    this.firstPlayAt = null;
+    this.stuckReported = false;
     this.autoplayBlocked = false;
     this.expected = { play: 0, pause: 0, ratechange: 0 };
     player.onEvent((event) => this.handlePlayerEvent(player, event));
@@ -126,8 +151,29 @@ export class SyncEngine {
     this.enforce(ACTION_SEEK_SECONDS);
     // Card SH1 (2): a player that is in place during a Short's lead-in (it has loaded and holds at the start) tells the
     // room, so the lead-in ends as soon as everyone is primed instead of waiting out its cap.
+    // Card VS1: a player that can load ahead (YouTube) does so first, so the hold is spent loading, and says "primed"
+    // once it can start at once.
     const item = this.state?.item;
-    if (item && this.holdLeft() > 0) this.options.send({ t: 'ready', ready: this.readyReported, primed: item.id });
+    if (item && this.holdLeft() > 0) {
+      const primed = () => {
+        if (this.player === player && this.state?.item?.id === item.id) this.options.send({ t: 'ready', ready: this.readyReported, primed: item.id });
+      };
+      if (player.prime) void player.prime().then(primed);
+      else primed();
+    }
+  }
+
+  /** Card VS1: has the attached player shown a moving frame yet? */
+  hasStarted(): boolean {
+    return this.started;
+  }
+
+  /**
+   * Card VS1: the player is new, has not shown a frame yet and is where the room's playing stretch began: a room
+   * that is only a few seconds ahead is just the time it took to load, not a reason to seek (see START_GRACE_S).
+   */
+  private lateStart(state: PlaybackState, player: PlayerAdapter, gap: number): boolean {
+    return this.options.fastStart === true && !this.started && !state.paused && gap > 0 && gap <= START_GRACE_S && Math.abs(player.getTime() - state.position) < 0.5;
   }
 
   detach(): void {
@@ -135,6 +181,7 @@ export class SyncEngine {
     this.tickTimer = null;
     this.cancelPauseTimer();
     this.player = null;
+    this.started = false;
   }
 
   /** Sunucudan yeni oda durumu geldiğinde çağrılır. */
@@ -233,7 +280,8 @@ export class SyncEngine {
     }
 
     const target = expectedPosition(state, this.options.clock.now());
-    if (Math.abs(player.getTime() - target) > seekThreshold) this.seekTo(target);
+    const gap = target - player.getTime();
+    if (Math.abs(gap) > seekThreshold && !this.lateStart(state, player, gap)) this.seekTo(target);
 
     if (state.paused) {
       if (!player.isPaused()) {
@@ -242,15 +290,20 @@ export class SyncEngine {
       }
     } else if (player.isPaused() && !player.isEnded() && !this.autoplayBlocked && this.pauseTimer === null) {
       // (pauseTimer: kullanıcı az önce duraklattı ve gönderilmeyi bekliyor; onu ezme.)
-      this.command('play');
-      this.lastPlayAttempt = this.wallNow();
-      void player.play().then((result) => {
-        if (result === 'blocked' && this.player === player) {
-          this.autoplayBlocked = true;
-          this.options.onAutoplayBlocked?.();
-        }
-      });
+      this.startPlay(player);
     }
+  }
+
+  private startPlay(player: PlayerAdapter): void {
+    this.command('play');
+    this.lastPlayAttempt = this.wallNow();
+    this.firstPlayAt ??= this.lastPlayAttempt;
+    void player.play().then((result) => {
+      if (result === 'blocked' && this.player === player) {
+        this.autoplayBlocked = true;
+        this.options.onAutoplayBlocked?.();
+      }
+    });
   }
 
   private handlePlayerEvent(player: PlayerAdapter, event: PlayerEvent): void {
@@ -325,6 +378,9 @@ export class SyncEngine {
     this.lastSample = { wall, time, playing };
     // Video bitmiş değilse (geri sarıldı), bir dahaki bitişte yine "sıradaki" istensin.
     if (!player.isEnded()) this.endedItemId = null;
+    // Card VS1: the first moving frame (two samples in a row, playing, a natural step: not a seek).
+    const moved = last !== null && playing && last.playing && time - last.time > 0.05 && time - last.time < 2;
+    if (moved) this.started = true;
 
     // 0) "Herkes hazır": video takıldıysa ya da tekrar hazırsa sunucuya söyle.
     this.trackReadiness(player, state, wall, last, time);
@@ -361,10 +417,26 @@ export class SyncEngine {
       return;
     }
 
+    // 2b) Card VS1: told to play, says it is loading, but no frame has ever moved. YouTube sometimes drops a play sent
+    // right after it got ready or after a seek and then sits there "loading" for good: ask again, and in the end let
+    // the page build the player anew (before this, only a drift seek a few seconds later could wake it, or a reload).
+    if (this.options.fastStart && !state.paused && playing && !this.started && !moved && this.firstPlayAt !== null && !this.autoplayBlocked) {
+      if (!this.stuckReported && wall - this.firstPlayAt >= STUCK_REBUILD_MS) {
+        this.stuckReported = true;
+        this.options.onStuck?.();
+        return;
+      }
+      if (wall - this.lastPlayAttempt >= STUCK_RETRY_MS) {
+        this.startPlay(player);
+        return;
+      }
+    }
+
     // 3) Kayma düzeltmesi.
     if (state.paused || !this.options.clock.synced || wall < this.driftCooldownUntil) return;
     const target = expectedPosition(state, this.options.clock.now());
     const diff = time - target;
+    if (this.lateStart(state, player, -diff)) return;
     this.drift = diff;
     const relaxed = this.options.relaxed === true;
     if (Math.abs(diff) > (relaxed ? RELAXED_DRIFT_SEEK_SECONDS : DRIFT_SEEK_SECONDS)) {

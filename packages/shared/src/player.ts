@@ -49,6 +49,12 @@ export interface PlayerAdapter {
    * took 1–2 s because every switch rebuilt the YouTube iframe. Resolves when the new video is cued.
    */
   load?(videoId: string): Promise<void>;
+  /**
+   * Card VS1: start loading the video where it stands without playing it (YouTube does not load a video it was never
+   * asked to play, so a held start used to load nothing while it waited). Resolves once enough is loaded to start at
+   * once, or when it gives up (never rejects). Meanwhile the player counts as paused and reports no play / pause.
+   */
+  prime?(): Promise<void>;
   /** Captions: `null` = this video has none (the button stays hidden). */
   captions?(): boolean | null;
   setCaptions?(on: boolean): void;

@@ -41,6 +41,8 @@ export interface RoomLab {
   stall(ms: number): boolean;
   /** Adds a link to the queue like the link box does. */
   addLink(url: string): void;
+  /** Card VS1: this tab's link → first frame timeline (JSON, see ui/start-timing.ts). */
+  startTiming(): string;
   /** QUOTA1a: this tab sends `count` real pings at once (the room's message ceiling should close and reconnect it). */
   flood(count: number): void;
   /** The room's connection address (`…/api/rooms/<id>/ws`), for extra test connections. */

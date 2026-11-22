@@ -778,6 +778,12 @@ export type ServerMessage =
  * loaded it and they all start from 0:00 together, instead of joining a second or two in.
  */
 export const SHORT_LEAD_MS = 1500;
+/**
+ * Card VS1: alone, a video that starts from its beginning is held silently at 0:00 for at most this long (no "3-2-1":
+ * that needs two people), so the player loads first and the room's clock starts when it can really play. It ends as
+ * soon as the player says it is primed (`SHORT_START_MARGIN_MS` later); a slow player does not hold it longer.
+ */
+export const START_LEAD_MS = 3000;
 /** Card SH1 (2): once every viewer is primed, a Short starts this long later (time for the "start" to reach them all). */
 export const SHORT_START_MARGIN_MS = 250;
 /** Card SH1 (2): a room that waits for someone this early in a video waits at 0:00, so nobody loses the start. */

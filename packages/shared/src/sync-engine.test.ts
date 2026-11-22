@@ -24,6 +24,7 @@ class FakePlayer implements PlayerAdapter {
   getTime = () => this.time;
   getDuration = () => 600;
   canPlayThrough?: () => boolean;
+  prime?: () => Promise<void>;
   isPaused = () => this.paused;
   isEnded = () => this.ended;
   getRate = () => this.rate;
@@ -110,6 +111,19 @@ beforeEach(() => {
     wallNow: () => Date.now(),
   });
 });
+
+/** Card VS1: the site's engine (fast start on). */
+function fastEngine(onStuck?: () => void): SyncEngine {
+  engine.destroy();
+  engine = new SyncEngine({
+    clock,
+    send: (m) => (m.t === 'ready' && !m.primed ? readyReports.push(m.ready) : sent.push(m)),
+    wallNow: () => Date.now(),
+    fastStart: true,
+    onStuck,
+  });
+  return engine;
+}
 
 afterEach(() => {
   engine.destroy();
@@ -629,5 +643,121 @@ describe('🐞 Test Lab hooks (card DL4)', () => {
 
   it('labDrift without a player does nothing', () => {
     expect(engine.labDrift(3)).toBe(false);
+  });
+});
+
+describe('card VS1: a video starts fast, never a silent black screen', () => {
+  it('a player that is still loading is not sent chasing the room clock; it starts where it is, then catches up', async () => {
+    // Alone, the room started at 0:00 the moment the link went in; my player needed 2 s to load. Seeking it ahead
+    // while it loads threw the loading away (it loaded twice).
+    player.startDelayMs = 2000;
+    const seeks: { at: number; to: number; playing: boolean }[] = [];
+    const seek = player.seek;
+    player.seek = (seconds) => {
+      seeks.push({ at: Date.now(), to: seconds, playing: !player.paused });
+      seek(seconds);
+    };
+    fastEngine();
+    engine.receive(state());
+    await vi.advanceTimersByTimeAsync(1000); // the player took 1 s to build
+    engine.attach(player);
+    await run(2000);
+    expect(seeks.filter((s) => !s.playing)).toEqual([]); // no seek before the first frame
+    await run(2500);
+    expect(engine.hasStarted()).toBe(true);
+    // Once it plays, the drift correction brings it to the room.
+    expect(Math.abs(player.time - (Date.now() - 1_000_000) / 1000)).toBeLessThan(1);
+    expect(sent).toEqual([]);
+  });
+
+  it('a room far ahead (joining mid-video) is still sought at once', async () => {
+    fastEngine();
+    engine.receive(state({ position: 30, updatedAt: Date.now() - 1000 }));
+    engine.attach(player);
+    await run(500);
+    expect(player.time).toBeGreaterThan(30);
+  });
+
+  it('a play the player dropped (it says "loading" but never moves) is asked again, then the page rebuilds it', async () => {
+    let stuck = 0;
+    fastEngine(() => stuck++);
+    // The player claims to play but its time never moves (YouTube dropped the play right after onReady).
+    player.isPaused = () => player.playCalls === 0;
+    player.stalled = true;
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    expect(player.playCalls).toBe(1);
+    await run(4000);
+    expect(player.playCalls).toBe(2); // asked again after STUCK_RETRY_MS
+    expect(stuck).toBe(0);
+    await run(3500);
+    expect(stuck).toBe(1); // STUCK_REBUILD_MS without a frame: rebuild (once)
+    await run(5000);
+    expect(stuck).toBe(1);
+  });
+
+  it('without the fast start (the extension today) nothing changes: a loading player is sought ahead as before', async () => {
+    player.startDelayMs = 2000;
+    let seeks = 0;
+    const seek = player.seek;
+    player.seek = (seconds) => {
+      seeks++;
+      seek(seconds);
+    };
+    engine.receive(state());
+    await vi.advanceTimersByTimeAsync(1000);
+    engine.attach(player);
+    expect(seeks).toBe(1);
+  });
+
+  it('a play that works after the retry starts the video and stops the retries', async () => {
+    let stuck = 0;
+    fastEngine(() => stuck++);
+    const play = player.play.bind(player);
+    player.play = async () => {
+      const result = await play();
+      // The first play is dropped: time stands still until the second one.
+      player.stalled = player.playCalls < 2;
+      return result;
+    };
+    engine.receive(state());
+    engine.attach(player);
+    await run(6000);
+    expect(player.playCalls).toBe(2);
+    expect(engine.hasStarted()).toBe(true);
+    await run(10_000);
+    expect(player.playCalls).toBe(2);
+    expect(stuck).toBe(0);
+  });
+
+  it('during a held start a player that can load ahead primes first and says "primed" only when it is loaded', async () => {
+    let finishPrime: () => void = () => {};
+    let primes = 0;
+    player.prime = () => {
+      primes++;
+      return new Promise<void>((done) => (finishPrime = done));
+    };
+    engine.receive(state({ updatedAt: Date.now() + SHORT_LEAD_MS }));
+    engine.attach(player);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(primes).toBe(1);
+    expect(sent.filter((m) => m.t === 'ready')).toEqual([]);
+    finishPrime();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(sent.filter((m) => m.t === 'ready')).toEqual([{ t: 'ready', ready: true, primed: 'item1' }]);
+    expect(player.paused).toBe(true); // still held
+  });
+
+  it('a prime that ends after the player was replaced says nothing', async () => {
+    let finishPrime: () => void = () => {};
+    player.prime = () => new Promise<void>((done) => (finishPrime = done));
+    engine.receive(state({ updatedAt: Date.now() + SHORT_LEAD_MS }));
+    engine.attach(player);
+    engine.attach(new FakePlayer());
+    sent.length = 0;
+    finishPrime();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(sent).toEqual([]);
   });
 });

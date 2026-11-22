@@ -20,6 +20,7 @@ import {
   expectedPosition,
   isShortMedia,
   SHORT_LEAD_MS,
+  START_LEAD_MS,
   SHORT_START_MARGIN_MS,
   waitPausePosition,
   parseClientMessage,
@@ -2423,7 +2424,9 @@ export class Room extends DurableObject<Env> {
     lead.primed.add(memberId);
     if (!this.joined().filter((a) => !a.tv).every((a) => lead.primed.has(a.id))) return;
     this.lead = null;
-    this.room = { ...this.room, state: { ...state, updatedAt: now + SHORT_START_MARGIN_MS } };
+    // Card VS1: alone the start only has to reach me: at once.
+    const alone = new Set(this.joined().filter((a) => !a.tv).map((a) => keyOf(a))).size < 2;
+    this.room = { ...this.room, state: { ...state, updatedAt: now + (alone ? 0 : SHORT_START_MARGIN_MS) } };
     await this.ctx.storage.put('room', this.room);
     this.broadcast({ t: 'state', state: this.room.state, action: 'play', by: SYSTEM });
   }
@@ -2448,9 +2451,16 @@ export class Room extends DurableObject<Env> {
       this.lead = { itemId: item.id, primed: new Set() };
       return;
     }
-    if (this.settings.countdown === false || !countdownMedia(item.media)) return;
+    if (!countdownMedia(item.media)) return;
     const people = new Set(this.joined().filter((a) => !a.tv).map((a) => keyOf(a)));
-    if (people.size < 2) return;
+    // Card VS1: alone, a silent lead-in instead: the room's clock starts when my player has loaded (primed), not while
+    // it is still loading (which used to make it seek ahead and load twice).
+    if (people.size < 2) {
+      this.room = { ...this.room, state: { ...state, position: Math.max(0, expectedPosition(state, now)), updatedAt: now + START_LEAD_MS } };
+      this.lead = { itemId: item.id, primed: new Set() };
+      return;
+    }
+    if (this.settings.countdown === false) return;
     this.room = { ...this.room, state: { ...state, position: Math.max(0, expectedPosition(state, now)), updatedAt: now + COUNTDOWN_MS } };
   }
 
@@ -2735,10 +2745,11 @@ void _exhaustive;
 
 /**
  * Security L4: a film page's title is chosen by the person who opened it, so its site's name goes with it ("Title ·
- * site.example"), and nobody can make a page look like it is somewhere else.
+ * site.example"), and nobody can make a page look like it is somewhere else. A radio station's name is the
+ * sender's too (card SRC3, security review 5, R5-4): its stream's host goes with it ("Station · stream.example").
  */
 function withHost(media: Media, title: string): string {
-  if (media.kind !== 'page') return title;
+  if (media.kind !== 'page' && media.kind !== 'radio') return title;
   let host = '';
   try {
     host = new URL(media.url).hostname.replace(/^www\./, '');
