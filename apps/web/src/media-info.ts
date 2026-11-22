@@ -1,4 +1,5 @@
 import type { QueueItem } from '@swm/shared/protocol';
+import { soundcloudPage } from '@swm/shared/media';
 import { t } from './i18n.ts';
 
 /** Sunucunun sonradan bildirdiği başlıklar (öğe ID'sine göre). */
@@ -15,6 +16,7 @@ export function itemTitle(item: QueueItem): string {
   if (item.media.kind === 'test') return t('syncTestTitle');
   if (item.media.kind === 'tiktok') return item.media.user ? `TikTok · @${item.media.user}` : 'TikTok';
   if (item.media.kind === 'vimeo') return `Vimeo · ${item.media.id}`;
+  if (item.media.kind === 'soundcloud') return `SoundCloud · ${item.media.track}`;
   return item.media.kind === 'youtube' ? `YouTube · ${item.media.id}` : item.media.url;
 }
 
@@ -37,5 +39,6 @@ export function mediaUrl(media: QueueItem['media']): string | null {
   if (media.kind === 'test') return null;
   if (media.kind === 'tiktok') return media.user ? `https://www.tiktok.com/@${media.user}/video/${media.id}` : `https://www.tiktok.com/embed/v2/${media.id}`;
   if (media.kind === 'vimeo') return `https://vimeo.com/${media.id}${media.hash ? `/${media.hash}` : ''}`;
+  if (media.kind === 'soundcloud') return soundcloudPage(media);
   return media.url;
 }

@@ -504,8 +504,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   search (room CSS budget); context rules (film page, Shorts view, phone tab) stay in `room.css`. Test Lab
   `search.results` (each row's title, play name, queue label and sizes). The Shorts bar's "＋ Add" search
   (`shorts-search.ts`) is a queue-only list and keeps one tap = queue.
-- **Media kinds:** `youtube`, `html5`, `tiktok`, `vimeo` and `test` play on the site; `page` (any other web address) plays on the film
+- **Media kinds:** `youtube`, `html5`, `tiktok`, `vimeo`, `soundcloud` and `test` play on the site; `page` (any other web address) plays on the film
   site itself, everyone in their own tab, with the room overlay opened by the extension (see "Shell").
+  `html5` = a link whose path ends in a file extension the browser plays (`VIDEO_FILE` in `media.ts`): video
+  (`.mp4 .m4v .webm .ogv .ogg .mov`) and, since card SRC3, audio (`.mp3 .m4a .aac .oga .opus .flac .wav`,
+  `AUDIO_FILE` / `isAudioFileUrl`). An audio file without cover art shows `AUDIO_POSTER` (`players/html5.ts`,
+  `public/audio-poster.svg`, a music note; a file, not a `data:` URI, for the room's JS budget) as the video's poster,
+  class `audio-cover`. No protocol change: it is the same `html5` kind.
+  Test Lab `player.<kind>` (`players/lab.ts`, titles in `ui/lab-texts.ts`): writes what a link (argument or a fixture)
+  parses to and what plays here now; it loads nothing, so the sweep can run it. One fixture per SRC3 source.
+- **SoundCloud (card SRC3):** `{kind:'soundcloud', user, track, secret?}` (optional new kind, no protocol bump;
+  `cleanMedia` checks `SOUNDCLOUD_SLUG`, `SOUNDCLOUD_SECRET` = a private track's `s-…` key). `parseSoundCloud`
+  (`media.ts`) takes `soundcloud.com|m.|www./<user>/<track>[/s-key]` only; profiles, sets, likes and SoundCloud's own
+  pages stay `page` (a set would move on inside the widget where the room can't follow). `players/soundcloud.ts`
+  (lazy chunk) puts `w.soundcloud.com/player/?url=<track page>&auto_play=false&visual=true…` in an iframe and speaks
+  the Widget API's postMessage protocol directly (no `api.js`): host sends JSON strings `{method, value}` (`play`,
+  `pause`, `seekTo` ms, `setVolume` 0–100 for mute, `getDuration`, `addEventListener`); the widget answers
+  `{widgetId, method, value}` (`ready`, `play`, `pause`, `seek`, `finish`, `playProgress` `{currentPosition}` ms,
+  `error`, getter answers). No "play" back within 4 s = autoplay blocked. Always 1× (`SOUNDCLOUD_RATE`), gets the
+  3-2-1 countdown. Title: the server asks SoundCloud's oEmbed (`titles.ts` `oembedTitle`, `titleKey` `sc:user/track`).
+  CSP `frame-src https://w.soundcloud.com`; privacy policy line (EN + TR). Harness: `scripts/harness/players/run.cjs`
+  (site job, "More players"): a fake widget, link → both players, play / pause / play / seek reach the other person.
 - **Extension rules:** does nothing while not in a room (frames check `storage.session` `sessions`; sleeps if there is
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"
