@@ -83,8 +83,9 @@ export function createChatPanel(
     const hidden = lines.filter((line) => line.kind === 'system' && !line.note).length;
     eventsButton.textContent = showEvents ? t('eventsHide') : hidden ? t('eventsShowN', { n: hidden }) : t('eventsShow');
     eventsButton.title = t('eventsTitle');
-    // Nothing to show yet: no button (it read as a control with no purpose in an empty chat, first-look review).
-    eventsButton.hidden = !showEvents && hidden === 0;
+    // Nothing to show or hide yet: no button (it read as a control with no purpose in an empty chat, first-look review;
+    // card QA4: also while shown, as on a phone, where it said "Hide activity" over an empty chat).
+    eventsButton.hidden = hidden === 0;
   };
   eventsButton.addEventListener('click', () => {
     showEvents = !showEvents;
