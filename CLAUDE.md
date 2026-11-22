@@ -131,9 +131,8 @@ Rules for all:
   computer's command from its `REHBER.md`, or follow its `SKILL.md` here). List and likely fits: `docs/internal/tools.md`.
 
 ## 6. Product rules
-- **Focus (owner, 2 Nov 2026):** before starting, check `ROADMAP.md` "Focus: now / next / frozen" and work only on
-  "Now". Build a feature for computer + phone first; tablet layouts and missing translations are a batch at the end of
-  the milestone step.
+- **Focus (owner, 2 + 22 Nov 2026):** check `ROADMAP.md` "Focus" first. Computer / laptop first: it must be easy
+  there. The phone site only needs a working, unbroken UI, not every feature (an app comes later); tablet as phone.
 - **No scrolling inside a view unless truly needed (owner, 30 Oct 2026):** a game, dialog or panel fits the space it
   gets (fullscreen, the video's place, a free window, a phone) without scrollbars; scale or reflow it. Only lists that
   grow without end (chat, a long queue) scroll. Free windows resize in proportion. Check every new screen at small sizes.
