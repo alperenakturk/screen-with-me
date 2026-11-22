@@ -1954,6 +1954,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   wrong fact is fixed in place. `SEEN_CHARS` 1800 (10 800 ids) and the hello cap 2200 for the bigger bank (older
   browsers send a shorter bitmap). Test: `quiz.test.ts` "Quiz bank from Wikidata" (bilingual, well formed, a source
   per line).
+  **GC1 trim and Psychology (22 Nov 2026):** `quiz-trim.ts` (`QUIZ_TRIM`, 771 `[id, reason, start of the question]`:
+  unknowable, silly, useless, duplicate, repetitive, wrong) takes questions out of play without moving ids: `QUIZ_BANK`
+  marks them `trimmed` and `isRetired` skips them (pools, offers, the help page's count). To take out more, append a
+  line (the start must match the bank's English text, else its Turkish). Topic `psychology` (last in
+  `QUIZ_CATEGORIES`, `quiz.cat.psychology`), eighth bank `quiz-questions-8.ts` (210, each line names its OpenStax
+  "Psychology 2e" chapter, CC BY 4.0 in `third-party-notices.txt`). Review and the full list:
+  `docs/internal/design/games/quiz-content-trim.md`. Test: `quiz.test.ts` "Quiz content trim and Psychology (GC1)".
+  Lab: pick Psychology in the table's topic list (with `quiz.level` for each level); no new hook, the topic list is the scenario.
   **QZ5b: Quiz fills the video's place (21 Nov 2026).** `.quiz-page` carries `data-fill` (quiz.ts, always: the lobby
   and podium keep lobby.css's card, centred in the box). Its own chunk stylesheet `games/quiz.css` (the older `.quiz-*`
   rules stay in room.css / lobby.css): in a question, reveal or topic pick the card (`.quiz-main`) takes the box's whole
