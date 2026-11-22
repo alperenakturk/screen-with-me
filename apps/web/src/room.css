@@ -11808,6 +11808,8 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
   text-align: left;
 }
 .external-more summary {
+  min-height: 24px;
+  padding: 3px 0;
   cursor: pointer;
   text-align: center;
   color: var(--accent-hover);
@@ -11815,10 +11817,38 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
 .external-more > * + * {
   margin-top: 8px;
 }
+#hand-pip {
+  min-height: 28px;
+}
 /* A short video place: the remote keeps its buttons, the explaining lines go. */
 @media (max-height: 820px) {
   .hand .hand-intro,
   .hand .hand-note:not([role='alert']) {
     display: none;
   }
+}
+/* A phone: the video's place is a small 16:9 box; the remote keeps its buttons and its status, nothing else. */
+html.phone .external:has(#hand:not([hidden])) :is(#external-label, #external-title, #external-host),
+html.phone .hand :is(.hand-intro, .hand-who, .hand-note:not([role='alert']), .hand-at),
+html.phone #external-noext > .hand-note {
+  display: none;
+}
+html.phone .external:has(#hand:not([hidden])) {
+  gap: 6px;
+}
+html.phone .hand {
+  gap: 6px;
+}
+html.phone .hand .btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+html.phone .hand .hand-status {
+  font-size: 13px;
+  line-height: 1.3;
+}
+/* "Get the extension" opened: its steps take the remote's place (the card never scrolls); closing it brings it back. */
+#external-noext:has(.external-more[open]) #hand {
+  display: none;
 }

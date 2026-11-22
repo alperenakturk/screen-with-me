@@ -1232,7 +1232,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   else mute / unmute via 🎙) and a line naming the key; the push-to-talk key works while it is in front, and its blur
   ends talking. The room window's own blur ends talking unless the focus went to the talk window (checked 60 ms
   later). It closes from the same button or when I leave voice. Needs a click, no permission, no extension, nothing
-  over the YouTube player. Harness `voice/run.mjs` (opens it, B in it talks, closes).
+  over the YouTube player. Since NX2 the window holds parts (`talk` and the film remote `film`, see "Watch in a
+  window"). Harness `voice/run.mjs` (opens it, B in it talks, closes).
   **Focus after a click in the YouTube player (VC1, with R26):** R26 takes the keyboard focus back from the player's
   frame after a click there; doing it at once ended a drag on YouTube's own volume slider. `fullscreen.ts`
   `focusBackFrom` now watches the player's volume / mute: unchanged after 400 ms → focus back (Enter etc. work again);
@@ -2525,6 +2526,37 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `film.rate` (start it anywhere, host only) / `film.rate.state`; unit `film-rate.test.ts`; e2e
   `scripts/e2e/film-rate.mjs`; harness `scripts/harness/film-rate/run.cjs` (CI `site`); the embed harness clicks ⭐ on
   the film page; shots `rate-ask`, `rate-results`.
+- **Watch in a window (card NX2, 22 Nov 2026; owner's pick A; `packages/shared/src/hand-sync.ts`, site
+  `ui/hand-sync.ts`, a lazy chunk with its own `TEXT`):** a film page (`media.kind === 'page'`) for people without the
+  extension (Firefox / Safari / phones too). A page can't read or control another site's video, so sync is by hand.
+  Extension users see no change (`#external-ext`, the overlay). **Adding:** `#ext-dialog` offers 🧩 Get the extension
+  and **🪟 Watch in a window** (`#ext-window`, was "Add anyway"): it adds the item and, in the same click (pop-up
+  rules), opens the film window when it plays now (`pendingUrl`; the chunk is preloaded when the dialog opens).
+  **Film window** (`openFilmWindow`): `window.open('', 'sidelit-film', 'popup,width=⅔ availWidth,height=availHeight,
+  left,top')` (phones: a tab), then, when it's our blank window, `opener = null` (the film site can't navigate the
+  room tab) and `location = url`; a second click focuses it (a reused name is read cross-origin → left alone). The
+  handle is kept only for `closed` (a 1 s poll flips "Show the film window" back to "Open the film") and `focus`.
+  **The remote** (`#hand` in `#external-noext`, built by the chunk): status line, "Ready: n of m · names", ✅ I'm ready
+  / ↩ Not ready yet, ▶ Start together, "We're at" (`1:02:15`) + ⏸ Pause everyone, 📌 Floating remote, the accuracy
+  note; the install steps fold into a `<details>` (`hand.extMore`). Phones hide everything but the buttons and status
+  (`html.phone` rules in `room.css`). **Server:** `{t:'hand', op: 'ready'|'unready'|'start'|'pause', at?}` (protocol
+  copies known ops; `at` only for pause and only through `cleanHandAt`: `m:ss` / `h:mm:ss`). Only while a film page
+  is on; start / pause are the host's in a locked room (`hostOnly`, `not_host`); `commandLimit`. `applyHand` (pure,
+  unit tested): ready ticks per browser key; start = `startAt` now + `HAND_LEAD_MS` (3.5 s), once at a time, clears
+  ticks and pause; pause = `{by, at?, ts}`, clears start and ticks; a new item starts fresh. Stored as `hand` (keys
+  never leave), broadcast as `{t:'hand', hand: HandSync | null}` with ready as the member ids of people here
+  (`publicHand`), re-broadcast on every join (a reconnect keeps its tick), deleted when another item comes on
+  (`publicHand()` notices; privacy.html "Watch in a window"). **Client:** phases `idle / countdown / playing / paused`
+  (`handPhase`, server time); a new `startAt` runs the room's 3-2-1 (`runCountdown`, shared with the video countdown),
+  a `tick` sound per number and `filmTime` on "Together!", the tab title counts, phones vibrate; a pause plays
+  `homeCall` and writes a grey activity line. **Floating remote:** the talk window (PTT1) now holds parts
+  (`setPipPart` / `openPip` / `closePip` / `updatePip` in `talk-window.ts`): `talk` (the PTT button) and `film`
+  (status, big countdown number, Ready / Start / Pause); opening one shows the other when it can (in voice / a film
+  page); it closes when no part is left. Hidden where `documentPictureInPicture` is missing. **Tests:**
+  `hand-sync.test.ts`, e2e `hand.mjs` (3 people, ids not keys, one countdown, typed time, lock, reconnect, late
+  joiner, new item), harness `hand/run.cjs` (dialog → window with `opener` null, 3 of 3, 3-2-1, pause, fit at 1366 /
+  1920 / phone, the floating remote), Test Lab `hand.state` / `hand.ready` / `hand.start` / `hand.pause` and 🧪
+  scenario `handSync` ("Hand-sync room": two fake friends, a film page, ready, start, pause).
 - **Simpler room (0.9.93.13, card 6, owner's picks C + D):** `ui/room-more.ts` `roomMoreItems` = the room's "⋯ More"
   list (games (phones), film time (host), save, recap, shortcuts (computer), sync test (dimmed while something plays),
   rules; R9, 0.9.97.16: nothing else, Help · Feedback · Privacy are one small line at the foot of the profile menu,

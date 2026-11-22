@@ -326,8 +326,12 @@ const constant = (file, name) => Number(new RegExp(`const ${name} = ([\\d_ *]+);
       // Card 8: the "Go to the film" card (no extension here) says why the extension asks for every website.
       await page.fill('#media-input', 'https://example.com/films/demo.html');
       await page.press('#media-input', 'Enter');
-      await page.click(lang === 'en' ? 'button:has-text("Add anyway")' : 'button:has-text("Yine de ekle")');
+      // Card NX2: "Add anyway" became "🪟 Watch in a window" (it also opens the film window: closed again here).
+      const [film] = await Promise.all([room.waitForEvent('page', { timeout: 5000 }).catch(() => null), page.click('#ext-window')]);
+      if (film) await film.close();
       await page.waitForSelector('#external:not([hidden]) #external-noext');
+      // The install steps and the "why" fold under "Real sync, right on the film: get the extension".
+      await page.click('.external-more summary');
       const why = await page.evaluate(() => {
         const box = document.querySelector('#external');
         return {

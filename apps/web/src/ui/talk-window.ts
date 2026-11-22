@@ -56,10 +56,6 @@ button.on { background: #1f7a4a; border-color: #43d18a; }
 button.muted { background: #5a2230; border-color: #ff6b81; }
 button:disabled { opacity: 0.55; cursor: default; }
 .note { color: #c9c2e6; font-size: 12px; max-width: 240px; margin: 0; }
-.hand-status { font-size: 15px; font-weight: 600; margin: 0; max-width: 260px; }
-.hand-n { font-size: 44px; font-weight: 800; line-height: 1; color: #ffd479; }
-.hand-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.hand-row button { min-width: 0; min-height: 44px; padding: 8px 12px; font-size: 14px; }
 `;
 
 /** One part of the window: builds its box once per window, redraws on `update`, `wanted` = may show now. */

@@ -4,22 +4,24 @@
 // "Together!") → ⏸ Pause everyone (with an optional "we're at 1:02:15"). The same remote floats over the film window in
 // the Document Picture-in-Picture window (talk-window.ts) on Chrome / Edge. Extension users never see any of this:
 // their overlay syncs the film itself. Rules and state: @swm/shared/hand-sync, the room's Durable Object.
-import { handPhase, type HandOp, type HandSync } from '@swm/shared/hand-sync';
-import type { QueueItem } from '@swm/shared/protocol';
-import { isPhone } from '../device.ts';
-import { t } from '../i18n.ts';
-import { playSound } from '../sound.ts';
-import { canTalkWindow, closePip, openPip, pipShows, setPipPart, updatePip } from './talk-window.ts';
+import { handPhase, type HandOp, type HandSync } from "@swm/shared/hand-sync";
+import type { QueueItem } from "@swm/shared/protocol";
+import { isPhone } from "../device.ts";
+import { debugHooks } from "../debug-lab.ts";
+import { el } from "../dom.ts";
+import { lang, t } from "../i18n.ts";
+import { playSound } from "../sound.ts";
+import type * as TalkWindow from "./talk-window.ts";
 
 /** The film window's name: a second "Open the film" reuses it instead of opening another. */
-export const FILM_WINDOW = 'sidelit-film';
+const FILM_WINDOW = "sidelit-film";
 
 let filmWin: Window | null = null;
 
 /**
- * Opens (or brings forward) the film window. Called only from a click (pop-up blockers). The window starts blank and
- * same-origin, loses its way back to us (`opener = null`: the film site can't navigate the room tab, Security review),
- * then goes to the film. We keep the handle to see it close and to focus it. Returns false when the browser blocked it.
+ * Opens (or brings forward) the film window. Called only from a click. The window starts blank and same-origin, loses
+ * its way back to us (`opener = null`: the film site can't navigate the room tab, reverse tab-nabbing), then goes to
+ * the film. We keep the handle only to see it close and to focus it. Returns false when the browser blocked it.
  */
 export function openFilmWindow(url: string): boolean {
   if (filmWin && !filmWin.closed) {
@@ -34,11 +36,11 @@ export function openFilmWindow(url: string): boolean {
   // Phones: a tab (they have no windows).
   const s = screen as Screen & { availLeft?: number; availTop?: number };
   const features = isPhone()
-    ? ''
+    ? ""
     : `popup,width=${Math.round(s.availWidth * (2 / 3))},height=${s.availHeight},left=${s.availLeft ?? 0},top=${s.availTop ?? 0}`;
   let w: Window | null = null;
   try {
-    w = window.open('', FILM_WINDOW, features);
+    w = window.open("", FILM_WINDOW, features);
   } catch {
     w = null;
   }
@@ -46,7 +48,7 @@ export function openFilmWindow(url: string): boolean {
   let blank = false;
   try {
     // Ours and blank: a new window. Reading it throws when it's our earlier film window (on the film site now).
-    blank = w.location.href === 'about:blank';
+    blank = w.location.href === "about:blank";
   } catch {
     blank = false;
   }
@@ -67,11 +69,98 @@ export function openFilmWindow(url: string): boolean {
   return true;
 }
 
-export function filmWindowOpen(): boolean {
+function filmWindowOpen(): boolean {
   return !!filmWin && !filmWin.closed;
 }
 
+/** The film remote's look inside the talk window (talk-window.ts holds the shared button look). */
+const PIP_CSS = `
+.hand-status { font-size: 15px; font-weight: 600; margin: 0; max-width: 260px; }
+.hand-n { font-size: 44px; font-weight: 800; line-height: 1; color: #ffd479; }
+.hand-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.hand-row button { min-width: 0; min-height: 44px; padding: 8px 12px; font-size: 14px; }
+`;
+
+const TEXT = {
+  en: {
+    intro:
+      "Open the film in a window beside the room and start together by hand.",
+    open: "🪟 Open the film",
+    show: "🪟 Show the film window",
+    blocked:
+      "The window did not open. Allow pop-ups for this site, then press again.",
+    idle: "Find the start (or your spot), pause there, then press ✅ Ready.",
+    readyCount: "Ready: {n} of {total}",
+    ready: "✅ I'm ready",
+    unready: "↩ Not ready yet",
+    start: "▶ Start together",
+    pause: "⏸ Pause everyone",
+    at: "We're at",
+    countdown: 'Get ready: press play on your film at "Together!" ({n})',
+    playing:
+      "▶ {name} started it together. Someone behind? ⏸ Pause everyone, then Ready → Start.",
+    paused: "⏸ {name} paused everyone: pause yours too.",
+    pausedAt: "⏸ {name} paused everyone at {at}: pause yours and go to {at}.",
+    pip: "📌 Floating remote",
+    pipHelp: "A small remote that stays on top of the film window",
+    pipTitle: "Film remote",
+    accuracy:
+      "Starting by hand is good to about a second; an ad or a slow load can put someone behind. Pause everyone → Ready → Start fixes it.",
+    tabGo: "▶ Play now!",
+    logStart: "{name} started the film together",
+  },
+  tr: {
+    intro: "Filmi odanın yanında bir pencerede aç, birlikte elle başlatın.",
+    open: "🪟 Filmi aç",
+    show: "🪟 Film penceresini göster",
+    blocked:
+      "Pencere açılmadı. Bu sitenin açılır pencerelerine izin ver, sonra yeniden bas.",
+    idle: "Başlangıcı (ya da kaldığın yeri) bul, orada durdur, sonra ✅ Hazırım'a bas.",
+    readyCount: "Hazır: {n} / {total}",
+    ready: "✅ Hazırım",
+    unready: "↩ Henüz değil",
+    start: "▶ Birlikte başlat",
+    pause: "⏸ Herkesi durdur",
+    at: "Neredeyiz",
+    countdown: 'Hazır ol: "Birlikte!" yazınca filminde oynat\'a bas ({n})',
+    playing:
+      "▶ {name} birlikte başlattı. Biri geride mi? ⏸ Herkesi durdur, sonra Hazırım → Başlat.",
+    paused: "⏸ {name} herkesi durdurdu: sen de durdur.",
+    pausedAt:
+      "⏸ {name} herkesi durdurdu ({at}): sen de durdur ve {at} anına git.",
+    pip: "📌 Yüzen kumanda",
+    pipHelp: "Film penceresinin üstünde duran küçük bir kumanda",
+    pipTitle: "Film kumandası",
+    accuracy:
+      "Elle başlatmak yaklaşık bir saniye içinde tutar; bir reklam ya da yavaş yükleme birini geride bırakabilir. Herkesi durdur → Hazırım → Başlat düzeltir.",
+    tabGo: "▶ Şimdi oynat!",
+    logStart: "{name} filmi birlikte başlattı",
+  },
+};
+type TextKey = keyof typeof TEXT.en;
+function tx(
+  key: TextKey,
+  params: Record<string, string | number> = {},
+): string {
+  return TEXT[lang() === "tr" ? "tr" : "en"][key].replace(
+    /\{(\w+)\}/g,
+    (all, name: string) => (name in params ? String(params[name]) : all),
+  );
+}
+
+/** The talk window's part API (passed in, so this chunk doesn't pull talk-window.ts into a shared chunk of its own). */
+export type PipApi = Pick<
+  typeof TalkWindow,
+  | "canTalkWindow"
+  | "closePip"
+  | "openPip"
+  | "pipShows"
+  | "setPipPart"
+  | "updatePip"
+>;
+
 export interface HandRemoteHooks {
+  pip: PipApi;
   send: (op: HandOp, at?: string) => void;
   /** Server time (ServerClock). */
   now: () => number;
@@ -94,17 +183,59 @@ export interface HandRemote {
   state: () => Record<string, unknown>;
 }
 
-export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): HandRemote {
-  const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
-  const openBtn = q<HTMLButtonElement>('#hand-open');
-  const openNote = q('#hand-open-note');
-  const status = q('#hand-status');
-  const who = q('#hand-who');
-  const readyBtn = q<HTMLButtonElement>('#hand-ready');
-  const startBtn = q<HTMLButtonElement>('#hand-start');
-  const pauseBtn = q<HTMLButtonElement>('#hand-pause');
-  const atInput = q<HTMLInputElement>('#hand-at');
-  const pipBtn = q<HTMLButtonElement>('#hand-pip');
+export function createHandRemote(
+  root: HTMLElement,
+  hooks: HandRemoteHooks,
+): HandRemote {
+  const { canTalkWindow, closePip, openPip, pipShows, setPipPart, updatePip } =
+    hooks.pip;
+  const button = (id: string, cls = "btn") =>
+    el("button", { id, type: "button", class: cls });
+  const openBtn = button("hand-open", "btn primary big");
+  const openNote = el("p", {
+    id: "hand-open-note",
+    class: "hand-note",
+    role: "alert",
+  });
+  openNote.hidden = true;
+  const status = el("p", {
+    id: "hand-status",
+    class: "hand-status",
+    role: "status",
+    "aria-live": "polite",
+  });
+  const who = el("p", { id: "hand-who", class: "hand-who" });
+  const readyBtn = button("hand-ready");
+  const startBtn = button("hand-start");
+  const pauseBtn = button("hand-pause");
+  const atInput = el("input", {
+    id: "hand-at",
+    type: "text",
+    inputmode: "numeric",
+    maxlength: "8",
+    placeholder: "1:02:15",
+    autocomplete: "off",
+  });
+  const atText = el("span");
+  const pipBtn = button("hand-pip", "btn small-btn desktop-only");
+  const intro = el("p", { class: "hand-intro" });
+  const accuracy = el("p", { class: "hand-note" });
+  root.replaceChildren(
+    intro,
+    openBtn,
+    openNote,
+    status,
+    who,
+    el("div", { class: "hand-row" }, readyBtn, startBtn),
+    el(
+      "div",
+      { class: "hand-row" },
+      el("label", { class: "hand-at" }, atText, " ", atInput),
+      pauseBtn,
+    ),
+    pipBtn,
+    accuracy,
+  );
 
   let item: QueueItem | null = null;
   let hand: HandSync | null = null;
@@ -113,9 +244,9 @@ export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): Han
   let seenPause: number | null = null;
   let tick: ReturnType<typeof setInterval> | null = null;
   let closedTimer: ReturnType<typeof setInterval> | null = null;
-  const titleBefore = { text: '', flashing: false };
+  const titleBefore = { text: "", flashing: false };
 
-  const url = () => (item?.media.kind === 'page' ? item.media.url : null);
+  const url = () => (item?.media.kind === "page" ? item.media.url : null);
   const mine = () => (hand && item && hand.item === item.id ? hand : null);
   const here = () => {
     const people = hooks.people();
@@ -135,13 +266,16 @@ export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): Han
   function statusText(): string {
     const h = mine();
     const phase = handPhase(h, hooks.now());
-    if (phase === 'paused') {
+    if (phase === "paused") {
       const p = h!.pause!;
-      return p.at ? t('hand.pausedAt', { name: p.by, at: p.at }) : t('hand.paused', { name: p.by });
+      return p.at
+        ? tx("pausedAt", { name: p.by, at: p.at })
+        : tx("paused", { name: p.by });
     }
-    if (phase === 'countdown') return t('hand.countdown', { n: Math.max(1, Math.ceil(left() / 1000)) });
-    if (phase === 'playing') return t('hand.playing', { name: h!.startBy ?? '' });
-    return t('hand.idle');
+    if (phase === "countdown")
+      return tx("countdown", { n: Math.max(1, Math.ceil(left() / 1000)) });
+    if (phase === "playing") return tx("playing", { name: h!.startBy ?? "" });
+    return tx("idle");
   }
 
   function render(): void {
@@ -149,27 +283,43 @@ export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): Han
     root.hidden = u === null;
     if (u === null) return;
     const open = filmWindowOpen();
-    openBtn.textContent = t(open ? 'hand.show' : 'hand.open');
+    intro.textContent = tx("intro");
+    accuracy.textContent = tx("accuracy");
+    openNote.textContent = tx("blocked");
+    atText.textContent = tx("at");
+    startBtn.textContent = tx("start");
+    pauseBtn.textContent = tx("pause");
+    pipBtn.textContent = tx("pip");
+    pipBtn.title = tx("pipHelp");
+    openBtn.textContent = tx(open ? "show" : "open");
     const { people, ready } = here();
     const phase = handPhase(mine(), hooks.now());
     status.textContent = statusText();
     status.dataset.phase = phase;
     const names = people.filter((p) => ready.includes(p.id)).map((p) => p.name);
-    who.textContent = t('hand.readyCount', { n: ready.length, total: people.length }) + (names.length ? ` · ${names.join(', ')}` : '');
-    who.hidden = phase === 'playing' || phase === 'countdown';
+    who.textContent =
+      tx("readyCount", { n: ready.length, total: people.length }) +
+      (names.length ? ` · ${names.join(", ")}` : "");
+    who.hidden = phase === "playing" || phase === "countdown";
     const meReady = amReady();
-    readyBtn.textContent = t(meReady ? 'hand.unready' : 'hand.ready');
-    readyBtn.setAttribute('aria-pressed', String(meReady));
-    readyBtn.hidden = phase === 'playing' || phase === 'countdown';
+    readyBtn.textContent = tx(meReady ? "unready" : "ready");
+    readyBtn.setAttribute("aria-pressed", String(meReady));
+    readyBtn.hidden = phase === "playing" || phase === "countdown";
     const locked = hooks.locked();
-    startBtn.hidden = phase === 'playing' || phase === 'countdown';
+    startBtn.hidden = phase === "playing" || phase === "countdown";
     startBtn.disabled = locked;
-    startBtn.classList.toggle('primary', ready.length > 0 && ready.length >= people.length);
-    pauseBtn.disabled = locked || phase === 'idle' || (phase === 'paused' && !atInput.value.trim());
-    pauseBtn.hidden = phase === 'countdown';
-    startBtn.title = pauseBtn.title = locked ? t('error.not_host') : '';
+    startBtn.classList.toggle(
+      "primary",
+      ready.length > 0 && ready.length >= people.length,
+    );
+    pauseBtn.disabled =
+      locked ||
+      phase === "idle" ||
+      (phase === "paused" && !atInput.value.trim());
+    pauseBtn.hidden = phase === "countdown";
+    startBtn.title = pauseBtn.title = locked ? t("error.not_host") : "";
     pipBtn.hidden = !canTalkWindow();
-    pipBtn.setAttribute('aria-pressed', String(pipShows('film')));
+    pipBtn.setAttribute("aria-pressed", String(pipShows("film")));
     updatePip();
   }
 
@@ -184,7 +334,7 @@ export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): Han
     }, 1000);
   }
 
-  openBtn.addEventListener('click', () => {
+  openBtn.addEventListener("click", () => {
     const u = url();
     if (!u) return;
     const ok = openFilmWindow(u);
@@ -192,22 +342,30 @@ export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): Han
     if (ok) watchClosed();
     render();
   });
-  readyBtn.addEventListener('click', () => hooks.send(amReady() ? 'unready' : 'ready'));
-  startBtn.addEventListener('click', () => hooks.send('start'));
-  pauseBtn.addEventListener('click', () => {
+  readyBtn.addEventListener("click", () =>
+    hooks.send(amReady() ? "unready" : "ready"),
+  );
+  startBtn.addEventListener("click", () => hooks.send("start"));
+  pauseBtn.addEventListener("click", () => {
     const at = atInput.value.trim();
-    hooks.send('pause', at || undefined);
-    atInput.value = '';
+    hooks.send("pause", at || undefined);
+    atInput.value = "";
   });
-  atInput.addEventListener('input', render);
-  pipBtn.addEventListener('click', () => {
-    if (pipShows('film')) return closePip('film');
-    void openPip('film').then(render);
+  atInput.addEventListener("input", render);
+  pipBtn.addEventListener("click", () => {
+    if (pipShows("film")) return closePip("film");
+    void openPip("film").then(render);
   });
 
   // ---- The floating film remote (one part of the talk window) ----
-  let pip: { status: HTMLElement; n: HTMLElement; ready: HTMLButtonElement; start: HTMLButtonElement; pause: HTMLButtonElement } | null = null;
-  setPipPart('film', {
+  let pip: {
+    status: HTMLElement;
+    n: HTMLElement;
+    ready: HTMLButtonElement;
+    start: HTMLButtonElement;
+    pause: HTMLButtonElement;
+  } | null = null;
+  setPipPart("film", {
     height: 190,
     wanted: () => url() !== null,
     gone: () => {
@@ -216,46 +374,50 @@ export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): Han
     },
     build: (doc) => {
       const make = (text: string, onClick: () => void) => {
-        const b = doc.createElement('button');
-        b.type = 'button';
+        const b = doc.createElement("button");
+        b.type = "button";
         b.textContent = text;
-        b.addEventListener('click', onClick);
+        b.addEventListener("click", onClick);
         return b;
       };
-      const n = doc.createElement('div');
-      n.className = 'hand-n';
-      const s = doc.createElement('p');
-      s.className = 'hand-status';
-      s.setAttribute('role', 'status');
-      const ready = make('', () => readyBtn.click());
-      const start = make('', () => startBtn.click());
-      const pause = make('', () => hooks.send('pause'));
-      const row = doc.createElement('div');
-      row.className = 'hand-row';
+      const n = doc.createElement("div");
+      n.className = "hand-n";
+      const s = doc.createElement("p");
+      s.className = "hand-status";
+      s.setAttribute("role", "status");
+      const ready = make("", () => readyBtn.click());
+      const start = make("", () => startBtn.click());
+      const pause = make("", () => hooks.send("pause"));
+      const row = doc.createElement("div");
+      row.className = "hand-row";
       row.append(ready, start, pause);
       pip = { status: s, n, ready, start, pause };
-      const box = doc.createElement('div');
-      box.append(n, s, row);
+      const style = doc.createElement("style");
+      style.textContent = PIP_CSS;
+      const box = doc.createElement("div");
+      box.append(style, n, s, row);
       return box;
     },
     update: () => {
       if (!pip) return;
       const phase = handPhase(mine(), hooks.now());
       const ms = left();
-      pip.n.textContent = phase === 'countdown' ? String(Math.max(1, Math.ceil(ms / 1000))) : '';
-      pip.n.hidden = phase !== 'countdown';
+      pip.n.textContent =
+        phase === "countdown" ? String(Math.max(1, Math.ceil(ms / 1000))) : "";
+      pip.n.hidden = phase !== "countdown";
       pip.status.textContent = statusText();
       pip.ready.textContent = readyBtn.textContent;
       pip.ready.hidden = readyBtn.hidden;
-      pip.ready.classList.toggle('on', amReady());
-      pip.start.textContent = t('hand.start');
+      pip.ready.classList.toggle("on", amReady());
+      pip.start.textContent = tx("start");
       pip.start.hidden = startBtn.hidden;
       pip.start.disabled = startBtn.disabled;
-      pip.pause.textContent = t('hand.pause');
-      pip.pause.hidden = phase === 'countdown';
-      pip.pause.disabled = hooks.locked() || phase === 'idle' || phase === 'paused';
+      pip.pause.textContent = tx("pause");
+      pip.pause.hidden = phase === "countdown";
+      pip.pause.disabled =
+        hooks.locked() || phase === "idle" || phase === "paused";
       const doc = pip.status.ownerDocument;
-      doc.title = t('hand.pipTitle');
+      doc.title = tx("pipTitle");
     },
   });
 
@@ -287,8 +449,8 @@ export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): Han
       const n = ms > 0 ? Math.ceil(ms / 1000) : 0;
       if (n !== lastN) {
         lastN = n;
-        playSound(n > 0 ? 'tick' : 'filmTime');
-        flashTitle(n > 0 ? `${n}…` : t('hand.tabGo'));
+        playSound(n > 0 ? "tick" : "filmTime");
+        flashTitle(n > 0 ? `${n}…` : tx("tabGo"));
       }
       render();
       if (ms <= -1500) {
@@ -310,7 +472,7 @@ export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): Han
       if (h.startAt - hooks.now() > 0) runCountdown();
       if (h.startAt - hooks.now() > -2000 && h.startBy) {
         const by = h.startBy;
-        hooks.log(() => t('hand.logStart', { name: by }));
+        hooks.log(() => tx("logStart", { name: by }));
       }
     }
     if (h?.pause && h.pause.ts !== seenPause) {
@@ -321,15 +483,61 @@ export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): Han
         tick = null;
         hooks.countdown(() => 0);
         flashTitle(null);
-        playSound('homeCall');
+        playSound("homeCall");
         const p = h.pause;
-        hooks.log(() => (p.at ? t('hand.pausedAt', { name: p.by, at: p.at }) : t('hand.paused', { name: p.by })));
+        hooks.log(() =>
+          p.at
+            ? tx("pausedAt", { name: p.by, at: p.at })
+            : tx("paused", { name: p.by }),
+        );
       }
     }
     render();
   }
 
-  addEventListener('langchange', render);
+  function state(): Record<string, unknown> {
+    const { people, ready } = here();
+    return {
+      shown: root.getClientRects().length > 0,
+      phase: handPhase(mine(), hooks.now()),
+      ready: ready.length,
+      people: people.length,
+      me: amReady(),
+      window: filmWindowOpen(),
+      pip: pipShows("film"),
+      status: status.textContent,
+      startIn: mine()?.startAt !== undefined ? Math.round(left()) : null,
+      pausedAt: mine()?.pause?.at ?? null,
+    };
+  }
+
+  addEventListener("langchange", render);
+
+  // 🐞 Test Lab (🧪 scenario "Hand-sync room" drives these too); texts in ui/lab-texts.ts.
+  const handHere = () => (url() ? true : "no film page in the room");
+  debugHooks.register("hand-sync", () => ({
+    commands: [
+      { id: "hand.state", tab: "status", run: () => JSON.stringify(state()) },
+      {
+        id: "hand.ready",
+        tab: "screen",
+        available: handHere,
+        run: () => hooks.send(amReady() ? "unready" : "ready"),
+      },
+      {
+        id: "hand.start",
+        tab: "screen",
+        available: handHere,
+        run: () => hooks.send("start"),
+      },
+      {
+        id: "hand.pause",
+        tab: "screen",
+        available: handHere,
+        run: (arg) => hooks.send("pause", arg?.trim() || undefined),
+      },
+    ],
+  }));
 
   return {
     item: (next) => {
@@ -337,26 +545,12 @@ export function createHandRemote(root: HTMLElement, hooks: HandRemoteHooks): Han
         seenStart = seenPause = null;
         openNote.hidden = true;
       }
-      item = next?.media.kind === 'page' ? next : null;
+      item = next?.media.kind === "page" ? next : null;
       render();
       if (filmWindowOpen()) watchClosed();
     },
     set,
     render,
-    state: () => {
-      const { people, ready } = here();
-      return {
-        shown: !root.hidden,
-        phase: handPhase(mine(), hooks.now()),
-        ready: ready.length,
-        people: people.length,
-        me: amReady(),
-        window: filmWindowOpen(),
-        pip: pipShows('film'),
-        status: status.textContent,
-        startIn: mine()?.startAt !== undefined ? Math.round(left()) : null,
-        pausedAt: mine()?.pause?.at ?? null,
-      };
-    },
+    state,
   };
 }
