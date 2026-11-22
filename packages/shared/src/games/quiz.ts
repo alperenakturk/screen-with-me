@@ -118,6 +118,10 @@ export type QuizLang = 'tr' | 'en';
 export type QuizPhase = 'lobby' | 'pick' | 'question' | 'reveal' | 'over';
 /** QZ2: Classic (one run of questions) or Tournament (rounds; each player picks a round's category in turn). */
 export type QuizMode = 'classic' | 'tournament';
+/** QZ6 (owner, 22 Nov 2026): how a tournament's winner is decided, the host's pick in the lobby: by points (the
+ * default; a tie goes to round wins) or by trophies (most rounds won; a tie goes to points). */
+export const QUIZ_WIN_BY = ['points', 'trophies'] as const;
+export type QuizWinBy = (typeof QUIZ_WIN_BY)[number];
 /** A tournament goes round the table once or twice. */
 export const QUIZ_LAPS = [1, 2] as const;
 export type QuizLaps = (typeof QUIZ_LAPS)[number];
@@ -180,7 +184,7 @@ export type QuizLabOp = (typeof QUIZ_LAB_OPS)[number];
 export type QuizClientMessage =
   | { t: 'hello'; v: number; name: string; avatar?: Avatar; cid?: string; lang?: QuizLang; seen?: string }
   /** Host only, in the lobby or on the podium. */
-  | { t: 'settings'; lang?: QuizLang; topic?: QuizTopic; count?: QuizCount; mode?: QuizMode; laps?: QuizLaps; level?: QuizLevel }
+  | { t: 'settings'; lang?: QuizLang; topic?: QuizTopic; count?: QuizCount; mode?: QuizMode; laps?: QuizLaps; level?: QuizLevel; win?: QuizWinBy }
   | { t: 'start' }
   /** `n`: which question (a late answer must not count for the next). `pick` an option, or `num` a closest guess. */
   | { t: 'answer'; n: number; pick: number }
@@ -235,6 +239,8 @@ export type QuizServerMessage =
       count: QuizCount;
       /** QZ4: the host's level (absent from an older server: `mix`). */
       level?: QuizLevel;
+      /** QZ6: how a tournament's winner is decided (absent from an older server: `points`). */
+      win?: QuizWinBy;
       /** Who sets the language / topic / length (the first player still here). */
       host: string | null;
     }
@@ -279,6 +285,7 @@ export function parseQuizMessage(raw: string): QuizClientMessage | null {
       if (m.mode === 'classic' || m.mode === 'tournament') out.mode = m.mode;
       if ((QUIZ_LAPS as readonly unknown[]).includes(m.laps)) out.laps = m.laps as QuizLaps;
       if ((QUIZ_LEVELS as readonly unknown[]).includes(m.level)) out.level = m.level as QuizLevel;
+      if ((QUIZ_WIN_BY as readonly unknown[]).includes(m.win)) out.win = m.win as QuizWinBy;
       return Object.keys(out).length > 1 ? out : null;
     }
     case 'answer': {
@@ -324,9 +331,12 @@ export function roundWinners(points: Readonly<Record<string, number>>): string[]
   return best > 0 ? Object.keys(points).filter((k) => points[k] === best) : [];
 }
 
-/** Tournament standings: most round wins first, a tie goes to points (equal in both: a shared place). */
-export function tournamentOrder<T extends { wins?: number; score: number }>(players: readonly T[]): T[] {
-  return [...players].sort((a, b) => (b.wins ?? 0) - (a.wins ?? 0) || b.score - a.score);
+/** Tournament standings (QZ6: the host's `by`): by points, a tie goes to round wins (the default); by trophies, most
+ * round wins first, a tie goes to points. Equal in both: a shared place. */
+export function tournamentOrder<T extends { wins?: number; score: number }>(players: readonly T[], by: QuizWinBy = 'points'): T[] {
+  const wins = (a: T, b: T) => (b.wins ?? 0) - (a.wins ?? 0);
+  const points = (a: T, b: T) => b.score - a.score;
+  return [...players].sort(by === 'trophies' ? (a, b) => wins(a, b) || points(a, b) : (a, b) => points(a, b) || wins(a, b));
 }
 
 /** 50:50: two random wrong options to hide (none on a question with fewer than four options). */

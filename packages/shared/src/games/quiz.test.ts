@@ -311,14 +311,19 @@ describe('Quiz tournament and jokers (QZ2)', () => {
     expect(roundWinners({})).toEqual([]);
   });
 
-  it('the tournament ranks by round wins, then points', () => {
-    const order = tournamentOrder([
+  it('QZ6: the tournament ranks by points (default, a tie to round wins) or by trophies (a tie to points)', () => {
+    const players = [
       { id: 'a', wins: 1, score: 900 },
       { id: 'b', wins: 2, score: 300 },
       { id: 'c', wins: 1, score: 950 },
       { id: 'd', score: 2000 },
-    ]);
-    expect(order.map((p) => p.id)).toEqual(['b', 'c', 'a', 'd']);
+      { id: 'e', wins: 3, score: 900 },
+    ];
+    expect(tournamentOrder(players, 'trophies').map((p) => p.id)).toEqual(['e', 'b', 'c', 'a', 'd']);
+    expect(tournamentOrder(players).map((p) => p.id)).toEqual(['d', 'c', 'e', 'a', 'b']);
+    expect(tournamentOrder(players, 'points').map((p) => p.id)).toEqual(['d', 'c', 'e', 'a', 'b']);
+    for (const win of ['points', 'trophies']) expect(parseQuizMessage(JSON.stringify({ t: 'settings', win }))).toEqual({ t: 'settings', win });
+    expect(parseQuizMessage(JSON.stringify({ t: 'settings', win: 'luck' }))).toBeNull();
   });
 });
 

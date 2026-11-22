@@ -6,7 +6,6 @@
 // finale (no jokers; QZ6: only the closest guess scores, 200; equally close ones by speed 200 / 150 / 100 / 50).
 import { GameSocket } from './game-socket.mjs';
 import { QUIZ_BANK, guessValue } from '../../packages/shared/src/games/quiz-questions.ts';
-import { quizLevelBonus } from '../../packages/shared/src/games/quiz.ts';
 const base = process.argv[2] ?? 'ws://localhost:8787';
 const game = 'quizt' + Math.random().toString(36).slice(2, 8);
 
@@ -62,7 +61,13 @@ const kim = client('Kim', 'quizTnKim00001');
 const wk = await kim.wait((m) => m.t === 'welcome', 'welcome kim');
 await alex.wait((m) => m.t === 'state' && m.players.length === 3, 'three');
 alex.send({ t: 'settings', lang: 'en', mode: 'tournament', laps: 1 });
-await sam.wait((m) => m.t === 'state' && m.mode === 'tournament' && m.laps === 1 && m.lang === 'en', 'settings');
+const tourSet = await sam.wait((m) => m.t === 'state' && m.mode === 'tournament' && m.laps === 1 && m.lang === 'en', 'settings');
+// QZ6: the winner is decided by points unless the host picks trophies; everyone sees the pick.
+ok(tourSet.win === 'points', 'QZ6: a tournament is won by points by default');
+alex.send({ t: 'settings', win: 'trophies' });
+await sam.wait((m) => m.t === 'state' && m.win === 'trophies', 'win by trophies');
+sam.send({ t: 'settings', win: 'points' });
+ok((await sam.wait((m) => m.t === 'error', 'not host win')).code === 'not_host', 'QZ6: the host picks By trophies; others see it and cannot change it');
 ok(true, 'The host set up a one-lap tournament in English; everyone sees it');
 for (const c of [alex, sam, kim]) c.inbox.length = 0;
 alex.send({ t: 'start' });
@@ -102,7 +107,8 @@ sam.send(rightMsg(q));
 kim.send(wrongMsg(q, kimHide));
 let r = await alex.wait((m) => m.t === 'state' && m.phase === 'reveal', 'r1 reveal 1');
 const e1 = entryOf(q);
-const bonus = quizLevelBonus(e1.d);
+// QZ6: every level is worth the same (no level bonus any more).
+const bonus = 1;
 const ra = r.players.find((p) => p.id === wa.you);
 const rs = r.players.find((p) => p.id === ws.you);
 // QZ3: ×2 played before answering doubles a right answer but without the first-answer bonus (≈ 2 × 150).

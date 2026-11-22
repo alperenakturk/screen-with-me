@@ -23,6 +23,7 @@ import {
   type QuizCategory,
   type QuizJoker,
   type QuizLaps,
+  type QuizWinBy,
   type QuizMode,
   QUIZ_SEEN_KEEP,
   decodeSeen,
@@ -98,6 +99,8 @@ interface Saved {
   /** QZ2: Classic or Tournament, and a tournament's laps. */
   mode: QuizMode;
   laps: QuizLaps;
+  /** QZ6: how the tournament's winner is decided (older saved tables have none: `points`). */
+  win?: QuizWinBy;
   /** QZ2 jokers: the kinds each key used this game, the question each key last used one on (one per question), and
    * what is armed on the current question (Double; Second chance with the first wrong answer once tried). */
   used: Record<string, QuizJoker[]>;
@@ -352,6 +355,7 @@ export class Quiz extends DurableObject<Env> {
         if (message.level) d.level = message.level;
         if (message.mode) d.mode = message.mode;
         if (message.laps) d.laps = message.laps;
+        if (message.win) d.win = message.win;
         await this.save();
         this.broadcastState();
         return;
@@ -704,6 +708,7 @@ export class Quiz extends DurableObject<Env> {
       endsAt: d.endsAt,
       mode: d.mode,
       laps: d.laps,
+      win: d.win ?? 'points',
       ...(d.rounds > 0
         ? {
             round: Math.min(d.round, d.rounds),
