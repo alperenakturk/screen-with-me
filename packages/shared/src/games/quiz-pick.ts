@@ -87,7 +87,12 @@ function balance(questions: QuizQuestion[]): QuizQuestion[] {
   const out: QuizQuestion[] = [];
   const search = (left: QuizQuestion[]): boolean => {
     if (!left.length) return true;
+    // Questions alike in level, shape and topic are interchangeable here: trying one of them is enough.
+    const tried = new Set<string>();
     for (const q of byRamp(left, out.length)) {
+      const like = `${q.level}${shape.get(q)}${q.cat}`;
+      if (tried.has(like)) continue;
+      tried.add(like);
       if (++steps > 4000) return false;
       if (clash(out, q)) continue;
       out.push(q);

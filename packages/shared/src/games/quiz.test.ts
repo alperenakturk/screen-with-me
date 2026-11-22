@@ -326,7 +326,7 @@ describe('Quiz balance (QZ6)', () => {
   it('never asks the same shape twice in a row, in Mixed never the same topic, and caps each shape', () => {
     for (const lang of ['en', 'tr'] as const)
       for (let run = 0; run < 200; run++) {
-        const count = ([5, 10, 15] as const)[run % 3];
+        const count = ([5, 10, 15] as const)[run % 3]!;
         const qs = pickQuestions(lang, count, Math.random, 'mix', [], undefined, 'mix', quizGuessCount(count));
         const shapes = qs.map((q) => questionShape(QUIZ_BANK[q.id]!));
         for (let i = 1; i < qs.length; i++) {
