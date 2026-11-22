@@ -585,6 +585,8 @@ jobs:
           node scripts/harness/lab-table-friend/run.cjs http://localhost:8787
           # QZ2: a Quiz answer registers on the first press, even while other players' answers stream in.
           node scripts/harness/quiz-click/run.cjs http://localhost:8787
+          # GP1: a closest-guess reveal reads as a table (answer big, guess / off by / points per player), no scrolling.
+          node scripts/harness/quiz-guess/run.cjs http://localhost:8787
 
       - name: Server log (on failure)
         if: failure()
