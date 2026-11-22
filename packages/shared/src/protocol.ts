@@ -27,19 +27,22 @@ export function isShortMedia(media: Media): boolean {
   return (media.kind === 'youtube' && media.short === true) || media.kind === 'tiktok';
 }
 export function countdownMedia(media: Media): boolean {
-  return (media.kind === 'youtube' && media.short !== true) || media.kind === 'html5' || media.kind === 'vimeo';
+  return (media.kind === 'youtube' && media.short !== true) || media.kind === 'html5' || media.kind === 'vimeo' || media.kind === 'soundcloud' || media.kind === 'twitch';
 }
 export const YOUTUBE_MAX_RATE = 2;
 /** TikTok's embed player has no speed setting: a TikTok always plays at 1×. */
 export const TIKTOK_RATE = 1;
 /** Vimeo's player changes speed only on videos from paid Vimeo accounts: a Vimeo video always plays at 1×. */
 export const VIMEO_RATE = 1;
+/** SoundCloud's widget, Twitch's and Kick's players have no speed setting (card SRC3): always 1×. */
+export const SOUNDCLOUD_RATE = 1;
 
 /** The fastest a video of this kind can play. */
 export function maxRateFor(media: Media | null | undefined): number {
   if (media?.kind === 'youtube') return YOUTUBE_MAX_RATE;
   if (media?.kind === 'tiktok') return TIKTOK_RATE;
   if (media?.kind === 'vimeo') return VIMEO_RATE;
+  if (media?.kind === 'soundcloud' || media?.kind === 'twitch' || media?.kind === 'live') return SOUNDCLOUD_RATE;
   return MAX_RATE;
 }
 /** Bir mesajın en fazla kaç bayt olabileceği (kötü niyetli büyük mesajlara karşı). */
@@ -220,7 +223,22 @@ export type Media =
    * A Vimeo video (card P1), played with Vimeo's own embed player. `hash`: the private key of an unlisted video
    * (`vimeo.com/<id>/<hash>` or `?h=`), needed to embed it.
    */
-  | { kind: 'vimeo'; id: string; hash?: string };
+  | { kind: 'vimeo'; id: string; hash?: string }
+  /**
+   * A SoundCloud track (card SRC3), played with SoundCloud's own widget: `soundcloud.com/<user>/<track>`. `secret`:
+   * the `s-…` key of a private track's share link, needed to embed it. Optional new kind: no protocol bump.
+   */
+  | { kind: 'soundcloud'; user: string; track: string; secret?: string }
+  /**
+   * Twitch (card SRC3), Twitch's own embed player: a past broadcast (`video`, synced, seeks snap to Twitch's segments)
+   * or a clip (`clip`, no control API: everyone's clip starts together, nothing else is synced).
+   */
+  | { kind: 'twitch'; video: string }
+  | { kind: 'twitch'; clip: string }
+  /**
+   * A live channel (card SRC3) on Twitch or Kick, in the site's own player: nothing to sync, everyone watches live.
+   */
+  | { kind: 'live'; site: 'twitch' | 'kick'; channel: string };
 
 /** Sıradaki ya da şu an oynayan bir video. */
 export interface QueueItem {
@@ -781,6 +799,12 @@ export const TIKTOK_USER = /^[A-Za-z0-9._]{1,40}$/;
 /** Vimeo video ids are numbers; an unlisted video's hash is hex. */
 export const VIMEO_ID = /^\d{1,12}$/;
 export const VIMEO_HASH = /^[0-9a-f]{6,20}$/i;
+export const SOUNDCLOUD_SLUG = /^[A-Za-z0-9_-]{1,100}$/;
+export const SOUNDCLOUD_SECRET = /^s-[A-Za-z0-9]{3,32}$/;
+export const TWITCH_VIDEO = /^\d{1,12}$/;
+export const TWITCH_CLIP = /^[A-Za-z0-9_-]{3,100}$/;
+/** A Twitch channel (4–25 letters, digits, `_`) or a Kick channel (letters, digits, `_`, `-`). */
+export const LIVE_CHANNEL = /^[A-Za-z0-9_-]{1,25}$/;
 const ITEM_ID = /^[A-Za-z0-9_-]{1,32}$/;
 /** Tarayıcının kalıcı kimliği (bkz. hello.cid). */
 export const CLIENT_ID = /^[A-Za-z0-9_-]{8,40}$/;
@@ -951,6 +975,20 @@ export function cleanMedia(x: unknown): Media | null {
   if (x.kind === 'vimeo') {
     if (typeof x.id !== 'string' || !VIMEO_ID.test(x.id)) return null;
     return typeof x.hash === 'string' && VIMEO_HASH.test(x.hash) ? { kind: 'vimeo', id: x.id, hash: x.hash } : { kind: 'vimeo', id: x.id };
+  }
+  if (x.kind === 'soundcloud') {
+    if (typeof x.user !== 'string' || !SOUNDCLOUD_SLUG.test(x.user) || typeof x.track !== 'string' || !SOUNDCLOUD_SLUG.test(x.track)) return null;
+    return typeof x.secret === 'string' && SOUNDCLOUD_SECRET.test(x.secret)
+      ? { kind: 'soundcloud', user: x.user, track: x.track, secret: x.secret }
+      : { kind: 'soundcloud', user: x.user, track: x.track };
+  }
+  if (x.kind === 'twitch') {
+    if (typeof x.video === 'string' && TWITCH_VIDEO.test(x.video)) return { kind: 'twitch', video: x.video };
+    return typeof x.clip === 'string' && TWITCH_CLIP.test(x.clip) ? { kind: 'twitch', clip: x.clip } : null;
+  }
+  if (x.kind === 'live') {
+    if ((x.site !== 'twitch' && x.site !== 'kick') || typeof x.channel !== 'string' || !LIVE_CHANNEL.test(x.channel)) return null;
+    return { kind: 'live', site: x.site, channel: x.channel };
   }
   if (x.kind === 'html5' || x.kind === 'page') {
     if (typeof x.url !== 'string' || x.url.length > 2048) return null;
