@@ -23,6 +23,8 @@ async function lookUpTitle(media: Media): Promise<string | null> {
   if (media.kind === 'page') return hostOf(media.url);
   if (media.kind === 'tiktok') return tiktokTitle(media.id, media.user);
   if (media.kind === 'vimeo') return vimeoTitle(media.id, media.hash);
+  // Twitch and Kick have no keyless title service: the queue shows the channel or the video's number.
+  if (media.kind === 'twitch' || media.kind === 'live') return null;
   if (media.kind === 'soundcloud') return oembedTitle(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(soundcloudPage(media))}`);
 
   const videoUrl = `https://www.youtube.com/watch?v=${media.id}`;

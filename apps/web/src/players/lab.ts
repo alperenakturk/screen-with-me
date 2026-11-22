@@ -12,6 +12,8 @@ import { debugHooks } from '../debug-lab.ts';
 const FIXTURES: Record<string, string> = {
   'player.audio': 'https://cdn.example.com/music/track.mp3',
   'player.soundcloud': 'https://soundcloud.com/sample-artist/sample-track',
+  'player.twitch': 'https://www.twitch.tv/videos/1234567890',
+  'player.live': 'https://kick.com/sample-channel',
 };
 
 export function registerPlayerLab(now: () => { media: Media | null; player: PlayerAdapter | null }): void {
