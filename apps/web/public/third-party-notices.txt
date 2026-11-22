@@ -80,6 +80,14 @@ Wikidata item).
 
 ------------------------------------------------------------------------------------------------------------------
 
+Quiz Psychology questions (2026). The facts behind the Quiz's Psychology questions were checked against
+"Psychology 2e" by Rose M. Spielman, William J. Jenkins, Marilyn D. Lovett et al., published by OpenStax, Rice
+University (2020), https://openstax.org/details/books/psychology-2e, licensed under Creative Commons Attribution 4.0
+International (https://creativecommons.org/licenses/by/4.0/). No text of the book is used: the questions, their
+wording and the options are our own; each one names the chapter that holds its fact.
+
+------------------------------------------------------------------------------------------------------------------
+
 hls.js 1.7.4 (https://github.com/video-dev/hls.js), Copyright (c) 2017 Dailymotion (http://www.dailymotion.com),
 licensed under the Apache License, Version 2.0 (full text below). Shipped unmodified (its "light" build) in a separate
 file the site loads only to play an HLS stream (.m3u8) in a browser that can't play one by itself.

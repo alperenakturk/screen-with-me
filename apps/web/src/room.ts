@@ -853,6 +853,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               <li><a id="about-thanks" href="/thanks.html" target="_blank" rel="noopener" data-thanks-link data-i18n="thanks"></a></li>
               <li><a id="about-licenses" href="/third-party-notices.txt" target="_blank" rel="noopener" data-i18n="licenses"></a></li>
             </ul>
+            <div class="set-box">
+              <div class="set-row"><span class="set-text"><b data-i18n="settings.reset"></b><span data-i18n="settings.reset.d"></span></span><button type="button" class="btn small-btn" id="settings-reset">🧹 <span data-i18n="settings.resetBtn"></span></button></div>
+            </div>
           </div>
         </div>
       </section>
@@ -1141,6 +1144,19 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     settingsDialog.close();
     openFeedbackDialog($('#about-feedback'));
   });
+  // Card SET1: "Reset this browser's Sidelit data" (a lazy chunk): ask, clear what this site keeps here, reload.
+  const resetChunk = () => loadChunk(() => import('./ui/browser-reset.ts'));
+  const resetButton = $<HTMLButtonElement>('#settings-reset');
+  resetButton.addEventListener('click', () => void resetChunk().then((m) => m?.askAndReset(resetButton)));
+  debugHooks.register('browser-data', () => ({
+    commands: [
+      {
+        id: 'settings.resetState',
+        tab: 'status',
+        run: async () => JSON.stringify((await resetChunk())?.storedCounts() ?? null),
+      },
+    ],
+  }));
   // Room rules in two groups (card SIMP1, Planner's pick C: nine switches scrolled on a phone): ▶️ Playback / 🏠 In the room.
   {
     const box = $('.rules-box');
@@ -3953,6 +3969,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       return 'video';
     },
   });
+  // Card SET1: when the room opens, YouTube search is ready (sources.ts `ready`). Right when I'm in, never later: a
+  // late focus would take the keys from someone who already clicked the video.
+  addEventListener('swm-joined', () => requestAnimationFrame(() => sources.ready(isShell || !!tv)), { once: true });
   $('#empty-sources').addEventListener('click', (event) => void sources.open(event.currentTarget as HTMLElement));
   // The phone's "🔍 Search a video" first shows the Search tab (phone-room.ts), then the sheet.
   $('#empty-search').addEventListener('click', (event) => {

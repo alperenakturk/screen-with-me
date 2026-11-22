@@ -34,3 +34,4 @@ scripts/harness/snack-bar-ng2/*.png
 .shots/
 # The quiz import's work files (scripts/quiz-import/build.mjs)
 .cache/
+scripts/harness/quiz-guess/*.png

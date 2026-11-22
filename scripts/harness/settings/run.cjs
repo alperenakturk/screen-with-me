@@ -188,6 +188,76 @@ const SIZES = [
     }
   }
 
+  // Card SET1: About → "Reset this browser's Sidelit data": Cancel keeps everything; Reset clears local and session
+  // storage and the extension's mirrored copy (a stand-in for the extension's bridge answers the site's existing
+  // store-hello / store-push messages and keeps its copy here, across the reload), then the page reloads fresh.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    const ext = {};
+    await ctx.exposeBinding('__extStore', (_source, op, entries) => {
+      if (op === 'push') for (const [k, e] of Object.entries(entries)) if (!ext[k] || ext[k].at < e.at) ext[k] = e;
+      return ext;
+    });
+    await ctx.addInitScript(() => {
+      // Like the bridge's content script at document_start: the mark is on <html> before the site's scripts run.
+      const mark = () => document.documentElement && (document.documentElement.dataset.swmExtension = '9.9.9');
+      if (!mark()) new MutationObserver((_, observer) => mark() && observer.disconnect()).observe(document, { childList: true });
+      addEventListener('message', (event) => {
+        const d = event.data;
+        if (event.source !== window || d?.source !== 'screenwithme-site') return;
+        if (d.type === 'store-hello') void window.__extStore('read').then((entries) => postMessage({ source: 'screenwithme-extension', type: 'store', entries }, location.origin));
+        if (d.type === 'store-push') void window.__extStore('push', d.entries);
+      });
+    });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => check(false, 'reset: no page error', e.message));
+    const room = `setr${Math.random().toString(36).slice(2, 7)}`;
+    await page.goto(`${SITE}/r/${room}`);
+    await page.evaluate(() => {
+      localStorage.setItem('tipsSeen', '1');
+      localStorage.setItem('lang', 'en');
+      localStorage.setItem('opt:autoInvite', '0');
+      localStorage.setItem('extUpdateSeen', '9');
+      localStorage.setItem('searchSource', 'vimeo');
+    });
+    await page.reload();
+    await page.fill('#name', 'Alex');
+    await page.click('#name-form button.primary');
+    await page.waitForSelector('.room-title-dot[data-status="open"]', { state: 'attached', timeout: 20000 });
+    await page.waitForTimeout(800);
+    const before = await page.evaluate(() => ({ name: localStorage.getItem('name'), cid: localStorage.getItem('cid'), old: localStorage.getItem('searchSource'), session: sessionStorage.length }));
+    check(before.name === 'Alex' && !!before.cid && before.old === null && before.session > 0 && ext.name?.v === 'Alex', 'reset: before, the name, browser id and the extension copy are kept; the old search pick is gone', { before, ext: ext.name });
+    await page.click('#settings-open');
+    await page.click('#settings-dialog .settings-nav [data-sec="about"]');
+    const row = await page.evaluate(() => {
+      const b = document.getElementById('settings-reset');
+      const r = b?.getBoundingClientRect();
+      return b ? { text: b.closest('.set-row').textContent, w: r.width, h: r.height } : null;
+    });
+    check(!!row && /Reset this browser's Sidelit data/.test(row.text) && row.w >= 24 && row.h >= 24, 'reset: About has "Reset this browser\'s Sidelit data"', row);
+    await page.click('#settings-reset');
+    await page.waitForSelector('.confirm-dialog');
+    const dialog = await page.textContent('.confirm-dialog');
+    check(/Start fresh on this browser\?/.test(dialog) && /Reset and reload/.test(dialog), 'reset: a confirm dialog asks first', dialog);
+    await page.click('.confirm-dialog .confirm-actions .btn:not(.primary)');
+    check((await page.evaluate(() => localStorage.getItem('name'))) === 'Alex' && !(await page.$('.confirm-dialog')), 'reset: Cancel keeps everything');
+    await page.click('#settings-reset');
+    await Promise.all([page.waitForEvent('load', { timeout: 15000 }), page.click('.confirm-dialog .btn.primary')]);
+    await page.waitForSelector('#name', { timeout: 15000 });
+    await page.waitForTimeout(1500);
+    const after = await page.evaluate(() => {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+      return { keys, name: document.getElementById('name').value, theme: localStorage.getItem('theme') };
+    });
+    const left = Object.entries(ext).filter(([, e]) => e.v !== '').map(([k]) => k);
+    const stale = after.keys.filter((k) => ['name', 'tipsSeen', 'lastRoom', `me:${room}`, 'meRooms', 'opt:autoInvite', 'searchSource'].includes(k));
+    check(after.name === '' && stale.length === 0, 'reset: after the reload the join step is empty and nothing old came back', { after, stale });
+    check(!left.some((k) => ['name', 'cid', 'tipsSeen', `me:${room}`, 'meRooms', 'lastRoom'].includes(k)) && ext.name?.v === '', "reset: the extension's copy is emptied too", { left });
+    check(after.keys.includes('cid') ? (await page.evaluate(() => localStorage.getItem('cid'))) !== before.cid : true, 'reset: the browser id starts fresh');
+    await ctx.close();
+  }
+
   // No IP notice: "Join voice" goes straight to the pre-join check (a fake microphone, on a computer).
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, permissions: ['microphone', 'camera'] });

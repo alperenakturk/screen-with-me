@@ -17,6 +17,8 @@ import { QUIZ_BANK_4 } from './quiz-questions-4.ts';
 import { QUIZ_BANK_5 } from './quiz-questions-5.ts';
 import { QUIZ_BANK_6 } from './quiz-questions-6.ts';
 import { QUIZ_BANK_7 } from './quiz-questions-7.ts';
+import { QUIZ_BANK_8 } from './quiz-questions-8.ts';
+import { QUIZ_TRIM } from './quiz-trim.ts';
 
 
 export type QuizOptions = readonly [correct: string, wrong1: string, wrong2: string, wrong3: string];
@@ -44,6 +46,8 @@ export interface QuizEntry {
   k?: QuizKind;
   /** QZ5: a closest-guess question's answer. */
   n?: number;
+  /** GC1: taken out of play by the content trim (`quiz-trim.ts`); the entry keeps its id. */
+  trimmed?: true;
 }
 
 export type QuizKind = 'first' | 'odd' | 'year' | 'guess';
@@ -87,8 +91,9 @@ export function questionShape(entry: QuizEntry): QuizShape {
 }
 
 /** QZ5 (owner, 21 Nov 2026): true / false statements and typed (word) answers are no longer asked; their ids stay so
- * browsers' seen lists keep meaning the same questions. A typed number became a closest guess (`guessValue`). */
-export const isRetired = (entry: QuizEntry): boolean => entry.tf !== undefined || (!!entry.typed && guessValue(entry) === null);
+ * browsers' seen lists keep meaning the same questions. A typed number became a closest guess (`guessValue`). GC1
+ * (owner, 22 Nov 2026): neither are the questions the content trim took out (`trimmed`, from `quiz-trim.ts`). */
+export const isRetired = (entry: QuizEntry): boolean => !!entry.trimmed || entry.tf !== undefined || (!!entry.typed && guessValue(entry) === null);
 
 type Opts = readonly [string, string, string, string];
 
@@ -562,6 +567,8 @@ const QUIZ_LEVELS_1 =
   '1221221111211233311332222121121211122211211122213211132232212221122232132111112112121211131231111221' +
   '33122331222231221122111111331112212112111123122212311321111112312211122221221211221222311122112';
 
+const TRIMMED = new Set(QUIZ_TRIM.map(([id]) => id));
+
 export const QUIZ_BANK: readonly QuizEntry[] = [
   ...QUIZ_BANK_1.map((entry, i): QuizEntry => ({ ...entry, d: entry.d ?? (Number(QUIZ_LEVELS_1[i] ?? 2) as 1 | 2 | 3) })),
   ...QUIZ_BANK_2,
@@ -570,4 +577,5 @@ export const QUIZ_BANK: readonly QuizEntry[] = [
   ...QUIZ_BANK_5,
   ...QUIZ_BANK_6,
   ...QUIZ_BANK_7,
-];
+  ...QUIZ_BANK_8,
+].map((entry, id) => (TRIMMED.has(id) ? { ...entry, trimmed: true } : entry));

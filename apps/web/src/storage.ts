@@ -51,6 +51,8 @@ export function onExtensionMessage(handler: (message: FromExtension) => void): (
 
 const memory = new Map<string, string>();
 const AT_KEY = '__at';
+/** Card SET1: set by `freezeStore`; until the page reloads nothing is written again (e.g. on `pagehide`). */
+let wiped = false;
 
 function rawGet(key: string): string | null {
   try {
@@ -63,6 +65,7 @@ function rawGet(key: string): string | null {
 }
 
 function rawSet(key: string, value: string): void {
+  if (wiped) return;
   memory.set(key, value);
   try {
     localStorage.setItem(key, value);
@@ -90,6 +93,7 @@ export function load(key: string): string | null {
 }
 
 export function save(key: string, value: string): void {
+  if (wiped) return;
   rawSet(key, value);
   at[key] = Date.now();
   saveAt();
@@ -101,13 +105,13 @@ export function save(key: string, value: string): void {
  * olanlar buraya yazılır, burada daha yeni (ya da eklentide hiç olmayan) olanlar eklentiye gider.
  * Eklenti yoksa ya da cevap vermezse hemen devam edilir.
  */
-export async function syncStore(): Promise<void> {
-  if (!hasExtension()) return;
-  const remote = await new Promise<StoreEntries | null>((resolve) => {
+/** Asks the extension for its copy of the settings (null: no answer in time). */
+export function askStore(wait: number): Promise<StoreEntries | null> {
+  return new Promise<StoreEntries | null>((resolve) => {
     const timer = setTimeout(() => {
       off();
       resolve(null);
-    }, isShell ? 3000 : 700);
+    }, wait);
     const off = onExtensionMessage((message) => {
       if (message.type !== 'store') return;
       clearTimeout(timer);
@@ -116,6 +120,20 @@ export async function syncStore(): Promise<void> {
     });
     postToExtension({ type: 'store-hello' });
   });
+}
+
+function rawRemove(key: string): void {
+  memory.delete(key);
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Storage closed: only the memory copy was there.
+  }
+}
+
+export async function syncStore(): Promise<void> {
+  if (!hasExtension()) return;
+  const remote = await askStore(isShell ? 3000 : 700);
   if (!remote) return;
   // Eski kayıtlar (zamanı bilinmeyen): eklentide varsa onunki geçerli olsun.
   try {
@@ -129,7 +147,9 @@ export async function syncStore(): Promise<void> {
   for (const [key, entry] of Object.entries(remote)) {
     if (key === AT_KEY || typeof entry?.v !== 'string' || typeof entry.at !== 'number') continue;
     if (entry.at > (at[key] ?? 0)) {
-      rawSet(key, entry.v);
+      // An empty value is a removed setting (`save(key, '')`, card SET1's reset): gone here too, not kept as ''.
+      if (entry.v === '') rawRemove(key);
+      else rawSet(key, entry.v);
       at[key] = entry.at;
     }
   }
@@ -143,6 +163,18 @@ export async function syncStore(): Promise<void> {
   if (Object.keys(push).length) postToExtension({ type: 'store-push', entries: push });
 }
 
+/**
+ * Card SET1: "Reset this browser's Sidelit data" (the lazy chunk `ui/browser-reset.ts` does the rest). From now on this
+ * page writes nothing (a `pagehide` save would bring a setting back); returns every key this page knows of.
+ */
+export function freezeStore(): string[] {
+  wiped = true;
+  const keys = new Set<string>([...Object.keys(at), ...memory.keys()]);
+  memory.clear();
+  at = {};
+  return [...keys].filter((key) => key !== AT_KEY);
+}
+
 /** Sadece bu sekmeye ait, sayfa yenilense de kalan kayıt (sessionStorage). */
 export function sessionLoad(key: string): string | null {
   try {
@@ -153,6 +185,7 @@ export function sessionLoad(key: string): string | null {
 }
 
 export function sessionSave(key: string, value: string): void {
+  if (wiped) return;
   try {
     sessionStorage.setItem(key, value);
   } catch {

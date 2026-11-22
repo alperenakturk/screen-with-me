@@ -124,7 +124,11 @@ const TEXT = {
     'podiumPoints': '{points} pts · 🏆{wins}',
     'guessTag': '🎯 Closest guess wins',
     'guessBad': 'Type a number, like 1889 or 3.5',
-    'guessAnswer': 'Answer: {value}',
+    'answerLabel': 'Right answer',
+    'colGuess': 'Guess',
+    'colOff': 'Off by',
+    'colPoints': 'Points',
+    'exact': 'Exact!',
     'guessWin': '🎯 Closest! +{points}',
     'guessTie': '🎯 Tied for closest · #{place} to answer · +{points}',
     'guessNone': 'Not the closest this time',
@@ -177,7 +181,11 @@ const TEXT = {
     'podiumPoints': '{points} puan · 🏆{wins}',
     'guessTag': '🎯 En yakın tahmin kazanır',
     'guessBad': 'Bir sayı yaz, örneğin 1889 ya da 3,5',
-    'guessAnswer': 'Cevap: {value}',
+    'answerLabel': 'Doğru cevap',
+    'colGuess': 'Tahmin',
+    'colOff': 'Fark',
+    'colPoints': 'Puan',
+    'exact': 'Tam!',
     'guessWin': '🎯 En yakın sen! +{points}',
     'guessTie': '🎯 En yakınlarla berabere · {place}. cevaplayan · +{points}',
     'guessNone': 'Bu sefer en yakın sen değilsin',
@@ -556,23 +564,43 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
         const g = v.guess;
         const done = reveal || picked !== null;
         g.input.disabled = done;
+        // GP1: in the reveal my guess is in the table: the field makes room for it.
+        v.list.hidden = reveal;
         g.go.disabled = done;
         g.go.textContent = picked !== null ? t('quiz.typeSent') : t('quiz.typeSend');
         if (myGuess && myGuess.n === s.n && g.input.value !== myGuess.text) g.input.value = myGuess.text;
+        // GP1 (owner, 22 Nov 2026): the reveal is a small table, one row per player: name, guess, how far off, points;
+        // the right answer big above it.
+        g.said.classList.toggle('quiz-gr', reveal);
+        const guessed = reveal ? s.players.filter((p) => p.guess !== undefined).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)) : [];
+        // One format for the whole table: thousands separators from 1000 up when any number in it reaches 10 000 (a
+        // column of "1000" beside "12,345.5" read as two formats), none otherwise (years stay "1889").
+        const offOf = (g: number) => (s.value === undefined ? null : Math.round(Math.abs(g - s.value) * 100) / 100);
+        const grouped = [s.value ?? 0, ...guessed.flatMap((p) => [p.guess!, offOf(p.guess!) ?? 0])].some((x) => Math.abs(x) >= 10_000);
+        // Five players or more: tighter rows (and a smaller question above them) so eight still fit without scrolling.
+        g.said.classList.toggle('many', guessed.length > 4);
+        const cellNum = (x: number) => x.toLocaleString(lang() === 'tr' ? 'tr-TR' : 'en-GB', { maximumFractionDigits: 2, useGrouping: grouped && Math.abs(x) >= 1000 });
         g.said.replaceChildren(
           ...(reveal
-            ? s.players
-                .filter((p) => p.guess !== undefined)
-                .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))
-                .map((p) =>
-                  el(
-                    'li',
-                    { class: `quiz-said-one${p.gained ? ' right' : ''}` },
-                    avatarNode(p.avatar, 'quiz-picker'),
-                    el('span', { class: 'quiz-said-text' }, `${p.id === me ? `${p.name} (${t('games.you')})` : p.name}: ${showNum(p.guess!)}`),
-                    el('span', {}, `+${p.gained ?? 0}`),
-                  ),
-                )
+            ? [
+                el('li', { class: 'quiz-gr-answer' }, el('span', {}, tq('answerLabel')), el('b', {}, s.value === undefined ? '…' : cellNum(s.value))),
+                ...(guessed.length
+                  ? [
+                      el('li', { class: 'quiz-gr-head', 'aria-hidden': 'true' }, el('span', {}), el('span', {}, tq('colGuess')), el('span', {}, tq('colOff')), el('span', {}, tq('colPoints'))),
+                      ...guessed.map((p) => {
+                        const off = offOf(p.guess!);
+                        return el(
+                          'li',
+                          { class: `quiz-gr-row${p.gained ? ' right' : ''}${p.id === me ? ' me' : ''}` },
+                          el('span', { class: 'quiz-gr-name' }, avatarNode(p.avatar, 'quiz-picker'), el('span', { class: 'quiz-gr-who' }, p.id === me ? `${p.name} (${t('games.you')})` : p.name)),
+                          el('span', { class: 'quiz-gr-guess', 'aria-label': `${tq('colGuess')} ${cellNum(p.guess!)}` }, cellNum(p.guess!)),
+                          el('span', { class: 'quiz-gr-off', 'aria-label': off === 0 ? tq('exact') : `${tq('colOff')} ${off === null ? '…' : cellNum(off)}` }, off === 0 ? tq('exact') : off === null ? '…' : cellNum(off)),
+                          el('span', { class: 'quiz-gr-points', 'aria-label': `${tq('colPoints')} ${p.gained ?? 0}` }, p.gained ? `+${p.gained}` : '0'),
+                        );
+                      }),
+                    ]
+                  : []),
+              ]
             : []),
         );
       }
@@ -592,7 +620,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
       });
       const note = v.guess
         ? reveal
-          ? `${tq('guessAnswer', { value: s.value === undefined ? '…' : showNum(s.value) })} · ${mine?.gained ? (s.players.filter((p) => p.gained).length > 1 ? tq('guessTie', { place: mine.rank ?? 1, points: mine.gained }) : tq('guessWin', { points: mine.gained })) : picked === null && mine?.guess === undefined ? t('quiz.late') : tq('guessNone')}`
+          ? `${mine?.gained ? (s.players.filter((p) => p.gained).length > 1 ? tq('guessTie', { place: mine.rank ?? 1, points: mine.gained }) : tq('guessWin', { points: mine.gained })) : picked === null && mine?.guess === undefined ? t('quiz.late') : tq('guessNone')}`
           : picked !== null
             ? t('quiz.waiting')
             : ''

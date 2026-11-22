@@ -123,8 +123,19 @@ if (typeof window !== 'undefined') {
   addEventListener('mousemove', () => (tabbing = false), { capture: true, passive: true });
 }
 
-/** A game takes its keys while it is open; returns the cleanup (call it when the game closes). */
+/** Card SET1: the search box that takes the focus when the room opens (sources.ts `ready`). */
+let readyBox: HTMLInputElement | null = null;
+export function setReadyBox(box: HTMLInputElement): void {
+  readyBox = box;
+}
+
+/**
+ * A game takes its keys while it is open; returns the cleanup (call it when the game closes). Card SET1: a game that
+ * opens while that search box holds the focus with nothing typed in it takes the focus away from it, so its letters
+ * reach the game (someone else may start a word game before I click anything).
+ */
 export function addGameKeys(game: GameKeys): () => void {
+  if (readyBox && document.activeElement === readyBox && !readyBox.value) readyBox.blur();
   games.push(game);
   return () => {
     const at = games.indexOf(game);

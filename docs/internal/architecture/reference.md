@@ -546,8 +546,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Paste a link → close and focus the box with a paste hint; Any film page → `/extension.html` in a new tab; Games →
     the phone's Games tab or `pressMoreGame()` (the hall). Dailymotion is **Coming** (DM1): the word on the tile and in
     its name; a press writes "Dailymotion is coming soon." in the status line and keeps the picker open.
-  The source is per device (`localStorage` `searchSource`: `youtube` default, `vimeo`, `podcasts`, `web`) and sets the
-  box's placeholder (`sources.ts` owns it; `#media-input` has no `data-i18n-placeholder`, `langchange` relabels).
+  The source lasts for this page only (card SET1, owner, 22 Nov 2026): every room opens with `youtube`; the old
+  remembered `localStorage` `searchSource` is removed by `createSources` and never read. The room becoming mine
+  (`swm-joined`) calls `sources.ready()` once, right away (never later, so it can't take the keys from someone who
+  already clicked the video): on a computer the box takes the focus unless something else already holds it; not on a
+  touch screen / phone layout (no keyboard popping up), the film page's overlay or a TV. `sources.state` (Test Lab)
+  adds `focused`. The source sets the box's placeholder (`sources.ts` owns it; `#media-input` has no `data-i18n-placeholder`, `langchange` relabels).
   `room.ts` `searchWords` sends typed words where ⠿ points:
   - **YouTube:** today's `search.search` (unchanged).
   - **🎙 Podcasts (SRC2):** `search.podcasts` → P2's `ui/podcasts.ts` list under the box (the same as its "🎧 Podcasts"
@@ -770,6 +774,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   main site the bridge is site-bridge; in the shell it is shell.html (the shell site's own storage may be separate or
   blocked; then in memory). Shell mode only if the top frame really is `chrome-extension://` (so another site can't
   read settings with `?shell`).
+  An empty value (`save(key, '')`) means "removed": `syncStore` removes such a key instead of writing ''.
+- **"Reset this browser's Sidelit data" (card SET1, owner, 22 Nov 2026):** Settings → About `#settings-reset` → lazy
+  chunk `ui/browser-reset.ts` (own `TEXT`, `check-game-text.mjs`): `confirmDialog`, then `resetBrowserData()`:
+  `storage.ts` `freezeStore()` stops every later write on this page (`save`, `rawSet`, `sessionSave`: a `pagehide`
+  save such as `rememberRoom` would bring a key back) and returns the keys it knows; with the extension it asks for
+  its copy (`store-hello`), sends every key (≤ 64 chars) as `{ v: '', at: now }` with the existing `store-push`
+  (no new message, no `PROTOCOL_VERSION` bump, works with every extension version) and repeats `store-hello` until the
+  copy shows them all empty (≤ 2.5 s); then `localStorage.clear()` + `sessionStorage.clear()` (the browser id `cid`
+  too) and `location.reload()`. Resetting in the film page's overlay empties the extension's copy, so the main site's
+  next `syncStore` removes its old values. Test Lab: `settings.resetState` (key counts and names). Harness:
+  `scripts/harness/settings/run.cjs` (a stand-in bridge keeps the extension's copy across the reload).
 - **Knock, "Ask before letting people in" (card R12, 0.9.97.9):** `settings.knock` (host, default off; Room rules
   `#opt-knock`, the invite window's `#invite-door` for the host). In `RoomObject.join()` `mustKnock()` runs before the
   connection gets a name: a browser key not in `admitted` (storage, 24 h after it was last in (`admit24h` on leave),
@@ -1903,7 +1918,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   from before QZ5 have no `finale` and end as before. `QUIZ_PROTOCOL_VERSION` 4 (text answers gone). Client: the number
   field reuses `.quiz-type` (`inputmode="decimal"`), "🎯 Closest guess wins" above the question (in the finale
   "🏁 Finale: closest wins 200 / 100 / 50", the ladder this table's player count pays; numbers under 10 000 ungrouped), the reveal lists the
-  guesses by place (`.quiz-said`), the head says "🏁 Finale · i/5", the joker row is off on a guess; Stub cheers an exact
+  guesses by place (`.quiz-said`; GP1, 22 Nov 2026: `.quiz-said.quiz-gr`, a grid with subgrid rows: "Right answer" big on top (`.quiz-gr-answer`), column names Guess / Off by / Points (`.quiz-gr-head`), one `.quiz-gr-row` per player (name, guess, how far off or "Exact!", points; the winner `.right` with 🎯, mine `.me`); the number field hides in the reveal so the table fits; one number format per table (separators from 1000 up only when a number reaches 10 000); five players or more get tighter rows and a smaller question (`.quiz-gr.many`) so eight fit; harness `quiz-guess` at 1366 EN and a phone TR, 3 and 8 players), the head says "🏁 Finale · i/5", the joker row is off on a guess; Stub cheers an exact
   hit. Test Lab `quiz.guess` (lab op `guess`: the next classic game asks only guesses) and `quiz.finale` (lab op `finale`:
   the next tournament plays only its finale), local lab server only. Tests: `quiz.test.ts` (no true / false or typed
   in any pool or game, the ladder, ties, `parseGuess`, placement), e2e `quiz.mjs` (the 5th of 5 is a guess; lab part:
@@ -1950,6 +1965,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   wrong fact is fixed in place. `SEEN_CHARS` 1800 (10 800 ids) and the hello cap 2200 for the bigger bank (older
   browsers send a shorter bitmap). Test: `quiz.test.ts` "Quiz bank from Wikidata" (bilingual, well formed, a source
   per line).
+  **GC1 trim and Psychology (22 Nov 2026):** `quiz-trim.ts` (`QUIZ_TRIM`, 771 `[id, reason, start of the question]`:
+  unknowable, silly, useless, duplicate, repetitive, wrong) takes questions out of play without moving ids: `QUIZ_BANK`
+  marks them `trimmed` and `isRetired` skips them (pools, offers, the help page's count). To take out more, append a
+  line (the start must match the bank's English text, else its Turkish). Topic `psychology` (last in
+  `QUIZ_CATEGORIES`, `quiz.cat.psychology`), eighth bank `quiz-questions-8.ts` (210, each line names its OpenStax
+  "Psychology 2e" chapter, CC BY 4.0 in `third-party-notices.txt`). Review and the full list:
+  `docs/internal/design/games/quiz-content-trim.md`. Test: `quiz.test.ts` "Quiz content trim and Psychology (GC1)".
+  Lab: pick Psychology in the table's topic list (with `quiz.level` for each level); no new hook, the topic list is the scenario.
   **QZ5b: Quiz fills the video's place (21 Nov 2026).** `.quiz-page` carries `data-fill` (quiz.ts, always: the lobby
   and podium keep lobby.css's card, centred in the box). Its own chunk stylesheet `games/quiz.css` (the older `.quiz-*`
   rules stay in room.css / lobby.css): in a question, reveal or topic pick the card (`.quiz-main`) takes the box's whole
