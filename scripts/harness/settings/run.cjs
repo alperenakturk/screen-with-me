@@ -154,8 +154,11 @@ const SIZES = [
         privacy: document.getElementById('about-privacy')?.getAttribute('href'),
         terms: document.getElementById('about-terms')?.getAttribute('href'),
         whoSees: document.getElementById('settings-who-sees')?.getAttribute('href'),
+        placeholder: document.getElementById('save-name')?.getAttribute('placeholder') ?? '',
       }));
       check(moved.roomName.length > 0 && moved.roomName === moved.heading && /1/.test(moved.count), `${where}: Room shows the room's name and "1 person"`, moved);
+      // QA4 (QA-11): the name box's example is a fixed one, never the room's own name shown right above it.
+      check(!!moved.placeholder && !moved.placeholder.includes(moved.roomName), `${where}: the name box's example is not the room's own name`, moved);
       check(moved.move, `${where}: Me has "Move to another device"`);
       check(moved.version === top.version && /^v\d/.test(moved.version), `${where}: About shows the site's version`, moved.version);
       check(moved.privacy === `/privacy.html?lang=${lang}` && moved.terms === `/terms.html?lang=${lang}`, `${where}: About links privacy and terms in the page language`, moved);

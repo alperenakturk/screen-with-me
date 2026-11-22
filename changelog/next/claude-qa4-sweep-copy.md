@@ -1,0 +1,3 @@
+- When you delete your own chat message, the line now says "You deleted a message".
+- The room-name box in Settings shows a plain example ("e.g. Friday film club") instead of the room's own name, so it no longer looks as if the name were already set.
+- Pages no longer log a browser warning about an unknown permission setting.
