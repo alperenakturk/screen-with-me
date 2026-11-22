@@ -3728,6 +3728,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     } else if (sources.source === 'podcasts') {
       sources.note('podcasts', raw.trim(), 'searched');
       void search.podcasts(raw);
+    } else if (sources.source === 'radio') {
+      sources.note('radio', raw.trim(), 'searched');
+      void search.radio(raw);
     } else if (sources.source === 'vimeo') {
       void search.vimeo(raw, (result) => {
         sources.note('vimeo', raw.trim(), result);

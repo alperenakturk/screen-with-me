@@ -152,3 +152,8 @@ whole site waited. What changed:
   games), otherwise one or none. Lane B's open work moves to lane A.
 - **Messages:** the Planner writes to the owner only when he is needed, plus one short summary per finished group of
   work.
+
+## Ideas (not scheduled)
+- **Lazy link parsing** (card SRC3, Planner 22 Nov 2026; after the store review): move the parsers of the less common
+  sources (SoundCloud, Twitch / Kick, radio validation) out of the room's entry into a chunk loaded on the first paste
+  or search, so the room page JS budget (146.5 kB after SRC3) can come back down.

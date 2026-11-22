@@ -24,7 +24,7 @@ export function tiktokUrl(words: string): string {
 
 type Chip = 'all' | 'videos' | 'shorts' | 'music' | 'link';
 const CHIPS: readonly Chip[] = ['all', 'videos', 'shorts', 'music', 'link'];
-type TileId = 'youtube' | 'shorts' | 'videos' | 'tiktok' | 'vimeo' | 'podcasts' | 'ytmusic' | 'dailymotion' | 'link' | 'web' | 'extension' | 'games';
+type TileId = 'youtube' | 'shorts' | 'videos' | 'tiktok' | 'vimeo' | 'podcasts' | 'ytmusic' | 'radio' | 'dailymotion' | 'link' | 'web' | 'extension' | 'games';
 
 /** The picker's own words (a lazy chunk keeps its texts, `check-game-text.mjs`). */
 const TEXT = {
@@ -55,11 +55,13 @@ const TEXT = {
     'ytmusic.name': 'YouTube Music',
     'ytmusic.line': 'Playlists and albums',
     'ytmusic.hint': 'Paste a YouTube Music playlist, album or song link here.',
+    'radio.name': 'Radio',
+    'radio.line': 'Live stations',
     'dailymotion.name': 'Dailymotion',
     'dailymotion.line': 'Links',
     'dailymotion.note': 'Dailymotion is coming soon.',
     'link.name': 'Paste a link',
-    'link.line': 'A video link or file address',
+    'link.line': 'Video, music or live link',
     'link.hint': 'Paste the video’s link here.',
     'web.name': 'Search the web',
     'web.line': 'Find a video, bring its link',
@@ -99,11 +101,13 @@ const TEXT = {
     'ytmusic.name': 'YouTube Music',
     'ytmusic.line': 'Çalma listeleri ve albümler',
     'ytmusic.hint': 'Bir YouTube Music çalma listesi, albüm ya da şarkı linkini buraya yapıştır.',
+    'radio.name': 'Radyo',
+    'radio.line': 'Canlı istasyonlar',
     'dailymotion.name': 'Dailymotion',
     'dailymotion.line': 'Linkler',
     'dailymotion.note': 'Dailymotion yakında geliyor.',
     'link.name': 'Link yapıştır',
-    'link.line': 'Video linki ya da dosya adresi',
+    'link.line': 'Video, müzik ya da canlı yayın linki',
     'link.hint': 'Videonun linkini buraya yapıştır.',
     'web.name': 'Web’de ara',
     'web.line': 'Bir video bul, linkini getir',
@@ -137,13 +141,14 @@ const TILES: readonly TileDef[] = [
   { id: 'podcasts', glyph: '🎙', chip: 'music', kind: 'source' },
   // Card CR2 is live: a playlist or album link fills the queue, so the tile points at the box.
   { id: 'ytmusic', glyph: '♫', chip: 'music', kind: 'action' },
-  { id: 'dailymotion', glyph: '▷', chip: 'videos', kind: 'coming' },
+  // Card SRC3 (Planner, 22 Nov 2026): 📻 Radio takes the "Dailymotion · Coming" place until DM1 lands (12 tiles fit).
+  { id: 'radio', glyph: '📻', chip: 'music', kind: 'source' },
   { id: 'link', glyph: '🔗', chip: 'link', kind: 'action' },
   { id: 'web', glyph: '🌐', chip: 'link', kind: 'source' },
   { id: 'extension', glyph: '🧩', chip: 'link', kind: 'action' },
   { id: 'games', glyph: '🎮', chip: null, kind: 'action' },
 ];
-const SOURCE_OF: Partial<Record<TileId, Source>> = { youtube: 'youtube', vimeo: 'vimeo', podcasts: 'podcasts', web: 'web' };
+const SOURCE_OF: Partial<Record<TileId, Source>> = { youtube: 'youtube', vimeo: 'vimeo', podcasts: 'podcasts', radio: 'radio', web: 'web' };
 
 export interface PickerDeps {
   form: HTMLFormElement;

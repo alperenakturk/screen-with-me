@@ -268,6 +268,19 @@ async function radio(browser) {
   });
   check(listed.join() === 'Night Jazz FM,Morning Talk', 'Radio: "📻 Radio" on the results lists the stations', JSON.stringify(listed));
   await alex.screenshot({ path: __dirname + '/radio-list.png' });
+  // The ⠿ picker's 📻 Radio tile makes typed words search stations straight away.
+  await sam.click('#media-sources');
+  await sam.click('.sources-tile[data-source="radio"]');
+  const viaTile = await sam.evaluate(async () => {
+    const i = document.getElementById('media-input');
+    i.value = 'jazz';
+    i.form.requestSubmit(i.form.querySelector('.media-search') ?? undefined);
+    for (let n = 0; n < 40 && !document.querySelector('#search-results .radio-stations'); n++) await new Promise((r) => setTimeout(r, 100));
+    const names = [...document.querySelectorAll('#search-results .radio-stations .search-title')].map((e) => e.textContent);
+    document.querySelector('#search-results .search-close')?.click();
+    return { names, placeholder: i.placeholder };
+  });
+  check(viaTile.names.length === 2 && /radio/i.test(viaTile.placeholder), 'Radio: the ⠿ 📻 Radio tile makes words search stations', JSON.stringify(viaTile));
   await alex.evaluate(() => document.querySelector('#search-results .radio-stations .search-main')?.click());
   const stream = (page) => page.evaluate(() => {
     const v = document.querySelector('#player .radio-stream');

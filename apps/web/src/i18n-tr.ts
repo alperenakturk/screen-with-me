@@ -669,6 +669,8 @@ export const tr: Record<I18nKey, string> = {
   'sources.webPlaceholder': 'Web’de ara ya da bir link yapıştır',
   'sources.podcasts': 'Podcastler',
   'sources.podcastsPlaceholder': 'Podcast ara ya da bir link yapıştır',
+  'sources.radio': 'Radyo',
+  'sources.radioPlaceholder': 'Radyo istasyonu ara ya da bir link yapıştır',
   'sources.pasteHint': 'Bir video buldun mu? Linkini buraya yapıştır.',
   'sources.tiktokHint': 'TikTok’ta bir videonun linkini kopyala ve geri gel',
   'sources.paste': 'Yapıştır ve oynat',

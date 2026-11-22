@@ -555,8 +555,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fatal hls.js error shows the player error. `players/hls-light.d.ts` types the light build. Test Lab `player.hls`.
   Harness: `players/run.cjs` plays a real VP9 fMP4 stream (`scripts/harness/players/hls/`, served at a fake https
   host) with one person forced onto hls.js and one native; a seek reaches the other.
-- **Web radio (card SRC3):** "📻 Radio" on the link box's results (`search.ts` `radio`, beside 🎧 Podcasts; the ⠿
-  picker has no tile: 15 tiles don't fit its grid, a question for the Planner) → `ui/radio.ts` (lazy, own `TEXT`)
+- **Web radio (card SRC3):** the ⠿ picker's 📻 Radio tile (source `radio`: typed words search stations; it holds the
+  "Dailymotion · Coming" place until DM1, Planner 22 Nov 2026: 15 tiles don't fit the grid, so 🔗's line says "Video,
+  music or live link" for SoundCloud / Twitch / Kick) or "📻 Radio" on the link box's results (`search.ts` `radio`,
+  beside 🎧 Podcasts) → `ui/radio.ts` (lazy, own `TEXT`)
   → `POST /api/radio/search` (words in the body) → `apps/server/src/radio.ts` asks Radio Browser
   (`all.api.radio-browser.info/json/stations/search?name=…&hidebroken=true&order=clickcount`, keyless, `User-Agent:
   Sidelit/1.0`), cached 1 h per words, `SEARCH_LIMIT`. `packages/shared/src/radio.ts` `parseRadioBrowser` keeps https

@@ -667,6 +667,8 @@ const en = {
   'sources.webPlaceholder': 'Search the web or paste a link',
   'sources.podcasts': 'Podcasts',
   'sources.podcastsPlaceholder': 'Search podcasts or paste a link',
+  'sources.radio': 'Radio',
+  'sources.radioPlaceholder': 'Search radio stations or paste a link',
   'sources.pasteHint': 'Found a video? Paste its link here.',
   'sources.tiktokHint': 'Copy a video’s link in TikTok and come back',
   'sources.paste': 'Paste and play',
