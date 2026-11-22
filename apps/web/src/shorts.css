@@ -539,3 +539,96 @@ html.sideways.ph-shorts .ph-toast {
 html.sideways.ph-shorts .ph-cap:not(.ph-left) {
   display: none;
 }
+
+/* ==== Card SHW1: wheel over the video, and the Reels-like slide between Shorts ====
+   The catcher: YouTube's frame is another site, so a wheel or a finger over it never reaches our page as an event; one
+   it does not use scrolls the nearest scrollable box around it instead. `#player` is that box here: an invisible
+   margin above and below the slot (it is not drawn, there is no scrollbar), room.ts reads each scroll as a step and
+   puts it back in the middle. Nothing of ours is drawn over the player. */
+html.shorts-view .room #player {
+  --catch: 240px;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+html.shorts-view .room #player::-webkit-scrollbar {
+  display: none;
+}
+
+html.shorts-view .room #player::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: calc(100% + 2 * var(--catch));
+  pointer-events: none;
+}
+
+html.shorts-view .room #player > .slot {
+  top: var(--catch);
+  bottom: auto;
+  height: 100%;
+}
+
+/* The slide: the new Short comes in from below while the old one's picture goes out at the top, side by side inside
+   the video's rounded box (`.player-wrap` clips); back = the other way. */
+.player-wrap.swipe-up .slot {
+  animation: short-in-up 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.player-wrap.swipe-down .slot {
+  animation: short-in-down 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.short-ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #000 center / cover no-repeat;
+  pointer-events: none;
+}
+
+.player-wrap.swipe-up .short-ghost {
+  animation: short-out-up 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.player-wrap.swipe-down .short-ghost {
+  animation: short-out-down 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes short-in-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes short-in-down {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes short-out-up {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes short-out-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-wrap .slot,
+  .short-ghost {
+    animation: none !important;
+  }
+
+  .short-ghost {
+    display: none;
+  }
+}

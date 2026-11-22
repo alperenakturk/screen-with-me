@@ -1991,7 +1991,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     renderShorts();
     if (state.item && isShortItem(state.item)) {
       // Shorts'tan Shorts'a: yeni video aşağıdan (daha önce oynayansa yukarıdan) kayarak gelir.
-      if (shortsOn && isShortItem(before)) swipe(seenShorts.includes(state.item.id) ? 'down' : 'up');
+      if (shortsOn && isShortItem(before)) swipe(seenShorts.includes(state.item.id) ? 'down' : 'up', before);
       if (!seenShorts.includes(state.item.id)) seenShorts.push(state.item.id);
     }
     const token = ++mediaToken;
@@ -2879,6 +2879,19 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             start: shortStart && shortStart.item === roomState?.item?.id ? shortStart.offset : null,
           }),
       },
+      // Card SHW1: the wheel / swipe gestures seen, the moves they made and the last slide.
+      {
+        id: 'shorts.slide',
+        tab: 'status',
+        run: () =>
+          JSON.stringify({
+            view: shortsOn,
+            playing: roomState?.item?.media.kind === 'youtube' ? roomState.item.media.id : null,
+            ...slideStats,
+            catcher: shortsOn ? { rest: catcherRest(), at: catcher.scrollTop } : null,
+            reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+          }),
+      },
     ],
   }));
 
@@ -2939,6 +2952,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       document.documentElement.classList.toggle('shorts-view', shortsOn);
       if (!shortsOn) document.documentElement.classList.remove('topbar-peek');
       drawShortsPanel();
+      // Card SHW1: the wheel catcher around the player starts in its middle.
+      requestAnimationFrame(restCatcher);
     };
     // Görünümler arasında yumuşak geçiş (tarayıcı destekliyorsa): video yerinden süzülerek büyür/küçülür.
     // Sayfa çizilmiyorsa (arka plandaki sekme) geçiş hiç başlamayabilir: en geç 0,6 sn'de yine değişir.
@@ -2962,15 +2977,90 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }, 600);
   }
 
-  function swipe(direction: 'up' | 'down'): void {
+  /**
+   * Card SHW1: the move between Shorts slides like Reels: the old Short (its picture: the player is reused, so the old
+   * frame is gone) goes out at the top while the new one comes in from below ('up'; 'down' = back, the other way).
+   * Both stay inside the video's own rounded box and side by side, never on top of each other. Off with reduce motion.
+   */
+  const slideStats = { events: 0, gestures: 0, moves: 0, last: null as null | { dir: 'up' | 'down'; ghost: boolean; at: number } };
+  function swipe(direction: 'up' | 'down', from: QueueItem | null): void {
     const wrap = $('.player-wrap');
+    wrap.querySelector('.short-ghost')?.remove();
     wrap.classList.remove('swipe-up', 'swipe-down');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const old = from?.media.kind === 'youtube' ? from.media.id : null;
+    slideStats.last = { dir: direction, ghost: !still && old !== null, at: Date.now() };
+    if (still) return;
+    if (old) {
+      const ghost = el('div', { class: 'short-ghost', 'aria-hidden': 'true' });
+      ghost.style.backgroundImage = `url("https://i.ytimg.com/vi/${encodeURIComponent(old)}/hqdefault.jpg")`;
+      ghost.addEventListener('animationend', () => ghost.remove(), { once: true });
+      // A tab in the background never runs the animation: never leave the picture behind.
+      setTimeout(() => ghost.remove(), 1000);
+      wrap.append(ghost);
+    }
     void wrap.offsetWidth; // animasyon baştan başlasın
     wrap.classList.add(`swipe-${direction}`);
+    setTimeout(() => wrap.classList.remove(`swipe-${direction}`), 1000);
   }
-  $('.player-wrap').addEventListener('animationend', (event) => {
-    if (event.target === event.currentTarget) (event.currentTarget as HTMLElement).classList.remove('swipe-up', 'swipe-down');
-  });
+
+  /**
+   * Card SHW1: one Short per gesture. A mouse wheel notch, a trackpad flick with its long tail of momentum, a phone
+   * swipe: every scroll step lands here; a gesture ends after GESTURE_GAP_MS without steps, and moves once, when its
+   * steps add up to MOVE_AT pixels. Everyone still moves together: the move is the room's "next" / "previous".
+   */
+  const GESTURE_GAP_MS = 220;
+  const MOVE_AT = 40;
+  const MOVE_EVERY_MS = 450;
+  let gesture = { last: 0, sum: 0, moved: false };
+  let lastMove = 0;
+  function scrollStep(dy: number): void {
+    const now = performance.now();
+    slideStats.events++;
+    if (now - gesture.last > GESTURE_GAP_MS) {
+      gesture = { last: now, sum: 0, moved: false };
+      slideStats.gestures++;
+    }
+    gesture.last = now;
+    gesture.sum += dy;
+    if (gesture.moved || Math.abs(gesture.sum) < MOVE_AT || now - lastMove < MOVE_EVERY_MS) return;
+    gesture.moved = true;
+    lastMove = now;
+    slideStats.moves++;
+    if (gesture.sum > 0) shortsNext($('#shorts-next'));
+    else shortsPrev($('#shorts-prev'));
+  }
+
+  /**
+   * Card SHW1: the wheel over the video. YouTube's frame is another site, so its wheel events never reach our page; a
+   * wheel (or a finger) there that YouTube does not use scrolls the nearest scrollable box around the frame instead.
+   * In the Shorts view `#player` is that box (shorts.css: an invisible margin above and below, the slot in the middle):
+   * each scroll is read as a step and the box goes straight back to the middle. Nothing of ours covers the player.
+   */
+  const catcher = $('#player');
+  const catcherRest = () => Math.round((catcher.scrollHeight - catcher.clientHeight) / 2);
+  let catcherSet = false;
+  function restCatcher(): void {
+    if (!shortsOn) return;
+    catcherSet = true;
+    catcher.scrollTop = catcherRest();
+  }
+  catcher.addEventListener(
+    'scroll',
+    () => {
+      if (catcherSet) {
+        catcherSet = false;
+        return;
+      }
+      const rest = catcherRest();
+      const dy = catcher.scrollTop - rest;
+      if (!shortsOn || rest === 0 || dy === 0) return;
+      restCatcher();
+      if (!games.isOpen()) scrollStep(dy);
+    },
+    { passive: true },
+  );
+  new ResizeObserver(restCatcher).observe(catcher);
 
   function shortsNext(anchor: HTMLElement): void {
     const id = roomState?.item?.id;
@@ -3018,17 +3108,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (kind !== 'youtube' && kind !== 'html5' && kind !== 'vimeo' && kind !== 'test') return;
     if (engine.requestSeek(event.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP)) event.preventDefault();
   });
-  // Fare tekerleği (videonun dışında; YouTube çerçevesi tekerleği kendisi alır): bir tık bir video.
-  let wheelAt = 0;
+  // Fare tekerleği videonun çevresinde (card SHW1: videonun üstündeki teker `#player` yakalayıcısından gelir): bir
+  // hareket bir video.
   $('.stage').addEventListener(
     'wheel',
     (event) => {
-      if (!shortsOn || games.isOpen() || Math.abs(event.deltaY) < 20 || (event.target as Element).closest('.reaction-bar, .shorts-chat')) return;
+      if (!shortsOn || games.isOpen() || (event.target as Element).closest('.reaction-bar, .shorts-chat')) return;
       event.preventDefault();
-      if (Date.now() - wheelAt < 900) return;
-      wheelAt = Date.now();
-      if (event.deltaY > 0) shortsNext($('#shorts-next'));
-      else shortsPrev($('#shorts-prev'));
+      // Lines (an old mouse) or pages count as a full notch.
+      scrollStep(event.deltaMode === 0 ? event.deltaY : Math.sign(event.deltaY) * 100);
     },
     { passive: false },
   );

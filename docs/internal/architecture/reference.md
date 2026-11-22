@@ -200,6 +200,28 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Card SH1 (2): a wait that starts in a video's first `WAIT_REWIND_S` (3 s) pauses at 0:00 (`waitPausePosition`), so
   a slow viewer never makes everyone lose the start.
   System actions arrive with `by.id === SYSTEM_MEMBER_ID`.
+- **Shorts move like Reels (card SHW1, 22 Nov 2026, `room.ts` "Shorts view", lazy `shorts.css`):** every input moves
+  one Short per gesture through `scrollStep(dy)`: a gesture ends after `GESTURE_GAP_MS` (220 ms) without steps and
+  moves once, when its steps add up to `MOVE_AT` (40 px), at most every `MOVE_EVERY_MS` (450 ms), so a trackpad flick
+  with its long momentum tail is one move and each separate mouse-wheel notch is one. **Wheel over the video:**
+  YouTube's frame is another site, so its wheel events never reach our page (the old wheel handler only worked
+  beside the video). A wheel the frame does not use scrolls the nearest scrollable box around it, so in the Shorts
+  view `#player` is that box: `overflow-y: scroll` with no scrollbar, an invisible `--catch` (240 px) margin above
+  and below (`#player::before`), the slot in the middle. Its `scroll` event is read as a step and it goes straight back
+  to the middle (`restCatcher`, also on resize and on entering the view). Nothing of ours is drawn over the player.
+  The `.stage` wheel handler (beside the video) feeds the same `scrollStep` (line / page deltas count as a 100 px notch).
+  ↑ / ↓ / PageUp / PageDown keep their keydown handler (KB1's key router takes them over when it lands). Phone swipes
+  keep the `.stage` touch handler. A finger's scroll on the frame reaches the catcher where the browser passes it on;
+  headless Chromium doesn't, so that is the owner's phone hand test. Each move is the room's `next` / `prev`, so
+  everyone moves together. **Slide** (`swipe(dir, oldItem)`): the new Short's slot comes in from below
+  (`short-in-up`) while `.short-ghost`, the old Short's picture (`i.ytimg.com/vi/<id>/hqdefault.jpg`, covering), goes
+  out at the top (`short-out-up`). They move side by side inside `.player-wrap`'s rounded clip, never on top of each
+  other; back is the other way. The player itself is reused (`cueVideoById`), so the old frame cannot be kept. TikTok
+  slides without a picture. With reduce motion there is no animation and no picture. Test Lab `shorts.slide`: steps
+  (`events`), `gestures`, `moves`, the last slide (`dir`, `ghost`), the catcher's rest / position and the playing
+  id. Harness `scripts/harness/shorts-slide` (CI `site`): two people; a 30-step trackpad burst over the frame,
+  one notch beside it, ↓, ↑ and an upward burst each move exactly one Short for both; the video sits back in place
+  with no scrollbar; with reduce motion too; a phone swipe.
 - **Protocol (`protocol.ts`):** the server validates everything from clients and copies it into a new object. On a
   backward-incompatible change bump `PROTOCOL_VERSION` (old clients get a "refresh the page" error; extension users
   must update, careful). Optional new fields (avatar, cid, hostId…) can be added without a bump.
