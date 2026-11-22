@@ -7,7 +7,7 @@ import { SEA_THEMES, shipSvg } from '../../../../../apps/web/src/games/sea-ships
 
 const here = new URL('.', import.meta.url).pathname;
 const fleet = [[5, 1, 1, false], [4, 3, 7, true], [3, 6, 0, false], [3, 8, 4, false], [2, 1, 8, false]];
-const names = { navy: 'Navy', pirate: 'Pirates', toys: 'Bath toys' };
+const names = { navy: 'Navy', pirate: 'Pirates', toys: 'Bath toys', viking: 'Vikings', snacks: 'Snack boats' };
 const board = (theme) => {
   const cell = 46;
   const ships = fleet.map(([len, r, c, down]) => {
@@ -30,7 +30,7 @@ svg{width:100%;height:100%;display:block}
 </style>${SEA_THEMES.map(board).join('')}`;
 writeFileSync(`${here}preview.html`, html);
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1520, height: 560 }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: { width: SEA_THEMES.length * 488 + 20, height: 560 }, deviceScaleFactor: 1 });
 await page.setContent(html);
 await page.screenshot({ path: `${here}themes.png` });
 for (const [i, t] of SEA_THEMES.entries()) await page.locator('figure').nth(i).screenshot({ path: `${here}${t}.png` });

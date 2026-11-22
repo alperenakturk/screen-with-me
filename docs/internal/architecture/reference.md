@@ -1717,8 +1717,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`aim` parsing), e2e `sea-many.mjs` (relayed to players and the watcher, not to the shooter; out of turn / own sea
   dropped), sea harness (Kim's hover reaches the sockets; Lee's aim at Kim and at Max on Kim's page).
   SB2 part 3, ship themes: `games/sea-ships.ts` draws every ship as our own SVG (`shipSvg(theme, len)`, lying left to
-  right, one cell = 100 units; themes `navy` (default), `pirate`, `toys`; previews and their renderer in
-  `docs/internal/design/games/sea-ships/`). Each sea's grid has a `.sea-fleet` layer under the cells (rows `z-index 1`):
+  right, one cell = 100 units; themes `navy` (default), `pirate`, `toys`, and since GP1 (22 Nov 2026) `viking` (shields, striped sail, dragon head) and `snacks` (banana, watermelon slice, hot dog, long sandwich); previews and their renderer in
+  `docs/internal/design/games/sea-ships/`; the head's picker shows all five, on a phone without the "Ships" label). GP1 also made the bot offer one "Play vs bot" button (`.sea-bot-level`, level 2; Stub's name and ✕ once seated), as in the Classics. Each sea's grid has a `.sea-fleet` layer under the cells (rows `z-index 1`):
   one `.sea-ship` per known ship (mine, a watcher's or the end's `ships`, every sunk ship), placed by `--r` / `--c` /
   `--len` over the grid's 4 px padding, a ship running down is the same drawing turned (`container-type: size`,
   `100cqh` wide); ship cells stay see-through so hits, the sunk cross, the ghost and the picked outline show on the

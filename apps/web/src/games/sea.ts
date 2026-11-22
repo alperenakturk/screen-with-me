@@ -69,9 +69,8 @@ const TEXT = {
     notReady: 'Not ready',
     rematch: 'Play again',
     sit: 'Take the seat',
-    bot: 'Play against Stub (our bot)',
-    botEasy: 'Easy',
-    botMedium: 'Medium',
+    botPlay: 'Play vs bot',
+    botName: 'Stub',
     botLeave: 'Stub leaves',
     watchers: 'Watching',
     watchShort: '👁 {n} watching',
@@ -119,6 +118,8 @@ const TEXT = {
     themeNavy: 'Navy',
     themePirate: 'Pirates',
     themeToys: 'Bath toys',
+    themeViking: 'Vikings',
+    themeSnacks: 'Snack boats',
     sank: '{name} SANK!',
     sankMe: 'YOUR FLEET SANK!',
     sankLine: 'Every ship of {name} is under water.',
@@ -152,9 +153,8 @@ const TEXT = {
     notReady: 'Hazır değilim',
     rematch: 'Yeniden oyna',
     sit: 'Yere otur',
-    bot: 'Stub’a (bota) karşı oyna',
-    botEasy: 'Kolay',
-    botMedium: 'Orta',
+    botPlay: 'Bota karşı oyna',
+    botName: 'Stub',
     botLeave: 'Stub kalksın',
     watchers: 'İzleyenler',
     watchShort: '👁 {n} izliyor',
@@ -202,6 +202,8 @@ const TEXT = {
     themeNavy: 'Donanma',
     themePirate: 'Korsanlar',
     themeToys: 'Banyo oyuncakları',
+    themeViking: 'Vikingler',
+    themeSnacks: 'Atıştırmalık tekneler',
     sank: '{name} BATTI!',
     sankMe: 'FİLON BATTI!',
     sankLine: '{name} oyuncusunun bütün gemileri suyun altında.',
@@ -270,7 +272,7 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
   const savedTheme = load('sea:theme');
   let theme: SeaTheme = (SEA_THEMES as readonly string[]).includes(savedTheme ?? '') ? (savedTheme as SeaTheme) : DEFAULT_SEA_THEME;
   root.dataset.theme = theme;
-  const THEME_NAME: Record<SeaTheme, 'themeNavy' | 'themePirate' | 'themeToys'> = { navy: 'themeNavy', pirate: 'themePirate', toys: 'themeToys' };
+  const THEME_NAME: Record<SeaTheme, 'themeNavy' | 'themePirate' | 'themeToys' | 'themeViking' | 'themeSnacks'> = { navy: 'themeNavy', pirate: 'themePirate', toys: 'themeToys', viking: 'themeViking', snacks: 'themeSnacks' };
   function setTheme(next: SeaTheme): void {
     theme = next;
     root.dataset.theme = next;
@@ -918,17 +920,13 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
     const canBot = me >= 0 && !many() && (!opp || !!opp.bot) && s.phase !== 'play';
     botBox.hidden = !canBot && !opp?.bot;
     if (canBot || opp?.bot) {
-      const level = (n: 1 | 2, label: string) => {
-        const btn = el('button', { type: 'button', class: `btn small-btn sea-bot-level${opp?.bot === n ? ' on' : ''}`, 'aria-pressed': String(opp?.bot === n) }, label);
-        btn.addEventListener('click', () => send({ t: 'bot', level: n }));
-        return btn;
-      };
+      // GP1 (owner, 22 Nov 2026): one bot, no Easy / Medium choice (the stronger level).
+      const play = el('button', { type: 'button', class: 'btn small-btn sea-bot-level' }, stubArt('small', 'sea-bot-icon'), tx('botPlay'));
+      play.addEventListener('click', () => send({ t: 'bot', level: 2 }));
       const leave = el('button', { type: 'button', class: 'btn small-btn sea-bot-leave', title: tx('botLeave'), 'aria-label': tx('botLeave') }, '✕');
       leave.addEventListener('click', () => send({ t: 'bot', level: 0 }));
       botBox.replaceChildren(
-        el('span', { class: 'sea-bot-label' }, stubArt('small', 'sea-bot-icon'), opp?.bot ? '' : tx('bot')),
-        ...(canBot || opp?.bot ? [level(1, tx('botEasy')), level(2, tx('botMedium'))] : []),
-        opp?.bot && s.phase !== 'play' ? leave : '',
+        ...(opp?.bot ? [el('span', { class: 'sea-bot-label' }, stubArt('small', 'sea-bot-icon'), tx('botName')), s.phase !== 'play' ? leave : ''] : [play]),
       );
     }
     // QA2 (12): the chip says what the eye counts (people watching, not playing).
@@ -1171,8 +1169,8 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
       // GMP: what this tab sees (players, turn, watchers, and how many seas it may see whole: 1 as a player, all as a watcher).
       { id: 'seaBattle.state', title: { en: 'Sea Battle: what this tab sees', tr: 'Amiral Battı: bu sekme ne görüyor' }, help: { en: 'Players (sunk or afloat), whose turn, the sea in the big box (the target), the places, who watches, and how many seas show their ships here (a watcher sees them all).', tr: 'Oyuncular (batmış ya da yüzüyor), sıra kimde, büyük kutudaki deniz (hedef), sıralama, kim izliyor ve burada kaç denizin gemileri görünüyor (izleyen hepsini görür).' }, tab: 'games' as const, available: () => !!state || { en: 'open a Sea Battle table first', tr: 'önce bir Amiral Battı masası aç' }, where: { en: 'at a Sea Battle table', tr: 'Amiral Battı masasında' }, run: () => { const s = state!; return JSON.stringify({ phase: s.phase, seat: s.seat, turn: s.turn, target: other(), players: s.players.map((p) => p && { name: p.name, ready: p.ready, left: p.left, online: p.online, out: !!p.out }), ranks: s.ranks ?? null, lastTarget: s.last?.target ?? null, watchers: s.watchers.map((w) => w.name), seasWithShips: s.seas.filter((x) => (x.ships?.length ?? 0) > 0).length, sank: sankBox.hidden ? null : sankText.textContent, dragging: drag?.moved ? { ship: drag.ship, fits: !!drag.spot } : null, following: following(), follow, theme, shipsDrawn: root.querySelectorAll('.sea-ship').length, peerAim: [...root.querySelectorAll<HTMLElement>('.sea-cell.peer-aim')].map((c) => `${c.closest<HTMLElement>('.sea-sea')?.dataset.sea}:${c.dataset.cell}`) }); } },
       { id: 'sea.sank', title: { en: 'Sea Battle: show the "sank" moment', tr: 'Amiral Battı: "battı" anını göster' }, help: { en: 'Plays the explosion and "NAME SANK!" in this tab for the other seat (nothing changes in the game); the result card waits for it the same way.', tr: 'Bu sekmede diğer koltuk için patlamayı ve "AD BATTI!" yazısını oynatır (oyunda bir şey değişmez); sonuç kartı da aynı şekilde onu bekler.' }, tab: 'games' as const, available: () => (!!state && state.players.filter(Boolean).length >= 2) || { en: 'two people (or Stub) at the table first', tr: 'önce masada iki kişi (ya da Stub) olsun' }, where: { en: 'at a Sea Battle table', tr: 'Amiral Battı masasında' }, run: () => { showSank(other()); render(); return sankText.textContent ?? ''; } },
-      { id: 'sea.theme', title: { en: 'Sea Battle: next ship theme', tr: 'Amiral Battı: sonraki gemi teması' }, help: { en: 'Draws every ship in the next theme (Navy → Pirates → Bath toys), as the picker in my sea’s head does while placing.', tr: 'Bütün gemileri sıradaki temayla çizer (Donanma → Korsanlar → Banyo oyuncakları); yerleştirirken denizimin başlığındaki seçici gibi.' }, tab: 'games' as const, available: () => !!state || { en: 'open a Sea Battle table first', tr: 'önce bir Amiral Battı masası aç' }, where: { en: 'at a Sea Battle table', tr: 'Amiral Battı masasında' }, run: () => { setTheme(SEA_THEMES[(SEA_THEMES.indexOf(theme) + 1) % SEA_THEMES.length]!); return theme; } },
-      { id: 'sea.bot', title: { en: 'Sea Battle: Stub takes the other seat', tr: 'Amiral Battı: Stub diğer koltuğa otursun' }, help: { en: 'Medium level; only while the other seat is free.', tr: 'Orta seviye; sadece diğer koltuk boşken.' }, tab: 'games' as const, available: () => (!!state && state.seat >= 0) || { en: 'take a seat at the table first', tr: 'önce masada bir koltuğa otur' }, where: { en: 'at a Sea Battle table, seated', tr: 'Amiral Battı masasında, oturmuşken' }, run: () => send({ t: 'bot', level: 2 }) },
+      { id: 'sea.theme', title: { en: 'Sea Battle: next ship theme', tr: 'Amiral Battı: sonraki gemi teması' }, help: { en: 'Draws every ship in the next theme (Navy → Pirates → Bath toys → Vikings → Snack boats), as the picker in my sea’s head does while placing.', tr: 'Bütün gemileri sıradaki temayla çizer (Donanma → Korsanlar → Banyo oyuncakları → Vikingler → Atıştırmalık tekneler); yerleştirirken denizimin başlığındaki seçici gibi.' }, tab: 'games' as const, available: () => !!state || { en: 'open a Sea Battle table first', tr: 'önce bir Amiral Battı masası aç' }, where: { en: 'at a Sea Battle table', tr: 'Amiral Battı masasında' }, run: () => { setTheme(SEA_THEMES[(SEA_THEMES.indexOf(theme) + 1) % SEA_THEMES.length]!); return theme; } },
+      { id: 'sea.bot', title: { en: 'Sea Battle: Stub takes the other seat', tr: 'Amiral Battı: Stub diğer koltuğa otursun' }, help: { en: 'As the “Play vs bot” button; only while the other seat is free.', tr: '“Bota karşı oyna” düğmesi gibi; sadece diğer koltuk boşken.' }, tab: 'games' as const, available: () => (!!state && state.seat >= 0) || { en: 'take a seat at the table first', tr: 'önce masada bir koltuğa otur' }, where: { en: 'at a Sea Battle table, seated', tr: 'Amiral Battı masasında, oturmuşken' }, run: () => send({ t: 'bot', level: 2 }) },
       { id: 'sea.oneLeft', title: { en: 'Sea Battle: one ship left each', tr: 'Amiral Battı: herkese tek gemi kalsın' }, help: { en: 'Local lab server only: everything but the last ship of each fleet is sunk, my turn.', tr: 'Sadece yerel test sunucusunda: iki filonun da son gemisi dışında hepsi batar, sıra bende.' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.seat >= 0 && state.phase === 'play') || { en: 'only during the battle (both fleets ready)', tr: 'sadece savaş sırasında (iki filo da hazır)' }, where: { en: 'at a Sea Battle table, seated', tr: 'Amiral Battı masasında, oturmuşken' }, run: () => send({ t: 'lab', op: 'oneLeft' }) },
       { id: 'sea.zoom', title: { en: 'Sea Battle: zoom into the next quarter (phone view)', tr: 'Amiral Battı: sonraki çeyreğe yakınlaş (telefon görünümü)' }, help: { en: 'Shows the phone zoom on any screen: each run aims at the middle of the next quarter of their sea; Whole sea goes back.', tr: 'Telefondaki yakınlaşmayı her ekranda gösterir: her çalıştırmada rakibin denizinin sonraki çeyreğinin ortasına nişan alır; Bütün deniz geri döner.' }, tab: 'games' as const, available: () => (!!state && state.phase === 'play') || { en: 'only during the battle (both fleets ready)', tr: 'sadece savaş sırasında (iki filo da hazır)' }, where: { en: 'at a Sea Battle table, during the battle', tr: 'Amiral Battı masasında, savaş sırasında' }, run: () => { const q = zoomQ === null ? 0 : (zoomQ + 1) % 4; const half = size / 2; zoomQ = q; aimAt = (Math.floor(q / 2) * half + Math.floor(half / 2)) * size + (q % 2) * half + Math.floor(half / 2); render(); } },
       { id: 'sea.reveal', title: { en: 'Sea Battle: show their fleet (this tab)', tr: 'Amiral Battı: rakibin filosunu göster (bu sekmede)' }, help: { en: 'Local lab server only: the other fleet shows faintly on their sea.', tr: 'Sadece yerel test sunucusunda: rakibin filosu kendi denizinde silik görünür.' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.seat >= 0 && state.phase !== 'over') || { en: 'take a seat at the table first', tr: 'önce masada bir koltuğa otur' }, where: { en: 'at a Sea Battle table, seated', tr: 'Amiral Battı masasında, oturmuşken' }, run: () => send({ t: 'lab', op: 'reveal' }) },
