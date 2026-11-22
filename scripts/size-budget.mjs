@@ -20,7 +20,9 @@ const assets = join(dist, 'assets');
 // in both files so phone rules still come last on the room page (36.9 → 37.3 kB); the home page gains 31.5 kB.
 // The games window (games/stage.ts) became a lazy chunk (16 Nov 2026): JS 139.1 → 124.8 kB; the budget stays 145, the
 // room has room again for the next features.
-const BUDGET = { js: 145, css: 38, entryCss: 12 };
+// Card SRC3 (22 Nov 2026): 145 → 146.5 kB for the link parsing and validation of five new sources (audio files,
+// SoundCloud, Twitch, Kick, HLS, web radio) in the room's entry; their players are lazy chunks.
+const BUDGET = { js: 146.5, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

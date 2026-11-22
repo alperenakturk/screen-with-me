@@ -68,6 +68,41 @@ export function parseSoundCloud(url: URL): Media | null {
   return isValidMedia(media) ? media : null;
 }
 
+/** Twitch / Kick paths that are the site's own pages, never a channel. */
+const NOT_CHANNEL = /^(directory|videos|search|settings|subscriptions|inventory|wallet|drops|friends|messages|login|signup|downloads|jobs|turbo|p|store|categories|browse|following|dashboard|video|clips|privacy|terms|community-guidelines)$/i;
+
+/**
+ * Twitch (card SRC3): `twitch.tv/videos/<id>` (+ `player.twitch.tv/?video=v<id>`) → a past broadcast;
+ * `clips.twitch.tv/<slug>`, `twitch.tv/<channel>/clip/<slug>` → a clip; `twitch.tv/<channel>` (+ `?channel=`) → its
+ * live channel. Kick: `kick.com/<channel>` (+ `player.kick.com/<channel>`) → its live channel (Kick has no embed for
+ * past broadcasts). Null for anything else.
+ */
+export function parseStream(url: URL): Media | null {
+  const host = url.hostname.toLowerCase().replace(/^(www|m|go)\./, '');
+  const parts = url.pathname.split('/').filter(Boolean);
+  const q = url.searchParams;
+  let media: Media | null = null;
+  if (host === 'twitch.tv' || host === 'player.twitch.tv') {
+    const video = parts[0] === 'videos' ? parts[1] : q.get('video')?.replace(/^v/, '');
+    if (video) media = { kind: 'twitch', video };
+    else if (parts[1] === 'clip' && parts[2]) media = { kind: 'twitch', clip: parts[2] };
+    else if (parts.length === 1 && !NOT_CHANNEL.test(parts[0]!)) media = { kind: 'live', site: 'twitch', channel: parts[0]! };
+    else if (q.get('channel')) media = { kind: 'live', site: 'twitch', channel: q.get('channel')! };
+  } else if (host === 'clips.twitch.tv') {
+    const clip = parts[0] === 'embed' ? q.get('clip') : parts.length === 1 ? parts[0] : null;
+    if (clip) media = { kind: 'twitch', clip };
+  } else if ((host === 'kick.com' || host === 'player.kick.com') && parts.length === 1 && !NOT_CHANNEL.test(parts[0]!)) {
+    media = { kind: 'live', site: 'kick', channel: parts[0]! };
+  }
+  return media && isValidMedia(media) ? media : null;
+}
+
+/** A Twitch / Kick item's own page on its site ("open on Twitch", the Test Lab). */
+export function streamPage(media: { kind: 'twitch'; video: string } | { kind: 'twitch'; clip: string } | { kind: 'live'; site: 'twitch' | 'kick'; channel: string }): string {
+  if (media.kind === 'live') return media.site === 'kick' ? `https://kick.com/${media.channel}` : `https://www.twitch.tv/${media.channel}`;
+  return 'video' in media ? `https://www.twitch.tv/videos/${media.video}` : `https://clips.twitch.tv/${media.clip}`;
+}
+
 /** A SoundCloud track's own page (the widget's `url`, the title lookup and "open on SoundCloud"). */
 export function soundcloudPage(media: { user: string; track: string; secret?: string }): string {
   return `https://soundcloud.com/${media.user}/${media.track}${media.secret ? `/${media.secret}` : ''}`;
@@ -156,6 +191,9 @@ export function parseMediaInput(input: string): Media | null {
     const soundcloud = parseSoundCloud(url);
     if (soundcloud) return soundcloud;
   }
+  // Twitch and Kick (card SRC3): past broadcasts, clips and live channels in their own players.
+  const stream = parseStream(url);
+  if (stream) return stream;
   // "merhaba" gibi düz metinler adres sayılmasın: alan adında nokta olmalı.
   if (!host.includes('.') && host !== 'localhost') return null;
 
@@ -203,7 +241,7 @@ export const TIKTOK_SHORT_MAX = 8;
 export function parseMediaList(input: string): { media: Media[]; skipped: number; items: (Media | string)[] } {
   const tokens = input
     .split(/[\s,]+/)
-    .filter((token) => /^(https?:\/\/|www\.|youtu\.be\/|(m\.)?youtube\.com\/|(www\.|vm\.|vt\.)?tiktok\.com\/|(www\.)?vimeo\.com\/|(www\.|m\.)?soundcloud\.com\/)/i.test(token));
+    .filter((token) => /^(https?:\/\/|www\.|youtu\.be\/|(m\.)?youtube\.com\/|(www\.|vm\.|vt\.)?tiktok\.com\/|(www\.)?vimeo\.com\/|(www\.|m\.)?soundcloud\.com\/|(www\.|m\.|clips\.)?twitch\.tv\/|kick\.com\/)/i.test(token));
   if (tokens.length < 2) return { media: [], skipped: 0, items: [] };
   const media: Media[] = [];
   const items: (Media | string)[] = [];
@@ -242,6 +280,7 @@ export function sameMedia(a: Media | null, b: Media | null): boolean {
   if (a.kind === 'tiktok' || b.kind === 'tiktok') return a.kind === 'tiktok' && b.kind === 'tiktok' && a.id === b.id;
   if (a.kind === 'vimeo' || b.kind === 'vimeo') return a.kind === 'vimeo' && b.kind === 'vimeo' && a.id === b.id;
   if (a.kind === 'soundcloud' || b.kind === 'soundcloud') return a.kind === 'soundcloud' && b.kind === 'soundcloud' && a.user === b.user && a.track === b.track;
+  if (a.kind === 'twitch' || a.kind === 'live') return JSON.stringify(a) === JSON.stringify(b);
   if (a.kind === 'test' || b.kind === 'test') return a.kind === b.kind;
   if ((a.kind === 'html5' || a.kind === 'page') && b.kind === a.kind) return a.url === b.url;
   return false;
