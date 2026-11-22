@@ -1,0 +1,1 @@
+- On a computer the room's video sits a little lower: the room ends a small empty band above the bottom of the window, so the video looks centred.
