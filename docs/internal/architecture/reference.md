@@ -471,9 +471,20 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `/channels/<c>/<id>`, `/groups/<g>/videos/<id>`, `/showcase|album/<n>/video/<id>`, `player.vimeo.com/video/<id>?h=`;
   other Vimeo pages stay film pages. Played in Vimeo's own embed player `player.vimeo.com/video/<id>?h&dnt=1` (its own
   bar; no `fullscreen` in `allow`, the room's fullscreen holds it) driven by player.js's postMessage protocol spoken
-  directly (no SDK script): `{method, value}` out (`addEventListener` per event after `ready`, `play`, `pause`,
-  `setCurrentTime`, `setMuted`, `getDuration`, `ping`), `{event, data}` / `{method, value}` in, objects or JSON strings;
-  a refused `play` (`error` with `method: 'play'` / `NotAllowedError`) = autoplay blocked. `seekNoise: false` (a seek
+  directly (no SDK script; wire format in `packages/shared/src/vimeo-protocol.ts`, unit tested, matching @vimeo/player
+  2.30): `{method, value}` out (`addEventListener` per event after ready, `play` / `pause` with `value: {}` like
+  player.js, `setCurrentTime`, `setMuted`, `getDuration`, `ping`), `{event, data}` / `{method, value}` in, objects or
+  JSON strings; ready = the `ready` event or the answer to our `ping` (`{method:'ping'}`). **Autoplay (card
+  SRC3-fix1):** only `NotAllowedError` on `play` = blocked ("Start watching", `vimeoPlayFailure`); `PasswordError` /
+  `PrivacyError` = the video's error; anything else, and no "play" back within `PLAY_CONFIRM_MS` (Vimeo loads the
+  video on its first play), settles `'ok'` and the engine asks again (before the fix a slow first play read as blocked:
+  the owner's "prompt + Loading the video" on live). `play` / `playing` events and three advancing `timeupdate`s in a
+  row mark it playing. The engine's `onAutoplayCleared` hides the prompt when the player plays after all (late, or
+  from Vimeo's own bar; any player); `watchLoading` shows no "Loading the video…" while the prompt waits
+  (`engine.isAutoplayBlocked()`). Test Lab `player.autoplay` (reads prompt / loading note / engine state; `block` acts
+  as a refusal, `engine.labBlockAutoplay`); harness `scripts/harness/vimeo-autoplay/run.cjs` (CI job `site`: slow
+  start, refusal + one click + later seeks, play from Vimeo's bar, the lab command). No muted-autoplay fallback (none
+  of our players has one; YouTube neither). `seekNoise: false` (a seek
   gives `seeked`, no play / pause). Always 1× (`VIMEO_RATE`; speed only on paid accounts). Room view, gets the
   countdown. Titles from Vimeo's oEmbed (`titles.ts`), title key `vm:<id>`. CSP `frame-src https://player.vimeo.com`.
   Privacy policy "Vimeo videos". Harness `scripts/harness/vimeo/run.cjs` (fake player, 12 checks); the real player is

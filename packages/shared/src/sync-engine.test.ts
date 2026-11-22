@@ -71,6 +71,7 @@ let sent: ClientMessage[];
 let engine: SyncEngine;
 let clock: ServerClock;
 let autoplayBlocked: number;
+let autoplayCleared: number;
 let ended: string[];
 /** "Herkes hazır" mesajları ayrı toplanır (diğer testler oynatma mesajlarına bakar). */
 let readyReports: boolean[];
@@ -99,6 +100,7 @@ beforeEach(() => {
   player = new FakePlayer();
   sent = [];
   autoplayBlocked = 0;
+  autoplayCleared = 0;
   ended = [];
   readyReports = [];
   clock = new ServerClock(() => Date.now());
@@ -107,6 +109,7 @@ beforeEach(() => {
     clock,
     send: (message) => (message.t === 'ready' && !message.primed ? readyReports.push(message.ready) : sent.push(message)),
     onAutoplayBlocked: () => autoplayBlocked++,
+    onAutoplayCleared: () => autoplayCleared++,
     onEnded: (itemId) => ended.push(itemId),
     wallNow: () => Date.now(),
   });
@@ -475,6 +478,73 @@ describe('autoplay', () => {
     expect(autoplayBlocked).toBe(1);
 
     player.autoplayAllowed = true;
+    engine.resume();
+    await run(500);
+    expect(player.paused).toBe(false);
+    expect(sent).toEqual([]);
+  });
+});
+
+describe('autoplay: card SRC3-fix1 (Vimeo)', () => {
+  it('a player that is slow to start is retried, never reported as blocked', async () => {
+    // Vimeo loads the video on its first play: "play" comes back late; the adapter answers 'ok' on time, not 'blocked'.
+    player.startDelayMs = 6000;
+    engine.receive(state());
+    engine.attach(player);
+    await run(9000);
+    expect(autoplayBlocked).toBe(0);
+    expect(player.paused).toBe(false);
+    expect(sent).toEqual([]);
+  });
+
+  it('a blocked player that plays after all (late, or from its own bar) clears the prompt by itself', async () => {
+    player.autoplayAllowed = false;
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    expect(autoplayBlocked).toBe(1);
+    expect(engine.isAutoplayBlocked()).toBe(true);
+    // The person presses play in the player's own bar.
+    player.autoplayAllowed = true;
+    player.paused = false;
+    player.emit('play');
+    await run(500);
+    expect(engine.isAutoplayBlocked()).toBe(false);
+    expect(autoplayCleared).toBe(1);
+    expect(sent).toEqual([]);
+  });
+
+  it('one click on "Start watching" plays for good: later seeks and pauses do not bring the prompt back', async () => {
+    player.autoplayAllowed = false;
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    expect(autoplayBlocked).toBe(1);
+    player.autoplayAllowed = true; // the click gave the page the browser's permission
+    engine.resume();
+    await run(1000);
+    expect(player.paused).toBe(false);
+    // The room jumps ahead, pauses and plays again.
+    engine.receive(state({ position: 120, updatedAt: Date.now() }));
+    await run(1000);
+    engine.receive(state({ position: 121, paused: true, updatedAt: Date.now() }));
+    await run(1000);
+    engine.receive(state({ position: 121, updatedAt: Date.now() }));
+    await run(2000);
+    expect(player.paused).toBe(false);
+    expect(autoplayBlocked).toBe(1);
+    expect(engine.isAutoplayBlocked()).toBe(false);
+  });
+
+  it('the Test Lab "block" shows the prompt and stops retries until the click', async () => {
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    expect(engine.labBlockAutoplay()).toBe(true);
+    await run(3000);
+    expect(autoplayBlocked).toBe(1);
+    expect(player.paused).toBe(true);
+    expect(sent).toEqual([]);
     engine.resume();
     await run(500);
     expect(player.paused).toBe(false);

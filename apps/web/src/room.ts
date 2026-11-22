@@ -1444,7 +1444,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     send,
     // A TV is a weak device: calmer drift correction, and it never makes the room wait (ui/tv-room.ts).
     relaxed: tv !== undefined,
-    onAutoplayBlocked: () => (autoplayEl.hidden = false),
+    onAutoplayBlocked: () => {
+      autoplayEl.hidden = false;
+      renderWaiting();
+    },
+    // Card SRC3-fix1: the video plays after all (late start, or played from the player's own bar): no prompt over it.
+    onAutoplayCleared: () => {
+      autoplayEl.hidden = true;
+      renderWaiting();
+    },
     // Card VS1: the fast start; a player that never showed a frame is built anew once, a second time it says so.
     fastStart: true,
     onStuck: () => rebuildStuck(),
@@ -2060,8 +2068,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         return set(null);
       }
       // Only while the room means to play (a paused room has no frame to wait for); a "3-2-1" shows its own numbers.
+      // Card SRC3-fix1: not while "Start watching" shows either: the video is loaded and waits for that click.
       const countdownShown = countdownEl !== null;
-      set(!s.paused && !countdownShown && waited > LOADING_NOTE_MS ? (rebuiltFor === itemId ? 'retry' : 'loading') : null);
+      const waitsForClick = engine.isAutoplayBlocked() || !autoplayEl.hidden;
+      set(!s.paused && !countdownShown && !waitsForClick && waited > LOADING_NOTE_MS ? (rebuiltFor === itemId ? 'retry' : 'loading') : null);
     }, 250);
   }
   function rebuildStuck(): void {
@@ -3416,6 +3426,30 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     autoplayEl.hidden = true;
     engine.resume();
   });
+  // 🐞 Test Lab (card SRC3-fix1): the "Start watching" prompt. No argument: reads it; "block": acts as if the browser
+  // had refused to play (the prompt shows, the "Loading the video" note must not); one click on it must play for good.
+  debugHooks.register('autoplay', () => ({
+    commands: [
+      {
+        id: 'player.autoplay',
+        tab: 'video',
+        available: () => (current ? true : { en: 'no video plays here', tr: 'burada video oynamıyor' }),
+        run: (arg?: string) => {
+          const blocked = arg?.trim() === 'block' ? engine.labBlockAutoplay() : null;
+          return JSON.stringify({
+            ...(blocked !== null ? { blocked } : {}),
+            kind: roomState?.item?.media.kind ?? null,
+            prompt: !autoplayEl.hidden,
+            engineBlocked: engine.isAutoplayBlocked(),
+            loadingNote,
+            started: engine.hasStarted(),
+            paused: current?.player.isPaused() ?? null,
+            muted: current?.player.isMuted?.() ?? null,
+          });
+        },
+      },
+    ],
+  }));
 
   // Filmde motor film çerçevesinde çalışır: hız isteği oraya gider.
   // YouTube 2x'ten hızlı oynatmıyor: orada en fazla 2x istenir.

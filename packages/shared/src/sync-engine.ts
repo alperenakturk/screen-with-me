@@ -51,6 +51,11 @@ export interface SyncEngineOptions {
   send: (message: ClientMessage) => void;
   /** Tarayıcı sesli otomatik oynatmayı engellediğinde çağrılır; arayüz "başlat" butonu göstermeli. */
   onAutoplayBlocked?: () => void;
+  /**
+   * Card SRC3-fix1: the player plays after all (it was slow to say so, or the person pressed play in the player's own
+   * bar): the "Start watching" prompt goes, it no longer belongs over a playing video.
+   */
+  onAutoplayCleared?: () => void;
   /** Oynayan video sona erdiğinde (her öğe için bir kez) çağrılır; arayüz sıradakini ister. */
   onEnded?: (itemId: string) => void;
   /**
@@ -255,6 +260,27 @@ export class SyncEngine {
     this.enforce(ACTION_SEEK_SECONDS);
   }
 
+  /** Card SRC3-fix1: is the "Start watching" prompt due (the browser refused to play and nobody clicked yet)? */
+  isAutoplayBlocked(): boolean {
+    return this.autoplayBlocked;
+  }
+
+  /** 🐞 Test Lab (card SRC3-fix1): acts as if the browser had refused to play, so the prompt and one click can be tried. */
+  labBlockAutoplay(): boolean {
+    const player = this.player;
+    if (player === null) return false;
+    this.command('pause');
+    player.pause();
+    this.autoplayBlocked = true;
+    this.options.onAutoplayBlocked?.();
+    return true;
+  }
+
+  private clearAutoplayBlocked(): void {
+    this.autoplayBlocked = false;
+    this.options.onAutoplayCleared?.();
+  }
+
   destroy(): void {
     this.detach();
     if (this.holdTimer !== null) clearTimeout(this.holdTimer);
@@ -318,7 +344,7 @@ export class SyncEngine {
     switch (event) {
       case 'play':
         this.cancelPauseTimer();
-        this.autoplayBlocked = false;
+        if (this.autoplayBlocked) this.clearAutoplayBlocked();
         if (state.paused) this.localChange('play', { paused: false, position: player.getTime() });
         break;
       case 'pause': {
@@ -381,6 +407,8 @@ export class SyncEngine {
     // Card VS1: the first moving frame (two samples in a row, playing, a natural step: not a seek).
     const moved = last !== null && playing && last.playing && time - last.time > 0.05 && time - last.time < 2;
     if (moved) this.started = true;
+    // Card SRC3-fix1: a "blocked" player that plays now (a late start, or a play from its own bar) is no longer blocked.
+    if (this.autoplayBlocked && playing) this.clearAutoplayBlocked();
 
     // 0) "Herkes hazır": video takıldıysa ya da tekrar hazırsa sunucuya söyle.
     this.trackReadiness(player, state, wall, last, time);

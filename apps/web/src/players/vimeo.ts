@@ -1,21 +1,29 @@
 import type { PlayerAdapter, PlayerEvent } from '@swm/shared/player';
+import { parseVimeoMessage, vimeoCommand, vimeoPlayFailure } from '@swm/shared/vimeo-protocol';
 
 /**
  * Vimeo videos through Vimeo's own embed player (card P1, `docs/internal/research/more-players.md`):
  * `https://player.vimeo.com/video/<id>?h=<hash>` in an iframe, driven with the postMessage protocol Vimeo's player.js
- * SDK speaks (we talk it directly, no third-party script). Host → player: `{ method, value? }` (`play`, `pause`,
- * `setCurrentTime` seconds, `setMuted`, `getDuration`, `addEventListener` event name). Player → host, as an object or
- * a JSON string: `{ event: 'ready' }`, `{ event, data }` for the events we asked for (`play`, `pause`, `ended`,
- * `timeupdate` / `seeked` with `{ seconds, duration }`, `error` with `{ name, message, method? }`), and
- * `{ method, value }` answers. Vimeo's own bar stays (quality, captions, its volume). Always 1×: speed only works on
+ * SDK speaks (we talk it directly, no third-party script; the wire format is `@swm/shared/vimeo-protocol`). Host →
+ * player: `play`, `pause`, `setCurrentTime` seconds, `setMuted`, `getDuration`, `addEventListener` event name, `ping`.
+ * Player → host: ready (`{ event: 'ready' }` or the answer to `ping`), `{ event, data }` for the events we asked for
+ * (`play` / `playing`, `pause`, `ended`, `timeupdate` / `seeked` with `{ seconds, duration }`, `error` with
+ * `{ name, message, method? }`), and `{ method, value }` answers.
+ *
+ * Card SRC3-fix1 (owner, Vimeo on live showed "Your browser blocked autoplay" every time): only the browser's real
+ * refusal (`NotAllowedError`) counts as blocked, like YouTube's `onAutoplayBlocked`. A play that is slow to come back
+ * (Vimeo loads the video on its first play) is not a refusal any more: the sync engine asks again while it waits. Vimeo's own bar stays (quality, captions, its volume). Always 1×: speed only works on
  * videos from paid Vimeo accounts. `dnt=1`: Vimeo sets no tracking cookies for our viewers.
  */
 export const VIMEO_ORIGIN = 'https://player.vimeo.com';
 /** If the player never says it is ready, the room still goes on (commands are then sent anyway). */
 const READY_TIMEOUT_MS = 8000;
-/** After "play", wait this long for "play" back before telling the engine the browser blocked autoplay. */
+/**
+ * After "play", wait this long for "play" back; then the promise settles 'ok' anyway (the engine retries a player that
+ * still stands). Never 'blocked' on time alone: that was the SRC3 bug.
+ */
 const PLAY_CONFIRM_MS = 4000;
-const EVENTS = ['play', 'pause', 'ended', 'timeupdate', 'seeked', 'error', 'volumechange'];
+const EVENTS = ['play', 'playing', 'pause', 'ended', 'timeupdate', 'seeked', 'error', 'volumechange'];
 
 export function vimeoEmbedUrl(id: string, hash?: string): string {
   const params = new URLSearchParams({
@@ -51,11 +59,13 @@ export function createVimeoPlayer(container: HTMLElement, id: string, hash: stri
   let timeAt = performance.now();
   let duration = 0;
   let muted = false;
-  let blocked: (() => void) | null = null;
+  /** The pending play's answer (`play()` waits for "play" back or a refusal). */
+  let settle: ((result: 'ok' | 'blocked') => void) | null = null;
+  /** `timeupdate`s in a row that moved forward while we thought the video stood (see "timeupdate"). */
+  let advances = 0;
   const queued: { method: string; value?: unknown }[] = [];
 
-  const send = (method: string, value?: unknown) =>
-    frame.contentWindow?.postMessage(value === undefined ? { method } : { method, value }, VIMEO_ORIGIN);
+  const send = (method: string, value?: unknown) => frame.contentWindow?.postMessage(vimeoCommand(method, value), VIMEO_ORIGIN);
   const post = (method: string, value?: unknown) => {
     if (destroyed) return;
     if (!ready) queued.push({ method, value });
@@ -78,32 +88,42 @@ export function createVimeoPlayer(container: HTMLElement, id: string, hash: stri
       for (const { method, value } of queued.splice(0)) send(method, value);
       resolve(adapter);
     };
+    const started = () => {
+      advances = 0;
+      ended = false;
+      settle?.('ok');
+      settle = null;
+      if (playing) return;
+      playing = true;
+      emit('play');
+    };
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== VIMEO_ORIGIN || event.source !== frame.contentWindow) return;
-      let data: unknown = event.data;
-      if (typeof data === 'string') {
-        try {
-          data = JSON.parse(data);
-        } catch {
+      const message = parseVimeoMessage(event.data);
+      if (message === null) return;
+      if (message.kind === 'ready') return becomeReady();
+      if (message.kind === 'answer') {
+        if (message.method === 'getDuration') setTime(undefined, message.value);
+        return;
+      }
+      const { info } = message;
+      switch (message.name) {
+        case 'timeupdate': {
+          const before = time;
+          setTime(info.seconds, info.duration);
+          // The video keeps moving forward but we never heard "play" (it came before we listened, or got lost): it
+          // plays. Three steps in a row, so a last report trailing our own pause is never taken for a play.
+          const step = typeof info.seconds === 'number' ? info.seconds - before : 0;
+          advances = !playing && step > 0.05 && step < 2 ? advances + 1 : 0;
+          if (advances >= 3) started();
           return;
         }
-      }
-      if (typeof data !== 'object' || data === null) return;
-      const message = data as { event?: unknown; method?: unknown; value?: unknown; data?: unknown };
-      const info = (typeof message.data === 'object' && message.data !== null ? message.data : {}) as Record<string, unknown>;
-      if (message.method === 'getDuration') return setTime(undefined, message.value);
-      switch (message.event) {
-        case 'ready':
-          return becomeReady();
-        case 'timeupdate':
         case 'seeked':
           return setTime(info.seconds, info.duration);
         case 'play':
+        case 'playing':
           setTime(info.seconds, info.duration);
-          playing = true;
-          ended = false;
-          blocked = null;
-          return emit('play');
+          return started();
         case 'pause':
           // The time stands still while paused: fix it where the player says it is.
           // Always reported, also after our own "pause": the engine counts the events its commands cause.
@@ -119,16 +139,19 @@ export function createVimeoPlayer(container: HTMLElement, id: string, hash: stri
           if (typeof info.muted === 'boolean') muted = info.muted;
           else if (typeof info.volume === 'number') muted = info.volume === 0;
           return;
-        case 'error':
-          // A refused "play" (autoplay with sound): the engine shows the "start watching" card instead of an error.
+        case 'error': {
           if (info.method === 'play' || info.name === 'NotAllowedError') {
-            blocked?.();
-            blocked = null;
+            const failure = vimeoPlayFailure(info);
+            // Only the browser's refusal shows "Start watching"; anything else is asked again by the engine.
+            settle?.(failure === 'blocked' ? 'blocked' : 'ok');
+            settle = null;
+            if (failure === 'error') onError(0);
             return;
           }
           if (info.method) return; // Another command it could not do (e.g. a seek past the end): nothing to show.
           onError(0);
           return;
+        }
       }
     };
     addEventListener('message', onMessage);
@@ -150,14 +173,15 @@ export function createVimeoPlayer(container: HTMLElement, id: string, hash: stri
       play: () =>
         new Promise((done) => {
           if (playing) return done('ok');
-          const timer = setTimeout(() => {
-            blocked = null;
-            done(playing || !ready ? 'ok' : 'blocked');
-          }, PLAY_CONFIRM_MS);
-          blocked = () => {
+          settle?.('ok'); // An older play still waiting: this one takes over.
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const finish = (result: 'ok' | 'blocked') => {
             clearTimeout(timer);
-            done('blocked');
+            if (settle === finish) settle = null;
+            done(result);
           };
+          timer = setTimeout(() => finish('ok'), PLAY_CONFIRM_MS);
+          settle = finish;
           post('play');
         }),
       pause: () => {
@@ -181,7 +205,8 @@ export function createVimeoPlayer(container: HTMLElement, id: string, hash: stri
       },
       destroy: () => {
         destroyed = true;
-        blocked = null;
+        settle?.('ok');
+        settle = null;
         removeEventListener('message', onMessage);
         frame.remove();
       },
