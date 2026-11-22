@@ -1,0 +1,10 @@
+# More well-known cities: class "city" with over 500 000 people and fame >= 60 sitelinks. Run per batch of countries
+# (fetch.mjs fills VALUES from data/countries.json): one query over all of them times out.
+#BATCH countries
+SELECT DISTINCT ?x ?xEn ?xTr ?xSl ?c WHERE {
+  VALUES ?c { %COUNTRIES% }
+  ?x wdt:P17 ?c; wdt:P31 wd:Q515; wdt:P1082 ?pop FILTER(?pop > 500000)
+  ?x wikibase:sitelinks ?xSl FILTER(?xSl >= 60)
+  ?x rdfs:label ?xEn FILTER(lang(?xEn) = "en")
+  OPTIONAL { ?x rdfs:label ?xTr FILTER(lang(?xTr) = "tr") }
+}

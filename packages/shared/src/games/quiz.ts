@@ -85,10 +85,11 @@ export function guessPoints(guesses: Readonly<Record<string, number>>, value: nu
 export const QUIZ_RECENT = 150;
 /** A browser remembers this many questions it has seen and sends them as a bitmap (base64) in its hello. */
 export const QUIZ_SEEN_KEEP = 600;
-/** Room for a bitmap of 7200 bank ids (QZ4: the bank passed 4800). */
-export const SEEN_CHARS = 1200;
+/** Room for a bitmap of 10 800 bank ids (QZ4: the bank passed 4800; WD1: the Wikidata bank takes it past 7200). An
+ * older browser sends a shorter bitmap, which still reads the same. */
+export const SEEN_CHARS = 1800;
 /** The longest client message: a hello with a full `seen` bitmap, a name and an avatar. */
-const MAX_MESSAGE = 1600;
+const MAX_MESSAGE = 2200;
 
 /** Bank ids → a base64 bitmap (bit `id` set): compact enough for the hello's 1000 characters. */
 export function encodeSeen(ids: readonly number[]): string {

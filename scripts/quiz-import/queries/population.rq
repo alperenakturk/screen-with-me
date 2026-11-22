@@ -1,0 +1,5 @@
+# Population statements of UN member states with their date (best rank only).
+SELECT ?c ?n ?date WHERE {
+  ?c wdt:P463 wd:Q1065; wdt:P31 wd:Q3624078; p:P1082 ?st.
+  ?st ps:P1082 ?n; pq:P585 ?date; wikibase:rank ?rank FILTER(?rank != wikibase:DeprecatedRank)
+}

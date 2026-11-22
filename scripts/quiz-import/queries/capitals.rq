@@ -1,0 +1,6 @@
+# Capitals of UN member states (a country with two capitals is dropped later).
+SELECT ?c ?x ?xEn ?xTr ?xSl WHERE {
+  ?c wdt:P463 wd:Q1065; wdt:P31 wd:Q3624078; wdt:P36 ?x.
+  ?x wikibase:sitelinks ?xSl; rdfs:label ?xEn FILTER(lang(?xEn) = "en")
+  OPTIONAL { ?x rdfs:label ?xTr FILTER(lang(?xTr) = "tr") }
+}
