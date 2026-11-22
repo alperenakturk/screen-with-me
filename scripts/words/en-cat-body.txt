@@ -1,0 +1,3 @@
+# Five Frames category list (card FW4): five-letter words, one category, shown to the player as a hint. Our own picks
+# (English candidates from Open English WordNet, CC BY 4.0; Turkish from Wikidata labels, CC0, checked against Zemberek).
+heart brain liver mouth tooth thumb elbow wrist ankle chest spine skull nerve cheek torso femur colon belly navel thigh gland pupil
