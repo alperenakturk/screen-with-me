@@ -15,6 +15,7 @@ import {
 } from '@swm/shared/games/five-frames';
 import { el } from '../dom.ts';
 import { lang as pageLang } from '../i18n.ts';
+import { isPhoneLayout } from '../device.ts';
 import { grabKeys, keepKeys, routeKeys } from './word-keys.ts';
 import { playSound } from '../sound.ts';
 import { load, save } from '../storage.ts';
@@ -60,6 +61,7 @@ const TEXT = {
     played: '{won}/{played} won · best run {best}',
     catTitle: 'Which word: the daily word, or a word from a category (the category is your hint)',
     catDaily: '🎟️ Daily word',
+    catDailyShort: '🎟️ Daily',
     levelTitle: 'How hard the words are. Easy: everyday words. Medium: everyday and known words, no odd ones. Hard: known and rare words. Mixed: all of them. Each level has its own word of the day.',
     level_easy: 'Easy',
     level_medium: 'Medium',
@@ -109,6 +111,7 @@ const TEXT = {
     played: '{won}/{played} kazandın · en uzun seri {best}',
     catTitle: 'Hangi kelime: günün kelimesi ya da bir kategoriden kelime (kategori senin ipucun)',
     catDaily: '🎟️ Günün kelimesi',
+    catDailyShort: '🎟️ Günlük',
     levelTitle: 'Kelimeler ne kadar zor. Kolay: günlük kelimeler. Orta: günlük ve bilinen kelimeler, tuhafları yok. Zor: bilinen ve nadir kelimeler. Karışık: hepsi. Her seviyenin kendi günlük kelimesi var.',
     level_easy: 'Kolay',
     level_medium: 'Orta',
@@ -430,10 +433,15 @@ export function mountFiveFrames(root: HTMLElement): () => void {
     dayLabel.textContent = t('day', { n: day });
     const stats = state.stats[wordLang];
     streak.hidden = mode !== 'daily';
-    streak.textContent = t('streak', { n: liveStreak(stats, day) });
+    const run = liveStreak(stats, day);
+    streak.textContent = t('streak', { n: run });
+    streak.dataset.n = String(run);
     catPick.title = t('catTitle');
     catPick.setAttribute('aria-label', mode === 'daily' ? t('catTitle') : t('hint', { cat: catLabel() }));
-    catOptions.forEach((o) => (o.textContent = o.value === 'daily' ? t('catDaily') : t(o.value as Category)));
+    // FF5 (QA4 sweep): a phone's head row has ≈ 90 px for the picker, which cut "Daily word" to "Dail…": the short word
+    // there (a category keeps its emoji in view when its name gives way).
+    const daily = isPhoneLayout() ? t('catDailyShort') : t('catDaily');
+    catOptions.forEach((o) => (o.textContent = o.value === 'daily' ? daily : t(o.value as Category)));
     catPick.value = mode;
     levelPick.title = t('levelTitle');
     levelPick.setAttribute('aria-label', t('levelTitle'));

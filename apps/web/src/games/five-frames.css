@@ -275,6 +275,8 @@ html:not(.phone) .ff-head button.htp-open:not(.htp-head) { width: 24px; height: 
   #game-stage.in-tab .ff:not(.duel) > .ff-result { grid-area: result; }
   #game-stage.in-tab .ff:not(.duel) > .ff-tray { grid-area: tray; }
   #game-stage.in-tab .ff:not(.duel) .ff-day { display: none; }
+  /* FF5 (QA4 sweep): a streak of 0 leaves its place to the word picker (a 360 px phone cut it to "🎟️ D…"). */
+  #game-stage.in-tab .ff:not(.duel) .ff-streak[data-n='0'] { display: none; }
   #game-stage.in-tab .ff:not(.duel) > .ff-cat-row { min-width: 0; }
   #game-stage.in-tab .ff:not(.duel) .ff-cat { padding-inline: 6px; min-width: 0; max-width: 100%; font-size: 13px; }
   /* FW2: the level keeps its whole word ("Medium", "Orta"); the category gives way (its emoji still shows which). */
