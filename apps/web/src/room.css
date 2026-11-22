@@ -11821,7 +11821,7 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
   min-height: 28px;
 }
 /* A short video place: the remote keeps its buttons, the explaining lines go. */
-@media (max-height: 820px) {
+@media (max-height: 700px) {
   .hand .hand-intro,
   .hand .hand-note:not([role='alert']) {
     display: none;
@@ -11831,6 +11831,10 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
 html.phone .external:has(#hand:not([hidden])) :is(#external-label, #external-title, #external-host),
 html.phone .hand :is(.hand-intro, .hand-who, .hand-note:not([role='alert']), .hand-at),
 html.phone #external-noext > .hand-note {
+  display: none;
+}
+/* With the remote showing, the phone note's words are in the remote already (a tablet has the room for nothing more). */
+#external-noext:has(#hand:not([hidden])) > .hand-note {
   display: none;
 }
 html.phone .external:has(#hand:not([hidden])) {
@@ -11850,5 +11854,13 @@ html.phone .hand .hand-status {
 }
 /* "Get the extension" opened: its steps take the remote's place (the card never scrolls); closing it brings it back. */
 #external-noext:has(.external-more[open]) #hand {
+  display: none;
+}
+.hand-at input::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
+}
+/* An upright tablet: the video's place is wide but short; the accuracy note (in the help) goes. */
+html.tablet-up .hand .hand-note:not([role='alert']) {
   display: none;
 }

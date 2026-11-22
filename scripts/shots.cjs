@@ -254,6 +254,7 @@ const SCREENS = {
     what: 'Card NX2: a film page link pasted without the extension: the dialog "This link is a web page" with 🧩 Get the extension, 🪟 Watch in a window and Cancel',
     room: true,
     after: async (p) => {
+      await searchTab(p);
       await p.fill('#media-input', 'https://example.com/films/demo.html');
       await p.press('#media-input', 'Enter');
       await p.waitForSelector('#ext-dialog[open]');
@@ -263,12 +264,14 @@ const SCREENS = {
     what: 'Card NX2: the film page card with the hand remote after "Watch in a window" (the film opened in its own window, not shown): 🪟 Show the film window, the status line, "Ready: 1 of 1 · <me>", ↩ Not ready yet, ▶ Start together, "We\'re at" + ⏸ Pause everyone (off until something started), 📌 Floating remote (Chrome / Edge only), the accuracy note, the folded "get the extension"; a phone shows only the buttons and the status',
     room: true,
     after: async (p) => {
+      await searchTab(p);
       await p.fill('#media-input', 'https://example.com/films/demo.html');
       await p.press('#media-input', 'Enter');
       await p.waitForSelector('#ext-dialog[open]');
       await p.click('#ext-window');
-      await p.waitForSelector('#hand:not([hidden]) #hand-ready');
+      await p.waitForSelector('#hand:not([hidden]) #hand-ready', { state: 'attached' });
       await p.bringToFront();
+      if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
       await p.click('#hand-ready');
       await wait(600);
     },
@@ -277,12 +280,14 @@ const SCREENS = {
     what: 'Card NX2: after ▶ Start together and its 3-2-1, someone paused everyone at 1:02:15: the status says so and asks everyone to pause and go there; ✅ I\'m ready and ▶ Start together are back',
     room: true,
     after: async (p) => {
+      await searchTab(p);
       await p.fill('#media-input', 'https://example.com/films/demo.html');
       await p.press('#media-input', 'Enter');
       await p.waitForSelector('#ext-dialog[open]');
       await p.click('#ext-window');
-      await p.waitForSelector('#hand:not([hidden]) #hand-ready');
+      await p.waitForSelector('#hand:not([hidden]) #hand-ready', { state: 'attached' });
       await p.bringToFront();
+      if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
       await p.evaluate(() => window.__swmLab.run('hand.start'));
       await wait(4500);
       await p.evaluate(() => window.__swmLab.run('hand.pause', '1:02:15'));

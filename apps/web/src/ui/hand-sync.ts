@@ -1,7 +1,7 @@
 // Card NX2 (owner's pick A, 22 Nov 2026): a film page watched without the extension. A web page can't read or control
 // another site's video (same-origin rule), so each person opens the film in a window of their own beside the room and
 // the room keeps a hand remote: ✅ Ready → ▶ Start together (a server-timed 3-2-1, everyone presses play on
-// "Together!") → ⏸ Pause everyone (with an optional "we're at 1:02:15"). The same remote floats over the film window in
+// "Together!") → ⏸️ Pause everyone (with an optional "we're at 1:02:15"). The same remote floats over the film window in
 // the Document Picture-in-Picture window (talk-window.ts) on Chrome / Edge. Extension users never see any of this:
 // their overlay syncs the film itself. Rules and state: @swm/shared/hand-sync, the room's Durable Object.
 import { handPhase, type HandOp, type HandSync } from "@swm/shared/hand-sync";
@@ -24,6 +24,8 @@ let filmWin: Window | null = null;
  * the film. We keep the handle only to see it close and to focus it. Returns false when the browser blocked it.
  */
 export function openFilmWindow(url: string): boolean {
+  // Only web pages (the server allows nothing else either): never a `javascript:` or `data:` address.
+  if (!/^https?:\/\//i.test(url)) return false;
   if (filmWin && !filmWin.closed) {
     try {
       filmWin.focus();
@@ -89,18 +91,18 @@ const TEXT = {
     show: "🪟 Show the film window",
     blocked:
       "The window did not open. Allow pop-ups for this site, then press again.",
-    idle: "Find the start (or your spot), pause there, then press ✅ Ready.",
+    idle: "Find the start (or your spot), pause there, then press ✅ Ready.",
     readyCount: "Ready: {n} of {total}",
     ready: "✅ I'm ready",
     unready: "↩ Not ready yet",
     start: "▶ Start together",
-    pause: "⏸ Pause everyone",
+    pause: "⏸️ Pause everyone",
     at: "We're at",
     countdown: 'Get ready: press play on your film at "Together!" ({n})',
     playing:
-      "▶ {name} started it together. Someone behind? ⏸ Pause everyone, then Ready → Start.",
-    paused: "⏸ {name} paused everyone: pause yours too.",
-    pausedAt: "⏸ {name} paused everyone at {at}: pause yours and go to {at}.",
+      "▶ {name} started it together. Someone behind? ⏸️ Pause everyone, then Ready → Start.",
+    paused: "⏸️ {name} paused everyone: pause yours too.",
+    pausedAt: "⏸️ {name} paused everyone at {at}: pause yours and go to {at}.",
     pip: "📌 Floating remote",
     pipHelp: "A small remote that stays on top of the film window",
     pipTitle: "Film remote",
@@ -115,19 +117,19 @@ const TEXT = {
     show: "🪟 Film penceresini göster",
     blocked:
       "Pencere açılmadı. Bu sitenin açılır pencerelerine izin ver, sonra yeniden bas.",
-    idle: "Başlangıcı (ya da kaldığın yeri) bul, orada durdur, sonra ✅ Hazırım'a bas.",
+    idle: "Başlangıcı (ya da kaldığın yeri) bul, orada durdur, sonra ✅ Hazırım'a bas.",
     readyCount: "Hazır: {n} / {total}",
     ready: "✅ Hazırım",
     unready: "↩ Henüz değil",
     start: "▶ Birlikte başlat",
-    pause: "⏸ Herkesi durdur",
+    pause: "⏸️ Herkesi durdur",
     at: "Neredeyiz",
     countdown: 'Hazır ol: "Birlikte!" yazınca filminde oynat\'a bas ({n})',
     playing:
-      "▶ {name} birlikte başlattı. Biri geride mi? ⏸ Herkesi durdur, sonra Hazırım → Başlat.",
-    paused: "⏸ {name} herkesi durdurdu: sen de durdur.",
+      "▶ {name} birlikte başlattı. Biri geride mi? ⏸️ Herkesi durdur, sonra Hazırım → Başlat.",
+    paused: "⏸️ {name} herkesi durdurdu: sen de durdur.",
     pausedAt:
-      "⏸ {name} herkesi durdurdu ({at}): sen de durdur ve {at} anına git.",
+      "⏸️ {name} herkesi durdurdu ({at}): sen de durdur ve {at} anına git.",
     pip: "📌 Yüzen kumanda",
     pipHelp: "Film penceresinin üstünde duran küçük bir kumanda",
     pipTitle: "Film kumandası",
@@ -213,7 +215,7 @@ export function createHandRemote(
     type: "text",
     inputmode: "numeric",
     maxlength: "8",
-    placeholder: "1:02:15",
+    placeholder: "h:mm:ss",
     autocomplete: "off",
   });
   const atText = el("span");
