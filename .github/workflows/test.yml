@@ -372,6 +372,10 @@ jobs:
       # beside Next), and it works again and again. YouTube's player is the test stand-in (fake-youtube.cjs, card CI4).
       - name: Shorts view way back
         run: node scripts/harness/shorts-back/run.cjs http://localhost:8787
+      # Card VS1: link → first frame with real-world player delays (alone, two people, dropped plays, a dead player
+      # rebuilt, "Loading the video…" beside the player), read from Test Lab `video.startTiming`.
+      - name: Video start time
+        run: node scripts/harness/video-start/run.cjs http://localhost:8787
       # Card SHW1: Shorts move like Reels: one wheel gesture over YouTube's frame (or beside it), ↓ / ↑ and a phone swipe
       # each move exactly one Short for both people, with the slide (none with reduce motion); Test Lab `shorts.slide`.
       - name: Shorts wheel and slide

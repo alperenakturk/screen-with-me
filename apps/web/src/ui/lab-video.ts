@@ -258,6 +258,18 @@ export function createVideoLab() {
       },
     },
     {
+      id: 'video.startTiming',
+      title: { en: 'How fast did the video start?', tr: 'Video ne kadar hızlı başladı?' },
+      help: {
+        en: 'Writes, for the video starting now and the last few, the milliseconds from the link to each step (the room\'s answer, YouTube\'s player code, the player ready, the first play, the first moving frame), how often it was told to play or jump before that, and whether it had to be restarted.',
+        tr: 'Şu an başlayan video ve son birkaçı için linkten her adıma kadar geçen milisaniyeleri (odanın cevabı, YouTube\'un oynatıcı kodu, oynatıcının hazır olması, ilk oynat, ilk hareket eden kare), o ana kadar kaç kez oynat ya da atla denildiğini ve yeniden kurulması gerekip gerekmediğini kayda yazar.',
+      },
+      tab: 'video',
+      where: IN_ROOM,
+      available: inRoom,
+      run: () => need().startTiming(),
+    },
+    {
       id: 'video.adFilm',
       title: { en: 'Open a film page with an ad first', tr: 'Önce reklam çıkan bir film sayfası aç' },
       help: {
