@@ -181,6 +181,7 @@ export class SyncEngine {
     this.tickTimer = null;
     this.cancelPauseTimer();
     this.player = null;
+    this.started = false;
   }
 
   /** Sunucudan yeni oda durumu geldiğinde çağrılır. */

@@ -228,7 +228,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   error line says "The video won't start. Reload the page to try again." The YouTube adapter also re-sends a play that
   has not begun loading after `PLAY_RESEND_MS` (0.8 s; the prime every 0.8 s). **Loading note:** while my video has not
   moved for 1.2 s and the room means to play (no "3-2-1" on screen), `#waiting-banner` says "⏳ Loading the video…"
-  ("…trying again…" after a rebuild); it is one of the notes `placeNotices` keeps beside a YouTube player, never on it.
+  ("…trying again…" after a rebuild): on a computer in the "Now playing" row right above the video (`#now-loading`; first look: in the chat panel it was easy to miss), on phones / the Shorts view / fullscreen in `#waiting-banner`, one of the notes `placeNotices` keeps beside a YouTube player, never on it. The YouTube wrapper (`players/youtube.ts`) and `ui/start-timing.ts` became lazy chunks fetched as the room opens (room page budget: 144.0 → 143.8 kB).
   Measured after (same stand-in): alone 2.3 s from 0:00 (floor 2.1 s), dropped play 3.1 s, three dropped 4.3 s, slow
   buffer 3.5 s, dead player rebuilt 13.7 s; two people 3.1 s (the 3 s countdown) and slow buffer 3.5 s, together.
   `video.startTiming` (🎬 tab): per video the ms from the link (when this tab sent it) to `state`, `api`, `ready`,

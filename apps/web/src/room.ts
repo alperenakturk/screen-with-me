@@ -48,8 +48,7 @@ import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
 import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
 import { createShellPlayer, type ShellPlayer } from './players/shell.ts';
 import { createHtml5Player } from './players/html5.ts';
-import { createYouTubePlayer, loadYouTubeApi } from './players/youtube.ts';
-import { StartTiming } from './ui/start-timing.ts';
+import type { StartTiming } from './ui/start-timing.ts';
 import {
   clientId,
   extensionSupportsShell,
@@ -370,6 +369,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               <span class="muted small" data-i18n="nowPlaying"></span>
               <span id="now-title" class="now-title"></span>
             </div>
+            <span id="now-loading" class="now-loading" role="status" hidden></span>
             <button id="shorts-enter" type="button" class="btn small-btn shorts-enter" style="margin-left:auto" hidden>📱 <span data-i18n="shorts.view"></span></button>
             <button id="skip" type="button" class="btn small-btn"><span data-i18n="skip"></span> ⏭</button>
           </div>
@@ -1440,7 +1440,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       engine.labStall(ms);
       return true;
     },
-    startTiming: () => JSON.stringify(startTiming.report()),
+    startTiming: () => JSON.stringify(startTiming?.report() ?? null),
     addLink: (url) => {
       const media = parseMediaInput(url);
       if (!media) throw new Error(`not a link: ${url}`);
@@ -1972,8 +1972,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** `own`: our bar is this player's remote (the sync test); otherwise the player shows its own controls. */
   let current: { player: PlayerAdapter; slot: HTMLElement; youtube: boolean; own: boolean } | null = null;
   let mediaToken = 0;
-  /** Card VS1: link → first frame, step by step (Test Lab `video.startTiming`). */
-  const startTiming = new StartTiming();
+  /**
+   * Card VS1: link → first frame, step by step (Test Lab `video.startTiming`). A small lazy chunk (room page budget):
+   * fetched as the room opens, so only a video that is already playing when the room opens can miss its timeline.
+   */
+  let startTiming: StartTiming | null = null;
+  void loadChunk(() => import('./ui/start-timing.ts')).then((chunk) => {
+    if (chunk) startTiming = new chunk.StartTiming();
+  });
+  // YouTube's player wrapper is a lazy chunk too (room page budget), fetched as the room opens: by the time a video
+  // starts it is there (YouTube's own player code takes far longer).
+  const youtubeChunk = () => loadChunk(() => import('./players/youtube.ts'));
+  void youtubeChunk();
+  /** When the current item began to wait for its first frame (the loading note). */
+  let loadingSince = 0;
   const roomTime = (): number | null => (roomState?.item && !roomState.paused ? expectedPosition(roomState, clock.now()) : null);
   /** Card VS1: the item whose stuck player was rebuilt already (a second stuck says "reload"); the next build is new. */
   let rebuiltFor: string | null = null;
@@ -1989,10 +2001,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       loadingNote = note;
       renderWaiting();
     };
+    loadingSince = performance.now();
     loadingTimer = setInterval(() => {
-      const waited = startTiming.waiting(itemId);
       const s = roomState;
-      if (waited === null || s?.item?.id !== itemId) {
+      const waited = performance.now() - loadingSince;
+      if (engine.hasStarted() || s?.item?.id !== itemId) {
         if (loadingTimer !== null) clearInterval(loadingTimer);
         loadingTimer = null;
         return set(null);
@@ -2010,7 +2023,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       return;
     }
     rebuiltFor = s.item.id;
-    startTiming.mark('rebuild', s.item.id);
+    startTiming?.mark('rebuild', s.item.id);
     freshPlayer = true;
     currentItemId = null;
     void applyState(s);
@@ -2043,7 +2056,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (!seenShorts.includes(state.item.id)) seenShorts.push(state.item.id);
     }
     const token = ++mediaToken;
-    if (state.item && !freshPlayer) startTiming.begin(state.item.id, state.item.media.kind, members.length);
+    if (state.item && !freshPlayer) startTiming?.begin(state.item.id, state.item.media.kind, members.length);
     if (state.item) watchLoading(state.item.id);
     const rebuild = freshPlayer;
     freshPlayer = false;
@@ -2061,10 +2074,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       externalEl.hidden = true;
       await load(next.id);
       if (token !== mediaToken || current?.player !== player) return;
-      startTiming.mark('ready', state.item?.id);
-      if (state.item) startTiming.watch(state.item.id, player, roomTime);
+      startTiming?.mark('ready', state.item?.id);
+      if (state.item) startTiming?.watch(state.item.id, player, roomTime);
       engine.attach(player);
-      startTiming.mark('attach', state.item?.id);
+      startTiming?.mark('attach', state.item?.id);
       measureSwitch(state, player, token);
       reportLayout();
       return;
@@ -2098,13 +2111,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     let player: PlayerAdapter;
     const itemId0 = state.item.id;
     try {
+      const youtube = media.kind === 'youtube' ? await youtubeChunk() : null;
       if (media.kind === 'youtube') {
-        await loadYouTubeApi();
-        startTiming.mark('api', itemId0);
+        if (!youtube) throw new Error('YouTube chunk missing');
+        await youtube.loadYouTubeApi();
+        startTiming?.mark('api', itemId0);
       }
       player =
         media.kind === 'youtube'
-          ? await createYouTubePlayer(slot, media.id, onError)
+          ? await youtube!.createYouTubePlayer(slot, media.id, onError)
           : // Card SZ: the TikTok, Vimeo and sync-test players are lazy chunks (most rooms never play one).
             media.kind === 'tiktok'
             ? await (await import('./players/tiktok.ts')).createTikTokPlayer(slot, media.id, onError)
@@ -2125,13 +2140,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     // Our bar is the remote of the sync test only. YouTube (Shorts too, 0.9.91.18) keeps its own bar: YouTube's rules
     // forbid anything of ours in front of its player (owner: "in Shorts too, its player; our menu is at the bottom").
-    startTiming.mark('ready', itemId0);
-    player = startTiming.watch(itemId0, player, roomTime);
+    startTiming?.mark('ready', itemId0);
+    player = startTiming?.watch(itemId0, player, roomTime) ?? player;
     current = { player, slot, youtube: media.kind === 'youtube', own: media.kind === 'test' };
     // YouTube: our rail sits beside the video, never on it (0.9.92.8, YouTube's rule, owner's pick 2A / 4A).
     $('#theater').classList.toggle('yt-rail', media.kind === 'youtube');
     engine.attach(player);
-    startTiming.mark('attach', itemId0);
+    startTiming?.mark('attach', itemId0);
     if (mutedForTv) player.setMuted?.(true);
     measureSwitch(state, player, token);
     reportLayout();
@@ -4060,7 +4075,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** `fromList`: "＋ Queue" on a results list (card SR2): the box keeps its words and the list stays open. */
   function addMedia(media: Media, mode: 'load' | 'enqueue', title?: string, fromList = false): void {
     const add = () => {
-      if (mode === 'load' || !roomState?.item) startTiming.linkSent();
+      if (mode === 'load' || !roomState?.item) startTiming?.linkSent();
       send(title ? { t: mode, media, title } : { t: mode, media });
       if (!fromList) {
         mediaInput.value = '';
@@ -4301,7 +4316,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function renderWaiting(): void {
     const banner = $('#waiting-banner');
     const names = waitingNames();
-    banner.hidden = waitingIds.length === 0 && loadingNote === null;
+    // Card VS1 first look: on a computer "Loading the video…" sits in the "Now playing" row right above the video (in
+    // the chat panel's notes it was easy to miss); phones, the Shorts view and fullscreen keep it in the notes.
+    const loadingOnly = waitingIds.length === 0 && loadingNote !== null;
+    const nearVideo = loadingOnly && !isPhoneLayout() && !shortsOn && !fullscreen.isActive() && !nowPlayingEl.hidden;
+    const nowLoading = $('#now-loading');
+    nowLoading.hidden = !nearVideo;
+    nowLoading.textContent = nearVideo ? t(loadingNote === 'retry' ? 'videoRetry' : 'videoLoading') : '';
+    banner.hidden = (waitingIds.length === 0 && loadingNote === null) || nearVideo;
     banner.textContent =
       waitingIds.length === 0
         ? t(loadingNote === 'retry' ? 'videoRetry' : 'videoLoading')

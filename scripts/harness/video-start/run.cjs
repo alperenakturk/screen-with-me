@@ -44,8 +44,9 @@ async function firstFrame(page, ms = 15000) {
   while (Date.now() < end) {
     const t = await timing(page);
     note ??= await page.evaluate(() => {
-      const b = document.getElementById('waiting-banner');
-      if (!b || b.hidden || !/Loading the video/.test(b.textContent)) return null;
+      // A computer shows it in the "Now playing" row above the video; phones and the Shorts view in the notes.
+      const b = [document.getElementById('now-loading'), document.getElementById('waiting-banner')].find((e) => e && !e.hidden && /Loading the video/.test(e.textContent));
+      if (!b) return null;
       const r = b.getBoundingClientRect();
       const p = document.querySelector('#player iframe')?.getBoundingClientRect();
       const over = !!p && r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom;

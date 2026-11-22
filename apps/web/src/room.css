@@ -1100,6 +1100,17 @@ html:not(.shell) .shell-only {
   min-width: 0;
 }
 
+.now-loading {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+  border: 1px solid var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .now-title {
   font-weight: 600;
   white-space: nowrap;
