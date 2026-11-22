@@ -29,6 +29,17 @@ async function axe(page, where, exclude = []) {
   );
   const list = result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')}${v.id === 'color-contrast' ? ` [${n.any[0]?.message ?? ''}]` : ''}`).join(' | ')}`);
   check(list.length === 0, `${where}: axe finds nothing`, list.join('\n       '));
+  // CLAUDE.md §7 (WCAG 2.2 target size, not in axe's 2.1 tags): every visible button is at least 24 × 24 px
+  // (card QA4: the top bar's TR / EN buttons were 23 px high).
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('button, [role="button"]')]
+      .filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden' && (r.width < 23.5 || r.height < 23.5);
+      })
+      .map((b) => `${b.id ? '#' + b.id : b.tagName.toLowerCase()}${b.dataset.lang ? `[data-lang=${b.dataset.lang}]` : ''} ${Math.round(b.getBoundingClientRect().width)}×${Math.round(b.getBoundingClientRect().height)}`),
+  );
+  check(small.length === 0, `${where}: every button is at least 24 × 24 px`, small.join(', '));
 }
 
 const room = () => `a11y${Math.random().toString(36).slice(2, 7)}`;
@@ -49,9 +60,14 @@ async function join(page) {
     const ctx = await browser.newContext({ ...opts, bypassCSP: true });
     await ctx.addInitScript(`${ours} && (localStorage.setItem('lang', 'en'), localStorage.setItem('tipsSeen', '1'), localStorage.setItem('opt:autoInvite', '0'))`);
     const page = await ctx.newPage();
+    // QA4 (QA-14): our Permissions-Policy names only features the browser knows (Chromium logged "Unrecognized feature:
+    // 'bluetooth'" on every page).
+    const policy = [];
+    page.on('console', (m) => /Permissions-Policy/.test(m.text()) && policy.push(m.text()));
     await page.goto(SITE);
     await page.waitForSelector('.hm-first');
     await page.waitForTimeout(500);
+    check(policy.length === 0, `${label} home: no Permissions-Policy warning in the console`, policy.join(' | '));
     await axe(page, `${label} home`);
 
     await page.goto(`${SITE}/help.html`);

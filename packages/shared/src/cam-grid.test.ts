@@ -130,4 +130,11 @@ describe('camera fill (CAM4)', () => {
     expect(out.boxes[0]!.w / out.boxes[0]!.h).toBeCloseTo(16 / 9, 2);
     expect(out.usedW).toBeLessThan(900);
   });
+
+  it('a narrow window still makes a near-square grid, never one tall column (QA-12)', () => {
+    for (const [n, rows] of [[4, 2], [5, 2], [6, 2], [3, 2]] as const) {
+      const h = camNaturalHeight(n, 238, 2000, { minTileW: 120 });
+      expect(camFill(n, 238, h).rows.length).toBe(rows);
+    }
+  });
 });

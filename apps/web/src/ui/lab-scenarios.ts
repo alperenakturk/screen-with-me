@@ -92,6 +92,26 @@ async function withVideo(ctx: Ctx): Promise<string> {
   return say({ en: 'sync test playing', tr: 'senkron testi oynuyor' });
 }
 
+/** Card NX2: the hand remote's state (Test Lab command `hand.state`). */
+interface HandLab {
+  shown: boolean;
+  phase: string;
+  ready: number;
+  pausedAt: string | null;
+}
+async function hand(ctx: Ctx): Promise<HandLab> {
+  // The command's log text starts with "▶ " (the lab's mark for a command that ran).
+  return JSON.parse(String(await ctx.command('hand.state')).replace(/^[^{]*/, '')) as HandLab;
+}
+async function untilHand(ctx: Ctx, ok: (h: HandLab) => boolean, why: LabText, ms = 8000): Promise<void> {
+  const end = Date.now() + ms;
+  for (;;) {
+    if (ok(await hand(ctx))) return;
+    if (Date.now() > end) throw labFail(why);
+    await sleep(150);
+  }
+}
+
 const A_FRIEND_JOINS = { en: 'a fake friend joins', tr: 'sahte bir arkadaş girer' };
 const A_VIDEO_PLAYS = { en: 'a video plays', tr: 'bir video oynar' };
 
@@ -284,6 +304,47 @@ const SCENARIOS: Scenario[] = [
           await ctx.until(() => chatHas(text), { en: 'the message is missing', tr: 'mesaj eksik' });
           const n = () => ctx.room.members().length;
           await ctx.until(() => n() === 2, { en: `${n()} people`, tr: `${n()} kişi` });
+        },
+      },
+    ],
+  },
+  {
+    id: 'handSync',
+    title: { en: 'Hand-sync room: a film page watched in windows (3 people)', tr: 'Elle senkron odası: pencerelerde izlenen film sayfası (3 kişi)' },
+    help: {
+      en: 'Two fake friends join, one adds a film page; both press ✅ Ready, I press ▶ Start together (3-2-1), then one pauses everyone at 1:02:15. Without the extension the remote shows on my screen; with it only the room\'s state is checked.',
+      tr: 'İki sahte arkadaş girer, biri bir film sayfası ekler; ikisi ✅ Hazırım\'a basar, ben ▶ Birlikte başlat\'a basarım (3-2-1), sonra biri herkesi 1:02:15\'te durdurur. Eklentisizsem kumanda ekranımda görünür; eklentiyle yalnızca odanın durumu denetlenir.',
+    },
+    steps: [
+      { title: { en: 'two fake friends join', tr: 'iki sahte arkadaş girer' }, run: async (ctx) => (await addFriends(ctx, 2)).map((f) => f.name).join(', ') },
+      {
+        title: { en: 'a friend adds a film page', tr: 'bir arkadaş film sayfası ekler' },
+        run: async (ctx) => {
+          ctx.inRoom()[0]!.send({ t: 'load', media: { kind: 'page', url: `https://example.com/film-${stamp()}` } });
+          await ctx.until(() => shown('#external'), { en: 'the film page card never showed', tr: 'film sayfası kartı hiç görünmedi' });
+          return (await hand(ctx)).shown ? say({ en: 'the hand remote shows', tr: 'el kumandası görünüyor' }) : say({ en: 'extension here: remote hidden (right)', tr: 'eklenti var: kumanda gizli (doğru)' });
+        },
+      },
+      {
+        title: { en: 'both friends press ✅ Ready: 2 of 3', tr: 'iki arkadaş ✅ Hazırım\'a basar: 3 kişiden 2' },
+        run: async (ctx) => {
+          for (const f of ctx.inRoom().slice(0, 2)) f.send({ t: 'hand', op: 'ready' });
+          await untilHand(ctx, (h) => h.ready === 2, { en: 'the ready count never reached 2', tr: 'hazır sayısı 2\'ye hiç ulaşmadı' });
+        },
+      },
+      {
+        title: { en: 'I press ▶ Start together: 3-2-1, then playing', tr: 'ben ▶ Birlikte başlat\'a basarım: 3-2-1, sonra oynuyor' },
+        run: async (ctx) => {
+          await ctx.command('hand.start');
+          await untilHand(ctx, (h) => h.phase === 'countdown', { en: 'no countdown', tr: 'geri sayım yok' }, 3000);
+          await untilHand(ctx, (h) => h.phase === 'playing' && h.ready === 0, { en: 'the countdown never ended', tr: 'geri sayım hiç bitmedi' }, 8000);
+        },
+      },
+      {
+        title: { en: 'a friend pauses everyone at 1:02:15', tr: 'bir arkadaş herkesi 1:02:15\'te durdurur' },
+        run: async (ctx) => {
+          ctx.inRoom()[1]!.send({ t: 'hand', op: 'pause', at: '1:02:15' });
+          await untilHand(ctx, (h) => h.phase === 'paused' && h.pausedAt === '1:02:15', { en: 'the pause never showed', tr: 'durdurma hiç görünmedi' });
         },
       },
     ],

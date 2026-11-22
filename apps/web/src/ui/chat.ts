@@ -83,8 +83,9 @@ export function createChatPanel(
     const hidden = lines.filter((line) => line.kind === 'system' && !line.note).length;
     eventsButton.textContent = showEvents ? t('eventsHide') : hidden ? t('eventsShowN', { n: hidden }) : t('eventsShow');
     eventsButton.title = t('eventsTitle');
-    // Nothing to show yet: no button (it read as a control with no purpose in an empty chat, first-look review).
-    eventsButton.hidden = !showEvents && hidden === 0;
+    // Nothing to show or hide yet: no button (it read as a control with no purpose in an empty chat, first-look review;
+    // card QA4: also while shown, as on a phone, where it said "Hide activity" over an empty chat).
+    eventsButton.hidden = hidden === 0;
   };
   eventsButton.addEventListener('click', () => {
     showEvents = !showEvents;
@@ -253,7 +254,8 @@ export function createChatPanel(
     const { message } = line;
     if (message.deleted) {
       const own = personOf(message.deleted.by) === personOf(message.by);
-      const text = own ? t('chat.deleted', { name: message.by.name }) : t('chat.deletedByHost', { host: message.deleted.by.name, name: message.by.name });
+      // QA4 (QA-10): my own deleted message says "You", as everywhere else.
+      const text = own ? (isMe(message.by) ? t('chat.deletedMine') : t('chat.deleted', { name: message.by.name })) : t('chat.deletedByHost', { host: message.deleted.by.name, name: message.by.name });
       return el('li', { class: `chat-deleted${message.to ? ' private' : ''}`, 'data-id': message.id }, el('span', {}, el('time', {}, time(message.at)), ' ', text));
     }
     const mine = message.by.id === myId();

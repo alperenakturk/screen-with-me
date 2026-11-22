@@ -117,6 +117,22 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Rate the film: start the poll', tr: 'Filmi puanla: anketi başlat' },
     help: { en: 'As the host, starts "⭐ Rate the film" for everyone, also outside the film page (where the rail shows the button only in the extension). Everyone gets the five questions; the results show when all have answered.', tr: 'Yönetici olarak "⭐ Filmi puanla"yı herkes için başlatır, film sayfası dışında da (ray düğmeyi yalnızca eklentide gösterir). Herkese beş soru gelir; herkes cevaplayınca sonuçlar görünür.' },
   },
+  'hand.state': {
+    title: { en: 'Watch in a window: state', tr: 'Pencerede izle: durum' },
+    help: { en: 'Writes the hand remote into the log: whether it shows (only without the extension, on a film page), the phase (idle, countdown, playing, paused), how many are ready of how many, whether the film window and the floating remote are open.', tr: 'El kumandasını kayda yazar: görünüyor mu (yalnızca eklentisiz, film sayfasında), aşama (bekliyor, geri sayım, oynuyor, durdu), kaç kişiden kaçı hazır, film penceresi ve yüzen kumanda açık mı.' },
+  },
+  'hand.ready': {
+    title: { en: 'Watch in a window: ✅ I\'m ready (again: undo)', tr: 'Pencerede izle: ✅ Hazırım (yine: geri al)' },
+    help: { en: 'Presses ✅ for me on the film page now in the room; everyone sees the count go up.', tr: 'Odadaki film sayfası için benim yerime ✅\'e basar; herkes sayının arttığını görür.' },
+  },
+  'hand.start': {
+    title: { en: 'Watch in a window: ▶ Start together', tr: 'Pencerede izle: ▶ Birlikte başlat' },
+    help: { en: 'Starts the 3-2-1 for everyone (server time); on "Together!" each person presses play on their own film.', tr: 'Herkes için 3-2-1\'i başlatır (sunucu saati); "Birlikte!" yazınca herkes kendi filminde oynat\'a basar.' },
+  },
+  'hand.pause': {
+    title: { en: 'Watch in a window: ⏸ Pause everyone (time: 1:02:15)', tr: 'Pencerede izle: ⏸ Herkesi durdur (süre: 1:02:15)' },
+    help: { en: 'Asks everyone to pause, with the time written after it if any (e.g. 1:02:15).', tr: 'Herkesten durdurmasını ister; arkasına bir süre yazılırsa onu da gösterir (ör. 1:02:15).' },
+  },
   'film.rate.state': {
     title: { en: 'Rate the film: state', tr: 'Filmi puanla: durum' },
     help: { en: 'Writes the poll into the log: whether ⭐ shows on the rail, the poll, which window is open (questions, waiting, results), the question, how many answered and the results.', tr: 'Anketi kayda yazar: rayda ⭐ görünüyor mu, anket, hangi pencere açık (sorular, bekleme, sonuçlar), hangi soru, kaç kişi cevapladı ve sonuçlar.' },

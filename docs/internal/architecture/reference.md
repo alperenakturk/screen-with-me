@@ -652,7 +652,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Security headers live in `apps/web/public/_headers` (CSP: scripts only from us + YouTube; no inline scripts, so
   static pages load `extension.js` / `gizlilik.js` / `offline.js`; if you add a third-party script, image or frame host,
   add it to the CSP). `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
-  refuses to run in any frame except the extension overlay (`isShell`).
+  refuses to run in any frame except the extension overlay (`isShell`). `Permissions-Policy` names only features
+  Chromium knows (QA4 dropped `bluetooth`, which logged "Unrecognized feature" on every page; `a11y/run.cjs` checks).
 - **Shell (room overlay, `packages/shared/src/shell.ts`):** when a `page` opens in the room, the site sends
   `{source:'screenwithme-site', type:'go', roomId, url}` → site-bridge → background `site-go` (records the tab in
   `shells`, `storage.session`) → the tab goes to the film page. The person who opened it goes there directly; others
@@ -1161,7 +1162,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   The games hall is `role="dialog"` with plain buttons; the XOX board a named group, cells "Row r, column c, X /
   empty". The room name is the page's `h1`. New UI: give buttons a name, keep focus rings (`:focus-visible`), never
   `outline: none`, keep white text on a button ≥ 4.5:1, targets ≥ 24 px. Harness `scripts/harness/a11y/run.cjs` (axe
-  WCAG 2.1 A + AA + a keyboard tour) runs in CI; locally `npm i --no-save axe-core@4.10.2` once.
+  WCAG 2.1 A + AA, every visible button ≥ 24 × 24 px on each page it opens (QA4: the top bar's TR / EN were 23 px;
+  `.lang button` has `min-height: 24px`), + a keyboard tour) runs in CI; locally `npm i --no-save axe-core@4.10.2` once.
 - **Tablets (card T, 0.9.96.10, owner's pick B, `docs/internal/design/tablet.md`):** `device.ts` `isTabletUpright()`
   (touch, no mouse, not `isPhoneLayout`, upright by width like `sideways` so the keyboard never flips it, ≥ 701 px) sets
   `<html class="tablet-up">` (`onTabletUpright`). `apps/web/src/tablet.css` is a lazy stylesheet (loaded by `checkTablet`
@@ -1360,7 +1362,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   else mute / unmute via 🎙) and a line naming the key; the push-to-talk key works while it is in front, and its blur
   ends talking. The room window's own blur ends talking unless the focus went to the talk window (checked 60 ms
   later). It closes from the same button or when I leave voice. Needs a click, no permission, no extension, nothing
-  over the YouTube player. Harness `voice/run.mjs` (opens it, B in it talks, closes).
+  over the YouTube player. NX2's floating film remote is a separate window of the same kind (one per page: opening one
+  closes the other). Harness `voice/run.mjs` (opens it, B in it talks, closes).
   **Focus after a click in the YouTube player (VC1, with R26):** R26 takes the keyboard focus back from the player's
   frame after a click there; doing it at once ended a drag on YouTube's own volume slider. `fullscreen.ts`
   `focusBackFrom` now watches the player's volume / mute: unchanged after 400 ms → focus back (Enter etc. work again);
@@ -2459,7 +2462,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   loses at most a quarter, `cropShare`); the row count with the most cover minus half a point per point of crop wins
   (ties: fewer rows); `rowCount` forces a strip. `camNaturalHeight(n, w, maxH, { minTileW })`: a window with no set
   height is as tall as its rows of 4:3 tiles, with as few rows as keep each tile ≥ `minTileW` (cam-float passes
-  max(120, 9 % of the page)). A fresh window's width grows with the count (`DEFAULT_SHARE`: 1 → 20 % of the page,
+  max(120, 9 % of the page); QA-12: never more than a near-square grid allows, so a narrow window on an upright tablet
+  gets 2 × 2, not one tall column). A fresh window's width grows with the count (`DEFAULT_SHARE`: 1 → 20 % of the page,
   2 → 30 %, 3 → 36 %, 4 → 30 % as 2 × 2 …, ≤ `ROW_MAX_SHARE`; fullscreen × 1.3). (2) **Chrome:** `PAD` 3 px frame,
   `TILE_GAP` 4 px; the title strip (`.cam-bar`) lies over the top of the pictures (absolute, a dark gradient) and shows
   on `:hover` / `:focus-within` / `.dragging`, always on a touch screen with no mouse (`html.is-touch:not(.has-mouse)`)
@@ -2724,6 +2728,39 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `film.rate` (start it anywhere, host only) / `film.rate.state`; unit `film-rate.test.ts`; e2e
   `scripts/e2e/film-rate.mjs`; harness `scripts/harness/film-rate/run.cjs` (CI `site`); the embed harness clicks ⭐ on
   the film page; shots `rate-ask`, `rate-results`.
+- **Watch in a window (card NX2, 22 Nov 2026; owner's pick A; `packages/shared/src/hand-sync.ts`, site
+  `ui/hand-sync.ts`, a lazy chunk with its own `TEXT`):** a film page (`media.kind === 'page'`) for people without the
+  extension (Firefox / Safari / phones too). A page can't read or control another site's video, so sync is by hand.
+  Extension users see no change (`#external-ext`, the overlay). **Adding:** `#ext-dialog` offers 🧩 Get the extension
+  and **🪟 Watch in a window** (`#ext-window`, was "Add anyway"): it adds the item and, in the same click (pop-up
+  rules), opens the film window when it plays now (`pendingUrl`; the chunk is preloaded when the dialog opens).
+  **Film window** (`openFilmWindow`): `window.open('', 'sidelit-film-<hash of the url>', 'popup,width=⅔ availWidth,
+  height=availHeight,left,top')` (phones: a tab), then, when it's our blank window, `opener = null` (the film site
+  can't navigate the room tab) and `location = url`; only http(s). Once the opener is cut the room may neither navigate
+  nor close that window, nor find it by name again (Chrome refuses: measured), so the handle serves only `closed`
+  (a 1 s poll flips "Show the film window" back to "Open the film") and `focus`, and only for the film page it was
+  opened for; another film page opens a window of its own (security review 5, R5-7). After a reload of the room tab
+  "Open the film" opens a new window too. **The remote** (`#hand` in `#external-noext`, built by the chunk): status line, "Ready: n of m · names", ✅ I'm ready
+  / ↩ Not ready yet, ▶ Start together, "We're at" (`1:02:15`) + ⏸ Pause everyone, 📌 Floating remote, the accuracy
+  note; the install steps fold into a `<details>` (`hand.extMore`). Phones hide everything but the buttons and status
+  (`html.phone` rules in `room.css`; tablets drop the accuracy note, short screens the intro too). **Server:** `{t:'hand', op: 'ready'|'unready'|'start'|'pause', at?}` (protocol
+  copies known ops; `at` only for pause and only through `cleanHandAt`: `m:ss` / `h:mm:ss`). Only while a film page
+  is on; start / pause are the host's in a locked room (`hostOnly`, `not_host`); `commandLimit`. `applyHand` (pure,
+  unit tested): ready ticks per browser key (ticks of people no longer here drop on each press, at most `HAND_READY_MAX` 100; R5-3); start = `startAt` now + `HAND_LEAD_MS` (3.5 s), once at a time, clears
+  ticks and pause; pause = `{by, at?, ts}`, clears start and ticks; a new item starts fresh. Stored as `hand` (keys
+  never leave), broadcast as `{t:'hand', hand: HandSync | null}` with ready as the member ids of people here
+  (`publicHand`), re-broadcast on every join (a reconnect keeps its tick), deleted when another item comes on
+  (`publicHand()` notices; privacy.html "Watch in a window"). **Client:** phases `idle / countdown / playing / paused`
+  (`handPhase`, server time); a new `startAt` runs the room's 3-2-1 (`runCountdown`, shared with the video countdown),
+  a `tick` sound per number and `filmTime` on "Together!", the tab title counts, phones vibrate; a pause plays
+  `homeCall` and writes a grey activity line. **Floating remote:** 📌 opens a Document Picture-in-Picture window of the chunk's own (300 × 200, same API as
+  the PTT1 talk window; a page has one, so it replaces the talk window if that is open): status, the big countdown
+  number, Ready / Start / Pause. Hidden where `documentPictureInPicture` is missing (Firefox, Safari, phones, the
+  overlay iframe). The room page's budget kept it out of `talk-window.ts`. **Tests:**
+  `hand-sync.test.ts`, e2e `hand.mjs` (3 people, ids not keys, one countdown, typed time, lock, reconnect, late
+  joiner, new item), harness `hand/run.cjs` (dialog → window with `opener` null, 3 of 3, 3-2-1, pause, fit at 1366 /
+  1920 / phone, the floating remote), Test Lab `hand.state` / `hand.ready` / `hand.start` / `hand.pause` and 🧪
+  scenario `handSync` ("Hand-sync room": two fake friends, a film page, ready, start, pause).
 - **Simpler room (0.9.93.13, card 6, owner's picks C + D):** `ui/room-more.ts` `roomMoreItems` = the room's "⋯ More"
   list (games (phones), film time (host), save, recap, shortcuts (computer), sync test (dimmed while something plays),
   rules; R9, 0.9.97.16: nothing else, Help · Feedback · Privacy are one small line at the foot of the profile menu,
@@ -2736,7 +2773,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Tabs:** 💬 Chat, 🎵 Queue, 👥 People (equal widths); 👤 Profile is not a tab: the button at the top right (my
   avatar; ⚙️ Settings sits right of it, the only settings entry point since 0.9.87) opens a menu below it (`.profile-pop`; closes on outside click/Esc;
   in the shell the hole closes while it is open). Everyone starts on 💬 Chat; a reload in the same tab keeps the tab
-  (`sessionStorage` `tab:<room>`).
+  (`sessionStorage` `tab:<room>`). A tab the person picks before the room's first answer is kept: the first-tab choice (`chooseFirstTab`) does not take it back (a capture-phase click on `[data-tab]` sets `tabChosen`; harness `scripts/harness/tab-early`, CI `site`).
 - **Room UI 0.9.80 (user chose 1B 2C 3B 4A 5A, design page `oda-arayuzu`):**
   - **Chat bubbles** (`ui/chat.ts`): mine on the right in the accent color (no avatar), others on the left with avatar
     + name; consecutive messages from the same person within 3 min merge (`.cont`); room actions centered between thin
@@ -2768,8 +2805,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     2 s (`rate_limited`). Client (`ui/chat.ts`): `⋯` (`.chat-more`, shown on hover / focus) on lines I may delete
     (`isMe`: my member id or my person key; `amHost` for others' room messages) opens `.chat-menu` ("🗑 Delete for
     everyone", `menuKeys`), a long press (500 ms touch timer, or `contextmenu` from touch) opens it on a phone; a
-    question (`confirmDialog`), then the send. A deleted message draws as `li.chat-deleted` ("Alex deleted a message"
-    / "Alex (host) deleted Sam's message", not a `.chat-line`, so unread counters skip it) and breaks bubble grouping.
+    question (`confirmDialog`), then the send. A deleted message draws as `li.chat-deleted` ("Alex deleted a message",
+    to its writer "You deleted a message" (`chat.deletedMine`, QA4) / "Alex (host) deleted Sam's message", not a `.chat-line`, so unread counters skip it) and breaks bubble grouping.
     Test Lab `chat.delete` (deletes my newest message, no question). e2e `chat-delete.mjs`; harness
     `scripts/harness/chat-delete` (CI `site`); shots screen `chat-delete`.
   - **A game table in the chat (card GN1, 21 Nov 2026):** a `tables` message with `opened` posts `li.chat-game`
@@ -3031,7 +3068,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (sticky, also the list's bottom padding); sideways the category column is tighter and scrolls as the last resort;
   upright the "⚙️ Settings" title shows. Settings categories share plain buttons (no `primary`), the host line
   (`settings.youAreHost`) in Room (`#room-host-line`) and Film time, "Feedback" styled as a link, and the room-name
-  placeholder `roomNameExample` ("e.g. {name}"). Generated names follow the page language (`friendlyRoomName(id,
+  placeholder `roomNameExample`, a fixed example ("e.g. Friday film club" / "Örn. Cuma film kulübü"; QA4: the room's
+  own generated name there read as a name already set; `settings/run.cjs` checks). Generated names follow the page language (`friendlyRoomName(id,
   lang())`, 32 × 32 Turkish words); `percent()` in `i18n.ts` writes "%70" in Turkish. Phones never show the top bar's
   🧩 Extension link (`styles.css`); the extension page shows a "for computers" note and a quiet download on
   `(hover: none) and (pointer: coarse)`. The Test Lab drawer lies over the room on a touch screen without a mouse (no
@@ -3078,7 +3116,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   BH7: never in the film page's overlay (`isShell`): its session storage is its own partition kept for the whole tab, so it
   held the name of the last film-page visit after a rename on the main site; the overlay reads the shared record only.
 - **Room actions in chat:** always written but hidden by default; voice join / leave are room actions too (0.9.88); "Hareketleri göster (N)" at the top right of the
-  chat (`localStorage` `opt:chatEvents`). The old setting was removed.
+  chat (`localStorage` `opt:chatEvents`). The old setting was removed. The button shows only once there is a room
+  action to show or hide (QA4: a phone, where they are shown by default, said "Hide activity" over an empty chat;
+  `phone/run.cjs` checks).
 - **Disable emojis (`settings.noReactions`):** host only; the server drops reactions (host included); site
   `.no-reactions`, extension `.no-react` hide the emoji bar.
 - **Emoji bar:** 8 fixed slots per page (missing ones stay empty so neighbouring buttons don't move); no "+",

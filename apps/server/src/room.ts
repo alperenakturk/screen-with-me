@@ -51,6 +51,7 @@ import {
 import { readMemory, rememberPlayed, sameFeed, type FeedInfo, type FeedMemoryEntries } from '@swm/shared/feed';
 import { applyRoomAction, freshItem, freshRoom, initialRoom, setItemTitle, TITLE_MAX_AGE_MS, type RoomAction, type RoomData } from '@swm/shared/room-logic';
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
+import { applyHand, publicHand, type HandState } from '@swm/shared/hand-sync';
 import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateAnswer, type RatePerson } from '@swm/shared/film-rate';
 import { chooseFacts, freshRecaps, RECAP_ASK_GAP_MS, RECAP_COUNTDOWN_MS, RECAP_READY_MS, RECAP_MAX_AGE_MS, recapShowEnd, RECAPS_KEEP, RECAPS_KEEP_SAVED, SESSION_GAP_MS, StatsTracker, type Recap, type RecapShow, type StatsData } from '@swm/shared/recap';
 import { PollHub, readCapped } from './fallback.ts';
@@ -304,6 +305,8 @@ export class Room extends DurableObject<Env> {
   private recapShow: (RecapShow & { resume: boolean }) | null = null;
   /** Card FR1: the film poll; `answers` and `expect` are browser keys and never leave the server. */
   private filmRate: { pub: FilmRate; answers: Record<string, RateAnswer>; expect: string[] } | null = null;
+  /** Card NX2: the hand remote of the film page now in the room; `ready` holds browser keys and never leaves. */
+  private hand: HandState | null = null;
   /** Card RC1: last "ask the host" per person key (in memory only, never stored). */
   private recapAsks = new Map<string, number>();
   /** Card RC1: the last together-seconds told to the room (`recap-status` goes out when it moves). */
@@ -441,6 +444,7 @@ export class Room extends DurableObject<Env> {
       this.feed = (await ctx.storage.get<FeedInfo>('feed')) ?? null;
       this.recapShow = (await ctx.storage.get<RecapShow & { resume: boolean }>('recapShow')) ?? null;
       this.filmRate = (await ctx.storage.get<NonNullable<typeof this.filmRate>>('filmRate')) ?? null;
+      this.hand = (await ctx.storage.get<HandState>('hand')) ?? null;
       this.feedMemory = readMemory(await ctx.storage.get('feedMemory'), Date.now());
       this.tvTokens = (await ctx.storage.get<Record<string, TvToken>>('tvTokens')) ?? {};
       this.memberIds = (await ctx.storage.get<Record<string, { cid: string; at: number }>>('memberIds')) ?? {};
@@ -926,6 +930,19 @@ export class Room extends DurableObject<Env> {
         await this.saveFilmRate();
         return;
       }
+      case 'hand': {
+        // Card NX2: only for a film page (people watching it in their own windows); a locked room keeps start /
+        // pause to the host like every other playback command. Ready is anyone's.
+        const item = this.room.state.item;
+        if (!item || item.media.kind !== 'page') return;
+        if ((message.op === 'start' || message.op === 'pause') && this.settings.hostOnly && !this.isHost(ws)) return this.sendTo(ws, { t: 'error', code: 'not_host' });
+        const next = applyHand(this.hand, { op: message.op, key: keyOf(attachment), name: me.name, item: item.id, now: Date.now(), present: this.joined().map((j) => keyOf(j)), ...(message.at ? { at: message.at } : {}) });
+        if (!next) return;
+        this.hand = next;
+        await this.ctx.storage.put('hand', next);
+        this.broadcastHand();
+        return;
+      }
       case 'rate-end': {
         const poll = this.liveFilmRate();
         if (!poll) return;
@@ -1202,6 +1219,7 @@ export class Room extends DurableObject<Env> {
       this.statsDirty = false;
       this.recaps = [];
       this.filmRate = null;
+      this.hand = null;
       this.waits.restore({ notReady: [], cooldownUntil: [], waitingFor: [], waitingSince: null });
       this.emptySince = null;
       this.tables = [];
@@ -1554,6 +1572,23 @@ export class Room extends DurableObject<Env> {
     return this.filmRate;
   }
 
+  /** Card NX2: the hand remote of the film page now in the room, as everyone may see it (null for another item). */
+  private publicHand(): ReturnType<typeof publicHand> | null {
+    const item = this.room.state.item;
+    if (!this.hand) return null;
+    if (!item || this.hand.item !== item.id) {
+      // Another item plays now: the old film page's ticks go (privacy.html: kept while that film page is on).
+      this.hand = null;
+      void this.ctx.storage.delete('hand').catch((error: unknown) => logError('room: hand', error));
+      return null;
+    }
+    return publicHand(this.hand, this.joined().map((j) => ({ id: j.id, key: keyOf(j) })));
+  }
+
+  private broadcastHand(): void {
+    this.broadcast({ t: 'hand', hand: this.publicHand() });
+  }
+
   /** Card FR1: stores the poll (it must outlive the object's sleep) and tells everyone what they may see. */
   private async saveFilmRate(): Promise<void> {
     if (this.filmRate) await this.ctx.storage.put('filmRate', this.filmRate);
@@ -1784,6 +1819,8 @@ export class Room extends DurableObject<Env> {
     this.sendBans();
     // R12: the host (any of their tabs) sees who is waiting at the door; those waiting learn a host is here.
     if (this.settings.knock || this.knockers().length) this.sendKnocks();
+    // Card NX2: the newcomer's ready tick (kept by browser) shows again under their new member id.
+    if (this.publicHand()) this.broadcastHand();
     // My phone / computer learns that my TV is here (and a phone joining later learns it too).
     if (attachment.tv) for (const other of this.personSockets(myKey, ws)) this.sendTo(other, { t: 'tv', op: 'present', value: true });
     else if (this.tvSockets(myKey).length) this.sendTo(ws, { t: 'tv', op: 'present', value: true });
@@ -2701,7 +2738,7 @@ export class Room extends DurableObject<Env> {
 // ClientMessage'ın tüm türlerinin yukarıda ele alındığını derleyiciye kontrol ettirir.
 type _Handled = Exclude<
   ClientMessage['t'],
-  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'rate-start' | 'rate-answer' | 'rate-end' | 'chat-older' | 'chat-delete' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | RoomAction['t']
+  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | RoomAction['t']
 >;
 const _exhaustive: [_Handled] extends [never] ? true : never = true;
 void _exhaustive;
