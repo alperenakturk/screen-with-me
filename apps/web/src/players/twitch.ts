@@ -147,7 +147,8 @@ function twitchVideo(frame: HTMLIFrameElement, url: string, onError: () => void)
         const state = (typeof data.params === 'object' && data.params !== null ? data.params : {}) as Record<string, unknown>;
         if (typeof state.duration === 'number' && Number.isFinite(state.duration) && state.duration > 0) duration = state.duration;
         if (typeof state.muted === 'boolean') muted = state.muted;
-        if (typeof state.volume === 'number') volume = state.volume;
+        // Security review 5, R5-5: only a real 0–1 number.
+        if (typeof state.volume === 'number' && Number.isFinite(state.volume)) volume = Math.min(1, Math.max(0, state.volume));
         if (typeof state.currentTime === 'number' && Number.isFinite(state.currentTime)) {
           time = state.currentTime;
           timeAt = performance.now();

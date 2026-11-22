@@ -573,7 +573,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `canPlayType('application/vnd.apple.mpegurl')`), else loads `players/hls.ts` with `loadChunk` (hls.js 1.7.4 light
   build, Apache-2.0, ≈ 115 kB gz, only for a room that plays HLS; `third-party-notices.txt`), which attaches the stream
   to the same `<video>` (`enableWorker: false`: `worker-src` has no `blob:`), so the engine syncs it like a file. hls.js
-  fetches the playlist and pieces itself: CSP `connect-src 'self' https:`, and the stream's host must send CORS. A
+  fetches the playlist and pieces itself: CSP `connect-src 'self' https:` on the room's path only (`/r/*` in
+  `_headers`, which first removes the general policy with `! Content-Security-Policy`; every other page keeps
+  `connect-src 'self'`, security review 5, R5-1), and the stream's host must send CORS. A
   fatal hls.js error shows the player error. `players/hls-light.d.ts` types the light build. Test Lab `player.hls`.
   Harness: `players/run.cjs` plays a real VP9 fMP4 stream (`scripts/harness/players/hls/`, served at a fake https
   host) with one person forced onto hls.js and one native; a seek reaches the other.
@@ -586,7 +588,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Sidelit/1.0`), cached 1 h per words, `SEARCH_LIMIT`. `packages/shared/src/radio.ts` `parseRadioBrowser` keeps https
   streams with `lastcheckok`, no HLS, codec MP3 / AAC / AAC+ / OGG / OPUS, deduped, ≤ `RADIO_RESULTS` 20;
   `parseRadioAnswer` checks the answer again in the page. A station is `{kind:'radio', url}` (optional kind, https only,
-  `isPublicMedia`; the `load` / `enqueue` title is accepted for it: the station's name). `players/radio.ts` (lazy): a
+  `isPublicMedia`; the `load` / `enqueue` title is accepted for it: the station's name, which the server's `withHost`
+  follows with the stream's host, "Station · stream.example", security review 5, R5-4). `players/radio.ts` (lazy): a
   `<video>` with `AUDIO_POSTER`, class `radio-stream`; a live stream has nothing to seek, so it reports the engine's
   own time; play opens the stream fresh (`src` = url), pause closes it (`src` removed). Its own commands report
   their play / pause event (the engine counts the events its commands cause; the Twitch / Kick `follower` does the
