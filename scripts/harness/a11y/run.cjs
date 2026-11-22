@@ -148,6 +148,15 @@ async function join(page) {
     await page.reload();
     await page.waitForSelector('.room');
     await page.waitForTimeout(2500);
+    // Card SET1: on a computer the room opens with the search box focused (ready to type). A keyboard walk from the
+    // top of the page still starts at "Skip to the video": move the starting point to the page itself first.
+    const ready = await page.evaluate(() => document.activeElement?.id);
+    check(ready === 'media-input', 'keyboard: the room opens with the search box focused (card SET1)', ready);
+    await page.evaluate(() => {
+      document.body.tabIndex = -1;
+      document.body.focus();
+      document.body.removeAttribute('tabindex');
+    });
     const stops = [];
     for (let i = 0; i < 40; i++) {
       await page.keyboard.press('Tab');
