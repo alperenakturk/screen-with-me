@@ -179,7 +179,11 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'sources.state': {
     title: { en: 'Search sources: the chosen one and the last search', tr: 'Arama kaynakları: seçili olan ve son arama' },
-    help: { en: 'Writes the ⠿ source (YouTube, Vimeo, podcasts or the web), whether Vimeo search is on at the server and the last search into the log.', tr: '⠿ kaynağını (YouTube, Vimeo, podcast ya da web), Vimeo aramasının sunucuda açık olup olmadığını ve son aramayı kayda yazar.', },
+    help: { en: 'Writes the ⠿ source (YouTube, Vimeo, podcasts or the web), whether Vimeo search is on at the server, the last search, whether the search box has the focus (on a computer it gets it when the room opens) and any old remembered source (there should be none: every room opens with YouTube) into the log.', tr: '⠿ kaynağını (YouTube, Vimeo, podcast ya da web), Vimeo aramasının sunucuda açık olup olmadığını, son aramayı, imlecin arama kutusunda olup olmadığını (bilgisayarda oda açılınca oraya gelir) ve eski hatırlanan kaynağı (olmamalı: her oda YouTube ile açılır) kayda yazar.', },
+  },
+  'settings.resetState': {
+    title: { en: "This browser's Sidelit data", tr: 'Bu tarayıcıdaki Sidelit verisi' },
+    help: { en: 'Writes how many things this site keeps in this browser and their names into the log. After Settings → About → "Reset this browser\'s Sidelit data" only a few new ones are there (e.g. the new browser id).', tr: 'Sitenin bu tarayıcıda tuttuğu kayıtların sayısını ve adlarını kayda yazar. Ayarlar → Hakkında → "Bu tarayıcıdaki Sidelit verilerini sıfırla" sonrasında yalnızca birkaç yeni kayıt olur (ör. yeni tarayıcı kimliği).' },
   },
   'sources.picker': {
     title: { en: '"What are we watching?": where it sits and what it shows', tr: '"Ne izliyoruz?": nerede duruyor, ne gösteriyor' },

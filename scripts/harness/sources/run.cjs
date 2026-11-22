@@ -48,6 +48,12 @@ const VIMEO_ITEMS = [
     await page.fill('#name', label === 'computer' ? 'Alex' : 'Sam');
     await page.click('#name-form button.primary');
     await page.waitForSelector('.room');
+    // Card SET1: the room opens with YouTube search ready: on a computer the box has the focus (no keyboard on a phone).
+    const ready = await page
+      .waitForFunction(() => document.activeElement?.id === 'media-input', null, { timeout: phone ? 2500 : 6000 })
+      .then(() => true)
+      .catch(() => false);
+    check(phone ? !ready : ready, `${label}: the room opens with the search box ${phone ? 'not focused (no keyboard popping up)' : 'focused'}`);
     await page.waitForTimeout(800);
     const showSearch = async () => {
       await phoneReady(page);
@@ -127,15 +133,21 @@ const VIMEO_ITEMS = [
     await page.click('#media-sources');
     await page.waitForSelector('#sources-pop:not([hidden])');
 
-    // 2. Vimeo: the pick sticks (also after a reload); words search Vimeo; a result plays in our Vimeo player.
+    // 2. Vimeo: the pick lasts for this page; card SET1: a reload is back on YouTube (the pick is never remembered, an
+    // old remembered one is removed). Words search Vimeo; a result plays in our Vimeo player.
     await page.click('.sources-tile[data-source="vimeo"]');
     const placeholder = await page.getAttribute('#media-input', 'placeholder');
     check(/Vimeo/.test(placeholder), `${label}: the box now says it searches Vimeo`, placeholder);
+    await page.evaluate(() => localStorage.setItem('searchSource', 'vimeo'));
     await page.reload();
     await page.waitForSelector('.room');
     await page.waitForTimeout(600);
     await showSearch();
-    check((await page.evaluate(() => localStorage.getItem('searchSource'))) === 'vimeo' && /Vimeo/.test(await page.getAttribute('#media-input', 'placeholder')), `${label}: the source sticks after a reload`);
+    const fresh = JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('sources.state')).text)).replace(/^[^{]*/, ''));
+    check(fresh.source === 'youtube' && fresh.oldPick === null && !/Vimeo/.test(await page.getAttribute('#media-input', 'placeholder')) && fresh.focused === !phone, `${label}: after a reload the search is YouTube again, the old remembered pick is removed`, JSON.stringify(fresh));
+    await page.click('#media-sources');
+    await page.waitForSelector('#sources-pop:not([hidden])');
+    await page.click('.sources-tile[data-source="vimeo"]');
     await page.fill('#media-input', 'light film');
     await page.press('#media-input', 'Enter');
     await page.waitForSelector('#search-results .search-row', { timeout: 8000 }).catch(() => {});
@@ -249,7 +261,7 @@ const VIMEO_ITEMS = [
     const [tk] = await Promise.all([ctx.waitForEvent('page', { timeout: 5000 }).catch(() => null), page.click('.sources-tile[data-source="tiktok"]')]);
     const tkUrl = tk ? new URL(tk.url() === 'about:blank' ? (await tk.waitForURL(/tiktok\.com/, { timeout: 5000 }).catch(() => null), tk.url()) : tk.url()) : null;
     check(!!tkUrl && tkUrl.hostname === 'www.tiktok.com' && tkUrl.pathname === '/search' && tkUrl.searchParams.get('q') === 'dance', `${label}: ♪ TikTok opens TikTok's search for the words in a new tab`, tkUrl?.toString());
-    check((await page.evaluate(() => localStorage.getItem('searchSource'))) === 'vimeo', `${label}: ♪ TikTok is a door, not a source (the pick stays)`);
+    check(/"source":"vimeo"/.test((await page.evaluate(async () => (await window.__swmLab.run('sources.state')).text))), `${label}: ♪ TikTok is a door, not a source (the pick stays)`);
     if (tk) await tk.close();
     await page.bringToFront();
     await page.evaluate((link) => navigator.clipboard.writeText(link), TIKTOK_LINK);

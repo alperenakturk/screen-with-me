@@ -1,6 +1,8 @@
 import { t, type I18nKey } from '../i18n.ts';
 import { debugHooks } from '../debug-lab.ts';
+import { isPhoneLayout, isTouch } from '../device.ts';
 import { flashHint } from './hint.ts';
+import { setReadyBox } from './keys.ts';
 import { loadChunk } from './lazy.ts';
 import type { Picker } from './sources-pop.ts';
 
@@ -8,7 +10,8 @@ import type { Picker } from './sources-pop.ts';
  * Card SRC1: the ⠿ Sources button beside the link box (computer room and the phone's 🔍 Search tab) picks what typed
  * words search: YouTube (today's search), Vimeo (our Worker asks Vimeo; "not available yet" without the `VIMEO_TOKEN`
  * secret), 🎙 podcasts (card SRC2), 📻 radio stations (card SRC3) or the web (a new tab with one general search engine; back in the room a hint says
- * to paste the link). The pick sticks per device (`searchSource`). No in-page browser, no site list, no site filter:
+ * to paste the link). Card SET1 (owner, 22 Nov 2026): the pick lasts for this page only; every room opens with
+ * YouTube search (the old remembered `searchSource` key is removed). No in-page browser, no site list, no site filter:
  * Sidelit stays a neutral sync tool. Test Lab: `sources.state` (the source, Vimeo on or off, the last search).
  *
  * Card SRC2: ⠿ (and the empty room's "🔍 Search a video") opens "What are we watching?", a big grid of tiles with
@@ -19,7 +22,8 @@ import type { Picker } from './sources-pop.ts';
  */
 export type Source = 'youtube' | 'vimeo' | 'podcasts' | 'radio' | 'web';
 const SOURCES: readonly Source[] = ['youtube', 'vimeo', 'podcasts', 'radio', 'web'];
-const KEY = 'searchSource';
+/** Card SET1: the old remembered pick (before 22 Nov 2026), removed when a room opens. */
+const OLD_KEY = 'searchSource';
 /** One general search engine (the owner's pick: Google; no site filters). */
 const WEB_SEARCH = 'https://www.google.com/search';
 export function webSearchUrl(words: string): string {
@@ -45,17 +49,19 @@ export interface SourceActions {
   placement: () => Placement;
 }
 
-function stored(): Source {
+/** Card SET1: forgets the pick older versions remembered (it is never read again). */
+function forgetOldPick(): void {
   try {
-    const value = localStorage.getItem(KEY);
-    return SOURCES.includes(value as Source) ? (value as Source) : 'youtube';
+    localStorage.removeItem(OLD_KEY);
   } catch {
-    return 'youtube';
+    /* storage closed: nothing stored */
   }
 }
 
 export function createSources(form: HTMLFormElement, input: HTMLInputElement, button: HTMLButtonElement, actions: SourceActions) {
-  let source = stored();
+  forgetOldPick();
+  /** Card SET1: always YouTube when the room opens; a pick lasts for this page. */
+  let source: Source = 'youtube';
   /** Vimeo on the server: null until asked (once per page, when the picker first opens or Vimeo is searched). */
   let vimeoOn: boolean | null = null;
   let last: { source: Source | 'tiktok'; words: string; result: string } | null = null;
@@ -114,12 +120,8 @@ export function createSources(form: HTMLFormElement, input: HTMLInputElement, bu
   }
 
   function choose(value: Source): void {
+    if (!SOURCES.includes(value)) return;
     source = value;
-    try {
-      localStorage.setItem(KEY, value);
-    } catch {
-      /* private mode: the pick lasts for this page */
-    }
     label();
   }
 
@@ -158,7 +160,7 @@ export function createSources(form: HTMLFormElement, input: HTMLInputElement, bu
       {
         id: 'sources.state',
         tab: 'status',
-        run: async () => JSON.stringify({ source, vimeoOn: await checkVimeo(), last, pasteShown: picker?.pasteShown() ?? false }),
+        run: async () => JSON.stringify({ source, vimeoOn: await checkVimeo(), last, pasteShown: picker?.pasteShown() ?? false, focused: document.activeElement === input, oldPick: localStorage.getItem(OLD_KEY) }),
       },
       {
         id: 'sources.picker',
@@ -174,7 +176,21 @@ export function createSources(form: HTMLFormElement, input: HTMLInputElement, bu
     ],
   }));
 
+  /**
+   * Card SET1 (owner, 22 Nov 2026): the room opened, YouTube search is ready. On a computer the box takes the focus; on
+   * a touch screen it doesn't (no keyboard popping up). Nothing that already holds the focus (a dialog, a typed chat
+   * line) is taken from. `skip`: the film page's overlay or a TV.
+   */
+  function ready(skip = false): boolean {
+    setReadyBox(input);
+    const active = document.activeElement;
+    if (skip || isTouch() || isPhoneLayout() || (active && active !== document.body)) return active === input;
+    input.focus({ preventScroll: true });
+    return document.activeElement === input;
+  }
+
   return {
+    ready,
     get source(): Source {
       return source;
     },
