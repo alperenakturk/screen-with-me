@@ -10,11 +10,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { QUIZ_BANK, isRetired, guessValue } from '../../packages/shared/src/games/quiz-questions.ts';
+import { QUIZ_BANK_7 } from '../../packages/shared/src/games/quiz-questions-7.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '../..');
 const CACHE = path.join(ROOT, '.cache/quiz-import');
-const data = (name) => JSON.parse(fs.readFileSync(path.join(HERE, 'data', `${name}.json`), 'utf8'));
+const data = (name) =>
+  JSON.parse(fs.readFileSync(path.join(HERE, 'data', `${name}.json`), 'utf8')).map((r) => {
+    for (const k of Object.keys(r)) if (k.endsWith('Tr')) r[k] = clean(r[k]);
+    return r;
+  });
 
 // ---------- helpers ----------
 
@@ -30,6 +35,10 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** A label without a Wikipedia disambiguation: "Ems (nehir)" → "Ems", "Perth, Batı Avustralya" → "Perth". */
+/** Turkish labels Wikidata spells unusually (found by the review pass). */
+const TR_FIX = { Gietaga: 'Gitega', 'Brüksel Şehri': 'Brüksel', Mename: 'Manama', Vehran: 'Vahran' };
+const clean = (s) => (s === undefined ? s : ((t) => TR_FIX[t] ?? t)(s.replace(/\s*\([^)]*\)\s*$/, '').replace(/,.*$/, '').trim()));
 const norm = (s) => s.toLocaleLowerCase('en').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ıöüçğş]+/g, ' ').trim();
 const capEn = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const capTr = (s) => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
@@ -37,7 +46,10 @@ const capTr = (s) => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
 /** Turkish genitive on a proper noun, with the apostrophe: "Japonya" → "Japonya'nın", "İran" → "İran'ın",
  * "ABD" → "ABD'nin" (an all-capitals abbreviation is read letter by letter). */
 const LETTER = { A: 'a', B: 'be', C: 'ce', Ç: 'çe', D: 'de', E: 'e', F: 'fe', G: 'ge', H: 'he', I: 'ı', İ: 'i', J: 'je', K: 'ka', L: 'le', M: 'me', N: 'ne', O: 'o', Ö: 'ö', P: 'pe', R: 're', S: 'se', Ş: 'şe', T: 'te', U: 'u', Ü: 'ü', V: 've', Y: 'ye', Z: 'ze' };
+/** Names whose last syllable is said with a front (palatal) vowel although written with a back one. */
+const FRONT = new Set(['Nepal', 'Senegal']);
 export function trGenitive(name) {
+  if (FRONT.has(name)) return `${name}'in`;
   const spoken = /^[A-ZÇĞİÖŞÜ]{2,}$/.test(name) ? LETTER[name.at(-1)] ?? 'e' : name.toLocaleLowerCase('tr');
   const vowels = [...spoken].filter((ch) => 'aıoueiöü'.includes(ch));
   const last = vowels.at(-1) ?? 'e';
@@ -81,8 +93,10 @@ function distractors(pool, answer, { bad = new Set(), group, fame, random, label
 
 const bankTexts = new Set();
 const bankFacts = [];
+// The bank before this import: the seventh bank is this script's own output (a rebuild must not find itself).
+const own = new Set(QUIZ_BANK_7);
 for (const e of QUIZ_BANK) {
-  if (isRetired(e)) continue;
+  if (isRetired(e) || own.has(e)) continue;
   for (const t of [e.en, e.tr]) if (t) bankTexts.add(norm(t.q));
   if (e.en) bankFacts.push({ q: norm(e.en.q), a: e.en.o ? norm(e.en.o[0]) : null, n: guessValue(e) });
 }
@@ -118,7 +132,15 @@ for (const r of data('countries')) {
 }
 const contOf = (c) => (c.cont.size === 1 ? [...c.cont][0] : [...c.cont].sort()[0]);
 /** Politics filter (quiz-sources.md §5, check 5): no question about a contested capital or territory. */
-const CONTESTED = new Set(['Q801' /* Israel: capital disputed */, 'Q1218' /* Jerusalem */, 'Q7525' /* Sevastopol */, 'Q1953' /* Simferopol */]);
+const CONTESTED = new Set([
+  'Q801' /* Israel: capital disputed */, 'Q1218' /* Jerusalem */, 'Q7525' /* Sevastopol */, 'Q1953' /* Simferopol */,
+  'Q697' /* Nauru: no official capital ("Yaren District") */, 'Q865' /* Taiwan: status */, 'Q229' /* Cyprus */, 'Q43070' /* Donetsk */, 'Q1947' /* Juba: "Cuba" in Turkish, read as Küba */,
+]);
+/** Countries whose area or population depends on a disputed territory, or whose item is a wider realm. */
+const DISPUTED_SIZE = new Set(['Q159', 'Q212', 'Q230', 'Q217', 'Q148', 'Q668', 'Q843', 'Q403', 'Q1028', 'Q1045', 'Q227', 'Q399', 'Q756617', 'Q29999', 'Q865', 'Q229', 'Q801', 'Q1027']);
+/** Sensitive languages for the language family (status disputed). */
+const SENSITIVE_LANGUAGE = /Kurdish|Montenegrin|Bosnian|Moldovan|Serbo-Croatian/;
+for (const id of CONTESTED) countries.delete(id);
 
 const candidates = [];
 const rejected = [];
@@ -142,8 +164,9 @@ function add(family, src, q, why) {
   for (const c of subjects) {
     const random = rng(`capital${c.id}`);
     const answer = capOf(c);
-    const why = caps.get(c.id).length > 1 ? 'two capitals' : CONTESTED.has(c.id) ? 'contested' : !c.tr || !answer.xTr ? 'no Turkish name' : null;
-    const wrong = why ? [] : distractors(subjects, c, { bad: new Set(subjects.filter((x) => caps.get(x.id).length > 1)), group: contOf, fame: (x) => x.sl, random, label });
+    const giveaway = [[c.en, answer.xEn], [c.tr ?? '', answer.xTr ?? '']].some(([a, b]) => norm(a ?? '') && norm(b ?? '') && (norm(a).includes(norm(b)) || norm(b).includes(norm(a))));
+    const why = caps.get(c.id).length > 1 ? 'two capitals' : CONTESTED.has(c.id) || CONTESTED.has(answer.x) ? 'contested' : !c.tr || !answer.xTr ? 'no Turkish name' : giveaway ? 'the answer is in the question' : null;
+    const wrong = why ? [] : distractors(subjects, c, { bad: new Set(subjects.filter((x) => caps.get(x.id).length > 1 || CONTESTED.has(capOf(x).x))), group: contOf, fame: (x) => x.sl, random, label });
     const q = {
       c: 'geography',
       d: lv.get(c),
@@ -173,13 +196,13 @@ function add(family, src, q, why) {
     const c = countries.get(city.c);
     const random = rng(`city${city.x}`);
     const why =
-      city.n > 1 ? 'in more than one country' : CONTESTED.has(city.x) ? 'contested' : !c ? 'not a UN member state' : !city.xTr || !c.tr ? 'no Turkish name' : /[,(]/.test(city.xEn) ? 'a name with a comma or brackets' : norm(city.xEn).includes(norm(c.en)) || norm(c.en).includes(norm(city.xEn)) ? 'the answer is in the question' : null;
+      city.n > 1 ? 'in more than one country' : CONTESTED.has(city.x) ? 'contested' : !c ? 'not a UN member state' : !city.xTr || !c.tr ? 'no Turkish name' : /[,(]/.test(city.xEn) ? 'a name with a comma or brackets' : [[city.xEn, c.en], [city.xTr, c.tr]].some(([a, b]) => norm(a ?? '') && norm(b ?? '') && (norm(a).includes(norm(b)) || norm(b).includes(norm(a)))) ? 'the answer is in the question' : null;
     const wrong = why ? [] : distractors(all, c, { group: contOf, fame: (x) => x.sl, random, label: (x) => ({ en: x.en, tr: x.tr }) });
     const q = {
       c: 'travel',
       d: lv.get(city),
-      en: { q: `In which country is the city of ${city.xEn}?`, o: [c?.en ?? '', ...wrong.map((x) => x.en)] },
-      tr: { q: `${city.xTr ?? ''} şehri hangi ülkededir?`, o: [c?.tr ?? '', ...wrong.map((x) => x.tr)] },
+      en: { q: `In which country is the city of ${city.xEn.replace(/ City$/, '')}?`, o: [c?.en ?? '', ...wrong.map((x) => x.en)] },
+      tr: { q: `${(city.xTr ?? '').replace(/ City$/, '')} şehri hangi ülkededir?`, o: [c?.tr ?? '', ...wrong.map((x) => x.tr)] },
     };
     const fail = why ?? (wrong.length < 3 ? 'not enough wrong options' : inBank(q, city.xEn, c.en));
     if (!fail) perCountry.set(city.c, k + 1);
@@ -189,12 +212,13 @@ function add(family, src, q, why) {
 
 // ---------- C. currencies (world) and D. official languages (language) ----------
 for (const [family, file, cat, cap] of [['currency', 'currencies', 'world', 2], ['language', 'languages', 'language', 2]]) {
-  const rows = data(file).filter((r) => !/sign language/i.test(r.xEn));
+  // Bare currency names ("Peso", "Won") do not say whose: a currency needs two words in English (or is the euro).
+  const rows = data(file).filter((r) => !/sign language/i.test(r.xEn) && !SENSITIVE_LANGUAGE.test(r.xEn) && (family !== 'currency' || / /.test(r.xEn) || /^euro$/i.test(r.xEn)));
   const ofCountry = new Map();
   for (const r of rows) ofCountry.set(r.c, [...(ofCountry.get(r.c) ?? []), r]);
   const things = new Map();
   for (const r of rows) things.set(r.x, { id: r.x, en: capEn(r.xEn), tr: r.xTr ? capTr(r.xTr) : undefined, sl: r.xSl, where: new Set([...(things.get(r.x)?.where ?? []), r.c]) });
-  const subjects = [...countries.values()].filter((c) => ofCountry.has(c.id) && (family === 'language' ? ofCountry.get(c.id).length <= 3 : ofCountry.get(c.id).length === 1));
+  const subjects = [...countries.values()].filter((c) => ofCountry.has(c.id) && !DISPUTED_SIZE.has(c.id) && (family === 'language' ? ofCountry.get(c.id).length <= 3 : ofCountry.get(c.id).length === 1));
   const lv = levels(subjects, (c) => c.sl);
   const used = new Map();
   // The best-known countries first, so the cap per answer keeps the questions people can know.
@@ -235,12 +259,13 @@ for (const [family, file, cat, cap] of [['currency', 'currencies', 'world', 2], 
   const subjects = [...countries.values()].filter((c) => pop.has(c.id));
   const lv = levels(subjects, (c) => c.sl);
   for (const c of subjects) {
-    const rows = pop.get(c.id).filter((r) => r.date);
+    // Counts, not projections: the newest year up to 2024; several numbers for that year must agree.
+    const rows = pop.get(c.id).filter((r) => r.date && Number(r.date.slice(0, 4)) <= 2024);
     const year = Math.max(...rows.map((r) => Number(r.date.slice(0, 4))));
     const latest = rows.filter((r) => Number(r.date.slice(0, 4)) === year).map((r) => r.n);
     const v = Math.max(...latest);
     const n = v < 10e6 ? Math.round(v / 1e5) / 10 : Math.round(v / 1e6);
-    const why = year < 2018 ? `the newest number is from ${year}` : Math.min(...latest) < v * 0.98 ? 'two different numbers for the year' : v < 1e6 ? 'under a million people' : !c.tr ? 'no Turkish name' : null;
+    const why = DISPUTED_SIZE.has(c.id) ? 'disputed territory or a wider realm' : !rows.length || year < 2018 ? `the newest number is from ${year}` : Math.min(...latest) < v * 0.98 ? 'two different numbers for the year' : v < 1e6 ? 'under a million people' : !c.tr ? 'no Turkish name' : null;
     const q = {
       c: 'world',
       d: lv.get(c),
@@ -262,7 +287,7 @@ for (const [family, file, cat, cap] of [['currency', 'currencies', 'world', 2], 
     const v = Math.max(...vals);
     const digits = Math.max(0, Math.floor(Math.log10(v)) - 2);
     const n = Math.round(v / 10 ** digits) * 10 ** digits;
-    const why = Math.min(...vals) < v * 0.98 ? 'two different areas' : v < 10000 ? 'under 10 000 km²' : !c.tr ? 'no Turkish name' : null;
+    const why = DISPUTED_SIZE.has(c.id) ? 'disputed territory or a wider realm' : Math.min(...vals) < v * 0.98 ? 'two different areas' : v < 10000 ? 'under 10 000 km²' : !c.tr ? 'no Turkish name' : null;
     const q = {
       c: 'geography',
       d: lv.get(c),
@@ -323,6 +348,8 @@ for (const [family, file, cat, cap] of [['currency', 'currencies', 'world', 2], 
 }
 
 // ---------- H. mountains (nature) and I. rivers (geography): closest guesses ----------
+/** Peaks English names with "the" (the Matterhorn); "Mount …" and most others go without. */
+const THE_PEAK = /^(Matterhorn|Eiger|Jungfrau|Mönch|Brocken|Zugspitze|Grossglockner|Großglockner|Dom|Weisshorn|Watzmann|Feldberg|Wildspitze|Ortler|Piz Bernina)$/;
 for (const [family, file, cat] of [['mountain', 'mountains', 'nature'], ['river', 'rivers', 'geography']]) {
   const byId = new Map();
   for (const r of data(file)) byId.set(r.x, [...(byId.get(r.x) ?? []), r]);
@@ -333,10 +360,10 @@ for (const [family, file, cat] of [['mountain', 'mountains', 'nature'], ['river'
     const spread = family === 'river' ? 0.05 : 0.02;
     const n = family === 'river' ? Math.round(v / 10000) * 10 : Math.round(v);
     const why =
-      Math.min(...it.vals) < v * (1 - spread) ? 'sources disagree on the number' : family === 'river' && n < 300 ? 'shorter than 300 km' : family === 'mountain' && n < 1000 ? 'lower than 1000 m' : !it.tr ? 'no Turkish name' : /[,(]/.test(it.en) ? 'a name with a comma or brackets' : null;
+      Math.min(...it.vals) < v * (1 - spread) ? 'sources disagree on the number' : family === 'river' && n < 500 ? 'shorter than 500 km' : family === 'river' && it.sl < 60 ? 'not well known (under 60 sitelinks)' : / volcano$/i.test(it.en) ? 'a "volcano" label' : family === 'mountain' && n < 1000 ? 'lower than 1000 m' : !it.tr ? 'no Turkish name' : /[,(]/.test(it.en) ? 'a name with a comma or brackets' : null;
     const q =
       family === 'mountain'
-        ? { c: cat, d: lv.get(it), k: 'guess', n, en: { q: `How high is ${it.en}, in metres?` }, tr: { q: `${it.tr ?? ''} kaç metre yüksekliğindedir?` } }
+        ? { c: cat, d: lv.get(it), k: 'guess', n, en: { q: `How high is ${THE_PEAK.test(it.en) ? 'the ' : ''}${it.en}, in metres?` }, tr: { q: `${it.tr ?? ''} kaç metre yüksekliğindedir?` } }
         : { c: cat, d: lv.get(it), k: 'guess', n, en: { q: `About how long is the ${it.en}, in kilometres?` }, tr: { q: `${it.tr ?? ''} yaklaşık kaç kilometre uzunluğundadır?` } };
     add(family, `${it.id}`, q, why ?? inBank(q, it.en, null, n));
   }
@@ -344,7 +371,7 @@ for (const [family, file, cat] of [['mountain', 'mountains', 'nature'], ['river'
 
 // ---------- caps per family (a fifth capital in a row is not fun) and output ----------
 
-const CAP = { capital: 80, city: 220, currency: 60, language: 50, population: 120, area: 90, element: 150, mountain: 90, river: 70 };
+const CAP = { capital: 80, city: 220, currency: 60, language: 50, population: 120, area: 90, element: 150, mountain: 90, river: 60 };
 const kept = [];
 for (const family of Object.keys(CAP)) {
   // Keep a spread of levels: take easy, medium and hard in turn.

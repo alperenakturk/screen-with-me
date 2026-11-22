@@ -369,3 +369,24 @@ describe('Quiz balance (QZ6)', () => {
     expect(questionShape({ c: 'general', tr: { q: 'Kaç gezegen var?', o: ['8', '7', '9', '10'] } })).toBe('number');
   });
 });
+
+describe('Quiz bank from Wikidata (WD1)', () => {
+  it('every imported question is bilingual, well formed and names its Wikidata source', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const dir = path.join(path.dirname(new URL(import.meta.url).pathname), 'quiz-bank-7');
+    let lines = 0;
+    for (const file of fs.readdirSync(dir)) {
+      for (const line of fs.readFileSync(path.join(dir, file), 'utf8').split('\n').filter((l) => l.startsWith('  {'))) {
+        lines++;
+        expect(line, file).toMatch(/\}, \/\/ wd:Q\d+( Q\d+| \w+)?$/);
+        const entry = JSON.parse(line.slice(0, line.lastIndexOf('}, //') + 1)) as QuizEntry;
+        expect(entry.en && entry.tr, line).toBeTruthy();
+        expect(entry.tr!.q, line).not.toMatch(/\(|undefined/);
+        if (entry.k === 'guess') expect(entry.n! > 0, line).toBe(true);
+        else expect(entry.en!.o).toHaveLength(4);
+      }
+    }
+    expect(lines).toBeGreaterThan(500);
+  });
+});

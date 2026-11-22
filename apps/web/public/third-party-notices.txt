@@ -64,6 +64,15 @@ word lists, built by scripts/words/build-words.py.
 
 ------------------------------------------------------------------------------------------------------------------
 
+Quiz questions from Wikidata (2026). Part of the Quiz's question bank (capitals, cities, currencies, official
+languages, populations, areas, chemical elements, mountains and rivers) is generated from facts in Wikidata
+(https://www.wikidata.org/), whose data is dedicated to the public domain under Creative Commons CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required; credited here with thanks. The
+questions, their wording and the wrong options are our own (scripts/quiz-import builds them; each one names its
+Wikidata item).
+
+------------------------------------------------------------------------------------------------------------------
+
 hls.js 1.7.4 (https://github.com/video-dev/hls.js), Copyright (c) 2017 Dailymotion (http://www.dailymotion.com),
 licensed under the Apache License, Version 2.0 (full text below). Shipped unmodified (its "light" build) in a separate
 file the site loads only to play an HLS stream (.m3u8) in a browser that can't play one by itself.

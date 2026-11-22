@@ -1885,6 +1885,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   no three levels in a row, the winner orders), e2e `quiz.mjs` (no `lv`, a hard right answer ≤ 200) and
   `quiz-tournament.mjs` (default `points`, only the host sets trophies; finale 200 / 0 / 0, an exact tie 200 / 150, a
   three-way distance tie 200 / 150 / 100; +900 / +300 / +200). Sources for more questions: `docs/internal/research/quiz-sources.md`.
+  **WD1 questions from Wikidata (22 Nov 2026, the owner's pick):** `scripts/quiz-import/` builds the seventh bank
+  (`quiz-questions-7.ts`, one file per family in `quiz-bank-7/`) from Wikidata facts (CC0; credited in
+  `third-party-notices.txt`). Steps: `queries/*.rq` (one SPARQL query per family; `#BATCH countries` runs one per 15
+  countries) → `NODE_USE_ENV_PROXY=1 node scripts/quiz-import/fetch.mjs [family]` (needs `query.wikidata.org`; writes
+  the checked-in snapshot `data/*.json`; without arguments only missing families, `REFETCH=1` all) →
+  `node --experimental-strip-types scripts/quiz-import/build.mjs` (offline, seeded per item: questions, wrong options of
+  the same type, same continent and similar fame, levels by fame thirds; checks: duplicates against the earlier banks,
+  the answer not in the question, no two readings alike, length, a UN-member and disputed-territory blocklist
+  (`CONTESTED`, `DISPUTED_SIZE`), counts not projections (populations ≤ 2024), caps per family and per answer;
+  writes `.cache/quiz-import/` and `review.md`) → a review pass reads `review.md` and adds turned-down ids with a
+  reason to `review-rejects.json` → `node scripts/quiz-import/emit.mjs` (writes the bank files, one entry a line with
+  `// wd:Q…` naming its source). Turkish: Wikidata's Turkish labels without their disambiguation, `trGenitive` for
+  the apostrophe suffix (`FRONT` lists names said with a front vowel: Nepal'in). Families: capital, city, currency,
+  language, population (guess, millions), area (guess, km²), element (symbol ↔ name, atomic number as a guess),
+  mountain (guess, m), river (guess, km). Once released a family file only grows at its end (ids are positions); a
+  wrong fact is fixed in place. `SEEN_CHARS` 1800 (10 800 ids) and the hello cap 2200 for the bigger bank (older
+  browsers send a shorter bitmap). Test: `quiz.test.ts` "Quiz bank from Wikidata" (bilingual, well formed, a source
+  per line).
   **QZ5b: Quiz fills the video's place (21 Nov 2026).** `.quiz-page` carries `data-fill` (quiz.ts, always: the lobby
   and podium keep lobby.css's card, centred in the box). Its own chunk stylesheet `games/quiz.css` (the older `.quiz-*`
   rules stay in room.css / lobby.css): in a question, reveal or topic pick the card (`.quiz-main`) takes the box's whole
