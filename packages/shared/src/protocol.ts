@@ -42,7 +42,7 @@ export function maxRateFor(media: Media | null | undefined): number {
   if (media?.kind === 'youtube') return YOUTUBE_MAX_RATE;
   if (media?.kind === 'tiktok') return TIKTOK_RATE;
   if (media?.kind === 'vimeo') return VIMEO_RATE;
-  if (media?.kind === 'soundcloud' || media?.kind === 'twitch' || media?.kind === 'live') return SOUNDCLOUD_RATE;
+  if (media?.kind === 'soundcloud' || media?.kind === 'twitch' || media?.kind === 'live' || media?.kind === 'radio') return SOUNDCLOUD_RATE;
   return MAX_RATE;
 }
 /** Bir mesajın en fazla kaç bayt olabileceği (kötü niyetli büyük mesajlara karşı). */
@@ -238,7 +238,9 @@ export type Media =
   /**
    * A live channel (card SRC3) on Twitch or Kick, in the site's own player: nothing to sync, everyone watches live.
    */
-  | { kind: 'live'; site: 'twitch' | 'kick'; channel: string };
+  | { kind: 'live'; site: 'twitch' | 'kick'; channel: string }
+  /** A web radio station's live stream (card SRC3): everyone hears the same station from when the room plays. */
+  | { kind: 'radio'; url: string };
 
 /** Sıradaki ya da şu an oynayan bir video. */
 export interface QueueItem {
@@ -990,6 +992,15 @@ export function cleanMedia(x: unknown): Media | null {
     if ((x.site !== 'twitch' && x.site !== 'kick') || typeof x.channel !== 'string' || !LIVE_CHANNEL.test(x.channel)) return null;
     return { kind: 'live', site: x.site, channel: x.channel };
   }
+  if (x.kind === 'radio') {
+    if (typeof x.url !== 'string' || x.url.length > 2048) return null;
+    try {
+      const url = new URL(x.url);
+      return url.protocol === 'https:' ? { kind: 'radio', url: url.toString() } : null;
+    } catch {
+      return null;
+    }
+  }
   if (x.kind === 'html5' || x.kind === 'page') {
     if (typeof x.url !== 'string' || x.url.length > 2048) return null;
     try {
@@ -1017,7 +1028,7 @@ export function cleanTitle(x: unknown): string | null {
  * browser anyway). The room applies it to new `load` / `enqueue`, except on a local test server.
  */
 export function isPublicMedia(media: Media): boolean {
-  if (media.kind !== 'html5' && media.kind !== 'page') return true;
+  if (media.kind !== 'html5' && media.kind !== 'page' && media.kind !== 'radio') return true;
   let url: URL;
   try {
     url = new URL(media.url);
@@ -1025,7 +1036,7 @@ export function isPublicMedia(media: Media): boolean {
     return false;
   }
   if (url.username || url.password) return false;
-  if (media.kind === 'html5' && url.protocol !== 'https:') return false;
+  if (media.kind !== 'page' && url.protocol !== 'https:') return false;
   const host = url.hostname.toLowerCase().replace(/\.$/, '');
   if (!host.includes('.') || host.startsWith('[') || /^[\d.]+$/.test(host)) return false;
   return !/(^|\.)(localhost|local|internal|lan|home\.arpa|intranet)$/.test(host);
@@ -1222,8 +1233,9 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case 'enqueue': {
       const media = cleanMedia(m.media);
       if (!media) return null;
-      // A film page's tab title, or a podcast episode's "show · episode" (an audio file with cover art, card P2).
-      const title = media.kind === 'page' || (media.kind === 'html5' && media.poster) ? cleanTitle(m.title) : null;
+      // A film page's tab title, a podcast episode's "show · episode" (an audio file with cover art, card P2), or a radio
+      // station's name (card SRC3).
+      const title = media.kind === 'page' || media.kind === 'radio' || (media.kind === 'html5' && media.poster) ? cleanTitle(m.title) : null;
       const base = title ? { t: m.t, media, title } : { t: m.t, media };
       return m.t === 'enqueue' && m.feed === true ? { ...base, t: 'enqueue', feed: true } : base;
     }

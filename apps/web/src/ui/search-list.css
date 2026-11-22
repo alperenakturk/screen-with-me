@@ -24,10 +24,13 @@
   justify-content: space-between;
   gap: 8px;
   padding: 0 4px 6px;
+  /* Card SRC3: with 📱 · 🎧 · 📻 the buttons wrap on a narrow phone instead of pushing ✕ out of sight. */
+  flex-wrap: wrap;
 }
 
 .search-head .search-close {
   flex: none;
+  margin-left: auto;
 }
 
 .search-head .muted {
@@ -85,6 +88,13 @@
   object-fit: cover;
   border-radius: 8px;
   background: var(--surface-2);
+}
+
+/* A row with no picture (a radio station, a podcast without art): its emoji sits in the middle of the box. */
+span.search-thumb {
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
 }
 
 .search-text {

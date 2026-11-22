@@ -555,6 +555,23 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fatal hls.js error shows the player error. `players/hls-light.d.ts` types the light build. Test Lab `player.hls`.
   Harness: `players/run.cjs` plays a real VP9 fMP4 stream (`scripts/harness/players/hls/`, served at a fake https
   host) with one person forced onto hls.js and one native; a seek reaches the other.
+- **Web radio (card SRC3):** the ⠿ picker's 📻 Radio tile (source `radio`: typed words search stations; it holds the
+  "Dailymotion · Coming" place until DM1, Planner 22 Nov 2026: 15 tiles don't fit the grid, so 🔗's line says "Video,
+  music or live link" for SoundCloud / Twitch / Kick) or "📻 Radio" on the link box's results (`search.ts` `radio`,
+  beside 🎧 Podcasts) → `ui/radio.ts` (lazy, own `TEXT`)
+  → `POST /api/radio/search` (words in the body) → `apps/server/src/radio.ts` asks Radio Browser
+  (`all.api.radio-browser.info/json/stations/search?name=…&hidebroken=true&order=clickcount`, keyless, `User-Agent:
+  Sidelit/1.0`), cached 1 h per words, `SEARCH_LIMIT`. `packages/shared/src/radio.ts` `parseRadioBrowser` keeps https
+  streams with `lastcheckok`, no HLS, codec MP3 / AAC / AAC+ / OGG / OPUS, deduped, ≤ `RADIO_RESULTS` 20;
+  `parseRadioAnswer` checks the answer again in the page. A station is `{kind:'radio', url}` (optional kind, https only,
+  `isPublicMedia`; the `load` / `enqueue` title is accepted for it: the station's name). `players/radio.ts` (lazy): a
+  `<video>` with `AUDIO_POSTER`, class `radio-stream`; a live stream has nothing to seek, so it reports the engine's
+  own time; play opens the stream fresh (`src` = url), pause closes it (`src` removed). Its own commands report
+  their play / pause event (the engine counts the events its commands cause; the Twitch / Kick `follower` does the
+  same); a press on the browser's controls plays / pauses the room; the browser's "pause" from reopening the stream
+  (`readyState` 0) is ignored. 1×, no countdown, no "ended". `.search-head` wraps on a narrow phone. Privacy policy
+  line (EN + TR). Test Lab `player.radio` (the stream open or not). Harness: `players/run.cjs` (stations stubbed, a WAV
+  as the stream: plays for both, pause closes it for the other, play reopens it).
 - **Extension rules:** does nothing while not in a room (frames check `storage.session` `sessions`; sleeps if there is
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"
