@@ -10,3 +10,8 @@ Every game card below shares these rules (owner, 21 Nov 2026): a table always op
 window only when the player picks it); in the video's place the game itself fills the space: the side column (players,
 chat, menus) stays narrow and the board / play area is as large as it can be, centred and balanced when its shape
 leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness / e2e, first look, EN + TR.
+
+### FF5. Five Frames: two layout leftovers (lane A first look, 22 Nov 2026; next Game Studio)
+- Why: on a phone the "Daily word" picker is cut to "Dail…"; on a laptop the Five Frames free window sticks out ~20 px
+  past the side panel toward the video (both already on main).
+- Done when: games sweep at phone + 1366 shows both fixed; Test Lab hook `games.open.word`; first look.
