@@ -50,3 +50,7 @@ bash scripts/harness/run-all.sh                   # every run.cjs harness in one
   `voice.camPause`, the receiving Chrome in this container keeps reporting the picture as playing for longer than the
   check's 5 s (fake camera + software video on a throttled CPU). Not a product bug; trust the `site` job for it.
 
+
+## Windows (owner's computer)
+
+Commit with `git commit -F <file>`; files in UTF-8 without BOM; `gh` is at `C:\Program Files\GitHub CLI\gh.exe`.
