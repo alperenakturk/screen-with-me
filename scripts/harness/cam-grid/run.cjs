@@ -5,6 +5,11 @@
 //  3. The window resizes from all eight handles (each edge and corner moves the right sides); free tiles resize from
 //     their edges too and keep the camera's shape.
 //  4. Card VC4: past 4 cameras the chat shows one note per room (Test Lab `voice.crowdNote`), even with activity hidden.
+//  5. Card CAM4 (owner, 22 Nov 2026: "the camera should fill ~90–95 % of the window"): tiles flex from square to 16:9
+//     (the picture cropped to fill, at most a quarter), the window hugs its cameras after a resize, a side handle
+//     resizes in proportion; a fresh window with 1–6 cameras is ≥ 90 % camera at 1366 and 1920 (Test Lab `cam.layout`);
+//     the title strip lies over the pictures and shows on hover; 📌 on a tile pins it (big + strip), 🙈 hides it and
+//     "👁 N" brings it back; ▭ makes a strip (one row) and ⊞ goes back.
 //
 //   built site on wrangler dev:  node scripts/harness/cam-grid/run.cjs http://localhost:8787 [screenshot folder]
 const { chromium } = require('playwright');
@@ -70,10 +75,11 @@ function gridOk(g) {
   const sum = g.rows.reduce((a, b) => a + b, 0);
   if (sum !== g.tiles.length) why.push('rows');
   for (let i = 1; i < g.rows.length; i++) if (g.rows[i] > g.rows[i - 1]) why.push(`row ${i + 1} has more`);
-  const w0 = g.tiles[0]?.w ?? 0;
+  // CAM4: the tiles of one row are the same size; every tile is between square and 16:9.
   for (const t of g.tiles) {
-    if (Math.abs(t.w - w0) > 1.5) why.push('sizes differ');
-    if (Math.abs(t.w / t.h - 4 / 3) > 0.03) why.push(`not 4:3 (${t.w}×${t.h})`);
+    const same = g.tiles.filter((u) => Math.abs(u.y - t.y) < 3);
+    if (same.some((u) => Math.abs(u.w - t.w) > 1.5)) why.push('sizes differ in a row');
+    if (t.w / t.h < 1 - 0.03 || t.w / t.h > 16 / 9 + 0.03) why.push(`shape ${(t.w / t.h).toFixed(2)} (${t.w}×${t.h})`);
     if (t.x < g.box.x - 1 || t.y < g.box.y - 1 || t.x + t.w > g.box.x + g.box.w + 1 || t.y + t.h > g.box.y + g.box.h + 1) why.push('outside');
   }
   for (let i = 0; i < g.tiles.length; i++) {
@@ -85,6 +91,9 @@ function gridOk(g) {
   }
   return why;
 }
+
+/** Camera area ÷ window area. */
+const fillOf = (g) => g.tiles.reduce((a, t) => a + t.w * t.h, 0) / Math.max(1, g.box.w * g.box.h);
 
 /** Drags from the middle of `selector` by (dx, dy). */
 async function pull(page, selector, dx, dy) {
@@ -102,6 +111,75 @@ async function pull(page, selector, dx, dy) {
   await page.mouse.up();
   await page.waitForTimeout(150);
   return true;
+}
+
+/** Card CAM4: fill, hover strip, pin, hide, strip mode. */
+async function cam4(page) {
+  await page.evaluate(() => {
+    localStorage.removeItem('camFloat:spot');
+    localStorage.removeItem('opt:camStrip');
+  });
+  await page.reload();
+  await until(() => page.evaluate(() => !!window.__swmLab));
+  const lab = (arg) => page.evaluate((a) => window.__swmLab.run('cam.layout', a), arg);
+  for (let n = 1; n <= 6; n++) {
+    const out = await lab(`${n} grid`);
+    await page.waitForTimeout(80);
+    const g = await page.evaluate(GRID);
+    check(fillOf(g) >= 0.9 && gridOk(g).length === 0, `CAM4: a fresh window with ${n} camera${n > 1 ? 's' : ''} is ${Math.round(fillOf(g) * 100)} % camera (≥ 90)`, { out, box: g.box, why: gridOk(g) });
+  }
+  if (OUT) await page.screenshot({ path: `${OUT}/cam4-6.png` });
+  // The title strip lies over the pictures and shows only on hover.
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(250);
+  const away = await page.evaluate(() => getComputedStyle(document.querySelector('#voice-cams .cam-bar')).opacity);
+  const g = await page.evaluate(GRID);
+  await page.mouse.move(g.box.x + g.box.w / 2, g.box.y + g.box.h / 2);
+  await page.waitForTimeout(250);
+  const over = await page.evaluate(() => getComputedStyle(document.querySelector('#voice-cams .cam-bar')).opacity);
+  check(away === '0' && over === '1', 'CAM4: the title strip lies over the pictures, shown while the pointer is over the window', { away, over });
+  // 📌 on a tile pins it: big, the others a strip beside it.
+  await lab('4 grid');
+  const tile = '#voice-cams .cam-tile:nth-child(2)';
+  await page.hover(tile);
+  await page.waitForTimeout(200);
+  await page.click(`${tile} .cam-tile-pin`);
+  await page.waitForTimeout(200);
+  const pin = await page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('#voice-cams .cam-tile')].map((t) => ({ pinned: t.classList.contains('pinned'), a: t.offsetWidth * t.offsetHeight }));
+    return { tiles, spotlight: document.querySelector('#voice-cams .cam-grid').classList.contains('spotlight') };
+  });
+  const big = pin.tiles.find((t) => t.pinned);
+  check(!!big && pin.spotlight && pin.tiles.every((t) => t === big || t.a < big.a / 4), 'CAM4: 📌 on a tile makes it the big one, the others a strip', pin);
+  const pg = await page.evaluate(GRID);
+  check(fillOf(pg) >= 0.85, `CAM4: pinned, the window is ${Math.round(fillOf(pg) * 100)} % camera`, pg.box);
+  if (OUT) await page.screenshot({ path: `${OUT}/cam4-pin.png` });
+  // 🙈 hides one; "👁 1" brings it back.
+  await page.hover('#voice-cams .cam-tile:nth-child(3)');
+  await page.waitForTimeout(200);
+  await page.click('#voice-cams .cam-tile:nth-child(3) .cam-tile-hide');
+  await page.waitForTimeout(200);
+  const hid = await page.evaluate(() => ({ n: document.querySelectorAll('#voice-cams .cam-tile').length, eye: document.querySelector('#voice-cams .cam-hidden-btn').hidden ? '' : document.querySelector('#voice-cams .cam-hidden-btn').textContent }));
+  check(hid.n === 3 && /1/.test(hid.eye), 'CAM4: 🙈 on a tile hides it and "👁 1" shows', hid);
+  await page.evaluate(() => document.querySelector('#voice-cams .cam-hidden-btn').click());
+  await page.waitForTimeout(200);
+  check((await page.evaluate(GRID)).tiles.length === 4, 'CAM4: "👁 1" brings it back');
+  // ▭ strip: one row, small; ⊞ back.
+  await lab('4 grid');
+  await page.evaluate(() => document.querySelector('#voice-cams .cam-strip').click());
+  await page.waitForTimeout(200);
+  const st = await page.evaluate(GRID);
+  check(st.rows.join() === '4' && fillOf(st) >= 0.88 && st.box.h < 140, `CAM4: ▭ puts the cameras in one small row (${Math.round(fillOf(st) * 100)} % camera)`, { rows: st.rows, box: st.box });
+  if (OUT) await page.screenshot({ path: `${OUT}/cam4-strip.png` });
+  await page.evaluate(() => document.querySelector('#voice-cams .cam-strip').click());
+  await page.waitForTimeout(200);
+  const back = await page.evaluate(GRID);
+  check(back.rows.length === 2 && fillOf(back) >= 0.9, 'CAM4: ⊞ goes back to the grid', back.rows);
+  // A pulled odd shape: the window hugs its cameras.
+  const odd = await lab('2 grid 900x200');
+  const og = await page.evaluate(GRID);
+  check(fillOf(og) >= 0.9, `CAM4: pulled to 900×200, the window hugs 2 cameras (${odd})`, og.box);
+  await lab('3 grid');
 }
 
 (async () => {
@@ -135,13 +213,15 @@ async function pull(page, selector, dx, dy) {
     const at = await page.evaluate(GRID);
     await pull(page, '#voice-cams .cam-resize', want.w - at.box.w, want.h - at.box.h);
     const sized = await page.evaluate(GRID);
-    check(Math.abs(sized.box.w - want.w) < 12 && Math.abs(sized.box.h - want.h) < 12, `${label}: the window takes the size pulled to`, { want, got: sized.box });
+    // CAM4: it takes the pulled size, then hugs its cameras (never bigger than pulled, ≥ 90 % camera).
+    check(sized.box.w <= want.w + 12 && sized.box.h <= want.h + 12 && (Math.abs(sized.box.w - want.w) < 12 || Math.abs(sized.box.h - want.h) < 12) && fillOf(sized) >= 0.9, `${label}: the window takes the size pulled to, then hugs its cameras (${Math.round(fillOf(sized) * 100)} %)`, { want, got: sized.box });
     for (let n = 1; n <= 8; n++) {
       const out = await page.evaluate((n) => window.__swmLab.run('camera.grid', String(n)), n);
       await page.waitForTimeout(60);
       const g = await page.evaluate(GRID);
       const why = gridOk(g);
-      check(g.tiles.length === n && why.length === 0, `${label}, ${n} camera${n > 1 ? 's' : ''}: rows ${g.rows.join(' + ')}, same size, 4:3, inside, apart`, { why, g, out });
+      check(g.tiles.length === n && why.length === 0, `${label}, ${n} camera${n > 1 ? 's' : ''}: rows ${g.rows.join(' + ')}, even rows, square to 16:9, inside, apart`, { why, g, out });
+      check(fillOf(g) >= 0.85, `${label}, ${n}: the window hugs its cameras (${Math.round(fillOf(g) * 100)} % camera)`, g.box);
       if (label === '4:3' && n === 4) check(g.rows.join() === '2,2', '4:3 window, 4 cameras: 2 × 2', g.rows);
       if (label === '4:3' && n === 5) check(g.rows.join() === '3,2', '4:3 window, 5 cameras: 3 + 2', g.rows);
       if (label === 'wide' && n === 2) check(g.rows.join() === '2', 'wide window, 2 cameras: side by side', g.rows);
@@ -154,12 +234,14 @@ async function pull(page, selector, dx, dy) {
   await page.evaluate(() => window.__swmLab.run('camera.grid', '4'));
   await pull(page, '#voice-cams .cam-bar-title', 400 - (await page.evaluate(GRID)).box.x, 200 - (await page.evaluate(GRID)).box.y);
   const start = (await page.evaluate(GRID)).box;
-  await pull(page, '#voice-cams .cam-resize', 360 - start.w, 280 - start.h);
+  await pull(page, '#voice-cams .cam-resize', 280 - start.w, 210 - start.h);
+  // CAM4: a side handle resizes in proportion (the other side follows); the window keeps its shape.
+  const shape = (a, b) => Math.abs(b.w / b.h - a.w / a.h) < 0.06;
   const moves = {
-    n: [0, -40, (a, b) => b.y < a.y - 30 && Math.abs(b.y + b.h - (a.y + a.h)) < 3 && Math.abs(b.w - a.w) < 3],
-    s: [0, 40, (a, b) => b.h > a.h + 30 && Math.abs(b.y - a.y) < 3],
-    e: [40, 0, (a, b) => b.w > a.w + 30 && Math.abs(b.x - a.x) < 3],
-    w: [-40, 0, (a, b) => b.x < a.x - 30 && Math.abs(b.x + b.w - (a.x + a.w)) < 3],
+    n: [0, -40, (a, b) => b.y < a.y - 25 && Math.abs(b.y + b.h - (a.y + a.h)) < 3 && b.w > a.w + 20 && shape(a, b)],
+    s: [0, 40, (a, b) => b.h > a.h + 25 && Math.abs(b.y - a.y) < 3 && b.w > a.w + 20 && shape(a, b)],
+    e: [40, 0, (a, b) => b.w > a.w + 30 && Math.abs(b.x - a.x) < 3 && b.h > a.h + 15 && shape(a, b)],
+    w: [-40, 0, (a, b) => b.x < a.x - 30 && Math.abs(b.x + b.w - (a.x + a.w)) < 3 && b.h > a.h + 15 && shape(a, b)],
     ne: [40, -40, (a, b) => b.w > a.w + 30 && b.y < a.y - 30 && Math.abs(b.x - a.x) < 3],
     nw: [-40, -40, (a, b) => b.x < a.x - 30 && b.y < a.y - 30 && Math.abs(b.x + b.w - (a.x + a.w)) < 3],
     se: [40, 40, (a, b) => b.w > a.w + 30 && b.h > a.h + 30 && Math.abs(b.x - a.x) < 3 && Math.abs(b.y - a.y) < 3],
@@ -169,7 +251,7 @@ async function pull(page, selector, dx, dy) {
     const a = (await page.evaluate(GRID)).box;
     const found = await pull(page, `#voice-cams > [data-edge='${edge}']`, dx, dy);
     const g = await page.evaluate(GRID);
-    check(found && ok(a, g.box) && gridOk(g).length === 0, `the window resizes from its ${edge} handle (the grid follows)`, { a, b: g.box, why: gridOk(g) });
+    check(found && ok(a, g.box) && gridOk(g).length === 0 && fillOf(g) >= 0.9, `the window resizes from its ${edge} handle (the grid follows, ${Math.round(fillOf(g) * 100)} % camera)`, { a, b: g.box, why: gridOk(g) });
   }
   check(!!(await page.evaluate(() => localStorage.getItem('camFloat:spot'))), 'the size is remembered');
   if (OUT) await page.screenshot({ path: `${OUT}/handles.png` });
@@ -194,6 +276,7 @@ async function pull(page, selector, dx, dy) {
   if (OUT) await page.screenshot({ path: `${OUT}/free.png` });
   await page.evaluate(() => document.querySelector('#voice-cams .cam-layout').click());
   check(await page.evaluate(() => localStorage.getItem('opt:camView') === 'group'), 'the switch is saved under the new key');
+  await cam4(page);
   // Card VC4: past 4 cameras the chat says once per room that slow connections may struggle, visible even while room
   // activity lines are hidden; a second time it stays quiet.
   await page.evaluate(() => localStorage.setItem('opt:chatEvents', '0'));

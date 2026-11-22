@@ -1267,6 +1267,8 @@ const en = {
   'cam.reset': 'Back to the default places and sizes',
   'cam.group': 'Put them all in one window',
   'cam.free': 'Every camera its own window',
+  'cam.strip': 'Small cameras in one row',
+  'cam.unstrip': 'Back to big cameras',
   'status.connecting': 'Connecting…',
   'status.open': 'Connected',
   'status.reconnecting': 'Connection lost, retrying…',

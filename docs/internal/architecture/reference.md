@@ -2354,6 +2354,38 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   drawn cameras with no one in voice: `labGrid`, answers the rows and tile sizes); harness
   `scripts/harness/cam-grid/run.cjs` (`site` job: fresh and old profile start framed, 1–8 cameras at three shapes,
   all eight handles, free tile edges keep 4:3); `scripts/shots.cjs` screens `camera-grid`, `camera-grid-4`.
+- **Camera window: cameras fill it (card CAM4, owner 22 Nov 2026; research `docs/internal/research/camera-ui.md`):**
+  measured before: the framed window was 62–83 % camera (1–6 drawn cameras at 1366 / 1920; a fixed title bar, 6 px
+  padding, every tile forced to 4:3). Now ≥ 90 % (91–95 % measured). (1) **Fill:** `camFill(n, w, h, opts)` in
+  `packages/shared/src/cam-grid.ts`: every row spans the width, all tiles share one shape between `minRatio` 1 and
+  `maxRatio` 16:9 (the space's height decides it), so a shorter last row gets bigger tiles instead of empty corners
+  (5 = 3 small + 2 big); the picture is cropped to fill (`object-fit: cover`, `object-position: 50% 30%`; a 4:3 camera
+  loses at most a quarter, `cropShare`); the row count with the most cover minus half a point per point of crop wins
+  (ties: fewer rows); `rowCount` forces a strip. `camNaturalHeight(n, w, maxH, { minTileW })`: a window with no set
+  height is as tall as its rows of 4:3 tiles, with as few rows as keep each tile ≥ `minTileW` (cam-float passes
+  max(120, 9 % of the page)). A fresh window's width grows with the count (`DEFAULT_SHARE`: 1 → 20 % of the page,
+  2 → 30 %, 3 → 36 %, 4 → 30 % as 2 × 2 …, ≤ `ROW_MAX_SHARE`; fullscreen × 1.3). (2) **Chrome:** `PAD` 3 px frame,
+  `TILE_GAP` 4 px; the title strip (`.cam-bar`) lies over the top of the pictures (absolute, a dark gradient) and shows
+  on `:hover` / `:focus-within` / `.dragging`, always on a touch screen with no mouse (`html.is-touch:not(.has-mouse)`)
+  and while folded. The resize handles sit above it (`z-index: 5`). (3) **Hug:** `hug(anchor)` shrinks a window with a
+  set height (`.sized`) to the space its tiles use (`usedNow`): when a resize ends (the side opposite the pulled handle
+  stays) and on every `apply` (a camera came or went: the edges nearer the container's edges stay; the saved size is
+  not changed, so it never ratchets smaller). Every handle now sets the size: a side handle (n / s / e / w) resizes in
+  proportion (the window keeps its shape; n / s grow sideways from the middle), corners give any shape, then hug.
+  (4) **Pin / hide on the tile:** `tools()` adds `.cam-tile-tools` (📌 `.cam-tile-pin`, 🙈 `.cam-tile-hide`, bottom
+  right, shown on hover with a mouse or with the keyboard inside) to every tile; `onTileTool(tile, 'pin' | 'hide')`
+  in `ui/voice.ts` does what the person menu does (pin for me; hide myself `opt:hideSelfCam`; hide for me
+  `camHidden`). Hiding myself now counts in "👁 N", whose click also shows me again. 📌 shows with 2+ cameras, not in
+  the free layout or a strip. Pinned: the big picture takes ¾ of the width (a wide window) or of the height (a tall
+  one, the others in one row underneath). (5) **Strip (▭ / ⊞, `.cam-strip`, `opt:camStrip`):** one row (a column when
+  the window is ≥ 1.2 × taller than wide), a fresh strip `STRIP_TILE_W` 128 px per camera; toggling keeps the place
+  and drops a set height. Phones: unchanged (the floating window is hidden there; the phone room has its own camera
+  row). Test Lab `cam.layout [1–8] [grid|strip|pin] [W×H]` (🎬: drawn cameras, optionally the window pulled to W×H,
+  answers the window size, % camera and rows; drawn tiles' 📌 / 🙈 work locally, `labLayout` / `labFill`). Unit test
+  `cam-grid.test.ts` ("camera fill (CAM4)"); harness `cam-grid/run.cjs` (CAM3 checks now allow square–16:9 tiles,
+  equal within a row, ≥ 90 % camera after every pull, side handles keep the shape; `cam4()`: 1–6 fresh ≥ 90 %, hover
+  strip, 📌, 🙈 + "👁 1", ▭ / ⊞, a 900 × 200 pull hugs); `scripts/shots.cjs` screens `camera-1` … `camera-6`,
+  `camera-pin`, `camera-strip`, `camera-hover`. Room JS budget 146.5 → 149 kB (`size-budget.mjs`, with SRC3: 147.7).
 - **Streaming / screen share (0.9.64, `packages/shared/src/live-p2p.ts`, site `ui/live.ts`, plan + decisions
   `docs/internal/yayin.md`):** bottom part of the "Birlikte" card (`#live-card`): "🖥️ Ekranını paylaş"
   (`getDisplayMedia`, 720p/30, tab audio) / "📹 Kamerayla yayın" (720p); one stream per room (`live_busy`), at most
