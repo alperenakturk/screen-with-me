@@ -9011,7 +9011,7 @@ html.is-touch:not(.has-mouse) .theater.dock-mode.dock-idle .fs-dock:not(:has(:fo
      bottom (`--room-band`, no footer or panel in it), so the video's card reads as centred; the side panel ends on the
      same line. The band is added to what lies around the picture (`--stage-over`), so nothing grows past the window. */
   .in-room:not(.shell, .shorts-view, .tv-mode, .phone, .tablet-up) main {
-    --room-band: clamp(24px, 4.5dvh, 56px);
+    --room-band: clamp(16px, 3.2dvh, 56px);
     --stage-over: calc(212px + var(--room-band) - 12px);
     display: flex;
     flex-direction: column;
