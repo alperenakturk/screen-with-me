@@ -146,7 +146,7 @@ const PROPS = {
 const mascot = (id, o) => {
   const [tube, pad] = id === 'b' ? [o.neon2, o.accent] : [o.accent, o.neon2];
   return base.slice(0, base.indexOf('>') + 1) + PROPS[id](o) +
-    base.slice(STUB).replaceAll('#ff2bd6', '@T').replaceAll('#00f0ff', '@P').replaceAll('@T', tube).replaceAll('@P', pad).replaceAll('#160b2a', o.building2);
+    base.slice(STUB).replaceAll('#ff2bd6', '@T').replaceAll('#00f0ff', '@P').replaceAll('@T', tube).replaceAll('@P', pad).replaceAll('#170c33', o.building2);
 };
 
 // ---------------------------------------------------------------- the CSS (theme block + home tube block)
