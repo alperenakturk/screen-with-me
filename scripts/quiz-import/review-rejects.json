@@ -61,5 +61,9 @@
  "river:Q1056521": "obscure",
  "river:Q1130403": "obscure",
  "river:Q1133871": "obscure, unfamiliar TR name",
- "city:Q320704 Q1033": "ambiguous with the country Benin"
+ "city:Q320704 Q1033": "ambiguous with the country Benin",
+ "river:Q206850": "ambiguous (Red River)",
+ "mountain:Q207917": "ambiguous (Nemrut)",
+ "river:Q156237": "ambiguous TR (Bug)",
+ "city:Q8646 Q148": "Hong Kong: status is political"
 }

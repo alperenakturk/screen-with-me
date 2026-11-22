@@ -3,6 +3,7 @@ import { doubledAfter, QUIZ_DOUBLE_GRACE_MS, QUIZ_LEVELS, levelDifficulty, QUIZ_
 import { QUIZ_BANK, QUIZ_CATEGORIES, guessValue, isRetired } from './quiz-questions.ts';
 import { pickQuestions, quizOffer, quizPool } from './quiz-pick.ts';
 import { questionShape, type QuizEntry } from './quiz-questions.ts';
+import { QUIZ_BANK_7 } from './quiz-questions-7.ts';
 
 describe('Quiz', () => {
   it('question bank: lots of questions, every category, four different options, no duplicates', () => {
@@ -371,22 +372,17 @@ describe('Quiz balance (QZ6)', () => {
 });
 
 describe('Quiz bank from Wikidata (WD1)', () => {
-  it('every imported question is bilingual, well formed and names its Wikidata source', async () => {
-    const fs = await import('node:fs');
-    const path = await import('node:path');
-    const dir = path.join(path.dirname(new URL(import.meta.url).pathname), 'quiz-bank-7');
-    let lines = 0;
-    for (const file of fs.readdirSync(dir)) {
-      for (const line of fs.readFileSync(path.join(dir, file), 'utf8').split('\n').filter((l) => l.startsWith('  {'))) {
-        lines++;
-        expect(line, file).toMatch(/\}, \/\/ wd:Q\d+( Q\d+| \w+)?$/);
-        const entry = JSON.parse(line.slice(0, line.lastIndexOf('}, //') + 1)) as QuizEntry;
-        expect(entry.en && entry.tr, line).toBeTruthy();
-        expect(entry.tr!.q, line).not.toMatch(/\(|undefined/);
-        if (entry.k === 'guess') expect(entry.n! > 0, line).toBe(true);
-        else expect(entry.en!.o).toHaveLength(4);
-      }
+  it('every imported question is bilingual and well formed (emit.mjs writes its Wikidata source on its line)', () => {
+    expect(QUIZ_BANK_7.length).toBeGreaterThan(500);
+    for (const entry of QUIZ_BANK_7) {
+      const line = JSON.stringify(entry);
+      expect(entry.en && entry.tr, line).toBeTruthy();
+      expect(entry.tr!.q, line).not.toMatch(/\(|undefined/);
+      expect([1, 2, 3]).toContain(entry.d);
+      if (entry.k === 'guess') expect(entry.n! > 0, line).toBe(true);
+      else expect(entry.en!.o).toHaveLength(4);
     }
-    expect(lines).toBeGreaterThan(500);
+    // The bank still fits the seen bitmap browsers send.
+    expect(QUIZ_BANK.length).toBeLessThanOrEqual(SEEN_CHARS * 6);
   });
 });

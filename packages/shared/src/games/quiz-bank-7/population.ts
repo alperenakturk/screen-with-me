@@ -58,15 +58,16 @@ export const Q7_POPULATION: readonly QuizEntry[] = [
   {"c":"world","d":2,"k":"guess","n":17,"en":{"q":"About how many million people lived in Cambodia in 2023?"},"tr":{"q":"Kamboçya'nın 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q424
   {"c":"world","d":1,"k":"guess","n":275,"en":{"q":"About how many million people lived in Indonesia in 2021?"},"tr":{"q":"Endonezya'nın 2021 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q252
   {"c":"world","d":2,"k":"guess","n":19,"en":{"q":"About how many million people lived in Chad in 2023?"},"tr":{"q":"Çad'ın 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q657
-  {"c":"world","d":3,"k":"guess","n":6.3,"en":{"q":"About how many million people lived in the Republic of the Congo in 2024?"},"tr":{"q":"Kongo Cumhuriyeti'nin 2024 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q971
+  {"c":"world","d":3,"k":"guess","n":14,"en":{"q":"About how many million people lived in Burundi in 2023?"},"tr":{"q":"Burundi'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q967
   {"c":"world","d":1,"k":"guess","n":62,"en":{"q":"About how many million people lived in South Africa in 2022?"},"tr":{"q":"Güney Afrika'nın 2022 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q258
   {"c":"world","d":2,"k":"guess","n":3.4,"en":{"q":"About how many million people lived in Mongolia in 2021?"},"tr":{"q":"Moğolistan'ın 2021 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q711
-  {"c":"world","d":3,"k":"guess","n":1.2,"en":{"q":"About how many million people lived in Djibouti in 2023?"},"tr":{"q":"Cibuti'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q977
+  {"c":"world","d":3,"k":"guess","n":6.3,"en":{"q":"About how many million people lived in the Republic of the Congo in 2024?"},"tr":{"q":"Kongo Cumhuriyeti'nin 2024 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q971
   {"c":"world","d":1,"k":"guess","n":46,"en":{"q":"About how many million people lived in Algeria in 2023?"},"tr":{"q":"Cezayir'in 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q262
   {"c":"world","d":2,"k":"guess","n":17,"en":{"q":"About how many million people lived in Ecuador in 2022?"},"tr":{"q":"Ekvador'un 2022 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q736
-  {"c":"world","d":3,"k":"guess","n":1.8,"en":{"q":"About how many million people lived in Equatorial Guinea in 2023?"},"tr":{"q":"Ekvator Ginesi'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q983
+  {"c":"world","d":3,"k":"guess","n":1.2,"en":{"q":"About how many million people lived in Djibouti in 2023?"},"tr":{"q":"Cibuti'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q977
   {"c":"world","d":1,"k":"guess","n":5.1,"en":{"q":"About how many million people lived in Ireland in 2022?"},"tr":{"q":"İrlanda'nın 2022 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q27
   {"c":"world","d":2,"k":"guess","n":12,"en":{"q":"About how many million people lived in Bolivia in 2023?"},"tr":{"q":"Bolivya'nın 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q750
+  {"c":"world","d":3,"k":"guess","n":1.8,"en":{"q":"About how many million people lived in Equatorial Guinea in 2023?"},"tr":{"q":"Ekvator Ginesi'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q983
   {"c":"world","d":1,"k":"guess","n":9.6,"en":{"q":"About how many million people lived in Hungary in 2023?"},"tr":{"q":"Macaristan'ın 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q28
   {"c":"world","d":2,"k":"guess","n":3.4,"en":{"q":"About how many million people lived in Uruguay in 2023?"},"tr":{"q":"Uruguay'ın 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q77
   {"c":"world","d":1,"k":"guess","n":49,"en":{"q":"About how many million people lived in Spain in 2024?"},"tr":{"q":"İspanya'nın 2024 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q29
@@ -109,11 +110,10 @@ export const Q7_POPULATION: readonly QuizEntry[] = [
   {"c":"world","d":1,"k":"guess","n":32,"en":{"q":"About how many million people lived in Malaysia in 2020?"},"tr":{"q":"Malezya'nın 2020 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q833
   {"c":"world","d":2,"k":"guess","n":23,"en":{"q":"About how many million people lived in Burkina Faso in 2023?"},"tr":{"q":"Burkina Faso'nun 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q965
   {"c":"world","d":1,"k":"guess","n":33,"en":{"q":"About how many million people lived in Saudi Arabia in 2018?"},"tr":{"q":"Suudi Arabistan'ın 2018 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q851
-  {"c":"world","d":2,"k":"guess","n":14,"en":{"q":"About how many million people lived in Burundi in 2023?"},"tr":{"q":"Burundi'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q967
-  {"c":"world","d":1,"k":"guess","n":96,"en":{"q":"About how many million people lived in Vietnam in 2019?"},"tr":{"q":"Vietnam'ın 2019 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q881
   {"c":"world","d":2,"k":"guess","n":106,"en":{"q":"About how many million people lived in the Democratic Republic of the Congo in 2023?"},"tr":{"q":"Kongo Demokratik Cumhuriyeti'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q974
-  {"c":"world","d":1,"k":"guess","n":52,"en":{"q":"About how many million people lived in South Korea in 2022?"},"tr":{"q":"Güney Kore'nin 2022 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q884
+  {"c":"world","d":1,"k":"guess","n":96,"en":{"q":"About how many million people lived in Vietnam in 2019?"},"tr":{"q":"Vietnam'ın 2019 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q881
   {"c":"world","d":2,"k":"guess","n":3.5,"en":{"q":"About how many million people lived in Eritrea in 2019?"},"tr":{"q":"Eritre'nin 2019 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q986
+  {"c":"world","d":1,"k":"guess","n":52,"en":{"q":"About how many million people lived in South Korea in 2022?"},"tr":{"q":"Güney Kore'nin 2022 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q884
   {"c":"world","d":1,"k":"guess","n":41,"en":{"q":"About how many million people lived in Afghanistan in 2023?"},"tr":{"q":"Afganistan'ın 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q889
   {"c":"world","d":1,"k":"guess","n":171,"en":{"q":"About how many million people lived in Bangladesh in 2023?"},"tr":{"q":"Bangladeş'in 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q902
   {"c":"world","d":1,"k":"guess","n":132,"en":{"q":"About how many million people lived in Mexico in 2024?"},"tr":{"q":"Meksika'nın 2024 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q96

@@ -5,321 +5,319 @@ Answer first in each option list. Turn a question down by adding its id to `revi
 | id | lvl | EN | TR | answer · options (EN) / number | options (TR) |
 |---|---|---|---|---|---|
 | capital:Q184 Q2280 | 1 | What is the capital of Belarus? | Belarus'un başkenti neresidir? | Minsk · Reykjavík · Astana · Zagreb | Minsk · Reykjavík · Astana · Zagreb |
-| capital:Q1008 Q3768 | 2 | What is the capital of Ivory Coast? | Fildişi Sahili'nin başkenti neresidir? | Yamoussoukro · Gaborone · Luanda · Windhoek | Yamoussoukro · Gaborone · Luanda · Windhoek |
-| capital:Q1000 Q3825 | 3 | What is the capital of Gabon? | Gabon'un başkenti neresidir? | Libreville · Maputo · Conakry · Dodoma | Libreville · Maputo · Konakri · Dodoma |
+| capital:Q1008 Q3768 | 2 | What is the capital of Ivory Coast? | Fildişi Sahili'nin başkenti neresidir? | Yamoussoukro · Windhoek · Ouagadougou · Accra | Yamoussoukro · Windhoek · Ouagadougou · Akra |
+| capital:Q1000 Q3825 | 3 | What is the capital of Gabon? | Gabon'un başkenti neresidir? | Libreville · Maputo · Conakry · Mogadishu | Libreville · Maputo · Konakri · Mogadişu |
 | capital:Q189 Q1764 | 1 | What is the capital of Iceland? | İzlanda'nın başkenti neresidir? | Reykjavík · Lisbon · Andorra la Vella · Budapest | Reykjavík · Lizbon · Andorra la Vella · Budapeşte |
-| capital:Q1009 Q3808 | 2 | What is the capital of Cameroon? | Kamerun'un başkenti neresidir? | Yaoundé · Harare · Tripoli · Addis Ababa | Yaunde · Harare · Trablus · Addis Ababa |
-| capital:Q1005 Q3726 | 3 | What is the capital of the Gambia? | Gambiya'nın başkenti neresidir? | Banjul · Porto-Novo · Ouagadougou · Lilongwe | Banjul · Porto-Novo · Ouagadougou · Lilongwe |
+| capital:Q1009 Q3808 | 2 | What is the capital of Cameroon? | Kamerun'un başkenti neresidir? | Yaoundé · Tripoli · Addis Ababa · Maseru | Yaunde · Trablus · Addis Ababa · Maseru |
+| capital:Q1005 Q3726 | 3 | What is the capital of the Gambia? | Gambiya'nın başkenti neresidir? | Banjul · Gitega · Bamako · Gaborone | Banjul · Gitega · Bamako · Gaborone |
 | capital:Q212 Q1899 | 1 | What is the capital of Ukraine? | Ukrayna'nın başkenti neresidir? | Kyiv · Vienna · Minsk · Bratislava | Kiev · Viyana · Minsk · Bratislava |
-| capital:Q1016 Q3579 | 2 | What is the capital of Libya? | Libya'nın başkenti neresidir? | Tripoli · Khartoum · Yamoussoukro · Bamako | Trablus · Hartum · Yamoussoukro · Bamako |
-| capital:Q1006 Q3733 | 3 | What is the capital of Guinea? | Gine'nin başkenti neresidir? | Conakry · Nouakchott · Harare · Lomé | Konakri · Nuakşot · Harare · Lomé |
-| capital:Q214 Q1780 | 1 | What is the capital of Slovakia? | Slovakya'nın başkenti neresidir? | Bratislava · Astana · Belgrade · Sofia | Bratislava · Astana · Belgrad · Sofya |
-| capital:Q1019 Q3915 | 2 | What is the capital of Madagascar? | Madagaskar'ın başkenti neresidir? | Antananarivo · Kampala · Porto-Novo · Bangui | Antananarivo · Kampala · Porto-Novo · Bangui |
-| capital:Q1011 Q3751 | 3 | What is the capital of Cape Verde? | Cabo Verde'nin başkenti neresidir? | Praia · Moroni · Gitega · Gaborone | Praia · Moroni · Gietaga · Gaborone |
-| capital:Q222 Q19689 | 1 | What is the capital of Albania? | Arnavutluk'un başkenti neresidir? | Tirana · Kyiv · Brussels · Rome | Tiran · Kiev · Brüksel Şehri · Roma |
-| capital:Q1025 Q3688 | 2 | What is the capital of Mauritania? | Moritanya'nın başkenti neresidir? | Nouakchott · Ouagadougou · Khartoum · Tripoli | Nuakşot · Ouagadougou · Hartum · Trablus |
-| capital:Q1013 Q3909 | 3 | What is the capital of Lesotho? | Lesotho'nun başkenti neresidir? | Maseru · Monrovia · Maputo · Banjul | Maseru · Monrovia · Maputo · Banjul |
+| capital:Q1016 Q3579 | 2 | What is the capital of Libya? | Libya'nın başkenti neresidir? | Tripoli · Tunis · Kinshasa · Khartoum | Trablus · Tunus · Kinşasa · Hartum |
+| capital:Q1006 Q3733 | 3 | What is the capital of Guinea? | Gine'nin başkenti neresidir? | Conakry · Nouakchott · Brazzaville · Ouagadougou | Konakri · Nuakşot · Brazzaville · Ouagadougou |
+| capital:Q222 Q19689 | 1 | What is the capital of Albania? | Arnavutluk'un başkenti neresidir? | Tirana · Kyiv · Brussels · Rome | Tiran · Kiev · Brüksel · Roma |
+| capital:Q1019 Q3915 | 2 | What is the capital of Madagascar? | Madagaskar'ın başkenti neresidir? | Antananarivo · Gaborone · Kampala · Lomé | Antananarivo · Gaborone · Kampala · Lomé |
+| capital:Q1011 Q3751 | 3 | What is the capital of Cape Verde? | Cabo Verde'nin başkenti neresidir? | Praia · Brazzaville · Moroni · Porto-Novo | Praia · Brazzaville · Moroni · Porto-Novo |
 | capital:Q225 Q11194 | 1 | What is the capital of Bosnia and Herzegovina? | Bosna Hersek'in başkenti neresidir? | Sarajevo · Zagreb · Valletta · Chișinău | Saraybosna · Zagreb · Valletta · Kişinev |
-| capital:Q1030 Q3935 | 2 | What is the capital of Namibia? | Namibya'nın başkenti neresidir? | Windhoek · N'Djamena · Brazzaville · Niamey | Windhoek · Encemine · Brazzaville · Niamey |
-| capital:Q1014 Q3748 | 3 | What is the capital of Liberia? | Liberya'nın başkenti neresidir? | Monrovia · Port Louis · Lomé · Asmara | Monrovia · Port Louis · Lomé · Asmara |
+| capital:Q1025 Q3688 | 2 | What is the capital of Mauritania? | Moritanya'nın başkenti neresidir? | Nouakchott · Gitega · Dodoma · Bangui | Nuakşot · Gitega · Dodoma · Bangui |
+| capital:Q1013 Q3909 | 3 | What is the capital of Lesotho? | Lesotho'nun başkenti neresidir? | Maseru · Monrovia · Porto-Novo · Maputo | Maseru · Monrovia · Porto-Novo · Maputo |
 | capital:Q232 Q1520 | 1 | What is the capital of Kazakhstan? | Kazakistan'ın başkenti neresidir? | Astana · Prague · Vilnius · Riga | Astana · Prag · Vilnius · Riga |
-| capital:Q1036 Q3894 | 2 | What is the capital of Uganda? | Uganda'nın başkenti neresidir? | Kampala · Yamoussoukro · Porto-Novo · Accra | Kampala · Yamoussoukro · Porto-Novo · Akra |
-| capital:Q1020 Q3876 | 3 | What is the capital of Malawi? | Malavi'nin başkenti neresidir? | Lilongwe · Praia · Port Louis · N'Djamena | Lilongwe · Praia · Port Louis · Encemine |
-| capital:Q252 Q3630 | 1 | What is the capital of Indonesia? | Endonezya'nın başkenti neresidir? | Jakarta · Kabul · Baghdad · Vientiane | Cakarta · Kabil · Bağdat · Vientiane |
-| capital:Q1045 Q2449 | 2 | What is the capital of Somalia? | Somali'nin başkenti neresidir? | Mogadishu · Dodoma · Rabat · Antananarivo | Mogadişu · Dodoma · Rabat · Antananarivo |
-| capital:Q1027 Q3929 | 3 | What is the capital of Mauritius? | Mauritius'un başkenti neresidir? | Port Louis · Maseru · Banjul · Kampala | Port Louis · Maseru · Banjul · Kampala |
+| capital:Q1030 Q3935 | 2 | What is the capital of Namibia? | Namibya'nın başkenti neresidir? | Windhoek · N'Djamena · Porto-Novo · Gaborone | Windhoek · Encemine · Porto-Novo · Gaborone |
+| capital:Q1014 Q3748 | 3 | What is the capital of Liberia? | Liberya'nın başkenti neresidir? | Monrovia · Port Louis · Dakar · Kigali | Monrovia · Port Louis · Dakar · Kigali |
+| capital:Q252 Q3630 | 1 | What is the capital of Indonesia? | Endonezya'nın başkenti neresidir? | Jakarta · Dhaka · Beirut · Hanoi | Cakarta · Dakka · Beyrut · Hanoi |
+| capital:Q1036 Q3894 | 2 | What is the capital of Uganda? | Uganda'nın başkenti neresidir? | Kampala · Bamako · Yamoussoukro · Gaborone | Kampala · Bamako · Yamoussoukro · Gaborone |
+| capital:Q1020 Q3876 | 3 | What is the capital of Malawi? | Malavi'nin başkenti neresidir? | Lilongwe · Praia · Port Louis · Bamako | Lilongwe · Praia · Port Louis · Bamako |
 | capital:Q28 Q1781 | 1 | What is the capital of Hungary? | Macaristan'ın başkenti neresidir? | Budapest · Zagreb · Bucharest · Sarajevo | Budapeşte · Zagreb · Bükreş · Saraybosna |
-| capital:Q1049 Q1963 | 2 | What is the capital of Sudan? | Sudan'ın başkenti neresidir? | Khartoum · Mogadishu · Kampala · Kinshasa | Hartum · Mogadişu · Kampala · Kinşasa |
+| capital:Q1045 Q2449 | 2 | What is the capital of Somalia? | Somali'nin başkenti neresidir? | Mogadishu · Rabat · Antananarivo · Banjul | Mogadişu · Rabat · Antananarivo · Banjul |
+| capital:Q1027 Q3929 | 3 | What is the capital of Mauritius? | Mauritius'un başkenti neresidir? | Port Louis · Maseru · Banjul · Djibouti | Port Louis · Maseru · Banjul · Cibuti |
 | capital:Q36 Q270 | 1 | What is the capital of Poland? | Polonya'nın başkenti neresidir? | Warsaw · Athens · Vienna · Kyiv | Varşova · Atina · Viyana · Kiev |
-| capital:Q114 Q3870 | 2 | What is the capital of Kenya? | Kenya'nın başkenti neresidir? | Nairobi · Harare · Gaborone · Libreville | Nairobi · Harare · Gaborone · Libreville |
-| capital:Q1032 Q3674 | 3 | What is the capital of Niger? | Nijer'in başkenti neresidir? | Niamey · Brazzaville · Luanda · Mogadishu | Niamey · Brazzaville · Luanda · Mogadişu |
+| capital:Q1049 Q1963 | 2 | What is the capital of Sudan? | Sudan'ın başkenti neresidir? | Khartoum · Tunis · Mogadishu · Bamako | Hartum · Tunus · Mogadişu · Bamako |
 | capital:Q40 Q1741 | 1 | What is the capital of Austria? | Avusturya'nın başkenti neresidir? | Vienna · Madrid · Vilnius · Tirana | Viyana · Madrid · Vilnius · Tiran |
+| capital:Q114 Q3870 | 2 | What is the capital of Kenya? | Kenya'nın başkenti neresidir? | Nairobi · Cairo · Ouagadougou · Libreville | Nairobi · Kahire · Ouagadougou · Libreville |
+| capital:Q1032 Q3674 | 3 | What is the capital of Niger? | Nijer'in başkenti neresidir? | Niamey · Bangui · Mogadishu · Kigali | Niamey · Bangui · Mogadişu · Kigali |
+| capital:Q717 Q1533 | 1 | What is the capital of Venezuela? | Venezuela'nın başkenti neresidir? | Caracas · Bogotá · Brasília · Lima | Caracas · Bogotá · Brasília · Lima |
 | capital:Q211 Q1773 | 2 | What is the capital of Latvia? | Letonya'nın başkenti neresidir? | Riga · Ljubljana · Minsk · Monaco | Riga · Ljubljana · Minsk · Monako |
-| capital:Q1037 Q3859 | 3 | What is the capital of Rwanda? | Ruanda'nın başkenti neresidir? | Kigali · Antananarivo · Lomé · Dodoma | Kigali · Antananarivo · Lomé · Dodoma |
-| capital:Q717 Q1533 | 1 | What is the capital of Venezuela? | Venezuela'nın başkenti neresidir? | Caracas · Quito · Brasília · Lima | Caracas · Quito · Brasília · Lima |
+| capital:Q1037 Q3859 | 3 | What is the capital of Rwanda? | Ruanda'nın başkenti neresidir? | Kigali · Antananarivo · N'Djamena · Kampala | Kigali · Antananarivo · Encemine · Kampala |
+| capital:Q214 Q1780 | 2 | What is the capital of Slovakia? | Slovakya'nın başkenti neresidir? | Bratislava · Astana · Belgrade · Sofia | Bratislava · Astana · Belgrad · Sofya |
+| capital:Q1042 Q3940 | 3 | What is the capital of the Seychelles? | Seyşeller'in başkenti neresidir? | Victoria · Brazzaville · Libreville · Nouakchott | Victoria · Brazzaville · Libreville · Nuakşot |
+| capital:Q796 Q1530 | 1 | What is the capital of Iraq? | Irak'ın başkenti neresidir? | Baghdad · Tehran · Phnom Penh · Pyongyang | Bağdat · Tahran · Phnom Penh · Pyongyang |
 | capital:Q217 Q21197 | 2 | What is the capital of Moldova? | Moldova'nın başkenti neresidir? | Chișinău · Reykjavík · Budapest · Podgorica | Kişinev · Reykjavík · Budapeşte · Podgorica |
-| capital:Q1042 Q3940 | 3 | What is the capital of the Seychelles? | Seyşeller'in başkenti neresidir? | Victoria · Moroni · Libreville · Nouakchott | Victoria · Moroni · Libreville · Nuakşot |
+| capital:Q1044 Q3780 | 3 | What is the capital of Sierra Leone? | Sierra Leone'nin başkenti neresidir? | Freetown · Praia · Brazzaville · Moroni | Freetown · Praia · Brazzaville · Moroni |
+| capital:Q843 Q1362 | 1 | What is the capital of Pakistan? | Pakistan'ın başkenti neresidir? | Islamabad · Baghdad · Vientiane · Ulaanbaatar | İslamabad · Bağdat · Vientiane · Ulan Batur |
 | capital:Q221 Q384 | 2 | What is the capital of North Macedonia? | Kuzey Makedonya'nın başkenti neresidir? | Skopje · Tallinn · Luxembourg · Chișinău | Üsküp · Tallinn · Lüksemburg · Kişinev |
-| capital:Q1044 Q3780 | 3 | What is the capital of Sierra Leone? | Sierra Leone'nin başkenti neresidir? | Freetown · Praia · Gitega · Moroni | Freetown · Praia · Gietaga · Moroni |
-| capital:Q796 Q1530 | 1 | What is the capital of Iraq? | Irak'ın başkenti neresidir? | Baghdad · Phnom Penh · Pyongyang · Singapore | Bağdat · Phnom Penh · Pyongyang · Singapur |
+| capital:Q242 Q3043 | 3 | What is the capital of Belize? | Belize'nin başkenti neresidir? | Belmopan · Guatemala City · San José · Basseterre | Belmopán · Guatemala · San José · Basseterre |
+| capital:Q889 Q5838 | 1 | What is the capital of Afghanistan? | Afganistan'ın başkenti neresidir? | Kabul · Tehran · Tokyo · Damascus | Kabil · Tahran · Tokyo · Şam |
 | capital:Q233 Q23800 | 2 | What is the capital of Malta? | Malta'nın başkenti neresidir? | Valletta · Luxembourg · Vaduz · Podgorica | Valletta · Lüksemburg · Vaduz · Podgorica |
-| capital:Q242 Q3043 | 3 | What is the capital of Belize? | Belize'nin başkenti neresidir? | Belmopan · Santo Domingo · Managua · Castries | Belmopán · Santo Domingo · Managua · Castries |
-| capital:Q843 Q1362 | 1 | What is the capital of Pakistan? | Pakistan'ın başkenti neresidir? | Islamabad · Ulaanbaatar · Tehran · Kuwait City | İslamabad · Ulan Batur · Tahran · Kuveyt |
+| capital:Q244 Q36168 | 3 | What is the capital of Barbados? | Barbados'un başkenti neresidir? | Bridgetown · Managua · St. George's · Basseterre | Bridgetown · Managua · Saint George's · Basseterre |
+| capital:Q902 Q1354 | 1 | What is the capital of Bangladesh? | Bangladeş'in başkenti neresidir? | Dhaka · Riyadh · Beirut · Ulaanbaatar | Dakka · Riyad · Beyrut · Ulan Batur |
 | capital:Q236 Q23564 | 2 | What is the capital of Montenegro? | Karadağ'ın başkenti neresidir? | Podgorica · Ljubljana · Vaduz · Sofia | Podgorica · Ljubljana · Vaduz · Sofya |
-| capital:Q244 Q36168 | 3 | What is the capital of Barbados? | Barbados'un başkenti neresidir? | Bridgetown · Santo Domingo · Kingston · Port of Spain | Bridgetown · Santo Domingo · Kingston · Port of Spain |
-| capital:Q889 Q5838 | 1 | What is the capital of Afghanistan? | Afganistan'ın başkenti neresidir? | Kabul · Bangkok · Riyadh · Tokyo | Kabil · Bangkok · Riyad · Tokyo |
+| capital:Q574 Q9310 | 3 | What is the capital of Timor-Leste? | Doğu Timor'un başkenti neresidir? | Dili · Kuwait City · Abu Dhabi · Ulaanbaatar | Dili · Kuveyt · Abu Dabi · Ulan Batur |
 | capital:Q347 Q1844 | 2 | What is the capital of Liechtenstein? | Lihtenştayn'ın başkenti neresidir? | Vaduz · Bratislava · Andorra la Vella · Tallinn | Vaduz · Bratislava · Andorra la Vella · Tallinn |
-| capital:Q574 Q9310 | 3 | What is the capital of Timor-Leste? | Doğu Timor'un başkenti neresidir? | Dili · Bandar Seri Begawan · Ashgabat · Baghdad | Dili · Bandar Seri Begavan · Aşkabat · Bağdat |
-| capital:Q902 Q1354 | 1 | What is the capital of Bangladesh? | Bangladeş'in başkenti neresidir? | Dhaka · Islamabad · Kuala Lumpur · Vientiane | Dakka · İslamabad · Kuala Lumpur · Vientiane |
-| capital:Q398 Q3882 | 2 | What is the capital of Bahrain? | Bahreyn'in başkenti neresidir? | Manama · Thimphu · Abu Dhabi · Kuwait City | Mename · Thimphu · Abu Dabi · Kuveyt |
-| capital:Q672 Q34126 | 3 | What is the capital of Tuvalu? | Tuvalu'nun başkenti neresidir? | Funafuti · Port Vila · South Tarawa · Honiara | Funafuti · Port Vila · Güney Tarava · Honiara |
-| capital:Q419 Q2868 | 2 | What is the capital of Peru? | Peru'nun başkenti neresidir? | Lima · Caracas · Paramaribo · Asunción | Lima · Caracas · Paramaribo · Asunción |
-| capital:Q678 Q38834 | 3 | What is the capital of Tonga? | Tonga'nın başkenti neresidir? | Nukuʻalofa · Yaren District · Apia · Wellington | Nuku'alofa · Yaren · Apia · Wellington |
-| capital:Q423 Q18808 | 2 | What is the capital of North Korea? | Kuzey Kore'nin başkenti neresidir? | Pyongyang · Kathmandu · Dili · Phnom Penh | Pyongyang · Katmandu · Dili · Phnom Penh |
-| capital:Q683 Q36260 | 3 | What is the capital of Samoa? | Samoa'nın başkenti neresidir? | Apia · Majuro · Yaren District · Wellington | Apia · Majuro · Yaren · Wellington |
-| capital:Q424 Q1850 | 2 | What is the capital of Cambodia? | Kamboçya'nın başkenti neresidir? | Phnom Penh · Pyongyang · Bangkok · Manama | Phnom Penh · Pyongyang · Bangkok · Mename |
-| capital:Q685 Q40921 | 3 | What is the capital of the Solomon Islands? | Solomon Adaları'nın başkenti neresidir? | Honiara · South Tarawa · Ngerulmud · Port Vila | Honiara · Güney Tarava · Ngerulmud · Port Vila |
-| capital:Q657 Q3659 | 2 | What is the capital of Chad? | Çad'ın başkenti neresidir? | N'Djamena · Yamoussoukro · Bangui · Nairobi | Encemine · Yamoussoukro · Bangui · Nairobi |
-| capital:Q686 Q37806 | 3 | What is the capital of Vanuatu? | Vanuatu'nun başkenti neresidir? | Port Vila · Honiara · Suva · Ngerulmud | Port Vila · Honiara · Suva · Ngerulmud |
-| capital:Q733 Q2933 | 2 | What is the capital of Paraguay? | Paraguay'ın başkenti neresidir? | Asunción · Montevideo · Quito · Santiago | Asunción · Montevideo · Quito · Santiago |
-| capital:Q691 Q36526 | 3 | What is the capital of Papua New Guinea? | Papua Yeni Gine'nin başkenti neresidir? | Port Moresby · Yaren District · Apia · Canberra | Port Moresby · Yaren · Apia · Canberra |
-| capital:Q810 Q3805 | 2 | What is the capital of Jordan? | Ürdün'ün başkenti neresidir? | Amman · Bishkek · Dili · Doha | Amman · Bişkek · Dili · Doha |
-| capital:Q695 Q515229 | 3 | What is the capital of Palau? | Palau'nun başkenti neresidir? | Ngerulmud · Honiara · Suva · Funafuti | Ngerulmud · Honiara · Suva · Funafuti |
-| capital:Q813 Q9361 | 2 | What is the capital of Kyrgyzstan? | Kırgızistan'ın başkenti neresidir? | Bishkek · Dhaka · Baghdad · Singapore | Bişkek · Dakka · Bağdat · Singapur |
-| capital:Q697 Q31026 | 3 | What is the capital of Nauru? | Nauru'nun başkenti neresidir? | Yaren District · Nukuʻalofa · Port Moresby · Wellington | Yaren · Nuku'alofa · Port Moresby · Wellington |
-| capital:Q819 Q9326 | 2 | What is the capital of Laos? | Laos'un başkenti neresidir? | Vientiane · Damascus · Malé · Pyongyang | Vientiane · Şam · Malé · Pyongyang |
-| capital:Q702 Q42751 | 3 | What is the capital of Micronesia? | Mikronezya'nın başkenti neresidir? | Palikir · Majuro · Apia · Yaren District | Palikir · Majuro · Apia · Yaren |
-| capital:Q822 Q3820 | 2 | What is the capital of Lebanon? | Lübnan'ın başkenti neresidir? | Beirut · Kuala Lumpur · Seoul · Hanoi | Beyrut · Kuala Lumpur · Seul · Hanoi |
-| capital:Q709 Q12919 | 3 | What is the capital of the Marshall Islands? | Marshall Adaları'nın başkenti neresidir? | Majuro · Apia · Nukuʻalofa · Palikir | Majuro · Apia · Nuku'alofa · Palikir |
-| capital:Q836 Q37400 | 2 | What is the capital of Myanmar? | Myanmar'ın başkenti neresidir? | Naypyidaw · Vientiane · Abu Dhabi · Singapore | Naypyidaw · Vientiane · Abu Dabi · Singapur |
-| capital:Q710 Q131233 | 3 | What is the capital of Kiribati? | Kiribati'nin başkenti neresidir? | South Tarawa · Ngerulmud · Honiara · Suva | Güney Tarava · Ngerulmud · Honiara · Suva |
-| capital:Q858 Q3766 | 2 | What is the capital of Syria? | Suriye'nin başkenti neresidir? | Damascus · Naypyidaw · Dhaka · Dili | Şam · Naypyidaw · Dakka · Dili |
+| capital:Q672 Q34126 | 3 | What is the capital of Tuvalu? | Tuvalu'nun başkenti neresidir? | Funafuti · Port Vila · South Tarawa · Suva | Funafuti · Port Vila · Güney Tarava · Suva |
+| capital:Q398 Q3882 | 2 | What is the capital of Bahrain? | Bahreyn'in başkenti neresidir? | Manama · Bandar Seri Begawan · Vientiane · Malé | Manama · Bandar Seri Begavan · Vientiane · Malé |
+| capital:Q678 Q38834 | 3 | What is the capital of Tonga? | Tonga'nın başkenti neresidir? | Nukuʻalofa · Apia · Palikir · Wellington | Nuku'alofa · Apia · Palikir · Wellington |
+| capital:Q419 Q2868 | 2 | What is the capital of Peru? | Peru'nun başkenti neresidir? | Lima · Asunción · Montevideo · Quito | Lima · Asunción · Montevideo · Quito |
+| capital:Q683 Q36260 | 3 | What is the capital of Samoa? | Samoa'nın başkenti neresidir? | Apia · Palikir · Wellington · Canberra | Apia · Palikir · Wellington · Canberra |
+| capital:Q423 Q18808 | 2 | What is the capital of North Korea? | Kuzey Kore'nin başkenti neresidir? | Pyongyang · Muscat · Dili · Phnom Penh | Pyongyang · Maskat · Dili · Phnom Penh |
+| capital:Q685 Q40921 | 3 | What is the capital of the Solomon Islands? | Solomon Adaları'nın başkenti neresidir? | Honiara · Ngerulmud · South Tarawa · Port Vila | Honiara · Ngerulmud · Güney Tarava · Port Vila |
+| capital:Q424 Q1850 | 2 | What is the capital of Cambodia? | Kamboçya'nın başkenti neresidir? | Phnom Penh · Pyongyang · Manama · Dili | Phnom Penh · Pyongyang · Manama · Dili |
+| capital:Q686 Q37806 | 3 | What is the capital of Vanuatu? | Vanuatu'nun başkenti neresidir? | Port Vila · South Tarawa · Honiara · Ngerulmud | Port Vila · Güney Tarava · Honiara · Ngerulmud |
+| capital:Q657 Q3659 | 2 | What is the capital of Chad? | Çad'ın başkenti neresidir? | N'Djamena · Yamoussoukro · Bangui · Lomé | Encemine · Yamoussoukro · Bangui · Lomé |
+| capital:Q691 Q36526 | 3 | What is the capital of Papua New Guinea? | Papua Yeni Gine'nin başkenti neresidir? | Port Moresby · Apia · Canberra · Palikir | Port Moresby · Apia · Canberra · Palikir |
+| capital:Q733 Q2933 | 2 | What is the capital of Paraguay? | Paraguay'ın başkenti neresidir? | Asunción · Montevideo · Quito · Bogotá | Asunción · Montevideo · Quito · Bogotá |
+| capital:Q695 Q515229 | 3 | What is the capital of Palau? | Palau'nun başkenti neresidir? | Ngerulmud · South Tarawa · Honiara · Suva | Ngerulmud · Güney Tarava · Honiara · Suva |
+| capital:Q810 Q3805 | 2 | What is the capital of Jordan? | Ürdün'ün başkenti neresidir? | Amman · Kuwait City · Dili · Ulaanbaatar | Amman · Kuveyt · Dili · Ulan Batur |
+| capital:Q702 Q42751 | 3 | What is the capital of Micronesia? | Mikronezya'nın başkenti neresidir? | Palikir · Apia · Majuro · Canberra | Palikir · Apia · Majuro · Canberra |
+| capital:Q813 Q9361 | 2 | What is the capital of Kyrgyzstan? | Kırgızistan'ın başkenti neresidir? | Bishkek · Dhaka · Singapore · Kuwait City | Bişkek · Dakka · Singapur · Kuveyt |
+| capital:Q709 Q12919 | 3 | What is the capital of the Marshall Islands? | Marshall Adaları'nın başkenti neresidir? | Majuro · Apia · Nukuʻalofa · Port Moresby | Majuro · Apia · Nuku'alofa · Port Moresby |
+| capital:Q819 Q9326 | 2 | What is the capital of Laos? | Laos'un başkenti neresidir? | Vientiane · Naypyidaw · Dushanbe · Abu Dhabi | Vientiane · Naypyidaw · Duşanbe · Abu Dabi |
+| capital:Q710 Q131233 | 3 | What is the capital of Kiribati? | Kiribati'nin başkenti neresidir? | South Tarawa · Ngerulmud · Honiara · Port Vila | Güney Tarava · Ngerulmud · Honiara · Port Vila |
+| capital:Q822 Q3820 | 2 | What is the capital of Lebanon? | Lübnan'ın başkenti neresidir? | Beirut · Ulaanbaatar · Amman · Naypyidaw | Beyrut · Ulan Batur · Amman · Naypyidaw |
 | capital:Q712 Q38807 | 3 | What is the capital of Fiji? | Fiji'nin başkenti neresidir? | Suva · Funafuti · Ngerulmud · Honiara | Suva · Funafuti · Ngerulmud · Honiara |
-| capital:Q863 Q9365 | 2 | What is the capital of Tajikistan? | Tacikistan'ın başkenti neresidir? | Dushanbe · Thimphu · Kuwait City · Kathmandu | Duşanbe · Thimphu · Kuveyt · Katmandu |
-| capital:Q730 Q3001 | 3 | What is the capital of Suriname? | Surinam'ın başkenti neresidir? | Paramaribo · Georgetown · Quito · Buenos Aires | Paramaribo · Georgetown · Quito · Buenos Aires |
-| capital:Q912 Q3703 | 2 | What is the capital of Mali? | Mali'nin başkenti neresidir? | Bamako · Maputo · Brazzaville · Gitega | Bamako · Maputo · Brazzaville · Gietaga |
-| capital:Q734 Q10717 | 3 | What is the capital of Guyana? | Guyana'nın başkenti neresidir? | Georgetown · Paramaribo · Quito · Lima | Georgetown · Paramaribo · Quito · Lima |
-| capital:Q916 Q3897 | 2 | What is the capital of Angola? | Angola'nın başkenti neresidir? | Luanda · Harare · Gaborone · Kampala | Luanda · Harare · Gaborone · Kampala |
-| capital:Q754 Q39178 | 3 | What is the capital of Trinidad and Tobago? | Trinidad ve Tobago'nun başkenti neresidir? | Port of Spain · St. George's · Nassau · Bridgetown | Port of Spain · Saint George's · Nassau · Bridgetown |
-| capital:Q917 Q9270 | 2 | What is the capital of Bhutan? | Butan'ın başkenti neresidir? | Thimphu · Singapore · Naypyidaw · Muscat | Thimphu · Singapur · Naypyidaw · Maskat |
+| capital:Q836 Q37400 | 2 | What is the capital of Myanmar? | Myanmar'ın başkenti neresidir? | Naypyidaw · Beirut · Doha · Singapore | Naypyidaw · Beyrut · Doha · Singapur |
+| capital:Q730 Q3001 | 3 | What is the capital of Suriname? | Surinam'ın başkenti neresidir? | Paramaribo · Quito · Montevideo · Georgetown | Paramaribo · Quito · Montevideo · Georgetown |
+| capital:Q858 Q3766 | 2 | What is the capital of Syria? | Suriye'nin başkenti neresidir? | Damascus · Amman · Kathmandu · Dili | Şam · Amman · Katmandu · Dili |
+| capital:Q734 Q10717 | 3 | What is the capital of Guyana? | Guyana'nın başkenti neresidir? | Georgetown · Asunción · Montevideo · Lima | Georgetown · Asunción · Montevideo · Lima |
+| capital:Q863 Q9365 | 2 | What is the capital of Tajikistan? | Tacikistan'ın başkenti neresidir? | Dushanbe · Bandar Seri Begawan · Muscat · Vientiane | Duşanbe · Bandar Seri Begavan · Maskat · Vientiane |
+| capital:Q754 Q39178 | 3 | What is the capital of Trinidad and Tobago? | Trinidad ve Tobago'nun başkenti neresidir? | Port of Spain · Managua · St. George's · Tegucigalpa | Port of Spain · Managua · Saint George's · Tegucigalpa |
+| capital:Q912 Q3703 | 2 | What is the capital of Mali? | Mali'nin başkenti neresidir? | Bamako · Maputo · Porto-Novo · Asmara | Bamako · Maputo · Porto-Novo · Asmara |
+| capital:Q757 Q41474 | 3 | What is the capital of Saint Vincent and the Grenadines? | Saint Vincent ve Grenadinler'in başkenti neresidir? | Kingstown · Port of Spain · Basseterre · Port-au-Prince | Kingstown · Port of Spain · Basseterre · Port-au-Prince |
+| capital:Q916 Q3897 | 2 | What is the capital of Angola? | Angola'nın başkenti neresidir? | Luanda · Kampala · Ouagadougou · Mogadishu | Luanda · Kampala · Ouagadougou · Mogadişu |
+| capital:Q760 Q41699 | 3 | What is the capital of Saint Lucia? | Saint Lucia'nın başkenti neresidir? | Castries · Kingstown · Port of Spain · Nassau | Castries · Kingstown · Port of Spain · Nassau |
 | city:Q90 Q142 | 1 | In which country is the city of Paris? | Paris şehri hangi ülkededir? | France · Turkey · United Kingdom · Portugal | Fransa · Türkiye · Birleşik Krallık · Portekiz |
-| city:Q3854 Q967 | 2 | In which country is the city of Bujumbura? | Bujumbura şehri hangi ülkededir? | Burundi · Namibia · Eritrea · Sierra Leone | Burundi · Namibya · Eritre · Sierra Leone |
-| city:Q199909 Q796 | 3 | In which country is the city of Karbala? | Kerbela şehri hangi ülkededir? | Iraq · Bangladesh · Vietnam · Afghanistan | Irak · Bangladeş · Vietnam · Afganistan |
+| city:Q3854 Q967 | 2 | In which country is the city of Bujumbura? | Bujumbura şehri hangi ülkededir? | Burundi · Mali · Namibia · Benin | Burundi · Mali · Namibya · Benin |
+| city:Q199909 Q796 | 3 | In which country is the city of Karbala? | Kerbela şehri hangi ülkededir? | Iraq · South Korea · Bangladesh · Malaysia | Irak · Güney Kore · Bangladeş · Malezya |
 | city:Q84 Q145 | 1 | In which country is the city of London? | Londra şehri hangi ülkededir? | United Kingdom · Spain · Norway · Germany | Birleşik Krallık · İspanya · Norveç · Almanya |
-| city:Q3876 Q1020 | 2 | In which country is the city of Lilongwe? | Lilongwe şehri hangi ülkededir? | Malawi · Burundi · South Sudan · Equatorial Guinea | Malavi · Burundi · Güney Sudan · Ekvator Ginesi |
-| city:Q41278 Q884 | 3 | In which country is the city of Ulsan? | Ulsan şehri hangi ülkededir? | South Korea · Pakistan · Vietnam · North Korea | Güney Kore · Pakistan · Vietnam · Kuzey Kore |
+| city:Q3876 Q1020 | 2 | In which country is the city of Lilongwe? | Lilongwe şehri hangi ülkededir? | Malawi · Comoros · Eritrea · Burkina Faso | Malavi · Komorlar · Eritre · Burkina Faso |
+| city:Q41278 Q884 | 3 | In which country is the city of Ulsan? | Ulsan şehri hangi ülkededir? | South Korea · Afghanistan · North Korea · Saudi Arabia | Güney Kore · Afganistan · Kuzey Kore · Suudi Arabistan |
 | city:Q220 Q38 | 1 | In which country is the city of Rome? | Roma şehri hangi ülkededir? | Italy · Spain · France · Albania | İtalya · İspanya · Fransa · Arnavutluk |
 | city:Q35493 Q232 | 2 | In which country is the city of Almaty? | Almatı şehri hangi ülkededir? | Kazakhstan · Bosnia and Herzegovina · Austria · Slovenia | Kazakistan · Bosna Hersek · Avusturya · Slovenya |
-| city:Q170688 Q750 | 3 | In which country is the city of Santa Cruz de la Sierra? | Santa Cruz de la Sierra şehri hangi ülkededir? | Bolivia · Guyana · Argentina · Venezuela | Bolivya · Guyana · Arjantin · Venezuela |
+| city:Q170688 Q750 | 3 | In which country is the city of Santa Cruz de la Sierra? | Santa Cruz de la Sierra şehri hangi ülkededir? | Bolivia · Ecuador · Argentina · Suriname | Bolivya · Ekvador · Arjantin · Surinam |
 | city:Q64 Q183 | 1 | In which country is the city of Berlin? | Berlin şehri hangi ülkededir? | Germany · Turkey · Finland · Belgium | Almanya · Türkiye · Finlandiya · Belçika |
-| city:Q34820 Q786 | 2 | In which country is the city of Santo Domingo? | Santo Domingo şehri hangi ülkededir? | Dominican Republic · Belize · Honduras · Barbados | Dominik Cumhuriyeti · Belize · Honduras · Barbados |
-| city:Q168193 Q796 | 3 | In which country is the city of Najaf? | Necef şehri hangi ülkededir? | Iraq · Vietnam · Malaysia · Syria | Irak · Vietnam · Malezya · Suriye |
-| city:Q35381 Q854 | 2 | In which country is the city of Colombo? | Kolombo şehri hangi ülkededir? | Sri Lanka · Mongolia · Cambodia · North Korea | Sri Lanka · Moğolistan · Kamboçya · Kuzey Kore |
-| city:Q956 Q148 | 1 | In which country is the city of Beijing? | Pekin şehri hangi ülkededir? | China · Afghanistan · Indonesia · Iran | Çin · Afganistan · Endonezya · İran |
-| city:Q7903 Q1028 | 2 | In which country is the city of Casablanca? | Kazablanka şehri hangi ülkededir? | Morocco · Somalia · Madagascar · Tunisia | Fas · Somali · Madagaskar · Tunus |
-| city:Q200030 Q858 | 3 | In which country is the city of Latakia? | Lazkiye şehri hangi ülkededir? | Syria · Cambodia · South Korea · Tajikistan | Suriye · Kamboçya · Güney Kore · Tacikistan |
-| city:Q1490 Q17 | 1 | In which country is the city of Tokyo? | Tokyo şehri hangi ülkededir? | Japan · Indonesia · Afghanistan · Lebanon | Japonya · Endonezya · Afganistan · Lübnan |
-| city:Q37995 Q836 | 2 | In which country is the city of Yangon? | Yangon şehri hangi ülkededir? | Myanmar · Yemen · Laos · Lebanon | Myanmar · Yemen · Laos · Lübnan |
-| city:Q182984 Q1033 | 3 | In which country is the city of Kano? | Kano şehri hangi ülkededir? | Nigeria · Angola · Mauritius · Seychelles | Nijerya · Angola · Mauritius · Seyşeller |
-| city:Q8646 Q148 | 1 | In which country is the city of Hong Kong? | Hong Kong şehri hangi ülkededir? | China · Iran · Afghanistan · Iraq | Çin · İran · Afganistan · Irak |
-| city:Q48278 Q739 | 2 | In which country is the city of Medellín? | Medellín şehri hangi ülkededir? | Colombia · Brazil · Bolivia · Argentina | Kolombiya · Brezilya · Bolivya · Arjantin |
-| city:Q289693 Q878 | 3 | In which country is the city of Sharjah? | Şarika şehri hangi ülkededir? | United Arab Emirates · Kyrgyzstan · Turkmenistan · Bangladesh | Birleşik Arap Emirlikleri · Kırgızistan · Türkmenistan · Bangladeş |
+| city:Q34820 Q786 | 2 | In which country is the city of Santo Domingo? | Santo Domingo şehri hangi ülkededir? | Dominican Republic · Guatemala · Dominica · Belize | Dominik Cumhuriyeti · Guatemala · Dominika · Belize |
+| city:Q168193 Q796 | 3 | In which country is the city of Najaf? | Necef şehri hangi ülkededir? | Iraq · South Korea · Kyrgyzstan · United Arab Emirates | Irak · Güney Kore · Kırgızistan · Birleşik Arap Emirlikleri |
+| city:Q35381 Q854 | 2 | In which country is the city of Colombo? | Kolombo şehri hangi ülkededir? | Sri Lanka · Cambodia · North Korea · Mongolia | Sri Lanka · Kamboçya · Kuzey Kore · Moğolistan |
+| city:Q956 Q148 | 1 | In which country is the city of Beijing? | Pekin şehri hangi ülkededir? | China · Vietnam · Iran · Indonesia | Çin · Vietnam · İran · Endonezya |
+| city:Q7903 Q1028 | 2 | In which country is the city of Casablanca? | Kazablanka şehri hangi ülkededir? | Morocco · Somalia · Madagascar · Republic of the Congo | Fas · Somali · Madagaskar · Kongo Cumhuriyeti |
+| city:Q200030 Q858 | 3 | In which country is the city of Latakia? | Lazkiye şehri hangi ülkededir? | Syria · Cambodia · Thailand · South Korea | Suriye · Kamboçya · Tayland · Güney Kore |
+| city:Q1490 Q17 | 1 | In which country is the city of Tokyo? | Tokyo şehri hangi ülkededir? | Japan · Pakistan · Indonesia · Saudi Arabia | Japonya · Pakistan · Endonezya · Suudi Arabistan |
+| city:Q37995 Q836 | 2 | In which country is the city of Yangon? | Yangon şehri hangi ülkededir? | Myanmar · Jordan · Lebanon · Kyrgyzstan | Myanmar · Ürdün · Lübnan · Kırgızistan |
+| city:Q182984 Q1033 | 3 | In which country is the city of Kano? | Kano şehri hangi ülkededir? | Nigeria · Eritrea · Mauritius · Seychelles | Nijerya · Eritre · Mauritius · Seyşeller |
+| city:Q48278 Q739 | 2 | In which country is the city of Medellín? | Medellín şehri hangi ülkededir? | Colombia · Brazil · Uruguay · Argentina | Kolombiya · Brezilya · Uruguay · Arjantin |
+| city:Q289693 Q878 | 3 | In which country is the city of Sharjah? | Şarika şehri hangi ülkededir? | United Arab Emirates · Kuwait · Indonesia · Vietnam | Birleşik Arap Emirlikleri · Kuveyt · Endonezya · Vietnam |
 | city:Q1741 Q40 | 1 | In which country is the city of Vienna? | Viyana şehri hangi ülkededir? | Austria · Portugal · Switzerland · Malta | Avusturya · Portekiz · İsviçre · Malta |
-| city:Q41183 Q858 | 2 | In which country is the city of Aleppo? | Halep şehri hangi ülkededir? | Syria · Nepal · Kyrgyzstan · Vietnam | Suriye · Nepal · Kırgızistan · Vietnam |
-| city:Q200078 Q17 | 3 | In which country is the city of Okayama? | Okayama şehri hangi ülkededir? | Japan · India · Iraq · Iran | Japonya · Hindistan · Irak · İran |
+| city:Q41183 Q858 | 2 | In which country is the city of Aleppo? | Halep şehri hangi ülkededir? | Syria · South Korea · Mongolia · Kuwait | Suriye · Güney Kore · Moğolistan · Kuveyt |
+| city:Q200078 Q17 | 3 | In which country is the city of Okayama? | Okayama şehri hangi ülkededir? | Japan · Iran · India · Vietnam | Japonya · İran · Hindistan · Vietnam |
 | city:Q1757 Q33 | 1 | In which country is the city of Helsinki? | Helsinki şehri hangi ülkededir? | Finland · Hungary · Ukraine · France | Finlandiya · Macaristan · Ukrayna · Fransa |
 | city:Q8851 Q29 | 2 | In which country is the city of Málaga? | Málaga şehri hangi ülkededir? | Spain · United Kingdom · Italy · Ukraine | İspanya · Birleşik Krallık · İtalya · Ukrayna |
-| city:Q183124 Q750 | 3 | In which country is the city of Cochabamba? | Cochabamba şehri hangi ülkededir? | Bolivia · Peru · Suriname · Ecuador | Bolivya · Peru · Surinam · Ekvador |
+| city:Q183124 Q750 | 3 | In which country is the city of Cochabamba? | Cochabamba şehri hangi ülkededir? | Bolivia · Paraguay · Peru · Uruguay | Bolivya · Paraguay · Peru · Uruguay |
 | city:Q1524 Q41 | 1 | In which country is the city of Athens? | Atina şehri hangi ülkededir? | Greece · Poland · Switzerland · Serbia | Yunanistan · Polonya · İsviçre · Sırbistan |
-| city:Q36312 Q16 | 2 | In which country is the city of Calgary? | Calgary şehri hangi ülkededir? | Canada · Mexico · Haiti · Costa Rica | Kanada · Meksika · Haiti · Kosta Rika |
+| city:Q36312 Q16 | 2 | In which country is the city of Calgary? | Calgary şehri hangi ülkededir? | Canada · El Salvador · Panama · Guatemala | Kanada · El Salvador · Panama · Guatemala |
 | city:Q270 Q36 | 1 | In which country is the city of Warsaw? | Varşova şehri hangi ülkededir? | Poland · Albania · Sweden · Greece | Polonya · Arnavutluk · İsveç · Yunanistan |
-| city:Q16520 Q884 | 2 | In which country is the city of Busan? | Busan şehri hangi ülkededir? | South Korea · Pakistan · Thailand · Vietnam | Güney Kore · Pakistan · Tayland · Vietnam |
-| city:Q188693 Q1020 | 3 | In which country is the city of Blantyre? | Blantyre şehri hangi ülkededir? | Malawi · Liberia · Eswatini · Tunisia | Malavi · Liberya · Esvatini · Tunus |
+| city:Q16520 Q884 | 2 | In which country is the city of Busan? | Busan şehri hangi ülkededir? | South Korea · Thailand · Afghanistan · Nepal | Güney Kore · Tayland · Afganistan · Nepal |
+| city:Q188693 Q1020 | 3 | In which country is the city of Blantyre? | Blantyre şehri hangi ülkededir? | Malawi · Liberia · Zambia · Eswatini | Malavi · Liberya · Zambiya · Esvatini |
 | city:Q1754 Q34 | 1 | In which country is the city of Stockholm? | Stockholm şehri hangi ülkededir? | Sweden · Portugal · Bulgaria · Greece | İsveç · Portekiz · Bulgaristan · Yunanistan |
-| city:Q11739 Q843 | 2 | In which country is the city of Lahore? | Lahor şehri hangi ülkededir? | Pakistan · Thailand · China · Singapore | Pakistan · Tayland · Çin · Singapur |
-| city:Q193250 Q954 | 3 | In which country is the city of Bulawayo? | Bulawayo şehri hangi ülkededir? | Zimbabwe · Republic of the Congo · Kenya · Ethiopia | Zimbabve · Kongo Cumhuriyeti · Kenya · Etiyopya |
+| city:Q11739 Q843 | 2 | In which country is the city of Lahore? | Lahor şehri hangi ülkededir? | Pakistan · Yemen · China · Singapore | Pakistan · Yemen · Çin · Singapur |
+| city:Q193250 Q954 | 3 | In which country is the city of Bulawayo? | Bulawayo şehri hangi ülkededir? | Zimbabwe · Democratic Republic of the Congo · Central African Republic · Kenya | Zimbabve · Kongo Demokratik Cumhuriyeti · Orta Afrika Cumhuriyeti · Kenya |
 | city:Q656 Q159 | 1 | In which country is the city of Saint Petersburg? | Sankt-Peterburg şehri hangi ülkededir? | Russia · France · Switzerland · Czech Republic | Rusya · Fransa · İsviçre · Çekya |
-| city:Q376749 Q902 | 2 | In which country is the city of Chittagong? | Çitagong şehri hangi ülkededir? | Bangladesh · Thailand · Malaysia · United Arab Emirates | Bangladeş · Tayland · Malezya · Birleşik Arap Emirlikleri |
-| city:Q183298 Q1033 | 3 | In which country is the city of Ibadan? | İbadan şehri hangi ülkededir? | Nigeria · Kenya · Democratic Republic of the Congo · Botswana | Nijerya · Kenya · Kongo Demokratik Cumhuriyeti · Botsvana |
+| city:Q376749 Q902 | 2 | In which country is the city of Chittagong? | Çitagong şehri hangi ülkededir? | Bangladesh · Vietnam · Nepal · Myanmar | Bangladeş · Vietnam · Nepal · Myanmar |
+| city:Q183298 Q1033 | 3 | In which country is the city of Ibadan? | İbadan şehri hangi ülkededir? | Nigeria · Kenya · Burkina Faso · Somalia | Nijerya · Kenya · Burkina Faso · Somali |
 | city:Q3130 Q408 | 1 | In which country is the city of Sydney? | Sidney şehri hangi ülkededir? | Australia · Samoa · Tonga · New Zealand | Avustralya · Samoa · Tonga · Yeni Zelanda |
 | city:Q908 Q159 | 2 | In which country is the city of Rostov-on-Don? | Rostov-na-Donu şehri hangi ülkededir? | Russia · France · Norway · Finland | Rusya · Fransa · Norveç · Finlandiya |
-| city:Q234600 Q878 | 3 | In which country is the city of Al Ain? | Al Ain şehri hangi ülkededir? | United Arab Emirates · Jordan · Syria · Lebanon | Birleşik Arap Emirlikleri · Ürdün · Suriye · Lübnan |
-| city:Q1861 Q869 | 1 | In which country is the city of Bangkok? | Bangkok şehri hangi ülkededir? | Thailand · Azerbaijan · Iraq · Malaysia | Tayland · Azerbaycan · Irak · Malezya |
-| city:Q42053 Q794 | 2 | In which country is the city of Isfahan? | İsfahan şehri hangi ülkededir? | Iran · South Korea · Saudi Arabia · Malaysia | İran · Güney Kore · Suudi Arabistan · Malezya |
-| city:Q105037 Q419 | 3 | In which country is the city of Callao? | Callao şehri hangi ülkededir? | Peru · Paraguay · Guyana · Bolivia | Peru · Paraguay · Guyana · Bolivya |
-| city:Q85 Q79 | 1 | In which country is the city of Cairo? | Kahire şehri hangi ülkededir? | Egypt · Nigeria · Angola · Ethiopia | Mısır · Nijerya · Angola · Etiyopya |
-| city:Q1960 Q924 | 2 | In which country is the city of Dar es Salaam? | Darüsselam şehri hangi ülkededir? | Tanzania · Ivory Coast · Morocco · Burundi | Tanzanya · Fildişi Sahili · Fas · Burundi |
-| city:Q29962 Q79 | 3 | In which country is the city of Asyut? | Asyut şehri hangi ülkededir? | Egypt · South Africa · Zambia · Mali | Mısır · Güney Afrika · Zambiya · Mali |
-| city:Q8684 Q884 | 1 | In which country is the city of Seoul? | Seul şehri hangi ülkededir? | South Korea · Pakistan · Syria · Azerbaijan | Güney Kore · Pakistan · Suriye · Azerbaycan |
-| city:Q25282 Q881 | 2 | In which country is the city of Da Nang? | Đà Nẵng şehri hangi ülkededir? | Vietnam · Indonesia · China · Thailand | Vietnam · Endonezya · Çin · Tayland |
-| city:Q492552 Q265 | 3 | In which country is the city of Namangan? | Namangan şehri hangi ülkededir? | Uzbekistan · Kuwait · Maldives · Iraq | Özbekistan · Kuveyt · Maldivler · Irak |
-| city:Q174 Q155 | 1 | In which country is the city of São Paulo? | São Paulo şehri hangi ülkededir? | Brazil · Colombia · Argentina · Paraguay | Brezilya · Kolombiya · Arjantin · Paraguay |
+| city:Q234600 Q878 | 3 | In which country is the city of Al Ain? | Al Ain şehri hangi ülkededir? | United Arab Emirates · Tajikistan · Bhutan · Philippines | Birleşik Arap Emirlikleri · Tacikistan · Butan · Filipinler |
+| city:Q1861 Q869 | 1 | In which country is the city of Bangkok? | Bangkok şehri hangi ülkededir? | Thailand · Azerbaijan · Mongolia · Syria | Tayland · Azerbaycan · Moğolistan · Suriye |
+| city:Q42053 Q794 | 2 | In which country is the city of Isfahan? | İsfahan şehri hangi ülkededir? | Iran · Afghanistan · Armenia · Cambodia | İran · Afganistan · Ermenistan · Kamboçya |
+| city:Q105037 Q419 | 3 | In which country is the city of Callao? | Callao şehri hangi ülkededir? | Peru · Ecuador · Guyana · Venezuela | Peru · Ekvador · Guyana · Venezuela |
+| city:Q85 Q79 | 1 | In which country is the city of Cairo? | Kahire şehri hangi ülkededir? | Egypt · Nigeria · Ethiopia · Algeria | Mısır · Nijerya · Etiyopya · Cezayir |
+| city:Q1960 Q924 | 2 | In which country is the city of Dar es Salaam? | Darüsselam şehri hangi ülkededir? | Tanzania · Ivory Coast · Morocco · Sudan | Tanzanya · Fildişi Sahili · Fas · Sudan |
+| city:Q29962 Q79 | 3 | In which country is the city of Asyut? | Asyut şehri hangi ülkededir? | Egypt · Angola · Zimbabwe · South Africa | Mısır · Angola · Zimbabve · Güney Afrika |
+| city:Q8684 Q884 | 1 | In which country is the city of Seoul? | Seul şehri hangi ülkededir? | South Korea · Azerbaijan · Thailand · Tajikistan | Güney Kore · Azerbaycan · Tayland · Tacikistan |
+| city:Q25282 Q881 | 2 | In which country is the city of Da Nang? | Đà Nẵng şehri hangi ülkededir? | Vietnam · Indonesia · Malaysia · Syria | Vietnam · Endonezya · Malezya · Suriye |
+| city:Q492552 Q265 | 3 | In which country is the city of Namangan? | Namangan şehri hangi ülkededir? | Uzbekistan · Laos · Bhutan · Malaysia | Özbekistan · Laos · Butan · Malezya |
+| city:Q174 Q155 | 1 | In which country is the city of São Paulo? | São Paulo şehri hangi ülkededir? | Brazil · Argentina · Colombia · Bolivia | Brezilya · Arjantin · Kolombiya · Bolivya |
 | city:Q580 Q36 | 2 | In which country is the city of Łódź? | Łódź şehri hangi ülkededir? | Poland · Italy · Finland · Spain | Polonya · İtalya · Finlandiya · İspanya |
-| city:Q3630 Q252 | 1 | In which country is the city of Jakarta? | Cakarta şehri hangi ülkededir? | Indonesia · South Korea · Armenia · Lebanon | Endonezya · Güney Kore · Ermenistan · Lübnan |
-| city:Q42800 Q155 | 2 | In which country is the city of Belo Horizonte? | Belo Horizonte şehri hangi ülkededir? | Brazil · Uruguay · Ecuador · Venezuela | Brezilya · Uruguay · Ekvador · Venezuela |
-| city:Q180921 Q1049 | 3 | In which country is the city of Omdurman? | Omdurman şehri hangi ülkededir? | Sudan · Morocco · Zimbabwe · Burkina Faso | Sudan · Fas · Zimbabve · Burkina Faso |
-| city:Q8686 Q148 | 1 | In which country is the city of Shanghai? | Şanghay şehri hangi ülkededir? | China · Bangladesh · Indonesia · Saudi Arabia | Çin · Bangladeş · Endonezya · Suudi Arabistan |
-| city:Q2096 Q16 | 2 | In which country is the city of Edmonton? | Edmonton şehri hangi ülkededir? | Canada · Mexico · United States · Nicaragua | Kanada · Meksika · Amerika Birleşik Devletleri · Nikaragua |
-| city:Q9248 Q227 | 1 | In which country is the city of Baku? | Bakü şehri hangi ülkededir? | Azerbaijan · Malaysia · Nepal · Afghanistan | Azerbaycan · Malezya · Nepal · Afganistan |
+| city:Q3630 Q252 | 1 | In which country is the city of Jakarta? | Cakarta şehri hangi ülkededir? | Indonesia · Afghanistan · Armenia · North Korea | Endonezya · Afganistan · Ermenistan · Kuzey Kore |
+| city:Q42800 Q155 | 2 | In which country is the city of Belo Horizonte? | Belo Horizonte şehri hangi ülkededir? | Brazil · Colombia · Argentina · Ecuador | Brezilya · Kolombiya · Arjantin · Ekvador |
+| city:Q180921 Q1049 | 3 | In which country is the city of Omdurman? | Omdurman şehri hangi ülkededir? | Sudan · Morocco · Eritrea · Burundi | Sudan · Fas · Eritre · Burundi |
+| city:Q8686 Q148 | 1 | In which country is the city of Shanghai? | Şanghay şehri hangi ülkededir? | China · Indonesia · Nepal · Kyrgyzstan | Çin · Endonezya · Nepal · Kırgızistan |
+| city:Q2096 Q16 | 2 | In which country is the city of Edmonton? | Edmonton şehri hangi ülkededir? | Canada · United States · Guatemala · Costa Rica | Kanada · Amerika Birleşik Devletleri · Guatemala · Kosta Rika |
+| city:Q9248 Q227 | 1 | In which country is the city of Baku? | Bakü şehri hangi ülkededir? | Azerbaijan · Philippines · Myanmar · Afghanistan | Azerbaycan · Filipinler · Myanmar · Afganistan |
 | city:Q40738 Q43 | 2 | In which country is the city of Bursa? | Bursa şehri hangi ülkededir? | Turkey · Albania · Greece · Belgium | Türkiye · Arnavutluk · Yunanistan · Belçika |
-| city:Q223920 Q971 | 3 | In which country is the city of Pointe-Noire? | Pointe-Noire şehri hangi ülkededir? | Republic of the Congo · Mauritius · Uganda · Chad | Kongo Cumhuriyeti · Mauritius · Uganda · Çad |
+| city:Q223920 Q971 | 3 | In which country is the city of Pointe-Noire? | Pointe-Noire şehri hangi ülkededir? | Republic of the Congo · Mauritius · Burundi · Uganda | Kongo Cumhuriyeti · Mauritius · Burundi · Uganda |
 | city:Q3640 Q43 | 1 | In which country is the city of Ankara? | Ankara şehri hangi ülkededir? | Turkey · Ukraine · Lithuania · Slovakia | Türkiye · Ukrayna · Litvanya · Slovakya |
-| city:Q5468 Q258 | 2 | In which country is the city of Durban? | Durban şehri hangi ülkededir? | South Africa · Egypt · Ghana · Botswana | Güney Afrika · Mısır · Gana · Botsvana |
-| city:Q320704 Q1033 | 3 | In which country is the city of Benin? | Benin şehri hangi ülkededir? | Nigeria · Morocco · Sudan · Ethiopia | Nijerya · Fas · Sudan · Etiyopya |
-| city:Q3766 Q858 | 1 | In which country is the city of Damascus? | Şam şehri hangi ülkededir? | Syria · Azerbaijan · Oman · Pakistan | Suriye · Azerbaycan · Umman · Pakistan |
+| city:Q5468 Q258 | 2 | In which country is the city of Durban? | Durban şehri hangi ülkededir? | South Africa · Ghana · Democratic Republic of the Congo · Burkina Faso | Güney Afrika · Gana · Kongo Demokratik Cumhuriyeti · Burkina Faso |
+| city:Q3766 Q858 | 1 | In which country is the city of Damascus? | Şam şehri hangi ülkededir? | Syria · Pakistan · Azerbaijan · Yemen | Suriye · Pakistan · Azerbaycan · Yemen |
 | city:Q6487 Q43 | 2 | In which country is the city of Antalya? | Antalya şehri hangi ülkededir? | Turkey · Spain · Russia · Switzerland | Türkiye · İspanya · Rusya · İsviçre |
-| city:Q4709 Q717 | 3 | In which country is the city of Barquisimeto? | Barquisimeto şehri hangi ülkededir? | Venezuela · Uruguay · Guyana · Peru | Venezuela · Uruguay · Guyana · Peru |
+| city:Q4709 Q717 | 3 | In which country is the city of Barquisimeto? | Barquisimeto şehri hangi ülkededir? | Venezuela · Uruguay · Ecuador · Paraguay | Venezuela · Uruguay · Ekvador · Paraguay |
 | city:Q1726 Q183 | 1 | In which country is the city of Munich? | Münih şehri hangi ülkededir? | Germany · Spain · Georgia · France | Almanya · İspanya · Gürcistan · Fransa |
-| city:Q48344 Q155 | 2 | In which country is the city of Recife? | Recife şehri hangi ülkededir? | Brazil · Peru · Colombia · Bolivia | Brezilya · Peru · Kolombiya · Bolivya |
-| city:Q1156 Q668 | 1 | In which country is the city of Mumbai? | Mumbai şehri hangi ülkededir? | India · Iran · China · Kuwait | Hindistan · İran · Çin · Kuveyt |
+| city:Q48344 Q155 | 2 | In which country is the city of Recife? | Recife şehri hangi ülkededir? | Brazil · Peru · Uruguay · Guyana | Brezilya · Peru · Uruguay · Guyana |
+| city:Q1156 Q668 | 1 | In which country is the city of Mumbai? | Mumbai şehri hangi ülkededir? | India · Vietnam · China · Philippines | Hindistan · Vietnam · Çin · Filipinler |
 | city:Q38545 Q43 | 2 | In which country is the city of Adana? | Adana şehri hangi ülkededir? | Turkey · Russia · Belarus · Germany | Türkiye · Rusya · Belarus · Almanya |
-| city:Q459360 Q916 | 3 | In which country is the city of Cabinda? | Cabinda şehri hangi ülkededir? | Angola · Nigeria · Eritrea · Chad | Angola · Nijerya · Eritre · Çad |
+| city:Q459360 Q916 | 3 | In which country is the city of Cabinda? | Cabinda şehri hangi ülkededir? | Angola · Nigeria · Chad · Ivory Coast | Angola · Nijerya · Çad · Fildişi Sahili |
 | city:Q1055 Q183 | 1 | In which country is the city of Hamburg? | Hamburg şehri hangi ülkededir? | Germany · Austria · Poland · Slovakia | Almanya · Avusturya · Polonya · Slovakya |
-| city:Q126148 Q1028 | 2 | In which country is the city of Tangier? | Tanca şehri hangi ülkededir? | Morocco · Angola · Sudan · Libya | Fas · Angola · Sudan · Libya |
-| city:Q110218 Q924 | 3 | In which country is the city of Mwanza? | Mwanza şehri hangi ülkededir? | Tanzania · Burundi · Cameroon · Burkina Faso | Tanzanya · Burundi · Kamerun · Burkina Faso |
+| city:Q126148 Q1028 | 2 | In which country is the city of Tangier? | Tanca şehri hangi ülkededir? | Morocco · Sudan · Democratic Republic of the Congo · Libya | Fas · Sudan · Kongo Demokratik Cumhuriyeti · Libya |
+| city:Q110218 Q924 | 3 | In which country is the city of Mwanza? | Mwanza şehri hangi ülkededir? | Tanzania · Mali · Cameroon · Guinea | Tanzanya · Mali · Kamerun · Gine |
 | city:Q216 Q37 | 1 | In which country is the city of Vilnius? | Vilnius şehri hangi ülkededir? | Lithuania · Bosnia and Herzegovina · Monaco · Belarus | Litvanya · Bosna Hersek · Monako · Belarus |
-| city:Q81033 Q96 | 2 | In which country is the city of Monterrey? | Monterrey şehri hangi ülkededir? | Mexico · United States · Haiti · Dominican Republic | Meksika · Amerika Birleşik Devletleri · Haiti · Dominik Cumhuriyeti |
-| city:Q214248 Q916 | 3 | In which country is the city of Benguela? | Benguela şehri hangi ülkededir? | Angola · Guinea-Bissau · Central African Republic · Ethiopia | Angola · Gine-Bissau · Orta Afrika Cumhuriyeti · Etiyopya |
+| city:Q81033 Q96 | 2 | In which country is the city of Monterrey? | Monterrey şehri hangi ülkededir? | Mexico · United States · El Salvador · Costa Rica | Meksika · Amerika Birleşik Devletleri · El Salvador · Kosta Rika |
+| city:Q214248 Q916 | 3 | In which country is the city of Benguela? | Benguela şehri hangi ülkededir? | Angola · Guinea-Bissau · Togo · Ethiopia | Angola · Gine-Bissau · Togo · Etiyopya |
 | city:Q3711 Q403 | 1 | In which country is the city of Belgrade? | Belgrad şehri hangi ülkededir? | Serbia · Greece · Hungary · Montenegro | Sırbistan · Yunanistan · Macaristan · Karadağ |
-| city:Q83317 Q796 | 2 | In which country is the city of Mosul? | Musul şehri hangi ülkededir? | Iraq · Cambodia · Nepal · Azerbaijan | Irak · Kamboçya · Nepal · Azerbaycan |
+| city:Q83317 Q796 | 2 | In which country is the city of Mosul? | Musul şehri hangi ülkededir? | Iraq · Iran · Cambodia · Azerbaijan | Irak · İran · Kamboçya · Azerbaycan |
 | city:Q994 Q230 | 1 | In which country is the city of Tbilisi? | Tiflis şehri hangi ülkededir? | Georgia · Lithuania · France · Poland | Gürcistan · Litvanya · Fransa · Polonya |
-| city:Q225641 Q114 | 2 | In which country is the city of Mombasa? | Mombasa şehri hangi ülkededir? | Kenya · Ghana · Gambia · Uganda | Kenya · Gana · Gambiya · Uganda |
-| city:Q243325 Q902 | 3 | In which country is the city of Khulna? | Khulna şehri hangi ülkededir? | Bangladesh · Bhutan · Timor-Leste · Lebanon | Bangladeş · Butan · Doğu Timor · Lübnan |
+| city:Q225641 Q114 | 2 | In which country is the city of Mombasa? | Mombasa şehri hangi ülkededir? | Kenya · Ghana · Tanzania · Democratic Republic of the Congo | Kenya · Gana · Tanzanya · Kongo Demokratik Cumhuriyeti |
+| city:Q243325 Q902 | 3 | In which country is the city of Khulna? | Khulna şehri hangi ülkededir? | Bangladesh · Pakistan · Yemen · Kyrgyzstan | Bangladeş · Pakistan · Yemen · Kırgızistan |
 | city:Q472 Q219 | 1 | In which country is the city of Sofia? | Sofya şehri hangi ülkededir? | Bulgaria · Portugal · Greece · Croatia | Bulgaristan · Portekiz · Yunanistan · Hırvatistan |
-| city:Q124739 Q96 | 2 | In which country is the city of Tijuana? | Tijuana şehri hangi ülkededir? | Mexico · Jamaica · Dominican Republic · Costa Rica | Meksika · Jamaika · Dominik Cumhuriyeti · Kosta Rika |
-| city:Q222755 Q739 | 3 | In which country is the city of Ibagué? | Ibagué şehri hangi ülkededir? | Colombia · Uruguay · Peru · Brazil | Kolombiya · Uruguay · Peru · Brezilya |
-| city:Q5838 Q889 | 1 | In which country is the city of Kabul? | Kabil şehri hangi ülkededir? | Afghanistan · Thailand · Indonesia · Vietnam | Afganistan · Tayland · Endonezya · Vietnam |
-| city:Q43509 Q736 | 2 | In which country is the city of Guayaquil? | Guayaquil şehri hangi ülkededir? | Ecuador · Venezuela · Argentina · Guyana | Ekvador · Venezuela · Arjantin · Guyana |
-| city:Q270041 Q805 | 3 | In which country is the city of Al Hudaydah? | Hudeyde şehri hangi ülkededir? | Yemen · Cambodia · Jordan · Turkmenistan | Yemen · Kamboçya · Ürdün · Türkmenistan |
+| city:Q124739 Q96 | 2 | In which country is the city of Tijuana? | Tijuana şehri hangi ülkededir? | Mexico · Guatemala · Panama · Cuba | Meksika · Guatemala · Panama · Küba |
+| city:Q222755 Q739 | 3 | In which country is the city of Ibagué? | Ibagué şehri hangi ülkededir? | Colombia · Peru · Brazil · Ecuador | Kolombiya · Peru · Brezilya · Ekvador |
+| city:Q5838 Q889 | 1 | In which country is the city of Kabul? | Kabil şehri hangi ülkededir? | Afghanistan · Indonesia · South Korea · Laos | Afganistan · Endonezya · Güney Kore · Laos |
+| city:Q43509 Q736 | 2 | In which country is the city of Guayaquil? | Guayaquil şehri hangi ülkededir? | Ecuador · Suriname · Uruguay · Venezuela | Ekvador · Surinam · Uruguay · Venezuela |
+| city:Q270041 Q805 | 3 | In which country is the city of Al Hudaydah? | Hudeyde şehri hangi ülkededir? | Yemen · Cambodia · Kyrgyzstan · United Arab Emirates | Yemen · Kamboçya · Kırgızistan · Birleşik Arap Emirlikleri |
 | city:Q3646 Q159 | 1 | In which country is the city of Krasnodar? | Krasnodar şehri hangi ülkededir? | Russia · Albania · Iceland · France | Rusya · Arnavutluk · İzlanda · Fransa |
-| city:Q131818 Q262 | 2 | In which country is the city of Oran? | Vehran şehri hangi ülkededir? | Algeria · South Africa · Angola · Chad | Cezayir · Güney Afrika · Angola · Çad |
+| city:Q131818 Q262 | 2 | In which country is the city of Oran? | Vahran şehri hangi ülkededir? | Algeria · South Africa · Angola · Chad | Cezayir · Güney Afrika · Angola · Çad |
 | city:Q490 Q38 | 1 | In which country is the city of Milan? | Milano şehri hangi ülkededir? | Italy · Finland · Estonia · Iceland | İtalya · Finlandiya · Estonya · İzlanda |
-| city:Q51103 Q739 | 2 | In which country is the city of Cali? | Cali şehri hangi ülkededir? | Colombia · Paraguay · Ecuador · Chile | Kolombiya · Paraguay · Ekvador · Şili |
-| city:Q194165 Q810 | 3 | In which country is the city of Irbid? | İrbid şehri hangi ülkededir? | Jordan · Laos · Qatar · Bhutan | Ürdün · Laos · Katar · Butan |
-| city:Q172 Q16 | 1 | In which country is the city of Toronto? | Toronto şehri hangi ülkededir? | Canada · Mexico · Cuba · Panama | Kanada · Meksika · Küba · Panama |
-| city:Q81788 Q79 | 2 | In which country is the city of Giza? | Gize şehri hangi ülkededir? | Egypt · Algeria · Democratic Republic of the Congo · Chad | Mısır · Cezayir · Kongo Demokratik Cumhuriyeti · Çad |
-| city:Q217040 Q117 | 3 | In which country is the city of Tamale? | Tamale şehri hangi ülkededir? | Ghana · Burundi · Benin · Mali | Gana · Burundi · Benin · Mali |
-| city:Q1354 Q902 | 1 | In which country is the city of Dhaka? | Dakka şehri hangi ülkededir? | Bangladesh · Iraq · Singapore · Pakistan | Bangladeş · Irak · Singapur · Pakistan |
-| city:Q43595 Q962 | 2 | In which country is the city of Cotonou? | Cotonou şehri hangi ülkededir? | Benin · Mali · Sudan · Chad | Benin · Mali · Sudan · Çad |
-| city:Q217426 Q258 | 3 | In which country is the city of Soweto? | Soweto şehri hangi ülkededir? | South Africa · Sudan · Democratic Republic of the Congo · Cape Verde | Güney Afrika · Sudan · Kongo Demokratik Cumhuriyeti · Cabo Verde |
-| city:Q2868 Q419 | 1 | In which country is the city of Lima? | Lima şehri hangi ülkededir? | Peru · Uruguay · Chile · Suriname | Peru · Uruguay · Şili · Surinam |
-| city:Q45604 Q889 | 2 | In which country is the city of Kandahar? | Kandehar şehri hangi ülkededir? | Afghanistan · Iraq · Philippines · South Korea | Afganistan · Irak · Filipinler · Güney Kore |
-| city:Q376903 Q739 | 3 | In which country is the city of Valledupar? | Valledupar şehri hangi ülkededir? | Colombia · Ecuador · Argentina · Venezuela | Kolombiya · Ekvador · Arjantin · Venezuela |
-| city:Q612 Q878 | 1 | In which country is the city of Dubai? | Dubai şehri hangi ülkededir? | United Arab Emirates · Singapore · Mongolia · Azerbaijan | Birleşik Arap Emirlikleri · Singapur · Moğolistan · Azerbaycan |
-| city:Q131694 Q805 | 2 | In which country is the city of Aden? | Aden şehri hangi ülkededir? | Yemen · United Arab Emirates · Laos · Myanmar | Yemen · Birleşik Arap Emirlikleri · Laos · Myanmar |
-| city:Q42117 Q884 | 3 | In which country is the city of Ansan? | Ansan şehri hangi ülkededir? | South Korea · Indonesia · Kyrgyzstan · Yemen | Güney Kore · Endonezya · Kırgızistan · Yemen |
-| city:Q1533 Q717 | 1 | In which country is the city of Caracas? | Caracas şehri hangi ülkededir? | Venezuela · Argentina · Uruguay · Colombia | Venezuela · Arjantin · Uruguay · Kolombiya |
-| city:Q1865 Q833 | 1 | In which country is the city of Kuala Lumpur? | Kuala Lumpur şehri hangi ülkededir? | Malaysia · Jordan · Afghanistan · South Korea | Malezya · Ürdün · Afganistan · Güney Kore |
-| city:Q1113311 Q843 | 2 | In which country is the city of Peshawar? | Peşaver şehri hangi ülkededir? | Pakistan · Singapore · Bangladesh · India | Pakistan · Singapur · Bangladeş · Hindistan |
-| city:Q3141 Q408 | 1 | In which country is the city of Melbourne? | Melbourne şehri hangi ülkededir? | Australia · Marshall Islands · Samoa · New Zealand | Avustralya · Marshall Adaları · Samoa · Yeni Zelanda |
-| city:Q45313 Q889 | 2 | In which country is the city of Herat? | Herat şehri hangi ülkededir? | Afghanistan · Indonesia · Cambodia · Nepal | Afganistan · Endonezya · Kamboçya · Nepal |
-| city:Q1461 Q928 | 1 | In which country is the city of Manila? | Manila şehri hangi ülkededir? | Philippines · Armenia · Tajikistan · Iraq | Filipinler · Ermenistan · Tacikistan · Irak |
-| city:Q170525 Q1028 | 2 | In which country is the city of Agadir? | Agadir şehri hangi ülkededir? | Morocco · Tunisia · Somalia · Eritrea | Fas · Tunus · Somali · Eritre |
-| city:Q1348 Q668 | 1 | In which country is the city of Kolkata? | Kalküta şehri hangi ülkededir? | India · China · Indonesia · Bangladesh | Hindistan · Çin · Endonezya · Bangladeş |
-| city:Q132754 Q796 | 2 | In which country is the city of Erbil? | Erbil şehri hangi ülkededir? | Iraq · Saudi Arabia · Nepal · Jordan | Irak · Suudi Arabistan · Nepal · Ürdün |
+| city:Q51103 Q739 | 2 | In which country is the city of Cali? | Cali şehri hangi ülkededir? | Colombia · Bolivia · Chile · Argentina | Kolombiya · Bolivya · Şili · Arjantin |
+| city:Q194165 Q810 | 3 | In which country is the city of Irbid? | İrbid şehri hangi ülkededir? | Jordan · Mongolia · Saudi Arabia · Lebanon | Ürdün · Moğolistan · Suudi Arabistan · Lübnan |
+| city:Q172 Q16 | 1 | In which country is the city of Toronto? | Toronto şehri hangi ülkededir? | Canada · Cuba · Guatemala · Honduras | Kanada · Küba · Guatemala · Honduras |
+| city:Q81788 Q79 | 2 | In which country is the city of Giza? | Gize şehri hangi ülkededir? | Egypt · Algeria · Eritrea · Democratic Republic of the Congo | Mısır · Cezayir · Eritre · Kongo Demokratik Cumhuriyeti |
+| city:Q217040 Q117 | 3 | In which country is the city of Tamale? | Tamale şehri hangi ülkededir? | Ghana · Angola · Botswana · Rwanda | Gana · Angola · Botsvana · Ruanda |
+| city:Q1354 Q902 | 1 | In which country is the city of Dhaka? | Dakka şehri hangi ülkededir? | Bangladesh · Singapore · Cambodia · Jordan | Bangladeş · Singapur · Kamboçya · Ürdün |
+| city:Q43595 Q962 | 2 | In which country is the city of Cotonou? | Cotonou şehri hangi ülkededir? | Benin · Sudan · Chad · Angola | Benin · Sudan · Çad · Angola |
+| city:Q217426 Q258 | 3 | In which country is the city of Soweto? | Soweto şehri hangi ülkededir? | South Africa · Sudan · Democratic Republic of the Congo · Tanzania | Güney Afrika · Sudan · Kongo Demokratik Cumhuriyeti · Tanzanya |
+| city:Q2868 Q419 | 1 | In which country is the city of Lima? | Lima şehri hangi ülkededir? | Peru · Uruguay · Chile · Ecuador | Peru · Uruguay · Şili · Ekvador |
+| city:Q45604 Q889 | 2 | In which country is the city of Kandahar? | Kandehar şehri hangi ülkededir? | Afghanistan · Philippines · Vietnam · United Arab Emirates | Afganistan · Filipinler · Vietnam · Birleşik Arap Emirlikleri |
+| city:Q376903 Q739 | 3 | In which country is the city of Valledupar? | Valledupar şehri hangi ülkededir? | Colombia · Bolivia · Argentina · Ecuador | Kolombiya · Bolivya · Arjantin · Ekvador |
+| city:Q612 Q878 | 1 | In which country is the city of Dubai? | Dubai şehri hangi ülkededir? | United Arab Emirates · Kyrgyzstan · Singapore · Sri Lanka | Birleşik Arap Emirlikleri · Kırgızistan · Singapur · Sri Lanka |
+| city:Q131694 Q805 | 2 | In which country is the city of Aden? | Aden şehri hangi ülkededir? | Yemen · Jordan · Nepal · Lebanon | Yemen · Ürdün · Nepal · Lübnan |
+| city:Q42117 Q884 | 3 | In which country is the city of Ansan? | Ansan şehri hangi ülkededir? | South Korea · Indonesia · Kuwait · Syria | Güney Kore · Endonezya · Kuveyt · Suriye |
+| city:Q1533 Q717 | 1 | In which country is the city of Caracas? | Caracas şehri hangi ülkededir? | Venezuela · Argentina · Chile · Bolivia | Venezuela · Arjantin · Şili · Bolivya |
+| city:Q1865 Q833 | 1 | In which country is the city of Kuala Lumpur? | Kuala Lumpur şehri hangi ülkededir? | Malaysia · Bangladesh · Kyrgyzstan · Uzbekistan | Malezya · Bangladeş · Kırgızistan · Özbekistan |
+| city:Q1113311 Q843 | 2 | In which country is the city of Peshawar? | Peşaver şehri hangi ülkededir? | Pakistan · Saudi Arabia · Singapore · Malaysia | Pakistan · Suudi Arabistan · Singapur · Malezya |
+| city:Q3141 Q408 | 1 | In which country is the city of Melbourne? | Melbourne şehri hangi ülkededir? | Australia · Samoa · New Zealand · Papua New Guinea | Avustralya · Samoa · Yeni Zelanda · Papua Yeni Gine |
+| city:Q45313 Q889 | 2 | In which country is the city of Herat? | Herat şehri hangi ülkededir? | Afghanistan · Indonesia · Cambodia · Philippines | Afganistan · Endonezya · Kamboçya · Filipinler |
+| city:Q1461 Q928 | 1 | In which country is the city of Manila? | Manila şehri hangi ülkededir? | Philippines · Armenia · Thailand · Laos | Filipinler · Ermenistan · Tayland · Laos |
+| city:Q170525 Q1028 | 2 | In which country is the city of Agadir? | Agadir şehri hangi ülkededir? | Morocco · Somalia · Zambia · Mali | Fas · Somali · Zambiya · Mali |
+| city:Q1348 Q668 | 1 | In which country is the city of Kolkata? | Kalküta şehri hangi ülkededir? | India · China · Malaysia · Indonesia | Hindistan · Çin · Malezya · Endonezya |
+| city:Q132754 Q796 | 2 | In which country is the city of Erbil? | Erbil şehri hangi ülkededir? | Iraq · Saudi Arabia · Malaysia · Armenia | Irak · Suudi Arabistan · Malezya · Ermenistan |
 | city:Q2634 Q38 | 1 | In which country is the city of Naples? | Napoli şehri hangi ülkededir? | Italy · Russia · Albania · Portugal | İtalya · Rusya · Arnavutluk · Portekiz |
-| city:Q40816 Q1016 | 2 | In which country is the city of Benghazi? | Bingazi şehri hangi ülkededir? | Libya · Morocco · Tanzania · Cameroon | Libya · Fas · Tanzanya · Kamerun |
-| city:Q1335 Q77 | 1 | In which country is the city of Montevideo? | Montevideo şehri hangi ülkededir? | Uruguay · Paraguay · Peru · Argentina | Uruguay · Paraguay · Peru · Arjantin |
+| city:Q40816 Q1016 | 2 | In which country is the city of Benghazi? | Bingazi şehri hangi ülkededir? | Libya · Morocco · Cameroon · Central African Republic | Libya · Fas · Kamerun · Orta Afrika Cumhuriyeti |
+| city:Q1335 Q77 | 1 | In which country is the city of Montevideo? | Montevideo şehri hangi ülkededir? | Uruguay · Peru · Argentina · Guyana | Uruguay · Peru · Arjantin · Guyana |
 | city:Q484706 Q232 | 2 | In which country is the city of Karaganda? | Karağandı şehri hangi ülkededir? | Kazakhstan · Iceland · Malta · Portugal | Kazakistan · İzlanda · Malta · Portekiz |
-| city:Q8660 Q843 | 1 | In which country is the city of Karachi? | Karaçi şehri hangi ülkededir? | Pakistan · Armenia · Afghanistan · Azerbaijan | Pakistan · Ermenistan · Afganistan · Azerbaycan |
-| city:Q185518 Q836 | 2 | In which country is the city of Mandalay? | Mandalay şehri hangi ülkededir? | Myanmar · Uzbekistan · Syria · North Korea | Myanmar · Özbekistan · Suriye · Kuzey Kore |
-| city:Q1353 Q668 | 1 | In which country is the city of Delhi? | Delhi şehri hangi ülkededir? | India · South Korea · Saudi Arabia · Vietnam | Hindistan · Güney Kore · Suudi Arabistan · Vietnam |
-| city:Q173985 Q843 | 2 | In which country is the city of Faisalabad? | Faysalabad şehri hangi ülkededir? | Pakistan · Armenia · Philippines · Cambodia | Pakistan · Ermenistan · Filipinler · Kamboçya |
-| city:Q18808 Q423 | 1 | In which country is the city of Pyongyang? | Pyongyang şehri hangi ülkededir? | North Korea · Laos · Lebanon · Afghanistan | Kuzey Kore · Laos · Lübnan · Afganistan |
-| city:Q36399 Q881 | 2 | In which country is the city of Huế? | Huế şehri hangi ülkededir? | Vietnam · South Korea · Thailand · Malaysia | Vietnam · Güney Kore · Tayland · Malezya |
-| city:Q3761 Q117 | 1 | In which country is the city of Accra? | Akra şehri hangi ülkededir? | Ghana · Zambia · Eritrea · Kenya | Gana · Zambiya · Eritre · Kenya |
-| city:Q83189 Q155 | 2 | In which country is the city of Goiânia? | Goiânia şehri hangi ülkededir? | Brazil · Chile · Colombia · Uruguay | Brezilya · Şili · Kolombiya · Uruguay |
-| city:Q1563 Q241 | 1 | In which country is the city of Havana? | Havana şehri hangi ülkededir? | Cuba · Costa Rica · Dominica · Nicaragua | Küba · Kosta Rika · Dominika · Nikaragua |
+| city:Q8660 Q843 | 1 | In which country is the city of Karachi? | Karaçi şehri hangi ülkededir? | Pakistan · Armenia · Vietnam · Bangladesh | Pakistan · Ermenistan · Vietnam · Bangladeş |
+| city:Q185518 Q836 | 2 | In which country is the city of Mandalay? | Mandalay şehri hangi ülkededir? | Myanmar · Uzbekistan · Tajikistan · Mongolia | Myanmar · Özbekistan · Tacikistan · Moğolistan |
+| city:Q1353 Q668 | 1 | In which country is the city of Delhi? | Delhi şehri hangi ülkededir? | India · Afghanistan · South Korea · Lebanon | Hindistan · Afganistan · Güney Kore · Lübnan |
+| city:Q173985 Q843 | 2 | In which country is the city of Faisalabad? | Faysalabad şehri hangi ülkededir? | Pakistan · Armenia · Malaysia · Iran | Pakistan · Ermenistan · Malezya · İran |
+| city:Q18808 Q423 | 1 | In which country is the city of Pyongyang? | Pyongyang şehri hangi ülkededir? | North Korea · Lebanon · Maldives · Yemen | Kuzey Kore · Lübnan · Maldivler · Yemen |
+| city:Q36399 Q881 | 2 | In which country is the city of Huế? | Huế şehri hangi ülkededir? | Vietnam · Afghanistan · Pakistan · Saudi Arabia | Vietnam · Afganistan · Pakistan · Suudi Arabistan |
+| city:Q3761 Q117 | 1 | In which country is the city of Accra? | Akra şehri hangi ülkededir? | Ghana · Zimbabwe · Kenya · Senegal | Gana · Zimbabve · Kenya · Senegal |
+| city:Q83189 Q155 | 2 | In which country is the city of Goiânia? | Goiânia şehri hangi ülkededir? | Brazil · Chile · Venezuela · Colombia | Brezilya · Şili · Venezuela · Kolombiya |
+| city:Q1563 Q241 | 1 | In which country is the city of Havana? | Havana şehri hangi ülkededir? | Cuba · Panama · Dominican Republic · El Salvador | Küba · Panama · Dominik Cumhuriyeti · El Salvador |
 | city:Q485496 Q232 | 2 | In which country is the city of Shymkent? | Çimkent şehri hangi ülkededir? | Kazakhstan · Ireland · Monaco · Malta | Kazakistan · İrlanda · Monako · Malta |
-| city:Q3037 Q837 | 1 | In which country is the city of Kathmandu? | Katmandu şehri hangi ülkededir? | Nepal · Kyrgyzstan · Bangladesh · Qatar | Nepal · Kırgızistan · Bangladeş · Katar |
-| city:Q182059 Q117 | 2 | In which country is the city of Kumasi? | Kumasi şehri hangi ülkededir? | Ghana · Cameroon · Gabon · Sudan | Gana · Kamerun · Gabon · Sudan |
-| city:Q35765 Q17 | 1 | In which country is the city of Osaka? | Osaka şehri hangi ülkededir? | Japan · China · Lebanon · South Korea | Japonya · Çin · Lübnan · Güney Kore |
-| city:Q170616 Q17 | 2 | In which country is the city of Chiba? | Chiba şehri hangi ülkededir? | Japan · Vietnam · Mongolia · Nepal | Japonya · Vietnam · Moğolistan · Nepal |
-| city:Q340 Q16 | 1 | In which country is the city of Montreal? | Montreal şehri hangi ülkededir? | Canada · United States · Mexico · Trinidad and Tobago | Kanada · Amerika Birleşik Devletleri · Meksika · Trinidad ve Tobago |
-| city:Q171632 Q717 | 2 | In which country is the city of Maracaibo? | Maracaibo şehri hangi ülkededir? | Venezuela · Brazil · Uruguay · Chile | Venezuela · Brezilya · Uruguay · Şili |
+| city:Q3037 Q837 | 1 | In which country is the city of Kathmandu? | Katmandu şehri hangi ülkededir? | Nepal · Saudi Arabia · Laos · Sri Lanka | Nepal · Suudi Arabistan · Laos · Sri Lanka |
+| city:Q182059 Q117 | 2 | In which country is the city of Kumasi? | Kumasi şehri hangi ülkededir? | Ghana · Tanzania · Cameroon · Democratic Republic of the Congo | Gana · Tanzanya · Kamerun · Kongo Demokratik Cumhuriyeti |
+| city:Q35765 Q17 | 1 | In which country is the city of Osaka? | Osaka şehri hangi ülkededir? | Japan · China · Afghanistan · Armenia | Japonya · Çin · Afganistan · Ermenistan |
+| city:Q170616 Q17 | 2 | In which country is the city of Chiba? | Chiba şehri hangi ülkededir? | Japan · Iran · Thailand · South Korea | Japonya · İran · Tayland · Güney Kore |
+| city:Q340 Q16 | 1 | In which country is the city of Montreal? | Montreal şehri hangi ülkededir? | Canada · United States · Haiti · Costa Rica | Kanada · Amerika Birleşik Devletleri · Haiti · Kosta Rika |
+| city:Q171632 Q717 | 2 | In which country is the city of Maracaibo? | Maracaibo şehri hangi ülkededir? | Venezuela · Uruguay · Brazil · Ecuador | Venezuela · Uruguay · Brezilya · Ekvador |
 | city:Q21197 Q217 | 1 | In which country is the city of Chișinău? | Kişinev şehri hangi ülkededir? | Moldova · Slovenia · Liechtenstein · Latvia | Moldova · Slovenya · Lihtenştayn · Letonya |
-| city:Q134509 Q79 | 2 | In which country is the city of Port Said? | Port Said şehri hangi ülkededir? | Egypt · Ethiopia · Tanzania · Algeria | Mısır · Etiyopya · Tanzanya · Cezayir |
-| city:Q269 Q265 | 1 | In which country is the city of Tashkent? | Taşkent şehri hangi ülkededir? | Uzbekistan · North Korea · Maldives · Tajikistan | Özbekistan · Kuzey Kore · Maldivler · Tacikistan |
-| city:Q3805 Q810 | 1 | In which country is the city of Amman? | Amman şehri hangi ülkededir? | Jordan · Myanmar · Lebanon · Sri Lanka | Ürdün · Myanmar · Lübnan · Sri Lanka |
+| city:Q134509 Q79 | 2 | In which country is the city of Port Said? | Port Said şehri hangi ülkededir? | Egypt · Democratic Republic of the Congo · Ethiopia · Algeria | Mısır · Kongo Demokratik Cumhuriyeti · Etiyopya · Cezayir |
+| city:Q269 Q265 | 1 | In which country is the city of Tashkent? | Taşkent şehri hangi ülkededir? | Uzbekistan · North Korea · Malaysia · Nepal | Özbekistan · Kuzey Kore · Malezya · Nepal |
+| city:Q3805 Q810 | 1 | In which country is the city of Amman? | Amman şehri hangi ülkededir? | Jordan · Nepal · Maldives · Oman | Ürdün · Nepal · Maldivler · Umman |
 | city:Q365 Q183 | 1 | In which country is the city of Cologne? | Köln şehri hangi ülkededir? | Germany · Poland · Switzerland · Greece | Almanya · Polonya · İsviçre · Yunanistan |
-| city:Q3551 Q1028 | 1 | In which country is the city of Rabat? | Rabat şehri hangi ülkededir? | Morocco · Nigeria · Tanzania · Madagascar | Fas · Nijerya · Tanzanya · Madagaskar |
-| city:Q8673 Q1033 | 1 | In which country is the city of Lagos? | Lagos şehri hangi ülkededir? | Nigeria · Kenya · Cameroon · Senegal | Nijerya · Kenya · Kamerun · Senegal |
-| city:Q3579 Q1016 | 1 | In which country is the city of Tripoli? | Trablus şehri hangi ülkededir? | Libya · Sudan · Botswana · Kenya | Libya · Sudan · Botsvana · Kenya |
-| city:Q34647 Q258 | 1 | In which country is the city of Johannesburg? | Johannesburg şehri hangi ülkededir? | South Africa · Nigeria · Ghana · Tunisia | Güney Afrika · Nijerya · Gana · Tunus |
-| city:Q1519 Q878 | 1 | In which country is the city of Abu Dhabi? | Abu Dabi şehri hangi ülkededir? | United Arab Emirates · Uzbekistan · Tajikistan · Bahrain | Birleşik Arap Emirlikleri · Özbekistan · Tacikistan · Bahreyn |
-| city:Q3897 Q916 | 1 | In which country is the city of Luanda? | Luanda şehri hangi ülkededir? | Angola · Namibia · Botswana · Democratic Republic of the Congo | Angola · Namibya · Botsvana · Kongo Demokratik Cumhuriyeti |
-| city:Q1963 Q1049 | 1 | In which country is the city of Khartoum? | Hartum şehri hangi ülkededir? | Sudan · Libya · Chad · Somalia | Sudan · Libya · Çad · Somali |
+| city:Q3551 Q1028 | 1 | In which country is the city of Rabat? | Rabat şehri hangi ülkededir? | Morocco · Tunisia · Nigeria · Madagascar | Fas · Tunus · Nijerya · Madagaskar |
+| city:Q8673 Q1033 | 1 | In which country is the city of Lagos? | Lagos şehri hangi ülkededir? | Nigeria · Kenya · Democratic Republic of the Congo · Egypt | Nijerya · Kenya · Kongo Demokratik Cumhuriyeti · Mısır |
+| city:Q3579 Q1016 | 1 | In which country is the city of Tripoli? | Trablus şehri hangi ülkededir? | Libya · Sudan · Mali · Kenya | Libya · Sudan · Mali · Kenya |
+| city:Q34647 Q258 | 1 | In which country is the city of Johannesburg? | Johannesburg şehri hangi ülkededir? | South Africa · Nigeria · Tunisia · Ghana | Güney Afrika · Nijerya · Tunus · Gana |
+| city:Q1519 Q878 | 1 | In which country is the city of Abu Dhabi? | Abu Dabi şehri hangi ülkededir? | United Arab Emirates · Uzbekistan · Bahrain · North Korea | Birleşik Arap Emirlikleri · Özbekistan · Bahreyn · Kuzey Kore |
+| city:Q3897 Q916 | 1 | In which country is the city of Luanda? | Luanda şehri hangi ülkededir? | Angola · Namibia · Eritrea · Burkina Faso | Angola · Namibya · Eritre · Burkina Faso |
+| city:Q1963 Q1049 | 1 | In which country is the city of Khartoum? | Hartum şehri hangi ülkededir? | Sudan · Tunisia · Libya · Chad | Sudan · Tunus · Libya · Çad |
 | city:Q24826 Q145 | 1 | In which country is the city of Liverpool? | Liverpool şehri hangi ülkededir? | United Kingdom · Germany · Greece · Switzerland | Birleşik Krallık · Almanya · Yunanistan · İsviçre |
-| city:Q3894 Q1036 | 1 | In which country is the city of Kampala? | Kampala şehri hangi ülkededir? | Uganda · Cameroon · Namibia · Mozambique | Uganda · Kamerun · Namibya · Mozambik |
-| city:Q9022 Q96 | 1 | In which country is the city of Guadalajara? | Guadalajara şehri hangi ülkededir? | Mexico · Canada · Cuba · Costa Rica | Meksika · Kanada · Küba · Kosta Rika |
-| city:Q1850 Q424 | 1 | In which country is the city of Phnom Penh? | Phnom Penh şehri hangi ülkededir? | Cambodia · Philippines · Tajikistan · Saudi Arabia | Kamboçya · Filipinler · Tacikistan · Suudi Arabistan |
-| city:Q2900 Q736 | 1 | In which country is the city of Quito? | Quito şehri hangi ülkededir? | Ecuador · Suriname · Colombia · Guyana | Ekvador · Surinam · Kolombiya · Guyana |
-| city:Q3703 Q912 | 1 | In which country is the city of Bamako? | Bamako şehri hangi ülkededir? | Mali · Burkina Faso · Morocco · Botswana | Mali · Burkina Faso · Fas · Botsvana |
+| city:Q3894 Q1036 | 1 | In which country is the city of Kampala? | Kampala şehri hangi ülkededir? | Uganda · Cameroon · Zambia · Namibia | Uganda · Kamerun · Zambiya · Namibya |
+| city:Q9022 Q96 | 1 | In which country is the city of Guadalajara? | Guadalajara şehri hangi ülkededir? | Mexico · Canada · Cuba · Panama | Meksika · Kanada · Küba · Panama |
+| city:Q1850 Q424 | 1 | In which country is the city of Phnom Penh? | Phnom Penh şehri hangi ülkededir? | Cambodia · Thailand · Sri Lanka · Lebanon | Kamboçya · Tayland · Sri Lanka · Lübnan |
+| city:Q2900 Q736 | 1 | In which country is the city of Quito? | Quito şehri hangi ülkededir? | Ecuador · Paraguay · Bolivia · Venezuela | Ekvador · Paraguay · Bolivya · Venezuela |
+| city:Q3703 Q912 | 1 | In which country is the city of Bamako? | Bamako şehri hangi ülkededir? | Mali · Burundi · Republic of the Congo · Morocco | Mali · Burundi · Kongo Cumhuriyeti · Fas |
 | city:Q4093 Q145 | 1 | In which country is the city of Glasgow? | Glasgow şehri hangi ülkededir? | United Kingdom · Spain · Poland · Norway | Birleşik Krallık · İspanya · Polonya · Norveç |
 | city:Q2656 Q38 | 1 | In which country is the city of Palermo? | Palermo şehri hangi ülkededir? | Italy · Finland · Sweden · Romania | İtalya · Finlandiya · İsveç · Romanya |
-| city:Q3921 Q954 | 1 | In which country is the city of Harare? | Harare şehri hangi ülkededir? | Zimbabwe · Guinea-Bissau · Madagascar · Senegal | Zimbabve · Gine-Bissau · Madagaskar · Senegal |
-| city:Q2449 Q1045 | 1 | In which country is the city of Mogadishu? | Mogadişu şehri hangi ülkededir? | Somalia · Morocco · Libya · Tunisia | Somali · Fas · Libya · Tunus |
-| city:Q3844 Q971 | 1 | In which country is the city of Brazzaville? | Brazzaville şehri hangi ülkededir? | Republic of the Congo · Togo · Rwanda · Comoros | Kongo Cumhuriyeti · Togo · Ruanda · Komorlar |
-| city:Q16572 Q148 | 1 | In which country is the city of Guangzhou? | Guangzhou şehri hangi ülkededir? | China · Vietnam · Thailand · Saudi Arabia | Çin · Vietnam · Tayland · Suudi Arabistan |
-| city:Q34932 Q408 | 1 | In which country is the city of Brisbane? | Brisbane şehri hangi ülkededir? | Australia · New Zealand · Micronesia · Nauru | Avustralya · Yeni Zelanda · Mikronezya · Nauru |
-| city:Q1355 Q668 | 1 | In which country is the city of Bengaluru? | Bangalore şehri hangi ülkededir? | India · Saudi Arabia · Bangladesh · Azerbaijan | Hindistan · Suudi Arabistan · Bangladeş · Azerbaycan |
+| city:Q3921 Q954 | 1 | In which country is the city of Harare? | Harare şehri hangi ülkededir? | Zimbabwe · Guinea-Bissau · Madagascar · Benin | Zimbabve · Gine-Bissau · Madagaskar · Benin |
+| city:Q2449 Q1045 | 1 | In which country is the city of Mogadishu? | Mogadişu şehri hangi ülkededir? | Somalia · Morocco · Libya · Nigeria | Somali · Fas · Libya · Nijerya |
+| city:Q3844 Q971 | 1 | In which country is the city of Brazzaville? | Brazzaville şehri hangi ülkededir? | Republic of the Congo · Central African Republic · Rwanda · São Tomé and Príncipe | Kongo Cumhuriyeti · Orta Afrika Cumhuriyeti · Ruanda · São Tomé ve Príncipe |
+| city:Q16572 Q148 | 1 | In which country is the city of Guangzhou? | Guangzhou şehri hangi ülkededir? | China · South Korea · Bahrain · Mongolia | Çin · Güney Kore · Bahreyn · Moğolistan |
+| city:Q34932 Q408 | 1 | In which country is the city of Brisbane? | Brisbane şehri hangi ülkededir? | Australia · Marshall Islands · New Zealand · Tonga | Avustralya · Marshall Adaları · Yeni Zelanda · Tonga |
+| city:Q1355 Q668 | 1 | In which country is the city of Bengaluru? | Bangalore şehri hangi ülkededir? | India · Vietnam · Laos · Azerbaijan | Hindistan · Vietnam · Laos · Azerbaycan |
 | city:Q3642 Q986 | 1 | In which country is the city of Asmara? | Asmara şehri hangi ülkededir? | Eritrea · Senegal · Guinea · Chad | Eritre · Senegal · Gine · Çad |
-| city:Q3659 Q657 | 1 | In which country is the city of N'Djamena? | Encemine şehri hangi ülkededir? | Chad · Zimbabwe · Mali · Benin | Çad · Zimbabve · Mali · Benin |
-| city:Q3808 Q1009 | 1 | In which country is the city of Yaoundé? | Yaunde şehri hangi ülkededir? | Cameroon · Somalia · Eritrea · Botswana | Kamerun · Somali · Eritre · Botsvana |
-| city:Q3881 Q953 | 1 | In which country is the city of Lusaka? | Lusaka şehri hangi ülkededir? | Zambia · Guinea · Republic of the Congo · Central African Republic | Zambiya · Gine · Kongo Cumhuriyeti · Orta Afrika Cumhuriyeti |
-| city:Q3889 Q1029 | 1 | In which country is the city of Maputo? | Maputo şehri hangi ülkededir? | Mozambique · Zimbabwe · Guinea-Bissau · Burkina Faso | Mozambik · Zimbabve · Gine-Bissau · Burkina Faso |
-| city:Q3792 Q945 | 1 | In which country is the city of Lomé? | Lomé şehri hangi ülkededir? | Togo · Gambia · Niger · Cameroon | Togo · Gambiya · Nijer · Kamerun |
+| city:Q3659 Q657 | 1 | In which country is the city of N'Djamena? | Encemine şehri hangi ülkededir? | Chad · Botswana · Angola · Republic of the Congo | Çad · Botsvana · Angola · Kongo Cumhuriyeti |
+| city:Q3808 Q1009 | 1 | In which country is the city of Yaoundé? | Yaunde şehri hangi ülkededir? | Cameroon · Somalia · Republic of the Congo · Botswana | Kamerun · Somali · Kongo Cumhuriyeti · Botsvana |
+| city:Q3881 Q953 | 1 | In which country is the city of Lusaka? | Lusaka şehri hangi ülkededir? | Zambia · Guinea · Togo · Botswana | Zambiya · Gine · Togo · Botsvana |
+| city:Q3889 Q1029 | 1 | In which country is the city of Maputo? | Maputo şehri hangi ülkededir? | Mozambique · Burundi · South Sudan · Guinea-Bissau | Mozambik · Burundi · Güney Sudan · Gine-Bissau |
+| city:Q3792 Q945 | 1 | In which country is the city of Lomé? | Lomé şehri hangi ülkededir? | Togo · Central African Republic · Gambia · Niger | Togo · Orta Afrika Cumhuriyeti · Gambiya · Nijer |
 | city:Q2256 Q145 | 1 | In which country is the city of Birmingham? | Birmingham şehri hangi ülkededir? | United Kingdom · Lithuania · Hungary · Ukraine | Birleşik Krallık · Litvanya · Macaristan · Ukrayna |
-| city:Q3674 Q1032 | 1 | In which country is the city of Niamey? | Niamey şehri hangi ülkededir? | Niger · Togo · Malawi · Sierra Leone | Nijer · Togo · Malavi · Sierra Leone |
-| city:Q3733 Q1006 | 1 | In which country is the city of Conakry? | Konakri şehri hangi ülkededir? | Guinea · Djibouti · Malawi · Ivory Coast | Gine · Cibuti · Malavi · Fildişi Sahili |
+| city:Q3674 Q1032 | 1 | In which country is the city of Niamey? | Niamey şehri hangi ülkededir? | Niger · Malawi · Sierra Leone · Tunisia | Nijer · Malavi · Sierra Leone · Tunus |
+| city:Q3733 Q1006 | 1 | In which country is the city of Conakry? | Konakri şehri hangi ülkededir? | Guinea · Malawi · Burundi · Ivory Coast | Gine · Malavi · Burundi · Fildişi Sahili |
 | city:Q3748 Q1014 | 1 | In which country is the city of Monrovia? | Monrovia şehri hangi ülkededir? | Liberia · Niger · Lesotho · Guinea-Bissau | Liberya · Nijer · Lesotho · Gine-Bissau |
-| city:Q3825 Q1000 | 1 | In which country is the city of Libreville? | Libreville şehri hangi ülkededir? | Gabon · Cape Verde · Gambia · Central African Republic | Gabon · Cabo Verde · Gambiya · Orta Afrika Cumhuriyeti |
+| city:Q3825 Q1000 | 1 | In which country is the city of Libreville? | Libreville şehri hangi ülkededir? | Gabon · Cape Verde · Mali · Gambia | Gabon · Cabo Verde · Mali · Gambiya |
 | city:Q959 Q159 | 1 | In which country is the city of Vladivostok? | Vladivostok şehri hangi ülkededir? | Russia · Finland · Germany · Hungary | Rusya · Finlandiya · Almanya · Macaristan |
 | city:Q37100 Q664 | 1 | In which country is the city of Auckland? | Auckland şehri hangi ülkededir? | New Zealand · Papua New Guinea · Tonga · Samoa | Yeni Zelanda · Papua Yeni Gine · Tonga · Samoa |
-| city:Q34692 Q766 | 1 | In which country is the city of Kingston? | Kingston şehri hangi ülkededir? | Jamaica · Guatemala · Dominica · Grenada | Jamaika · Guatemala · Dominika · Grenada |
-| city:Q3832 Q929 | 1 | In which country is the city of Bangui? | Bangui şehri hangi ülkededir? | Central African Republic · Niger · Republic of the Congo · South Sudan | Orta Afrika Cumhuriyeti · Nijer · Kongo Cumhuriyeti · Güney Sudan |
-| city:Q1491 Q750 | 1 | In which country is the city of La Paz? | La Paz şehri hangi ülkededir? | Bolivia · Peru · Colombia · Uruguay | Bolivya · Peru · Kolombiya · Uruguay |
-| city:Q1515 Q1008 | 1 | In which country is the city of Abidjan? | Abidjan şehri hangi ülkededir? | Ivory Coast · Tanzania · Mozambique · Central African Republic | Fildişi Sahili · Tanzanya · Mozambik · Orta Afrika Cumhuriyeti |
-| city:Q37400 Q836 | 1 | In which country is the city of Naypyidaw? | Naypyidaw şehri hangi ülkededir? | Myanmar · Nepal · Malaysia · Philippines | Myanmar · Nepal · Malezya · Filipinler |
-| city:Q3688 Q1025 | 1 | In which country is the city of Nouakchott? | Nuakşot şehri hangi ülkededir? | Mauritania · Guinea · Sierra Leone · Tunisia | Moritanya · Gine · Sierra Leone · Tunus |
-| city:Q3780 Q1044 | 1 | In which country is the city of Freetown? | Freetown şehri hangi ülkededir? | Sierra Leone · Burundi · Burkina Faso · Chad | Sierra Leone · Burundi · Burkina Faso · Çad |
+| city:Q34692 Q766 | 1 | In which country is the city of Kingston? | Kingston şehri hangi ülkededir? | Jamaica · Bahamas · Dominican Republic · Cuba | Jamaika · Bahamalar · Dominik Cumhuriyeti · Küba |
+| city:Q3832 Q929 | 1 | In which country is the city of Bangui? | Bangui şehri hangi ülkededir? | Central African Republic · Niger · Malawi · Guinea-Bissau | Orta Afrika Cumhuriyeti · Nijer · Malavi · Gine-Bissau |
+| city:Q1491 Q750 | 1 | In which country is the city of La Paz? | La Paz şehri hangi ülkededir? | Bolivia · Peru · Uruguay · Argentina | Bolivya · Peru · Uruguay · Arjantin |
+| city:Q1515 Q1008 | 1 | In which country is the city of Abidjan? | Abidjan şehri hangi ülkededir? | Ivory Coast · Mali · Mozambique · Togo | Fildişi Sahili · Mali · Mozambik · Togo |
+| city:Q37400 Q836 | 1 | In which country is the city of Naypyidaw? | Naypyidaw şehri hangi ülkededir? | Myanmar · Nepal · Oman · Kyrgyzstan | Myanmar · Nepal · Umman · Kırgızistan |
+| city:Q3688 Q1025 | 1 | In which country is the city of Nouakchott? | Nuakşot şehri hangi ülkededir? | Mauritania · Zambia · Guinea · Sierra Leone | Moritanya · Zambiya · Gine · Sierra Leone |
+| city:Q3780 Q1044 | 1 | In which country is the city of Freetown? | Freetown şehri hangi ülkededir? | Sierra Leone · Comoros · Burundi · Chad | Sierra Leone · Komorlar · Burundi · Çad |
 | currency:Q43 Q172872 | 1 | What is the currency of Turkey? | Türkiye'nin para birimi nedir? | Turkish lira · Australian dollar · Swiss franc · New shekel | Türk lirası · Avustralya doları · İsviçre frangı · Yeni İsrail Şekeli |
-| currency:Q974 Q4734 | 2 | What is the currency of the Democratic Republic of the Congo? | Kongo Demokratik Cumhuriyeti'nin para birimi nedir? | Congolese franc · Cape Verdean escudo · Nicaraguan córdoba · Trinidad and Tobago dollar | Kongo frangı · Yeşil Burun Adaları eskudosu · Kordoba · Trinidad ve Tobago doları |
-| currency:Q800 Q242915 | 3 | What is the currency of Costa Rica? | Kosta Rika'nın para birimi nedir? | Costa Rican colón · Guyanese dollar · Vanuatu vatus · Congolese franc | Kosta Rika colónu · Guyana doları · Vatu · Kongo frangı |
+| currency:Q928 Q17193 | 2 | What is the currency of the Philippines? | Filipinler'in para birimi nedir? | Philippine peso · Uzbek som · North Korean won · Lao kip | Filipinler pesosu · Özbekistan somu · Kuzey Kore wonu · Laos kipi |
+| currency:Q1037 Q4741 | 3 | What is the currency of Rwanda? | Ruanda'nın para birimi nedir? | Rwandan franc · Namibian dollar · Vanuatu vatu · Panamanian balboa | Ruanda frangı · Namibya doları · Vatu · Panama balboası |
 | currency:Q30 Q4917 | 1 | What is the currency of the United States? | Amerika Birleşik Devletleri'nin para birimi nedir? | United States dollar · Chilean peso · Indian rupee · Australian dollar | Amerikan doları · Şili pesosu · Hindistan rupisi · Avustralya doları |
+| currency:Q974 Q4734 | 2 | What is the currency of the Democratic Republic of the Congo? | Kongo Demokratik Cumhuriyeti'nin para birimi nedir? | Congolese franc · Cape Verdean escudo · Nicaraguan córdoba · Trinidad and Tobago dollar | Kongo frangı · Yeşil Burun Adaları eskudosu · Kordoba · Trinidad ve Tobago doları |
+| currency:Q800 Q242915 | 3 | What is the currency of Costa Rica? | Kosta Rika'nın para birimi nedir? | Costa Rican colón · Guyanese dollar · Vanuatu vatu · Congolese franc | Kosta Rika colónu · Guyana doları · Vatu · Kongo frangı |
+| currency:Q38 Q4916 | 1 | What is the currency of Italy? | İtalya'nın para birimi nedir? | Euro · United States dollar · Armenian dram · Chilean peso | Euro · Amerikan doları · Ermeni dramı · Şili pesosu |
 | currency:Q1016 Q190699 | 2 | What is the currency of Libya? | Libya'nın para birimi nedir? | Libyan dinar · Qatari riyal · Congolese franc · Mauritian rupee | Libya dinarı · Katar riyali · Kongo frangı · Mauritius rupisi |
 | currency:Q1006 Q213311 | 3 | What is the currency of Guinea? | Gine'nin para birimi nedir? | Guinean franc · Panamanian balboa · South Sudanese pound · Omani rial | Gine frangı · Panama balboası · Güney Sudan sterlini · Umman riyali |
-| currency:Q38 Q4916 | 1 | What is the currency of Italy? | İtalya'nın para birimi nedir? | Euro · United States dollar · Armenian dram · Chilean peso | Euro · Amerikan doları · Ermeni dramı · Şili pesosu |
+| currency:Q183 Q4916 | 1 | What is the currency of Germany? | Almanya'nın para birimi nedir? | Euro · Chilean peso · United States dollar · Azerbaijani manat | Euro · Şili pesosu · Amerikan doları · Azerbaycan manatı |
 | currency:Q334 Q190951 | 2 | What is the currency of Singapore? | Singapur'un para birimi nedir? | Singapore dollar · Georgian lari · United Arab Emirates dirham · Serbian dinar | Singapur doları · Gürcü larisi · Birleşik Arap Emirlikleri dirhemi · Sırp dinarı |
 | currency:Q783 Q4719 | 3 | What is the currency of Honduras? | Honduras'ın para birimi nedir? | Honduran lempira · Liberian dollar · Mozambican metical · Syrian pound | Honduras lempirası · Liberya doları · Metical · Suriye lirası |
-| currency:Q183 Q4916 | 1 | What is the currency of Germany? | Almanya'nın para birimi nedir? | Euro · Chilean peso · United States dollar · Azerbaijani manat | Euro · Şili pesosu · Amerikan doları · Azerbaycan manatı |
-| currency:Q408 Q259502 | 1 | What is the currency of Australia? | Avustralya'nın para birimi nedir? | Australian dollar · Canadian dollar · Indian rupee · Argentine convertible peso | Avustralya doları · Kanada doları · Hindistan rupisi · Arjantin pesosu |
+| currency:Q408 Q259502 | 1 | What is the currency of Australia? | Avustralya'nın para birimi nedir? | Australian dollar · Canadian dollar · Indian rupee · Argentine peso | Avustralya doları · Kanada doları · Hindistan rupisi · Arjantin pesosu |
+| currency:Q16 Q1104069 | 1 | What is the currency of Canada? | Kanada'nın para birimi nedir? | Canadian dollar · Danish krone · Indian rupee · Singapore dollar | Kanada doları · Danimarka kronu · Hindistan rupisi · Singapur doları |
 | currency:Q822 Q201880 | 2 | What is the currency of Lebanon? | Lübnan'ın para birimi nedir? | Lebanese pound · Bahraini dinar · Rwandan franc · Faroese króna | Lübnan lirası · Bahreyn dinarı · Ruanda frangı · Faroe kronu |
 | currency:Q874 Q486637 | 3 | What is the currency of Turkmenistan? | Türkmenistan'ın para birimi nedir? | Turkmenistan new manat · Colombian peso · Ugandan shilling · Surinamese dollar | Türkmenistan manatı · Kolombiya pesosu · Uganda şilini · Surinam doları |
-| currency:Q16 Q1104069 | 1 | What is the currency of Canada? | Kanada'nın para birimi nedir? | Canadian dollar · Danish krone · Indian rupee · Singapore dollar | Kanada doları · Danimarka kronu · Hindistan rupisi · Singapur doları |
+| currency:Q145 Q25224 | 1 | What is the currency of the United Kingdom? | Birleşik Krallık'ın para birimi nedir? | Pound sterling · Russian ruble · Indian rupee · Kazakhstani tenge | İngiliz sterlini · Rus rublesi · Hindistan rupisi · Tenge |
 | currency:Q948 Q4602 | 2 | What is the currency of Tunisia? | Tunus'un para birimi nedir? | Tunisian dinar · Belize dollar · Tongan paʻanga · Uruguayan peso | Tunus dinarı · Belize doları · Pa'anga · Uruguay pesosu |
 | currency:Q1020 Q211694 | 3 | What is the currency of Malawi? | Malavi'nin para birimi nedir? | Malawian kwacha · Bahamian dollar · Congolese franc · Nicaraguan córdoba | Malavi kwachası · Bahama doları · Kongo frangı · Kordoba |
-| currency:Q145 Q25224 | 1 | What is the currency of the United Kingdom? | Birleşik Krallık'ın para birimi nedir? | Pound sterling · Russian ruble · Indian rupee · Kazakhstani tenge | İngiliz sterlini · Rus rublesi · Hindistan rupisi · Tenge |
+| currency:Q20 Q132643 | 1 | What is the currency of Norway? | Norveç'in para birimi nedir? | Norwegian krone · Swedish krona · Georgian lari · Kazakhstani tenge | Norveç kronu · İsveç kronu · Gürcü larisi · Tenge |
 | currency:Q221 Q177875 | 2 | What is the currency of North Macedonia? | Kuzey Makedonya'nın para birimi nedir? | Macedonian denar · Bangladeshi taka · Singapore dollar · Kazakhstani tenge | Makedon denarı · Taka · Singapur doları · Tenge |
 | currency:Q842 Q272290 | 3 | What is the currency of Oman? | Umman'ın para birimi nedir? | Omani rial · Panamanian balboa · Rwandan franc · Tanzanian shilling | Umman riyali · Panama balboası · Ruanda frangı · Tanzanya şilini |
-| currency:Q20 Q132643 | 1 | What is the currency of Norway? | Norveç'in para birimi nedir? | Norwegian krone · Swedish krona · Georgian lari · Kazakhstani tenge | Norveç kronu · İsveç kronu · Gürcü larisi · Tenge |
-| currency:Q117 Q183530 | 2 | What is the currency of Ghana? | Gana'nın para birimi nedir? | Ghana cedi · Moroccan dirham · Sri Lankan rupee · Tajikistani somoni | Cedi · Fas dirhemi · Sri Lanka rupisi · Somoni |
 | currency:Q79 Q199462 | 1 | What is the currency of Egypt? | Mısır'ın para birimi nedir? | Egyptian pound · Kuwaiti dinar · Jordanian dinar · Moroccan dirham | Mısır lirası · Kuveyt dinarı · Ürdün dinarı · Fas dirhemi |
+| currency:Q117 Q183530 | 2 | What is the currency of Ghana? | Gana'nın para birimi nedir? | Ghana cedi · Moroccan dirham · Sri Lankan rupee · Tajikistani somoni | Cedi · Fas dirhemi · Sri Lanka rupisi · Somoni |
+| currency:Q155 Q173117 | 1 | What is the currency of Brazil? | Brezilya'nın para birimi nedir? | Brazilian real · Saudi riyal · Georgian lari · Macedonian denar | Brezilya reali · Suudi Arabistan riyali · Gürcü larisi · Makedon denarı |
 | currency:Q77 Q209272 | 2 | What is the currency of Uruguay? | Uruguay'ın para birimi nedir? | Uruguayan peso · Cape Verdean escudo · Guyanese dollar · Honduran lempira | Uruguay pesosu · Yeşil Burun Adaları eskudosu · Guyana doları · Honduras lempirası |
 | currency:Q1011 Q4591 | 3 | What is the currency of Cape Verde? | Cabo Verde'nin para birimi nedir? | Cape Verdean escudo · Omani rial · Jamaican dollar · Mozambican metical | Yeşil Burun Adaları eskudosu · Umman riyali · Jamaika doları · Metical |
-| currency:Q155 Q173117 | 1 | What is the currency of Brazil? | Brezilya'nın para birimi nedir? | Brazilian real · Saudi riyal · Georgian lari · Macedonian denar | Brezilya reali · Suudi Arabistan riyali · Gürcü larisi · Makedon denarı |
+| currency:Q222 Q125999 | 1 | What is the currency of Albania? | Arnavutluk'un para birimi nedir? | Albanian lek · Swedish krona · Belarusian ruble · Norwegian krone | Arnavut leki · İsveç kronu · Belarus rublesi · Norveç kronu |
 | currency:Q837 Q202895 | 2 | What is the currency of Nepal? | Nepal'in para birimi nedir? | Nepalese rupee · Lao kip · Eastern Caribbean dollar · Pakistani rupee | Nepal rupisi · Laos kipi · Doğu Karayip doları · Pakistan rupisi |
 | currency:Q1014 Q242988 | 3 | What is the currency of Liberia? | Liberya'nın para birimi nedir? | Liberian dollar · Omani rial · Cuban peso · Nicaraguan córdoba | Liberya doları · Umman riyali · Küba pesosu · Kordoba |
-| currency:Q222 Q125999 | 1 | What is the currency of Albania? | Arnavutluk'un para birimi nedir? | Albanian lek · Swedish krona · Belarusian ruble · Norwegian krone | Arnavut leki · İsveç kronu · Belarus rublesi · Norveç kronu |
+| currency:Q298 Q200050 | 1 | What is the currency of Chile? | Şili'nin para birimi nedir? | Chilean peso · Australian dollar · Norwegian krone · Russian ruble | Şili pesosu · Avustralya doları · Norveç kronu · Rus rublesi |
 | currency:Q711 Q183435 | 2 | What is the currency of Mongolia? | Moğolistan'ın para birimi nedir? | Mongolian tögrög · Kyrgyz som · Uzbek som · Kuwaiti dinar | Tögrög · Kırgızistan somu · Özbekistan somu · Kuveyt dinarı |
 | currency:Q826 Q206600 | 3 | What is the currency of the Maldives? | Maldivler'in para birimi nedir? | Maldivian rufiyaa · Syrian pound · Ugandan shilling · Omani rial | Rufiyaa · Suriye lirası · Uganda şilini · Umman riyali |
-| currency:Q298 Q200050 | 1 | What is the currency of Chile? | Şili'nin para birimi nedir? | Chilean peso · Australian dollar · Norwegian krone · Russian ruble | Şili pesosu · Avustralya doları · Norveç kronu · Rus rublesi |
+| currency:Q794 Q188608 | 1 | What is the currency of Iran? | İran'ın para birimi nedir? | Iranian rial · Argentine peso · Norwegian krone · Canadian dollar | İran riyali · Arjantin pesosu · Norveç kronu · Kanada doları |
 | currency:Q813 Q35881 | 2 | What is the currency of Kyrgyzstan? | Kırgızistan'ın para birimi nedir? | Kyrgyz som · Iraqi dinar · Algerian dinar · Malaysian ringgit | Kırgızistan somu · Irak dinarı · Cezayir dinarı · Ringgit |
 | currency:Q846 Q206386 | 3 | What is the currency of Qatar? | Katar'ın para birimi nedir? | Qatari riyal · Ugandan shilling · Seychellois rupee · Malawian kwacha | Katar riyali · Uganda şilini · Seyşeller rupisi · Malavi kwachası |
-| currency:Q794 Q188608 | 1 | What is the currency of Iran? | İran'ın para birimi nedir? | Iranian rial · Argentine convertible peso · Norwegian krone · Canadian dollar | İran riyali · Arjantin pesosu · Norveç kronu · Kanada doları |
+| currency:Q262 Q199674 | 1 | What is the currency of Algeria? | Cezayir'in para birimi nedir? | Algerian dinar · Moroccan dirham · Kuwaiti dinar · Iraqi dinar | Cezayir dinarı · Fas dirhemi · Kuveyt dinarı · Irak dinarı |
 | currency:Q924 Q4589 | 2 | What is the currency of Tanzania? | Tanzanya'nın para birimi nedir? | Tanzanian shilling · Malawian kwacha · Nicaraguan córdoba · Honduran lempira | Tanzanya şilini · Malavi kwachası · Kordoba · Honduras lempirası |
 | currency:Q730 Q202036 | 3 | What is the currency of Suriname? | Surinam'ın para birimi nedir? | Surinamese dollar · Kenyan shilling · Maldivian rufiyaa · Ugandan shilling | Surinam doları · Kenya şilini · Rufiyaa · Uganda şilini |
-| currency:Q262 Q199674 | 1 | What is the currency of Algeria? | Cezayir'in para birimi nedir? | Algerian dinar · Moroccan dirham · Kuwaiti dinar · Iraqi dinar | Cezayir dinarı · Fas dirhemi · Kuveyt dinarı · Irak dinarı |
+| currency:Q414 Q199578 | 1 | What is the currency of Argentina? | Arjantin'in para birimi nedir? | Argentine peso · Eastern Caribbean dollar · Iranian rial · Egyptian pound | Arjantin pesosu · Doğu Karayip doları · İran riyali · Mısır lirası |
 | currency:Q878 Q200294 | 2 | What is the currency of the United Arab Emirates? | Birleşik Arap Emirlikleri'nin para birimi nedir? | United Arab Emirates dirham · Macedonian denar · Mongolian tögrög · Ghana cedi | Birleşik Arap Emirlikleri dirhemi · Makedon denarı · Tögrög · Cedi |
-| currency:Q734 Q213005 | 3 | What is the currency of Guyana? | Guyana'nın para birimi nedir? | Guyanese dollar · Djiboutian franc · Vanuatu vatus · Omani rial | Guyana doları · Cibuti frangı · Vatu · Umman riyali |
-| currency:Q414 Q199578 | 1 | What is the currency of Argentina? | Arjantin'in para birimi nedir? | Argentine convertible peso · Eastern Caribbean dollar · Iranian rial · Egyptian pound | Arjantin pesosu · Doğu Karayip doları · İran riyali · Mısır lirası |
+| currency:Q734 Q213005 | 3 | What is the currency of Guyana? | Guyana'nın para birimi nedir? | Guyanese dollar · Djiboutian franc · Vanuatu vatu · Omani rial | Guyana doları · Cibuti frangı · Vatu · Umman riyali |
+| currency:Q34 Q122922 | 1 | What is the currency of Sweden? | İsveç'in para birimi nedir? | Swedish krona · Australian dollar · Georgian lari · Canadian dollar | İsveç kronu · Avustralya doları · Gürcü larisi · Kanada doları |
 | currency:Q657 Q847739 | 2 | What is the currency of Chad? | Çad'ın para birimi nedir? | Central African CFA franc · Somali shilling · Comorian franc · Tongan paʻanga | Orta Afrika CFA frangı · Somali şilini · Komor frangı · Pa'anga |
 | currency:Q811 Q207312 | 3 | What is the currency of Nicaragua? | Nikaragua'nın para birimi nedir? | Nicaraguan córdoba · Honduran lempira · South Sudanese pound · Mauritian rupee | Kordoba · Honduras lempirası · Güney Sudan sterlini · Mauritius rupisi |
-| currency:Q34 Q122922 | 1 | What is the currency of Sweden? | İsveç'in para birimi nedir? | Swedish krona · Australian dollar · Georgian lari · Canadian dollar | İsveç kronu · Avustralya doları · Gürcü larisi · Kanada doları |
-| currency:Q805 Q240512 | 2 | What is the currency of Yemen? | Yemen'in para birimi nedir? | Yemeni rial · Nuevo sol · Qatari riyal · Paraguayan guaraní | Yemen riyali · Nuevo Sol · Katar riyali · Paraguay guaranísi |
-| currency:Q970 Q267264 | 3 | What is the currency of the Comoros? | Komorlar'ın para birimi nedir? | Comorian franc · Trinidad and Tobago dollar · Cape Verdean escudo · Tanzanian shilling | Komor frangı · Trinidad ve Tobago doları · Yeşil Burun Adaları eskudosu · Tanzanya şilini |
 | currency:Q881 Q192090 | 1 | What is the currency of Vietnam? | Vietnam'ın para birimi nedir? | Vietnamese đồng · Eastern Caribbean dollar · Kenyan shilling · Botswana pula | Đồng · Doğu Karayip doları · Kenya şilini · Botsvana pulası |
+| currency:Q805 Q240512 | 2 | What is the currency of Yemen? | Yemen'in para birimi nedir? | Yemeni rial · Peruvian sol · Qatari riyal · Paraguayan guaraní | Yemen riyali · Nuevo Sol · Katar riyali · Paraguay guaranísi |
+| currency:Q970 Q267264 | 3 | What is the currency of the Comoros? | Komorlar'ın para birimi nedir? | Comorian franc · Trinidad and Tobago dollar · Cape Verdean escudo · Tanzanian shilling | Komor frangı · Trinidad ve Tobago doları · Yeşil Burun Adaları eskudosu · Tanzanya şilini |
+| currency:Q739 Q244819 | 1 | What is the currency of Colombia? | Kolombiya'nın para birimi nedir? | Colombian peso · Mauritian rupee · Bahraini dinar · West African CFA franc | Kolombiya pesosu · Mauritius rupisi · Bahreyn dinarı · Batı Afrika CFA frangı |
 | currency:Q1030 Q202462 | 2 | What is the currency of Namibia? | Namibya'nın para birimi nedir? | Namibian dollar · Panamanian balboa · Paraguayan guaraní · Barbadian dollar | Namibya doları · Panama balboası · Paraguay guaranísi · Barbados doları |
 | currency:Q766 Q209792 | 3 | What is the currency of Jamaica? | Jamaika'nın para birimi nedir? | Jamaican dollar · Nicaraguan córdoba · Congolese franc · Paraguayan guaraní | Jamaika doları · Kordoba · Kongo frangı · Paraguay guaranísi |
-| currency:Q739 Q244819 | 1 | What is the currency of Colombia? | Kolombiya'nın para birimi nedir? | Colombian peso · Mauritian rupee · Bahraini dinar · West African CFA franc | Kolombiya pesosu · Mauritius rupisi · Bahreyn dinarı · Batı Afrika CFA frangı |
+| currency:Q184 Q21531507 | 1 | What is the currency of Belarus? | Belarus'un para birimi nedir? | Belarusian ruble · Brazilian real · Bangladeshi taka · Saudi riyal | Belarus rublesi · Brezilya reali · Taka · Suudi Arabistan riyali |
 | currency:Q736 Q4917 | 2 | What is the currency of Ecuador? | Ekvador'un para birimi nedir? | United States dollar · Pound sterling · Euro · Indian rupee | Amerikan doları · İngiliz sterlini · Euro · Hindistan rupisi |
 | currency:Q958 Q244366 | 3 | What is the currency of South Sudan? | Güney Sudan'ın para birimi nedir? | South Sudanese pound · Cape Verdean escudo · Yemeni rial · Zambian Kwacha | Güney Sudan sterlini · Yeşil Burun Adaları eskudosu · Yemen riyali · Zambiya kwachası |
-| currency:Q184 Q21531507 | 1 | What is the currency of Belarus? | Belarus'un para birimi nedir? | Belarusian ruble · Brazilian real · Bangladeshi taka · Saudi riyal | Belarus rublesi · Brezilya reali · Taka · Suudi Arabistan riyali |
+| currency:Q189 Q131473 | 1 | What is the currency of Iceland? | İzlanda'nın para birimi nedir? | Icelandic króna · Bangladeshi taka · Georgian lari · Kazakhstani tenge | İzlanda kronası · Taka · Gürcü larisi · Tenge |
 | currency:Q819 Q200055 | 2 | What is the currency of Laos? | Laos'un para birimi nedir? | Lao kip · Uzbek som · Malaysian ringgit · Vietnamese đồng | Laos kipi · Özbekistan somu · Ringgit · Đồng |
 | currency:Q242 Q275112 | 3 | What is the currency of Belize? | Belize'nin para birimi nedir? | Belize dollar · Guinean franc · Nicaraguan córdoba · Fijian dollar | Belize doları · Gine frangı · Kordoba · Fiji doları |
-| currency:Q189 Q131473 | 1 | What is the currency of Iceland? | İzlanda'nın para birimi nedir? | Icelandic króna · Bangladeshi taka · Georgian lari · Kazakhstani tenge | İzlanda kronası · Taka · Gürcü larisi · Tenge |
-| currency:Q347 Q25344 | 2 | What is the currency of Liechtenstein? | Lihtenştayn'ın para birimi nedir? | Swiss franc · Australian dollar · Indian rupee · New Zealand dollar | İsviçre frangı · Avustralya doları · Hindistan rupisi · Yeni Zelanda doları |
-| currency:Q712 Q4592 | 3 | What is the currency of Fiji? | Fiji'nin para birimi nedir? | Fijian dollar · Colombian peso · Seychellois rupee · Sudanese pound | Fiji doları · Kolombiya pesosu · Seyşeller rupisi · Sudan sterlini |
 | language:Q43 Q256 | 1 | Which of these is an official language of Turkey? | Bunlardan hangisi Türkiye'nin resmî dillerinden biridir? | Turkish · Hindi · Hebrew · Swahili | Türkçe · Hintçe · İbranice · Sevahilice |
 | language:Q974 Q150 | 2 | Which of these is an official language of the Democratic Republic of the Congo? | Bunlardan hangisi Kongo Demokratik Cumhuriyeti'nin resmî dillerinden biridir? | French · German · Italian · Swedish | Fransızca · Almanca · İtalyanca · İsveççe |
 | language:Q1007 Q5146 | 3 | Which of these is an official language of Guinea-Bissau? | Bunlardan hangisi Gine-Bissau'nun resmî dillerinden biridir? | Portuguese · Russian · Persian · Danish | Portekizce · Rusça · Farsça · Danca |
@@ -333,14 +331,14 @@ Answer first in each option list. Turn a question down by adding its id to `revi
 | language:Q424 Q9205 | 2 | Which of these is an official language of Cambodia? | Bunlardan hangisi Kamboçya'nın resmî dillerinden biridir? | Khmer · Aymara · Maltese · Greenlandic | Kmer · Aymara · Maltaca · Grönlandca |
 | language:Q826 Q32656 | 3 | Which of these is an official language of the Maldives? | Bunlardan hangisi Maldivler'in resmî dillerinden biridir? | Maldivian · Fiji Hindi · Sámi · Kirundi | Divehi dili · Fiji Hintçesi · Laponca · Rundice |
 | language:Q183 Q188 | 1 | Which of these is an official language of Germany? | Bunlardan hangisi Almanya'nın resmî dillerinden biridir? | German · Hebrew · Persian · Hindi | Almanca · İbranice · Farsça · Hintçe |
-| language:Q408 Q1860 | 1 | Which of these is an official language of Australia? | Bunlardan hangisi Avustralya'nın resmî dillerinden biridir? | English · Spanish · Persian · Arabic | İngilizce · İspanyolca · Farsça · Arapça |
+| language:Q408 Q1860 | 1 | Which of these is an official language of Australia? | Bunlardan hangisi Avustralya'nın resmî dillerinden biridir? | English · French · Italian · Spanish | İngilizce · Fransızca · İtalyanca · İspanyolca |
 | language:Q837 Q33823 | 2 | Which of these is an official language of Nepal? | Bunlardan hangisi Nepal'in resmî dillerinden biridir? | Nepali · Amharic · Māori · Macedonian | Nepalce · Amharca · Māori · Makedonca |
 | language:Q16 Q1860 | 1 | Which of these is an official language of Canada? | Bunlardan hangisi Kanada'nın resmî dillerinden biridir? | English · German · Russian · Hebrew | İngilizce · Almanca · Rusça · İbranice |
-| language:Q711 Q9246 | 2 | Which of these is an official language of Mongolia? | Bunlardan hangisi Moğolistan'ın resmî dillerinden biridir? | Mongolian · Faroese · Hausa · Māori | Moğolca · Faroece · Hevsâ · Māori |
+| language:Q711 Q9246 | 2 | Which of these is an official language of Mongolia? | Bunlardan hangisi Moğolistan'ın resmî dillerinden biridir? | Mongolian · Faroese · Hausa · Māori | Moğolca · Faroece · Hausaca · Māori |
 | language:Q29 Q1321 | 1 | Which of these is an official language of Spain? | Bunlardan hangisi İspanya'nın resmî dillerinden biridir? | Spanish · Persian · Japanese · Arabic | İspanyolca · Farsça · Japonca · Arapça |
 | language:Q813 Q9255 | 2 | Which of these is an official language of Kyrgyzstan? | Bunlardan hangisi Kırgızistan'ın resmî dillerinden biridir? | Kyrgyz · Luxembourgish · Amharic · Romansh | Kırgızca · Lüksemburgca · Amharca · Romanşça |
 | language:Q79 Q13955 | 1 | Which of these is an official language of Egypt? | Bunlardan hangisi Mısır'ın resmî dillerinden biridir? | Arabic · Greek · Russian · German | Arapça · Yunanca · Rusça · Almanca |
-| language:Q836 Q9228 | 2 | Which of these is an official language of Myanmar? | Bunlardan hangisi Myanmar'ın resmî dillerinden biridir? | Burmese · Malagasy · Hausa · Māori | Myanmarca · Malgaşça · Hevsâ · Māori |
+| language:Q836 Q9228 | 2 | Which of these is an official language of Myanmar? | Bunlardan hangisi Myanmar'ın resmî dillerinden biridir? | Burmese · Malagasy · Hausa · Māori | Myanmarca · Malgaşça · Hausaca · Māori |
 | language:Q36 Q809 | 1 | Which of these is an official language of Poland? | Bunlardan hangisi Polonya'nın resmî dillerinden biridir? | Polish · Hebrew · Persian · Arabic | Lehçe · İbranice · Farsça · Arapça |
 | language:Q819 Q9211 | 2 | Which of these is an official language of Laos? | Bunlardan hangisi Laos'un resmî dillerinden biridir? | Lao · Nahuatl · Hawaiian · Somali | Laoca · Nahuatl · Hawaii dili · Somalice |
 | language:Q222 Q8748 | 1 | Which of these is an official language of Albania? | Bunlardan hangisi Arnavutluk'un resmî dillerinden biridir? | Albanian · Tamil · Armenian · Indonesian | Arnavutça · Tamilce · Ermenice · Endonezce |
@@ -353,7 +351,7 @@ Answer first in each option list. Turn a question down by adding its id to `revi
 | language:Q265 Q9264 | 2 | Which of these is an official language of Uzbekistan? | Bunlardan hangisi Özbekistan'ın resmî dillerinden biridir? | Uzbek · Maltese · Zulu · Faroese | Özbekçe · Maltaca · Zulu · Faroece |
 | language:Q794 Q9168 | 1 | Which of these is an official language of Iran? | Bunlardan hangisi İran'ın resmî dillerinden biridir? | Persian · Finnish · Russian · Greek | Farsça · Fince · Rusça · Yunanca |
 | language:Q262 Q13955 | 1 | Which of these is an official language of Algeria? | Bunlardan hangisi Cezayir'in resmî dillerinden biridir? | Arabic · Persian · German · Polish | Arapça · Farsça · Almanca · Lehçe |
-| language:Q863 Q9260 | 2 | Which of these is an official language of Tajikistan? | Bunlardan hangisi Tacikistan'ın resmî dillerinden biridir? | Tajik · Romansh · Māori · Quechua | Tacikçe · Romanşça · Māori · Keçuva dilleri |
+| language:Q863 Q9260 | 2 | Which of these is an official language of Tajikistan? | Bunlardan hangisi Tacikistan'ın resmî dillerinden biridir? | Tajik · Romansh · Māori · Quechua | Tacikçe · Romanşça · Māori · Keçuva |
 | language:Q45 Q5146 | 1 | Which of these is an official language of Portugal? | Bunlardan hangisi Portekiz'in resmî dillerinden biridir? | Portuguese · Persian · Arabic · Japanese | Portekizce · Farsça · Arapça · Japonca |
 | language:Q917 Q33081 | 2 | Which of these is an official language of Bhutan? | Bunlardan hangisi Butan'ın resmî dillerinden biridir? | Dzongkha · Xhosa · Greenlandic · Somali | Dzongka dili · Xhosa dili · Grönlandca · Somalice |
 | language:Q34 Q9027 | 1 | Which of these is an official language of Sweden? | Bunlardan hangisi İsveç'in resmî dillerinden biridir? | Swedish · Persian · Korean · Japanese | İsveççe · Farsça · Korece · Japonca |
@@ -422,15 +420,16 @@ Answer first in each option list. Turn a question down by adding its id to `revi
 | population:Q424 | 2 | About how many million people lived in Cambodia in 2023? | Kamboçya'nın 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 17 |  |
 | population:Q252 | 1 | About how many million people lived in Indonesia in 2021? | Endonezya'nın 2021 yılındaki nüfusu yaklaşık kaç milyondu? | 275 |  |
 | population:Q657 | 2 | About how many million people lived in Chad in 2023? | Çad'ın 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 19 |  |
-| population:Q971 | 3 | About how many million people lived in the Republic of the Congo in 2024? | Kongo Cumhuriyeti'nin 2024 yılındaki nüfusu yaklaşık kaç milyondu? | 6.3 |  |
+| population:Q967 | 3 | About how many million people lived in Burundi in 2023? | Burundi'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 14 |  |
 | population:Q258 | 1 | About how many million people lived in South Africa in 2022? | Güney Afrika'nın 2022 yılındaki nüfusu yaklaşık kaç milyondu? | 62 |  |
 | population:Q711 | 2 | About how many million people lived in Mongolia in 2021? | Moğolistan'ın 2021 yılındaki nüfusu yaklaşık kaç milyondu? | 3.4 |  |
-| population:Q977 | 3 | About how many million people lived in Djibouti in 2023? | Cibuti'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 1.2 |  |
+| population:Q971 | 3 | About how many million people lived in the Republic of the Congo in 2024? | Kongo Cumhuriyeti'nin 2024 yılındaki nüfusu yaklaşık kaç milyondu? | 6.3 |  |
 | population:Q262 | 1 | About how many million people lived in Algeria in 2023? | Cezayir'in 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 46 |  |
 | population:Q736 | 2 | About how many million people lived in Ecuador in 2022? | Ekvador'un 2022 yılındaki nüfusu yaklaşık kaç milyondu? | 17 |  |
-| population:Q983 | 3 | About how many million people lived in Equatorial Guinea in 2023? | Ekvator Ginesi'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 1.8 |  |
+| population:Q977 | 3 | About how many million people lived in Djibouti in 2023? | Cibuti'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 1.2 |  |
 | population:Q27 | 1 | About how many million people lived in Ireland in 2022? | İrlanda'nın 2022 yılındaki nüfusu yaklaşık kaç milyondu? | 5.1 |  |
 | population:Q750 | 2 | About how many million people lived in Bolivia in 2023? | Bolivya'nın 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 12 |  |
+| population:Q983 | 3 | About how many million people lived in Equatorial Guinea in 2023? | Ekvator Ginesi'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 1.8 |  |
 | population:Q28 | 1 | About how many million people lived in Hungary in 2023? | Macaristan'ın 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 9.6 |  |
 | population:Q77 | 2 | About how many million people lived in Uruguay in 2023? | Uruguay'ın 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 3.4 |  |
 | population:Q29 | 1 | About how many million people lived in Spain in 2024? | İspanya'nın 2024 yılındaki nüfusu yaklaşık kaç milyondu? | 49 |  |
@@ -473,11 +472,10 @@ Answer first in each option list. Turn a question down by adding its id to `revi
 | population:Q833 | 1 | About how many million people lived in Malaysia in 2020? | Malezya'nın 2020 yılındaki nüfusu yaklaşık kaç milyondu? | 32 |  |
 | population:Q965 | 2 | About how many million people lived in Burkina Faso in 2023? | Burkina Faso'nun 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 23 |  |
 | population:Q851 | 1 | About how many million people lived in Saudi Arabia in 2018? | Suudi Arabistan'ın 2018 yılındaki nüfusu yaklaşık kaç milyondu? | 33 |  |
-| population:Q967 | 2 | About how many million people lived in Burundi in 2023? | Burundi'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 14 |  |
-| population:Q881 | 1 | About how many million people lived in Vietnam in 2019? | Vietnam'ın 2019 yılındaki nüfusu yaklaşık kaç milyondu? | 96 |  |
 | population:Q974 | 2 | About how many million people lived in the Democratic Republic of the Congo in 2023? | Kongo Demokratik Cumhuriyeti'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 106 |  |
-| population:Q884 | 1 | About how many million people lived in South Korea in 2022? | Güney Kore'nin 2022 yılındaki nüfusu yaklaşık kaç milyondu? | 52 |  |
+| population:Q881 | 1 | About how many million people lived in Vietnam in 2019? | Vietnam'ın 2019 yılındaki nüfusu yaklaşık kaç milyondu? | 96 |  |
 | population:Q986 | 2 | About how many million people lived in Eritrea in 2019? | Eritre'nin 2019 yılındaki nüfusu yaklaşık kaç milyondu? | 3.5 |  |
+| population:Q884 | 1 | About how many million people lived in South Korea in 2022? | Güney Kore'nin 2022 yılındaki nüfusu yaklaşık kaç milyondu? | 52 |  |
 | population:Q889 | 1 | About how many million people lived in Afghanistan in 2023? | Afganistan'ın 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 41 |  |
 | population:Q902 | 1 | About how many million people lived in Bangladesh in 2023? | Bangladeş'in 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 171 |  |
 | population:Q96 | 1 | About how many million people lived in Mexico in 2024? | Meksika'nın 2024 yılındaki nüfusu yaklaşık kaç milyondu? | 132 |  |
@@ -720,145 +718,145 @@ Answer first in each option list. Turn a question down by adding its id to `revi
 | element:Q725 symbol | 1 | Which element has the chemical symbol Cr? | Kimyasal simgesi Cr olan element hangisidir? | Chromium · Radon · Radium · Vanadium | Krom · Radon · Radyum · Vanadyum |
 | element:Q941 name | 2 | What is the chemical symbol of yttrium? | İtriyum elementinin kimyasal simgesi nedir? | Y · Yb · Rh · Ce | Y · Yb · Rh · Ce |
 | element:Q1853 name | 3 | What is the chemical symbol of thulium? | Tulyum elementinin kimyasal simgesi nedir? | Tm · Ta · Th · Ti | Tm · Ta · Th · Ti |
-| mountain:Q1024 | 1 | How high is Triglav, in metres? | Triglav kaç metre yüksekliğindedir? | 2864 |  |
-| mountain:Q120314 | 2 | How high is Mount Wutai, in metres? | Wutai Dağı kaç metre yüksekliğindedir? | 3061 |  |
+| mountain:Q130736 | 2 | How high is Nanga Parbat, in metres? | Nanga Parbat Dağı kaç metre yüksekliğindedir? | 8126 |  |
 | mountain:Q1010335 | 3 | How high is Burkhan Khaldun, in metres? | Burhan Haldun Dağı kaç metre yüksekliğindedir? | 2450 |  |
-| mountain:Q1045888 | 1 | How high is Puncak Jaya, in metres? | Puncak Jaya kaç metre yüksekliğindedir? | 4884 |  |
-| mountain:Q123782 | 2 | How high is Fansipan, in metres? | Fansipan kaç metre yüksekliğindedir? | 3147 |  |
+| mountain:Q1374 | 2 | How high is the Matterhorn, in metres? | Matterhorn kaç metre yüksekliğindedir? | 4478 |  |
+| mountain:Q1024 | 3 | How high is Triglav, in metres? | Triglav kaç metre yüksekliğindedir? | 2864 |  |
+| mountain:Q165440 | 2 | How high is Dhaulagiri, in metres? | Dhaulagiri kaç metre yüksekliğindedir? | 8167 |  |
 | mountain:Q1032440 | 3 | How high is Jezercë, in metres? | Yezerçe Zirvesi kaç metre yüksekliğindedir? | 2694 |  |
-| mountain:Q104674 | 1 | How high is Ben Nevis, in metres? | Ben Nevis kaç metre yüksekliğindedir? | 1345 |  |
-| mountain:Q126804 | 2 | How high is Mount Erciyes, in metres? | Erciyes Dağı kaç metre yüksekliğindedir? | 3916 |  |
+| mountain:Q229107 | 2 | How high is Mount Kailash, in metres? | Kailaş Dağı kaç metre yüksekliğindedir? | 6638 |  |
+| mountain:Q1045888 | 3 | How high is Puncak Jaya, in metres? | Puncak Jaya kaç metre yüksekliğindedir? | 4884 |  |
+| mountain:Q43105 | 2 | How high is Mount Elbrus, in metres? | Elbruz Dağı kaç metre yüksekliğindedir? | 5642 |  |
+| mountain:Q104674 | 3 | How high is Ben Nevis, in metres? | Ben Nevis kaç metre yüksekliğindedir? | 1345 |  |
+| mountain:Q43512 | 2 | How high is K2, in metres? | K2 kaç metre yüksekliğindedir? | 8611 |  |
+| mountain:Q105124 | 3 | How high is Shishapangma, in metres? | Shishapangma kaç metre yüksekliğindedir? | 8027 |  |
+| mountain:Q524 | 2 | How high is Mount Vesuvius, in metres? | Vezüv Yanardağı kaç metre yüksekliğindedir? | 1297 |  |
+| mountain:Q105261 | 3 | How high is Mount Parnassus, in metres? | Parnassos Dağı kaç metre yüksekliğindedir? | 2455 |  |
+| mountain:Q583 | 2 | How high is Mont Blanc, in metres? | Mont Blanc kaç metre yüksekliğindedir? | 4810 |  |
+| mountain:Q107635 | 3 | How high is Baekdu Mountain, in metres? | Baekdu Dağı kaç metre yüksekliğindedir? | 2744 |  |
+| mountain:Q80344 | 2 | How high is Mount Olympus, in metres? | Olimpos Dağı kaç metre yüksekliğindedir? | 2918 |  |
 | mountain:Q1137644 | 3 | How high is Pumori, in metres? | Pumori kaç metre yüksekliğindedir? | 7161 |  |
-| mountain:Q105124 | 1 | How high is Shishapangma, in metres? | Shishapangma kaç metre yüksekliğindedir? | 8027 |  |
-| mountain:Q1315012 | 2 | How high is Snæfellsjökull, in metres? | Snæfellsjökull kaç metre yüksekliğindedir? | 1446 |  |
+| mountain:Q82019 | 2 | How high is Kanchenjunga, in metres? | Kançencunga kaç metre yüksekliğindedir? | 8586 |  |
 | mountain:Q1140980 | 3 | How high is Mount Song, in metres? | Song Dağı kaç metre yüksekliğindedir? | 1516 |  |
-| mountain:Q105261 | 1 | How high is Mount Parnassus, in metres? | Parnassos Dağı kaç metre yüksekliğindedir? | 2455 |  |
-| mountain:Q134927 | 2 | How high is Mount Emei, in metres? | Emei Dağı kaç metre yüksekliğindedir? | 3099 |  |
+| mountain:Q83497 | 2 | How high is Mount Rushmore, in metres? | Rushmore Dağı kaç metre yüksekliğindedir? | 1745 |  |
 | mountain:Q1142817 | 3 | How high is Mount Narodnaya, in metres? | Narodnaya Dağı kaç metre yüksekliğindedir? | 1895 |  |
-| mountain:Q107635 | 1 | How high is Baekdu Mountain, in metres? | Baekdu Dağı kaç metre yüksekliğindedir? | 2744 |  |
-| mountain:Q1514176 | 2 | How high is Mount Yamantau, in metres? | Yamandağ kaç metre yüksekliğindedir? | 1640 |  |
+| mountain:Q120306 | 3 | How high is Mount Logan, in metres? | Logan Dağı kaç metre yüksekliğindedir? | 5959 |  |
+| mountain:Q120314 | 3 | How high is Mount Wutai, in metres? | Wutai Dağı kaç metre yüksekliğindedir? | 3061 |  |
+| mountain:Q123782 | 3 | How high is Fansipan, in metres? | Fansipan kaç metre yüksekliğindedir? | 3147 |  |
+| mountain:Q126804 | 3 | How high is Mount Erciyes, in metres? | Erciyes Dağı kaç metre yüksekliğindedir? | 3916 |  |
+| mountain:Q131230 | 3 | How high is Mauna Kea, in metres? | Mauna Kea kaç metre yüksekliğindedir? | 4207 |  |
+| mountain:Q1315012 | 3 | How high is Snæfellsjökull, in metres? | Snæfellsjökull kaç metre yüksekliğindedir? | 1446 |  |
+| mountain:Q134927 | 3 | How high is Mount Emei, in metres? | Emei Dağı kaç metre yüksekliğindedir? | 3099 |  |
 | mountain:Q1372 | 3 | How high is Gran Paradiso, in metres? | Gran Paradiso kaç metre yüksekliğindedir? | 4061 |  |
-| mountain:Q120306 | 1 | How high is Mount Logan, in metres? | Logan Dağı kaç metre yüksekliğindedir? | 5959 |  |
-| mountain:Q15312 | 2 | How high is the Jungfrau, in metres? | Jungfrau Dağı kaç metre yüksekliğindedir? | 4158 |  |
+| mountain:Q14081 | 3 | How high is Chimborazo, in metres? | Chimborazo kaç metre yüksekliğindedir? | 6263 |  |
+| mountain:Q1451 | 3 | How high is Pinatubo, in metres? | Pinatubo Yanardağı kaç metre yüksekliğindedir? | 1486 |  |
 | mountain:Q148521 | 3 | How high is Illimani, in metres? | Illimani kaç metre yüksekliğindedir? | 6438 |  |
-| mountain:Q16525 | 2 | How high is the Mönch, in metres? | Mönch Dağı kaç metre yüksekliğindedir? | 4110 |  |
 | mountain:Q15127 | 3 | How high is Finsteraarhorn, in metres? | Finsteraarhorn kaç metre yüksekliğindedir? | 4274 |  |
-| mountain:Q130736 | 1 | How high is Nanga Parbat, in metres? | Nanga Parbat Dağı kaç metre yüksekliğindedir? | 8126 |  |
 | mountain:Q15132 | 3 | How high is the Piz Bernina, in metres? | Piz Bernina kaç metre yüksekliğindedir? | 4048 |  |
-| mountain:Q131230 | 1 | How high is Mauna Kea, in metres? | Mauna Kea kaç metre yüksekliğindedir? | 4207 |  |
-| mountain:Q182913 | 2 | How high is Grímsvötn, in metres? | Grímsvötn kaç metre yüksekliğindedir? | 1725 |  |
+| mountain:Q1514176 | 3 | How high is Mount Yamantau, in metres? | Yamandağ kaç metre yüksekliğindedir? | 1640 |  |
 | mountain:Q15265 | 3 | How high is Mount Pilatus, in metres? | Pilatus Dağı kaç metre yüksekliğindedir? | 2128 |  |
-| mountain:Q1374 | 1 | How high is the Matterhorn, in metres? | Matterhorn kaç metre yüksekliğindedir? | 4478 |  |
-| mountain:Q200935 | 2 | How high is Huascarán, in metres? | Huascarán Dağı kaç metre yüksekliğindedir? | 6768 |  |
+| mountain:Q15312 | 3 | How high is the Jungfrau, in metres? | Jungfrau Dağı kaç metre yüksekliğindedir? | 4158 |  |
 | mountain:Q155721 | 3 | How high is the Brocken, in metres? | Brocken Dağı kaç metre yüksekliğindedir? | 1142 |  |
-| mountain:Q14081 | 1 | How high is Chimborazo, in metres? | Chimborazo kaç metre yüksekliğindedir? | 6263 |  |
-| mountain:Q203942 | 2 | How high is Galdhøpiggen, in metres? | Galdhøpiggen Dağı kaç metre yüksekliğindedir? | 2469 |  |
+| mountain:Q16525 | 3 | How high is the Mönch, in metres? | Mönch Dağı kaç metre yüksekliğindedir? | 4110 |  |
+| mountain:Q168702 | 3 | How high is Lhotse, in metres? | Lhotse kaç metre yüksekliğindedir? | 8516 |  |
+| mountain:Q168714 | 3 | How high is Tambora, in metres? | Tambora kaç metre yüksekliğindedir? | 2850 |  |
+| mountain:Q169986 | 3 | How high is Makalu, in metres? | Makalu kaç metre yüksekliğindedir? | 8485 |  |
+| mountain:Q170070 | 3 | How high is Manaslu, in metres? | Manaslu Dağı kaç metre yüksekliğindedir? | 8163 |  |
+| mountain:Q170089 | 3 | How high is Cho Oyu, in metres? | Cho Oyu kaç metre yüksekliğindedir? | 8188 |  |
+| mountain:Q172070 | 3 | How high is Mount Kenya, in metres? | Kenya Dağı kaç metre yüksekliğindedir? | 5199 |  |
+| mountain:Q178167 | 3 | How high is Mount Kosciuszko, in metres? | Kosciuszko Dağı kaç metre yüksekliğindedir? | 2228 |  |
+| mountain:Q180996 | 3 | How high is Broad Peak, in metres? | Broad Peak kaç metre yüksekliğindedir? | 8051 |  |
+| mountain:Q182913 | 3 | How high is Grímsvötn, in metres? | Grímsvötn kaç metre yüksekliğindedir? | 1725 |  |
+| mountain:Q186853 | 3 | How high is Gasherbrum II, in metres? | Gaşerbrum II kaç metre yüksekliğindedir? | 8034 |  |
+| mountain:Q188982 | 3 | How high is Mount Erebus, in metres? | Erebus Dağı kaç metre yüksekliğindedir? | 3794 |  |
+| mountain:Q194057 | 3 | How high is Mount Rainier, in metres? | Rainier Dağı kaç metre yüksekliğindedir? | 4389 |  |
+| mountain:Q200935 | 3 | How high is Huascarán, in metres? | Huascarán Dağı kaç metre yüksekliğindedir? | 6768 |  |
+| mountain:Q203568 | 3 | How high is Mount Aragats, in metres? | Alagöz Dağı kaç metre yüksekliğindedir? | 4090 |  |
+| mountain:Q203942 | 3 | How high is Galdhøpiggen, in metres? | Galdhøpiggen Dağı kaç metre yüksekliğindedir? | 2469 |  |
+| mountain:Q207680 | 3 | How high is Mount Kazbek, in metres? | Kazbek Dağı kaç metre yüksekliğindedir? | 5033 |  |
+| mountain:Q208081 | 3 | How high is Aneto, in metres? | Aneto kaç metre yüksekliğindedir? | 3404 |  |
+| mountain:Q209341 | 3 | How high is Musala, in metres? | Musala kaç metre yüksekliğindedir? | 2925 |  |
+| mountain:Q209528 | 3 | How high is Mulhacén, in metres? | Mulhacén Dağı kaç metre yüksekliğindedir? | 3479 |  |
+| mountain:Q210252 | 3 | How high is Klyuchevskaya Sopka, in metres? | Klyuçevskaya Sopka kaç metre yüksekliğindedir? | 4800 |  |
+| mountain:Q211529 | 3 | How high is Khan Tengri, in metres? | Han Tengri Dağı kaç metre yüksekliğindedir? | 7010 |  |
+| mountain:Q213360 | 3 | How high is Table Mountain, in metres? | Tafelberg kaç metre yüksekliğindedir? | 1085 |  |
+| mountain:Q213704 | 3 | How high is Pico Bolívar, in metres? | Pico Bolívar kaç metre yüksekliğindedir? | 4978 |  |
+| mountain:Q214011 | 3 | How high is Kebnekaise, in metres? | Kebnekaise Dağları kaç metre yüksekliğindedir? | 2135 |  |
+| mountain:Q214916 | 3 | How high is Llullaillaco, in metres? | Llullaillaco kaç metre yüksekliğindedir? | 6723 |  |
 | mountain:Q215138 | 3 | How high is Mount Fitz Roy, in metres? | Cerro Fitz Roy kaç metre yüksekliğindedir? | 3406 |  |
-| mountain:Q1451 | 1 | How high is Pinatubo, in metres? | Pinatubo Yanardağı kaç metre yüksekliğindedir? | 1486 |  |
-| mountain:Q208081 | 2 | How high is Aneto, in metres? | Aneto kaç metre yüksekliğindedir? | 3404 |  |
+| mountain:Q215471 | 3 | How high is Mount Hermon, in metres? | Hermon Dağı kaç metre yüksekliğindedir? | 2814 |  |
 | mountain:Q215516 | 3 | How high is Mount Helicon, in metres? | Helicon Dağı kaç metre yüksekliğindedir? | 1748 |  |
-| mountain:Q165440 | 1 | How high is Dhaulagiri, in metres? | Dhaulagiri kaç metre yüksekliğindedir? | 8167 |  |
-| mountain:Q209341 | 2 | How high is Musala, in metres? | Musala kaç metre yüksekliğindedir? | 2925 |  |
 | mountain:Q215662 | 3 | How high is Monte Perdido, in metres? | Monte Perdido kaç metre yüksekliğindedir? | 3355 |  |
-| mountain:Q168702 | 1 | How high is Lhotse, in metres? | Lhotse kaç metre yüksekliğindedir? | 8516 |  |
-| mountain:Q209528 | 2 | How high is Mulhacén, in metres? | Mulhacén Dağı kaç metre yüksekliğindedir? | 3479 |  |
+| mountain:Q216059 | 3 | How high is Mount Tai, in metres? | Tai Dağı kaç metre yüksekliğindedir? | 1545 |  |
+| mountain:Q217457 | 3 | How high is Shkhara, in metres? | Şhara kaç metre yüksekliğindedir? | 5193 |  |
+| mountain:Q219986 | 3 | How high is Gangkhar Puensum, in metres? | Gangkhar Puensum kaç metre yüksekliğindedir? | 7570 |  |
+| mountain:Q233836 | 3 | How high is Ojos del Salado, in metres? | Ojos del Salado kaç metre yüksekliğindedir? | 6893 |  |
+| mountain:Q235062 | 3 | How high is Galeras, in metres? | Galeras kaç metre yüksekliğindedir? | 4276 |  |
+| mountain:Q235539 | 3 | How high is Mount Whitney, in metres? | Whitney Dağı kaç metre yüksekliğindedir? | 4421 |  |
 | mountain:Q239485 | 3 | How high is Phou Bia, in metres? | Phou Bia kaç metre yüksekliğindedir? | 2819 |  |
-| mountain:Q168714 | 1 | How high is Tambora, in metres? | Tambora kaç metre yüksekliğindedir? | 2850 |  |
-| mountain:Q213704 | 2 | How high is Pico Bolívar, in metres? | Pico Bolívar kaç metre yüksekliğindedir? | 4978 |  |
 | mountain:Q255010 | 3 | How high is Parinacota, in metres? | Parinacota Yanardağı kaç metre yüksekliğindedir? | 6348 |  |
-| mountain:Q169986 | 1 | How high is Makalu, in metres? | Makalu kaç metre yüksekliğindedir? | 8485 |  |
-| mountain:Q214011 | 2 | How high is Kebnekaise, in metres? | Kebnekaise Dağları kaç metre yüksekliğindedir? | 2135 |  |
+| mountain:Q271700 | 3 | How high is Noshaq, in metres? | Noşak kaç metre yüksekliğindedir? | 7492 |  |
+| mountain:Q272593 | 3 | How high is Nevado Sajama, in metres? | Nevado Sajama kaç metre yüksekliğindedir? | 6542 |  |
+| mountain:Q275435 | 3 | How high is Ras Dashen, in metres? | Ras Dashen kaç metre yüksekliğindedir? | 4533 |  |
 | mountain:Q275662 | 3 | How high is Mount Hood, in metres? | Hood Dağı kaç metre yüksekliğindedir? | 3425 |  |
-| mountain:Q170070 | 1 | How high is Manaslu, in metres? | Manaslu Dağı kaç metre yüksekliğindedir? | 8163 |  |
-| mountain:Q214916 | 2 | How high is Llullaillaco, in metres? | Llullaillaco kaç metre yüksekliğindedir? | 6723 |  |
-| mountain:Q48877 | 3 | How high is Shiveluch, in metres? | Şiveluç Dağı kaç metre yüksekliğindedir? | 3283 |  |
-| mountain:Q170089 | 1 | How high is Cho Oyu, in metres? | Cho Oyu kaç metre yüksekliğindedir? | 8188 |  |
-| mountain:Q217457 | 2 | How high is Shkhara, in metres? | Şhara kaç metre yüksekliğindedir? | 5193 |  |
-| mountain:Q495501 | 3 | How high is Mount Kumgang, in metres? | Kumgang Dağı kaç metre yüksekliğindedir? | 1638 |  |
-| mountain:Q172070 | 1 | How high is Mount Kenya, in metres? | Kenya Dağı kaç metre yüksekliğindedir? | 5199 |  |
-| mountain:Q178167 | 1 | How high is Mount Kosciuszko, in metres? | Kosciuszko Dağı kaç metre yüksekliğindedir? | 2228 |  |
-| mountain:Q235062 | 2 | How high is Galeras, in metres? | Galeras kaç metre yüksekliğindedir? | 4276 |  |
-| mountain:Q582128 | 3 | How high is Gyachung Kang, in metres? | Gyachung Kang kaç metre yüksekliğindedir? | 7952 |  |
-| mountain:Q180996 | 1 | How high is Broad Peak, in metres? | Broad Peak kaç metre yüksekliğindedir? | 8051 |  |
-| mountain:Q271700 | 2 | How high is Noshaq, in metres? | Noşak kaç metre yüksekliğindedir? | 7492 |  |
-| mountain:Q586212 | 3 | How high is Monte Pissis, in metres? | Monte Pissis kaç metre yüksekliğindedir? | 6795 |  |
-| mountain:Q186853 | 1 | How high is Gasherbrum II, in metres? | Gaşerbrum II kaç metre yüksekliğindedir? | 8034 |  |
-| mountain:Q272593 | 2 | How high is Nevado Sajama, in metres? | Nevado Sajama kaç metre yüksekliğindedir? | 6542 |  |
-| mountain:Q62467 | 3 | How high is Coma Pedrosa, in metres? | Coma Pedrosa kaç metre yüksekliğindedir? | 2942 |  |
-| mountain:Q275435 | 2 | How high is Ras Dashen, in metres? | Ras Dashen kaç metre yüksekliğindedir? | 4533 |  |
-| mountain:Q630579 | 3 | How high is Muztagh Ata, in metres? | Muzdağ Ata kaç metre yüksekliğindedir? | 7546 |  |
-| mountain:Q188982 | 1 | How high is Mount Erebus, in metres? | Erebus Dağı kaç metre yüksekliğindedir? | 3794 |  |
-| mountain:Q646398 | 3 | How high is Kongur Tagh, in metres? | Kongur Dağı kaç metre yüksekliğindedir? | 7649 |  |
-| mountain:Q194057 | 1 | How high is Mount Rainier, in metres? | Rainier Dağı kaç metre yüksekliğindedir? | 4389 |  |
-| mountain:Q332762 | 2 | How high is Jengish Chokusu, in metres? | Zafer Doruğu kaç metre yüksekliğindedir? | 7439 |  |
-| mountain:Q686841 | 3 | How high is Hoher Dachstein, in metres? | Hoher Dachstein kaç metre yüksekliğindedir? | 2995 |  |
-| mountain:Q203568 | 1 | How high is Mount Aragats, in metres? | Alagöz Dağı kaç metre yüksekliğindedir? | 4090 |  |
-| mountain:Q3403 | 2 | How high is Dufourspitze, in metres? | Dufourspitze kaç metre yüksekliğindedir? | 4634 |  |
-| mountain:Q207680 | 1 | How high is Mount Kazbek, in metres? | Kazbek Dağı kaç metre yüksekliğindedir? | 5033 |  |
-| mountain:Q41413 | 2 | How high is Ismoil Somoni Peak, in metres? | Somoni Zirvesi kaç metre yüksekliğindedir? | 7495 |  |
-| mountain:Q732838 | 3 | How high is Mount Elgon, in metres? | Elgon Dağı kaç metre yüksekliğindedir? | 4321 |  |
-| mountain:Q207917 | 1 | How high is Mount Nemrut, in metres? | Nemrut Dağı kaç metre yüksekliğindedir? | 2150 |  |
-| mountain:Q4425 | 2 | How high is the Eiger, in metres? | Eiger Dağı kaç metre yüksekliğindedir? | 3967 |  |
-| mountain:Q737859 | 3 | How high is Mount Karisimbi, in metres? | Karisimbi Dağı kaç metre yüksekliğindedir? | 4507 |  |
-| mountain:Q210252 | 1 | How high is Klyuchevskaya Sopka, in metres? | Klyuçevskaya Sopka kaç metre yüksekliğindedir? | 4800 |  |
-| mountain:Q476313 | 2 | How high is Dykh-Tau, in metres? | Dikdağ kaç metre yüksekliğindedir? | 5204 |  |
-| mountain:Q739484 | 3 | How high is Pico da Neblina, in metres? | Neblina Doruğu kaç metre yüksekliğindedir? | 2994 |  |
-| river:Q104437 | 1 | About how long is the Yukon River, in kilometres? | Yukon Nehri yaklaşık kaç kilometre uzunluğundadır? | 3190 |  |
-| river:Q124653 | 2 | About how long is the Tobol, in kilometres? | Tobol Nehri yaklaşık kaç kilometre uzunluğundadır? | 1590 |  |
-| river:Q10965 | 1 | About how long is the Ebro, in kilometres? | Ebro yaklaşık kaç kilometre uzunluğundadır? | 910 |  |
-| river:Q188871 | 2 | About how long is the Orontes River, in kilometres? | Asi Nehri yaklaşık kaç kilometre uzunluğundadır? | 570 |  |
-| river:Q192495 | 2 | About how long is the Vyatka, in kilometres? | Vyatka Nehri yaklaşık kaç kilometre uzunluğundadır? | 1310 |  |
-| river:Q118771 | 1 | About how long is the Rio Negro, in kilometres? | Rio Negro yaklaşık kaç kilometre uzunluğundadır? | 2250 |  |
-| river:Q200174 | 2 | About how long is the Marañón River, in kilometres? | Marañón Nehri yaklaşık kaç kilometre uzunluğundadır? | 1740 |  |
-| river:Q1229 | 1 | About how long is the Don, in kilometres? | Don Nehri yaklaşık kaç kilometre uzunluğundadır? | 1870 |  |
-| river:Q200952 | 2 | About how long is the Ucayali River, in kilometres? | Ucayali Nehri yaklaşık kaç kilometre uzunluğundadır? | 1460 |  |
-| river:Q1265 | 1 | About how long is the Colorado River, in kilometres? | Kolorado Nehri yaklaşık kaç kilometre uzunluğundadır? | 2330 |  |
-| river:Q206850 | 2 | About how long is the Red River, in kilometres? | Kızıl Nehir yaklaşık kaç kilometre uzunluğundadır? | 1150 |  |
-| river:Q127892 | 1 | About how long is the Paraná River, in kilometres? | Paraná Nehri yaklaşık kaç kilometre uzunluğundadır? | 4880 |  |
-| river:Q209891 | 2 | About how long is the Sura, in kilometres? | Sura Nehri yaklaşık kaç kilometre uzunluğundadır? | 840 |  |
-| river:Q128102 | 1 | About how long is the Irtysh, in kilometres? | İrtiş Nehri yaklaşık kaç kilometre uzunluğundadır? | 4250 |  |
-| river:Q210326 | 2 | About how long is the Songhua River, in kilometres? | Songhua Nehri yaklaşık kaç kilometre uzunluğundadır? | 1430 |  |
-| river:Q131210 | 1 | About how long is the Dniester, in kilometres? | Dinyester yaklaşık kaç kilometre uzunluğundadır? | 1350 |  |
-| river:Q272074 | 2 | About how long is the Snake River, in kilometres? | Yılan Irmağı yaklaşık kaç kilometre uzunluğundadır? | 1740 |  |
-| river:Q131792 | 1 | About how long is the Orinoco River, in kilometres? | Orinoco yaklaşık kaç kilometre uzunluğundadır? | 2140 |  |
-| river:Q273456 | 2 | About how long is the Omo River, in kilometres? | Omo Nehri yaklaşık kaç kilometre uzunluğundadır? | 760 |  |
-| river:Q132726 | 1 | About how long is the Yamuna, in kilometres? | Yamuna Nehri yaklaşık kaç kilometre uzunluğundadır? | 1380 |  |
-| river:Q559661 | 2 | About how long is the Liao River, in kilometres? | Liao Nehri yaklaşık kaç kilometre uzunluğundadır? | 1350 |  |
-| river:Q134350 | 1 | About how long is the Tisza, in kilometres? | Tisza Nehri yaklaşık kaç kilometre uzunluğundadır? | 970 |  |
-| river:Q135477 | 1 | About how long is the Chari River, in kilometres? | Chari Nehri yaklaşık kaç kilometre uzunluğundadır? | 1400 |  |
-| river:Q142148 | 1 | About how long is the São Francisco River, in kilometres? | São Francisco Nehri yaklaşık kaç kilometre uzunluğundadır? | 2810 |  |
-| river:Q14294 | 1 | About how long is the Tagus, in kilometres? | Tejo Nehri yaklaşık kaç kilometre uzunluğundadır? | 1010 |  |
-| river:Q14299 | 1 | About how long is the Douro, in kilometres? | Douro Nehri yaklaşık kaç kilometre uzunluğundadır? | 900 |  |
-| river:Q14305 | 1 | About how long is the Guadiana, in kilometres? | Guadiana yaklaşık kaç kilometre uzunluğundadır? | 780 |  |
-| river:Q14309 | 1 | About how long is the Guadalquivir, in kilometres? | Vadilkebir yaklaşık kaç kilometre uzunluğundadır? | 660 |  |
-| river:Q14369 | 1 | About how long is the Inn, in kilometres? | İnn Nehri yaklaşık kaç kilometre uzunluğundadır? | 520 |  |
-| river:Q143762 | 1 | About how long is the Delaware River, in kilometres? | Delaware Nehri yaklaşık kaç kilometre uzunluğundadır? | 580 |  |
-| river:Q14383 | 1 | About how long is the Sava, in kilometres? | Sava yaklaşık kaç kilometre uzunluğundadır? | 950 |  |
-| river:Q1469 | 1 | About how long is the Loire, in kilometres? | Loire Nehri yaklaşık kaç kilometre uzunluğundadır? | 1010 |  |
-| river:Q1471 | 1 | About how long is the Seine, in kilometres? | Sen Nehri yaklaşık kaç kilometre uzunluğundadır? | 780 |  |
+| mountain:Q332762 | 3 | How high is Jengish Chokusu, in metres? | Zafer Doruğu kaç metre yüksekliğindedir? | 7439 |  |
+| mountain:Q3375 | 3 | How high is the Zugspitze, in metres? | Zugspitze Dağı kaç metre yüksekliğindedir? | 2962 |  |
+| mountain:Q3388 | 3 | How high is the Grossglockner, in metres? | Grossglockner kaç metre yüksekliğindedir? | 3798 |  |
 | river:Q1497 | 1 | About how long is the Mississippi River, in kilometres? | Mississippi Nehri yaklaşık kaç kilometre uzunluğundadır? | 3770 |  |
-| river:Q156054 | 1 | About how long is the Tocantins River, in kilometres? | Tocantins Nehri yaklaşık kaç kilometre uzunluğundadır? | 2450 |  |
-| river:Q156237 | 1 | About how long is the Western Bug, in kilometres? | Bug Nehri yaklaşık kaç kilometre uzunluğundadır? | 770 |  |
-| river:Q156557 | 1 | About how long is the Kura River, in kilometres? | Kura Nehri yaklaşık kaç kilometre uzunluğundadır? | 1360 |  |
-| river:Q157042 | 1 | About how long is the Pripyat River, in kilometres? | Pripyat Nehri yaklaşık kaç kilometre uzunluğundadır? | 780 |  |
-| river:Q160636 | 1 | About how long is the Rio Grande, in kilometres? | Rio Grande yaklaşık kaç kilometre uzunluğundadır? | 3050 |  |
-| river:Q160819 | 1 | About how long is the Gambia River, in kilometres? | Gambiya Nehri yaklaşık kaç kilometre uzunluğundadır? | 1130 |  |
-| river:Q162737 | 1 | About how long is the Angara, in kilometres? | Angara Nehri yaklaşık kaç kilometre uzunluğundadır? | 1780 |  |
+| river:Q104437 | 2 | About how long is the Yukon River, in kilometres? | Yukon Nehri yaklaşık kaç kilometre uzunluğundadır? | 3190 |  |
 | river:Q1653 | 1 | About how long is the Danube, in kilometres? | Tuna yaklaşık kaç kilometre uzunluğundadır? | 2850 |  |
-| river:Q1667 | 1 | About how long is the Moselle, in kilometres? | Moselle Nehri yaklaşık kaç kilometre uzunluğundadır? | 540 |  |
-| river:Q1670 | 1 | About how long is the Main, in kilometres? | Main yaklaşık kaç kilometre uzunluğundadır? | 520 |  |
-| river:Q171009 | 1 | About how long is the Drava, in kilometres? | Drava yaklaşık kaç kilometre uzunluğundadır? | 720 |  |
-| river:Q171649 | 1 | About how long is the Ubangi River, in kilometres? | Ubangi Nehri yaklaşık kaç kilometre uzunluğundadır? | 1060 |  |
-| river:Q171675 | 1 | About how long is the Sutlej, in kilometres? | Satlec Nehri yaklaşık kaç kilometre uzunluğundadır? | 1500 |  |
-| river:Q172089 | 1 | About how long is the Oka, in kilometres? | Oka Nehri yaklaşık kaç kilometre uzunluğundadır? | 1500 |  |
-| river:Q173017 | 1 | About how long is the Limpopo River, in kilometres? | Limpopo Nehri yaklaşık kaç kilometre uzunluğundadır? | 1750 |  |
-| river:Q179396 | 1 | About how long is the Paraguay River, in kilometres? | Paraguay Nehri yaklaşık kaç kilometre uzunluğundadır? | 2620 |  |
-| river:Q179751 | 1 | About how long is the Aras River, in kilometres? | Aras Nehri yaklaşık kaç kilometre uzunluğundadır? | 1070 |  |
-| river:Q181475 | 1 | About how long is the Orange River, in kilometres? | Turuncu Nehir yaklaşık kaç kilometre uzunluğundadır? | 2200 |  |
-| river:Q181482 | 1 | About how long is the Darling River, in kilometres? | Darling Nehri yaklaşık kaç kilometre uzunluğundadır? | 1470 |  |
-| river:Q182445 | 1 | About how long is the Prut, in kilometres? | Prut yaklaşık kaç kilometre uzunluğundadır? | 950 |  |
-| river:Q18278 | 1 | About how long is the Uruguay River, in kilometres? | Uruguay Nehri yaklaşık kaç kilometre uzunluğundadır? | 1790 |  |
-| river:Q183078 | 1 | About how long is the Murray River, in kilometres? | Murray Nehri yaklaşık kaç kilometre uzunluğundadır? | 2530 |  |
-| river:Q186541 | 1 | About how long is the Kasai River, in kilometres? | Kasai Nehri yaklaşık kaç kilometre uzunluğundadır? | 2270 |  |
-| river:Q188773 | 1 | About how long is the Okavango River, in kilometres? | Okavango Nehri yaklaşık kaç kilometre uzunluğundadır? | 1600 |  |
-| river:Q188940 | 1 | About how long is the Southern Bug, in kilometres? | Güney Bug Nehri yaklaşık kaç kilometre uzunluğundadır? | 810 |  |
+| river:Q10965 | 2 | About how long is the Ebro, in kilometres? | Ebro yaklaşık kaç kilometre uzunluğundadır? | 910 |  |
+| river:Q118771 | 3 | About how long is the Rio Negro, in kilometres? | Rio Negro yaklaşık kaç kilometre uzunluğundadır? | 2250 |  |
+| river:Q3503 | 1 | About how long is the Congo River, in kilometres? | Kongo Nehri yaklaşık kaç kilometre uzunluğundadır? | 4700 |  |
+| river:Q1229 | 2 | About how long is the Don, in kilometres? | Don Nehri yaklaşık kaç kilometre uzunluğundadır? | 1870 |  |
+| river:Q124653 | 3 | About how long is the Tobol, in kilometres? | Tobol Nehri yaklaşık kaç kilometre uzunluğundadır? | 1590 |  |
+| river:Q3542 | 1 | About how long is the Niger River, in kilometres? | Nijer Nehri yaklaşık kaç kilometre uzunluğundadır? | 4180 |  |
+| river:Q1265 | 2 | About how long is the Colorado River, in kilometres? | Kolorado Nehri yaklaşık kaç kilometre uzunluğundadır? | 2330 |  |
+| river:Q127892 | 3 | About how long is the Paraná River, in kilometres? | Paraná Nehri yaklaşık kaç kilometre uzunluğundadır? | 4880 |  |
+| river:Q5089 | 1 | About how long is the Ganges, in kilometres? | Ganj Nehri yaklaşık kaç kilometre uzunluğundadır? | 2530 |  |
+| river:Q128102 | 2 | About how long is the Irtysh, in kilometres? | İrtiş Nehri yaklaşık kaç kilometre uzunluğundadır? | 4250 |  |
+| river:Q134350 | 3 | About how long is the Tisza, in kilometres? | Tisza Nehri yaklaşık kaç kilometre uzunluğundadır? | 970 |  |
+| river:Q5413 | 1 | About how long is the Yangtze River, in kilometres? | Yangtze yaklaşık kaç kilometre uzunluğundadır? | 6300 |  |
+| river:Q131210 | 2 | About how long is the Dniester, in kilometres? | Dinyester yaklaşık kaç kilometre uzunluğundadır? | 1350 |  |
+| river:Q135477 | 3 | About how long is the Chari River, in kilometres? | Chari Nehri yaklaşık kaç kilometre uzunluğundadır? | 1400 |  |
+| river:Q584 | 1 | About how long is the Rhine, in kilometres? | Ren Nehri yaklaşık kaç kilometre uzunluğundadır? | 1230 |  |
+| river:Q131792 | 2 | About how long is the Orinoco River, in kilometres? | Orinoco yaklaşık kaç kilometre uzunluğundadır? | 2140 |  |
+| river:Q142148 | 3 | About how long is the São Francisco River, in kilometres? | São Francisco Nehri yaklaşık kaç kilometre uzunluğundadır? | 2810 |  |
+| river:Q626 | 1 | About how long is the Volga, in kilometres? | Volga Nehri yaklaşık kaç kilometre uzunluğundadır? | 3530 |  |
+| river:Q132726 | 2 | About how long is the Yamuna, in kilometres? | Yamuna Nehri yaklaşık kaç kilometre uzunluğundadır? | 1380 |  |
+| river:Q14299 | 3 | About how long is the Douro, in kilometres? | Douro Nehri yaklaşık kaç kilometre uzunluğundadır? | 900 |  |
+| river:Q7348 | 1 | About how long is the Indus River, in kilometres? | İndus Nehri yaklaşık kaç kilometre uzunluğundadır? | 3180 |  |
+| river:Q14294 | 2 | About how long is the Tagus, in kilometres? | Tejo Nehri yaklaşık kaç kilometre uzunluğundadır? | 1010 |  |
+| river:Q14305 | 3 | About how long is the Guadiana, in kilometres? | Guadiana yaklaşık kaç kilometre uzunluğundadır? | 780 |  |
+| river:Q7355 | 1 | About how long is the Yellow River, in kilometres? | Sarı Irmak yaklaşık kaç kilometre uzunluğundadır? | 5460 |  |
+| river:Q1469 | 2 | About how long is the Loire, in kilometres? | Loire Nehri yaklaşık kaç kilometre uzunluğundadır? | 1010 |  |
+| river:Q14309 | 3 | About how long is the Guadalquivir, in kilometres? | Vadilkebir yaklaşık kaç kilometre uzunluğundadır? | 660 |  |
+| river:Q1471 | 2 | About how long is the Seine, in kilometres? | Sen Nehri yaklaşık kaç kilometre uzunluğundadır? | 780 |  |
+| river:Q14369 | 3 | About how long is the Inn, in kilometres? | İnn Nehri yaklaşık kaç kilometre uzunluğundadır? | 520 |  |
+| river:Q160636 | 2 | About how long is the Rio Grande, in kilometres? | Rio Grande yaklaşık kaç kilometre uzunluğundadır? | 3050 |  |
+| river:Q143762 | 3 | About how long is the Delaware River, in kilometres? | Delaware Nehri yaklaşık kaç kilometre uzunluğundadır? | 580 |  |
+| river:Q1670 | 2 | About how long is the Main, in kilometres? | Main yaklaşık kaç kilometre uzunluğundadır? | 520 |  |
+| river:Q14383 | 3 | About how long is the Sava, in kilometres? | Sava yaklaşık kaç kilometre uzunluğundadır? | 950 |  |
+| river:Q173017 | 2 | About how long is the Limpopo River, in kilometres? | Limpopo Nehri yaklaşık kaç kilometre uzunluğundadır? | 1750 |  |
+| river:Q156054 | 3 | About how long is the Tocantins River, in kilometres? | Tocantins Nehri yaklaşık kaç kilometre uzunluğundadır? | 2450 |  |
+| river:Q2251 | 2 | About how long is the Columbia River, in kilometres? | Kolumbiya Nehri yaklaşık kaç kilometre uzunluğundadır? | 2000 |  |
+| river:Q34589 | 2 | About how long is the Euphrates, in kilometres? | Fırat yaklaşık kaç kilometre uzunluğundadır? | 2800 |  |
+| river:Q156557 | 3 | About how long is the Kura River, in kilometres? | Kura Nehri yaklaşık kaç kilometre uzunluğundadır? | 1360 |  |
+| river:Q35591 | 2 | About how long is the Tigris, in kilometres? | Dicle Nehri yaklaşık kaç kilometre uzunluğundadır? | 1850 |  |
+| river:Q157042 | 3 | About how long is the Pripyat River, in kilometres? | Pripyat Nehri yaklaşık kaç kilometre uzunluğundadır? | 780 |  |
+| river:Q40855 | 2 | About how long is the Dnieper, in kilometres? | Dinyeper yaklaşık kaç kilometre uzunluğundadır? | 2290 |  |
+| river:Q160819 | 3 | About how long is the Gambia River, in kilometres? | Gambiya Nehri yaklaşık kaç kilometre uzunluğundadır? | 1130 |  |
+| river:Q41179 | 2 | About how long is the Mekong River, in kilometres? | Mekong yaklaşık kaç kilometre uzunluğundadır? | 4350 |  |
+| river:Q162737 | 3 | About how long is the Angara, in kilometres? | Angara Nehri yaklaşık kaç kilometre uzunluğundadır? | 1780 |  |
+| river:Q41986 | 2 | About how long is the Meuse, in kilometres? | Maas Nehri yaklaşık kaç kilometre uzunluğundadır? | 950 |  |
+| river:Q1667 | 3 | About how long is the Moselle, in kilometres? | Moselle Nehri yaklaşık kaç kilometre uzunluğundadır? | 540 |  |
+| river:Q45403 | 2 | About how long is the Brahmaputra River, in kilometres? | Brahmaputra Nehri yaklaşık kaç kilometre uzunluğundadır? | 2900 |  |
+| river:Q171009 | 3 | About how long is the Drava, in kilometres? | Drava yaklaşık kaç kilometre uzunluğundadır? | 720 |  |
+| river:Q46841 | 2 | About how long is the Lena River, in kilometres? | Lena Nehri yaklaşık kaç kilometre uzunluğundadır? | 4290 |  |
+| river:Q171649 | 3 | About how long is the Ubangi River, in kilometres? | Ubangi Nehri yaklaşık kaç kilometre uzunluğundadır? | 1060 |  |
+| river:Q483159 | 2 | About how long is the Syr Darya, in kilometres? | Seyhun yaklaşık kaç kilometre uzunluğundadır? | 2210 |  |
+| river:Q171675 | 3 | About how long is the Sutlej, in kilometres? | Satlec Nehri yaklaşık kaç kilometre uzunluğundadır? | 1500 |  |
+| river:Q5419 | 2 | About how long is the Missouri River, in kilometres? | Missouri Nehri yaklaşık kaç kilometre uzunluğundadır? | 3730 |  |
+| river:Q172089 | 3 | About how long is the Oka, in kilometres? | Oka Nehri yaklaşık kaç kilometre uzunluğundadır? | 1500 |  |
+| river:Q548 | 2 | About how long is the Vistula, in kilometres? | Vistül yaklaşık kaç kilometre uzunluğundadır? | 1050 |  |
+| river:Q179396 | 3 | About how long is the Paraguay River, in kilometres? | Paraguay Nehri yaklaşık kaç kilometre uzunluğundadır? | 2620 |  |

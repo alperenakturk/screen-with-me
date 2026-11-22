@@ -17,7 +17,10 @@ const ROOT = path.join(HERE, '../..');
 const CACHE = path.join(ROOT, '.cache/quiz-import');
 const data = (name) =>
   JSON.parse(fs.readFileSync(path.join(HERE, 'data', `${name}.json`), 'utf8')).map((r) => {
-    for (const k of Object.keys(r)) if (k.endsWith('Tr')) r[k] = clean(r[k]);
+    for (const k of Object.keys(r)) {
+      if (k.endsWith('Tr')) r[k] = clean(r[k]);
+      if (k.endsWith('En')) r[k] = EN_FIX[r[k]] ?? r[k];
+    }
     return r;
   });
 
@@ -37,7 +40,9 @@ function rng(seed) {
 }
 /** A label without a Wikipedia disambiguation: "Ems (nehir)" → "Ems", "Perth, Batı Avustralya" → "Perth". */
 /** Turkish labels Wikidata spells unusually (found by the review pass). */
-const TR_FIX = { Gietaga: 'Gitega', 'Brüksel Şehri': 'Brüksel', Mename: 'Manama', Vehran: 'Vahran' };
+const TR_FIX = { Gietaga: 'Gitega', 'Brüksel Şehri': 'Brüksel', Mename: 'Manama', Vehran: 'Vahran', Hevsâ: 'Hausaca', 'Turuncu Nehir': 'Orange Nehri', 'Keçuva dilleri': 'Keçuva' };
+/** English labels that are odd or outdated as Wikidata has them. */
+const EN_FIX = { 'Vanuatu vatus': 'Vanuatu vatu', 'Argentine convertible peso': 'Argentine peso', 'Nuevo sol': 'Peruvian sol', 'Peruvian nuevo sol': 'Peruvian sol' };
 const clean = (s) => (s === undefined ? s : ((t) => TR_FIX[t] ?? t)(s.replace(/\s*\([^)]*\)\s*$/, '').replace(/,.*$/, '').trim()));
 const norm = (s) => s.toLocaleLowerCase('en').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ıöüçğş]+/g, ' ').trim();
 const capEn = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -354,7 +359,8 @@ for (const [family, file, cat] of [['mountain', 'mountains', 'nature'], ['river'
   const byId = new Map();
   for (const r of data(file)) byId.set(r.x, [...(byId.get(r.x) ?? []), r]);
   const items = [...byId.values()].map((rs) => ({ id: rs[0].x, en: rs[0].xEn, tr: rs[0].xTr, sl: rs[0].xSl, vals: rs.map((r) => r.n) }));
-  const lv = levels(items, (x) => x.sl);
+  // Rivers and mountains: the level by how well known they are (few are known to everyone).
+  const lv = new Map(items.map((x) => [x, x.sl >= 150 ? 1 : x.sl >= 90 ? 2 : 3]));
   for (const it of items) {
     const v = Math.max(...it.vals);
     const spread = family === 'river' ? 0.05 : 0.02;
