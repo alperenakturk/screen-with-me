@@ -200,7 +200,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Card SH1 (2): a wait that starts in a video's first `WAIT_REWIND_S` (3 s) pauses at 0:00 (`waitPausePosition`), so
   a slow viewer never makes everyone lose the start.
   System actions arrive with `by.id === SYSTEM_MEMBER_ID`.
-- **Shorts move like Reels (card SHW1, 22 Nov 2026, `room.ts` "Shorts view", lazy `shorts.css`):** every input moves
+- **Shorts move like Reels (card SHW1, 22 Nov 2026, `ui/shorts-motion.ts`, a lazy chunk loaded with the view and its `shorts.css`, so the room page pays 0 kB):** every input moves
   one Short per gesture through `scrollStep(dy)`: a gesture ends after `GESTURE_GAP_MS` (220 ms) without steps and
   moves once, when its steps add up to `MOVE_AT` (40 px), at most every `MOVE_EVERY_MS` (450 ms), so a trackpad flick
   with its long momentum tail is one move and each separate mouse-wheel notch is one. **Wheel over the video:**
