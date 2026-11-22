@@ -9074,7 +9074,7 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-tools,
      bottom (`--room-band`, no footer or panel in it), so the video's card reads as centred; the side panel ends on the
      same line. The band is added to what lies around the picture (`--stage-over`), so nothing grows past the window. */
   .in-room:not(.shell, .shorts-view, .tv-mode, .phone, .tablet-up) main {
-    --room-band: clamp(16px, 3.2dvh, 56px);
+    --room-band: clamp(16px, calc(6dvh - 31px), 56px);
     --stage-over: calc(212px + var(--room-band) - 12px);
     display: flex;
     flex-direction: column;

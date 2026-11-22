@@ -2935,11 +2935,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   window's height (`room.css` "QA2-A #8": `main` is a flex column, `.room` / `.theater` / `.player-wrap` grow; the
   card's 16:9 width uses `100dvh − var(--stage-over)`: 212 px, the real overhead now that the footer is hidden, set on
   `main` with the flex column; when the width limits, the video's box grows taller and the picture sits in it). **Card UI5 (owner's pick A, 22 Nov 2026):** `main`
-  ends a plain band `--room-band` (`clamp(16px, 3.2dvh, 56px)`: ≈ 25 px at 1366 × 768, ≈ 35 px at 1920 × 1080) above the
+  ends a plain band `--room-band` (`clamp(16px, calc(6dvh - 31px), 56px)`: 16 px on a 768-px-high laptop, ≈ 34 px at 1080 px high) above the
   window's bottom (`padding-bottom`, as specific as the bigger room's `main` padding), so the video's card reads as
   centred and the side panel ends on the same line; `--stage-over` grows by the band minus the old 12 px. Computer only
-  (not `.tablet-up`, a phone, the film page, the Shorts view or a TV); the owner's ~35 px at 1366 made Draw & Guess's drawer canvas too small
-  (draw-layout's 80 % check), so the Planner picked the smaller band). Not while
+  (not `.tablet-up`, a phone, the film page, the Shorts view or a TV); the owner's pick after two game checks: on a 1366 × 768
+  laptop a bigger band shrinks Last Heart's shared cards under 60 px (LH4, 18 px band → 59 px) and Draw & Guess's
+  drawer canvas under 80 % of the guessers', because the band narrows the video's place). Not while
   a game is open (`:has(#game-stage:not([hidden]))`: in the video's place, under it, or a window beside a YouTube player):
   then the room keeps the old geometry (254 px, no growth) the games are sized for (state-matrix: a table under a YouTube video at
   1366 was pushed off the screen; games-youtube: after fullscreen the window beside a wider player overlapped it; game-proportions: a sideways tablet's 798 × 594 box shrank poker's text). Five Frames in
