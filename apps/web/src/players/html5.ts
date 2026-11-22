@@ -4,14 +4,9 @@ import { wrapVideoElement } from '@swm/shared/video-element';
 
 /**
  * An audio file with no cover art of its own (card SRC3: a pasted `.mp3`, `.flac` …) shows this card instead of a
- * black video box: a night-gold music note on the room's dark background.
+ * black video box: a night-gold music note on the room's dark background (`public/audio-poster.svg`).
  */
-export const AUDIO_POSTER =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#14141c"/>' +
-      '<path transform="translate(26.5 13.5) scale(.7)" d="M88 22v34.5a9 9 0 1 1-4-7.5V30l-18 4v28.5a9 9 0 1 1-4-7.5V30z" fill="#f2c14e"/></svg>',
-  );
+export const AUDIO_POSTER = '/audio-poster.svg';
 
 /** Doğrudan video linkleri (.mp4, .webm) için tarayıcının kendi oynatıcısı. */
 export function createHtml5Player(container: HTMLElement, url: string, onError: () => void, poster?: string): PlayerAdapter {
