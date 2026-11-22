@@ -535,8 +535,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Paste a link → close and focus the box with a paste hint; Any film page → `/extension.html` in a new tab; Games →
     the phone's Games tab or `pressMoreGame()` (the hall). Dailymotion is **Coming** (DM1): the word on the tile and in
     its name; a press writes "Dailymotion is coming soon." in the status line and keeps the picker open.
-  The source is per device (`localStorage` `searchSource`: `youtube` default, `vimeo`, `podcasts`, `web`) and sets the
-  box's placeholder (`sources.ts` owns it; `#media-input` has no `data-i18n-placeholder`, `langchange` relabels).
+  The source lasts for this page only (card SET1, owner, 22 Nov 2026): every room opens with `youtube`; the old
+  remembered `localStorage` `searchSource` is removed by `createSources` and never read. The room becoming mine
+  (`swm-joined`) calls `sources.ready()` once, right away (never later, so it can't take the keys from someone who
+  already clicked the video): on a computer the box takes the focus unless something else already holds it; not on a
+  touch screen / phone layout (no keyboard popping up), the film page's overlay or a TV. `sources.state` (Test Lab)
+  adds `focused`. The source sets the box's placeholder (`sources.ts` owns it; `#media-input` has no `data-i18n-placeholder`, `langchange` relabels).
   `room.ts` `searchWords` sends typed words where ⠿ points:
   - **YouTube:** today's `search.search` (unchanged).
   - **🎙 Podcasts (SRC2):** `search.podcasts` → P2's `ui/podcasts.ts` list under the box (the same as its "🎧 Podcasts"
@@ -759,6 +763,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   main site the bridge is site-bridge; in the shell it is shell.html (the shell site's own storage may be separate or
   blocked; then in memory). Shell mode only if the top frame really is `chrome-extension://` (so another site can't
   read settings with `?shell`).
+  An empty value (`save(key, '')`) means "removed": `syncStore` removes such a key instead of writing ''.
+- **"Reset this browser's Sidelit data" (card SET1, owner, 22 Nov 2026):** Settings → About `#settings-reset` → lazy
+  chunk `ui/browser-reset.ts` (own `TEXT`, `check-game-text.mjs`): `confirmDialog`, then `resetBrowserData()`:
+  `storage.ts` `freezeStore()` stops every later write on this page (`save`, `rawSet`, `sessionSave`: a `pagehide`
+  save such as `rememberRoom` would bring a key back) and returns the keys it knows; with the extension it asks for
+  its copy (`store-hello`), sends every key (≤ 64 chars) as `{ v: '', at: now }` with the existing `store-push`
+  (no new message, no `PROTOCOL_VERSION` bump, works with every extension version) and repeats `store-hello` until the
+  copy shows them all empty (≤ 2.5 s); then `localStorage.clear()` + `sessionStorage.clear()` (the browser id `cid`
+  too) and `location.reload()`. Resetting in the film page's overlay empties the extension's copy, so the main site's
+  next `syncStore` removes its old values. Test Lab: `settings.resetState` (key counts and names). Harness:
+  `scripts/harness/settings/run.cjs` (a stand-in bridge keeps the extension's copy across the reload).
 - **Knock, "Ask before letting people in" (card R12, 0.9.97.9):** `settings.knock` (host, default off; Room rules
   `#opt-knock`, the invite window's `#invite-door` for the host). In `RoomObject.join()` `mustKnock()` runs before the
   connection gets a name: a browser key not in `admitted` (storage, 24 h after it was last in (`admit24h` on leave),
