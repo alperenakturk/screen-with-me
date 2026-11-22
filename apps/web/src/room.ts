@@ -2293,26 +2293,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    * computer (room.css `.theater.has-ar`, `--video-ar`; phones keep their layout). The player knows its size once the
    * video has loaded, so it is asked a few times a second for up to 20 s; unknown or 16:9 keeps today's box.
    */
-  let aspectTimer: ReturnType<typeof setInterval> | null = null;
+  let aspectTimer: ReturnType<typeof setInterval> | undefined;
   function setAspect(ratio: number | null): void {
     const theater = $('#theater');
-    theater.classList.toggle('has-ar', ratio !== null);
-    if (ratio === null) theater.style.removeProperty('--video-ar');
-    else theater.style.setProperty('--video-ar', String(ratio));
+    theater.classList.toggle('has-ar', !!ratio);
+    theater.style.setProperty('--video-ar', ratio ? String(ratio) : '');
   }
   function watchAspect(player: PlayerAdapter): void {
-    if (aspectTimer !== null) clearInterval(aspectTimer);
-    aspectTimer = null;
+    clearInterval(aspectTimer);
     setAspect(null);
-    if (!player.getAspect) return;
     const until = performance.now() + 20_000;
     aspectTimer = setInterval(() => {
       const raw = current?.player === player ? player.getAspect?.() : undefined;
-      if (raw === undefined || performance.now() > until || (raw !== null && raw > 0)) {
-        if (aspectTimer !== null) clearInterval(aspectTimer);
-        aspectTimer = null;
-      }
       if (raw) setAspect(boxAspect(raw, 1));
+      if (raw !== null || performance.now() > until) clearInterval(aspectTimer);
     }, 300);
   }
 
@@ -2323,8 +2317,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       current = null;
       $('#theater').classList.remove('yt-rail');
     }
-    if (aspectTimer !== null) clearInterval(aspectTimer);
-    aspectTimer = null;
+    clearInterval(aspectTimer);
     setAspect(null);
     // Film sayfasındaki motor dursun (video orada kendiliğinden durur; odaya "durdur" gitmez).
     if (film) postToExtension({ type: 'embed', request: { type: 'detach' } });
