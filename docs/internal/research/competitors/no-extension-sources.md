@@ -6,6 +6,91 @@ session, so facts are search excerpts of those pages plus forums. **WEAK** = sin
 inference. Builds on `../more-players.md` (2 Nov 2026) and `../competitors-how.md` §4 (14 Nov 2026); the trigger is
 SyncUp's "works without the extension" list (`syncup.md`). Not legal advice._
 
+## Refresh 22 Nov 2026 (card SRC3): every source, today's status, what it needs, build order
+_Research session, 22 Nov 2026. Code read on `main` at 0928bb2; the providers' developer sites were again read only
+through search excerpts. The sections below this one (15 Nov) still hold the details per source._
+
+### Status table
+| Source | In our code today | Can it work without the extension? | Needs | Limits | Effort |
+|---|---|---|---|---|---|
+| **YouTube + Shorts** | **Built** (`players/youtube.ts`) | yes | — (Data API key for search / feeds, have it) | RMF: nothing over the player | — |
+| **YouTube Music** | **Built**: `watch?v=` links play; playlists and albums (`/playlist?list=`, `OLAK5uy_…`) → queue (card CR2, `parsePlaylist`); ⠿ tile "Playlists and albums" | yes | — | `/browse/MPREb_…` album pages are not mappable (no public API); some label tracks refuse embedding (error 150 → skip); no audio-only mode (YouTube policy) | done; only `browse/` links left (no) |
+| **TikTok** | **Built** (`players/tiktok.ts`) | yes | — | 1× only | — |
+| **Vimeo** | **Player built** (`players/vimeo.ts`); **search built but off** until the `VIMEO_TOKEN` secret is set (tile says "Not available yet", STATUS 27g) | yes | **owner:** a Vimeo developer app → unauthenticated token (scope `public`) as the Worker secret `VIMEO_TOKEN` | rate 0–2 only on PRO / Business uploads, else 1×; owner can disable embedding | owner step only |
+| **Podcasts** | **Built** (iTunes Search → RSS → `html5` audio) | yes | — | — | — |
+| **Direct video files** | **Built** (`.mp4 .m4v .webm .ogv .ogg .mov`, `VIDEO_FILE` in `media.ts`) | yes | — | the file's host must allow it | — |
+| **Audio files** (`.mp3 .m4a .aac .opus .flac .wav`) | **Not built**: a pasted `.mp3` link falls to the `page` kind (asks for the extension) although `html5` plays it | yes | — (CSP `media-src *` already) | — | **XS** |
+| **HLS** (`.m3u8`) | Not built | yes | hls.js as a lazy chunk (Apache-2.0: licence line in `third-party-notices.txt`); Safari plays it natively | the stream host must send CORS for hls.js | S |
+| **Dailymotion** | **Tile only** ("Dailymotion is coming soon"); card DM1 waits | yes (official player SDK) | **owner:** a free Dailymotion account + a player in Dailymotion Studio / Partner HQ → its **Player ID** (public, goes into `site.config.json`, not a secret) [D1][D2] | Dailymotion's own ads inside the player; web `seek` / speed to verify against the SDK | M |
+| **SoundCloud** | Not built | yes (Widget API, no key) | — | 1× only; links only (search API needs Artist Pro); some tracks not embeddable | S–M |
+| **Twitch** (live, VODs, clips) | Not built | yes (official embed) | — (`parent=location.hostname` works on `*.workers.dev` today: **no need to wait for the own domain**, correcting the SRC3 card text) | min 400 × 300 (narrow portrait phones), seek only while playing, snaps to segments, per-viewer ads, mature click-through; clips: start together only | M |
+| **Kick** (live) | Not built | live only (iframe, no API) | — | no VOD embed; unofficial streams barred by its terms | S after Twitch ("live channel" kind) |
+| **Web radio** | Not built | yes (`html5` audio; Radio Browser API, no key) | — (`media-src *` already allows it; the 2 Nov note about a CSP change is outdated) | live: "same station" only; HTTP-only streams blocked on our HTTPS page | S |
+| **PeerTube** (any instance) | Not built | yes: its embed API has play, pause, seek, time events **and playback rate** [PT1] | — | each instance is a different host → `frame-src` cannot list them all (needs a list of instances or `frame-src https:`, a Security call) | S–M, niche |
+| **Mixcloud** | Not built | partly (Widget API) | — | seeks can be refused (licensing); widget must stay visible | M, low value |
+| **Spotify** | Not built | **not as real sync**: full tracks play in the embed only for a listener **logged into Spotify in that browser** (desktop, `allow="encrypted-media"`), else 30 s previews; **playback started by the API (`play` / `resume`, which our engine needs) falls back to previews** even for Premium users; several 2025 forum reports of logged-in users getting previews only [SP1][SP2] | every listener's own login (Premium for full control) | see left; changes without notice | M, **unreliable** |
+| **Apple Music** | Not built | same shape as Spotify: full songs only for signed-in subscribers in the embed, else 30 s [AM1]; scripted control needs MusicKit JS and a paid Apple Developer membership | owner: Apple Developer Program (paid) + every listener's subscription | — | L, no |
+| **Deezer** | Not built | widget plays previews; full tracks only for logged-in users in some plugins; no documented seek API found [DZ1] | every listener's login | — | no |
+| **Rumble** | Not built | weak: its player API documents `play`, `pause`, `getPaused`, mute; **no seek or current time** [RU1] | — | can't sync position | no (until it has seek) |
+| **Bilibili, Coub, Streamable** | Not built | no / weak (region + login, loops, no control API) | — | — | no |
+
+### Build order (value × effort × risk)
+1. **Audio file links → `html5`** (XS, lane B): add the audio extensions to the file check so they never ask for the
+   extension. Fake-player harness not needed (the `html5` harness covers it).
+2. **SoundCloud links** (S–M, lane B): Widget API adapter like `vimeo.ts`; CSP `frame-src https://w.soundcloud.com`.
+3. **Twitch: VODs + live + clips** (M, lane B): official embed, `parent` from `location.hostname`; then a shared
+   **"live channel" kind** for Twitch live and **Kick live** (S).
+4. **Dailymotion** (M, lane A per DM1) **as soon as the owner sends the Player ID** (owner step, free account).
+5. **Vimeo search on** (owner step: `VIMEO_TOKEN`; no code).
+6. **HLS `.m3u8`** (S): hls.js lazy chunk + licence line.
+7. **Web radio** (S): Radio Browser search in ⠿, stations as `html5` audio ("same station" sync).
+8. Later / niche: PeerTube (S–M, needs a `frame-src` decision), Mixcloud.
+9. **Not as sync:** Spotify, Apple Music, Deezer (previews or every listener's own login; API-started play becomes a
+   preview). The only honest option is a **"listen together by hand"** card: each person's own Spotify embed (full
+   track if they are logged in, else 30 s) started on a shared 3-2-1, the same hand remote as NX1's window mode
+   (`../no-extension-films.md`). Owner's pick below.
+10. **Never:** Rumble / Kick VODs via unofficial streams, extraction, proxies, virtual browsers (unchanged).
+
+Each built source: a `PlayerAdapter`, link parsing in `media.ts`, `cleanMedia` (optional kind, no protocol bump), CSP
+hosts in `_headers`, a privacy-policy line in both languages, a fake-player harness + **Test Lab hook**, its ⠿ tile,
+and a line in the "Do I need the extension?" help table only once it really works.
+
+### "JartJurt": what the owner may have meant
+No site with that name or spelling exists in any search (22 Nov 2026). Candidates by sound and by use (watching
+video together), most likely first; the owner should say which, or paste a link:
+| Candidate | What it is | Works without the extension? |
+|---|---|---|
+| **Rumble** | YouTube-like video site (US) | weak: no seek / time in its player API → no real sync |
+| **Rutube** | Russian YouTube-like site | GUESS: embeds exist, control API not researched |
+| **izlesene** | Turkish video and music sharing site | GUESS: embeds exist, control API not researched |
+| **Dailymotion** | already planned (DM1) | yes, with the Player ID |
+| **JustWatch** | not a video site: tells where a film streams | not a source; could feed film info (`film-data.md`) |
+| **puhutv / tabii / BluTV-style Turkish streaming** | Turkish series and films; mostly DRM / login | no; via the extension at best (DRM never bypassed) |
+
+### Owner questions (for the Planner to ask, text form)
+1. **"JartJurt": which site did you mean?** A (recommended) **Rumble** — "YouTube-like site; we'd check whether it
+   can sync" · B **izlesene** — "Turkish video site" · C **Rutube** — "Russian video site" · D **Something else** —
+   "type the name or paste a link".
+2. **Spotify (and Apple Music) without real sync, do we add them?** A (recommended) **No for now** — "Spotify can't be
+   synced reliably; we build SoundCloud, Twitch, Dailymotion first" · B **"Listen together by hand"** — "everyone's
+   own Spotify player, shared 3-2-1; full songs only for people logged into Spotify, others hear 30 s" · C **Wait** —
+   "revisit if Spotify changes its rules".
+3. Owner steps, not questions: **Dailymotion Player ID** (free account, DM1) and **`VIMEO_TOKEN`** (Vimeo developer
+   app) unlock two sources with little or no code.
+
+### Sources (22 Nov 2026 refresh)
+- [D1] [Dailymotion: Create a Player](https://developers.dailymotion.com/docs/create-a-player), [Getting started (Web SDK)](https://developers.dailymotion.com/docs/getting-started-with-the-web-sdk) — seen 22 Nov 2026 (search excerpts)
+- [D2] [vlite.js Dailymotion provider README](https://redirect.github.com/vlitejs/vlite/blob/main/src/providers/dailymotion/README.md) — "Dailymotion requires a Player Id" (**WEAK**)
+- [SP1] [Spotify community: iframe API play/resume starts preview playback](https://community.spotify.com/t5/Spotify-for-Developers/Spotify-iframe-API-play-resume-starts-preview-playback-while/td-p/7430703); [Album embed only playing preview even though logged in](https://community.spotify.com/t5/Spotify-for-Developers/Spotify-Album-Embed-only-playing-preview-even-though-logged-in/m-p/5622504/highlight/true) — forum (**WEAK**)
+- [SP2] [Spotify community: Only showing preview](https://community.spotify.com/t5/Spotify-for-Developers/Only-showing-preview/td-p/5485141) (staff: full playback "just on the desktop web when authenticated"); [Spotify Play Button 30 second limit](https://community.spotify.com/t5/Other-Podcasts-Partners-etc/Spotify-Play-Button-30-second-limit/td-p/4552931) — forum (**WEAK**)
+- [AM1] [Apple Music marketing tools](https://artists.apple.com/support/1117-apple-music-marketing-tools) — "logged in to Apple Music, listeners can hear full tracks"; [Engadget, Jun 2018](https://engadget.com/2018/06/03/apple-music-web-player-now-streams-whole-songs)
+- [DZ1] [Deezer developer guidelines](https://developers.deezer.com/guidelines) — (search excerpt)
+- [RU1] [Rumble Player API](https://player.rumble.com/developers/Rumble-Player-API.html), [Player Methods](https://player.rumble.com/developers/Player-Methods.html) — seen 22 Nov 2026 (search excerpts)
+- [PT1] [PeerTube embed player API](https://docs.joinpeertube.org/api/embed-player) — (search result, not re-read)
+- "JartJurt": a search for the name found nothing relevant (22 Nov 2026); [izlesene (Gemius)](https://gemius.com/blog/turkish-internets-most-popular-websites/), [puhutv (Wikipedia)](https://en.wikipedia.org/wiki/Puhutv), [tabii](https://www.tabii.com)
+
+---
+
 **What our sync engine needs** (unchanged from `more-players.md`): play, pause, seek, the current time, ideally a rate
 (else lock 1× via `maxRateFor`), an "ended" signal, a player that plays after one tap on phones. A new kind = a
 `PlayerAdapter` in `apps/web/src/players/`, link parsing in `packages/shared/src/media.ts`, `cleanMedia` in

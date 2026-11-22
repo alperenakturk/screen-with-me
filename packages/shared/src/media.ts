@@ -46,6 +46,33 @@ export function parseVimeo(url: URL): Media | null {
   return isValidMedia(media) ? media : null;
 }
 
+const SOUNDCLOUD_HOSTS = new Set(['soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com']);
+/** First path parts that are SoundCloud's own pages, never a user's. */
+const SOUNDCLOUD_PAGES = new Set(['discover', 'search', 'you', 'stream', 'upload', 'charts', 'stations', 'pages', 'tags', 'people', 'settings']);
+/** Second path parts that are a user's lists, not a track. */
+const SOUNDCLOUD_LISTS = new Set(['sets', 'tracks', 'likes', 'reposts', 'albums', 'popular-tracks', 'followers', 'following', 'comments']);
+
+/**
+ * A SoundCloud track link → `{kind:'soundcloud'}` (card SRC3): `soundcloud.com/<user>/<track>` and a private track's
+ * `soundcloud.com/<user>/<track>/s-<key>`. Null for anything else (profiles, sets / playlists, likes, SoundCloud's own
+ * pages): a set would play its tracks one after another inside the widget, where the room can't follow.
+ */
+export function parseSoundCloud(url: URL): Media | null {
+  if (!SOUNDCLOUD_HOSTS.has(url.hostname.toLowerCase())) return null;
+  const parts = url.pathname.split('/').filter(Boolean);
+  if (parts.length < 2 || parts.length > 3) return null;
+  const [user, track, secret] = parts as [string, string, string | undefined];
+  if (SOUNDCLOUD_PAGES.has(user.toLowerCase()) || SOUNDCLOUD_LISTS.has(track.toLowerCase())) return null;
+  if (secret !== undefined && !/^s-/.test(secret)) return null;
+  const media: Media = secret ? { kind: 'soundcloud', user, track, secret } : { kind: 'soundcloud', user, track };
+  return isValidMedia(media) ? media : null;
+}
+
+/** A SoundCloud track's own page (the widget's `url`, the title lookup and "open on SoundCloud"). */
+export function soundcloudPage(media: { user: string; track: string; secret?: string }): string {
+  return `https://soundcloud.com/${media.user}/${media.track}${media.secret ? `/${media.secret}` : ''}`;
+}
+
 /** Is this a TikTok short share link (vm. / vt.tiktok.com) the server has to resolve first? */
 export function isTikTokShortLink(input: string): boolean {
   try {
@@ -62,8 +89,19 @@ export function isTikTokHop(url: URL): boolean {
   return url.protocol === 'https:' && url.port === '' && url.username === '' && url.password === '' && /(^|\.)tiktok\.com$/.test(url.hostname.toLowerCase());
 }
 
-/** Doğrudan oynatılabilen video dosyası uzantıları. */
-const VIDEO_FILE = /\.(mp4|m4v|webm|ogv|ogg|mov)$/i;
+/** File extensions the browser's own player plays directly: video files and (card SRC3) audio files. */
+const VIDEO_FILE = /\.(mp4|m4v|webm|ogv|ogg|mov|mp3|m4a|aac|oga|opus|flac|wav)$/i;
+/** Audio-only files among them (card SRC3): the player shows a music card instead of a black video box. */
+const AUDIO_FILE = /\.(mp3|m4a|aac|oga|opus|flac|wav)$/i;
+
+/** Is this address an audio-only file (`.mp3`, `.m4a`, `.flac` …)? */
+export function isAudioFileUrl(raw: string): boolean {
+  try {
+    return AUDIO_FILE.test(new URL(raw).pathname);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Kullanıcının yapıştırdığı metni bir videoya çevirir:
@@ -113,6 +151,11 @@ export function parseMediaInput(input: string): Media | null {
     const vimeo = parseVimeo(url);
     if (vimeo) return vimeo;
   }
+  // SoundCloud tracks play on our site through SoundCloud's own widget (card SRC3); other SoundCloud pages stay pages.
+  if (SOUNDCLOUD_HOSTS.has(host)) {
+    const soundcloud = parseSoundCloud(url);
+    if (soundcloud) return soundcloud;
+  }
   // "merhaba" gibi düz metinler adres sayılmasın: alan adında nokta olmalı.
   if (!host.includes('.') && host !== 'localhost') return null;
 
@@ -160,7 +203,7 @@ export const TIKTOK_SHORT_MAX = 8;
 export function parseMediaList(input: string): { media: Media[]; skipped: number; items: (Media | string)[] } {
   const tokens = input
     .split(/[\s,]+/)
-    .filter((token) => /^(https?:\/\/|www\.|youtu\.be\/|(m\.)?youtube\.com\/|(www\.|vm\.|vt\.)?tiktok\.com\/|(www\.)?vimeo\.com\/)/i.test(token));
+    .filter((token) => /^(https?:\/\/|www\.|youtu\.be\/|(m\.)?youtube\.com\/|(www\.|vm\.|vt\.)?tiktok\.com\/|(www\.)?vimeo\.com\/|(www\.|m\.)?soundcloud\.com\/)/i.test(token));
   if (tokens.length < 2) return { media: [], skipped: 0, items: [] };
   const media: Media[] = [];
   const items: (Media | string)[] = [];
@@ -198,6 +241,7 @@ export function sameMedia(a: Media | null, b: Media | null): boolean {
   if (a.kind === 'youtube' && b.kind === 'youtube') return a.id === b.id;
   if (a.kind === 'tiktok' || b.kind === 'tiktok') return a.kind === 'tiktok' && b.kind === 'tiktok' && a.id === b.id;
   if (a.kind === 'vimeo' || b.kind === 'vimeo') return a.kind === 'vimeo' && b.kind === 'vimeo' && a.id === b.id;
+  if (a.kind === 'soundcloud' || b.kind === 'soundcloud') return a.kind === 'soundcloud' && b.kind === 'soundcloud' && a.user === b.user && a.track === b.track;
   if (a.kind === 'test' || b.kind === 'test') return a.kind === b.kind;
   if ((a.kind === 'html5' || a.kind === 'page') && b.kind === a.kind) return a.url === b.url;
   return false;

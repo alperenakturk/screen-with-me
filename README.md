@@ -19,7 +19,7 @@ Sidelit lets friends watch the same video at the same second, each on their own 
 in the room. When someone pauses, seeks or changes the speed, it happens for everyone. Chat, voice, cameras, reactions,
 games and a shared queue sit around the video. It is free, there are no accounts and no ads.
 
-- **YouTube, YouTube Shorts, TikTok, Vimeo, podcast episodes and video files** play right on the site. Nothing to
+- **YouTube, YouTube Shorts, TikTok, Vimeo, SoundCloud tracks, podcast episodes, video files and audio files** (.mp3, .m4a, .flac …) play right on the site. Nothing to
   install. No link at hand? Type a few words and search YouTube from the same box.
 - **Any other website** with an HTML5 video (even inside an iframe) works with the browser extension: the tab goes to
   that site and the room opens over it, with the site's own player sitting in the room's video area.

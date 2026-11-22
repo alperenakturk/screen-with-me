@@ -1,0 +1,51 @@
+/* NEON2 option B: Signal Yellow. Replaces styles.css' :root[data-theme='neon'] block and home.css' TH3 block. */
+:root[data-theme='neon'],
+html.in-home[data-theme='neon'] {
+  --bg: #060607;
+  --surface: rgb(17 17 20 / 0.9);
+  --surface-2: rgb(26 26 31 / 0.94);
+  --border: #34343c;
+  --field-border: #70707c;
+  --text: #f4f4ee;
+  --muted: #aaaab4;
+  --accent: #fcee0a;
+  --accent-hover: #fff36b;
+  --on-accent: #141200;
+  --ok: #3dff9a;
+  --warn: #ff9f1a;
+  --danger: #ff3355;
+  --glow: 0 0 0 1px rgb(252 238 10 / 0.9), 0 0 14px rgb(252 238 10 / 0.55), 0 0 32px rgb(252 238 10 / 0.25);
+  --art: linear-gradient(#040405, #0b0b0e);
+  --art-size: 100% 100%;
+  --scene: url('/themes/neon.svg');
+  --aura: none;
+  --mascot: url('/themes/neon-maskot.svg');
+  --neon: #fcee0a;
+  --neon-2: #00e8ff;
+  --neon-core: #fffbd1;
+  --tube: 0 0 1px #fffbd1, 0 0 6px rgb(252 238 10 / 0.9), 0 0 18px rgb(252 238 10 / 0.6), 0 0 42px rgb(252 238 10 / 0.35);
+  --tube-2: 0 0 1px #fffbd1, 0 0 6px rgb(0 232 255 / 0.9), 0 0 18px rgb(0 232 255 / 0.55);
+  --tube-box: 0 0 0 1px #fcee0a, 0 0 10px rgb(252 238 10 / 0.6), 0 0 26px rgb(252 238 10 / 0.25), inset 0 0 10px rgb(252 238 10 / 0.2);
+}
+:root[data-theme='neon'] .btn.primary:hover { background: color-mix(in srgb, var(--accent) 80%, #fff); }
+/* Panels: a thin lit edge in the second colour, so the room reads as glass under signs, not as brown boxes. */
+:root[data-theme='neon'] .room .card {
+  border-color: rgb(0 232 255 / 0.35);
+  box-shadow: 0 0 0 1px rgb(0 232 255 / 0.12), 0 0 22px rgb(0 232 255 / 0.08);
+}
+:root[data-theme='neon'] .brand .wordmark { color: var(--neon-core); text-shadow: var(--tube); }
+:root[data-theme='neon'] :focus-visible { outline: 2px solid var(--neon-core); outline-offset: 3px; }
+
+html.in-home[data-theme='neon'] .hm-slogan b { color: var(--neon-core); text-shadow: var(--tube); }
+html.in-home[data-theme='neon'] .hm-pill { background: transparent; border-color: var(--neon-2); color: var(--neon-core); box-shadow: 0 0 0 1px var(--neon-2), 0 0 12px rgb(0 232 255 / 0.5), inset 0 0 8px rgb(0 232 255 / 0.2); }
+html.in-home[data-theme='neon'] .hm-btn.primary { box-shadow: var(--glow); }
+html.in-home[data-theme='neon'] .hm-btn:not(.primary) { border-color: var(--neon-2); box-shadow: 0 0 12px rgb(0 232 255 / 0.35), inset 0 0 8px rgb(0 232 255 / 0.15); }
+html.in-home[data-theme='neon'] .hm-device > rect:first-child { stroke: var(--neon); stroke-width: 2.5; filter: drop-shadow(0 0 3px rgb(252 238 10 / 0.95)) drop-shadow(0 0 12px rgb(252 238 10 / 0.5)); }
+html.in-home[data-theme='neon'] .hm-device[data-device='tablet'] > rect:first-child { stroke: var(--neon-2); filter: drop-shadow(0 0 3px rgb(0 232 255 / 0.95)) drop-shadow(0 0 12px rgb(0 232 255 / 0.45)); }
+html.in-home[data-theme='neon'] .hm-device[data-device='laptop'] > path { fill: #1a1a1f; }
+html.in-home[data-theme='neon'] :is(#hm-light, #hm-halo) stop { stop-color: var(--neon); }
+html.in-home[data-theme='neon'] .hm-beam { opacity: 0.75; }
+html.in-home[data-theme='neon'] .hm-pill-art rect { fill: rgb(6 6 7 / 0.85); stroke: #3dff9a; stroke-width: 1.5; filter: drop-shadow(0 0 4px rgb(61 255 154 / 0.7)); }
+html.in-home[data-theme='neon'] .hm-scene .hm-prog { filter: drop-shadow(0 0 3px rgb(252 238 10 / 0.9)); }
+html.in-home[data-theme='neon'] .hm-bubble rect { filter: drop-shadow(0 0 8px rgb(252 238 10 / 0.6)); }
+html.in-home[data-theme='neon'] .hm-feat > div { background: rgb(17 17 20 / 0.82); border-color: rgb(0 232 255 / 0.4); box-shadow: 0 0 16px rgb(0 232 255 / 0.12); }
