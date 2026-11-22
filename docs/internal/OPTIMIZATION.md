@@ -12,6 +12,9 @@ Done: DOCS1 (#358), QUOTA1a + IMG2 (#359), QUOTA2 + ERR1 (#361), QUOTA3 (#388), 
 files; the PR area-file warning; STATUS ≈ 28 KB and ROADMAP ≈ 31 KB still over their ≈ 15 KB targets.
 Reusable guides from this work: `docs/internal/playbooks/` (AI team) and `docs/internal/playbooks/github.md`.
 
+- **Room JS budget (22 Nov 2026):** raised from 145 kB by KB1, NX2 and SRC3 the same day (hard stop 147.5 kB). After
+  the store review: make link parsing (`media.ts` kinds + `cleanMedia`) a lazy chunk and bring the budget back down.
+
 ## Goals
 1. **Safer:** no anonymous person can take the whole site down by using up the free Cloudflare quotas.
 2. **Lighter for every session:** a session starts by reading ~25 KB of rules, not ~590 KB.
@@ -152,3 +155,8 @@ whole site waited. What changed:
   games), otherwise one or none. Lane B's open work moves to lane A.
 - **Messages:** the Planner writes to the owner only when he is needed, plus one short summary per finished group of
   work.
+
+## Ideas (not scheduled)
+- **Lazy link parsing** (card SRC3, Planner 22 Nov 2026; after the store review): move the parsers of the less common
+  sources (SoundCloud, Twitch / Kick, radio validation) out of the room's entry into a chunk loaded on the first paste
+  or search, so the room page JS budget (146.5 kB after SRC3) can come back down.

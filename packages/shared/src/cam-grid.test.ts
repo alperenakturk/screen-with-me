@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { camGrid, camGridBoxes, splitRows } from './cam-grid.ts';
+import { camFill, camGrid, camGridBoxes, camNaturalHeight, cropShare, splitRows } from './cam-grid.ts';
 
 /** Three window shapes: wide (16:9), square-ish (4:3) and tall (a column). */
 const SHAPES = { wide: [640, 360], fourThree: [480, 360], tall: [240, 560] } as const;
@@ -82,5 +82,52 @@ describe('camera grid (CAM3)', () => {
   it('handles nothing to place', () => {
     expect(camGrid(0, 300, 200).rows).toEqual([]);
     expect(camGridBoxes(camGrid(0, 300, 200), 300, 200)).toEqual([]);
+  });
+});
+
+describe('camera fill (CAM4)', () => {
+  /** The default window widths at 1366 for 1–6 cameras (cam-float's ROW rule). */
+  const WIDTH = [273, 316, 472, 472, 472, 472];
+  it('a window at its natural height is at least 90 % camera for 1–6 cameras', () => {
+    for (let n = 1; n <= 6; n++) {
+      const w = WIDTH[n - 1]!;
+      const h = camNaturalHeight(n, w, 500);
+      const out = camFill(n, w, h);
+      expect(out.boxes).toHaveLength(n);
+      expect(out.fill).toBeGreaterThanOrEqual(0.9);
+    }
+  });
+
+  it('never crops a 4:3 camera by more than a quarter, and keeps rows even', () => {
+    for (let n = 1; n <= 8; n++) {
+      for (const [w, h] of [...Object.values(SHAPES), [900, 200], [200, 700]] as const) {
+        const out = camFill(n, w, h);
+        for (const b of out.boxes) expect(cropShare(b.w / b.h)).toBeLessThanOrEqual(0.25 + 1e-9);
+        for (let i = 1; i < out.rows.length; i++) expect(out.rows[i]!).toBeLessThanOrEqual(out.rows[i - 1]!);
+        for (const b of out.boxes) {
+          expect(b.x).toBeGreaterThanOrEqual(-1e-6);
+          expect(b.y).toBeGreaterThanOrEqual(-1e-6);
+          expect(b.x + b.w).toBeLessThanOrEqual(w + 1e-6);
+          expect(b.y + b.h).toBeLessThanOrEqual(h + 1e-6);
+        }
+      }
+    }
+  });
+
+  it('a short last row gets wider tiles instead of empty corners', () => {
+    const out = camFill(3, 480, 380);
+    if (out.rows.join() === '2,1') expect(out.boxes[2]!.w).toBeGreaterThan(out.boxes[0]!.w);
+    expect(out.fill).toBeGreaterThan(0.8);
+  });
+
+  it('a strip is one row, or one column when forced', () => {
+    expect(camFill(4, 600, 120, { rowCount: 1 }).rows).toEqual([4]);
+    expect(camFill(4, 120, 600, { rowCount: 4 }).rows).toEqual([1, 1, 1, 1]);
+  });
+
+  it('one camera in a wide window: the tile goes up to 16:9 and the window can hug it', () => {
+    const out = camFill(1, 900, 300);
+    expect(out.boxes[0]!.w / out.boxes[0]!.h).toBeCloseTo(16 / 9, 2);
+    expect(out.usedW).toBeLessThan(900);
   });
 });

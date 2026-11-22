@@ -14,6 +14,9 @@ const FIXTURES: Record<string, string> = {
   'player.soundcloud': 'https://soundcloud.com/sample-artist/sample-track',
   'player.twitch': 'https://www.twitch.tv/videos/1234567890',
   'player.live': 'https://kick.com/sample-channel',
+  'player.hls': 'https://streams.example.com/live/stream.m3u8',
+  // A station comes from the 📻 Radio search, not a link: this one writes the stream's own state.
+  'player.radio': '',
 };
 
 export function registerPlayerLab(now: () => { media: Media | null; player: PlayerAdapter | null }): void {
@@ -24,9 +27,11 @@ export function registerPlayerLab(now: () => { media: Media | null; player: Play
       run: (arg?: string) => {
         const link = arg?.trim() || fixture;
         const { media, player } = now();
+        const stream = document.querySelector<HTMLVideoElement>('.radio-stream');
         return JSON.stringify({
           link,
-          parsed: parseMediaInput(link),
+          parsed: link ? parseMediaInput(link) : null,
+          ...(id === 'player.radio' ? { stream: stream ? { open: !!stream.getAttribute('src'), paused: stream.paused } : null } : {}),
           now: media ? { kind: media.kind, time: player ? Math.round(player.getTime() * 10) / 10 : null, paused: player?.isPaused() ?? null } : null,
         });
       },
