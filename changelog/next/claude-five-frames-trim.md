@@ -1,0 +1,1 @@
+- Five Frames: from 25 November the word of the day no longer picks obscure or odd words (bare past forms, abbreviations, archaic or crude words); earlier days keep their words, and those words can still be typed as guesses.

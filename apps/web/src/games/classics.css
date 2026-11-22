@@ -582,3 +582,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   #game-stage.fill.stage .mt .xox-player { gap: 6px; padding-inline: 8px; }
   #game-stage.fill.stage .mt :is(.mt-taken, .mt-wins) { gap: 2px; }
 }
+/* GP1: Stub's icon sits inside the one "Play vs bot" button. */
+.cl-bot-level { display: inline-flex; align-items: center; gap: 4px; }
+.cl-bot-level .cl-bot-icon, .cl-bot-level .cl-bot-icon svg { width: 18px; height: 18px; flex: none; }

@@ -159,7 +159,8 @@ export function createTikTokPlayer(container: HTMLElement, videoId: string, onEr
           if (state === 'playing') return done('ok');
           const timer = setTimeout(() => {
             blocked = null;
-            done(state === 'playing' || !ready ? 'ok' : 'blocked');
+            // Card SRC3-fix1: still buffering is a slow start, not a refusal (the engine asks again).
+            done(state === 'playing' || state === 'buffering' || !ready ? 'ok' : 'blocked');
           }, PLAY_CONFIRM_MS);
           blocked = () => {
             clearTimeout(timer);

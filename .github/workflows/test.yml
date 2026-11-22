@@ -304,6 +304,10 @@ jobs:
       - name: Phone Games tab strip
         run: node scripts/harness/phone-games-tab/run.cjs http://localhost:8787
 
+      # Card SRC3-fix1 part 2: a player in a frame (Vimeo, SoundCloud, Twitch) never shows white side bars.
+      - name: Player letterbox never white
+        run: node scripts/harness/player-letterbox/run.cjs http://localhost:8787
+
       # Card CAM2: cameras on a laptop at 1366 and 1920 (a window folded before opens with my picture, the friend gets
       # it, a refused camera says why and how next to the 📷 pressed, the Test Lab's camera.open).
       - name: Laptop cameras

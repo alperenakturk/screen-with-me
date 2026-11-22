@@ -472,6 +472,28 @@ export function minutesLeft(pot: Pot): number {
   return Math.max(0, Math.ceil((1 - pot.growth) * GROW_MINUTES[rarityOf(pot.plant) ?? 'common'] - 1e-9));
 }
 
+/** GP1: the growth a plant needs for its next stage (the bloom after the bud). */
+export function nextStageAt(pot: Pot): number {
+  const stage = stageOf(pot);
+  return stage >= STAGES - 2 ? 1 : (stage + 1) / (STAGES - 1);
+}
+
+/**
+ * GP1: watched seconds until the plant reaches `target` growth if nobody waters it again: full speed while its water
+ * lasts, `DRY_SPEED` after that (`lamp`: Stub's lamp shines on it all the way).
+ */
+export function secondsTo(pot: Pot, target: number, lamp = false): number {
+  const need = Math.max(0, target - pot.growth);
+  if (!need) return 0;
+  const rate = (lamp ? 1 + LAMP_BONUS : 1) / (GROW_MINUTES[rarityOf(pot.plant) ?? 'common'] * 60);
+  const wet = Math.max(0, pot.water) * WATER_LAST_S;
+  if (need <= wet * rate) return need / rate;
+  return wet + (need - wet * rate) / (rate * DRY_SPEED);
+}
+
+/** GP1: watched seconds the pot's water still lasts. */
+export const waterSecondsLeft = (pot: Pot): number => Math.max(0, pot.water) * WATER_LAST_S;
+
 /** Buys a garden decoration with petals; false when owned or too few petals. */
 export function buyGardenDecor(garden: GardenSave, id: GardenDecorId): boolean {
   const item = GARDEN_DECOR.find((d) => d.id === id);
