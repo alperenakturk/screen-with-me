@@ -504,7 +504,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   search (room CSS budget); context rules (film page, Shorts view, phone tab) stay in `room.css`. Test Lab
   `search.results` (each row's title, play name, queue label and sizes). The Shorts bar's "＋ Add" search
   (`shorts-search.ts`) is a queue-only list and keeps one tap = queue.
-- **Media kinds:** `youtube`, `html5`, `tiktok`, `vimeo`, `soundcloud` and `test` play on the site; `page` (any other web address) plays on the film
+- **Media kinds:** `youtube`, `html5`, `tiktok`, `vimeo`, `soundcloud`, `twitch`, `live` and `test` play on the site; `page` (any other web address) plays on the film
   site itself, everyone in their own tab, with the room overlay opened by the extension (see "Shell").
   `html5` = a link whose path ends in a file extension the browser plays (`VIDEO_FILE` in `media.ts`): video
   (`.mp4 .m4v .webm .ogv .ogg .mov`) and, since card SRC3, audio (`.mp3 .m4a .aac .oga .opus .flac .wav`,
@@ -525,6 +525,36 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   3-2-1 countdown. Title: the server asks SoundCloud's oEmbed (`titles.ts` `oembedTitle`, `titleKey` `sc:user/track`).
   CSP `frame-src https://w.soundcloud.com`; privacy policy line (EN + TR). Harness: `scripts/harness/players/run.cjs`
   (site job, "More players"): a fake widget, link → both players, play / pause / play / seek reach the other person.
+- **Twitch and Kick (card SRC3):** `parseStream` (`media.ts`): `twitch.tv/videos/<n>` / `player.twitch.tv/?video=v<n>`
+  → `{kind:'twitch', video}` (synced); `clips.twitch.tv/<slug>`, `twitch.tv/<ch>/clip/<slug>`, `clips.twitch.tv/embed?clip=`
+  → `{kind:'twitch', clip}`; `twitch.tv/<ch>` / `?channel=` → `{kind:'live', site:'twitch', channel}`;
+  `kick.com/<ch>` / `player.kick.com/<ch>` → `{kind:'live', site:'kick', channel}` (Kick has no embed for past
+  broadcasts: those stay `page`). `NOT_CHANNEL` keeps the sites' own pages out. Optional kinds, no protocol bump
+  (`TWITCH_VIDEO`, `TWITCH_CLIP`, `LIVE_CHANNEL`). `players/twitch.ts` (lazy chunk) `createStreamPlayer`:
+  - a past broadcast: `player.twitch.tv/?video=v<n>&parent=<location.hostname>&autoplay=false`, Twitch's embed
+    protocol spoken directly (no `embed/v1.js`): commands `{namespace:'twitch-embed-player-proxy', eventName: 2 pause
+    | 3 play | 4 seek s | 10 muted | 11 volume}`; events `{namespace:'twitch-embed', eventName: ready | play | playing
+    | pause | seek | ended | offline}` and `UPDATE_STATE` `{currentTime, duration, muted, volume}`. Twitch seeks only
+    while playing (a seek while paused is held until the next play) and snaps to its segments: the gap after our own
+    seek (≤ `SNAP_SECONDS` 6) is taken off the reported time so the engine does not jump again and again. 1×, 3-2-1.
+  - a clip or a live channel: `follower` adapter, nothing to sync. The frame stays `about:blank` until the room plays,
+    then opens with autoplay (everyone's clip starts together; live is live) and goes blank on pause; it reports the
+    engine's own time back, so it never shows a gap. No "ended" (the room does not move on by itself).
+  `parent` is the page's own host name, so it works on workers.dev and on any later domain. Twitch's player needs at
+  least 400 × 300 px (narrow upright phones may show its "too small" note); Twitch / Kick show their own ads and
+  mature-content click-throughs. Titles: none from the server (no keyless service); the queue shows `Twitch · <n>` /
+  `🔴 <channel> · Kick`. CSP `frame-src` `player.twitch.tv clips.twitch.tv player.kick.com`; privacy policy line (EN +
+  TR). Test Lab `player.twitch`, `player.live`. Harness: the same `players/run.cjs` (fake Twitch with snapped seeks,
+  fake Kick).
+- **HLS streams (card SRC3):** an `.m3u8` link is the `html5` kind (`VIDEO_FILE`, `isHlsUrl`). `players/html5.ts` gives
+  it to the `<video>` itself where the browser plays HLS (Safari, iOS, current Chrome:
+  `canPlayType('application/vnd.apple.mpegurl')`), else loads `players/hls.ts` with `loadChunk` (hls.js 1.7.4 light
+  build, Apache-2.0, ≈ 115 kB gz, only for a room that plays HLS; `third-party-notices.txt`), which attaches the stream
+  to the same `<video>` (`enableWorker: false`: `worker-src` has no `blob:`), so the engine syncs it like a file. hls.js
+  fetches the playlist and pieces itself: CSP `connect-src 'self' https:`, and the stream's host must send CORS. A
+  fatal hls.js error shows the player error. `players/hls-light.d.ts` types the light build. Test Lab `player.hls`.
+  Harness: `players/run.cjs` plays a real VP9 fMP4 stream (`scripts/harness/players/hls/`, served at a fake https
+  host) with one person forced onto hls.js and one native; a seek reaches the other.
 - **Extension rules:** does nothing while not in a room (frames check `storage.session` `sessions`; sleeps if there is
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"
@@ -844,7 +874,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `isIOS`, `isStandalone`, `isApp`, `canElementFullscreen`, `canShareSheet`, `lockLandscape`, `onTurn`; `<html>`
   classes `is-touch` / `is-ios` / `is-standalone` / `is-app`; `isPhone()` = touch + ≤ 700 px wide or ≤ 500 px tall, not
   tablets): ask there, never sniff in feature code. **Themes on phones (0.9.91.7, owner):** only the plain ones
-  (gece / matinee / okyanus / gunbatimi / neon, Matinee since card NP1) are offered; a saved scene theme shows as Gece there and stays saved
+  (gece / matinee / okyanus / gunbatimi / neon, Matinee since card NP1; Neon without its scene) are offered; a saved scene theme shows as Gece there and stays saved
   (`themes.ts` `shown`, `offered`). Store-app path
   (Google Play TWA, App Store shell, what Apple requires: report / block for user content, push, universal links):
   `docs/internal/apps.md`. At ≤ 700 px
@@ -2324,6 +2354,38 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   drawn cameras with no one in voice: `labGrid`, answers the rows and tile sizes); harness
   `scripts/harness/cam-grid/run.cjs` (`site` job: fresh and old profile start framed, 1–8 cameras at three shapes,
   all eight handles, free tile edges keep 4:3); `scripts/shots.cjs` screens `camera-grid`, `camera-grid-4`.
+- **Camera window: cameras fill it (card CAM4, owner 22 Nov 2026; research `docs/internal/research/camera-ui.md`):**
+  measured before: the framed window was 62–83 % camera (1–6 drawn cameras at 1366 / 1920; a fixed title bar, 6 px
+  padding, every tile forced to 4:3). Now ≥ 90 % (91–95 % measured). (1) **Fill:** `camFill(n, w, h, opts)` in
+  `packages/shared/src/cam-grid.ts`: every row spans the width, all tiles share one shape between `minRatio` 1 and
+  `maxRatio` 16:9 (the space's height decides it), so a shorter last row gets bigger tiles instead of empty corners
+  (5 = 3 small + 2 big); the picture is cropped to fill (`object-fit: cover`, `object-position: 50% 30%`; a 4:3 camera
+  loses at most a quarter, `cropShare`); the row count with the most cover minus half a point per point of crop wins
+  (ties: fewer rows); `rowCount` forces a strip. `camNaturalHeight(n, w, maxH, { minTileW })`: a window with no set
+  height is as tall as its rows of 4:3 tiles, with as few rows as keep each tile ≥ `minTileW` (cam-float passes
+  max(120, 9 % of the page)). A fresh window's width grows with the count (`DEFAULT_SHARE`: 1 → 20 % of the page,
+  2 → 30 %, 3 → 36 %, 4 → 30 % as 2 × 2 …, ≤ `ROW_MAX_SHARE`; fullscreen × 1.3). (2) **Chrome:** `PAD` 3 px frame,
+  `TILE_GAP` 4 px; the title strip (`.cam-bar`) lies over the top of the pictures (absolute, a dark gradient) and shows
+  on `:hover` / `:focus-within` / `.dragging`, always on a touch screen with no mouse (`html.is-touch:not(.has-mouse)`)
+  and while folded. The resize handles sit above it (`z-index: 5`). (3) **Hug:** `hug(anchor)` shrinks a window with a
+  set height (`.sized`) to the space its tiles use (`usedNow`): when a resize ends (the side opposite the pulled handle
+  stays) and on every `apply` (a camera came or went: the edges nearer the container's edges stay; the saved size is
+  not changed, so it never ratchets smaller). Every handle now sets the size: a side handle (n / s / e / w) resizes in
+  proportion (the window keeps its shape; n / s grow sideways from the middle), corners give any shape, then hug.
+  (4) **Pin / hide on the tile:** `tools()` adds `.cam-tile-tools` (📌 `.cam-tile-pin`, 🙈 `.cam-tile-hide`, bottom
+  right, shown on hover with a mouse or with the keyboard inside) to every tile; `onTileTool(tile, 'pin' | 'hide')`
+  in `ui/voice.ts` does what the person menu does (pin for me; hide myself `opt:hideSelfCam`; hide for me
+  `camHidden`). Hiding myself now counts in "👁 N", whose click also shows me again. 📌 shows with 2+ cameras, not in
+  the free layout or a strip. Pinned: the big picture takes ¾ of the width (a wide window) or of the height (a tall
+  one, the others in one row underneath). (5) **Strip (▭ / ⊞, `.cam-strip`, `opt:camStrip`):** one row (a column when
+  the window is ≥ 1.2 × taller than wide), a fresh strip `STRIP_TILE_W` 128 px per camera; toggling keeps the place
+  and drops a set height. Phones: unchanged (the floating window is hidden there; the phone room has its own camera
+  row). Test Lab `cam.layout [1–8] [grid|strip|pin] [W×H]` (🎬: drawn cameras, optionally the window pulled to W×H,
+  answers the window size, % camera and rows; drawn tiles' 📌 / 🙈 work locally, `labLayout` / `labFill`). Unit test
+  `cam-grid.test.ts` ("camera fill (CAM4)"); harness `cam-grid/run.cjs` (CAM3 checks now allow square–16:9 tiles,
+  equal within a row, ≥ 90 % camera after every pull, side handles keep the shape; `cam4()`: 1–6 fresh ≥ 90 %, hover
+  strip, 📌, 🙈 + "👁 1", ▭ / ⊞, a 900 × 200 pull hugs); `scripts/shots.cjs` screens `camera-1` … `camera-6`,
+  `camera-pin`, `camera-strip`, `camera-hover`. Room JS budget 146.5 → 149 kB (`size-budget.mjs`, with SRC3: 147.7).
 - **Streaming / screen share (0.9.64, `packages/shared/src/live-p2p.ts`, site `ui/live.ts`, plan + decisions
   `docs/internal/yayin.md`):** bottom part of the "Birlikte" card (`#live-card`): "🖥️ Ekranını paylaş"
   (`getDisplayMedia`, 720p/30, tab audio) / "📹 Kamerayla yayın" (720p); one stream per room (`live_busy`), at most
@@ -2673,16 +2735,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   half and the beam; the balloon is inside the `<use>` copies, where a selector on `<html>` doesn't reach, so it stops
   through the inherited custom property `--hm-drift: none`. Test Lab `home.art` (`registerArtLab` in `home.ts`): the
   next theme on this page only + the frozen art, Undo puts both back; `scripts/shots.cjs`'s `home` screen sets
-  `hm-frozen`. **Neon home (TH3, Design's `docs/internal/design/home-neon-people.md`):** the last block of `home.css`,
-  every rule under `html.in-home[data-theme='neon']`: tube letters (core `--neon-core` `#ffd3dc` + a coral
-  `text-shadow` halo) on the wordmark and the slogan's second line, an outlined pill, glowing buttons (focus ring 2 px
-  core colour, offset 3 px), coral / amber (tablet) `drop-shadow` frames on the devices (each device group's first
-  `<rect>` is its frame), a coral light cone, faint feature-card edges; static), the three feature cards (`.hm-feat`) at its foot.
+  `hm-frozen`. **Neon home (NEON2 "Night City", Design's `docs/internal/design/neon2.md`; replaced TH3):** the last block of `home.css`, every rule under `html.in-home[data-theme='neon']`: the slogan's second line in tube letters (`--neon-core` + `--tube`, the tube tokens live in styles.css' Neon block, which also lights the wordmark on every page and sets Neon's focus ring), an outlined cyan pill, a magenta button with dark ink + `--glow` and an outlined cyan second button, magenta / cyan (tablet) `drop-shadow` frames on the devices (each device group's first `<rect>` is its frame), a magenta light cone, glass feature cards with a cyan edge; static), the three feature cards (`.hm-feat`) at its foot.
   Then `#how`: three steps, the extension card, saved rooms (`#recent`), a Help line. No video link box (3A) and no theme strip; 🎨 in the top bar (back since card 15d). Computer / sideways tablet: two columns (slogan 64 px); upright tablet: one centred
   column with the art on top (72 px); phone (`html.phone`): art on top, full-width buttons, compact tiles (40 px). A
   scene theme gets a quiet zone behind the text column (THEME1: `.hm-text::before`, a blurred block of `--hero-scrim`;
   the second section's heading and help line get the same block). The footer shows the site version (`index.html`
-  `.footer-version`, bump on every release). Plain themes (gece/matinee/okyanus/gunbatimi/neon) have one layered `--art`
+  `.footer-version`, bump on every release). Plain themes (gece/matinee/okyanus/gunbatimi; neon has a scene since NEON2) have one layered `--art`
   (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Theme tokens
   (THEME1, Design's `docs/internal/design/themes-2.md`):** `--field-border` (inputs, selects, the switch's off edge;
   `--muted` 62 % into `--surface`, ≥ 3:1) and `--hero-scrim` (`--bg` at 88 % on the six scene themes, `none` on plain
@@ -2732,8 +2790,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   page's title and on the extension's "Start watching" card (`start-card.ts`, `createMascot`, waiting). The scenes keep
   their landmarks out of the home's text column: Moonlit Nights' tile panel, column, arch and kandil are mirrored to the
   right edge (one cypress), Drive-In's sign mast stands by the screen and its bulb chain sags low, Night Express's clock
-  tower stands left of the locomotive. **Neon** is one warm neon sign on a dark brick wall (`#ff5a7a` coral, amber
-  second light, faint brick courses; Design's `mascot-3/neon.css`). The games' Stub art and texts are Game Studio's. Harness
+  tower stands left of the locomotive. **Neon** is Night City (card NEON2, `docs/internal/design/neon2.md`): violet-black `#0a0618`, magenta
+  `#ff2bd6` tube, cyan `#00f0ff` second tube, a skyline scene `public/themes/neon.svg` (copied by `theme-art.mjs` from
+  `neon2/options/a-scene.svg`; `--scene: none` on a phone in `phone.css`, where Neon stays a plain theme: `themes.ts`
+  `PLAIN_THEMES` + `hasScene`), the room's cards with a thin cyan edge (`room.css`), Stub's headphones refitted. The games' Stub art and texts are Game Studio's. Harness
   `scripts/harness/home/run.cjs` (5 sizes × EN + TR).
 - **Bigger room on a computer (0.9.92.7, owner: "too much empty space"):** above 860 px wide (not the film page,
   Shorts view, TV or phone) `main` has no 1280 px cap; the room's grid is `minmax(0, max(--stage-w, 560px))` +

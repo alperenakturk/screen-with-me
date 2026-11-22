@@ -45,6 +45,18 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Player: a SoundCloud track link', tr: 'Oynatıcı: bir SoundCloud parça linki' },
     help: { en: 'Writes what the site makes of a SoundCloud link (the argument, else a sample) and what plays here now. A track should be "soundcloud"; a profile or set stays "page".', tr: 'Sitenin bir SoundCloud linkinden (argüman, yoksa örnek) ne anladığını ve burada şu an ne oynadığını kayda yazar. Parça "soundcloud" olmalı; profil ya da liste "page" kalır.' },
   },
+  'player.twitch': {
+    title: { en: 'Player: a Twitch link (broadcast, clip, channel)', tr: 'Oynatıcı: bir Twitch linki (yayın kaydı, klip, kanal)' },
+    help: { en: 'Writes what the site makes of a Twitch link (the argument, else a past broadcast) and what plays here now: "twitch" with video or clip, or "live" for a channel.', tr: 'Sitenin bir Twitch linkinden (argüman, yoksa bir yayın kaydı) ne anladığını ve burada şu an ne oynadığını kayda yazar: video ya da klip ile "twitch", kanal için "live".' },
+  },
+  'player.live': {
+    title: { en: 'Player: a live channel link (Twitch, Kick)', tr: 'Oynatıcı: bir canlı kanal linki (Twitch, Kick)' },
+    help: { en: 'Writes what the site makes of a live channel link (the argument, else a Kick channel) and what plays here now. A channel should be "live": nothing to sync, everyone watches live.', tr: 'Sitenin bir canlı kanal linkinden (argüman, yoksa bir Kick kanalı) ne anladığını ve burada şu an ne oynadığını kayda yazar. Kanal "live" olmalı: eşitlenecek bir şey yok, herkes canlı izler.' },
+  },
+  'player.hls': {
+    title: { en: 'Player: an HLS stream link (.m3u8)', tr: 'Oynatıcı: bir HLS akış linki (.m3u8)' },
+    help: { en: 'Writes what the site makes of an .m3u8 link (the argument, else a sample) and what plays here now. A stream should be "html5": it plays on the site (through hls.js where the browser can\'t).', tr: 'Sitenin bir .m3u8 linkinden (argüman, yoksa örnek) ne anladığını ve burada şu an ne oynadığını kayda yazar. Akış "html5" olmalı: sitede oynar (tarayıcı oynatamıyorsa hls.js ile).' },
+  },
   'pwa.state': {
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },
@@ -176,6 +188,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   'camera.grid': {
     title: { en: 'Fill the camera window with test cameras', tr: 'Kamera penceresini test kameralarıyla doldur' },
     help: { en: 'Adds 1–8 drawn cameras (default 4; 0 removes them) to the camera window, no one needs to be in voice. Rows must never hold more cameras lower down (5 = 3 + 2), every tile keeps the camera\'s shape, and pulling any edge or corner of the window reflows them.', tr: 'Kamera penceresine 1–8 çizilmiş kamera ekler (varsayılan 4; 0 kaldırır), kimsenin seste olması gerekmez. Alttaki satırda üsttekinden fazla kamera olmamalı (5 = 3 + 2), her kutu kameranın şeklini korumalı ve pencerenin herhangi bir kenarından ya da köşesinden çekince yeniden dizilmeli.' },
+  },
+  'cam.layout': {
+    title: { en: 'Camera window: grid, strip or pinned, how much is camera', tr: 'Kamera penceresi: ızgara, şerit ya da sabit, ne kadarı kamera' },
+    help: { en: 'Shows 1–8 drawn cameras (default 3) in the camera window as a grid, a strip (one row) or with the first one pinned big ("pin"); a size like 600x300 pulls the window to it, and the window must then hug its cameras. Says how much of the window is camera: it must be 90 % or more.', tr: 'Kamera penceresinde 1–8 çizilmiş kamerayı (varsayılan 3) ızgara, şerit (tek sıra) ya da ilki büyük ("pin") olarak gösterir; 600x300 gibi bir boyut pencereyi o boyuta çeker, sonra pencere kameralarına oturmalı. Pencerenin ne kadarının kamera olduğunu söyler: %90 ya da fazlası olmalı.' },
   },
   'voice.camPause': {
     title: { en: 'My camera freezes for the others for 6 s', tr: 'Kameram diğerlerinde 6 sn donsun' },
