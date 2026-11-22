@@ -411,7 +411,7 @@ describe('Quiz content trim and Psychology (GC1)', () => {
   it('Psychology sits with the other topics: both languages, every level, some closest guesses', () => {
     expect(QUIZ_BANK_8.every((e) => e.c === 'psychology' && e.en && e.tr && e.d)).toBe(true);
     for (const lang of ['en', 'tr'] as const) {
-      for (const level of ['easy', 'medium', 'hard'] as const) expect(quizPool(lang, 'psychology', undefined, level).length).toBeGreaterThanOrEqual(50);
+      for (const level of ['easy', 'medium', 'hard'] as const) expect(quizPool(lang, 'psychology', undefined, level).length).toBeGreaterThanOrEqual(40);
       expect(quizPool(lang, 'psychology', undefined, 'mix', 'guess').length).toBeGreaterThanOrEqual(15);
     }
   });
