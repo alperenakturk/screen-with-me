@@ -98,13 +98,17 @@ const sheetName = (page) => page.evaluate(() => {
     check(await page.getByRole('button', { name: /Video ara/ }).isVisible(), 'phone, empty room: "🔍 Video ara" in the box');
     const state0 = await phoneState(page);
     check(!state0.visible['.ph-strip-tools'] && state0.visible['#chat-input'] && state0.visible['#chat-invite'] && state0.visible['#chat-react'], 'phone, empty room: no Pin / Speed / Sync / Skip yet; the input row shows', JSON.stringify(state0.visible));
+    // Card QA4: the activity button only shows once there is activity (it read "Etkinliği gizle" over an empty chat).
+    check(!(await page.isVisible('#chat-events')), 'phone, empty room: no "hide activity" button over an empty chat');
     // Search a video → the Search tab: the link box, then "Up next" (the queue).
     await page.getByRole('button', { name: /Video ara/ }).click();
     await page.waitForTimeout(300);
     check((await tab(page, 'Ara').getAttribute('aria-selected')) === 'true' && (await page.getByRole('combobox').or(page.locator('#media-input')).first().isVisible()) && (await page.getByText('Sırada', { exact: false }).first().isVisible()), 'phone: "Video ara" opens the Search tab with the link box and Up next');
     const searchBox = await rect(page, '#media-input');
     check(!!searchBox && searchBox.w >= vw - 40, 'phone: the search box takes the full width', JSON.stringify(searchBox));
-    // "Play now" plays and goes back to the Room tab; the link box goes home.
+    // "Play now" plays and goes back to the Room tab; the link box goes home. "Video ara" also opens the "What are we
+    // watching?" sheet over the tab (SRC2): close it first, as a person pasting a link does.
+    if (await page.isVisible('#sources-pop')) await page.keyboard.press('Escape');
     await page.fill('#media-input', VIDEO);
     await page.getByRole('button', { name: 'Şimdi aç', exact: true }).click();
     await page.waitForSelector('#player video');

@@ -645,6 +645,8 @@ textarea {
   color: var(--chrome-text);
   border: 0;
   padding: 4px 10px;
+  /* Card QA4: 24 px tall at least (the WCAG target size, CLAUDE.md §7); the text alone made it 22-23 px. */
+  min-height: 24px;
   font: inherit;
   font-size: 13px;
   cursor: pointer;

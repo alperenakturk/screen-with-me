@@ -1160,7 +1160,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   The games hall is `role="dialog"` with plain buttons; the XOX board a named group, cells "Row r, column c, X /
   empty". The room name is the page's `h1`. New UI: give buttons a name, keep focus rings (`:focus-visible`), never
   `outline: none`, keep white text on a button ≥ 4.5:1, targets ≥ 24 px. Harness `scripts/harness/a11y/run.cjs` (axe
-  WCAG 2.1 A + AA + a keyboard tour) runs in CI; locally `npm i --no-save axe-core@4.10.2` once.
+  WCAG 2.1 A + AA, every visible button ≥ 24 × 24 px on each page it opens (QA4: the top bar's TR / EN were 23 px;
+  `.lang button` has `min-height: 24px`), + a keyboard tour) runs in CI; locally `npm i --no-save axe-core@4.10.2` once.
 - **Tablets (card T, 0.9.96.10, owner's pick B, `docs/internal/design/tablet.md`):** `device.ts` `isTabletUpright()`
   (touch, no mouse, not `isPhoneLayout`, upright by width like `sideways` so the keyboard never flips it, ≥ 701 px) sets
   `<html class="tablet-up">` (`onTabletUpright`). `apps/web/src/tablet.css` is a lazy stylesheet (loaded by `checkTablet`
@@ -3054,7 +3055,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   BH7: never in the film page's overlay (`isShell`): its session storage is its own partition kept for the whole tab, so it
   held the name of the last film-page visit after a rename on the main site; the overlay reads the shared record only.
 - **Room actions in chat:** always written but hidden by default; voice join / leave are room actions too (0.9.88); "Hareketleri göster (N)" at the top right of the
-  chat (`localStorage` `opt:chatEvents`). The old setting was removed.
+  chat (`localStorage` `opt:chatEvents`). The old setting was removed. The button shows only once there is a room
+  action to show or hide (QA4: a phone, where they are shown by default, said "Hide activity" over an empty chat;
+  `phone/run.cjs` checks).
 - **Disable emojis (`settings.noReactions`):** host only; the server drops reactions (host included); site
   `.no-reactions`, extension `.no-react` hide the emoji bar.
 - **Emoji bar:** 8 fixed slots per page (missing ones stay empty so neighbouring buttons don't move); no "+",
