@@ -484,7 +484,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`engine.isAutoplayBlocked()`). Test Lab `player.autoplay` (reads prompt / loading note / engine state; `block` acts
   as a refusal, `engine.labBlockAutoplay`); harness `scripts/harness/vimeo-autoplay/run.cjs` (CI job `site`: slow
   start, refusal + one click + later seeks, play from Vimeo's bar, the lab command). No muted-autoplay fallback (none
-  of our players has one; YouTube neither). `seekNoise: false` (a seek
+  of our players has one; YouTube neither). **Letterbox (part 2):** our pages are `color-scheme: dark`; a light,
+  transparent embed (Vimeo's default `transparent=1`) in a dark-scheme frame gets an opaque white canvas from Chrome
+  (white side bars on a 4:3 video). `room.css` `.slot iframe { color-scheme: light }` makes every player frame either
+  transparent over our `#000` or dark; `player.autoplay` reports `frame: {host, scheme}`; harness
+  `scripts/harness/player-letterbox/run.cjs` (CI `site`; Vimeo, SoundCloud, Twitch). TikTok: still `buffering` when
+  `PLAY_CONFIRM_MS` runs out = a slow start, not blocked. SoundCloud's widget never reports a refusal, so its timeout
+  still reads as blocked; `onAutoplayCleared` takes the prompt away once it plays. `seekNoise: false` (a seek
   gives `seeked`, no play / pause). Always 1× (`VIMEO_RATE`; speed only on paid accounts). Room view, gets the
   countdown. Titles from Vimeo's oEmbed (`titles.ts`), title key `vm:<id>`. CSP `frame-src https://player.vimeo.com`.
   Privacy policy "Vimeo videos". Harness `scripts/harness/vimeo/run.cjs` (fake player, 12 checks); the real player is

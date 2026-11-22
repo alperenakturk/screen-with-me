@@ -39,7 +39,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'player.autoplay': {
     title: { en: 'Player: the "Start watching" prompt', tr: 'Oynatıcı: "İzlemeye başla" istemi' },
-    help: { en: 'Writes whether the prompt shows, whether the "Loading the video" note shows and whether the video plays. "block" acts as if the browser refused to play: the prompt must show without the loading note, and one click on it must play the video for good (also after a seek).', tr: 'İstemin ve "Video yükleniyor" notunun görünüp görünmediğini, videonun oynayıp oynamadığını kayda yazar. "block" tarayıcı oynatmayı reddetmiş gibi davranır: istem yükleniyor notu olmadan çıkmalı, ona bir tıklama videoyu kalıcı olarak oynatmalı (sarmadan sonra da).' },
+    help: { en: 'Writes whether the prompt shows, whether the "Loading the video" note shows and whether the video plays, and the player’s frame (host, color scheme: "light" means its side bars are never white). "block" acts as if the browser refused to play: the prompt must show without the loading note, and one click on it must play the video for good (also after a seek).', tr: 'İstemin ve "Video yükleniyor" notunun görünüp görünmediğini, videonun oynayıp oynamadığını ve oynatıcı çerçevesini (adres, renk şeması: "light" yan boşlukları asla beyaz olmaz demek) kayda yazar. "block" tarayıcı oynatmayı reddetmiş gibi davranır: istem yükleniyor notu olmadan çıkmalı, ona bir tıklama videoyu kalıcı olarak oynatmalı (sarmadan sonra da).' },
   },
   'player.audio': {
     title: { en: 'Player: an audio file link (.mp3, .flac …)', tr: 'Oynatıcı: bir ses dosyası linki (.mp3, .flac …)' },
