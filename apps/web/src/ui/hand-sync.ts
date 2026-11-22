@@ -11,7 +11,6 @@ import { debugHooks } from "../debug-lab.ts";
 import { el } from "../dom.ts";
 import { lang, t } from "../i18n.ts";
 import { playSound } from "../sound.ts";
-import type * as TalkWindow from "./talk-window.ts";
 
 /** The film window's name: a second "Open the film" reuses it instead of opening another. */
 const FILM_WINDOW = "sidelit-film";
@@ -77,6 +76,15 @@ function filmWindowOpen(): boolean {
 
 /** The film remote's look inside the talk window (talk-window.ts holds the shared button look). */
 const PIP_CSS = `
+:root { color-scheme: dark; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #14121c; color: #f4f1ff;
+  font: 14px/1.3 system-ui, sans-serif; user-select: none; overflow: hidden; }
+.box { display: grid; gap: 8px; justify-items: center; padding: 10px; text-align: center; }
+button { padding: 10px 16px; border-radius: 14px; border: 2px solid #5b5378; background: #2a2540; color: inherit;
+  font: 600 16px/1.2 system-ui, sans-serif; cursor: pointer; }
+button:focus-visible { outline: 3px solid #ffd479; outline-offset: 2px; }
+button.on { background: #1f7a4a; border-color: #43d18a; }
+button:disabled { opacity: 0.55; cursor: default; }
 .hand-status { font-size: 15px; font-weight: 600; margin: 0; max-width: 260px; }
 .hand-n { font-size: 44px; font-weight: 800; line-height: 1; color: #ffd479; }
 .hand-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
@@ -150,19 +158,17 @@ function tx(
   );
 }
 
-/** The talk window's part API (passed in, so this chunk doesn't pull talk-window.ts into a shared chunk of its own). */
-export type PipApi = Pick<
-  typeof TalkWindow,
-  | "canTalkWindow"
-  | "closePip"
-  | "openPip"
-  | "pipShows"
-  | "setPipPart"
-  | "updatePip"
->;
+/** Document Picture-in-Picture (Chrome / Edge 116+ on a computer, a top-level page only). */
+interface PipApi {
+  requestWindow(options?: { width?: number; height?: number }): Promise<Window>;
+}
+function pipApi(): PipApi | null {
+  const api = (window as unknown as { documentPictureInPicture?: PipApi })
+    .documentPictureInPicture;
+  return api && window.top === window ? api : null;
+}
 
 export interface HandRemoteHooks {
-  pip: PipApi;
   send: (op: HandOp, at?: string) => void;
   /** Server time (ServerClock). */
   now: () => number;
@@ -189,8 +195,6 @@ export function createHandRemote(
   root: HTMLElement,
   hooks: HandRemoteHooks,
 ): HandRemote {
-  const { canTalkWindow, closePip, openPip, pipShows, setPipPart, updatePip } =
-    hooks.pip;
   const button = (id: string, cls = "btn") =>
     el("button", { id, type: "button", class: cls });
   const openBtn = button("hand-open", "btn primary big");
@@ -320,8 +324,8 @@ export function createHandRemote(
       (phase === "paused" && !atInput.value.trim());
     pauseBtn.hidden = phase === "countdown";
     startBtn.title = pauseBtn.title = locked ? t("error.not_host") : "";
-    pipBtn.hidden = !canTalkWindow();
-    pipBtn.setAttribute("aria-pressed", String(pipShows("film")));
+    pipBtn.hidden = !pipApi();
+    pipBtn.setAttribute("aria-pressed", String(!!pipWin));
     updatePip();
   }
 
@@ -355,8 +359,12 @@ export function createHandRemote(
   });
   atInput.addEventListener("input", render);
   pipBtn.addEventListener("click", () => {
-    if (pipShows("film")) return closePip("film");
-    void openPip("film").then(render);
+    if (pipWin) {
+      pipWin.close();
+      pipWin = null;
+      return render();
+    }
+    void openPip().then(render);
   });
 
   // ---- The floating film remote (one part of the talk window) ----
@@ -367,61 +375,76 @@ export function createHandRemote(
     start: HTMLButtonElement;
     pause: HTMLButtonElement;
   } | null = null;
-  setPipPart("film", {
-    height: 190,
-    wanted: () => url() !== null,
-    gone: () => {
+  /** The floating remote: its own small always-on-top window (one per page; it replaces the talk window if open). */
+  let pipWin: Window | null = null;
+  async function openPip(): Promise<void> {
+    const api = pipApi();
+    if (!api || pipWin) return;
+    let w: Window;
+    try {
+      w = await api.requestWindow({ width: 300, height: 200 });
+    } catch {
+      return;
+    }
+    pipWin = w;
+    const doc = w.document;
+    doc.documentElement.lang = document.documentElement.lang;
+    doc.body.append(buildPip(doc));
+    w.addEventListener("pagehide", () => {
+      if (pipWin === w) pipWin = null;
       pip = null;
       render();
-    },
-    build: (doc) => {
-      const make = (text: string, onClick: () => void) => {
-        const b = doc.createElement("button");
-        b.type = "button";
-        b.textContent = text;
-        b.addEventListener("click", onClick);
-        return b;
-      };
-      const n = doc.createElement("div");
-      n.className = "hand-n";
-      const s = doc.createElement("p");
-      s.className = "hand-status";
-      s.setAttribute("role", "status");
-      const ready = make("", () => readyBtn.click());
-      const start = make("", () => startBtn.click());
-      const pause = make("", () => hooks.send("pause"));
-      const row = doc.createElement("div");
-      row.className = "hand-row";
-      row.append(ready, start, pause);
-      pip = { status: s, n, ready, start, pause };
-      const style = doc.createElement("style");
-      style.textContent = PIP_CSS;
-      const box = doc.createElement("div");
-      box.append(style, n, s, row);
-      return box;
-    },
-    update: () => {
-      if (!pip) return;
-      const phase = handPhase(mine(), hooks.now());
-      const ms = left();
-      pip.n.textContent =
-        phase === "countdown" ? String(Math.max(1, Math.ceil(ms / 1000))) : "";
-      pip.n.hidden = phase !== "countdown";
-      pip.status.textContent = statusText();
-      pip.ready.textContent = readyBtn.textContent;
-      pip.ready.hidden = readyBtn.hidden;
-      pip.ready.classList.toggle("on", amReady());
-      pip.start.textContent = tx("start");
-      pip.start.hidden = startBtn.hidden;
-      pip.start.disabled = startBtn.disabled;
-      pip.pause.textContent = tx("pause");
-      pip.pause.hidden = phase === "countdown";
-      pip.pause.disabled =
-        hooks.locked() || phase === "idle" || phase === "paused";
-      const doc = pip.status.ownerDocument;
-      doc.title = tx("pipTitle");
-    },
-  });
+    });
+    updatePip();
+  }
+  function buildPip(doc: Document): HTMLElement {
+    const make = (text: string, onClick: () => void) => {
+      const b = doc.createElement("button");
+      b.type = "button";
+      b.textContent = text;
+      b.addEventListener("click", onClick);
+      return b;
+    };
+    const n = doc.createElement("div");
+    n.className = "hand-n";
+    const s = doc.createElement("p");
+    s.className = "hand-status";
+    s.setAttribute("role", "status");
+    const ready = make("", () => readyBtn.click());
+    const start = make("", () => startBtn.click());
+    const pause = make("", () => hooks.send("pause"));
+    const row = doc.createElement("div");
+    row.className = "hand-row";
+    row.append(ready, start, pause);
+    pip = { status: s, n, ready, start, pause };
+    const style = doc.createElement("style");
+    style.textContent = PIP_CSS;
+    const box = doc.createElement("div");
+    box.className = "box";
+    box.append(style, n, s, row);
+    return box;
+  }
+  function updatePip(): void {
+    if (!pip) return;
+    const phase = handPhase(mine(), hooks.now());
+    const ms = left();
+    pip.n.textContent =
+      phase === "countdown" ? String(Math.max(1, Math.ceil(ms / 1000))) : "";
+    pip.n.hidden = phase !== "countdown";
+    pip.status.textContent = statusText();
+    pip.ready.textContent = readyBtn.textContent;
+    pip.ready.hidden = readyBtn.hidden;
+    pip.ready.classList.toggle("on", amReady());
+    pip.start.textContent = tx("start");
+    pip.start.hidden = startBtn.hidden;
+    pip.start.disabled = startBtn.disabled;
+    pip.pause.textContent = tx("pause");
+    pip.pause.hidden = phase === "countdown";
+    pip.pause.disabled =
+      hooks.locked() || phase === "idle" || phase === "paused";
+    const doc = pip.status.ownerDocument;
+    doc.title = tx("pipTitle");
+  }
 
   // ---- The moment: sound, tab title, vibration (eyes are on the film window, not on this tab) ----
   /** The tab's title says the count (`text`), or goes back to what it was (`null`). */
@@ -506,7 +529,7 @@ export function createHandRemote(
       people: people.length,
       me: amReady(),
       window: filmWindowOpen(),
-      pip: pipShows("film"),
+      pip: !!pipWin,
       status: status.textContent,
       startIn: mine()?.startAt !== undefined ? Math.round(left()) : null,
       pausedAt: mine()?.pause?.at ?? null,

@@ -11835,12 +11835,7 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
 }
 /* A phone: the video's place is a small 16:9 box; the remote keeps its buttons and its status, nothing else. */
 html.phone .external:has(#hand:not([hidden])) :is(#external-label, #external-title, #external-host),
-html.phone .hand :is(.hand-intro, .hand-who, .hand-note:not([role='alert']), .hand-at),
-html.phone #external-noext > .hand-note {
-  display: none;
-}
-/* With the remote showing, the phone note's words are in the remote already (a tablet has the room for nothing more). */
-#external-noext:has(#hand:not([hidden])) > .hand-note {
+html.phone .hand :is(.hand-intro, .hand-who, .hand-note:not([role='alert']), .hand-at) {
   display: none;
 }
 html.phone .external:has(#hand:not([hidden])) {

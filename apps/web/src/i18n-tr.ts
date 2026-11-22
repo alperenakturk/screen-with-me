@@ -499,7 +499,7 @@ export const tr: Record<I18nKey, string> = {
   syncAlone: 'Odada şimdilik yalnızsın 🙂 Eşitlenecek kimse yok; davet linkini paylaş.',
   'extDialog.title': 'Bu link bir web sayfası',
   'extDialog.text':
-    'YouTube ya da bir video dosyası değil. En iyisi: Sidelit eklentisi filmi kendi sitesinde senkronlar (bir kez kurulur, 1 dakika sürer). Eklentisiz de olur: herkes filmi bir pencerede açar, birlikte elle başlatırsınız.',
+    'YouTube ya da bir video dosyası değil. Sidelit eklentisi onu kendi sitesinde senkronlar; eklentisiz, bir pencerede açıp birlikte elle başlatırsınız.',
   'extDialog.install': '🧩 Eklentiyi kur',
   'extDialog.window': '🪟 Pencerede izle',
   'hand.extMore': 'Filmin üstünde gerçek senkron: eklentiyi kur',
@@ -842,7 +842,7 @@ export const tr: Record<I18nKey, string> = {
   extensionStale: 'Eklentiyle bağlantı kurulamadı. Eklenti yeni güncellendiyse bu olur: sayfayı yenilemen yeterli.',
   reloadPage: 'Sayfayı yenile',
   externalGoing: 'Filme gidiliyor…',
-  externalNoExt: 'Filmin üstünde gerçek senkron için (oynat, durdur ve atlamalar herkese kendiliğinden gider) Sidelit eklentisini kur (bir kez kurulur, 1 dakika sürer):',
+  externalNoExt: 'Bu video sitemizde oynatılamıyor. Kendi sitesinde birlikte izlemek için Sidelit eklentisi gerekiyor (bir kez kurulur, 1 dakika sürer):',
   externalStep1: 'Eklentiyi kur',
   externalStep2: 'Bu sekmeye geri dön (kendiliğinden fark eder)',
   externalStep3: '"Filme git ve birlikte izle" düğmesine bas',
@@ -940,8 +940,6 @@ export const tr: Record<I18nKey, string> = {
   copyInvite: 'Davet linkini kopyala',
   share: 'Paylaş',
   inviteShareText: 'Gel birlikte izleyelim 🍿',
-  externalMobile:
-    'Telefonda film yeni bir sekmede açılır: 3-2-1 için bu sekmeye dön. Filmin üstünde gerçek senkron için bilgisayar gerekir (Chrome, Edge ya da Brave + Sidelit eklentisi).',
   noBans: 'Kimse çıkarılmadı.',
   savedNote: 'Kaydedildi ✓',
   queue: 'Sıradakiler ({n})',

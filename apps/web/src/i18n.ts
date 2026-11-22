@@ -497,7 +497,7 @@ const en = {
   syncAlone: 'It’s just you for now 🙂 Nobody to sync with yet; share the invite link.',
   'extDialog.title': 'This link is a web page',
   'extDialog.text':
-    'It isn\'t YouTube or a video file. Best: the Sidelit extension syncs the film right on its site (a one-time install, about a minute). Without it, everyone opens the film in a window and you start together by hand.',
+    'It isn\'t YouTube or a video file. The Sidelit extension syncs it right on its site; without it, open it in a window and start together by hand.',
   'extDialog.install': '🧩 Get the extension',
   'extDialog.window': '🪟 Watch in a window',
   'hand.extMore': 'Real sync, right on the film: get the extension',
@@ -840,7 +840,7 @@ const en = {
   extensionStale: 'Couldn’t reach the extension. This happens right after it was updated: just reload this page.',
   reloadPage: 'Reload the page',
   externalGoing: 'Taking you to the film…',
-  externalNoExt: 'For real sync right on the film (play, pause and jumps follow everyone by themselves), install the Sidelit extension (a one-time install, about a minute):',
+  externalNoExt: 'This video can\'t play on our site. To watch it together on its own site, you need the Sidelit extension (a one-time install, about a minute):',
   externalStep1: 'Install the extension',
   externalStep2: 'Come back to this tab (it notices by itself)',
   externalStep3: 'Press "Go to the film and watch together"',
@@ -938,8 +938,6 @@ const en = {
   copyInvite: 'Copy invite link',
   share: 'Share',
   inviteShareText: "Let's watch together 🍿",
-  externalMobile:
-    'On a phone the film opens in a new tab: come back to this tab for the 3-2-1. Real sync right on the film needs a computer (Chrome, Edge or Brave + the Sidelit extension).',
   noBans: 'Nobody has been removed.',
   savedNote: 'Saved ✓',
   queue: 'Up next ({n})',

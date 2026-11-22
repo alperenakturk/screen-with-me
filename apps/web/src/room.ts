@@ -97,7 +97,6 @@ import type { SoloRoom } from '@swm/shared/games/catalog';
 import { createLive } from './ui/live.ts';
 import { createVoice } from './ui/voice.ts';
 import { flashHint } from './ui/hint.ts';
-import { canTalkWindow, closePip, openPip, pipShows, setPipPart, updatePip } from './ui/talk-window.ts';
 import type { HandRemote } from './ui/hand-sync.ts';
 import type { HandSync } from '@swm/shared/hand-sync';
 import { createToasts } from './ui/toasts.ts';
@@ -484,7 +483,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               </div>
               <div id="external-noext" class="stack external-box">
                 <div id="hand" class="hand" hidden></div>
-                <p data-i18n="externalMobile" class="mobile-only hand-note"></p>
                 <details class="external-more desktop-only">
                   <summary data-i18n="hand.extMore"></summary>
                   <p data-i18n="externalNoExt"></p>
@@ -1417,7 +1415,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (!m) return;
       handMod = m;
       handRemote ??= m.createHandRemote($('#hand'), {
-        pip: { canTalkWindow, closePip, openPip, pipShows, setPipPart, updatePip },
         send: (op, at) => send(at ? { t: 'hand', op, at } : { t: 'hand', op }),
         now: () => clock.now(),
         people: () => members.map((p) => ({ id: p.id, name: p.name })),
