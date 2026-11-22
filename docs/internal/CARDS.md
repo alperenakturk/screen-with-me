@@ -91,13 +91,15 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Owner's pick: "Dailymotion ekleyelim" (Planner chat, 17 Nov 2026).
 
 ## Proposed
-### FILM1. Film details from TMDB, host opt-in (Research LB1, 21 Nov 2026; lane A; owner's pick pending)
+### FILM1. Film details from TMDB, host opt-in (Research LB1, 21 Nov 2026; lane A; owner, 22 Nov 2026: after 1.0)
 - Why: the recap and "Rate the film" could show a poster, year, genres and "3 films like this"; Letterboxd's API is
   closed to us, TMDB is free for non-commercial use with attribution (`research/film-data.md`).
 - What: the host presses "🔎 Find film details" (off by default); the Worker cleans the page title, searches TMDB (key
   = Worker secret), the host confirms the match; the room keeps the TMDB id; RC2 / FR1 show poster + genres, the recap
   ends with 3 suggestions; KV cache ≤ 30 days; TMDB attribution (help, third-party notices, cards); `_headers`
   img-src; `privacy.html` dated line EN + TR; never on YouTube. Before donations go live the owner asks TMDB in writing.
+- Owner's pick (22 Nov 2026): **after 1.0** (new features are frozen until then); until then the recap and FR1 use
+  only the room's own data.
 - Done when: opt-in, confirm step, cache, attribution on a demo film page; no TMDB call without the host's press (e2e);
   Test Lab `film.details` with a fake response; privacy page; first look. Owner: a free TMDB account + API key.
 

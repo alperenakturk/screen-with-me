@@ -7,7 +7,7 @@
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Lane A: idle (PTT1, TG2, CI4 done 21 Nov). Tag `v0.9.97.113` (8ce4385) missing. DM1 waits for the owner's
-  Player ID, FILM1 for his pick. UI2 `rail-speed` flake: if it fails again, add a `sync-engine.test.ts` scenario.
+  Player ID, FILM1 is after 1.0 (owner, 22 Nov). UI2 `rail-speed` flake: if it fails again, add a `sync-engine.test.ts` scenario.
   CI4: count 10 PR runs from #608 with no first-attempt failure on games-shorts / Sea zoom / shorts-tidy / phone-sideways.
 - [ ] Game Studio: idle (LH4, QZ5b done 21 Nov; no Ready game card).
 - [ ] B2 (handoff 16 Nov, 17:00; no unmerged B2 branch; nothing left in B2's lane until YTQ1):
