@@ -44,6 +44,10 @@ import poker2Art from './art/tutorial/poker-2-hand.svg?raw';
 import poker3Art from './art/tutorial/poker-3-moves.svg?raw';
 
 type State = Extract<PokerServerMessage, { t: 'state' }>;
+/** GP1: a hand's id across games: every game counts its hands from 1 again, so a rematch's hand 1 must not read as the
+ * last game's hand 1 (my old cards, peeks and feed showed again). `game` is optional (an older server sends none). */
+const hid = (game: number | undefined, hand: number): number => (game ?? 0) * 100_000 + hand;
+const handOf = (s: Pick<State, 'game' | 'hand'>): number => hid(s.game, s.hand);
 /** GP4: a pot this big (half a starting life) makes Stub gasp. */
 const BIG_POT = 50;
 const SUIT_GLYPH: Record<string, string> = { s: '♠', h: '♥', d: '♦', c: '♣' };
@@ -201,7 +205,7 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
   const shownFaces = new Set<string>();
   let facesHand = -1;
   const faceUp = (node: HTMLElement, key: string, index: number): HTMLElement => {
-    const hand = state?.hand ?? -1;
+    const hand = state ? handOf(state) : -1;
     if (hand !== facesHand) {
       facesHand = hand;
       shownFaces.clear();
@@ -354,9 +358,9 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
     const myPlayer = s.players.find((p) => p.id === me);
     setGameLive(!!myPlayer && s.phase !== 'lobby' && s.phase !== 'over');
     const myTurn = s.toAct !== null && s.toAct === me;
-    if (peeks.hand !== s.hand) peeks = { hand: s.hand, seen: {} };
+    if (peeks.hand !== handOf(s)) peeks = { hand: handOf(s), seen: {} };
     // Sounds and the feed react to changes only.
-    const turnKey = `${s.hand}:${s.phase}:${s.toAct}`;
+    const turnKey = `${handOf(s)}:${s.phase}:${s.toAct}`;
     if (myTurn && turnKey !== lastTurnKey) playSound('roundMine');
     lastTurnKey = turnKey;
     if (s.phase === 'showdown' && lastPhase !== 'showdown' && lastPhase !== '') refereeLine(s);
@@ -367,15 +371,16 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
     // Big announcements everyone sees: special moves, raises and time-outs. The hand's result is the status strip's
     // (LH4: it was said twice at once, in the strip and in a toast over it).
     const big = s.phase !== 'showdown' && s.last && (s.last.e === 'move' || s.last.e === 'timeout' || (s.last.e === 'act' && s.last.a === 'raise')) ? line : '';
-    const bigKey = `${s.hand}:${s.phase}:${big}`;
+    const bigKey = `${handOf(s)}:${s.phase}:${big}`;
     if (big && bigKey !== announced) announce(big, s.last?.e === 'move' ? 'move' : '');
     announced = big ? bigKey : announced;
     if (s.endsAt !== clock.endsAt) clock = { endsAt: s.endsAt ?? 0, from: Date.now() + offset };
 
     if (s.phase === 'over') {
       // The winner is the one heart left; the others rank by the life they had left (all 0 once out).
-      const players = s.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, online: p.online, score: p.id === s.winner ? Math.max(1, p.life) : p.life }));
-      showPointsResult(endCard, `poker:${gameId}:${s.hand}`, players, s.host, me, endLines(), () => send({ t: 'start' }));
+      // GP1: only who played this game (someone seated after it ended has full life and topped the podium).
+      const players = s.players.filter((p) => p.id === s.winner || p.out).map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, online: p.online, score: p.id === s.winner ? Math.max(1, p.life) : p.life }));
+      showPointsResult(endCard, `poker:${gameId}:${handOf(s)}`, players, s.host, me, endLines(), () => send({ t: 'start' }));
     } else endCard.hide();
     // GFIT1 / LH4: a running hand fills the video's place (the table takes what the narrow side column leaves); the
     // lobby, the podium and "how to play" keep the design shape's scale.
@@ -407,7 +412,7 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
       ]);
       setLife(sv.life, p.life);
       const peek = peeks.seen[p.id] ?? null;
-      patch(sv.cards, `${s.hand}:${p.cards?.join() ?? ''}:${p.best?.join() ?? ''}:${!!p.won}:${p.dealt && !p.folded && !p.dq}:${peek}`, () =>
+      patch(sv.cards, `${handOf(s)}:${p.cards?.join() ?? ''}:${p.best?.join() ?? ''}:${!!p.won}:${p.dealt && !p.folded && !p.dq}:${peek}`, () =>
         p.cards
           ? p.cards.map((c, i) => faceUp(cardNode(c, p.best?.includes(c) ? (p.won ? 'small best' : 'small kept') : 'small'), `p${p.id}:${c}`, i))
           : p.dealt && !p.folded && !p.dq
@@ -430,18 +435,18 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
 
     // ---- The middle: board, flask, what happened ----
     setFlask(v.flask, s.pot, total);
-    patch(v.info, `${lang}:${s.hand}:${s.blinds.join()}:${s.jokers}`, () => [t('poker.hand', { n: s.hand }), ' · ', t('poker.blinds', { a: s.blinds[0], b: s.blinds[1] }), s.jokers ? ` · ${t('poker.jokers')}` : '', helpButton()]);
+    patch(v.info, `${lang}:${handOf(s)}:${s.blinds.join()}:${s.jokers}`, () => [t('poker.hand', { n: s.hand }), ' · ', t('poker.blinds', { a: s.blinds[0], b: s.blinds[1] }), s.jokers ? ` · ${t('poker.jokers')}` : '', helpButton()]);
     v.board.forEach((slot, i) => {
       const c = s.board[i];
       const best = !!c && winningCard(s, c);
-      patch(slot, `${s.hand}:${c ?? ''}:${best}`, () => [c ? faceUp(cardNode(c, best ? 'best' : ''), `b${i}:${c}`, i) : el('span', { class: 'pk-card pk-empty' })]);
+      patch(slot, `${handOf(s)}:${c ?? ''}:${best}`, () => [c ? faceUp(cardNode(c, best ? 'best' : ''), `b${i}:${c}`, i) : el('span', { class: 'pk-card pk-empty' })]);
     });
     patch(v.feed, feed.join('\n'), () => feed.map((x, i) => el('p', { class: i === feed.length - 1 ? 'new' : '' }, x)));
 
     // ---- Me ----
     v.me.classList.toggle('turn', myTurn);
-    const myCards = mine && mine.hand === s.hand && myPlayer?.dealt ? mine.cards : [];
-    patch(v.hand, `${s.hand}:${myCards.join()}:${myPlayer?.best?.join() ?? ''}:${!!myPlayer?.won}`, () =>
+    const myCards = mine && mine.hand === handOf(s) && myPlayer?.dealt ? mine.cards : [];
+    patch(v.hand, `${handOf(s)}:${myCards.join()}:${myPlayer?.best?.join() ?? ''}:${!!myPlayer?.won}`, () =>
       myCards.map((c, i) => faceUp(cardNode(c, myPlayer?.best?.includes(c) ? (myPlayer.won ? 'big best' : 'big kept') : 'big'), `m:${c}`, i)),
     );
     v.myName.textContent = myPlayer ? myPlayer.name : t('poker.watching');
@@ -452,7 +457,7 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
     const playing = !!myPlayer && inHand(myPlayer);
     v.actions.hidden = !playing;
     v.moves.hidden = !playing;
-    if (playing && myTurn && autoHand === s.hand && s.options) {
+    if (playing && myTurn && autoHand === handOf(s) && s.options) {
       const call = s.options.call > 0;
       setTimeout(() => state === s && send({ t: 'act', a: call ? 'call' : 'check' }), 500);
     }
@@ -524,10 +529,10 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
 
   function motion(v: TableView, s: State): void {
     const seatOf = (id: string): Element | null => (id === me ? v.myLife : (v.seat.get(id)?.life ?? null));
-    const sameHand = seen.hand === s.hand;
+    const sameHand = seen.hand === handOf(s);
     // The deal: rivals' backs, one seat after the other, from the flask.
-    if (s.phase === 'preflop' && seen.dealt !== s.hand) {
-      seen.dealt = s.hand;
+    if (s.phase === 'preflop' && seen.dealt !== handOf(s)) {
+      seen.dealt = handOf(s);
       let n = 0;
       for (const p of s.players) {
         if (p.id === me || !p.dealt) continue;
@@ -537,8 +542,8 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
       playSound(SFX.deal);
     }
     // My two cards (they come in their own message, maybe after the state).
-    if (mine && mine.hand === s.hand && seen.mine !== s.hand && v.hand.children.length) {
-      seen.mine = s.hand;
+    if (mine && mine.hand === handOf(s) && seen.mine !== handOf(s) && v.hand.children.length) {
+      seen.mine = handOf(s);
       Array.from(v.hand.children).forEach((c, i) => dealIn(c, v.flask, 120 + 110 * i));
     }
     // A new street: the board's cards flip on their own (`faceUp`); here its sound.
@@ -570,7 +575,7 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
     }
     seen = {
       ...seen,
-      hand: s.hand,
+      hand: handOf(s),
       board: s.board.length,
       phase: s.phase,
       last: lastKey,
@@ -589,8 +594,8 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
       feed.push(x);
       if (feed.length > 4) feed.shift();
     };
-    if (s.hand !== feedHand) {
-      feedHand = s.hand;
+    if (handOf(s) !== feedHand) {
+      feedHand = handOf(s);
       feedBoard = 0;
       feed.length = 0;
     }
@@ -600,7 +605,7 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
     }
     feedBoard = s.board.length;
     const line = describe(s);
-    const key = `${s.hand}:${s.board.length}:${JSON.stringify(s.last)}`;
+    const key = `${handOf(s)}:${s.board.length}:${JSON.stringify(s.last)}`;
     if (line && key !== feedKey) push(line);
     feedKey = key;
     return line;
@@ -742,7 +747,7 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
   /** My buttons: rebuilt only when the choice changes (LH4: a rival's move no longer ends a drag of the slider). */
   function renderActions(row: HTMLElement, s: State, myTurn: boolean, lang: string): void {
     const o = myTurn ? s.options : undefined;
-    const key = o ? `${lang}:${s.hand}:${s.phase}:${JSON.stringify(o)}:${s.currentBet}:${s.pot}` : `${lang}:wait:${s.toAct ? nameOf(s.toAct) : ''}`;
+    const key = o ? `${lang}:${handOf(s)}:${s.phase}:${JSON.stringify(o)}:${s.currentBet}:${s.pot}` : `${lang}:wait:${s.toAct ? nameOf(s.toAct) : ''}`;
     if (patched.get(row) === key) return;
     patched.set(row, key);
     row.replaceChildren();
@@ -962,7 +967,7 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
           render();
           break;
         case 'cards':
-          mine = { hand: m.hand, cards: m.cards };
+          mine = { hand: hid(m.game, m.hand), cards: m.cards };
           render();
           break;
         case 'peek':
@@ -1043,7 +1048,7 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
         where: { en: 'at a Last Heart table, during a hand', tr: 'Son Kalp masasında, bir el sürerken' },
         available: () => (!!state && ['preflop', 'flop', 'turn', 'river'].includes(state.phase)) || { en: 'only during a hand', tr: 'sadece bir el sürerken' },
         run: () => {
-          autoHand = state?.hand ?? -1;
+          autoHand = state ? handOf(state) : -1;
           render();
         },
       },

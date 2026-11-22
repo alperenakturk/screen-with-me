@@ -285,6 +285,7 @@ const en = {
   'poker.withJokers': 'Jokers (2 wild cards)',
   'poker.seats': '{n}/{max} seats taken',
   'poker.err.too_few': 'You need at least 2 players.',
+  'poker.err.need_three': 'Disqualify needs 3 or more players still in the hand.',
   'poker.err.not_host': 'The settings are picked by whoever opened the table first.',
   'poker.err.not_your_turn': 'It is not your turn.',
   'poker.err.bad_action': 'You can’t do that now.',

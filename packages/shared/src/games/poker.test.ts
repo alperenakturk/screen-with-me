@@ -150,7 +150,7 @@ describe('Poker table', () => {
     expect(lifeTotal(e)).toBe(290);
     // Two left in the hand: nobody can disqualify any more.
     const third = e.data.seats.find((s) => s !== raiser && s !== other)!;
-    expect(e.move(third.key, 'dq', other.pid)).toEqual({ ok: false, why: 'too_few' });
+    expect(e.move(third.key, 'dq', other.pid)).toEqual({ ok: false, why: 'need_three' });
   });
 
   it('free fold: on your turn, get back what you put in', () => {
@@ -234,5 +234,81 @@ describe('Poker table', () => {
     expect(parsePokerMessage(JSON.stringify({ t: 'move', m: 'dq', target: 'abc' }))).toEqual({ t: 'move', m: 'dq', target: 'abc' });
     expect(parsePokerMessage(JSON.stringify({ t: 'move', m: 'steal' }))).toBeNull();
     expect(parsePokerMessage(JSON.stringify({ t: 'settings', jokers: true }))).toEqual({ t: 'settings', jokers: true });
+  });
+});
+
+describe('Last Heart fixes (GP1)', () => {
+  it('a rematch is a new game: the game count goes up and the winner stays the one who won', () => {
+    const e = table(2);
+    e.startGame();
+    expect(e.data.game).toBe(1);
+    e.data.seats[1]!.life = 0;
+    e.data.seats[1]!.paid = 0;
+    e.startHand();
+    expect(e.data.phase).toBe('over');
+    expect(e.winner()?.key).toBe('k0');
+    // Someone new sits down after the game (the table had room): the winner does not change.
+    e.addSeat({ key: 'k9', pid: 'p9', name: 'Zed' });
+    expect(e.winner()?.key).toBe('k0');
+    e.startGame();
+    expect(e.data.game).toBe(2);
+    expect(e.data.hand).toBe(1);
+    expect(e.data.winner).toBeUndefined();
+  });
+
+  it('a short all-in big blind still leaves the full big blind to call', () => {
+    const e = new PokerEngine(newPokerData(false), seeded(3));
+    for (let i = 0; i < 3; i++) e.addSeat({ key: `k${i}`, pid: `p${i}`, name: `P${i}` });
+    // Dealer seat 0, small blind seat 1, big blind seat 2 (all-in for 3).
+    e.data.seats[2]!.life = 3;
+    e.startHand();
+    expect(e.data.seats[2]!.allIn).toBe(true);
+    expect(e.data.currentBet).toBe(4);
+    expect(e.options()!.call).toBe(4);
+  });
+
+  it('a short all-in does not reopen the betting: who already acted may call or fold, not raise', () => {
+    const e = new PokerEngine(newPokerData(false), seeded(5));
+    for (let i = 0; i < 3; i++) e.addSeat({ key: `k${i}`, pid: `p${i}`, name: `P${i}` });
+    e.data.seats[1]!.life = 26;
+    e.startHand();
+    expect(toActKey(e)).toBe('k0');
+    expect(e.act('k0', { a: 'raise', to: 20 })).toEqual({ ok: true });
+    // The small blind goes all-in for 26: 6 more, less than a full raise (16).
+    expect(e.act('k1', { a: 'raise', to: 26 })).toEqual({ ok: true });
+    expect(e.act('k2', { a: 'call' })).toEqual({ ok: true });
+    expect(toActKey(e)).toBe('k0');
+    expect(e.options()!.maxTo).toBe(26);
+    expect(e.act('k0', { a: 'raise', to: 60 })).toEqual({ ok: false, why: 'bad_action' });
+    expect(e.act('k0', { a: 'call' })).toEqual({ ok: true });
+  });
+
+  it('the part of a bet nobody matched goes back (not won), and a shield pays on what was at risk', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const e = table(2, false, seed);
+      e.startGame();
+      const x = e.data.seats[e.data.toAct]!;
+      const y = e.data.seats.find((s) => s !== x)!;
+      // x is deep, y short: x shields, raises to 80, y calls all-in.
+      x.life += 50;
+      y.life -= 50;
+      const before = lifeTotal(e);
+      expect(e.move(x.key, 'shield').ok).toBe(true);
+      expect(e.act(x.key, { a: 'raise', to: 80 })).toEqual({ ok: true });
+      expect(e.act(y.key, { a: 'call' })).toEqual({ ok: true });
+      expect(e.data.phase).toBe('showdown');
+      const r = e.data.result!;
+      const yPaid = 50; // y put in all it had (its big blind + the call)
+      expect(r.returned?.[x.key]).toBe(80 - yPaid);
+      expect(lifeTotal(e)).toBe(before - 5);
+      const winners = Object.keys(r.won);
+      if (winners.includes(y.key) && !winners.includes(x.key)) {
+        // x lost: no "split pot", and the shield paid half of the 50 at risk.
+        expect(r.shielded[x.key]).toBe(Math.floor(yPaid / 2));
+      } else {
+        expect(r.shielded[x.key]).toBeUndefined();
+      }
+      expect(winners.length === 2 ? r.won[x.key] === r.won[y.key] : true).toBe(true);
+    }
   });
 });

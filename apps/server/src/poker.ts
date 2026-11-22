@@ -237,7 +237,8 @@ export class Poker extends DurableObject<Env> {
     const person = this.data.people[key]!;
     const engine = this.engine;
     if (engine.addSeat({ key, pid: person.pid, name: person.name, ...(person.avatar ? { avatar: person.avatar } : {}) })) return true;
-    const gone = t.seats.findIndex((s) => !this.online(s.key));
+    // GP1: after a game the winner's seat is kept (a newcomer took it and became "the winner").
+    const gone = t.seats.findIndex((s) => !this.online(s.key) && !(t.phase === 'over' && s.key === t.winner));
     if (gone < 0) return false;
     t.seats.splice(gone, 1);
     return engine.addSeat({ key, pid: person.pid, name: person.name, ...(person.avatar ? { avatar: person.avatar } : {}) });
@@ -312,17 +313,20 @@ export class Poker extends DurableObject<Env> {
   private async changed(turnBefore?: string): Promise<void> {
     const t = this.data.table;
     const handBefore = this.dealtHand;
+    const handNow = `${t.game ?? 0}:${t.hand}`;
     const sameTurn = turnBefore !== undefined && turnBefore === pokerTurnKey(t) && this.data.endsAt !== null;
     if (!sameTurn) this.data.endsAt = this.deadline();
     await this.save();
-    if (t.hand !== handBefore && t.phase === 'preflop') for (const s of t.seats) this.sendCards(s.key);
-    this.dealtHand = t.hand;
+    // GP1: keyed by game and hand (a rematch's hand 1 got no cards when the last game ended in its hand 1), and sent in
+    // any dealt phase (a hand whose blinds were all-in goes straight to the showdown and never was 'preflop').
+    if (handNow !== handBefore && t.phase !== 'lobby' && t.phase !== 'over') for (const s of t.seats) this.sendCards(s.key);
+    this.dealtHand = handNow;
     this.broadcastState();
     await this.scheduleAlarm();
   }
 
   /** The hand whose cards were last sent (in memory: after waking up, cards go again on hello anyway). */
-  private dealtHand = -1;
+  private dealtHand = '';
 
   /** When the current turn or the showdown pause ends. */
   private deadline(): number | null {
@@ -342,7 +346,7 @@ export class Poker extends DurableObject<Env> {
     const seat = t.seats.find((s) => s.key === key);
     if (!seat || !seat.cards.length || t.phase === 'lobby' || t.phase === 'over') return;
     for (const ws of this.sockets()) {
-      if ((ws.deserializeAttachment() as Attachment | null)?.key === key) this.sendTo(ws, { t: 'cards', hand: t.hand, cards: seat.cards });
+      if ((ws.deserializeAttachment() as Attachment | null)?.key === key) this.sendTo(ws, { t: 'cards', hand: t.hand, cards: seat.cards, ...(t.game ? { game: t.game } : {}) });
     }
   }
 
@@ -351,7 +355,7 @@ export class Poker extends DurableObject<Env> {
     if (this.sockets(ws).length === 0) {
       d.emptySince = Date.now();
       // Nobody here: the game goes back to the lobby (life and cards are not kept for an empty table).
-      d.table = { ...newPokerData(d.table.jokers), seats: d.table.seats.map((s) => ({ ...s, cards: [], bet: 0, paid: 0, life: 100, out: false })) };
+      d.table = { ...newPokerData(d.table.jokers), ...(d.table.game ? { game: d.table.game } : {}), seats: d.table.seats.map((s) => ({ ...s, cards: [], bet: 0, paid: 0, life: 100, out: false })) };
       d.endsAt = null;
       await this.save();
       await this.scheduleAlarm();
@@ -421,7 +425,8 @@ export class Poker extends DurableObject<Env> {
     const pot = t.seats.reduce((sum, s) => sum + s.paid, 0);
     const options = engine.options();
     const host = this.hostKey(except);
-    const winner = engine.winner();
+    // GP1: the winner stays the one who won, also once they left and someone new sat in their seat.
+    const winnerPid = engine.winner()?.pid ?? (t.phase === 'over' && t.winner ? d.people[t.winner]?.pid : undefined);
     return {
       t: 'state',
       phase: t.phase,
@@ -435,11 +440,12 @@ export class Poker extends DurableObject<Env> {
       ...(options ? { options } : {}),
       blinds: blindsFor(Math.max(1, t.hand)),
       hand: t.hand,
+      ...(t.game ? { game: t.game } : {}),
       jokers: t.jokers,
       endsAt: d.endsAt,
       host: host ? (d.people[host]?.pid ?? null) : null,
       last: t.last,
-      ...(winner ? { winner: winner.pid } : {}),
+      ...(winnerPid ? { winner: winnerPid } : {}),
     };
   }
 
