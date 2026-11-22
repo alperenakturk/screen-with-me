@@ -1,0 +1,3 @@
+# Five Frames category list (card FW4): five-letter words, one category, shown to the player as a hint. Our own picks
+# (English candidates from Open English WordNet, CC BY 4.0; Turkish from Wikidata labels, CC0, checked against Zemberek).
+alder beech larch holly hazel poppy peony pansy agave yucca shrub sedge heath gorse sumac aster phlox weeds thorn acorn reeds
