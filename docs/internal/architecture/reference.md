@@ -889,7 +889,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `isIOS`, `isStandalone`, `isApp`, `canElementFullscreen`, `canShareSheet`, `lockLandscape`, `onTurn`; `<html>`
   classes `is-touch` / `is-ios` / `is-standalone` / `is-app`; `isPhone()` = touch + ≤ 700 px wide or ≤ 500 px tall, not
   tablets): ask there, never sniff in feature code. **Themes on phones (0.9.91.7, owner):** only the plain ones
-  (gece / matinee / okyanus / gunbatimi / neon, Matinee since card NP1) are offered; a saved scene theme shows as Gece there and stays saved
+  (gece / matinee / okyanus / gunbatimi / neon, Matinee since card NP1; Neon without its scene) are offered; a saved scene theme shows as Gece there and stays saved
   (`themes.ts` `shown`, `offered`). Store-app path
   (Google Play TWA, App Store shell, what Apple requires: report / block for user content, push, universal links):
   `docs/internal/apps.md`. At ≤ 700 px
@@ -2718,16 +2718,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   half and the beam; the balloon is inside the `<use>` copies, where a selector on `<html>` doesn't reach, so it stops
   through the inherited custom property `--hm-drift: none`. Test Lab `home.art` (`registerArtLab` in `home.ts`): the
   next theme on this page only + the frozen art, Undo puts both back; `scripts/shots.cjs`'s `home` screen sets
-  `hm-frozen`. **Neon home (TH3, Design's `docs/internal/design/home-neon-people.md`):** the last block of `home.css`,
-  every rule under `html.in-home[data-theme='neon']`: tube letters (core `--neon-core` `#ffd3dc` + a coral
-  `text-shadow` halo) on the wordmark and the slogan's second line, an outlined pill, glowing buttons (focus ring 2 px
-  core colour, offset 3 px), coral / amber (tablet) `drop-shadow` frames on the devices (each device group's first
-  `<rect>` is its frame), a coral light cone, faint feature-card edges; static), the three feature cards (`.hm-feat`) at its foot.
+  `hm-frozen`. **Neon home (NEON2 "Night City", Design's `docs/internal/design/neon2.md`; replaced TH3):** the last block of `home.css`, every rule under `html.in-home[data-theme='neon']`: the slogan's second line in tube letters (`--neon-core` + `--tube`, the tube tokens live in styles.css' Neon block, which also lights the wordmark on every page and sets Neon's focus ring), an outlined cyan pill, a magenta button with dark ink + `--glow` and an outlined cyan second button, magenta / cyan (tablet) `drop-shadow` frames on the devices (each device group's first `<rect>` is its frame), a magenta light cone, glass feature cards with a cyan edge; static), the three feature cards (`.hm-feat`) at its foot.
   Then `#how`: three steps, the extension card, saved rooms (`#recent`), a Help line. No video link box (3A) and no theme strip; 🎨 in the top bar (back since card 15d). Computer / sideways tablet: two columns (slogan 64 px); upright tablet: one centred
   column with the art on top (72 px); phone (`html.phone`): art on top, full-width buttons, compact tiles (40 px). A
   scene theme gets a quiet zone behind the text column (THEME1: `.hm-text::before`, a blurred block of `--hero-scrim`;
   the second section's heading and help line get the same block). The footer shows the site version (`index.html`
-  `.footer-version`, bump on every release). Plain themes (gece/matinee/okyanus/gunbatimi/neon) have one layered `--art`
+  `.footer-version`, bump on every release). Plain themes (gece/matinee/okyanus/gunbatimi; neon has a scene since NEON2) have one layered `--art`
   (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Theme tokens
   (THEME1, Design's `docs/internal/design/themes-2.md`):** `--field-border` (inputs, selects, the switch's off edge;
   `--muted` 62 % into `--surface`, ≥ 3:1) and `--hero-scrim` (`--bg` at 88 % on the six scene themes, `none` on plain
@@ -2777,8 +2773,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   page's title and on the extension's "Start watching" card (`start-card.ts`, `createMascot`, waiting). The scenes keep
   their landmarks out of the home's text column: Moonlit Nights' tile panel, column, arch and kandil are mirrored to the
   right edge (one cypress), Drive-In's sign mast stands by the screen and its bulb chain sags low, Night Express's clock
-  tower stands left of the locomotive. **Neon** is one warm neon sign on a dark brick wall (`#ff5a7a` coral, amber
-  second light, faint brick courses; Design's `mascot-3/neon.css`). The games' Stub art and texts are Game Studio's. Harness
+  tower stands left of the locomotive. **Neon** is Night City (card NEON2, `docs/internal/design/neon2.md`): violet-black `#0a0618`, magenta
+  `#ff2bd6` tube, cyan `#00f0ff` second tube, a skyline scene `public/themes/neon.svg` (copied by `theme-art.mjs` from
+  `neon2/options/a-scene.svg`; `--scene: none` on a phone in `phone.css`, where Neon stays a plain theme: `themes.ts`
+  `PLAIN_THEMES` + `hasScene`), the room's cards with a thin cyan edge (`room.css`), Stub's headphones refitted. The games' Stub art and texts are Game Studio's. Harness
   `scripts/harness/home/run.cjs` (5 sizes × EN + TR).
 - **Bigger room on a computer (0.9.92.7, owner: "too much empty space"):** above 860 px wide (not the film page,
   Shorts view, TV or phone) `main` has no 1280 px cap; the room's grid is `minmax(0, max(--stage-w, 560px))` +

@@ -789,6 +789,8 @@ const files = {
   'sinema.svg': sinemaScene(),
   'acikhava.svg': acikhavaScene(),
   'tren.svg': trenScene(),
+  // Neon's Night City skyline (card NEON2): drawn by docs/internal/design/neon2/make.mjs (option A), copied as is.
+  'neon.svg': readFileSync(new URL('../docs/internal/design/neon2/options/a-scene.svg', import.meta.url), 'utf8'),
 };
 // The theme mascots are Stub in costume since card NP3 (Design's MASCOT3, 240 × 240, Stub in the group the home page
 // lifts out, every costume holding the usher's torch): copied from docs/internal/design/mascot-3/costumes/<theme>.svg as
