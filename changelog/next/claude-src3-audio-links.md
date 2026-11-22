@@ -1,0 +1,1 @@
+- Audio file links (.mp3, .m4a, .flac, .wav, .opus …) now play right on the site, with a music card in place of the picture: no extension needed.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTikTokHop, isTikTokShortLink, parseMediaInput, parseMediaList, parseTikTok, parseVimeo, sameMedia, samePage, sharedLink, TIKTOK_SHORT_MAX, parsePlaylist } from './media.ts';
+import { isAudioFileUrl, parseSoundCloud, soundcloudPage, isTikTokHop, isTikTokShortLink, parseMediaInput, parseMediaList, parseTikTok, parseVimeo, sameMedia, samePage, sharedLink, TIKTOK_SHORT_MAX, parsePlaylist } from './media.ts';
 import { cleanMedia, countdownMedia, isValidMedia, maxRateFor } from './protocol.ts';
 
 describe('samePage', () => {
@@ -35,6 +35,35 @@ describe('parseMediaInput', () => {
       url: 'https://example.com/movie.mp4',
     });
     expect(parseMediaInput('https://cdn.example.com/a/b/clip.WEBM?token=1')).toMatchObject({ kind: 'html5' });
+  });
+
+  it('plays SoundCloud track links in SoundCloud\'s widget (card SRC3)', () => {
+    expect(parseMediaInput('https://soundcloud.com/some-artist/a-track')).toEqual({ kind: 'soundcloud', user: 'some-artist', track: 'a-track' });
+    expect(parseMediaInput('m.soundcloud.com/some_artist/a-track?in=x/sets/y')).toEqual({ kind: 'soundcloud', user: 'some_artist', track: 'a-track' });
+    expect(parseMediaInput('https://soundcloud.com/a/b/s-AbC123x')).toEqual({ kind: 'soundcloud', user: 'a', track: 'b', secret: 's-AbC123x' });
+    // Profiles, sets, likes and SoundCloud's own pages are not tracks: they stay pages.
+    for (const link of ['https://soundcloud.com/some-artist', 'https://soundcloud.com/some-artist/sets/mix', 'https://soundcloud.com/some-artist/likes', 'https://soundcloud.com/discover/sets/x', 'https://soundcloud.com/a/b/c']) {
+      expect(parseMediaInput(link)?.kind).toBe('page');
+    }
+    expect(parseSoundCloud(new URL('https://example.com/a/b'))).toBeNull();
+    expect(soundcloudPage({ user: 'a', track: 'b', secret: 's-xyz' })).toBe('https://soundcloud.com/a/b/s-xyz');
+    expect(cleanMedia({ kind: 'soundcloud', user: 'a', track: 'b', secret: 'bad', extra: 1 })).toEqual({ kind: 'soundcloud', user: 'a', track: 'b' });
+    expect(cleanMedia({ kind: 'soundcloud', user: 'a/b', track: 'b' })).toBeNull();
+    expect(maxRateFor({ kind: 'soundcloud', user: 'a', track: 'b' })).toBe(1);
+    expect(countdownMedia({ kind: 'soundcloud', user: 'a', track: 'b' })).toBe(true);
+    expect(sameMedia({ kind: 'soundcloud', user: 'a', track: 'b' }, { kind: 'soundcloud', user: 'a', track: 'b', secret: 's-123' })).toBe(true);
+    const list = parseMediaList('https://soundcloud.com/a/b soundcloud.com/c/d');
+    expect(list.media.map((m) => m.kind)).toEqual(['soundcloud', 'soundcloud']);
+  });
+
+  it('plays audio file links on the site too (card SRC3)', () => {
+    for (const ext of ['mp3', 'm4a', 'aac', 'oga', 'opus', 'flac', 'wav', 'MP3']) {
+      expect(parseMediaInput(`https://cdn.example.com/music/track.${ext}?x=1`)).toMatchObject({ kind: 'html5' });
+    }
+    expect(isAudioFileUrl('https://cdn.example.com/a/song.flac')).toBe(true);
+    expect(isAudioFileUrl('https://cdn.example.com/a/movie.mp4')).toBe(false);
+    expect(isAudioFileUrl('not a url')).toBe(false);
+    expect(parseMediaInput('https://example.com/mp3-player')).toMatchObject({ kind: 'page' });
   });
 
   it('treats any other web address as a page to watch with the extension', () => {
