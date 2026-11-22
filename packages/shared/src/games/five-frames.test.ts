@@ -283,7 +283,12 @@ describe('Five Frames levels (FW2)', () => {
 });
 
 describe('Five Frames answer trim (GC1)', async () => {
-  const { createHash } = await import('node:crypto');
+  // FNV-1a over the words: a short fingerprint of every answer, the same on every machine.
+  const hash = (text: string) => {
+    let h = 0x811c9dc5;
+    for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0)!, 0x01000193) >>> 0;
+    return h.toString(16);
+  };
   const { decodeWords, retiredWords } = await import('./five-frames.ts');
   const { RETIRED_FROM_DAY } = await import('./words/retired.ts');
   const lists = {
@@ -299,27 +304,35 @@ describe('Five Frames answer trim (GC1)', async () => {
       for (const lv of LEVELS) out.push(levelAnswer(d, answers, m.BANDS, lang, lv));
       for (const c of CATEGORY_IDS) for (const lv of LEVELS) out.push(categoryAnswer(d, cats[c], lang, c, lv, (m.CATEGORY_BANDS as Record<string, string>)[c]));
     }
-    return { out, answers };
+    return { out };
   };
 
   it('never changes a day before the trim: days 1–24 give the words they gave before it', () => {
     expect(RETIRED_FROM_DAY).toBe(25);
-    // sha256 of every level's and category's answers for days 1–24, taken before the trim.
-    const before = { en: '5ed69ae0dd49fd15', tr: '1ed14ea2d9380481' };
-    for (const lang of ['en', 'tr'] as const) expect(createHash('sha256').update(days(lang, 1, RETIRED_FROM_DAY).out.join(' ')).digest('hex').slice(0, 16), lang).toBe(before[lang]);
+    // The fingerprint of every level's and category's answers for days 1–24, taken before the trim.
+    const before = { en: 'fef59189', tr: '7873b1bb' };
+    for (const lang of ['en', 'tr'] as const) expect(hash(days(lang, 1, RETIRED_FROM_DAY).out.join(' ')), lang).toBe(before[lang]);
   });
 
   it('from the trim on, a retired word is never the answer, yet stays an allowed guess', () => {
     for (const lang of ['en', 'tr'] as const) {
-      const retired = retiredWords(lang);
-      expect(retired.size).toBeGreaterThan(0);
+      expect(retiredWords(lang, 'daily').size).toBeGreaterThan(0);
       const m = lists[lang];
-      const { allowed } = decodeWords(m.WORDS, m.ANSWERS);
-      for (const w of retired) expect(allowed.has(w), `${lang} ${w} allowed`).toBe(true);
-      const { out, answers } = days(lang, RETIRED_FROM_DAY, RETIRED_FROM_DAY + 400);
-      expect(out.filter((w) => retired.has(w))).toEqual([]);
+      const { allowed, answers } = decodeWords(m.WORDS, m.ANSWERS);
+      const cats = decodeCategories(m.CATEGORIES);
+      for (const w of retiredWords(lang, 'daily')) expect(answers.includes(w) && allowed.has(w), `${lang} ${w}`).toBe(true);
+      for (const c of CATEGORY_IDS) {
+        for (const w of retiredWords(lang, c)) expect(cats[c].includes(w), `${lang} ${c} ${w}`).toBe(true);
+        // A category keeps enough words for three weeks without a repeat.
+        expect(cats[c].filter((w) => !retiredWords(lang, c).has(w)).length, `${lang} ${c}`).toBeGreaterThanOrEqual(21);
+      }
+      // Each list's own retired words never come (a word retired from the daily list may still be a country's name).
+      for (let d = RETIRED_FROM_DAY; d < RETIRED_FROM_DAY + 400; d++) {
+        for (const lv of LEVELS) expect(retiredWords(lang, 'daily').has(levelAnswer(d, answers, m.BANDS, lang, lv)), `${lang} day ${d} ${lv}`).toBe(false);
+        for (const c of CATEGORY_IDS) for (const lv of LEVELS) expect(retiredWords(lang, c).has(categoryAnswer(d, cats[c], lang, c, lv, (m.CATEGORY_BANDS as Record<string, string>)[c])), `${lang} ${c} day ${d}`).toBe(false);
+      }
       // A trim, not a purge.
-      expect(answers.filter((w) => retired.has(w)).length / answers.length).toBeLessThan(0.16);
+      expect(retiredWords(lang, 'daily').size / answers.length).toBeLessThan(0.16);
     }
   });
 });

@@ -107,23 +107,27 @@ const LANG_SEED: Record<Lang, number> = { en: 0x5eed_0001, tr: 0x5eed_0002 };
  * The answer of a day: the list shuffled with a fixed seed, one word a day, a new shuffle every time the list runs
  * out (so every word comes once per round). Days before day 1 count as day 1.
  *
- * GC1 (owner, 22 Nov 2026): from `RETIRED_FROM_DAY` on, a list that holds a retired word (`./words/retired.ts`:
- * obscure, odd or crude answers) plays without it, as a fresh walk that starts on that day. Every earlier day keeps
- * its word, because it is still drawn from the whole list; the retired words stay allowed guesses.
+ * GC1 (owner, 22 Nov 2026): from `RETIRED_FROM_DAY` on, a list given its retired words (`retiredWords`, from
+ * `./words/retired.ts`: obscure, odd or crude answers) plays without them, as a fresh walk that starts on that day.
+ * Every earlier day keeps its word, because it is still drawn from the whole list; retired words stay allowed guesses.
  */
-export function answerFor(day: number, answers: readonly string[], lang: Lang, salt = 0): string {
+export function answerFor(day: number, answers: readonly string[], lang: Lang, salt = 0, retired?: ReadonlySet<string>): string {
   if (!answers.length) throw new Error('no answers');
-  if (day >= RETIRED_FROM_DAY) {
-    const retired = retiredWords(lang);
+  if (retired?.size && day >= RETIRED_FROM_DAY) {
     const kept = answers.filter((w) => !retired.has(w));
     if (kept.length && kept.length < answers.length) return walk(day - RETIRED_FROM_DAY + 1, kept, lang, salt + RETIRED_SALT);
   }
   return walk(day, answers, lang, salt);
 }
 
-const retiredSets: Partial<Record<Lang, Set<string>>> = {};
-/** The retired answers of a language (words separated by spaces in `RETIRED`), unpacked once. */
-export const retiredWords = (lang: Lang): Set<string> => (retiredSets[lang] ??= new Set(RETIRED[lang].split(' ').filter(Boolean)));
+const retiredSets = new Map<string, Set<string>>();
+/** The retired answers of the daily word (`daily`) or of a category in a language (`RETIRED`, words split by spaces). */
+export function retiredWords(lang: Lang, list: 'daily' | Category): ReadonlySet<string> {
+  const key = `${lang}:${list}`;
+  let set = retiredSets.get(key);
+  if (!set) retiredSets.set(key, (set = new Set((RETIRED[lang][list] ?? '').split(' ').filter(Boolean))));
+  return set;
+}
 /** A walk after the trim gets its own shuffle (so it does not replay the old order's start). */
 const RETIRED_SALT = 31_337;
 
@@ -165,7 +169,7 @@ export function levelWords(words: readonly string[], bands: string | undefined, 
 
 /** The answer of a day at a level (the same for everyone at that level). */
 export function levelAnswer(day: number, answers: readonly string[], bands: string | undefined, lang: Lang, level: Level): string {
-  return answerFor(day, levelWords(answers, bands, level), lang, levelSalt(level));
+  return answerFor(day, levelWords(answers, bands, level), lang, levelSalt(level), retiredWords(lang, 'daily'));
 }
 
 // ---- Categories (card FW1): a daily word from one list (countries, cities, …), the category shown as the hint ----
@@ -181,7 +185,7 @@ const categorySalt = (cat: Category): number => (CATEGORY_IDS.indexOf(cat) + 1) 
 
 /** The answer of a day in a category (the same for everyone, like the daily word); FW2: at a level (bands per word). */
 export function categoryAnswer(day: number, words: readonly string[], lang: Lang, cat: Category, level: Level = 'mixed', bands?: string): string {
-  return answerFor(day, levelWords(words, bands, level), lang, categorySalt(cat) + (level === 'mixed' ? 0 : levelSalt(level) + 3));
+  return answerFor(day, levelWords(words, bands, level), lang, categorySalt(cat) + (level === 'mixed' ? 0 : levelSalt(level) + 3), retiredWords(lang, cat));
 }
 
 /** Unpacks a word module's CATEGORIES (five letters each, glued together). A missing category is an empty list. */

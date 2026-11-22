@@ -1753,6 +1753,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`GUESS_SIZE` 60, `CATEGORY_SIZE` 70, `BAND_SIZE` 20 / 35; country and city names only count inside their category).
   Turkish keeps the subtitle filter (no permissive Turkish frequency list). `python3 scripts/words/build-words.py
   --check` stays the CI guard. Lab `fiveFrames.category` takes the new ids too.
+  **GC1 word trim (22 Nov 2026):** `words/retired.ts` (`RETIRED[lang][daily | <category>]`, `RETIRED_FROM_DAY` 25)
+  names obscure, odd and crude answers (EN 140 daily + 7 cities, TR 41 daily + 11 in categories); the words stay in
+  the lists and stay allowed guesses. `answerFor(…, retired)`: from day 25 a list with retired words plays a fresh walk
+  over the rest (`RETIRED_SALT`), days 1–24 keep drawing from the whole list, so no past day moves; `levelAnswer` /
+  `categoryAnswer` pass `retiredWords(lang, list)`; the Duel's practice words skip them too. `retired.ts` is frozen from
+  day 25 on (a later trim needs a second trim day). Test `five-frames.test.ts` "Five Frames answer trim (GC1)" (a
+  fingerprint of days 1–24 from before the change; 400 days from 25 without a retired word; categories keep ≥ 21).
+  Lab `fiveFrames.day` (arg 3 = 25 Nov) shows a day after the trim. Review: `docs/internal/design/games/five-frames-word-trim.md`.
   **⚔️ Five Frames Duel (card FFDUEL, `docs/internal/design/games/five-frames-duel.md`):** room kind `duel`, its own
   object `Duel` (`apps/server/src/duel.ts`, binding `DUELS`, migration `v14`, `/api/duel/:id/ws`) on the Sea pattern:
   the word and every guess live only there; each connection's `view` carries my own words, everyone's marks (`score`),
