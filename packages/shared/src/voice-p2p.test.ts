@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Member, Signal } from './protocol.ts';
-import { ASK_AFTER_MS, CONNECT_TIMEOUT_MS, P2pVoice } from './voice-p2p.ts';
+import { ASK_AFTER_MS, CONNECT_TIMEOUT_MS, P2pVoice, STUCK_AFTER_MS } from './voice-p2p.ts';
 
 // Card VC2: a quick leave and rejoin of voice left the friend's link "new/new" for good (no camera). No real WebRTC
 // here: a fake connection that only comes up when an offer and the answer made for exactly that offer meet, and a fake
@@ -260,4 +260,30 @@ describe('P2pVoice: leave and rejoin (card VC2)', () => {
     // Never the 15 s watchdog: the ask (or the returning list) rebuilds it within a few seconds.
     expect(slowest).toBeLessThan(CONNECT_TIMEOUT_MS);
   });
+
+  it('CI7: my answer is for a connection the offerer dropped (theirs: none, mine: new): I ask again, no 15 s wait', async () => {
+    const { room, alex, sam } = await pair();
+    // Sam leaves and joins again, the room's lists never show it; Sam waits for Alex's offer.
+    room.quiet = true;
+    sam.leave();
+    await sam.join();
+    room.quiet = false;
+    // Alex calls (as after an ask); Sam answers, but Alex has already dropped that connection and makes no other call
+    // (the order CI's "flash join" rounds ended in: Sam "new/new", Alex none).
+    (alex as unknown as { asked(from: string): void }).asked('b');
+    await settle(room.delay + 1);
+    (alex as unknown as { close(id: string): void }).close('b');
+    await settle(room.delay * 2);
+    expect(sam.peerStates()).toEqual([{ id: 'a', state: 'new', ice: 'new' }]);
+    expect(alex.peerStates()).toEqual([]);
+    // Sam asks once its connection has not started for STUCK_AFTER_MS; Alex calls again and they connect.
+    let waited = 0;
+    while (!room.linked() && waited < CONNECT_TIMEOUT_MS) {
+      await settle(250);
+      waited += 250;
+    }
+    expect(room.linked()).toBe(true);
+    expect(waited).toBeLessThan(STUCK_AFTER_MS + 1000);
+  });
 });
+

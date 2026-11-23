@@ -83,3 +83,19 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
 - site · iPhone N sideways with a video: "Watch fullscreen" shows and takes a tap: [44901599286](https://github.com/alperenakturk/screen-with-me/actions/runs/44901599286/job/136861769049)
 - games · phone: a tap in another corner zooms into that quarter: [44898488180](https://github.com/alperenakturk/screen-with-me/actions/runs/44898488180/job/136829352635)
 - games-more · tabup/en/backgammon: nothing lies over a control (every tap lands): [44893228421](https://github.com/alperenakturk/screen-with-me/actions/runs/44893228421/job/136814461792)
+
+<!-- Fixes: written by hand, kept by scripts/ci-flakes.mjs -->
+## Fixes
+
+- **e2e · voice-rejoin "round N (Sam rejoins, a flash join first): both cameras move again"** (card CI7, 23 Nov 2026;
+  failed in 45156874620, 45162408312, 45165954321, 45167415936, passed on rerun, 20/20 locally even at 8× CPU
+  throttling). Every failure ended the same way: the rejoining side held a connection still `new/new`, the other side
+  none and no call coming, so only the 15 s watchdog rebuilt it (the round allows 10 s). The answerer only asked for a
+  new offer when it held **no** connection; it now also asks when the connection it answered has not started after
+  `STUCK_AFTER_MS` (5 s): `voice-p2p.ts` `waitOffer`, test "CI7: my answer is for a connection the offerer dropped".
+  The harness now prints both sides' connection and voice-message log on a failed round, and takes `CPU=<rate>`.
+- **games-more · frame-owner "Sam: still playing while Alex's cameras hold Alex's frame"** (CI7; failed once in
+  45161708221, with "after the cameras, the video plays at the room's time" and "Sam: still has the YouTube player").
+  The first was one look after a fixed 1 s wait, the last one look at once while Sam's player was still loading: both
+  now wait for the state (Sam's video time moves on by a second; Sam's YouTube player within 10 s), and a failure
+  prints Sam's frame, the room's state and the video. Not reproduced locally at 4× CPU throttling.
