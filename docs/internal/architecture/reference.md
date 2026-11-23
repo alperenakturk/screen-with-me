@@ -3595,7 +3595,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     (`checks` job) fails a harness / e2e file that has more fixed waits over 300 ms (a polling loop's step is not one) (`waitForTimeout(n)`, `wait(n)`,
     `sleep(n)`, `setTimeout(r, n)`) than its count in `scripts/check-waits-baseline.json` (a ratchet: 997 waits in 166
     files when it came in; `--update` lowers the counts, never raises them); a wait that is right on purpose (nothing may
-    happen for a while) says so with `// wait-ok: <why>` on its line or the line above. `scripts/ci-flakes.mjs` reads the
+    happen for a while) says so with `// wait-ok: <why>` on its line or the line above. A PR fails only for waits it adds (a file may keep its count on the PR's base: a PR that merged without the check never fails the others); on main it only warns. `scripts/ci-flakes.mjs` reads the
     last days of "Tests" runs (every attempt), takes the first `FAIL` / `::error` lines of each failed job's log and writes
     `docs/internal/ci-flakes.md`: the repeat offenders and whether the same commit passed elsewhere (flaky) or not; the
     "CI flakes" workflow runs it daily as a summary + artifact (read-only). Fixes of the first round: `games-shorts`,
