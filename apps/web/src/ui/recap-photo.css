@@ -331,3 +331,20 @@
   right: 6px;
   z-index: 2;
 }
+
+/* The show's own head, filmstrip and scene buttons step aside for the photo (mute, back and close stay). */
+.rc-stage.rc-photo .rc-head,
+.rc-stage.rc-photo .rc-strip,
+.rc-stage.rc-photo .rc-prev,
+.rc-stage.rc-photo .rc-next,
+.rc-stage.rc-photo .rc-pause,
+.rc-stage.rc-photo .rc-step {
+  display: none;
+}
+
+/* While the picture is live (get ready, 3 · 2 · 1) the floating camera window gives way: the photo shows every camera
+   itself. Faded, not removed, so its videos keep playing. */
+html.rp-shooting #voice-cams {
+  opacity: 0;
+  pointer-events: none;
+}

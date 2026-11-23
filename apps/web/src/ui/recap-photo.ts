@@ -245,7 +245,7 @@ async function shutter(): Promise<void> {
 
 /** Starts the photo scene in `options.box`; null when fewer than 2 people would be in it (the show ends at the poster). */
 export function startPhoto(options: PhotoOptions): PhotoScene | null {
-  if (options.people().length < PHOTO_MIN_PEOPLE) return null;
+  if (options.people().filter((m) => !m.tv).length < PHOTO_MIN_PEOPLE) return null;
   const k = tx();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phone = isPhoneLayout();
@@ -467,6 +467,7 @@ export function startPhoto(options: PhotoOptions): PhotoScene | null {
     picker.hidden = p !== 'ready';
     ring.hidden = smile.hidden = p !== 'count';
     keep.hidden = p !== 'done';
+    document.documentElement.classList.toggle('rp-shooting', p === 'ready' || p === 'count');
     if (p === 'ready') drawButtons();
     if (p === 'count') lastSecond = -1;
     if (p === 'done' && shotTake !== photo.take) void shoot();
@@ -618,6 +619,7 @@ export function startPhoto(options: PhotoOptions): PhotoScene | null {
       if (closed) return;
       closed = true;
       cancelAnimationFrame(raf);
+      document.documentElement.classList.remove('rp-shooting');
       for (const v of videoEls.values()) v.srcObject = null;
       videoEls.clear();
       if (frozen) for (const b of frozen.frames.values()) b.close();

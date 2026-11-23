@@ -63,6 +63,16 @@ export function shotAt(photo: Pick<RecapPhoto, 'at' | 'take'>): number {
   return photo.at + (photo.take <= 1 ? PHOTO_READY_MS : 0) + PHOTO_COUNT_MS;
 }
 
+/**
+ * "↻ One more" (server): the next take, or null when it isn't allowed: before this take's shot, past `PHOTO_TAKES`,
+ * or within `PHOTO_AGAIN_GAP_MS` of the last one. The new take skips get ready: its 3 · 2 · 1 starts
+ * `PHOTO_AGAIN_LEAD_MS` from now, so every browser has it in time.
+ */
+export function nextTake(photo: Pick<RecapPhoto, 'at' | 'take'>, now: number, lastAgain: number): RecapPhoto | null {
+  if (photo.take >= PHOTO_TAKES || now < shotAt(photo) || now - lastAgain < PHOTO_AGAIN_GAP_MS) return null;
+  return { at: now + PHOTO_AGAIN_LEAD_MS, take: photo.take + 1 };
+}
+
 export type PhotoPhase = 'wait' | 'ready' | 'count' | 'done';
 /** Where a take is at server time `now`. */
 export function photoPhase(photo: Pick<RecapPhoto, 'at' | 'take'>, now: number): PhotoPhase {
@@ -311,14 +321,17 @@ export interface PhotoMember {
   id: string;
   name: string;
   avatar?: string;
+  /** A paired TV is its person on another screen: never a second spot. */
+  tv?: boolean;
 }
 
 /**
- * The people in the frame, in join order: "🚫 Not me" leaves no trace (no spot, no name). The first
- * `PHOTO_MAX_SPOTS` get spots; the rest are named on one line.
+ * The people in the frame, in the room's people order (the same list in every browser, so every copy agrees):
+ * "🚫 Not me" leaves no trace (no spot, no name), a paired TV is not a person. The first `PHOTO_MAX_SPOTS` get spots;
+ * the rest are named on one line.
  */
 export function framePeople<T extends PhotoMember>(members: T[], poseOf: (m: T) => PhotoPose): { spots: Array<T & { pose: PhotoPose }>; also: string[] } {
-  const inFrame = members.map((m) => ({ ...m, pose: poseOf(m) })).filter((m) => m.pose !== 'out');
+  const inFrame = members.filter((m) => !m.tv).map((m) => ({ ...m, pose: poseOf(m) })).filter((m) => m.pose !== 'out');
   return { spots: inFrame.slice(0, PHOTO_MAX_SPOTS), also: inFrame.slice(PHOTO_MAX_SPOTS).map((m) => m.name) };
 }
 

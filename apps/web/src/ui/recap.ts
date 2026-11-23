@@ -447,6 +447,8 @@ export function watchStage(live: () => boolean, fix: () => void): void {
 }
 
 let current: Stage | null = null;
+/** Card RC3: the running room show's link to the room (Test Lab `recap.photo room`). */
+let photoRoom: PhotoRoom | null = null;
 export function currentStage(): Stage | null {
   return current;
 }
@@ -642,6 +644,7 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
   function close(): void {
     if (current !== handle) return;
     current = null;
+    photoRoom = null;
     clearTimeout(timer);
     music.stop();
     photoScene?.close();
@@ -683,6 +686,7 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
     state: () => ({ scene: sceneNow(), scenes: facts.length, kind: facts[Math.max(0, sceneNow())]!.kind, paused, mine: mine !== null, music: !music.muted, level: (RECAP_MUSIC_LEVEL * soundVolume()) / 100, sign: signState(), visible: onScreen() }),
   };
   current = handle;
+  photoRoom = options.mode === 'room' ? (options.photo ?? null) : null;
   box.classList.add('rc-on');
   if (options.mode === 'room') {
     // RC4: a game over the video steps aside (recap.css); while it runs the stage is kept on screen.
@@ -802,10 +806,16 @@ debugHooks.register('recapPhoto', () => ({
       tab: 'screen',
       title: { en: 'Recap: group photo preview', tr: 'Özet: grup fotoğrafı önizleme' },
       help: {
-        en: 'Opens the group photo scene alone in the video\'s place with made-up people and test-pattern cameras (every third person without one). Words: a number of people (2–15), premiere / lanterns / scrapbook, avatars (no cameras), now (straight to the 3 · 2 · 1), out (I pick Not me), close. Nothing goes to the room.',
-        tr: 'Grup fotoğrafı sahnesini, uydurma kişiler ve test desenli kameralarla (her üç kişiden birinin kamerası yok) videonun yerinde yalnız açar. Sözcükler: kişi sayısı (2–15), premiere / lanterns / scrapbook, avatars (kamera yok), now (doğrudan 3 · 2 · 1), out (Ben yokum seçerim), close. Odaya hiçbir şey gitmez.',
+        en: 'Opens the group photo scene alone in the video\'s place with made-up people and test-pattern cameras (every third person without one). Words: a number of people (2–15), premiere / lanterns / scrapbook, avatars (no cameras), now (straight to the 3 · 2 · 1), out (I pick Not me), close. Nothing goes to the room, except with room: the running show\'s photo starts now for everyone (local lab server).',
+        tr: 'Grup fotoğrafı sahnesini, uydurma kişiler ve test desenli kameralarla (her üç kişiden birinin kamerası yok) videonun yerinde yalnız açar. Sözcükler: kişi sayısı (2–15), premiere / lanterns / scrapbook, avatars (kamera yok), now (doğrudan 3 · 2 · 1), out (Ben yokum seçerim), close. Odaya hiçbir şey gitmez; room ile açık gösterinin fotoğrafı herkes için hemen başlar (yerel test sunucusu).',
       },
       run: async (arg?: string) => {
+        // `room`: the running show's photo starts now for everyone (a local lab server only).
+        if (/\broom\b/.test(arg ?? '')) {
+          if (!photoRoom) return 'no room show running';
+          photoRoom.send({ t: 'lab', op: 'recap-photo' });
+          return 'asked';
+        }
         const m = await photoChunk();
         const box = document.querySelector<HTMLElement>('.player-wrap');
         if (!m || !box) return 'no video place';

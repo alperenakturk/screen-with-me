@@ -4877,7 +4877,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           renderRecap();
         },
         // Card RC3: the group photo after the poster, drawn from the cameras this browser shows.
-        photo: { room: () => roomSettings.name, people: () => members.map((x) => ({ ...x, name: displayName(x) })), me: () => myId, cams: () => seatCams, shell: isShell, send },
+        photo: { room: () => roomSettings.name, people: () => members, me: () => myId, cams: () => seatCams, shell: isShell, send },
       });
       keepRecapInView();
     });

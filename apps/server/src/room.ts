@@ -53,7 +53,7 @@ import { applyRoomAction, freshItem, freshRoom, initialRoom, setItemTitle, TITLE
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
 import { applyHand, publicHand, type HandState } from '@swm/shared/hand-sync';
 import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateAnswer, type RatePerson } from '@swm/shared/film-rate';
-import { PHOTO_AFTER_POSTER_MS, PHOTO_AGAIN_GAP_MS, PHOTO_AGAIN_LEAD_MS, PHOTO_POSE_GAP_MS, PHOTO_TAKES, shotAt, type PhotoPose, type RecapPhoto } from '@swm/shared/recap-photo';
+import { nextTake, PHOTO_AFTER_POSTER_MS, PHOTO_POSE_GAP_MS, type PhotoPose, type RecapPhoto } from '@swm/shared/recap-photo';
 import { chooseFacts, freshRecaps, RECAP_ASK_GAP_MS, RECAP_COUNTDOWN_MS, RECAP_SCENE_MS, RECAP_READY_MS, RECAP_MAX_AGE_MS, recapShowEnd, RECAPS_KEEP, RECAPS_KEEP_SAVED, SESSION_GAP_MS, StatsTracker, type Recap, type RecapShow, type StatsData } from '@swm/shared/recap';
 import { PollHub, readCapped } from './fallback.ts';
 import { IP_HEADER, ROOM_HEADER } from './ip.ts';
@@ -747,6 +747,16 @@ export class Room extends DurableObject<Env> {
           this.tellRecapStatus(true);
           return;
         }
+        if (message.op === 'recap-photo') {
+          // RC3: the running show's group photo starts now (get ready, then the 3 · 2 · 1), skipping the scenes.
+          const show = this.liveRecapShow();
+          if (!show?.photo) return;
+          show.photo = { at: Date.now() + 500, take: show.photo.take };
+          await this.ctx.storage.put('recapShow', this.recapShow);
+          this.broadcast({ t: 'recap-photo', photo: this.publicPhoto(show.photo) });
+          await this.scheduleAlarm();
+          return;
+        }
         if (message.op === 'chat-fill') {
           // CH1: 250 numbered messages at once (lab only), to check that a long chat stays and pages back in.
           const base = this.chatStore.count;
@@ -985,11 +995,11 @@ export class Room extends DurableObject<Env> {
       case 'recap-photo-again': {
         // Card RC3: "↻ One more" (anyone): after this take's shot, at most `PHOTO_TAKES` per show, one per 20 s.
         const show = this.liveRecapShow();
-        const photo = show?.photo;
         const now = Date.now();
-        if (!show || !photo || photo.take >= PHOTO_TAKES || now < shotAt(photo) || now - this.photoAgainAt < PHOTO_AGAIN_GAP_MS) return;
+        const next = show?.photo ? nextTake(show.photo, now, this.photoAgainAt) : null;
+        if (!show || !next) return;
         this.photoAgainAt = now;
-        show.photo = { at: now + PHOTO_AGAIN_LEAD_MS, take: photo.take + 1 };
+        show.photo = next;
         await this.ctx.storage.put('recapShow', this.recapShow);
         this.broadcast({ t: 'recap-photo', photo: this.publicPhoto(show.photo) });
         await this.scheduleAlarm();

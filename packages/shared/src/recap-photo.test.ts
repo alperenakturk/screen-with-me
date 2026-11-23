@@ -8,6 +8,9 @@ import {
   framePeople,
   isPhotoDesign,
   isPhotoPose,
+  nextTake,
+  PHOTO_AGAIN_GAP_MS,
+  PHOTO_AGAIN_LEAD_MS,
   PHOTO_COUNT_MS,
   PHOTO_DEFAULT_DESIGN,
   PHOTO_DEFAULT_POSE,
@@ -112,6 +115,19 @@ describe('recap photo rules', () => {
     const again = { at: 5000, take: 2 };
     expect(photoPhase(again, 5000)).toBe('count');
     expect(shotAt(again)).toBe(5000 + PHOTO_COUNT_MS);
+  });
+
+  it('"↻ One more": after the shot, at most 3 takes, one per 20 s', () => {
+    const p1 = { at: 0, take: 1 };
+    const shot = shotAt(p1);
+    expect(nextTake(p1, shot - 1, 0)).toBeNull();
+    const p2 = nextTake(p1, shot + 30_000, 0)!;
+    expect(p2).toEqual({ at: shot + 30_000 + PHOTO_AGAIN_LEAD_MS, take: 2 });
+    expect(nextTake(p2, shotAt(p2) + 1, shot + 30_000)).toBeNull();
+    const t3 = shot + 30_000 + PHOTO_AGAIN_GAP_MS;
+    const p3 = nextTake(p2, t3, shot + 30_000)!;
+    expect(p3.take).toBe(3);
+    expect(nextTake(p3, shotAt(p3) + PHOTO_AGAIN_GAP_MS * 2, t3)).toBeNull();
   });
 
   it('"Not me" leaves no spot and no name; past 12 a line names the rest', () => {
