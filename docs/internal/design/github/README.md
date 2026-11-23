@@ -1,6 +1,6 @@
 # GitHub page art (card GH)
 
-Design session, 4 Nov 2026, for the now-public repo. The art is in the D1 "night gold" style: the logo, the Sidelit
+Design session, 4 Nov 2026, for the now-public repo. The art is in the D1 "night gold" style: the logo, the Seatlit
 wordmark, the slogan, and Glowbeam shining on the home page's laptop, tablet and phone (card 15c scene).
 
 | File | Size | Use |
@@ -17,9 +17,9 @@ outside files. This was checked in Chromium through an `<img>` on a white page a
 
 **README snippet** (lane A):
 ```html
-<p align="center"><img src="docs/internal/design/github/banner-en.svg" width="100%" alt="Sidelit: Different screens, same moment."></p>
+<p align="center"><img src="docs/internal/design/github/banner-en.svg" width="100%" alt="Seatlit: Different screens, same moment."></p>
 ```
-In `README.tr.md`, use `banner-tr.svg` with the alt text "Sidelit: Ayrı ekranlar, aynı an.". If a renderer ever drops
+In `README.tr.md`, use `banner-tr.svg` with the alt text "Seatlit: Ayrı ekranlar, aynı an.". If a renderer ever drops
 the SVG, point `src` at the `@2x.png` instead.
 
 **Words:** the English slogan is the site's own home page line, "Different screens, same moment.". The card's brief

@@ -13,5 +13,5 @@ link pasted in the form. No voice needed; each scene shows for a few seconds. Ne
 5. **Queue** (10 s): the queue rows with the YouTube titles and thumbnails, unmodified.
 6. **Privacy policy** (20 s): open Privacy from the room's ⋯ More; scroll to "YouTube search": the YouTube API Services,
    the Google Privacy Policy link, how long answers are kept.
-7. **Terms** (10 s): `terms.html`, the YouTube line ("By playing or searching YouTube videos in Sidelit you agree to…").
+7. **Terms** (10 s): `terms.html`, the YouTube line ("By playing or searching YouTube videos in Seatlit you agree to…").
 8. **Phone** (20 s, optional): the same search on a phone, the result list with the logo line.

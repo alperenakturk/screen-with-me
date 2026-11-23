@@ -2,7 +2,7 @@
 
 _The owner's request (17 Nov 2026, via the Planner): a bigger, clearer picker for what to watch, with large tiles and
 category chips. Another product has one; **nothing here copies its look**: the colours, glyphs, layout and mascot are
-Sidelit's own (themes in `apps/web/src/styles.css`, logo / Glowbeam in `logo-sidelit.md`). It replaces today's ⠿
+Seatlit's own (themes in `apps/web/src/styles.css`, logo / Glowbeam in `logo-sidelit.md`). It replaces today's ⠿
 popover (card SRC1, `ui/sources.ts`); it adds no new source. Sketches: `source-picker/a-computer.svg`,
 `source-picker/a-phone.svg` (option A, Night theme); `b-computer.svg`, `c-computer.svg` (options B and C, made by
 `source-picker-sketches.mjs`)._
@@ -46,7 +46,7 @@ Only sources that work today or have a card. No DRM service, no service name tha
   feature that really uses the service). No brand colours, no lookalike shapes (the YouTube tile is a lens, never a red
   rounded play button).
 - The linked YouTube logo stays where YTQ1 put it: next to the YouTube results and the feed window, where the API's
-  content appears. The picker never sits next to the word "Sidelit" as if the brands were ours.
+  content appears. The picker never sits next to the word "Seatlit" as if the brands were ours.
 
 ### Where it opens
 - **⠿ beside the box** (computer room, the phone's 🔍 Search tab) and the empty room's **"🔍 Search a video" / "🔍
