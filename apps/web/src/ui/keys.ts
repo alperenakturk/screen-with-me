@@ -130,12 +130,20 @@ export function setReadyBox(box: HTMLInputElement): void {
 }
 
 /**
+ * Card SET1b: the search box gives the focus up while nothing is typed in it, so the room's keys (Space, arrows, T)
+ * work without a click: a video started (room.ts `applyState`) or a game opened (`addGameKeys`).
+ */
+export function releaseReadyBox(): void {
+  if (readyBox && document.activeElement === readyBox && !readyBox.value) readyBox.blur();
+}
+
+/**
  * A game takes its keys while it is open; returns the cleanup (call it when the game closes). Card SET1: a game that
  * opens while that search box holds the focus with nothing typed in it takes the focus away from it, so its letters
  * reach the game (someone else may start a word game before I click anything).
  */
 export function addGameKeys(game: GameKeys): () => void {
-  if (readyBox && document.activeElement === readyBox && !readyBox.value) readyBox.blur();
+  releaseReadyBox();
   games.push(game);
   return () => {
     const at = games.indexOf(game);
