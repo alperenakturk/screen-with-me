@@ -777,6 +777,31 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   active frame and the film is not playing: `{t:'ready', ready:false, ad:true}`: the server does not make the room
   wait, the member gets `ad: true` ("📺 reklamda"), cleared when the film comes (the site also clears it when
   closing). Test: film-server `/popup` `/redirect` `/preroll` (`FILM_AD`).
+- **Following a film that moved (card EXT9-1):** film sites often move to a new address and redirect the old one
+  (often to another domain). Before EXT9-1 the background closed the overlay on any cross-site address change that
+  wasn't an ad redirect, and the overlay's site compared only the tab's own address with the room's (`samePage`), so a
+  redirected film showed "Go to the film" forever (the owner's "page not found" evening, 23 Nov 2026; mixed extension
+  versions were not the cause: 0.9.97.70 → current follow each other, `scripts/harness/embed/mixed.mjs`). Now
+  `site-go` / `navigate` call `sendTo()`: for `ARRIVE_MS` (15 s, until the first click on the film page) every address
+  change of the tab is that address arriving: `Shell.landed` follows it, `Shell.site` moves to the new site, the
+  overlay stays. `pushPage` adds `via` (the address we sent the tab to) while the tab is on the landed path; the site's
+  `onRoomPage(url, via, roomUrl)` takes it as the room's film. `caps.version` (the extension's version) tells the
+  overlay an old extension (no version) is in it: after "Go to the film" for the same item the card says
+  `extensionFollow` ("update the extension") instead of the same button again; before that, the card says
+  `extensionOld` when the extension is older (in the overlay: no `caps.version`; on the site: `ext-update.ts` sets
+  `<html data-swm-ext-old>`, `extensionIsOld()`): an old build still closes the overlay on a cross-site redirect. No protocol change, no new message
+  (optional fields only). Test Lab `ext.follow`; film-server `/hop` (302 → `127.0.0.3`); harness
+  `node scripts/harness/embed/mixed.mjs <old-build-dist> [new-build-dist]` (two Chromes, Alex old, Sam new).
+  **EXT9-1b, the contract number:** `EXT_COMPAT` (`packages/shared/src/shell.ts`) moves only when the site needs
+  something an older extension doesn't do (1 = follows a moved film); never per release. The bridge marks
+  `<html data-swm-compat data-swm-store>` (`store` = the manifest has `update_url`, a Web Store install; `fromStore()`
+  in `store.ts`), the overlay sends `caps.compat` / `caps.store`. `ext-update.ts`: a lower contract → the dot, the
+  bubble (once per contract, `extUpdateSeen` = `c<n>`) and the film card's notes, worded "Chrome updates it by itself"
+  for a store install (`extUpdateStore`, `extensionOldStore`, `extensionFollowStore`); the same contract with an older
+  release → nothing for a store install, only the quiet dot for an unpacked one. CI (`e2e` job, "Site against the
+  previous release's extension"): `scripts/harness/embed/prev-extension.mjs` builds the highest `v*` tag's extension and
+  this one (development builds retargeted to the local server), `mixed.mjs` runs the site against both. Harness
+  `ext-update/run.cjs` covers the wording rules.
 - **Manual video pick (0.9.60, extension `picker.ts`):** in the shell "🎯 Video seç" → the overlay becomes a strip
   (`peek = 'pick'`), every frame draws a "Bunu senkronla" button over its videos (closed shadow DOM); the chosen video
   becomes `picked` in its frame (score `PICKED_SCORE`, synced even if short), the old video stops, another frame's

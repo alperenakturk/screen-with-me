@@ -16,6 +16,7 @@
 //   /redirect     ilk tıklamada sekmeyi başka siteye götürür ("Filme geri dön" testi)
 //   /preroll      önce kısa bir "reklam" videosu, bitince aynı <video>'da film ("reklamda" testi; FILM_AD gerekir)
 //   /ad           reklam sayfası (127.0.0.2'den açılır)
+//   /hop          302 to the same film on another site (127.0.0.3), like a film site that moved its address (EXT9-1)
 //
 // İnternetsiz ortamda: FILM_VIDEO=/yol/video.webm verilirse video oradan (/video.webm) sunulur.
 // Video: Big Buck Bunny (CC BY 3.0, Blender Foundation), Wikimedia Commons.
@@ -129,6 +130,7 @@ createServer((req, res) => {
   if (path === '/redirect') return send(res, 200, redirect);
   if (path === '/preroll') return send(res, 200, preroll);
   if (path === '/ad') return send(res, 200, adPage);
+  if (path === '/hop') return send(res, 302, '', { location: 'http://127.0.0.3:5299/film?from=hop' });
   if (path === '/deny') return send(res, 200, film('Yasaklı sayfa (X-Frame-Options)'), { 'x-frame-options': 'DENY' });
   if (path === '/deny-nested') return send(res, 200, nestedPage('Yasaklı sayfa, iç içe oynatıcı'), { 'x-frame-options': 'DENY' });
   if (path === '/csp') return send(res, 200, film('Yasaklı sayfa (CSP)'), { 'content-security-policy': "frame-ancestors 'none'" });

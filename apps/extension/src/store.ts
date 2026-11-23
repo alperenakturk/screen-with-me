@@ -68,3 +68,12 @@ async function merge(entries: StoreEntries): Promise<void> {
   // Sadece değişen anahtarlar yazılır: başka bir sayfanın aynı anda yazdığı başka ayarları ezmez.
   if (Object.keys(changed).length) await chrome.storage.local.set(changed).catch(() => {});
 }
+
+/**
+ * Card EXT9-1b: installed from the Chrome Web Store (Chrome updates it by itself) or unpacked from our zip. A store
+ * install's manifest carries `update_url`; an unpacked one has none (content scripts can read the manifest, unlike
+ * `chrome.management`).
+ */
+export function fromStore(): boolean {
+  return 'update_url' in chrome.runtime.getManifest();
+}

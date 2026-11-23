@@ -37,6 +37,12 @@ const extBubble = (page) =>
     return { dx: Math.abs(r.left + r.width / 2 - (l.left + l.width / 2)), gap: Math.min(Math.abs(r.bottom - l.top), Math.abs(r.top - l.bottom)) };
   });
 
+/** The site's own EXT_COMPAT, read from the built source of the shared module (no import in a .cjs harness). */
+async function page0Compat() {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../../packages/shared/src/shell.ts'), 'utf8');
+  return Number(/export const EXT_COMPAT = (\d+)/.exec(src)[1]);
+}
+
 (async () => {
   const browser = await chromium.launch();
 
@@ -87,6 +93,34 @@ const extBubble = (page) =>
     check((await page.evaluate(() => window.__ext)) === 0, 'phone: no bubble pointing at a hidden link');
     check((await page.evaluate(() => localStorage.getItem('extUpdateSeen'))) === null, 'phone: the version is not marked as seen');
     await ctx.close();
+  }
+
+  // 4. Card EXT9-1b: the contract number decides, not the release number.
+  const mark = (attrs) => (a) => {
+    document.addEventListener('DOMContentLoaded', () => Object.assign(document.documentElement.dataset, a));
+  };
+  const visit = async (attrs) => {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    await ctx.addInitScript(mark(attrs), attrs);
+    const page = await ctx.newPage();
+    await page.goto(SITE + '/');
+    await page.waitForTimeout(4500);
+    const r = await page.evaluate(() => ({
+      dot: !!document.querySelector('.topbar a.nav-link.ext-update'),
+      bubble: [...document.querySelectorAll('.hint-bubble')].map((b) => b.textContent).join(' | '),
+      old: document.documentElement.dataset.swmExtOld === '1',
+    }));
+    await ctx.close();
+    return r;
+  };
+  {
+    const compat = await page0Compat();
+    const storeSame = await visit({ swmExtension: '0.9.90', swmCompat: String(compat), swmStore: '1' });
+    check(!storeSame.dot && !storeSame.bubble && !storeSame.old, 'store install, same contract, older release: nothing said', JSON.stringify(storeSame));
+    const unpackedSame = await visit({ swmExtension: '0.9.90', swmCompat: String(compat) });
+    check(unpackedSame.dot && !unpackedSame.bubble && !unpackedSame.old, 'unpacked, same contract, older release: the quiet dot only, no bubble', JSON.stringify(unpackedSame));
+    const storeOld = await visit({ swmExtension: '0.9.90', swmCompat: String(compat - 1), swmStore: '1' });
+    check(storeOld.dot && /Chrome updates it by itself/.test(storeOld.bubble) && storeOld.old, 'store install, older contract: "Chrome updates it by itself"', JSON.stringify(storeOld));
   }
 
   await browser.close();

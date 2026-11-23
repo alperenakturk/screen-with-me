@@ -35,7 +35,9 @@ const assets = join(dist, 'assets');
 // Card VS2 (23 Nov 2026): the Shorts spare player lives in a lazy chunk (ui/shorts-spare.ts); the room keeps its hooks
 // (the swap in applyState, the next Short's id, the loader), the start timeline's `go` mark and the early YouTube
 // player-code fetch: +0.3 kB, 151.7 kB with CAM5 (both raised it to 152 the same day; still within).
-const BUDGET = { js: 152, css: 38, entryCss: 12 };
+// Card EXT9 (23 Nov 2026): following a film that moved (`via`, `onRoomPage`, the update notes) +0.6 kB and who is on
+// the film page (EXT9-3) +0.2 kB, on top of CAM5 + VS2's 151.7 kB; 152 → 153. The "Not the film?" card is a lazy chunk.
+const BUDGET = { js: 153, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
