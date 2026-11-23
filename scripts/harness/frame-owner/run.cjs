@@ -6,6 +6,9 @@
 //     video again and it plays at the room's time.
 //   - Mixed states: Sam's table in the video's place, Alex's in the 🪟 frame: each frame follows its own owner.
 //   - "Close the video" (⋯ in the rail → ⏏) unloads Alex's video only; Join brings it back.
+//   - Card CAM6: the camera stage in the frame (`cam.frame`) unloads Alex's video only; Join puts the cameras back in
+//     their window and the video plays at the room's time; taking the cameras out releases the frame ("Join in?",
+//     and the camera window keeps clear of its button).
 //   - A YouTube video (fake player): a table in the place leaves no YouTube iframe on Alex's screen.
 //   - The Shorts view: no "Join in?", the frame comes back by itself.
 //
@@ -196,6 +199,44 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   check(await until(() => playing(sam.page), 5000), 'Sam: still playing after Alex closed the video');
   await alex.page.evaluate(() => document.getElementById('frame-join-btn').click());
   check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000), 'Alex: Join in after closing brings the video back');
+
+  // 4b. Card CAM6: the camera stage in the frame (drawn cameras, `cam.frame`) unloads Alex's video only; Join puts the
+  // cameras back in their window and the video plays again in sync; taking the cameras out releases the frame.
+  await until(() => playing(alex.page), 8000);
+  const camOut = await lab(alex.page, 'cam.frame', '3').catch((e) => `error: ${e.message}`);
+  await until(async () => (await frame(alex.page)).owner === 'camera', 5000);
+  const c1 = await frame(alex.page);
+  check(c1.owner === 'camera' && c1.cams && !c1.player && !(await alex.page.evaluate(() => !!document.querySelector('#player video'))), 'Alex: the camera stage in the frame unloads Alex\'s video', { camOut, c1 });
+  // wait-ok: Sam's video keeps going for a while (nothing pauses it).
+  await wait(1000);
+  check((await frame(sam.page)).owner === 'video' && (await playing(sam.page)), 'Sam: still playing while Alex\'s cameras hold Alex\'s frame');
+  await until(() => sam.page.evaluate(() => (document.querySelector('#player video')?.currentTime ?? 0) > 6), 15000);
+  await alex.page.evaluate(() => document.getElementById('frame-join-btn')?.click());
+  // The cameras hold the frame: no prompt is shown, so Join comes from the Test Lab (the same `frameOwner.join()`).
+  if ((await frame(alex.page)).owner === 'camera') await lab(alex.page, 'frame.join');
+  await until(async () => (await frame(alex.page)).owner === 'video', 5000);
+  const c2 = await frame(alex.page);
+  check(c2.owner === 'video' && !c2.cams, 'Alex: Join takes the frame back, the cameras go to their window', c2);
+  await until(() => playing(alex.page), 8000);
+  if (!(await playing(alex.page)) && (await alex.page.evaluate(() => !document.getElementById('autoplay').hidden))) await alex.page.click('#autoplay button');
+  const camSynced = await until(async () => {
+    const [a, b] = await Promise.all([alex.page, sam.page].map((p) => p.evaluate(() => document.querySelector('#player video')?.currentTime ?? -1)));
+    return a > 0 && Math.abs(a - b) < 1.5;
+  }, 12000);
+  check(camSynced, 'Alex: after the cameras, the video plays at the room\'s time (within 1.5 s)');
+  await lab(alex.page, 'cam.frame', '3');
+  await until(async () => (await frame(alex.page)).owner === 'camera', 5000);
+  await lab(alex.page, 'cam.frame', 'off');
+  await until(async () => (await frame(alex.page)).owner !== 'camera', 5000);
+  const c3 = await frame(alex.page);
+  check(c3.owner === 'none' && c3.prompt && !c3.cams, 'Alex: taking the cameras out releases the frame ("Join in?")', c3);
+  const clear = await alex.page.evaluate(() => {
+    const b = document.getElementById('frame-join-btn').getBoundingClientRect();
+    return !!document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('#frame-join-btn');
+  });
+  check(clear, 'Alex: the camera window out of the frame does not cover "Join in"');
+  await alex.page.click('#frame-join-btn');
+  check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000), 'Alex: Join in after the cameras brings the video back');
 
   // 5. YouTube (the fake player): a table in the place leaves no YouTube player on Alex's screen.
   await alex.page.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');

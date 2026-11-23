@@ -591,7 +591,8 @@ jobs:
         run: node scripts/harness/game-window-head/run.cjs http://localhost:8787 http://localhost:5300/video.webm
 
       # Card SLOT1: each person's frame has its own owner (two people: a table in my video's place unloads my video only,
-      # "Join in?" brings it back in sync, mixed owners, "Close the video", YouTube under a table, the Shorts view).
+      # "Join in?" brings it back in sync, mixed owners, "Close the video", the camera stage in the frame (CAM6), YouTube
+      # under a table, the Shorts view).
       - name: Frame owner
         run: node scripts/harness/frame-owner/run.cjs http://localhost:8787 http://localhost:5300/video.webm
 

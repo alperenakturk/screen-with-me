@@ -2518,6 +2518,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   card), `private` (a private line reaches the first of two friends only), `reconnect` (my connection drops while a friend
   writes: back with the same member id, the line arrives), `selfTest` (fails on purpose). A scenario stops at its first ✗
   (the rest "–"), a failed one is a red log line, and it always cleans up (its friends leave, a setting goes back).
+  A scenario that needs a playing video (`withVideo`) starts a fresh sync test when the current one has less than
+  `TEST_RUNWAY_S` (8 s) left at the room's time (`playback().left`): one played past its 12 s end can't play on.
   New scenario: a `Scenario` in `SCENARIOS` with steps that throw on failure (`ctx.until`, `ctx.memo`, `ctx.cleanup`);
   they use only `DebugRoom.lab`, the friends (`FakeFriend.heard` keeps the chat they received) and the page. Harness
   `scripts/harness/lab-scenarios/run.cjs` (in CI).
@@ -3388,10 +3390,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   never claim, the stream keeps its window, and entering the view joins in (`renderShorts` → `apply`), so no prompt
   there; back in the room view a table whose mode is "the video's place" claims again. Owners: games/stage.ts
   (`syncPlaced`, tables in the video's place on a computer or tablet; phones keep their layouts), ui/live-float.ts (a
-  stream I watch), the cameras (`ui/cam-frame.ts`, CAM5: `camFrame()` claims `camera`, never in the Shorts view; `onLost` puts them back in their window). `html[data-frame]` carries the owner for CSS and tests.
-  Lab: `frame.state` (owner, player loaded, prompt shown, item), `frame.close`, `frame.join`. Harness
+  stream I watch), the cameras (`ui/cam-frame.ts`, CAM5 + CAM6: `camFrame()` claims `camera` when the camera stage goes into the
+  frame — 🖼 on its bar, ⛶ (the frame, then the room's fullscreen), or cameras arriving with no video playing — never in
+  the Shorts view or on a phone / the film page (`canFrame`); `onLost` puts them back in their window; 🖼 again or the
+  last camera leaving releases the frame, and the window, back as a free frame, moves off "Join in" (`avoid` →
+  `keepClear`, above the button or below it)). `html[data-frame]` carries the owner for CSS and tests.
+  Lab: `frame.state` (owner, player loaded, prompt shown, `cams`: the camera stage is in my frame, item),
+  `frame.close`, `frame.join`; `cam.frame [n|off]` puts drawn cameras into / out of the frame. Harness
   `frame-owner` (two people: Alex's table in the place unloads Alex's video while Sam keeps playing, 🪟 → Join in →
-  in sync again, mixed owners, Close the video, a YouTube player gone under a table and back after Join).
+  in sync again, mixed owners, Close the video, the camera stage in the frame (Alex unloaded, Sam playing, Join →
+  in sync, cameras out → "Join in?" not covered), a YouTube player gone under a table and back after Join).
 - **One remote (0.9.92.8, owner's picks 2A / 3A / 4A changed on https://claude.ai/artifact/LP8aB9RzKFZh3N6sAkEDvG):**
   on a computer (not the film page, phones or the Shorts view) the toolbar under the video is hidden whenever the
   dock is shown in the window (`.dock-window`); the dock is the only remote: 💬 (only in fullscreen or with the side
