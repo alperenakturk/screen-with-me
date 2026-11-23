@@ -2028,7 +2028,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           $('#kicked').hidden = false;
           break;
         }
-        if (message.code === 'not_host' && roomState) {
+        // Card VS2 follow-up: a play / pause / seek the server refused because it came too fast (`rate_limited`) is
+        // undone like one refused in host mode. The engine had already moved its own copy of the room to it, so
+        // without this it went on following a room that does not exist (CI 23 Nov 2026: a fresh player stayed
+        // 12 s behind its friend for good, with no drift correction, because by its own copy it was in sync).
+        if ((message.code === 'not_host' || message.code === 'rate_limited') && roomState) {
           // Yönetici modu: yaptığım hareket kabul edilmedi, oynatıcı odanın durumuna döner (film sayfasında hareketi
           // oradaki motor yaptı: durum ona yeniden gider).
           if (film) film.setState(roomState);

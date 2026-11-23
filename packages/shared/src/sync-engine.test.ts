@@ -911,6 +911,25 @@ describe('card VS2: a fresh player attached in a video\'s first seconds catches 
     expect(room - player.time).toBeLessThan(3.5);
   });
 
+  it('a move of mine the room refused (too fast / host only): the room state again brings my player back to the room', async () => {
+    fastEngine();
+    const room = state();
+    engine.receive(room);
+    engine.attach(player);
+    await run(3000);
+    // My player jumps back (a seek from its own bar, or the browser reset it): the engine takes it for my seek, moves
+    // its own copy of the room there and sends it. The server refuses it (rate_limited); nothing else will come.
+    player.seek(0.2);
+    await run(1000);
+    expect(sent.some((m) => m.t === 'seek')).toBe(true);
+    await run(5000);
+    expect(player.time).toBeLessThan(7); // by its own copy it is "in sync": it stays ~3 s behind the room for good
+    // The page answers the refusal with the room's real state (room.ts, `not_host` / `rate_limited`).
+    engine.receive(room);
+    await run(1500);
+    expect(Math.abs(player.time - (Date.now() - 1_000_000) / 1000)).toBeLessThan(1);
+  });
+
   it('a player that truly never moves is still rebuilt (the VS1 safety net stays)', async () => {
     let stuck = 0;
     fastEngine(() => stuck++);
