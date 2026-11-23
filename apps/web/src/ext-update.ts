@@ -16,6 +16,15 @@ export function olderVersion(have: string, latest: string): boolean {
 }
 
 /**
+ * Card EXT9-1: the installed extension is older than the site's (known once the check below has run). The film card
+ * says so before "Go to the film": older extensions lose the room when a film site sends them on to a new address.
+ * `<html data-swm-ext-old>` marks it, so the room hears it without importing this module's timing.
+ */
+export function extensionIsOld(): boolean {
+  return document.documentElement.dataset.swmExtOld === '1';
+}
+
+/**
  * The installed extension is older than the site's (owner, 0.9.91.13: he unpacked a new zip into another folder, ↻ on
  * the extensions page kept reading the old one, and nothing told him). The top bar's "Eklenti" link gets a dot and
  * says which version is installed and which is new; once per new version a bubble says it too. The extension page
@@ -36,6 +45,7 @@ export function checkExtensionVersion(): void {
       .then((data) => {
         const latest = typeof data?.version === 'string' ? data.version : null;
         if (!latest || !olderVersion(have, latest)) return;
+        document.documentElement.dataset.swmExtOld = '1';
         const link = document.querySelector<HTMLAnchorElement>('.topbar a.nav-link[href="/extension.html"]');
         if (!link) return;
         const text = t('extUpdate', { have, latest });

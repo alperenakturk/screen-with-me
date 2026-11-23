@@ -1,5 +1,6 @@
 // Card PERF1b: the room's styles load with the room chunk (Vite puts them in before this module runs), so the home
 // page, /connection and the TV pages never download them.
+import { extensionIsOld } from './ext-update.ts';
 import './room.css';
 import { friendlyRoomName } from '@swm/shared/room-id';
 import { createRoomMoreMenu, roomMoreItems, type MoreItem } from './ui/room-more.ts';
@@ -324,6 +325,14 @@ function showRates(rate: number): void {
     button.classList.toggle('on', on);
     button.setAttribute('aria-pressed', String(on));
   }
+}
+
+/**
+ * Card EXT9-1: is the film tab on the room's film page? Its own address, or (`via`, newer extensions) the address the
+ * extension sent it to, which the film site redirected here (a film site that moved to a new address).
+ */
+function onRoomPage(url: string, via: string | null, roomUrl: string): boolean {
+  return samePage(url, roomUrl) || (via !== null && samePage(via, roomUrl));
 }
 
 /** Aynı site ve yol mu (sorgu/parça farkı önemsiz)? Film oynarken adres sorgusu değişirse aynı sayfa sayılır. */
@@ -2178,7 +2187,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (media.kind === 'page') {
       // Kabukta ve film sekmesi bu sayfadaysa video katmanın deliğinde; değilse "Filme git" kartı
       // (kendim açtıysam beklemeden gidilir).
-      if (isShell && shellPage !== null && samePage(shellPage, media.url)) startFilm(state.item);
+      if (isShell && shellPage !== null && onRoomPage(shellPage, shellVia, media.url)) startFilm(state.item);
       else showExternal(state.item, media.url, lastBy !== null && lastBy.id === myId);
       reportLayout();
       return;
@@ -2289,6 +2298,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let film: ShellPlayer | null = null;
   /** Kabukta: film sekmesinin adresi. */
   let shellPage: string | null = null;
+  /**
+   * Card EXT9-1: the address the extension sent this film tab to, when the tab is still on the page it redirected to
+   * (a film site that moved to a new address). That page is the room's page too. Older extensions never send it.
+   */
+  let shellVia: string | null = null;
   /** Kabukta: film sayfasında delik açıldı mı (sitenin zeminleri ancak o zaman saydam olur). */
   let holeReady = false;
   /** Kabukta: film sayfasında senkronlanacak video bulundu mu (bulunmazsa "Sayfayı göster" önerilir). */
@@ -2561,6 +2575,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     showExternal(externalShown.item, externalShown.url, false);
     flashHint($('#external-go'), t('extensionArrived'), 5000);
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-swm-extension'] });
+  // Card EXT9-1: the version check found the extension out of date: the card says so (no hint bubble, the top bar has it).
+  new MutationObserver(() => {
+    if (externalShown && !externalEl.hidden) showExternal(externalShown.item, externalShown.url, false);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-swm-ext-old'] });
 
   function showExternal(item: QueueItem, url: string, auto: boolean): void {
     externalShown = { item, url };
@@ -2573,8 +2591,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     $('#external-noext').hidden = ext;
     // Eski sürüm eklenti film sayfasında odayı açamaz: güncellemesi gerekir.
     const note = $('#external-note');
-    note.hidden = shellOk;
-    note.textContent = shellOk ? '' : t('extensionOutdated');
+    // Card EXT9-1: in the overlay I already pressed "Go to the film" for this film and the tab still isn't on it: the
+    // film site sent the tab on to another address, which an extension older than EXT9-1 (no version in `caps`)
+    // can't follow. Say so plainly instead of offering the same button forever.
+    const cantFollow = isShell && shellOk && shellExtVersion === null && wentFor === item.id;
+    // …and before going: an extension older than the site's (in the overlay: one without a version) is told to update.
+    const old = shellOk && !cantFollow && (isShell ? shellExtVersion === null : extensionIsOld());
+    note.hidden = shellOk && !cantFollow && !old;
+    note.textContent = !shellOk ? t('extensionOutdated') : cantFollow ? t('extensionFollow') : old ? t('extensionOld') : '';
     const go = $<HTMLButtonElement>('#external-go');
     // Film sayfası (reklam yönlendirmesiyle) başka bir siteye gitti: oda hâlâ aynı filmde.
     const strayed = isShell && pageStrayed;
@@ -2587,7 +2611,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       go.disabled = true;
       go.textContent = t('externalGoing');
       // Sekme film sayfasına gider; eklenti orada odanın görünümünü videonun etrafına kurar.
-      if (isShell) postToExtension({ type: 'navigate', url });
+      if (isShell) {
+        wentFor = item.id;
+        postToExtension({ type: 'navigate', url });
+      }
       else {
         postToExtension({ type: 'go', roomId, url });
         // An extension that was updated/reloaded while this tab was open leaves a dead bridge behind that never
@@ -2604,6 +2631,31 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
 
   let goTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Card EXT9-1: the film (item id) this overlay last sent the tab to, and the extension's version (`caps`). */
+  let wentFor: string | null = null;
+  let shellExtVersion: string | null = null;
+  // 🐞 Test Lab (card EXT9-1): where the film tab is, the address the extension sent it to (`via`), whether that is the
+  // room's film page, and the extension's version in the overlay (none = older than EXT9-1, can't follow a moved film).
+  debugHooks.register('film-follow', () => ({
+    commands: [
+      {
+        id: 'ext.follow',
+        tab: 'status',
+        run: () => {
+          const item = roomState?.item;
+          const roomUrl = item?.media.kind === 'page' ? item.media.url : null;
+          return JSON.stringify({
+            shell: isShell,
+            page: shellPage,
+            via: shellVia,
+            onRoomPage: roomUrl !== null && shellPage !== null && onRoomPage(shellPage, shellVia, roomUrl),
+            extension: isShell ? shellExtVersion : (document.documentElement.dataset.swmExtension ?? null),
+            wentFor,
+          });
+        },
+      },
+    ],
+  }));
 
   /**
    * The extension couldn't take this tab to the film. Almost always the extension was updated or reloaded while
@@ -2639,10 +2691,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // Sadece "odadaki sayfa bu mu" sonucu değiştiyse yeniden kur: film sitesi oynarken adresine sorgu/zaman
       // eklese (replaceState) film kapanıp video durmasın.
       const item = roomState?.item;
-      const was = shellPage !== null && item?.media.kind === 'page' && samePage(shellPage, item.media.url);
-      const now = item?.media.kind === 'page' && samePage(message.url, item.media.url);
+      const was = shellPage !== null && item?.media.kind === 'page' && onRoomPage(shellPage, shellVia, item.media.url);
+      const now = item?.media.kind === 'page' && onRoomPage(message.url, typeof message.via === 'string' ? message.via : null, item.media.url);
       const changed = shellPage === null || (was !== now && !(film !== null && samePath(message.url, shellPage)));
       shellPage = message.url;
+      shellVia = typeof message.via === 'string' ? message.via : null;
       pageStrayed = message.strayed === true;
       // Odadaki sayfa bu mu? Yeniden bak: film başlar ya da "Filme git" kartı çıkar.
       if (changed && roomState?.item?.media.kind === 'page') {
@@ -2656,6 +2709,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       videoFound = message.found;
     } else if (message.type === 'caps' && isShell) {
       voice.caps(message.voice === true, message.cam === true);
+      shellExtVersion = typeof message.version === 'string' ? message.version : null;
+      if (externalShown && !externalEl.hidden) showExternal(externalShown.item, externalShown.url, false);
     } else if (message.type === 'voice' && isShell) {
       voice.extMessage(message.msg);
     } else if (message.type === 'tab-closed' && isShell) {

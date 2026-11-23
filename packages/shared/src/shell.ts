@@ -67,7 +67,7 @@ export type ExtToSite =
    * Film sekmesinin adresi (odadaki sayfa bu mu?). `strayed`: film sayfası reklam yönlendirmesiyle başka bir siteye
    * gitti (oda hâlâ aynı filmde; site "Filme geri dön" der).
    */
-  | { type: 'page'; url: string; strayed?: boolean }
+  | { type: 'page'; url: string; strayed?: boolean; via?: string }
   /** Film sayfasında senkronlanacak video bulundu mu? */
   | { type: 'video'; found: boolean }
   /** Tam ekran değişti (Esc ile çıkıldı vb.). */
@@ -82,7 +82,8 @@ export type ExtToSite =
   /** Film sayfasının açtığı bir sekme (başka siteye giden, büyük ihtimalle reklam) kapatıldı. */
   | { type: 'tab-closed'; url: string }
   /** Eklentinin kabukta neleri desteklediği (eski eklentide gelmez: o zaman ses kapalı kalır; `cam` 0.9.65'ten). */
-  | { type: 'caps'; voice: boolean; cam?: boolean }
+  /** `version` (card EXT9-1): the extension's version; older ones send none (they don't follow a moved film address). */
+  | { type: 'caps'; voice: boolean; cam?: boolean; version?: string }
   | { type: 'voice'; msg: VoiceDown };
 
 /**

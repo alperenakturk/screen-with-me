@@ -105,7 +105,8 @@ export type ShellPortReply =
   /** Bu sekmenin odası: shell.html sitemizi ancak bunu alınca açar (başka bir sayfaya gömülen shell.html hiçbir şey açmaz). */
   | { type: 'room'; roomId: string }
   | { type: 'reply'; reply: EmbedReply }
-  | { type: 'page'; url: string; strayed?: boolean }
+  /** `via` (card EXT9-1): the address we sent the tab to, which redirected here. */
+  | { type: 'page'; url: string; strayed?: boolean; via?: string }
   | { type: 'video'; found: boolean }
   | { type: 'fullscreen'; on: boolean }
   | { type: 'hole' }

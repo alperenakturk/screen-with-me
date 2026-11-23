@@ -847,6 +847,8 @@ const en = {
   'tab.profile': 'Profile',
   extensionOutdated: 'Your extension is out of date and can’t open the room on the film page. Download the new version from the Extension page, then reload this page.',
   extUpdate: 'A new version of the extension is out: v{latest} (you have v{have}). See the extension page to update.',
+  extensionFollow: 'This film page moved to a new address and your extension is too old to follow it. Update the extension from the Extension page, then press the button again.',
+  extensionOld: 'Your extension is out of date. It may lose the room if the film site sends you on to a new address: update it from the Extension page.',
   extensionStale: 'Couldn’t reach the extension. This happens right after it was updated: just reload this page.',
   reloadPage: 'Reload the page',
   externalGoing: 'Taking you to the film…',
