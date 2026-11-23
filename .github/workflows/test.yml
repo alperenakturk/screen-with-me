@@ -622,6 +622,11 @@ jobs:
         # GP1: Five Frames keeps its 13 px text in the sideways tablet's short window (its compact tier, not a scale-down).
         run: GAMES=snack,snackBusy,word SIZES=laptop,tabland GW_LANGS=none node scripts/harness/games-sweep/run.cjs http://localhost:8787
 
+      - name: Quiz's longest questions on a laptop and tablets (EN + TR)
+        # QZ8: the bank's longest questions and answers in the video's place keep 13 px text and 24 px buttons (the card
+        # steps itself down, quiz.ts `fitCard`); the podium after them too.
+        run: GAMES=quizLong SIZES=laptop,tabland,tabup GW_LANGS=none node scripts/harness/games-sweep/run.cjs http://localhost:8787
+
       # Card PWA1: the home-screen app (share target → a new room that plays the link, "Create room" shortcut, the screen
       # kept on while playing, the one-time iOS hint). Here for the webm the Tablets step serves on :5300.
       - name: Home-screen app

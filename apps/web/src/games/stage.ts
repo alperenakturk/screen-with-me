@@ -1035,7 +1035,15 @@ export function createGameStage(opts: StageOptions) {
     stage.classList.remove('head-wrap');
     const name = titleText.querySelector<HTMLElement>('.game-stage-title-name') ?? titleText;
     // An upright phone's head is icons only (pick 1); held sideways it has room for "Leave table" / "Close table".
-    if ((isPhoneLayout() && !isSideways()) || head.scrollWidth > head.clientWidth + 1 || name.scrollWidth > name.clientWidth + 1) stage.classList.remove('head-labels');
+    // QZ8: the name beside the words also counts as too tight when it would need a row of its own (Turkish "Bilgi
+    // yarışması" on a sideways tablet: the head took two rows and the game lost their height) or when "· Robin opened
+    // it" is cut (1366, Turkish: "· Robin a…"): icons only then; when even icons can't show the opener whole, the words
+    // stay (the opener is the part that is cut first, R10).
+    const by = titleText.querySelector<HTMLElement>('.game-stage-title-by');
+    const cut = (e: HTMLElement | null) => !!e && e.offsetWidth > 0 && e.scrollWidth > e.clientWidth + 1;
+    const tight = head.scrollWidth > head.clientWidth + 1 || name.scrollWidth > name.clientWidth + 1 || name.getBoundingClientRect().right > title.getBoundingClientRect().right + 1;
+    if ((isPhoneLayout() && !isSideways()) || tight || cut(by)) stage.classList.remove('head-labels');
+    if (!tight && !(isPhoneLayout() && !isSideways()) && cut(by)) stage.classList.add('head-labels');
     // R10: a window too narrow for the game's name beside the icons gives the name its own row of the head (a phone's
     // Games tab keeps one row: its height goes to the game).
     if (!stage.classList.contains('in-tab') && name.getBoundingClientRect().right > title.getBoundingClientRect().right + 1) stage.classList.add('head-wrap');
@@ -1156,7 +1164,8 @@ export function createGameStage(opts: StageOptions) {
   // A new phase (lobby → question → podium) changes what has to fit.
   // 0.9.97.134: something shown or hidden too (Snack Bar's `fitRows` hides the stands that do not fit after the window
   // was scaled for more of them: without a new fit the game stayed shrunk, its text under 11 px on an upright tablet).
-  new MutationObserver(queueFit).observe(body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'data-fill'] });
+  // QZ8: `data-squeeze` is Quiz's card settling on a smaller step for a long question (quiz.ts `fitCard`).
+  new MutationObserver(queueFit).observe(body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'data-fill', 'data-squeeze'] });
   // Classics changed its screen (picker ↔ a board): the free window takes that screen's size.
   body.addEventListener('swm-game-size', () => {
     if (mode === 'float') placeFloat();

@@ -13,6 +13,8 @@ export interface Referee {
   say(text: string, mood?: RefereeMood): void;
   /** The line now on screen ('' when none), for the harnesses. */
   readonly line: string;
+  /** QZ8: puts the line away at once (a table's result card is coming up: nothing of his covers it). */
+  hide(): void;
   destroy(): void;
 }
 
@@ -47,6 +49,11 @@ export function referee(host: HTMLElement): Referee {
     },
     get line() {
       return line;
+    },
+    hide() {
+      clearTimeout(timer);
+      box.hidden = true;
+      line = '';
     },
     destroy() {
       clearTimeout(timer);

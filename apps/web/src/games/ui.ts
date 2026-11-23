@@ -79,6 +79,7 @@ export function lobbySplit(intro: readonly (HTMLElement | null | false)[], setup
 
 /** Podium for the top three (1st in the middle and highest). */
 /** `label` (QZ2): shown instead of the score (the Quiz tournament: round wins and points; `score` only orders). */
+/** QZ8: equal scores share a step (a 0–0 tie is two gold steps of one height, not gold and silver). */
 export function podium(players: readonly { name: string; avatar?: Avatar; score: number; label?: string }[]): HTMLElement {
   const top = [...players].sort((a, b) => b.score - a.score).slice(0, 3);
   // Visual order 2 · 1 · 3.
@@ -86,9 +87,9 @@ export function podium(players: readonly { name: string; avatar?: Avatar; score:
   return el(
     'ol',
     { class: 'game-podium' },
-    ...order.map((p, i) => {
+    ...order.map((p) => {
       if (!p) return el('li', { class: 'vacant', 'aria-hidden': 'true' });
-      const place = [2, 1, 3][i]!;
+      const place = 1 + top.filter((o) => o.score > p.score).length;
       return el(
         'li',
         { class: `place-${place}` },
