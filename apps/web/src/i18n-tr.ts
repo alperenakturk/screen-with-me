@@ -1343,6 +1343,8 @@ export const tr: Record<I18nKey, string> = {
   startPlayback: 'İzlemeye başla',
   soundTap: '🔊 Ses için dokun',
   soundTapTitle: 'Tarayıcın videoyu sessiz başlattı. Sesi açmak için dokun.',
+  soundClick: '🔊 Ses için tıkla',
+  soundClickTitle: 'Tarayıcın videoyu sessiz başlattı. Sesi açmak için tıkla.',
   playerError: 'Bu video burada oynatılamıyor (sahibi başka sitelerde oynatılmasını kapatmış olabilir).',
   'error.room_full': 'Oda dolu.',
   'error.version': 'Site güncellendi, sayfayı yenile.',

@@ -208,7 +208,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **What happens now:** `SyncEngine` option `mutedFallback` (the site; the extension keeps the old behaviour, the film
   page's own video is not ours to mute): a `play()` that comes back `'blocked'` is tried **once more muted**
   (`setMuted(true)`), so the video runs in step with the room, and `onAutoplayMuted(true)` shows the pill
-  `#sound-tap` ("🔊 Tap for sound" / "🔊 Ses için dokun", `soundTap`, `room.css .sound-tap`: top centre over the video,
+  `#sound-tap` (with a mouse "🔊 Click for sound" / "🔊 Ses için tıkla", `soundClick`; on touch "🔊 Tap for sound" /
+  "🔊 Ses için dokun", `soundTap`; `hasMouse()` asked each time it shows, Planner's pick A; `room.css .sound-tap`: top centre over the video,
   clear of the player's own bar at the bottom, which would otherwise take the tap). One tap unmutes. Only a browser
   that refuses even a muted start gets the old card (the sound setting is put back first). A player the person muted
   themselves is never claimed (`isMuted()` is checked first), and the room is never told anything: both plays run

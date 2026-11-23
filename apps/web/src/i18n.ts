@@ -1342,6 +1342,9 @@ const en = {
   // Card AP1: the browser refused sound, so the video runs muted in step with the room; one tap brings the sound.
   soundTap: '🔊 Tap for sound',
   soundTapTitle: 'Your browser started the video without sound. Tap to hear it.',
+  // With a mouse you click, you don't tap (Planner's pick A, 23 Nov 2026).
+  soundClick: '🔊 Click for sound',
+  soundClickTitle: 'Your browser started the video without sound. Click to hear it.',
   playerError: "This video can't be played here (its owner may have turned off playback on other sites).",
   'error.room_full': 'The room is full.',
   'error.version': 'The site was updated. Please reload the page.',

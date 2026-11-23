@@ -513,7 +513,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               </div>
             </div>
             <!-- Card AP1: the browser started the video muted (it refuses sound before a gesture): one tap unmutes. -->
-            <button id="sound-tap" type="button" class="sound-tap" hidden><span data-i18n="soundTap"></span></button>
+            <button id="sound-tap" type="button" class="sound-tap" data-i18n-title="soundTapTitle" hidden><span data-i18n="soundTap"></span></button>
             <div id="autoplay" class="overlay" hidden>
               <p data-i18n="autoplayBlocked"></p>
               <button type="button" class="btn primary big" data-i18n="startPlayback"></button>
@@ -1491,6 +1491,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // The extension's overlay keeps the old behaviour: the film page's own video is not ours to mute.
     mutedFallback: !isShell,
     onAutoplayMuted: (muted) => {
+      // With a mouse you click, on a touch screen you tap (asked each time: a mouse can be plugged in meanwhile).
+      if (muted) {
+        const click = hasMouse();
+        const label = soundTapEl.querySelector('span')!;
+        label.dataset.i18n = click ? 'soundClick' : 'soundTap';
+        label.textContent = t(click ? 'soundClick' : 'soundTap');
+        soundTapEl.dataset.i18nTitle = click ? 'soundClickTitle' : 'soundTapTitle';
+        soundTapEl.title = t(click ? 'soundClickTitle' : 'soundTapTitle');
+      }
       soundTapEl.hidden = !muted;
       renderWaiting();
     },

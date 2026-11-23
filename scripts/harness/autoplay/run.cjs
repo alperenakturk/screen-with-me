@@ -64,6 +64,7 @@ const LOOK = `(async () => {
   return {
     ...lab,
     video: v ? { time: v.currentTime, paused: v.paused, muted: v.muted } : null,
+    pillText: pill ? pill.textContent.trim() : null,
     pillBox: pr && wr ? { x: Math.round(pr.left), y: Math.round(pr.top), w: pr.width, h: pr.height, overVideo: pr.bottom <= wr.bottom + 1 && pr.top > wr.top, hit: (() => { const e = document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2); return e ? e.tagName + '#' + e.id + '.' + e.className : null; })() } : null,
   };
 })()`;
@@ -174,6 +175,8 @@ const LOOK = `(async () => {
   check(!!muted, 'reload: the video plays muted instead of stopping', JSON.stringify(muted?.video));
   check(muted?.video.muted === true && muted?.soundPill === true, 'reload: the "🔊 Tap for sound" pill shows over it');
   check(muted?.prompt === false, 'reload: the "Start watching" card does NOT show');
+  // A computer with a mouse clicks, it does not tap (Planner's pick A).
+  check(muted?.pillText === '🔊 Click for sound', 'reload: with a mouse the pill says "Click for sound"', JSON.stringify(muted?.pillText));
   check(muted?.pillBox !== null && muted?.pillBox.w > 60 && muted?.pillBox.h >= 24 && muted?.pillBox.overVideo === true, 'reload: the pill sits over the video, big enough to tap', JSON.stringify(muted?.pillBox));
   // The muted start takes a second attempt, so the drift correction brings it in line a moment later.
   const mutedGap = (await until(async () => { const g = await gap(); return g < 1.5 ? g : null; }, 8000)) ?? (await gap());
