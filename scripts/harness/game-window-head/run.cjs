@@ -352,8 +352,7 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       await openGame(page, kind);
       // SLOT1: the table in the video's place unloaded my YouTube player; Join in brings it back beside the side game.
       await page.evaluate(() => window.__swmLab.run('frame.join'));
-      await until(() => page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail')), 10000);
-      await wait(600);
+      await until(() => page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail') && document.getElementById('game-stage').dataset.place === 'float'), 10000);
       const b = await box(page);
       const head = await page.evaluate(() => ({ title: document.querySelector('#game-stage .game-stage-head').title, switchShown: !document.querySelector('#game-stage .game-place').hidden }));
       check(b.mode === 'float' && !b.overPlayer, `${L} ${kind}: opens beside the player`, b);
@@ -460,6 +459,7 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       // only; Sam keeps watching. Putting the table away offers "Join in?", which loads and plays the video again.
       const unloaded = await until(() => alex.page.evaluate(() => !document.querySelector('#player video') && document.documentElement.dataset.frame === 'game'), 6000);
       check(!!unloaded, 'SLOT1: a table in the video\'s place unloads my video (my frame is the game\'s)');
+      // wait-ok: a check that nothing happens to Sam's video for a second.
       await wait(1000);
       check(await playing(sam.page), 'SLOT1: the other person\'s video keeps playing (the room is not paused)');
       await alex.page.evaluate(() => document.querySelector('#game-stage .game-minimize').click());

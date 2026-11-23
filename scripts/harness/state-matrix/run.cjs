@@ -249,7 +249,7 @@ async function runState(browser, kinds, size, video, side) {
         // the matrix measures the free window beside a real video, so I join in, as a person would.
         if (video !== 'none' && (await page.evaluate(() => document.documentElement.dataset.frame === 'none'))) {
           await lab(page, 'frame.join');
-          await wait(1200);
+          await until(() => page.evaluate((yt) => (yt ? document.getElementById('theater').classList.contains('yt-rail') : !!document.querySelector('#player video')), video === 'youtube'), 10000);
           // With no readable room beside a YouTube player the table's 🪟 frame is tucked away (a dot on 🎮), never over it.
           if (video === 'youtube' && (await page.evaluate(() => document.getElementById('game-stage').hidden))) {
             check(await page.evaluate(() => document.querySelectorAll('.game-waiting').length > 0), `${where} ${kind} ${place}: no readable room beside YouTube: the frame is tucked away (🎮 dot)`);

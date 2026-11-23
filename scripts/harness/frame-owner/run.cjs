@@ -46,8 +46,7 @@ async function person(browser, roomId, name, viewport = { width: 1366, height: 7
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${SITE}/r/${roomId}?debug=1#back`);
-  await page.waitForFunction(() => !!window.__swmLab && !!document.querySelector('#media-input'), null, { timeout: 20000 });
-  await wait(1000);
+  await page.waitForFunction(() => !!window.__swmLab && !!document.querySelector('#media-input') && document.querySelector('.status')?.dataset.status === 'open', null, { timeout: 20000 });
   return { ctx, page, errors };
 }
 const lab = async (page, id, arg) => {
@@ -64,7 +63,7 @@ const openTable = async (page) => {
   await lab(page, 'games.open.classics');
   await until(() => page.evaluate(() => !document.getElementById('game-stage').hidden && !document.querySelector('#game-stage .game-fit > .game-stage-loading')), 12000);
   await page.evaluate(() => document.querySelector('#game-stage .htp:not([hidden]) .htp-skip')?.click());
-  await wait(400);
+  await until(() => page.evaluate(() => !document.querySelector('#game-stage .htp:not([hidden])')), 3000);
 };
 const toFrame = (page) => page.evaluate(() => document.querySelector('#game-stage .game-mode')?.click());
 const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-stage .game-minimize')?.click());
@@ -88,13 +87,14 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   const a1 = await frame(alex.page);
   const a1Player = await alex.page.evaluate(() => ({ video: !!document.querySelector('#player video'), place: document.getElementById('game-stage').dataset.place }));
   check(a1.owner === 'game' && !a1.player && !a1Player.video && a1Player.place === 'stage', 'Alex: a table in the video\'s place takes the frame, the video unloads', { a1, a1Player });
+  // wait-ok: a check that Sam's video keeps going (nothing pauses it) for a while.
   await wait(1500);
   const samState = await sam.page.evaluate(() => ({ t: document.querySelector('#player video')?.currentTime ?? -1, paused: document.querySelector('#player video')?.paused }));
   check(samState.paused === false && (await frame(sam.page)).owner === 'video', 'Sam: the video keeps playing (the room is not paused)', samState);
 
   // 2. Alex's table to the 🪟 frame: "Join in?" shows; Join loads and syncs the room's video.
   await toFrame(alex.page);
-  await wait(500);
+  await until(async () => (await frame(alex.page)).owner === 'none', 5000);
   const a2 = await frame(alex.page);
   const prompt = await alex.page.evaluate(() => {
     const c = document.getElementById('frame-join');
@@ -120,27 +120,27 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
     // Alex's time over 2 s (does it move at all?).
     autoplay: await lab(alex.page, 'player.autoplay').catch((e) => String(e)),
     start: (await lab(alex.page, 'video.startTiming').catch((e) => String(e))).slice(0, 600),
+    // wait-ok: samples one second apart (does Alex's time move at all?).
     samples: await (async () => { const out = []; for (let i = 0; i < 3; i++) { out.push(await times()); await wait(1000); } return out; })(),
   });
   check((await frame(alex.page)).owner === 'video', 'Alex: the frame is the video again (the table stays in its 🪟 frame)');
 
   // 3. Mixed: Sam's table in the place, Alex's in the 🪟 frame.
   await lab(sam.page, 'games.open.classics');
-  await wait(1500);
+  await until(() => sam.page.evaluate(() => !!document.querySelector('#game-invite') || !document.getElementById('game-stage').hidden), 8000);
   await sam.page.evaluate(() => document.querySelector('#game-invite .btn.primary, #game-invite button')?.click());
-  await until(() => sam.page.evaluate(() => !document.getElementById('game-stage').hidden), 8000);
-  await wait(800);
+  await until(async () => (await frame(sam.page)).owner === 'game', 8000);
   const mixed = [await frame(alex.page), await frame(sam.page)];
   check(mixed[0].owner === 'video' && mixed[0].player && mixed[1].owner === 'game' && !mixed[1].player, 'mixed: Alex watches (table in the 🪟 frame), Sam\'s table holds Sam\'s frame', mixed);
   await leaveTable(sam.page);
-  await wait(500);
+  await until(async () => (await frame(sam.page)).owner === 'none', 5000);
   check((await frame(sam.page)).owner === 'none', 'Sam: closing the table leaves "Join in?"');
   await lab(sam.page, 'frame.join');
   await leaveTable(alex.page);
 
   // 4. Close the video (⋯ → ⏏), for Alex only.
   await alex.page.evaluate(() => document.getElementById('dock-close-video').click());
-  await wait(500);
+  await until(async () => (await frame(alex.page)).prompt, 5000);
   const closed = await frame(alex.page);
   check(closed.owner === 'none' && !closed.player && closed.prompt, 'Alex: "Close the video" unloads it and offers Join in', closed);
   check(await until(() => playing(sam.page), 5000), 'Sam: still playing after Alex closed the video');
@@ -154,7 +154,7 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   check(yt, 'Alex: the YouTube video loads');
   await alex.page.evaluate(() => localStorage.setItem('gameMode', 'place'));
   await openTable(alex.page);
-  await wait(600);
+  await until(async () => (await frame(alex.page)).owner === 'game', 5000);
   const ytAway = await alex.page.evaluate(() => ({ iframe: !!document.querySelector('#player iframe'), rail: document.getElementById('theater').classList.contains('yt-rail') }));
   check(!ytAway.iframe && !ytAway.rail && (await frame(alex.page)).owner === 'game', 'Alex: with a table in the place there is no YouTube player under it', ytAway);
   check(await sam.page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail')), 'Sam: still has the YouTube player');
@@ -169,11 +169,11 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   await alex.page.evaluate(() => (document.querySelector('#media-form button[value="load"]') ?? document.querySelector('#media-form button')).click());
   const shorts = await until(() => alex.page.evaluate(() => document.documentElement.classList.contains('shorts-view')), 15000);
   check(shorts, 'Alex: the Short opens the Shorts view');
-  await wait(800);
+  await until(async () => (await frame(alex.page)).owner === 'video', 5000);
   const inShorts = await frame(alex.page);
   check(inShorts.owner === 'video' && !inShorts.prompt, 'Alex: in the Shorts view the frame watches again (no "Join in?")', inShorts);
   await openTable(alex.page);
-  await wait(600);
+  await until(() => alex.page.evaluate(() => document.getElementById('game-stage').dataset.place === 'float'), 5000);
   const shortsGame = await frame(alex.page);
   const shortsPlace = await alex.page.evaluate(() => document.getElementById('game-stage').dataset.place);
   check(shortsGame.owner === 'video' && shortsPlace === 'float', 'Alex: a table in the Shorts view is a free frame, the Short keeps playing', { shortsGame, shortsPlace });
