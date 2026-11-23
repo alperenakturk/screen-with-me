@@ -3151,7 +3151,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   extension (Firefox / Safari / phones too). A page can't read or control another site's video, so sync is by hand.
   Extension users see no change (`#external-ext`, the overlay). **Adding:** `#ext-dialog` offers 🧩 Get the extension
   and **🪟 Watch in a window** (`#ext-window`, was "Add anyway"): it adds the item and, in the same click (pop-up
-  rules), opens the film window when it plays now (`pendingUrl`; the chunk is preloaded when the dialog opens).
+  rules), opens the film window when it plays now (`pendingUrl`; the chunk is preloaded when the dialog opens). **Slow
+  network (card HW1):** a click that beats the chunk opens the blank window in the click (`ui/film-window.ts`
+  `openBlankFilmWindow`, the window's name and shape, outside the chunk) and, once the chunk arrives,
+  `openFilmWindow(url, pre)` cuts its opener and sends it to the film (a chunk that fails closes it); no lost click.
+  Test Lab `hand.window` (`chunk` loaded, `waits`: a click is waiting).
   **Film window** (`openFilmWindow`): `window.open('', 'sidelit-film-<hash of the url>', 'popup,width=⅔ availWidth,
   height=availHeight,left,top')` (phones: a tab), then, when it's our blank window, `opener = null` (the film site
   can't navigate the room tab) and `location = url`; only http(s). Once the opener is cut the room may neither navigate
@@ -3177,7 +3181,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   overlay iframe). The room page's budget kept it out of `talk-window.ts`. **Tests:**
   `hand-sync.test.ts`, e2e `hand.mjs` (3 people, ids not keys, one countdown, typed time, lock, reconnect, late
   joiner, new item), harness `hand/run.cjs` (dialog → window with `opener` null, 3 of 3, 3-2-1, pause, fit at 1366 /
-  1920 / phone, the floating remote), Test Lab `hand.state` / `hand.ready` / `hand.start` / `hand.pause` and 🧪
+  1920 / phone, the floating remote, HW1: a click before the chunk on a slow network still opens the window), Test Lab `hand.state` / `hand.ready` / `hand.start` / `hand.pause` and 🧪
   scenario `handSync` ("Hand-sync room": two fake friends, a film page, ready, start, pause).
 - **Simpler room (0.9.93.13, card 6, owner's picks C + D):** `ui/room-more.ts` `roomMoreItems` = the room's "⋯ More"
   list (games (phones), film time (host), save, recap, shortcuts (computer), sync test (dimmed while something plays),
@@ -3697,7 +3701,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     there is pinned to typed closest-guess questions (`quiz.guess`) and measured during a question; the offline-chunk
     check waits for the reload's `load` and the room's welcome before pressing "?"; `snack-bar-3` waits for the rows and
     prints how its count was made when it fails; `hand` clicks "🪟 Watch in a window" once the lazily loaded hand-sync chunk is
-    there (before it, the click opens no window). `cam-laptop`'s rejoin failure (Sam's voice link stays `new/new` after a
+    there (since HW1 a click before it opens the window too; the harness checks that path separately). `cam-laptop`'s rejoin failure (Sam's voice link stays `new/new` after a
     quick leave → rejoin) is a product race in the voice code, not a wait: a voice follow-up card.
   - *A seek-safe test video (card CI6, 23 Nov 2026).* `scripts/ci-test-video.sh` makes the shared :5300/video.webm with
     a keyframe every second (`-g 24`) and serves it with `scripts/harness/video-server.mjs`, which answers byte ranges.
