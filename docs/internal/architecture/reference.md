@@ -873,7 +873,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `confirmDialog({ icon, title, text, yes, no?, extra?, focus? })` → `Promise<boolean>` (`.dialog-backdrop.confirm-backdrop`
   > `.confirm-dialog`, centred, themed; Esc / a click outside / Cancel = no; Enter outside a button or field = yes,
   a focused button answers by itself; Tab stays inside via `ui/dialog-focus.ts`; `no: false` → one OK button,
-  `role="alertdialog"`). The rarer ones live in the lazy chunk `ui/confirm-more.ts` (its own EN / TR `TEXT`;
+  `role="alertdialog"`; `danger: true` (card GC2a, 23 Nov 2026: owner thrown out of Quiz by mashed keys, Tab had
+  reached "Leave table" and the confirm opened on its yes) → opens on Cancel, Enter outside a button answers nothing,
+  a held (auto-repeat) Enter / Space presses nothing: used by the games' Leave table / Close table (`stage.ts` `sure`),
+  the hall's switch (`pickTable`) and Classics' end-match ask (`match.ts`)). The rarer ones live in the lazy chunk `ui/confirm-more.ts` (its own EN / TR `TEXT`;
   `confirm.ts` exports thin wrappers that load it): `noticeDialog(title)` replaces `alert()` (chat image / custom emoji
   errors); `copyTextDialog(title, text)` replaces `prompt()` (invite link when the clipboard is refused: a selected
   read-only field); `kickDialog(name)` = "Remove {name} from the room?" + what happens, used by the People tab and the
@@ -3329,7 +3332,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Yes sends `{t:'table', close}` for my table (it ends for everyone, as its "Close table" does: the opener ends a table
     for the whole room) and then `openTable(kind)` (the new table opens in my frame, SLOT1); no changes nothing. A table
     someone else opened never asks; side games switch without asking (`openSolo`); the lab's `games.open.<kind>` opens
-    directly. Test Lab `game.switch` (arg: a table kind, Quiz when empty; resolves `opened` / `kept` /
+    directly. **GC2a:** stage.ts notes why a game last left my screen (`noteExit`: Leave table, ✕ Back to video, the
+    table closed by someone, a side game opened, cinema mode / fullscreen / no room putting it away) and whether a key
+    or a pointer did it (with the focused button): `console.info('[game] off screen: …')` and Test Lab
+    `game.lastExit` (lab-tools.ts `registerWindowLab`). Harness `scripts/harness/quiz-keys` (CI `games`): Leave table
+    asks on Cancel, a held Enter keeps the table, 600 random keys (no Tab; `TABS=1` adds it, `SEED=` repeats a run)
+    leave the Quiz on screen. Test Lab `game.switch` (arg: a table kind, Quiz when empty; resolves `opened` / `kept` /
     `closed-and-opened`). Harness `scripts/harness/game-switch` (CI `games`, EN + TR, Alex and Sam).
   - **A game table in the chat (card GN1, 21 Nov 2026):** a `tables` message with `opened` posts `li.chat-game`
     (`ui/chat.ts` `gameOpened`, a `Line` of kind `game`, local to the tab like activity lines and capped with them, but

@@ -542,6 +542,10 @@ jobs:
       - name: Switching tables from the games hall
         run: node scripts/harness/game-switch/run.cjs http://localhost:8787
 
+      # GC2a: random keys mashed during a Quiz never take me out (Leave table's confirm opens on Cancel).
+      - name: Quiz random keys
+        run: node scripts/harness/quiz-keys/run.cjs http://localhost:8787
+
       # LH4: Last Heart's round table in the video's place (fills it, stays at its own size after the deal, the side
       # column, the bets as chips, a free window and back), laptop + upright tablet.
       - name: Last Heart round table
