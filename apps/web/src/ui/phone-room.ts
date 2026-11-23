@@ -135,7 +135,8 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     }
   }
   addEventListener('popstate', () => {
-    if (!historyEntry) return;
+    // Card UI6c: a dialog's own entry above the sheet's went back (the dialog closed): the sheet stays.
+    if (!historyEntry || history.state?.phSheet) return;
     historyEntry = false;
     closeSheet(true);
   });

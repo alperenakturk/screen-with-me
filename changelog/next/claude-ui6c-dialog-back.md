@@ -1,0 +1,1 @@
+- On a phone, the back button now closes a question (such as "Close it and open …?" in the games) instead of leaving the room; every such question keeps its Cancel / Keep playing button.
