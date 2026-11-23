@@ -65,10 +65,6 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Player: the radio station playing here', tr: 'Oynatıcı: burada çalan radyo istasyonu' },
     help: { en: 'Writes what plays here now and whether the station\'s stream is open (it opens when the room plays and closes on pause).', tr: 'Burada şu an ne oynadığını ve istasyonun akışının açık olup olmadığını kayda yazar (oda oynayınca açılır, durunca kapanır).' },
   },
-  'people.where': {
-    title: { en: 'People: who is on the film page, who is in the room', tr: 'Kişiler: kim film sayfasında, kim odada' },
-    help: { en: 'Writes each person with where People shows them: "film" (on the film page with the extension), "room" (on the site) or null (nobody is on a film page, so nothing is shown).', tr: 'Her kişiyi Kişiler\'in onu nerede gösterdiğiyle yazar: "film" (eklentiyle film sayfasında), "room" (sitede) ya da null (kimse film sayfasında değil, bir şey gösterilmez).' },
-  },
   'pwa.state': {
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },
@@ -196,6 +192,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   'sources.open': {
     title: { en: 'Open "What are we watching?"', tr: '"Ne izliyoruz?" penceresini aç' },
     help: { en: 'Opens the big source picker where ⠿ would open it (the video\'s place, the side panel\'s place while YouTube plays, a sheet on a phone).', tr: 'Büyük kaynak seçiciyi ⠿ düğmesinin açacağı yerde açar (videonun yeri, YouTube oynarken yan panelin yeri, telefonda alttan açılan pencere).' },
+  },
+  'people.where': {
+    title: { en: 'People: who is on the film page, who is in the room', tr: 'Kişiler: kim film sayfasında, kim odada' },
+    help: { en: 'Writes each person with where People shows them: "film" (on the film page with the extension), "room" (on the site) or null (nobody is on a film page, so nothing is shown).', tr: 'Her kişiyi Kişiler\'in onu nerede gösterdiğiyle yazar: "film" (eklentiyle film sayfasında), "room" (sitede) ya da null (kimse film sayfasında değil, bir şey gösterilmez).' },
   },
   'stream.view': {
     title: { en: 'Where the stream I watch sits', tr: 'İzlediğim yayın nerede' },
