@@ -513,7 +513,7 @@ export function createCamWindow(opts: {
   });
   /**
    * Cameras came on with none before. CAM8 (owner, 23 Nov 2026): into the frame only when it is empty for me (no video,
-   * game or stream); otherwise a free window beside the video, off the picture and the rail, so my video keeps playing.
+   * game or stream; CAM9b: no game open in its free window either); otherwise a free window beside the video, off the picture and the rail, so my video keeps playing.
    */
   function arrive(): void {
     if (inFrame) return;
@@ -524,7 +524,8 @@ export function createCamWindow(opts: {
     if (mode() === 'float') requestAnimationFrame(offVideo);
   }
   /**
-   * CAM8: the window over the video (its saved spot, or the default corner) moves beside it: the column right of the
+   * CAM8: the window over the video (its saved spot, or the default corner) moves beside it (CAM9b: off an open game's
+   * free window too): the column right of the
    * video and its rail (over the side panel), else the strip below, left or above it, shrunk to fit if it must. With no
    * room beside the video (cinema mode on a small screen) it keeps its place. The new place is remembered.
    */
@@ -536,7 +537,12 @@ export function createCamWindow(opts: {
     const dock = dockRect && dockRect.width > 0 && dockRect.height > 0 ? dockRect : null;
     const video = { left: v.left, top: v.top, right: Math.max(v.right, dock?.right ?? 0), bottom: Math.max(v.bottom, dock?.bottom ?? 0) };
     const b = box.getBoundingClientRect();
-    if (b.right <= video.left || b.left >= video.right || b.bottom <= video.top || b.top >= video.bottom) return;
+    // CAM9b: an open game's free window is not covered either.
+    const gameRect = document.querySelector<HTMLElement>('#game-stage:not([hidden])')?.getBoundingClientRect();
+    const game = gameRect && gameRect.width > 1 && gameRect.height > 1 ? gameRect : null;
+    const hits = (r: { left: number; top: number; right: number; bottom: number } | null, x: { left: number; top: number; right: number; bottom: number }) =>
+      !!r && x.right > r.left && x.left < r.right && x.bottom > r.top && x.top < r.bottom;
+    if (!hits(video, b) && !hits(game, b)) return;
     const top0 = Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0);
     const ratio = b.height / Math.max(1, b.width);
     const gap = 8;
@@ -563,8 +569,11 @@ export function createCamWindow(opts: {
       if (box.classList.contains('sized')) box.style.height = `${Math.floor(w * ratio)}px`;
       layoutGrid();
       if (box.offsetHeight > s.bottom - s.top + 1) continue;
-      box.style.left = `${Math.round(s.left)}px`;
-      box.style.top = `${Math.round('foot' in s ? s.bottom - box.offsetHeight : s.top)}px`;
+      const left = Math.round(s.left);
+      const top = Math.round('foot' in s ? s.bottom - box.offsetHeight : s.top);
+      if (hits(game, { left, top, right: left + box.offsetWidth, bottom: top + box.offsetHeight })) continue;
+      box.style.left = `${left}px`;
+      box.style.top = `${top}px`;
       remember();
       opts.onMove();
       return;

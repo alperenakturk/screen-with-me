@@ -279,7 +279,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'cam.arrive': {
     title: { en: 'Cameras come on', tr: 'Kameralar açılır' },
-    help: { en: '1–8 drawn cameras come on: the frame when it is empty, else a free window beside the video. "off" = remove.', tr: '1–8 çizilmiş kamera açılır: çerçeve boşsa oraya, değilse videonun yanında ayrı pencereye. "off" = kaldır.' },
+    help: { en: '1–8 drawn cameras come on: the frame when it is empty (no video, no game open), else a free window beside the video or game. "off" = remove.', tr: '1–8 çizilmiş kamera açılır: çerçeve boşsa (video yok, açık oyun yok) oraya, değilse videonun ya da oyunun yanında ayrı pencereye. "off" = kaldır.' },
   },
   'cam.rail': {
     title: { en: 'Rail over cameras in the frame', tr: 'Çerçevedeki kameraların üstünde sütun' },

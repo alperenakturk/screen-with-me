@@ -2873,7 +2873,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   until that model lands the stand-in announces a `swm-frame` event (`{ owner: 'camera' | null }`) and gives the frame
   back when another owner announces. Default (card CAM8, owner 23 Nov 2026): cameras that come on with none before go
   into the frame only when it is empty for me (`VoiceRoom.frameBusy`, room.ts: false when the owner is `none`, or
-  `video` with no video loaded); with a video (even paused), a table or a stream in my frame they open in the free
+  `video` with no video loaded, and no game is open — card CAM9b: a side game in its free window never takes the frame, but
+  counts; `offVideo()` keeps the window off the game's free window too, harness `cam-grid` `camsBesideGame()`); with a video (even paused), a table or a stream in my frame they open in the free
   window, which `offVideo()` (cam-float.ts) moves off the video and the rail when it lies over them: the column right of
   them, docked to the side panel's width at its foot just above the chat's message box (the Together card's buttons stay
   free), else the strip below (an upright tablet: at the chat's foot too), left or above, shrunk to fit (never under `MIN_WIDTH`; no room

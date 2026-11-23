@@ -1260,9 +1260,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     note: (text) => chat.note(text),
     // CAM8 (owner, 23 Nov 2026): cameras that come on go into the frame only when it is empty for me (no video loaded,
     // no game or stream); otherwise they open in a free window beside the video and my video keeps playing.
+    // CAM9b (owner, 23 Nov 2026): a game I have open counts too, even one in its free window (side games never take
+    // the frame): turning a camera on must not fill the frame while I play.
     frameBusy: () => {
       const owner = frameOwner.current();
-      return owner === 'game' || owner === 'stream' || (owner === 'video' && !!current);
+      return owner === 'game' || owner === 'stream' || (owner === 'video' && !!current) || !!document.querySelector('#game-stage:not([hidden])');
     },
     ...safety,
   }, extVoiceModule?.ExtVoice ?? null);

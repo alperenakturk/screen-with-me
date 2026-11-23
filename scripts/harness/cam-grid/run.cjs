@@ -14,7 +14,8 @@
 //     frame, ⛶ and ⋯; out of the frame they are a window on the page again; the free layout is gone; a pull whose
 //     button-up was never heard ends on the next plain move (bug a: the window grew and shrank by itself near its
 //     edges); the all-cameras picture-in-picture window (bug c) when the browser has it.
-//  7. Card CAM9a: with the cameras in the frame the rail's buttons are clickable and its windows open above them.
+//  7. Card CAM9b: with a side game open, cameras that come on open in a free window beside it, not in the frame.
+//  8. Card CAM9a: with the cameras in the frame the rail's buttons are clickable and its windows open above them.
 //
 //   built site on wrangler dev:  node scripts/harness/cam-grid/run.cjs http://localhost:8787 [screenshot folder]
 const { chromium } = require('playwright');
@@ -166,6 +167,34 @@ async function railOverCams(page) {
     await page.waitForTimeout(150);
   }
   check(await page.evaluate(() => document.getElementById('voice-cams').classList.contains('in-frame')), 'CAM9a: the cameras stay in the frame while the rail is used');
+}
+
+/**
+ * Card CAM9b (owner, 23 Nov 2026): with a game open (a side game in its free window, the frame itself empty) cameras
+ * that come on open in a free window, not in the frame, and leave the game where it was.
+ */
+async function camsBesideGame(page) {
+  const run = (cmd, a) => page.evaluate(([c, x]) => window.__swmLab.run(c, x), [cmd, a]).then((r) => r?.text ?? String(r), (e) => `FAIL ${e.message || e}`);
+  await run('cam.arrive', 'off');
+  await run('games.open.snack');
+  const open = await until(() => page.evaluate(() => !document.getElementById('game-stage').hidden && !document.querySelector('#game-stage .game-stage-loading')), 12000);
+  const before = await page.evaluate(() => {
+    const r = document.getElementById('game-stage').getBoundingClientRect();
+    return { x: Math.round(r.left), y: Math.round(r.top), place: document.getElementById('game-stage').dataset.place };
+  });
+  const out = await run('cam.arrive', '2');
+  const after = await page.evaluate(() => {
+    const s = document.getElementById('game-stage');
+    const r = s.getBoundingClientRect();
+    const c = document.getElementById('voice-cams').getBoundingClientRect();
+    return { x: Math.round(r.left), y: Math.round(r.top), place: s.dataset.place, hidden: s.hidden, overGame: c.right > r.left && c.left < r.right && c.bottom > r.top && c.top < r.bottom };
+  });
+  const state = JSON.parse((await run('frame.state')).replace(/^▶\s*/, '') || '{}');
+  check(open && /free window/.test(out) && state.owner !== 'camera' && state.camsAt === 'free', 'CAM9b: a side game open → cameras that come on open in a free window, not in the frame', { out, state });
+  check(!after.hidden && after.place === before.place && after.x === before.x && after.y === before.y && !after.overGame, 'CAM9b: the game stays where it was and the camera window does not cover it', { before, after });
+  await run('cam.arrive', 'off');
+  await page.evaluate(() => document.querySelector('#game-stage .game-close, #game-stage .game-minimize')?.click());
+  await until(() => page.evaluate(() => document.getElementById('game-stage').hidden), 3000);
 }
 
 /** Card CAM5: the frame, me in the corner, the bar, out of the frame, bug a, picture-in-picture. */
@@ -389,6 +418,8 @@ async function cam4(page) {
 
   await cam5(page);
   await cam4(page);
+  // Last: a side game stays remembered (the rail's 🎮 reopens it instead of the games hall).
+  await camsBesideGame(page);
   // Card VC4: past 4 cameras the chat says once per room that slow connections may struggle, visible even while room
   // activity lines are hidden; a second time it stays quiet.
   await page.evaluate(() => localStorage.setItem('opt:chatEvents', '0'));
