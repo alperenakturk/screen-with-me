@@ -831,3 +831,62 @@ describe('card VS1: a video starts fast, never a silent black screen', () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe('card VS2: the next Short from a spare player', () => {
+  const short = (id: string, patch: Partial<PlaybackState> = {}) =>
+    state({ item: { id, media: { kind: 'youtube', id: `yt-${id}` }, title: null, by: 'Alex' }, ...patch });
+
+  it('swapping to a pre-cued spare: the old player pausing is not the person, the new one primes, starts with the room', async () => {
+    fastEngine();
+    engine.receive(short('s1'));
+    engine.attach(player);
+    await run(2000);
+    expect(engine.hasStarted()).toBe(true);
+    const old = player;
+    // The room moves to the next Short with a lead-in; the page takes the spare (cued, paused at 0:00).
+    const spare = new FakePlayer();
+    let primes = 0;
+    spare.prime = async () => {
+      primes++;
+    };
+    engine.detach();
+    engine.receive(short('s2', { updatedAt: Date.now() + SHORT_LEAD_MS }));
+    old.pause(); // the page silences the old player, which becomes the next spare
+    engine.attach(spare);
+    player = spare;
+    await vi.advanceTimersByTimeAsync(10);
+    expect(primes).toBe(1);
+    expect(sent).toEqual([{ t: 'ready', ready: true, primed: 's2' }]); // no "pause" from the old player
+    expect(spare.paused).toBe(true); // held until the room's start
+    // The old player's later events (cueing the Short after) never reach the room.
+    old.emit('play');
+    old.emit('pause');
+    // Everyone primed: the room starts now.
+    engine.receive(short('s2'));
+    await run(1000);
+    expect(spare.paused).toBe(false);
+    expect(engine.hasStarted()).toBe(true);
+    expect(sent).toEqual([{ t: 'ready', ready: true, primed: 's2' }]);
+  });
+
+  it('a spare that was already used and is attached again later is primed again for its new Short', async () => {
+    fastEngine();
+    let primes = 0;
+    player.prime = async () => {
+      primes++;
+    };
+    engine.receive(short('s1', { updatedAt: Date.now() + SHORT_LEAD_MS }));
+    engine.attach(player);
+    await vi.advanceTimersByTimeAsync(10);
+    const other = new FakePlayer();
+    engine.detach();
+    engine.receive(short('s2', { updatedAt: Date.now() + SHORT_LEAD_MS }));
+    engine.attach(other);
+    engine.detach();
+    engine.receive(short('s3', { updatedAt: Date.now() + SHORT_LEAD_MS }));
+    engine.attach(player);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(primes).toBe(2);
+    expect(sent.filter((m) => m.t === 'ready' && m.primed).map((m) => (m as { primed: string }).primed)).toEqual(['s1', 's2', 's3']);
+  });
+});

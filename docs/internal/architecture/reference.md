@@ -236,6 +236,25 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `roomAhead` (`ui/start-timing.ts`, nothing is sent). Unit scenarios `sync-engine.test.ts` "card VS1"; e2e
   `countdown.mjs` (alone: a ≤ 3 s lead-in that a primed message ends at once). Real YouTube timing is the owner's hand
   test (the cloud cannot play YouTube).
+- **The next Short waits cued in a spare player (card VS2, 23 Nov 2026; `docs/internal/research/start-speed.md`):**
+  measured on the stand-in, a move to the next Short was YouTube's cue (fetching the video's details, ~0.4 s) + its
+  buffer + ~0.3 s of ours, all serial. `ui/shorts-spare.ts` (a lazy chunk loaded with the Shorts view, never on a
+  phone: `isPhone()`) keeps a second YouTube player in a hidden `.slot.spare` (`room.css`: `visibility: hidden`;
+  `inert`, `aria-hidden`) cued with the queue's first item when it is a YouTube Short (`spareNextId` in `room.ts`). It
+  never plays (YouTube's rules: no playback before the player is visible). `afterStart` (every new video, and once as
+  the chunk loads) waits until the playing video moves (playing, past 0.2 s: not the engine's `hasStarted`, up to 1 s
+  late) so the cue never shares the line with a starting video, then `prepare` builds or re-cues the spare. In
+  `applyState`'s YouTube → YouTube branch `take(id, current)` hands it over when it holds that Short: the two slots
+  swap, the old player is paused and becomes the spare (re-cued after the new one moves), volume and mute carry over,
+  and the engine attaches the new player (it primes from CUED as usual). A queue change by a person (`queue` with a
+  `change`) re-cues it; a plain move (`change: null`, its `state` follows) does not. Anything else (no spare, a different
+  Short, a film, a rebuild) takes the old path (`load` in the playing player). `closeCurrent` and leaving the Shorts
+  view drop it. Queries for the visible YouTube frame use `#player .slot:not(.spare) iframe`. Also: alone, a `primed`
+  inside the lead-in's last `SHORT_START_MARGIN_MS` starts the room at once (it was ignored and the cap started it);
+  adding a YouTube link fetches YouTube's player code at once; `StartTiming` marks `go` (the room's start after a
+  lead-in), ▲ / ▼ / wheel / keys start a timeline, and a reused player's methods are wrapped once. Test Lab
+  `video.startTiming` → `spare` {holds, ready, built, cued, used, missed}. Harness `start-speed` (CI `site` job);
+  unit scenarios `sync-engine.test.ts` "card VS2"; e2e `shorts-start.mjs` (alone, late prime).
 - **Shorts move like Reels (card SHW1, 22 Nov 2026, `ui/shorts-motion.ts`, a lazy chunk loaded with the view and its `shorts.css`, so the room page pays 0 kB):** every input moves
   one Short per gesture through `scrollStep(dy)`: a gesture ends after `GESTURE_GAP_MS` (220 ms) without steps and
   moves once, when its steps add up to `MOVE_AT` (40 px), at most every `MOVE_EVERY_MS` (450 ms), so a trackpad flick
