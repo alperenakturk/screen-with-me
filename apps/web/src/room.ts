@@ -112,6 +112,7 @@ import type { createTvRemote } from './ui/tv-remote.ts';
 import type { createPhoneRoom } from './ui/phone-room.ts';
 import { loadChunk } from './ui/lazy.ts';
 import { createWakeLock } from './ui/wake-lock.ts';
+import { frameOwner } from './ui/frame-owner.ts';
 import { createBlocks } from './ui/blocks.ts';
 import { watchTogetherCompact } from './ui/together-compact.ts';
 import { REPORT_LINES } from '@swm/shared/feedback';
@@ -465,6 +466,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 <div id="dock-more-picker" class="speed-picker" hidden>${speedPicker('dock-speed-opt')}</div>
                 <button type="button" class="dock-more-item" data-press="#sync-all"><span aria-hidden="true">🔄</span><span data-i18n="syncAll"></span></button>
                 <button type="button" class="dock-more-item" data-press="#skip"><span aria-hidden="true">⏭</span><span data-i18n="skip"></span></button>
+                <button type="button" class="dock-more-item" id="dock-close-video" hidden><span aria-hidden="true">⏏</span><span data-i18n="frame.close"></span></button>
                 <button type="button" class="dock-more-item" data-press="#side-toggle"><span aria-hidden="true">🎞</span><span id="dock-more-side"></span></button>
                 <button type="button" class="dock-more-item desk-only" data-press="#profile-keys"><span aria-hidden="true">⌨️</span><span data-i18n="keys.open"></span></button>
               </div>
@@ -1382,18 +1384,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     activity: (text) => addActivity(text),
     hint: (text) => flashHint($('#game-btn'), text),
     room: soloContext,
-    // 0.9.97.114 (owner): a table opening in the video's place pauses the playing video, as a press of ⏸ would.
+    // 0.9.97.114: a table in a phone's Games tab pauses the playing video, as a press of ⏸ would (SLOT1: on a computer
+    // or tablet the video's place unloads my video instead, games/stage.ts `syncPlaced`).
     pauseVideo: () => {
       const player = current?.player;
       if (!player || !roomState?.item || player.isPaused() || (roomSettings.hostOnly && !amHost())) return false;
       player.pause();
-      return true;
-    },
-    // GW2: a table's ⛶ full screen paused the video; leaving it plays the video again, as a press of ▶ would.
-    playVideo: () => {
-      const player = current?.player;
-      if (!player || !roomState?.item || !player.isPaused() || (roomSettings.hostOnly && !amHost())) return false;
-      player.play();
       return true;
     },
   });
@@ -2133,6 +2129,71 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     void applyState(s);
   }
 
+  // ---- Card SLOT1 (owner, 23 Nov 2026): who owns my frame (ui/frame-owner.ts). A game, the camera stage or a stream I
+  // bring into the video's place, or "Close the video", stops and UNLOADS the room's video for me only: no player, no
+  // sound, no sync (so nothing of ours is ever drawn over a playing YouTube player). The room's playback and the others
+  // are not touched. Leaving it shows "The room is watching X. Join in?"; Join loads and syncs the room's video again. ----
+  /** The room's video is not loaded in my frame (frameOwner is not `video`). */
+  let away = false;
+  const joinText = el('span', { class: 'frame-join-text' });
+  const joinButton = el('button', { type: 'button', id: 'frame-join-btn', class: 'btn primary' }, `▶ ${t('frame.join')}`);
+  const joinCard = el('div', { id: 'frame-join', class: 'frame-join', role: 'status', hidden: '' }, el('div', { class: 'theme-mascot', 'aria-hidden': 'true' }), joinText, joinButton);
+  $('.player-wrap').append(joinCard);
+  joinButton.addEventListener('click', () => frameOwner.join());
+  const closeVideoButton = $<HTMLButtonElement>('#dock-close-video');
+  closeVideoButton.addEventListener('click', () => {
+    frameOwner.closeVideo();
+    $('#dock-more-pop').hidden = true;
+  });
+  function renderFrame(): void {
+    const item = roomState?.item ?? null;
+    const owner = frameOwner.current();
+    joinCard.hidden = owner !== 'none' || !item;
+    if (item) joinText.textContent = t('frame.joinIn', { title: itemTitle(item) });
+    joinButton.textContent = `▶ ${t('frame.join')}`;
+    // "Close the video" only while a video of the room plays in my frame (a page on the film page has its own tab).
+    closeVideoButton.hidden = owner !== 'video' || !item || item.media.kind === 'page';
+    closeVideoButton.title = t('frame.closeHint');
+    $('.room').classList.toggle('frame-away', away);
+    document.documentElement.dataset.frame = owner;
+  }
+  frameOwner.onChange((owner) => {
+    const nowAway = owner !== 'video';
+    if (nowAway !== away) {
+      away = nowAway;
+      if (away) {
+        // Unload: the player goes, the engine stops listening, the room is told I'm ready (nobody waits for me).
+        mediaToken++;
+        engine.detach();
+        closeCurrent();
+        if (loadingTimer !== null) clearInterval(loadingTimer);
+        loadingTimer = null;
+        if (loadingNote !== null) {
+          loadingNote = null;
+          renderWaiting();
+        }
+        wakeLock.set(false);
+        send({ t: 'ready', ready: true });
+        emptyEl.hidden = true;
+        externalEl.hidden = true;
+      } else if (roomState) {
+        // Join in: load the room's current video and sync to it (a fresh player, the engine catches up).
+        currentItemId = null;
+        void applyState(roomState);
+      }
+    }
+    renderFrame();
+  });
+  addEventListener('langchange', renderFrame);
+  // 🐞 Test Lab: the frame's owner and the two actions (two clients can hold different owners).
+  debugHooks.register('frame', () => ({
+    commands: [
+      { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
+      { id: 'frame.close', tab: 'video', run: () => frameOwner.closeVideo() },
+      { id: 'frame.join', tab: 'video', run: () => frameOwner.join() },
+    ],
+  }));
+
   /** Card VS2: the next Short waits cued in a spare player (`ui/shorts-spare.ts`, lazy with the Shorts view). */
   let spareMod: ShortsSpare | null = null;
   /** The YouTube id of the next Short when a spare should hold it (Shorts view; the chunk loads on computers only). */
@@ -2145,12 +2206,25 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const before = roomState?.item ?? null;
     roomState = state;
     // PWA1: the screen stays on while the room's video plays (not on the film page: the film site's own tab plays).
-    if (!isShell) wakeLock.set(!!state.item && !state.paused);
+    if (!isShell) wakeLock.set(!away && !!state.item && !state.paused);
     showRates(state.rate);
     $('#speed-label').textContent = `${state.rate}×`;
     fullscreen.setRate(state.rate);
     renderNowPlaying();
     const itemId = state.item?.id ?? null;
+    // SLOT1: with nothing to watch, a closed video comes back by itself (the next video plays for me); a game, camera
+    // or stream in my frame keeps it. While away the room's state is kept, the player stays unloaded.
+    if (away && !state.item && frameOwner.current() === 'none') frameOwner.join();
+    renderFrame();
+    if (away) {
+      if (itemId !== currentItemId) {
+        currentItemId = itemId;
+        closeNextCard();
+        renderShorts();
+      }
+      renderFrame();
+      return;
+    }
     if (itemId === currentItemId) {
       engine.receive(state);
       film?.setState(state);
@@ -3287,6 +3361,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       roomEl.classList.toggle('shorts', shortsOn);
       document.documentElement.classList.toggle('shorts-view', shortsOn);
       if (!shortsOn) document.documentElement.classList.remove('topbar-peek');
+      // SLOT1 (rule 4): in the Shorts view games are free frames and I watch while I play: no "Join in?" there.
+      if (shortsOn && !frameOwner.watching()) frameOwner.join();
       drawShortsPanel();
       // Card SHW1: the wheel catcher around the player starts in its middle.
       requestAnimationFrame(() => motion?.rest());

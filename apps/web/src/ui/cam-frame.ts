@@ -6,9 +6,10 @@
  * This file is the camera side's only contact with that model (lane A, card SLOT1, `ui/frame-owner.ts`:
  * `const release = frameOwner.claim('camera', onLost)` stops and unloads my video and returns the release; `onLost` runs
  * when a game, a stream, "Join in" or "Close the video" takes the frame). Until SLOT1 reaches main, the stand-in below
- * keeps the same shape: a claim always succeeds and is announced as a `swm-frame` event, and another owner's
- * `swm-frame` event takes it back. Swapping in the real model changes only `camFrame()`'s body.
+ * kept the same shape; since SLOT1 `camFrame()` is the real model.
  */
+import { frameOwner } from './frame-owner.ts';
+
 export interface CamFrame {
   /** Ask for the frame; false = it can't be had right now (the cameras stay in their window). */
   claim(): boolean;
@@ -18,30 +19,24 @@ export interface CamFrame {
   onLost(callback: () => void): void;
 }
 
-type FrameDetail = { owner: string | null };
-
+/** SLOT1: the real frame owner (`ui/frame-owner.ts`) behind the same shape. */
 export function camFrame(): CamFrame {
-  let mine = false;
+  let release: (() => void) | null = null;
   const lost: (() => void)[] = [];
-  addEventListener('swm-frame', (event) => {
-    const owner = (event as CustomEvent<FrameDetail>).detail?.owner ?? null;
-    if (!mine || owner === 'camera') return;
-    mine = false;
-    for (const callback of lost) callback();
-  });
-  const announce = (owner: string | null) => dispatchEvent(new CustomEvent<FrameDetail>('swm-frame', { detail: { owner } }));
   return {
     claim() {
-      if (!mine) {
-        mine = true;
-        announce('camera');
-      }
+      // Shorts view: free frames only (SLOT1 rule 4), the cameras stay in their window.
+      if (document.documentElement.classList.contains('shorts-view')) return false;
+      release ??= frameOwner.claim('camera', () => {
+        release = null;
+        for (const callback of lost) callback();
+      });
       return true;
     },
     release() {
-      if (!mine) return;
-      mine = false;
-      announce(null);
+      const r = release;
+      release = null;
+      r?.();
     },
     onLost(callback) {
       lost.push(callback);

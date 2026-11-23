@@ -1,0 +1,5 @@
+- The video's place is now yours: a game, a stream you watch (and soon the camera stage) opens there and your video stops on your screen only, while your friends keep watching. When you leave it, “The room is watching … Join in?” brings you back in sync with one click.
+- “Close the video” (⋯ in the rail) stops the video on your screen only; Join in brings it back.
+- Streams you watch open in the video's place first; “Pop out” puts them in a window you can drag anywhere.
+- A table in the video's place has a “Bigger” button: the side panel steps aside and the game grows, the chat stays in the rail.
+- Opening a table no longer pauses the video for everyone.

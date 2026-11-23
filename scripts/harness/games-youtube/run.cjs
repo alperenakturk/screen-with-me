@@ -1,8 +1,9 @@
-// Card YTG (the YouTube audit, gap 2) + GW2 + GW3: on a computer nothing of ours is put in front of a playing YouTube
-// player. A table opens in the video's place (the video paused; never the browser's full screen, GW3) or in its 🪟 frame,
-// whose home keeps beside the player; only a frame the user drags there himself sits over it (owner, 15 Nov 2026). Going fullscreen tucks the game away and bringing a
-// game up in fullscreen leaves fullscreen. The YouTube player only has
-// to be created (the room's item is YouTube); it need not play.
+// Card YTG (the YouTube audit, gap 2) + GW2 + GW3 + SLOT1 (owner, 23 Nov 2026): on a computer nothing of ours is ever
+// in front of a PLAYING YouTube player. A table in the video's place takes my frame: my YouTube player is unloaded (no
+// iframe), never the browser's full screen; the room's fullscreen is that place made big. In its 🪟 frame the table
+// keeps beside the player once I join in again; with no readable room beside it the table is tucked away (a dot on 🎮)
+// rather than unloading the video I chose; only a frame the user placed or drags there himself sits over it (GW2).
+// Bringing it back from 🎮 puts it in the video's place. The YouTube player only has to be created; it need not play.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LOCAL_UNPACED:1 --var SWM_LAB_SERVER:1)
 //   NODE_PATH=$(npm root -g) node scripts/harness/games-youtube/run.cjs [site]
 const { chromium } = require('playwright');
@@ -52,39 +53,38 @@ const where = (page) =>
     await page.press('#media-input', 'Enter');
     const yt = await until(() => page.evaluate(() => document.getElementById('theater')?.classList.contains('yt-rail')), 15000);
     check(!!yt, `${label}: the room plays a YouTube video`);
-    // GW3 (owner, 17 Nov 2026): a table opens in the video's place the first time (the video paused, the page around it
-    // usable, never the browser's full screen), every time (GFIT1). In the 🪟 frame its home keeps
-    // clear of the player; a frame I drag onto the player stays there (CLAUDE.md §7: only a frame the user drags there).
+    const frame = () => page.evaluate(() => document.documentElement.dataset.frame);
+    const ytLoaded = () => page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail') && !!document.querySelector('#player iframe'));
+    const joinIn = async () => {
+      await page.evaluate(() => window.__swmLab.run('frame.join'));
+      await until(ytLoaded, 10000);
+      await wait(700);
+    };
+    // SLOT1: a table opens in the video's place (every time, GFIT1) and takes my frame: no YouTube player under it.
     await page.evaluate(() => window.__swmLab.run('games.open.classics'));
     await until(async () => (await where(page)).shown);
     await wait(700);
     const full = await where(page);
     check(full.shown && full.mode === 'stage' && full.inPlace && !full.fs && full.game[2] < viewport.width - 100, `${label} classics: a table opens in the video's place, not full screen`, full);
-    // GP1 (Planner, 16 Nov 2026: never open a frame whose text is below 11 px): the strip beside the player is too narrow
-    // for a readable table on a computer (≈ 350 px at 1366, ≈ 430 px at 1920), so with no spot of mine the frame mode
-    // keeps the table in the video's place (or under the player when the screen has room there). 🪟 stays in the head (owner: both modes
-    // always): pressing it opens the frame at the right edge at a readable size, over part of the player (my choice).
-    const asked = JSON.parse(await page.evaluate(() => window.__swmLab.run('games.frame', 'frame').then((l) => l.text.slice(l.text.indexOf('{')))));
+    check((await frame()) === 'game' && !(await page.evaluate(() => !!document.querySelector('#player iframe'))), `${label} classics: my YouTube player is unloaded under the table`);
+    // 🪟: a frame at a readable size; my frame asks "Join in?".
+    await page.evaluate(() => window.__swmLab.run('games.frame', 'frame'));
+    await until(async () => (await where(page)).mode === 'float');
     await wait(700);
+    const chosen = await where(page);
+    check(chosen.mode === 'float' && chosen.onScreen && chosen.game[2] >= 0.85 * 540, `${label} classics: 🪟 opens the frame at a readable size`, chosen);
+    check((await frame()) === 'none' && (await page.evaluate(() => !document.getElementById('frame-join').hidden)), `${label} classics: my frame offers "Join in?"`);
+    // Join in: YouTube is back; the table never sits over it (beside it, or tucked away when no readable frame fits).
+    await page.evaluate(() => localStorage.removeItem('gameFloat:at:classics'));
+    await joinIn();
     const kept = await where(page);
-    const switchShown = await page.evaluate(() => !document.querySelector('#game-stage .game-mode')?.hidden);
-    check((asked.forced ? kept.mode === 'stage' : kept.mode === 'below' && !kept.overlap) && switchShown, `${label} classics: no readable frame beside the player: the video's place (or under it), 🪟 still in the head`, { asked, kept, switchShown });
-    if (kept.mode === 'stage') {
-      await page.evaluate(() => document.querySelector('#game-stage .game-mode').click());
-      await until(async () => (await where(page)).mode === 'float');
-      await wait(700);
-      const chosen = await where(page);
-      check(chosen.mode === 'float' && chosen.onScreen && chosen.game[2] >= 0.85 * 540, `${label} classics: 🪟 opens the frame at a readable size (over the player is fine: I chose it)`, chosen);
-      await page.evaluate(() => localStorage.removeItem('gameFloat:at:classics'));
-    }
+    check(!kept.shown || !kept.overlap, `${label} classics: after Join in the table is beside the YouTube player or tucked away, never over it`, kept);
+    if (!kept.shown) check(await page.evaluate(() => [...document.querySelectorAll('.game-waiting')].length > 0), `${label} classics: tucked away, 🎮 shows its dot`);
     for (const kind of ['classics', 'sea']) {
-      if (kind === 'sea') {
-        await page.evaluate(() => window.__swmLab.run('games.open.sea'));
-        await until(async () => (await where(page)).shown);
-        await wait(700);
-      }
       // A frame I placed myself before (its spot saved) stays a frame, at a readable size, and may go over the player.
       await page.evaluate((k) => localStorage.setItem(`gameFloat:at:${k}`, JSON.stringify({ x: 1, y: 0.5 })), kind);
+      await page.evaluate((k) => window.__swmLab.run(`games.open.${k}`), kind);
+      await until(async () => (await where(page)).shown);
       // CI5 (flake, 1024×640 sea on #688: the frame asked for came out "stage"): the request could land while the table
       // was still settling into the video's place and be undone by it. Ask until the frame is there (it only sets the
       // mode, so asking again is harmless).
@@ -93,9 +93,9 @@ const where = (page) =>
         await page.evaluate(() => window.__swmLab.run('games.frame', 'frame'));
         return (await where(page)).mode === 'float';
       });
-      await wait(700);
+      await joinIn();
       const now = await where(page);
-      check(now.shown && now.mode === 'float' && now.onScreen && now.game[2] >= 0.85 * (kind === 'sea' ? 780 : 540), `${label} ${kind}: a frame I placed before opens as a frame at a readable size, whole on screen`, now);
+      check(now.shown && now.mode === 'float' && now.onScreen && now.game[2] >= 0.85 * (kind === 'sea' ? 780 : 540), `${label} ${kind}: a frame I placed before stays a frame beside or over the player (my choice), readable, whole on screen`, now);
       if (now.mode !== 'float') continue;
       const head = await page.evaluate(() => {
         // Grabbed by the game's name (a narrow head wraps its buttons under it).
@@ -110,23 +110,39 @@ const where = (page) =>
       await wait(400);
       const dragged = await where(page);
       check(dragged.shown && dragged.overlap && dragged.onScreen, `${label} ${kind}: a frame I drag onto the player stays there`, dragged);
-      // A double click on the head forgets the spot: no readable frame fits beside the player, so the video's place again.
+      // A double click on the head forgets the spot: beside the player when a readable frame fits, else tucked away.
       await page.mouse.dblclick(head.x - (head.x - dragged.game[0]) + Math.min(40, dragged.game[2] / 4), dragged.game[1] + (head.y - now.game[1]));
       await wait(400);
       const home = await where(page);
-      check(home.shown && ((home.mode === 'stage' && !home.fs) || !home.overlap), `${label} ${kind}: a double click forgets the spot: the video's place, or a frame clear of the player`, home);
+      check(!home.shown || !home.overlap, `${label} ${kind}: a double click forgets the spot: a frame clear of the player, or tucked away`, home);
+      check(await ytLoaded(), `${label} ${kind}: the YouTube player stays loaded (the table never unloads the video I chose)`);
       await page.evaluate((k) => localStorage.removeItem(`gameFloat:at:${k}`), kind);
     }
     if (label === '1366×768') {
-      // Going fullscreen with the game open tucks it away (a dot on 🎮); bringing it up in fullscreen leaves fullscreen.
+      // Brought back from 🎮 (tucked away), the table takes the video's place; the room's fullscreen is that place made
+      // big: the table stays in it (my frame), never the browser's full screen of the game.
+      await page.evaluate(() => window.__swmLab.run('games.open.sea'));
+      await until(async () => (await where(page)).mode === 'stage');
+      const placed = await where(page);
+      check(placed.mode === 'stage' && placed.inPlace && (await frame()) === 'game', `${label}: brought back from 🎮 the table takes the video's place`, placed);
+      await page.evaluate(() => document.getElementById('theater').requestFullscreen());
+      await until(() => page.evaluate(() => !!document.fullscreenElement));
+      await wait(500);
+      const big = await where(page);
+      check(big.fs && big.mode === 'stage' && big.inPlace && (await frame()) === 'game', `${label}: in the room's fullscreen the table stays in the video's place, made big`, big);
+      await page.evaluate(() => document.exitFullscreen());
+      await until(() => page.evaluate(() => !document.fullscreenElement));
+      // YTG: a 🪟 frame beside a playing YouTube player: going fullscreen tucks it away; bringing it up leaves fullscreen.
+      await page.evaluate(() => localStorage.setItem('gameFloat:at:sea', JSON.stringify({ x: 1, y: 0.5 })));
+      await page.evaluate(() => window.__swmLab.run('games.frame', 'frame'));
+      await joinIn();
       await page.evaluate(() => document.getElementById('theater').requestFullscreen());
       const tucked = await until(() => page.evaluate(() => document.fullscreenElement && document.getElementById('game-stage').hidden));
-      check(!!tucked, `${label}: going fullscreen tucks the game away`);
+      check(!!tucked, `${label}: going fullscreen over YouTube tucks a framed game away`);
       await page.evaluate(() => window.__swmLab.run('games.open.sea'));
       const left = await until(() => page.evaluate(() => !document.fullscreenElement && !document.getElementById('game-stage').hidden));
-      check(!!left, `${label}: bringing the game up in fullscreen leaves fullscreen`);
-      const back = await where(page);
-      check(back.shown && (back.mode === 'stage' || !back.overlap), `${label}: … and the table is in the video's place or clear of the player again`, back);
+      check(!!left, `${label}: bringing the game up in fullscreen over YouTube leaves fullscreen`);
+      await page.evaluate(() => localStorage.removeItem('gameFloat:at:sea'));
       // GW3: with a video that isn't YouTube the table's head has the ▣ / 🪟 switch, and the video's place works the same.
       await page.evaluate(() => window.__swmLab.run('games.open.classics'));
       // The game may cover the address box (the video's place): typed in from the page's side.

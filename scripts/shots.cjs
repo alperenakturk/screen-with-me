@@ -110,6 +110,10 @@ const SCREENS = {
   // Cinema mode (card 14) is the room's only way to hide the side panel. Computers only: a phone's room is one column
   // and a touch-only tablet doesn't offer it (it needs a mouse for its edges).
   'room-cinema': { what: 'Room playing a video in cinema mode (#side-toggle: the side panel hides, the video fills the page)', room: true, video: true, sizes: ['laptop', 'desktop'], after: (p) => p.evaluate(() => document.querySelector('#side-toggle')?.click()) },
+  // Card SLOT1: my frame without the room's video ("Close the video" in the rail's ⋯), and a table in the video's place
+  // (my video unloaded under it, ⤢ Bigger in its head).
+  'frame-join': { what: 'After "Close the video" (only for me): the video\'s place says "The room is watching … Join in?" with a Join in button', room: true, video: true, lab: 'frame.close', after: () => wait(500), keepLab: false },
+  'frame-game': { what: 'A table (Classics) in the video\'s place: on a computer my video is unloaded under it (others keep watching) and its head has ⤢ Bigger (mouse only) and 🪟 Frame; a phone keeps its own layout (the video as a small preview in the head)', room: true, video: true, lab: 'games.open.classics', after: () => wait(1500), keepLab: false },
   // Card EC1: the "Video ended" dialog (autoNext off, a video just ended), opened through the Test Lab over a video file.
   'end-card': { what: 'The "Video ended / ▶ Play next / Close" dialog after a video ended (the next one does not start by itself)', room: true, video: true, lab: 'endcard.show', after: () => wait(600), keepLab: false },
   // Card UI2: the rail's ⋯ with its one "⏩ Speed" row opened into the speed picker (computers: the rail opens at the
@@ -558,6 +562,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/hand-sync/, ['hand-dialog', 'hand-remote', 'hand-paused']],
   [/^apps\/web\/src\/ui\/(search|sources|result-row|vimeo-results|podcasts)/, ['sources', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
   [/^apps\/web\/src\/ui\/settings|^apps\/web\/src\/ui\/room-more/, ['settings-me', 'settings-view', 'settings-room', 'settings-rules', 'settings-sound', 'settings-about']],
+  [/^apps\/web\/src\/ui\/frame-owner/, ['frame-join', 'frame-game']],
   [/^apps\/web\/src\/games\/|^packages\/shared\/src\/games\//, ['games']],
   [/^apps\/web\/src\/(room\.|ui\/|phone|tablet|i18n)/, ['join', 'room', 'room-video', 'room-cinema']],
   [/^apps\/web\//, ['room']],

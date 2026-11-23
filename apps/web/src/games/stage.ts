@@ -27,6 +27,7 @@ import { confirmDialog } from '../ui/confirm.ts';
 import { gameLive } from './live.ts';
 import { debugHooks } from '../debug-lab.ts';
 import { loadChunk } from '../ui/lazy.ts';
+import { frameOwner } from '../ui/frame-owner.ts';
 import type { WindowLab } from './lab-tools.ts';
 import './stage.css';
 
@@ -157,8 +158,6 @@ export interface StageOptions {
    * server stays the source of truth). False when nothing played or I may not control it (host-only rooms).
    */
   pauseVideo?: () => boolean;
-  /** GW2: plays the room's video again (after a table's full screen paused it); false when it can't. */
-  playVideo?: () => boolean;
 }
 
 /** The Test Lab is switched on in this tab (the same switch `debug-lab.ts` keeps). */
@@ -220,6 +219,14 @@ export function createGameStage(opts: StageOptions) {
     setTableMode(toFrame ? 'frame' : 'place');
     frameAsked = false;
   });
+  // SLOT1 (owner, 23 Nov 2026): "big" for a table in the video's place is that place made bigger (the room's cinema
+  // mode: the side panel goes, the rail's message box stays the chat), never the browser's full screen.
+  const sideToggle = () => document.getElementById('side-toggle') as HTMLButtonElement | null;
+  const bigButton = headButton('⤢', 'game-big');
+  bigButton.node.addEventListener('click', () => {
+    sideToggle()?.click();
+    requestAnimationFrame(() => place());
+  });
   const morePop = el('div', { class: 'live-menu game-more-pop', role: 'menu' });
   morePop.hidden = true;
   // Placement switch: free window / in the video's place (narrow screens: below / large).
@@ -237,7 +244,7 @@ export function createGameStage(opts: StageOptions) {
   const placeSwitch = el('span', { class: 'game-place', role: 'group' }, ...placeButtons);
   // A game may put its own small buttons here (Classics: "Change game"); it empties the slot when it closes.
   const headSlot = el('span', { class: 'game-head-slot' });
-  const head = el('header', { class: 'game-stage-head' }, title, el('span', { class: 'game-stage-gap' }), headSlot, placeSwitch, modeButton.node, hubButton.node, leaveButton.node, endButton.node, moreButton.node, minimizeButton.node);
+  const head = el('header', { class: 'game-stage-head' }, title, el('span', { class: 'game-stage-gap' }), headSlot, placeSwitch, bigButton.node, modeButton.node, hubButton.node, leaveButton.node, endButton.node, moreButton.node, minimizeButton.node);
   // The game mounts into `body`, a box the size of the frame divided by its scale (see `refit`).
   const body = el('div', { class: 'game-fit' });
   /**
@@ -285,6 +292,8 @@ export function createGameStage(opts: StageOptions) {
   let mode: Place | 'below' | 'full' = 'stage';
   /** GP1: no readable frame fits beside the YouTube player (nor under it): the table opens in the video's place (🪟 then puts it over the player). */
   let frameForced = false;
+  /** SLOT1: I brought my tucked-away table back myself: with no readable frame beside YouTube it takes the video's place. */
+  let restoreAsked = false;
   /** GP1: 🪟 was just pressed (a forced video's place becomes a frame of mine at the right edge). */
   let frameAsked = false;
   /**
@@ -330,7 +339,7 @@ export function createGameStage(opts: StageOptions) {
     // then opens the frame at a readable size over part of the player, as my own choice).
     frameForced = false;
     let tableBelow = false;
-    if (tableHere && tableMode() === 'frame' && youtube && !inFullscreen() && kind && !readPair(spotKey(kind))) {
+    if (tableHere && tableMode() === 'frame' && youtube && !inFullscreen() && kind && !readPair(spotKey(kind)) && !stage.hidden) {
       const beside = besidePlayer();
       const [w, h] = sizeOf(kind).size;
       const fits = (b: Box | null) => !!b && Math.min((b.width - 2 * EDGE) / w, (b.height - 2 * EDGE) / h) >= READ_ZOOM;
@@ -338,6 +347,16 @@ export function createGameStage(opts: StageOptions) {
         const under = theater.getBoundingClientRect().bottom;
         tableBelow = innerHeight - under - 2 * EDGE >= h * READ_ZOOM && innerWidth - 2 * EDGE >= w * READ_ZOOM;
         frameForced = !tableBelow;
+        // SLOT1: a YouTube player here means I chose to watch (Join in, or the room's video came back): the video's place
+        // would unload it again, so a table with no readable frame beside it is tucked away instead (a dot on 🎮; ▣ from
+        // the hall or 🎮 brings it into the video's place, my choice).
+        // Brought back by me (`restoreAsked`), it takes the video's place for good (the mode saved: unloading the player
+        // takes the YouTube rail away, so a forced place would not hold).
+        if (frameForced && restoreAsked) save(TABLE_MODE_KEY, 'place');
+        else if (frameForced && !frameAsked) {
+          frameForced = false;
+          return minimize();
+        }
         if (frameForced && frameAsked) {
           frameForced = false;
           spotFor = kind;
@@ -348,7 +367,9 @@ export function createGameStage(opts: StageOptions) {
       }
     }
     // GW3: in the video's own fullscreen the table is a frame inside that view (a game never fills the screen).
-    if (tableHere) mode = (tableMode() === 'place' || frameForced) && !inFullscreen() ? 'stage' : tableBelow ? 'below' : 'float';
+    // SLOT1 (owner, 23 Nov 2026): the room's fullscreen is the video's place made big, so a table in the place stays
+    // there (it holds my frame; chat and the rail stay usable); a 🪟 frame is a frame inside that view, as before.
+    if (tableHere) mode = tableMode() === 'place' || (frameForced && !inFullscreen()) ? 'stage' : tableBelow ? 'below' : 'float';
     // GW2: a frame I placed myself stays a frame (it may sit over the player).
     if (mode === 'float' && youtube && !inFullscreen() && !(kind && readPair(spotKey(kind))) && !besidePlayer() && !(kind && isSoloKind(kind) && isTablet() && homeBox(kind))) mode = 'below';
     // QA1 (B2's state matrix): in cinema mode a YouTube player fills the page, so "under it" is below the screen (the
@@ -373,7 +394,14 @@ export function createGameStage(opts: StageOptions) {
       tableChangedAt = Date.now();
     }
     syncPlaced();
-    modeButton.node.hidden = !tableHere || inFullscreen();
+    modeButton.node.hidden = !tableHere;
+    const toggle = sideToggle();
+    // Cinema mode needs a mouse (room.ts `cinemaOk`): a tablet keeps its columns, so no ⤢ there.
+    bigButton.node.hidden = mode !== 'stage' || !tableHere || inFullscreen() || !toggle || toggle.hidden || !hasMouse();
+    // Icon only (first look: a seventh worded button cut the game's name at 1366); the words are its title.
+    bigButton.node.title = t(cinemaOn() ? 'game.smaller' : 'game.bigger');
+    bigButton.node.setAttribute('aria-label', bigButton.node.title);
+    bigButton.node.setAttribute('aria-pressed', String(cinemaOn()));
     const toFrame = mode === 'stage';
     (modeButton.node.firstElementChild as HTMLElement).textContent = toFrame ? '🪟' : '▣';
     modeButton.label(t(toFrame ? 'game.toFrame' : 'game.toPlace'));
@@ -415,17 +443,32 @@ export function createGameStage(opts: StageOptions) {
     dispatchEvent(new Event('swm-layout'));
   }
 
-  // ---- GW3: a table in the video's place ----
-  /** Did my table in the video's place pause the room's video (so leaving that place plays the video again)? */
-  let pausedForPlace = false;
+  // ---- GW3 + SLOT1: a table in the video's place ----
+  /**
+   * SLOT1 (owner, 23 Nov 2026; it replaced 0.9.97.114's "pause the room's video for everyone"): my table in the video's
+   * place takes my frame (ui/frame-owner.ts): the room's video stops and unloads on my screen only, the others keep
+   * watching. Leaving the place (🪟, Esc, ✕, Leave, close) frees the frame, which then offers "The room is watching X.
+   * Join in?". Something else taking my frame (a stream, the camera stage, Join in) moves my table to its 🪟 frame.
+   * Never in the Shorts view (games are free frames there) and never in a phone's Games tab (the video stays on top).
+   */
+  let frameRelease: (() => void) | null = null;
+  /** Kept for the Test Lab's `games.frame` (always false since SLOT1: the room's video is never paused for a table). */
+  const pausedForPlace = false;
   /** When the window last showed a different table (the state matrix waits on it). */
   let tableChangedAt = 0;
   let placedTable: string | null = null;
-  /** The video plays again when my table leaves the video's place (to the frame, minimized, closed), if it paused it. */
+  /** My table in the video's place holds my frame; anywhere else it lets it go. */
   function syncPlaced(): void {
-    if (pausedForPlace && (mode !== 'stage' || stage.hidden || !current)) {
-      pausedForPlace = false;
-      opts.playVideo?.();
+    const inPlace = mode === 'stage' && !stage.hidden && !!current && !shortsView() && !stage.classList.contains('in-tab');
+    if (inPlace && !frameRelease) {
+      frameRelease = frameOwner.claim('game', () => {
+        frameRelease = null;
+        if (mode === 'stage' && !stage.hidden && current && !shortsView()) setTableMode('frame');
+      });
+    } else if (!inPlace && frameRelease) {
+      const release = frameRelease;
+      frameRelease = null;
+      release();
     }
   }
   /** Switches my table between the video's place and the 🪟 frame (remembered for the next table). */
@@ -1313,7 +1356,12 @@ export function createGameStage(opts: StageOptions) {
     if (stage.hidden) slideIn(stage);
     stage.hidden = false;
     for (const b of triggers) b.classList.remove('game-waiting');
-    if (current?.id === table.id && unmount) return place();
+    if (current?.id === table.id && unmount) {
+      restoreAsked = true;
+      place();
+      restoreAsked = false;
+      return;
+    }
     unmount?.();
     unmount = null;
     headSlot.replaceChildren();
@@ -1352,9 +1400,9 @@ export function createGameStage(opts: StageOptions) {
    * stays in view), never for side games (the free window), and closing the table doesn't play it again.
    */
   function autoPause(): void {
-    if ((mode !== 'stage' && !stage.classList.contains('in-tab')) || !current || !opts.pauseVideo?.()) return;
+    // SLOT1: only a phone's Games tab still pauses (the video's place unloads my video instead, see `syncPlaced`).
+    if (!stage.classList.contains('in-tab') || !current || !opts.pauseVideo?.()) return;
     pausedAt = Date.now();
-    if (mode === 'stage') pausedForPlace = true;
     // GP1 (first look): in a phone's Games tab a note under the head covered the game's own title and buttons; GW4: on a
     // computer it covered Sea Battle's "My sea" header the same way. The head's title line says it for 2.8 s instead,
     // everywhere (it covers nothing). QA-9 (QA4 sweep): beside the game's name, in the place of "· started by …" (it

@@ -1,0 +1,238 @@
+// Card SLOT1 (owner, 23 Nov 2026): each person's frame (the video's place) has its own owner. Two people in one room,
+// a video file playing:
+//   - Alex opens a table: it opens in the video's place, Alex's player is unloaded (no <video>, no YouTube iframe), the
+//     Test Lab's `frame.state` says `game`; Sam's video keeps playing and is not paused (the room's playback untouched).
+//   - Alex puts the table in its 🪟 frame: the frame shows "The room is watching … Join in?"; Join loads the room's
+//     video again and it plays at the room's time.
+//   - Mixed states: Sam's table in the video's place, Alex's in the 🪟 frame: each frame follows its own owner.
+//   - "Close the video" (⋯ in the rail → ⏏) unloads Alex's video only; Join brings it back.
+//   - A YouTube video (fake player): a table in the place leaves no YouTube iframe on Alex's screen.
+//   - The Shorts view: no "Join in?", the frame comes back by itself.
+//
+//   npm run build, a local server (wrangler dev --var SWM_LAB_SERVER:1), a film server (scripts/harness/embed/
+//   film-server.mjs, http://localhost:5300/video.webm), then:
+//   node scripts/harness/frame-owner/run.cjs [site] [film]
+const { chromium } = require('playwright');
+const path = require('path');
+const { fakeYouTube } = require('../fake-youtube.cjs');
+
+const SITE = process.argv[2] || 'http://localhost:8787';
+const GIVEN_FILM = process.argv[3] || process.env.FILM_URL || 'http://localhost:5300/video.webm';
+const http = require('http');
+
+/**
+ * The sync check needs a video the browser can seek in: Join in lands mid-film. CI's shared test video is served by
+ * `python3 -m http.server` (scripts/ci-test-video.sh), which answers no range requests, so the browser treats it as
+ * not seekable and every seek snaps back to ≈ 0 s (run 45123634632: the engine seeked four times, the video stayed
+ * near 0). The harness fetches the given video once and serves it itself, with range requests.
+ */
+async function seekableFilm() {
+  try {
+    const body = Buffer.from(await (await fetch(GIVEN_FILM)).arrayBuffer());
+    const size = body.length;
+    const server = http.createServer((req, res) => {
+      const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      const start = m && m[1] ? Number(m[1]) : 0;
+      const end = Math.min(size - 1, m && m[2] ? Number(m[2]) : size - 1);
+      const headers = { 'content-type': 'video/webm', 'accept-ranges': 'bytes', 'access-control-allow-origin': '*', 'content-length': end - start + 1 };
+      res.writeHead(m ? 206 : 200, m ? { ...headers, 'content-range': `bytes ${start}-${end}/${size}` } : headers);
+      res.end(body.subarray(start, end + 1));
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    server.unref();
+    return `http://localhost:${server.address().port}/film.webm`;
+  } catch (e) {
+    console.log(`(serving ${GIVEN_FILM} as given: ${e.message})`);
+    return GIVEN_FILM;
+  }
+}
+let FILM = GIVEN_FILM;
+let fails = 0;
+const check = (ok, label, extra) => {
+  if (!ok) fails++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${!ok && extra !== undefined ? ` → ${JSON.stringify(extra)}` : ''}`);
+  if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=${path.basename(__dirname)}::${label}`);
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms = 10000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await fn().catch(() => false)) return true;
+    await wait(150);
+  }
+  return false;
+}
+
+async function person(browser, roomId, name, viewport = { width: 1366, height: 768 }) {
+  const ctx = await browser.newContext({ viewport });
+  await fakeYouTube(ctx);
+  await ctx.addInitScript((n) => {
+    for (const [k, v] of Object.entries({ lang: 'en', name: n, avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'classics:xox:howSeen': '1' })) localStorage.setItem(k, v);
+  }, name);
+  const page = await ctx.newPage();
+  // CPU=4: a slow runner (CI) on a laptop.
+  if (process.env.CPU || process.env.LATENCY) {
+    const cdp = await ctx.newCDPSession(page);
+    if (process.env.CPU) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) });
+    if (process.env.LATENCY) {
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: Number(process.env.LATENCY), downloadThroughput: 2e6, uploadThroughput: 1e6 });
+    }
+  }
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${SITE}/r/${roomId}?debug=1#back`);
+  await page.waitForFunction(() => !!window.__swmLab && !!document.querySelector('#media-input') && document.querySelector('.status')?.dataset.status === 'open', null, { timeout: 20000 });
+  return { ctx, page, errors };
+}
+const lab = async (page, id, arg) => {
+  const r = await page.evaluate(([i, a]) => window.__swmLab.run(i, a), [id, arg]);
+  return r?.text ?? '';
+};
+const frame = async (page) => JSON.parse((await lab(page, 'frame.state')).replace(/^\S+\s/, ''));
+const playing = (page) =>
+  page.evaluate(() => {
+    const v = document.querySelector('#player video');
+    return !!v && !v.paused && v.currentTime > 0;
+  });
+const openTable = async (page) => {
+  await lab(page, 'games.open.classics');
+  await until(() => page.evaluate(() => !document.getElementById('game-stage').hidden && !document.querySelector('#game-stage .game-fit > .game-stage-loading')), 12000);
+  await page.evaluate(() => document.querySelector('#game-stage .htp:not([hidden]) .htp-skip')?.click());
+  await until(() => page.evaluate(() => !document.querySelector('#game-stage .htp:not([hidden])')), 3000);
+};
+const toFrame = (page) => page.evaluate(() => document.querySelector('#game-stage .game-mode')?.click());
+const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-stage .game-minimize')?.click());
+
+(async () => {
+  const browser = await chromium.launch();
+  const roomId = `fo${Math.random().toString(36).slice(2, 8)}`;
+  FILM = await seekableFilm();
+  console.log(`film: ${FILM}`);
+  const alex = await person(browser, roomId, 'Alex');
+  const sam = await person(browser, roomId, 'Sam');
+  await alex.page.fill('#media-input', FILM);
+  await alex.page.evaluate(() => (document.querySelector('#media-form button[value="load"]') ?? document.querySelector('#media-form button')).click());
+  for (const p of [alex.page, sam.page]) {
+    await until(() => p.evaluate(() => !!document.querySelector('#player video')), 15000);
+    await p.evaluate(() => document.querySelector('#player video')?.play().catch(() => {}));
+  }
+  check(await until(() => playing(sam.page), 15000), 'the room plays the video file for Sam');
+  check((await frame(alex.page)).owner === 'video', 'Alex: the frame starts as the video');
+
+  // 1. Alex's table in the video's place: Alex's video unloads, Sam's keeps playing.
+  await openTable(alex.page);
+  const a1 = await frame(alex.page);
+  const a1Player = await alex.page.evaluate(() => ({ video: !!document.querySelector('#player video'), place: document.getElementById('game-stage').dataset.place }));
+  check(a1.owner === 'game' && !a1.player && !a1Player.video && a1Player.place === 'stage', 'Alex: a table in the video\'s place takes the frame, the video unloads', { a1, a1Player });
+  // wait-ok: a check that Sam's video keeps going (nothing pauses it) for a while.
+  await wait(1500);
+  const samState = await sam.page.evaluate(() => ({ t: document.querySelector('#player video')?.currentTime ?? -1, paused: document.querySelector('#player video')?.paused }));
+  check(samState.paused === false && (await frame(sam.page)).owner === 'video', 'Sam: the video keeps playing (the room is not paused)', samState);
+
+  // 2. Alex's table to the 🪟 frame: "Join in?" shows; Join loads and syncs the room's video.
+  await toFrame(alex.page);
+  await until(async () => (await frame(alex.page)).owner === 'none', 5000);
+  const a2 = await frame(alex.page);
+  const prompt = await alex.page.evaluate(() => {
+    const c = document.getElementById('frame-join');
+    return { shown: !!c && !c.hidden && c.getBoundingClientRect().width > 0, text: c?.textContent ?? '' };
+  });
+  check(a2.owner === 'none' && prompt.shown && /Join in/.test(prompt.text), 'Alex: leaving the place shows "The room is watching … Join in?"', { a2, prompt });
+  // A real click, as a person's (it also lets the page play sound); the engine plays and seeks the new player itself.
+  // Join in mid-film (the room past its first seconds), the usual case. Within a video's first START_GRACE_S (4 s) the
+  // sync engine lets any fresh player start late on purpose (a new video's "start together" window); that window's
+  // behaviour belongs to the engine (sync-engine.test.ts), not to the frame.
+  await until(() => sam.page.evaluate(() => (document.querySelector('#player video')?.currentTime ?? 0) > 6), 15000);
+  const atJoin = [await frame(alex.page), await frame(sam.page)];
+  await alex.page.click('#frame-join-btn');
+  const back = await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000);
+  // Where the browser still refuses to start it, "Start watching" shows: pressed, as a person would.
+  if (!(await until(() => playing(alex.page), 4000)) && (await alex.page.evaluate(() => !document.getElementById('autoplay').hidden))) await alex.page.click('#autoplay button');
+  check(back && (await until(() => playing(alex.page), 10000)), 'Alex: Join in loads the room\'s video and it plays');
+  // The sync engine catches up within a few of its ticks (a slow CI runner needs longer than a laptop).
+  const times = () => Promise.all([alex.page, sam.page].map((p) => p.evaluate(() => document.querySelector('#player video')?.currentTime ?? -1)));
+  const synced = await until(async () => {
+    const [a, b] = await times();
+    return a > 0 && Math.abs(a - b) < 1.5;
+  }, 12000);
+  check(synced, 'Alex: back in sync with Sam (within 1.5 s, in 12 s at most)', {
+    times: await times(),
+    alex: await alex.page.evaluate(() => { const v = document.querySelector('#player video'); return v && { paused: v.paused, seeking: v.seeking, ready: v.readyState, buffered: v.buffered.length ? [v.buffered.start(0), v.buffered.end(0)] : null, net: v.networkState }; }),
+    // Read-only: the engine's view (prompt, blocked, started) and the start timeline (was the player rebuilt?), and
+    // Alex's time over 2 s (does it move at all?).
+    autoplay: await lab(alex.page, 'player.autoplay').catch((e) => String(e)),
+    // The engine's own view (drift = my time − where it thinks the room is; jumps = its drift seeks) and the last
+    // messages in and out (did Alex's page send a seek or play of its own?).
+    atJoin,
+    afterJoin: [await frame(alex.page), await frame(sam.page)],
+    engine: await alex.page.evaluate(() => window.__swmLab.sync()),
+    samEngine: await sam.page.evaluate(() => window.__swmLab.sync()),
+    log: await alex.page.evaluate(() => JSON.stringify(window.__swmLab.log().slice(-40)).slice(0, 5000)),
+    start: (await lab(alex.page, 'video.startTiming').catch((e) => String(e))).slice(0, 600),
+    // wait-ok: samples one second apart (does Alex's time move at all?).
+    samples: await (async () => { const out = []; for (let i = 0; i < 3; i++) { out.push(await times()); await wait(1000); } return out; })(),
+  });
+  check((await frame(alex.page)).owner === 'video', 'Alex: the frame is the video again (the table stays in its 🪟 frame)');
+
+  // 3. Mixed: Sam's table in the place, Alex's in the 🪟 frame.
+  await lab(sam.page, 'games.open.classics');
+  await until(() => sam.page.evaluate(() => !!document.querySelector('#game-invite') || !document.getElementById('game-stage').hidden), 8000);
+  await sam.page.evaluate(() => document.querySelector('#game-invite .btn.primary, #game-invite button')?.click());
+  await until(async () => (await frame(sam.page)).owner === 'game', 8000);
+  const mixed = [await frame(alex.page), await frame(sam.page)];
+  check(mixed[0].owner === 'video' && mixed[0].player && mixed[1].owner === 'game' && !mixed[1].player, 'mixed: Alex watches (table in the 🪟 frame), Sam\'s table holds Sam\'s frame', mixed);
+  await leaveTable(sam.page);
+  await until(async () => (await frame(sam.page)).owner === 'none', 5000);
+  check((await frame(sam.page)).owner === 'none', 'Sam: closing the table leaves "Join in?"');
+  await lab(sam.page, 'frame.join');
+  await leaveTable(alex.page);
+
+  // 4. Close the video (⋯ → ⏏), for Alex only.
+  await alex.page.evaluate(() => document.getElementById('dock-close-video').click());
+  await until(async () => (await frame(alex.page)).prompt, 5000);
+  const closed = await frame(alex.page);
+  check(closed.owner === 'none' && !closed.player && closed.prompt, 'Alex: "Close the video" unloads it and offers Join in', closed);
+  check(await until(() => playing(sam.page), 5000), 'Sam: still playing after Alex closed the video');
+  await alex.page.evaluate(() => document.getElementById('frame-join-btn').click());
+  check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000), 'Alex: Join in after closing brings the video back');
+
+  // 5. YouTube (the fake player): a table in the place leaves no YouTube player on Alex's screen.
+  await alex.page.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
+  await alex.page.evaluate(() => (document.querySelector('#media-form button[value="load"]') ?? document.querySelector('#media-form button')).click());
+  const yt = await until(() => alex.page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail')), 15000);
+  check(yt, 'Alex: the YouTube video loads');
+  await alex.page.evaluate(() => localStorage.setItem('gameMode', 'place'));
+  await openTable(alex.page);
+  await until(async () => (await frame(alex.page)).owner === 'game', 5000);
+  const ytAway = await alex.page.evaluate(() => ({ iframe: !!document.querySelector('#player iframe'), rail: document.getElementById('theater').classList.contains('yt-rail') }));
+  check(!ytAway.iframe && !ytAway.rail && (await frame(alex.page)).owner === 'game', 'Alex: with a table in the place there is no YouTube player under it', ytAway);
+  check(await sam.page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail')), 'Sam: still has the YouTube player');
+  await leaveTable(alex.page);
+  await lab(alex.page, 'frame.join');
+  check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player iframe')), 10000), 'Alex: Join in reloads the YouTube player');
+
+  // 6. Shorts view (rule 4): a closed video comes back by itself there (no "Join in?"), and a table opened there is a
+  // free frame that never takes the frame: I play and watch at once.
+  await lab(alex.page, 'frame.close');
+  await alex.page.fill('#media-input', 'https://www.youtube.com/shorts/aqz-KE-bpKQ');
+  await alex.page.evaluate(() => (document.querySelector('#media-form button[value="load"]') ?? document.querySelector('#media-form button')).click());
+  const shorts = await until(() => alex.page.evaluate(() => document.documentElement.classList.contains('shorts-view')), 15000);
+  check(shorts, 'Alex: the Short opens the Shorts view');
+  await until(async () => (await frame(alex.page)).owner === 'video', 5000);
+  const inShorts = await frame(alex.page);
+  check(inShorts.owner === 'video' && !inShorts.prompt, 'Alex: in the Shorts view the frame watches again (no "Join in?")', inShorts);
+  await openTable(alex.page);
+  await until(() => alex.page.evaluate(() => document.getElementById('game-stage').dataset.place === 'float'), 5000);
+  const shortsGame = await frame(alex.page);
+  const shortsPlace = await alex.page.evaluate(() => document.getElementById('game-stage').dataset.place);
+  check(shortsGame.owner === 'video' && shortsPlace === 'float', 'Alex: a table in the Shorts view is a free frame, the Short keeps playing', { shortsGame, shortsPlace });
+
+  for (const p of [alex, sam]) check(!p.errors.length, 'no page errors', p.errors.slice(0, 2));
+  await browser.close();
+  console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ Each person\'s frame follows its own owner');
+  process.exit(fails ? 1 : 0);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

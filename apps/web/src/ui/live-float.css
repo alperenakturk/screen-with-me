@@ -43,3 +43,19 @@
 .live-window.yt-away {
   display: none !important;
 }
+
+/* SLOT1: a stream I watch fills the video's place (my video is unloaded meanwhile); no drag, no corner. */
+.live-window.in-frame {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  cursor: default;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.live-window.in-frame .live-resize {
+  display: none;
+}

@@ -114,6 +114,8 @@ export function createLive(
           wrap: root.querySelector<HTMLElement>('.player-wrap')!,
           theater: root.querySelector<HTMLElement>('#theater')!,
           onMove: () => dispatchEvent(new Event('swm-layout')),
+          // SLOT1: a stream I watch goes into the video's place; my own preview and the Shorts view keep the window.
+          canFrame: () => !live?.broadcasting && !document.documentElement.classList.contains('shorts-view'),
         });
         live = makeLive(m);
         live.sync(members, myId());
@@ -166,6 +168,7 @@ export function createLive(
         tab: 'video',
         run: () => JSON.stringify(float?.view() ?? { mode: 'hidden' }),
       },
+      { id: 'stream.frame', tab: 'video', run: (arg) => float?.setFrame(arg !== 'free') },
     ],
     status: () => {
       const peers = live?.peerStates() ?? [];
