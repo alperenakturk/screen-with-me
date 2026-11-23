@@ -1523,7 +1523,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (!media) throw new Error(`not a link: ${url}`);
       addMedia(media, 'enqueue');
     },
-    playback: () => ({ item: !!roomState?.item, paused: roomState?.paused ?? true }),
+    playback: () => ({
+      item: !!roomState?.item,
+      paused: roomState?.paused ?? true,
+      // The 12 s sync test: seconds left at the room's time (a scenario needs room to run before its end).
+      left: roomState?.item?.media.kind === 'test' && current ? current.player.getDuration() - expectedPosition(roomState, clock.now()) : null,
+    }),
     memberId: () => myId,
     members: () => members.map((m) => ({ id: m.id, name: m.name })),
     syncTest: () => $<HTMLButtonElement>('#sync-test').click(),

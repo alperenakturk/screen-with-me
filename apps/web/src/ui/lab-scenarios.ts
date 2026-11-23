@@ -77,7 +77,18 @@ async function addFriends(ctx: Ctx, count: number): Promise<FakeFriend[]> {
   await ctx.until(() => ctx.inRoom().length >= before + count, { en: `${count} fake friend(s) did not get in (after many new connections in the last minute, e.g. 🎬 "Open 12 more connections" or many reloads, the server lets one address open only 60 a minute: wait a minute and run it again)`, tr: `${count} sahte arkadaş içeri giremedi (son bir dakikada çok yeni bağlantı açıldıysa, ör. 🎬 "Bu odaya 12 bağlantı daha aç" ya da çok yenileme, sunucu bir adresin dakikada sadece 60 bağlantı açmasına izin verir: bir dakika bekleyip yeniden çalıştır)` }, 12_000);
   return ctx.inRoom().slice(before);
 }
+/** Seconds of the 12 s sync test a scenario needs ahead of it (a stall, a pause, then playing on). */
+const TEST_RUNWAY_S = 8;
+
 async function withVideo(ctx: Ctx): Promise<string> {
+  // A sync test near (or past) its end can't play on: the commands before took its 12 s. A fresh one starts instead
+  // (the phone sweep's `scenario.wait` stayed "still waiting" when the room was played past the test's end).
+  const left = ctx.room.playback().left;
+  if (left !== null && left < TEST_RUNWAY_S) {
+    ctx.room.syncTest();
+    await ctx.until(() => (ctx.room.playback().left ?? 0) > TEST_RUNWAY_S && !ctx.room.playback().paused, { en: 'the sync test did not start again', tr: 'senkron testi yeniden başlamadı' }, 8000);
+    return say({ en: 'sync test playing again from the start', tr: 'senkron testi baştan yeniden oynuyor' });
+  }
   if (ctx.room.playback().item) {
     if (!ctx.room.playback().paused) return say({ en: 'a video is already playing', tr: 'zaten bir video oynuyor' });
     // LAB2: a video that is there but paused (an earlier command paused it) plays again, by the fake friend.

@@ -2518,6 +2518,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   card), `private` (a private line reaches the first of two friends only), `reconnect` (my connection drops while a friend
   writes: back with the same member id, the line arrives), `selfTest` (fails on purpose). A scenario stops at its first ✗
   (the rest "–"), a failed one is a red log line, and it always cleans up (its friends leave, a setting goes back).
+  A scenario that needs a playing video (`withVideo`) starts a fresh sync test when the current one has less than
+  `TEST_RUNWAY_S` (8 s) left at the room's time (`playback().left`): one played past its 12 s end can't play on.
   New scenario: a `Scenario` in `SCENARIOS` with steps that throw on failure (`ctx.until`, `ctx.memo`, `ctx.cleanup`);
   they use only `DebugRoom.lab`, the friends (`FakeFriend.heard` keeps the chat they received) and the page. Harness
   `scripts/harness/lab-scenarios/run.cjs` (in CI).
