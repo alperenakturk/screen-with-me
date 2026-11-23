@@ -471,8 +471,9 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
     const head = $('#draw-round');
     if (s.phase === 'lobby' || s.phase === 'over') head.textContent = t('draw.players', { n: s.players.filter((p) => p.online).length, max: DRAW_MAX_PLAYERS });
     else {
-      const theme = [themeName(s), ...(s.target ? [t('draw.headTarget', { n: s.target })] : [])].join(' · ');
-      head.replaceChildren(t('draw.turn', { n: s.round, rounds: s.rounds }), el('span', { class: 'draw-theme', title: theme }, theme));
+      // "Mixed" tells nobody anything during a turn: only a picked theme (and a target) show.
+      const theme = [...(s.topic && s.topic !== 'mix' ? [themeName(s)] : []), ...(s.target ? [t('draw.headTarget', { n: s.target })] : [])].join(' · ');
+      head.replaceChildren(t('draw.turn', { n: s.round, rounds: s.rounds }), ...(theme ? [el('span', { class: 'draw-theme', title: theme }, theme)] : []));
     }
     // İpucu: çizene kelimenin kendisi, diğerlerine "_ _ a _".
     const hint = $('#draw-hint');

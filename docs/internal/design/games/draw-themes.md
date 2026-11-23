@@ -12,7 +12,7 @@ Owner, 23 Nov 2026: "like word-guessing party games, themes to pick; and set the
   at most 3 words and 20 characters; no brands, film / series / character / person names ("Movies & stories" is only
   generic things: popcorn, ticket, robot, pirate…), nothing religious, political, gory or rude. `kids` may repeat easy
   words of other themes. `draw.test.ts` checks the counts, duplicates and the letters.
-- The theme shows under the turn in the table's head and above the drawer's three words.
+- A picked theme shows under the turn in the table's head (Mixed does not: it tells nobody anything) and above the drawer's three words.
 - Several themes at once: not built (the card made it optional); an open question to the Planner.
 
 ## Target score
