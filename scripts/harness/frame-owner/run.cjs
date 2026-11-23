@@ -17,7 +17,40 @@ const path = require('path');
 const { fakeYouTube } = require('../fake-youtube.cjs');
 
 const SITE = process.argv[2] || 'http://localhost:8787';
-const FILM = process.argv[3] || process.env.FILM_URL || 'http://localhost:5300/video.webm';
+const GIVEN_FILM = process.argv[3] || process.env.FILM_URL || 'http://localhost:5300/video.webm';
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const { execFileSync } = require('child_process');
+
+/**
+ * The sync check needs a video the browser can seek in at once (Join in lands mid-film). CI's shared test webm
+ * (libvpx realtime, a keyframe every ~13 s) is not reliably seekable on the runner: the engine's seeks went back to
+ * ≈ 0 s four times in a row (run 45123634632). With ffmpeg here, a 2-minute webm with a keyframe every second is made
+ * and served with range requests; without ffmpeg the given video is used.
+ */
+async function seekableFilm() {
+  try {
+    const file = path.join(os.tmpdir(), 'swm-frame-owner.webm');
+    if (!fs.existsSync(file)) execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=10', '-t', '120', '-c:v', 'libvpx', '-b:v', '150k', '-g', '10', '-deadline', 'realtime', '-cpu-used', '8', file]);
+    const size = fs.statSync(file).size;
+    const server = http.createServer((req, res) => {
+      const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      const start = m && m[1] ? Number(m[1]) : 0;
+      const end = m && m[2] ? Number(m[2]) : size - 1;
+      const headers = { 'content-type': 'video/webm', 'accept-ranges': 'bytes', 'access-control-allow-origin': '*', 'content-length': end - start + 1 };
+      if (m) res.writeHead(206, { ...headers, 'content-range': `bytes ${start}-${end}/${size}` });
+      else res.writeHead(200, headers);
+      fs.createReadStream(file, { start, end }).pipe(res);
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    server.unref();
+    return `http://localhost:${server.address().port}/film.webm`;
+  } catch {
+    return GIVEN_FILM;
+  }
+}
+let FILM = GIVEN_FILM;
 let fails = 0;
 const check = (ok, label, extra) => {
   if (!ok) fails++;
@@ -78,6 +111,8 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
 (async () => {
   const browser = await chromium.launch();
   const roomId = `fo${Math.random().toString(36).slice(2, 8)}`;
+  FILM = await seekableFilm();
+  console.log(`film: ${FILM}`);
   const alex = await person(browser, roomId, 'Alex');
   const sam = await person(browser, roomId, 'Sam');
   await alex.page.fill('#media-input', FILM);
