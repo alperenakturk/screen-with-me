@@ -1105,7 +1105,8 @@ export function createCamWindow(opts: {
         const tr = tile.getBoundingClientRect();
         if (r.left < tr.left || r.right > tr.right || r.top < tr.top || r.bottom > tr.bottom) bad.push(`${name}: ⋮ outside its tile`);
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        if (!hit || !tileMore(tile)?.contains(hit)) bad.push(`${name}: ⋮ covered`);
+        // Only the cameras count (the Test Lab's own drawer may lie over them while this runs).
+        if (hit && box.contains(hit) && !tileMore(tile)?.contains(hit)) bad.push(`${name}: ⋮ covered`);
         rects.forEach((o, j) => {
           if (j > i && o && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) bad.push(`${name}: ⋮ overlaps another tile's`);
         });
