@@ -2161,6 +2161,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   no three levels in a row, the winner orders), e2e `quiz.mjs` (no `lv`, a hard right answer ≤ 200) and
   `quiz-tournament.mjs` (default `points`, only the host sets trophies; finale 200 / 0 / 0, an exact tie 200 / 150, a
   three-way distance tie 200 / 150 / 100; +900 / +300 / +200). Sources for more questions: `docs/internal/research/quiz-sources.md`.
+  **GC2b Turkish terms (23 Nov 2026, owner: "klasik dörtlü bağlama" read like the instrument):** questions stay
+  Turkish; a term that is ambiguous or best known by its English name gets the English in parentheses ("Dört Taş
+  (Connect 4)", "Tarayıcı (scanner)", "yeşil perde (green screen)"); a gloss on a term the question asks for goes on
+  all four options (never only the right one). Sweep of the games, tech and screen banks + a grep of the rest: 21
+  questions, two mistranslations fixed ("Kabuk bağlar", "Anahtarlar"). `quiz.test.ts` "GC2b" holds the risky terms
+  and the gloss each needs (a new risky term goes into its table).
   **WD1 questions from Wikidata (22 Nov 2026, the owner's pick):** `scripts/quiz-import/` builds the seventh bank
   (`quiz-questions-7.ts`, one file per family in `quiz-bank-7/`) from Wikidata facts (CC0; credited in
   `third-party-notices.txt`). Steps: `queries/*.rq` (one SPARQL query per family; `#BATCH countries` runs one per 15

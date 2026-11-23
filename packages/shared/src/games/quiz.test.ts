@@ -8,6 +8,32 @@ import { QUIZ_BANK_8 } from './quiz-questions-8.ts';
 import { QUIZ_TRIM } from './quiz-trim.ts';
 
 describe('Quiz', () => {
+  // GC2b (owner, 23 Nov 2026: "klasik dörtlü bağlama" read like the instrument): a Turkish term that is ambiguous or best
+  // known by its English name carries the English in parentheses somewhere in its question ("Dört Taş (Connect 4)").
+  // A new risky term goes into this table with the gloss it needs (null: the wording is never used).
+  it('GC2b: ambiguous Turkish terms carry their English name', () => {
+    const terms: [RegExp, RegExp | null][] = [
+      [/dörtlü bağla/i, null],
+      [/dört taş/i, /Connect 4/],
+      [/yılan(lar)? (ve )?merdiven/i, /Snakes and Ladders/],
+      // Clear when the question is about the web (a browser's cookie); else the English says which one is meant.
+      [/çerez/i, /cookie|web|tarayıcı/i],
+      [/tarayıcı/i, /browser|scanner|web|internet|sayfa/i],
+      [/fidye yazılım/i, /ransomware/],
+      [/derleyici/i, /compiler/],
+      [/yeşil perde/i, /green screen/],
+      [/yönetmen kurgusu/i, /director’s cut/],
+    ];
+    const bad: string[] = [];
+    QUIZ_BANK.forEach((entry, id) => {
+      const text = entry.tr;
+      if (!text || isRetired(entry)) return;
+      const all = [text.q, ...(text.o ?? []), ...(text.a ?? [])].join(' | ');
+      for (const [term, gloss] of terms) if (term.test(all) && (!gloss || !gloss.test(all))) bad.push(`${id}: ${all}`);
+    });
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
   it('question bank: lots of questions, every category, four different options, no duplicates', () => {
     for (const lang of ['tr', 'en'] as const) {
       const pool = quizPool(lang);
