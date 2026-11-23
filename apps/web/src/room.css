@@ -518,6 +518,50 @@
   cursor: pointer;
 }
 
+/* Card EXT9-2: "Not the film?" over the film's top-left corner on the film page (an island of the overlay). */
+.film-help {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  /* Narrow (text over the buttons), so it hides little of the film's corner. */
+  width: max-content;
+  max-width: min(320px, calc(100% - 24px));
+  padding: 10px 10px 10px 14px;
+  border-radius: 12px;
+  background: rgb(12 14 30 / 0.95);
+  border: 1px solid rgb(255 255 255 / 0.32);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 14px;
+}
+
+.film-help[hidden] {
+  display: none;
+}
+
+.film-help .btn {
+  min-height: 32px;
+}
+
+.film-help-text {
+  flex: 1 1 100%;
+  order: -1;
+  padding-right: 34px;
+}
+
+.film-help-close {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  min-width: 32px;
+  min-height: 32px;
+}
+
 /* "Sayfayı göster": oda görünümü üstte ince şeride çekilir, altında video sayfası olduğu gibi */
 .peek-strip {
   position: fixed;

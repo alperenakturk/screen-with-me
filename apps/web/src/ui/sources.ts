@@ -155,12 +155,14 @@ export function createSources(form: HTMLFormElement, input: HTMLInputElement, bu
     picker?.relabel();
   });
 
+  /** Card SET1b (lab `sources.state`): the room opened with a video loaded or queued (or overlay / TV): no focus. */
+  let readySkipped: boolean | null = null;
   debugHooks.register('sources', () => ({
     commands: [
       {
         id: 'sources.state',
         tab: 'status',
-        run: async () => JSON.stringify({ source, vimeoOn: await checkVimeo(), last, pasteShown: picker?.pasteShown() ?? false, focused: document.activeElement === input }),
+        run: async () => JSON.stringify({ source, vimeoOn: await checkVimeo(), last, pasteShown: picker?.pasteShown() ?? false, focused: document.activeElement === input, readySkipped }),
       },
       {
         id: 'sources.picker',
@@ -179,10 +181,12 @@ export function createSources(form: HTMLFormElement, input: HTMLInputElement, bu
   /**
    * Card SET1 (owner, 22 Nov 2026): the room opened, YouTube search is ready. On a computer the box takes the focus; on
    * a touch screen it doesn't (no keyboard popping up). Nothing that already holds the focus (a dialog, a typed chat
-   * line) is taken from. `skip`: the film page's overlay or a TV.
+   * line) is taken from. `skip`: the film page's overlay, a TV, or (card SET1b) a room with a video loaded or queued,
+   * where the keys (Space, arrows, T) must work at once.
    */
   function ready(skip = false): boolean {
     setReadyBox(input);
+    readySkipped = skip;
     const active = document.activeElement;
     if (skip || isTouch() || isPhoneLayout() || (active && active !== document.body)) return active === input;
     input.focus({ preventScroll: true });

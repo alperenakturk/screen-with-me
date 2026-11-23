@@ -48,7 +48,8 @@ const VIMEO_ITEMS = [
     await page.fill('#name', label === 'computer' ? 'Alex' : 'Sam');
     await page.click('#name-form button.primary');
     await page.waitForSelector('.room');
-    // Card SET1: the room opens with YouTube search ready: on a computer the box has the focus (no keyboard on a phone).
+    // Card SET1: an empty room opens with YouTube search ready: on a computer the box has the focus (no keyboard on a
+    // phone). Card SET1b: a room with a video loaded doesn't (scripts/harness/keys).
     const ready = await page
       .waitForFunction(() => document.activeElement?.id === 'media-input', null, { timeout: phone ? 2500 : 6000 })
       .then(() => true)

@@ -69,6 +69,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },
   },
+  'ext.filmHelp': {
+    title: { en: 'Film page: the "Not the film?" card', tr: 'Film sayfası: "Film bu değil mi?" kartı' },
+    help: { en: 'Writes whether the "Not the film?" card shows over the film, for which film it was closed, since when the film is open and whether a video was found. Only on the film page.', tr: '"Film bu değil mi?" kartının filmin üstünde görünüp görünmediğini, hangi film için kapatıldığını, filmin ne zamandır açık olduğunu ve video bulunup bulunmadığını yazar. Sadece film sayfasında.' },
+  },
   'react.hands': {
     title: { en: 'Emojis: the hand signs pages', tr: 'Emojiler: el hareketleri sayfaları' },
     help: { en: 'Writes the chosen skin tone, the page the emoji picker shows and the hand signs as they would be sent into the log.', tr: 'Seçili ten rengini, emoji seçicinin gösterdiği sayfayı ve gönderilecek el hareketlerini kayda yazar.' },
@@ -179,7 +183,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'sources.state': {
     title: { en: 'Search sources: the chosen one and the last search', tr: 'Arama kaynakları: seçili olan ve son arama' },
-    help: { en: 'Writes the ⠿ source (YouTube, Vimeo, podcasts or the web), whether Vimeo search is on at the server, the last search, whether the search box has the focus (on a computer it gets it when the room opens) (every room opens with YouTube) into the log.', tr: '⠿ kaynağını (YouTube, Vimeo, podcast ya da web), Vimeo aramasının sunucuda açık olup olmadığını, son aramayı, imlecin arama kutusunda olup olmadığını (bilgisayarda oda açılınca oraya gelir) kayda yazar (her oda YouTube ile açılır).', },
+    help: { en: 'Writes the ⠿ source (YouTube, Vimeo, podcasts or the web), whether Vimeo search is on at the server, the last search, whether the search box has the focus (on a computer it gets it when an empty room opens; readySkipped: true when a video was loaded or queued, so the keys work at once) (every room opens with YouTube) into the log.', tr: '⠿ kaynağını (YouTube, Vimeo, podcast ya da web), Vimeo aramasının sunucuda açık olup olmadığını, son aramayı, imlecin arama kutusunda olup olmadığını (bilgisayarda boş bir oda açılınca oraya gelir; readySkipped: true ise odada video yüklü ya da sırada vardı, kısayollar hemen çalışır) kayda yazar (her oda YouTube ile açılır).', },
   },
   'settings.resetState': {
     title: { en: "This browser's Sidelit data", tr: 'Bu tarayıcıdaki Sidelit verisi' },

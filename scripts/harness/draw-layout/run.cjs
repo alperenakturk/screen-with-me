@@ -92,6 +92,14 @@ const measure = (page) =>
       // (A phone's Games tab hides the chat while I draw: the tools take its room.)
       chatPx: !feed || !feed.offsetHeight ? null : Math.round(parseFloat(getComputedStyle(feed).fontSize) * (feed.getBoundingClientRect().height / feed.offsetHeight) * 10) / 10,
       gains: stage.querySelectorAll('.draw-gains li').length,
+      // DG3: the drawer's points, a line of their own above the guessers' chips, whole inside the canvas.
+      drawerLine: (() => {
+        const d = stage.querySelector('.draw-drawer-gain');
+        if (!d) return null;
+        const a = d.getBoundingClientRect();
+        const o = overlay.getBoundingClientRect();
+        return { text: d.textContent.trim(), cut: a.top < o.top - 1 || a.bottom > o.bottom + 1 || a.left < o.left - 1 || a.right > o.right + 1 };
+      })(),
       // Every player's chip in the results is whole inside the canvas (none clipped by the list).
       gainsCut: [...stage.querySelectorAll('.draw-gains li')].filter((li) => {
         const a = li.getBoundingClientRect();
@@ -141,7 +149,7 @@ const measure = (page) =>
     };
     // The Test Lab's preview: the results with eight players (made up, on this screen only).
     check((await run('draw.reveal8')).dir === 'lab', `${size}: the Test Lab previews the results with 8 players`);
-    await until(() => page.evaluate(() => document.querySelectorAll('#game-stage .draw-gains li').length === 8));
+    await until(() => page.evaluate(() => document.querySelectorAll('#game-stage .draw-gains li').length === 7));
     const preview = await shot('reveal8');
     await until(() => page.evaluate(() => !!document.querySelector('#game-stage .draw-lobby')), 12000);
     await page.evaluate(() => [...document.querySelectorAll('#game-stage button')].find((b) => !b.disabled && /start/i.test(b.textContent))?.click());
@@ -163,7 +171,7 @@ const measure = (page) =>
         input.value = w;
         input.form.requestSubmit();
       }, word);
-      const revealed = await until(() => page.evaluate(() => document.querySelectorAll('#game-stage .draw-gains li').length >= 3), 15000);
+      const revealed = await until(() => page.evaluate(() => document.querySelectorAll('#game-stage .draw-gains li').length >= 2 && !!document.querySelector('#game-stage .draw-drawer-gain')), 15000);
       if (revealed && !seen.reveal) seen.reveal = await shot('reveal');
       await until(() => page.evaluate(() => !document.querySelector('#game-stage .draw-gains')), 15000);
     }
@@ -182,11 +190,12 @@ const measure = (page) =>
       }
       // The results bug: the reveal keeps the drawing's size and scale.
       check(Math.abs(reveal.canvas.w - drawOther.canvas.w) <= 2 && Math.abs(reveal.fit - drawOther.fit) < 0.01, `${size}: the reveal keeps the canvas size (${reveal.canvas.w}×${reveal.canvas.h} @${reveal.fit.toFixed(2)} vs ${drawOther.canvas.w}×${drawOther.canvas.h} @${drawOther.fit.toFixed(2)})`);
-      check(preview.gains === 8 && preview.gainsCut === 0 && !preview.overlayCut, `${size}: eight players' results fit the canvas (${preview.gainsCut} cut)`, preview);
+      check(preview.gains === 7 && preview.gainsCut === 0 && !preview.overlayCut && preview.drawerLine && !preview.drawerLine.cut, `${size}: eight players' results fit the canvas (${preview.gainsCut} cut)`, preview);
       // (A phone's Games tab lists the players above the canvas: eight of them take more rows than three, so there only
       // the scale is compared.)
       check(Math.abs(preview.fit - drawOther.fit) < 0.01 && (size === 'phone' || Math.abs(preview.canvas.w - drawOther.canvas.w) <= 2), `${size}: eight players' results keep the game's size (@${preview.fit.toFixed(2)}, ${preview.canvas.w} px)`);
-      check(reveal.gains >= 3, `${size}: the reveal lists 3 players' points (${reveal.gains})`);
+      check(reveal.gains >= 2, `${size}: the reveal lists the 2 guessers' points (${reveal.gains})`);
+      check(!!reveal.drawerLine && !reveal.drawerLine.cut && /\+\d+/.test(reveal.drawerLine.text), `${size}: the drawer's points show on their own line, whole (${reveal.drawerLine?.text})`, reveal.drawerLine);
       check(reveal.gainsCut === 0, `${size}: every player's points show whole in the results (${reveal.gainsCut} cut)`);
       check(drawOther.namesHidden === 0, `${size}: every name in the players list shows (${drawOther.namesHidden} hidden)`);
       // The drawer's tools do not shrink the canvas below the guessers' one by much.
