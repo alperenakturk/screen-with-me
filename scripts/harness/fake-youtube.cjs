@@ -17,6 +17,9 @@
  *   dropPlays the first N `playVideo` calls are silently ignored (YouTube sometimes drops a play sent right after
  *             `onReady` or a seek: the player stays UNSTARTED / CUED)
  *   deadPlayers the first N players built in the page never play at all (a player that is stuck for good)
+ * Card VS2: the next video in the same player (Shorts):
+ *   cueMs     time `cueVideoById` / `loadVideoById` takes to fetch the new video's details (UNSTARTED meanwhile)
+ *   the buffer is the old video's: a new video starts with nothing buffered (`bufferMs` again)
  */
 const PLAYER = (duration, o = {}) => `(() => {
   const S = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
@@ -24,6 +27,7 @@ const PLAYER = (duration, o = {}) => `(() => {
   const READY_MS = ${Number(o.readyMs) || 30};
   const BUFFER_MS = ${Number(o.bufferMs) || 80};
   const AHEAD_S = ${Number(o.aheadS) || 0};
+  const CUE_MS = ${Number(o.cueMs) || 0};
   let dropPlays = ${Number(o.dropPlays) || 0};
   let deadPlayers = ${Number(o.deadPlayers) || 0};
   class Player {
@@ -79,18 +83,23 @@ const PLAYER = (duration, o = {}) => `(() => {
     playVideo() {
       if (this._state === S.PLAYING || this._state === S.BUFFERING) return;
       if (this._dead) return;
+      // Card VS2: a play while the new video's details are still coming starts once they are there.
+      if (this._cueing) { this._wantPlay = true; return; }
       if (dropPlays > 0) { dropPlays--; return; }
       if (this._now() >= DURATION) this._time = 0;
       const wait = this._buffered(this._now()) ? 30 : BUFFER_MS;
       const at = this._now();
+      const video = this._cue;
       this._set(S.BUFFERING);
       setTimeout(() => {
+        // Card VS2: a load for an earlier video (before the player switched) never starts the new one.
+        if (video !== this._cue) return;
         if (this._state === S.BUFFERING) { this._set(S.PLAYING); this._grow(); }
         // Like YouTube, a load that was paused meanwhile still fills its buffer.
         else if (AHEAD_S && !this._buffered(at)) this._buf = [at, at + AHEAD_S];
       }, wait);
     }
-    pauseVideo() { if (this._state !== S.ENDED) this._set(S.PAUSED); }
+    pauseVideo() { this._wantPlay = false; if (this._state !== S.ENDED) this._set(S.PAUSED); }
     stopVideo() { this._set(S.CUED, 0); }
     seekTo(seconds) {
       const to = Math.max(0, Math.min(DURATION, Number(seconds) || 0));
@@ -104,17 +113,24 @@ const PLAYER = (duration, o = {}) => `(() => {
       // video on seekTo.
       if (AHEAD_S && playing && !inBuffer) {
         this._set(S.BUFFERING, to);
-        setTimeout(() => { if (this._state === S.BUFFERING) { this._set(S.PLAYING); this._buf = [to, to]; } }, BUFFER_MS);
+        const video = this._cue;
+        setTimeout(() => { if (video === this._cue && this._state === S.BUFFERING) { this._set(S.PLAYING); this._buf = [to, to]; } }, BUFFER_MS);
       } else if (AHEAD_S && (this._state === S.UNSTARTED || this._state === S.CUED)) this.playVideo();
     }
-    loadVideoById(id, start) {
+    _switch(id, start, then) {
       this._video = typeof id === 'object' ? id.videoId : id;
+      this._buf = null;
       this._set(S.UNSTARTED, Number(start) || 0);
-      this.playVideo();
+      const token = (this._cue = (this._cue || 0) + 1);
+      this._cueing = !!CUE_MS;
+      const go = () => { if (this._cue === token) { this._cueing = false; then(); } };
+      if (CUE_MS) setTimeout(go, CUE_MS); else go();
+    }
+    loadVideoById(id, start) {
+      this._switch(id, start, () => { this._wantPlay = false; this._set(S.UNSTARTED); this.playVideo(); });
     }
     cueVideoById(id, start) {
-      this._video = typeof id === 'object' ? id.videoId : id;
-      this._set(S.CUED, Number(start) || 0);
+      this._switch(id, start, () => { const play = this._wantPlay; this._wantPlay = false; this._set(S.CUED); if (play) this.playVideo(); });
     }
     getCurrentTime() { return this._now(); }
     getDuration() { return DURATION; }
