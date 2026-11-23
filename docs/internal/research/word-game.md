@@ -132,5 +132,14 @@ with credit; hunspell-tr (MPL 2.0) was looked at and left out, the Leipzig corpo
   | hunspell-tr | MPL 2.0 | Left out (as in GMP) |
   What the game does not use (now said in the "?" of both games): names of people and places as guesses or daily
   answers (a typed "Fırat" is refused), abbreviations, slang, rude words, and as answers plurals or other endings.
+- **GC2c (23 Nov 2026, Game Studio): more accepted guesses.** The owner was refused real words (zübük, küvöz,
+  sıhhat-like doubled words). Turkish guesses 7,657 → 9,210: Zemberek's `non-tdk.dict` (same project, Apache 2.0:
+  küvöz), more made forms (ablative evden, aorist yazar / gelir, -ıp gelip, -ış dalış, -ıcı üzücü, my / your + case
+  odama / eline, aldık, alsam, almaz), the doubling fix (ret → reddi, zıt → zıddı; it used to make "retti"), every
+  lemma or form seen ≥ 3 times (FORM_SEEN; -cı / -ca forms keep 5, they made FW1's odd shapes), no forms of rude
+  roots, and `tr-guess-extra.txt` (our picks: zübük, bonus, ninja, selfi, emoji …). English: SCOWL 70 or its
+  inflections at 80 brought back the FW1 odd words (aalii, coxae, haded), so English only adds `en-guess-extra.txt`
+  (vlogs, merch, swole …), 7,925 → 7,934. Not accepted, on purpose: küvez (misspelling of kuvöz / küvöz), Fırat (a
+  river's name: proper nouns are not guesses), sıhhat (six letters). Answers, bands and categories are unchanged.
 - To change a list: edit the pick / exclude files, run `python3 scripts/words/build-words.py`. Changing the
   answers changes the daily word for everyone on the same day (everyone gets the new list together after a deploy).

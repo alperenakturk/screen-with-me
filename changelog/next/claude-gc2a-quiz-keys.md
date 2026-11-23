@@ -1,0 +1,1 @@
+- Pressing keys at random during a game no longer takes you out of it: "Leave table" and "Close table" now ask with "Cancel" selected, so a stray Enter or a held key keeps you playing.

@@ -424,6 +424,8 @@ export interface WindowLab {
   autoPause: () => void;
   setMode: (arg?: string) => unknown;
   lastOpen: () => unknown;
+  /** GC2a: why the game last went off my screen ('' none yet). */
+  lastExit: () => string;
   scaleTo: (arg?: string) => unknown;
   shown: () => boolean;
   hall: () => void;
@@ -439,6 +441,14 @@ export interface WindowLab {
 export function registerWindowLab(w: WindowLab): () => void {
   return debugHooks.register('gameWindow', () => ({
     commands: [
+      {
+        // GC2a: "the game threw me out": says what took it off my screen last (a button, a key, the table closing …).
+        id: 'game.lastExit',
+        title: { en: 'Game: why did it go away?', tr: 'Oyun: neden kapandı?' },
+        help: { en: 'Writes why the game last left my screen (Leave table, ✕ Back to video, the table closed by someone, cinema mode or fullscreen putting it away …), when, and whether a key or a pointer did it (with the focused button for a key).', tr: 'Oyunun ekranımdan en son neden gittiğini (Masadan kalk, ✕ Videoya dön, masayı birinin kapatması, sinema modu ya da tam ekranın onu kaldırması …), ne zaman ve bunu bir tuşun mu yoksa farenin mi yaptığını (tuşta odaktaki düğmeyle) yazar.' },
+        tab: 'games',
+        run: () => w.lastExit() || 'nothing yet: no game has left my screen in this tab',
+      },
       {
         id: 'gameWindow.reset',
         title: { en: 'Game window: back to its home beside the video', tr: 'Oyun penceresi: videonun yanındaki yerine' },

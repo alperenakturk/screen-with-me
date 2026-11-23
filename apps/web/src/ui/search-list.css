@@ -1,4 +1,4 @@
-/* The link box's results list (YouTube, Vimeo, podcasts). Loaded with its lazy chunk (ui/search-list.ts) on the first
+/* The link box's results list (YouTube, Vimeo, radio). Loaded with its lazy chunk (ui/search-list.ts) on the first
    search, so the room page's CSS stays within its budget (card SR2). Rules that hide or place it in a context (the
    film page, the Shorts view, the phone's Search tab) stay in room.css and win by specificity. */
 /* YouTube search results: open over the video right under the link box, close on pick / ✕ / Esc / outside */
@@ -90,7 +90,7 @@
   background: var(--surface-2);
 }
 
-/* A row with no picture (a radio station, a podcast without art): its emoji sits in the middle of the box. */
+/* A row with no picture (a radio station, a Vimeo video without one): its emoji sits in the middle of the box. */
 span.search-thumb {
   display: grid;
   place-items: center;

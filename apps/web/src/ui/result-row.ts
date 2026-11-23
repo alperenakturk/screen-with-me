@@ -2,7 +2,7 @@ import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 
 /**
- * Card SR2: one row of a results list (YouTube, Vimeo, podcast episodes). A click or tap anywhere on the row plays it
+ * Card SR2: one row of a results list (YouTube, Vimeo, radio stations). A click or tap anywhere on the row plays it
  * now for everyone; the "＋ Queue" button beside it adds it to the queue without playing, and the list stays open so
  * several can be queued. Arrow keys move between the rows' `.search-main` buttons (search.ts); Tab reaches the
  * queue button.
