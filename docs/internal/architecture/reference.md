@@ -2634,11 +2634,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the others fill it with `camFill` (no set height), my own tile small in the bottom-right corner over them (`.corner`,
   `SELF_SHARE` 20 % of the frame, 140–300 px, 4:3; not when I'm the only camera, pinned, or ⤢ / ⋯ "Show me big",
   `opt:camSelfBig`). The cameras claim the frame through `ui/cam-frame.ts` (`claim()` / `release()` / `onLost`), the
-  camera side of the frame slot model (lane A's "frame slot model" card), which stops and unloads my video for me only;
+  camera side of the frame slot model (lane A, card SLOT1, `frameOwner.claim('camera', onLost)` returning the release), which stops and unloads my video for me only;
   until that model lands the stand-in announces a `swm-frame` event (`{ owner: 'camera' | null }`) and gives the frame
   back when another owner announces. Default: cameras that come on with none before go into the frame when no video plays
   for me (`VoiceRoom.videoPlaying`, room.ts: `current.player.isPaused() === false`), else into the window; the last
-  camera going off releases the frame. Not on the film page (the film is the frame there) or a phone (its own row).
+  camera going off releases the frame. Not on the film page (the film is the frame there), a phone (its own row) or in the Shorts view (free frames only).
   (2) **Fullscreen**: the bar's ⛶ puts them in the frame and asks fullscreen for `#theater`; ⛶ again or Esc leaves
   fullscreen and they stay in the frame; taking them out of the frame while fullscreen leaves fullscreen. The rail's ⛶
   is unchanged (a playing video fullscreen; the window floats inside it, `.in-fs`). (3) **The window**: the CAM3 / CAM4

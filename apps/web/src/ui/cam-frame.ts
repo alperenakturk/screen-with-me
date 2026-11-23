@@ -3,9 +3,11 @@
  * time (the video, a game, the cameras); the frame slot model (another lane's work, "frame slot model") decides and,
  * when the cameras claim it, stops and unloads my video for me only (the others keep watching).
  *
- * This file is the camera side's only contact with that model: `claim('camera')` / `release()` and a "lost" signal
- * when something else takes the frame back. Until the model lands, the stand-in below keeps the same shape: a claim
- * always succeeds and is announced as a `swm-frame` event, and another owner's `swm-frame` event takes it back.
+ * This file is the camera side's only contact with that model (lane A, card SLOT1, `ui/frame-owner.ts`:
+ * `const release = frameOwner.claim('camera', onLost)` stops and unloads my video and returns the release; `onLost` runs
+ * when a game, a stream, "Join in" or "Close the video" takes the frame). Until SLOT1 reaches main, the stand-in below
+ * keeps the same shape: a claim always succeeds and is announced as a `swm-frame` event, and another owner's
+ * `swm-frame` event takes it back. Swapping in the real model changes only `camFrame()`'s body.
  */
 export interface CamFrame {
   /** Ask for the frame; false = it can't be had right now (the cameras stay in their window). */

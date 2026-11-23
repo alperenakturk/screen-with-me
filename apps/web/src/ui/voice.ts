@@ -230,7 +230,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     },
     // No frame on the film page (the film is the frame there) or on a phone (its own camera row).
     frame: camFrame(),
-    canFrame: () => !isShell && !isPhoneLayout(),
+    // Nor in the Shorts view (free frames only there, the frame slot model's exception).
+    canFrame: () => !isShell && !isPhoneLayout() && !document.documentElement.classList.contains('shorts-view'),
     videoPlaying: () => room.videoPlaying?.() ?? false,
   });
   /** CAM5: hide one camera for me (my own: my preview only; the others still see me). */
