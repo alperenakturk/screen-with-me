@@ -197,6 +197,22 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Where the stream I watch sits', tr: 'İzlediğim yayın nerede' },
     help: { en: 'Writes the stream viewer\'s mode (window or fullscreen), its box, whether it is on the screen and whether it covers a YouTube player (it never should) into the log.', tr: 'İzlediğim yayının hâlini (pencere ya da tam ekran), kutusunu, ekranda olup olmadığını ve bir YouTube oynatıcısını örtüp örtmediğini (hiç örtmemeli) kayda yazar.', },
   },
+  'stream.frame': {
+    title: { en: 'Stream: in the video\'s place or popped out', tr: 'Yayın: videonun yerinde ya da pencerede' },
+    help: { en: 'Puts the stream I watch into the video\'s place (my video unloads for me only), or "free" pops it out into the free window.', tr: 'İzlediğim yayını videonun yerine koyar (videom yalnızca bende kapanır), "free" ise serbest pencereye alır.' },
+  },
+  'frame.state': {
+    title: { en: 'Who owns my video\'s place', tr: 'Videonun yerinde ne var (bende)' },
+    help: { en: 'Writes what my frame shows (video, game, camera, stream or none), whether the room\'s player is loaded for me and whether "Join in?" shows. Each person has their own.', tr: 'Çerçevemde ne olduğunu (video, oyun, kamera, yayın ya da hiçbiri), odanın oynatıcısının bende yüklü olup olmadığını ve "Katılır mısın?" sorusunun görünüp görünmediğini yazar. Herkesinki kendine.' },
+  },
+  'frame.close': {
+    title: { en: 'Close the video (for me only)', tr: 'Videoyu kapat (yalnızca bende)' },
+    help: { en: 'Stops and unloads the room\'s video on this screen only; the room keeps playing for the others and the frame offers "Join in?".', tr: 'Odanın videosunu yalnızca bu ekranda durdurup kaldırır; oda diğerleri için oynamaya devam eder, çerçeve "Katılır mısın?" diye sorar.' },
+  },
+  'frame.join': {
+    title: { en: 'Join in: load the room\'s video again', tr: 'Katıl: odanın videosunu yeniden yükle' },
+    help: { en: 'Loads the room\'s current video in my frame and syncs to it (a game, camera or stream there moves out).', tr: 'Odanın şu anki videosunu çerçevemde yükler ve ona eşitlenir (oradaki oyun, kamera ya da yayın çıkar).' },
+  },
   'voice.pttKey': {
     title: { en: 'Push-to-talk key: read or change it', tr: 'Bas-konuş tuşu: oku ya da değiştir' },
     help: { en: 'Writes the push-to-talk key (its code and label) and what the film page is told to pass on (null while push-to-talk is off or I am not in voice). A key code sets it ("KeyB", "Backquote", "ControlRight"); a room shortcut such as "KeyM" is refused; "reset" goes back to V.', tr: 'Bas-konuş tuşunu (kodu ve adı) ve film sayfasına iletmesi söylenen tuşu yazar (bas-konuş kapalıyken ya da seste değilken null). Bir tuş kodu tuşu değiştirir ("KeyB", "Backquote", "ControlRight"); "KeyM" gibi bir oda kısayolu reddedilir; "reset" V\'ye döner.' },

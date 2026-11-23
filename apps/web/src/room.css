@@ -981,6 +981,26 @@ html:not(.shell) .shell-only {
   margin: 0;
 }
 
+/* SLOT1: my frame without the room's video: "The room is watching X. Join in?" */
+.frame-join {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.frame-join[hidden] {
+  display: none;
+}
+
 .empty p {
   color: var(--muted);
   max-width: 420px;

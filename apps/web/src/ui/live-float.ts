@@ -2,6 +2,7 @@ import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import { isPhone } from '../device.ts';
+import { frameOwner } from './frame-owner.ts';
 import './live-float.css';
 
 /** A saved place and width, as a share of the container (the video box, or the window when free). */
@@ -11,15 +12,15 @@ interface Spot {
   w: number;
 }
 
-type Where = 'video' | 'free' | 'fs';
+type Where = 'video' | 'free' | 'fs' | 'frame';
 
-const DEFAULTS: Record<Where, Spot> = {
+const DEFAULTS: Record<Exclude<Where, 'frame'>, Spot> = {
   // Top right: the player's own bar (play, time, seek) is at the bottom (LAYOUT1: on a phone it covered it).
   video: { x: 0.6, y: 0.04, w: 0.36 },
   free: { x: 0.62, y: 0.12, w: 0.3 },
   fs: { x: 0.56, y: 0.5, w: 0.3 },
 };
-const KEYS: Record<Where, string> = { video: 'liveSpot:video', free: 'liveSpot:free', fs: 'liveSpot:fs' };
+const KEYS: Record<Exclude<Where, 'frame'>, string> = { video: 'liveSpot:video', free: 'liveSpot:free', fs: 'liveSpot:fs' };
 const MIN_WIDTH = 200;
 /** On a phone the video is ≈ 390 px wide: 200 px would be half of it. */
 const PHONE_MIN_WIDTH = 150;
@@ -34,7 +35,7 @@ const NARROW = 700;
 const share = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1;
 
 /** The saved spot, or null (a free window with none starts over the video: see `firstFree`). */
-function savedSpot(where: Where): Spot | null {
+function savedSpot(where: Exclude<Where, 'frame'>): Spot | null {
   try {
     const spot = JSON.parse(load(KEYS[where]) ?? 'null') as Spot | null;
     if (spot && share(spot.x) && share(spot.y) && share(spot.w) && spot.w > 0) return spot;
@@ -54,8 +55,46 @@ function savedSpot(where: Where): Spot | null {
  * YouTube player on a computer the free window never covers it: it settles beside the player. On the film page
  * (shell) a free window is an island.
  */
-export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; theater: HTMLElement; onMove: () => void }) {
+export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; theater: HTMLElement; onMove: () => void; canFrame: () => boolean }) {
   const { win, wrap, theater } = opts;
+  /**
+   * SLOT1 (owner, 23 Nov 2026): a stream I watch opens IN THE VIDEO'S PLACE (my frame, ui/frame-owner.ts): my video
+   * stops and unloads while it is there (others keep watching). "Pop out" makes it the free window (my frame then
+   * offers "Join in?"), "In the video's place" puts it back. ⛶ is the stream's own fullscreen, as before. Never in the
+   * Shorts view and never for my own preview (`canFrame`). Something else taking my frame pops the stream out.
+   */
+  let inFrame = true;
+  let frameRelease: (() => void) | null = null;
+  const framed = () => inFrame && opts.canFrame() && !win.hidden;
+  function syncFrame(): void {
+    if (framed() && !frameRelease) {
+      frameRelease = frameOwner.claim('stream', () => {
+        frameRelease = null;
+        inFrame = false;
+        if (!win.hidden) apply();
+      });
+    } else if (!framed() && frameRelease) {
+      const release = frameRelease;
+      frameRelease = null;
+      release();
+    }
+  }
+  const popButton = el('button', { type: 'button', id: 'live-pop', class: 'btn small-btn live-mode' });
+  win.querySelector('#live-mode')?.before(popButton);
+  popButton.addEventListener('click', () => {
+    inFrame = !inFrame;
+    apply();
+  });
+  // A stream window that shows again (a new stream, watching again) starts in the video's place; a hidden one frees it.
+  let wasHidden = win.hidden;
+  new MutationObserver(() => {
+    if (win.hidden === wasHidden) return;
+    wasHidden = win.hidden;
+    if (!win.hidden && !inFrame) {
+      inFrame = true;
+      apply();
+    } else syncFrame();
+  }).observe(win, { attributes: true, attributeFilter: ['hidden'] });
   const home = document.createComment('live-window');
   win.before(home);
   const modeButton = win.querySelector<HTMLButtonElement>('#live-mode')!;
@@ -74,7 +113,7 @@ export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; the
     requestAnimationFrame(apply);
   });
 
-  const spots: Record<Where, Spot | null> = { video: savedSpot('video'), free: savedSpot('free'), fs: savedSpot('fs') };
+  const spots: Record<Exclude<Where, 'frame'>, Spot | null> = { video: savedSpot('video'), free: savedSpot('free'), fs: savedSpot('fs') };
 
   const isFs = () => theater.matches(':fullscreen, .fake-fs');
   const narrow = () => innerWidth <= NARROW;
@@ -89,13 +128,18 @@ export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; the
   }
   /** The stream's own fullscreen: the browser's (the window is the fullscreen element) or the fallback class. */
   const isFull = () => document.fullscreenElement === win || win.classList.contains('filled');
-  const where = (): Where => (isFs() ? 'fs' : narrow() ? 'video' : 'free');
+  const where = (): Where => (framed() ? 'frame' : isFs() ? 'fs' : narrow() ? 'video' : 'free');
   const container = (w: Where) => (w === 'free' ? { w: innerWidth, h: innerHeight } : { w: wrap.clientWidth, h: wrap.clientHeight });
   /** A YouTube player shows beside the rail on a computer (the same test as the game window's, games/stage.ts). */
   const overYoutube = () => theater.classList.contains('yt-rail') && !isPhone();
 
   function labels(): void {
     const full = isFull();
+    const here = framed();
+    popButton.hidden = !opts.canFrame() || full;
+    popButton.textContent = here ? `⧉ ${t('live.popOut')}` : `▣ ${t('live.toFrame')}`;
+    popButton.title = t(here ? 'live.popOutHint' : 'live.toFrameHint');
+    popButton.setAttribute('aria-label', popButton.title);
     // A small window (a phone's, or one shrunk from its corner) shows the icon only; the word stays in its title.
     const word = full || win.offsetWidth >= 280;
     modeButton.textContent = full ? `🪟${word ? ` ${t('live.window')}` : ''}` : `⛶${word ? ` ${t('live.fullscreen')}` : ''}`;
@@ -155,8 +199,10 @@ export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; the
 
   /** Puts the window where it belongs and sizes it from its saved spot. */
   function apply(): void {
+    syncFrame();
     syncRail();
     const w = where();
+    win.classList.toggle('in-frame', w === 'frame');
     const parent = w === 'free' ? document.body : wrap;
     if (win.parentNode !== parent && !document.fullscreenElement?.contains(win)) {
       if (w === 'free') document.body.append(win);
@@ -167,13 +213,13 @@ export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; the
     // On the film page a window on the page must show over the hole (inside the video it is an island anyway).
     win.toggleAttribute('data-island', w === 'free' || isFull());
     labels();
-    if (isFull()) {
+    if (isFull() || w === 'frame') {
       win.style.left = win.style.top = win.style.width = '';
       opts.onMove();
       return;
     }
     const c = container(w);
-    const spot = spots[w] ?? (w === 'free' ? firstFree() : DEFAULTS[w]);
+    const spot = spots[w as Exclude<Where, 'frame'>] ?? (w === 'free' ? firstFree() : DEFAULTS[w as Exclude<Where, 'frame'>]);
     const width = Math.round(Math.min(Math.max(narrow() ? PHONE_MIN_WIDTH : MIN_WIDTH, spot.w * c.w), c.w * MAX_SHARE));
     const height = (width * 9) / 16;
     const left = Math.min(Math.max(EDGE, spot.x * c.w), Math.max(EDGE, c.w - width - EDGE));
@@ -188,6 +234,7 @@ export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; the
 
   function remember(): void {
     const w = where();
+    if (w === 'frame') return;
     const c = container(w);
     if (!c.w || !c.h) return;
     spots[w] = { x: win.offsetLeft / c.w, y: win.offsetTop / c.h, w: win.offsetWidth / c.w };
@@ -227,7 +274,7 @@ export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; the
   let drag: { id: number; resize: boolean; x: number; y: number; left: number; top: number; width: number } | null = null;
   let frame = 0;
   win.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || isFull()) return;
+    if (event.button !== 0 || isFull() || framed()) return;
     if ((event.target as Element).closest('button')) return;
     drag = {
       id: event.pointerId,
@@ -290,8 +337,9 @@ export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; the
   win.addEventListener('pointercancel', stop);
   // Double click: back to the default place and size (this view only).
   win.addEventListener('dblclick', (event) => {
-    if ((event.target as Element).closest('button') || isFull()) return;
+    if ((event.target as Element).closest('button') || isFull() || framed()) return;
     const w = where();
+    if (w === 'frame') return;
     spots[w] = null;
     save(KEYS[w], '');
     apply();
@@ -314,23 +362,35 @@ export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; the
     wasYoutube = overYoutube();
     if (!win.hidden) apply();
   }).observe(theater, { attributes: true, attributeFilter: ['class'] });
+  // SLOT1: the Shorts view coming or going changes whether the stream may sit in the video's place.
+  let wasFramable = opts.canFrame();
+  new MutationObserver(() => {
+    if (opts.canFrame() === wasFramable) return;
+    wasFramable = opts.canFrame();
+    if (!win.hidden) apply();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   return {
     apply,
     syncRail,
     /** Leaves the stream's own fullscreen (the stream ended or the window closed). */
+    /** SLOT1: pop out of / back into the video's place (Test Lab `stream.frame`). */
+    setFrame(on: boolean): void {
+      inFrame = on;
+      if (!win.hidden) apply();
+    },
     leaveFull(): void {
       if (document.fullscreenElement === win) void document.exitFullscreen().catch(() => {});
       win.classList.remove('filled');
     },
     /** Test Lab `stream.view`: the window's mode and box. */
-    view(): { mode: 'window' | 'fullscreen' | 'hidden'; where: Where; box: number[]; overPlayer: boolean; onScreen: boolean } {
+    view(): { mode: 'window' | 'fullscreen' | 'hidden' | 'frame'; where: Where; box: number[]; overPlayer: boolean; onScreen: boolean } {
       const r = win.getBoundingClientRect();
       const p = theater.getBoundingClientRect();
       const shown = !win.hidden && !win.classList.contains('yt-away') && r.width > 0;
       const overPlayer = shown && overYoutube() && !isFull() && !(r.left >= p.right || p.left >= r.right || r.top >= p.bottom || p.top >= r.bottom);
       return {
-        mode: win.hidden || win.classList.contains('yt-away') ? 'hidden' : isFull() ? 'fullscreen' : 'window',
+        mode: win.hidden || win.classList.contains('yt-away') ? 'hidden' : isFull() ? 'fullscreen' : framed() ? 'frame' : 'window',
         where: where(),
         box: [r.left, r.top, r.width, r.height].map(Math.round),
         overPlayer,

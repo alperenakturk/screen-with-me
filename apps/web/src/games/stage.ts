@@ -27,6 +27,7 @@ import { confirmDialog } from '../ui/confirm.ts';
 import { gameLive } from './live.ts';
 import { debugHooks } from '../debug-lab.ts';
 import { loadChunk } from '../ui/lazy.ts';
+import { frameOwner } from '../ui/frame-owner.ts';
 import type { WindowLab } from './lab-tools.ts';
 import './stage.css';
 
@@ -157,8 +158,6 @@ export interface StageOptions {
    * server stays the source of truth). False when nothing played or I may not control it (host-only rooms).
    */
   pauseVideo?: () => boolean;
-  /** GW2: plays the room's video again (after a table's full screen paused it); false when it can't. */
-  playVideo?: () => boolean;
 }
 
 /** The Test Lab is switched on in this tab (the same switch `debug-lab.ts` keeps). */
@@ -415,17 +414,32 @@ export function createGameStage(opts: StageOptions) {
     dispatchEvent(new Event('swm-layout'));
   }
 
-  // ---- GW3: a table in the video's place ----
-  /** Did my table in the video's place pause the room's video (so leaving that place plays the video again)? */
-  let pausedForPlace = false;
+  // ---- GW3 + SLOT1: a table in the video's place ----
+  /**
+   * SLOT1 (owner, 23 Nov 2026; it replaced 0.9.97.114's "pause the room's video for everyone"): my table in the video's
+   * place takes my frame (ui/frame-owner.ts): the room's video stops and unloads on my screen only, the others keep
+   * watching. Leaving the place (🪟, Esc, ✕, Leave, close) frees the frame, which then offers "The room is watching X.
+   * Join in?". Something else taking my frame (a stream, the camera stage, Join in) moves my table to its 🪟 frame.
+   * Never in the Shorts view (games are free frames there) and never in a phone's Games tab (the video stays on top).
+   */
+  let frameRelease: (() => void) | null = null;
+  /** Kept for the Test Lab's `games.frame` (always false since SLOT1: the room's video is never paused for a table). */
+  const pausedForPlace = false;
   /** When the window last showed a different table (the state matrix waits on it). */
   let tableChangedAt = 0;
   let placedTable: string | null = null;
-  /** The video plays again when my table leaves the video's place (to the frame, minimized, closed), if it paused it. */
+  /** My table in the video's place holds my frame; anywhere else it lets it go. */
   function syncPlaced(): void {
-    if (pausedForPlace && (mode !== 'stage' || stage.hidden || !current)) {
-      pausedForPlace = false;
-      opts.playVideo?.();
+    const inPlace = mode === 'stage' && !stage.hidden && !!current && !shortsView() && !stage.classList.contains('in-tab');
+    if (inPlace && !frameRelease) {
+      frameRelease = frameOwner.claim('game', () => {
+        frameRelease = null;
+        if (mode === 'stage' && !stage.hidden && current && !shortsView()) setTableMode('frame');
+      });
+    } else if (!inPlace && frameRelease) {
+      const release = frameRelease;
+      frameRelease = null;
+      release();
     }
   }
   /** Switches my table between the video's place and the 🪟 frame (remembered for the next table). */
@@ -1352,9 +1366,9 @@ export function createGameStage(opts: StageOptions) {
    * stays in view), never for side games (the free window), and closing the table doesn't play it again.
    */
   function autoPause(): void {
-    if ((mode !== 'stage' && !stage.classList.contains('in-tab')) || !current || !opts.pauseVideo?.()) return;
+    // SLOT1: only a phone's Games tab still pauses (the video's place unloads my video instead, see `syncPlaced`).
+    if (!stage.classList.contains('in-tab') || !current || !opts.pauseVideo?.()) return;
     pausedAt = Date.now();
-    if (mode === 'stage') pausedForPlace = true;
     // GP1 (first look): in a phone's Games tab a note under the head covered the game's own title and buttons; GW4: on a
     // computer it covered Sea Battle's "My sea" header the same way. The head's title line says it for 2.8 s instead,
     // everywhere (it covers nothing). QA-9 (QA4 sweep): beside the game's name, in the place of "· started by …" (it

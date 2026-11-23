@@ -29,7 +29,9 @@ const assets = join(dist, 'assets');
 // Card SET1 (22 Nov 2026): "YouTube search ready when the room opens" (sources.ts `ready`, keys.ts handing the focus
 // to a game) and the About row + lab hook of "Reset this browser's Sidelit data" (the reset itself is a lazy chunk):
 // +0.4 kB, 150.0 kB; 150 → 151.
-const BUDGET = { js: 151, css: 38, entryCss: 12 };
+// SLOT1 (23 Nov 2026): the per-person frame owner ("Join in?", "Close the video", unloading my video for a game or
+// stream in the video's place): +0.7 kB, 151.5 kB; 151 → 152.
+const BUDGET = { js: 152, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

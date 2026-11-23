@@ -85,7 +85,16 @@ const dragBy = async (b, x, y, dx, dy) => {
 // The lab's log line starts with its icon; the JSON follows (as game-window-head's phoneGames.state).
 const labView = (b) => b.evaluate(`window.__swmLab.run('stream.view').then((l) => l.text)`).then((t) => JSON.parse(String(t).replace(/^\S+\s/, ''))).catch(() => null);
 const controls = await sam.evaluate(`[...document.querySelectorAll('#live-window .live-bar button')].filter((x) => !x.hidden).map((x) => x.id)`);
-check(JSON.stringify(controls) === JSON.stringify(['live-mode', 'live-close']), 'ST1: izleyicide tek düğme (⛶ Tam ekran) ve ✕', JSON.stringify(controls));
+check(JSON.stringify(controls) === JSON.stringify(['live-pop', 'live-mode', 'live-close']), 'ST1 + SLOT1: izleyicide "Pencereye al", ⛶ Tam ekran ve ✕', JSON.stringify(controls));
+// SLOT1 (owner, 23 Nov 2026): the stream I watch opens in the video's place (my frame), my video is unloaded meanwhile;
+// "⧉ Pencereye al" makes it the free window (ST1's checks below), my frame then asks "Katılır mısın?".
+const inFrame = await rect(sam);
+const frameOwner = await sam.evaluate(`document.documentElement.dataset.frame`);
+check(inFrame.inWrap && !inFrame.free && frameOwner === 'stream' && (await labView(sam))?.mode === 'frame', 'SLOT1: yayın videonun yerinde açıldı, çerçeve yayının', JSON.stringify({ inFrame, frameOwner }));
+await sam.evaluate(`document.getElementById('live-pop').click(); 1`);
+await sam.sleep(500);
+const popped = await sam.evaluate(`({ frame: document.documentElement.dataset.frame, join: !document.getElementById('frame-join').hidden || !document.querySelector('.room.has-item') })`);
+check(popped.frame === 'none' || popped.frame === 'video', 'SLOT1: "Pencereye al" çerçeveyi bıraktı', JSON.stringify(popped));
 const modeLabel = () => sam.evaluate(`document.getElementById('live-mode').textContent`);
 check((await modeLabel()).includes('Tam ekran'), 'ST1: düğme "⛶ Tam ekran" diyor', await modeLabel());
 const before = await rect(sam);
@@ -119,6 +128,10 @@ await until(() => sam.evaluate(`!document.getElementById('live-watch').hidden &&
 await sam.sleep(1000);
 await sam.evaluate(`document.getElementById('live-watch').click(); 1`);
 await until(() => sam.evaluate(`!document.getElementById('live-window').hidden`), 15000);
+await sam.sleep(300);
+// SLOT1: watching again starts in the video's place; popped out it is where I left it.
+check((await rect(sam)).inWrap, 'SLOT1: yenileyip yeniden izleyince yayın yine videonun yerinde');
+await sam.evaluate(`document.getElementById('live-pop').click(); 1`);
 await sam.sleep(300);
 const again = await rect(sam);
 check(again.free && Math.abs(again.x - grown.x) < 4 && Math.abs(again.w - grown.w) < 4, 'ST1: yenileyince yeri ve boyutu hatırlandı', JSON.stringify({ grown, again }));
