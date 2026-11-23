@@ -287,7 +287,11 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'cam.tileMenu': {
     title: { en: 'Each camera\'s own menu', tr: 'Her kameranın kendi menüsü' },
-    help: { en: 'Cameras in the video\'s place (drawn ones if none): each camera\'s ⋯ must sit on its own tile, uncovered, never on a neighbour\'s; then a friend\'s menu opens (pin, hide for me…).', tr: 'Kameralar videonun yerinde (yoksa çizilmiş olanlar): her kameranın ⋯ düğmesi kendi kutusunda, açıkta olmalı, komşusununkine binmemeli; sonra bir arkadaşın menüsü açılır (sabitle, benden gizle…).' },
+    help: { en: 'Cameras in the video\'s place (drawn ones if none): each camera\'s ⋮ must sit on its own tile, uncovered, never on a neighbour\'s; then a friend\'s menu opens (pin, hide for me…).', tr: 'Kameralar videonun yerinde (yoksa çizilmiş olanlar): her kameranın ⋮ düğmesi kendi kutusunda, açıkta olmalı, komşusununkine binmemeli; sonra bir arkadaşın menüsü açılır (sabitle, benden gizle…).' },
+  },
+  'cam.filmFrame': {
+    title: { en: '🖼 on the film page', tr: 'Film sayfasında 🖼' },
+    help: { en: 'Presses the cameras\' 🖼 as on the film page: they must stay in their window and a plain notice says the video\'s place is for the room view only.', tr: 'Kameraların 🖼 düğmesine film sayfasındaymış gibi basar: kameralar pencerelerinde kalmalı ve video yerinin sadece oda görünümünde olduğunu söyleyen sade bir uyarı çıkmalı.' },
   },
   'cam.pip': {
     title: { en: 'Pop out every camera', tr: 'Bütün kameraları dışarı al' },

@@ -1,2 +1,2 @@
 - A click on a camera no longer hides it at once: it opens that camera's own small menu (📌 pin, 🔇 mute for me, 🙈 hide for me), also reachable with the keyboard.
-- Each camera now has one ⋯ button beside its name, so two cameras' buttons never sit on top of each other in the video's place.
+- Each camera now has one ⋮ button beside its name, so two cameras' buttons never sit on top of each other in the video's place.

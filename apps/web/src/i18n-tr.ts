@@ -1308,6 +1308,7 @@ export const tr: Record<I18nKey, string> = {
   'cam.showHidden': 'Gizlediğin {n} kamerayı göster',
   'cam.strip': 'Küçük kameralar tek sırada',
   'cam.unstrip': 'Kameraları büyük göster',
+  'cam.frameRoomOnly': 'Kameralar video yerine sadece oda görünümünde alınabilir.',
   'cam.inFrame': 'Kameraları çerçeveye al',
   'cam.outFrame': 'Kameraları çerçeveden çıkar',
   'cam.fullscreen': 'Kameralar tam ekran',

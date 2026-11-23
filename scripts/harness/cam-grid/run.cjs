@@ -17,6 +17,7 @@
 //  7. Card CAM9b: with a side game open, cameras that come on open in a free window beside it, not in the frame.
 //  9. Cards CAM9c + CAM9d: a click on a camera opens its own menu (no instant hide); each camera's ⋯ sits on its own
 //     tile in the frame (never under my corner tile or a neighbour's), and the keyboard reaches the menu.
+//     Card CAM9f: 🖼 pressed as on the film page (Test Lab `cam.filmFrame`) shows a plain notice and changes nothing.
 //  8. Card CAM9a: with the cameras in the frame the rail's buttons are clickable and its windows open above them.
 //
 //   built site on wrangler dev:  node scripts/harness/cam-grid/run.cjs http://localhost:8787 [screenshot folder]
@@ -180,7 +181,7 @@ async function tileMenus(page) {
   await page.evaluate(() => window.__swmLab.run('cam.frame', '2'));
   await page.waitForTimeout(150);
   const out = await page.evaluate(() => window.__swmLab.run('cam.tileMenu')).then((r) => r?.text ?? String(r), (e) => `FAIL ${e.message || e}`);
-  check(/each ⋯ on its own tile/.test(out) && /Hide/.test(out), 'CAM9d: two cameras in the frame: each ⋯ on its own tile, none covered or overlapping; CAM9c: the menu opens', out);
+  check(/each ⋮ on its own tile/.test(out) && /Hide/.test(out), 'CAM9d: two cameras in the frame: each ⋮ on its own tile, none covered or overlapping; CAM9c: the menu opens', out);
   await page.keyboard.press('Escape');
   await page.evaluate(() => document.querySelector('#voice-cams .cam-tile:not(.mine) .cam-tile-more').focus());
   await page.keyboard.press('Enter');
@@ -192,6 +193,9 @@ async function tileMenus(page) {
   await page.waitForTimeout(120);
   const back = await page.evaluate(() => ({ menu: document.querySelector('#voice-cams .cam-tile-menu').hidden, focus: document.activeElement?.classList.contains('cam-tile-more') && !document.activeElement.closest('.cam-tile').classList.contains('mine') }));
   check(/cam-menu-item/.test(first) && /cam-menu-item/.test(second) && first !== second && back.menu && back.focus, 'CAM9c: keyboard: Enter on a camera\'s ⋯ opens its menu, ↓ moves, Esc closes it and the focus goes back', { first, second, back });
+  // CAM9f: 🖼 pressed as on the film page: the cameras stay in their window, a plain notice explains.
+  const film = await page.evaluate(() => window.__swmLab.run('cam.filmFrame')).then((r) => r?.text ?? String(r), (e) => `FAIL ${e.message || e}`);
+  check(/stayed in their window/.test(film) && /only in the room view/.test(film), 'CAM9f: 🖼 on the film page keeps the cameras in their window and says the video\'s place is for the room view', film);
   // The CAM5 checks after this one go on with six cameras.
   await page.evaluate(() => window.__swmLab.run('cam.frame', '6'));
   await page.waitForTimeout(150);

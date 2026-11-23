@@ -494,7 +494,7 @@ const SCREENS = {
   'camera-pin': { what: 'Card CAM4: 4 cameras with the first pinned (📌): it is the big one, the other three a strip beside it, all inside the window', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('cam.layout', '4 pin')); } },
   'camera-strip': { what: 'Card CAM4: 4 cameras as a strip (▭): one row of small cameras', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('cam.layout', '4 strip')); } },
   'camera-tile-menu': {
-    what: 'Cards CAM9c + CAM9d: 2 cameras in the frame (my friend big, me small in the corner), my friend\'s own menu open from a click on their camera (📌 pin, 🙈 hide for me); each camera has one ⋯ at its bottom left beside its name, never under my corner tile or clashing with another camera\'s',
+    what: 'Cards CAM9c + CAM9d: 2 cameras in the frame (my friend big, me small in the corner), my friend\'s own menu open from a click on their camera (📌 pin, 🙈 hide for me); each camera has one ⋮ at its bottom left beside its name, never under my corner tile or clashing with another camera\'s',
     room: true,
     sizes: ['laptop', 'desktop'],
     after: async (p) => {
@@ -505,7 +505,7 @@ const SCREENS = {
     },
   },
   'camera-hover': {
-    what: 'Card CAM4 + CAM5 + CAM9d: the pointer over a camera: the title strip (count, then only 📷, in / out of the frame, ⛶ and ⋯) lies over the top of the pictures and the tile shows its own ⋯ at its bottom left beside its name',
+    what: 'Card CAM4 + CAM5 + CAM9d: the pointer over a camera: the title strip (count, then only 📷, in / out of the frame, ⛶ and ⋯) lies over the top of the pictures and the tile shows its own ⋮ at its bottom left beside its name',
     room: true,
     after: async (p) => {
       await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });

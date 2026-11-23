@@ -2880,7 +2880,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   free), else the strip below (an upright tablet: at the chat's foot too), left or above, shrunk to fit (never under `MIN_WIDTH`; no room
   beside it: it keeps its place); the new place is remembered. My video keeps playing. 🖼 still claims the frame by
   hand as before. The last camera going off releases the frame (and with nothing to watch the frame is the video's again
-  at once, room.ts `frameOwner.onChange`, so the next video loads with no "Join in?"). Not on the film page (the film is the frame there), a phone (its own row) or in the Shorts view (free frames only).
+  at once, room.ts `frameOwner.onChange`, so the next video loads with no "Join in?"). Not on the film page (the film is the frame there; card CAM9f: 🖼 stays on the bar there, `filmPage` in `createCamWindow`, and a
+  press only shows a plain `.cam-notice` for 4 s, `cam.frameRoomOnly`; Test Lab `cam.filmFrame` presses it as on the film
+  page), a phone (its own row) or in the Shorts view (free frames only).
   (2) **Fullscreen**: the bar's ⛶ puts them in the frame and asks fullscreen for `#theater`; ⛶ again or Esc leaves
   fullscreen and they stay in the frame; taking them out of the frame while fullscreen leaves fullscreen. The rail's ⛶
   is unchanged (a playing video fullscreen; the window floats inside it, `.in-fs`). (3) **The window**: the CAM3 / CAM4
@@ -2890,11 +2892,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`.cam-fs-btn`) and ⋯ (`.cam-more` → `.cam-menu`, `role="menu"`: strip / grid, Minimize, back to the default place
   and size — window only; Show me big / in the corner — frame only; Pop out the cameras; show the hidden ones; Esc or a
   click outside closes it); `＋` shows only while minimized. **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
-  own ⋯, `.cam-tile-more`, the tile's only control, at its bottom left beside the name — the old bottom-right 📌 / ⤢ lay
+  own ⋮, `.cam-tile-more`, the tile's only control, at its bottom left beside the name — the old bottom-right 📌 / ⤢ lay
   under my corner tile in the frame) opens that camera's menu (`.cam-tile-menu`, `role="menu"`, `menu-keys.ts`: ↑ ↓,
-  Esc gives the focus back to the ⋯): 📌 pin (two cameras or more, not a strip), ⤢ me big (mine, in the frame), 🔇 mute
+  Esc gives the focus back to the ⋮): 📌 pin (two cameras or more, not a strip), ⤢ me big (mine, in the frame), 🔇 mute
   for me (`tileSound` → the person menu's `voiceSound` mute; friends I hear), 🙈 hide for me (`hideCam` in
-  `ui/voice.ts`: someone's → `camHidden`, mine → `opt:hideSelfCam`); a pinned tile shows a 📌 mark beside its ⋯; CAM7's
+  `ui/voice.ts`: someone's → `camHidden`, mine → `opt:hideSelfCam`); a pinned tile shows a 📌 mark beside its ⋮; CAM7's
   weak chip sits above them. Test Lab `cam.tileMenu`; harness `cam-grid` `tileMenus()`, `cam-laptop` (real cameras:
   the menu has Mute / Hide); shot `camera-tile-menu`; a click on a hidden person's face in the Together
   card brings it back instead of opening the person menu (the person menu stays on the faces). **Bug a** (owner: "a friend's camera window grows and shrinks by itself near its edges"): a pull whose

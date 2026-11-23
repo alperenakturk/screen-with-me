@@ -110,6 +110,8 @@ export function createCamWindow(opts: {
   frame?: CamFrame;
   /** Can the cameras go into the frame here (not on the film page, not on a phone)? */
   canFrame?: () => boolean;
+  /** CAM9f: the film page (a computer): 🖼 stays on the bar there and explains that the frame is the room view's only. */
+  filmPage?: () => boolean;
   /** CAM8: does my frame hold a video, a game or a stream (cameras then open in a free window beside it)? */
   frameBusy?: () => boolean;
   /** CAM6: what the window must not cover when it leaves the frame (the "Join in" button), if it shows. */
@@ -126,6 +128,8 @@ export function createCamWindow(opts: {
   const fsButton = el('button', { type: 'button', class: 'cam-btn cam-fs-btn' });
   const moreButton = el('button', { type: 'button', class: 'cam-btn cam-more', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, '⋯');
   const menu = el('div', { class: 'cam-menu', role: 'menu', hidden: '' });
+  /** CAM9f: a short plain notice under the bar (e.g. 🖼 pressed on the film page). */
+  const notice = el('div', { class: 'cam-notice', role: 'status', hidden: '' });
   /** CAM9c: one camera's own menu (pin, me big, mute for me, hide for me), opened from that tile. */
   const tileMenu = el('div', { class: 'cam-menu cam-tile-menu', role: 'menu', hidden: '' });
   const bar = el(
@@ -142,7 +146,7 @@ export function createCamWindow(opts: {
   );
   /** The window's eight resize handles (the "se" one is the old `.cam-resize` corner grip). */
   const edges = handles();
-  box.replaceChildren(bar, grid, menu, tileMenu, ...edges);
+  box.replaceChildren(bar, grid, menu, tileMenu, notice, ...edges);
   /** Test Lab: drawn cameras that fill the grid with no one in voice. */
   const labTiles: HTMLElement[] = [];
 
@@ -165,6 +169,21 @@ export function createCamWindow(opts: {
   const container = () => (mode() === 'float' ? { w: innerWidth, h: innerHeight } : { w: wrap.clientWidth, h: wrap.clientHeight });
   const tilesNow = () => [...grid.children] as HTMLElement[];
   const frameAllowed = () => !!opts.frame && (opts.canFrame?.() ?? true);
+  /** CAM9f: 🖼 shows on the film page too, where pressing it only explains (Test Lab: `filmTry` acts as the film page). */
+  let filmTry = false;
+  const onFilmPage = () => filmTry || (!frameAllowed() && (opts.filmPage?.() ?? false));
+  let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  function showNotice(text: string): void {
+    notice.textContent = text;
+    notice.hidden = false;
+    if (noticeTimer !== null) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => {
+      noticeTimer = null;
+      notice.hidden = true;
+      opts.onMove();
+    }, 4000);
+    opts.onMove();
+  }
   // CAM5 bug c: the all-cameras picture-in-picture window, a lazy chunk (`cam-pip.ts`) loaded on first use.
   let pipNow: CamPip | null = null;
   const pipSupported = 'documentPictureInPicture' in window;
@@ -211,7 +230,7 @@ export function createCamWindow(opts: {
     setIcon(camButton, camOn ? 'cam' : 'cam-off');
     camButton.classList.toggle('off', !camOn);
     set(camButton, t(camOn ? 'voice.camOff' : 'voice.camOn'));
-    frameButton.hidden = !frameAllowed();
+    frameButton.hidden = !frameAllowed() && !onFilmPage();
     setIcon(frameButton, inFrame ? 'place-float' : 'place-stage');
     set(frameButton, t(inFrame ? 'cam.outFrame' : 'cam.inFrame'));
     frameButton.setAttribute('aria-pressed', String(inFrame));
@@ -224,13 +243,13 @@ export function createCamWindow(opts: {
   }
 
   /**
-   * CAM9c + CAM9d (owner, 23 Nov 2026): a tile's only control is its own ⋯, at its bottom left beside the name (my
+   * CAM9c + CAM9d (owner, 23 Nov 2026): a tile's only control is its own ⋮ (vertical, unlike the bar's ⋯ for all cameras), at its bottom left beside the name (my
    * corner tile in the frame lies over the others' bottom right, where their 📌 used to be, so the icons clashed). It
    * opens the tile's menu; a pinned tile also shows a 📌 mark there.
    */
   function tools(tile: HTMLElement): void {
     if (tile.querySelector(':scope > .cam-tile-tools')) return;
-    const more = el('button', { type: 'button', class: 'cam-btn cam-tile-more', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, '⋯');
+    const more = el('button', { type: 'button', class: 'cam-btn cam-tile-more', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, '⋮');
     const mark = el('span', { class: 'cam-tile-pinmark', 'aria-hidden': 'true' }, '📌');
     tile.append(el('span', { class: 'cam-tile-tools' }, more, mark));
     toolLabels(tile);
@@ -587,7 +606,11 @@ export function createCamWindow(opts: {
     if (box.classList.contains('sized')) box.style.height = `${b.height}px`;
     layoutGrid();
   }
-  frameButton.addEventListener('click', () => setFrame(!inFrame));
+  frameButton.addEventListener('click', () => {
+    // CAM9f (owner, 23 Nov 2026): on the film page the film is the frame; the cameras stay in their window.
+    if (onFilmPage() && !inFrame) return showNotice(t('cam.frameRoomOnly'));
+    setFrame(!inFrame);
+  });
   // ⛶: the cameras fill the screen (in the frame, the room's fullscreen); again: back to the frame.
   fsButton.addEventListener('click', () => {
     if (inFrame && isFs()) {
@@ -1078,13 +1101,13 @@ export function createCamWindow(opts: {
       shown.forEach((tile, i) => {
         const r = rects[i];
         const name = tile.querySelector('.cam-name')?.textContent ?? `#${i + 1}`;
-        if (!r || !r.width) return bad.push(`${name}: no ⋯`);
+        if (!r || !r.width) return bad.push(`${name}: no ⋮`);
         const tr = tile.getBoundingClientRect();
-        if (r.left < tr.left || r.right > tr.right || r.top < tr.top || r.bottom > tr.bottom) bad.push(`${name}: ⋯ outside its tile`);
+        if (r.left < tr.left || r.right > tr.right || r.top < tr.top || r.bottom > tr.bottom) bad.push(`${name}: ⋮ outside its tile`);
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        if (!hit || !tileMore(tile)?.contains(hit)) bad.push(`${name}: ⋯ covered`);
+        if (!hit || !tileMore(tile)?.contains(hit)) bad.push(`${name}: ⋮ covered`);
         rects.forEach((o, j) => {
-          if (j > i && o && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) bad.push(`${name}: ⋯ overlaps another tile's`);
+          if (j > i && o && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) bad.push(`${name}: ⋮ overlaps another tile's`);
         });
       });
       const target = shown.find((tile) => !tile.classList.contains('mine')) ?? shown[0];
@@ -1093,6 +1116,20 @@ export function createCamWindow(opts: {
         openTileMenu(target);
       }
       return { tiles: shown.length, bad, items: [...tileMenu.querySelectorAll('.cam-menu-item')].map((b) => b.textContent ?? '') };
+    },
+    /**
+     * Test Lab `cam.filmFrame` (CAM9f): 🖼 pressed as on the film page: the cameras stay in their window and the notice
+     * shows. Returns the notice and whether they stayed out of the frame.
+     */
+    labFilmFrame(): { notice: string; stayedOut: boolean; button: boolean } {
+      if (inFrame) setFrame(false);
+      filmTry = true;
+      labels();
+      const button = !frameButton.hidden;
+      frameButton.click();
+      filmTry = false;
+      labels();
+      return { notice: notice.hidden ? '' : (notice.textContent ?? ''), stayedOut: !inFrame, button };
     },
     /** Test Lab: fold the window to its title strip. */
     fold: () => setFolded(true),

@@ -1306,6 +1306,7 @@ const en = {
   'cam.showHidden': 'Show the {n} cameras you hid',
   'cam.strip': 'Small cameras in one row',
   'cam.unstrip': 'Back to big cameras',
+  'cam.frameRoomOnly': 'Cameras can go in the video’s place only in the room view.',
   'cam.inFrame': 'Put the cameras in the frame',
   'cam.outFrame': 'Take the cameras out of the frame',
   'cam.fullscreen': 'Cameras full screen',
