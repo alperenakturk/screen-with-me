@@ -179,7 +179,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'sources.state': {
     title: { en: 'Search sources: the chosen one and the last search', tr: 'Arama kaynakları: seçili olan ve son arama' },
-    help: { en: 'Writes the ⠿ source (YouTube, Vimeo, podcasts or the web), whether Vimeo search is on at the server, the last search, whether the search box has the focus (on a computer it gets it when the room opens) (every room opens with YouTube) into the log.', tr: '⠿ kaynağını (YouTube, Vimeo, podcast ya da web), Vimeo aramasının sunucuda açık olup olmadığını, son aramayı, imlecin arama kutusunda olup olmadığını (bilgisayarda oda açılınca oraya gelir) kayda yazar (her oda YouTube ile açılır).', },
+    help: { en: 'Writes the ⠿ source (YouTube, Vimeo, podcasts or the web), whether Vimeo search is on at the server, the last search, whether the search box has the focus (on a computer it gets it when an empty room opens; readySkipped: true when a video was loaded or queued, so the keys work at once) (every room opens with YouTube) into the log.', tr: '⠿ kaynağını (YouTube, Vimeo, podcast ya da web), Vimeo aramasının sunucuda açık olup olmadığını, son aramayı, imlecin arama kutusunda olup olmadığını (bilgisayarda boş bir oda açılınca oraya gelir; readySkipped: true ise odada video yüklü ya da sırada vardı, kısayollar hemen çalışır) kayda yazar (her oda YouTube ile açılır).', },
   },
   'settings.resetState': {
     title: { en: "This browser's Sidelit data", tr: 'Bu tarayıcıdaki Sidelit verisi' },

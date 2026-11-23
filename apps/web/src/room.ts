@@ -75,7 +75,7 @@ import { createChatPanel } from './ui/chat.ts';
 import { ytLogoHtml } from './ui/yt-logo.ts';
 import { createQueuePanel } from './ui/queue.ts';
 import { createFullscreen } from './ui/fullscreen.ts';
-import { addRoomKey, plainKey, setKeyInfo } from './ui/keys.ts';
+import { addRoomKey, plainKey, releaseReadyBox, setKeyInfo } from './ui/keys.ts';
 import { createPeoplePanel } from './ui/people.ts';
 import { createReactions, isTyping } from './ui/reactions.ts';
 import { createSeats } from './ui/seats.ts';
@@ -2126,6 +2126,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
     // Video değişti: eskisini kapat, yenisini aç.
     currentItemId = itemId;
+    // Card SET1b: a video started: an empty search box gives the focus up, so Space and the arrows work at once.
+    if (itemId) releaseReadyBox();
     // Card EC1: a "Video ended" dialog left open closes once the room moves on (someone else started the next one).
     closeNextCard();
     renderShorts();
@@ -3974,8 +3976,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     },
   });
   // Card SET1: when the room opens, YouTube search is ready (sources.ts `ready`). Right when I'm in, never later: a
-  // late focus would take the keys from someone who already clicked the video.
-  addEventListener('swm-joined', () => requestAnimationFrame(() => sources.ready(isShell || !!tv)), { once: true });
+  // late focus would take the keys from someone who already clicked the video. Card SET1b: only in a room with nothing
+  // playing or queued; otherwise the room's keys work at once.
+  addEventListener('swm-joined', () => requestAnimationFrame(() => sources.ready(isShell || !!tv || !!roomState?.item || queue.items.length > 0)), { once: true });
   $('#empty-sources').addEventListener('click', (event) => void sources.open(event.currentTarget as HTMLElement));
   // The phone's "🔍 Search a video" first shows the Search tab (phone-room.ts), then the sheet.
   $('#empty-search').addEventListener('click', (event) => {
