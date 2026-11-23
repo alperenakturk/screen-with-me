@@ -8804,6 +8804,12 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-tools,
   height: 100%;
 }
 
+/* CAM9a (owner, 23 Nov 2026: "the rail must always work"): the rail and its windows (emojis, ⋯, the games hall) stay
+   above the cameras in the frame; the rail's own column was clear, but its windows open over the video's place. */
+.player-wrap:has(> .voice-cams.in-frame:not([hidden])) > .fs-dock {
+  z-index: 7;
+}
+
 /* Nothing to drag or pull in the frame. */
 .voice-cams.in-frame :is(.cam-edge, .cam-grip) {
   display: none;

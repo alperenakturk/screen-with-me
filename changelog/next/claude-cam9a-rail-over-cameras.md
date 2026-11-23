@@ -1,0 +1,1 @@
+- With the cameras in the video's place, the control column beside the video works again: its emoji, ⋯ and games windows open above the cameras instead of behind them.
