@@ -679,6 +679,11 @@ jobs:
           server: 'true'
           playwright: 'true'
 
+      - name: Quiz's longest questions on a laptop and tablets (EN + TR)
+        # QZ8: the bank's longest questions and answers in the video's place keep 13 px text and 24 px buttons (the card
+        # steps itself down, quiz.ts `fitCard`); the podium after them too. Here, not in games-more (its 20 min).
+        run: GAMES=quizLong SIZES=laptop,tabland,tabup GW_LANGS=none node scripts/harness/games-sweep/run.cjs http://localhost:8787
+
       # Card PROP: every game well proportioned in the video's place and the free window (laptop, desktop, tablet).
       - name: Game proportions
         run: SIZES=laptop,desktop,tablet,upright node scripts/harness/game-proportions/run.cjs http://localhost:8787

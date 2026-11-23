@@ -88,7 +88,7 @@ const TEXT = {
     how3Line: 'After ten questions, the most points win.',
     endWin: 'The sharpest mind in the room!',
     endLose: 'So close. One more round?',
-    endDraw: 'Neck and neck! Play again to settle it.',
+    endDraw: "It's a tie! Play again to settle it.",
     endOver: 'What a quiz!',
     refAll: 'Everyone got it!',
     refStreak: '{n} in a row!',
@@ -145,7 +145,7 @@ const TEXT = {
     how3Line: 'On sorunun sonunda puanı en çok olan kazanır.',
     endWin: 'Odanın en keskin zekâsı!',
     endLose: 'Çok yaklaştın. Bir tur daha?',
-    endDraw: 'Başa baş! Yeniden oynayıp kapatın.',
+    endDraw: 'Berabere! Bir el daha oynayıp kazananı belirleyin.',
     endOver: 'Ne yarışmaydı!',
     refAll: 'Herkes bildi!',
     refStreak: 'Üst üste {n}!',
@@ -348,7 +348,9 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
   const result = resultCard(app.firstElementChild as HTMLElement, resultStub());
   const endLines = () => ({ win: tx('endWin'), lose: tx('endLose'), draw: tx('endDraw'), over: tx('endOver') });
   // GP4: Stub the referee says a kind word at a reveal (everyone right, my streak, a tricky one); never a mistake.
-  const ref = referee(app.firstElementChild as HTMLElement);
+  // QZ8: in the card's top left, over "Question 3/10" (quiz.css): at the table's bottom right he covered a player's chip
+  // on a phone and the result card's "Settings and scores"; the result card puts him away (`hide`).
+  const ref = referee($('.quiz-main'));
   function refereeLine(s: State): void {
     // QZ5: a closest guess that hit the number exactly.
     if (s.guess) {
@@ -366,6 +368,8 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
   function sounds(s: State, mine: State['players'][number] | undefined): void {
     const key = `${s.phase}:${s.n}`;
     if (lastKey !== '' && key !== lastKey && s.phase === 'reveal') refereeLine(s);
+    // QZ8 (first look): his reveal line never stays into the next question ("A tricky one!" with 15 s left).
+    if (key !== lastKey && s.phase === 'question') ref.hide();
     if (lastKey !== '' && key !== lastKey && mine) {
       if (s.phase === 'question') playSound('roundMine');
       else if (s.phase === 'reveal') playSound(mine.gained ? 'guessRight' : 'wrong');
@@ -425,6 +429,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
     jokers = used;
     primed = true;
     if (s.phase === 'lobby' || s.phase === 'over' || s.phase === 'pick') retry = null;
+    if (s.phase === 'lobby' || s.phase === 'over') ref.hide();
     $('#quiz-players').replaceChildren(
       ...(s.rounds ? tournamentOrder(s.players, s.win) : [...s.players].sort((a, b) => b.score - a.score))
         .map((p) =>
@@ -641,8 +646,32 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
       v.note.textContent = note;
       v.note.classList.toggle('good', reveal && !!mine?.gained);
     }
+    fitCard();
     tick();
   }
+
+  /** QZ8: in the video's place (the stage's `fill`) the card's question and answers grow with the box; the longest
+   * questions (151 characters in Turkish) or answers then ran past the card and the stage shrank the whole game (TR at
+   * 1366 ≈ 10 px text, tablets ≈ 6 px). The card steps itself down instead (`qz-s1` … `qz-s3` in quiz.css: a smaller
+   * question, lower answer buttons, never under 15 px text or 44 px buttons) until it fits. The trial classes are not
+   * watched by the stage; the step it settles on is written to `data-squeeze` (watched), so the stage fits again. */
+  const card = $('.quiz-main');
+  const SQUEEZE = ['qz-s1', 'qz-s2', 'qz-s3'] as const;
+  function fitCard(): void {
+    const page = app.firstElementChild as HTMLElement;
+    const on = !!app.closest('#game-stage.fill') && !page.classList.contains('draw-lobby');
+    let level = 0;
+    card.classList.remove(...SQUEEZE);
+    if (on)
+      while (level < SQUEEZE.length && card.scrollHeight > card.clientHeight + 1) {
+        card.classList.remove(...SQUEEZE);
+        card.classList.add(SQUEEZE[level]!);
+        level++;
+      }
+    if (card.dataset.squeeze !== String(level)) card.dataset.squeeze = String(level);
+  }
+  const fitWatch = new ResizeObserver(() => fitCard());
+  fitWatch.observe(body);
 
   function tick(): void {
     const s = state;
@@ -772,7 +801,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
       // QZ7 (card hook): the next classic game asks the bank's longest questions of the table's language (the longest
       // question, the longest answers, the longest two-answer one, the longest number question); started at once when I
       // host a lobby with two or more online. A small phone must show each whole: 13 px text, 44 px buttons, no scroll.
-      { id: 'quiz.long', title: { en: 'Quiz: play the longest questions', tr: 'Bilgi yarışması: en uzun soruları oyna' }, help: { en: 'Local lab server only: the next classic game asks the four longest questions of the table’s language (the longest question, the longest answers, the longest two-answer one and the longest number question) and starts if you can start it. On a small phone each must fit whole, with no scrolling.', tr: 'Sadece yerel test sunucusunda: bu masanın sonraki klasik oyunu masanın dilindeki en uzun dört soruyu sorar (en uzun soru, en uzun cevaplar, en uzun iki cevaplı soru, en uzun sayı sorusu) ve başlatabiliyorsan başlar. Küçük bir telefonda her biri kaydırmadan bütün sığmalı.' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : !state ? { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' } : state.phase !== 'lobby' && state.phase !== 'over' ? { en: 'only between games', tr: 'sadece oyunlar arasında' } : true, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => {
+      { id: 'quiz.long', title: { en: 'Quiz: play the longest questions', tr: 'Bilgi yarışması: en uzun soruları oyna' }, help: { en: 'Local lab server only: the next classic game asks the four longest questions of the table’s language (the longest question, the longest answers, the longest two-answer one and the longest number question) and starts if you can start it. On a small phone each must fit whole, with no scrolling; in the video’s place on a computer or tablet the card steps itself down and the game keeps its full size (13 px text or more).', tr: 'Sadece yerel test sunucusunda: bu masanın sonraki klasik oyunu masanın dilindeki en uzun dört soruyu sorar (en uzun soru, en uzun cevaplar, en uzun iki cevaplı soru, en uzun sayı sorusu) ve başlatabiliyorsan başlar. Küçük bir telefonda her biri kaydırmadan bütün sığmalı; bilgisayarda ya da tablette videonun yerinde kart kendini küçültür, oyun tam boyunda kalır (yazılar 13 px ya da büyük).' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : !state ? { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' } : state.phase !== 'lobby' && state.phase !== 'over' ? { en: 'only between games', tr: 'sadece oyunlar arasında' } : true, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => {
         send({ t: 'lab', op: 'long' });
         const s = state!;
         if (s.host === me && s.mode !== 'tournament' && s.players.filter((p) => p.online).length >= 2) {
@@ -823,6 +852,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
     { art: quiz3Art, title: tx('how3'), line: tx('how3Line') },
   ]);
   return () => {
+    fitWatch.disconnect();
     offLab();
     ref.destroy();
     how.destroy();

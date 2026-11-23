@@ -1030,12 +1030,35 @@ export function createGameStage(opts: StageOptions) {
   /** GW5: a free window's head height in design pixels, per game and head shape (`refit`). */
   const headHeights = new Map<string, number>();
   /** QA2 (B2's sweep): the head's buttons show their words whenever they fit beside the game's name, else icons only. */
+  let measureCanvas: HTMLCanvasElement | undefined;
   function fitHeadLabels(): void {
     stage.classList.add('head-labels');
     stage.classList.remove('head-wrap');
     const name = titleText.querySelector<HTMLElement>('.game-stage-title-name') ?? titleText;
     // An upright phone's head is icons only (pick 1); held sideways it has room for "Leave table" / "Close table".
-    if ((isPhoneLayout() && !isSideways()) || head.scrollWidth > head.clientWidth + 1 || name.scrollWidth > name.clientWidth + 1) stage.classList.remove('head-labels');
+    // QZ8: the name beside the words also counts as too tight when it would need a row of its own (Turkish "Bilgi
+    // yarışması" on a sideways tablet: the head took two rows and the game lost their height): icons only then.
+    const tight = head.scrollWidth > head.clientWidth + 1 || name.scrollWidth > name.clientWidth + 1 || name.getBoundingClientRect().right > title.getBoundingClientRect().right + 1;
+    if ((isPhoneLayout() && !isSideways()) || tight) stage.classList.remove('head-labels');
+    // QZ8: "· started by Robin" cut beside the words (Turkish at 1366: "· Robin a…") says just "· Robin" (the tooltip
+    // has it all) and keeps the words (QA2); only when even that is cut do the buttons go icons-only, and then the
+    // opener is said in full if it fits. Widths are measured on a canvas, so the text changes only when it must (a
+    // change is a mutation, and a mutation refits).
+    const by = titleText.querySelector<HTMLElement>('.game-stage-title-by');
+    if (by?.dataset.full && by.offsetWidth > 0) {
+      const ctx = (measureCanvas ??= document.createElement('canvas')).getContext('2d');
+      const cs = getComputedStyle(by);
+      if (ctx) ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const full = by.dataset.full;
+      const short = by.dataset.short ?? full;
+      const fits = (text: string) => !ctx || ctx.measureText(text).width <= title.getBoundingClientRect().right - by.getBoundingClientRect().left + 1;
+      let want = fits(full) ? full : short;
+      if (want === short && !fits(short) && stage.classList.contains('head-labels')) {
+        stage.classList.remove('head-labels');
+        want = fits(full) ? full : short;
+      }
+      if (by.textContent !== want) by.textContent = want;
+    }
     // R10: a window too narrow for the game's name beside the icons gives the name its own row of the head (a phone's
     // Games tab keeps one row: its height goes to the game).
     if (!stage.classList.contains('in-tab') && name.getBoundingClientRect().right > title.getBoundingClientRect().right + 1) stage.classList.add('head-wrap');
@@ -1156,7 +1179,8 @@ export function createGameStage(opts: StageOptions) {
   // A new phase (lobby → question → podium) changes what has to fit.
   // 0.9.97.134: something shown or hidden too (Snack Bar's `fitRows` hides the stands that do not fit after the window
   // was scaled for more of them: without a new fit the game stayed shrunk, its text under 11 px on an upright tablet).
-  new MutationObserver(queueFit).observe(body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'data-fill'] });
+  // QZ8: `data-squeeze` is Quiz's card settling on a smaller step for a long question (quiz.ts `fitCard`).
+  new MutationObserver(queueFit).observe(body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'data-fill', 'data-squeeze'] });
   // Classics changed its screen (picker ↔ a board): the free window takes that screen's size.
   body.addEventListener('swm-game-size', () => {
     if (mode === 'float') placeFloat();
@@ -1192,7 +1216,7 @@ export function createGameStage(opts: StageOptions) {
       titleIcon.replaceChildren(gameIcon(current.kind));
       // R10: the game's name never shrinks; only "· started by …" gets cut in a narrow window (the tooltip has it all).
       const by = t('game.by', { name: current.by.name });
-      titleText.replaceChildren(el('span', { class: 'game-stage-title-name' }, titleOf(current.kind)), el('span', { class: 'game-stage-title-by' }, `\u00a0· ${by}`));
+      titleText.replaceChildren(el('span', { class: 'game-stage-title-name' }, titleOf(current.kind)), el('span', { class: 'game-stage-title-by', 'data-full': `\u00a0· ${by}`, 'data-short': `\u00a0· ${current.by.name}` }, `\u00a0· ${by}`));
       title.title = `${titleOf(current.kind)} · ${by}`;
       endButton.node.hidden = !canClose(current);
     } else if (solo) {

@@ -2166,6 +2166,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   page sees (`endings` counter), so a rematch started before its next step is left alone (it used to skip the new
   game's questions too: quiz-click's rematch check failed now and then in CI). quiz-click checks no skip is sent after
   the end and the rematch stays on question 1.
+  **QZ8: Quiz in the video's place on a computer or tablet (23 Nov 2026).** In fill mode (`#game-stage.fill`) the
+  question and the answers grow with the card (`cqh`); the longest questions (TR at 1366, tablets) ran past the card and
+  `refit` shrank the whole game (≈ 10 px at 1366, ≈ 6 px on tablets). quiz.ts `fitCard` (after every render and on a
+  `ResizeObserver` of `#quiz-body`): in fill mode outside the lobby it tries `.quiz-main.qz-s1` … `qz-s3` (quiz.css
+  "QZ8": a smaller question, lower answer buttons; at the last step 15 px text, 44 px buttons) until the card no longer
+  overflows. The trial classes are not watched by stage.ts; the step it settles on is written to `data-squeeze`, which
+  stage.ts's `MutationObserver` watches, so `refit` runs again with the card fitted. Stub the referee (Quiz only) sits
+  in the card's top left (`.quiz-main > .rf`, 32 px, the bubble to his right; over "Question 3/10", no control there);
+  `Referee.hide()` puts his line away when the game reaches the lobby / podium (the result card) or a new question starts. `podium()` (ui.ts):
+  equal scores share a step (place = 1 + players above), so a 0–0 tie is two gold steps of one height. stage.ts
+  `fitHeadLabels`: the head goes icons-only when the name would need its own row (no two-row head in the video's
+  place); "· started by Robin" cut beside the words says "· Robin" (`data-full` / `data-short` on
+  `.game-stage-title-by`, widths measured on a canvas so the text changes only when it must) and keeps the words (QA2);
+  only when even that is cut do the buttons go icons-only, the opener then in full if it fits. Test Lab `quiz.long`; games sweep `quizLong` runs in CI
+  at laptop, tabland and tabup (EN + TR, step "Quiz's longest questions" in the game-windows job: games-more is at its 20 min). quiz-guess: the eight fake players' sockets
+  join again when one closes or still connects after 3 s, and the reveal table is read once the window has settled.
+  (Local runs: start `wrangler dev` with `SWM_LOCAL_UNPACED:1`, as CI does: back-to-back runs otherwise hit the 60 per
+  minute connection limit and look like flakes.)
 - **Players thrown out of tables (card GD1, 19 Nov 2026):** three causes found and fixed. (1) **The room's "at
   this table" mark** lives on the room connection's attachment (`{t:'at', table}`, `setAt`); a new room connection
   (a deploy, a phone wake, a Wi-Fi switch) started without it, and the client re-sent it only when it reopened the
