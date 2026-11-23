@@ -1,4 +1,4 @@
-// The Sidelit intro (card 6f, Design's storyboard docs/internal/design/intro/): checks each part on its beat by pausing
+// The Seatlit intro (card 6f, Design's storyboard docs/internal/design/intro/): checks each part on its beat by pausing
 // every animation and seeking it — the light is off before 0.72 s and fully on by 1.1 s (it grows from the triangle's
 // tip), the eyes come in at 0.78 s, Glowbeam springs out at 1.1 s while the logo slides left, the line rises by 1.75 s,
 // everything is gone after 2.7 s; reduced motion shows one still frame (no movement, all parts in place).
@@ -117,6 +117,6 @@ const check = (ok, label, extra = '') => {
   check(!behind && after, 'waiting at the door: not behind the wait screen, it plays once let in', JSON.stringify({ behind, after }));
 
   await browser.close();
-  console.log(fails ? `\n✗ ${fails} failed` : '\n✓ The Sidelit intro plays on its beats');
+  console.log(fails ? `\n✗ ${fails} failed` : '\n✓ The Seatlit intro plays on its beats');
   process.exit(fails ? 1 : 0);
 })();

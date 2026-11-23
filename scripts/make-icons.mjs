@@ -1,5 +1,5 @@
 // Builds the extension icons (PNG), the site's PWA icons, logo.svg / logo-small.svg (favicon) and mascot.svg from the
-// one source of their shapes, packages/shared/src/logo.ts (Sidelit D1 + N1 Glowbeam, card 6c). The logo has gradients,
+// one source of their shapes, packages/shared/src/logo.ts (Seatlit D1 + N1 Glowbeam, card 6c). The logo has gradients,
 // a vignette and a clip, so the PNGs are drawn by the browser: Chromium through Playwright (pre-installed in the cloud;
 // on a computer `npx playwright install chromium` once). Run it again whenever the logo changes:
 //

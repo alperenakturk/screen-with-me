@@ -39,7 +39,7 @@ Legend: ✅ ready · 🔧 fixed in this card · 👤 only the owner can do it ·
 
 | Field | Value | State |
 |---|---|---|
-| `name` (store title, ≤ 75) | `Sidelit – Watch Videos Together in Sync` (39) | ✅ |
+| `name` (store title, ≤ 75) | `Seatlit – Watch Videos Together in Sync` (39) | ✅ |
 | `description` (store summary, ≤ 132) | `A watch party for any site: everyone's video stays in sync, with chat, emoji reactions and voice. Free, no account needed.` (122) | ✅ |
 | `version` | follows `apps/extension/package.json` | ✅ |
 | `minimum_chrome_version` | `116` | ✅ |
@@ -101,7 +101,7 @@ Legend: ✅ ready · 🔧 fixed in this card · 👤 only the owner can do it ·
 | Screenshots | ✅ | the same 1280×800 files |
 | Small promo tile | ✅ | the same 440×280 file (optional on Edge) |
 | Description per language | ✅ | the same text; Edge lets us add a separate Turkish listing (paste the Turkish paragraph extended, or the English text) |
-| Search terms (Edge only) | ✅ | proposed: `watch party`, `watch together`, `sync video`, `group watch`, `video chat`, `movie night`, `Sidelit` |
+| Search terms (Edge only) | ✅ | proposed: `watch party`, `watch together`, `sync video`, `group watch`, `video chat`, `movie night`, `Seatlit` |
 | Category | ✅ | Entertainment (or Social) |
 | Privacy policy URL, website, support | ✅ | as for Chrome |
 | Notes for certification | ✅ | the same reviewer note as §4 |

@@ -451,7 +451,7 @@ def build_tr(cache):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--cache', default=os.path.join(os.path.expanduser('~'), '.cache', 'sidelit-words'))
+    parser.add_argument('--cache', default=os.path.join(os.path.expanduser('~'), '.cache', 'seatlit-words'))
     parser.add_argument('--lang', default='all', choices=['en', 'tr', 'all'])
     parser.add_argument('--check', action='store_true', help='change nothing; fail if the shipped lists differ or break a rule')
     args = parser.parse_args()

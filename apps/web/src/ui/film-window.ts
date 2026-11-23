@@ -4,7 +4,7 @@
 import { isPhone } from '../device.ts';
 
 /** The film window's name: a second "Open the film" reuses it instead of opening another. */
-const FILM_WINDOW = 'sidelit-film';
+const FILM_WINDOW = 'seatlit-film';
 
 /** A short name part per film page (a window name: letters and digits only). */
 function nameOf(url: string): string {

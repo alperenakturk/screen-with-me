@@ -432,7 +432,7 @@ async function offlineChunk(browser) {
   await p.ctx.setOffline(false);
   // wait-ok: back online, still no reload by itself for a while.
   await wait(3000);
-  // Card GR1: in a room it never reloads by itself. Chrome keeps the failed import, so back online the "Sidelit was
+  // Card GR1: in a room it never reloads by itself. Chrome keeps the failed import, so back online the "Seatlit was
   // updated · ↻ Refresh" note shows; its tap reloads once. (A browser that loads the chunk again needs no reload.)
   const note = await until(() => p.page.evaluate(() => !!document.getElementById('update-note')), 6000);
   if (note) {

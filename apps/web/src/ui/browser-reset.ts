@@ -4,7 +4,7 @@ import { askStore, freezeStore, hasExtension, isShell, postToExtension } from '.
 import { confirmDialog } from './confirm.ts';
 
 /**
- * Card SET1 (owner, 22 Nov 2026): Settings → About → "Reset this browser's Sidelit data" (a lazy chunk, loaded on the
+ * Card SET1 (owner, 22 Nov 2026): Settings → About → "Reset this browser's Seatlit data" (a lazy chunk, loaded on the
  * click: the room page's size budget). After a confirm it clears everything this site keeps in this browser: local
  * storage (name, avatar, theme, language, saved rooms, each room's name, the browser id `cid`, the `__at` stamps …) and
  * this tab's session storage. With the extension installed, its mirrored copy is emptied with the existing
@@ -16,12 +16,12 @@ import { confirmDialog } from './confirm.ts';
 const TEXT = {
   en: {
     title: 'Start fresh on this browser?',
-    text: "Everything Sidelit remembers on this browser is deleted: your name and avatar, saved rooms, settings and game progress (the extension's copy too, if you have it). The page then reloads and Sidelit starts fresh. Rooms and what others saw stay as they are.",
+    text: "Everything Seatlit remembers on this browser is deleted: your name and avatar, saved rooms, settings and game progress (the extension's copy too, if you have it). The page then reloads and Seatlit starts fresh. Rooms and what others saw stay as they are.",
     yes: 'Reset and reload',
   },
   tr: {
     title: 'Bu tarayıcıda sıfırdan başlansın mı?',
-    text: "Sidelit'in bu tarayıcıda hatırladığı her şey silinir: adın ve avatarın, kayıtlı odaların, ayarların ve oyunlardaki ilerlemen (eklenti kuruluysa onun kopyası da). Sonra sayfa yenilenir ve Sidelit sıfırdan başlar. Odalar ve başkalarının gördükleri olduğu gibi kalır.",
+    text: "Seatlit'in bu tarayıcıda hatırladığı her şey silinir: adın ve avatarın, kayıtlı odaların, ayarların ve oyunlardaki ilerlemen (eklenti kuruluysa onun kopyası da). Sonra sayfa yenilenir ve Seatlit sıfırdan başlar. Odalar ve başkalarının gördükleri olduğu gibi kalır.",
     yes: 'Sıfırla ve yenile',
   },
 };

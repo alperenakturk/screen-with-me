@@ -1,4 +1,4 @@
-// Quiz questions, fifth bank (QZ5, 21 Nov 2026): games — board, card, dice and party games, puzzles, and the history of game consoles and the games industry (no video-game titles). Written for Sidelit; English and Turkish equal.
+// Quiz questions, fifth bank (QZ5, 21 Nov 2026): games — board, card, dice and party games, puzzles, and the history of game consoles and the games industry (no video-game titles). Written for Seatlit; English and Turkish equal.
 import type { QuizEntry } from '../quiz-questions.ts';
 
 export const Q5_GAMES: readonly QuizEntry[] = [

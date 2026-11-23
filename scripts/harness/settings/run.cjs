@@ -188,7 +188,7 @@ const SIZES = [
     }
   }
 
-  // Card SET1: About → "Reset this browser's Sidelit data": Cancel keeps everything; Reset clears local and session
+  // Card SET1: About → "Reset this browser's Seatlit data": Cancel keeps everything; Reset clears local and session
   // storage and the extension's mirrored copy (a stand-in for the extension's bridge answers the site's existing
   // store-hello / store-push messages and keeps its copy here, across the reload), then the page reloads fresh.
   {
@@ -234,7 +234,7 @@ const SIZES = [
       const r = b?.getBoundingClientRect();
       return b ? { text: b.closest('.set-row').textContent, w: r.width, h: r.height } : null;
     });
-    check(!!row && /Reset this browser's Sidelit data/.test(row.text) && row.w >= 24 && row.h >= 24, 'reset: About has "Reset this browser\'s Sidelit data"', row);
+    check(!!row && /Reset this browser's Seatlit data/.test(row.text) && row.w >= 24 && row.h >= 24, 'reset: About has "Reset this browser\'s Seatlit data"', row);
     await page.click('#settings-reset');
     await page.waitForSelector('.confirm-dialog');
     const dialog = await page.textContent('.confirm-dialog');

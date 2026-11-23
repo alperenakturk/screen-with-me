@@ -1,6 +1,6 @@
 // Quiz questions, fifth bank (QZ5, 21 Nov 2026): the earlier banks' true / false statements rewritten as four-option
 // questions, closest-guess questions (`k: 'guess'`, a number `n`) for every category, and three new categories
-// (`screen` film and TV without any title, `games`, `travel`). Written for Sidelit by subagents to one spec, checked for
+// (`screen` film and TV without any title, `games`, `travel`). Written for Seatlit by subagents to one spec, checked for
 // shape and duplicates. One file per part in `quiz-bank-5/`. Ids continue after the fourth bank in this fixed order:
 // only ever append (to a part's file only while this bank is unreleased; afterwards add a sixth bank).
 

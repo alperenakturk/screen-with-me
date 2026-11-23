@@ -1,4 +1,4 @@
-// Quiz questions, fifth bank (QZ5, 21 Nov 2026): true / false statements of the earlier banks rewritten as four-option questions (part 2). Written for Sidelit; English and Turkish equal.
+// Quiz questions, fifth bank (QZ5, 21 Nov 2026): true / false statements of the earlier banks rewritten as four-option questions (part 2). Written for Seatlit; English and Turkish equal.
 import type { QuizEntry } from '../quiz-questions.ts';
 
 export const Q5_CONVERTED_2: readonly QuizEntry[] = [

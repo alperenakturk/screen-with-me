@@ -1,6 +1,6 @@
 // The short intro when someone enters a room (card 6f, the Design session's storyboard, owner: "the light beam comes
 // out and bursts"; spec and reference: docs/internal/design/intro/README.md + preview.html, built 1:1). On the sound's
-// beats (intro-sound.ts, variant F: 0 / 0.72 / 1.1–1.4 s): the Sidelit logo pops in with its light off, the light
+// beats (intro-sound.ts, variant F: 0 / 0.72 / 1.1–1.4 s): the Seatlit logo pops in with its light off, the light
 // bursts out of the triangle's tip, the eyes open in it and blink, the logo slides left while Glowbeam springs out of
 // the light, "Enjoy the show!" rises, and everything fades (2.7 s). Reduced motion: one still frame fading in and out.
 // The site uses it in the room (also inside the extension's overlay, which is our site). It takes no taps (card GR1
@@ -19,7 +19,7 @@ export const INTRO_CSS = `
   align-items: center; justify-content: center; gap: 16px; pointer-events: none;
   background: radial-gradient(circle at center, rgb(43 30 110 / .9), rgb(8 8 14 / .95) 70%);
   animation: swm-intro-fade ${INTRO_MS}ms ease forwards;
-  font-family: 'Sidelit Wordmark', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  font-family: 'Seatlit Wordmark', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .swm-intro-pair { position: relative; width: calc(var(--s) * 260 / 120); height: var(--s); }
 .swm-intro-logo { position: absolute; left: calc(var(--s) * 70 / 120); top: 0; width: var(--s); height: var(--s);
   animation: swm-intro-pop .7s cubic-bezier(.2, 1.4, .4, 1) both, swm-intro-slide .3s ease 1.1s forwards; }

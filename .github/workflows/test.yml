@@ -128,7 +128,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Name check (Sidelit)
+      - name: Name check (Seatlit)
         run: node scripts/check-name.mjs
 
       # Card PWA1: the home-screen app's manifest (English, icons and screenshots at their sizes, shortcut, share target).

@@ -36,7 +36,7 @@ const THEME_NAMES: Record<ThemeId, Pair> = {
 };
 const FONT_NAMES: Record<FontId, string> = {
   device: "device / cihaz",
-  sidelit: 'Sidelit',
+  sidelit: 'Seatlit',
   poster: 'Poster / Afiş',
   polished: 'Polished / Cilalı',
   readable: 'Readable / Okunaklı',
@@ -152,7 +152,7 @@ export function createTestRound(friends: ScenarioFriends) {
       applyFont(currentFont(), { remember: false });
     },
   });
-  const n3 = fontCycle(['sidelit', 'device'], { en: 'Sidelit (Figtree text) first, then the device\'s font; both read well, Turkish letters too:', tr: 'önce Sidelit (Figtree yazı), sonra cihazın yazı tipi; ikisi de rahat okunur, Türkçe harfler de:' });
+  const n3 = fontCycle(['sidelit', 'device'], { en: 'Seatlit (Figtree text) first, then the device\'s font; both read well, Turkish letters too:', tr: 'önce Seatlit (Figtree yazı), sonra cihazın yazı tipi; ikisi de rahat okunur, Türkçe harfler de:' });
   const f1 = fontCycle(FONTS, { en: 'the whole site changes at once; Turkish letters look right:', tr: 'bütün site bir anda değişir; Türkçe harfler düzgün görünür:' });
 
   const commands: LabCommand[] = [
@@ -173,7 +173,7 @@ export function createTestRound(friends: ScenarioFriends) {
       if (!putBack()) save('theme', DEFAULT_THEME);
       setTimeout(() => location.reload(), 300);
     } }),
-    cmd('n3', { en: 'The Sidelit font and the device\'s font', tr: 'Sidelit yazı tipi ve cihazın yazı tipi' }, { en: 'Shows the default Sidelit font, then (run again) the device\'s font, on this page. A fresh browser starts with Sidelit; ⚙️ → My screen → Font → "the device\'s font" still works. Undo: your font again.', tr: 'Bu sayfada önce varsayılan Sidelit yazı tipini, sonra (yeniden çalıştır) cihazın yazı tipini gösterir. Yeni bir tarayıcı Sidelit ile başlar; ⚙️ → Ekranım → Yazı tipi → "cihazın yazı tipi" hâlâ çalışır. Geri al: kendi yazı tipin.' }, n3.run, { undo: n3.undo }),
+    cmd('n3', { en: 'The Seatlit font and the device\'s font', tr: 'Seatlit yazı tipi ve cihazın yazı tipi' }, { en: 'Shows the default Seatlit font, then (run again) the device\'s font, on this page. A fresh browser starts with Seatlit; ⚙️ → My screen → Font → "the device\'s font" still works. Undo: your font again.', tr: 'Bu sayfada önce varsayılan Seatlit yazı tipini, sonra (yeniden çalıştır) cihazın yazı tipini gösterir. Yeni bir tarayıcı Seatlit ile başlar; ⚙️ → Ekranım → Yazı tipi → "cihazın yazı tipi" hâlâ çalışır. Geri al: kendi yazı tipin.' }, n3.run, { undo: n3.undo }),
     cmd('n4', { en: 'Where the camera window starts', tr: 'Kamera penceresinin başladığı yer' }, { en: 'Needs a second device with a camera in voice. Forgets where you put the camera window and reloads: it starts at the video\'s bottom left, above the player\'s bar. Drag it, reload, it stays; double-click its bar, it goes back. Undo puts your old place back and reloads.', tr: 'Seste kamerası açık ikinci bir cihaz gerekir. Kamera penceresini koyduğun yeri unutur ve yeniler: videonun sol altında, oynatıcının çubuğunun üstünde başlar. Sürükle, yenile, yerinde kalır; çubuğuna çift tıkla, geri gider. Geri al eski yerini geri koyar ve yeniler.' }, () => {
       keepThenSet(['camFloat:spot', 'camFloat:fsSpot'], () => 'null');
       setTimeout(() => location.reload(), 300);
@@ -183,9 +183,9 @@ export function createTestRound(friends: ScenarioFriends) {
       setTimeout(() => location.reload(), 300);
     } }),
     cmd('f1', { en: 'The seven fonts', tr: 'Yedi yazı tipi' }, { en: 'Shows the seven fonts one by one on this page (run again for the next): the whole site changes at once and ğ ş ı İ look right. Pick one in ⚙️ → My screen → Font to check it stays after a reload. Undo: your font again.', tr: 'Yedi yazı tipini bu sayfada sırayla gösterir (sıradaki için yeniden çalıştır): bütün site bir anda değişir, ğ ş ı İ düzgün görünür. Yenilemeden sonra kaldığını görmek için ⚙️ → Ekranım → Yazı tipi\'nden birini seç. Geri al: kendi yazı tipin.' }, f1.run, { undo: f1.undo }),
-    cmd('f2', { en: 'The home title\'s typeface', tr: 'Ana sayfa başlığının yazı tipi' }, { en: 'Opens the home page in a new tab: its big title has the same letters as "Sidelit" in the top bar.', tr: 'Ana sayfayı yeni sekmede açar: büyük başlığı üst çubuktaki "Sidelit" ile aynı harflerde.' }, () => {
+    cmd('f2', { en: 'The home title\'s typeface', tr: 'Ana sayfa başlığının yazı tipi' }, { en: 'Opens the home page in a new tab: its big title has the same letters as "Seatlit" in the top bar.', tr: 'Ana sayfayı yeni sekmede açar: büyük başlığı üst çubuktaki "Seatlit" ile aynı harflerde.' }, () => {
       window.open('/', '_blank', 'noopener');
-      return { en: 'the home page opened: compare its title with "Sidelit" in the top bar', tr: 'ana sayfa açıldı: başlığını üst çubuktaki "Sidelit" ile karşılaştır' };
+      return { en: 'the home page opened: compare its title with "Seatlit" in the top bar', tr: 'ana sayfa açıldı: başlığını üst çubuktaki "Seatlit" ile karşılaştır' };
     }),
     cmd('t1', { en: 'Playing together (a fake friend)', tr: 'Birlikte oynatma (sahte arkadaş)' }, { en: 'A fake friend joins; 6 s apart they pause, play and jump 30 s ahead: your video follows each time. Real YouTube with a real friend is still yours to try (item 1). Undo: the friend leaves.', tr: 'Sahte bir arkadaş girer; 6 sn arayla durdurur, oynatır ve 30 sn ileri atlar: videon her seferinde takip eder. Gerçek bir arkadaşla gerçek YouTube yine sende (madde 1). Geri al: arkadaş çıkar.' }, async () => {
       const [f] = await friendsIn(1);

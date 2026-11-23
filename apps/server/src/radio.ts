@@ -31,7 +31,7 @@ export async function radio(request: Request, url: URL, env: Env, ipKey: () => P
   try {
     const params = new URLSearchParams({ name: query, limit: String(RADIO_RESULTS * 3), hidebroken: 'true', order: 'clickcount', reverse: 'true' });
     // Radio Browser asks clients to name themselves in the User-Agent.
-    const response = await fetch(`${API}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: 'application/json', 'User-Agent': 'Sidelit/1.0' } });
+    const response = await fetch(`${API}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: 'application/json', 'User-Agent': 'Seatlit/1.0' } });
     if (!response.ok) return json({ error: 'failed' });
     const answer = json({ items: parseRadioBrowser(await response.json()) }, SEARCH_TTL_S);
     await cache.put(key, answer.clone());

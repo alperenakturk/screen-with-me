@@ -6,7 +6,7 @@
   flex-direction: column;
   background: #08061a;
   color: #fff3d6;
-  font-family: 'Sidelit Body', Figtree, system-ui, sans-serif;
+  font-family: 'Seatlit Body', Figtree, system-ui, sans-serif;
 }
 
 /* The picture keeps 16:9 in whatever room is left above the picker / the keepsake's bar (nothing covers a spot). */
@@ -75,7 +75,7 @@
 .rp-title {
   margin: 0;
   text-align: center;
-  font: 800 17px / 1.2 'Sidelit Title', system-ui, sans-serif;
+  font: 800 17px / 1.2 'Seatlit Title', system-ui, sans-serif;
   color: #fff3d6;
 }
 
@@ -95,7 +95,7 @@
   border-radius: 8px;
   background: transparent;
   color: #d9d4f5;
-  font: 700 13px / 1.2 'Sidelit Body', system-ui, sans-serif;
+  font: 700 13px / 1.2 'Seatlit Body', system-ui, sans-serif;
   cursor: pointer;
   min-height: 32px;
 }
@@ -125,7 +125,7 @@
   border-radius: 10px;
   background: #1d2150;
   color: #f1eefc;
-  font: 700 14px / 1.2 'Sidelit Body', system-ui, sans-serif;
+  font: 700 14px / 1.2 'Seatlit Body', system-ui, sans-serif;
   cursor: pointer;
 }
 
@@ -193,7 +193,7 @@
 }
 
 .rp-count b {
-  font: 800 20cqh / 1 'Sidelit Title', system-ui, sans-serif;
+  font: 800 20cqh / 1 'Seatlit Title', system-ui, sans-serif;
   color: #ffc65a;
 }
 
@@ -206,7 +206,7 @@
   border-radius: 999px;
   background: rgb(8 6 26 / 0.85);
   color: #fff3d6;
-  font: 700 clamp(12px, 4cqh, 16px) / 1.2 'Sidelit Body', system-ui, sans-serif;
+  font: 700 clamp(12px, 4cqh, 16px) / 1.2 'Seatlit Body', system-ui, sans-serif;
   white-space: nowrap;
   pointer-events: none;
 }

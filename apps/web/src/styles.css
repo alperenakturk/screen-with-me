@@ -279,7 +279,7 @@
    "Font" setting (fonts.ts, data-font on <html>) downloads only the picked one. --font-title: home and dialog titles
    (Bricolage Grotesque, the wordmark's family, with the Turkish letters the wordmark cut lacks). */
 @font-face {
-  font-family: 'Sidelit Title';
+  font-family: 'Seatlit Title';
   src: url('/fonts/bricolage-grotesque-latin.woff2') format('woff2');
   font-weight: 200 800;
   font-style: normal;
@@ -288,7 +288,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Title';
+  font-family: 'Seatlit Title';
   src: url('/fonts/bricolage-grotesque-latin-ext.woff2') format('woff2');
   font-weight: 200 800;
   font-style: normal;
@@ -297,7 +297,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Body';
+  font-family: 'Seatlit Body';
   src: url('/fonts/figtree-latin.woff2') format('woff2');
   font-weight: 300 900;
   font-style: normal;
@@ -306,7 +306,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Body';
+  font-family: 'Seatlit Body';
   src: url('/fonts/figtree-latin-ext.woff2') format('woff2');
   font-weight: 300 900;
   font-style: normal;
@@ -315,7 +315,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Readable';
+  font-family: 'Seatlit Readable';
   src: url('/fonts/atkinson-hyperlegible-next-latin.woff2') format('woff2');
   font-weight: 200 800;
   font-style: normal;
@@ -324,7 +324,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Readable';
+  font-family: 'Seatlit Readable';
   src: url('/fonts/atkinson-hyperlegible-next-latin-ext.woff2') format('woff2');
   font-weight: 200 800;
   font-style: normal;
@@ -333,7 +333,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Rounded';
+  font-family: 'Seatlit Rounded';
   src: url('/fonts/nunito-latin.woff2') format('woff2');
   font-weight: 200 1000;
   font-style: normal;
@@ -342,7 +342,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Rounded';
+  font-family: 'Seatlit Rounded';
   src: url('/fonts/nunito-latin-ext.woff2') format('woff2');
   font-weight: 200 1000;
   font-style: normal;
@@ -351,7 +351,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Easy';
+  font-family: 'Seatlit Easy';
   src: url('/fonts/lexend-latin.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -360,7 +360,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Easy';
+  font-family: 'Seatlit Easy';
   src: url('/fonts/lexend-latin-ext.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -369,7 +369,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Poster Title';
+  font-family: 'Seatlit Poster Title';
   src: url('/fonts/fraunces-latin.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -378,7 +378,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Poster Title';
+  font-family: 'Seatlit Poster Title';
   src: url('/fonts/fraunces-latin-ext.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -387,7 +387,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Poster Body';
+  font-family: 'Seatlit Poster Body';
   src: url('/fonts/manrope-latin.woff2') format('woff2');
   font-weight: 200 800;
   font-style: normal;
@@ -396,7 +396,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Poster Body';
+  font-family: 'Seatlit Poster Body';
   src: url('/fonts/manrope-latin-ext.woff2') format('woff2');
   font-weight: 200 800;
   font-style: normal;
@@ -405,7 +405,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Polished Body';
+  font-family: 'Seatlit Polished Body';
   src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
   font-weight: 200 800;
   font-style: normal;
@@ -414,7 +414,7 @@
 }
 
 @font-face {
-  font-family: 'Sidelit Polished Body';
+  font-family: 'Seatlit Polished Body';
   src: url('/fonts/plus-jakarta-sans-latin-ext.woff2') format('woff2');
   font-weight: 200 800;
   font-style: normal;
@@ -422,40 +422,40 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* Card NP1 (owner's pick A): Sidelit (Bricolage Grotesque titles + Figtree text) is the default (fonts.ts sets
+/* Card NP1 (owner's pick A): Seatlit (Bricolage Grotesque titles + Figtree text) is the default (fonts.ts sets
    data-font='sidelit' before the page is drawn); "the device's font" (data-font='device') stays a choice and downloads
    nothing for the text, so a page without data-font must not ask for Figtree either. */
 :root {
   --font-device: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-title: 'Sidelit Title', var(--font, var(--font-device));
+  --font-title: 'Seatlit Title', var(--font, var(--font-device));
 }
 
 :root[data-font='sidelit'] {
-  --font: 'Sidelit Body', var(--font-device);
+  --font: 'Seatlit Body', var(--font-device);
 }
 
 :root[data-font='poster'] {
-  --font: 'Sidelit Poster Body', var(--font-device);
-  --font-title: 'Sidelit Poster Title', var(--font-device);
+  --font: 'Seatlit Poster Body', var(--font-device);
+  --font-title: 'Seatlit Poster Title', var(--font-device);
 }
 
 :root[data-font='polished'] {
-  --font: 'Sidelit Polished Body', var(--font-device);
+  --font: 'Seatlit Polished Body', var(--font-device);
 }
 
 :root[data-font='readable'] {
-  --font: 'Sidelit Readable', var(--font-device);
-  --font-title: 'Sidelit Readable', var(--font-device);
+  --font: 'Seatlit Readable', var(--font-device);
+  --font-title: 'Seatlit Readable', var(--font-device);
 }
 
 :root[data-font='rounded'] {
-  --font: 'Sidelit Rounded', var(--font-device);
-  --font-title: 'Sidelit Rounded', var(--font-device);
+  --font: 'Seatlit Rounded', var(--font-device);
+  --font-title: 'Seatlit Rounded', var(--font-device);
 }
 
 :root[data-font='easy'] {
-  --font: 'Sidelit Easy', var(--font-device);
-  --font-title: 'Sidelit Easy', var(--font-device);
+  --font: 'Seatlit Easy', var(--font-device);
+  --font-title: 'Seatlit Easy', var(--font-device);
 }
 
 * {
@@ -522,10 +522,10 @@ textarea {
   z-index: 2;
 }
 
-/* Card 6c: the Sidelit wordmark, Bricolage Grotesque ExtraBold (SIL OFL, self-hosted: public/fonts, no outside
-   request), tracking −1.5 %. Only the latin letters of "Sidelit" are needed. */
+/* Card 6c: the Seatlit wordmark, Bricolage Grotesque ExtraBold (SIL OFL, self-hosted: public/fonts, no outside
+   request), tracking −1.5 %. Only the latin letters of "Seatlit" are needed. */
 @font-face {
-  font-family: 'Sidelit Wordmark';
+  font-family: 'Seatlit Wordmark';
   src: url('/fonts/bricolage-grotesque-800.woff2') format('woff2');
   font-weight: 800;
   font-display: swap;
@@ -541,7 +541,7 @@ textarea {
 }
 
 .wordmark {
-  font-family: 'Sidelit Wordmark', var(--font, system-ui), sans-serif;
+  font-family: 'Seatlit Wordmark', var(--font, system-ui), sans-serif;
   font-weight: 800;
   font-size: 1.12em;
   letter-spacing: -0.015em;
@@ -1361,7 +1361,7 @@ textarea::selection {
   color: var(--text);
 }
 
-/* PH1: "Sidelit is made for computers…": only on a touch device without a mouse (join card, home page). */
+/* PH1: "Seatlit is made for computers…": only on a touch device without a mouse (join card, home page). */
 .touch-note {
   display: none;
 }
@@ -1377,7 +1377,7 @@ html.is-touch.ios-hint-on .touch-note {
   display: none;
 }
 
-/* Card GR1: "Sidelit was updated · ↻ Refresh" in a room whose chunk is gone after a deploy (main.ts; no reload until
+/* Card GR1: "Seatlit was updated · ↻ Refresh" in a room whose chunk is gone after a deploy (main.ts; no reload until
    the tap). Here, not in room.css: it must show when chunks fail to load. */
 #update-note {
   position: fixed;

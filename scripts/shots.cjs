@@ -260,7 +260,7 @@ const SCREENS = {
       [2, 4, 6, 10].map((n) => [
         `photo-${design}-${n}`,
         {
-          what: `Card RC3: the group photo's keepsake in the ${design} design with ${n} people (a 16:9 picture: room name "Friday Film Club", "Sidelit remembers…", the date, time together, what we watched, every name on its plaque / tag / print, the orange date stamp), under it the design chips, ⬇ Save photo and ↻ One more; spots never overlap each other or the caption, names fit`,
+          what: `Card RC3: the group photo's keepsake in the ${design} design with ${n} people (a 16:9 picture: room name "Friday Film Club", "Seatlit remembers…", the date, time together, what we watched, every name on its plaque / tag / print, the orange date stamp), under it the design chips, ⬇ Save photo and ↻ One more; spots never overlap each other or the caption, names fit`,
           room: true,
           after: async (p) => {
             if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
