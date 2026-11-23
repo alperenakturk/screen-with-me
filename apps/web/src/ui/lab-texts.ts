@@ -151,7 +151,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'recap.state': {
     title: { en: 'Recap: status, ready, scene', tr: 'Özet: durum, hazır mı, sahne' },
-    help: { en: 'Writes this session\'s recap status into the log: minutes watched together, whether it was shown, whether ✨ is ready and what it does for me (show or ask), the show running, whether its stage is really on screen, the strip on the film page, which scene the stage is on and its marquee sign (bulbs, whether they chase, the three lines).', tr: 'Bu oturumun özet durumunu kayda yazar: birlikte izlenen dakikalar, gösterildi mi, ✨ hazır mı ve benim için ne yapar (göster ya da sor), açık gösteri, sahnesi gerçekten ekranda mı, film sayfasının şeridi, sahnenin hangi sahnede olduğu ve ışıklı tabelası (ampuller, yanıp akıyorlar mı, üç satır).' },
+    help: { en: 'Writes this session\'s recap status into the log: minutes watched together, whether it was shown, whether ✨ is ready and what it does for me (show or ask), the show running, whether its stage is really on screen, which scene the stage is on and its marquee sign (bulbs, whether they chase, the three lines).', tr: 'Bu oturumun özet durumunu kayda yazar: birlikte izlenen dakikalar, gösterildi mi, ✨ hazır mı ve benim için ne yapar (göster ya da sor), açık gösteri, sahnesi gerçekten ekranda mı, sahnenin hangi sahnede olduğu ve ışıklı tabelası (ampuller, yanıp akıyorlar mı, üç satır).' },
   },
   'shorts.tidy': {
     title: { en: 'Shorts view: rail groups, labels, pill, overlaps', tr: 'Shorts görünümü: ray grupları, etiketler, şerit, çakışmalar' },

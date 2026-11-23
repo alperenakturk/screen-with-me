@@ -1862,9 +1862,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'sticker-removed':
         reactions.removeSticker(message.id);
         break;
-      case 'recap':
-        // Card RC4: this session's recap is shown to everyone by the host, never alone; an older server's answer is ignored.
-        break;
       case 'recaps':
         recaps = message.recaps;
         void recapChunk().then((m) => m?.renderRecapHistory($('#recap-history'), recaps, playRecapAlone));
@@ -4799,38 +4796,30 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function startRecapShow(show: RecapShow): void {
     if (recapShowId === show.id) return;
     recapShowId = show.id;
-    // RC4: a clock not measured yet plays the show from the server's own time in the message (receipt time + offset),
-    // so a computer clock that is off never starts it late or at its end.
-    const offset = show.now !== undefined ? show.now - Date.now() : 0;
-    const now = () => (clock.synced || show.now === undefined ? clock.now() : Date.now() + offset);
-    document.documentElement.classList.add('rc-showing');
-    keepRecapInView();
     renderRecap();
     void recapChunk().then((m) => {
       if (!m || recapShowId !== show.id) return;
       const by = members.find((x) => x.id === show.by);
+      // RC4: the chunk keeps the stage on screen (`keep`) and plays from the server's time while `clock` is not synced.
       recapStage = m.playRecap($('.player-wrap'), {
         mode: 'room',
         show,
-        now,
+        now: () => clock.now(),
+        synced: () => clock.synced,
+        keep: keepRecapInView,
         host: amHost,
         byName: by ? displayName(by) : null,
         onBack: () => send({ t: 'recap-end' }),
         onClose: () => {
           recapStage = null;
-          document.documentElement.classList.remove('rc-showing');
           renderShorts();
           renderRecap();
         },
       });
-      renderShorts();
       keepRecapInView();
-      // While it runs, anything that hides the video's place (the film page's strip, a view change) is undone.
-      m.watchStage(() => recapShowId === show.id && !!recapStage, keepRecapInView);
     });
   }
   function endRecapShow(): void {
-    document.documentElement.classList.remove('rc-showing');
     if (!recapShowId) return;
     recapShowId = null;
     recapStage?.close();
@@ -4868,11 +4857,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             show: recapShowId,
             stage: recapStage?.state() ?? null,
             button: !$('#dock-recap').hidden || !$('#shorts-recap').hidden,
-            // RC4: what the button does for me (host: show to everyone; guest: ask the host), the stage really on screen,
-            // and the film page's strip.
+            // RC4: what the button does for me (host: show to everyone; guest: ask the host), the stage really on screen.
             role: amHost() ? 'show' : 'ask',
             visible: !!recapStage?.state().visible,
-            peek: isShell ? peek : null,
           }),
       },
     ],

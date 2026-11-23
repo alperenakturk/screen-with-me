@@ -2863,12 +2863,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the page" / "🎯 Pick the video" (the room view was a 48 px strip there, the stage had no size: the owner's case) and
   asks the extension out of the film's own fullscreen (`{type:'fullscreen', on:false}`); the Shorts view gives way
   (`renderShorts`); `html.rc-showing` hides `#game-stage` (not `.in-tab`) in `recap.css` while it plays; a 1 s watch
-  re-checks while the show runs (`watchStage` in the chunk). On the film page the stage counts as a window in `reportLayout` (the
+  re-checks while the show runs (`watchStage` in the chunk; `StageOptions.keep`, room mode adds `rc-showing` itself). On the film page the stage counts as a window in `reportLayout` (the
   hole closes whole: no seam). Timing: the broadcast and welcome copies carry the server's `now` (`RecapShow.now`,
-  optional, `publicShow`); a client whose `ServerClock` is not synced yet plays from receipt time + that offset. End:
+  optional, `publicShow`); a client whose `ServerClock` is not synced yet plays from receipt time + that offset (`StageOptions.synced`, in the chunk). End:
   the alarm (`scheduleAlarm` adds `recapShowEnd`) ends a show a minute after its last scene for everyone
   (`endRecapShow(SYSTEM.id, false)`: `recap-show` `show: null`, the video stays paused); `liveRecapShow` no longer
-  deletes it silently. Test Lab: `recap.state` adds `role` (`show` / `ask`), `visible` (the stage's `state().visible`), `peek`.
+  deletes it silently. Test Lab: `recap.state` adds `role` (`show` / `ask`), `visible` (the stage's `state().visible`).
   Harness `scripts/harness/recap/run.cjs` (CI `site`): guest 🙋 reaches the host, no show; the host's press reaches host + guest
   + a late joiner whose clock is 7 min ahead (same scene, on screen). `scripts/harness/recap/shell.mjs` (real Chrome +
   extension, local like the embed harness): Alex on the site, Sam on the film page, Robin in "Show the page"; all three

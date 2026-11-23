@@ -372,7 +372,7 @@ function createMusic(): { start(): void; stop(): void; muted: boolean; setMuted(
 export interface StageOptions {
   /** `room`: the show for everyone (in step); `alone`: an earlier recap, only for me. */
   mode: 'room' | 'alone';
-  show: Pick<RecapShow, 'at' | 'facts' | 'recap'> & { by?: string };
+  show: Pick<RecapShow, 'at' | 'facts' | 'recap'> & { by?: string; now?: number };
   /** Server time now (room mode). */
   now: () => number;
   /** I am the host: "▶ Back to the video" ends it for everyone. */
@@ -380,6 +380,13 @@ export interface StageOptions {
   /** The name of who showed it (room mode). */
   byName?: string | null;
   onBack?: () => void;
+  /**
+   * Card RC4 (room mode): is the room's server clock measured yet? Until it is, the show plays from the server's time
+   * in the message (`show.now`, at receipt) so a computer clock that is off never starts it late or at its end.
+   */
+  synced?: () => boolean;
+  /** Card RC4 (room mode): called every second the stage is off screen (something hid the video's place). */
+  keep?: () => void;
   /** The stage went away for me (✕, Esc, the end of an alone show). */
   onClose: () => void;
 }
@@ -429,6 +436,8 @@ export function currentStage(): Stage | null {
 export function playRecap(box: HTMLElement, options: StageOptions): Stage {
   current?.close();
   const { show } = options;
+  const offset = show.now === undefined ? null : show.now - Date.now();
+  const serverNow = () => (offset === null || options.synced?.() !== false ? options.now() : Date.now() + offset);
   const facts = show.facts;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let mine: number | null = options.mode === 'alone' ? 0 : null;
@@ -483,7 +492,7 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
       const ahead = paused ? 0 : Math.floor((performance.now() - mineAt) / RECAP_SCENE_MS);
       return Math.min(facts.length - 1, mine + ahead);
     }
-    const ms = options.now() - show.at;
+    const ms = serverNow() - show.at;
     return ms < 0 ? -1 : Math.min(facts.length - 1, Math.floor(ms / RECAP_SCENE_MS));
   }
 
@@ -545,7 +554,7 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
     prev.disabled = i <= 0;
     next.disabled = i >= facts.length - 1;
     if (i < 0) {
-      const left = Math.ceil((show.at - options.now()) / 1000);
+      const left = Math.ceil((show.at - serverNow()) / 1000);
       countdown.hidden = false;
       countdown.replaceChildren(createMascot(document, { torch: true }), el('b', {}, String(Math.max(1, left))), el('span', {}, options.byName ? fill(tx().by, { name: options.byName }) : tx().starts));
       timer = window.setTimeout(draw, 250);
@@ -578,6 +587,7 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
     music.stop();
     stage.remove();
     box.classList.remove('rc-on');
+    document.documentElement.classList.remove('rc-showing');
     document.removeEventListener('keydown', onKey, true);
     options.onClose();
   }
@@ -601,6 +611,11 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
   };
   current = handle;
   box.classList.add('rc-on');
+  if (options.mode === 'room') {
+    // RC4: a game over the video steps aside (recap.css); while it runs the stage is kept on screen.
+    document.documentElement.classList.add('rc-showing');
+    if (options.keep) watchStage(() => current === handle, options.keep);
+  }
   box.append(stage);
   document.addEventListener('keydown', onKey, true);
   drawMute();
