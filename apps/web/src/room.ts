@@ -8,7 +8,7 @@ import { ServerClock } from '@swm/shared/clock';
 import { RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
-import { isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
+import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
 import { EXT_COMPAT, holePath, mergeRects, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
@@ -4599,6 +4599,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // Only a film page that plays now opens its window (a queued one waits for its turn).
       pendingUrl = mode === 'load' || !roomState?.item ? media.url : null;
       void handChunk().then((m) => (handMod ??= m));
+      // Card SRC4: a Kick past broadcast / clip says why it is not in the room's own player.
+      const extText = extDialog.querySelector('p')!;
+      const extKey: I18nKey = isKickPage(media.url) ? 'extDialog.kickText' : 'extDialog.text';
+      extText.dataset.i18n = extKey;
+      extText.textContent = t(extKey);
       extDialog.showModal();
       return;
     }

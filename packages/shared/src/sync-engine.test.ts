@@ -4,6 +4,7 @@ import type { PlayerAdapter, PlayerEvent } from './player.ts';
 import type { ClientMessage, PlaybackState } from './protocol.ts';
 import { SHORT_LEAD_MS } from './protocol.ts';
 import { SyncEngine } from './sync-engine.ts';
+import { createTwitchControl, TWITCH_CMD, type TwitchControl } from './twitch-player.ts';
 
 /** Gerçek oynatıcı gibi davranan sahte oynatıcı. Zaman sadece `run` ile ilerler. */
 class FakePlayer implements PlayerAdapter {
@@ -1130,5 +1131,154 @@ describe('card VS2 follow-up: my seek right after my play is not undone by the r
     await run(600);
     expect(player.time).toBeGreaterThan(59);
     expect(sent.filter((m) => m.t === 'seek')).toEqual([]);
+  });
+});
+
+/**
+ * Card SRC4: the real Twitch state machine (`twitch-player.ts`) against a fake Twitch that behaves like the embed:
+ * it seeks only while playing and lands on 4-second segments (+3 s), reports its position in `UPDATE_STATE` every
+ * 250 ms, and says `play` / `pause` for every change, its own bar's included.
+ */
+describe('Twitch (card SRC4)', () => {
+  class FakeTwitch {
+    commands: string[] = [];
+    time = 0;
+    playing = false;
+    control!: TwitchControl;
+    private since = 0;
+    constructor(readonly mode: 'vod' | 'live') {}
+    async attach(): Promise<PlayerAdapter> {
+      this.control = createTwitchControl(
+        { post: (c, p) => setTimeout(() => this.command(c, p), 30), now: () => Date.now(), onError: () => {}, onDestroy: () => {} },
+        this.mode,
+      );
+      setTimeout(() => this.say('ready'), 100);
+      return this.control.ready;
+    }
+    say(eventName: string) {
+      this.control.receive({ namespace: 'twitch-embed', eventName });
+    }
+    command(c: number, p: unknown) {
+      const name = ({ [TWITCH_CMD.pause]: 'pause', [TWITCH_CMD.play]: 'play', [TWITCH_CMD.seek]: 'seek' } as Record<number, string>)[c] ?? String(c);
+      this.commands.push(name);
+      if (name === 'play' && !this.playing) this.userPlay();
+      if (name === 'pause' && this.playing) this.userPause();
+      // Twitch seeks only while playing, and lands on a segment boundary.
+      if (name === 'seek' && this.playing && this.mode === 'vod') {
+        this.time = Math.floor(Number(p) / 4) * 4 + 3;
+        this.say('seek');
+        this.state();
+      }
+    }
+    state() {
+      this.control.receive({ namespace: 'twitch-embed-player-proxy', eventName: 'UPDATE_STATE', params: { currentTime: this.time, duration: 3600, muted: false, volume: 1 } });
+    }
+    userPlay() {
+      this.playing = true;
+      this.say('play');
+      this.say('playing');
+    }
+    userPause() {
+      this.playing = false;
+      this.say('pause');
+    }
+    userSeek(seconds: number) {
+      this.time = seconds;
+      this.say('seek');
+      this.state();
+    }
+    seeks() {
+      return this.commands.filter((c) => c === 'seek').length;
+    }
+    /** Real time and Twitch's own time together (live: Twitch's position never reaches us). */
+    async run(ms: number) {
+      for (let i = 0; i < ms; i += 50) {
+        if (this.playing) this.time += 0.05;
+        this.since += 50;
+        if (this.since >= 250) {
+          this.since = 0;
+          this.state();
+        }
+        await vi.advanceTimersByTimeAsync(50);
+      }
+    }
+  }
+
+  const twitchState = (patch: Partial<PlaybackState> = {}, live = false) =>
+    state({ item: { id: 'tw1', media: live ? { kind: 'live', site: 'twitch', channel: 'sample' } : { kind: 'twitch', video: '1234567890' }, title: null, by: 'Alex' }, ...patch });
+
+  it('a past broadcast joins the room at its position and settles despite snapped seeks', async () => {
+    const twitch = new FakeTwitch('vod');
+    engine.receive(twitchState({ position: 42 }));
+    const adapter = await Promise.all([twitch.attach(), twitch.run(200)]).then(([a]) => a);
+    engine.attach(adapter);
+    await twitch.run(3000);
+    expect(twitch.playing).toBe(true);
+    const roomTime = 42 + (Date.now() - 1_000_000) / 1000;
+    expect(Math.abs(twitch.time - roomTime)).toBeLessThan(4.5);
+    const seeks = twitch.seeks();
+    await twitch.run(8000);
+    expect(twitch.seeks() - seeks).toBe(0);
+    expect(sent).toEqual([]);
+  });
+
+  it('a seek asked while paused is held until the play, then lands once', async () => {
+    const twitch = new FakeTwitch('vod');
+    engine.receive(twitchState({ paused: true, position: 0 }));
+    const adapter = await Promise.all([twitch.attach(), twitch.run(200)]).then(([a]) => a);
+    engine.attach(adapter);
+    await twitch.run(1000);
+    engine.receive(twitchState({ paused: true, position: 600, updatedAt: Date.now() }));
+    await twitch.run(1000);
+    expect(twitch.seeks()).toBe(0);
+    engine.receive(twitchState({ paused: false, position: 600, updatedAt: Date.now() }));
+    await twitch.run(3000);
+    expect(twitch.playing).toBe(true);
+    expect(twitch.seeks()).toBe(1);
+    expect(Math.abs(twitch.time - 603)).toBeLessThan(4.5);
+    await twitch.run(6000);
+    expect(twitch.seeks()).toBe(1);
+    expect(sent).toEqual([]);
+  });
+
+  it("Twitch's own bar: a pause and a jump reach the room", async () => {
+    const twitch = new FakeTwitch('vod');
+    engine.receive(twitchState());
+    const adapter = await Promise.all([twitch.attach(), twitch.run(200)]).then(([a]) => a);
+    engine.attach(adapter);
+    await twitch.run(2000);
+    twitch.userPause();
+    await twitch.run(500);
+    expect(sent.map((m) => m.t)).toEqual(['pause']);
+    twitch.userPlay();
+    await twitch.run(500);
+    twitch.userSeek(900);
+    await twitch.run(1000);
+    expect(sent.map((m) => m.t)).toEqual(['pause', 'play', 'seek']);
+    expect((sent[2] as { position: number }).position).toBeGreaterThanOrEqual(899);
+  });
+
+  it('a live channel: play / pause go both ways, and nothing is ever seeked', async () => {
+    const twitch = new FakeTwitch('live');
+    engine.receive(twitchState({ position: 0 }, true));
+    const adapter = await Promise.all([twitch.attach(), twitch.run(200)]).then(([a]) => a);
+    engine.attach(adapter);
+    await twitch.run(2000);
+    expect(twitch.playing).toBe(true);
+    // Someone else jumps (a room message far ahead): the live player is not asked to seek.
+    engine.receive(twitchState({ position: 500, updatedAt: Date.now() }, true));
+    await twitch.run(2000);
+    expect(twitch.seeks()).toBe(0);
+    expect(adapter.getDuration()).toBe(0);
+    // Pause in Twitch's own bar → the room pauses; the room plays again → Twitch plays (back at live).
+    twitch.userPause();
+    await twitch.run(500);
+    expect(sent.map((m) => m.t)).toEqual(['pause']);
+    engine.receive(twitchState({ paused: false, position: 520, updatedAt: Date.now() }, true));
+    await twitch.run(2000);
+    expect(twitch.playing).toBe(true);
+    expect(twitch.seeks()).toBe(0);
+    await twitch.run(6000);
+    expect(sent.map((m) => m.t)).toEqual(['pause']);
   });
 });

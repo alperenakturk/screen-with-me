@@ -180,6 +180,40 @@ async function twitch(browser) {
   await alex.context().close();
   await sam.context().close();
 
+  // Card SRC4: a Twitch live channel plays in the room (not a window) and its play / pause go both ways, Twitch's own
+  // bar included; nothing is ever seeked (live is live: Twitch plays from the live edge again).
+  {
+    const room1 = 'tl' + Math.random().toString(36).slice(2, 8);
+    const ana = await person(browser, room1, 'Alex', 'wizard');
+    const ben = await person(browser, room1, 'Sam', 'elf');
+    await paste(ana, 'https://www.twitch.tv/sample-channel');
+    const both = await until(async () => frameOf(ana) && frameOf(ben));
+    check(!!both, 'Twitch live: the channel opens in the room for both people (not a window)');
+    const dialog = await ana.evaluate(() => document.getElementById('ext-dialog')?.open ?? false);
+    check(!dialog, 'Twitch live: no "web page" dialog');
+    const liveSrc = await ana.evaluate(() => document.querySelector('#player iframe')?.src ?? '');
+    check(liveSrc.includes('channel=sample-channel') && liveSrc.includes(`parent=${host}`) && liveSrc.includes('autoplay=false'), 'Twitch live: the embed names the channel and our host; the room starts it', liveSrc);
+    const playing = await until(async () => (await frameOf(ana)?.evaluate(() => window.cmds.includes('play'))) && (await frameOf(ben)?.evaluate(() => window.cmds.includes('play'))), 15000);
+    check(!!playing, 'Twitch live: the room plays (both players got "play")');
+    await frameOf(ana).evaluate(() => window.userPause());
+    const paused = await until(() => frameOf(ben).evaluate(() => window.cmds.includes('pause')), 8000);
+    check(!!paused, 'Twitch live: Alex pauses in Twitch’s bar → Sam’s player pauses too');
+    await frameOf(ben).evaluate(() => window.userPlay());
+    const resumed = await until(() => frameOf(ana).evaluate(() => window.cmds.filter((c) => c === 'play').length >= 2), 8000);
+    check(!!resumed, 'Twitch live: Sam plays → Alex’s player plays too');
+    await ana.waitForTimeout(3000);
+    const seeks = await Promise.all([ana, ben].map((p) => frameOf(p).evaluate(() => window.cmds.filter((c) => c === 'seek').length)));
+    check(seeks[0] === 0 && seeks[1] === 0, 'Twitch live: nobody’s player is ever asked to seek', JSON.stringify(seeks));
+    await ben.screenshot({ path: __dirname + '/twitch-live-sam.png' });
+    // A Kick past broadcast has no official embed: the "web page" dialog says why (Kick shows only live channels).
+    await paste(ana, 'https://kick.com/sample-channel/videos/7f3a5b1c-1234-4cde-9abc-1234567890ab');
+    const kickText = await until(() => ana.evaluate(() => (document.getElementById('ext-dialog')?.open ? document.querySelector('#ext-dialog p')?.textContent : '') || null), 6000);
+    check(/only its live channels/.test(kickText ?? ''), 'Kick past broadcast: the dialog says Kick shows only live channels elsewhere', String(kickText));
+    await ana.evaluate(() => document.getElementById('ext-cancel')?.click());
+    await ana.context().close();
+    await ben.context().close();
+  }
+
   // Kick live: nothing to sync; the frame opens when the room plays and closes on pause.
   const room2 = 'kk' + Math.random().toString(36).slice(2, 8);
   const ana = await person(browser, room2, 'Alex', 'wizard');

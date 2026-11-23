@@ -517,6 +517,9 @@ const en = {
   'extDialog.title': 'This link is a web page',
   'extDialog.text':
     'It isn\'t YouTube or a video file. The Sidelit extension syncs it right on its site; without it, open it in a window and start together by hand.',
+  // Card SRC4: a Kick past broadcast or clip (Kick lets other sites embed only live channels).
+  'extDialog.kickText':
+    "Kick lets other sites show only its live channels, so this past broadcast or clip plays on Kick's own page. The Sidelit extension syncs it there; without it, open it in a window and start together by hand.",
   'extDialog.install': '🧩 Get the extension',
   'extDialog.window': '🪟 Watch in a window',
   'hand.extMore': 'Real sync, right on the film: get the extension',

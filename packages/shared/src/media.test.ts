@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAudioFileUrl, isHlsUrl, parseStream, parseSoundCloud, soundcloudPage, isTikTokHop, isTikTokShortLink, parseMediaInput, parseMediaList, parseTikTok, parseVimeo, sameMedia, samePage, sharedLink, TIKTOK_SHORT_MAX, parsePlaylist } from './media.ts';
+import { isAudioFileUrl, isKickPage, isHlsUrl, parseStream, parseSoundCloud, soundcloudPage, isTikTokHop, isTikTokShortLink, parseMediaInput, parseMediaList, parseTikTok, parseVimeo, sameMedia, samePage, sharedLink, TIKTOK_SHORT_MAX, parsePlaylist } from './media.ts';
 import { cleanMedia, countdownMedia, isValidMedia, maxRateFor } from './protocol.ts';
 
 describe('samePage', () => {
@@ -271,5 +271,17 @@ describe('YouTube Music playlists and albums (card CR2)', () => {
     expect(parsePlaylist('https://music.youtube.com/playlist?list=LM')).toBeNull();
     expect(parsePlaylist('https://example.com/playlist?list=PLabcdefghijklmnop')).toBeNull();
     expect(parsePlaylist('funny cats')).toBeNull();
+  });
+});
+
+describe('isKickPage (card SRC4)', () => {
+  it('knows a Kick past broadcast or clip, not a channel or another site', () => {
+    expect(isKickPage('https://kick.com/video/7f3a5b1c-1234-4cde-9abc-1234567890ab')).toBe(true);
+    expect(isKickPage('https://kick.com/sample/videos/7f3a5b1c-1234-4cde-9abc-1234567890ab')).toBe(true);
+    expect(isKickPage('https://kick.com/sample/clips/clip_01HABCDEF')).toBe(true);
+    expect(isKickPage('https://kick.com/sample?clip=clip_01HABCDEF')).toBe(true);
+    expect(isKickPage('https://kick.com/sample')).toBe(false);
+    expect(isKickPage('https://example.com/video/1')).toBe(false);
+    expect(parseMediaInput('https://kick.com/sample/videos/7f3a5b1c-1234-4cde-9abc-1234567890ab')?.kind).toBe('page');
   });
 });
