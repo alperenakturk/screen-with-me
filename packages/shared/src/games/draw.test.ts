@@ -83,6 +83,23 @@ describe('Draw & Guess themes and target score (DG4)', () => {
     }
   });
 
+  it('GC2d: EN and TR lists name the same concepts; unmatched words are reported and few', async () => {
+    const { DRAW_PAIRS } = await import('./draw-pairs.ts');
+    const { DRAW_CATEGORIES } = await import('./draw-words.ts');
+    const unmatched: string[] = [];
+    for (const c of DRAW_CATEGORIES) {
+      const pairs = DRAW_PAIRS[c];
+      const one = pairs.filter(([en, tr]) => !en || !tr);
+      expect(pairs.every(([en, tr]) => en || tr), c).toBe(true);
+      unmatched.push(...one.map(([en, tr]) => `${c}: ${en ?? `– / ${tr}`}${en ? ' / –' : ''}`));
+      // At most a tenth of a theme in one language only (Turkish dishes with no English name …).
+      expect(one.length, `${c} unmatched: ${one.map((p) => p[0] ?? p[1]).join(', ')}`).toBeLessThanOrEqual(pairs.length / 10);
+    }
+    // The report: every one-language word (a new one shows up here; pair it or keep it on purpose).
+    if (unmatched.length) console.info(`Draw & Guess words in one language only (${unmatched.length}):\n${unmatched.join('\n')}`);
+    expect(unmatched.length).toBeLessThanOrEqual(30);
+  });
+
   it('the theme pick: only words of the list, never a recent one while enough are left, all again when not', async () => {
     const { pickDrawWords } = await import('./draw.ts');
     const all = ['cat', 'dog', 'fish', 'bird', 'cow'];
