@@ -85,7 +85,8 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
     [
       ...(headless ? ['--headless=new'] : []),
       // Linux'ta root olarak (ör. bulut konteyneri) Chrome korumalı alan olmadan açılmak zorunda.
-      ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
+      // CI runners (EXT9-1b, Ubuntu 26.04): unprivileged user namespaces are restricted, so the sandbox can't start.
+      ...(process.getuid?.() === 0 || process.env.CHROME_NO_SANDBOX ? ['--no-sandbox'] : []),
       '--remote-debugging-pipe',
       '--enable-unsafe-extension-debugging',
       `--user-data-dir=${mkdtempSync(join(tmpdir(), 'swm-embed-'))}`,
@@ -100,6 +101,7 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
   );
   const toChrome = chrome.stdio[3];
   const fromChrome = chrome.stdio[4];
+  toChrome.on('error', () => {}); // a dead Chrome: the exit handler below reports it
   let buf = '';
   let id = 0;
   const pending = new Map();
@@ -127,8 +129,17 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
       if (m.method) for (const fn of listeners) fn(m);
     }
   });
+  // Chrome that dies (a bad flag, no sandbox) would leave every call waiting forever: fail them, say why.
+  let exited = null;
+  chrome.on('exit', (code, signal) => {
+    exited = `Chrome exited (${code ?? signal})`;
+    console.error(exited);
+    for (const done of pending.values()) done({ error: { message: exited } });
+    pending.clear();
+  });
   const send = (method, params = {}, sessionId) =>
     new Promise((resolve) => {
+      if (exited) return resolve({ error: { message: exited } });
       const n = ++id;
       pending.set(n, resolve);
       toChrome.write(JSON.stringify({ id: n, method, params, ...(sessionId ? { sessionId } : {}) }) + '\0');
@@ -138,6 +149,7 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
   const loaded = await send('Extensions.loadUnpacked', { path: ext });
   if (loaded.error) console.error('Extensions.loadUnpacked failed:', JSON.stringify(loaded.error));
   const target = await send('Target.createTarget', { url: 'about:blank' });
+  if (!target.result) throw new Error(`Chrome did not open a tab: ${JSON.stringify(target.error)}`);
   const attached = await send('Target.attachToTarget', { targetId: target.result.targetId, flatten: true });
   const sid = attached.result.sessionId;
   const cdp = (method, params) => send(method, params, sid);
