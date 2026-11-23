@@ -198,4 +198,42 @@ await sleep(300);
 ok(fat2.state.phase !== 'lobby' && fat2.state.players.length === 2 && fat2.state.players.every((p) => p.online), 'Back within the grace: the same game goes on with both players');
 clearInterval(pinger);
 for (const c of [eda, fat2]) c.ws.close();
+
+// DG4: the host picks the kids theme and "first to 500 points" (one round each, which no longer ends it): the game
+// ends at the end of the turn that takes someone to 500, and the podium says why.
+const goal = 'draw' + Math.random().toString(36).slice(2, 8);
+const jo = client('Jo', 'drawJo0000001', goal);
+const jw = await jo.wait((m) => m.t === 'welcome', 'welcome jo');
+const lee = client('Lee', 'drawLee000001', goal);
+await lee.wait((m) => m.t === 'welcome', 'welcome lee');
+await sleep(300);
+jo.send({ t: 'settings', topic: 'kids', target: 500, rounds: 1, lang: 'en' });
+const picked = await lee.wait((m) => m.t === 'state' && m.topic === 'kids' && m.target === 500, 'goal settings');
+ok(picked.rounds === 1 && jo.state.host === jw.you, 'The host picked the kids theme and first to 500 points');
+jo.send({ t: 'start' });
+const goalPinger = setInterval(() => {
+  for (const c of [jo, lee]) if (c.ws.readyState === WebSocket.OPEN) c.send({ t: 'ping' });
+}, 2000);
+let turns = 0;
+let goalEnd = null;
+for (let round = 1; round <= 6; round++) {
+  const [drawer, guesser] = round % 2 ? [jo, lee] : [lee, jo];
+  const next = await jo.wait((m) => m.t === 'state' && ((m.phase === 'choose' && m.round === round) || m.phase === 'over'), 'goal turn', ALARM_WAIT);
+  if (next.phase === 'over') {
+    goalEnd = next;
+    break;
+  }
+  const words = await drawer.wait((m) => m.t === 'choices', 'goal choices', ALARM_WAIT);
+  drawer.send({ t: 'choose', index: 0 });
+  await guesser.wait((m) => m.t === 'state' && m.phase === 'draw' && m.round === round, 'goal draw');
+  guesser.send({ t: 'guess', text: words.words[0] });
+  await guesser.wait((m) => m.t === 'state' && m.phase === 'reveal' && m.round === round, 'goal reveal');
+  turns = round;
+}
+goalEnd ??= await jo.wait((m) => m.t === 'state' && m.phase === 'over', 'goal over', ALARM_WAIT);
+const top = Math.max(...goalEnd.players.map((p) => p.score));
+ok(goalEnd.end === 'target' && top >= 500 && turns > 2, `First to 500: the game went past one round each and ended at ${top} points after ${turns} turns`);
+ok(goalEnd.players.filter((p) => p.score >= 500).length >= 1 && goalEnd.target === 500 && goalEnd.topic === 'kids', 'The podium keeps the target and the theme');
+clearInterval(goalPinger);
+for (const c of [jo, lee]) c.ws.close();
 setTimeout(() => process.exit(0), 100);
