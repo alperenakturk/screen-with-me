@@ -2060,7 +2060,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   or any `drawPartners(word, lang)`, plain letters as before), for the "correct" and for the insiders' secret check;
   `isClose` stays in the room's language. Test Lab `draw.guessOther` (local lab server: `{t:'lab', op:'guessOther'}`
   makes me guess the current word's partner); `draw.test.ts` "GC2e"; e2e `draw.mjs` (the English game's second turn
-  is guessed in Turkish). The server picks with `pickDrawWords` (shared, tested): the
+  is guessed in Turkish). The hint (`#draw-hint`) keeps one line: `fitHint` shrinks its font to fit (≥ 11 px, refit when
+  the row's width changes); only a hint still too long gets `.wraps` (GC2d's longer phrases, up to 20 letters, wrapped
+  the "_ _ _" hint and shrank the canvas between drawing and the reveal: `draw-layout` on CI). The server picks with `pickDrawWords` (shared, tested): the
   three offered words go into `recent` too (`RECENT_WORDS` 90), so an unpicked word is not offered again soon. How the
   game ends: `settings.target` / `state.target` ∈ `DRAW_TARGETS` (0 = after the rounds, the default; 500 / 1000 / 1500 /
   2000). With a target the turns go round without the rounds limit, and `nextRound` asks `drawTargetEnd` at every turn's

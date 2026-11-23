@@ -1,1 +1,2 @@
 - Draw & Guess: a right guess in the other language now counts too — type "kedi" when the word is "cat", or "cat" when it is "kedi".
+- Draw & Guess: a long word's "_ _ _" hint stays on one line, so the drawing area keeps its size.

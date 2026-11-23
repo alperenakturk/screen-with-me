@@ -146,6 +146,32 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
   translate(app);
   const $ = <T extends HTMLElement = HTMLElement>(sel: string) => app.querySelector<T>(sel)!;
 
+  // GC2e (draw-layout on CI): a long hint ("_ _ _ _ _ _ _ _   _ _ _ _ _ _ _ _ _ _ _") wrapped to two lines, which made
+  // the canvas row shorter, so the 4 : 3 canvas changed size between drawing and the reveal. The hint keeps one line:
+  // its font shrinks until it fits (down to HINT_MIN px); only a hint that still doesn't fit may wrap.
+  const hint = $('#draw-hint');
+  const HINT_MIN = 11;
+  function fitHint(): void {
+    hint.style.removeProperty('font-size');
+    hint.classList.remove('wraps');
+    if (!hint.textContent || hint.clientWidth === 0) return;
+    let size = parseFloat(getComputedStyle(hint).fontSize);
+    while (hint.scrollWidth > hint.clientWidth + 1 && size > HINT_MIN) {
+      size -= 1;
+      hint.style.fontSize = `${size}px`;
+    }
+    hint.classList.toggle('wraps', hint.scrollWidth > hint.clientWidth + 1);
+  }
+  // Refit when the row's width changes (not on the hint's own box: its new font would call the observer again).
+  let hintRowWidth = 0;
+  const hintWatch = new ResizeObserver(([entry]) => {
+    const w = Math.round(entry?.contentRect.width ?? 0);
+    if (w === hintRowWidth) return;
+    hintRowWidth = w;
+    requestAnimationFrame(fitHint);
+  });
+  hintWatch.observe(hint.parentElement ?? hint);
+
   // ---- Tuval ----
   const canvas = $<HTMLCanvasElement>('#draw-canvas');
   // Fills read the pixels back: keep the canvas on the CPU.
@@ -476,10 +502,10 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
       head.replaceChildren(t('draw.turn', { n: s.round, rounds: s.rounds }), ...(theme ? [el('span', { class: 'draw-theme', title: theme }, theme)] : []));
     }
     // İpucu: çizene kelimenin kendisi, diğerlerine "_ _ a _".
-    const hint = $('#draw-hint');
     hint.textContent = s.phase === 'draw' ? (s.word ?? s.hint) : s.phase === 'reveal' ? (s.word ?? '') : '';
     hint.classList.toggle('mine', s.phase === 'draw' && !!s.word);
     hint.classList.toggle('revealed', s.phase === 'reveal');
+    fitHint();
     // Araçlar ve tuvalin imleci sadece çizende.
     const drawingNow = s.phase === 'draw' && s.drawer === me;
     tools.hidden = !drawingNow;
@@ -804,6 +830,7 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
     { art: draw3Art, title: tx('how3'), line: tx('how3Line') },
   ]);
   return () => {
+    hintWatch.disconnect();
     offLab();
     ref.destroy();
     how.destroy();
