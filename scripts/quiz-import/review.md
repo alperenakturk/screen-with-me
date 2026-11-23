@@ -261,110 +261,111 @@ Answer first in each option list. Turn a question down by adding its id to `revi
 | city:Q37400 Q836 | 1 | In which country is the city of Naypyidaw? | Naypyidaw şehri hangi ülkededir? | Myanmar · Nepal · Oman · Kyrgyzstan | Myanmar · Nepal · Umman · Kırgızistan |
 | city:Q3688 Q1025 | 1 | In which country is the city of Nouakchott? | Nuakşot şehri hangi ülkededir? | Mauritania · Zambia · Guinea · Sierra Leone | Moritanya · Zambiya · Gine · Sierra Leone |
 | city:Q3780 Q1044 | 1 | In which country is the city of Freetown? | Freetown şehri hangi ülkededir? | Sierra Leone · Comoros · Burundi · Chad | Sierra Leone · Komorlar · Burundi · Çad |
-| currency:Q43 Q172872 | 1 | What is the currency of Turkey? | Türkiye'nin para birimi nedir? | Turkish lira · Australian dollar · Swiss franc · New shekel | Türk lirası · Avustralya doları · İsviçre frangı · Yeni İsrail Şekeli |
-| currency:Q928 Q17193 | 2 | What is the currency of the Philippines? | Filipinler'in para birimi nedir? | Philippine peso · Uzbek som · North Korean won · Lao kip | Filipinler pesosu · Özbekistan somu · Kuzey Kore wonu · Laos kipi |
-| currency:Q1037 Q4741 | 3 | What is the currency of Rwanda? | Ruanda'nın para birimi nedir? | Rwandan franc · Namibian dollar · Vanuatu vatu · Panamanian balboa | Ruanda frangı · Namibya doları · Vatu · Panama balboası |
-| currency:Q30 Q4917 | 1 | What is the currency of the United States? | Amerika Birleşik Devletleri'nin para birimi nedir? | United States dollar · Chilean peso · Indian rupee · Australian dollar | Amerikan doları · Şili pesosu · Hindistan rupisi · Avustralya doları |
-| currency:Q974 Q4734 | 2 | What is the currency of the Democratic Republic of the Congo? | Kongo Demokratik Cumhuriyeti'nin para birimi nedir? | Congolese franc · Cape Verdean escudo · Nicaraguan córdoba · Trinidad and Tobago dollar | Kongo frangı · Yeşil Burun Adaları eskudosu · Kordoba · Trinidad ve Tobago doları |
-| currency:Q800 Q242915 | 3 | What is the currency of Costa Rica? | Kosta Rika'nın para birimi nedir? | Costa Rican colón · Guyanese dollar · Vanuatu vatu · Congolese franc | Kosta Rika colónu · Guyana doları · Vatu · Kongo frangı |
-| currency:Q38 Q4916 | 1 | What is the currency of Italy? | İtalya'nın para birimi nedir? | Euro · United States dollar · Armenian dram · Chilean peso | Euro · Amerikan doları · Ermeni dramı · Şili pesosu |
-| currency:Q1016 Q190699 | 2 | What is the currency of Libya? | Libya'nın para birimi nedir? | Libyan dinar · Qatari riyal · Congolese franc · Mauritian rupee | Libya dinarı · Katar riyali · Kongo frangı · Mauritius rupisi |
-| currency:Q1006 Q213311 | 3 | What is the currency of Guinea? | Gine'nin para birimi nedir? | Guinean franc · Panamanian balboa · South Sudanese pound · Omani rial | Gine frangı · Panama balboası · Güney Sudan sterlini · Umman riyali |
-| currency:Q183 Q4916 | 1 | What is the currency of Germany? | Almanya'nın para birimi nedir? | Euro · Chilean peso · United States dollar · Azerbaijani manat | Euro · Şili pesosu · Amerikan doları · Azerbaycan manatı |
-| currency:Q334 Q190951 | 2 | What is the currency of Singapore? | Singapur'un para birimi nedir? | Singapore dollar · Georgian lari · United Arab Emirates dirham · Serbian dinar | Singapur doları · Gürcü larisi · Birleşik Arap Emirlikleri dirhemi · Sırp dinarı |
-| currency:Q783 Q4719 | 3 | What is the currency of Honduras? | Honduras'ın para birimi nedir? | Honduran lempira · Liberian dollar · Mozambican metical · Syrian pound | Honduras lempirası · Liberya doları · Metical · Suriye lirası |
-| currency:Q408 Q259502 | 1 | What is the currency of Australia? | Avustralya'nın para birimi nedir? | Australian dollar · Canadian dollar · Indian rupee · Argentine peso | Avustralya doları · Kanada doları · Hindistan rupisi · Arjantin pesosu |
-| currency:Q16 Q1104069 | 1 | What is the currency of Canada? | Kanada'nın para birimi nedir? | Canadian dollar · Danish krone · Indian rupee · Singapore dollar | Kanada doları · Danimarka kronu · Hindistan rupisi · Singapur doları |
-| currency:Q822 Q201880 | 2 | What is the currency of Lebanon? | Lübnan'ın para birimi nedir? | Lebanese pound · Bahraini dinar · Rwandan franc · Faroese króna | Lübnan lirası · Bahreyn dinarı · Ruanda frangı · Faroe kronu |
-| currency:Q874 Q486637 | 3 | What is the currency of Turkmenistan? | Türkmenistan'ın para birimi nedir? | Turkmenistan new manat · Colombian peso · Ugandan shilling · Surinamese dollar | Türkmenistan manatı · Kolombiya pesosu · Uganda şilini · Surinam doları |
-| currency:Q145 Q25224 | 1 | What is the currency of the United Kingdom? | Birleşik Krallık'ın para birimi nedir? | Pound sterling · Russian ruble · Indian rupee · Kazakhstani tenge | İngiliz sterlini · Rus rublesi · Hindistan rupisi · Tenge |
-| currency:Q948 Q4602 | 2 | What is the currency of Tunisia? | Tunus'un para birimi nedir? | Tunisian dinar · Belize dollar · Tongan paʻanga · Uruguayan peso | Tunus dinarı · Belize doları · Pa'anga · Uruguay pesosu |
-| currency:Q1020 Q211694 | 3 | What is the currency of Malawi? | Malavi'nin para birimi nedir? | Malawian kwacha · Bahamian dollar · Congolese franc · Nicaraguan córdoba | Malavi kwachası · Bahama doları · Kongo frangı · Kordoba |
-| currency:Q20 Q132643 | 1 | What is the currency of Norway? | Norveç'in para birimi nedir? | Norwegian krone · Swedish krona · Georgian lari · Kazakhstani tenge | Norveç kronu · İsveç kronu · Gürcü larisi · Tenge |
-| currency:Q221 Q177875 | 2 | What is the currency of North Macedonia? | Kuzey Makedonya'nın para birimi nedir? | Macedonian denar · Bangladeshi taka · Singapore dollar · Kazakhstani tenge | Makedon denarı · Taka · Singapur doları · Tenge |
-| currency:Q842 Q272290 | 3 | What is the currency of Oman? | Umman'ın para birimi nedir? | Omani rial · Panamanian balboa · Rwandan franc · Tanzanian shilling | Umman riyali · Panama balboası · Ruanda frangı · Tanzanya şilini |
-| currency:Q79 Q199462 | 1 | What is the currency of Egypt? | Mısır'ın para birimi nedir? | Egyptian pound · Kuwaiti dinar · Jordanian dinar · Moroccan dirham | Mısır lirası · Kuveyt dinarı · Ürdün dinarı · Fas dirhemi |
-| currency:Q117 Q183530 | 2 | What is the currency of Ghana? | Gana'nın para birimi nedir? | Ghana cedi · Moroccan dirham · Sri Lankan rupee · Tajikistani somoni | Cedi · Fas dirhemi · Sri Lanka rupisi · Somoni |
-| currency:Q155 Q173117 | 1 | What is the currency of Brazil? | Brezilya'nın para birimi nedir? | Brazilian real · Saudi riyal · Georgian lari · Macedonian denar | Brezilya reali · Suudi Arabistan riyali · Gürcü larisi · Makedon denarı |
-| currency:Q77 Q209272 | 2 | What is the currency of Uruguay? | Uruguay'ın para birimi nedir? | Uruguayan peso · Cape Verdean escudo · Guyanese dollar · Honduran lempira | Uruguay pesosu · Yeşil Burun Adaları eskudosu · Guyana doları · Honduras lempirası |
-| currency:Q1011 Q4591 | 3 | What is the currency of Cape Verde? | Cabo Verde'nin para birimi nedir? | Cape Verdean escudo · Omani rial · Jamaican dollar · Mozambican metical | Yeşil Burun Adaları eskudosu · Umman riyali · Jamaika doları · Metical |
-| currency:Q222 Q125999 | 1 | What is the currency of Albania? | Arnavutluk'un para birimi nedir? | Albanian lek · Swedish krona · Belarusian ruble · Norwegian krone | Arnavut leki · İsveç kronu · Belarus rublesi · Norveç kronu |
-| currency:Q837 Q202895 | 2 | What is the currency of Nepal? | Nepal'in para birimi nedir? | Nepalese rupee · Lao kip · Eastern Caribbean dollar · Pakistani rupee | Nepal rupisi · Laos kipi · Doğu Karayip doları · Pakistan rupisi |
-| currency:Q1014 Q242988 | 3 | What is the currency of Liberia? | Liberya'nın para birimi nedir? | Liberian dollar · Omani rial · Cuban peso · Nicaraguan córdoba | Liberya doları · Umman riyali · Küba pesosu · Kordoba |
-| currency:Q298 Q200050 | 1 | What is the currency of Chile? | Şili'nin para birimi nedir? | Chilean peso · Australian dollar · Norwegian krone · Russian ruble | Şili pesosu · Avustralya doları · Norveç kronu · Rus rublesi |
-| currency:Q711 Q183435 | 2 | What is the currency of Mongolia? | Moğolistan'ın para birimi nedir? | Mongolian tögrög · Kyrgyz som · Uzbek som · Kuwaiti dinar | Tögrög · Kırgızistan somu · Özbekistan somu · Kuveyt dinarı |
-| currency:Q826 Q206600 | 3 | What is the currency of the Maldives? | Maldivler'in para birimi nedir? | Maldivian rufiyaa · Syrian pound · Ugandan shilling · Omani rial | Rufiyaa · Suriye lirası · Uganda şilini · Umman riyali |
-| currency:Q794 Q188608 | 1 | What is the currency of Iran? | İran'ın para birimi nedir? | Iranian rial · Argentine peso · Norwegian krone · Canadian dollar | İran riyali · Arjantin pesosu · Norveç kronu · Kanada doları |
-| currency:Q813 Q35881 | 2 | What is the currency of Kyrgyzstan? | Kırgızistan'ın para birimi nedir? | Kyrgyz som · Iraqi dinar · Algerian dinar · Malaysian ringgit | Kırgızistan somu · Irak dinarı · Cezayir dinarı · Ringgit |
-| currency:Q846 Q206386 | 3 | What is the currency of Qatar? | Katar'ın para birimi nedir? | Qatari riyal · Ugandan shilling · Seychellois rupee · Malawian kwacha | Katar riyali · Uganda şilini · Seyşeller rupisi · Malavi kwachası |
-| currency:Q262 Q199674 | 1 | What is the currency of Algeria? | Cezayir'in para birimi nedir? | Algerian dinar · Moroccan dirham · Kuwaiti dinar · Iraqi dinar | Cezayir dinarı · Fas dirhemi · Kuveyt dinarı · Irak dinarı |
-| currency:Q924 Q4589 | 2 | What is the currency of Tanzania? | Tanzanya'nın para birimi nedir? | Tanzanian shilling · Malawian kwacha · Nicaraguan córdoba · Honduran lempira | Tanzanya şilini · Malavi kwachası · Kordoba · Honduras lempirası |
-| currency:Q730 Q202036 | 3 | What is the currency of Suriname? | Surinam'ın para birimi nedir? | Surinamese dollar · Kenyan shilling · Maldivian rufiyaa · Ugandan shilling | Surinam doları · Kenya şilini · Rufiyaa · Uganda şilini |
-| currency:Q414 Q199578 | 1 | What is the currency of Argentina? | Arjantin'in para birimi nedir? | Argentine peso · Eastern Caribbean dollar · Iranian rial · Egyptian pound | Arjantin pesosu · Doğu Karayip doları · İran riyali · Mısır lirası |
-| currency:Q878 Q200294 | 2 | What is the currency of the United Arab Emirates? | Birleşik Arap Emirlikleri'nin para birimi nedir? | United Arab Emirates dirham · Macedonian denar · Mongolian tögrög · Ghana cedi | Birleşik Arap Emirlikleri dirhemi · Makedon denarı · Tögrög · Cedi |
-| currency:Q734 Q213005 | 3 | What is the currency of Guyana? | Guyana'nın para birimi nedir? | Guyanese dollar · Djiboutian franc · Vanuatu vatu · Omani rial | Guyana doları · Cibuti frangı · Vatu · Umman riyali |
-| currency:Q34 Q122922 | 1 | What is the currency of Sweden? | İsveç'in para birimi nedir? | Swedish krona · Australian dollar · Georgian lari · Canadian dollar | İsveç kronu · Avustralya doları · Gürcü larisi · Kanada doları |
-| currency:Q657 Q847739 | 2 | What is the currency of Chad? | Çad'ın para birimi nedir? | Central African CFA franc · Somali shilling · Comorian franc · Tongan paʻanga | Orta Afrika CFA frangı · Somali şilini · Komor frangı · Pa'anga |
-| currency:Q811 Q207312 | 3 | What is the currency of Nicaragua? | Nikaragua'nın para birimi nedir? | Nicaraguan córdoba · Honduran lempira · South Sudanese pound · Mauritian rupee | Kordoba · Honduras lempirası · Güney Sudan sterlini · Mauritius rupisi |
-| currency:Q881 Q192090 | 1 | What is the currency of Vietnam? | Vietnam'ın para birimi nedir? | Vietnamese đồng · Eastern Caribbean dollar · Kenyan shilling · Botswana pula | Đồng · Doğu Karayip doları · Kenya şilini · Botsvana pulası |
-| currency:Q805 Q240512 | 2 | What is the currency of Yemen? | Yemen'in para birimi nedir? | Yemeni rial · Peruvian sol · Qatari riyal · Paraguayan guaraní | Yemen riyali · Nuevo Sol · Katar riyali · Paraguay guaranísi |
-| currency:Q970 Q267264 | 3 | What is the currency of the Comoros? | Komorlar'ın para birimi nedir? | Comorian franc · Trinidad and Tobago dollar · Cape Verdean escudo · Tanzanian shilling | Komor frangı · Trinidad ve Tobago doları · Yeşil Burun Adaları eskudosu · Tanzanya şilini |
-| currency:Q739 Q244819 | 1 | What is the currency of Colombia? | Kolombiya'nın para birimi nedir? | Colombian peso · Mauritian rupee · Bahraini dinar · West African CFA franc | Kolombiya pesosu · Mauritius rupisi · Bahreyn dinarı · Batı Afrika CFA frangı |
-| currency:Q1030 Q202462 | 2 | What is the currency of Namibia? | Namibya'nın para birimi nedir? | Namibian dollar · Panamanian balboa · Paraguayan guaraní · Barbadian dollar | Namibya doları · Panama balboası · Paraguay guaranísi · Barbados doları |
-| currency:Q766 Q209792 | 3 | What is the currency of Jamaica? | Jamaika'nın para birimi nedir? | Jamaican dollar · Nicaraguan córdoba · Congolese franc · Paraguayan guaraní | Jamaika doları · Kordoba · Kongo frangı · Paraguay guaranísi |
-| currency:Q184 Q21531507 | 1 | What is the currency of Belarus? | Belarus'un para birimi nedir? | Belarusian ruble · Brazilian real · Bangladeshi taka · Saudi riyal | Belarus rublesi · Brezilya reali · Taka · Suudi Arabistan riyali |
-| currency:Q736 Q4917 | 2 | What is the currency of Ecuador? | Ekvador'un para birimi nedir? | United States dollar · Pound sterling · Euro · Indian rupee | Amerikan doları · İngiliz sterlini · Euro · Hindistan rupisi |
-| currency:Q958 Q244366 | 3 | What is the currency of South Sudan? | Güney Sudan'ın para birimi nedir? | South Sudanese pound · Cape Verdean escudo · Yemeni rial · Zambian Kwacha | Güney Sudan sterlini · Yeşil Burun Adaları eskudosu · Yemen riyali · Zambiya kwachası |
-| currency:Q189 Q131473 | 1 | What is the currency of Iceland? | İzlanda'nın para birimi nedir? | Icelandic króna · Bangladeshi taka · Georgian lari · Kazakhstani tenge | İzlanda kronası · Taka · Gürcü larisi · Tenge |
-| currency:Q819 Q200055 | 2 | What is the currency of Laos? | Laos'un para birimi nedir? | Lao kip · Uzbek som · Malaysian ringgit · Vietnamese đồng | Laos kipi · Özbekistan somu · Ringgit · Đồng |
-| currency:Q242 Q275112 | 3 | What is the currency of Belize? | Belize'nin para birimi nedir? | Belize dollar · Guinean franc · Nicaraguan córdoba · Fijian dollar | Belize doları · Gine frangı · Kordoba · Fiji doları |
-| language:Q43 Q256 | 1 | Which of these is an official language of Turkey? | Bunlardan hangisi Türkiye'nin resmî dillerinden biridir? | Turkish · Hindi · Hebrew · Swahili | Türkçe · Hintçe · İbranice · Sevahilice |
+| currency:Q43 Q172872 | 1 | What is the currency of Turkey? | Türkiye'nin para birimi nedir? | Lira · Lari · Ruble · Krone | Lira · Lari · Ruble · Kron |
+| currency:Q928 Q17193 | 2 | What is the currency of the Philippines? | Filipinler'in para birimi nedir? | Peso · Manat · Rupee · Dram | Peso · Manat · Rupi · Dram |
+| currency:Q1037 Q4741 | 3 | What is the currency of Rwanda? | Ruanda'nın para birimi nedir? | Franc · Cedi · Dirham · Pound | Frank · Cedi · Dirhem · Sterlin |
+| currency:Q30 Q4917 | 1 | What is the currency of the United States? | Amerika Birleşik Devletleri'nin para birimi nedir? | Dollar · Peso · Córdoba · Colón | Dolar · Peso · Kordoba · Colón |
+| currency:Q974 Q4734 | 2 | What is the currency of the Democratic Republic of the Congo? | Kongo Demokratik Cumhuriyeti'nin para birimi nedir? | Franc · Rupee · Dinar · Cedi | Frank · Rupi · Dinar · Cedi |
+| currency:Q800 Q242915 | 3 | What is the currency of Costa Rica? | Kosta Rika'nın para birimi nedir? | Colón · Córdoba · Balboa · Lempira | Colón · Kordoba · Balboa · Lempira |
+| currency:Q38 Q4916 | 1 | What is the currency of Italy? | İtalya'nın para birimi nedir? | Euro · Dollar · Ruble · Dinar | Euro · Dolar · Ruble · Dinar |
+| currency:Q1016 Q190699 | 2 | What is the currency of Libya? | Libya'nın para birimi nedir? | Dinar · Cedi · Dirham · Shilling | Dinar · Cedi · Dirhem · Şilin |
+| currency:Q1006 Q213311 | 3 | What is the currency of Guinea? | Gine'nin para birimi nedir? | Franc · Dinar · Dirham · Ouguiya | Frank · Dinar · Dirhem · Ugiya |
+| currency:Q183 Q4916 | 1 | What is the currency of Germany? | Almanya'nın para birimi nedir? | Euro · Dollar · Ruble · Pound | Euro · Dolar · Ruble · Sterlin |
+| currency:Q334 Q190951 | 2 | What is the currency of Singapore? | Singapur'un para birimi nedir? | Dollar · Rupee · Manat · Dinar | Dolar · Rupi · Manat · Dinar |
+| currency:Q783 Q4719 | 3 | What is the currency of Honduras? | Honduras'ın para birimi nedir? | Lempira · Balboa · Colón · Córdoba | Lempira · Balboa · Colón · Kordoba |
+| currency:Q408 Q259502 | 1 | What is the currency of Australia? | Avustralya'nın para birimi nedir? | Dollar · Paʻanga · Euro · Manat | Dolar · Pa'anga · Euro · Manat |
+| currency:Q822 Q201880 | 2 | What is the currency of Lebanon? | Lübnan'ın para birimi nedir? | Pound · Riyal · Rufiyaa · Dram | Lira · Riyal · Rufiyaa · Dram |
+| currency:Q16 Q1104069 | 1 | What is the currency of Canada? | Kanada'nın para birimi nedir? | Dollar · Peso · Córdoba · Colón | Dolar · Peso · Kordoba · Colón |
+| currency:Q948 Q4602 | 2 | What is the currency of Tunisia? | Tunus'un para birimi nedir? | Dinar · Dirham · Pula · Metical | Dinar · Dirhem · Pula · Metical |
+| currency:Q874 Q486637 | 3 | What is the currency of Turkmenistan? | Türkmenistan'ın para birimi nedir? | Manat · Peso · Riyal · Pound | Manat · Peso · Riyal · Lira |
+| currency:Q145 Q25224 | 1 | What is the currency of the United Kingdom? | Birleşik Krallık'ın para birimi nedir? | Pound · Ruble · Koruna · Lek | Sterlin · Ruble · Koruna · Lek |
+| currency:Q221 Q177875 | 2 | What is the currency of North Macedonia? | Kuzey Makedonya'nın para birimi nedir? | Denar · Franc · Lari · Ruble | Denar · Frank · Lari · Ruble |
+| currency:Q1020 Q211694 | 3 | What is the currency of Malawi? | Malavi'nin para birimi nedir? | Kwacha · Dobra · Metical · Escudo | Kwacha · Dobra · Metical · Eskudo |
+| currency:Q20 Q132643 | 1 | What is the currency of Norway? | Norveç'in para birimi nedir? | Krone · Dinar · Leu · Mark | Kron · Dinar · Ley · Mark |
+| currency:Q117 Q183530 | 2 | What is the currency of Ghana? | Gana'nın para birimi nedir? | Cedi · Metical · Escudo · Dobra | Cedi · Metical · Eskudo · Dobra |
+| currency:Q842 Q272290 | 3 | What is the currency of Oman? | Umman'ın para birimi nedir? | Rial · Taka · Đồng · Dram | Riyal · Taka · Đồng · Dram |
+| currency:Q79 Q199462 | 1 | What is the currency of Egypt? | Mısır'ın para birimi nedir? | Pound · Shilling · Dirham · Dinar | Lira · Şilin · Dirhem · Dinar |
+| currency:Q77 Q209272 | 2 | What is the currency of Uruguay? | Uruguay'ın para birimi nedir? | Peso · Real · Dollar · Guaraní | Peso · Real · Dolar · Guaraní |
+| currency:Q155 Q173117 | 1 | What is the currency of Brazil? | Brezilya'nın para birimi nedir? | Real · Peso · Guaraní · Dollar | Real · Peso · Guaraní · Dolar |
+| currency:Q837 Q202895 | 2 | What is the currency of Nepal? | Nepal'in para birimi nedir? | Rupee · Dram · Manat · Ringgit | Rupi · Dram · Manat · Ringgit |
+| currency:Q1011 Q4591 | 3 | What is the currency of Cape Verde? | Cabo Verde'nin para birimi nedir? | Escudo · Metical · Pula · Cedi | Eskudo · Metical · Pula · Cedi |
+| currency:Q222 Q125999 | 1 | What is the currency of Albania? | Arnavutluk'un para birimi nedir? | Lek · Krone · Tenge · Lari | Lek · Kron · Tenge · Lari |
+| currency:Q711 Q183435 | 2 | What is the currency of Mongolia? | Moğolistan'ın para birimi nedir? | Tögrög · Dirham · Rial · Taka | Tögrög · Dirhem · Riyal · Taka |
+| currency:Q1014 Q242988 | 3 | What is the currency of Liberia? | Liberya'nın para birimi nedir? | Dollar · Euro · Pound · Rupee | Dolar · Euro · Sterlin · Rupi |
+| currency:Q298 Q200050 | 1 | What is the currency of Chile? | Şili'nin para birimi nedir? | Peso · Dollar · Real · Guaraní | Peso · Dolar · Real · Guaraní |
+| currency:Q813 Q35881 | 2 | What is the currency of Kyrgyzstan? | Kırgızistan'ın para birimi nedir? | Som · Tögrög · Riyal · Đồng | Som · Tögrög · Riyal · Đồng |
+| currency:Q826 Q206600 | 3 | What is the currency of the Maldives? | Maldivler'in para birimi nedir? | Rufiyaa · Som · Ringgit · Dirham | Rufiyaa · Som · Ringgit · Dirhem |
+| currency:Q794 Q188608 | 1 | What is the currency of Iran? | İran'ın para birimi nedir? | Rial · Won · Tögrög · Rupee | Riyal · Won · Tögrög · Rupi |
+| currency:Q924 Q4589 | 2 | What is the currency of Tanzania? | Tanzanya'nın para birimi nedir? | Shilling · Dirham · Dinar · Escudo | Şilin · Dirhem · Dinar · Eskudo |
+| currency:Q846 Q206386 | 3 | What is the currency of Qatar? | Katar'ın para birimi nedir? | Riyal · Dinar · Som · Won | Riyal · Dinar · Som · Won |
+| currency:Q262 Q199674 | 1 | What is the currency of Algeria? | Cezayir'in para birimi nedir? | Dinar · Ouguiya · Kwacha · Dirham | Dinar · Ugiya · Kwacha · Dirhem |
+| currency:Q878 Q200294 | 2 | What is the currency of the United Arab Emirates? | Birleşik Arap Emirlikleri'nin para birimi nedir? | Dirham · Đồng · Won · Pound | Dirhem · Đồng · Won · Lira |
+| currency:Q730 Q202036 | 3 | What is the currency of Suriname? | Surinam'ın para birimi nedir? | Dollar · Peso · Real · Guaraní | Dolar · Peso · Real · Guaraní |
+| currency:Q414 Q199578 | 1 | What is the currency of Argentina? | Arjantin'in para birimi nedir? | Peso · Real · Guaraní · Dollar | Peso · Real · Guaraní · Dolar |
+| currency:Q657 Q847739 | 2 | What is the currency of Chad? | Çad'ın para birimi nedir? | Franc · Rupee · Pound · Ouguiya | Frank · Rupi · Sterlin · Ugiya |
+| currency:Q734 Q213005 | 3 | What is the currency of Guyana? | Guyana'nın para birimi nedir? | Dollar · Peso · Real · Guaraní | Dolar · Peso · Real · Guaraní |
+| currency:Q34 Q122922 | 1 | What is the currency of Sweden? | İsveç'in para birimi nedir? | Krona · Leu · Lek · Ruble | Kron · Ley · Lek · Ruble |
+| currency:Q805 Q240512 | 2 | What is the currency of Yemen? | Yemen'in para birimi nedir? | Rial · Dinar · Taka · Ringgit | Riyal · Dinar · Taka · Ringgit |
+| currency:Q811 Q207312 | 3 | What is the currency of Nicaragua? | Nikaragua'nın para birimi nedir? | Córdoba · Lempira · Balboa · Colón | Kordoba · Lempira · Balboa · Colón |
+| currency:Q881 Q192090 | 1 | What is the currency of Vietnam? | Vietnam'ın para birimi nedir? | Đồng · Kip · Som · Won | Đồng · Kip · Som · Won |
+| currency:Q1030 Q202462 | 2 | What is the currency of Namibia? | Namibya'nın para birimi nedir? | Dollar · Euro · Franc · Pound | Dolar · Euro · Frank · Sterlin |
+| currency:Q970 Q267264 | 3 | What is the currency of the Comoros? | Komorlar'ın para birimi nedir? | Franc · Rupee · Pound · Shilling | Frank · Rupi · Sterlin · Şilin |
+| currency:Q739 Q244819 | 1 | What is the currency of Colombia? | Kolombiya'nın para birimi nedir? | Peso · Dollar · Real · Guaraní | Peso · Dolar · Real · Guaraní |
+| currency:Q736 Q4917 | 2 | What is the currency of Ecuador? | Ekvador'un para birimi nedir? | Dollar · Peso · Real · Guaraní | Dolar · Peso · Real · Guaraní |
+| currency:Q766 Q209792 | 3 | What is the currency of Jamaica? | Jamaika'nın para birimi nedir? | Dollar · Peso · Colón · Balboa | Dolar · Peso · Colón · Balboa |
+| currency:Q184 Q21531507 | 1 | What is the currency of Belarus? | Belarus'un para birimi nedir? | Ruble · Franc · Lari · Krone | Ruble · Frank · Lari · Kron |
+| currency:Q819 Q200055 | 2 | What is the currency of Laos? | Laos'un para birimi nedir? | Kip · Tögrög · Pound · Somoni | Kip · Tögrög · Lira · Somoni |
+| currency:Q958 Q244366 | 3 | What is the currency of South Sudan? | Güney Sudan'ın para birimi nedir? | Pound · Franc · Ouguiya · Dollar | Sterlin · Frank · Ugiya · Dolar |
+| currency:Q189 Q131473 | 1 | What is the currency of Iceland? | İzlanda'nın para birimi nedir? | Króna · Lek · Lari · Denar | Krona · Lek · Lari · Denar |
+| currency:Q347 Q25344 | 2 | What is the currency of Liechtenstein? | Lihtenştayn'ın para birimi nedir? | Franc · Pound · Krone · Mark | Frank · Sterlin · Kron · Mark |
+| currency:Q242 Q275112 | 3 | What is the currency of Belize? | Belize'nin para birimi nedir? | Dollar · Peso · Lempira · Balboa | Dolar · Peso · Lempira · Balboa |
+| language:Q43 Q256 ⚠ giveaway | 1 | Which of these is an official language of Turkey? | Bunlardan hangisi Türkiye'nin resmî dillerinden biridir? | Turkish · Hindi · Hebrew · Swahili | Türkçe · Hintçe · İbranice · Sevahilice |
 | language:Q974 Q150 | 2 | Which of these is an official language of the Democratic Republic of the Congo? | Bunlardan hangisi Kongo Demokratik Cumhuriyeti'nin resmî dillerinden biridir? | French · German · Italian · Swedish | Fransızca · Almanca · İtalyanca · İsveççe |
 | language:Q1007 Q5146 | 3 | Which of these is an official language of Guinea-Bissau? | Bunlardan hangisi Gine-Bissau'nun resmî dillerinden biridir? | Portuguese · Russian · Persian · Danish | Portekizce · Rusça · Farsça · Danca |
-| language:Q142 Q150 | 1 | Which of these is an official language of France? | Bunlardan hangisi Fransa'nın resmî dillerinden biridir? | French · Arabic · Japanese · Urdu | Fransızca · Arapça · Japonca · Urduca |
+| language:Q142 Q150 ⚠ giveaway | 1 | Which of these is an official language of France? | Bunlardan hangisi Fransa'nın resmî dillerinden biridir? | French · Arabic · Japanese · Urdu | Fransızca · Arapça · Japonca · Urduca |
 | language:Q228 Q7026 | 2 | Which of these is an official language of Andorra? | Bunlardan hangisi Andorra'nın resmî dillerinden biridir? | Catalan · Urdu · Hindi · Tamil | Katalanca · Urduca · Hintçe · Tamilce |
-| language:Q874 Q9267 | 3 | Which of these is an official language of Turkmenistan? | Bunlardan hangisi Türkmenistan'ın resmî dillerinden biridir? | Turkmen · Māori · Romansh · Malagasy | Türkmence · Māori · Romanşça · Malgaşça |
-| language:Q17 Q5287 | 1 | Which of these is an official language of Japan? | Bunlardan hangisi Japonya'nın resmî dillerinden biridir? | Japanese · Turkish · Swedish · Hebrew | Japonca · Türkçe · İsveççe · İbranice |
-| language:Q215 Q9063 | 2 | Which of these is an official language of Slovenia? | Bunlardan hangisi Slovenya'nın resmî dillerinden biridir? | Slovene · Indonesian · Nepali · Azerbaijani | Slovence · Endonezce · Nepalce · Azerice |
+| language:Q874 Q9267 ⚠ giveaway | 3 | Which of these is an official language of Turkmenistan? | Bunlardan hangisi Türkmenistan'ın resmî dillerinden biridir? | Turkmen · Māori · Romansh · Malagasy | Türkmence · Māori · Romanşça · Malgaşça |
+| language:Q17 Q5287 ⚠ giveaway | 1 | Which of these is an official language of Japan? | Bunlardan hangisi Japonya'nın resmî dillerinden biridir? | Japanese · Turkish · Swedish · Hebrew | Japonca · Türkçe · İsveççe · İbranice |
+| language:Q215 Q9063 ⚠ giveaway | 2 | Which of these is an official language of Slovenia? | Bunlardan hangisi Slovenya'nın resmî dillerinden biridir? | Slovene · Indonesian · Nepali · Azerbaijani | Slovence · Endonezce · Nepalce · Azerice |
 | language:Q921 Q9237 | 3 | Which of these is an official language of Brunei? | Bunlardan hangisi Brunei'nin resmî dillerinden biridir? | Malay · Maltese · Latvian · Slovak | Malayca · Maltaca · Letonca · Slovakça |
-| language:Q38 Q652 | 1 | Which of these is an official language of Italy? | Bunlardan hangisi İtalya'nın resmî dillerinden biridir? | Italian · Hebrew · Persian · Arabic | İtalyanca · İbranice · Farsça · Arapça |
+| language:Q38 Q652 ⚠ giveaway | 1 | Which of these is an official language of Italy? | Bunlardan hangisi İtalya'nın resmî dillerinden biridir? | Italian · Hebrew · Persian · Arabic | İtalyanca · İbranice · Farsça · Arapça |
 | language:Q424 Q9205 | 2 | Which of these is an official language of Cambodia? | Bunlardan hangisi Kamboçya'nın resmî dillerinden biridir? | Khmer · Aymara · Maltese · Greenlandic | Kmer · Aymara · Maltaca · Grönlandca |
-| language:Q826 Q32656 | 3 | Which of these is an official language of the Maldives? | Bunlardan hangisi Maldivler'in resmî dillerinden biridir? | Maldivian · Fiji Hindi · Sámi · Kirundi | Divehi dili · Fiji Hintçesi · Laponca · Rundice |
-| language:Q183 Q188 | 1 | Which of these is an official language of Germany? | Bunlardan hangisi Almanya'nın resmî dillerinden biridir? | German · Hebrew · Persian · Hindi | Almanca · İbranice · Farsça · Hintçe |
+| language:Q826 Q32656 ⚠ giveaway | 3 | Which of these is an official language of the Maldives? | Bunlardan hangisi Maldivler'in resmî dillerinden biridir? | Maldivian · Fiji Hindi · Sámi · Kirundi | Divehi dili · Fiji Hintçesi · Laponca · Rundice |
+| language:Q183 Q188 ⚠ giveaway | 1 | Which of these is an official language of Germany? | Bunlardan hangisi Almanya'nın resmî dillerinden biridir? | German · Hebrew · Persian · Hindi | Almanca · İbranice · Farsça · Hintçe |
 | language:Q408 Q1860 | 1 | Which of these is an official language of Australia? | Bunlardan hangisi Avustralya'nın resmî dillerinden biridir? | English · French · Italian · Spanish | İngilizce · Fransızca · İtalyanca · İspanyolca |
-| language:Q837 Q33823 | 2 | Which of these is an official language of Nepal? | Bunlardan hangisi Nepal'in resmî dillerinden biridir? | Nepali · Amharic · Māori · Macedonian | Nepalce · Amharca · Māori · Makedonca |
+| language:Q837 Q33823 ⚠ giveaway | 2 | Which of these is an official language of Nepal? | Bunlardan hangisi Nepal'in resmî dillerinden biridir? | Nepali · Amharic · Māori · Macedonian | Nepalce · Amharca · Māori · Makedonca |
 | language:Q16 Q1860 | 1 | Which of these is an official language of Canada? | Bunlardan hangisi Kanada'nın resmî dillerinden biridir? | English · German · Russian · Hebrew | İngilizce · Almanca · Rusça · İbranice |
-| language:Q711 Q9246 | 2 | Which of these is an official language of Mongolia? | Bunlardan hangisi Moğolistan'ın resmî dillerinden biridir? | Mongolian · Faroese · Hausa · Māori | Moğolca · Faroece · Hausaca · Māori |
-| language:Q29 Q1321 | 1 | Which of these is an official language of Spain? | Bunlardan hangisi İspanya'nın resmî dillerinden biridir? | Spanish · Persian · Japanese · Arabic | İspanyolca · Farsça · Japonca · Arapça |
-| language:Q813 Q9255 | 2 | Which of these is an official language of Kyrgyzstan? | Bunlardan hangisi Kırgızistan'ın resmî dillerinden biridir? | Kyrgyz · Luxembourgish · Amharic · Romansh | Kırgızca · Lüksemburgca · Amharca · Romanşça |
+| language:Q711 Q9246 ⚠ giveaway | 2 | Which of these is an official language of Mongolia? | Bunlardan hangisi Moğolistan'ın resmî dillerinden biridir? | Mongolian · Faroese · Hausa · Māori | Moğolca · Faroece · Hausaca · Māori |
+| language:Q29 Q1321 ⚠ giveaway | 1 | Which of these is an official language of Spain? | Bunlardan hangisi İspanya'nın resmî dillerinden biridir? | Spanish · Persian · Japanese · Arabic | İspanyolca · Farsça · Japonca · Arapça |
+| language:Q813 Q9255 ⚠ giveaway | 2 | Which of these is an official language of Kyrgyzstan? | Bunlardan hangisi Kırgızistan'ın resmî dillerinden biridir? | Kyrgyz · Luxembourgish · Amharic · Romansh | Kırgızca · Lüksemburgca · Amharca · Romanşça |
 | language:Q79 Q13955 | 1 | Which of these is an official language of Egypt? | Bunlardan hangisi Mısır'ın resmî dillerinden biridir? | Arabic · Greek · Russian · German | Arapça · Yunanca · Rusça · Almanca |
-| language:Q836 Q9228 | 2 | Which of these is an official language of Myanmar? | Bunlardan hangisi Myanmar'ın resmî dillerinden biridir? | Burmese · Malagasy · Hausa · Māori | Myanmarca · Malgaşça · Hausaca · Māori |
+| language:Q836 Q9228 ⚠ giveaway | 2 | Which of these is an official language of Myanmar? | Bunlardan hangisi Myanmar'ın resmî dillerinden biridir? | Burmese · Malagasy · Hausa · Māori | Myanmarca · Malgaşça · Hausaca · Māori |
 | language:Q36 Q809 | 1 | Which of these is an official language of Poland? | Bunlardan hangisi Polonya'nın resmî dillerinden biridir? | Polish · Hebrew · Persian · Arabic | Lehçe · İbranice · Farsça · Arapça |
 | language:Q819 Q9211 | 2 | Which of these is an official language of Laos? | Bunlardan hangisi Laos'un resmî dillerinden biridir? | Lao · Nahuatl · Hawaiian · Somali | Laoca · Nahuatl · Hawaii dili · Somalice |
-| language:Q222 Q8748 | 1 | Which of these is an official language of Albania? | Bunlardan hangisi Arnavutluk'un resmî dillerinden biridir? | Albanian · Tamil · Armenian · Indonesian | Arnavutça · Tamilce · Ermenice · Endonezce |
+| language:Q222 Q8748 ⚠ giveaway | 1 | Which of these is an official language of Albania? | Bunlardan hangisi Arnavutluk'un resmî dillerinden biridir? | Albanian · Tamil · Armenian · Indonesian | Arnavutça · Tamilce · Ermenice · Endonezce |
 | language:Q238 Q652 | 2 | Which of these is an official language of San Marino? | Bunlardan hangisi San Marino'nun resmî dillerinden biridir? | Italian · Persian · Arabic · Japanese | İtalyanca · Farsça · Arapça · Japonca |
 | language:Q31 Q188 | 1 | Which of these is an official language of Belgium? | Bunlardan hangisi Belçika'nın resmî dillerinden biridir? | German · Japanese · Hindi · Arabic | Almanca · Japonca · Hintçe · Arapça |
-| language:Q423 Q9176 | 2 | Which of these is an official language of North Korea? | Bunlardan hangisi Kuzey Kore'nin resmî dillerinden biridir? | Korean · Swahili · Danish · Afrikaans | Korece · Sevahilice · Danca · Afrikaanca |
+| language:Q423 Q9176 ⚠ giveaway | 2 | Which of these is an official language of North Korea? | Bunlardan hangisi Kuzey Kore'nin resmî dillerinden biridir? | Korean · Swahili · Danish · Afrikaans | Korece · Sevahilice · Danca · Afrikaanca |
 | language:Q298 Q1321 | 1 | Which of these is an official language of Chile? | Bunlardan hangisi Şili'nin resmî dillerinden biridir? | Spanish · French · Hindi · Finnish | İspanyolca · Fransızca · Hintçe · Fince |
 | language:Q854 Q5885 | 2 | Which of these is an official language of Sri Lanka? | Bunlardan hangisi Sri Lanka'nın resmî dillerinden biridir? | Tamil · Bulgarian · Romanian · Danish | Tamilce · Bulgarca · Rumence · Danca |
-| language:Q41 Q9129 | 1 | Which of these is an official language of Greece? | Bunlardan hangisi Yunanistan'ın resmî dillerinden biridir? | Greek · Hebrew · Swahili · Bangla | Yunanca · İbranice · Sevahilice · Bengalce |
-| language:Q265 Q9264 | 2 | Which of these is an official language of Uzbekistan? | Bunlardan hangisi Özbekistan'ın resmî dillerinden biridir? | Uzbek · Maltese · Zulu · Faroese | Özbekçe · Maltaca · Zulu · Faroece |
+| language:Q41 Q9129 ⚠ giveaway | 1 | Which of these is an official language of Greece? | Bunlardan hangisi Yunanistan'ın resmî dillerinden biridir? | Greek · Hebrew · Swahili · Bangla | Yunanca · İbranice · Sevahilice · Bengalce |
+| language:Q265 Q9264 ⚠ giveaway | 2 | Which of these is an official language of Uzbekistan? | Bunlardan hangisi Özbekistan'ın resmî dillerinden biridir? | Uzbek · Maltese · Zulu · Faroese | Özbekçe · Maltaca · Zulu · Faroece |
 | language:Q794 Q9168 | 1 | Which of these is an official language of Iran? | Bunlardan hangisi İran'ın resmî dillerinden biridir? | Persian · Finnish · Russian · Greek | Farsça · Fince · Rusça · Yunanca |
 | language:Q262 Q13955 | 1 | Which of these is an official language of Algeria? | Bunlardan hangisi Cezayir'in resmî dillerinden biridir? | Arabic · Persian · German · Polish | Arapça · Farsça · Almanca · Lehçe |
-| language:Q863 Q9260 | 2 | Which of these is an official language of Tajikistan? | Bunlardan hangisi Tacikistan'ın resmî dillerinden biridir? | Tajik · Romansh · Māori · Quechua | Tacikçe · Romanşça · Māori · Keçuva |
-| language:Q45 Q5146 | 1 | Which of these is an official language of Portugal? | Bunlardan hangisi Portekiz'in resmî dillerinden biridir? | Portuguese · Persian · Arabic · Japanese | Portekizce · Farsça · Arapça · Japonca |
+| language:Q863 Q9260 ⚠ giveaway | 2 | Which of these is an official language of Tajikistan? | Bunlardan hangisi Tacikistan'ın resmî dillerinden biridir? | Tajik · Romansh · Māori · Quechua | Tacikçe · Romanşça · Māori · Keçuva |
+| language:Q45 Q5146 ⚠ giveaway | 1 | Which of these is an official language of Portugal? | Bunlardan hangisi Portekiz'in resmî dillerinden biridir? | Portuguese · Persian · Arabic · Japanese | Portekizce · Farsça · Arapça · Japonca |
 | language:Q917 Q33081 | 2 | Which of these is an official language of Bhutan? | Bunlardan hangisi Butan'ın resmî dillerinden biridir? | Dzongkha · Xhosa · Greenlandic · Somali | Dzongka dili · Xhosa dili · Grönlandca · Somalice |
-| language:Q34 Q9027 | 1 | Which of these is an official language of Sweden? | Bunlardan hangisi İsveç'in resmî dillerinden biridir? | Swedish · Persian · Korean · Japanese | İsveççe · Farsça · Korece · Japonca |
-| language:Q881 Q9199 | 1 | Which of these is an official language of Vietnam? | Bunlardan hangisi Vietnam'ın resmî dillerinden biridir? | Vietnamese · Serbian · Macedonian · Lithuanian | Vietnamca · Sırpça · Makedonca · Litvanca |
-| language:Q252 Q9240 | 1 | Which of these is an official language of Indonesia? | Bunlardan hangisi Endonezya'nın resmî dillerinden biridir? | Indonesian · Slovak · Afrikaans · Estonian | Endonezce · Slovakça · Afrikaanca · Estonca |
-| language:Q219 Q7918 | 1 | Which of these is an official language of Bulgaria? | Bunlardan hangisi Bulgaristan'ın resmî dillerinden biridir? | Bulgarian · Swahili · Vietnamese · Azerbaijani | Bulgarca · Sevahilice · Vietnamca · Azerice |
+| language:Q34 Q9027 ⚠ giveaway | 1 | Which of these is an official language of Sweden? | Bunlardan hangisi İsveç'in resmî dillerinden biridir? | Swedish · Persian · Korean · Japanese | İsveççe · Farsça · Korece · Japonca |
+| language:Q881 Q9199 ⚠ giveaway | 1 | Which of these is an official language of Vietnam? | Bunlardan hangisi Vietnam'ın resmî dillerinden biridir? | Vietnamese · Serbian · Macedonian · Lithuanian | Vietnamca · Sırpça · Makedonca · Litvanca |
+| language:Q252 Q9240 ⚠ giveaway | 1 | Which of these is an official language of Indonesia? | Bunlardan hangisi Endonezya'nın resmî dillerinden biridir? | Indonesian · Slovak · Afrikaans · Estonian | Endonezce · Slovakça · Afrikaanca · Estonca |
+| language:Q219 Q7918 ⚠ giveaway | 1 | Which of these is an official language of Bulgaria? | Bunlardan hangisi Bulgaristan'ın resmî dillerinden biridir? | Bulgarian · Swahili · Vietnamese · Azerbaijani | Bulgarca · Sevahilice · Vietnamca · Azerice |
 | language:Q184 Q7737 | 1 | Which of these is an official language of Belarus? | Bunlardan hangisi Belarus'un resmî dillerinden biridir? | Russian · Arabic · Hindi · Japanese | Rusça · Arapça · Hintçe · Japonca |
-| language:Q28 Q9067 | 1 | Which of these is an official language of Hungary? | Bunlardan hangisi Macaristan'ın resmî dillerinden biridir? | Hungarian · Swahili · Urdu · Indonesian | Macarca · Sevahilice · Urduca · Endonezce |
-| language:Q189 Q294 | 1 | Which of these is an official language of Iceland? | Bunlardan hangisi İzlanda'nın resmî dillerinden biridir? | Icelandic · Malay · Armenian · Hindi | İzlandaca · Malayca · Ermenice · Hintçe |
-| language:Q224 Q6654 | 1 | Which of these is an official language of Croatia? | Bunlardan hangisi Hırvatistan'ın resmî dillerinden biridir? | Croatian · Hindi · Korean · Indonesian | Hırvatça · Hintçe · Korece · Endonezce |
-| language:Q869 Q9217 | 1 | Which of these is an official language of Thailand? | Bunlardan hangisi Tayland'ın resmî dillerinden biridir? | Thai · Slovene · Macedonian · Kazakh | Tayca · Slovence · Makedonca · Kazakça |
-| language:Q884 Q9176 | 1 | Which of these is an official language of South Korea? | Bunlardan hangisi Güney Kore'nin resmî dillerinden biridir? | Korean · Catalan · Swahili · Czech | Korece · Katalanca · Sevahilice · Çekçe |
-| language:Q213 Q9056 | 1 | Which of these is an official language of the Czech Republic? | Bunlardan hangisi Çekya'nın resmî dillerinden biridir? | Czech · Swahili · Tamil · Bangla | Çekçe · Sevahilice · Tamilce · Bengalce |
+| language:Q28 Q9067 ⚠ giveaway | 1 | Which of these is an official language of Hungary? | Bunlardan hangisi Macaristan'ın resmî dillerinden biridir? | Hungarian · Swahili · Urdu · Indonesian | Macarca · Sevahilice · Urduca · Endonezce |
+| language:Q189 Q294 ⚠ giveaway | 1 | Which of these is an official language of Iceland? | Bunlardan hangisi İzlanda'nın resmî dillerinden biridir? | Icelandic · Malay · Armenian · Hindi | İzlandaca · Malayca · Ermenice · Hintçe |
+| language:Q224 Q6654 ⚠ giveaway | 1 | Which of these is an official language of Croatia? | Bunlardan hangisi Hırvatistan'ın resmî dillerinden biridir? | Croatian · Hindi · Korean · Indonesian | Hırvatça · Hintçe · Korece · Endonezce |
+| language:Q869 Q9217 ⚠ giveaway | 1 | Which of these is an official language of Thailand? | Bunlardan hangisi Tayland'ın resmî dillerinden biridir? | Thai · Slovene · Macedonian · Kazakh | Tayca · Slovence · Makedonca · Kazakça |
+| language:Q884 Q9176 ⚠ giveaway | 1 | Which of these is an official language of South Korea? | Bunlardan hangisi Güney Kore'nin resmî dillerinden biridir? | Korean · Catalan · Swahili · Czech | Korece · Katalanca · Sevahilice · Çekçe |
+| language:Q213 Q9056 ⚠ giveaway | 1 | Which of these is an official language of the Czech Republic? | Bunlardan hangisi Çekya'nın resmî dillerinden biridir? | Czech · Swahili · Tamil · Bangla | Çekçe · Sevahilice · Tamilce · Bengalce |
 | population:Q1033 | 1 | About how many million people lived in Nigeria in 2021? | Nijerya'nın 2021 yılındaki nüfusu yaklaşık kaç milyondu? | 211 |  |
 | population:Q1008 | 2 | About how many million people lived in Ivory Coast in 2023? | Fildişi Sahili'nin 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 31 |  |
 | population:Q1000 | 3 | About how many million people lived in Gabon in 2023? | Gabon'un 2023 yılındaki nüfusu yaklaşık kaç milyondu? | 2.3 |  |
@@ -569,154 +570,154 @@ Answer first in each option list. Turn a question down by adding its id to `revi
 | area:Q817 | 2 | About how big is Kuwait, in square kilometres? | Kuveyt'in yüzölçümü yaklaşık kaç kilometrekaredir? | 17800 |  |
 | area:Q842 | 3 | About how big is Oman, in square kilometres? | Umman'ın yüzölçümü yaklaşık kaç kilometrekaredir? | 310000 |  |
 | element:Q897 symbol | 1 | Which element has the chemical symbol Au? | Kimyasal simgesi Au olan element hangisidir? | Gold · Aluminium · Hydrogen · Lead | Altın · Alüminyum · Hidrojen · Kurşun |
-| element:Q1112 symbol | 2 | Which element has the chemical symbol Ba? | Kimyasal simgesi Ba olan element hangisidir? | Barium · Selenium · Zirconium · Ruthenium | Baryum · Selenyum · Zirkonyum · Rutenyum |
-| element:Q1396 name | 3 | What is the chemical symbol of europium? | Evropiyum elementinin kimyasal simgesi nedir? | Eu · Es · Er · Ir | Eu · Es · Er · Ir |
+| element:Q1112 symbol ⚠ giveaway | 2 | Which element has the chemical symbol Ba? | Kimyasal simgesi Ba olan element hangisidir? | Barium · Copper · Selenium · Zirconium | Baryum · Bakır · Selenyum · Zirkonyum |
+| element:Q1396 name ⚠ giveaway | 3 | What is the chemical symbol of europium? | Evropiyum elementinin kimyasal simgesi nedir? | Eu · Es · Er · Ir | Eu · Es · Er · Ir |
 | element:Q897 number | 1 | What is the atomic number of gold? | Altın elementinin atom numarası kaçtır? | 79 |  |
 | element:Q1112 number | 2 | What is the atomic number of barium? | Baryum elementinin atom numarası kaçtır? | 56 |  |
 | element:Q1396 number | 3 | What is the atomic number of europium? | Evropiyum elementinin atom numarası kaçtır? | 63 |  |
 | element:Q677 symbol | 1 | Which element has the chemical symbol Fe? | Kimyasal simgesi Fe olan element hangisidir? | Iron · Gold · Sulfur · Copper | Demir · Altın · Kükürt · Bakır |
-| element:Q1128 symbol | 2 | Which element has the chemical symbol Ra? | Kimyasal simgesi Ra olan element hangisidir? | Radium · Barium · Scandium · Selenium | Radyum · Baryum · Skandiyum · Selenyum |
+| element:Q1128 symbol | 2 | Which element has the chemical symbol Ra? | Kimyasal simgesi Ra olan element hangisidir? | Radium · Radon · Barium · Scandium | Radyum · Radon · Baryum · Skandiyum |
 | element:Q1226 name | 3 | What is the chemical symbol of rutherfordium? | Rutherfordiyum elementinin kimyasal simgesi nedir? | Rf · Ru · Rb · Re | Rf · Ru · Rb · Re |
 | element:Q1090 symbol | 1 | Which element has the chemical symbol Ag? | Kimyasal simgesi Ag olan element hangisidir? | Silver · Oxygen · Copper · Hydrogen | Gümüş · Oksijen · Bakır · Hidrojen |
 | element:Q1128 number | 2 | What is the atomic number of radium? | Radyum elementinin atom numarası kaçtır? | 88 |  |
 | element:Q1252 name | 3 | What is the chemical symbol of hassium? | Hassiyum elementinin kimyasal simgesi nedir? | Hs · Ho · Hf · He | Hs · Ho · Hf · He |
 | element:Q1090 number | 1 | What is the atomic number of silver? | Gümüş elementinin atom numarası kaçtır? | 47 |  |
-| element:Q671 symbol | 2 | Which element has the chemical symbol Fr? | Kimyasal simgesi Fr olan element hangisidir? | Francium · Strontium · Radon · Zirconium | Fransiyum · Stronsiyum · Radon · Zirkonyum |
-| element:Q1385 name | 3 | What is the chemical symbol of cerium? | Seryum elementinin kimyasal simgesi nedir? | Ce · Cf · Co · Cl | Ce · Cf · Co · Cl |
-| element:Q556 symbol | 1 | Which element has the chemical symbol H? | Kimyasal simgesi H olan element hangisidir? | Hydrogen · Copper · Mercury · Oxygen | Hidrojen · Bakır · Cıva · Oksijen |
+| element:Q671 symbol ⚠ giveaway | 2 | Which element has the chemical symbol Fr? | Kimyasal simgesi Fr olan element hangisidir? | Francium · Strontium · Radon · Zirconium | Fransiyum · Stronsiyum · Radon · Zirkonyum |
+| element:Q1385 name | 3 | What is the chemical symbol of cerium? | Seryum elementinin kimyasal simgesi nedir? | Ce · C · Cf · Co | Ce · C · Cf · Co |
+| element:Q556 symbol | 1 | Which element has the chemical symbol H? | Kimyasal simgesi H olan element hangisidir? | Hydrogen · Helium · Hafnium · Holmium | Hidrojen · Helyum · Hafniyum · Holmiyum |
 | element:Q671 number | 2 | What is the atomic number of francium? | Fransiyum elementinin atom numarası kaçtır? | 87 |  |
 | element:Q1385 number | 3 | What is the atomic number of cerium? | Seryum elementinin atom numarası kaçtır? | 58 |  |
-| element:Q629 symbol | 1 | Which element has the chemical symbol O? | Kimyasal simgesi O olan element hangisidir? | Oxygen · Silver · Calcium · Silicon | Oksijen · Gümüş · Kalsiyum · Silisyum |
-| element:Q879 symbol | 2 | Which element has the chemical symbol Br? | Kimyasal simgesi Br olan element hangisidir? | Bromine · Barium · Krypton · Platinum | Brom · Baryum · Kripton · Platin |
+| element:Q556 number | 1 | What is the atomic number of hydrogen? | Hidrojen elementinin atom numarası kaçtır? | 1 |  |
+| element:Q879 symbol ⚠ giveaway | 2 | Which element has the chemical symbol Br? | Kimyasal simgesi Br olan element hangisidir? | Bromine · Barium · Krypton · Platinum | Brom · Baryum · Kripton · Platin |
 | element:Q1234 name | 3 | What is the chemical symbol of seaborgium? | Seaborgiyum elementinin kimyasal simgesi nedir? | Sg · Se · Si · Sb | Sg · Se · Si · Sb |
-| element:Q753 symbol | 1 | Which element has the chemical symbol Cu? | Kimyasal simgesi Cu olan element hangisidir? | Copper · Aluminium · Lead · Iron | Bakır · Alüminyum · Kurşun · Demir |
+| element:Q629 symbol | 1 | Which element has the chemical symbol O? | Kimyasal simgesi O olan element hangisidir? | Oxygen · Oganesson · Osmium · Silver | Oksijen · Oganesson · Osmiyum · Gümüş |
 | element:Q879 number | 2 | What is the atomic number of bromine? | Brom elementinin atom numarası kaçtır? | 35 |  |
 | element:Q1819 name | 3 | What is the chemical symbol of samarium? | Samaryum elementinin kimyasal simgesi nedir? | Sm · Sg · Sr · S | Sm · Sg · Sr · S |
-| element:Q753 number | 1 | What is the atomic number of copper? | Bakır elementinin atom numarası kaçtır? | 29 |  |
+| element:Q753 symbol | 1 | Which element has the chemical symbol Cu? | Kimyasal simgesi Cu olan element hangisidir? | Copper · Aluminium · Lead · Iron | Bakır · Alüminyum · Kurşun · Demir |
 | element:Q1133 symbol | 2 | Which element has the chemical symbol Rn? | Kimyasal simgesi Rn olan element hangisidir? | Radon · Barium · Gallium · Strontium | Radon · Baryum · Galyum · Stronsiyum |
 | element:Q1819 number | 3 | What is the atomic number of samarium? | Samaryum elementinin atom numarası kaçtır? | 62 |  |
-| element:Q623 symbol | 1 | Which element has the chemical symbol C? | Kimyasal simgesi C olan element hangisidir? | Carbon · Oxygen · Hydrogen · Gold | Karbon · Oksijen · Hidrojen · Altın |
+| element:Q753 number | 1 | What is the atomic number of copper? | Bakır elementinin atom numarası kaçtır? | 29 |  |
 | element:Q1133 number | 2 | What is the atomic number of radon? | Radon elementinin atom numarası kaçtır? | 86 |  |
 | element:Q1232 name | 3 | What is the chemical symbol of dubnium? | Dubniyum elementinin kimyasal simgesi nedir? | Db · Dy · Ds · Sm | Db · Dy · Ds · Sm |
+| element:Q623 symbol | 1 | Which element has the chemical symbol C? | Kimyasal simgesi C olan element hangisidir? | Carbon · Chlorine · Cobalt · Copper | Karbon · Klor · Kobalt · Bakır |
+| element:Q876 symbol | 2 | Which element has the chemical symbol Se? | Kimyasal simgesi Se olan element hangisidir? | Selenium · Seaborgium · Caesium · Cerium | Selenyum · Seaborgiyum · Sezyum · Seryum |
+| element:Q1857 name ⚠ giveaway | 3 | What is the chemical symbol of lutetium? | Lutesyum elementinin kimyasal simgesi nedir? | Lu · La · Lv · Lr | Lu · La · Lv · Lr |
 | element:Q623 number | 1 | What is the atomic number of carbon? | Karbon elementinin atom numarası kaçtır? | 6 |  |
-| element:Q876 symbol | 2 | Which element has the chemical symbol Se? | Kimyasal simgesi Se olan element hangisidir? | Selenium · Bromine · Iodine · Radium | Selenyum · Brom · İyot · Radyum |
-| element:Q1857 name | 3 | What is the chemical symbol of lutetium? | Lutesyum elementinin kimyasal simgesi nedir? | Lu · La · Lv · Lr | Lu · La · Lv · Lr |
-| element:Q663 symbol | 1 | Which element has the chemical symbol Al? | Kimyasal simgesi Al olan element hangisidir? | Aluminium · Sulfur · Hydrogen · Carbon | Alüminyum · Kükürt · Hidrojen · Karbon |
 | element:Q876 number | 2 | What is the atomic number of selenium? | Selenyum elementinin atom numarası kaçtır? | 34 |  |
 | element:Q1857 number | 3 | What is the atomic number of lutetium? | Lutesyum elementinin atom numarası kaçtır? | 71 |  |
-| element:Q663 number | 1 | What is the atomic number of aluminium? | Alüminyum elementinin atom numarası kaçtır? | 13 |  |
+| element:Q663 symbol ⚠ giveaway | 1 | Which element has the chemical symbol Al? | Kimyasal simgesi Al olan element hangisidir? | Aluminium · Gold · Sulfur · Hydrogen | Alüminyum · Altın · Kükürt · Hidrojen |
 | element:Q1091 symbol | 2 | Which element has the chemical symbol Cd? | Kimyasal simgesi Cd olan element hangisidir? | Cadmium · Gallium · Krypton · Tungsten | Kadmiyum · Galyum · Kripton · Tungsten |
 | element:Q1888 name | 3 | What is the chemical symbol of californium? | Kaliforniyum elementinin kimyasal simgesi nedir? | Cf · Ce · Ca · Cd | Cf · Ce · Ca · Cd |
-| element:Q560 symbol | 1 | Which element has the chemical symbol He? | Kimyasal simgesi He olan element hangisidir? | Helium · Carbon · Sodium · Phosphorus | Helyum · Karbon · Sodyum · Fosfor |
+| element:Q663 number | 1 | What is the atomic number of aluminium? | Alüminyum elementinin atom numarası kaçtır? | 13 |  |
 | element:Q1091 number | 2 | What is the atomic number of cadmium? | Kadmiyum elementinin atom numarası kaçtır? | 48 |  |
 | element:Q1892 name | 3 | What is the chemical symbol of einsteinium? | Aynştaynyum elementinin kimyasal simgesi nedir? | Es · Er · Eu · Mt | Es · Er · Eu · Mt |
-| element:Q627 symbol | 1 | Which element has the chemical symbol N? | Kimyasal simgesi N olan element hangisidir? | Nitrogen · Sulfur · Neon · Hydrogen | Azot · Kükürt · Neon · Hidrojen |
-| element:Q713 symbol | 2 | Which element has the chemical symbol Sc? | Kimyasal simgesi Sc olan element hangisidir? | Scandium · Tantalum · Cadmium · Arsenic | Skandiyum · Tantal · Kadmiyum · Arsenik |
+| element:Q560 symbol ⚠ giveaway | 1 | Which element has the chemical symbol He? | Kimyasal simgesi He olan element hangisidir? | Helium · Carbon · Sodium · Phosphorus | Helyum · Karbon · Sodyum · Fosfor |
+| element:Q713 symbol ⚠ giveaway | 2 | Which element has the chemical symbol Sc? | Kimyasal simgesi Sc olan element hangisidir? | Scandium · Tantalum · Cadmium · Arsenic | Skandiyum · Tantal · Kadmiyum · Arsenik |
 | element:Q1109 name | 3 | What is the chemical symbol of protactinium? | Protaktinyum elementinin kimyasal simgesi nedir? | Pa · Pd · Pt · Po | Pa · Pd · Pt · Po |
-| element:Q627 number | 1 | What is the atomic number of nitrogen? | Azot elementinin atom numarası kaçtır? | 7 |  |
+| element:Q627 symbol | 1 | Which element has the chemical symbol N? | Kimyasal simgesi N olan element hangisidir? | Nitrogen · Neon · Nobelium · Niobium | Azot · Neon · Nobelyum · Niobyum |
 | element:Q713 number | 2 | What is the atomic number of scandium? | Skandiyum elementinin atom numarası kaçtır? | 21 |  |
 | element:Q1109 number | 3 | What is the atomic number of protactinium? | Protaktinyum elementinin atom numarası kaçtır? | 91 |  |
-| element:Q682 number | 1 | What is the atomic number of sulfur? | Kükürt elementinin atom numarası kaçtır? | 16 |  |
+| element:Q627 number | 1 | What is the atomic number of nitrogen? | Azot elementinin atom numarası kaçtır? | 7 |  |
 | element:Q938 symbol | 2 | Which element has the chemical symbol Sr? | Kimyasal simgesi Sr olan element hangisidir? | Strontium · Gallium · Bromine · Zirconium | Stronsiyum · Galyum · Brom · Zirkonyum |
 | element:Q1249 name | 3 | What is the chemical symbol of bohrium? | Bohriyum elementinin kimyasal simgesi nedir? | Bh · B · Be · Bk | Bh · B · Be · Bk |
-| element:Q568 symbol | 1 | Which element has the chemical symbol Li? | Kimyasal simgesi Li olan element hangisidir? | Lithium · Helium · Calcium · Tin | Lityum · Helyum · Kalsiyum · Kalay |
+| element:Q682 symbol | 1 | Which element has the chemical symbol S? | Kimyasal simgesi S olan element hangisidir? | Sulfur · Silver · Sodium · Scandium | Kükürt · Gümüş · Sodyum · Skandiyum |
 | element:Q938 number | 2 | What is the atomic number of strontium? | Stronsiyum elementinin atom numarası kaçtır? | 38 |  |
 | element:Q1258 name | 3 | What is the chemical symbol of meitnerium? | Meitneriyum elementinin kimyasal simgesi nedir? | Mt · Mc · Mn · Mg | Mt · Mc · Mn · Mg |
-| element:Q568 number | 1 | What is the atomic number of lithium? | Lityum elementinin atom numarası kaçtır? | 3 |  |
+| element:Q682 number | 1 | What is the atomic number of sulfur? | Kükürt elementinin atom numarası kaçtır? | 16 |  |
 | element:Q1099 number | 2 | What is the atomic number of antimony? | Antimon elementinin atom numarası kaçtır? | 51 |  |
 | element:Q1809 name | 3 | What is the chemical symbol of promethium? | Prometyum elementinin kimyasal simgesi nedir? | Pm · Pa · P · Po | Pm · Pa · P · Po |
-| element:Q708 number | 1 | What is the atomic number of lead? | Kurşun elementinin atom numarası kaçtır? | 82 |  |
-| element:Q1106 symbol | 2 | Which element has the chemical symbol Xe? | Kimyasal simgesi Xe olan element hangisidir? | Xenon · Caesium · Palladium · Cadmium | Ksenon · Sezyum · Paladyum · Kadmiyum |
+| element:Q568 symbol | 1 | Which element has the chemical symbol Li? | Kimyasal simgesi Li olan element hangisidir? | Lithium · Livermorium · Helium · Calcium | Lityum · Livermoryum · Helyum · Kalsiyum |
+| element:Q1106 symbol ⚠ giveaway | 2 | Which element has the chemical symbol Xe? | Kimyasal simgesi Xe olan element hangisidir? | Xenon · Caesium · Palladium · Cadmium | Ksenon · Sezyum · Paladyum · Kadmiyum |
 | element:Q1809 number | 3 | What is the atomic number of promethium? | Prometyum elementinin atom numarası kaçtır? | 61 |  |
-| element:Q1096 symbol | 1 | Which element has the chemical symbol Sn? | Kimyasal simgesi Sn olan element hangisidir? | Tin · Lead · Silicon · Beryllium | Kalay · Kurşun · Silisyum · Berilyum |
+| element:Q568 number | 1 | What is the atomic number of lithium? | Lityum elementinin atom numarası kaçtır? | 3 |  |
 | element:Q1106 number | 2 | What is the atomic number of xenon? | Ksenon elementinin atom numarası kaçtır? | 54 |  |
 | element:Q1832 name | 3 | What is the chemical symbol of gadolinium? | Gadolinyum elementinin kimyasal simgesi nedir? | Gd · Ga · Ge · Bk | Gd · Ga · Ge · Bk |
-| element:Q1096 number | 1 | What is the atomic number of tin? | Kalay elementinin atom numarası kaçtır? | 50 |  |
+| element:Q708 number | 1 | What is the atomic number of lead? | Kurşun elementinin atom numarası kaçtır? | 82 |  |
 | element:Q1108 symbol | 2 | Which element has the chemical symbol Cs? | Kimyasal simgesi Cs olan element hangisidir? | Caesium · Rubidium · Germanium · Ruthenium | Sezyum · Rubidyum · Germanyum · Rutenyum |
 | element:Q1832 number | 3 | What is the atomic number of gadolinium? | Gadolinyum elementinin atom numarası kaçtır? | 64 |  |
-| element:Q658 number | 1 | What is the atomic number of sodium? | Sodyum elementinin atom numarası kaçtır? | 11 |  |
+| element:Q1096 symbol | 1 | Which element has the chemical symbol Sn? | Kimyasal simgesi Sn olan element hangisidir? | Tin · Lead · Silicon · Beryllium | Kalay · Kurşun · Silisyum · Berilyum |
 | element:Q1108 number | 2 | What is the atomic number of caesium? | Sezyum elementinin atom numarası kaçtır? | 55 |  |
-| element:Q1872 name | 3 | What is the chemical symbol of americium? | Amerikyum elementinin kimyasal simgesi nedir? | Am · As · Ac · At | Am · As · Ac · At |
-| element:Q925 number | 1 | What is the atomic number of mercury? | Cıva elementinin atom numarası kaçtır? | 80 |  |
-| element:Q867 symbol | 2 | Which element has the chemical symbol Ge? | Kimyasal simgesi Ge olan element hangisidir? | Germanium · Strontium · Antimony · Yttrium | Germanyum · Stronsiyum · Antimon · İtriyum |
+| element:Q1872 name ⚠ giveaway | 3 | What is the chemical symbol of americium? | Amerikyum elementinin kimyasal simgesi nedir? | Am · As · Ac · At | Am · As · Ac · At |
+| element:Q1096 number | 1 | What is the atomic number of tin? | Kalay elementinin atom numarası kaçtır? | 50 |  |
+| element:Q867 symbol ⚠ giveaway | 2 | Which element has the chemical symbol Ge? | Kimyasal simgesi Ge olan element hangisidir? | Germanium · Strontium · Antimony · Yttrium | Germanyum · Stronsiyum · Antimon · İtriyum |
 | element:Q1307 name | 3 | What is the chemical symbol of oganesson? | Oganesson elementinin kimyasal simgesi nedir? | Og · O · Os · Er | Og · O · Os · Er |
-| element:Q706 symbol | 1 | Which element has the chemical symbol Ca? | Kimyasal simgesi Ca olan element hangisidir? | Calcium · Mercury · Beryllium · Phosphorus | Kalsiyum · Cıva · Berilyum · Fosfor |
+| element:Q658 number | 1 | What is the atomic number of sodium? | Sodyum elementinin atom numarası kaçtır? | 11 |  |
 | element:Q867 number | 2 | What is the atomic number of germanium? | Germanyum elementinin atom numarası kaçtır? | 32 |  |
-| element:Q1386 name | 3 | What is the chemical symbol of praseodymium? | Praseodim elementinin kimyasal simgesi nedir? | Pr · Pu · Po · Pm | Pr · Pu · Po · Pm |
-| element:Q706 number | 1 | What is the atomic number of calcium? | Kalsiyum elementinin atom numarası kaçtır? | 20 |  |
+| element:Q1386 name | 3 | What is the chemical symbol of praseodymium? | Praseodim elementinin kimyasal simgesi nedir? | Pr · P · Pu · Po | Pr · P · Pu · Po |
+| element:Q925 number | 1 | What is the atomic number of mercury? | Cıva elementinin atom numarası kaçtır? | 80 |  |
 | element:Q895 symbol | 2 | Which element has the chemical symbol Rb? | Kimyasal simgesi Rb olan element hangisidir? | Rubidium · Barium · Cadmium · Hafnium | Rubidyum · Baryum · Kadmiyum · Hafniyum |
 | element:Q1386 number | 3 | What is the atomic number of praseodymium? | Praseodim elementinin atom numarası kaçtır? | 59 |  |
-| element:Q569 symbol | 1 | Which element has the chemical symbol Be? | Kimyasal simgesi Be olan element hangisidir? | Beryllium · Calcium · Neon · Fluorine | Berilyum · Kalsiyum · Neon · Flor |
+| element:Q706 symbol | 1 | Which element has the chemical symbol Ca? | Kimyasal simgesi Ca olan element hangisidir? | Calcium · Cadmium · Californium · Caesium | Kalsiyum · Kadmiyum · Kaliforniyum · Sezyum |
 | element:Q895 number | 2 | What is the atomic number of rubidium? | Rubidyum elementinin atom numarası kaçtır? | 37 |  |
 | element:Q1388 name | 3 | What is the chemical symbol of neodymium? | Neodimyum elementinin kimyasal simgesi nedir? | Nd · No · Ni · Nh | Nd · No · Ni · Nh |
-| element:Q569 number | 1 | What is the atomic number of beryllium? | Berilyum elementinin atom numarası kaçtır? | 4 |  |
-| element:Q942 symbol | 2 | Which element has the chemical symbol Bi? | Kimyasal simgesi Bi olan element hangisidir? | Bismuth · Thorium · Palladium · Seaborgium | Bizmut · Toryum · Paladyum · Seaborgiyum |
+| element:Q706 number | 1 | What is the atomic number of calcium? | Kalsiyum elementinin atom numarası kaçtır? | 20 |  |
+| element:Q942 symbol ⚠ giveaway | 2 | Which element has the chemical symbol Bi? | Kimyasal simgesi Bi olan element hangisidir? | Bismuth · Thorium · Palladium · Seaborgium | Bizmut · Toryum · Paladyum · Seaborgiyum |
 | element:Q1388 number | 3 | What is the atomic number of neodymium? | Neodimyum elementinin atom numarası kaçtır? | 60 |  |
-| element:Q654 symbol | 1 | Which element has the chemical symbol Ne? | Kimyasal simgesi Ne olan element hangisidir? | Neon · Sodium · Fluorine · Nitrogen | Neon · Sodyum · Flor · Azot |
+| element:Q569 symbol | 1 | Which element has the chemical symbol Be? | Kimyasal simgesi Be olan element hangisidir? | Beryllium · Berkelium · Calcium · Neon | Berilyum · Berkelyum · Kalsiyum · Neon |
 | element:Q942 number | 2 | What is the atomic number of bismuth? | Bizmut elementinin atom numarası kaçtır? | 83 |  |
-| element:Q1843 name | 3 | What is the chemical symbol of dysprosium? | Disprozyum elementinin kimyasal simgesi nedir? | Dy · Db · Ds · Fm | Dy · Db · Ds · Fm |
-| element:Q654 number | 1 | What is the atomic number of neon? | Neon elementinin atom numarası kaçtır? | 10 |  |
+| element:Q1843 name ⚠ giveaway | 3 | What is the chemical symbol of dysprosium? | Disprozyum elementinin kimyasal simgesi nedir? | Dy · Db · Ds · Fm | Dy · Db · Ds · Fm |
+| element:Q569 number | 1 | What is the atomic number of beryllium? | Berilyum elementinin atom numarası kaçtır? | 4 |  |
 | element:Q743 number | 2 | What is the atomic number of tungsten? | Tungsten elementinin atom numarası kaçtır? | 74 |  |
 | element:Q1843 number | 3 | What is the atomic number of dysprosium? | Disprozyum elementinin atom numarası kaçtır? | 66 |  |
-| element:Q758 symbol | 1 | Which element has the chemical symbol Zn? | Kimyasal simgesi Zn olan element hangisidir? | Zinc · Magnesium · Uranium · Tin | Çinko · Magnezyum · Uranyum · Kalay |
+| element:Q654 symbol | 1 | Which element has the chemical symbol Ne? | Kimyasal simgesi Ne olan element hangisidir? | Neon · Neptunium · Neodymium · Sodium | Neon · Neptünyum · Neodimyum · Sodyum |
 | element:Q1046 symbol | 2 | Which element has the chemical symbol Nb? | Kimyasal simgesi Nb olan element hangisidir? | Niobium · Tungsten · Zirconium · Bismuth | Niobyum · Tungsten · Zirkonyum · Bizmut |
 | element:Q1876 name | 3 | What is the chemical symbol of curium? | Küriyum elementinin kimyasal simgesi nedir? | Cm · Ce · Cn · Cf | Cm · Ce · Cn · Cf |
-| element:Q758 number | 1 | What is the atomic number of zinc? | Çinko elementinin atom numarası kaçtır? | 30 |  |
+| element:Q654 number | 1 | What is the atomic number of neon? | Neon elementinin atom numarası kaçtır? | 10 |  |
 | element:Q1046 number | 2 | What is the atomic number of niobium? | Niobyum elementinin atom numarası kaçtır? | 41 |  |
 | element:Q1896 name | 3 | What is the chemical symbol of fermium? | Fermiyum elementinin kimyasal simgesi nedir? | Fm · F · Fl · Fr | Fm · F · Fl · Fr |
-| element:Q660 number | 1 | What is the atomic number of magnesium? | Magnezyum elementinin atom numarası kaçtır? | 12 |  |
+| element:Q758 symbol | 1 | Which element has the chemical symbol Zn? | Kimyasal simgesi Zn olan element hangisidir? | Zinc · Magnesium · Uranium · Tin | Çinko · Magnezyum · Uranyum · Kalay |
 | element:Q1102 symbol | 2 | Which element has the chemical symbol Pu? | Kimyasal simgesi Pu olan element hangisidir? | Plutonium · Tellurium · Thallium · Cadmium | Plütonyum · Tellür · Talyum · Kadmiyum |
-| element:Q1901 name | 3 | What is the chemical symbol of nobelium? | Nobelyum elementinin kimyasal simgesi nedir? | No · Np · Nd · Ne | No · Np · Nd · Ne |
-| element:Q670 number | 1 | What is the atomic number of silicon? | Silisyum elementinin atom numarası kaçtır? | 14 |  |
-| element:Q877 symbol | 2 | Which element has the chemical symbol Ir? | Kimyasal simgesi Ir olan element hangisidir? | Iridium · Niobium · Hafnium · Technetium | İridyum · Niobyum · Hafniyum · Teknesyum |
+| element:Q1901 name | 3 | What is the chemical symbol of nobelium? | Nobelyum elementinin kimyasal simgesi nedir? | No · N · Np · Nd | No · N · Np · Nd |
+| element:Q758 number | 1 | What is the atomic number of zinc? | Çinko elementinin atom numarası kaçtır? | 30 |  |
+| element:Q877 symbol ⚠ giveaway | 2 | Which element has the chemical symbol Ir? | Kimyasal simgesi Ir olan element hangisidir? | Iridium · Iron · Niobium · Hafnium | İridyum · Demir · Niobyum · Hafniyum |
 | element:Q1266 name | 3 | What is the chemical symbol of darmstadtium? | Darmstadtiyum elementinin kimyasal simgesi nedir? | Ds · Db · Dy · Cf | Ds · Db · Dy · Cf |
-| element:Q703 symbol | 1 | Which element has the chemical symbol K? | Kimyasal simgesi K olan element hangisidir? | Potassium · Chlorine · Fluorine · Phosphorus | Potasyum · Klor · Flor · Fosfor |
+| element:Q660 symbol | 1 | Which element has the chemical symbol Mg? | Kimyasal simgesi Mg olan element hangisidir? | Magnesium · Chlorine · Neon · Krypton | Magnezyum · Klor · Neon · Kripton |
 | element:Q877 number | 2 | What is the atomic number of iridium? | İridyum elementinin atom numarası kaçtır? | 77 |  |
 | element:Q1838 name | 3 | What is the chemical symbol of terbium? | Terbiyum elementinin kimyasal simgesi nedir? | Tb · Th · Te · Tm | Tb · Th · Te · Tm |
-| element:Q703 number | 1 | What is the atomic number of potassium? | Potasyum elementinin atom numarası kaçtır? | 19 |  |
-| element:Q979 name | 2 | What is the chemical symbol of polonium? | Polonyum elementinin kimyasal simgesi nedir? | Po · Pd · Pa · Pb | Po · Pd · Pa · Pb |
+| element:Q660 number | 1 | What is the atomic number of magnesium? | Magnezyum elementinin atom numarası kaçtır? | 12 |  |
+| element:Q979 name | 2 | What is the chemical symbol of polonium? | Polonyum elementinin kimyasal simgesi nedir? | Po · P · Pd · Pa | Po · P · Pd · Pa |
 | element:Q1838 number | 3 | What is the atomic number of terbium? | Terbiyum elementinin atom numarası kaçtır? | 65 |  |
-| element:Q1098 symbol | 1 | Which element has the chemical symbol U? | Kimyasal simgesi U olan element hangisidir? | Uranium · Potassium · Argon · Sodium | Uranyum · Potasyum · Argon · Sodyum |
+| element:Q670 number | 1 | What is the atomic number of silicon? | Silisyum elementinin atom numarası kaçtır? | 14 |  |
 | element:Q979 number | 2 | What is the atomic number of polonium? | Polonyum elementinin atom numarası kaçtır? | 84 |  |
 | element:Q1882 name | 3 | What is the chemical symbol of berkelium? | Berkelyum elementinin kimyasal simgesi nedir? | Bk · Bi · Ba · Br | Bk · Bi · Ba · Br |
-| element:Q650 symbol | 1 | Which element has the chemical symbol F? | Kimyasal simgesi F olan element hangisidir? | Fluorine · Arsenic · Argon · Bromine | Flor · Arsenik · Argon · Brom |
+| element:Q703 symbol | 1 | Which element has the chemical symbol K? | Kimyasal simgesi K olan element hangisidir? | Potassium · Chlorine · Fluorine · Phosphorus | Potasyum · Klor · Flor · Fosfor |
 | element:Q1089 name | 2 | What is the chemical symbol of palladium? | Paladyum elementinin kimyasal simgesi nedir? | Pd · Pt · Po · Pm | Pd · Pt · Po · Pm |
 | element:Q1272 name | 3 | What is the chemical symbol of roentgenium? | Röntgenyum elementinin kimyasal simgesi nedir? | Rg · Rf · Rh · Re | Rg · Rf · Rh · Re |
-| element:Q650 number | 1 | What is the atomic number of fluorine? | Flor elementinin atom numarası kaçtır? | 9 |  |
+| element:Q703 number | 1 | What is the atomic number of potassium? | Potasyum elementinin atom numarası kaçtır? | 19 |  |
 | element:Q1089 number | 2 | What is the atomic number of palladium? | Paladyum elementinin atom numarası kaçtır? | 46 |  |
-| element:Q1849 name | 3 | What is the chemical symbol of erbium? | Erbiyum elementinin kimyasal simgesi nedir? | Er · Eu · Es · Mc | Er · Eu · Es · Mc |
-| element:Q674 number | 1 | What is the atomic number of phosphorus? | Fosfor elementinin atom numarası kaçtır? | 15 |  |
-| element:Q1053 name | 2 | What is the chemical symbol of molybdenum? | Molibden elementinin kimyasal simgesi nedir? | Mo · Md · Mg · Mt | Mo · Md · Mg · Mt |
+| element:Q1849 name ⚠ giveaway | 3 | What is the chemical symbol of erbium? | Erbiyum elementinin kimyasal simgesi nedir? | Er · Eu · Es · Mc | Er · Eu · Es · Mc |
+| element:Q1098 symbol ⚠ giveaway | 1 | Which element has the chemical symbol U? | Kimyasal simgesi U olan element hangisidir? | Uranium · Potassium · Argon · Sodium | Uranyum · Potasyum · Argon · Sodyum |
+| element:Q1053 name ⚠ giveaway | 2 | What is the chemical symbol of molybdenum? | Molibden elementinin kimyasal simgesi nedir? | Mo · Md · Mg · Mt | Mo · Md · Mg · Mt |
 | element:Q1849 number | 3 | What is the atomic number of erbium? | Erbiyum elementinin atom numarası kaçtır? | 68 |  |
-| element:Q688 number | 1 | What is the atomic number of chlorine? | Klor elementinin atom numarası kaçtır? | 17 |  |
+| element:Q650 symbol | 1 | Which element has the chemical symbol F? | Kimyasal simgesi F olan element hangisidir? | Fluorine · Francium · Fermium · Flerovium | Flor · Fransiyum · Fermiyum · Flerovyum |
 | element:Q1053 number | 2 | What is the atomic number of molybdenum? | Molibden elementinin atom numarası kaçtır? | 42 |  |
 | element:Q1898 name | 3 | What is the chemical symbol of mendelevium? | Mendelevyum elementinin kimyasal simgesi nedir? | Md · Mt · Mo · Mg | Md · Mt · Mo · Mg |
-| element:Q618 symbol | 1 | Which element has the chemical symbol B? | Kimyasal simgesi B olan element hangisidir? | Boron · Calcium · Arsenic · Phosphorus | Bor · Kalsiyum · Arsenik · Fosfor |
-| element:Q751 name | 2 | What is the chemical symbol of osmium? | Osmiyum elementinin kimyasal simgesi nedir? | Os · Og · O · Nb | Os · Og · O · Nb |
+| element:Q650 number | 1 | What is the atomic number of fluorine? | Flor elementinin atom numarası kaçtır? | 9 |  |
+| element:Q751 name | 2 | What is the chemical symbol of osmium? | Osmiyum elementinin kimyasal simgesi nedir? | Os · O · Og · Nb | Os · O · Og · Nb |
 | element:Q1905 name | 3 | What is the chemical symbol of lawrencium? | Lavrensiyum elementinin kimyasal simgesi nedir? | Lr · Lv · La · Lu | Lr · Lv · La · Lu |
-| element:Q618 number | 1 | What is the atomic number of boron? | Bor elementinin atom numarası kaçtır? | 5 |  |
+| element:Q674 number | 1 | What is the atomic number of phosphorus? | Fosfor elementinin atom numarası kaçtır? | 15 |  |
 | element:Q751 number | 2 | What is the atomic number of osmium? | Osmiyum elementinin atom numarası kaçtır? | 76 |  |
-| element:Q1846 name | 3 | What is the chemical symbol of holmium? | Holmiyum elementinin kimyasal simgesi nedir? | Ho · Hf · Hs · Hg | Ho · Hf · Hs · Hg |
-| element:Q696 symbol | 1 | Which element has the chemical symbol Ar? | Kimyasal simgesi Ar olan element hangisidir? | Argon · Arsenic · Sodium · Krypton | Argon · Arsenik · Sodyum · Kripton |
-| element:Q1100 name | 2 | What is the chemical symbol of tellurium? | Tellür elementinin kimyasal simgesi nedir? | Te · Ta · Tb · Tc | Te · Ta · Tb · Tc |
+| element:Q1846 name | 3 | What is the chemical symbol of holmium? | Holmiyum elementinin kimyasal simgesi nedir? | Ho · H · Hf · Hs | Ho · H · Hf · Hs |
+| element:Q688 number | 1 | What is the atomic number of chlorine? | Klor elementinin atom numarası kaçtır? | 17 |  |
+| element:Q1100 name ⚠ giveaway | 2 | What is the chemical symbol of tellurium? | Tellür elementinin kimyasal simgesi nedir? | Te · Ta · Tb · Tc | Te · Ta · Tb · Tc |
 | element:Q1846 number | 3 | What is the atomic number of holmium? | Holmiyum elementinin atom numarası kaçtır? | 67 |  |
-| element:Q696 number | 1 | What is the atomic number of argon? | Argon elementinin atom numarası kaçtır? | 18 |  |
+| element:Q618 symbol | 1 | Which element has the chemical symbol B? | Kimyasal simgesi B olan element hangisidir? | Boron · Bismuth · Beryllium · Barium | Bor · Bizmut · Berilyum · Baryum |
 | element:Q1100 number | 2 | What is the atomic number of tellurium? | Tellür elementinin atom numarası kaçtır? | 52 |  |
 | element:Q1855 name | 3 | What is the chemical symbol of ytterbium? | İterbiyum elementinin kimyasal simgesi nedir? | Yb · Y · No · Cm | Yb · Y · No · Cm |
-| element:Q716 symbol | 1 | Which element has the chemical symbol Ti? | Kimyasal simgesi Ti olan element hangisidir? | Titanium · Bromine · Zinc · Vanadium | Titanyum · Brom · Çinko · Vanadyum |
+| element:Q618 number | 1 | What is the atomic number of boron? | Bor elementinin atom numarası kaçtır? | 5 |  |
 | element:Q1119 name | 2 | What is the chemical symbol of hafnium? | Hafniyum elementinin kimyasal simgesi nedir? | Hf · Hs · H · He | Hf · Hs · H · He |
 | element:Q1855 number | 3 | What is the atomic number of ytterbium? | İterbiyum elementinin atom numarası kaçtır? | 70 |  |
-| element:Q716 number | 1 | What is the atomic number of titanium? | Titanyum elementinin atom numarası kaçtır? | 22 |  |
+| element:Q696 symbol | 1 | Which element has the chemical symbol Ar? | Kimyasal simgesi Ar olan element hangisidir? | Argon · Arsenic · Sodium · Krypton | Argon · Arsenik · Sodyum · Kripton |
 | element:Q1119 number | 2 | What is the atomic number of hafnium? | Hafniyum elementinin atom numarası kaçtır? | 72 |  |
 | element:Q1278 name | 3 | What is the chemical symbol of copernicium? | Kopernikyum elementinin kimyasal simgesi nedir? | Cn · Cm · Cs · Ce | Cn · Cm · Cs · Ce |
-| element:Q1103 symbol | 1 | Which element has the chemical symbol I? | Kimyasal simgesi I olan element hangisidir? | Iodine · Chromium · Krypton · Gallium | İyot · Krom · Kripton · Galyum |
-| element:Q1123 name | 2 | What is the chemical symbol of tantalum? | Tantal elementinin kimyasal simgesi nedir? | Ta · Tb · Th · Tm | Ta · Tb · Th · Tm |
+| element:Q696 number | 1 | What is the atomic number of argon? | Argon elementinin atom numarası kaçtır? | 18 |  |
+| element:Q1123 name ⚠ giveaway | 2 | What is the chemical symbol of tantalum? | Tantal elementinin kimyasal simgesi nedir? | Ta · Tb · Th · Tm | Ta · Tb · Th · Tm |
 | element:Q1301 name | 3 | What is the chemical symbol of nihonium? | Nihonyum elementinin kimyasal simgesi nedir? | Nh · Nb · Ne · Na | Nh · Nb · Ne · Na |
-| element:Q1103 number | 1 | What is the atomic number of iodine? | İyot elementinin atom numarası kaçtır? | 53 |  |
+| element:Q716 symbol ⚠ giveaway | 1 | Which element has the chemical symbol Ti? | Kimyasal simgesi Ti olan element hangisidir? | Titanium · Tin · Bromine · Zinc | Titanyum · Kalay · Brom · Çinko |
 | element:Q1123 number | 2 | What is the atomic number of tantalum? | Tantal elementinin atom numarası kaçtır? | 73 |  |
 | element:Q1303 name | 3 | What is the chemical symbol of moscovium? | Moskovyum elementinin kimyasal simgesi nedir? | Mc · Mn · Mt · Mo | Mc · Mn · Mt · Mo |
-| element:Q725 symbol | 1 | Which element has the chemical symbol Cr? | Kimyasal simgesi Cr olan element hangisidir? | Chromium · Radon · Radium · Vanadium | Krom · Radon · Radyum · Vanadyum |
-| element:Q941 name | 2 | What is the chemical symbol of yttrium? | İtriyum elementinin kimyasal simgesi nedir? | Y · Yb · Rh · Ce | Y · Yb · Rh · Ce |
+| element:Q716 number | 1 | What is the atomic number of titanium? | Titanyum elementinin atom numarası kaçtır? | 22 |  |
+| element:Q941 name ⚠ giveaway | 2 | What is the chemical symbol of yttrium? | İtriyum elementinin kimyasal simgesi nedir? | Y · Yb · Rh · Ce | Y · Yb · Rh · Ce |
 | element:Q1853 name | 3 | What is the chemical symbol of thulium? | Tulyum elementinin kimyasal simgesi nedir? | Tm · Ta · Th · Ti | Tm · Ta · Th · Ti |
 | mountain:Q130736 | 2 | How high is Nanga Parbat, in metres? | Nanga Parbat Dağı kaç metre yüksekliğindedir? | 8126 |  |
 | mountain:Q1010335 | 3 | How high is Burkhan Khaldun, in metres? | Burhan Haldun Dağı kaç metre yüksekliğindedir? | 2450 |  |
