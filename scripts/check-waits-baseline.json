@@ -100,7 +100,6 @@
   "scripts/harness/phone-sideways/run.cjs": 5,
   "scripts/harness/phone/run.cjs": 36,
   "scripts/harness/players/run.cjs": 3,
-  "scripts/harness/podcasts/run.cjs": 2,
   "scripts/harness/popup/run.cjs": 4,
   "scripts/harness/private/run.cjs": 3,
   "scripts/harness/quiz-click/run.cjs": 7,

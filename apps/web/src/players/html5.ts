@@ -21,7 +21,8 @@ export function createHtml5Player(container: HTMLElement, url: string, onError: 
       if (!gone) stopHls = hls.attachHls(video, url, onError);
     });
   } else video.src = url;
-  // A podcast episode (card P2): an audio file shows its cover art instead of a black box.
+  // An audio file with cover art (card P2's podcast episodes, taken out by card UI6d; an old queue may still hold one)
+  // shows it instead of a black box.
   if (poster) {
     video.poster = poster;
     video.classList.add('audio-cover');

@@ -11,7 +11,6 @@ import { sendFeedback } from './feedback.ts';
 import { labCheck } from './lab-check.ts';
 import { labServer } from './lab.ts';
 import { tiktokResolve } from './tiktok.ts';
-import { podcasts } from './podcasts.ts';
 import { radio } from './radio.ts';
 import { youtubeChannel, youtubeChart, youtubeLike, youtubePlaylist, youtubePool, youtubeSearch } from './youtube.ts';
 import { youtubeUsage } from './usage.ts';
@@ -250,11 +249,6 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/vimeo/search') {
       if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });
       return vimeoSearch(request, url, env, () => ipKey(request, env));
-    }
-    // Podcasts from the link box (Apple's iTunes Search + the show's RSS feed, card P2).
-    if (url.pathname === '/api/podcasts/search' || url.pathname === '/api/podcasts/episodes') {
-      if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });
-      return podcasts(request, url, env, () => ipKey(request, env));
     }
     // Web radio stations from the link box (Radio Browser, card SRC3).
     if (url.pathname === '/api/radio/search') {

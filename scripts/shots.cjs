@@ -161,7 +161,7 @@ const SCREENS = {
       await p.waitForSelector('#sources-pop:not([hidden]) .sources-tile');
     },
   },
-  'sources-music': { what: '"What are we watching?" filtered by the Music chip (Podcasts, YouTube Music only)', room: true, after: async (p) => { await searchTab(p); await p.click('#media-sources'); await p.waitForSelector('#sources-pop:not([hidden]) .sources-tile'); await p.click('.srcp-chip[data-chip="music"]'); } },
+  'sources-music': { what: '"What are we watching?" filtered by the Music chip (YouTube Music, Radio only)', room: true, after: async (p) => { await searchTab(p); await p.click('#media-sources'); await p.waitForSelector('#sources-pop:not([hidden]) .sources-tile'); await p.click('.srcp-chip[data-chip="music"]'); } },
   'search-results': {
     what: 'YouTube results under the link box while a video file plays: a tap on a row plays it, "＋ Queue" beside each row queues it (the second row was just queued)',
     room: true,
@@ -577,7 +577,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary', 'recap-button']],
   [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-results']],
   [/^apps\/web\/src\/ui\/hand-sync/, ['hand-dialog', 'hand-remote', 'hand-paused']],
-  [/^apps\/web\/src\/ui\/(search|sources|result-row|vimeo-results|podcasts)/, ['sources', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
+  [/^apps\/web\/src\/ui\/(search|sources|result-row|vimeo-results|radio)/, ['sources', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
   [/^apps\/web\/src\/ui\/settings|^apps\/web\/src\/ui\/room-more/, ['settings-me', 'settings-view', 'settings-room', 'settings-rules', 'settings-sound', 'settings-about']],
   [/^apps\/web\/src\/ui\/frame-owner/, ['frame-join', 'frame-game']],
   [/^apps\/web\/src\/games\/|^packages\/shared\/src\/games\//, ['games']],
