@@ -134,6 +134,15 @@ const SIZES = [
         check(m.sec === sec, `${where} ${sec}: the right category shows`, m.sec);
         check(m.over <= 1 && m.dialog.top >= 0 && m.dialog.bottom <= m.vh + 1, `${where} ${sec}: fits without scrolling inside`, { over: m.over, ...m.dialog, vh: m.vh });
         if (size === 'laptop' || size === 'desktop') check(m.worst <= 2, `${where} ${sec}: no row title wraps over 2 lines`, { lines: m.worst, title: m.worstText });
+        // UI6a: a range slider has no box padding or border (the global input rule squeezed the track, so the fill
+        // looked full before 100 % and not empty at 0 %); the thumb then sits at the ends at 0 and 100.
+        if (sec === 'sound') {
+          const bad = await page.evaluate(() => [...document.querySelectorAll('input[type="range"]')].filter((r) => {
+            const s = getComputedStyle(r);
+            return ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].some((k) => parseFloat(s[k]) !== 0) || (r.getBoundingClientRect().height > 0 && r.getBoundingClientRect().height < 24);
+          }).map((r) => r.id || r.className));
+          check(bad.length === 0, `${where} sound: range sliders have no padding or border (fill matches the thumb), ≥ 24 px to hit`, bad);
+        }
         // Room rules in two groups (Planner's pick C): the other group fits too, and each shows only its own rows.
         if (sec === 'rules') {
           await page.click('.rules-groups [data-rules="room"]');

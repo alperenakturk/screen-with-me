@@ -1,0 +1,1 @@
+- Volume sliders now look empty at 0 % and full at 100 %: the coloured fill always ends at the knob.
