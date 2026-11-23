@@ -108,6 +108,8 @@ export function createCamWindow(opts: {
   canFrame?: () => boolean;
   /** Is a video playing for me right now (cameras then start in their window, not over it)? */
   videoPlaying?: () => boolean;
+  /** CAM6: what the window must not cover when it leaves the frame (the "Join in" button), if it shows. */
+  avoid?: () => HTMLElement | null;
 }) {
   const { box, theater, wrap } = opts;
 
@@ -484,6 +486,25 @@ export function createCamWindow(opts: {
     }
     closeMenu();
     place();
+    if (!on) keepClear(opts.avoid?.());
+  }
+  /**
+   * CAM6: the window just left the frame, whose "Join in?" now shows: the window must not cover that button (its saved
+   * spot often lies over the video's middle). It moves above the button, or below it when there is no room above.
+   */
+  function keepClear(target: HTMLElement | null | undefined): void {
+    if (!target || box.hidden || mode() !== 'float') return;
+    const b = box.getBoundingClientRect();
+    const t = target.getBoundingClientRect();
+    if (!t.width || b.right <= t.left || b.left >= t.right || b.bottom <= t.top || b.top >= t.bottom) return;
+    const gap = 8;
+    const above = t.top - gap - b.height;
+    const below = t.bottom + gap;
+    const top = above >= gap ? above : below + b.height <= innerHeight - gap ? below : null;
+    if (top === null) return;
+    box.style.top = `${Math.round(top)}px`;
+    remember();
+    opts.onMove();
   }
   opts.frame?.onLost(() => {
     if (!inFrame) return;

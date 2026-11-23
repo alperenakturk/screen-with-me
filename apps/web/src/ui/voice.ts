@@ -234,6 +234,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     // Nor in the Shorts view (free frames only there, the frame slot model's exception).
     canFrame: () => !isShell && !isPhoneLayout() && !document.documentElement.classList.contains('shorts-view'),
     videoPlaying: () => room.videoPlaying?.() ?? false,
+    // CAM6: out of the frame, the window keeps clear of "Join in" (room.ts's `#frame-join-btn`).
+    avoid: () => document.getElementById('frame-join-btn'),
   });
   /** CAM5: hide one camera for me (my own: my preview only; the others still see me). */
   function hideCam(tileEl: HTMLElement): void {
