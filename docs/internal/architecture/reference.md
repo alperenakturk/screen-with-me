@@ -236,6 +236,25 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `roomAhead` (`ui/start-timing.ts`, nothing is sent). Unit scenarios `sync-engine.test.ts` "card VS1"; e2e
   `countdown.mjs` (alone: a ≤ 3 s lead-in that a primed message ends at once). Real YouTube timing is the owner's hand
   test (the cloud cannot play YouTube).
+- **The next Short waits cued in a spare player (card VS2, 23 Nov 2026; `docs/internal/research/start-speed.md`):**
+  measured on the stand-in, a move to the next Short was YouTube's cue (fetching the video's details, ~0.4 s) + its
+  buffer + ~0.3 s of ours, all serial. `ui/shorts-spare.ts` (a lazy chunk loaded with the Shorts view, never on a
+  phone: `isPhone()`) keeps a second YouTube player in a hidden `.slot.spare` (`room.css`: `visibility: hidden`;
+  `inert`, `aria-hidden`) cued with the queue's first item when it is a YouTube Short (`spareNextId` in `room.ts`). It
+  never plays (YouTube's rules: no playback before the player is visible). `afterStart` (every new video, and once as
+  the chunk loads) waits until the playing video moves (playing, past 0.2 s: not the engine's `hasStarted`, up to 1 s
+  late) so the cue never shares the line with a starting video, then `prepare` builds or re-cues the spare. In
+  `applyState`'s YouTube → YouTube branch `take(id, current)` hands it over when it holds that Short: the two slots
+  swap, the old player is paused and becomes the spare (re-cued after the new one moves), volume and mute carry over,
+  and the engine attaches the new player (it primes from CUED as usual). A queue change by a person (`queue` with a
+  `change`) re-cues it; a plain move (`change: null`, its `state` follows) does not. Anything else (no spare, a different
+  Short, a film, a rebuild) takes the old path (`load` in the playing player). `closeCurrent` and leaving the Shorts
+  view drop it. Queries for the visible YouTube frame use `#player .slot:not(.spare) iframe`. Also: alone, a `primed`
+  inside the lead-in's last `SHORT_START_MARGIN_MS` starts the room at once (it was ignored and the cap started it);
+  adding a YouTube link fetches YouTube's player code at once; `StartTiming` marks `go` (the room's start after a
+  lead-in), ▲ / ▼ / wheel / keys start a timeline, and a reused player's methods are wrapped once. Test Lab
+  `video.startTiming` → `spare` {holds, ready, built, cued, used, missed}. Harness `start-speed` (CI `site` job);
+  unit scenarios `sync-engine.test.ts` "card VS2"; e2e `shorts-start.mjs` (alone, late prime).
 - **Shorts move like Reels (card SHW1, 22 Nov 2026, `ui/shorts-motion.ts`, a lazy chunk loaded with the view and its `shorts.css`, so the room page pays 0 kB):** every input moves
   one Short per gesture through `scrollStep(dy)`: a gesture ends after `GESTURE_GAP_MS` (220 ms) without steps and
   moves once, when its steps add up to `MOVE_AT` (40 px), at most every `MOVE_EVERY_MS` (450 ms), so a trackpad flick
@@ -2923,6 +2942,30 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   chord (an octave up, 12 ms attack, 2.6 s decay) past it, all under an 1.8 kHz low-pass. `recapCard`, `nudge` and
   their texts are deleted (unused since part 1). `state().sign` = `{ bulbs, chasing, lines }` (Test Lab
   `recap.state`); the harness checks the sign, the first sign's words, reduced motion and gain ≤ 0.025.
+  **Card RC4 (23 Nov 2026, owner's report: a friend on the film page never got the host's show, and guests could open
+  this session's recap alone):** only the host (acting host counts) starts the show: the server refuses a guest's
+  `recap-show` (lab too) and a guest's `{t:'recap'}` (this session alone) with `not_host`; nobody watches the current
+  session alone any more (the client no longer sends `recap`; the Profile list of earlier recaps still replays alone,
+  `playAlone`). Buttons (`renderRecap`, also on `members` and welcome; the labels come from the chunk,
+  `labelButtons(host)`, `TEXT` `showRecap` / `ask` / `asked`, to keep the room page's budget): host ✨ "Show the recap
+  to everyone", guest 🙋 "Ask the host for the recap" → `recap-ask` + a hint; before ready / once shown a hint
+  (`error.recap_not_ready` now says 2 h, `error.recap_shown`); Profile / ⋯ More / phone press `#recap-open` (the same
+  flow). Delivery to every view: the stage
+  lives in `.player-wrap`, so `keepRecapInView` makes that place visible: on the film page `leavePeek()` leaves "👁 Show
+  the page" / "🎯 Pick the video" (the room view was a 48 px strip there, the stage had no size: the owner's case) and
+  asks the extension out of the film's own fullscreen (`{type:'fullscreen', on:false}`); the Shorts view gives way
+  (`renderShorts`); `html.rc-showing` hides `#game-stage` (not `.in-tab`) in `recap.css` while it plays; a 1 s watch
+  re-checks while the show runs (`watchStage` in the chunk; `StageOptions.keep`, room mode adds `rc-showing` itself). On the film page the stage counts as a window in `reportLayout` (the
+  hole closes whole: no seam). Timing: the broadcast and welcome copies carry the server's `now` (`RecapShow.now`,
+  optional, `publicShow`); a client whose `ServerClock` is not synced yet plays from receipt time + that offset (`StageOptions.synced`, in the chunk). End:
+  the alarm (`scheduleAlarm` adds `recapShowEnd`) ends a show a minute after its last scene for everyone
+  (`endRecapShow(SYSTEM.id, false)`: `recap-show` `show: null`, the video stays paused); `liveRecapShow` no longer
+  deletes it silently. Test Lab: `recap.state` adds `role` (`show` / `ask`), `visible` (the stage's `state().visible`).
+  Harness `scripts/harness/recap/run.cjs` (CI `site`): guest 🙋 reaches the host, no show; the host's press reaches host + guest
+  + a late joiner whose clock is 7 min ahead (same scene, on screen). `scripts/harness/recap/shell.mjs` (real Chrome +
+  extension, local like the embed harness): Alex on the site, Sam on the film page, Robin in "Show the page"; all three
+  see the show, Robin's strip gives way, "Back to the video" ends it for all. e2e `recap.mjs`: guest `recap` refused,
+  guest lab show `not_host`, `show.now`.
 - **Rate the film (card FR1, 21 Nov 2026; `packages/shared/src/film-rate.ts`, site `ui/film-rate.ts` + `.css`, a lazy
   chunk):** "⭐ Rate the film" `#dock-rate` sits in the rail's first group and shows only on the film page (`isShell`)
   for the host (`renderRateButton`, on `members` and every `rate`). `{t:'rate-start'}` (host only, else `not_host`;

@@ -261,8 +261,8 @@ export function createVideoLab() {
       id: 'video.startTiming',
       title: { en: 'How fast did the video start?', tr: 'Video ne kadar hızlı başladı?' },
       help: {
-        en: 'Writes, for the video starting now and the last few, the milliseconds from the link to each step (the room\'s answer, YouTube\'s player code, the player ready, the first play, the first moving frame), how often it was told to play or jump before that, and whether it had to be restarted.',
-        tr: 'Şu an başlayan video ve son birkaçı için linkten her adıma kadar geçen milisaniyeleri (odanın cevabı, YouTube\'un oynatıcı kodu, oynatıcının hazır olması, ilk oynat, ilk hareket eden kare), o ana kadar kaç kez oynat ya da atla denildiğini ve yeniden kurulması gerekip gerekmediğini kayda yazar.',
+        en: 'Writes, for the video starting now and the last few, the milliseconds from the link to each step (the room\'s answer, YouTube\'s player code, the player ready, the first play, the first moving frame), how often it was told to play or jump before that, and whether it had to be restarted. In the Shorts view on a computer also the spare player: which next Short it holds ready and how often a move used it.',
+        tr: 'Şu an başlayan video ve son birkaçı için linkten her adıma kadar geçen milisaniyeleri (odanın cevabı, YouTube\'un oynatıcı kodu, oynatıcının hazır olması, ilk oynat, ilk hareket eden kare), o ana kadar kaç kez oynat ya da atla denildiğini ve yeniden kurulması gerekip gerekmediğini kayda yazar. Bilgisayarda Shorts görünümünde yedek oynatıcıyı da: sıradaki hangi Short\'u hazır tuttuğunu ve bir geçişin onu kaç kez kullandığını.',
       },
       tab: 'video',
       where: IN_ROOM,
