@@ -97,6 +97,20 @@ export function parseStream(url: URL): Media | null {
   return media && isValidMedia(media) ? media : null;
 }
 
+/**
+ * Card SRC4: a Kick page that is not a live channel (a past broadcast `kick.com/video/<uuid>`,
+ * `kick.com/<channel>/videos/<uuid>`, a clip `kick.com/<channel>/clips/<id>` or `?clip=`). Kick's official embed shows
+ * only live channels and has no control API, so these stay film pages (the extension syncs them on Kick itself).
+ */
+export function isKickPage(link: string): boolean {
+  try {
+    const url = new URL(link);
+    return /^(www\.)?kick\.com$/i.test(url.hostname) && /^\/(video\/|[^/]+\/(videos|clips)\/)|[?&]clip=/i.test(url.pathname + url.search);
+  } catch {
+    return false;
+  }
+}
+
 /** A Twitch / Kick item's own page on its site ("open on Twitch", the Test Lab). */
 export function streamPage(media: { kind: 'twitch'; video: string } | { kind: 'twitch'; clip: string } | { kind: 'live'; site: 'twitch' | 'kick'; channel: string }): string {
   if (media.kind === 'live') return media.site === 'kick' ? `https://kick.com/${media.channel}` : `https://www.twitch.tv/${media.channel}`;

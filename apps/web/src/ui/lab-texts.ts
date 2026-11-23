@@ -51,11 +51,11 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'player.twitch': {
     title: { en: 'Player: a Twitch link (broadcast, clip, channel)', tr: 'Oynatıcı: bir Twitch linki (yayın kaydı, klip, kanal)' },
-    help: { en: 'Writes what the site makes of a Twitch link (the argument, else a past broadcast) and what plays here now: "twitch" with video or clip, or "live" for a channel.', tr: 'Sitenin bir Twitch linkinden (argüman, yoksa bir yayın kaydı) ne anladığını ve burada şu an ne oynadığını kayda yazar: video ya da klip ile "twitch", kanal için "live".' },
+    help: { en: 'Writes what the site makes of a Twitch link (the argument, else a past broadcast), how much of it stays in sync ("full", "play-pause" for a channel, "start-together" for a clip) and what plays here now.', tr: 'Sitenin bir Twitch linkinden (argüman, yoksa bir yayın kaydı) ne anladığını, ne kadarının eşit kaldığını (tam: "full", kanal: "play-pause", klip: "start-together") ve burada şu an ne oynadığını kayda yazar.' },
   },
-  'player.live': {
-    title: { en: 'Player: a live channel link (Twitch, Kick)', tr: 'Oynatıcı: bir canlı kanal linki (Twitch, Kick)' },
-    help: { en: 'Writes what the site makes of a live channel link (the argument, else a Kick channel) and what plays here now. A channel should be "live": nothing to sync, everyone watches live.', tr: 'Sitenin bir canlı kanal linkinden (argüman, yoksa bir Kick kanalı) ne anladığını ve burada şu an ne oynadığını kayda yazar. Kanal "live" olmalı: eşitlenecek bir şey yok, herkes canlı izler.' },
+  'player.kick': {
+    title: { en: 'Player: a Kick link (live channel, past broadcast, clip)', tr: 'Oynatıcı: bir Kick linki (canlı kanal, yayın kaydı, klip)' },
+    help: { en: 'Writes what the site makes of a Kick link (the argument, else a channel), how much of it stays in sync ("room-only": our play / pause; "extension": a past broadcast or clip opens on Kick) and what plays here now.', tr: 'Sitenin bir Kick linkinden (argüman, yoksa bir kanal) ne anladığını, ne kadarının eşit kaldığını ("room-only": bizim oynat / duraklat; "extension": yayın kaydı ya da klip Kick\'te açılır) ve burada şu an ne oynadığını kayda yazar.' },
   },
   'player.hls': {
     title: { en: 'Player: an HLS stream link (.m3u8)', tr: 'Oynatıcı: bir HLS akış linki (.m3u8)' },

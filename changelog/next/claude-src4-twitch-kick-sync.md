@@ -1,0 +1,3 @@
+- Twitch live channels now pause and play together for everyone, also when someone uses Twitch's own pause button.
+- A Twitch past broadcast that someone jumps in while it is paused now lands once, without a second jump.
+- A Kick past broadcast or clip now says why it opens on Kick's own page: Kick lets other sites show only its live channels.

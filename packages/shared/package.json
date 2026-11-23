@@ -13,6 +13,7 @@
     "./themes": "./src/themes.ts",
     "./waiting": "./src/waiting.ts",
     "./media": "./src/media.ts",
+    "./twitch-player": "./src/twitch-player.ts",
     "./vimeo-search": "./src/vimeo-search.ts",
     "./chat-store": "./src/chat-store.ts",
     "./chat-delete": "./src/chat-delete.ts",

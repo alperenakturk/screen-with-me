@@ -1,6 +1,6 @@
 import type { PlayerAdapter } from '@swm/shared/player';
 import type { Media } from '@swm/shared/protocol';
-import { parseMediaInput } from '@swm/shared/media';
+import { isKickPage, parseMediaInput } from '@swm/shared/media';
 import { debugHooks } from '../debug-lab.ts';
 
 /**
@@ -13,7 +13,7 @@ const FIXTURES: Record<string, string> = {
   'player.audio': 'https://cdn.example.com/music/track.mp3',
   'player.soundcloud': 'https://soundcloud.com/sample-artist/sample-track',
   'player.twitch': 'https://www.twitch.tv/videos/1234567890',
-  'player.live': 'https://kick.com/sample-channel',
+  'player.kick': 'https://kick.com/sample-channel',
   'player.hls': 'https://streams.example.com/live/stream.m3u8',
   // A station comes from the 📻 Radio search, not a link: this one writes the stream's own state.
   'player.radio': '',
@@ -31,10 +31,23 @@ export function registerPlayerLab(now: () => { media: Media | null; player: Play
         return JSON.stringify({
           link,
           parsed: link ? parseMediaInput(link) : null,
+          ...(id === 'player.twitch' || id === 'player.kick' ? { sync: link ? streamSync(link) : null } : {}),
           ...(id === 'player.radio' ? { stream: stream ? { open: !!stream.getAttribute('src'), paused: stream.paused } : null } : {}),
           now: media ? { kind: media.kind, time: player ? Math.round(player.getTime() * 10) / 10 : null, paused: player?.isPaused() ?? null } : null,
         });
       },
     })),
   }));
+}
+
+/**
+ * Card SRC4: how much of a Twitch / Kick link stays in sync (what the official embeds allow): `full` (play, pause,
+ * seek), `play-pause` (a live channel: Twitch's own bar too), `room-only` (Kick live: no API, our play / pause only),
+ * `start-together` (a Twitch clip: no API), `extension` (a Kick past broadcast or clip: a film page), `none`.
+ */
+function streamSync(link: string): string {
+  const media = parseMediaInput(link);
+  if (media?.kind === 'twitch') return 'video' in media ? 'full' : 'start-together';
+  if (media?.kind === 'live') return media.site === 'twitch' ? 'play-pause' : 'room-only';
+  return isKickPage(media?.kind === 'page' ? media.url : '') ? 'extension' : 'none';
 }

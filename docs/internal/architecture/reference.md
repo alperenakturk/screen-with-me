@@ -678,27 +678,38 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   3-2-1 countdown. Title: the server asks SoundCloud's oEmbed (`titles.ts` `oembedTitle`, `titleKey` `sc:user/track`).
   CSP `frame-src https://w.soundcloud.com`; privacy policy line (EN + TR). Harness: `scripts/harness/players/run.cjs`
   (site job, "More players"): a fake widget, link → both players, play / pause / play / seek reach the other person.
-- **Twitch and Kick (card SRC3):** `parseStream` (`media.ts`): `twitch.tv/videos/<n>` / `player.twitch.tv/?video=v<n>`
+- **Twitch and Kick (cards SRC3, SRC4):** `parseStream` (`media.ts`): `twitch.tv/videos/<n>` / `player.twitch.tv/?video=v<n>`
   → `{kind:'twitch', video}` (synced); `clips.twitch.tv/<slug>`, `twitch.tv/<ch>/clip/<slug>`, `clips.twitch.tv/embed?clip=`
   → `{kind:'twitch', clip}`; `twitch.tv/<ch>` / `?channel=` → `{kind:'live', site:'twitch', channel}`;
   `kick.com/<ch>` / `player.kick.com/<ch>` → `{kind:'live', site:'kick', channel}` (Kick has no embed for past
-  broadcasts: those stay `page`). `NOT_CHANNEL` keeps the sites' own pages out. Optional kinds, no protocol bump
+  broadcasts or clips: those stay `page`; `isKickPage` makes the "web page" dialog say so, `extDialog.kickText`, and the
+  extension syncs them on Kick itself). `NOT_CHANNEL` keeps the sites' own pages out. Optional kinds, no protocol bump
   (`TWITCH_VIDEO`, `TWITCH_CLIP`, `LIVE_CHANNEL`). `players/twitch.ts` (lazy chunk) `createStreamPlayer`:
-  - a past broadcast: `player.twitch.tv/?video=v<n>&parent=<location.hostname>&autoplay=false`, Twitch's embed
-    protocol spoken directly (no `embed/v1.js`): commands `{namespace:'twitch-embed-player-proxy', eventName: 2 pause
+  - a past broadcast (`vod`) or a Twitch live channel (`live`, card SRC4):
+    `player.twitch.tv/?video=v<n>|channel=<ch>&parent=<location.hostname>&autoplay=false`, driven by the shared state
+    machine `packages/shared/src/twitch-player.ts` (`createTwitchControl`; the web adapter only wires the frame's
+    messages, checked for origin and source). Twitch's embed protocol spoken directly (no `embed/v1.js`; Twitch
+    documents only `Twitch.Player`, so the protocol could change: the harness fake is the contract we rely on): commands `{namespace:'twitch-embed-player-proxy', eventName: 2 pause
     | 3 play | 4 seek s | 10 muted | 11 volume}`; events `{namespace:'twitch-embed', eventName: ready | play | playing
     | pause | seek | ended | offline}` and `UPDATE_STATE` `{currentTime, duration, muted, volume}`. Twitch seeks only
     while playing (a seek while paused is held until the next play) and snaps to its segments: the gap after our own
-    seek (≤ `SNAP_SECONDS` 6) is taken off the reported time so the engine does not jump again and again. 1×, 3-2-1.
-  - a clip or a live channel: `follower` adapter, nothing to sync. The frame stays `about:blank` until the room plays,
+    seek (≤ `TWITCH_SNAP_SECONDS` 6) is taken off the reported time so the engine does not jump again and again; a
+    position report far from our target within `TWITCH_SEEK_WAIT_MS` (3 s) is one sent before the seek landed and is
+    skipped (it used to make a held seek run twice). 1×, 3-2-1. `live`: play / pause both ways (Twitch's own bar too;
+    Twitch plays from the live edge again); the reported time is our own clock, so nothing is ever seeked and
+    `getDuration` is 0. Scenarios: `sync-engine.test.ts` "Twitch (card SRC4)" (the real state machine against a fake
+    Twitch with snapped seeks).
+  - a clip or a Kick live channel: `follower` adapter (no official control API: Twitch documents none for clips,
+    Kick's player reads only `autoplay` / `muted`; the room's play / pause, Space / K, still drive it). The frame stays `about:blank` until the room plays,
     then opens with autoplay (everyone's clip starts together; live is live) and goes blank on pause; it reports the
     engine's own time back, so it never shows a gap. No "ended" (the room does not move on by itself).
   `parent` is the page's own host name, so it works on workers.dev and on any later domain. Twitch's player needs at
   least 400 × 300 px (narrow upright phones may show its "too small" note); Twitch / Kick show their own ads and
   mature-content click-throughs. Titles: none from the server (no keyless service); the queue shows `Twitch · <n>` /
   `🔴 <channel> · Kick`. CSP `frame-src` `player.twitch.tv clips.twitch.tv player.kick.com`; privacy policy line (EN +
-  TR). Test Lab `player.twitch`, `player.live`. Harness: the same `players/run.cjs` (fake Twitch with snapped seeks,
-  fake Kick).
+  TR). Test Lab `player.twitch`, `player.kick` (also write `sync`: `full` / `play-pause` / `start-together` /
+  `room-only` / `extension`). Harness: the same `players/run.cjs` (fake Twitch with snapped seeks; a Twitch live
+  channel's play / pause between Alex and Sam with no seek; the Kick past-broadcast dialog; fake Kick).
 - **HLS streams (card SRC3):** an `.m3u8` link is the `html5` kind (`VIDEO_FILE`, `isHlsUrl`). `players/html5.ts` gives
   it to the `<video>` itself where the browser plays HLS (Safari, iOS, current Chrome:
   `canPlayType('application/vnd.apple.mpegurl')`), else loads `players/hls.ts` with `loadChunk` (hls.js 1.7.4 light
