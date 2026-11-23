@@ -162,7 +162,7 @@ p3.ws.close();
     const pose = await h.wait((m) => m.t === 'recap-pose', 'pose relayed');
     ok(pose.id === gw.you && pose.pose === 'out' && !JSON.stringify(pose).includes('rc1Sam'), 'RC3: a pose reaches everyone by the public person id');
     g.send({ t: 'recap-pose', pose: 'avatar' });
-    await sleep(600);
+    await sleep(600); // wait-ok: nothing may arrive: proving a second pose within a second is dropped
     ok(!h.inbox.some((m) => m.t === 'recap-pose'), 'RC3: a second pose within a second is dropped');
     g.send({ t: 'recap-pose', pose: 'camera' });
     await g.wait((m) => m.t === 'error' && m.code === 'bad_message', 'bad pose refused');
@@ -172,7 +172,7 @@ p3.ws.close();
     ok(lw.recapShow?.id === shownH.show.id && lw.recapStatus.shown === true, 'RC1: a late joiner lands in the running show');
     ok(lw.recapShow.photo?.poses?.[gw.you] === 'out' && !JSON.stringify(lw.recapShow).includes('rc1Sam'), 'RC3: a late joiner gets the poses picked so far ("Not me" included)');
     h.send({ t: 'recap-photo-again' });
-    await sleep(500);
+    await sleep(500); // wait-ok: nothing may arrive: proving "One more" before the shot is dropped
     ok(!g.inbox.some((m) => m.t === 'recap-photo'), 'RC3: "One more" before the photo is taken is dropped');
     // The lab starts the photo now (skips the scenes): get ready 10 s, the 3 · 2 · 1, the shot.
     h.send({ t: 'lab', op: 'recap-photo' });
@@ -183,9 +183,9 @@ p3.ws.close();
     const t2 = await g.wait((m) => m.t === 'recap-photo' && m.photo.take === 2, 'take 2');
     await h.wait((m) => m.t === 'recap-photo' && m.photo.take === 2, 'take 2 host');
     ok(Math.abs(t2.photo.at - Date.now() - 3000) < 1500, 'RC3: "One more" (anyone) starts a new 3 · 2 · 1 for everyone in 3 s');
-    await sleep(3400);
+    await sleep(3400); // wait-ok: take 2 is shot on the server clock 3 s after its message
     h.send({ t: 'recap-photo-again' });
-    await sleep(500);
+    await sleep(500); // wait-ok: nothing may arrive: proving another "One more" within 20 s is dropped
     ok(!g.inbox.some((m) => m.t === 'recap-photo'), 'RC3: another "One more" within 20 s is dropped (at most 3 per show: unit test)');
     h.send({ t: 'recap-show', lab: true });
     await h.wait((m) => m.t === 'error' && m.code === 'recap_shown', 'second show refused');
