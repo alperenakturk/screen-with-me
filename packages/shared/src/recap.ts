@@ -104,6 +104,11 @@ export interface RecapShow {
   recap: Recap;
   /** Member id of the host who showed it. */
   by: string;
+  /**
+   * Card RC4: server time when this copy was sent (optional). A client whose server clock is not measured yet plays the
+   * show from this instead of its own computer's clock, so a skewed clock never jumps it to the end.
+   */
+  now?: number;
 }
 
 /** Card RC1: how close this session is to its recap. `sec` = watched together at server time `at`. */

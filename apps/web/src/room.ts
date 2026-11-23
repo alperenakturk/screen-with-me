@@ -429,7 +429,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 <button id="dock-react" type="button" class="dock-btn" aria-expanded="false"></button>
                 <button id="dock-pin" type="button" class="dock-btn"></button>
                 <button id="dock-game" type="button" class="dock-btn" aria-haspopup="true" aria-expanded="false"></button>
-                <button id="dock-recap" type="button" class="dock-btn" aria-haspopup="dialog" data-i18n-title="recap.title" hidden>✨</button>
+                <button id="dock-recap" type="button" class="dock-btn" hidden>✨</button>
                 <button id="dock-rate" type="button" class="dock-btn" aria-haspopup="dialog" data-i18n-title="rate.title" hidden>⭐</button>
               </div>
               <div id="dock-voice" class="dock-group" hidden>
@@ -573,7 +573,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           </div>
           <button id="shorts-loop" type="button" class="btn small-btn shorts-loop" aria-pressed="false">🔁 <span data-i18n="shorts.loop"></span></button>
           <span class="rail-head" data-i18n="shorts.groupRoom"></span>
-          <button id="shorts-recap" type="button" class="btn small-btn" aria-haspopup="dialog" data-i18n-title="recap.title" hidden>✨ <span data-i18n="recap.title"></span></button>
+          <button id="shorts-recap" type="button" class="btn small-btn" hidden></button>
           <div class="game-menu-wrap shorts-game-wrap">
             <button id="shorts-game" type="button" class="btn small-btn shorts-game" aria-haspopup="true" aria-expanded="false" data-i18n-title="tool.game">🎮 <span data-i18n="tool.game"></span></button>
           </div>
@@ -1717,6 +1717,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         recapStatus = message.recapStatus ?? null;
         if (message.recapShow) startRecapShow(message.recapShow);
         else endRecapShow();
+        renderRecap();
         filmRate = message.rate ?? null;
         applyRate();
         send({ t: 'recaps' });
@@ -1796,6 +1797,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         games.membersChanged();
         renderRateButton();
         handRemote?.render();
+        // RC4: the host changed (left, handed over): ✨ shows or asks.
+        renderRecap();
         break;
       case 'tv':
         tvRoom?.message(message);
@@ -1861,10 +1864,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       case 'sticker-removed':
         reactions.removeSticker(message.id);
-        break;
-      case 'recap':
-        // This session's recap so far, for me alone (Profile → ✨ before it is ready for everyone), card RC1's stage.
-        playRecapAlone(message.recap);
         break;
       case 'recaps':
         recaps = message.recaps;
@@ -2309,6 +2308,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let filmAd = false;
   /** Kabukta: film sayfasında video seçildi (seçim şeridini kapatır). */
   let onPicked: (() => void) | null = null;
+  /**
+   * Card RC4: on the film page, leaves "👁 Show the page" / "🎯 Pick the video" (the room view is a thin strip then, so a
+   * recap show in the video's place had no size: the owner's friend missed it) and the film's own fullscreen with it.
+   * True when it had to.
+   */
+  let leavePeek: () => boolean = () => false;
 
   /** Oynatıcı alanındaki videoyu/sayfayı kapatır. */
   /**
@@ -2538,7 +2543,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       const card = $('#theater').getBoundingClientRect();
       root.style.setProperty('--theater-cut', holePath(card.width, card.height, { ...hole, x: hole.x - card.left, y: hole.y - card.top }, []));
       // Sitenin bir penceresi açıksa (avatar, tema, özet, onay) delik tamamen kapanır: pencere videonun önünde görünsün.
-      const modal = document.querySelector('.dialog-backdrop:not([hidden]), .recap-backdrop, dialog[open], .profile-pop:not([hidden])') !== null;
+      // RC4: the recap's stage fills the video's place: the hole closes whole, like for a window (no seam at its edge).
+      const modal = document.querySelector('.dialog-backdrop:not([hidden]), .recap-backdrop, dialog[open], .profile-pop:not([hidden]), .rc-stage') !== null;
       const ptt = pttLayoutCode();
       layout = { mode: 'full', hole, islands: modal ? [hole] : islands.slice(0, 12), ...(ptt ? { ptt } : {}) };
     }
@@ -2799,6 +2805,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       document.documentElement.classList.toggle('shell-peek', !!mode);
       reportLayout();
       if (mode === 'pick') postToExtension({ type: 'pick', on: true });
+    };
+    leavePeek = () => {
+      if (!peek) return false;
+      setPeek('');
+      // In the strip the film page may have gone to its own fullscreen (only the video): out of it, so the room shows.
+      postToExtension({ type: 'fullscreen', on: false });
+      return true;
     };
     onPicked = () => {
       if (peek !== 'pick') return;
@@ -4738,7 +4751,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     return recapStatus.sec + extra;
   };
   const recapReady = () => !!recapStatus && !recapStatus.shown && !recapStage && recapSec() >= RECAP_READY_MS / 1000;
-  const nudgesOff = () => load('opt:recapNudges') === '0';
   function renderRecap(): void {
     const ready = recapReady();
     const fresh = ready && recapOpenedFor !== recapStatus?.since;
@@ -4747,22 +4759,30 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       b.hidden = !ready;
       b.classList.toggle('rc-new', fresh);
     }
+    // Card RC4 (owner, 23 Nov 2026): the host shows the recap to everyone; a guest's button asks the host instead (the
+    // chunk is in by the time the button shows: the welcome's recap list loads it).
+    void recapChunk().then((m) => (recapAsked = m?.labelButtons(amHost()) ?? ''));
   }
+  /** RC4: the hint a guest gets after asking the host (from the chunk). */
+  let recapAsked = '';
   setInterval(renderRecap, 20_000);
   // Card RC2 (owner, 21 Nov 2026): no nudges (late, end of queue, last time) any more: the recap never appears by
-  // itself; ✨ shows after 2 h together and starts with one press.
+  // itself; ✨ shows after 2 h together. Card RC4 (owner, 23 Nov 2026): only the host starts it, for the whole room at
+  // once; a guest's press asks the host (🙋); nobody watches this session's recap alone (earlier ones in the Profile
+  // list still replay alone).
   function openRecapFlow(anchor: HTMLElement): void {
     recapOpenedFor = recapStatus?.since ?? null;
-    if (!recapReady()) {
-      // Not ready for everyone yet: this session so far, for me alone (as Profile → ✨ always did).
-      send({ t: 'recap' });
+    renderRecap();
+    // Pressed from ⋯ More / the phone (the Profile button itself is hidden): the hint goes to the error line.
+    const hint = (text: string) => (anchor.getBoundingClientRect().width ? flashHint(anchor, text, 4000) : showError(() => text));
+    if (recapStatus?.shown) return hint(t('error.recap_shown'));
+    if (!recapReady()) return hint(t('error.recap_not_ready'));
+    if (amHost()) {
+      send({ t: 'recap-show' });
       return;
     }
-    // RC2 (owner's pick A): one press by anyone starts the show for the whole room (preparing is the 3-2-1), once per
-    // session.
-    void anchor;
-    renderRecap();
-    send({ t: 'recap-show' });
+    send({ t: 'recap-ask' });
+    hint(recapAsked);
   }
   for (const sel of ['#dock-recap', '#shorts-recap', '#recap-open']) $(sel).addEventListener('click', (event) => openRecapFlow(event.currentTarget as HTMLElement));
   function playRecapAlone(recap: Recap): void {
@@ -4776,6 +4796,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       renderShorts();
     });
   }
+  /**
+   * Card RC4: the show must reach everyone, whatever view they are in. The stage lives in the video's place, so that
+   * place must be on screen: the film page leaves "Show the page" (and the film's own fullscreen), a game over the
+   * video steps aside while it plays (`html.rc-showing`, recap.css), the Shorts view gives way (`renderShorts`).
+   */
+  function keepRecapInView(): void {
+    if (!recapShowId) return;
+    if (isShell) leavePeek();
+    renderShorts();
+  }
   function startRecapShow(show: RecapShow): void {
     if (recapShowId === show.id) return;
     recapShowId = show.id;
@@ -4783,10 +4813,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     void recapChunk().then((m) => {
       if (!m || recapShowId !== show.id) return;
       const by = members.find((x) => x.id === show.by);
+      // RC4: the chunk keeps the stage on screen (`keep`) and plays from the server's time while `clock` is not synced.
       recapStage = m.playRecap($('.player-wrap'), {
         mode: 'room',
         show,
         now: () => clock.now(),
+        synced: () => clock.synced,
+        keep: keepRecapInView,
         host: amHost,
         byName: by ? displayName(by) : null,
         onBack: () => send({ t: 'recap-end' }),
@@ -4796,7 +4829,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           renderRecap();
         },
       });
-      renderShorts();
+      keepRecapInView();
     });
   }
   function endRecapShow(): void {
@@ -4829,7 +4862,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       {
         id: 'recap.state',
         tab: 'status',
-        run: () => JSON.stringify({ status: recapStatus, sec: Math.round(recapSec()), ready: recapReady(), show: recapShowId, stage: recapStage?.state() ?? null, button: !$('#dock-recap').hidden || !$('#shorts-recap').hidden }),
+        run: () =>
+          JSON.stringify({
+            status: recapStatus,
+            sec: Math.round(recapSec()),
+            ready: recapReady(),
+            show: recapShowId,
+            stage: recapStage?.state() ?? null,
+            button: !$('#dock-recap').hidden || !$('#shorts-recap').hidden,
+            // RC4: what the button does for me (host: show to everyone; guest: ask the host), the stage really on screen.
+            role: amHost() ? 'show' : 'ask',
+            visible: !!recapStage?.state().visible,
+          }),
       },
     ],
   }));

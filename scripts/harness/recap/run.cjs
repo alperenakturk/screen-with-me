@@ -1,3 +1,7 @@
+// Card RC4: only the host shows it (a guest's ✨ is "🙋 Ask the host": the host gets the ask, nobody gets a show, and
+// the server refuses a guest's own recap of this session: e2e recap.mjs); the host's one press reaches all three people at once, each
+// in a different view (computer room view, a phone, and a third who joins late with a computer clock 7 minutes off,
+// which still lands on the right scene). The film page (the extension's overlay) has its own run: shell.mjs.
 // Card RC2: ✨ only after 2 h together (Test Lab `recap.button`), one press, once per session, a quiet start; each fact
 // on a marquee sign with chasing bulbs (still with "reduce motion", checked at the end).
 // Card RC1: the session recap for everyone. The host shows it (Test Lab `recap.show`: the lab server skips the 30 min
@@ -19,17 +23,22 @@ const check = (ok, label, detail) => {
 const lab = async (page, id) => (await page.evaluate(async (c) => (await window.__swmLab.run(c)).text, id)).replace(/^▶ /, '');
 const state = async (page) => JSON.parse(await lab(page, 'recap.state'));
 
-async function join(browser, options, room, name) {
+async function join(browser, options, room, name, skewMs = 0) {
   const ctx = await browser.newContext(options);
   await fakeYouTube(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => {
+  await page.addInitScript((skew) => {
     try {
       localStorage.setItem('tipsSeen', '1');
     } catch {}
-  });
+    // RC4: this computer's clock is off (Date only; the page's own timers are not).
+    if (skew) {
+      const real = Date.now.bind(Date);
+      Date.now = () => real() + skew;
+    }
+  }, skewMs);
   await page.goto(`${SITE}/r/${room}?debug=1`);
   await page.fill('#name', name);
   await page.click('#name-form button.primary');
@@ -79,11 +88,18 @@ const stageBox = (page) =>
     check(ra.ready && ra.button && rs.ready && rs.button, `${label}: after 2 h together ✨ shows for the host and the guest`, [ra.button, rs.button]);
     const press = (page) => page.evaluate(() => [...document.querySelectorAll('#dock-recap, #shorts-recap')].find((b) => !b.hidden && b.getBoundingClientRect().width > 0)?.click() ?? [...document.querySelectorAll('#dock-recap, #shorts-recap')].find((b) => !b.hidden)?.click());
     check(!(await a.isVisible('.rc-nudge')) && !(await s.isVisible('.rc-nudge')), `${label}: no recap nudge appears by itself`);
-    // Owner's pick A: anyone's one press starts it for the whole room.
+    // Card RC4 (owner): the guest's ✨ asks the host; no show starts, the host gets "🙋 Sam asks to see the recap".
+    check(ra.role === 'show' && rs.role === 'ask', `${label}: the host's ✨ shows, the guest's asks (🙋)`, [ra.role, rs.role]);
     await press(s);
-    await s.waitForSelector('.rc-stage', { timeout: 10000 });
+    await a.waitForSelector('.rc-ask', { timeout: 8000 }).catch(() => {});
+    check(await a.isVisible('.rc-ask'), `${label}: the guest's 🙋 reaches the host as an ask`);
+    await s.waitForTimeout(800);
+    check(!(await s.isVisible('.rc-stage')) && !(await a.isVisible('.rc-stage')), `${label}: a guest's press starts no show (and no recap of their own)`);
+    // The host's one press starts it for both.
+    await press(a);
     await a.waitForSelector('.rc-stage', { timeout: 10000 });
-    check(true, `${label}: one press of the guest's ✨ starts the show for both`);
+    await s.waitForSelector('.rc-stage', { timeout: 10000 });
+    check(true, `${label}: one press of the host's ✨ starts the show for both`);
     const level = (await state(a)).stage?.level;
     check(typeof level === 'number' && level > 0 && level <= 0.025, `${label}: the music is quiet (gain ≤ 0.025; RC1 played at 3.5)`, level);
     if (short) check(await a.evaluate(() => !document.documentElement.classList.contains('shorts-view')), `${label}: the show switches to the normal view`);
@@ -92,6 +108,13 @@ const stageBox = (page) =>
     const ss = await state(s);
     check(sa.stage && ss.stage && sa.stage.scene >= 0 && Math.abs(sa.stage.scene - ss.stage.scene) <= 1 && sa.stage.scenes === ss.stage.scenes, `${label}: both see the same scene after the 3-2-1`, [sa.stage, ss.stage]);
     check(sa.stage?.kind === 'time' || sa.stage?.scene > 0, `${label}: the show opens on the time scene`, sa.stage);
+    // RC4: a third person joins mid-show, their computer's clock 7 minutes ahead: the show reaches them too (welcome),
+    // on the room's scene, not at its end.
+    const casey = await join(browser, { viewport: { width: 1280, height: 720 } }, room, 'Casey', 7 * 60_000);
+    await casey.page.waitForSelector('.rc-stage', { timeout: 10000 }).catch(() => {});
+    const [ca, cc] = [await state(a), await state(casey.page)];
+    check(cc.stage && cc.visible && Math.abs(cc.stage.scene - ca.stage.scene) <= 1 && cc.stage.scene < cc.stage.scenes - 1, `${label}: a late joiner with a clock 7 min off gets the show on the room's scene`, [ca.stage?.scene, cc.stage?.scene, cc.visible]);
+    check(sa.visible && ss.visible, `${label}: the stage is really on screen for the host and the guest`, [sa.visible, ss.visible]);
     // RC2 (owner's pick C): the fact is on a marquee sign with chasing bulbs; the first one reads "Now showing".
     const sign = sa.stage?.sign;
     check(sign && sign.bulbs >= 40 && sign.chasing && sign.lines.length === 3, `${label}: the scene is a marquee sign with chasing bulbs and three lines`, sign);
@@ -115,7 +138,10 @@ const stageBox = (page) =>
       await a.waitForFunction(() => document.documentElement.classList.contains('shorts-view'), null, { timeout: 5000 }).catch(() => {});
       check(await a.evaluate(() => document.documentElement.classList.contains('shorts-view')), `${label}: the Shorts view comes back after the show`);
     }
-    check(alex.errors.length === 0 && sam.errors.length === 0, `${label}: no page errors`, [...alex.errors, ...sam.errors]);
+    const caseyEnd = await state(casey.page);
+    check(!caseyEnd.stage && !caseyEnd.show, `${label}: "Back to the video" ends it for the late joiner too`, caseyEnd.show);
+    check(alex.errors.length === 0 && sam.errors.length === 0 && casey.errors.length === 0, `${label}: no page errors`, [...alex.errors, ...sam.errors, ...casey.errors]);
+    await casey.ctx.close();
     await alex.ctx.close();
     await sam.ctx.close();
   }
