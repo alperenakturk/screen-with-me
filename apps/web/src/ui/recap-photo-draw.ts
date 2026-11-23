@@ -466,6 +466,8 @@ function lanterns(ctx: Ctx, spots: Spot[], faces: PhotoFace[]): { base: string; 
   const bw = 560;
   const bh = 76;
   s += `<path d="M${bx - 26} ${by + 14} L${bx} ${by + 14} L${bx} ${by + bh + 8} L${bx - 26} ${by + bh + 8} L${bx - 14} ${by + bh / 2 + 11} Z" fill="#a81c30"/><path d="M${bx} ${by} H${bx + bw} V${by + bh} H${bx} Z" fill="#c8243c"/><path d="M${bx} ${by + bh} L${bx + 14} ${by + bh + 8} L${bx} ${by + bh + 8} Z" fill="#6e0f1e"/>`;
+  // a dark plate behind the logo and the date stamp, so the town's lit windows never run into them
+  s += `<rect x="${W - 214}" y="${H - 114}" width="200" height="100" rx="16" fill="#151033" opacity=".9"/>`;
   s += logo(W - 196, H - 104, 0.6);
   let top = `<defs><radialGradient id="${id}warm2" cx=".5" cy=".5" r=".5"><stop offset=".6" stop-color="#ffb060" stop-opacity="0"/><stop offset="1" stop-color="#ffb060" stop-opacity=".35"/></radialGradient></defs>`;
   for (const sp of spots) {
@@ -545,8 +547,8 @@ function scrapbook(_ctx: Ctx, spots: Spot[], faces: PhotoFace[]): { base: string
     const { x, y, w, h } = sp.box;
     s += `<g transform="rotate(${sp.rot} ${sp.cx} ${sp.cy})"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#fdfbf6" filter="url(#${id}sh)"/></g>`;
   }
-  s += doodleStar(W - 372, H - 30, 12, '#0f6b6b') + doodleStar(W - 120, H - 50, 10, '#c8243c');
-  s += `<path d="M${W - 340} ${H - 52} q 20 -26 50 -6 q 22 14 50 -8" stroke="#0f6b6b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  s += doodleStar(W - 372, H - 18, 12, '#0f6b6b') + doodleStar(W - 120, H - 30, 10, '#c8243c');
+  s += `<path d="M${W - 340} ${H - 36} q 20 -20 50 -5 q 22 11 50 -6" stroke="#0f6b6b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
   let top = `<defs><radialGradient id="${id}vig" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient></defs>`;
   for (const sp of spots) {
     const f = sp.face;
@@ -572,7 +574,7 @@ function scrapbook(_ctx: Ctx, spots: Spot[], faces: PhotoFace[]): { base: string
       const ph = w - 2 * m;
       turned(c, sp.rot, sp.cx, sp.cy, () => text(c, sp.cx, y + m + ph + (h - m - ph) * 0.66, faces[i]!.name, { font: SERIF, italic: true, w: 600, size: w * 0.12, fill: '#2a2140', anchor: 'middle', max: w - 2 * m }));
     });
-    text(c, W - 150, H - 30, wd.best, { font: SERIF, italic: true, w: 600, size: 22, fill: '#0f6b6b', anchor: 'end' });
+    text(c, W - 150, H - 16, wd.best, { font: SERIF, italic: true, w: 600, size: 22, fill: '#0f6b6b', anchor: 'end' });
   };
   return { base: s, top, words };
 }
