@@ -261,6 +261,16 @@ jobs:
       - name: Shorts start time
         run: node scripts/harness/start-speed/run.cjs http://localhost:8787
 
+      # Card VC2: 20 quick leave → rejoin rounds of voice with both cameras on (the CI flake where the friend's link
+      # stayed "new/new" and the camera never came): both pictures move again within 10 s every round.
+      - name: Voice leave and rejoin
+        run: node scripts/harness/voice-rejoin/run.cjs http://localhost:8787
+
+      # Card VC2 part 2: camera sharpness per people count (2 → 640×480, 4 → 427×320, 6 → 320×240, each copy under its
+      # bitrate cap; with two people the friend receives more than 320 px). Prints each person's measured upload.
+      - name: Camera quality per people count
+        run: node scripts/harness/cam-quality/run.cjs http://localhost:8787
+
       # Only its end: the whole log of every run buried the failing step's own output.
       - name: Server log (on failure)
         if: failure()

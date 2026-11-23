@@ -1,0 +1,263 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Member, Signal } from './protocol.ts';
+import { ASK_AFTER_MS, CONNECT_TIMEOUT_MS, P2pVoice } from './voice-p2p.ts';
+
+// Card VC2: a quick leave and rejoin of voice left the friend's link "new/new" for good (no camera). No real WebRTC
+// here: a fake connection that only comes up when an offer and the answer made for exactly that offer meet, and a fake
+// room server that relays signals only while both people are in voice (like `apps/server/src/room.ts`).
+
+let nextPc = 0;
+const pcs = new Map<number, FakePc>();
+
+class FakePc {
+  readonly id = ++nextPc;
+  signalingState: RTCSignalingState = 'stable';
+  connectionState: RTCPeerConnectionState = 'new';
+  iceConnectionState: RTCIceConnectionState = 'new';
+  readonly iceGatheringState = 'new';
+  localDescription: { type: string; sdp: string } | null = null;
+  remoteDescription: { type: string; sdp: string } | null = null;
+  onicecandidate: ((event: { candidate: unknown }) => void) | null = null;
+  ontrack: ((event: { track: { kind: string } }) => void) | null = null;
+  onconnectionstatechange: (() => void) | null = null;
+  readonly transceivers: unknown[] = [];
+  constructor() {
+    pcs.set(this.id, this);
+  }
+  addEventListener() {}
+  getSenders() {
+    return [];
+  }
+  getReceivers() {
+    return [];
+  }
+  getTransceivers() {
+    return this.transceivers;
+  }
+  addTransceiver(kind: string | { kind: string }) {
+    const k = typeof kind === 'string' ? kind : kind.kind;
+    const t = { receiver: { track: { kind: k } }, sender: { replaceTrack: async () => {}, getParameters: () => ({ encodings: [{}] }), setParameters: async () => {} }, direction: 'sendrecv' };
+    this.transceivers.push(t);
+    return t;
+  }
+  async createOffer() {
+    return { type: 'offer', sdp: `offer:${this.id}` };
+  }
+  async createAnswer() {
+    return { type: 'answer', sdp: `answer:${this.id}:${this.remoteDescription?.sdp.split(':')[1]}` };
+  }
+  async setLocalDescription(d: { type: string; sdp: string }) {
+    if (this.connectionState === 'closed') throw new Error('closed');
+    this.localDescription = d;
+    this.signalingState = d.type === 'offer' ? 'have-local-offer' : 'stable';
+  }
+  async setRemoteDescription(d: { type: string; sdp: string }) {
+    if (this.connectionState === 'closed') throw new Error('closed');
+    this.remoteDescription = d;
+    if (d.type === 'offer') {
+      this.signalingState = 'have-remote-offer';
+      this.addTransceiver('audio');
+      this.addTransceiver('video');
+      return;
+    }
+    this.signalingState = 'stable';
+    this.connectionState = 'connecting';
+    // The answer comes from pc `other`, made for my offer `forId`: only that pair connects.
+    const [, other, forId] = d.sdp.split(':').map(Number);
+    const peer = pcs.get(other!);
+    if (forId !== this.id || !peer || peer.connectionState === 'closed') return;
+    queueMicrotask(() => {
+      for (const pc of [this, peer]) {
+        if (pc.connectionState === 'closed') return;
+      }
+      for (const pc of [this, peer]) {
+        pc.connectionState = 'connected';
+        pc.onconnectionstatechange?.();
+        pc.ontrack?.({ track: { kind: 'video' } });
+      }
+    });
+  }
+  async addIceCandidate() {}
+  close() {
+    this.connectionState = 'closed';
+    this.signalingState = 'closed';
+  }
+}
+
+const track = () => ({ kind: 'audio', enabled: true, stop: () => {} });
+const micStream = () => {
+  const t = track();
+  return { getAudioTracks: () => [t], getVideoTracks: () => [], getTracks: () => [t] } as unknown as MediaStream;
+};
+
+/** A fake room: who is in voice, relays signals (only between two people in voice), sends member lists. */
+class Room {
+  readonly voice = new Set<string>();
+  readonly people = new Map<string, P2pVoice>();
+  /** Lists are muted while true (two voice changes the room's list never showed apart). */
+  quiet = false;
+  /** How long a signal or a list takes to arrive (ms). */
+  delay = 5;
+  /** Remote cameras each person has now (`from` → whether a picture is there). */
+  readonly videos = new Map<string, Set<string>>();
+
+  add(id: string): P2pVoice {
+    this.videos.set(id, new Set());
+    const voice = new P2pVoice({
+      getMic: async () => micStream(),
+      signal: (to: string, data: Signal) => {
+        if (!this.voice.has(id) || !this.voice.has(to)) return;
+        setTimeout(() => {
+          if (this.voice.has(id) && this.voice.has(to)) void this.people.get(to)?.receive(id, data).catch(() => {});
+        }, this.delay);
+      },
+      announce: (on: boolean) => {
+        if (on) this.voice.add(id);
+        else this.voice.delete(id);
+        this.list();
+      },
+      onRemote: () => {},
+      onRemoteVideo: (from: string, stream: MediaStream | null) => {
+        if (stream) this.videos.get(id)!.add(from);
+        else this.videos.get(id)!.delete(from);
+      },
+    });
+    this.people.set(id, voice);
+    return voice;
+  }
+
+  list(): void {
+    if (this.quiet) return;
+    const members: Member[] = [...this.people.keys()].map((id) => ({ id, name: id, ...(this.voice.has(id) ? { voice: { mic: true } } : {}) }) as Member);
+    setTimeout(() => {
+      for (const [id, voice] of this.people) voice.sync(members, id);
+    }, this.delay);
+  }
+
+  /** Every pair in voice has one connected link each way and sees the other's camera. */
+  linked(): boolean {
+    const ids = [...this.voice];
+    for (const a of ids) {
+      const states = new Map(this.people.get(a)!.peerStates().map((p) => [p.id, p.state]));
+      for (const b of ids) {
+        if (a === b) continue;
+        if (states.get(b) !== 'connected' || !this.videos.get(a)!.has(b)) return false;
+      }
+    }
+    return true;
+  }
+
+  states(): Record<string, string> {
+    return Object.fromEntries([...this.people].map(([id, v]) => [id, v.peerStates().map((p) => `${p.id}:${p.state}`).join(',')]));
+  }
+}
+
+const settle = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+describe('P2pVoice: leave and rejoin (card VC2)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('RTCPeerConnection', FakePc);
+    vi.stubGlobal('MediaStream', class {
+      constructor(readonly tracks: unknown[]) {}
+    });
+    pcs.clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  async function pair(): Promise<{ room: Room; alex: P2pVoice; sam: P2pVoice }> {
+    const room = new Room();
+    // "a" < "b": Alex makes the offers, Sam answers.
+    const alex = room.add('a');
+    const sam = room.add('b');
+    room.list();
+    await alex.join();
+    await sam.join();
+    await settle(100);
+    expect(room.linked()).toBe(true);
+    return { room, alex, sam };
+  }
+
+  it('two people connect and see each other', async () => {
+    await pair();
+  });
+
+  it('the answerer leaves and joins again before the offer reached them: connects again within seconds', async () => {
+    const { room, alex, sam } = await pair();
+    // Sam leaves and joins again; the room's list never shows Sam out of voice (both changes in one list).
+    room.quiet = true;
+    sam.leave();
+    await settle(1);
+    await sam.join();
+    room.quiet = false;
+    room.list();
+    await settle(ASK_AFTER_MS + 500);
+    expect(room.states()).toBeTruthy();
+    expect(room.linked()).toBe(true);
+    void alex;
+  });
+
+  it("the offerer's offer for an old session is never answered: the link is rebuilt, not left new/new", async () => {
+    const { room, alex, sam } = await pair();
+    // Sam leaves; Alex sees Sam leave and come back; Alex's offer goes out while Sam is between leave and join (the room
+    // drops it), then Sam is back: the old code kept that unanswered connection forever.
+    sam.leave();
+    await settle(20);
+    room.delay = 50;
+    const joined = sam.join();
+    await settle(1);
+    await joined;
+    await settle(CONNECT_TIMEOUT_MS / 3);
+    expect(room.linked()).toBe(true);
+    void alex;
+  });
+
+  it("an answer made for the offerer's previous connection is not applied to the new one", async () => {
+    const room = new Room();
+    const alex = room.add('a');
+    const sam = room.add('b');
+    room.list();
+    await sam.join();
+    await alex.join();
+    // Alex's first offer is on its way; Alex leaves and joins again at once, so Sam's answer to it arrives after
+    // Alex's second offer went out (the room's lists in between are muted: Sam never sees Alex out).
+    room.quiet = true;
+    room.delay = 30;
+    await settle(5);
+    alex.leave();
+    await alex.join();
+    room.quiet = false;
+    room.list();
+    await settle(ASK_AFTER_MS + 1000);
+    expect(room.linked()).toBe(true);
+  });
+
+  it('20 quick leave → rejoin rounds (either side, random timings) always end connected', async () => {
+    const { room, alex, sam } = await pair();
+    let seed = 7;
+    let slowest = 0;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    for (let round = 0; round < 20; round++) {
+      const who = rand() < 0.5 ? alex : sam;
+      room.delay = 2 + Math.floor(rand() * 60);
+      room.quiet = rand() < 0.4;
+      who.leave();
+      await settle(Math.floor(rand() * 80));
+      await who.join();
+      room.quiet = false;
+      room.list();
+      let waited = 0;
+      while (!room.linked() && waited < 30000) {
+        await settle(250);
+        waited += 250;
+      }
+      if (!room.linked()) throw new Error(`round ${round}: ${JSON.stringify(room.states())}`);
+      slowest = Math.max(slowest, waited);
+    }
+    // Never the 15 s watchdog: the ask (or the returning list) rebuilds it within a few seconds.
+    expect(slowest).toBeLessThan(CONNECT_TIMEOUT_MS);
+  });
+});
