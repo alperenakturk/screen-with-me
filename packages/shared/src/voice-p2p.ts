@@ -8,6 +8,7 @@
 import type { Member, Signal } from './protocol.ts';
 import type { Voice } from './voice.ts';
 import { watchIceBlocked } from './ice-watch.ts';
+import { CAM_CAPTURE, CAM_LEVELS, camGroupLevel, camLevelFor, type LinkState } from './cam-quality.ts';
 
 export interface P2pVoiceOptions {
   /** Bir üyeye bağlantı mesajı yolla (sunucu iletir). */
@@ -29,11 +30,19 @@ export interface P2pVoiceOptions {
 const ICE: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 
 /**
- * Kamera: küçük ve hafif (herkes herkese ayrı kopya yollar; 5 kişiye ~1,5 Mbit/s yükleme). Video kanalı bağlantı
- * kurulurken baştan açılır (görüntü yoksa boş): kamera açılıp kapanınca yeniden pazarlık gerekmez.
+ * The camera opens at 640×480 (VC2: it was 320×240, soft in the frame with one or two cameras); what each friend gets
+ * is set per connection by `cam-quality.ts` (sharp for two people, smaller with more people or cameras, a step less on
+ * a weak link). The video channel is there from the start (empty while the camera is off): no renegotiation needed.
  */
-export const CAM_CONSTRAINTS: MediaTrackConstraints = { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 15 } };
-const CAM_MAX_BITRATE = 280_000;
+export const CAM_CONSTRAINTS: MediaTrackConstraints = {
+  width: { ideal: CAM_CAPTURE.width },
+  height: { ideal: CAM_CAPTURE.height },
+  frameRate: { ideal: CAM_CAPTURE.frameRate, max: CAM_CAPTURE.frameRate },
+};
+/** VC2: how often each friend's link is looked at (losses, bandwidth estimate) while my camera is on. */
+const LINK_CHECK_MS = 5000;
+/** VC2: a new link is not judged for this long (the browser's estimate starts low and ramps up). */
+const LINK_WARMUP_MS = 15000;
 /** Waits before rebuilding a lost connection (then gives up and says so). */
 const RETRY_DELAYS_MS = [2000, 5000, 10000];
 const DISCONNECTED_GRACE_MS = 5000;
@@ -82,6 +91,10 @@ interface Peer {
   created: number;
   /** VC2: fires when the connection has not come up within CONNECT_TIMEOUT_MS. */
   watchdog: ReturnType<typeof setTimeout> | null;
+  /** VC2 part 2: this friend's link: steps below the room's camera step. */
+  link: LinkState;
+  /** When it came up (its first seconds are not judged: the browser's bandwidth estimate is still ramping up). */
+  upAt: number;
 }
 
 export class P2pVoice implements Voice {
@@ -162,6 +175,7 @@ export class P2pVoice implements Voice {
     }
     const track = this.cam?.getVideoTracks()[0] ?? null;
     for (const peer of this.peers.values()) await this.sendVideo(peer.pc, track);
+    this.watchLinks();
     this.options.announce(true, this.micOn, this.camEnabled);
   }
 
@@ -233,21 +247,85 @@ export class P2pVoice implements Voice {
   }
 
   private async sendVideo(pc: RTCPeerConnection, track: MediaStreamTrack | null): Promise<void> {
-    const transceiver = pc.getTransceivers().find((t) => t.receiver.track.kind === 'video');
+    const transceiver = this.videoOf(pc);
     if (!transceiver) return;
     await transceiver.sender.replaceTrack(track).catch(() => {});
-    if (!track) return;
+    if (track) await this.tune(pc);
+  }
+
+  private videoOf(pc: RTCPeerConnection): RTCRtpTransceiver | undefined {
+    return pc.getTransceivers().find((t) => t.receiver.track.kind === 'video');
+  }
+
+  /** VC2: the room's camera step from the last voice list (how many get a copy, how many cameras are on). */
+  private groupLevel(): number {
+    const inVoice = this.members.filter((m) => m.voice);
+    return camGroupLevel(inVoice.filter((m) => m.id !== this.myId).length, inVoice.filter((m) => m.voice?.cam).length);
+  }
+
+  private lastGroup = -1;
+
+  /** VC2: sets what one friend gets of my camera (size, bitrate, frame rate) from the room's step and their link. */
+  private async tune(pc: RTCPeerConnection): Promise<void> {
+    const peer = [...this.peers.values()].find((p) => p.pc === pc);
+    const sender = this.videoOf(pc)?.sender;
+    if (!sender?.track) return;
+    const level = CAM_LEVELS[camLevelFor(this.groupLevel(), peer?.link.drop ?? 0)]!;
     try {
-      const params = transceiver.sender.getParameters();
-      if (params.encodings?.length) {
-        params.encodings[0]!.maxBitrate = CAM_MAX_BITRATE;
-        params.encodings[0]!.maxFramerate = 15;
-        await transceiver.sender.setParameters(params);
-      }
+      const params = sender.getParameters();
+      const encoding = params.encodings?.[0];
+      if (!encoding) return;
+      if (encoding.maxBitrate === level.maxBitrate && encoding.scaleResolutionDownBy === level.scale && encoding.maxFramerate === level.maxFramerate) return;
+      encoding.maxBitrate = level.maxBitrate;
+      encoding.maxFramerate = level.maxFramerate;
+      encoding.scaleResolutionDownBy = level.scale;
+      await sender.setParameters(params);
     } catch {
       // Sınır konamadıysa tarayıcının kendi ayarı.
     }
   }
+
+  private linkTimer: ReturnType<typeof setInterval> | null = null;
+
+  /** VC2: while my camera is on, each friend's link is looked at every few seconds and their step follows it. */
+  private watchLinks(): void {
+    const on = this.joined && !!this.cam;
+    if (on && !this.linkTimer) this.linkTimer = setInterval(() => void this.checkLinks(), LINK_CHECK_MS);
+    if (!on && this.linkTimer) {
+      clearInterval(this.linkTimer);
+      this.linkTimer = null;
+    }
+  }
+
+  /** The link-reading part of the camera policy (`cam-links.ts`), loaded once my camera is on. */
+  private links: typeof import('./cam-links.ts') | null = null;
+
+  private async checkLinks(): Promise<void> {
+    this.links ??= await import('./cam-links.ts').catch(() => null);
+    const links = this.links;
+    if (!links) return;
+    const group = this.groupLevel();
+    for (const peer of [...this.peers.values()]) {
+      const sender = this.videoOf(peer.pc)?.sender;
+      if (!sender?.track || peer.pc.connectionState !== 'connected' || Date.now() - peer.upAt < LINK_WARMUP_MS) continue;
+      const sample = await links.sampleLink(sender);
+      if (!sample) continue;
+      const next = links.adaptLink(peer.link, sample, group);
+      const changed = next.drop !== peer.link.drop;
+      peer.link = next;
+      if (changed) await this.tune(peer.pc);
+    }
+  }
+
+  /** 🐞 Test Lab (VC2): each friend's video sender and the camera step they get now (measured in the lab's chunk). */
+  labSenders(): { id: string; sender: RTCRtpSender; level: number }[] {
+    const group = this.groupLevel();
+    return [...this.peers].flatMap(([id, p]) => {
+      const sender = this.videoOf(p.pc)?.sender;
+      return sender?.track ? [{ id, sender, level: camLevelFor(group, p.link.drop) }] : [];
+    });
+  }
+
 
   /** `listen`: join without a microphone (a TV): voices and cameras arrive, nothing is sent. */
   async join(mic = true, listen = false): Promise<void> {
@@ -302,6 +380,7 @@ export class P2pVoice implements Voice {
     this.away.clear();
     for (const ask of this.asks.values()) clearTimeout(ask.timer);
     this.asks.clear();
+    this.watchLinks();
     this.options.announce(false);
   }
 
@@ -318,6 +397,12 @@ export class P2pVoice implements Voice {
     this.myId = myId;
     this.members = members;
     if (!this.joined || !myId) return;
+    // VC2: more or fewer people / cameras: every friend's copy of my camera follows the room's step.
+    const group = this.groupLevel();
+    if (group !== this.lastGroup) {
+      this.lastGroup = group;
+      if (this.cam) for (const peer of this.peers.values()) void this.tune(peer.pc);
+    }
     const inVoice = new Set(members.filter((m) => m.voice && m.id !== myId).map((m) => m.id));
     for (const memberId of [...this.peers.keys()]) {
       if (inVoice.has(memberId)) {
@@ -469,7 +554,7 @@ export class P2pVoice implements Voice {
 
   private peer(memberId: string, c: string | null): Peer {
     const pc = new RTCPeerConnection({ iceServers: ICE });
-    const peer: Peer = { pc, pending: [], failed: false, c, created: Date.now(), watchdog: null };
+    const peer: Peer = { pc, pending: [], failed: false, c, created: Date.now(), watchdog: null, link: { drop: 0, calm: 0 }, upAt: 0 };
     this.peers.set(memberId, peer);
     // VC2: a connection that never comes up (its offer or answer was lost) is rebuilt instead of waiting forever.
     peer.watchdog = setTimeout(() => {
@@ -513,6 +598,8 @@ export class P2pVoice implements Voice {
       if (this.peers.get(memberId) !== peer) return;
       const state = pc.connectionState;
       if (state === 'connected') {
+        peer.upAt ||= Date.now();
+        void this.tune(pc);
         if (peer.watchdog) clearTimeout(peer.watchdog);
         peer.watchdog = null;
         this.attempts.delete(memberId);

@@ -1,0 +1,1 @@
+- Cameras are sharper when only a few people are in voice: with two people your friend sees you at 640×480 instead of 320×240, stepping down automatically as more people or cameras join, and for a friend whose connection struggles.

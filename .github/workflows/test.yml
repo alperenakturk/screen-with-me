@@ -354,6 +354,11 @@ jobs:
       - name: Camera grid
         run: node scripts/harness/cam-grid/run.cjs http://localhost:8787
 
+      # Card VC2 part 2: camera sharpness per people count (2 → 640×480, 4 → 427×320, 6 → 320×240, each copy under its
+      # bitrate cap; with two people the friend receives more than 320 px). Prints each person's measured upload.
+      - name: Camera quality per people count
+        run: node scripts/harness/cam-quality/run.cjs http://localhost:8787
+
       # Card TG1: the Together card is compact while a side game's window lies over the side panel (1366 and 1920,
       # three side games, in and out of voice: Join voice and Share clear and working, the full card back after ✕).
       - name: Compact Together card beside a game
