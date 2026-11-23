@@ -102,6 +102,10 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   });
   check(a2.owner === 'none' && prompt.shown && /Join in/.test(prompt.text), 'Alex: leaving the place shows "The room is watching … Join in?"', { a2, prompt });
   // A real click, as a person's (it also lets the page play sound); the engine plays and seeks the new player itself.
+  // Join in mid-film (the room past its first seconds), the usual case. Within a video's first START_GRACE_S (4 s) the
+  // sync engine lets any fresh player start late on purpose (a new video's "start together" window); that window's
+  // behaviour belongs to the engine (sync-engine.test.ts), not to the frame.
+  await until(() => sam.page.evaluate(() => (document.querySelector('#player video')?.currentTime ?? 0) > 6), 15000);
   await alex.page.click('#frame-join-btn');
   const back = await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000);
   // Where the browser still refuses to start it, "Start watching" shows: pressed, as a person would.
