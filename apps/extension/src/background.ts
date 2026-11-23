@@ -69,7 +69,19 @@ interface Shell {
   closed: string[];
   /** Film sayfası reklam yönlendirmesiyle başka bir siteye gitti (film sitesine dönünce biter). */
   strayed: boolean;
+  /**
+   * Card EXT9-1: the address we sent this tab to (`site-go` / `navigate`) and, until this time, every address change
+   * is that address still arriving (a film site that moved to a new address redirects, often to another site). The
+   * overlay follows it instead of closing, and the site hears `via` so it knows this page is the room's page.
+   */
+  target: string | null;
+  arrivingUntil: number;
+  /** Where `target` landed (path compared, so the film site's own query / fragment changes keep it). */
+  landed: string | null;
 }
+
+/** Card EXT9-1: how long after we send a tab to an address its redirects still count as arriving there. */
+const ARRIVE_MS = 15_000;
 
 // Katman açılır açılmaz sayfanın tamamını kaplar (oda görünümü hemen gelsin); site deliği sonra bildirir.
 const START: ShellLayout = { mode: 'open' };
@@ -96,7 +108,28 @@ function newShell(tabId: number, roomId: string, site: string): Shell {
     allowTabsUntil: 0,
     closed: [],
     strayed: false,
+    target: null,
+    arrivingUntil: 0,
+    landed: null,
   };
+}
+
+/** Same origin and path (query and fragment ignored). */
+function samePathOf(a: string, b: string): boolean {
+  try {
+    const x = new URL(a);
+    const y = new URL(b);
+    return x.origin === y.origin && x.pathname === y.pathname;
+  } catch {
+    return false;
+  }
+}
+
+/** Card EXT9-1: this tab is on its way to `url` (we sent it there): redirects that follow are part of arriving. */
+function sendTo(shell: Shell, url: string): void {
+  shell.target = url;
+  shell.landed = null;
+  shell.arrivingUntil = Date.now() + ARRIVE_MS;
 }
 
 /** Adresin "sitesi": alan adının son iki parçası (www.ornek.com ve izle.ornek.com aynı site). */
@@ -111,17 +144,21 @@ function siteOf(url: string): string {
 // ---- Kalıcılık ----
 
 async function persist(): Promise<void> {
-  const saved = [...shells.values()].map(({ tabId, roomId, site }) => ({ tabId, roomId, site }));
+  const saved = [...shells.values()].map(({ tabId, roomId, site, target, landed }) => ({ tabId, roomId, site, target, landed }));
   await chrome.storage.session.set({ [SESSIONS_KEY]: saved });
 }
 
 async function restore(): Promise<void> {
   const { [SESSIONS_KEY]: saved } = await chrome.storage.session.get(SESSIONS_KEY);
   if (!Array.isArray(saved)) return;
-  for (const entry of saved as { tabId?: unknown; roomId?: unknown; site?: unknown }[]) {
+  for (const entry of saved as { tabId?: unknown; roomId?: unknown; site?: unknown; target?: unknown; landed?: unknown }[]) {
     if (typeof entry.tabId !== 'number' || typeof entry.roomId !== 'string') continue;
     const tab = await chrome.tabs.get(entry.tabId).catch(() => null);
-    if (tab) shells.set(entry.tabId, newShell(entry.tabId, entry.roomId, typeof entry.site === 'string' ? entry.site : siteOf(tab.url ?? '')));
+    if (!tab) continue;
+    const shell = newShell(entry.tabId, entry.roomId, typeof entry.site === 'string' ? entry.site : siteOf(tab.url ?? ''));
+    if (typeof entry.target === 'string') shell.target = entry.target;
+    if (typeof entry.landed === 'string') shell.landed = entry.landed;
+    shells.set(entry.tabId, shell);
   }
   if (shells.size !== saved.length) await persist();
 }
@@ -210,7 +247,10 @@ function pushLayout(shell: Shell, only?: number): void {
 
 async function pushPage(shell: Shell): Promise<void> {
   const tab = await chrome.tabs.get(shell.tabId).catch(() => null);
-  if (tab?.url) post(shell.port, shell.strayed ? { type: 'page', url: tab.url, strayed: true } : { type: 'page', url: tab.url });
+  if (!tab?.url) return;
+  // Card EXT9-1: `via` = the address we sent the tab to, while it is still on the page that address landed on.
+  const via = shell.target && shell.landed && samePathOf(tab.url, shell.landed) ? shell.target : null;
+  post(shell.port, { type: 'page', url: tab.url, ...(shell.strayed ? { strayed: true } : {}), ...(via ? { via } : {}) });
 }
 
 // ---- Film çerçeveleri ----
@@ -360,6 +400,7 @@ async function handleShell(shell: Shell, port: chrome.runtime.Port, message: She
       else {
         shell.site = siteOf(url.href);
         shell.strayed = false;
+        sendTo(shell, url.href);
       }
       void persist();
       await chrome.tabs.update(shell.tabId, { url: url.href }).catch(() => {});
@@ -561,7 +602,9 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   const roomId = go.roomId;
   void (async () => {
     await ready;
-    shells.set(tabId, newShell(tabId, roomId, siteOf(url.href)));
+    const shell = newShell(tabId, roomId, siteOf(url.href));
+    sendTo(shell, url.href);
+    shells.set(tabId, shell);
     // Çerçeveler bağlanmadan önce "oda var" yazılmış olsun.
     await persist();
     sendResponse({ ok: true });
@@ -595,6 +638,20 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
   // Film sitesinden başka bir siteye gidildi. Oda görünümündeyken deliğe tıklamanın hemen ardındaysa bu bir reklam
   // yönlendirmesidir: katman kalkmaz, site "Bu sayfa seni başka siteye götürdü · Filme geri dön" der.
   // Değilse (adres çubuğu, bilerek gidilen link) katman kalkar.
+  // Card EXT9-1: still arriving at the address we sent the tab to: a redirect, even to another site (a film site
+  // that moved), is that address. The overlay follows it to the new site.
+  // A click on the film page ends arriving: what follows a click is the page's own doing (an ad redirect, a link).
+  if (info.url && /^https?:/.test(info.url) && Date.now() < shell.arrivingUntil && shell.lastClick < shell.arrivingUntil - ARRIVE_MS) {
+    shell.landed = info.url;
+    if (siteOf(info.url) !== shell.site) {
+      shell.site = siteOf(info.url);
+      void persist();
+    }
+    shell.strayed = false;
+    void pushPage(shell);
+    if (info.status === 'complete') probe(tabId);
+    return;
+  }
   if (info.url && /^https?:/.test(info.url) && shell.site && siteOf(info.url) !== shell.site) {
     const redirected = shell.layout.mode === 'full' && Date.now() - shell.lastClick < REDIRECT_MS;
     if (!redirected && !shell.strayed) {

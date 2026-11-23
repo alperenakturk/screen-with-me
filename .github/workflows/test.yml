@@ -210,6 +210,17 @@ jobs:
       - name: Block for me and Report
         run: node scripts/harness/safety/run.cjs http://localhost:8787
 
+      # Card EXT9-1b: the site against the previous release's extension (two real Chromiums: the highest v* tag's build
+      # and this one). A site <-> extension contract change that forgets EXT_COMPAT fails here, not for store users.
+      - name: Site against the previous release's extension
+        run: |
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=320x180:rate=10 -t 660 -c:v libvpx -b:v 100k -deadline realtime -cpu-used 8 /tmp/film.webm
+          (FILM_VIDEO=/tmp/film.webm node scripts/harness/embed/film-server.mjs > film-server.log 2>&1 &)
+          node scripts/harness/embed/prev-extension.mjs /tmp/ext http://localhost:8787
+          CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
+            node scripts/harness/embed/mixed.mjs /tmp/ext/prev /tmp/ext/now http://localhost:8787 ws://localhost:8787
+
       # Card R12 / BH5 / UX7: "Ask before letting people in", removed and refused people, and the kick question in our
       # own dialog (names the person, Esc keeps them, Enter removes them, Tab stays inside, never a native dialog).
       - name: Door, kick dialog and removed screen
