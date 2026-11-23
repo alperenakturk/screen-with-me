@@ -191,7 +191,7 @@ export function restartButton(texts: () => { label: string; title: string; text:
   button.addEventListener('click', async () => {
     const { confirmDialog } = await import('../ui/confirm.ts');
     const words = texts();
-    if (await confirmDialog({ icon: '↺', title: words.title, text: words.text, yes: words.yes })) reset();
+    if (await confirmDialog({ icon: '↺', title: words.title, text: words.text, yes: words.yes, danger: true })) reset();
   });
   return button;
 }
