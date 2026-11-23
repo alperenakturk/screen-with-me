@@ -516,15 +516,21 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
             choices: THEMES.map((topic) => ({ value: topic, label: t(`draw.cat.${topic}`) })),
             pick: (topic) => pickSetting({ topic: topic as DrawTopic }),
           },
+          // DG4: one row for how the game ends: after 1–3 rounds, or first to a score (a fourth row made the phone's
+          // lobby too tall: the games sweep then scaled it under 13 px text / 44 px targets).
           {
             label: t('draw.ends'),
-            value: s.target ?? 0,
+            value: s.target ? `t${s.target}` : `r${s.rounds}`,
             select: true,
-            choices: DRAW_TARGETS.map((n) => ({ value: n, label: n ? t('draw.endTarget', { n }) : t('draw.endRounds') })),
-            pick: (target) => pickSetting({ target: target as DrawTarget }),
+            choices: [
+              ...DRAW_ROUNDS.map((n) => ({ value: `r${n}`, label: t(n === 1 ? 'draw.endRounds1' : 'draw.endRounds', { n }) })),
+              ...DRAW_TARGETS.filter((n) => n).map((n) => ({ value: `t${n}`, label: t('draw.endTarget', { n }) })),
+            ],
+            pick: (v) => {
+              const n = Number(String(v).slice(1)) as never;
+              pickSetting(String(v)[0] === 'r' ? { target: 0, rounds: n } : { target: n });
+            },
           },
-          // Rounds only matter when the game ends after them.
-          ...(s.target ? [] : [{ label: t('draw.rounds'), value: s.rounds, choices: DRAW_ROUNDS.map((n) => ({ value: n, label: t('draw.roundsN', { n }) })), pick: (rounds: string | number) => pickSetting({ rounds: rounds as 1 | 2 | 3 }) }]),
         ],
         s.host === me || !host ? null : host.name,
       );

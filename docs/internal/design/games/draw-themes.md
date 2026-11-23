@@ -16,8 +16,8 @@ Owner, 23 Nov 2026: "like word-guessing party games, themes to pick; and set the
 - Several themes at once: not built (the card made it optional); an open question to the Planner.
 
 ## Target score
-- **Game ends:** "After the rounds" (default, as before: everyone draws 1–3 times) or "First to 500 / 1000 / 1500 /
-  2000 points". With a target the rounds row hides and the turns go round until, **at the end of a turn**, someone has
+- **Game ends** (one drop-down, which also holds the old Rounds row): "After 1 / 2 / 3 rounds" (default 2, as before)
+  or "First to 500 / 1000 / 1500 / 2000 points". With a target the turns go round until, **at the end of a turn**, someone has
   the target; the result card's line says "First to N points: game over!".
 - Typical turn (DG3 numbers): a fast guesser ≈ 150–200, the drawer ≈ 120 per guesser + 80 when all guessed, so 500 is
   about 3 turns for two players and 2000 a long evening game.

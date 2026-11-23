@@ -2043,8 +2043,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   game ends: `settings.target` / `state.target` ∈ `DRAW_TARGETS` (0 = after the rounds, the default; 500 / 1000 / 1500 /
   2000). With a target the turns go round without the rounds limit, and `nextRound` asks `drawTargetEnd` at every turn's
   end: someone ≥ target → `over` with `state.end = 'target'`; `DRAW_TARGET_MAX_TURNS` (40) turns → `'turns'`; by rounds
-  → `'rounds'`. Optional fields only (no protocol bump). The page: lobby rows Theme (drop-down), Game ends (drop-down),
-  Rounds (only when by rounds); the head shows the turn and, under it, a picked theme (not Mixed) and "first to N" (`.draw-theme`, at most 8.5em so the hint keeps its room); the
+  → `'rounds'`. Optional fields only (no protocol bump). The page: lobby rows Theme (drop-down) and Game ends (one drop-down:
+  after 1 / 2 / 3 rounds or first to N; the old Rounds row is in it, a fourth row made the phone's lobby too small); the head shows the turn and, under it, a picked theme (not Mixed) and "first to N" (`.draw-theme`, at most 8.5em so the hint keeps its room); the
   drawer's word pick names the theme; the result card's line starts with how it ended (`draw.endedTarget` /
   `draw.endedTurns`). The host's picks are remembered in this browser (`draw:picks`) and sent once when the same
   browser is the host of a new table's lobby (`restorePicks`). Test Lab `draw.theme <id>`, `draw.target <n>` (host, in
