@@ -261,6 +261,16 @@ jobs:
       - name: Shorts start time
         run: node scripts/harness/start-speed/run.cjs http://localhost:8787
 
+      # Card AP1: a browser that refuses to play with sound before the person has done something in the page (Chrome's
+      # strictest autoplay rule) must not stop the room: the invite link's Join plays with sound, a reload plays muted
+      # with "🔊 Tap for sound", one tap (or any click or key) brings the sound, and only a browser that refuses even a
+      # muted start gets the "Start watching" card. The full Chromium, because the headless shell ignores the rule.
+      - name: Muted start when the browser refuses sound
+        run: |
+          bash scripts/ci-test-video.sh sound
+          CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
+            node scripts/harness/autoplay/run.cjs http://localhost:8787 http://localhost:5300/sound.webm
+
       # Card VC2: 20 quick leave → rejoin rounds of voice with both cameras on (the CI flake where the friend's link
       # stayed "new/new" and the camera never came): both pictures move again within 10 s every round.
       - name: Voice leave and rejoin

@@ -194,6 +194,39 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     primed after 0.8 s ≈ 1.1 s, one never primed = the 1.5 s cap. Each tab records where a Short's player started
     moving (`measureSwitch` → `shortStart`, seconds, always on for Shorts; the ⏱ badge stays behind `?measure=1`):
     Test Lab `shorts.state` → `start` (0 = from its very start, null = not started yet).
+- **The muted start when the browser refuses sound (card AP1, 23 Nov 2026; owner: "why doesn't it start by itself,
+  does he really have to press?"):** browsers let a page play with sound only once the person has clicked, tapped or
+  pressed a key in it (Chrome's autoplay policy; a muted video is always allowed). Before this card every refusal
+  stopped that person's video behind the "Start watching" card, which the owner met too often on live.
+  **Measured** (real Chromium with `--autoplay-policy=document-user-activation-required`,
+  `scripts/harness/autoplay/run.cjs`): a fresh invite link never needs it (the name step's "Join" is the gesture, so
+  the video starts with sound); a **reload in the same tab** (the name step is skipped, `in:<room>`), the room opened
+  from a saved room, a tab the person left open and came back to, and the extension's `#back` are the cases that have
+  no gesture. The refusal belongs to the browser, not the player: every kind can meet it (file / HLS and the muted
+  fallback are checked in CI; iframe players — YouTube, Vimeo, Twitch, TikTok, SoundCloud — get the page's gesture
+  delegated through `allow="autoplay"`, and the Test Lab's pretend rule covers their engine path).
+  **What happens now:** `SyncEngine` option `mutedFallback` (the site; the extension keeps the old behaviour, the film
+  page's own video is not ours to mute): a `play()` that comes back `'blocked'` is tried **once more muted**
+  (`setMuted(true)`), so the video runs in step with the room, and `onAutoplayMuted(true)` shows the pill
+  `#sound-tap` ("🔊 Tap for sound" / "🔊 Ses için dokun", `soundTap`, `room.css .sound-tap`: top centre over the video,
+  clear of the player's own bar at the bottom, which would otherwise take the tap). One tap unmutes. Only a browser
+  that refuses even a muted start gets the old card (the sound setting is put back first). A player the person muted
+  themselves is never claimed (`isMuted()` is checked first), and the room is never told anything: both plays run
+  through `command('play')` and nothing is sent (`sync-engine.test.ts` "autoplay: card AP1").
+  **Every gesture counts** (`engine.gesture(unmute)`, `room.ts` `sawGesture`): one `pointerdown` / `keydown` listener
+  on the window (capture) brings the sound back to a muted start and asks a refused player again, so the name step,
+  "Join", any button, a chat line or a key is enough and we never ask for a press of our own. A press **inside** the
+  pill or the "Start watching" card is left to that button's own `click`: hiding it under the finger dropped the
+  release on the video behind it and the player's own bar paused the film for everyone (seen in the harness, and it
+  had been true of the "Start watching" card since SRC3-fix1). While my TV plays the film the player stays muted
+  (`mutedForTv` → `gesture(false)`: only the pill goes). A new player ends the muted state (`attach`).
+  **Test Lab** `player.autoplay`: `engineMuted` + `soundPill` in its report; the argument `refuse-sound` /
+  `refuse-all` makes the engine act as the browser's rule until the next gesture (`labRefuseAutoplay`, any player
+  kind), `block` is still the old one-off refusal. **Harness** `scripts/harness/autoplay/run.cjs` (CI job `e2e`,
+  "Muted start when the browser refuses sound"; the test file needs an **audio track** — `scripts/ci-test-video.sh
+  sound` — and the **full** Chromium, because the headless shell ignores the rule; it also checks the stand itself
+  first). Playwright's own `page.evaluate` runs **with** a user gesture, which would unlock the page: the harness
+  reads everything through a raw CDP `Runtime.evaluate` with `userGesture: false`.
 - **Everyone ready (`waiting.ts` + engine):** while the room plays, a client whose video has not advanced for 1.5 s
   sends `{t:'ready', ready:false}`; the server (`WaitTracker`) pauses the room as `SYSTEM` and broadcasts the
   `waiting` list. It resumes when everyone is ready or after at most 12 s; the same person cannot make the room wait
@@ -516,8 +549,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   from Vimeo's own bar; any player); `watchLoading` shows no "Loading the video…" while the prompt waits
   (`engine.isAutoplayBlocked()`). Test Lab `player.autoplay` (reads prompt / loading note / engine state; `block` acts
   as a refusal, `engine.labBlockAutoplay`); harness `scripts/harness/vimeo-autoplay/run.cjs` (CI job `site`: slow
-  start, refusal + one click + later seeks, play from Vimeo's bar, the lab command). No muted-autoplay fallback (none
-  of our players has one; YouTube neither). **Letterbox (part 2):** our pages are `color-scheme: dark`; a light,
+  start, refusal + one click + later seeks, play from Vimeo's bar, the lab command). Since card AP1 a refusal is first
+  retried **muted** on every site player (see "The muted start when the browser refuses sound"). **Letterbox (part 2):** our pages are `color-scheme: dark`; a light,
   transparent embed (Vimeo's default `transparent=1`) in a dark-scheme frame gets an opaque white canvas from Chrome
   (white side bars on a 4:3 video). `room.css` `.slot iframe { color-scheme: light }` makes every player frame either
   transparent over our `#000` or dark; `player.autoplay` reports `frame: {host, scheme}`; harness

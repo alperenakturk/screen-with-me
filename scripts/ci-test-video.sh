@@ -22,6 +22,12 @@ fi
 
 mkdir -p /tmp/vid
 [ -s /tmp/vid/video.webm ] || "$ffmpeg_bin" -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -t 120 -c:v libvpx -b:v 300k -g 24 -keyint_min 24 /tmp/vid/video.webm
+# Card AP1, with the argument `sound`: a second file WITH AN AUDIO TRACK, at http://localhost:5300/sound.webm. A video
+# without sound is always allowed to start by itself, so only this one can test the browser's autoplay rule.
+if [ "${1:-}" = "sound" ] && [ ! -s /tmp/vid/sound.webm ]; then
+  "$ffmpeg_bin" -loglevel error -f lavfi -i testsrc2=size=320x180:rate=10 -f lavfi -i sine=frequency=440:sample_rate=48000 \
+    -shortest -t 300 -c:v libvpx -b:v 100k -g 10 -deadline realtime -cpu-used 8 -c:a libopus -b:a 24k /tmp/vid/sound.webm
+fi
 if ! curl -sf -o /dev/null http://localhost:5300/video.webm; then
   (node "$(dirname "$0")/harness/video-server.mjs" /tmp/vid 5300 > /dev/null 2>&1 &)
   for _ in $(seq 1 20); do curl -sf -o /dev/null http://localhost:5300/video.webm && break; sleep 0.5; done
