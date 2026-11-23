@@ -1010,20 +1010,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   each friend's connection gets its own encoding (simulcast would add nothing): `P2pVoice.tune` sets
   `scaleResolutionDownBy`, `maxBitrate` and `maxFramerate` from `packages/shared/src/cam-quality.ts`. The room's step
   `camGroupLevel(others in voice, cameras on)`: L0 640×480 900 kbit/s 24 fps (two people) · L1 640×480 600 kbit/s 20 fps
-  (three) · L2 427×320 400 kbit/s 15 fps (four or five, or 3–4 cameras) · L3 320×240 280 kbit/s 15 fps (six or more, or
-  5+ cameras; what every camera sent before) · L4 240×180 150 kbit/s 12 fps (only a weak link). Re-tuned when the voice
-  list changes the step and when a link comes up. Each person's camera traffic, every link healthy and all cameras on:
-  2 people 0.9 Mbit/s up and down, 4 people 1.2, 6 people 1.4 (= before), more people `(n−1) × 280` as before
-  (`camTraffic`, unit-tested). Measured in the cloud container (fake camera, the encoder settles below its caps):
-  2 → 525 kbit/s up, 4 → 728, 6 → 536. **Weak links:** while my camera is on, every 5 s each link older than 15 s
-  (the browser's estimate ramps up first) is read (`cam-links.ts`, a lazy chunk loaded once the camera is on:
-  remote-inbound `fractionLost`, the nominated pair's `availableOutgoingBitrate`, outbound `qualityLimitationReason`):
-  losses over 8 %, an estimate under 70 % of the step's cap or a `cpu` hold step that friend one down at once (at most
-  two, never past L4); three calm looks in a row (losses under 2 %, the estimate 1.5× the next step's cap) step back up.
-  The `bandwidth` hold is ignored (reported on every new link while the estimate ramps up; the browser already shrinks
-  the picture for it). Test Lab `cam.quality` (📊, `ui/voice-lab.ts`, lazy): per friend the step, the size asked and
-  really sent, fps, kbit/s sent against the cap, plus the same as JSON. Harness `cam-quality` (rooms of 2 / 4 / 6, every
-  friend's step, sent size and cap; the friend receives > 320 px with two people; prints the measured uploads; `checks` job, `site` is at its time limit).
+  (three) · L2 480×360 400 kbit/s 15 fps (four or five, or 3–4 cameras) · L3 480×360 280 kbit/s 15 fps (six or more, or
+  5+ cameras) · L4 480×360 180 kbit/s 12 fps (only a weak link). **CAM7 floor (owner, 23 Nov 2026, "never go below 480p
+  or 360p"):** no step is smaller than `CAM_FLOOR` 480×360 (4:3) or slower than `CAM_MIN_FPS` 12 — more people or a
+  weak link lower the frame rate and bitrate, not the size. Re-tuned when the voice list changes the step and when a
+  link comes up. Each person's camera traffic, every link healthy and all cameras on: 2 people 0.9 Mbit/s up and down,
+  4 people 1.2, 6 people 1.4 (= before), more people `(n−1) × 280` as before (`camTraffic`, unit-tested). **Weak
+  links:** in voice, every 5 s each link older than 15 s (the browser's estimate ramps up first) is read (`cam-links.ts`,
+  a lazy chunk: remote-inbound `fractionLost`, the nominated pair's `availableOutgoingBitrate`, outbound
+  `qualityLimitationReason`): losses over 8 %, an estimate under 70 % of the step's cap or a `cpu` hold step that friend
+  one down at once (`MAX_DROP` 4, down to L4); at L4 still weak (CAM7) the copy **pauses** (`LinkState.paused` →
+  `encoding.active = false`: the friend keeps my last frame, frozen, their picture unchanged below 360p); three calm
+  looks in a row (losses under 2 %, the estimate 1.5× the step's cap) start it again, then step back up. The `bandwidth`
+  hold is ignored (reported on every new link while the estimate ramps up; the browser already shrinks the picture for
+  it). **CAM7 notice:** a small "📶 weak connection" chip (`.cam-weak`, `voice.weakMine` / `voice.weakFriend`) shows on
+  a tile — my own when most of my copies struggle (`me`), a friend's when their camera reaches me badly (`sampleInbound`,
+  `inboundWeak`: > 8 % of its packets lost or no new frame), never a friend's while mine shows; on after one weak look,
+  off after three calm looks (~15 s, `stepNotice`). `P2pVoice.onLinkNotice(me, weak[])` drives it; `linkNotice()` reads
+  it. Test Lab `cam.quality` (📊, `ui/voice-lab.ts`, lazy): per friend the step, the size asked and really sent, fps,
+  kbit/s sent against the cap, plus the same as JSON; `cam.weak [me|friend|off]` fakes the chip. Harness `cam-quality`
+  (rooms of 2 / 4 / 6 / 8, every friend's step and that no copy is under 480×360; the friend receives > 320 px with two
+  people; the `cam.weak` chip on the right tile; prints the measured uploads; `checks` job, `site` is at its time limit).
   Since QUOTA1a "last message" means the later of `seen` and the runtime's last free-keepalive answer (`heardAt`, below).
 - **Durable Objects and their migrations** (`apps/server/wrangler.jsonc`; all SQLite-backed, a new class = a new
   migration tag, never an edited one): `v1` `Room` (`ROOMS`), `v2` `Game` (`GAMES`), `v3` `Draw` (`DRAWS`), `v4` `Quiz`
@@ -2199,6 +2206,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   page sees (`endings` counter), so a rematch started before its next step is left alone (it used to skip the new
   game's questions too: quiz-click's rematch check failed now and then in CI). quiz-click checks no skip is sent after
   the end and the rematch stays on question 1.
+  **QZ8: Quiz in the video's place on a computer or tablet (23 Nov 2026).** In fill mode (`#game-stage.fill`) the
+  question and the answers grow with the card (`cqh`); the longest questions (TR at 1366, tablets) ran past the card and
+  `refit` shrank the whole game (≈ 10 px at 1366, ≈ 6 px on tablets). quiz.ts `fitCard` (after every render and on a
+  `ResizeObserver` of `#quiz-body`): in fill mode outside the lobby it tries `.quiz-main.qz-s1` … `qz-s3` (quiz.css
+  "QZ8": a smaller question, lower answer buttons; at the last step 15 px text, 44 px buttons) until the card no longer
+  overflows. The trial classes are not watched by stage.ts; the step it settles on is written to `data-squeeze`, which
+  stage.ts's `MutationObserver` watches, so `refit` runs again with the card fitted. Stub the referee (Quiz only) sits
+  in the card's top left (`.quiz-main > .rf`, 32 px, the bubble to his right; over "Question 3/10", no control there);
+  `Referee.hide()` puts his line away when the game reaches the lobby / podium (the result card) or a new question starts. `podium()` (ui.ts):
+  equal scores share a step (place = 1 + players above), so a 0–0 tie is two gold steps of one height. stage.ts
+  `fitHeadLabels`: the head goes icons-only when the name would need its own row (no two-row head in the video's
+  place); "· started by Robin" cut beside the words says "· Robin" (`data-full` / `data-short` on
+  `.game-stage-title-by`, widths measured on a canvas so the text changes only when it must) and keeps the words (QA2);
+  when even that is cut it goes (GN2's first look: words before the opener). Test Lab `quiz.long`; games sweep `quizLong` runs in CI
+  at laptop, tabland and tabup (EN + TR, step "Quiz's longest questions" in the game-windows job: games-more is at its 20 min). quiz-guess: the eight fake players' sockets
+  join again when one closes or still connects after 3 s, and the reveal table is read once the window has settled.
+  (Local runs: start `wrangler dev` with `SWM_LOCAL_UNPACED:1`, as CI does: back-to-back runs otherwise hit the 60 per
+  minute connection limit and look like flakes.)
 - **Players thrown out of tables (card GD1, 19 Nov 2026):** three causes found and fixed. (1) **The room's "at
   this table" mark** lives on the room connection's attachment (`{t:'at', table}`, `setAt`); a new room connection
   (a deploy, a phone wake, a Wi-Fi switch) started without it, and the client re-sent it only when it reopened the
@@ -3184,7 +3209,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   extension (Firefox / Safari / phones too). A page can't read or control another site's video, so sync is by hand.
   Extension users see no change (`#external-ext`, the overlay). **Adding:** `#ext-dialog` offers 🧩 Get the extension
   and **🪟 Watch in a window** (`#ext-window`, was "Add anyway"): it adds the item and, in the same click (pop-up
-  rules), opens the film window when it plays now (`pendingUrl`; the chunk is preloaded when the dialog opens).
+  rules), opens the film window when it plays now (`pendingUrl`; the chunk is preloaded when the dialog opens). **Slow
+  network (card HW1):** a click that beats the chunk opens the blank window in the click (`ui/film-window.ts`
+  `openBlankFilmWindow`, the window's name and shape, outside the chunk) and, once the chunk arrives,
+  `openFilmWindow(url, pre)` cuts its opener and sends it to the film (a chunk that fails closes it); no lost click.
+  Test Lab `hand.window` (`chunk` loaded, `waits`: a click is waiting).
   **Film window** (`openFilmWindow`): `window.open('', 'sidelit-film-<hash of the url>', 'popup,width=⅔ availWidth,
   height=availHeight,left,top')` (phones: a tab), then, when it's our blank window, `opener = null` (the film site
   can't navigate the room tab) and `location = url`; only http(s). Once the opener is cut the room may neither navigate
@@ -3210,7 +3239,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   overlay iframe). The room page's budget kept it out of `talk-window.ts`. **Tests:**
   `hand-sync.test.ts`, e2e `hand.mjs` (3 people, ids not keys, one countdown, typed time, lock, reconnect, late
   joiner, new item), harness `hand/run.cjs` (dialog → window with `opener` null, 3 of 3, 3-2-1, pause, fit at 1366 /
-  1920 / phone, the floating remote), Test Lab `hand.state` / `hand.ready` / `hand.start` / `hand.pause` and 🧪
+  1920 / phone, the floating remote, HW1: a click before the chunk on a slow network still opens the window), Test Lab `hand.state` / `hand.ready` / `hand.start` / `hand.pause` and 🧪
   scenario `handSync` ("Hand-sync room": two fake friends, a film page, ready, start, pause).
 - **Simpler room (0.9.93.13, card 6, owner's picks C + D):** `ui/room-more.ts` `roomMoreItems` = the room's "⋯ More"
   list (games (phones), film time (host), save, recap, shortcuts (computer), sync test (dimmed while something plays),
@@ -3260,6 +3289,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     to its writer "You deleted a message" (`chat.deletedMine`, QA4) / "Alex (host) deleted Sam's message", not a `.chat-line`, so unread counters skip it) and breaks bubble grouping.
     Test Lab `chat.delete` (deletes my newest message, no question). e2e `chat-delete.mjs`; harness
     `scripts/harness/chat-delete` (CI `site`); shots screen `chat-delete`.
+  - **Switching tables from the hall (card GN2, 23 Nov 2026):** a table game's card in the hall goes through stage.ts
+    `pickTable(kind)`: with no table of mine open it is `openTable`; while a table I opened is open (the one I am at,
+    else the first with `by.id` = me) it asks in `confirmDialog` "You have a {game} table open. Close it and open
+    {next}?" (`hub.switchAsk`, `hub.switchAskText`, `hub.switchYes` "Close and open", `hub.switchNo` "Keep playing").
+    Yes sends `{t:'table', close}` for my table (it ends for everyone, as its "Close table" does: the opener ends a table
+    for the whole room) and then `openTable(kind)` (the new table opens in my frame, SLOT1); no changes nothing. A table
+    someone else opened never asks; side games switch without asking (`openSolo`); the lab's `games.open.<kind>` opens
+    directly. Test Lab `game.switch` (arg: a table kind, Quiz when empty; resolves `opened` / `kept` /
+    `closed-and-opened`). Harness `scripts/harness/game-switch` (CI `games`, EN + TR, Alex and Sam).
   - **A game table in the chat (card GN1, 21 Nov 2026):** a `tables` message with `opened` posts `li.chat-game`
     (`ui/chat.ts` `gameOpened`, a `Line` of kind `game`, local to the tab like activity lines and capped with them, but
     never hidden by "Hide activity"; it counts as unread except for the opener): the game's cover (`games/gallery.ts`
@@ -3730,7 +3768,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     there is pinned to typed closest-guess questions (`quiz.guess`) and measured during a question; the offline-chunk
     check waits for the reload's `load` and the room's welcome before pressing "?"; `snack-bar-3` waits for the rows and
     prints how its count was made when it fails; `hand` clicks "🪟 Watch in a window" once the lazily loaded hand-sync chunk is
-    there (before it, the click opens no window). `cam-laptop`'s rejoin failure (Sam's voice link stays `new/new` after a
+    there (since HW1 a click before it opens the window too; the harness checks that path separately). `cam-laptop`'s rejoin failure (Sam's voice link stays `new/new` after a
     quick leave → rejoin) is a product race in the voice code, not a wait: a voice follow-up card.
   - *A seek-safe test video (card CI6, 23 Nov 2026).* `scripts/ci-test-video.sh` makes the shared :5300/video.webm with
     a keyframe every second (`-g 24`) and serves it with `scripts/harness/video-server.mjs`, which answers byte ranges.

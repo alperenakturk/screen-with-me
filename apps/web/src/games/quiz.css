@@ -23,6 +23,24 @@
 #game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-option { min-height: clamp(56px, 24cqh, 150px); font-size: clamp(17px, 5cqh, 26px); padding: 8px 16px; }
 #game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-letter { width: 36px; height: 36px; font-size: 18px; }
 
+/* QZ8: the longest questions and answers step the card down until it fits the box (quiz.ts `fitCard`), so the stage
+   never shrinks the game for them: a smaller question, lower answer buttons; text never under 15 px, buttons 44 px. */
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s1 .quiz-body { gap: clamp(8px, 3cqh, 16px); }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s1 .quiz-question { font-size: clamp(18px, 6cqh, 30px); }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s1 .quiz-options:not(.quiz-pick) { gap: clamp(6px, 2cqh, 10px); }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s1 .quiz-option { min-height: clamp(48px, 16cqh, 110px); font-size: clamp(16px, 4.2cqh, 22px); }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main:is(.qz-s2, .qz-s3) { gap: 8px; }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s2 .quiz-body { gap: 8px; }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s2 .quiz-question { font-size: clamp(16px, 4.6cqh, 24px); }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s2 .quiz-options:not(.quiz-pick) { gap: 6px; }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s2 .quiz-option { min-height: 48px; font-size: 16px; padding: 6px 12px; }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s2 .quiz-letter { width: 30px; height: 30px; font-size: 16px; }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s3 { padding-block: 8px; }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s3 :is(.quiz-body, .quiz-options:not(.quiz-pick)) { gap: 4px; }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s3 .quiz-question { font-size: 15px; line-height: 1.2; margin: 0; }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s3 .quiz-option { min-height: 44px; font-size: 15px; line-height: 1.2; padding: 4px 10px; }
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-main.qz-s3 .quiz-letter { width: 28px; height: 28px; font-size: 15px; }
+
 /* ---- The lobby and the podium in a short box (an upright tablet's video's place, ≈ 590 × 300): tighter gaps, so the
    card fits at full size and no label falls under 13 px (games sweep `tabup`) ---- */
 @container game (max-height: 380px) {
@@ -100,3 +118,10 @@
   /* The medals stay inside the low steps (22 px medals hung over the settings box below; first look). */
   #game-stage.in-tab .quiz-page.draw-page.draw-lobby .quiz-intro .game-podium-step { font-size: 15px; line-height: 1; padding-bottom: 2px; }
 }
+
+/* ---- QZ8: Stub the referee in the card's top left, over "Question 3/10" (no control there; the jokers and the timer
+   stay free on the right), so he covers no player's chip and no button of the result card (first look, QZ7). ---- */
+.quiz-page .quiz-main { position: relative; }
+.quiz-page .quiz-main > .rf { top: 4px; left: 8px; right: auto; bottom: auto; flex-direction: row-reverse; align-items: center; }
+.quiz-page .quiz-main > .rf .rf-glow { width: 32px; height: 32px; }
+.quiz-page .quiz-main > .rf .rf-say { border-radius: 4px 12px 12px 12px; white-space: nowrap; }

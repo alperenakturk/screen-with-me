@@ -16,17 +16,31 @@ export interface CamLevel {
 /** What the camera is opened at (the sharpest step sends it whole). */
 export const CAM_CAPTURE = { width: 640, height: 480, frameRate: 24 } as const;
 
-/** Sharpest first. 3 is what every camera sent before VC2 (320×240, 280 kbit/s, 15 fps); 4 only for a weak link. */
+/**
+ * Sharpest first. Card CAM7 (owner, 23 Nov 2026: "never go below 480p or 360p, lower looks terrible"): no step is
+ * smaller than CAM_FLOOR (480×360). More people, or a struggling link, lower the frame rate and the bitrate instead;
+ * a link that cannot carry even the last step gets no video at all for a while (`LinkState.paused`: the friend keeps my
+ * last frame, frozen, with my face over it) rather than a smaller picture.
+ */
 export const CAM_LEVELS: readonly CamLevel[] = [
   { scale: 1, maxBitrate: 900_000, maxFramerate: 24 }, // 640×480: two people
   { scale: 1, maxBitrate: 600_000, maxFramerate: 20 }, // 640×480: three people
-  { scale: 1.5, maxBitrate: 400_000, maxFramerate: 15 }, // 427×320: four or five people, or 3–4 cameras
-  { scale: 2, maxBitrate: 280_000, maxFramerate: 15 }, // 320×240: six or more, or 5+ cameras
-  { scale: 8 / 3, maxBitrate: 150_000, maxFramerate: 12 }, // 240×180: a struggling link
+  { scale: 4 / 3, maxBitrate: 400_000, maxFramerate: 15 }, // 480×360: four or five people, or 3–4 cameras
+  { scale: 4 / 3, maxBitrate: 280_000, maxFramerate: 15 }, // 480×360: six or more, or 5+ cameras
+  { scale: 4 / 3, maxBitrate: 180_000, maxFramerate: 12 }, // 480×360: a struggling link (the floor)
 ];
 
-/** How many steps a weak link can go below the room's step. */
-export const MAX_DROP = 2;
+/** CAM7: the smallest picture any friend ever gets of my camera (360p, 4:3). */
+export const CAM_FLOOR = { width: 480, height: 360 } as const;
+
+/** CAM7: the lowest frame rate a step may ask for. */
+export const CAM_MIN_FPS = 12;
+
+/**
+ * How many steps a weak link can go below the room's step. CAM7: every step keeps the floor size, so a weak link may
+ * go down to the last one (only frame rate and bitrate fall) before its video pauses.
+ */
+export const MAX_DROP = 4;
 
 /**
  * The room's step for my camera: `others` = people in voice besides me (each gets a copy), `cams` = cameras on in
@@ -48,4 +62,9 @@ export interface LinkState {
   drop: number;
   /** Calm looks in a row (three bring a step back). */
   calm: number;
+  /**
+   * CAM7: weak even at the last step: this friend gets no video for now (their copy pauses on my last frame) instead of
+   * a picture under the floor. Three calm looks start it again.
+   */
+  paused?: boolean;
 }

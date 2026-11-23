@@ -538,6 +538,10 @@ jobs:
           # BH13-G: two people at a table, a reload and a network drop mid-game (a subset; locally every table).
           OFFLINE_CHUNK=1 BOARDS=dama,backgammon TABLES=sea,duel,poker,quiz node scripts/harness/games-pair/run.cjs http://localhost:8787
 
+      # GN2: the opener who picks another game in the hall is asked first; Close and open ends the old table for everyone.
+      - name: Switching tables from the games hall
+        run: node scripts/harness/game-switch/run.cjs http://localhost:8787
+
       # LH4: Last Heart's round table in the video's place (fills it, stays at its own size after the deal, the side
       # column, the bets as chips, a free window and back), laptop + upright tablet.
       - name: Last Heart round table
@@ -688,6 +692,11 @@ jobs:
         with:
           server: 'true'
           playwright: 'true'
+
+      - name: Quiz's longest questions on a laptop and tablets (EN + TR)
+        # QZ8: the bank's longest questions and answers in the video's place keep 13 px text and 24 px buttons (the card
+        # steps itself down, quiz.ts `fitCard`); the podium after them too. Here, not in games-more (its 20 min).
+        run: GAMES=quizLong SIZES=laptop,tabland,tabup GW_LANGS=none node scripts/harness/games-sweep/run.cjs http://localhost:8787
 
       # Card PROP: every game well proportioned in the video's place and the free window (laptop, desktop, tablet).
       - name: Game proportions

@@ -157,9 +157,27 @@ export function registerGamesLab(
   openSolo: (kind: SoloKind) => Promise<void>,
   send: (message: ClientMessage) => unknown,
   table: () => RoomGame | null = () => null,
+  switchTable?: (kind: RoomGameKind) => Promise<string>,
 ): () => void {
   return debugHooks.register('games', () => {
     const commands: LabCommand[] = [
+      {
+        // GN2 (owner, 23 Nov 2026): picking another game in the hall while my own table is open asks first.
+        id: 'game.switch',
+        title: { en: 'Games hall: pick another game while my table is open', tr: 'Oyun salonu: masam açıkken başka bir oyun seç' },
+        help: {
+          en: 'Picks a table game (a name such as "quiz", "sea"; Quiz when empty) as the games hall does. While a table I opened is open, the page asks "Close it and open …?": Close and open ends my table for everyone and opens the new one; Keep playing changes nothing. With no table of mine it just opens.',
+          tr: 'Bir masa oyununu (quiz, sea gibi bir ad; boşsa Bilgi yarışması) oyun salonundaki gibi seçer. Açtığım bir masa açıkken sayfa "Kapatıp … açalım mı?" diye sorar: Kapat ve aç masamı herkes için kapatıp yenisini açar; Oynamaya devam hiçbir şeyi değiştirmez. Masam yoksa doğrudan açar.',
+        },
+        tab: 'games',
+        where: IN_ROOM,
+        available: () => (switchTable ? true : { en: 'not in this room', tr: 'bu odada değil' }),
+        run: async (arg?: string) => {
+          const kind = (arg?.trim() || 'quiz') as RoomGameKind;
+          if (!ROOM_GAME_KINDS.includes(kind)) return { en: `no table game "${kind}"`, tr: `"${kind}" adında masa oyunu yok` };
+          return (await switchTable!(kind)) ?? '';
+        },
+      },
       ...ROOM_GAME_KINDS.map((kind): LabCommand => ({
         id: `games.open.${kind}`,
         title: { en: `Open a table: ${TABLE_NAMES[kind]?.en ?? kind}`, tr: `Masa aç: ${TABLE_NAMES[kind]?.tr ?? kind}` },

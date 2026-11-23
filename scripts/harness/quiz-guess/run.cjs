@@ -48,12 +48,27 @@ async function run(browser, label, options, lang, extra = 0) {
   check(!!(await until(async () => last && quizUrl)), `${label}: the Quiz table opens`);
   const others = [];
   const names = ['Sam', 'Alexandra Longname', ...['Kim', 'Lee', 'Max', 'Ana', 'Joe'].slice(0, extra)];
-  for (const name of names) {
+  const log = [];
+  const join = (name) => {
     const ws = new WebSocket(quizUrl);
+    ws.born = Date.now();
     ws.addEventListener('open', () => ws.send(JSON.stringify({ t: 'hello', v: 4, name, avatar: 'fox', lang })));
-    others.push(ws);
-  }
-  check(!!(await until(async () => last.players.filter((p) => p.online).length === names.length + 1)), `${label}: ${names.length + 1} players at the table`);
+    ws.addEventListener('close', (e) => log.push(`${name} closed ${e.code} ${e.reason}`));
+    ws.addEventListener('error', () => log.push(`${name} error`));
+    return ws;
+  };
+  for (const name of names) others.push(join(name));
+  // QZ8 (P6): sockets opened at once sometimes left one that never opened (1 in 5 locally, "8 players at the table",
+  // stuck connecting): a socket that closed, or still connects after 3 s, joins again.
+  check(!!(await until(async () => {
+    if (last.players.filter((p) => p.online).length === names.length + 1) return true;
+    others.forEach((ws, i) => {
+      const stuck = ws.readyState === WebSocket.CONNECTING && Date.now() - ws.born > 3000;
+      if (stuck) ws.close();
+      if (stuck || ws.readyState === WebSocket.CLOSED) others[i] = join(names[i]);
+    });
+    return false;
+  }, 20000)), `${label}: ${names.length + 1} players at the table`, JSON.stringify({ players: last?.players?.map((p) => [p.name, p.online]), sockets: others.map((w) => w.readyState), log }));
   await page.evaluate(() => window.__swmLab.run('quiz.guess'));
   await wait(300);
   await page.evaluate(() => [...document.querySelectorAll('#game-stage button')].find((b) => /start|başlat/i.test(b.textContent) && !b.disabled)?.click());
@@ -90,6 +105,18 @@ async function run(browser, label, options, lang, extra = 0) {
   });
   let table = null;
   let prev = '';
+  // QZ8 (P6): the game window first settles (its scale and the table's rows the same over three looks), then the table
+  // is read until it fits and holds still.
+  await page
+    .waitForFunction(() => {
+      const stage = document.querySelector('#game-stage');
+      const rows = [...document.querySelectorAll('#game-stage .quiz-gr-row')];
+      if (!stage || !rows.length) return false;
+      const sig = `${stage.style.getPropertyValue('--fit')}|${rows.map((r) => Math.round(r.getBoundingClientRect().bottom)).join(',')}`;
+      window.__qg = window.__qg?.sig === sig ? { sig, n: window.__qg.n + 1 } : { sig, n: 0 };
+      return window.__qg.n >= 2;
+    }, null, { timeout: 5000, polling: 150 })
+    .catch(() => {});
   await until(async () => {
     table = await readTable();
     const key = JSON.stringify(table);

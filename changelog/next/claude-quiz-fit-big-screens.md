@@ -1,0 +1,5 @@
+- Quiz on a computer or tablet: the longest questions and answers now fit the card at a readable size, instead of the whole game shrinking.
+- Quiz: Stub's little comment now sits in the card's top corner, so it never covers a player or the result card's buttons.
+- Quiz and Draw & Guess: players with the same score share a step on the podium.
+- Quiz: a tie now says "It's a tie! Play again to settle it."
+- The game window's title no longer cuts who started the table off mid-word: it shortens to their name, or leaves it to the tooltip, and the buttons keep their words.

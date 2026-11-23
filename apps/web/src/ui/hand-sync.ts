@@ -6,32 +6,23 @@
 // their overlay syncs the film itself. Rules and state: @swm/shared/hand-sync, the room's Durable Object.
 import { handPhase, type HandOp, type HandSync } from "@swm/shared/hand-sync";
 import type { QueueItem } from "@swm/shared/protocol";
-import { isPhone } from "../device.ts";
+import { openBlankFilmWindow } from "./film-window.ts";
 import { debugHooks } from "../debug-lab.ts";
 import { el } from "../dom.ts";
 import { lang, t } from "../i18n.ts";
 import { playSound } from "../sound.ts";
 
-/** The film window's name: a second "Open the film" reuses it instead of opening another. */
-const FILM_WINDOW = "sidelit-film";
-
 let filmWin: Window | null = null;
 /** The film page the window was opened for (R5-7). */
 let filmUrl: string | null = null;
 
-/** A short name part per film page (a window name: letters and digits only). */
-function nameOf(url: string): string {
-  let h = 0;
-  for (let i = 0; i < url.length; i++) h = (h * 31 + url.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
-}
-
 /**
  * Opens (or brings forward) the film window. Called only from a click. The window starts blank and same-origin, loses
  * its way back to us (`opener = null`: the film site can't navigate the room tab, reverse tab-nabbing), then goes to
- * the film. We keep the handle only to see it close and to focus it. Returns false when the browser blocked it.
+ * the film. We keep the handle only to see it close and to focus it. Returns false when the browser blocked it. `pre`:
+ * the blank window `openBlankFilmWindow` already opened in the click (HW1).
  */
-export function openFilmWindow(url: string): boolean {
+export function openFilmWindow(url: string, pre?: Window | null): boolean {
   // Only web pages (the server allows nothing else either): never a `javascript:` or `data:` address.
   if (!/^https?:\/\//i.test(url)) return false;
   // Security review 5, R5-7: only the window of *this* film page is brought forward. Once its `opener` is cut, this
@@ -45,18 +36,8 @@ export function openFilmWindow(url: string): boolean {
     }
     return true;
   }
-  // Computers: a real window, two thirds of the screen wide on its left (the room stays visible on the right).
-  // Phones: a tab (they have no windows).
-  const s = screen as Screen & { availLeft?: number; availTop?: number };
-  const features = isPhone()
-    ? ""
-    : `popup,width=${Math.round(s.availWidth * (2 / 3))},height=${s.availHeight},left=${s.availLeft ?? 0},top=${s.availTop ?? 0}`;
-  let w: Window | null = null;
-  try {
-    w = window.open("", `${FILM_WINDOW}-${nameOf(url)}`, features);
-  } catch {
-    w = null;
-  }
+  // HW1: the room may have opened the blank window already, in the click, while this chunk was still loading.
+  const w = pre && !pre.closed ? pre : openBlankFilmWindow(url);
   if (!w) return false;
   let blank = false;
   try {

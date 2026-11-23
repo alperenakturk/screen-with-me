@@ -367,6 +367,14 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     else videos.delete(memberId);
     renderCams();
   };
+  /** CAM7: is my own link weak now, and which friends' cameras reach me badly (their tile gets a "weak" chip). */
+  let myLinkWeak = false;
+  let weakFriends = new Set<string>();
+  const onLinkNotice = (me: boolean, weak: string[]) => {
+    myLinkWeak = me;
+    weakFriends = new Set(weak);
+    renderCams();
+  };
   /** Gelen seslerin ve kendi mikrofonumun ("me") seviyesi (WebRTC'nin ölçüsü gelmeyebilir). */
   const meter = new LevelMeter();
   let meteredMic: MediaStream | null = null;
@@ -468,6 +476,29 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
           const lab = await loadChunk(() => import('./voice-lab.ts'));
           if (!lab) throw labFail({ en: 'the test could not load', tr: 'test yüklenemedi' });
           return lab.camQuality(p2p!, (id) => members.find((m) => m.id === id)?.name ?? id);
+        },
+      },
+      {
+        // CAM7: fake the "weak connection" notice to see the chip. `cam.weak` / `cam.weak me` = my tile, `cam.weak friend`
+        // = the first friend's tile, `cam.weak off` = clear. The real notice comes from each link's own numbers.
+        id: 'cam.weak',
+        tab: 'status',
+        where: { en: 'in voice', tr: 'sesteyken' },
+        available: () => (camsBox.querySelector('.cam-tile') ? true : { en: 'turn a camera on first', tr: 'önce bir kamera aç' }),
+        run: (arg?: string) => {
+          const word = arg?.trim().toLowerCase() || 'me';
+          if (word === 'off') {
+            onLinkNotice(false, []);
+            return { en: 'weak notice cleared', tr: 'zayıf uyarısı kaldırıldı' };
+          }
+          const friend = members.find((m) => m.voice?.cam && m.id !== myId());
+          if (word === 'friend') {
+            if (!friend) throw labFail({ en: 'no friend with a camera on', tr: 'kamerası açık arkadaş yok' });
+            onLinkNotice(false, [friend.id]);
+            return { en: `“${friend.name}” shows the weak-connection chip`, tr: `“${friend.name}” zayıf bağlantı rozetini gösteriyor` };
+          }
+          onLinkNotice(true, []);
+          return { en: 'my tile shows “Your connection is weak”', tr: 'kutumda “Bağlantın zayıf” görünüyor' };
         },
       },
       {
@@ -713,6 +744,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       onRemoteVideo,
       onFailed: failed,
       onBlocked: blocked,
+      onLinkNotice,
     });
     return p2p;
   };
@@ -894,6 +926,14 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     box.querySelector('.cam-name')!.textContent = name;
     // The free layout remembers each camera's place by person (it survives reconnects).
     box.dataset.person = person;
+    // CAM7: a small "📶 weak connection" chip when my link (my tile) or this friend's camera reaching me is weak.
+    const weak = mine ? myLinkWeak : weakFriends.has(memberId);
+    let chip = box.querySelector<HTMLElement>('.cam-weak');
+    if (weak && !chip) box.append((chip = el('span', { class: 'cam-weak' })));
+    if (chip) {
+      chip.hidden = !weak;
+      if (weak) chip.textContent = mine ? t('voice.weakMine') : t('voice.weakFriend');
+    }
     return box;
   }
   /**

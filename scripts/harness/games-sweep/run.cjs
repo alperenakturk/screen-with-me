@@ -337,7 +337,8 @@ async function windowPasses(page, label, g, phone) {
       for (const game of pick('GAMES', Object.keys(GAMES))) {
         const g = GAMES[game];
         const label = `${size}/${lang}/${game}`;
-        // QZ7: the longest questions are a phone's worst case; a computer or tablet runs them only when named in GAMES.
+        // QZ7: the longest questions are a phone's worst case; a computer or tablet runs them only when named in GAMES
+        // (QZ8: CI's "Quiz's longest questions" step names them at laptop, tabland and tabup).
         if (g.long && !/^(iphone|pixel|small)/.test(size) && !process.env.GAMES) continue;
         const opened = await run(`games.open.${g.table ?? g.solo}`);
         if (opened.dir !== 'lab') {

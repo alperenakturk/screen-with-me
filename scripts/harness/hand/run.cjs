@@ -3,7 +3,8 @@
 // (no way back to the room: `opener` is null). Sam (1920×1080) and Kim (a phone) see the hand remote; all three press
 // ✅, Alex's "Ready: 3 of 3", Sam starts together (the 3-2-1 shows for everyone, then "started together"), Alex pauses
 // everyone at 1:02:15 (Kim reads it on the phone). The card fits its place without scrolling, targets ≥ 24 px, the floating
-// remote opens where the browser has it, nothing errors.
+// remote opens where the browser has it, nothing errors. Card HW1: on a slow network a click that beats the lazy
+// hand-sync chunk still opens the window.
 //
 //   built site on wrangler dev (CI):  node scripts/harness/hand/run.cjs http://localhost:8787
 const { chromium, devices } = require("playwright");
@@ -105,9 +106,8 @@ const fit = (page) =>
     (await alex.page.textContent("#ext-window")).includes("window"),
     'without the extension the dialog offers "🪟 Watch in a window"',
   );
-  // CI5 (main run 1957: "the film opens in a window of its own" failed): the window opens from the lazily loaded
-  // hand-sync chunk (room.ts `#ext-window`); a click before it has loaded opens none (the card's "Open the film" is the
-  // way then). Click once the chunk is there, as a person a moment later would.
+  // CI5 (main run 1957): the window opens from the lazily loaded hand-sync chunk (room.ts `#ext-window`). This click
+  // waits for the chunk (the usual path); the "slow network" part below clicks before it (card HW1).
   await alex.page
     .waitForFunction(() => performance.getEntriesByType("resource").some((e) => /\/assets\/hand-sync[-.]/.test(e.name)), null, { timeout: 10000 })
     .catch(() => {});
@@ -226,6 +226,47 @@ const fit = (page) =>
     await alex.page.click("#hand-open");
     await alex.page.waitForTimeout(500);
     check(alex.ctx.pages().length === 3, '"Show the film window" then brings that window forward (no third window)', alex.ctx.pages().length);
+  }
+
+  // ---- Card HW1: a slow network (every request of the hand-sync chunk held ~400 ms). Jo clicks "🪟 Watch in a
+  // window" at once, before the chunk is there: the window still opens (blank, in the click) and goes to the film. ----
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem("tipsSeen", "1");
+        localStorage.setItem("opt:autoInvite", "0");
+        localStorage.setItem("lang", "en");
+      } catch {}
+    });
+    await ctx.route(/\/assets\/hand-sync[-.]/, async (route) => {
+      // wait-ok: the throttled network itself.
+      await new Promise((r) => setTimeout(r, 400));
+      await route.continue();
+    });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(`${SITE}/r/${room}hw?debug=1`);
+    await page.fill("#name", "Jo");
+    await page.click("#name-form button.primary");
+    await page.waitForSelector("#chat-input", { state: "attached" });
+    await page.fill("#media-input", FILM);
+    await page.press("#media-input", "Enter");
+    await page.waitForSelector("#ext-dialog[open]");
+    const popupP = ctx.waitForEvent("page", { timeout: 8000 }).catch(() => null);
+    const before = JSON.parse((await page.evaluate(() => window.__swmLab.run("hand.window")))?.text?.replace(/^\S+\s/, "") || "{}");
+    await page.click("#ext-window");
+    const waits = JSON.parse((await page.evaluate(() => window.__swmLab.run("hand.window")))?.text?.replace(/^\S+\s/, "") || "{}");
+    check(before.chunk === false && waits.waits === true, "slow network: the click came before the hand-sync chunk (it waits for it)", { before, waits });
+    const win = await popupP;
+    if (win) await win.waitForURL(/terms/, { timeout: 8000 }).catch(() => {});
+    check(!!win && win.url().includes("terms"), "slow network: the window still opens and goes to the film", win?.url());
+    check(!!win && (await win.evaluate(() => window.opener)) === null, "slow network: the film page has no way back to the room (opener is null)");
+    const after = JSON.parse((await page.evaluate(() => window.__swmLab.run("hand.window")))?.text?.replace(/^\S+\s/, "") || "{}");
+    check(after.chunk === true && after.waits === false, "slow network: the chunk arrived, nothing waits", after);
+    check(errors.length === 0, "slow network: no page errors", errors.slice(0, 2));
+    await ctx.close();
   }
 
   // ---- The floating remote (Document Picture-in-Picture, where the browser has it) ----
