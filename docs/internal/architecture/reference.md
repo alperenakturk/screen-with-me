@@ -34,7 +34,7 @@ Each entry is a top-level bullet below; search for `- **<title>`.
 6. YouTube search
 7. TikTok
 8. Vimeo
-9. Podcasts
+9. Podcasts (removed, UI6d)
 10. Media kinds
 11. Extension rules
 12. Security
@@ -488,7 +488,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `site`, computer + phone: select-then-start, right edge / no backdrop, the friend's pill, pause, steer, stop). Shots:
   `feed-drawer`, `feed-window`, `feed-queue`.
 - **YouTube search (0.9.90.4, `packages/shared/src/youtube-search.ts`, Worker `src/youtube.ts`, site `ui/search.ts`):**
-  words instead of a link + Enter in the link box → `POST /api/youtube/search?hl` with the words as a form body `q` (since 0.9.96.20, security M6: never in the logged address; `wordsRequest`, `readWords`; podcasts search the same) (only on Enter, never while
+  words instead of a link + Enter in the link box → `POST /api/youtube/search?hl` with the words as a form body `q` (since 0.9.96.20, security M6: never in the logged address; `wordsRequest`, `readWords`; Vimeo and radio search the same) (only on Enter, never while
   typing). The Worker holds the key (`YOUTUBE_API_KEY`, a `production` environment secret; the deploy job uploads it with
   `wrangler deploy --secrets-file`; without it the answer is `{error:'off'}`, as locally and in CI), calls search.list
   (`type=video`, `videoEmbeddable`, 12 results) + videos.list for durations = 101 of the 10 000 free daily units
@@ -573,18 +573,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   countdown. Titles from Vimeo's oEmbed (`titles.ts`), title key `vm:<id>`. CSP `frame-src https://player.vimeo.com`.
   Privacy policy "Vimeo videos". Harness `scripts/harness/vimeo/run.cjs` (fake player, 12 checks); the real player is
   the owner's check.
-- **Podcasts (0.9.96.5, card P2):** words in the link box + Enter → the YouTube results' head has "🎧 Podcasts"
-  (`ui/search.ts` `podcast` option) → `ui/podcasts.ts` (lazy chunk, own texts, same row classes so arrows / Esc work):
-  shows from `GET /api/podcasts/search?q&hl` (Worker `podcasts.ts` → Apple's iTunes Search API, no key, country TR /
-  US, cached a day, `pod-search1`), a show's newest 30 episodes from `GET /api/podcasts/episodes?id` (Apple lookup →
-  the feed address from Apple's own answer, never from the page, so no SSRF; the feed read up to 4 MB, cached an hour,
-  `pod-episodes1`); only real calls count against `SEARCH_LIMIT`; a foreign `Origin` gets 403. Pure parsing in shared
-  `podcasts.ts` (`parseItunesSearch`, `parseItunesLookup`, `parseFeed`: a small RSS reader, enclosure of an audio type,
-  titles decoded, `itunes:duration`). An episode is `{kind:'html5', url, poster}` (`poster` optional, no version bump,
-  only `https://*.mzstatic.com`, `PODCAST_ART`; the html5 player shows it as the video's poster), sent with the title
-  "show · episode" (the server now keeps a client title for film pages and these). CSP `img-src` + `*.mzstatic.com`
-  (`media-src` was already open). Privacy policy "Podcasts", help page. Tests: unit `podcasts.test.ts`, e2e
-  `podcasts.mjs`, harness `scripts/harness/podcasts/run.cjs` (11, stand-in answers + a generated WAV).
+- **Podcasts (card P2, 0.9.96.5 → removed by card UI6d, owner 23 Nov 2026: "not needed now"):** the "🎧 Podcasts"
+  button on YouTube results, the ⠿ picker's 🎙 Podcasts tile, `ui/podcasts.ts`, the Worker's `/api/podcasts/search` and
+  `/api/podcasts/episodes` (`apps/server/src/podcasts.ts`), shared `podcasts.ts` (+ its unit test), e2e `podcasts.mjs`
+  and harness `podcasts` are gone, with their EN / TR texts. **Kept on purpose:** `{kind:'html5', url, poster}` (the
+  optional `poster`, only `https://*.mzstatic.com`, `POSTER` in `protocol.ts`; the html5 player shows it) and the CSP
+  `img-src *.mzstatic.com`, so an episode already in a saved queue or history still plays with its art; no protocol
+  change. Privacy policy "Podcast episodes" + a dated change line in both languages; help page; README.
 - **⠿ Sources picker (card SRC1, 0.9.97.136; card SRC2 "What are we watching?", 17 Nov 2026):** a ⠿ button after the
   link box (`#media-sources`, computer room and the phone's 🔍 Search tab, since `#media-form` moves there) and the
   empty room's "🔍 Search a video" (`#empty-sources` in step 2 on a computer, `#empty-search` on a phone after the
@@ -592,8 +587,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   checked by `check-game-text.mjs`) with `ui/sources.css`. Design: `docs/internal/design/source-picker.md` option A.
   - **Layout:** `#sources-pop.srcp` (`role=dialog`): a head (the theme's mascot, "What are we watching?"), a chip row
     (All · Videos · Shorts · Music · From a link, `aria-pressed`; the chip resets to All on each open; Games only
-    under All), a `role=list` grid of 12 `.sources-tile` buttons (`data-source`: youtube, shorts, videos, tiktok,
-    vimeo, podcasts, ytmusic, dailymotion, link, web, extension, games; our own glyph in an `--accent` ring + the
+    under All), a `role=list` grid of 11 `.sources-tile` buttons (`data-source`: youtube, shorts, videos, tiktok,
+    vimeo, ytmusic, radio, link, web, extension, games; UI6d took 🎙 Podcasts out; our own glyph in an `--accent` ring + the
     name + one line, never a brand logo), one dashed row `.srcp-subs` "🎬 Subscription services · Coming" (UI4: no
     service named; a press writes how it will work in the status line), a status line and ✕ last in the Tab order.
     UI4: the block is centred in its place (`justify-content: center`, head and rows ≤ 900 px wide; `sources.picker`
@@ -607,7 +602,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     of ours covers the YouTube player or a film; else → `video` (over `#theater`, 4 a row, ≤ 128 px tall tiles).
     The host gets `.srcp-host` (`position: relative`). Tiles shrink with `grid-auto-rows: minmax(…)`; a container
     query hides the line under the name, then shrinks the badge, so no size scrolls.
-  - **Tiles:** source tiles (YouTube, Vimeo, 🎙 Podcasts, Search the web) set the search source, `aria-pressed` + a ✓
+  - **Tiles:** source tiles (YouTube, Vimeo, 📻 Radio, Search the web) set the search source, `aria-pressed` + a ✓
     on the one in use, close, focus the box with "Type here: the search uses …". Actions: ♾ / ▶ feeds →
     `openFeed('shorts' | 'videos')` (SH2's window); ♪ TikTok → the SR2 door below; YouTube Music (CR2 is live) and
     Paste a link → close and focus the box with a paste hint; Any film page → `/extension.html` in a new tab; Games →
@@ -625,8 +620,6 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `readySkipped` (true: the room opened busy, or overlay / TV). Harness: `scripts/harness/keys` (SET1b block). The source sets the box's placeholder (`sources.ts` owns it; `#media-input` has no `data-i18n-placeholder`, `langchange` relabels).
   `room.ts` `searchWords` sends typed words where ⠿ points:
   - **YouTube:** today's `search.search` (unchanged).
-  - **🎙 Podcasts (SRC2):** `search.podcasts` → P2's `ui/podcasts.ts` list under the box (the same as its "🎧 Podcasts"
-    button on YouTube results).
   - **Vimeo:** `search.vimeo` → lazy chunk `ui/vimeo-results.ts` (own `TEXT`, checked by `check-game-text.mjs`, the
     YouTube rows' classes) → `POST /api/vimeo/search` (words in the body) → Worker `vimeo.ts`: Origin check,
     `normalizeQuery`, no `VIMEO_TOKEN` → `{error:'off'}`, a day's cache by the words, `SEARCH_LIMIT` for real calls,
@@ -656,12 +649,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   arrows + Esc focus return, ▶ Video feed, the Vimeo `video` vs the YouTube `side` placement (never over `#player`),
   🎮 Games). Shots: `sources`, `sources-youtube`, `sources-music`.
 - **Results rows (card SR2):** every results list under the link box (YouTube `ui/search.ts`, Vimeo
-  `ui/vimeo-results.ts`, podcast episodes `ui/podcasts.ts`) builds its rows with `ui/result-row.ts` `resultRow`: the
+  `ui/vimeo-results.ts`, radio stations `ui/radio.ts`) builds its rows with `ui/result-row.ts` `resultRow`: the
   row's `.search-main` button plays now (`'load'`, the list closes and the box empties; on a phone the Search tab goes
   back to the Room tab, `phone-room.ts`), and `.search-queue` "＋ Queue" / "＋ Sıraya" queues (`'enqueue'`; `room.ts`
   `addMedia(..., fromList)` keeps the box's words and the list open; the button reads "✓ Added" for 2 s). Arrow keys
-  still move between rows' `.search-main`; Tab reaches the queue button. A podcast show's row (`data-show`) only opens
-  its episodes. The list's styles are `ui/search-list.css`, loaded with the tiny `ui/search-list.ts` chunk on the first
+  still move between rows' `.search-main`; Tab reaches the queue button. The list's styles are `ui/search-list.css`, loaded with the tiny `ui/search-list.ts` chunk on the first
   search (room CSS budget); context rules (film page, Shorts view, phone tab) stay in `room.css`. Test Lab
   `search.results` (each row's title, play name, queue label and sizes). The Shorts bar's "＋ Add" search
   (`shorts-search.ts`) is a queue-only list and keeps one tap = queue.
@@ -720,8 +712,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   host) with one person forced onto hls.js and one native; a seek reaches the other.
 - **Web radio (card SRC3):** the ⠿ picker's 📻 Radio tile (source `radio`: typed words search stations; it holds the
   "Dailymotion · Coming" place until DM1, Planner 22 Nov 2026: 15 tiles don't fit the grid, so 🔗's line says "Video,
-  music or live link" for SoundCloud / Twitch / Kick) or "📻 Radio" on the link box's results (`search.ts` `radio`,
-  beside 🎧 Podcasts) → `ui/radio.ts` (lazy, own `TEXT`)
+  music or live link" for SoundCloud / Twitch / Kick) or "📻 Radio" on the link box's results (`search.ts` `radio`) → `ui/radio.ts` (lazy, own `TEXT`)
   → `POST /api/radio/search` (words in the body) → `apps/server/src/radio.ts` asks Radio Browser
   (`all.api.radio-browser.info/json/stations/search?name=…&hidebroken=true&order=clickcount`, keyless, `User-Agent:
   Sidelit/1.0`), cached 1 h per words, `SEARCH_LIMIT`. `packages/shared/src/radio.ts` `parseRadioBrowser` keeps https
@@ -873,7 +864,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `confirmDialog({ icon, title, text, yes, no?, extra?, focus? })` → `Promise<boolean>` (`.dialog-backdrop.confirm-backdrop`
   > `.confirm-dialog`, centred, themed; Esc / a click outside / Cancel = no; Enter outside a button or field = yes,
   a focused button answers by itself; Tab stays inside via `ui/dialog-focus.ts`; `no: false` → one OK button,
-  `role="alertdialog"`). The rarer ones live in the lazy chunk `ui/confirm-more.ts` (its own EN / TR `TEXT`;
+  `role="alertdialog"`; `danger: true` (card GC2a, 23 Nov 2026: owner thrown out of Quiz by mashed keys, Tab had
+  reached "Leave table" and the confirm opened on its yes) → opens on Cancel, Enter outside a button answers nothing,
+  a held (auto-repeat) Enter / Space presses nothing: used by the games' Leave table / Close table (`stage.ts` `sure`),
+  the hall's switch (`pickTable`) and Classics' end-match ask (`match.ts`)). The rarer ones live in the lazy chunk `ui/confirm-more.ts` (its own EN / TR `TEXT`;
   `confirm.ts` exports thin wrappers that load it): `noticeDialog(title)` replaces `alert()` (chat image / custom emoji
   errors); `copyTextDialog(title, text)` replaces `prompt()` (invite link when the clipboard is refused: a selected
   read-only field); `kickDialog(name)` = "Remove {name} from the room?" + what happens, used by the People tab and the
@@ -2374,7 +2368,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   five-letter forms we make from them, 2,056 answers; a guess must be seen ≥ 5 times and an answer ≥ 20 times in the
   OpenSubtitles frequency list, used offline as a filter only, `<lang>-keep.txt` the exceptions; how, sources and the
   eye review: `docs/internal/research/word-game.md` "Shipped lists"; `build-words.py --check` re-checks the shipped
-  lists against the sources and the rules):
+  lists against the sources and the rules; **GC2c, 23 Nov 2026:** Turkish guesses 7,657 → 9,210: Zemberek's
+  `non-tdk.dict` too, more forms (ablative, aorist, -ış, -ıp, -ıcı, possessive + case, negative / conditional verb
+  forms, the voicing + doubling fix ret → reddi), lemmas and forms from 3 uses (-cı / -ca forms still 5), no forms of
+  rude roots, hand picks `tr-guess-extra.txt`; English 7,925 → 7,934 (SCOWL 70 brought back FW1's odd words, so only
+  hand picks `en-guess-extra.txt`); answers, bands and categories unchanged (same daily words); `words.test.ts` "GC2c"):
   `WORDS` = all guesses glued together (five letters each), `ANSWERS` = base-36 positions in it (not plain text), our
   own picks of common words (no suffixes, no grim words). `words/blocked.ts` (LDNOOBW five-letter words + our excludes)
   is read only by `words.test.ts` (≥ 7,000 guesses, ≥ 2,000 answers, Turkish lower case, no blocked answer, odd
@@ -3337,7 +3335,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Yes sends `{t:'table', close}` for my table (it ends for everyone, as its "Close table" does: the opener ends a table
     for the whole room) and then `openTable(kind)` (the new table opens in my frame, SLOT1); no changes nothing. A table
     someone else opened never asks; side games switch without asking (`openSolo`); the lab's `games.open.<kind>` opens
-    directly. Test Lab `game.switch` (arg: a table kind, Quiz when empty; resolves `opened` / `kept` /
+    directly. **GC2a:** stage.ts notes why a game last left my screen (`noteExit`: Leave table, ✕ Back to video, the
+    table closed by someone, a side game opened, cinema mode / fullscreen / no room putting it away) and whether a key
+    or a pointer did it (with the focused button): `console.info('[game] off screen: …')` and Test Lab
+    `game.lastExit` (lab-tools.ts `registerWindowLab`). Harness `scripts/harness/quiz-keys` (CI `games`): Leave table
+    asks on Cancel, a held Enter keeps the table, 600 random keys (no Tab; `TABS=1` adds it, `SEED=` repeats a run)
+    leave the Quiz on screen. Test Lab `game.switch` (arg: a table kind, Quiz when empty; resolves `opened` / `kept` /
     `closed-and-opened`). Harness `scripts/harness/game-switch` (CI `games`, EN + TR, Alex and Sam).
   - **A game table in the chat (card GN1, 21 Nov 2026):** a `tables` message with `opened` posts `li.chat-game`
     (`ui/chat.ts` `gameOpened`, a `Line` of kind `game`, local to the tab like activity lines and capped with them, but

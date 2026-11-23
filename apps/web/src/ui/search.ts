@@ -21,8 +21,8 @@ export function createSearch(
   pick: (id: string, title: string, mode: AddMode, short: boolean) => void,
   /** "📱 Shorts akışı": start the endless Shorts feed on these words (0.9.91). */
   feed?: (query: string) => void,
-  /** "🎧 Podcasts": the same words searched as podcasts (card P2; its list is a lazy chunk). */
-  podcast?: (media: Media, title: string, mode: AddMode) => void,
+  /** Any other media with a title (a Vimeo video, a radio station): played now or queued. */
+  pickMedia?: (media: Media, title: string, mode: AddMode) => void,
 ) {
   const panel = el('div', { class: 'search-results', id: 'search-results', role: 'region', hidden: '' });
   form.append(panel);
@@ -52,23 +52,8 @@ export function createSearch(
       });
       head.append(start);
     }
-    if (podcast && lastQuery) {
+    if (pickMedia && lastQuery) {
       const query = lastQuery;
-      const pods = el('button', { type: 'button', class: 'btn small-btn search-podcasts' }, t('searchPodcasts'));
-      pods.addEventListener('click', () => {
-        const mine = ++current;
-        void import('./podcasts.ts').then(({ showPodcasts }) => {
-          if (mine !== current) return;
-          showPodcasts(panel, query, x, (media, title, mode) => {
-            if (mode === 'load') {
-              close();
-              input.value = '';
-            }
-            podcast(media, title, mode);
-          });
-        });
-      });
-      head.append(pods);
       // Card SRC3: "📻 Radio": the same words as a station search (`radio.ts`, a lazy chunk).
       const stations = el('button', { type: 'button', class: 'btn small-btn search-radio' }, t('searchRadio'));
       stations.addEventListener('click', () => void radio(query));
@@ -143,11 +128,11 @@ export function createSearch(
 
   /**
    * Card SRC1: the same words searched on Vimeo (the ⠿ Sources picker): its list is a lazy chunk; a pick goes to
-   * `podcast`'s path (any media with a title). `done` gets the outcome ("off", "3 results", …).
+   * `pickMedia`'s path (any media with a title). `done` gets the outcome ("off", "3 results", …).
    */
   async function vimeo(raw: string, done: (result: string) => void): Promise<void> {
     const query = normalizeQuery(raw);
-    if (query === null || !podcast) return;
+    if (query === null || !pickMedia) return;
     lastQuery = raw.trim();
     const mine = ++current;
     await styles();
@@ -176,40 +161,17 @@ export function createSearch(
           close();
           input.value = '';
         }
-        podcast(media, title, mode);
+        pickMedia(media, title, mode);
       },
       () => mine !== current,
       done,
     );
   }
 
-  /** Card SRC2: the same words searched as podcasts when ⠿ points at 🎙 Podcasts (the list is P2's lazy chunk). */
-  async function podcasts(raw: string): Promise<void> {
-    const query = normalizeQuery(raw);
-    if (query === null || !podcast) return;
-    lastQuery = raw.trim();
-    const mine = ++current;
-    await styles();
-    const chunk = await loadChunk(() => import('./podcasts.ts'));
-    if (mine !== current || !chunk) return;
-    const x = el('button', { type: 'button', class: 'icon-btn search-close', title: t('searchClose'), 'aria-label': t('searchClose') }, '✕');
-    x.addEventListener('click', () => {
-      close();
-      input.focus();
-    });
-    chunk.showPodcasts(panel, query, x, (media, title, mode) => {
-      if (mode === 'load') {
-        close();
-        input.value = '';
-      }
-      podcast(media, title, mode);
-    });
-  }
-
   /** Card SRC3: the words searched as radio stations ("📻 Radio" on the results; a lazy chunk, `radio.ts`). */
   async function radio(raw: string): Promise<void> {
     const query = normalizeQuery(raw);
-    if (query === null || !podcast) return;
+    if (query === null || !pickMedia) return;
     lastQuery = raw.trim();
     const mine = ++current;
     await styles();
@@ -229,7 +191,7 @@ export function createSearch(
           close();
           input.value = '';
         }
-        podcast(media, title, mode);
+        pickMedia(media, title, mode);
       },
       () => mine !== current,
     );
@@ -269,5 +231,5 @@ export function createSearch(
     if (!panel.hidden && !form.contains(event.target as Node)) close();
   });
 
-  return { search, vimeo, podcasts, radio, close };
+  return { search, vimeo, radio, close };
 }

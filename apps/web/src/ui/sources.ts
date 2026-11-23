@@ -9,7 +9,7 @@ import type { Picker } from './sources-pop.ts';
 /**
  * Card SRC1: the ⠿ Sources button beside the link box (computer room and the phone's 🔍 Search tab) picks what typed
  * words search: YouTube (today's search), Vimeo (our Worker asks Vimeo; "not available yet" without the `VIMEO_TOKEN`
- * secret), 🎙 podcasts (card SRC2), 📻 radio stations (card SRC3) or the web (a new tab with one general search engine; back in the room a hint says
+ * secret), 📻 radio stations (card SRC3) or the web (a new tab with one general search engine; back in the room a hint says
  * to paste the link). Card SET1 (owner, 22 Nov 2026): the pick lasts for this page only; every room opens with
  * YouTube search (the old remembered `searchSource` key is removed). No in-page browser, no site list, no site filter:
  * Sidelit stays a neutral sync tool. Test Lab: `sources.state` (the source, Vimeo on or off, the last search).
@@ -20,8 +20,8 @@ import type { Picker } from './sources-pop.ts';
  * side panel's place while a YouTube video (or a film page) shows, or as a bottom sheet on a phone. Test Lab:
  * `sources.picker`, `sources.open`.
  */
-export type Source = 'youtube' | 'vimeo' | 'podcasts' | 'radio' | 'web';
-const SOURCES: readonly Source[] = ['youtube', 'vimeo', 'podcasts', 'radio', 'web'];
+export type Source = 'youtube' | 'vimeo' | 'radio' | 'web';
+const SOURCES: readonly Source[] = ['youtube', 'vimeo', 'radio', 'web'];
 /** Card SET1: the old remembered pick (before 22 Nov 2026), removed when a room opens. */
 const OLD_KEY = 'searchSource';
 /** One general search engine (the owner's pick: Google; no site filters). */
@@ -35,7 +35,6 @@ export function webSearchUrl(words: string): string {
 const TILE: Record<Source, { name: I18nKey; placeholder: I18nKey }> = {
   youtube: { name: 'sources.youtube', placeholder: 'mediaPlaceholder' },
   vimeo: { name: 'sources.vimeo', placeholder: 'sources.vimeoPlaceholder' },
-  podcasts: { name: 'sources.podcasts', placeholder: 'sources.podcastsPlaceholder' },
   radio: { name: 'sources.radio', placeholder: 'sources.radioPlaceholder' },
   web: { name: 'sources.web', placeholder: 'sources.webPlaceholder' },
 };

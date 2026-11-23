@@ -985,7 +985,10 @@ export function cleanChatText(x: unknown): string | null {
   return text.length > 0 ? text : null;
 }
 
-/** A podcast episode's cover art: only from Apple's image servers (the same rule as `podcasts.ts` `PODCAST_ART`). */
+/**
+ * A podcast episode's cover art: only from Apple's image servers. Card UI6d took the podcast search out; the optional
+ * field stays so a queue or history saved before still plays with its art (no protocol change).
+ */
 const POSTER = /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/[^\s"'<>]{1,500}$/;
 
 export function cleanMedia(x: unknown): Media | null {

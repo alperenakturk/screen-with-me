@@ -155,8 +155,6 @@ const constant = (file, name) => Number(new RegExp(`const ${name} = ([\\d_ *]+);
       usage: n('packages/shared/src/yt-usage.ts', 'USAGE_DAYS'),
       ytCache: n('apps/server/src/youtube.ts', 'RESULT_TTL_S') / 3600,
       tiktok: n('apps/server/src/tiktok.ts', 'RESULT_TTL_S') / 86_400,
-      podSearch: n('apps/server/src/podcasts.ts', 'SEARCH_TTL_S') / 3600,
-      podEpisodes: n('apps/server/src/podcasts.ts', 'EPISODES_TTL_S') / 3600,
     };
     const same = ['draw', 'quiz', 'poker'].every((f) => n(`apps/server/src/${f}.ts`, 'EMPTY_TTL_MS') / 3_600_000 === nums.game);
     check(same, 'privacy: every game object keeps its data as long as the one the policy names', nums.game);
@@ -169,7 +167,6 @@ const constant = (file, name) => Number(new RegExp(`const ${name} = ([\\d_ *]+);
         `for ${nums.admitted} hours that the host let`, `at most ${nums.tv}\n            hours`.replace(/\s+/g, ' '), `valid for ${nums.tvCode}\n            minutes`.replace(/\s+/g, ' '),
         `deleted ${nums.game} hours after the last\n            player leaves`.replace(/\s+/g, ' '), `after ${nums.move} minutes or once used`,
         `kept ${nums.usage} days`, `up to ${nums.ytCache} hours by the\n            words`.replace(/\s+/g, ' '), day(nums.tiktok, true),
-        nums.podSearch === 24 ? 'a day for searches' : `${nums.podSearch} hours for searches`, nums.podEpisodes === 1 ? 'an hour for\n            episodes'.replace(/\s+/g, ' ') : `${nums.podEpisodes} hours for episodes`,
       ],
       tr: [
         `son ${nums.chat} mesajı`, `(en fazla ${nums.images}; bir resim mesajından bir gün sonra, kayıtlı odada bir hafta sonra silinir)`, `odada en fazla ${nums.emojis}`, `${nums.empty} saat sonra`, `${nums.saved}\n          gün sonra`.replace(/\s+/g, ' '),
@@ -177,7 +174,6 @@ const constant = (file, name) => Number(new RegExp(`const ${name} = ([\\d_ *]+);
         `en fazla ${nums.title} gün`, `(${nums.memberIds} saat tutulur)`, `${nums.admitted} saat hatırlansın`, `en fazla ${nums.tv} saat`,
         `${nums.tvCode} dakika\n            geçerlidir`.replace(/\s+/g, ' '), `son oyuncu çıktıktan ${nums.game} saat sonra silinir`, `kod ${nums.move} dakika sonra`,
         `${nums.usage} gün tutulur`, `en fazla ${nums.ytCache} saat tutulur`, day(nums.tiktok, false),
-        nums.podSearch === 24 ? 'aramalarda bir gün' : `aramalarda ${nums.podSearch} saat`, nums.podEpisodes === 1 ? 'bölümlerde bir saat' : `bölümlerde ${nums.podEpisodes} saat`,
       ],
     };
     const ids = {};

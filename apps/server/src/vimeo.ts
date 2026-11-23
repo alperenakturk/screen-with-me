@@ -7,7 +7,7 @@ import { parseVimeoSearch, vimeoSearchUrl, type VimeoAnswer } from '@swm/shared/
  * site may embed. The `VIMEO_TOKEN` secret (an unauthenticated app token, scope `public`) stays in this Worker: it goes
  * only in the header of the call to api.vimeo.com and never into an answer, a log line or a cache key. Without the
  * secret the answer is `{error:'off'}` and the page says "not available yet". Answers are cached a day by the words;
- * only real calls count against `SEARCH_LIMIT` (shared with the YouTube and podcast searches).
+ * only real calls count against `SEARCH_LIMIT` (shared with the YouTube search).
  */
 const TIMEOUT_MS = 6000;
 const SEARCH_TTL_S = 24 * 3600;
