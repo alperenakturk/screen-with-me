@@ -3,6 +3,7 @@
 // bitmesi ve kelimenin açıklanması, sıranın sonraki çizene geçmesi.
 import { dropFor } from './drop.mjs';
 import { GameSocket } from './game-socket.mjs';
+import { drawPartners } from '../../packages/shared/src/games/draw-words.ts';
 const base = process.argv[2] ?? 'ws://localhost:8787';
 const game = 'draw' + Math.random().toString(36).slice(2, 8);
 
@@ -179,7 +180,13 @@ for (const [round, drawer, guesser] of [[1, eda, fat], [2, fat, eda]]) {
   ok(words.words.every((w) => /^[a-z ]+$/.test(w)), 'English words');
   drawer.send({ t: 'choose', index: 0 });
   await guesser.wait((m) => m.t === 'state' && m.phase === 'draw' && m.round === round, 'short draw');
-  guesser.send({ t: 'guess', text: words.words[0] });
+  // GC2e: in the second turn the guesser types the word in Turkish (its pair), and it counts.
+  const turkish = round === 2 ? drawPartners(words.words[0], 'en')[0] : undefined;
+  guesser.send({ t: 'guess', text: turkish ?? words.words[0] });
+  if (turkish) {
+    const right = await guesser.wait((m) => m.t === 'correct', 'turkish guess');
+    ok(right.rank === 1, `A guess in the other language counts ("${turkish}" for "${words.words[0]}")`);
+  }
   await guesser.wait((m) => m.t === 'state' && m.phase === 'reveal' && m.round === round, 'short reveal');
 }
 const end = await eda.wait((m) => m.t === 'state' && m.phase === 'over', 'over', ALARM_WAIT);

@@ -1068,7 +1068,7 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
   prestige.addEventListener('click', async () => {
     const stars = starsFor(game);
     if (blocked || stars < 1) return;
-    const yes = await confirmDialog({ icon: '🎬', title: t('newCinema'), text: t('newCinemaAsk', { stars, bonus: Math.round(STAR_BONUS * 100) }), yes: t('newCinemaYes') });
+    const yes = await confirmDialog({ icon: '🎬', title: t('newCinema'), text: t('newCinemaAsk', { stars, bonus: Math.round(STAR_BONUS * 100) }), yes: t('newCinemaYes'), danger: true });
     if (!yes || stopped || !newCinema(game)) return;
     playSound('snackCinema');
     persist();

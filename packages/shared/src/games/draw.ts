@@ -86,7 +86,7 @@ export type DrawClientMessage =
   /** Oyunu bitirip lobiye dön, puanları sıfırla. */
   | { t: 'reset' }
   /** Test Lab (DL3b): end the current phase now; only a local lab server acts on it. */
-  | { t: 'lab'; op: 'skip' }
+  | { t: 'lab'; op: 'skip' | 'guessOther' }
   | { t: 'ping' };
 
 export type DrawServerMessage =
@@ -186,7 +186,7 @@ export function parseDrawMessage(raw: string): DrawClientMessage | null {
       return text ? { t: 'guess', text } : null;
     }
     case 'lab':
-      return m.op === 'skip' ? { t: 'lab', op: 'skip' } : null;
+      return m.op === 'skip' || m.op === 'guessOther' ? { t: 'lab', op: m.op } : null;
     case 'start':
     case 'clear':
     case 'undo':

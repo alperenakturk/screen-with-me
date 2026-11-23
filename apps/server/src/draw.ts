@@ -11,7 +11,6 @@ import {
   DRAW_ROUND_MS,
   drawTargetEnd,
   isClose,
-  isCorrect,
   maskWord,
   parseDrawMessage,
   pickDrawWords,
@@ -28,7 +27,7 @@ import {
   type DrawServerMessage,
   type Stroke,
 } from '@swm/shared/games/draw';
-import { DRAW_WORDS, DRAW_WORD_SETS } from '@swm/shared/games/draw-words';
+import { DRAW_WORDS, DRAW_WORD_SETS, drawPartners, isCorrectEither } from '@swm/shared/games/draw-words';
 import { drawGuessPoints, drawerCredit, drawerPoints } from '@swm/shared/games/scoring';
 import type { Avatar } from '@swm/shared/protocol';
 import { RateLimiter } from './rate-limit.ts';
@@ -340,6 +339,12 @@ export class Draw extends DurableObject<Env> {
         // Test Lab (DL3b): the current phase ends now, on a local lab server only (`lab.ts`).
         this.lab ||= await labRemembered(this.ctx.storage, this.env);
         if (!this.lab) return this.sendTo(ws, { t: 'error', code: 'lab_off' });
+        // GC2e: I guess the word in the other language (a Test Lab hook for the cross-language match).
+        if (message.op === 'guessOther') {
+          const other = d.phase === 'draw' && d.word ? drawPartners(d.word, d.lang)[0] : undefined;
+          if (other) await this.guess(ws, key, other);
+          return;
+        }
         if (this.data.endsAt !== null) {
           this.data.endsAt = Date.now();
           await this.advance(this.data.endsAt);
@@ -438,12 +443,13 @@ export class Draw extends DurableObject<Env> {
     }
     // Çizen ve bilenler kendi aralarında yazışır (kelimeyi söylemesinler diye diğerlerine gitmez).
     if (key === d.drawer || d.guessed.includes(key)) {
-      if (isCorrect(text, d.word, d.lang)) return;
+      if (isCorrectEither(text, d.word, d.lang)) return;
       const insiders = new Set([d.drawer, ...d.guessed]);
       this.broadcast({ t: 'guess', from: person.pid, name: person.name, text, secret: true }, undefined, (k) => insiders.has(k));
       return;
     }
-    if (isCorrect(text, d.word, d.lang)) {
+    // GC2e: the word in the other language counts too ("kedi" for "cat").
+    if (isCorrectEither(text, d.word, d.lang)) {
       const rank = d.guessed.length + 1;
       const left = (d.endsAt ?? Date.now()) - Date.now();
       const points = drawGuessPoints(left, DRAW_ROUND_MS, rank, d.wrong[key] ?? 0);
