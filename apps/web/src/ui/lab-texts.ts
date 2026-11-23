@@ -65,6 +65,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Player: the radio station playing here', tr: 'Oynatıcı: burada çalan radyo istasyonu' },
     help: { en: 'Writes what plays here now and whether the station\'s stream is open (it opens when the room plays and closes on pause).', tr: 'Burada şu an ne oynadığını ve istasyonun akışının açık olup olmadığını kayda yazar (oda oynayınca açılır, durunca kapanır).' },
   },
+  'ext.filmHelp': {
+    title: { en: 'Film page: the "Not the film?" card', tr: 'Film sayfası: "Film bu değil mi?" kartı' },
+    help: { en: 'Writes whether the "Not the film?" card shows over the film, for which film it was closed, since when the film is open and whether a video was found. Only on the film page.', tr: '"Film bu değil mi?" kartının filmin üstünde görünüp görünmediğini, hangi film için kapatıldığını, filmin ne zamandır açık olduğunu ve video bulunup bulunmadığını yazar. Sadece film sayfasında.' },
+  },
   'pwa.state': {
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },

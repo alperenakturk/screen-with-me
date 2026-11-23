@@ -115,6 +115,7 @@ import { watchTogetherCompact } from './ui/together-compact.ts';
 import { REPORT_LINES } from '@swm/shared/feedback';
 import type { createTvRoom } from './ui/tv-room.ts';
 /** "Send feedback" (card 9): its own lazy chunk (texts, styles), so the room page stays within its size budget. */
+
 function openFeedbackDialog(opener: HTMLElement | null): void {
   void import('./ui/feedback.ts').then(({ openFeedback }) => openFeedback(opener));
 }
@@ -2824,21 +2825,28 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       homeButton.title = t('shellBack');
       labelPeek();
     });
-    // Film açıldı ama 10 sn'dir video bulunamadı: büyük ihtimalle önünde bir reklam/pencere var, düğmeyi öner.
-    let hinted = false;
+    // Card EXT9-2: "Not the film?" over the film's corner (ui/film-help.ts, a chunk only the film page loads).
+    let helpTick: (() => void) | null = null;
+    void loadChunk(() => import('./ui/film-help.ts')).then((m) => {
+      helpTick = m?.createFilmHelp($('.player-wrap'), {
+        pick: () => setPeek('pick'),
+        page: () => setPeek('page'),
+        topButtons: [pickButton, peekButton],
+        itemId: () => roomState?.item?.id ?? null,
+        busy: () => !!peek,
+        film: () => film !== null,
+        since: () => filmSince,
+        videoFound: () => videoFound,
+        layout: () => reportLayout(),
+      }) ?? null;
+    });
     setInterval(() => {
       // Video seçimi sadece film açıkken anlamlı.
       pickButton.hidden = film === null;
-      if (film === null) {
-        filmSince = 0;
-        return;
-      }
-      filmSince ||= Date.now();
-      if (!hinted && !peek && !videoFound && Date.now() - filmSince > 10_000) {
-        hinted = true;
-        flashHint(peekButton, t('peekHint'), 7000);
-      }
-    }, 1000);
+      if (film === null) filmSince = 0;
+      else filmSince ||= Date.now();
+      helpTick?.();
+    }, 500);
   }
 
   function renderNowPlaying(): void {
