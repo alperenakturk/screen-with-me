@@ -3765,6 +3765,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ruleset's required check, `if: always()`) fails when any of them failed or was cancelled; `deploy` needs it. A new
   harness goes into the job of its kind (`e2e` when it needs no `web` change, else `site` / `games`); move a step to
   another job, never make one job much longer than the others (wall-clock is the longest job).
+  **Card CI8 (23 Nov 2026):** `e2e` passed its 20 minutes twice (≈ 13.4 min on a good runner, next to `games` 13.6 and
+  `contrast` 13.9); "Shorts start time" (≈ 1.4 min) moved to `games` and "Camera quality per people count" (≈ 1.8 min)
+  to `contrast`, so `e2e` is ≈ 10 min. Both are client harnesses, so they now run only when `web` changed.
   **Card QA1: measured timings** (`node scripts/ci-timings.mjs [--steps] [--runs 10]`: median and slowest of the last
   finished runs per job and step, PRs and main apart; needs `gh`). Before QA1 (10 Nov 2026, last 10 runs):
 
