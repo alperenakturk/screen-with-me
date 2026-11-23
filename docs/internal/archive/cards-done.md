@@ -3263,3 +3263,173 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
   sweep findings.
 - Done when: 1366 / 1920 / tablet / phone shots; games sweep green; first look.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/609, https://github.com/alperenakturk/screen-with-me/pull/612 (Game Studio "Quiz fill", 21 Nov 2026; v0.9.97.197): Quiz fills the video's place (`games/quiz.css`, `data-fill`), compact player rows (8 fit), sweep leftovers fixed (topic chip "…", grey jokers, 🏆 pill, Five Frames legend 14 px); Test Lab hook `quiz.fill`; #612: the lab `quiz.toEnd` step stopped skipping into a rematch (harness-only, not a player bug), quiz-click checks it.
+
+### KB1. Every shortcut works without clicking first; one clear priority (owner, 22 Nov 2026; lane A)
+- Why: today a key often needs a click on the player or the game first (focus is inside the YouTube iframe or
+  nowhere useful); the owner wants keys to "just work" wherever they make sense.
+- What: one key router for the room. Priority: typing in a text box > the open game (in the video's place or a free
+  frame, the game gets every key it uses, e.g. Five Frames' letters, T, Enter, without a click on it) > the room's
+  keys (Space = play / pause the video everywhere, also in the Shorts view and with a side game open; ← / → seek 5 s;
+  ↑ / ↓ next / previous Short; T cinema mode; M mute in voice …). Focus never stays trapped in the YouTube iframe
+  (after a click on the player, focus comes back to the page so keys keep working); no frame "selection" ring just
+  to enable keys. A small "Keyboard shortcuts" list in help / `?` shows the table. Computer first; phones unchanged.
+- Done when: a harness presses each key with focus in each place (body, YouTube iframe after a click, game frame,
+  chat box) and checks the right action; Test Lab hook `keys.map` prints the active table; reference section; first
+  look; owner's hand test.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/620 (lane A, 22 Nov 2026; v0.9.97.200): one key router `apps/web/src/ui/keys.ts` (typing > dialog > open game > focused widget > room keys), Space / K, ← / →, ↑ / ↓, T everywhere; Test Lab `keys.map`; harness `scripts/harness/keys` (games-more); room JS budget 150 kB.
+
+### VS1. A video starts fast; never a silent black screen (owner, 22 Nov 2026; lane B)
+- Why: opening a video sometimes shows black for ~8 s or needs a reload, even alone in the room; Watch2Gether
+  starts at once.
+- What: measure every step from link to first frame (`?measure=1`, server round trips, the everyone-ready wait, the
+  YouTube iframe load, `command()` retries) alone and with 2 people; find why the black screen happens; start the
+  video for whoever is ready (alone = at once) and show a clear "Loading video…" / "Waiting for Alex…" state, never a
+  silent black; a stuck load retries by itself before asking for a reload.
+- Done when: alone a YouTube video shows its first frame within ~2 s on the fake player harness and on live (timed);
+  a `sync-engine.test.ts` scenario for the fix; Test Lab hook `video.startTiming`; the cause written in reference.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/630 (lane B, 22 Nov 2026; v0.9.97.200); follow-up https://github.com/alperenakturk/screen-with-me/pull/641 (an early tab click counts as the choice, harness `tab-early`). Start speed work continued as VS2.
+
+### SHW1. Shorts move like Reels: wheel, swipe and keys with a smooth slide (owner, 22 Nov 2026; lane B, after VS1)
+- Why: the owner wants Shorts to scroll like Reels on a computer: the mouse wheel moves to the next one, and the
+  move slides (the old one goes up while the new one comes in).
+- What: in the Shorts view the wheel / trackpad moves one Short per gesture (debounced), with a slide animation
+  (off with reduce motion); the same slide for ↑ / ↓ (keys come from KB1's router) and phone swipes; everyone in the
+  room still moves together.
+- Done when: harness: one wheel gesture = one move for both people; Test Lab hook `shorts.slide`; first look.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/633 (lane B, 22 Nov 2026; v0.9.97.200): one wheel / swipe / ↑ ↓ = one Short with a slide, a lazy chunk with the Shorts view (0 kB room JS).
+
+### CAM4. Camera window done properly, studied from Meet, Zoom and Discord (owner, 22 Nov 2026; a fresh session)
+- Why: in the framed camera window most of the frame is background, not the camera (the owner sees ~5–10 % video);
+  he wants it as good as the big call apps, on a computer first.
+- What: research first (`docs/internal/research/camera-ui.md`: Meet, Zoom, Discord, Teams, FaceTime web: tile
+  layouts, resize, pin, hide self, spotlight, minimise); then the camera fills ~95 % of its window, tiles reflow as
+  the window is resized from all four sides and corners, pin a person, hide my own tile, a compact strip mode. Phone
+  and tablet: keep it simple (only what is needed, nothing broken). Anything that would make the picture worse goes
+  to the owner as a question instead.
+- Owner's pick (22 Nov 2026): crop a little (never more than a quarter, face kept top-middle; window snaps to the cameras).
+- Done when: research file; 1366 / 1920 shots with 1–6 cameras show ≥ 90 % camera area; resize harness; Test Lab hook
+  `cam.layout`; first look; owner's hand test with friends.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/625, https://github.com/alperenakturk/screen-with-me/pull/636 (Camera lane, 22 Nov 2026; v0.9.97.200, QA-12 fix v0.9.97.203): research `research/camera-ui.md`, camera fills its window, resize from every edge. The camera was redone again as CAM5 (23 Nov).
+
+### UI5. The room's video sits centred: a small empty band at the bottom (owner's friend, 22 Nov 2026; lane A, after KB1)
+- Why: on a computer the video frame sits high; the friend wants it lower. The footer (privacy, terms…) stays gone.
+- What: the room layout ends a little above the window's bottom: a plain empty band (no footer, no chat, no panel
+  reaching into it), so the video frame reads as centred; the chat column ends at the same line. Computer only.
+- Owner's pick (22 Nov 2026): A, a small band (~35 px at 1366, ~48 px at 1920).
+- Done when: shots at 1366 and 1920 (before / after) to the Planner for the owner's pick; first look.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/626 (lane A, 22 Nov 2026; v0.9.97.200): a plain band `clamp(16px, calc(6dvh - 31px), 56px)` under the room view (16 px at 1366×768, ≈ 34 px at 1920×1080).
+
+### NEON2. A new Neon theme: cyberpunk, bright, not dark-and-gridded (owner, 22 Nov 2026; Design, then lane A)
+- Why: the owner dislikes today's Neon (dark, grid-like, odd mood, worst on the home screen) and Stub's Neon
+  headphones do not sit on his head.
+- What: Design makes 2–3 options of a cyberpunk neon look (colours, glow, home screen + room), and refits Stub's
+  headphones; the owner picks in the Planner's chat; then a developer builds it (`themes.ts`, theme art scripts).
+- Owner's pick (22 Nov 2026): A · Night City + the headphone refit (spec `docs/internal/design/neon2.md`).
+- Done when: the pick is live; contrast rules (§7 Accessibility) hold; first look.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/619 (Design spec `design/neon2.md`), https://github.com/alperenakturk/screen-with-me/pull/621 (build, 22 Nov 2026; v0.9.97.199): Night City tokens, wordmark tube, scene art, refitted headphones; Neon stays a plain theme on a phone.
+
+### NX1. Watching a film site without the extension (owner, 22 Nov 2026; Research, then lane A)
+- Why: Watch2Gether lets people paste a film site link without an extension (it opens the site in a separate window
+  and keeps its own room below); many people won't install an extension.
+- What: research how Watch2Gether (and SyncUp, Teleparty, Kosmi) do it, what sync is possible without the extension
+  (a page cannot read or control another site's video: manual "3-2-1 start together", room chat, voice), new tab vs
+  new window and why; then a proposal: "Open the film in a window" + a simple sync remote for people without the
+  extension, while extension users keep today's overlay.
+- Owner's pick (22 Nov 2026): A, a film window + hand remote (Ready, 3-2-1, Pause everyone) + the always-on-top remote (built as NX2).
+- Done when: `docs/internal/research/no-extension-films.md` + a build card the Planner sends to the owner.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/616 (Research, 22 Nov 2026: `research/no-extension-films.md`, `research/no-extension-sources.md`); built as NX2: https://github.com/alperenakturk/screen-with-me/pull/627, https://github.com/alperenakturk/screen-with-me/pull/639 (v0.9.97.201): "🪟 Watch in a window" + the hand remote (lazy `ui/hand-sync.ts`, Ready / 3-2-1 / Pause everyone, 📌 floating remote), Security review 5 R5-3 / R5-7 fixed. Slow-network click fix: HW1.
+
+### SRC3. Every source we can play without the extension (owner, 22 Nov 2026; Research, then lane B)
+- Why: the owner wants YouTube Music, Spotify, Dailymotion, Vimeo, SoundCloud, Twitch and any other source that can
+  work, added now.
+- What: refresh `research/more-players.md` + `no-extension-sources.md` (what works today, what each needs: a key, a
+  login per listener, our own domain); then build in order of value: Vimeo (needs `VIMEO_TOKEN`), Dailymotion (DM1,
+  needs the Player ID), SoundCloud, HLS / audio files, Twitch (after the domain), YouTube Music links (already playlists:
+  check albums / songs); Spotify only if full tracks work (research said previews only).
+- Owner's pick (22 Nov 2026): "add everything that can work"; picker: keep 12 tiles, 🔗 tile "Video, music or live link", 📻 Radio in place of "Dailymotion · Coming" until DM1. Spotify / Apple Music: the owner is still deciding. "JartJurt": dropped.
+- Done when: the research table to the Planner; each source as its own PR with a fake-player harness.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/616 (research), audio file links (#617), https://github.com/alperenakturk/screen-with-me/pull/618, https://github.com/alperenakturk/screen-with-me/pull/622, https://github.com/alperenakturk/screen-with-me/pull/624, https://github.com/alperenakturk/screen-with-me/pull/628, https://github.com/alperenakturk/screen-with-me/pull/632 (B2, 22 Nov 2026; v0.9.97.198–.200): audio files, SoundCloud, Twitch videos / clips + Twitch / Kick live, HLS (lazy hls.js 1.7.4), 📻 web radio; Security review 5 R5-1 / R5-4 / R5-5. Not done by design: Spotify / Apple Music (owner deciding), Dailymotion (DM1, parked), Vimeo search waited for `VIMEO_TOKEN`. Fixes: SRC3-fix1.
+
+### SET1. Search box ready, no remembered search source, a reset button (owner, 22 Nov 2026; lane A)
+- What: the room opens on YouTube search every time (old `searchSource` key deleted) with the cursor in the link box on a computer; Settings → About → "Reset this browser's Sidelit data" (lazy `ui/browser-reset.ts`, the extension's copy emptied through the existing store-push message, no protocol bump); `privacy.html` EN + TR; Test Lab `sources.state`, `settings.resetState`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/657 (v0.9.97.207).
+
+### SET1b. The search box takes the cursor only in an empty room (Planner, 23 Nov 2026; lane A)
+- What: with a video playing or queued the box is skipped, so Space / arrows / T work at once; a video starting gives the cursor up (`releaseReadyBox()` in `ui/keys.ts`); Test Lab `sources.state` reports `readySkipped`; harness `keys` SET1b block.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/662 (v0.9.97.210).
+
+### UX7. Our own dialogs instead of the browser's; my camera never mirrored (owner, 22 Nov 2026; lane A)
+- What: no native confirm / alert / prompt left on the site or in the extension (`ui/confirm.ts`: centred, Enter = yes, Esc = no, focus trapped); kick asks with the friend's name; my own camera is never mirrored anywhere; Test Lab `ui.kickDialog`, `voice.myCamTransform`; knock harness checks the kick dialog.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/659 (v0.9.97.208).
+
+### GC1. Quiz and Five Frames trim, a Psychology topic (owner, 22 Nov 2026; Game Studio)
+- What: 771 of 6666 quiz questions retired (`quiz-trim.ts`, ids unchanged), a `psychology` topic with 210 questions EN + TR (OpenStax facts, credited), Five Frames word list trimmed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/652, https://github.com/alperenakturk/screen-with-me/pull/653 (v0.9.97.207).
+
+### GP1 (second card with this id). Games polish: one bot button, garden meters, guess results, two Sea themes, Last Heart bugs (owner, 22 Nov 2026; Game Studio)
+- What: Classics and Sea Battle get one "Play vs bot" button (the stronger level); Window Garden pot meters and Test Lab `garden.dry`; Quiz closest-guess result table (harness `quiz-guess`); Sea Battle themes Vikings + Snack boats; Last Heart bug hunt (80k simulated hands, rematch / all-in / seat fixes).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/650, https://github.com/alperenakturk/screen-with-me/pull/654, https://github.com/alperenakturk/screen-with-me/pull/655, https://github.com/alperenakturk/screen-with-me/pull/656, https://github.com/alperenakturk/screen-with-me/pull/660 (v0.9.97.207–.208).
+
+### SRC3-fix1. Vimeo starts, no white side bars, the box takes the video's shape (owner, 22 Nov 2026; lane B)
+- What: Vimeo's slow first play no longer read as a blocked autoplay; side bars never white (`.slot iframe {color-scheme: light}`); on a computer the video box takes a 4:3 / upright picture's ratio (16:9 fallback, cinema mode too, a table gets the full box); plain "Start watching" wording EN + TR; Test Lab `player.autoplay` reports `picture` and `boxRatio`; harness `video-aspect`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/645 (v0.9.97.206), https://github.com/alperenakturk/screen-with-me/pull/647 (v0.9.97.207), https://github.com/alperenakturk/screen-with-me/pull/661 (v0.9.97.209).
+
+### EXT9. Film pages that move, "Not the film?", who is on the film page (owner, 23 Nov 2026; lane B)
+- What: the real cause of the owner's broken film page was a site that redirects to a new address (not mixed versions): a redirect right after we send a tab is followed (EXT9-1, harness `embed/mixed.mjs`); `EXT_COMPAT` contract number and store detection via `update_url` (EXT9-1b); a "Not the film?" card with 🎯 Pick video / 👁 Show page / ✕ (EXT9-2, `design/film-ads.md`, no ad blocking); People shows "🎬 Film page" / "🏠 In the room" and a 🎬 on the face (EXT9-3); harness waits instead of sleeps.
+- Done: EXT9-1 #667 (merged through https://github.com/alperenakturk/screen-with-me/pull/672), https://github.com/alperenakturk/screen-with-me/pull/672 (v0.9.97.212), https://github.com/alperenakturk/screen-with-me/pull/671 (v0.9.97.211), https://github.com/alperenakturk/screen-with-me/pull/669 with #682 (v0.9.97.214).
+
+### VS2. Start speed, deeper: Shorts pre-cued, sync follow-ups (owner, 23 Nov 2026; lane B)
+- What: the next Short is pre-cued and a lone viewer's late "primed" message counts (Shorts alone 1.60 → 1.07 s, two people 1.60 → 1.32 s; `research/start-speed.md`); a slowly playing fresh player is not rebuilt from 0:00; a move the server refuses as `rate_limited` is undone; a seek right after my own play survives the room's echo (Twitch race).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/673 (v0.9.97.212), https://github.com/alperenakturk/screen-with-me/pull/686 (v0.9.97.216). Open question routed to the owner: the 3-2-1 start countdown (answered 23 Nov: stays 3 s).
+
+### SLOT1. The frame belongs to one thing per person (owner, 23 Nov 2026; lane A)
+- What: `ui/frame-owner.ts` (video | game | camera | stream | none per person): a table, stream or camera in the video's place unloads only my video; leaving asks "The room is watching X — join in?"; rail ⋯ "Close the video"; streams open in the frame (⧉ Pop out / ▣ back); Shorts keep free frames; fullscreen with a table = the place made big, ⤢ Bigger = cinema. Replaces GW2 / GW3's YouTube rule (CLAUDE.md §7). Test Lab `frame.state`, `frame.close`, `frame.join`, `stream.frame`; harness `scripts/harness/frame-owner` (games-more).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/674 (v0.9.97.218).
+
+### CAM5. Cameras three ways, like Meet (owner, 23 Nov 2026; Camera lane)
+- What: in the frame (the others fill it, me small bottom right), fullscreen, or the framed window; the free layout and 🙈 removed; the bar is 📷 · frame · ⛶ · ⋯; a click hides a camera (👁 N brings it back); fixes for the window resizing by itself, the thin line, the other-tab picture-in-picture (all cameras) and the camera turning off after the film page (`voiceCam:<room>`, optional `quiet` field); `ui/cam-frame.ts` seam; Test Lab `cam.frame`, `cam.pip`; room JS budget 152 kB.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/670 (v0.9.97.211).
+
+### RC4. The recap reaches everyone, only the host starts it (owner, 23 Nov 2026; lane A3)
+- What: on the film page in "Show the page" mode the recap stage was 0×0: the show now takes the film page out of that mode and out of the film's fullscreen; the show carries the server time (`RecapShow.now`, optional); the server's alarm ends it 1 min after the last scene; guests get "🙋 Ask the host for the recap" (`not_host`); harness `recap/run.cjs`, local `recap/shell.mjs`; Test Lab `recap.state` reports `role` and `visible`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/668 (v0.9.97.211).
+
+### RC3. Recap group photo: three designs, everyone picks a pose (owner, 22 Nov 2026; Design, then lane A4)
+- What: after the poster a design bar (Premiere default, Lantern night, Scrapbook); one shared 3-2-1, the camera if it is on (`PHOTO_DEFAULT_POSE = 'camera-if-on'`) or an avatar, "🚫 Not me", ⬇ PNG, ↻ up to 3 takes; extension film page draws everyone as avatars; `privacy.html` lines; Test Lab `recap.photo`; design `design/recap-photo.md`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/651, https://github.com/alperenakturk/screen-with-me/pull/658 (design), https://github.com/alperenakturk/screen-with-me/pull/680 (v0.9.97.214), https://github.com/alperenakturk/screen-with-me/pull/685 (v0.9.97.217).
+
+### DG3. Draw & Guess: the drawer earns too (owner, 23 Nov 2026; Game Studio)
+- What: each correct guess credits the drawer 60–120 (time left), +80 when everyone guesses, 0 when nobody does (server only, no protocol bump; `design/games/draw-scoring.md`); the drawer's points on their own top line; how-to text EN + TR; Test Lab `draw.scoring`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/666 (v0.9.97.210).
+
+### WD2. Quiz: no question gives its answer away (Planner, 23 Nov 2026; Game Studio)
+- What: currency options are units alone, spelling kin never side by side; element distractors start like the symbol; a `quiz-giveaway.ts` rule + unit test over every imported question; 30 retired (trim list 787); `design/games/quiz-giveaway.md`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/676 (v0.9.97.213).
+
+### CI5. Flaky CI steps, a fixed-wait ratchet, a flake tracker (council review, 23 Nov 2026; lane B ops)
+- What: flake fixes (games-shorts / games-youtube / shorts-tidy: a real product bug, a link sent before the room's first welcome was dropped, fixed in `room.ts` `addMedia`; draw-layout, game-proportions, offline chunk, snack-bar-3, hand, player-letterbox, vimeo, video-start, quiz-guess); `scripts/check-waits.mjs` (a PR fails only for waits it adds); `scripts/ci-flakes.mjs` + a daily workflow writing `docs/internal/ci-flakes.md`; three harnesses moved from `site` to `e2e`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/679, https://github.com/alperenakturk/screen-with-me/pull/681, https://github.com/alperenakturk/screen-with-me/pull/683, https://github.com/alperenakturk/screen-with-me/pull/688 (main run 45129272883 green, v0.9.97.213–.217). Tracked, not fixed: snack-bar-3 "eight stands", Draw & Guess 3-turn loop.
+
+### CI6. A seek-safe shared CI test video (CI5 finding, 23 Nov 2026; lane B ops)
+- What: the test video is served by a byte-range server (python http.server could not seek) and encoded with a keyframe every second; the video-seek check (incl. a seek to 30 s) runs in CI.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/690 (v0.9.97.217).
+
+### VC2. Voice rejoin race; sharper cameras with few people (CI5 finding + owner, 23 Nov 2026; Camera lane)
+- What: VC2.1: after a quick leave → rejoin a friend's link could stay new / new and the camera never came (Test Lab `voice.rejoin` loop in a lazy chunk); VC2.2: a per-friend quality ladder (640×480 with two people, steps down with more or on a weak link, back after ~15 s calm; Test Lab `cam.quality`); room JS budget 155 kB.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/684 (merged through https://github.com/alperenakturk/screen-with-me/pull/687), https://github.com/alperenakturk/screen-with-me/pull/687 (v0.9.97.215). The floor became 480×360 in CAM7.
+
+### QZ7. Quiz fits a 360 px phone; Sea Battle's empty watchers button (CI5 finding, 23 Nov 2026; Game Studio)
+- What: long questions and four answers whole at full size on a small phone; players as compact chips two to a row; the closest-guess table shows everyone; the end card and "Settings and scores" fit; Sea Battle hides its empty 👁 button until the state names watchers.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/689 (v0.9.97.217).
+
+### QZ8. Quiz keeps its size on big screens; ties; Stub's bubble (QZ7 follow-up, 23 Nov 2026; Game Studio)
+- What: in the video's place the card steps itself down for the longest questions (`fitCard`, `qz-s1..3`; never under 15 px text or 44 px buttons) instead of shrinking the game (sweep `quizLong`, CI game-windows job); Stub's bubble top left of the card; equal scores share a podium step (Quiz, Draw & Guess, result card); tie line EN + TR; the game head never cuts the opener mid-word (QA2); quiz-guess sockets rejoin.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/693 (v0.9.97.221). Polish leftovers: QZ9.
+
+### CAM6. The camera stage claims the frame (SLOT1 follow-up, 23 Nov 2026; Developer)
+- What: putting the cameras in the video's place goes through `camFrame()` → `frameOwner.claim('camera')`: only my video unloads, Join restores it in sync, removing the cameras releases the frame; the free camera window moves off the "Join in" button; Test Lab `frame.state` reports `cams`; the Test Lab sweep's `scenario.wait` stall fixed (`withVideo()` starts a fresh sync test with < 8 s left).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/691 (v0.9.97.219).
+
+### HW1. "Watch in a window" works on a slow network (CI5 finding, 23 Nov 2026; Developer)
+- What: a click that beats the lazy hand-sync chunk opens the blank window inside the click (`ui/film-window.ts`) and the chunk sends it to the film when it arrives; Test Lab `hand.window`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/692 (v0.9.97.220).

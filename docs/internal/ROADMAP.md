@@ -33,10 +33,11 @@ and four screen sizes at the same time. From now on work follows this list; anyt
 | **Now** (8 Nov 2026) | **The 0.9.98 gate** (`gate-0.9.98.md`): live e2e first-attempt green 3 deploys in a row, the owner's hand-test round on a real phone and computer, no open owner bug; then the owner says "0.9.98" |
 | **Next** | **0.9.99, feature complete:** only the cards already on the board (games, polish, the owner's test-round bugs); no new features after it |
 | **Then** | **1.0 work:** bug fixes and security, the store submission (Chrome, then Edge), own domain and support e-mail, legal (trademark, final policy and terms), launch content |
-| **Unfrozen now (owner, 22 Nov 2026)** | KB1, VS1, SHW1, CAM4, UI5, NEON2, NX1, SRC3 (+ DM1, Vimeo), FILM1: "start everything today", next to the store submission |
+| **Unfrozen now (owner, 22 Nov 2026)** | KB1, VS1, SHW1, CAM4, UI5, NEON2, NX1, SRC3 (+ DM1, Vimeo), FILM1: "start everything today", next to the store submission (all done 22–23 Nov except DM1 and FILM1, parked: `CARDS.md` Proposed) |
+| **Soft freeze (owner, 23 Nov 2026)** | Only the board's cards and fixes (CAM7, GN2, QZ9, AP1, NAME3); **0.9.98** = one evening of the ~18 hand tests in `STATUS.md` 🌙, then the bump; a closed beta later; the store submission after Wed 26 Nov (Edge / Brave test first); Cloudflare paid plan acceptable if needed |
 | **Frozen** | New features and ideas (they go to "Ideas waiting for the owner's pick" in `STATUS.md`); the TV version (after 1.0, with Google Cast) |
 | **Version plan (owner, 3 Nov 2026)** | All current work lands by **0.9.99** (feature complete); 0.9.99 → 1.0 is bug fixes, security, KVKK / legal, design fixes and the official work; then the store submission. Cloudflare: Workers **Free** (paid only with income and users) |
-| **Name (owner, 3 Nov 2026)** | **Sidelit** from now on (card 6c); trademark + domain checks by the owner before 1.0 (`research/name-sidelit-check.md`) |
+| **Name (owner, 3 Nov 2026)** | **Sidelit** from now on (card 6c); trademark + domain checks by the owner before 1.0 (`research/name-sidelit-check.md`) **23 Nov 2026: Sidelit is dropped** (sidelit.com adult-flagged, sidelit.app taken); the owner picks from Seatlit / Sofalight / Lumisofa after NAME3, and the domain is bought that day |
 | **Owner's decisions to make early** 👤 | Final name, trademark and domain (the store listing and the own domain wait on them) |
 
 ## Milestone gates to 1.0 (owner's request, 2 Nov 2026: "be sure each version step is fully done")
