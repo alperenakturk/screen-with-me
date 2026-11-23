@@ -7928,6 +7928,29 @@ button.together-person:focus-visible .together-name {
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
 }
 
+/* CAM7: a small, plain "weak connection" chip near a camera tile (mine, or a friend's). */
+.cam-weak {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  max-width: calc(100% - 12px);
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.cam-weak[hidden] {
+  display: none;
+}
+
 /* Person menu: size presets (free layout). */
 .person-pop-sizes {
   display: flex;

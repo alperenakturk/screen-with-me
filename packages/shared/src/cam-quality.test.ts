@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { adaptLink, camSize, camTraffic } from './cam-links.ts';
-import { CAM_LEVELS, camGroupLevel, camLevelFor, type LinkState } from './cam-quality.ts';
+import { adaptLink, camSize, camTraffic, inboundWeak, stepNotice, type NoticeState } from './cam-links.ts';
+import { CAM_FLOOR, CAM_LEVELS, CAM_MIN_FPS, camGroupLevel, camLevelFor, type LinkState } from './cam-quality.ts';
 
 describe('camera quality per people and cameras (card VC2)', () => {
   it('two people get the sharp picture; more people or cameras step it down', () => {
@@ -8,10 +8,10 @@ describe('camera quality per people and cameras (card VC2)', () => {
     expect(camSize(camGroupLevel(1, 2))).toEqual({ width: 640, height: 480 });
     expect(camSize(camGroupLevel(2, 2))).toEqual({ width: 640, height: 480 });
     expect(CAM_LEVELS[camGroupLevel(2, 2)]!.maxBitrate).toBeLessThan(CAM_LEVELS[camGroupLevel(1, 2)]!.maxBitrate);
-    expect(camSize(camGroupLevel(3, 1))).toEqual({ width: 427, height: 320 });
-    expect(camSize(camGroupLevel(2, 3))).toEqual({ width: 427, height: 320 });
-    expect(camSize(camGroupLevel(5, 1))).toEqual({ width: 320, height: 240 });
-    expect(camSize(camGroupLevel(3, 5))).toEqual({ width: 320, height: 240 });
+    expect(camSize(camGroupLevel(3, 1))).toEqual({ width: 480, height: 360 });
+    expect(camSize(camGroupLevel(2, 3))).toEqual({ width: 480, height: 360 });
+    expect(camSize(camGroupLevel(5, 1))).toEqual({ width: 480, height: 360 });
+    expect(camSize(camGroupLevel(3, 5))).toEqual({ width: 480, height: 360 });
   });
 
   it('upload and download per person for 2, 4 and 6 people, all cameras on: at most 1.4 Mbit/s each way', () => {
@@ -23,34 +23,74 @@ describe('camera quality per people and cameras (card VC2)', () => {
     for (const n of [6, 7, 8]) expect(camTraffic(n, n)).toEqual({ up: (n - 1) * 280_000, down: (n - 1) * 280_000 });
   });
 
-  it('a weak link steps down at once, at most two steps, and back up after three calm looks', () => {
+  it('CAM7: no step is smaller than 480×360 or slower than 12 fps, for any people count or link', () => {
+    for (let level = 0; level < CAM_LEVELS.length; level++) {
+      const size = camSize(level);
+      expect(size.width).toBeGreaterThanOrEqual(CAM_FLOOR.width);
+      expect(size.height).toBeGreaterThanOrEqual(CAM_FLOOR.height);
+      expect(CAM_LEVELS[level]!.maxFramerate).toBeGreaterThanOrEqual(CAM_MIN_FPS);
+    }
+    for (const people of [2, 4, 6, 8]) {
+      for (let drop = 0; drop <= 4; drop++) {
+        const size = camSize(camLevelFor(camGroupLevel(people - 1, people), drop));
+        expect(size.width * size.height).toBeGreaterThanOrEqual(CAM_FLOOR.width * CAM_FLOOR.height);
+      }
+    }
+  });
+
+  it('a weak link steps down at once (frame rate and bitrate), then pauses at the last step; calm brings it back', () => {
     let s: LinkState = { drop: 0, calm: 0 };
     s = adaptLink(s, { lost: 0.12 }, 0);
     expect(s.drop).toBe(1);
     s = adaptLink(s, { available: 200_000 }, 0);
     expect(s.drop).toBe(2);
     s = adaptLink(s, { limited: 'cpu' }, 0);
-    expect(s.drop).toBe(2);
-    expect(camLevelFor(0, s.drop)).toBe(2);
+    expect(s.drop).toBe(3);
+    s = adaptLink(s, { limited: 'cpu' }, 0);
+    expect(camLevelFor(0, s.drop)).toBe(CAM_LEVELS.length - 1);
+    expect(s.paused).toBeFalsy();
+    // Weak at the floor step: the video pauses instead of going smaller.
+    s = adaptLink(s, { lost: 0.2 }, 0);
+    expect(s.paused).toBe(true);
+    expect(camSize(camLevelFor(0, s.drop))).toEqual({ width: 480, height: 360 });
+    // Three calm looks start the video again (still at the floor step), three more bring a step back.
     for (let i = 0; i < 2; i++) s = adaptLink(s, { lost: 0, available: 5_000_000 }, 0);
-    expect(s.drop).toBe(2);
+    expect(s.paused).toBe(true);
     s = adaptLink(s, { lost: 0, available: 5_000_000 }, 0);
-    expect(s.drop).toBe(1);
+    expect(s.paused).toBeFalsy();
+    for (let i = 0; i < 3; i++) s = adaptLink(s, { lost: 0, available: 5_000_000 }, 0);
+    expect(s.drop).toBe(3);
     // A loss in between starts the count again.
     s = adaptLink(s, { lost: 0, available: 5_000_000 }, 0);
     s = adaptLink(s, { lost: 0.04, available: 5_000_000 }, 0);
     s = adaptLink(s, { lost: 0, available: 5_000_000 }, 0);
     s = adaptLink(s, { lost: 0, available: 5_000_000 }, 0);
-    expect(s.drop).toBe(1);
+    expect(s.drop).toBe(3);
     s = adaptLink(s, { lost: 0, available: 5_000_000 }, 0);
-    expect(s.drop).toBe(0);
+    expect(s.drop).toBe(2);
   });
 
-  it('the last step is the floor (240×180) and a busy computer (cpu) counts as weak', () => {
-    let s: LinkState = { drop: 0, calm: 0 };
-    for (let i = 0; i < 4; i++) s = adaptLink(s, { limited: 'cpu' }, 3);
-    expect(camLevelFor(3, s.drop)).toBe(CAM_LEVELS.length - 1);
-    expect(camSize(CAM_LEVELS.length - 1)).toEqual({ width: 240, height: 180 });
+  it('CAM7: the weak-connection notice comes after one weak look and goes after three calm looks (~15 s)', () => {
+    let n: NoticeState = { on: false, calm: 0 };
+    n = stepNotice(n, true);
+    expect(n.on).toBe(true);
+    n = stepNotice(n, false);
+    n = stepNotice(n, false);
+    expect(n.on).toBe(true);
+    n = stepNotice(n, true);
+    n = stepNotice(n, false);
+    n = stepNotice(n, false);
+    expect(n.on).toBe(true);
+    n = stepNotice(n, false);
+    expect(n.on).toBe(false);
+  });
+
+  it('CAM7: a friend\'s camera reaches me badly with > 8 % lost, no new frames, or nothing at all', () => {
+    const a = { lost: 0, received: 100, frames: 50 };
+    expect(inboundWeak(a, { lost: 2, received: 200, frames: 60 })).toBe(false);
+    expect(inboundWeak(a, { lost: 20, received: 180, frames: 60 })).toBe(true);
+    expect(inboundWeak(a, { lost: 0, received: 200, frames: 50 })).toBe(true);
+    expect(inboundWeak(a, a)).toBe(true);
   });
 
   it('a healthy link with a high estimate stays where it is; the browser\'s own "bandwidth" hold is not a weak link', () => {

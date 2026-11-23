@@ -794,6 +794,8 @@ export const tr: Record<I18nKey, string> = {
   'voice.size.medium': 'Orta',
   'voice.size.large': 'Büyük',
   'voice.reconnecting': 'yeniden bağlanıyor',
+  'voice.weakMine': '📶 Bağlantın zayıf',
+  'voice.weakFriend': '📶 zayıf bağlantı',
   'voice.devices': 'Mikrofon ve kamera seç',
   'voiceCheck.title': 'Sese katılmadan önce',
   'voiceCheck.text': 'Sesin geliyor mu bak, istersen başka bir mikrofon ya da kamera seç.',

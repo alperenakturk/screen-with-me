@@ -251,7 +251,11 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'cam.quality': {
     title: { en: 'How sharp my camera goes to each friend', tr: 'Kameram her arkadaşa ne kadar net gidiyor' },
-    help: { en: 'For each friend: the quality step (L0 = 640×480 for two people … L3 = 320×240 for six or more, L4 = a weak link), the size asked for and the size really sent, frames per second, and kbit/s sent against the cap. Fewer people = sharper; a struggling link gets a step less.', tr: 'Her arkadaş için: kalite basamağı (L0 = iki kişide 640×480 … L3 = altı ve üstünde 320×240, L4 = zayıf bağlantı), istenen ve gerçekten gönderilen boyut, saniyedeki kare sayısı ve sınıra karşı gönderilen kbit/s. Daha az kişi = daha net; zorlanan bağlantı bir basamak düşer.' },
+    help: { en: 'For each friend: the quality step (L0 = 640×480 for two people … L2–L4 never below the 480×360 floor, only lower frame rate and bitrate), the size asked for and the size really sent, frames per second, and kbit/s sent against the cap. Fewer people = sharper; a struggling link gets a step less, and a link that cannot carry even the floor pauses that copy.', tr: 'Her arkadaş için: kalite basamağı (L0 = iki kişide 640×480 … L2–L4 asla 480×360 tabanının altına inmez, yalnızca kare hızı ve bit hızı düşer), istenen ve gerçekten gönderilen boyut, saniyedeki kare sayısı ve sınıra karşı gönderilen kbit/s. Daha az kişi = daha net; zorlanan bağlantı bir basamak düşer, tabanı bile taşıyamayan bağlantıda o kopya duraklar.' },
+  },
+  'cam.weak': {
+    title: { en: 'Show the “weak connection” chip (fake)', tr: '“Zayıf bağlantı” rozetini göster (sahte)' },
+    help: { en: 'Fakes the weak-connection notice so you can see the chip: with no word or “me” it marks my own tile “Your connection is weak”, “friend” marks the first friend’s tile “weak connection”, “off” clears it. The real notice comes from each link’s own losses and bandwidth.', tr: 'Zayıf bağlantı uyarısını sahteler, böylece rozeti görebilirsin: kelime yoksa ya da “me” ise kendi kutumda “Bağlantın zayıf” gösterir, “friend” ilk arkadaşın kutusunda “zayıf bağlantı” gösterir, “off” kaldırır. Gerçek uyarı her bağlantının kendi kaybından ve bant genişliğinden gelir.' },
   },
   'voice.rejoin': {
     title: { en: 'Leave voice and join again, quickly', tr: 'Sesten çık ve hemen yeniden katıl' },

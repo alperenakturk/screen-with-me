@@ -977,20 +977,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   each friend's connection gets its own encoding (simulcast would add nothing): `P2pVoice.tune` sets
   `scaleResolutionDownBy`, `maxBitrate` and `maxFramerate` from `packages/shared/src/cam-quality.ts`. The room's step
   `camGroupLevel(others in voice, cameras on)`: L0 640×480 900 kbit/s 24 fps (two people) · L1 640×480 600 kbit/s 20 fps
-  (three) · L2 427×320 400 kbit/s 15 fps (four or five, or 3–4 cameras) · L3 320×240 280 kbit/s 15 fps (six or more, or
-  5+ cameras; what every camera sent before) · L4 240×180 150 kbit/s 12 fps (only a weak link). Re-tuned when the voice
-  list changes the step and when a link comes up. Each person's camera traffic, every link healthy and all cameras on:
-  2 people 0.9 Mbit/s up and down, 4 people 1.2, 6 people 1.4 (= before), more people `(n−1) × 280` as before
-  (`camTraffic`, unit-tested). Measured in the cloud container (fake camera, the encoder settles below its caps):
-  2 → 525 kbit/s up, 4 → 728, 6 → 536. **Weak links:** while my camera is on, every 5 s each link older than 15 s
-  (the browser's estimate ramps up first) is read (`cam-links.ts`, a lazy chunk loaded once the camera is on:
-  remote-inbound `fractionLost`, the nominated pair's `availableOutgoingBitrate`, outbound `qualityLimitationReason`):
-  losses over 8 %, an estimate under 70 % of the step's cap or a `cpu` hold step that friend one down at once (at most
-  two, never past L4); three calm looks in a row (losses under 2 %, the estimate 1.5× the next step's cap) step back up.
-  The `bandwidth` hold is ignored (reported on every new link while the estimate ramps up; the browser already shrinks
-  the picture for it). Test Lab `cam.quality` (📊, `ui/voice-lab.ts`, lazy): per friend the step, the size asked and
-  really sent, fps, kbit/s sent against the cap, plus the same as JSON. Harness `cam-quality` (rooms of 2 / 4 / 6, every
-  friend's step, sent size and cap; the friend receives > 320 px with two people; prints the measured uploads; `checks` job, `site` is at its time limit).
+  (three) · L2 480×360 400 kbit/s 15 fps (four or five, or 3–4 cameras) · L3 480×360 280 kbit/s 15 fps (six or more, or
+  5+ cameras) · L4 480×360 180 kbit/s 12 fps (only a weak link). **CAM7 floor (owner, 23 Nov 2026, "never go below 480p
+  or 360p"):** no step is smaller than `CAM_FLOOR` 480×360 (4:3) or slower than `CAM_MIN_FPS` 12 — more people or a
+  weak link lower the frame rate and bitrate, not the size. Re-tuned when the voice list changes the step and when a
+  link comes up. Each person's camera traffic, every link healthy and all cameras on: 2 people 0.9 Mbit/s up and down,
+  4 people 1.2, 6 people 1.4 (= before), more people `(n−1) × 280` as before (`camTraffic`, unit-tested). **Weak
+  links:** in voice, every 5 s each link older than 15 s (the browser's estimate ramps up first) is read (`cam-links.ts`,
+  a lazy chunk: remote-inbound `fractionLost`, the nominated pair's `availableOutgoingBitrate`, outbound
+  `qualityLimitationReason`): losses over 8 %, an estimate under 70 % of the step's cap or a `cpu` hold step that friend
+  one down at once (`MAX_DROP` 4, down to L4); at L4 still weak (CAM7) the copy **pauses** (`LinkState.paused` →
+  `encoding.active = false`: the friend keeps my last frame, frozen, their picture unchanged below 360p); three calm
+  looks in a row (losses under 2 %, the estimate 1.5× the step's cap) start it again, then step back up. The `bandwidth`
+  hold is ignored (reported on every new link while the estimate ramps up; the browser already shrinks the picture for
+  it). **CAM7 notice:** a small "📶 weak connection" chip (`.cam-weak`, `voice.weakMine` / `voice.weakFriend`) shows on
+  a tile — my own when most of my copies struggle (`me`), a friend's when their camera reaches me badly (`sampleInbound`,
+  `inboundWeak`: > 8 % of its packets lost or no new frame), never a friend's while mine shows; on after one weak look,
+  off after three calm looks (~15 s, `stepNotice`). `P2pVoice.onLinkNotice(me, weak[])` drives it; `linkNotice()` reads
+  it. Test Lab `cam.quality` (📊, `ui/voice-lab.ts`, lazy): per friend the step, the size asked and really sent, fps,
+  kbit/s sent against the cap, plus the same as JSON; `cam.weak [me|friend|off]` fakes the chip. Harness `cam-quality`
+  (rooms of 2 / 4 / 6 / 8, every friend's step and that no copy is under 480×360; the friend receives > 320 px with two
+  people; the `cam.weak` chip on the right tile; prints the measured uploads; `checks` job, `site` is at its time limit).
   Since QUOTA1a "last message" means the later of `seen` and the runtime's last free-keepalive answer (`heardAt`, below).
 - **Durable Objects and their migrations** (`apps/server/wrangler.jsonc`; all SQLite-backed, a new class = a new
   migration tag, never an edited one): `v1` `Room` (`ROOMS`), `v2` `Game` (`GAMES`), `v3` `Draw` (`DRAWS`), `v4` `Quiz`

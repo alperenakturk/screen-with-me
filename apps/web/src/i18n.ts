@@ -792,6 +792,8 @@ const en = {
   'voice.size.medium': 'Medium',
   'voice.size.large': 'Large',
   'voice.reconnecting': 'reconnecting',
+  'voice.weakMine': '📶 Your connection is weak',
+  'voice.weakFriend': '📶 weak connection',
   'voice.devices': 'Choose microphone and camera',
   'voiceCheck.title': 'Before you join voice',
   'voiceCheck.text': 'Check that your voice comes through, or pick another microphone or camera.',
