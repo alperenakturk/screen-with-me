@@ -8,6 +8,10 @@
 # a seek into the middle snapped back near 0. scripts/harness/video-seek/run.cjs checks it.
 set -euo pipefail
 
+# The port to serve from (default 5300). The `e2e` job's film server already holds 5300, so the autoplay harness asks
+# for another one: without this the server here cannot bind and the harness silently gets the film server's files.
+PORT="${2:-5300}"
+
 ffmpeg_bin=$(command -v ffmpeg || true)
 if [ -z "$ffmpeg_bin" ]; then
   py=python3
@@ -28,8 +32,10 @@ if [ "${1:-}" = "sound" ] && [ ! -s /tmp/vid/sound.webm ]; then
   "$ffmpeg_bin" -loglevel error -f lavfi -i testsrc2=size=320x180:rate=10 -f lavfi -i sine=frequency=440:sample_rate=48000 \
     -shortest -t 300 -c:v libvpx -b:v 100k -g 10 -deadline realtime -cpu-used 8 -c:a libopus -b:a 24k /tmp/vid/sound.webm
 fi
-if ! curl -sf -o /dev/null http://localhost:5300/video.webm; then
-  (node "$(dirname "$0")/harness/video-server.mjs" /tmp/vid 5300 > /dev/null 2>&1 &)
-  for _ in $(seq 1 20); do curl -sf -o /dev/null http://localhost:5300/video.webm && break; sleep 0.5; done
+if ! curl -sf -o /dev/null "http://localhost:$PORT/video.webm"; then
+  (node "$(dirname "$0")/harness/video-server.mjs" /tmp/vid "$PORT" > /dev/null 2>&1 &)
+  for _ in $(seq 1 20); do curl -sf -o /dev/null "http://localhost:$PORT/video.webm" && break; sleep 0.5; done
 fi
-echo "test video at http://localhost:5300/video.webm ($ffmpeg_bin)"
+# Fail here rather than leave a harness to puzzle over an unreadable video: something else may hold the port.
+curl -sf -o /dev/null "http://localhost:$PORT/video.webm" || { echo "::error::nothing serves /video.webm on port $PORT (is another server holding it?)"; exit 1; }
+echo "test video at http://localhost:$PORT/video.webm ($ffmpeg_bin)"

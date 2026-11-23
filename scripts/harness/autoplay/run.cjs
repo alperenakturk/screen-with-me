@@ -93,11 +93,19 @@ const LOOK = `(async () => {
       await new Promise((r) => (v.readyState >= 1 ? r() : (v.addEventListener('loadedmetadata', r, { once: true }), v.addEventListener('error', r, { once: true }))));
       let sound = 'n/a';
       try { await v.play(); sound = 'allowed'; } catch (e) { sound = e.name; }
-      return { sound, duration: v.duration };
+      // A NaN duration comes back as null: the file never loaded.
+      return { sound, duration: Number.isFinite(v.duration) ? v.duration : null, error: v.error ? v.error.code : null };
     })()`);
     await ctx.close();
-    // One check for both traps: a file without sound and a browser that ignores the rule both answer "allowed".
-    if (rule?.sound !== 'NotAllowedError') {
+    // The video must load (a 404 from another server on that port looks just like a silent failure later on), and the
+    // play with sound must be refused: a file without an audio track and a browser that ignores the rule both allow it.
+    if (!(rule?.duration > 1)) {
+      console.log(`FAIL the test video did not load from ${VIDEO} → ${JSON.stringify(rule)}`);
+      console.log('      is the file there, and is something else holding that port?');
+      await browser.close();
+      process.exit(1);
+    }
+    if (rule.sound !== 'NotAllowedError') {
       console.log(`FAIL the test stand itself is wrong → ${JSON.stringify(rule)}`);
       console.log('      the file needs an audio track, and the browser must obey --autoplay-policy (the headless shell does not: run the full Chromium, e.g. CHROME=…/chrome-linux64/chrome)');
       await browser.close();
