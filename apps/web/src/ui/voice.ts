@@ -457,6 +457,45 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         },
       },
       {
+        // VC2 part 2: what each friend gets of my camera now (step, size asked / sent, fps, cap, kbit/s sent).
+        id: 'cam.quality',
+        tab: 'status',
+        where: CAM_ON,
+        available: camReady,
+        run: async () => {
+          const lab = await loadChunk(() => import('./voice-lab.ts'));
+          if (!lab) throw labFail({ en: 'the test could not load', tr: 'test yüklenemedi' });
+          return lab.camQuality(p2p!, (id) => members.find((m) => m.id === id)?.name ?? id);
+        },
+      },
+      {
+        // VC2: the quick leave → rejoin race (a friend's link stayed "new/new", no camera): leaves voice and joins again
+        // `n` times (default 3, my camera as it was), then says how long until every link to the others is up again.
+        id: 'voice.rejoin',
+        tab: 'status',
+        where: { en: 'in voice with someone', tr: 'biriyle sesteyken' },
+        available: () =>
+          p2p && client === p2p && client.active && members.some((m) => m.voice && m.id !== myId()) ? true : { en: 'join voice with someone first', tr: 'önce biriyle sese katıl' },
+        // The loop lives in a lazy chunk (the room's JS budget).
+        run: async (arg?: string) => {
+          const lab = await loadChunk(() => import('./voice-lab.ts'));
+          if (!lab) throw labFail({ en: 'the test could not load', tr: 'test yüklenemedi' });
+          return lab.rejoinRounds(Number(arg?.trim() || 3) || 3, {
+            voice: p2p!,
+            leave: () => leaveButton.click(),
+            join: async () => {
+              await joinVoice(micWanted());
+              p2p!.sync(members, myId());
+              remember(true);
+              render();
+            },
+            camKept: (on: boolean) => rememberCam(on),
+            others: () => members.filter((m) => m.voice && m.id !== myId()).map((m) => m.id),
+            fail: labFail,
+          });
+        },
+      },
+      {
         // VC4: the "many cameras" chat note as if the room had this many cameras (and people in voice); `reset`
         // forgets that it was already shown in this room.
         id: 'voice.crowdNote',

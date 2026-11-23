@@ -45,6 +45,8 @@ export const START_GRACE_S = 4;
 export const STUCK_RETRY_MS = 4000;
 /** Card VS1: …and after this long without a first frame the page rebuilds it (`onStuck`, once per player). */
 export const STUCK_REBUILD_MS = 8000;
+/** Card VS2: a player whose small forward steps add up to this much has started, however slowly it moves. */
+export const CREPT_STARTED_S = 0.25;
 
 export interface SyncEngineOptions {
   clock: Clock;
@@ -131,6 +133,8 @@ export class SyncEngine {
   private labStallUntil = 0;
   /** Card VS1: this player has shown a moving frame; when it was first told to play; `onStuck` already called. */
   private started = false;
+  /** Card VS2: forward steps (seconds) since attach, while playing (see `CREPT_STARTED_S`). */
+  private crept = 0;
   private firstPlayAt: number | null = null;
   private stuckReported = false;
 
@@ -147,6 +151,7 @@ export class SyncEngine {
     this.lastSample = null;
     this.nudgeRate = null;
     this.started = false;
+    this.crept = 0;
     this.firstPlayAt = null;
     this.stuckReported = false;
     this.autoplayBlocked = false;
@@ -189,8 +194,39 @@ export class SyncEngine {
     this.started = false;
   }
 
+  /**
+   * The player's time jumped since the sample `last` by more than it could have moved by itself: the person sought in
+   * the player (our own seeks clear the sample and wait `seekSettleUntil`). A stall only loses time, which the
+   * `advance` margin allows.
+   */
+  private jumpedSince(last: { wall: number; time: number; playing: boolean } | null, player: PlayerAdapter, wall: number, time: number): boolean {
+    if (last === null || wall < this.seekSettleUntil) return false;
+    const elapsed = (wall - last.wall) / 1000;
+    const advance = last.playing ? elapsed * player.getRate() : 0;
+    // Video takılırsa zaman ilerlemez; bu sarma sayılmasın diye `advance` kadar pay bırakılır.
+    return Math.abs(time - (last.time + advance)) > advance + SEEK_DETECT_SECONDS;
+  }
+
   /** Sunucudan yeni oda durumu geldiğinde çağrılır. */
   receive(state: PlaybackState): void {
+    // Card VS2 follow-up (CI5, 23 Nov 2026): I jumped in the player a moment ago and the next tick has not reported it
+    // yet, but a room state (say the echo of my own play) arrives first. Applying it would seek me back and the jump
+    // would be lost for everyone. The jump is newer than that state: take the state, then send the jump on top of it.
+    const player = this.player;
+    if (player !== null && this.state !== null && state.item !== null && this.state.item?.id === state.item.id && this.state.rate === state.rate) {
+      const wall = this.wallNow();
+      const time = player.getTime();
+      if (this.jumpedSince(this.lastSample, player, wall, time)) {
+        if (this.holdTimer !== null) clearTimeout(this.holdTimer);
+        this.holdTimer = null;
+        this.state = state;
+        this.lastSample = { wall, time, playing: !player.isPaused() };
+        this.localChange('seek', { position: time });
+        // Play / pause still follow the room (the jump only moves the position).
+        this.enforce(ACTION_SEEK_SECONDS);
+        return;
+      }
+    }
     const rateChanged = this.state !== null && this.state.rate !== state.rate;
     this.state = state;
     if (rateChanged) this.nudgeRate = null;
@@ -405,7 +441,13 @@ export class SyncEngine {
     // Video bitmiş değilse (geri sarıldı), bir dahaki bitişte yine "sıradaki" istensin.
     if (!player.isEnded()) this.endedItemId = null;
     // Card VS1: the first moving frame (two samples in a row, playing, a natural step: not a seek).
-    const moved = last !== null && playing && last.playing && time - last.time > 0.05 && time - last.time < 2;
+    const step = last !== null && playing && last.playing ? time - last.time : 0;
+    // Card VS2 (fresh-player fix): a player that plays but slowly (a starved machine, choppy decoding) moves less than
+    // 0.05 s per tick; it still moves. Its forward steps add up (a seek's jump is never one of them: the sample after a
+    // seek starts afresh), and 0.25 s of them count as its first frame too, so it is not taken for a stuck player and
+    // rebuilt from 0:00 (which threw its place away: CI, 23 Nov 2026, a fresh player 12 s behind, then back to 0:00).
+    if (step > 0 && step < 2) this.crept += step;
+    const moved = (step > 0.05 && step < 2) || this.crept >= CREPT_STARTED_S;
     if (moved) this.started = true;
     // Card SRC3-fix1: a "blocked" player that plays now (a late start, or a play from its own bar) is no longer blocked.
     if (this.autoplayBlocked && playing) this.clearAutoplayBlocked();
@@ -414,14 +456,9 @@ export class SyncEngine {
     this.trackReadiness(player, state, wall, last, time);
 
     // 1) Kullanıcı ileri/geri sardı mı? (Biz yeni sardıysak zaman ölçümü henüz güvenilmez.)
-    if (last !== null && wall >= this.seekSettleUntil) {
-      const elapsed = (wall - last.wall) / 1000;
-      const advance = last.playing ? elapsed * player.getRate() : 0;
-      // Video takılırsa zaman ilerlemez; bu sarma sayılmasın diye `advance` kadar pay bırakılır.
-      if (Math.abs(time - (last.time + advance)) > advance + SEEK_DETECT_SECONDS) {
-        this.localChange('seek', { position: time });
-        return;
-      }
+    if (this.jumpedSince(last, player, wall, time)) {
+      this.localChange('seek', { position: time });
+      return;
     }
 
     // Kendi komutumuzun sonucunu ya da kullanıcının duraklatmasının kesinleşmesini bekle.

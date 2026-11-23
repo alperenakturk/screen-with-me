@@ -255,6 +255,20 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   lead-in), ▲ / ▼ / wheel / keys start a timeline, and a reused player's methods are wrapped once. Test Lab
   `video.startTiming` → `spare` {holds, ready, built, cued, used, missed}. Harness `start-speed` (CI `site` job);
   unit scenarios `sync-engine.test.ts` "card VS2"; e2e `shorts-start.mjs` (alone, late prime).
+  **A slow player still counts as started (VS2 follow-up, CI 23 Nov 2026):** the engine's `started` (first frame) needed
+  one 0.5 s tick with a step over 0.05 s; a fresh player on a starved machine (choppy html5 decoding) moved less per
+  tick, stayed "not started", was sought every 3 s by the drift correction and after `STUCK_REBUILD_MS` rebuilt from
+  0:00 (seen: 12 s behind, then back to 0:18). Now its forward steps while playing add up (`crept`, never a seek's jump)
+  and `CREPT_STARTED_S` (0.25 s) of them count as started too; a player that never moves is still rebuilt. Scenarios
+  `sync-engine.test.ts` "a fresh player attached in a video's first seconds catches up". **A refused move is undone:**
+  the engine moves its own copy of the room as soon as I play / pause / seek (`localChange`); when the server refuses
+  that message, `room.ts` hands the engine the room's real state again (`engine.receive(roomState)`). That used to
+  happen only for `not_host`; since this follow-up `rate_limited` does the same (otherwise the page followed a room that
+  did not exist, saw no drift and stayed behind for good). **My jump is not undone by a room state that is older than it** (CI5, Twitch
+  "Sam jumps to 2:00" failed once): a player without seek events is only seen to jump on the next 0.5 s tick, so when
+  the room's echo of my own play / pause arrived first, `enforce()` sought me back and the jump was lost. `receive()`
+  now first checks the player against its last sample (`jumpedSince`, the tick's own test): a jump of mine takes the
+  room state, sends the jump on top of it (`localChange('seek')`) and only applies play / pause.
 - **Shorts move like Reels (card SHW1, 22 Nov 2026, `ui/shorts-motion.ts`, a lazy chunk loaded with the view and its `shorts.css`, so the room page pays 0 kB):** every input moves
   one Short per gesture through `scrollStep(dy)`: a gesture ends after `GESTURE_GAP_MS` (220 ms) without steps and
   moves once, when its steps add up to `MOVE_AT` (40 px), at most every `MOVE_EVERY_MS` (450 ms), so a trackpad flick
@@ -941,6 +955,42 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `P2pVoice.sync` waits before closing a vanished person's connection (15 s if they left the list, 2.5 s if they are
   still in the room without voice). Voice-join sounds skip people who come back within 30 s. The film page (ExtVoice)
   still rebuilds. Tests: e2e `handover.mjs`, `voice/run.mjs` (the same camera track survives ⟳).
+  **Quick leave → rejoin (card VC2, CI flake in `cam-laptop`):** the offerer (smaller member id) kept a connection it
+  had made for the friend's previous voice session (the friend joined, left and joined again before answering; the
+  2.5 s grace kept it, the room had dropped the offer): a connection in "new" never fails, so it stayed "new/new" and
+  no camera came. Now (`packages/shared/src/voice-p2p.ts`): (1) every offer carries a fresh connection id `c`
+  (optional `Signal` field, validated in `cleanSignal`; no protocol bump), the answer and each candidate carry it
+  back, and an answer or candidate for another id is dropped (a late answer to the old offer was applied to the new
+  connection); (2) someone back in voice after a short absence gets a link that was never `connected` dropped and made
+  again; (3) the answerer that gets no offer from someone in voice asks for one (`{ ask: true }`, after
+  `ASK_AFTER_MS` 2.5 s, then every 4 s, at most 5; the offerer drops what it has unless its offer is under 1.5 s old,
+  crossing the ask, and calls again; old clients ignore it); (4) a link not `connected` within `CONNECT_TIMEOUT_MS`
+  (15 s) is handled like a failed one (`lostPeer`, the usual backoff); (5) after the other side's DTLS goodbye the
+  room's voice list is checked again 1.5 s later (they may already be back in voice). Tests: `voice-p2p.test.ts` (a
+  fake room that relays only between people in voice; each case fails on the old code), harness `voice-rejoin` (two
+  Chromiums, both cameras on, 20 rounds: plain, the CI order with the rail's 📷 refused first, and a flash join → leave
+  → join; both pictures move again within 10 s, ~1.2 s here; the old code failed 4 of 20 at "new/new"; `checks` job),
+  Test Lab `voice.rejoin [n]` (📊: leaves and joins n times, my camera as it was, and says how long until every link is
+  up again).
+  **Camera sharpness per people count (card VC2 part 2, Planner):** the camera opens at 640×480, 24 fps
+  (`CAM_CONSTRAINTS` from `CAM_CAPTURE`; it was 320×240, 15 fps, soft in the frame / fullscreen). Voice is a mesh, so
+  each friend's connection gets its own encoding (simulcast would add nothing): `P2pVoice.tune` sets
+  `scaleResolutionDownBy`, `maxBitrate` and `maxFramerate` from `packages/shared/src/cam-quality.ts`. The room's step
+  `camGroupLevel(others in voice, cameras on)`: L0 640×480 900 kbit/s 24 fps (two people) · L1 640×480 600 kbit/s 20 fps
+  (three) · L2 427×320 400 kbit/s 15 fps (four or five, or 3–4 cameras) · L3 320×240 280 kbit/s 15 fps (six or more, or
+  5+ cameras; what every camera sent before) · L4 240×180 150 kbit/s 12 fps (only a weak link). Re-tuned when the voice
+  list changes the step and when a link comes up. Each person's camera traffic, every link healthy and all cameras on:
+  2 people 0.9 Mbit/s up and down, 4 people 1.2, 6 people 1.4 (= before), more people `(n−1) × 280` as before
+  (`camTraffic`, unit-tested). Measured in the cloud container (fake camera, the encoder settles below its caps):
+  2 → 525 kbit/s up, 4 → 728, 6 → 536. **Weak links:** while my camera is on, every 5 s each link older than 15 s
+  (the browser's estimate ramps up first) is read (`cam-links.ts`, a lazy chunk loaded once the camera is on:
+  remote-inbound `fractionLost`, the nominated pair's `availableOutgoingBitrate`, outbound `qualityLimitationReason`):
+  losses over 8 %, an estimate under 70 % of the step's cap or a `cpu` hold step that friend one down at once (at most
+  two, never past L4); three calm looks in a row (losses under 2 %, the estimate 1.5× the next step's cap) step back up.
+  The `bandwidth` hold is ignored (reported on every new link while the estimate ramps up; the browser already shrinks
+  the picture for it). Test Lab `cam.quality` (📊, `ui/voice-lab.ts`, lazy): per friend the step, the size asked and
+  really sent, fps, kbit/s sent against the cap, plus the same as JSON. Harness `cam-quality` (rooms of 2 / 4 / 6, every
+  friend's step, sent size and cap; the friend receives > 320 px with two people; prints the measured uploads; `checks` job, `site` is at its time limit).
   Since QUOTA1a "last message" means the later of `seen` and the runtime's last free-keepalive answer (`heardAt`, below).
 - **Durable Objects and their migrations** (`apps/server/wrangler.jsonc`; all SQLite-backed, a new class = a new
   migration tag, never an edited one): `v1` `Room` (`ROOMS`), `v2` `Game` (`GAMES`), `v3` `Draw` (`DRAWS`), `v4` `Quiz`
@@ -3578,7 +3628,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     (`checks` job) fails a harness / e2e file that has more fixed waits over 300 ms (a polling loop's step is not one) (`waitForTimeout(n)`, `wait(n)`,
     `sleep(n)`, `setTimeout(r, n)`) than its count in `scripts/check-waits-baseline.json` (a ratchet: 997 waits in 166
     files when it came in; `--update` lowers the counts, never raises them); a wait that is right on purpose (nothing may
-    happen for a while) says so with `// wait-ok: <why>` on its line or the line above. `scripts/ci-flakes.mjs` reads the
+    happen for a while) says so with `// wait-ok: <why>` on its line or the line above. A PR fails only for waits it adds (a file may keep its count on the PR's base: a PR that merged without the check never fails the others); on main it only warns. `scripts/ci-flakes.mjs` reads the
     last days of "Tests" runs (every attempt), takes the first `FAIL` / `::error` lines of each failed job's log and writes
     `docs/internal/ci-flakes.md`: the repeat offenders and whether the same commit passed elsewhere (flaky) or not; the
     "CI flakes" workflow runs it daily as a summary + artifact (read-only). Fixes of the first round: `games-shorts`,
