@@ -251,7 +251,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'cam.weak': {
     title: { en: 'Show the “weak connection” chip (fake)', tr: '“Zayıf bağlantı” rozetini göster (sahte)' },
-    help: { en: 'Fakes the weak-connection notice so you can see the chip: with no word or “me” it marks my own tile “Your connection is weak”, “friend” marks the first friend’s tile “weak connection”, “off” clears it. The real notice comes from each link’s own losses and bandwidth.', tr: 'Zayıf bağlantı uyarısını sahteler, böylece rozeti görebilirsin: kelime yoksa ya da “me” ise kendi kutumu “Bağlantın zayıf” diye işaretler, “friend” ilk arkadaşın kutusunu “zayıf bağlantı” yapar, “off” kaldırır. Gerçek uyarı her bağlantının kendi kaybından ve bant genişliğinden gelir.' },
+    help: { en: 'Fakes the weak-connection notice so you can see the chip: with no word or “me” it marks my own tile “Your connection is weak”, “friend” marks the first friend’s tile “weak connection”, “off” clears it. The real notice comes from each link’s own losses and bandwidth.', tr: 'Zayıf bağlantı uyarısını sahteler, böylece rozeti görebilirsin: kelime yoksa ya da “me” ise kendi kutumda “Bağlantın zayıf” gösterir, “friend” ilk arkadaşın kutusunda “zayıf bağlantı” gösterir, “off” kaldırır. Gerçek uyarı her bağlantının kendi kaybından ve bant genişliğinden gelir.' },
   },
   'voice.rejoin': {
     title: { en: 'Leave voice and join again, quickly', tr: 'Sesten çık ve hemen yeniden katıl' },
