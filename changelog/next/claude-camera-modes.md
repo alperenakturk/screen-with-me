@@ -1,0 +1,7 @@
+- Cameras now work like a video call, in three ways: in the video's place (your friends big, you small in the corner), full screen, or in a small window you can move. When cameras come on and nothing is playing, they take the video's place by themselves.
+- The camera bar shows only four buttons: your camera, put the cameras in the video's place or take them out, full screen, and ⋯ for everything else (one row or a grid, minimize, back to the default place, show me big, pop out).
+- Click someone's camera to hide it for you; the 👁 button or a click on their face brings it back. Pin stays on each camera.
+- Switching to another tab during a call now shows every camera in the small window that stays on top, not just one.
+- Your camera stays on when you go to the film page and back, or reopen the room, like a normal call.
+- Fixed: a friend's camera window could grow, shrink or move by itself when the mouse passed near its edges.
+- Fixed: a thin dark line could show inside a camera while the window was moved.

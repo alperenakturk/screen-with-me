@@ -112,10 +112,12 @@ async function allowed(name: 'microphone' | 'camera'): Promise<boolean> {
   }
 }
 
-async function setCam(on: boolean): Promise<void> {
+async function setCam(on: boolean, quiet = false): Promise<void> {
   // Cloudflare yolunda görüntü yok.
   if (!client?.setCam) return toSite({ op: 'cam-error' });
   if (on && !(await allowed('camera'))) {
+    // CAM5: the camera coming back by itself after a page switch never opens the permission tab.
+    if (quiet) return toSite({ op: 'cam-error' });
     // İzin sekmesi kamerayı sorar; izin gelince `permission` ile açılır.
     pendingCam = true;
     port?.postMessage({ type: 'need-permission', cam: true } satisfies OffscreenOut);
@@ -368,7 +370,7 @@ function handle(tabId: number, roomId: string, msg: VoiceUp): void {
       }
       break;
     case 'cam':
-      void setCam(msg.on);
+      void setCam(msg.on, msg.quiet === true);
       break;
     case 'loop':
       void loopSignal(msg.data).catch(() => {});

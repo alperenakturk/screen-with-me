@@ -2653,6 +2653,47 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   equal within a row, ≥ 90 % camera after every pull, side handles keep the shape; `cam4()`: 1–6 fresh ≥ 90 %, hover
   strip, 📌, 🙈 + "👁 1", ▭ / ⊞, a 900 × 200 pull hugs); `scripts/shots.cjs` screens `camera-1` … `camera-6`,
   `camera-pin`, `camera-strip`, `camera-hover`. Room JS budget 146.5 → 149 kB (`size-budget.mjs`, with SRC3: 147.7).
+- **Cameras: three ways, like Meet (card CAM5, owner 23 Nov 2026):** the free layout (every camera its own window, the
+  pill, `opt:camView` / `camTiles:*` / `camPill:*`, the person menu's size presets on a computer) is gone; `ui/cam-float.ts`
+  has exactly three places. (1) **In the frame** (`.voice-cams.in-frame`, inside `.player-wrap`, ending left of the rail):
+  the others fill it with `camFill` (no set height), my own tile small in the bottom-right corner over them (`.corner`,
+  `SELF_SHARE` 20 % of the frame, 140–300 px, 4:3; not when I'm the only camera, pinned, or ⤢ / ⋯ "Show me big",
+  `opt:camSelfBig`). The cameras claim the frame through `ui/cam-frame.ts` (`claim()` / `release()` / `onLost`), the
+  camera side of the frame slot model (lane A, card SLOT1, `frameOwner.claim('camera', onLost)` returning the release), which stops and unloads my video for me only;
+  until that model lands the stand-in announces a `swm-frame` event (`{ owner: 'camera' | null }`) and gives the frame
+  back when another owner announces. Default: cameras that come on with none before go into the frame when no video plays
+  for me (`VoiceRoom.videoPlaying`, room.ts: `current.player.isPaused() === false`), else into the window; the last
+  camera going off releases the frame. Not on the film page (the film is the frame there), a phone (its own row) or in the Shorts view (free frames only).
+  (2) **Fullscreen**: the bar's ⛶ puts them in the frame and asks fullscreen for `#theater`; ⛶ again or Esc leaves
+  fullscreen and they stay in the frame; taking them out of the frame while fullscreen leaves fullscreen. The rail's ⛶
+  is unchanged (a playing video fullscreen; the window floats inside it, `.in-fs`). (3) **The window**: the CAM3 / CAM4
+  window as before (eight handles, hug, strip, pin). The bar (`.cam-bar`) shows only the count, 👁 N (hidden cameras,
+  kept in view while any are hidden), 📷 (`.cam-mine`, presses the card's 📷, or joins voice with the camera like the
+  rail's; red while off), in / out of the frame (`.cam-frame-btn`, icons `place-stage` / `place-float`), ⛶
+  (`.cam-fs-btn`) and ⋯ (`.cam-more` → `.cam-menu`, `role="menu"`: strip / grid, Minimize, back to the default place
+  and size — window only; Show me big / in the corner — frame only; Pop out the cameras; show the hidden ones; Esc or a
+  click outside closes it); `＋` shows only while minimized. A still click on a camera hides it for me (`hideCam` in
+  `ui/voice.ts`: someone's → `camHidden`, mine → `opt:hideSelfCam`); a click on a hidden person's face in the Together
+  card brings it back instead of opening the person menu (the person menu stays on the faces; the tile's 🙈 is gone,
+  📌 stays). **Bug a** (owner: "a friend's camera window grows and shrinks by itself near its edges"): a pull whose
+  button-up was never heard (released over the YouTube frame or outside the window, capture lost on a redraw) stayed
+  armed, so plain hovering pulled it; a `pointermove` with `buttons === 0` and `lostpointercapture` now end the pull.
+  **Bug b** (a thin dark line inside a tile while the window moved): the window no longer turns see-through while
+  dragged, and the picture is drawn 1 px past the tile on every side on its own layer (`will-change: transform`). Not
+  reproducible headless; the owner's eye confirms it. **Bug c** (another tab showed one camera): every tile video has
+  `disablePictureInPicture`; `ui/cam-pip.ts` (a lazy chunk) opens a Document Picture-in-Picture window with every
+  camera on screen in a `camFill` grid (names, speaking ring, Test Lab drawn cameras too), by ⋯ "Pop out" or by Chrome
+  itself when I switch tabs during a call (`navigator.mediaSession` action `enterpictureinpicture`, set while any camera
+  is shown). **Bug d** (the camera went off going to the film page and back): `voiceCam:<room>` remembers whether I last
+  had it on (📷, the pre-join choice, Leave); `rejoin` → `reopenCam` turns it on again when the browser already allows
+  the camera (`permissions.query`), on the film page with `{op:'cam', on, quiet: true}` (optional field: the extension's
+  offscreen page then never opens the permission tab, `cam-error` instead; old extensions ignore it). Test Lab
+  `cam.frame [1–8|off]` (🎬: drawn cameras, the first one me, in the frame; answers frame size, % camera, rows, my corner)
+  and `cam.pip` (🎬: opens the pop-out and checks it shows every camera); `camera.grid` / `cam.layout` put the drawn
+  cameras in the window. Harnesses: `cam-grid` (`cam5()`: 2 / 4 / 6 in the frame, the bar's four buttons, ⤢, ⋯ + Esc,
+  out and in, bug a with a pull whose button-up is lost, the pop-out), `cam-laptop` (part 5 with real cameras: the frame
+  by default, friend big and me in the corner, click to hide and the face to bring back, bug c, bug d after a reload;
+  waits up to 20–25 s for moving pictures, CI's runners are slow); shots `camera-frame-1/2/4/6`, `camera-menu`.
 - **Streaming / screen share (0.9.64, `packages/shared/src/live-p2p.ts`, site `ui/live.ts`, plan + decisions
   `docs/internal/yayin.md`):** bottom part of the "Birlikte" card (`#live-card`): "🖥️ Ekranını paylaş"
   (`getDisplayMedia`, 720p/30, tab audio) / "📹 Kamerayla yayın" (720p); one stream per room (`live_busy`), at most
@@ -3146,7 +3187,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   never claim, the stream keeps its window, and entering the view joins in (`renderShorts` → `apply`), so no prompt
   there; back in the room view a table whose mode is "the video's place" claims again. Owners: games/stage.ts
   (`syncPlaced`, tables in the video's place on a computer or tablet; phones keep their layouts), ui/live-float.ts (a
-  stream I watch), the camera stage (the "camera redo" card). `html[data-frame]` carries the owner for CSS and tests.
+  stream I watch), the cameras (`ui/cam-frame.ts`, CAM5: `camFrame()` claims `camera`, never in the Shorts view; `onLost` puts them back in their window). `html[data-frame]` carries the owner for CSS and tests.
   Lab: `frame.state` (owner, player loaded, prompt shown, item), `frame.close`, `frame.join`. Harness
   `frame-owner` (two people: Alex's table in the place unloads Alex's video while Sam keeps playing, 🪟 → Join in →
   in sync again, mixed owners, Close the video, a YouTube player gone under a table and back after Join).
