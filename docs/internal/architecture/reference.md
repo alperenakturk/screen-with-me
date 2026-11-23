@@ -976,7 +976,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   The `bandwidth` hold is ignored (reported on every new link while the estimate ramps up; the browser already shrinks
   the picture for it). Test Lab `cam.quality` (📊, `ui/voice-lab.ts`, lazy): per friend the step, the size asked and
   really sent, fps, kbit/s sent against the cap, plus the same as JSON. Harness `cam-quality` (rooms of 2 / 4 / 6, every
-  friend's step, sent size and cap; the friend receives > 320 px with two people; prints the measured uploads; `site`).
+  friend's step, sent size and cap; the friend receives > 320 px with two people; prints the measured uploads; `checks` job, `site` is at its time limit).
   Since QUOTA1a "last message" means the later of `seen` and the runtime's last free-keepalive answer (`heardAt`, below).
 - **Durable Objects and their migrations** (`apps/server/wrangler.jsonc`; all SQLite-backed, a new class = a new
   migration tag, never an edited one): `v1` `Room` (`ROOMS`), `v2` `Game` (`GAMES`), `v3` `Draw` (`DRAWS`), `v4` `Quiz`

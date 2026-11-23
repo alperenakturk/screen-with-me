@@ -241,6 +241,11 @@ jobs:
       - name: Voice leave and rejoin
         run: node scripts/harness/voice-rejoin/run.cjs http://localhost:8787
 
+      # Card VC2 part 2: camera sharpness per people count (2 → 640×480, 4 → 427×320, 6 → 320×240, each copy under its
+      # bitrate cap; with two people the friend receives more than 320 px). Prints each person's measured upload.
+      - name: Camera quality per people count
+        run: node scripts/harness/cam-quality/run.cjs http://localhost:8787
+
       # Only its end: the whole log of every run buried the failing step's own output.
       - name: Server log (on failure)
         if: failure()
@@ -353,11 +358,6 @@ jobs:
       # resize from all eight handles, free tiles keep 4:3.
       - name: Camera grid
         run: node scripts/harness/cam-grid/run.cjs http://localhost:8787
-
-      # Card VC2 part 2: camera sharpness per people count (2 → 640×480, 4 → 427×320, 6 → 320×240, each copy under its
-      # bitrate cap; with two people the friend receives more than 320 px). Prints each person's measured upload.
-      - name: Camera quality per people count
-        run: node scripts/harness/cam-quality/run.cjs http://localhost:8787
 
       # Card TG1: the Together card is compact while a side game's window lies over the side panel (1366 and 1920,
       # three side games, in and out of voice: Join voice and Share clear and working, the full card back after ✕).
