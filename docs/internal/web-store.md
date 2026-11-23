@@ -50,7 +50,7 @@ WHY SEATLIT
 • Shared speed: other speed extensions can't knock the room out of sync
 • The room host can lock the controls, remove people and lift bans; anyone can block a person for themselves or report them
 • Ten themes and drawn avatars; just pick a name, no account
-• YouTube (with search), Vimeo, TikTok, podcasts and direct video links play right on the website, no extension needed
+• YouTube (with search), Vimeo, TikTok and direct video links play right on the website, no extension needed
 • English and Turkish
 
 PRIVATE BY DESIGN
