@@ -64,7 +64,7 @@ const LOOK = `(async () => {
   return {
     ...lab,
     video: v ? { time: v.currentTime, paused: v.paused, muted: v.muted } : null,
-    pillBox: pr && wr ? { w: pr.width, h: pr.height, overVideo: pr.bottom <= wr.bottom + 1 && pr.top > wr.top, hit: (() => { const e = document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2); return e ? e.tagName + '#' + e.id + '.' + e.className : null; })() } : null,
+    pillBox: pr && wr ? { x: Math.round(pr.left), y: Math.round(pr.top), w: pr.width, h: pr.height, overVideo: pr.bottom <= wr.bottom + 1 && pr.top > wr.top, hit: (() => { const e = document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2); return e ? e.tagName + '#' + e.id + '.' + e.className : null; })() } : null,
   };
 })()`;
 
@@ -171,11 +171,17 @@ const LOOK = `(async () => {
   const mutedGap = (await until(async () => { const g = await gap(); return g < 1.5 ? g : null; }, 8000)) ?? (await gap());
   check(mutedGap < 1.5, 'reload: the muted video comes in step with the room', `${mutedGap.toFixed(2)} s apart`);
 
-  // One tap on the pill: sound, and the video keeps up with the room. The pointer is moved onto the video first and
-  // the layout left to settle (a mouse move wakes the rail beside the video, and a moving mouse is no gesture), so the
-  // tap lands on the pill where a person's would. `trial` first: it fails if anything else would take the tap.
+  // One tap on the pill: sound, and the video keeps up with the room. The pointer is moved onto the video first (a
+  // moving mouse is no gesture, but it wakes the rail beside the video and moves the box), then we wait until the
+  // pill's box has stopped moving and a tap at its middle really hits the pill, so the tap lands where a person's
+  // would. `trial` first: it fails if anything else would take the tap.
   await sam.page.mouse.move(640, 400);
-  await sam.page.waitForTimeout(1500);
+  const steady = await until(async () => {
+    const a = (await sam.look(LOOK))?.pillBox;
+    const b = (await sam.look(LOOK))?.pillBox;
+    return a && b && a.x === b.x && a.y === b.y && b.hit?.startsWith('SPAN') ? b : null;
+  });
+  check(!!steady, 'the pill, not the video or its bar, is what a tap in its middle hits', JSON.stringify(steady));
   await sam.page.click('#sound-tap', { trial: true });
   await sam.page.click('#sound-tap');
   const sound = await until(async () => {
@@ -231,9 +237,11 @@ const LOOK = `(async () => {
 
   // Nothing of this ever touched the others: Alex's video kept playing the whole time.
   const alexA = (await alex.look(LOOK))?.video;
-  await sam.page.waitForTimeout(1500);
-  const alexB = (await alex.look(LOOK))?.video;
-  check(alexA?.paused === false && alexB !== undefined && alexB.time - alexA.time > 1, "the room never stopped for the others: Alex's video kept playing", `${alexA?.time?.toFixed(1)} → ${alexB?.time?.toFixed(1)}`);
+  const alexB = await until(async () => {
+    const v = (await alex.look(LOOK))?.video;
+    return v && alexA && v.time - alexA.time > 1 ? v : null;
+  });
+  check(alexA?.paused === false && alexB !== null, "the room never stopped for the others: Alex's video kept playing", `${alexA?.time?.toFixed(1)} → ${alexB?.time?.toFixed(1) ?? 'stuck'}`);
   check(alexB?.muted === false, "the others' sound was never touched");
 
   await browser.close();
