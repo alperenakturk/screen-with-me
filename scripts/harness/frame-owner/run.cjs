@@ -95,6 +95,11 @@ const lab = async (page, id, arg) => {
   return r?.text ?? '';
 };
 const frame = async (page) => JSON.parse((await lab(page, 'frame.state')).replace(/^\S+\s/, ''));
+const videoState = (page) =>
+  page.evaluate(() => {
+    const v = document.querySelector('#player video');
+    return v ? { t: Math.round(v.currentTime * 10) / 10, dur: Math.round(v.duration), paused: v.paused, ended: v.ended } : null;
+  });
 const playing = (page) =>
   page.evaluate(() => {
     const v = document.querySelector('#player video');
@@ -216,9 +221,11 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   await until(async () => (await frame(alex.page)).owner === 'camera', 5000);
   const c1 = await frame(alex.page);
   check(c1.owner === 'camera' && c1.cams && !c1.player && !(await alex.page.evaluate(() => !!document.querySelector('#player video'))), 'Alex: the camera stage in the frame unloads Alex\'s video', { camOut, c1 });
-  // wait-ok: Sam's video keeps going for a while (nothing pauses it).
-  await wait(1000);
-  check((await frame(sam.page)).owner === 'video' && (await playing(sam.page)), 'Sam: still playing while Alex\'s cameras hold Alex\'s frame');
+  // Sam's video keeps going: its time moves on by a second (CI7: a fixed 1 s wait and one look failed once on CI; the
+  // failure now prints Sam's frame, the room's state and the video).
+  const samFrom = (await videoState(sam.page))?.t ?? 0;
+  const samOn = await until(async () => (await playing(sam.page)) && ((await videoState(sam.page))?.t ?? 0) >= samFrom + 1, 8000);
+  check((await frame(sam.page)).owner === 'video' && !!samOn, 'Sam: still playing while Alex\'s cameras hold Alex\'s frame', { frame: await frame(sam.page), video: await videoState(sam.page) });
   await until(() => sam.page.evaluate(() => (document.querySelector('#player video')?.currentTime ?? 0) > 6), 15000);
   await alex.page.evaluate(() => document.getElementById('frame-join-btn')?.click());
   // The cameras hold the frame: no prompt is shown, so Join comes from the Test Lab (the same `frameOwner.join()`).
@@ -278,7 +285,8 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   await until(async () => (await frame(alex.page)).owner === 'game', 5000);
   const ytAway = await alex.page.evaluate(() => ({ iframe: !!document.querySelector('#player iframe'), rail: document.getElementById('theater').classList.contains('yt-rail') }));
   check(!ytAway.iframe && !ytAway.rail && (await frame(alex.page)).owner === 'game', 'Alex: with a table in the place there is no YouTube player under it', ytAway);
-  check(await sam.page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail')), 'Sam: still has the YouTube player');
+  // CI7: Sam's YouTube player loads when the room's new video reaches Sam (it was checked at once and failed once).
+  check(!!(await until(() => sam.page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail')), 10000)), 'Sam: still has the YouTube player', await frame(sam.page));
   await leaveTable(alex.page);
   await lab(alex.page, 'frame.join');
   check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player iframe')), 10000), 'Alex: Join in reloads the YouTube player');

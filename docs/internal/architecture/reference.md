@@ -998,7 +998,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   connection); (2) someone back in voice after a short absence gets a link that was never `connected` dropped and made
   again; (3) the answerer that gets no offer from someone in voice asks for one (`{ ask: true }`, after
   `ASK_AFTER_MS` 2.5 s, then every 4 s, at most 5; the offerer drops what it has unless its offer is under 1.5 s old,
-  crossing the ask, and calls again; old clients ignore it); (4) a link not `connected` within `CONNECT_TIMEOUT_MS`
+  crossing the ask, and calls again; old clients ignore it; card CI7: the answerer also asks when the connection it
+  answered is still `new` `STUCK_AFTER_MS` (5 s) after it was made: the offerer had dropped it and had none, so only
+  the watchdog rebuilt it); (4) a link not `connected` within `CONNECT_TIMEOUT_MS`
   (15 s) is handled like a failed one (`lostPeer`, the usual backoff); (5) after the other side's DTLS goodbye the
   room's voice list is checked again 1.5 s later (they may already be back in voice). Tests: `voice-p2p.test.ts` (a
   fake room that relays only between people in voice; each case fails on the old code), harness `voice-rejoin` (two

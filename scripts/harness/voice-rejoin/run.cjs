@@ -43,6 +43,47 @@ async function person(browser, room, name) {
       sessionStorage.setItem('lab:seeded', '1');
       Object.assign(localStorage, { lang: 'en', tipsSeen: '1', 'opt:autoInvite': '0', 'opt:ipNotice:voice': '1', 'opt:voiceCheck': 'skip' });
     }
+    // CI7: on a failed round the harness prints what each side's connections and voice messages did (no product hook).
+    const log = (window.__rtcLog = []);
+    const t0 = Date.now();
+    const note = (...a) => {
+      log.push(`${Date.now() - t0} ${a.join(' ')}`);
+      if (log.length > 400) log.shift();
+    };
+    const RealPC = window.RTCPeerConnection;
+    let n = 0;
+    window.RTCPeerConnection = class extends RealPC {
+      constructor(...args) {
+        super(...args);
+        const k = `pc${++n}`;
+        note(k, 'new');
+        this.addEventListener('signalingstatechange', () => note(k, 'sig', this.signalingState));
+        this.addEventListener('connectionstatechange', () => note(k, 'conn', this.connectionState));
+        const close = this.close.bind(this);
+        this.close = () => (note(k, 'close'), close());
+      }
+    };
+    const RealWS = window.WebSocket;
+    window.WebSocket = class extends RealWS {
+      constructor(...args) {
+        super(...args);
+        this.addEventListener('message', (e) => {
+          try {
+            const m = JSON.parse(e.data);
+            if (m.t === 'members') note('in members', m.members.filter((x) => x.voice).map((x) => x.id.slice(0, 4)).join(','));
+            else if (m.t === 'signal') note('in signal', m.from.slice(0, 4), Object.keys(m.data).join('/'), m.data.sdp?.type ?? '', m.data.c ?? '');
+          } catch {}
+        });
+      }
+      send(d) {
+        try {
+          const m = JSON.parse(d);
+          if (m.t === 'voice') note('out voice', m.on);
+          else if (m.t === 'signal') note('out signal', m.to.slice(0, 4), Object.keys(m.data).join('/'), m.data.sdp?.type ?? '', m.data.c ?? '');
+        } catch {}
+        return super.send(d);
+      }
+    };
     const real = MediaDevices.prototype.getUserMedia;
     MediaDevices.prototype.getUserMedia = function (c) {
       const fail = window.__camFail;
@@ -51,6 +92,8 @@ async function person(browser, room, name) {
     };
   });
   const page = await ctx.newPage();
+  // CPU=4: a slow runner (CI) on a laptop.
+  if (process.env.CPU) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${SITE}/?debug=1`);
@@ -133,7 +176,10 @@ const click = (page, id) => page.evaluate((id) => document.getElementById(id).cl
     const back = await until(both, 10000);
     const s = (Date.now() - start) / 1000;
     times.push(s);
-    if (!back) console.log('debug', { alex: await links(alex.page), sam: await links(sam.page) });
+    if (!back) {
+      console.log('debug', { alex: await links(alex.page), sam: await links(sam.page), ids: { alex: ids.get(alex), sam: ids.get(sam) } });
+      for (const [name, p] of [['alex', alex], ['sam', sam]]) console.log(`${name} log:\n  ${(await p.page.evaluate(() => window.__rtcLog.slice(-60))).join('\n  ')}`);
+    }
     const how = ciCase ? ', the CI case' : round % 4 === 3 || round % 4 === 0 ? ', a flash join first' : '';
     check(!!back, `round ${round} (${who === alex ? 'Alex' : 'Sam'} rejoins${how}, gap ${gap} ms): both cameras move again (${s.toFixed(1)} s)`);
   }

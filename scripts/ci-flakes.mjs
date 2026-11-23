@@ -7,7 +7,7 @@
 // In a cloud session the network proxy signs api.github.com:
 //   NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs
 // On Actions: .github/workflows/ci-flakes.yml (daily; the report is the run's summary and an artifact).
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const arg = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
 const REPO = process.env.GITHUB_REPOSITORY || 'alperenakturk/screen-with-me';
@@ -160,12 +160,19 @@ async function main() {
       .map((c) => `- ${esc(c.k)}${c.flake ? ' (**flaky**: passed on rerun)' : ''}: ${link(c.jobs[0])}`),
     '',
   ];
+  // Card CI7: the hand-written "Fixes" section (what a flake turned out to be and what fixed it) is kept from the file
+  // being replaced, everything from its marker line on.
+  const kept = OUT !== '-' && existsSync(OUT) ? readFileSync(OUT, 'utf8').split(FIXES_MARK)[1] : undefined;
+  if (kept !== undefined) lines.push(FIXES_MARK + kept.replace(/\n+$/, ''), '');
   const text = lines.join('\n');
   if (OUT === '-') console.log(text);
   else writeFileSync(OUT, text);
   if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, text);
   console.log(`${done.length} runs, ${failed.length} failed jobs, ${[...byCheck.values()].filter((c) => c.flake).length} flaky checks → ${OUT}`);
 }
+
+/** Everything from this line on in the output file is written by hand and kept when the file is generated again. */
+export const FIXES_MARK = '<!-- Fixes: written by hand, kept by scripts/ci-flakes.mjs -->';
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
   main().catch((e) => {
