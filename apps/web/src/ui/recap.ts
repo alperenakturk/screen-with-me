@@ -601,7 +601,11 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
     clearTimeout(timer);
     const i = sceneNow();
     back.hidden = options.mode !== 'room' || !options.host();
-    if (photoScene) return;
+    // RC3: the photo replaces the scenes (and the show's own 3-2-1, if it came that early).
+    if (photoScene) {
+      countdown.hidden = true;
+      return;
+    }
     if (photo && options.mode === 'room' && options.photo && !photoAsked) {
       if (serverNow() >= photo.at) void startPhoto();
       else timer = window.setTimeout(draw, 250);

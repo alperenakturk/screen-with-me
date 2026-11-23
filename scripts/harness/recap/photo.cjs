@@ -83,7 +83,6 @@ const noScroll = (page) =>
   check((await lab(alex.page, 'recap.show')) === 'asked', 'the host shows the recap (lab: no 2 h wait)');
   const everyone = (fn) => until(() => Promise.all(all.map((p) => p.page.evaluate(fn))).then((v) => v.every(Boolean)));
   check(!!(await everyone(() => !!document.querySelector('.rc-stage'))), 'the show reaches all three');
-  await alex.page.waitForTimeout(4000);
   check((await lab(alex.page, 'recap.photo', 'room')) === 'asked', 'the lab starts the group photo now');
 
   // ---- get ready ----
@@ -100,7 +99,11 @@ const noScroll = (page) =>
   await alex.page.click('.rp-pose[data-pose="cam"]');
   await sam.page.click('.rp-pose[data-pose="cam"]');
   await kim.page.click('.rp-pose[data-pose="out"]');
-  await alex.page.waitForTimeout(1500);
+  // Every copy has the picks (Kim's "Not me" has reached all three, Sam's camera is drawn in Alex's copy).
+  await until(async () => {
+    const s = await Promise.all(all.map((p) => photo(p.page)));
+    return s.every((x) => x && x.names.length === 2) && s[0].faces.every((f) => f.drawn === 'camera');
+  });
   const picked = await Promise.all(all.map((p) => photo(p.page)));
   check(picked.every((s) => s && [...s.names].sort().join() === 'Alex,Sam' && s.names.join() === picked[0].names.join()), '🚫 Not me: Kim has no spot and no name in any copy; every copy has the same order', picked.map((s) => s?.names));
   check(picked[0]?.faces.every((f) => f.drawn === 'camera'), "Alex's copy draws both live cameras (Sam's remote frame too)", picked[0]?.faces);
@@ -114,7 +117,6 @@ const noScroll = (page) =>
   await shot(alex.page, 'count-alex');
   const done = await Promise.all(all.map((p) => until(async () => ((await photo(p.page))?.picture ? photo(p.page) : null), 8000)));
   check(done.every((d) => d?.phase === 'done'), 'the click: every copy has its keepsake', done.map((d) => d?.phase));
-  await alex.page.waitForTimeout(800);
   await shot(alex.page, 'done-alex');
   await shot(kim.page, 'done-kim');
   const size = await alex.page.evaluate(() => {
@@ -129,7 +131,6 @@ const noScroll = (page) =>
   check(/^sidelit-movie-night-\d{4}-\d{2}-\d{2}\.png$/.test(name) && head === '89504e470d0a1a0a', '⬇ Save photo gives a PNG named sidelit-<room>-<date>.png', { name, head });
   await alex.page.click('.rp-chip[data-design="scrapbook"]');
   check(!!(await until(async () => (await photo(alex.page))?.design === 'scrapbook')), 'a design chip redraws the same moment in another design');
-  await alex.page.waitForTimeout(800);
   await shot(alex.page, 'done-alex-scrapbook');
 
   // ---- one more ----
