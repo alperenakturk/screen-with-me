@@ -9929,6 +9929,12 @@ html:not(.shell-film) :is(.player, .player iframe) {
   color-scheme: light;
 }
 
+/* Card VS2: the next Short's player waits cued behind the playing one, never seen or played. */
+.slot.spare {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Sweep-2 #12: on the film page in fullscreen our notes start below a typical player's own top bar. */
 html.shell .theater:is(:fullscreen, .fake-fs) .action-notice {
   top: 64px;

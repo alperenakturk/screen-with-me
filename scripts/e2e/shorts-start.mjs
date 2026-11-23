@@ -59,5 +59,26 @@ await sleep(300);
 const { ms: never, rtt: neverRtt } = await swipe('jNQXAC9IVRw', [0, null]);
 ok(never >= 1300 && never <= 1700 + neverRtt, `Never primed: the 1.5 s cap starts it ${never} ms after the swipe (round trip ${neverRtt} ms)`);
 
-for (const c of [alex, sam]) c.ws.close();
+// Card VS2: alone, a prime that ends in the lead-in's last 0.25 s (it used to be ignored there) still starts it at once.
+sam.ws.close();
+await sleep(400);
+{
+  const id = 'kJQP7kiw5Fk';
+  const sentAt = Date.now();
+  alex.send({ t: 'load', media: { kind: 'youtube', id, short: true } });
+  const first = await alex.wait((m) => m.t === 'state' && m.state.item?.media.id === id, 'short alone ' + id);
+  const oneWay = (Date.now() - sentAt) / 2;
+  const capAt = first.state.updatedAt;
+  // The prime has to reach the server inside the last 250 ms (a slow line on live: as late as it can, else skipped).
+  const ahead = Math.round(oneWay + 120);
+  if (ahead >= 240) console.log(`skip Alone, late prime: the line is too slow to land it in the last 0.25 s (one way ${oneWay} ms)`);
+  else {
+    await sleep(Math.max(0, capAt - Date.now() - ahead));
+    alex.send({ t: 'ready', ready: true, primed: first.state.item.id });
+    const go = await alex.wait((m) => m.t === 'state' && m.action === 'play' && m.state.item?.id === first.state.item.id, 'late prime start').catch(() => null);
+    ok(go !== null && go.state.updatedAt < capAt, `Alone, primed ${ahead} ms before the cap: it starts at once (${go ? capAt - go.state.updatedAt : '—'} ms before the cap)`);
+  }
+}
+
+for (const c of [alex]) c.ws.close();
 setTimeout(() => process.exit(0), 100);
