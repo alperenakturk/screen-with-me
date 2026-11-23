@@ -79,7 +79,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check the change detection and the workflow guards
-        run: node --test scripts/ci-changes.test.mjs scripts/ci-settle.test.mjs scripts/harness/forced-date.test.cjs scripts/release.test.mjs scripts/keep-assets.test.mjs scripts/ci-workflow.test.mjs scripts/tag-live.test.mjs scripts/e2e/shard.test.mjs
+        run: node --test scripts/ci-changes.test.mjs scripts/ci-settle.test.mjs scripts/harness/forced-date.test.cjs scripts/release.test.mjs scripts/keep-assets.test.mjs scripts/ci-workflow.test.mjs scripts/tag-live.test.mjs scripts/e2e/shard.test.mjs scripts/ci-flakes.test.mjs
 
       - id: diff
         env:
@@ -154,6 +154,12 @@ jobs:
       # Card SB3: Snack Bar's balance (10 h of film: no strategy dominates, the first new cinema in time).
       - name: Snack Bar balance
         run: node --experimental-strip-types scripts/snack-sim.mjs --check
+
+      # Card CI5: no new fixed waits (sleeps) in harness / e2e code: wait for state, or say why (`// wait-ok: <why>`).
+      - name: Harnesses wait for state (no new fixed waits)
+        run: |
+          node --test scripts/check-waits.test.mjs
+          node scripts/check-waits.mjs
 
       - name: Unit tests
         run: npm test

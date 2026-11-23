@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { QUIZ_BANK, isRetired, guessValue } from '../../packages/shared/src/games/quiz-questions.ts';
 import { QUIZ_BANK_7 } from '../../packages/shared/src/games/quiz-questions-7.ts';
+import { givesAway, hits, templateWords, words } from '../../packages/shared/src/games/quiz-giveaway.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '../..');
@@ -74,12 +75,16 @@ function levels(items, fame) {
   return out;
 }
 
-/** Three wrong options from `pool`: never the answer or anything in `bad`, same group first (a continent), then the
- * closest in fame, with a little seeded jitter; distinct in both languages. */
-function distractors(pool, answer, { bad = new Set(), group, fame, random, label = (x) => x }) {
+/** Three wrong options from `pool`: never the answer or anything in `bad`; the same shape as the answer first (`shape`:
+ * per language, does the option name the question's subject? Card WD2: when the answer does, the wrong ones should
+ * too, so it does not give itself away; when it does not, a wrong one that does is a fair trap), then
+ * the same group (a continent; or `near`, a test per option), then the closest in fame, with a little seeded jitter;
+ * distinct in both languages. */
+function distractors(pool, answer, { bad = new Set(), group, near, shape, fame, random, label = (x) => x }) {
+  const close = (x) => (near ? near(x) : group && group(x) && group(x) === group(answer));
   const scored = pool
     .filter((x) => x !== answer && !bad.has(x))
-    .map((x) => ({ x, s: (group && group(x) && group(x) === group(answer) ? 0 : 3) + Math.abs(Math.log((fame(x) + 1) / (fame(answer) + 1))) + random() * 0.8 }))
+    .map((x) => ({ x, s: (shape ? 4 * shape(answer).filter((hit, i) => hit && !shape(x)[i]).length : 0) + (close(x) ? 0 : 3) + Math.abs(Math.log((fame(x) + 1) / (fame(answer) + 1))) + random() * 0.8 }))
     .sort((a, b) => a.s - b.s);
   const out = [];
   const seen = new Set([norm(label(answer).en), norm(label(answer).tr)]);
@@ -216,6 +221,28 @@ function add(family, src, q, why) {
 }
 
 // ---------- C. currencies (world) and D. official languages (language) ----------
+
+/** Card WD2: a currency's options are its unit alone ("Franc", not "Rwandan franc"): a full name says whose it is, so
+ * "What is the currency of Rwanda?" answered itself. English: the label's last word ("pound sterling" → Pound);
+ * Turkish: the label's last word without its possessive ending ("Ruanda frangı" → Frank). */
+const EN_UNIT = { sterling: 'Pound', vatus: 'Vatu' };
+const TR_UNIT = {
+  lirası: 'Lira', doları: 'Dolar', sterlini: 'Sterlin', manatı: 'Manat', pesosu: 'Peso', rublesi: 'Ruble', frangı: 'Frank',
+  rupisi: 'Rupi', dramı: 'Dram', şekeli: 'Şekel', kronu: 'Kron', kronası: 'Krona', korunası: 'Koruna', leki: 'Lek', riyali: 'Riyal',
+  larisi: 'Lari', leyi: 'Ley', reali: 'Real', dinarı: 'Dinar', wonu: 'Won', denarı: 'Denar', dirhemi: 'Dirhem', kipi: 'Kip',
+  somu: 'Som', markı: 'Mark', pulası: 'Pula', şilini: 'Şilin', balboası: 'Balboa', guaranísi: 'Guaraní', kwachası: 'Kwacha',
+  lempirası: 'Lempira', eskudosu: 'Eskudo', dobrası: 'Dobra', colónu: 'Colón', florini: 'Florin', altını: undefined,
+};
+/** Units that are one currency family under different spellings: never the answer and a wrong option together. */
+const UNIT_KIN = { krone: 'krona', króna: 'krona', koruna: 'krona', riyal: 'rial', denar: 'dinar', somoni: 'som', rufiyaa: 'rupee' };
+function unitOf(t) {
+  const enLast = t.en.split(' ').at(-1);
+  const en = EN_UNIT[enLast.toLowerCase()] ?? capEn(enLast);
+  const trLast = t.tr?.split(' ').at(-1);
+  const trKey = trLast?.toLocaleLowerCase('tr');
+  const tr = trKey === undefined ? undefined : trKey in TR_UNIT ? TR_UNIT[trKey] : t.tr.includes(' ') ? undefined : capTr(trLast);
+  return { en, tr, kin: UNIT_KIN[en.toLowerCase()] ?? en.toLowerCase() };
+}
 for (const [family, file, cat, cap] of [['currency', 'currencies', 'world', 2], ['language', 'languages', 'language', 2]]) {
   // Bare currency names ("Peso", "Won") do not say whose: a currency needs two words in English (or is the euro).
   const rows = data(file).filter((r) => !/sign language/i.test(r.xEn) && !SENSITIVE_LANGUAGE.test(r.xEn) && (family !== 'currency' || / /.test(r.xEn) || /^euro$/i.test(r.xEn)));
@@ -224,6 +251,16 @@ for (const [family, file, cat, cap] of [['currency', 'currencies', 'world', 2], 
   const things = new Map();
   for (const r of rows) things.set(r.x, { id: r.x, en: capEn(r.xEn), tr: r.xTr ? capTr(r.xTr) : undefined, sl: r.xSl, where: new Set([...(things.get(r.x)?.where ?? []), r.c]) });
   const subjects = [...countries.values()].filter((c) => ofCountry.has(c.id) && !DISPUTED_SIZE.has(c.id) && (family === 'language' ? ofCountry.get(c.id).length <= 3 : ofCountry.get(c.id).length === 1));
+  // Currency units (one per English + Turkish name), each with the fame of its best-known currency and where it is used.
+  const units = new Map();
+  if (family === 'currency')
+    for (const t of things.values()) {
+      const u = unitOf(t);
+      if (!u.tr) continue;
+      const key = `${u.en}|${u.tr}`;
+      const had = units.get(key);
+      units.set(key, had ? { ...had, sl: Math.max(had.sl, t.sl), where: new Set([...had.where, ...t.where]) } : { id: key, ...u, sl: t.sl, where: new Set(t.where) });
+    }
   const lv = levels(subjects, (c) => c.sl);
   const used = new Map();
   // The best-known countries first, so the cap per answer keeps the questions people can know.
@@ -235,15 +272,22 @@ for (const [family, file, cat, cap] of [['currency', 'currencies', 'world', 2], 
     // A wrong language must not be used anywhere on the same continent (a stricter guard against missing data).
     const near = (t) => [...t.where].some((w) => countries.get(w) && contOf(countries.get(w)) === contOf(c));
     const bad = new Set([...mine, ...(family === 'language' ? [...things.values()].filter(near) : [])]);
-    const why = n >= cap ? `"${answer.en}" asked ${cap} times already` : !c.tr || !answer.tr ? 'no Turkish name' : null;
-    const wrong = why ? [] : distractors([...things.values()], answer, { bad, fame: (x) => x.sl, random });
+    const why = n >= cap ? `"${answer.en}" asked ${cap} times already` : !c.tr || !answer.tr || (family === 'currency' && !unitOf(answer).tr) ? 'no Turkish name' : null;
+    const unit = family === 'currency' ? units.get(`${unitOf(answer).en}|${unitOf(answer).tr}`) : null;
+    // A wrong unit used on the same continent first (Franc · Shilling · Kwacha for an African country).
+    const onContinent = (u) => [...u.where].some((w) => countries.get(w) && contOf(countries.get(w)) === contOf(c));
+    const wrong = why
+      ? []
+      : unit
+        ? distractors([...units.values()], unit, { bad: new Set([...units.values()].filter((u) => u.kin === unit.kin)), near: onContinent, fame: (x) => x.sl, random })
+        : distractors([...things.values()], answer, { bad, fame: (x) => x.sl, random });
     const q =
       family === 'currency'
         ? {
             c: cat,
             d: lv.get(c),
-            en: { q: `What is the currency of ${theCountry(c.en)}?`, o: [answer.en, ...wrong.map((x) => x.en)] },
-            tr: { q: `${trGenitive(c.tr ?? '')} para birimi nedir?`, o: [answer.tr ?? '', ...wrong.map((x) => x.tr)] },
+            en: { q: `What is the currency of ${theCountry(c.en)}?`, o: [unit?.en ?? '', ...wrong.map((x) => x.en)] },
+            tr: { q: `${trGenitive(c.tr ?? '')} para birimi nedir?`, o: [unit?.tr ?? '', ...wrong.map((x) => x.tr)] },
           }
         : {
             c: cat,
@@ -319,7 +363,10 @@ for (const [family, file, cat, cap] of [['currency', 'currencies', 'world', 2], 
     const why = !el.tr ? 'no Turkish name' : null;
     // The best-known half: which element has this symbol; the rest: what is this element's symbol.
     if (rank < sorted.length / 2) {
-      const wrong = why ? [] : distractors(elements, el, { fame: (x) => x.sl, random, label: (x) => ({ en: capEn(x.en), tr: x.tr ? capTr(x.tr) : undefined }) });
+      // Card WD2: if the answer's name starts like the symbol (Ca → Calcium), so do the wrong ones (Cadmium, Caesium).
+      const sym = [el.sym.toLowerCase()];
+      const shape = (x) => [hits(x.en, sym), hits(x.tr ?? '', sym)];
+      const wrong = why ? [] : distractors(elements, el, { shape, fame: (x) => x.sl, random, label: (x) => ({ en: capEn(x.en), tr: x.tr ? capTr(x.tr) : undefined }) });
       const q = {
         c: 'science',
         d: lv.get(el),
@@ -329,7 +376,9 @@ for (const [family, file, cat, cap] of [['currency', 'currencies', 'world', 2], 
       add('element', `${el.id} symbol`, q, why ?? (wrong.length < 3 ? 'not enough wrong options' : inBank(q, el.sym, capEn(el.en))));
     } else {
       // Wrong symbols that look alike: the same first letter first.
-      const wrong = why ? [] : distractors(elements, el, { group: (x) => x.sym[0], fame: (x) => x.sl, random, label: (x) => ({ en: x.sym, tr: x.sym }) });
+      // Card WD2: a wrong symbol that also starts the name where one exists (polonium: Po and P).
+      const shape = (x) => [hits(x.sym, words(el.en)), hits(x.sym, words(el.tr ?? ''))];
+      const wrong = why ? [] : distractors(elements, el, { group: (x) => x.sym[0], shape, fame: (x) => x.sl, random, label: (x) => ({ en: x.sym, tr: x.sym }) });
       const q = {
         c: 'science',
         d: lv.get(el),
@@ -375,6 +424,15 @@ for (const [family, file, cat] of [['mountain', 'mountains', 'nature'], ['river'
   }
 }
 
+// ---------- card WD2: does a question give its answer away? ----------
+// The right option shares a name with the question and no wrong one does ("Rwanda" → "Rwandan franc"). Marked, not
+// dropped: a released bank keeps its ids, so emit.mjs keeps such a line and `quiz-trim.ts` retires it (a test checks).
+for (const family of new Set(candidates.map((c) => c.family))) {
+  const mine = candidates.filter((c) => c.family === family && c.entry.en.o);
+  const tpl = { en: templateWords(mine.map((c) => c.entry.en.q)), tr: templateWords(mine.map((c) => c.entry.tr.q)) };
+  for (const c of mine) if (givesAway(c.entry.en, tpl.en) || givesAway(c.entry.tr, tpl.tr)) c.giveaway = true;
+}
+
 // ---------- caps per family (a fifth capital in a row is not fun) and output ----------
 
 const CAP = { capital: 80, city: 220, currency: 60, language: 50, population: 120, area: 90, element: 150, mountain: 90, river: 60 };
@@ -395,7 +453,7 @@ fs.mkdirSync(CACHE, { recursive: true });
 fs.writeFileSync(path.join(CACHE, 'candidates.json'), JSON.stringify(final, null, 1));
 fs.writeFileSync(path.join(CACHE, 'rejected.json'), JSON.stringify(rejected, null, 1));
 const cell = (s) => String(s ?? '').replace(/\|/g, '/');
-const rows = final.map((c) => `| ${c.id} | ${c.entry.d} | ${cell(c.entry.en.q)} | ${cell(c.entry.tr.q)} | ${c.entry.k === 'guess' ? c.entry.n : cell(c.entry.en.o.join(' · '))} | ${c.entry.k === 'guess' ? '' : cell(c.entry.tr.o.join(' · '))} |`);
+const rows = final.map((c) => `| ${c.id}${c.giveaway ? ' ⚠ giveaway' : ''} | ${c.entry.d} | ${cell(c.entry.en.q)} | ${cell(c.entry.tr.q)} | ${c.entry.k === 'guess' ? c.entry.n : cell(c.entry.en.o.join(' · '))} | ${c.entry.k === 'guess' ? '' : cell(c.entry.tr.o.join(' · '))} |`);
 fs.writeFileSync(
   path.join(HERE, 'review.md'),
   `# Quiz import: questions for review (generated by build.mjs; do not edit by hand)\n\nAnswer first in each option list. Turn a question down by adding its id to \`review-rejects.json\` with a reason.\n\n| id | lvl | EN | TR | answer · options (EN) / number | options (TR) |\n|---|---|---|---|---|---|\n${rows.join('\n')}\n`,
@@ -403,3 +461,5 @@ fs.writeFileSync(
 const count = (list) => Object.entries(list.reduce((m, c) => ((m[c.family] = (m[c.family] ?? 0) + 1), m), {})).map(([k, v]) => `${k} ${v}`).join(', ');
 console.log(`kept ${final.length} (${count(final)})`);
 console.log(`rejected ${rejected.length} (${count(rejected)})`);
+const away = final.filter((c) => c.giveaway);
+console.log(`gives the answer away ${away.length}${away.length ? ` (${count(away)}): retire them in quiz-trim.ts` : ''}`);

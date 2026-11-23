@@ -4482,7 +4482,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function addMedia(media: Media, mode: 'load' | 'enqueue', title?: string, fromList = false): void {
     const add = () => {
       if (mode === 'load' || !roomState?.item) startTiming?.linkSent();
-      send(title ? { t: mode, media, title } : { t: mode, media });
+      const message: ClientMessage = title ? { t: mode, media, title } : { t: mode, media };
+      // CI5: a link sent before the room's connection first opens was dropped without a word (`send` returns false);
+      // it goes out with the first welcome instead.
+      if (!send(message) && !joinedOnce) addEventListener('swm-joined', () => send(message), { once: true });
       // Card VS2: I just put a YouTube video in the room: fetch YouTube's player code now, while the room answers.
       if (media.kind === 'youtube') void youtubeChunk().then((yt) => yt?.loadYouTubeApi().catch(() => {}));
       if (!fromList) {

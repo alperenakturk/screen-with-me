@@ -52,6 +52,9 @@ const lab = async (page, id) => (await page.evaluate(async (c) => (await window.
     await page.fill('#name', 'Alex');
     await page.click('#name-form button.primary');
     await page.waitForSelector('#chat-input', { state: 'attached' });
+    // CI5 (flake, 3× in Nov 2026: `#feed-open-shorts` never visible for 30 s): pick the tab once I'm in the room (room.ts
+    // `firstJoined`), not while the room is still being set up.
+    await page.waitForFunction(() => document.documentElement.dataset.swmJoined === '1', null, { timeout: 20000 });
     if (await page.isVisible('#ph-tab-search')) await page.click('#ph-tab-search');
     else await page.click('.tab[data-tab="queue"]');
     await page.click('#feed-open-shorts');
