@@ -822,7 +822,7 @@ export function createCamWindow(opts: {
       labTiles.splice(0).forEach((tile) => tile.remove());
       for (let i = 1; i <= n; i++) {
         const me = withMe && i === 1;
-        const tile = el('div', { class: me ? 'cam-tile lab mine' : 'cam-tile lab', 'data-person': `lab|${i}` }, el('span', { class: 'cam-name' }, me ? 'Lab (me)' : `Lab ${i}`));
+        const tile = el('div', { class: me ? 'cam-tile lab mine' : 'cam-tile lab', 'data-person': `lab|${i}` }, el('span', { class: 'cam-name' }, me ? `Lab (${t('voice.me')})` : `Lab ${i}`));
         tile.style.background = `linear-gradient(160deg, hsl(${(i * 47) % 360} 55% 42%), hsl(${(i * 47 + 40) % 360} 50% 22%))`;
         labTiles.push(tile);
       }
