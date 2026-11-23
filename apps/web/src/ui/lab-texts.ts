@@ -133,6 +133,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Watch in a window: state', tr: 'Pencerede izle: durum' },
     help: { en: 'Writes the hand remote into the log: whether it shows (only without the extension, on a film page), the phase (idle, countdown, playing, paused), how many are ready of how many, whether the film window and the floating remote are open.', tr: 'El kumandasını kayda yazar: görünüyor mu (yalnızca eklentisiz, film sayfasında), aşama (bekliyor, geri sayım, oynuyor, durdu), kaç kişiden kaçı hazır, film penceresi ve yüzen kumanda açık mı.' },
   },
+  'hand.window': {
+    title: { en: 'Watch in a window: chunk loaded / click waiting', tr: 'Pencerede izle: parça yüklü / tıklama bekliyor' },
+    help: { en: 'Writes whether the "Watch in a window" code has loaded and whether a click is waiting for it (on a slow network the window is opened in the click and goes to the film when the code arrives).', tr: '"Pencerede izle" kodunun yüklenip yüklenmediğini ve bir tıklamanın onu bekleyip beklemediğini yazar (yavaş ağda pencere tıklamada açılır, kod gelince filme gider).' },
+  },
   'hand.ready': {
     title: { en: 'Watch in a window: ✅ I\'m ready (again: undo)', tr: 'Pencerede izle: ✅ Hazırım (yine: geri al)' },
     help: { en: 'Presses ✅ for me on the film page now in the room; everyone sees the count go up.', tr: 'Odadaki film sayfası için benim yerime ✅\'e basar; herkes sayının arttığını görür.' },

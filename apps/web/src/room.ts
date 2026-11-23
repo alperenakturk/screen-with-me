@@ -102,6 +102,7 @@ import { createLive } from './ui/live.ts';
 import { createVoice } from './ui/voice.ts';
 import { flashHint } from './ui/hint.ts';
 import type { HandRemote } from './ui/hand-sync.ts';
+import { openBlankFilmWindow } from './ui/film-window.ts';
 import type { HandSync } from '@swm/shared/hand-sync';
 import { createToasts } from './ui/toasts.ts';
 import { playSound, runningAudio, setFilmPlaying, unlockAudio } from './sound.ts';
@@ -1448,6 +1449,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let handMod: Awaited<ReturnType<typeof handChunk>> = null;
   let handLast: HandSync | null = null;
   const handChunk = () => loadChunk(() => import('./ui/hand-sync.ts'));
+  /** HW1: a "Watch in a window" click is waiting for the chunk (Test Lab `hand.window`). */
+  let handWindowWaits = false;
+  // 🐞 Test Lab (HW1): is the hand-sync chunk here, and is a "Watch in a window" click waiting for it?
+  debugHooks.register('hand-window', () => ({
+    commands: [{ id: 'hand.window', tab: 'status', run: () => JSON.stringify({ chunk: !!handMod, waits: handWindowWaits }) }],
+  }));
   function handItem(item: QueueItem | null): void {
     if (handRemote || item?.media.kind !== 'page') return handRemote?.item(item);
     void handChunk().then((m) => {
@@ -4143,8 +4150,21 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let pendingUrl: string | null = null;
   $('#ext-window').addEventListener('click', () => {
     extDialog.close();
-    // The chunk loaded while the dialog was open; if not (rare), the card's "Open the film" does it.
-    if (pendingUrl) handMod?.openFilmWindow(pendingUrl);
+    // The chunk is preloaded when the dialog opens. Card HW1: a click that beats it (a slow network) opens the blank
+    // window now, inside the click (pop-up rules), and the chunk sends it to the film once it arrives: no lost click.
+    if (pendingUrl && handMod) handMod.openFilmWindow(pendingUrl);
+    else if (pendingUrl) {
+      const url = pendingUrl;
+      const pre = openBlankFilmWindow(url);
+      handWindowWaits = true;
+      void handChunk().then((m) => {
+        handWindowWaits = false;
+        if (m) {
+          handMod ??= m;
+          m.openFilmWindow(url, pre);
+        } else pre?.close();
+      });
+    }
     pendingAdd?.();
     pendingAdd = null;
     pendingUrl = null;
