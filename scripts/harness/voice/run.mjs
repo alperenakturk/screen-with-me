@@ -196,9 +196,12 @@ const BOX = `(() => { const b = document.getElementById('voice-cams'); const r =
 // Together card, no pop-out button.
 const popped = await until(async () => {
   const box = await sam.evaluate(BOX);
-  return box.floating && box.parent === 'body' ? box : null;
+  return box.floating ? box : null;
 });
-check(!!popped, 'the first camera opens in its own window on the page (not in the Together card)', JSON.stringify(popped));
+check(!!popped, 'the first camera opens in its own window or the frame (not in the Together card)', JSON.stringify(popped));
+// CAM5: with no video playing the cameras come in the frame; this part checks the window: take them out.
+await sam.evaluate(`document.getElementById('voice-cams').classList.contains('in-frame') && document.querySelector('#voice-cams .cam-frame-btn').click(); 1`);
+await sam.sleep(300);
 check(await sam.evaluate(`!document.getElementById('voice-cams').classList.contains('free') && !document.querySelector('#voice-cams .cam-pop, #voice-cams .cam-dock-btn') && !document.querySelector('.together-card #voice-cams')`), 'one window by default, no pop-out / put-back buttons, no tiles in the card');
 const drag = async (from, dx, dy) => {
   await sam.mouse('mouseMoved', from.x, from.y);
@@ -214,61 +217,8 @@ const stillClick = async (at) => {
   await sam.sleep(300);
 };
 const close = (a, b, tolerance = 6) => Math.abs(a - b) <= tolerance;
-// 0.9.90.5 camera layout 2 "free tiles": every camera is its own window. Since card 6g it is no longer the default
-// (the one window is, checked above), so switch to it the way a person does: the pill's layout button.
-await sam.evaluate(`if (!document.getElementById('voice-cams').classList.contains('free')) document.querySelector('#voice-cams .cam-layout').click(); 1`);
-await sam.sleep(400);
-const TILE = `(() => { const t = document.querySelector('#voice-cams .cam-tile:not(.mine)'); if (!t) return null; const r = t.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), island: t.hasAttribute('data-island'), free: document.getElementById('voice-cams').classList.contains('free'), t: t.querySelector('video').currentTime, iw: Math.round(document.querySelector('.player-wrap').getBoundingClientRect().right) }; })()`;
-const t0 = await until(() => sam.evaluate(TILE));
-// 0.9.91.5 (owner): the cameras start attached under the pill, which holds only camera / layout buttons (mic, camera
-// and stream are on the dock).
-const PILL_AT = `(() => { const r = document.querySelector('#voice-cams .cam-pill').getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: r.width, h: r.height, ctls: document.querySelectorAll('#voice-cams .cam-pill .cam-ctl').length }; })()`;
-const pill0 = await sam.evaluate(PILL_AT);
-check(!!t0 && t0.free && t0.island && close(t0.r, pill0.r) && t0.y >= pill0.b && t0.y - pill0.b < 20, 'serbest kutular: Alex’in kamerası kendi penceresinde, küçük menünün hemen altına yapışık', JSON.stringify({ t0, pill0 }));
-check(pill0.ctls === 0, 'küçük menüde mikrofon / kamera / yayın düğmesi yok (onlar dock’ta), sadece kamera ayarları', String(pill0.ctls));
-await drag({ x: pill0.x + 8, y: pill0.y + pill0.h / 2 }, -200, 60);
-const pillMoved = await sam.evaluate(PILL_AT);
-const tFollow = await sam.evaluate(TILE);
-check(close(pillMoved.x, pill0.x - 200) && close(tFollow.r, pillMoved.r) && tFollow.y >= pillMoved.b && tFollow.y - pillMoved.b < 20, 'menü sürüklenince yapışık kamera onunla geliyor', JSON.stringify({ pillMoved, tFollow }));
-await sam.evaluate(`document.querySelector('#voice-cams .cam-reset').click(); 1`);
-await sam.sleep(300);
-await drag({ x: t0.x + t0.w / 2, y: t0.y + t0.h / 2 }, -300, 150);
-const t1 = await sam.evaluate(TILE);
-check(close(t1.x, t0.x - 300) && close(t1.y, t0.y + 150), 'kamera kutusu tek başına sürükleniyor', JSON.stringify({ önce: t0, sonra: t1 }));
-await drag({ x: t1.x + t1.w - 5, y: t1.y + t1.h - 5 }, 80, 100);
-const t2 = await sam.evaluate(TILE);
-check(t2.w - t1.w > 60 && t2.h - t1.h > 80, 'kamera kutusu köşesinden iki yönde büyüyor', `${t1.w}×${t1.h} → ${t2.w}×${t2.h}`);
-await sam.sleep(700);
-check((await sam.evaluate(TILE)).t > t2.t, 'kutu taşınırken görüntü durmadı');
-check(String(await sam.evaluate(`localStorage.getItem('camTiles:spot')`)).includes('Alex'), 'kutunun yeri kişiye göre hatırlanıyor');
-// Person menu in the free layout: size presets and "hide (for me only)".
-await stillClick({ x: t2.x + t2.w / 2, y: t2.y + t2.h / 2 });
-const sizeMenu = await until(() => sam.evaluate(`(() => { const m = document.querySelector('.person-pop'); return m ? { sizes: m.querySelectorAll('.person-pop-size').length, hide: [...m.querySelectorAll('.person-pop-item')].some((b) => b.textContent.includes('🙈')) } : null; })()`), 4000);
-check(!!sizeMenu && sizeMenu.sizes === 3 && sizeMenu.hide, 'kameraya tıklayınca menüde boyut (küçük/orta/büyük) ve “gizle”', JSON.stringify(sizeMenu));
-await sam.evaluate(`document.querySelector('.person-pop-size').click(); 1`);
-await sam.sleep(300);
-const t3 = await sam.evaluate(TILE);
-check(t3.w < t2.w - 60, '“Küçük”: kutu küçüldü, yerinde kaldı', `${t2.w} → ${t3.w}`);
-await stillClick({ x: t3.x + t3.w / 2, y: t3.y + t3.h / 2 });
-await sam.evaluate(`[...document.querySelectorAll('.person-pop-item')].find((b) => b.textContent.includes('🙈')).click(); 1`);
-const hidden = await until(() => sam.evaluate(`(() => { const b = document.querySelector('#voice-cams .cam-hidden-btn'); return !document.querySelector('#voice-cams .cam-tile:not(.mine)') && b && !b.hidden ? b.textContent : null; })()`), 3000);
-check(!!hidden && hidden.includes('1'), '“Gizle”: Alex’in kamerası sadece Sam’de gizlendi, “👁 1” düğmesi çıktı', String(hidden));
-check(await alex.evaluate(`!!document.querySelector('#voice-cams .cam-tile.mine')`), 'Alex kendi kamerasını açık görüyor (gizlemek sadece Sam için)');
-await sam.evaluate(`document.querySelector('#voice-cams .cam-hidden-btn').click(); 1`);
-check(!!(await until(() => sam.evaluate(TILE), 3000)), '“👁 1” ile gizli kamera geri geldi');
-await sam.evaluate(`document.querySelector('#voice-cams .cam-lineup').click(); 1`);
-await sam.sleep(300);
-const t4 = await sam.evaluate(TILE);
-const pill4 = await sam.evaluate(PILL_AT);
-check(close(t4.r, pill4.r) && t4.y >= pill4.b && close(t4.w, t3.w, 2), '“⊞ Diz”: kutu menünün altına geri yapıştı (boyutu kaldı)', JSON.stringify({ t4, pill4 }));
-await sam.shot('kamera-serbest-kutular');
-// "▣": the 0.9.81 single window is still there (all tiles in one box).
-await sam.evaluate(`document.querySelector('#voice-cams .cam-layout').click(); 1`);
-const grouped = await until(async () => {
-  const box = await sam.evaluate(BOX);
-  return box.floating && !(await sam.evaluate(`document.getElementById('voice-cams').classList.contains('free')`)) ? box : null;
-});
-check(!!grouped, '“▣”: kameralar tek pencerede toplandı', JSON.stringify(grouped));
+// CAM5 (owner, 23 Nov 2026): the free layout is gone; the cameras are one window (or the frame).
+const grouped = await sam.evaluate(BOX);
 const title = await sam.center('#voice-cams .cam-bar-title');
 // The default window sits at the video's bottom left: pull it right and up (left would hit the page's edge).
 await drag(title, 300, -200);
@@ -293,13 +243,10 @@ const mutedByCtl = await until(() => alex.evaluate(`!!document.querySelector('#v
 check(!!mutedByCtl, 'videonun yanındaki dock’un 🎙 düğmesiyle mikrofon kapandı');
 await sam.evaluate(`document.getElementById('dock-mic').click(); 1`);
 await until(() => alex.evaluate(`!document.querySelector('#voice-people .voice-muted')`), 8000);
-// Person menu (Discord-like): click Alex's tile → pin; click Alex's face → mute for me.
-const alexTile = await sam.center('#voice-cams .cam-tile:not(.mine)');
-await sam.mouse('mouseMoved', alexTile.x, alexTile.y);
-await sam.mouse('mousePressed', alexTile.x, alexTile.y);
-await sam.mouse('mouseReleased', alexTile.x, alexTile.y);
+// Person menu (Discord-like): click Alex's face → pin, mute for me (CAM5: a click on the camera hides it instead).
+await sam.evaluate(`[...document.querySelectorAll('#voice-people .together-person')].find((p) => p.textContent.includes('Alex')).click(); 1`);
 const menuItems = await until(() => sam.evaluate(`(() => { const m = document.querySelector('.person-pop'); return m ? [...m.querySelectorAll('.person-pop-item')].map((b) => b.textContent) : null; })()`), 4000);
-check(!!menuItems && menuItems.some((x) => x.includes('📌')) && !!(await sam.evaluate(`!!document.querySelector('.person-pop-range')`)), 'kameraya tıklayınca kişi menüsü: ses düzeyi ve büyüt', JSON.stringify(menuItems));
+check(!!menuItems && menuItems.some((x) => x.includes('📌')) && !!(await sam.evaluate(`!!document.querySelector('.person-pop-range')`)), 'yüzüne tıklayınca kişi menüsü: ses düzeyi ve büyüt', JSON.stringify(menuItems));
 await sam.evaluate(`[...document.querySelectorAll('.person-pop-item')].find((b) => b.textContent.includes('📌')).click(); 1`);
 check(await sam.evaluate(`!!document.querySelector('#voice-cams .cam-tile.pinned')`), '📌 ile Alex’in kamerası büyüdü (sabitlendi)');
 // 0.9.91.16 (owner: pinning in the one-window layout looked broken, the other camera spilled out of the window).
@@ -344,15 +291,6 @@ await drag(fsTitle, 200, -150);
 const fsMoved = await sam.evaluate(BOX);
 check(Math.abs(fsMoved.x - (inFs.x + 200)) < 6 && Math.abs(fsMoved.y - (inFs.y - 150)) < 6, 'tam ekranda da sürükleniyor', JSON.stringify({ önce: inFs, sonra: fsMoved }));
 await sam.shot('kamera-tam-ekran');
-// Free tiles in fullscreen too: inside the video, in its top-right corner, a separate place from the page.
-await sam.evaluate(`document.querySelector('#voice-cams .cam-layout').click(); 1`);
-await sam.sleep(400);
-// Since 0.9.91.13 the sync test (our own player) has the dock in fullscreen too: the column starts left of it.
-const fsTile = await sam.evaluate(`(() => { const t = document.querySelector('#voice-cams .cam-tile'); const w = document.querySelector('.player-wrap').getBoundingClientRect(); const d = document.getElementById('fs-dock').getBoundingClientRect(); const edge = d.width > 0 ? d.left : w.right; const r = t.getBoundingClientRect(); return { inside: r.left >= w.left && r.right <= w.right && r.top >= w.top && r.bottom <= w.bottom, right: Math.round(edge - r.right), parent: document.getElementById('voice-cams').parentElement.className }; })()`);
-check(fsTile.inside && fsTile.right >= 0 && fsTile.right <= 30 && fsTile.parent.includes('player-wrap'), 'tam ekranda serbest kutular videonun içinde, sağ üstte (dock’un solunda)', JSON.stringify(fsTile));
-await sam.shot('kamera-tam-ekran-serbest');
-await sam.evaluate(`document.querySelector('#voice-cams .cam-layout').click(); 1`);
-await sam.sleep(300);
 await sam.evaluate(`document.fullscreenElement ? document.exitFullscreen().then(() => 1) : (document.getElementById('fs-exit')?.click(), 1)`);
 await sam.sleep(700);
 const back = await sam.evaluate(BOX);
@@ -390,27 +328,10 @@ const alexCount = await sam.evaluate(`document.querySelectorAll('#people-list [d
 check(afterReconnect.tiles === 1 && afterReconnect.moving, 'Alex yeniden bağlanınca Sam’de tek kamera kutusu var ve akıyor', JSON.stringify({ afterReconnect, alexCount }));
 const streamAfter = await sam.evaluate(STREAM_ID);
 check(!!streamBefore && streamBefore === streamAfter, 'Alex yeniden bağlanınca ses / görüntü bağlantısı kopmadı (aynı akış sürüyor)', JSON.stringify({ streamBefore, streamAfter }));
-// The pill grows / shrinks from its corner (0.9.90.8).
-await sam.evaluate(`if (!document.getElementById('voice-cams').classList.contains('free')) document.querySelector('#voice-cams .cam-layout').click(); 1`);
-await sam.sleep(300);
-const PILL = `(() => { const r = document.querySelector('#voice-cams .cam-pill').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })()`;
-const p0 = await sam.evaluate(PILL);
-// Grab its real corner: a position set by hand in style is put back by the layout on its next update (the old check
-// set left/top to 200 and then dragged the video under it).
-await sam.mouse('mouseMoved', p0.x + p0.w / 2, p0.y + p0.h / 2);
-await sam.sleep(200);
-const p1 = await sam.evaluate(PILL);
-await drag({ x: p1.x + p1.w - 3, y: p1.y + p1.h - 3 }, 80, 30);
-const p2 = await sam.evaluate(PILL);
-check(p2.w > p1.w * 1.2, 'küçük menü köşesinden çekince büyüyor', JSON.stringify({ p0, p1, p2, hit: await sam.evaluate(`document.elementFromPoint(${p1.x + p1.w - 3}, ${p1.y + p1.h - 3})?.className`) }));
-check(Number(await sam.evaluate(`localStorage.getItem('camPill:scale')`)) > 1, 'menünün boyu hatırlanıyor');
-await sam.shot('kucuk-menu-buyuk');
-console.log('     menü:', JSON.stringify({ p0, p2 }));
-await sam.evaluate(`document.querySelector('#voice-cams .cam-reset').click(); 1`);
 // 0.9.91.5 (owner): the pill comes and goes with the cameras: no camera, no pill (even in voice).
 await alex.evaluate(`document.getElementById('voice-cam').click(); 1`);
 const camGone = await until(() => sam.evaluate(`document.getElementById('voice-cams').hidden`), 8000);
-check(!!camGone, 'Alex kamerasını kapatınca kutusu da küçük menü de kalktı (Sam seste olsa da)');
+check(!!camGone, 'Alex kamerasını kapatınca kamera penceresi kalktı (Sam seste olsa da)');
 
 // 0.9.90.9 Shorts view (owner's idea): no camera tiles; Alex's camera fills his seat's avatar circle; only 🎙 / 📷 below.
 await alex.evaluate(`document.getElementById('voice-cam').click(); 1`);

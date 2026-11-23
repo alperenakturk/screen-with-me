@@ -518,6 +518,50 @@
   cursor: pointer;
 }
 
+/* Card EXT9-2: "Not the film?" over the film's top-left corner on the film page (an island of the overlay). */
+.film-help {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  /* Narrow (text over the buttons), so it hides little of the film's corner. */
+  width: max-content;
+  max-width: min(320px, calc(100% - 24px));
+  padding: 10px 10px 10px 14px;
+  border-radius: 12px;
+  background: rgb(12 14 30 / 0.95);
+  border: 1px solid rgb(255 255 255 / 0.32);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 14px;
+}
+
+.film-help[hidden] {
+  display: none;
+}
+
+.film-help .btn {
+  min-height: 32px;
+}
+
+.film-help-text {
+  flex: 1 1 100%;
+  order: -1;
+  padding-right: 34px;
+}
+
+.film-help-close {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  min-width: 32px;
+  min-height: 32px;
+}
+
 /* "Sayfayı göster": oda görünümü üstte ince şeride çekilir, altında video sayfası olduğu gibi */
 .peek-strip {
   position: fixed;
@@ -7255,7 +7299,6 @@ html:not(.phone) .live-card.active .live-quality select {
 
 .voice-cams.dragging {
   cursor: grabbing;
-  opacity: 0.92;
 }
 
 .voice-cams.floating .cam-bar {
@@ -7799,107 +7842,6 @@ button.together-person:focus-visible .together-name {
   color: var(--on-accent);
 }
 
-/* ==== 0.9.90.5: camera layout 2 "free tiles" (owner's choice; ui/cam-float.ts). Every camera is its own small
-   window; the box covers the page (or the video in fullscreen) and lets clicks through, only the tiles and the pill
-   take them. ==== */
-.voice-cams.floating.free {
-  inset: 0;
-  width: auto;
-  height: auto;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  pointer-events: none;
-  cursor: auto;
-}
-
-.voice-cams.floating.free.dragging {
-  opacity: 1;
-}
-
-.voice-cams.free .cam-grid {
-  display: contents;
-}
-
-.voice-cams.free.folded .cam-grid {
-  display: none;
-}
-
-.voice-cams.free .cam-tile {
-  position: absolute;
-  aspect-ratio: auto;
-  pointer-events: auto;
-  cursor: grab;
-  touch-action: none;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 12px 30px rgb(0 0 0 / 0.5);
-}
-
-.voice-cams.free .cam-tile.speaking {
-  box-shadow: 0 0 0 2px var(--ok), 0 0 14px var(--ok), 0 12px 30px rgb(0 0 0 / 0.5);
-}
-
-.voice-cams.free .cam-tile.dragging {
-  cursor: grabbing;
-  opacity: 0.92;
-}
-
-.cam-tile-resize {
-  display: none;
-}
-
-.voice-cams.free .cam-tile-resize {
-  display: block;
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 18px;
-  height: 18px;
-  cursor: nwse-resize;
-  opacity: 0;
-  transition: opacity 0.15s;
-  background:
-    linear-gradient(135deg, transparent 55%, rgb(255 255 255 / 0.75) 55% 62%, transparent 62% 72%,
-      rgb(255 255 255 / 0.75) 72% 79%, transparent 79%);
-}
-
-.voice-cams.free .cam-tile:hover .cam-tile-resize,
-.voice-cams.free .cam-tile.dragging .cam-tile-resize {
-  opacity: 1;
-}
-
-/* The pill: count, hidden cameras, line up, default, one window, minimize, back to the card + mic / camera. */
-.voice-cams.free .cam-pill {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 6px 5px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
-  pointer-events: auto;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  white-space: nowrap;
-}
-
-.voice-cams.free .cam-pill.dragging {
-  cursor: grabbing;
-}
-
-.voice-cams.free .cam-pill .cam-bar {
-  display: flex;
-  padding: 0;
-}
-
-.voice-cams:not(.free) :is(.cam-lineup, .cam-reset) {
-  display: none;
-}
-
 .cam-hidden-btn {
   width: auto;
   padding: 0 7px;
@@ -7956,19 +7898,6 @@ button.together-person:focus-visible .together-name {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
-}
-
-/* In fullscreen, when the controls fade, the cameras get a little see-through (they never vanish). */
-.voice-cams.free :is(.cam-tile, .cam-pill) {
-  transition: opacity 0.3s;
-}
-
-.theater:is(:fullscreen, .fake-fs).idle .voice-cams.free .cam-tile {
-  opacity: 0.85;
-}
-
-.theater:is(:fullscreen, .fake-fs).idle .voice-cams.free .cam-pill {
-  opacity: 0.3;
 }
 
 /* ==== 0.9.90.6: pre-join voice check (ui/voice-check.ts) ==== */
@@ -8079,35 +8008,6 @@ button.together-person:focus-visible .together-name {
 .voice-check-preview.off .voice-check-off {
   place-items: start center;
   padding-top: 10px;
-}
-
-/* ==== 0.9.90.8: the camera pill stays in voice, grows / shrinks from its corner, has a stream button ==== */
-.voice-cams.free .cam-pill {
-  transform-origin: top left;
-}
-
-.cam-pill-resize {
-  display: none;
-}
-
-.voice-cams.free .cam-pill-resize {
-  display: block;
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 14px;
-  height: 14px;
-  cursor: nwse-resize;
-  opacity: 0;
-  transition: opacity 0.15s;
-  background:
-    linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--text) 60%, transparent) 55% 64%, transparent 64% 74%,
-      color-mix(in srgb, var(--text) 60%, transparent) 74% 83%, transparent 83%);
-}
-
-.voice-cams.free .cam-pill:hover .cam-pill-resize,
-.voice-cams.free .cam-pill.dragging .cam-pill-resize {
-  opacity: 1;
 }
 
 /* Stream button: lit while I stream or watch. */
@@ -8596,17 +8496,17 @@ html.is-touch:not(.has-mouse) .theater.dock-mode.dock-idle .fs-dock:not(:has(:fo
 
 /* CAM3 (owner, 21 Nov 2026): the one window's cameras are a real grid. ui/cam-float.ts `layoutGrid` places every tile
    (same size, 4:3, never more tiles in a lower row, rows centred; a pinned camera takes the left ¾). */
-.voice-cams.floating:not(.free) .cam-grid {
+.voice-cams.floating .cam-grid {
   display: block;
   position: relative;
 }
 
 /* First look (CAM3): the grid's gaps and a short row's empty sides must not show the page through the window. */
-.voice-cams.floating:not(.free) {
+.voice-cams.floating {
   background: var(--surface);
 }
 
-.voice-cams.floating:not(.free) .cam-grid > .cam-tile {
+.voice-cams.floating .cam-grid > .cam-tile {
   position: absolute;
   aspect-ratio: auto;
   min-height: 0;
@@ -8625,13 +8525,11 @@ html.is-touch:not(.has-mouse) .theater.dock-mode.dock-idle .fs-dock:not(:has(:fo
 
 /* CAM3: resize from every edge and corner. The "se" handle keeps its old grip (.cam-resize / .cam-tile-resize); the
    other seven are thin invisible strips with the right cursor. */
-.cam-edge,
-.cam-tile-edge {
+.cam-edge {
   display: none;
 }
 
-.voice-cams.floating:not(.free, .folded) .cam-edge:not([data-edge='se']),
-.voice-cams.free .cam-tile-edge:not([data-edge='se']) {
+.voice-cams.floating:not(.folded, .in-frame) .cam-edge:not([data-edge='se']) {
   display: block;
   position: absolute;
   /* CAM4: above the title strip that lies over the pictures. */
@@ -8639,62 +8537,62 @@ html.is-touch:not(.has-mouse) .theater.dock-mode.dock-idle .fs-dock:not(:has(:fo
   touch-action: none;
 }
 
-:is(.cam-edge, .cam-tile-edge):is([data-edge='n'], [data-edge='s']) {
+.cam-edge:is([data-edge='n'], [data-edge='s']) {
   left: 14px;
   right: 14px;
   height: 7px;
   cursor: ns-resize;
 }
 
-:is(.cam-edge, .cam-tile-edge):is([data-edge='e'], [data-edge='w']) {
+.cam-edge:is([data-edge='e'], [data-edge='w']) {
   top: 14px;
   bottom: 14px;
   width: 7px;
   cursor: ew-resize;
 }
 
-:is(.cam-edge, .cam-tile-edge):is([data-edge='ne'], [data-edge='nw'], [data-edge='sw']) {
+.cam-edge:is([data-edge='ne'], [data-edge='nw'], [data-edge='sw']) {
   width: 14px;
   height: 14px;
 }
 
-:is(.cam-edge, .cam-tile-edge):is([data-edge='n'], [data-edge='ne'], [data-edge='nw']) {
+.cam-edge:is([data-edge='n'], [data-edge='ne'], [data-edge='nw']) {
   top: 0;
 }
 
-:is(.cam-edge, .cam-tile-edge):is([data-edge='s'], [data-edge='sw']) {
+.cam-edge:is([data-edge='s'], [data-edge='sw']) {
   bottom: 0;
 }
 
-:is(.cam-edge, .cam-tile-edge):is([data-edge='w'], [data-edge='nw'], [data-edge='sw']) {
+.cam-edge:is([data-edge='w'], [data-edge='nw'], [data-edge='sw']) {
   left: 0;
 }
 
-:is(.cam-edge, .cam-tile-edge):is([data-edge='e'], [data-edge='ne']) {
+.cam-edge:is([data-edge='e'], [data-edge='ne']) {
   right: 0;
 }
 
-:is(.cam-edge, .cam-tile-edge):is([data-edge='ne'], [data-edge='sw']) {
+.cam-edge:is([data-edge='ne'], [data-edge='sw']) {
   cursor: nesw-resize;
 }
 
-:is(.cam-edge, .cam-tile-edge)[data-edge='nw'] {
+.cam-edge[data-edge='nw'] {
   cursor: nwse-resize;
 }
 
 /* CAM4 (owner, 22 Nov 2026: "the camera should fill ~90–95 % of the window"): the one window is its cameras. A 3 px
    frame (cam-float.ts PAD); the title strip lies over the top of the pictures and shows while the pointer is over the
    window, the keyboard is inside it or it is being pulled (always on a touch screen with no mouse, and while folded). */
-.voice-cams.floating:not(.free) {
+.voice-cams.floating {
   padding: 3px;
   border-radius: 12px;
 }
 
-.voice-cams.floating:not(.free) .cam-tile {
+.voice-cams.floating .cam-tile {
   border-radius: 8px;
 }
 
-.voice-cams.floating:not(.free, .folded) .cam-bar {
+.voice-cams.floating:not(.folded) .cam-bar {
   position: absolute;
   z-index: 4;
   top: 3px;
@@ -8709,13 +8607,13 @@ html.is-touch:not(.has-mouse) .theater.dock-mode.dock-idle .fs-dock:not(:has(:fo
   transition: opacity 0.15s;
 }
 
-.voice-cams.floating:not(.free, .folded):is(:hover, :focus-within, .dragging) .cam-bar,
-html.is-touch:not(.has-mouse) .voice-cams.floating:not(.free, .folded) .cam-bar {
+.voice-cams.floating:not(.folded):is(:hover, :focus-within, .dragging) .cam-bar,
+html.is-touch:not(.has-mouse) .voice-cams.floating:not(.folded) .cam-bar {
   opacity: 1;
   pointer-events: auto;
 }
 
-.voice-cams.floating.folded:not(.free) .cam-bar {
+.voice-cams.floating.folded .cam-bar {
   padding: 1px 2px;
 }
 
@@ -8737,10 +8635,6 @@ html.is-touch:not(.has-mouse) .voice-cams.floating:not(.free, .folded) .cam-bar 
   transition: opacity 0.15s;
 }
 
-.voice-cams.free .cam-tile-tools {
-  right: 22px;
-}
-
 html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-tools,
 .voice-cams.floating .cam-tile:focus-within .cam-tile-tools {
   opacity: 1;
@@ -8748,12 +8642,12 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-tools,
 }
 
 /* A pinned camera keeps its 📌 in view (first look: the big tile must say why it is big). */
-.voice-cams.floating:not(.free) .cam-tile.pinned .cam-tile-tools {
+.voice-cams.floating .cam-tile.pinned .cam-tile-tools {
   opacity: 1;
   pointer-events: auto;
 }
 
-.voice-cams.floating:not(.free) .cam-tile.pinned:not(:hover, :focus-within) .cam-tile-hide {
+.voice-cams.floating .cam-tile.pinned:not(:hover, :focus-within) .cam-tile-hide {
   visibility: hidden;
 }
 
@@ -8765,6 +8659,119 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-tools,
 /* A strip's tiles are small: the name keeps to one short line. */
 .voice-cams.strip .cam-name {
   font-size: 10px;
+}
+
+/* ==== CAM5 (owner, 23 Nov 2026, "like Google Meet"): the cameras in the frame (the video's place; fullscreen is the
+   same, filling the screen), the bar's four buttons, the ⋯ menu, me small in the corner. ==== */
+.voice-cams.floating.in-frame {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 0;
+  background: #0b0d18;
+  box-shadow: none;
+  cursor: auto;
+}
+
+.voice-cams.in-frame .cam-grid {
+  height: 100%;
+}
+
+/* Nothing to drag or pull in the frame. */
+.voice-cams.in-frame :is(.cam-edge, .cam-grip) {
+  display: none;
+}
+
+.voice-cams.in-frame .cam-bar {
+  top: 6px;
+  left: 6px;
+  right: 6px;
+}
+
+/* My own picture in the corner, over the others (like Meet's self view). */
+.voice-cams .cam-tile.corner {
+  z-index: 2;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25), 0 8px 24px rgb(0 0 0 / 0.55);
+}
+
+.voice-cams .cam-tile.corner.speaking {
+  box-shadow: 0 0 0 2px var(--ok), 0 8px 24px rgb(0 0 0 / 0.55);
+}
+
+/* The bar's buttons with a line icon (my camera, in / out of the frame, fullscreen); red = my camera is off. */
+.cam-bar .cam-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cam-btn.cam-mine.off {
+  background: #c62f2f;
+}
+
+.cam-btn[hidden] {
+  display: none;
+}
+
+.cam-more {
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* A hidden camera's way back stays in view even while the bar is faded. */
+.voice-cams.floating:not(.folded):has(.cam-hidden-btn:not([hidden])) .cam-bar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cam-menu {
+  position: absolute;
+  z-index: 8;
+  top: 36px;
+  right: 6px;
+  display: grid;
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+  cursor: auto;
+}
+
+.cam-menu[hidden] {
+  display: none;
+}
+
+.cam-menu-item {
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cam-menu-item:hover,
+.cam-menu-item:focus-visible {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+/* CAM5 bug b (owner: "a thin line in the middle of a camera when the window moves"): the picture is drawn 1 px past
+   the tile on every side and on its own layer, so a moving or rescaled window never shows a seam of the tile's black
+   background through it (the tile clips the extra pixel). */
+.voice-cams .cam-tile video {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  will-change: transform;
 }
 
 /* 0.9.91.20: first-visit tips (ui/first-tips.ts), a bubble pointing at its button. */

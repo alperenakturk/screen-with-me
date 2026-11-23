@@ -550,8 +550,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   remembered `localStorage` `searchSource` is removed by `createSources` and never read. The room becoming mine
   (`swm-joined`) calls `sources.ready()` once, right away (never later, so it can't take the keys from someone who
   already clicked the video): on a computer the box takes the focus unless something else already holds it; not on a
-  touch screen / phone layout (no keyboard popping up), the film page's overlay or a TV. `sources.state` (Test Lab)
-  adds `focused`. The source sets the box's placeholder (`sources.ts` owns it; `#media-input` has no `data-i18n-placeholder`, `langchange` relabels).
+  touch screen / phone layout (no keyboard popping up), the film page's overlay or a TV. **Card SET1b (Planner, 23 Nov
+  2026; KB1's "keys work without clicking"):** only in an empty room: with a video loaded (`roomState.item`) or queued
+  (`queue.items`) `ready(true)` skips the focus, so Space / arrows / T work at once. And when a video starts while the
+  box holds the focus with nothing typed, `applyState` (new `itemId`) calls `releaseReadyBox()` (`ui/keys.ts`, also
+  used by `addGameKeys`), which blurs it; typed words keep the cursor. `sources.state` (Test Lab) adds `focused` and
+  `readySkipped` (true: the room opened busy, or overlay / TV). Harness: `scripts/harness/keys` (SET1b block). The source sets the box's placeholder (`sources.ts` owns it; `#media-input` has no `data-i18n-placeholder`, `langchange` relabels).
   `room.ts` `searchWords` sends typed words where ⠿ points:
   - **YouTube:** today's `search.search` (unchanged).
   - **🎙 Podcasts (SRC2):** `search.podcasts` → P2's `ui/podcasts.ts` list under the box (the same as its "🎧 Podcasts"
@@ -773,6 +777,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`peek = 'pick'`), every frame draws a "Bunu senkronla" button over its videos (closed shadow DOM); the chosen video
   becomes `picked` in its frame (score `PICKED_SCORE`, synced even if short), the old video stops, another frame's
   pick is cleared with `unpick`. Test: `/two`.
+- **"Not the film?" (card EXT9-2, `docs/internal/design/film-ads.md`):** an ad video (a betting banner) can win the
+  automatic pick. On the film page `ui/film-help.ts` (a lazy chunk only the overlay loads) puts `#film-help` (a `.player-wrap` child, so an island) sits over the film's top-left
+  corner for the first `FILM_HELP_MS` (20 s) of each film and again while no video is found after 10 s: "Not the film?
+  An ad may be in its place." + 🎯 Pick video (`setPeek('pick')`) + 👁 Show page (`setPeek('page')`) + ✕. Any of them
+  (or the top bar's 🎯 / 👁) keeps it away for that film (`helpClosedFor`). It replaced the one-time `peekHint` bubble.
+  No extension change. Test Lab `ext.filmHelp`; harness `scripts/harness/embed/film-help.mjs`.
 - **Rate lock in the extension:** the engine in the film frame uses `lockRate: true`; the rate only changes from our
   speed menu; changes by other speed extensions are not spread to the room and are reverted (with a stubbornness
   limit). Off on the site.
@@ -1872,8 +1882,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   a seventh gets `full`, six used-up boards = a draw), `games-sweep` `duelSix`.
   **Draw & Guess (0.9.72):** separate object `Draw` (`apps/server/src/draw.ts`, binding `DRAWS`, migration `v3`,
   `/api/draw/:id/ws`), protocol and pure rules in `packages/shared/src/games/draw.ts` (guess matching: lower case +
-  Turkish letters optional, 1 letter off = "close"; hint letters at 40/60/80% of the round; 50–150 points, the drawer
-  gets 25 per correct guesser), words `draw-words.ts` (P10: 12 categories × 45 words a language, `DRAW_CATEGORIES` / `DRAW_WORD_SETS`, the host picks one or all (`settings.topic`); TR/EN, room language from the first arrival; tools: pen, 🧽 eraser, fill, undo, redo `{t:'redo'}` (the server keeps the last 20 undone actions until a new stroke; Ctrl+Y)). 2–8 players
+  Turkish letters optional, 1 letter off = "close"; hint letters at 40/60/80% of the round; scoring in `games/scoring.ts`, DG3 below), words `draw-words.ts` (P10: 12 categories × 45 words a language, `DRAW_CATEGORIES` / `DRAW_WORD_SETS`, the host picks one or all (`settings.topic`); TR/EN, room language from the first arrival; tools: pen, 🧽 eraser, fill, undo, redo `{t:'redo'}` (the server keeps the last 20 undone actions until a new stroke; Ctrl+Y)). 2–8 players
   (persistent `cid`), round: lobby → choose (15 s, words only to the drawer) → draw (80 s) → reveal (6 s) → next.
   Timers via storage alarm, and since 0.9.93.2 any message (the page pings every 15 s, and once the time is up) moves
   an overdue phase on (`overdue` / `advance`; Quiz the same): live alarms ran > 25 s late right after a deploy. The drawing only in memory (1000×750 grid, 50 ms chunks, latecomers get `strokes`).
@@ -1893,6 +1902,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   whose columns follow the width (a score or ✅ never adds a row), five+ results without faces or the big word, the
   guesses ≥ 44 px. Test Lab `draw.reveal8` (eight made-up players' results for one reveal's time, this screen only);
   harness `draw-layout` (3 players: page + two `GameSocket` guests; 1366, 1920, iPhone; CI `games-more`).
+  **DG3 scoring (23 Nov 2026, after skribbl.io's model; rule and numbers: `docs/internal/design/games/draw-scoring.md`):**
+  a guesser gets `drawGuessPoints` (200 × time 0.3–1 × order 0.8^(rank−1) × tries, ≥ 10, at once); each correct guess
+  also credits the drawer `drawerCredit` (60 + 60 × the time share left; kept in `Saved.credits`, reset each round); at
+  `endRound` the drawer gets `drawerPoints` = the sum + `DRAW_ALL_BONUS` 80 when every possible guesser (online
+  non-drawers + those who guessed and left) got it. Nobody guessed → 0. No protocol change (`gained` per player as
+  before). The reveal shows the drawer on a line of their own (`.draw-drawer-gain`, `draw.drawerGot`) above the guessers'
+  chips. Tests: `scoring.test.ts` (the drawer beats every guess with 4 players at any speed, ≥ the guesser with 2), e2e
+  `draw.mjs` (drawer between 3×60+80 and 3×120+80 and above the first guess), harness `draw-layout` (the drawer's line
+  shows whole); Test Lab `draw.scoring` writes example rounds (2 / 4 / 8 players) into the table's chat.
   **Quiz (0.9.74):** object `Quiz` (`apps/server/src/quiz.ts`, binding `QUIZZES`, migration `v4`, `/api/quiz/:id/ws`),
   `packages/shared/src/games/quiz.ts` + `quiz-questions.ts` + `quiz-questions-2.ts` (P9: 1175 questions, the second bank with a difficulty `d` 1–3; a game goes from easy to hard; the browser keeps the last 600 question ids it saw (`quiz:seen`) and sends them as a base64 bitmap in its hello (`encodeSeen`), the table avoids them and its own recent ones; the stars show the difficulty) (general knowledge, TR/EN, no film/series names; options
   shuffled every game). 2–8 players, 10 questions × 15 s, correct = 100–200 points (faster = more), reveal when everyone
@@ -2643,6 +2661,47 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   equal within a row, ≥ 90 % camera after every pull, side handles keep the shape; `cam4()`: 1–6 fresh ≥ 90 %, hover
   strip, 📌, 🙈 + "👁 1", ▭ / ⊞, a 900 × 200 pull hugs); `scripts/shots.cjs` screens `camera-1` … `camera-6`,
   `camera-pin`, `camera-strip`, `camera-hover`. Room JS budget 146.5 → 149 kB (`size-budget.mjs`, with SRC3: 147.7).
+- **Cameras: three ways, like Meet (card CAM5, owner 23 Nov 2026):** the free layout (every camera its own window, the
+  pill, `opt:camView` / `camTiles:*` / `camPill:*`, the person menu's size presets on a computer) is gone; `ui/cam-float.ts`
+  has exactly three places. (1) **In the frame** (`.voice-cams.in-frame`, inside `.player-wrap`, ending left of the rail):
+  the others fill it with `camFill` (no set height), my own tile small in the bottom-right corner over them (`.corner`,
+  `SELF_SHARE` 20 % of the frame, 140–300 px, 4:3; not when I'm the only camera, pinned, or ⤢ / ⋯ "Show me big",
+  `opt:camSelfBig`). The cameras claim the frame through `ui/cam-frame.ts` (`claim()` / `release()` / `onLost`), the
+  camera side of the frame slot model (lane A, card SLOT1, `frameOwner.claim('camera', onLost)` returning the release), which stops and unloads my video for me only;
+  until that model lands the stand-in announces a `swm-frame` event (`{ owner: 'camera' | null }`) and gives the frame
+  back when another owner announces. Default: cameras that come on with none before go into the frame when no video plays
+  for me (`VoiceRoom.videoPlaying`, room.ts: `current.player.isPaused() === false`), else into the window; the last
+  camera going off releases the frame. Not on the film page (the film is the frame there), a phone (its own row) or in the Shorts view (free frames only).
+  (2) **Fullscreen**: the bar's ⛶ puts them in the frame and asks fullscreen for `#theater`; ⛶ again or Esc leaves
+  fullscreen and they stay in the frame; taking them out of the frame while fullscreen leaves fullscreen. The rail's ⛶
+  is unchanged (a playing video fullscreen; the window floats inside it, `.in-fs`). (3) **The window**: the CAM3 / CAM4
+  window as before (eight handles, hug, strip, pin). The bar (`.cam-bar`) shows only the count, 👁 N (hidden cameras,
+  kept in view while any are hidden), 📷 (`.cam-mine`, presses the card's 📷, or joins voice with the camera like the
+  rail's; red while off), in / out of the frame (`.cam-frame-btn`, icons `place-stage` / `place-float`), ⛶
+  (`.cam-fs-btn`) and ⋯ (`.cam-more` → `.cam-menu`, `role="menu"`: strip / grid, Minimize, back to the default place
+  and size — window only; Show me big / in the corner — frame only; Pop out the cameras; show the hidden ones; Esc or a
+  click outside closes it); `＋` shows only while minimized. A still click on a camera hides it for me (`hideCam` in
+  `ui/voice.ts`: someone's → `camHidden`, mine → `opt:hideSelfCam`); a click on a hidden person's face in the Together
+  card brings it back instead of opening the person menu (the person menu stays on the faces; the tile's 🙈 is gone,
+  📌 stays). **Bug a** (owner: "a friend's camera window grows and shrinks by itself near its edges"): a pull whose
+  button-up was never heard (released over the YouTube frame or outside the window, capture lost on a redraw) stayed
+  armed, so plain hovering pulled it; a `pointermove` with `buttons === 0` and `lostpointercapture` now end the pull.
+  **Bug b** (a thin dark line inside a tile while the window moved): the window no longer turns see-through while
+  dragged, and the picture is drawn 1 px past the tile on every side on its own layer (`will-change: transform`). Not
+  reproducible headless; the owner's eye confirms it. **Bug c** (another tab showed one camera): every tile video has
+  `disablePictureInPicture`; `ui/cam-pip.ts` (a lazy chunk) opens a Document Picture-in-Picture window with every
+  camera on screen in a `camFill` grid (names, speaking ring, Test Lab drawn cameras too), by ⋯ "Pop out" or by Chrome
+  itself when I switch tabs during a call (`navigator.mediaSession` action `enterpictureinpicture`, set while any camera
+  is shown). **Bug d** (the camera went off going to the film page and back): `voiceCam:<room>` remembers whether I last
+  had it on (📷, the pre-join choice, Leave); `rejoin` → `reopenCam` turns it on again when the browser already allows
+  the camera (`permissions.query`), on the film page with `{op:'cam', on, quiet: true}` (optional field: the extension's
+  offscreen page then never opens the permission tab, `cam-error` instead; old extensions ignore it). Test Lab
+  `cam.frame [1–8|off]` (🎬: drawn cameras, the first one me, in the frame; answers frame size, % camera, rows, my corner)
+  and `cam.pip` (🎬: opens the pop-out and checks it shows every camera); `camera.grid` / `cam.layout` put the drawn
+  cameras in the window. Harnesses: `cam-grid` (`cam5()`: 2 / 4 / 6 in the frame, the bar's four buttons, ⤢, ⋯ + Esc,
+  out and in, bug a with a pull whose button-up is lost, the pop-out), `cam-laptop` (part 5 with real cameras: the frame
+  by default, friend big and me in the corner, click to hide and the face to bring back, bug c, bug d after a reload;
+  waits up to 20–25 s for moving pictures, CI's runners are slow); shots `camera-frame-1/2/4/6`, `camera-menu`.
 - **Streaming / screen share (0.9.64, `packages/shared/src/live-p2p.ts`, site `ui/live.ts`, plan + decisions
   `docs/internal/yayin.md`):** bottom part of the "Birlikte" card (`#live-card`): "🖥️ Ekranını paylaş"
   (`getDisplayMedia`, 720p/30, tab audio) / "📹 Kamerayla yayın" (720p); one stream per room (`live_busy`), at most
@@ -2865,6 +2924,30 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   chord (an octave up, 12 ms attack, 2.6 s decay) past it, all under an 1.8 kHz low-pass. `recapCard`, `nudge` and
   their texts are deleted (unused since part 1). `state().sign` = `{ bulbs, chasing, lines }` (Test Lab
   `recap.state`); the harness checks the sign, the first sign's words, reduced motion and gain ≤ 0.025.
+  **Card RC4 (23 Nov 2026, owner's report: a friend on the film page never got the host's show, and guests could open
+  this session's recap alone):** only the host (acting host counts) starts the show: the server refuses a guest's
+  `recap-show` (lab too) and a guest's `{t:'recap'}` (this session alone) with `not_host`; nobody watches the current
+  session alone any more (the client no longer sends `recap`; the Profile list of earlier recaps still replays alone,
+  `playAlone`). Buttons (`renderRecap`, also on `members` and welcome; the labels come from the chunk,
+  `labelButtons(host)`, `TEXT` `showRecap` / `ask` / `asked`, to keep the room page's budget): host ✨ "Show the recap
+  to everyone", guest 🙋 "Ask the host for the recap" → `recap-ask` + a hint; before ready / once shown a hint
+  (`error.recap_not_ready` now says 2 h, `error.recap_shown`); Profile / ⋯ More / phone press `#recap-open` (the same
+  flow). Delivery to every view: the stage
+  lives in `.player-wrap`, so `keepRecapInView` makes that place visible: on the film page `leavePeek()` leaves "👁 Show
+  the page" / "🎯 Pick the video" (the room view was a 48 px strip there, the stage had no size: the owner's case) and
+  asks the extension out of the film's own fullscreen (`{type:'fullscreen', on:false}`); the Shorts view gives way
+  (`renderShorts`); `html.rc-showing` hides `#game-stage` (not `.in-tab`) in `recap.css` while it plays; a 1 s watch
+  re-checks while the show runs (`watchStage` in the chunk; `StageOptions.keep`, room mode adds `rc-showing` itself). On the film page the stage counts as a window in `reportLayout` (the
+  hole closes whole: no seam). Timing: the broadcast and welcome copies carry the server's `now` (`RecapShow.now`,
+  optional, `publicShow`); a client whose `ServerClock` is not synced yet plays from receipt time + that offset (`StageOptions.synced`, in the chunk). End:
+  the alarm (`scheduleAlarm` adds `recapShowEnd`) ends a show a minute after its last scene for everyone
+  (`endRecapShow(SYSTEM.id, false)`: `recap-show` `show: null`, the video stays paused); `liveRecapShow` no longer
+  deletes it silently. Test Lab: `recap.state` adds `role` (`show` / `ask`), `visible` (the stage's `state().visible`).
+  Harness `scripts/harness/recap/run.cjs` (CI `site`): guest 🙋 reaches the host, no show; the host's press reaches host + guest
+  + a late joiner whose clock is 7 min ahead (same scene, on screen). `scripts/harness/recap/shell.mjs` (real Chrome +
+  extension, local like the embed harness): Alex on the site, Sam on the film page, Robin in "Show the page"; all three
+  see the show, Robin's strip gives way, "Back to the video" ends it for all. e2e `recap.mjs`: guest `recap` refused,
+  guest lab show `not_host`, `show.now`.
 - **Rate the film (card FR1, 21 Nov 2026; `packages/shared/src/film-rate.ts`, site `ui/film-rate.ts` + `.css`, a lazy
   chunk):** "⭐ Rate the film" `#dock-rate` sits in the rail's first group and shows only on the film page (`isShell`)
   for the host (`renderRateButton`, on `members` and every `rate`). `{t:'rate-start'}` (host only, else `not_host`;

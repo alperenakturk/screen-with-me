@@ -25,7 +25,7 @@ import {
   type Stroke,
 } from '@swm/shared/games/draw';
 import { DRAW_WORDS, DRAW_WORD_SETS } from '@swm/shared/games/draw-words';
-import { drawGuessPoints, drawerPoints } from '@swm/shared/games/scoring';
+import { drawGuessPoints, drawerCredit, drawerPoints } from '@swm/shared/games/scoring';
 import type { Avatar } from '@swm/shared/protocol';
 import { RateLimiter } from './rate-limit.ts';
 import { GHOST_MS, closeAsGone, closeGhosts, nextGhostCheck, noteClose, touch, wasGhost } from './ghost.ts';
@@ -93,6 +93,8 @@ interface Saved {
   /** This round: wrong guesses per key, points per key (guessers, then the drawer at the end). */
   wrong: Record<string, number>;
   gains: Record<string, number>;
+  /** DG3: this round, the drawer's credit for each correct guess (`drawerCredit`), paid at the end of the round. */
+  credits?: number[];
 }
 
 const fresh = (): Saved => ({
@@ -433,7 +435,9 @@ export class Draw extends DurableObject<Env> {
     }
     if (isCorrect(text, d.word, d.lang)) {
       const rank = d.guessed.length + 1;
-      const points = drawGuessPoints((d.endsAt ?? Date.now()) - Date.now(), DRAW_ROUND_MS, rank, d.wrong[key] ?? 0);
+      const left = (d.endsAt ?? Date.now()) - Date.now();
+      const points = drawGuessPoints(left, DRAW_ROUND_MS, rank, d.wrong[key] ?? 0);
+      d.credits = [...(d.credits ?? []), drawerCredit(left, DRAW_ROUND_MS)];
       person.score += points;
       d.gains[key] = points;
       d.guessed.push(key);
@@ -470,6 +474,7 @@ export class Draw extends DurableObject<Env> {
     d.drawn[drawer] = (d.drawn[drawer] ?? 0) + 1;
     d.wrong = {};
     d.gains = {};
+    d.credits = [];
     d.phase = 'choose';
     d.round += 1;
     d.drawer = drawer;
@@ -508,11 +513,11 @@ export class Draw extends DurableObject<Env> {
 
   private async endRound(): Promise<void> {
     const d = this.data;
-    // The drawer: the guessers' average × the share who guessed (everyone here but the drawer, plus those who
-    // guessed and left).
+    // DG3, the drawer: a credit per correct guess (faster = more) + a bonus when every possible guesser got it
+    // (everyone here but the drawer, plus those who guessed and left).
     if (d.drawer && d.people[d.drawer] && d.word) {
       const possible = new Set([...this.onlineKeys().filter((k) => k !== d.drawer), ...d.guessed]).size;
-      const points = drawerPoints(d.guessed.map((k) => d.gains[k] ?? 0), possible);
+      const points = drawerPoints(d.credits ?? [], possible);
       d.people[d.drawer]!.score += points;
       d.gains[d.drawer] = points;
     }

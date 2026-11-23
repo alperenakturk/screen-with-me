@@ -33,10 +33,14 @@ await sleep(1300);
 host.send({ t: 'react', emoji: '😢' });
 await sleep(400);
 
+// Card RC4 (owner): this session's recap is the host's to show; a guest never gets it alone.
 guest.send({ t: 'recap' });
-const r1 = await guest.wait((m) => m.t === 'recap', 'recap to guest');
+await guest.wait((m) => m.t === 'error' && m.code === 'not_host', 'guest recap refused');
+ok(!guest.inbox.some((m) => m.t === 'recap'), 'RC4: a guest gets no recap of this session alone');
+host.send({ t: 'recap' });
+const r1 = await host.wait((m) => m.t === 'recap', 'recap to host');
 await sleep(800);
-ok(!host.inbox.some((m) => m.t === 'recap'), 'Özet sadece isteyene gitti');
+ok(!guest.inbox.some((m) => m.t === 'recap'), 'Özet sadece isteyene gitti');
 const sam = r1.recap.people.find((p) => p.name === 'Sam');
 const alex = r1.recap.people.find((p) => p.name === 'Alex');
 ok(sam?.chat === 3 && alex?.reactions === 2 && alex?.sad === 1, 'Mesaj ve tepkiler kişi kişi sayıldı');
@@ -88,8 +92,8 @@ for (let i = 0; i < 4; i++) {
   await sleep(100);
 }
 await sleep(500);
-p2.send({ t: 'recap' });
-const burst = await p2.wait((m) => m.t === 'recap', 'recap burst');
+p1.send({ t: 'recap' });
+const burst = await p1.wait((m) => m.t === 'recap', 'recap burst');
 const robin = burst.recap.people.find((p) => p.name === 'Robin');
 ok(robin?.reactions === 6 && burst.recap.chat === 4, 'A burst of emojis and messages counts in full (counters kept between writes)');
 // Everyone leaves (the counters are written at once), someone comes back: the same session, nothing lost.
@@ -104,7 +108,7 @@ ok(after.recap.people.find((p) => p.name === 'Robin')?.reactions === 6 && after.
 p3.ws.close();
 
 // Card RC1: the host shows the session's recap to everyone, once per session. A guest asks; the host's tabs hear it.
-// Live (no lab powers): it is not ready before 2 h together (RC2), and anyone may start it once ready (RC2), only the host's lab skips the wait. On a local lab server
+// Live (no lab powers): it is not ready before 2 h together (RC2), and only the host starts it (RC4), the host's lab skips the wait. On a local lab server
 // (`LAB_SERVER=1`) `lab: true` skips the 2 h: the show reaches everyone with the same scenes, pauses the video, a
 // second show in the same session is refused, and after a 4 h gap (lab `recap-gap`) the next session may show it again.
 {
@@ -131,8 +135,8 @@ p3.ws.close();
   await h.wait((m) => m.t === 'error' && m.code === 'recap_not_ready', 'not ready');
   ok(true, 'RC1: before 2 h together the recap is not ready (RC2)');
   g.send({ t: 'recap-show', lab: true });
-  await g.wait((m) => m.t === 'error' && m.code === 'recap_not_ready', 'guest lab show refused');
-  ok(true, 'RC2: a guest may start it once ready, but the lab shortcut is the host\'s only');
+  await g.wait((m) => m.t === 'error' && m.code === 'not_host', 'guest show refused');
+  ok(true, 'RC4: only the host shows the recap (a guest asks), the lab shortcut included');
   g.send({ t: 'recap-ask' });
   const ask = await h.wait((m) => m.t === 'recap-ask', 'ask reaches host');
   ok(ask.name === 'Sam' && !JSON.stringify(ask).includes('rc1Sam'), 'RC1: "ask the host" reaches the host with the name only');
@@ -147,6 +151,7 @@ p3.ws.close();
     ok(shownG.show.id === shownH.show.id && JSON.stringify(shownG.show.facts) === JSON.stringify(shownH.show.facts), 'RC1: everyone gets the same show, the same scenes');
     ok(shownG.show.facts[0].kind === 'time' && shownG.show.facts.at(-1).kind === 'summary' && shownG.show.at > Date.now() - 5000, 'RC1: it starts with the time, ends with the summary, after a 3-2-1');
     ok(!JSON.stringify(shownG).includes('rc1Alex') && !('resume' in shownG.show), 'RC1: the show carries no browser ids and no server flags');
+    ok(typeof shownG.show.now === 'number' && Math.abs(shownG.show.now - Date.now()) < 10_000 && shownG.show.at - shownG.show.now >= 2500, 'RC4: the show carries the server\'s time, 3 s before its first scene (clients play from it)');
     await g.wait((m) => m.t === 'state' && m.state.paused, 'paused for the show');
     ok(true, 'RC1: the video pauses for the show (the queue is kept)');
     const late = at({ name: 'Kim', cid: 'rc1Kim123456' });

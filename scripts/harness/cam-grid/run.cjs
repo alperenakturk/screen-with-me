@@ -2,14 +2,18 @@
 //  1. A fresh browser and an old one (with "free" saved by an earlier default) both start in the one window (framed).
 //  2. 1–8 cameras (Test Lab `camera.grid`, drawn cameras) at three window shapes: rows never hold more cameras lower
 //     down, every tile is the same size, 4:3, inside the window, none overlapping; 4 = 2 × 2, 5 = 3 + 2.
-//  3. The window resizes from all eight handles (each edge and corner moves the right sides); free tiles resize from
-//     their edges too and keep the camera's shape.
+//  3. The window resizes from all eight handles (each edge and corner moves the right sides).
 //  4. Card VC4: past 4 cameras the chat shows one note per room (Test Lab `voice.crowdNote`), even with activity hidden.
 //  5. Card CAM4 (owner, 22 Nov 2026: "the camera should fill ~90–95 % of the window"): tiles flex from square to 16:9
 //     (the picture cropped to fill, at most a quarter), the window hugs its cameras after a resize, a side handle
 //     resizes in proportion; a fresh window with 1–6 cameras is ≥ 90 % camera at 1366 and 1920 (Test Lab `cam.layout`);
-//     the title strip lies over the pictures and shows on hover; 📌 on a tile pins it (big + strip), 🙈 hides it and
-//     "👁 N" brings it back; ▭ makes a strip (one row) and ⊞ goes back.
+//     the title strip lies over the pictures and shows on hover; 📌 on a tile pins it (big + strip), a click hides it
+//     and "👁 N" brings it back; ⋯ → strip makes one row and ⋯ → grid goes back.
+//  6. Card CAM5 (owner, 23 Nov 2026, "like Google Meet"): `cam.frame` puts the cameras in the video's place (the
+//     others fill it, me small in the bottom-right corner, ⤢ makes me big); the bar has only 📷, in / out of the
+//     frame, ⛶ and ⋯; out of the frame they are a window on the page again; the free layout is gone; a pull whose
+//     button-up was never heard ends on the next plain move (bug a: the window grew and shrank by itself near its
+//     edges); the all-cameras picture-in-picture window (bug c) when the browser has it.
 //
 //   built site on wrangler dev:  node scripts/harness/cam-grid/run.cjs http://localhost:8787 [screenshot folder]
 const { chromium } = require('playwright');
@@ -113,6 +117,89 @@ async function pull(page, selector, dx, dy) {
   return true;
 }
 
+/** CAM5: opens ⋯ and picks the item `sel` (the bar shows on hover). */
+async function menuPick(page, sel) {
+  const g = await page.evaluate(GRID);
+  await page.mouse.move(g.box.x + g.box.w / 2, g.box.y + 10);
+  await page.waitForTimeout(200);
+  await page.click('#voice-cams .cam-more');
+  await page.waitForTimeout(100);
+  await page.click(`#voice-cams .cam-menu ${sel}`);
+  await page.waitForTimeout(200);
+}
+
+/** Card CAM5: the frame, me in the corner, the bar, out of the frame, bug a, picture-in-picture. */
+async function cam5(page) {
+  const run = (cmd, a) => page.evaluate(([c, x]) => window.__swmLab.run(c, x), [cmd, a]);
+  const FRAME = () => {
+    const box = document.getElementById('voice-cams');
+    const grid = box.querySelector('.cam-grid').getBoundingClientRect();
+    const wrap = document.querySelector('.player-wrap').getBoundingClientRect();
+    const tiles = [...box.querySelectorAll('.cam-tile')].map((t) => {
+      const r = t.getBoundingClientRect();
+      return { me: t.classList.contains('mine'), corner: t.classList.contains('corner'), x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+    const others = tiles.filter((t) => !t.corner).reduce((a, t) => a + t.w * t.h, 0);
+    const shown = [...box.querySelectorAll('.cam-bar > button')].filter((b) => !b.hidden && getComputedStyle(b).display !== 'none').map((b) => b.className.replace(/cam-btn|\boff\b/g, '').trim());
+    return { inFrame: box.classList.contains('in-frame'), inWrap: box.parentElement?.classList.contains('player-wrap'), grid: { x: grid.left, y: grid.top, w: grid.width, h: grid.height }, wrap: { w: wrap.width, h: wrap.height }, tiles, fill: others / Math.max(1, grid.width * grid.height), shown, free: !!document.querySelector('.cam-pill, .cam-layout') };
+  };
+  for (const n of [2, 4, 6]) {
+    const out = await run('cam.frame', String(n));
+    await page.waitForTimeout(120);
+    const f = await page.evaluate(FRAME);
+    const corner = f.tiles.find((t) => t.corner);
+    const inCorner = !!corner && corner.me && corner.x + corner.w > f.grid.x + f.grid.w - 30 && corner.y + corner.h > f.grid.y + f.grid.h - 30 && corner.w < f.grid.w / 2 + 1;
+    check(f.inFrame && f.inWrap && f.grid.w > f.wrap.w - 90 && f.fill >= 0.7 && inCorner, `CAM5: ${n} cameras in the frame: the others fill it (${Math.round(f.fill * 100)} %), me small in the bottom-right corner`, { out, f });
+    if (OUT) await page.screenshot({ path: `${OUT}/frame-${n}.png` });
+  }
+  const bar = (await page.evaluate(FRAME)).shown;
+  check(bar.join() === 'cam-mine,cam-frame-btn,cam-fs-btn,cam-more' && !(await page.evaluate(FRAME)).free, 'CAM5: the bar shows only 📷, in / out of the frame, ⛶ and ⋯ (no free layout)', bar);
+  // ⤢ on my corner: me as big as the others.
+  await page.hover('#voice-cams .cam-tile.corner');
+  await page.waitForTimeout(150);
+  await page.click('#voice-cams .cam-tile.corner .cam-tile-big');
+  await page.waitForTimeout(150);
+  const big = await page.evaluate(FRAME);
+  check(!big.tiles.some((t) => t.corner) && big.tiles.length === 6 && big.fill >= 0.7, 'CAM5: ⤢ makes me as big as the others', big.tiles.length);
+  await menuPick(page, '.cam-menu-self');
+  check((await page.evaluate(FRAME)).tiles.some((t) => t.corner), 'CAM5: ⋯ → "Show me in the corner" puts me back');
+  // ⋯ opens a menu; Esc closes it.
+  await page.click('#voice-cams .cam-more');
+  const menuOpen = await page.evaluate(() => !document.querySelector('#voice-cams .cam-menu').hidden && document.querySelectorAll('#voice-cams .cam-menu .cam-menu-item').length >= 1);
+  await page.keyboard.press('Escape');
+  const menuShut = await page.evaluate(() => document.querySelector('#voice-cams .cam-menu').hidden);
+  check(menuOpen && menuShut, 'CAM5: ⋯ opens the menu, Esc closes it', { menuOpen, menuShut });
+  // Out of the frame: a window on the page again; in again.
+  await page.click('#voice-cams .cam-frame-btn');
+  await page.waitForTimeout(200);
+  const out = await page.evaluate(FRAME);
+  check(!out.inFrame && !out.inWrap && out.tiles.length === 6, 'CAM5: "Take the cameras out" makes them a window on the page', out.inFrame);
+  // Bug a: a pull whose button-up was never heard (here: a pointerdown with no real button) ends on the next plain move.
+  const g0 = (await page.evaluate(GRID)).box;
+  await page.evaluate(() => {
+    const e = document.querySelector("#voice-cams > [data-edge='se']");
+    const r = e.getBoundingClientRect();
+    e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1, clientX: r.left + 3, clientY: r.top + 3 }));
+  });
+  for (const [x, y] of [[g0.x + g0.w - 4, g0.y + g0.h - 4], [g0.x + g0.w - 60, g0.y + g0.h - 40], [g0.x + g0.w + 80, g0.y + g0.h + 60], [g0.x + 5, g0.y + 5]]) await page.mouse.move(x, y, { steps: 5 });
+  await page.waitForTimeout(150);
+  const g1 = (await page.evaluate(GRID)).box;
+  check(Math.abs(g1.w - g0.w) < 2 && Math.abs(g1.h - g0.h) < 2 && Math.abs(g1.x - g0.x) < 2 && Math.abs(g1.y - g0.y) < 2, 'CAM5 bug a: moving the mouse near the window with no button down never resizes or moves it', { g0, g1 });
+  // A real pull still works afterwards.
+  const moved = await pull(page, '#voice-cams .cam-bar-title', 60, 30);
+  const g2 = (await page.evaluate(GRID)).box;
+  check(moved && Math.abs(g2.x - g1.x - 60) < 3, 'CAM5 bug a: a real drag still moves it', { g1, g2 });
+  await page.click('#voice-cams .cam-frame-btn');
+  await page.waitForTimeout(200);
+  check((await page.evaluate(FRAME)).inFrame, 'CAM5: "Put the cameras in the frame" puts them back');
+  // Bug c: the picture-in-picture window shows every camera (when this browser has Document Picture-in-Picture).
+  const pip = await run('cam.pip').then((r) => r?.text ?? String(r), (e) => String(e.message || e));
+  if (/a browser with|bir tarayıcı|did not open|açmadı/.test(String(pip))) console.log(`skip CAM5 bug c here (${pip})`);
+  else check(/all 6 cameras/.test(String(pip)), 'CAM5 bug c: the pop-out window shows every camera', pip);
+  await run('cam.frame', 'off');
+  check(!(await page.evaluate(FRAME)).inFrame, 'CAM5: cam.frame off takes them out');
+}
+
 /** Card CAM4: fill, hover strip, pin, hide, strip mode. */
 async function cam4(page) {
   await page.evaluate(() => {
@@ -154,24 +241,27 @@ async function cam4(page) {
   const pg = await page.evaluate(GRID);
   check(fillOf(pg) >= 0.85, `CAM4: pinned, the window is ${Math.round(fillOf(pg) * 100)} % camera`, pg.box);
   if (OUT) await page.screenshot({ path: `${OUT}/cam4-pin.png` });
-  // 🙈 hides one; "👁 1" brings it back.
-  await page.hover('#voice-cams .cam-tile:nth-child(3)');
+  // CAM5: a click on a tile hides it; "👁 1" (in view without hovering) brings it back.
+  await page.click('#voice-cams .cam-tile:nth-child(3) .cam-name');
   await page.waitForTimeout(200);
-  await page.click('#voice-cams .cam-tile:nth-child(3) .cam-tile-hide');
-  await page.waitForTimeout(200);
-  const hid = await page.evaluate(() => ({ n: document.querySelectorAll('#voice-cams .cam-tile').length, eye: document.querySelector('#voice-cams .cam-hidden-btn').hidden ? '' : document.querySelector('#voice-cams .cam-hidden-btn').textContent }));
-  check(hid.n === 3 && /1/.test(hid.eye), 'CAM4: 🙈 on a tile hides it and "👁 1" shows', hid);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(250);
+  const hid = await page.evaluate(() => {
+    const eye = document.querySelector('#voice-cams .cam-hidden-btn');
+    return { n: document.querySelectorAll('#voice-cams .cam-tile').length, eye: eye.hidden ? '' : eye.textContent, barShown: getComputedStyle(document.querySelector('#voice-cams .cam-bar')).opacity };
+  });
+  check(hid.n === 3 && /1/.test(hid.eye) && hid.barShown === '1', 'CAM5: a click on a camera hides it and "👁 1" stays in view', hid);
   await page.evaluate(() => document.querySelector('#voice-cams .cam-hidden-btn').click());
   await page.waitForTimeout(200);
   check((await page.evaluate(GRID)).tiles.length === 4, 'CAM4: "👁 1" brings it back');
-  // ▭ strip: one row, small; ⊞ back.
+  // ⋯ → strip: one row, small; ⋯ → grid back.
   await lab('4 grid');
-  await page.evaluate(() => document.querySelector('#voice-cams .cam-strip').click());
+  await menuPick(page, '.cam-menu-strip');
   await page.waitForTimeout(200);
   const st = await page.evaluate(GRID);
   check(st.rows.join() === '4' && fillOf(st) >= 0.88 && st.box.h < 140, `CAM4: ▭ puts the cameras in one small row (${Math.round(fillOf(st) * 100)} % camera)`, { rows: st.rows, box: st.box });
   if (OUT) await page.screenshot({ path: `${OUT}/cam4-strip.png` });
-  await page.evaluate(() => document.querySelector('#voice-cams .cam-strip').click());
+  await menuPick(page, '.cam-menu-strip');
   await page.waitForTimeout(200);
   const back = await page.evaluate(GRID);
   check(back.rows.length === 2 && fillOf(back) >= 0.9, 'CAM4: ⊞ goes back to the grid', back.rows);
@@ -256,26 +346,7 @@ async function cam4(page) {
   check(!!(await page.evaluate(() => localStorage.getItem('camFloat:spot'))), 'the size is remembered');
   if (OUT) await page.screenshot({ path: `${OUT}/handles.png` });
 
-  // Free tiles: edges resize and keep the camera's shape.
-  await page.evaluate(() => document.querySelector('#voice-cams .cam-layout').click());
-  await page.waitForTimeout(300);
-  const before = await page.evaluate(GRID);
-  check(before.free && before.tiles.length === 4, 'the free layout is one press away', before);
-  await pull(page, '#voice-cams .cam-tile', -400, 120);
-  const sel = '#voice-cams .cam-tile';
-  const t0 = (await page.evaluate(GRID)).tiles[0];
-  for (const [edge, dx, dy, grow] of [['w', -50, 0, true], ['n', 0, -40, true], ['e', -30, 0, false], ['sw', -40, 30, true]]) {
-    const a = (await page.evaluate(GRID)).tiles[0];
-    await page.hover(sel);
-    const found = await pull(page, `${sel} [data-edge='${edge}']`, dx, dy);
-    const b = (await page.evaluate(GRID)).tiles[0];
-    const ratio = Math.abs(b.w / b.h - 4 / 3) < 0.03;
-    check(found && ratio && (grow ? b.w > a.w + 20 : b.w < a.w - 15), `a free tile resizes from its ${edge} edge and stays 4:3`, { a, b });
-  }
-  check(t0.w > 0, 'free tile measured');
-  if (OUT) await page.screenshot({ path: `${OUT}/free.png` });
-  await page.evaluate(() => document.querySelector('#voice-cams .cam-layout').click());
-  check(await page.evaluate(() => localStorage.getItem('opt:camView') === 'group'), 'the switch is saved under the new key');
+  await cam5(page);
   await cam4(page);
   // Card VC4: past 4 cameras the chat says once per room that slow connections may struggle, visible even while room
   // activity lines are hidden; a second time it stays quiet.

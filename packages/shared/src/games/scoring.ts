@@ -1,7 +1,7 @@
 // Points for the timed guessing games (Quiz, Draw & Guess). Pure functions, so the formulas are tested and the same
 // numbers can be explained in the UI. Owner's rules (Oct 2026): the first right answer is worth clearly more, the
-// last one and answers after many wrong tries are worth less, and the drawer's points are balanced against the
-// guessers' (one drawing round is worth about one good guess).
+// last one and answers after many wrong tries are worth less, and the drawer earns for every
+// guesser (DG3: drawing well must pay; one good drawing round is worth more than one good guess).
 
 /** Share of the time left, 0–1. */
 const share = (leftMs: number, totalMs: number): number => (totalMs > 0 ? Math.max(0, Math.min(leftMs, totalMs)) / totalMs : 0);
@@ -35,12 +35,25 @@ export function drawGuessPoints(leftMs: number, totalMs: number, rank: number, w
 }
 
 /**
- * Draw & Guess, the drawer (at the end of the round): the guessers' average × the share of players who guessed.
- * Everyone guessed fast → about as much as a fast guess; half guessed → half of their average; nobody → 0. So over a
- * game where everyone draws once, drawing is worth about the same as guessing.
+ * Draw & Guess, the drawer (DG3, 23 Nov 2026, after skribbl.io's model: the drawer earns for every player who guesses,
+ * more for fast guesses, plus a bonus when everyone got it). Each correct guess credits the drawer
+ * `60 + 60 × time` (60 at the last second … 120 at once; wrong tries and the guesser's place do not matter); at the end
+ * of the round the drawer gets the sum, plus 80 when every possible guesser guessed. Nobody guessed → 0.
+ * So the drawer gains with every guesser and, from two guessers on, outscores each of them; one guesser alone (a
+ * two-player game) never outscores the drawer either. A good drawing is now the best round a player can have.
  */
-export function drawerPoints(gains: readonly number[], possible: number): number {
-  if (!gains.length || possible <= 0) return 0;
-  const average = gains.reduce((sum, x) => sum + x, 0) / gains.length;
-  return Math.round(average * Math.min(1, gains.length / possible));
+export const DRAW_DRAWER_BASE = 60;
+export const DRAW_DRAWER_SPEED = 60;
+export const DRAW_ALL_BONUS = 80;
+
+/** The drawer's credit for one correct guess, made with `leftMs` of `totalMs` left. */
+export function drawerCredit(leftMs: number, totalMs: number): number {
+  return Math.round(DRAW_DRAWER_BASE + DRAW_DRAWER_SPEED * share(leftMs, totalMs));
+}
+
+/** The drawer's round points: the credits of the guesses, plus the all-guessed bonus. */
+export function drawerPoints(credits: readonly number[], possible: number): number {
+  if (!credits.length || possible <= 0) return 0;
+  const sum = credits.reduce((total, x) => total + x, 0);
+  return sum + (credits.length >= possible ? DRAW_ALL_BONUS : 0);
 }
