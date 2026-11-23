@@ -2889,10 +2889,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   rail's; red while off), in / out of the frame (`.cam-frame-btn`, icons `place-stage` / `place-float`), ⛶
   (`.cam-fs-btn`) and ⋯ (`.cam-more` → `.cam-menu`, `role="menu"`: strip / grid, Minimize, back to the default place
   and size — window only; Show me big / in the corner — frame only; Pop out the cameras; show the hidden ones; Esc or a
-  click outside closes it); `＋` shows only while minimized. A still click on a camera hides it for me (`hideCam` in
-  `ui/voice.ts`: someone's → `camHidden`, mine → `opt:hideSelfCam`); a click on a hidden person's face in the Together
-  card brings it back instead of opening the person menu (the person menu stays on the faces; the tile's 🙈 is gone,
-  📌 stays). **Bug a** (owner: "a friend's camera window grows and shrinks by itself near its edges"): a pull whose
+  click outside closes it); `＋` shows only while minimized. **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
+  own ⋯, `.cam-tile-more`, the tile's only control, at its bottom left beside the name — the old bottom-right 📌 / ⤢ lay
+  under my corner tile in the frame) opens that camera's menu (`.cam-tile-menu`, `role="menu"`, `menu-keys.ts`: ↑ ↓,
+  Esc gives the focus back to the ⋯): 📌 pin (two cameras or more, not a strip), ⤢ me big (mine, in the frame), 🔇 mute
+  for me (`tileSound` → the person menu's `voiceSound` mute; friends I hear), 🙈 hide for me (`hideCam` in
+  `ui/voice.ts`: someone's → `camHidden`, mine → `opt:hideSelfCam`); a pinned tile shows a 📌 mark beside its ⋯; CAM7's
+  weak chip sits above them. Test Lab `cam.tileMenu`; harness `cam-grid` `tileMenus()`, `cam-laptop` (real cameras:
+  the menu has Mute / Hide); shot `camera-tile-menu`; a click on a hidden person's face in the Together
+  card brings it back instead of opening the person menu (the person menu stays on the faces). **Bug a** (owner: "a friend's camera window grows and shrinks by itself near its edges"): a pull whose
   button-up was never heard (released over the YouTube frame or outside the window, capture lost on a redraw) stayed
   armed, so plain hovering pulled it; a `pointermove` with `buttons === 0` and `lostpointercapture` now end the pull.
   **Bug b** (a thin dark line inside a tile while the window moved): the window no longer turns see-through while

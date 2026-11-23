@@ -285,6 +285,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Rail over cameras in the frame', tr: 'Çerçevedeki kameraların üstünde sütun' },
     help: { en: 'Cameras in the video\'s place (drawn ones if none): every rail button must be clickable and its windows (emojis, ⋯, games) open above the cameras.', tr: 'Kameralar videonun yerinde (yoksa çizilmiş olanlar): sütunun her düğmesi tıklanabilmeli, açtığı pencereler (emojiler, ⋯, oyunlar) kameraların üstünde açılmalı.' },
   },
+  'cam.tileMenu': {
+    title: { en: 'Each camera\'s own menu', tr: 'Her kameranın kendi menüsü' },
+    help: { en: 'Cameras in the video\'s place (drawn ones if none): each camera\'s ⋯ must sit on its own tile, uncovered, never on a neighbour\'s; then a friend\'s menu opens (pin, hide for me…).', tr: 'Kameralar videonun yerinde (yoksa çizilmiş olanlar): her kameranın ⋯ düğmesi kendi kutusunda, açıkta olmalı, komşusununkine binmemeli; sonra bir arkadaşın menüsü açılır (sabitle, benden gizle…).' },
+  },
   'cam.pip': {
     title: { en: 'Pop out every camera', tr: 'Bütün kameraları dışarı al' },
     help: { en: 'The on-top window must show every camera, not one.', tr: 'Üstte kalan pencere tek kamerayı değil hepsini göstermeli.' },
