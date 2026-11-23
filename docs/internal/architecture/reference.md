@@ -2093,9 +2093,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **QZ7: Quiz on a small phone (23 Nov 2026).** In a phone's Games tab (360 × 640: the game gets ≈ 360 × 450) the
   bank's longest question (151 characters in Turkish) or longest answers made the card plus the players taller than the
   tab, and stage.ts's `refit` shrank the whole game (12.2 px text, 42 px answers). `games/quiz.css` "QZ7": while a game
-  runs, `.draw-main` is a column, the card (`.quiz-main`) keeps its full height and the players (`.draw-side`, a size
-  container `quizside`) take what is left, at least one row; the list (`#quiz-players.quiz-players`) scrolls (a list
-  that grows); a side under 80 px (too short for two rows) shows the players as one row of chips side by side. In a tab under 540 px: question
+  runs, `.draw-main` is a column, the card (`.quiz-main`) keeps its full height and the players (`.draw-side`) take
+  what is left, at least one row; the list (`#quiz-players.quiz-players`) is compact chips two to a row (four players in
+  two short rows) and scrolls only at a full table (a list that grows); a closest-guess reveal whose table lists
+  the players' guesses hides it. In a tab under 540 px: question
   16 px, answers 15 px (28 px letters), 4 px gaps, so the reveal's line under the answers still leaves a row of players.
   The lobby after a game gets a smaller winner's face and 4 px gaps there. These selectors carry `.quiz-page.draw-page` (one class more than
   lobby.css's tab rules, which load after quiz.css). The quiz page also carries `data-phase` and `data-kind` (`4`, `2`,

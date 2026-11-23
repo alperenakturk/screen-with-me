@@ -617,8 +617,9 @@ async function windowPasses(page, label, g, phone) {
               check(m2.cut.length === 0, `${tag}: nothing cut off`, m2.cut.join(' | '));
               check(m2.tinyCount === 0, `${tag}: every control is at least ${phone ? 44 : 24} px to hit`, m2.tiny.slice(0, 6).join(' | '));
               check(m2.covered.length === 0, `${tag}: nothing lies over a control`, m2.covered.join(' | '));
-              // The players stay in sight under a question: at least one row of them, inside the tab.
-              if (phase !== 'over') {
+              // The players stay in sight under a question: at least one row of them, inside the tab (a closest-guess
+              // reveal with guesses lists them in its own table instead).
+              if (phase !== 'over' && !(await page.$('#game-stage .quiz-said.quiz-gr .quiz-gr-row'))) {
                 const side = await page.evaluate(() => {
                   const r = document.querySelector('#game-stage .quiz-page .draw-side')?.getBoundingClientRect();
                   const box = document.querySelector('#game-stage .game-stage-body')?.getBoundingClientRect();
