@@ -82,6 +82,8 @@ const shown = (page) => page.evaluate(() => {
     const seaName = lang === 'en' ? 'Sea Battle' : 'Amiral Battı';
     const quizName = lang === 'en' ? 'Quiz' : 'Bilgi yarışması';
     check(!!asked && asked.title.includes(seaName) && asked.title.includes(quizName), `${L}: the dialog names both games`, asked);
+    // Planner, 23 Nov 2026: the Turkish question says "… masası açalım mı?" ("open a … table").
+    if (lang === 'tr') check(!!asked && asked.title.includes(`${quizName} masası açalım mı?`), `${L}: the Turkish question asks to open a table`, asked);
     check(!!asked && asked.buttons.includes(lang === 'en' ? 'Keep playing' : 'Oynamaya devam') && asked.buttons.includes(lang === 'en' ? 'Close and open' : 'Kapat ve aç'), `${L}: Keep playing and Close and open`, asked);
     // Keep playing: nothing changes.
     await answer(alex.page, false);
