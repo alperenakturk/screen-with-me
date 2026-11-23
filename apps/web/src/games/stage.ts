@@ -396,8 +396,11 @@ export function createGameStage(opts: StageOptions) {
     syncPlaced();
     modeButton.node.hidden = !tableHere;
     const toggle = sideToggle();
-    bigButton.node.hidden = mode !== 'stage' || !tableHere || inFullscreen() || !toggle || toggle.hidden;
-    bigButton.label(t(cinemaOn() ? 'game.smaller' : 'game.bigger'));
+    // Cinema mode needs a mouse (room.ts `cinemaOk`): a tablet keeps its columns, so no ⤢ there.
+    bigButton.node.hidden = mode !== 'stage' || !tableHere || inFullscreen() || !toggle || toggle.hidden || !hasMouse();
+    // Icon only (first look: a seventh worded button cut the game's name at 1366); the words are its title.
+    bigButton.node.title = t(cinemaOn() ? 'game.smaller' : 'game.bigger');
+    bigButton.node.setAttribute('aria-label', bigButton.node.title);
     bigButton.node.setAttribute('aria-pressed', String(cinemaOn()));
     const toFrame = mode === 'stage';
     (modeButton.node.firstElementChild as HTMLElement).textContent = toFrame ? '🪟' : '▣';

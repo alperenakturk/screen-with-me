@@ -146,6 +146,22 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   await lab(alex.page, 'frame.join');
   check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player iframe')), 10000), 'Alex: Join in reloads the YouTube player');
 
+  // 6. Shorts view (rule 4): a closed video comes back by itself there (no "Join in?"), and a table opened there is a
+  // free frame that never takes the frame: I play and watch at once.
+  await lab(alex.page, 'frame.close');
+  await alex.page.fill('#media-input', 'https://www.youtube.com/shorts/aqz-KE-bpKQ');
+  await alex.page.evaluate(() => (document.querySelector('#media-form button[value="load"]') ?? document.querySelector('#media-form button')).click());
+  const shorts = await until(() => alex.page.evaluate(() => document.documentElement.classList.contains('shorts-view')), 15000);
+  check(shorts, 'Alex: the Short opens the Shorts view');
+  await wait(800);
+  const inShorts = await frame(alex.page);
+  check(inShorts.owner === 'video' && !inShorts.prompt, 'Alex: in the Shorts view the frame watches again (no "Join in?")', inShorts);
+  await openTable(alex.page);
+  await wait(600);
+  const shortsGame = await frame(alex.page);
+  const shortsPlace = await alex.page.evaluate(() => document.getElementById('game-stage').dataset.place);
+  check(shortsGame.owner === 'video' && shortsPlace === 'float', 'Alex: a table in the Shorts view is a free frame, the Short keeps playing', { shortsGame, shortsPlace });
+
   for (const p of [alex, sam]) check(!p.errors.length, 'no page errors', p.errors.slice(0, 2));
   await browser.close();
   console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ Each person\'s frame follows its own owner');

@@ -532,10 +532,15 @@ jobs:
         run: node scripts/harness/draw-layout/run.cjs http://localhost:8787
 
       # Lane W: the game window's head and free window (W1–W5, 0.9.97.112–114): no ⛶, 🎮 opens the hall, drag / resize /
-      # each game's own spot, never over a YouTube player, side games only in the free window, a table pausing the video
-      # (needs the webm the Tablets step serves on :5300).
+      # each game's own spot, never over a YouTube player, side games only in the free window, a table taking my frame
+      # (SLOT1; needs the webm the Tablets step serves on :5300).
       - name: Game window head
         run: node scripts/harness/game-window-head/run.cjs http://localhost:8787 http://localhost:5300/video.webm
+
+      # Card SLOT1: each person's frame has its own owner (two people: a table in my video's place unloads my video only,
+      # "Join in?" brings it back in sync, mixed owners, "Close the video", YouTube under a table, the Shorts view).
+      - name: Frame owner
+        run: node scripts/harness/frame-owner/run.cjs http://localhost:8787 http://localhost:5300/video.webm
 
       - name: Games sweep on a 360 × 640 phone (the Games tab, EN + TR)
         # PH2: every game fits a small phone's Games tab unscaled (13 px text, 44 px targets), running tables included.

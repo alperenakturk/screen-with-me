@@ -113,7 +113,7 @@ const SCREENS = {
   // Card SLOT1: my frame without the room's video ("Close the video" in the rail's ⋯), and a table in the video's place
   // (my video unloaded under it, ⤢ Bigger in its head).
   'frame-join': { what: 'After "Close the video" (only for me): the video\'s place says "The room is watching … Join in?" with a Join in button', room: true, video: true, lab: 'frame.close', after: () => wait(500), keepLab: false },
-  'frame-game': { what: 'A table (Classics) in the video\'s place: my video is unloaded under it (others keep watching); its head has ⤢ Bigger and 🪟 Frame', room: true, video: true, lab: 'games.open.classics', after: () => wait(1500), keepLab: false },
+  'frame-game': { what: 'A table (Classics) in the video\'s place: on a computer my video is unloaded under it (others keep watching) and its head has ⤢ Bigger (mouse only) and 🪟 Frame; a phone keeps its own layout (the video as a small preview in the head)', room: true, video: true, lab: 'games.open.classics', after: () => wait(1500), keepLab: false },
   // Card EC1: the "Video ended" dialog (autoNext off, a video just ended), opened through the Test Lab over a video file.
   'end-card': { what: 'The "Video ended / ▶ Play next / Close" dialog after a video ended (the next one does not start by itself)', room: true, video: true, lab: 'endcard.show', after: () => wait(600), keepLab: false },
   // Card UI2: the rail's ⋯ with its one "⏩ Speed" row opened into the speed picker (computers: the rail opens at the
