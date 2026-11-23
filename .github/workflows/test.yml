@@ -343,6 +343,11 @@ jobs:
       - name: Phone back closes a question
         run: node scripts/harness/confirm-back/run.cjs http://localhost:8787
 
+      # Card UI6e: destructive questions (delete for everyone, kick, hand over host, clear emoji, stop saving) open on
+      # Cancel; a held Enter or Enter, Enter changes nothing.
+      - name: Destructive questions open on Cancel
+        run: node scripts/harness/danger-confirms/run.cjs http://localhost:8787
+
       # Card PERF1a: only the page's language is downloaded (Turkish is its own chunk, in before the first frame).
       - name: One language per page
         run: node scripts/harness/lang-chunk/run.cjs http://localhost:8787
