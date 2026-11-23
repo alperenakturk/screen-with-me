@@ -1,3 +1,4 @@
+import { shotAt, type RecapPhoto } from './recap-photo.ts';
 import type { Avatar } from './protocol.ts';
 
 /**
@@ -109,6 +110,8 @@ export interface RecapShow {
    * show from this instead of its own computer's clock, so a skewed clock never jumps it to the end.
    */
   now?: number;
+  /** Card RC3: the group photo after the poster (optional: old clients ignore it and end at the poster). */
+  photo?: RecapPhoto;
 }
 
 /** Card RC1: how close this session is to its recap. `sec` = watched together at server time `at`. */
@@ -120,9 +123,16 @@ export interface RecapStatus {
   since: number;
 }
 
-/** How long a show lasts on screen before it may be dropped (its scenes plus a minute on the last one). */
-export function recapShowEnd(show: Pick<RecapShow, 'at' | 'facts'>): number {
-  return show.at + show.facts.length * RECAP_SCENE_MS + 60_000;
+/** Card RC3: the keepsake stays this long after the last photo before the show may be dropped (time to save it). */
+export const RECAP_PHOTO_KEEP_MS = 3 * 60_000;
+
+/**
+ * How long a show lasts on screen before it may be dropped (its scenes plus a minute on the last one; with the group
+ * photo, its last take's shot plus `RECAP_PHOTO_KEEP_MS`).
+ */
+export function recapShowEnd(show: Pick<RecapShow, 'at' | 'facts' | 'photo'>): number {
+  const scenes = show.at + show.facts.length * RECAP_SCENE_MS + 60_000;
+  return show.photo ? Math.max(scenes, shotAt(show.photo) + RECAP_PHOTO_KEEP_MS) : scenes;
 }
 
 export class StatsTracker {

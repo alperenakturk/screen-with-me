@@ -28,6 +28,7 @@ async function until(fn, ms = 12000) {
   for (let t = 0; t < ms; t += 250) {
     const value = await fn();
     if (value) return value;
+    // wait-ok: the until-loop's poll interval (it returns as soon as the state is there)
     await new Promise((r) => setTimeout(r, 250));
   }
   return null;

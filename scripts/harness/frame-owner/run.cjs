@@ -42,7 +42,14 @@ async function person(browser, roomId, name, viewport = { width: 1366, height: 7
   }, name);
   const page = await ctx.newPage();
   // CPU=4: a slow runner (CI) on a laptop.
-  if (process.env.CPU) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) });
+  if (process.env.CPU || process.env.LATENCY) {
+    const cdp = await ctx.newCDPSession(page);
+    if (process.env.CPU) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) });
+    if (process.env.LATENCY) {
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: Number(process.env.LATENCY), downloadThroughput: 2e6, uploadThroughput: 1e6 });
+    }
+  }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${SITE}/r/${roomId}?debug=1#back`);
@@ -123,6 +130,11 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
     // Read-only: the engine's view (prompt, blocked, started) and the start timeline (was the player rebuilt?), and
     // Alex's time over 2 s (does it move at all?).
     autoplay: await lab(alex.page, 'player.autoplay').catch((e) => String(e)),
+    // The engine's own view (drift = my time − where it thinks the room is; jumps = its drift seeks) and the last
+    // messages in and out (did Alex's page send a seek or play of its own?).
+    engine: await alex.page.evaluate(() => window.__swmLab.sync()),
+    samEngine: await sam.page.evaluate(() => window.__swmLab.sync()),
+    log: await alex.page.evaluate(() => JSON.stringify(window.__swmLab.log().slice(-25)).slice(0, 2500)),
     start: (await lab(alex.page, 'video.startTiming').catch((e) => String(e))).slice(0, 600),
     // wait-ok: samples one second apart (does Alex's time move at all?).
     samples: await (async () => { const out = []; for (let i = 0; i < 3; i++) { out.push(await times()); await wait(1000); } return out; })(),

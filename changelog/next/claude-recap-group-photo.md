@@ -1,0 +1,2 @@
+- Group photo at the end of the session recap: after the poster, everyone gets 10 seconds to pick a design for their own copy (Premiere, Lantern night or Scrapbook) and how they appear (📷 Camera, 🙂 Avatar or 🚫 Not me), then a 3 · 2 · 1 for the whole room and a soft click.
+- Save your copy as a 1920 × 1080 picture, redraw the same moment in another design, or take one more (up to 3). Each browser makes its own copy; nothing is uploaded.

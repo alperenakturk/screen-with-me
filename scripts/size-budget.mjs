@@ -37,8 +37,9 @@ const assets = join(dist, 'assets');
 // player-code fetch: +0.3 kB, 151.7 kB with CAM5 (both raised it to 152 the same day; still within).
 // Card EXT9 (23 Nov 2026): following a film that moved (`via`, `onRoomPage`, the update notes) +0.6 kB and who is on
 // the film page (EXT9-3) +0.2 kB, on top of CAM5 + VS2's 151.7 kB; 152 → 153. The "Not the film?" card is a lazy chunk.
+// EXT9-3 (who is on the film page) landed after EXT9-1 and main's other changes of the night: 153.0 kB; 153 → 154.
 // SLOT1 (23 Nov 2026): the per-person frame owner ("Join in?", "Close the video", unloading my video for a game or
-// stream in the video's place): +0.7 kB, on top of EXT9; 153 → 154.
+// stream in the video's place): +0.7 kB, 153.9 kB with EXT9-3, within 154.
 const BUDGET = { js: 154, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;

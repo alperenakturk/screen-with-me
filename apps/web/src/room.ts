@@ -1584,7 +1584,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     name: myName,
     avatar: myAvatar,
     cid: clientId(),
-    client: 'web',
+    // Card EXT9-3: the overlay on a film page says so; the room shows who is on the film page and who is in the room.
+    client: isShell ? 'ext' : 'web',
     ...(tv ? { tv } : {}),
     clock,
     onMessage: handleMessage,
@@ -1888,6 +1889,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'recap-show':
         if (message.show) startRecapShow(message.show);
         else endRecapShow();
+        break;
+      case 'recap-pose':
+      case 'recap-photo':
+        recapStage?.on(message);
         break;
       case 'rate':
         filmRate = message.rate;
@@ -5016,6 +5021,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           renderShorts();
           renderRecap();
         },
+        // Card RC3: the group photo after the poster, drawn from the cameras this browser shows.
+        photo: { room: () => roomSettings.name, people: () => members, me: () => myId, cams: () => seatCams, shell: isShell, send },
       });
       keepRecapInView();
     });

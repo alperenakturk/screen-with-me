@@ -226,6 +226,36 @@ const SCREENS = {
       },
     ]),
   ),
+  // Card RC3: the recap's group photo (Test Lab `recap.photo`: the scene alone with made-up people and test-pattern
+  // cameras; every third person has no camera and shows the avatar). Get ready, then each design's keepsake at 2, 4,
+  // 6 and 10 people.
+  'photo-ready': {
+    what: 'Card RC3: the group photo\'s "get ready" (10 s): the Premiere picture with 6 live spots in the video\'s place, under it the picker bar: "📸 Group photo in N s", three design thumbnails (Premiere ✓, Lantern night, Scrapbook), 📷 Camera / 🙂 Avatar / 🚫 Not me, "Remember my choice"; nothing covers a spot, nothing scrolls',
+    room: true,
+    after: async (p) => {
+      if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
+      await p.evaluate(() => window.__swmLab.run('recap.photo', '6 premiere'));
+      await p.waitForSelector('.rp-scene');
+      await wait(2500);
+    },
+  },
+  ...Object.fromEntries(
+    ['premiere', 'lanterns', 'scrapbook'].flatMap((design) =>
+      [2, 4, 6, 10].map((n) => [
+        `photo-${design}-${n}`,
+        {
+          what: `Card RC3: the group photo's keepsake in the ${design} design with ${n} people (a 16:9 picture: room name "Friday Film Club", "Sidelit remembers…", the date, time together, what we watched, every name on its plaque / tag / print, the orange date stamp), under it the design chips, ⬇ Save photo and ↻ One more; spots never overlap each other or the caption, names fit`,
+          room: true,
+          after: async (p) => {
+            if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
+            await p.evaluate((arg) => window.__swmLab.run('recap.photo', arg), `${n} ${design} now`);
+            await p.waitForSelector('.rp-scene[data-phase="done"]', { timeout: 10000 }).catch(() => {});
+            await wait(1200);
+          },
+        },
+      ]),
+    ),
+  ),
   // Card RC4: ✨ on the host's rail once the recap is ready (Test Lab `recap.button` counts 2 h together); only the host
   // shows it (a guest's button is 🙋 "Ask the host for the recap").
   'recap-button': {
@@ -526,6 +556,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/end-card/, ['end-card']],
   [/^apps\/web\/src\/ui\/(feed-window|feed-row|shorts-feed)/, ['feed-drawer', 'feed-window', 'feed-queue', 'shorts-feed']],
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],
+  [/^apps\/web\/src\/ui\/recap-photo/, ['photo-ready', ...['premiere', 'lanterns', 'scrapbook'].flatMap((d) => [2, 4, 6, 10].map((n) => `photo-${d}-${n}`))]],
   [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary', 'recap-button']],
   [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-results']],
   [/^apps\/web\/src\/ui\/hand-sync/, ['hand-dialog', 'hand-remote', 'hand-paused']],

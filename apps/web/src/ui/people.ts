@@ -3,6 +3,8 @@ import { el } from '../dom.ts';
 import { avatarNode } from './avatar.ts';
 import { t } from '../i18n.ts';
 import { kickDialog } from './confirm.ts';
+import { whereBadge, whereOf } from './presence.ts';
+import { debugHooks } from '../debug-lab.ts';
 
 /**
  * Kişiler sekmesi: odadakiler, oda yöneticisi (👑), yönetici için "çıkar" butonu
@@ -50,9 +52,9 @@ export function createPeoplePanel(root: HTMLElement, send: (message: ClientMessa
           'li',
           { class: isMe ? 'person me' : 'person', 'data-id': member.id },
           avatarNode(member.avatar, 'person-avatar'),
-          el('span', { class: 'person-name' }, isMe ? `${member.name} (${t('you')})` : member.name),
+          // Card EXT9-3: where they are ("🎬 Film page" / "🏠 Room") as a small line under the name, so the name keeps its room.
+          el('span', { class: 'person-name-box' }, el('span', { class: 'person-name' }, isMe ? `${member.name} (${t('you')})` : member.name), whereBadge(member, members)),
           member.id === hostId ? el('span', { class: 'host-badge', title: t('host') }, '👑') : '',
-          member.client === 'ext' ? el('span', { class: 'host-badge', title: t('inFilm') }, '🎬') : '',
           member.ad ? el('span', { class: 'host-badge ad-badge', title: t('inAdTitle') }, `📺 ${t('inAd')}`) : '',
           member.live ? el('span', { class: 'host-badge', title: t('live.badge') }, '🔴') : '',
           member.voice ? el('span', { class: 'host-badge', title: t('voice.inVoice') }, member.voice.mic ? '🎙' : '🔇') : '',
@@ -86,6 +88,18 @@ export function createPeoplePanel(root: HTMLElement, send: (message: ClientMessa
       }),
     );
   }
+
+  // 🐞 Test Lab (card EXT9-3): who is on the film page and who is in the room, as People shows it (null = nothing shown,
+  // nobody is on a film page).
+  debugHooks.register('people-where', () => ({
+    commands: [
+      {
+        id: 'people.where',
+        tab: 'status',
+        run: () => JSON.stringify(members.map((m) => ({ name: m.name, client: m.client ?? null, where: whereOf(m, members) }))),
+      },
+    ],
+  }));
 
   return {
     set(next: Member[], nextHost: string | null, me: string | null): void {
