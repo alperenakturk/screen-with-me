@@ -30,7 +30,7 @@ const moving = (page, id) =>
     const v = document.querySelector(`#voice-cams .cam-tile[data-voice-id="${id}"] video`);
     if (!v || !v.videoWidth) return false;
     const a = v.getVideoPlaybackQuality().totalVideoFrames;
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => setTimeout(r, 600)); // wait-ok: frames are counted over this window
     return v.getVideoPlaybackQuality().totalVideoFrames - a > 1;
   }, id);
 
