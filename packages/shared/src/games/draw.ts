@@ -4,7 +4,7 @@
 // A few letters of the word open as time goes by. Sunucu (ayrı Durable Object `Draw`) her şeyi doğrular; kelime sadece
 // çizene gider (tur bitince herkese). Bu dosya mesajlar, doğrulama ve saf kurallar (tahmin eşleştirme, ipucu, puan).
 
-import { DRAW_CATEGORIES, type DrawCategory } from './draw-words.ts';
+import { DRAW_CATEGORIES, type DrawCategory } from './draw-themes.ts';
 import { CLIENT_ID, cleanName, cleanText, isAvatar, type Avatar } from '../protocol.ts';
 
 /** Geriye uyumsuz değişiklikte artar (eski sayfa "yenile" uyarısı alır). 2: host settings, game end, new points. */
@@ -14,6 +14,14 @@ export const DRAW_ROUNDS = [1, 2, 3] as const;
 export type DrawRounds = (typeof DRAW_ROUNDS)[number];
 /** A word category, or `mix` for all of them (P10). */
 export type DrawTopic = 'mix' | DrawCategory;
+/** DG4: how the game ends: 0 = after the rounds (`DrawRounds`, the default), otherwise the first player to reach that
+ * many points at the end of a turn wins. */
+export const DRAW_TARGETS = [0, 500, 1000, 1500, 2000] as const;
+export type DrawTarget = (typeof DRAW_TARGETS)[number];
+/** DG4: a "first to N points" game also ends after this many turns (nobody guessing must not keep it going for ever). */
+export const DRAW_TARGET_MAX_TURNS = 40;
+/** Why a game ended (on the podium): every round was drawn, someone reached the target, or the turn limit. */
+export type DrawEnd = 'rounds' | 'target' | 'turns';
 export const DRAW_MAX_PLAYERS = 8;
 /** Çizim süresi, kelime seçme süresi, tur sonu gösterimi. */
 export const DRAW_ROUND_MS = 80_000;
@@ -66,7 +74,7 @@ export type DrawClientMessage =
   /** Oyunu başlat (lobide, en az 2 kişi). */
   | { t: 'start' }
   /** Host only, in the lobby or on the podium. */
-  | { t: 'settings'; lang?: DrawLang; rounds?: DrawRounds; topic?: DrawTopic }
+  | { t: 'settings'; lang?: DrawLang; rounds?: DrawRounds; topic?: DrawTopic; target?: DrawTarget }
   /** Çizen kelimesini seçer (0–2). */
   | { t: 'choose'; index: number }
   | { t: 'stroke'; s: Stroke }
@@ -99,6 +107,10 @@ export type DrawServerMessage =
       rounds: DrawRounds;
       /** The word category (P10; `mix`: all of them). */
       topic?: DrawTopic;
+      /** DG4: points that end the game (0 or missing: after the rounds). */
+      target?: DrawTarget;
+      /** DG4, on the podium: why the game ended. */
+      end?: DrawEnd;
       /** Who sets the language and rounds (the first player still here). */
       host: string | null;
     }
@@ -159,6 +171,7 @@ export function parseDrawMessage(raw: string): DrawClientMessage | null {
       if (m.lang === 'tr' || m.lang === 'en') out.lang = m.lang;
       if ((DRAW_ROUNDS as readonly unknown[]).includes(m.rounds)) out.rounds = m.rounds as DrawRounds;
       if (m.topic === 'mix' || (DRAW_CATEGORIES as readonly unknown[]).includes(m.topic)) out.topic = m.topic as DrawTopic;
+      if ((DRAW_TARGETS as readonly unknown[]).includes(m.target)) out.target = m.target as DrawTarget;
       return Object.keys(out).length > 1 ? out : null;
     }
     case 'choose':
@@ -249,6 +262,24 @@ export function revealTimes(start: number, count: number): number[] {
   return [0.4, 0.6, 0.8].slice(0, count).map((k) => start + Math.round(DRAW_ROUND_MS * k));
 }
 
+
+/** DG4: `count` random words of `all`, leaving out the recently used ones (all of them again when too few are left). */
+export function pickDrawWords(all: readonly string[], recent: readonly string[], count: number, random: () => number = Math.random): string[] {
+  const seen = new Set(recent);
+  const fresh = [...new Set(all)].filter((w) => !seen.has(w));
+  const pool = fresh.length >= count ? fresh : [...new Set(all)];
+  const out: string[] = [];
+  while (out.length < count && pool.length) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]!);
+  return out;
+}
+
+/** DG4, at the end of a turn in a "first to N points" game: has it ended, and why? (`null`: play on.) A game by rounds
+ * (`target` 0) never ends here. */
+export function drawTargetEnd(scores: readonly number[], target: number, turns: number): DrawEnd | null {
+  if (!target) return null;
+  if (scores.some((x) => x >= target)) return 'target';
+  return turns >= DRAW_TARGET_MAX_TURNS ? 'turns' : null;
+}
 
 /** Oyun kodu: oda kimlikleriyle aynı biçim. */
 export const DRAW_ID_PATTERN = /^[A-Za-z0-9_-]{3,40}$/;

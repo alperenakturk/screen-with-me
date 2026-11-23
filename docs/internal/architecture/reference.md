@@ -1982,7 +1982,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   a seventh gets `full`, six used-up boards = a draw), `games-sweep` `duelSix`.
   **Draw & Guess (0.9.72):** separate object `Draw` (`apps/server/src/draw.ts`, binding `DRAWS`, migration `v3`,
   `/api/draw/:id/ws`), protocol and pure rules in `packages/shared/src/games/draw.ts` (guess matching: lower case +
-  Turkish letters optional, 1 letter off = "close"; hint letters at 40/60/80% of the round; scoring in `games/scoring.ts`, DG3 below), words `draw-words.ts` (P10: 12 categories × 45 words a language, `DRAW_CATEGORIES` / `DRAW_WORD_SETS`, the host picks one or all (`settings.topic`); TR/EN, room language from the first arrival; tools: pen, 🧽 eraser, fill, undo, redo `{t:'redo'}` (the server keeps the last 20 undone actions until a new stroke; Ctrl+Y)). 2–8 players
+  Turkish letters optional, 1 letter off = "close"; hint letters at 40/60/80% of the round; scoring in `games/scoring.ts`, DG3 below), words `draw-words.ts` (P10: categories a language, `DRAW_CATEGORIES` / `DRAW_WORD_SETS`, the host picks one or all (`settings.topic`); DG4 below; TR/EN, room language from the first arrival; tools: pen, 🧽 eraser, fill, undo, redo `{t:'redo'}` (the server keeps the last 20 undone actions until a new stroke; Ctrl+Y)). 2–8 players
   (persistent `cid`), round: lobby → choose (15 s, words only to the drawer) → draw (80 s) → reveal (6 s) → next.
   Timers via storage alarm, and since 0.9.93.2 any message (the page pings every 15 s, and once the time is up) moves
   an overdue phase on (`overdue` / `advance`; Quiz the same): live alarms ran > 25 s late right after a deploy. The drawing only in memory (1000×750 grid, 50 ms chunks, latecomers get `strokes`).
@@ -2002,6 +2002,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   whose columns follow the width (a score or ✅ never adds a row), five+ results without faces or the big word, the
   guesses ≥ 44 px. Test Lab `draw.reveal8` (eight made-up players' results for one reveal's time, this screen only);
   harness `draw-layout` (3 players: page + two `GameSocket` guests; 1366, 1920, iPhone; CI `games-more`).
+  **DG4 themes and target score (23 Nov 2026; note `docs/internal/design/games/draw-themes.md`):** 13 themes
+  (`draw-themes.ts` `DRAW_CATEGORIES`, a module of its own so the page's chunk never carries the word lists; `kids`
+  added) with their own EN and TR lists (`draw-words-en.ts`, `draw-words-tr.ts`, 150+ words each, combined in
+  `draw-words.ts`; `mix` = all themes without duplicates). The server picks with `pickDrawWords` (shared, tested): the
+  three offered words go into `recent` too (`RECENT_WORDS` 90), so an unpicked word is not offered again soon. How the
+  game ends: `settings.target` / `state.target` ∈ `DRAW_TARGETS` (0 = after the rounds, the default; 500 / 1000 / 1500 /
+  2000). With a target the turns go round without the rounds limit, and `nextRound` asks `drawTargetEnd` at every turn's
+  end: someone ≥ target → `over` with `state.end = 'target'`; `DRAW_TARGET_MAX_TURNS` (40) turns → `'turns'`; by rounds
+  → `'rounds'`. Optional fields only (no protocol bump). The page: lobby rows Theme (drop-down), Game ends (drop-down),
+  Rounds (only when by rounds); the head shows the turn and, under it, the theme (+ "first to N", `.draw-theme`); the
+  drawer's word pick names the theme; the result card's line starts with how it ended (`draw.endedTarget` /
+  `draw.endedTurns`). The host's picks are remembered in this browser (`draw:picks`) and sent once when the same
+  browser is the host of a new table's lobby (`restorePicks`). Test Lab `draw.theme <id>`, `draw.target <n>` (host, in
+  the lobby). Tests: `draw.test.ts` (lists ≥ 150 per theme and language, no duplicates, letters only, ≤ 20 characters;
+  pick; target end; settings parse), `scripts/e2e/draw.mjs` (kids + first to 500 ends past one round each).
   **DG3 scoring (23 Nov 2026, after skribbl.io's model; rule and numbers: `docs/internal/design/games/draw-scoring.md`):**
   a guesser gets `drawGuessPoints` (200 × time 0.3–1 × order 0.8^(rank−1) × tries, ≥ 10, at once); each correct guess
   also credits the drawer `drawerCredit` (60 + 60 × the time share left; kept in `Saved.credits`, reset each round); at

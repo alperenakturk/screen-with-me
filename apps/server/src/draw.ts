@@ -9,17 +9,21 @@ import {
   DRAW_PROTOCOL_VERSION,
   DRAW_REVEAL_MS,
   DRAW_ROUND_MS,
+  drawTargetEnd,
   isClose,
   isCorrect,
   maskWord,
   parseDrawMessage,
+  pickDrawWords,
   revealOrder,
   revealTimes,
   type DrawClientMessage,
+  type DrawEnd,
   type DrawLang,
   type DrawPhase,
   type DrawPlayer,
   type DrawRounds,
+  type DrawTarget,
   type DrawTopic,
   type DrawServerMessage,
   type Stroke,
@@ -43,7 +47,8 @@ const MAX_SOCKETS = 40;
 /** Bir turdaki çizimin üst sınırı (nokta sayısı): geç gelen hepsini tek mesajda alır. */
 const MAX_POINTS = 60_000;
 /** Son kullanılan kelimeler tekrar gelmesin. */
-const RECENT_WORDS = 60;
+/** DG4: the three offered words count as used too (an unpicked word is not offered again soon); a theme has 150+. */
+const RECENT_WORDS = 90;
 
 interface Attachment {
   id: string;
@@ -83,6 +88,9 @@ interface Saved {
   recent: string[];
   /** The word category (P10). */
   topic?: DrawTopic;
+  /** DG4: points that end the game (0 / missing: after the rounds); why the last game ended. */
+  target?: DrawTarget;
+  end?: DrawEnd;
   emptySince: number | null;
   /** Since when fewer than two players are online in a running game (`FEW_GRACE_MS`). */
   fewSince?: number | null;
@@ -343,6 +351,7 @@ export class Draw extends DurableObject<Env> {
         if (message.lang) d.lang = message.lang;
         if (message.rounds) d.rounds = message.rounds;
         if (message.topic) d.topic = message.topic;
+        if (message.target !== undefined) d.target = message.target;
         await this.save();
         this.broadcastState();
         return;
@@ -352,6 +361,7 @@ export class Draw extends DurableObject<Env> {
         if (this.onlineKeys().length < 2) return this.sendTo(ws, { t: 'error', code: 'too_few' });
         for (const person of Object.values(d.people)) person.score = 0;
         d.drawn = {};
+        delete d.end;
         d.round = 0;
         d.drawer = null;
         await this.nextRound();
@@ -403,7 +413,7 @@ export class Draw extends DurableObject<Env> {
         return;
       case 'reset':
         if (this.hostKey() !== key) return this.sendTo(ws, { t: 'error', code: 'not_host' });
-        this.data = { ...fresh(), lang: d.lang, rounds: d.rounds, topic: d.topic, order: d.order, people: d.people, recent: d.recent };
+        this.data = { ...fresh(), lang: d.lang, rounds: d.rounds, topic: d.topic, target: d.target, order: d.order, people: d.people, recent: d.recent };
         for (const person of Object.values(this.data.people)) person.score = 0;
         this.strokes = [];
         this.undone = [];
@@ -461,16 +471,21 @@ export class Draw extends DurableObject<Env> {
     const d = this.data;
     const online = d.order.filter((k) => this.online(k));
     if (this.tooFew(Date.now())) return this.toLobby();
+    // DG4: a "first to N points" game ends at the end of the turn that took someone there (or at the turn limit).
+    const target = d.target ?? 0;
+    const end = drawTargetEnd(Object.values(d.people).map((p) => p.score), target, d.round);
+    if (end) return this.gameOver(end);
     const from = d.drawer ? d.order.indexOf(d.drawer) : -1;
     let drawer: string | null = null;
     for (let i = 1; i <= d.order.length; i++) {
       const k = d.order[(from + i) % d.order.length]!;
-      if (online.includes(k) && (d.drawn[k] ?? 0) < d.rounds) {
+      // By rounds: everyone draws `rounds` times. To a target: the turns just go round.
+      if (online.includes(k) && (target || (d.drawn[k] ?? 0) < d.rounds)) {
         drawer = k;
         break;
       }
     }
-    if (!drawer) return this.gameOver();
+    if (!drawer) return this.gameOver('rounds');
     d.drawn[drawer] = (d.drawn[drawer] ?? 0) + 1;
     d.wrong = {};
     d.gains = {};
@@ -479,6 +494,7 @@ export class Draw extends DurableObject<Env> {
     d.round += 1;
     d.drawer = drawer;
     d.choices = this.pickWords(3);
+    d.recent = [...d.choices, ...d.recent.filter((w) => !d.choices.includes(w))].slice(0, RECENT_WORDS);
     d.word = null;
     d.guessed = [];
     d.endsAt = Date.now() + DRAW_CHOOSE_MS;
@@ -528,9 +544,10 @@ export class Draw extends DurableObject<Env> {
     await this.scheduleAlarm();
   }
 
-  private async gameOver(): Promise<void> {
+  private async gameOver(end: DrawEnd): Promise<void> {
     const d = this.data;
     d.phase = 'over';
+    d.end = end;
     d.drawer = null;
     d.word = null;
     d.choices = [];
@@ -574,14 +591,10 @@ export class Draw extends DurableObject<Env> {
     await this.scheduleAlarm();
   }
 
-  /** Son kullanılanlar dışından rastgele kelimeler. */
+  /** Random words of the game's theme (and language), leaving out the recently used ones. */
   private pickWords(count: number): string[] {
-    const all = !this.data.topic || this.data.topic === 'mix' ? DRAW_WORDS[this.data.lang] : DRAW_WORD_SETS[this.data.lang][this.data.topic];
-    const list = all.filter((w) => !this.data.recent.includes(w));
-    const pool = list.length >= count ? [...list] : [...all];
-    const out: string[] = [];
-    while (out.length < count && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]!);
-    return out;
+    const { topic, lang, recent } = this.data;
+    return pickDrawWords(!topic || topic === 'mix' ? DRAW_WORDS[lang] : DRAW_WORD_SETS[lang][topic], recent, count);
   }
 
   private async left(ws: WebSocket): Promise<void> {
@@ -665,6 +678,8 @@ export class Draw extends DurableObject<Env> {
       lang: d.lang,
       rounds: d.rounds,
       topic: d.topic ?? 'mix',
+      ...(d.target ? { target: d.target } : {}),
+      ...(d.phase === 'over' && d.end ? { end: d.end } : {}),
       host: (() => {
         const hk = this.hostKey(except);
         return hk ? d.people[hk]!.pid : null;

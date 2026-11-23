@@ -32,6 +32,7 @@
     "./games/board": "./src/games/board.ts",
     "./games/draw": "./src/games/draw.ts",
     "./games/draw-words": "./src/games/draw-words.ts",
+    "./games/draw-themes": "./src/games/draw-themes.ts",
     "./games/quiz": "./src/games/quiz.ts",
     "./games/quiz-questions": "./src/games/quiz-questions.ts",
     "./games/quiz-pick": "./src/games/quiz-pick.ts",

@@ -18,16 +18,19 @@ import {
   DRAW_ROUND_MS,
   DRAW_SIZES,
   DRAW_SIZE_ORDER,
+  DRAW_TARGETS,
+  DRAW_TARGET_MAX_TURNS,
   DRAW_W,
   STROKE_MAX_POINTS,
   type DrawClientMessage,
   type DrawServerMessage,
+  type DrawTarget,
   type Stroke,
 } from '@swm/shared/games/draw';
 import type { Avatar } from '@swm/shared/protocol';
 import { el } from '../dom.ts';
 import { t, translate } from '../i18n.ts';
-import { clientId } from '../storage.ts';
+import { clientId, load, save } from '../storage.ts';
 import { avatarNode } from '../ui/avatar.ts';
 import { playSound } from '../sound.ts';
 import { setGameLive } from './live.ts';
@@ -42,7 +45,7 @@ import draw3Art from './art/tutorial/draw-3-guess.svg?raw';
 import { tableHowTo } from './how-to-play.ts';
 import { resultCard, resultStub, showPointsResult } from './result.ts';
 import { langChoices, lobbyPlayers, lobbySplit, podium, settingsPanel } from './ui.ts';
-import { DRAW_CATEGORIES } from '@swm/shared/games/draw-words';
+import { DRAW_CATEGORIES } from '@swm/shared/games/draw-themes';
 import { drawGuessPoints, drawerCredit, drawerPoints } from '@swm/shared/games/scoring';
 import type { DrawTopic } from '@swm/shared/games/draw';
 import { silence } from './silent.ts';
@@ -85,6 +88,31 @@ const TEXT = {
   },
 } as const;
 const tx = (key: keyof (typeof TEXT)['en']): string => (lang() === 'tr' ? TEXT.tr : TEXT.en)[key];
+
+/** DG4: the opener's last lobby picks (theme, rounds, how the game ends), remembered in this browser and sent again
+ * when this browser opens (hosts) the next table. */
+const PICKS_KEY = 'draw:picks';
+interface DrawPicks {
+  rounds?: (typeof DRAW_ROUNDS)[number];
+  topic?: DrawTopic;
+  target?: DrawTarget;
+}
+const THEMES = ['mix', ...DRAW_CATEGORIES] as const;
+function loadPicks(): DrawPicks {
+  try {
+    const raw = JSON.parse(load(PICKS_KEY) ?? '{}') as Record<string, unknown>;
+    const out: DrawPicks = {};
+    if ((DRAW_ROUNDS as readonly unknown[]).includes(raw.rounds)) out.rounds = raw.rounds as DrawPicks['rounds'];
+    if ((THEMES as readonly unknown[]).includes(raw.topic)) out.topic = raw.topic as DrawTopic;
+    if ((DRAW_TARGETS as readonly unknown[]).includes(raw.target)) out.target = raw.target as DrawTarget;
+    return out;
+  } catch {
+    return {};
+  }
+}
+function savePicks(change: DrawPicks): void {
+  save(PICKS_KEY, JSON.stringify({ ...loadPicks(), ...change }));
+}
 
 export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar: Avatar): () => void {
   app.innerHTML = `
@@ -401,6 +429,24 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
     if (got === guessers.length && guessers.length >= 2) ref.say(tx('refAll'), 'cheer');
     else if (got === 0) ref.say(tx('refTough'), 'gasp');
   }
+  const themeName = (s: State): string => t(`draw.cat.${s.topic ?? 'mix'}`);
+  /** A lobby pick: sent to the server and remembered for this browser's next table (DG4). */
+  function pickSetting(change: DrawPicks): void {
+    savePicks(change);
+    send({ t: 'settings', ...change });
+  }
+  /** DG4: the first time this page is the host in a lobby, it sends its remembered picks (once per table). */
+  let picksSent = false;
+  function restorePicks(s: State): void {
+    if (picksSent || !me || s.host !== me || s.phase !== 'lobby') return;
+    picksSent = true;
+    const saved = loadPicks();
+    const change: DrawPicks = {};
+    if (saved.topic && saved.topic !== (s.topic ?? 'mix')) change.topic = saved.topic;
+    if (saved.rounds && saved.rounds !== s.rounds) change.rounds = saved.rounds;
+    if (saved.target !== undefined && saved.target !== (s.target ?? 0)) change.target = saved.target;
+    if (Object.keys(change).length) send({ t: 'settings', ...change });
+  }
   function render(): void {
     if (state) setGameLive(state.phase !== 'lobby' && state.phase !== 'over' && state.players.some((p) => p.id === me));
     if (!state) return;
@@ -421,8 +467,10 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
           ),
         ),
     );
-    $('#draw-round').textContent =
-      s.phase === 'lobby' || s.phase === 'over' ? t('draw.players', { n: s.players.filter((p) => p.online).length, max: DRAW_MAX_PLAYERS }) : t('draw.turn', { n: s.round, rounds: s.rounds });
+    // DG4: in a game, the turn and under it the theme (and the target score, when the game ends at one).
+    const head = $('#draw-round');
+    if (s.phase === 'lobby' || s.phase === 'over') head.textContent = t('draw.players', { n: s.players.filter((p) => p.online).length, max: DRAW_MAX_PLAYERS });
+    else head.replaceChildren(t('draw.turn', { n: s.round, rounds: s.rounds }), el('span', { class: 'draw-theme' }, [themeName(s), ...(s.target ? [t('draw.headTarget', { n: s.target })] : [])].join(' · ')));
     // İpucu: çizene kelimenin kendisi, diğerlerine "_ _ a _".
     const hint = $('#draw-hint');
     hint.textContent = s.phase === 'draw' ? (s.word ?? s.hint) : s.phase === 'reveal' ? (s.word ?? '') : '';
@@ -441,7 +489,11 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
     // GFIT1 / DG2: a running game fills the video's place (the canvas takes what the narrow side column leaves); the lobby
     // and podium card keep the design shape's scale (filled, the card stood small in a big box).
     app.firstElementChild!.toggleAttribute('data-fill', s.phase !== 'lobby' && s.phase !== 'over');
-    if (s.phase === 'over') showPointsResult(result, `draw:${gameId}`, s.players, s.host, me, { win: tx('endWin'), lose: tx('endLose'), draw: tx('endDraw'), over: tx('endOver') }, () => send({ t: 'start' }));
+    if (s.phase === 'over') {
+      // DG4: a game to a target score says how it ended above the usual line.
+      const why = s.end === 'target' && s.target ? `${t('draw.endedTarget', { n: s.target })} ` : s.end === 'turns' && s.target ? `${t('draw.endedTurns', { n: s.target, turns: DRAW_TARGET_MAX_TURNS })} ` : '';
+      showPointsResult(result, `draw:${gameId}`, s.players, s.host, me, { win: why + tx('endWin'), lose: why + tx('endLose'), draw: why + tx('endDraw'), over: why + tx('endOver') }, () => send({ t: 'start' }));
+    }
     else result.hide();
     if (s.phase === 'lobby' || s.phase === 'over') {
       const online = s.players.filter((p) => p.online).length;
@@ -453,14 +505,22 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
       const settings = settingsPanel(
         [
           { label: t('games.lang'), value: s.lang, choices: langChoices, pick: (lang) => send({ t: 'settings', lang: lang as 'tr' | 'en' }) },
-          { label: t('draw.rounds'), value: s.rounds, choices: DRAW_ROUNDS.map((n) => ({ value: n, label: t('draw.roundsN', { n }) })), pick: (rounds) => send({ t: 'settings', rounds: rounds as 1 | 2 | 3 }) },
           {
             label: t('draw.topic'),
             value: s.topic ?? 'mix',
             select: true,
-            choices: (['mix', ...DRAW_CATEGORIES] as const).map((topic) => ({ value: topic, label: t(`draw.cat.${topic}`) })),
-            pick: (topic) => send({ t: 'settings', topic: topic as DrawTopic }),
+            choices: THEMES.map((topic) => ({ value: topic, label: t(`draw.cat.${topic}`) })),
+            pick: (topic) => pickSetting({ topic: topic as DrawTopic }),
           },
+          {
+            label: t('draw.ends'),
+            value: s.target ?? 0,
+            select: true,
+            choices: DRAW_TARGETS.map((n) => ({ value: n, label: n ? t('draw.endTarget', { n }) : t('draw.endRounds') })),
+            pick: (target) => pickSetting({ target: target as DrawTarget }),
+          },
+          // Rounds only matter when the game ends after them.
+          ...(s.target ? [] : [{ label: t('draw.rounds'), value: s.rounds, choices: DRAW_ROUNDS.map((n) => ({ value: n, label: t('draw.roundsN', { n }) })), pick: (rounds: string | number) => pickSetting({ rounds: rounds as 1 | 2 | 3 }) }]),
         ],
         s.host === me || !host ? null : host.name,
       );
@@ -471,6 +531,8 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
       if (s.drawer === me && choices.length) {
         overlay.append(
           el('h3', {}, t('draw.pick')),
+          // DG4: the theme the three words come from.
+          el('p', { class: 'muted small draw-pick-theme' }, `${t('draw.topic')}: ${themeName(s)}`),
           el(
             'div',
             { class: 'draw-choices' },
@@ -595,6 +657,7 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
         case 'state':
           if (m.phase !== 'choose') choices = [];
           state = m;
+          restorePicks(m);
           render();
           break;
         case 'choices':
@@ -707,12 +770,16 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
     }
   }
   // Test Lab (DL3b): the current phase ends now (local lab server only).
+  const lobbyHost = (): true | { en: string; tr: string } => (!!state && state.host === me && (state.phase === 'lobby' || state.phase === 'over')) || { en: 'only the host, in the lobby', tr: 'sadece yönetici, lobide' };
   const offLab = debugHooks.register('table.draw', () => ({
     commands: [
       quiet.command('draw', { en: 'Draw & Guess', tr: 'Çiz-Bil' }),
       { id: 'draw.reveal8', title: { en: 'Draw & Guess: preview the results with 8 players', tr: 'Çiz-Bil: 8 oyunculu sonuç ekranını önizle' }, help: { en: 'Shows the end-of-drawing results with eight made-up players for a few seconds, on this screen only, to check they fit the canvas and the game keeps its size.', tr: 'Çizim sonundaki sonuçları sekiz uydurma oyuncuyla birkaç saniye gösterir, sadece bu ekranda; tuvale sığıyor mu, oyun boyunu koruyor mu diye bakmak için.' }, tab: 'games', where: { en: 'at a Draw & Guess table', tr: 'Çiz-Bil masasında' }, available: () => (!!state && state.players.length > 0) || { en: 'once the table has loaded', tr: 'masa yüklenince' }, run: previewReveal },
       { id: 'draw.scoring', title: { en: 'Draw & Guess: show the scoring numbers', tr: 'Çiz-Bil: puan örneklerini göster' }, help: { en: 'Writes example rounds into this table’s chat (this screen only): players, time left, each guesser’s points → the drawer’s points. The drawer’s number should be the biggest.', tr: 'Bu masanın sohbetine örnek turlar yazar (sadece bu ekranda): oyuncu sayısı, kalan süre, tahmin edenlerin puanları → çizenin puanı. Çizenin puanı en büyük olmalı.' }, tab: 'games', where: { en: 'at a Draw & Guess table', tr: 'Çiz-Bil masasında' }, run: scoreExamples },
       { id: 'draw.referee', title: { en: 'Draw & Guess: Stub reacts', tr: 'Çiz-Bil: Stub tepki versin' }, help: { en: 'Stub says one of his reveal lines in the corner of the table.', tr: 'Stub masanın köşesinde kelime açılınca söylediklerinden birini söyler.' }, tab: 'games', where: { en: 'at a Draw & Guess table', tr: 'Çiz-Bil masasında' }, run: () => ref.say(tx('refAll'), 'cheer') },
+      // DG4: the host's lobby picks from the command box ("draw.theme animals", "draw.target 500"); the real path (`pickSetting`).
+      { id: 'draw.theme', title: { en: 'Draw & Guess: pick the word theme', tr: 'Çiz-Bil: kelime temasını seç' }, help: { en: `Type the theme after the command: ${THEMES.join(', ')}. The lobby's Theme changes for everyone; the next words come from it.`, tr: `Komuttan sonra temayı yaz: ${THEMES.join(', ')}. Lobideki Tema herkes için değişir; sonraki kelimeler ondan gelir.` }, tab: 'games', where: { en: 'at a Draw & Guess table', tr: 'Çiz-Bil masasında' }, available: lobbyHost, run: (arg?: string) => { const id = (arg ?? '').trim().toLowerCase(); if (!(THEMES as readonly string[]).includes(id)) throw new Error(`theme: ${THEMES.join(' | ')}`); pickSetting({ topic: id as DrawTopic }); return id; } },
+      { id: 'draw.target', title: { en: 'Draw & Guess: set the target score', tr: 'Çiz-Bil: hedef puanı ayarla' }, help: { en: `Type the points after the command: ${DRAW_TARGETS.join(', ')} (0 = end after the rounds). The game then ends when someone reaches them at the end of a turn.`, tr: `Komuttan sonra puanı yaz: ${DRAW_TARGETS.join(', ')} (0 = turlar bitince). Oyun, biri bir çizimin sonunda bu puana ulaşınca biter.` }, tab: 'games', where: { en: 'at a Draw & Guess table', tr: 'Çiz-Bil masasında' }, available: lobbyHost, run: (arg?: string) => { const n = Number((arg ?? '').trim()); if (!(DRAW_TARGETS as readonly number[]).includes(n)) throw new Error(`target: ${DRAW_TARGETS.join(' | ')}`); pickSetting({ target: n as DrawTarget }); return n ? `first to ${n}` : 'by rounds'; } },
       { id: 'draw.skip', title: { en: 'Draw & Guess: end this phase now', tr: 'Çiz-Bil: bu aşamayı hemen bitir' }, help: { en: 'Local lab server only: the question / round / reveal ends at once.', tr: 'Sadece yerel test sunucusunda: soru / tur / cevap ekranı hemen biter.' }, tab: 'games', available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.phase !== 'lobby' && state.phase !== 'over') || { en: 'only while a game is going: start one first', tr: 'sadece oyun sürerken: önce bir oyun başlat' }, where: { en: 'at a Draw & Guess table', tr: 'Çiz-Bil masasında' }, run: () => send({ t: 'lab', op: 'skip' }) },
       // LAB2: straight to the result card (the same skip as above, once a phase, until the game is over).
       { id: 'draw.toEnd', title: { en: 'Draw & Guess: jump to the result card', tr: 'Çiz-Bil: sonuç kartına atla' }, help: { en: 'Local lab server only: every phase is skipped until the game is over and the result card shows (a few seconds).', tr: 'Sadece yerel test sunucusunda: oyun bitene kadar her aşama atlanır ve sonuç kartı görünür (birkaç saniye).' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.phase !== 'lobby' && state.phase !== 'over') || { en: 'only while a game is going: start one first', tr: 'sadece oyun sürerken: önce bir oyun başlat' }, run: () => { let n = 0; const step = () => { if (!state || state.phase === 'over' || ++n > 80) return; send({ t: 'lab', op: 'skip' }); setTimeout(step, 350); }; step(); } },

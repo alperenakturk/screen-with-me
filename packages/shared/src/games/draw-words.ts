@@ -2,8 +2,9 @@
 // host can pick (or all of them). English and Turkish lists are separate (not translations). No brands, film,
 // series or character names, nothing religious, political, scary-gory or rude.
 
-export const DRAW_CATEGORIES = ['animals', 'food', 'home', 'places', 'transport', 'nature', 'jobs', 'sports', 'things', 'cinema', 'fantasy', 'actions'] as const;
-export type DrawCategory = (typeof DRAW_CATEGORIES)[number];
+import { DRAW_CATEGORIES, type DrawCategory } from './draw-themes.ts';
+
+export { DRAW_CATEGORIES, type DrawCategory };
 
 export const DRAW_WORD_SETS: Record<'tr' | 'en', Record<DrawCategory, readonly string[]>> = {
   tr: {
