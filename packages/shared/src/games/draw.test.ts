@@ -49,15 +49,15 @@ describe('Çiz-Bil kuralları', () => {
     for (const list of Object.values(DRAW_WORDS)) {
       expect(list.length).toBeGreaterThan(100);
       expect(new Set(list).size).toBe(list.length);
-      expect(list.every((w) => w.length >= 2 && w.length <= 18)).toBe(true);
+      expect(list.every((w) => w.length >= 2 && w.length <= 20)).toBe(true);
     }
   });
 });
 
 describe('Draw & Guess 2 (P10)', () => {
-  it('12 categories of 45 words a language, no duplicates; the topic and redo messages', async () => {
+  it('13 categories a language (DG4 added kids), no duplicates; the topic and redo messages', async () => {
     const { DRAW_CATEGORIES, DRAW_WORD_SETS, DRAW_WORDS } = await import('./draw-words.ts');
-    expect(DRAW_CATEGORIES).toHaveLength(12);
+    expect(DRAW_CATEGORIES).toHaveLength(13);
     for (const lang of ['tr', 'en'] as const) {
       for (const c of DRAW_CATEGORIES) expect(DRAW_WORD_SETS[lang][c].length).toBeGreaterThanOrEqual(40);
       expect(new Set(DRAW_WORDS[lang]).size).toBe(DRAW_WORDS[lang].length);
@@ -66,5 +66,54 @@ describe('Draw & Guess 2 (P10)', () => {
     expect(parseDrawMessage(JSON.stringify({ t: 'settings', topic: 'cinema' }))).toEqual({ t: 'settings', topic: 'cinema' });
     expect(parseDrawMessage(JSON.stringify({ t: 'settings', topic: 'spaceships' }))).toBeNull();
     expect(parseDrawMessage(JSON.stringify({ t: 'redo' }))).toEqual({ t: 'redo' });
+  });
+});
+
+describe('Draw & Guess themes and target score (DG4)', () => {
+  it('the word lists: every theme in both languages, 150+ words, no duplicates, letters and single spaces only', async () => {
+    const { DRAW_CATEGORIES, DRAW_WORD_SETS } = await import('./draw-words.ts');
+    const shape = { en: /^[a-z]+( [a-z]+){0,2}$/, tr: /^[a-zçğıöşüâîû]+( [a-zçğıöşüâîû]+){0,2}$/ };
+    for (const lang of ['en', 'tr'] as const) {
+      for (const c of DRAW_CATEGORIES) {
+        const list = DRAW_WORD_SETS[lang][c];
+        expect(list.length, `${lang}.${c}`).toBeGreaterThanOrEqual(150);
+        expect(new Set(list).size, `${lang}.${c} duplicates`).toBe(list.length);
+        expect(list.filter((w) => !shape[lang].test(w) || w.length > 20), `${lang}.${c} bad words`).toEqual([]);
+      }
+    }
+  });
+
+  it('the theme pick: only words of the list, never a recent one while enough are left, all again when not', async () => {
+    const { pickDrawWords } = await import('./draw.ts');
+    const all = ['cat', 'dog', 'fish', 'bird', 'cow'];
+    let seed = 7;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 50; i++) {
+      const got = pickDrawWords(all, ['cat', 'dog'], 3, random);
+      expect(new Set(got).size).toBe(3);
+      expect(got.every((w) => ['fish', 'bird', 'cow'].includes(w))).toBe(true);
+    }
+    const again = pickDrawWords(all, ['cat', 'dog', 'fish'], 3, random);
+    expect(again).toHaveLength(3);
+    expect(again.every((w) => all.includes(w))).toBe(true);
+    expect(pickDrawWords(['a', 'a', 'b'], [], 3, random).sort()).toEqual(['a', 'b']);
+  });
+
+  it('the target score: ends at the end of the turn someone reaches it, or at the turn limit; never by rounds', async () => {
+    const { drawTargetEnd, DRAW_TARGET_MAX_TURNS } = await import('./draw.ts');
+    expect(drawTargetEnd([480, 300], 500, 6)).toBeNull();
+    expect(drawTargetEnd([500, 300], 500, 6)).toBe('target');
+    expect(drawTargetEnd([120, 1700], 1500, 9)).toBe('target');
+    expect(drawTargetEnd([10, 20], 2000, DRAW_TARGET_MAX_TURNS)).toBe('turns');
+    expect(drawTargetEnd([9999], 0, 99)).toBeNull();
+  });
+
+  it('the settings message: target scores and the kids theme pass, anything else is dropped', async () => {
+    const { parseDrawMessage } = await import('./draw.ts');
+    expect(parseDrawMessage(JSON.stringify({ t: 'settings', target: 1000 }))).toEqual({ t: 'settings', target: 1000 });
+    expect(parseDrawMessage(JSON.stringify({ t: 'settings', target: 0 }))).toEqual({ t: 'settings', target: 0 });
+    expect(parseDrawMessage(JSON.stringify({ t: 'settings', target: 750 }))).toBeNull();
+    expect(parseDrawMessage(JSON.stringify({ t: 'settings', target: '500' }))).toBeNull();
+    expect(parseDrawMessage(JSON.stringify({ t: 'settings', topic: 'kids', target: 500, extra: 1 }))).toEqual({ t: 'settings', topic: 'kids', target: 500 });
   });
 });

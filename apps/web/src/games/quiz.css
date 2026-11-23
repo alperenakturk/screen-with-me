@@ -15,6 +15,14 @@
 #game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .draw-side {
   flex: 0 0 var(--game-side); max-width: none; min-width: 0; min-height: 0; box-sizing: border-box; padding: 10px; gap: 8px;
 }
+/* QZ9 (first look): on a sideways tablet the shared side column took a third of the box and the answers wrapped to four
+   or five lines in narrow columns with empty space under them; Quiz's column (a face, a name, a score per row) is at
+   most a quarter of the box, so the card and its answers get the width. */
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .draw-side { flex-basis: min(var(--game-side), max(200px, 25%)); }
+/* A long word in a narrow answer ("incelendiklerini") breaks inside the button instead of touching its edge (QZ9 first look). */
+.quiz-page .quiz-text { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+/* The answers take the card's height under the question (no empty band under them): the grid grows, its rows share it. */
+#game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-body > .quiz-options:not(.quiz-pick) { flex: 1 1 auto; grid-auto-rows: 1fr; max-height: 70cqh; }
 /* The question and the answers stand in the card's middle and grow with the card (its own size container: a taller
    box, a bigger question and taller buttons), up to a size that still reads as buttons. */
 #game-stage.fill .quiz-page[data-fill]:not(.draw-lobby) .quiz-body { container: quizbody / size; justify-content: safe center; gap: clamp(10px, 4cqh, 22px); }

@@ -111,3 +111,15 @@
 #game-stage .dg-page .draw-top { grid-template-columns: auto minmax(0, 1fr) auto; }
 #game-stage .dg-page .draw-hint { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 #game-stage.in-tab .dg-page .draw-hint { font-size: 18px; letter-spacing: 0.04em; }
+
+/* DG4: the theme (and target score) under the turn in the table's head; one line, cut short when narrow. */
+.draw-theme {
+  display: block;
+  /* At most a short theme's width, so the head's left column never takes the hint's room (a long one is cut). */
+  max-width: 8.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9em;
+}
+.draw-pick-theme { margin: -4px 0 8px; }
