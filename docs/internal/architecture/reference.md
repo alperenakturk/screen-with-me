@@ -2224,6 +2224,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   join again when one closes or still connects after 3 s, and the reveal table is read once the window has settled.
   (Local runs: start `wrangler dev` with `SWM_LOCAL_UNPACED:1`, as CI does: back-to-back runs otherwise hit the 60 per
   minute connection limit and look like flakes.)
+  **QZ9: the end card and the tablet's answers (23 Nov 2026, QZ8's first look).** `showPointsResult` (result.ts) picks
+  the lose line by the margin: `PointsLines.lose` when I was within max(100, a quarter of the winner's score), else
+  `loseBig` when the game gives one (Quiz: "Not your round this time. One more?" / "Bu tur senin değildi. Bir tur
+  daha?"; Draw & Guess's kind line fits any margin). Over a points game's lobby the result layer is near-opaque
+  (`.draw-page > .gr-layer`, 0.92; no blur, phones switch blur off for speed). `podium()` with two players draws two
+  columns (`.game-podium.two`), centred. In fill mode Quiz's side column is at most a quarter of the box (min 200 px) and
+  the answers' grid grows into the card's height (`grid-auto-rows: 1fr`, at most 70 cqh), so no empty band stays under
+  them. Test Lab `quiz.result` (arg "mine-theirs", "0-189" when empty) shows the end card with made-up scores and
+  returns its line. Harness `scripts/harness/quiz-end` (CI game-windows: sideways tablet and laptop, EN + TR).
 - **Players thrown out of tables (card GD1, 19 Nov 2026):** three causes found and fixed. (1) **The room's "at
   this table" mark** lives on the room connection's attachment (`{t:'at', table}`, `setAt`); a new room connection
   (a deploy, a phone wake, a Wi-Fi switch) started without it, and the client re-sent it only when it reopened the

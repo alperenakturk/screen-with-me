@@ -5001,6 +5001,11 @@ html.shorts-view .footer {
   gap: 8px;
 }
 
+/* QZ9: two players, two columns, centred. */
+.game-podium.two {
+  grid-template-columns: repeat(2, minmax(0, 110px));
+}
+
 .game-podium li {
   display: grid;
   justify-items: center;
