@@ -15,6 +15,9 @@ class FakePlayer implements PlayerAdapter {
   stalled = false;
   rate = 1;
   autoplayAllowed = true;
+  /** Card AP1: browsers let a muted video start even when they refuse sound (false: they refuse that too). */
+  mutedAutoplayAllowed = true;
+  muted = false;
   /** >0 ise oynat dendikten bu kadar sonra başlar (yavaş yükleme, reklam). */
   startDelayMs = 0;
   playCalls = 0;
@@ -28,9 +31,13 @@ class FakePlayer implements PlayerAdapter {
   isPaused = () => this.paused;
   isEnded = () => this.ended;
   getRate = () => this.rate;
+  isMuted = () => this.muted;
+  setMuted = (muted: boolean) => {
+    this.muted = muted;
+  };
   async play() {
     this.playCalls++;
-    if (!this.autoplayAllowed) return 'blocked' as const;
+    if (!this.autoplayAllowed && (!this.muted || !this.mutedAutoplayAllowed)) return 'blocked' as const;
     this.wantsToPlay = true;
     const start = () => {
       if (!this.wantsToPlay || !this.paused) return;
@@ -480,6 +487,138 @@ describe('autoplay', () => {
     player.autoplayAllowed = true;
     engine.resume();
     await run(500);
+    expect(player.paused).toBe(false);
+    expect(sent).toEqual([]);
+  });
+});
+
+describe('autoplay: card AP1 (muted start)', () => {
+  let mutedCalls: boolean[];
+  function mutedEngine(): SyncEngine {
+    engine.destroy();
+    mutedCalls = [];
+    engine = new SyncEngine({
+      clock,
+      send: (m) => (m.t === 'ready' && !m.primed ? readyReports.push(m.ready) : sent.push(m)),
+      onAutoplayBlocked: () => autoplayBlocked++,
+      onAutoplayCleared: () => autoplayCleared++,
+      onAutoplayMuted: (on) => mutedCalls.push(on),
+      wallNow: () => Date.now(),
+      fastStart: true,
+      mutedFallback: true,
+    });
+    return engine;
+  }
+
+  it('refused with sound: plays muted in step with the room, no prompt, the room hears nothing', async () => {
+    mutedEngine();
+    player.autoplayAllowed = false;
+    engine.receive(state({ position: 30, updatedAt: Date.now() - 10_000 }));
+    engine.attach(player);
+    await run(4000);
+    expect(player.paused).toBe(false);
+    expect(player.muted).toBe(true);
+    expect(engine.isAutoplayMuted()).toBe(true);
+    expect(engine.isAutoplayBlocked()).toBe(false);
+    expect(autoplayBlocked).toBe(0);
+    expect(mutedCalls).toEqual([true]);
+    expect(Math.abs(player.time - 44)).toBeLessThan(1.1);
+    expect(sent).toEqual([]);
+  });
+
+  it('a gesture brings the sound back and the video keeps playing in step', async () => {
+    mutedEngine();
+    player.autoplayAllowed = false;
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    player.autoplayAllowed = true; // the click gave the page the browser's permission
+    expect(engine.gesture()).toBe(true);
+    expect(player.muted).toBe(false);
+    expect(engine.isAutoplayMuted()).toBe(false);
+    expect(mutedCalls).toEqual([true, false]);
+    await run(2000);
+    expect(player.paused).toBe(false);
+    expect(Math.abs(player.time - 3)).toBeLessThan(1.1);
+    expect(engine.gesture()).toBe(false);
+    expect(sent).toEqual([]);
+  });
+
+  it('a gesture with unmute off (someone else keeps it muted) only ends the muted start', async () => {
+    mutedEngine();
+    player.autoplayAllowed = false;
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    engine.gesture(false);
+    expect(player.muted).toBe(true);
+    expect(engine.isAutoplayMuted()).toBe(false);
+  });
+
+  it('even a muted start refused: the sound setting is restored and "Start watching" shows', async () => {
+    mutedEngine();
+    player.autoplayAllowed = false;
+    player.mutedAutoplayAllowed = false;
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    expect(player.paused).toBe(true);
+    expect(player.muted).toBe(false);
+    expect(engine.isAutoplayBlocked()).toBe(true);
+    expect(autoplayBlocked).toBe(1);
+    expect(mutedCalls).toEqual([]);
+    player.autoplayAllowed = true;
+    engine.gesture();
+    await run(500);
+    expect(player.paused).toBe(false);
+    expect(engine.isAutoplayBlocked()).toBe(false);
+    expect(sent).toEqual([]);
+  });
+
+  it('a player the person muted is not taken for a refused sound', async () => {
+    mutedEngine();
+    player.muted = true;
+    player.autoplayAllowed = false;
+    player.mutedAutoplayAllowed = false;
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    expect(autoplayBlocked).toBe(1);
+    expect(mutedCalls).toEqual([]);
+  });
+
+  it('a new player ends the muted state', async () => {
+    mutedEngine();
+    player.autoplayAllowed = false;
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    expect(engine.isAutoplayMuted()).toBe(true);
+    const next = new FakePlayer();
+    engine.attach(next);
+    expect(engine.isAutoplayMuted()).toBe(false);
+    expect(mutedCalls).toEqual([true, false]);
+  });
+
+  it('🐞 Test Lab: the pretend browser rule mutes (sound) or prompts (all) until a gesture, never touching the room', async () => {
+    mutedEngine();
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    expect(engine.labRefuseAutoplay('sound')).toBe(true);
+    await run(1000);
+    expect(player.paused).toBe(false);
+    expect(player.muted).toBe(true);
+    expect(engine.isAutoplayMuted()).toBe(true);
+    engine.gesture();
+    expect(player.muted).toBe(false);
+    engine.labRefuseAutoplay('all');
+    await run(1000);
+    expect(player.paused).toBe(true);
+    expect(player.muted).toBe(false);
+    expect(engine.isAutoplayBlocked()).toBe(true);
+    engine.gesture();
+    await run(1000);
     expect(player.paused).toBe(false);
     expect(sent).toEqual([]);
   });

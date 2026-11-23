@@ -58,6 +58,16 @@ export interface SyncEngineOptions {
    * bar): the "Start watching" prompt goes, it no longer belongs over a playing video.
    */
   onAutoplayCleared?: () => void;
+  /**
+   * Card AP1: when the browser refuses to play with sound, try again muted (browsers always allow a muted start) and
+   * only report "blocked" if even that is refused. The site turns it on; the extension keeps the old behaviour.
+   */
+  mutedFallback?: boolean;
+  /**
+   * Card AP1: the video now plays muted because the browser refused sound (true; the page shows "Tap for sound"), or
+   * that is over (false: a gesture brought the sound back, or a new player came).
+   */
+  onAutoplayMuted?: (muted: boolean) => void;
   /** Oynayan video sona erdiğinde (her öğe için bir kez) çağrılır; arayüz sıradakini ister. */
   onEnded?: (itemId: string) => void;
   /**
@@ -118,6 +128,10 @@ export class SyncEngine {
   private pauseTimer: ReturnType<typeof setTimeout> | null = null;
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private autoplayBlocked = false;
+  /** Card AP1: the engine muted this player because the browser refused to play it with sound. */
+  private autoMuted = false;
+  /** 🐞 Test Lab (card AP1): acts as the browser's autoplay rule until a gesture: refuse sound, or refuse any play. */
+  private labRefuse: 'sound' | 'all' | null = null;
   private endedItemId: string | null = null;
   private lastPlayAttempt = -Infinity;
   /** "Herkes hazır": sunucuya en son ne dedik, video ne zamandan beri ilerlemiyor. */
@@ -155,6 +169,7 @@ export class SyncEngine {
     this.firstPlayAt = null;
     this.stuckReported = false;
     this.autoplayBlocked = false;
+    this.setAutoMuted(false);
     this.expected = { play: 0, pause: 0, ratechange: 0 };
     player.onEvent((event) => this.handlePlayerEvent(player, event));
     this.tickTimer = setInterval(() => this.tick(), TICK_MS);
@@ -312,6 +327,71 @@ export class SyncEngine {
     return true;
   }
 
+  /** Card AP1: does the video play muted because the browser refused sound (the "Tap for sound" pill is due)? */
+  isAutoplayMuted(): boolean {
+    return this.autoMuted;
+  }
+
+  /**
+   * Card AP1: the person clicked or pressed a key in the page, so the browser now lets the page play with sound. A
+   * muted start gets its sound back (`unmute` false: someone else wants this player muted, say the TV remote; then
+   * only the pill goes) and a refused start is tried again. Never changes the room. True if something changed.
+   */
+  gesture(unmute = true): boolean {
+    this.labRefuse = null;
+    const player = this.player;
+    let changed = false;
+    if (this.autoMuted) {
+      this.setAutoMuted(false);
+      if (unmute && player) player.setMuted?.(false);
+      changed = true;
+    }
+    if (this.autoplayBlocked) {
+      this.resume();
+      changed = true;
+    }
+    return changed;
+  }
+
+  private setAutoMuted(on: boolean): void {
+    if (this.autoMuted === on) return;
+    this.autoMuted = on;
+    this.options.onAutoplayMuted?.(on);
+  }
+
+  /**
+   * 🐞 Test Lab (card AP1): from now until the next gesture the engine acts as if the browser refused to play with
+   * sound ('sound': the video must go on muted, with the pill) or refused any play ('all': the "Start watching"
+   * prompt). The video is paused first, so the next play meets the rule. False without a player.
+   */
+  labRefuseAutoplay(mode: 'sound' | 'all'): boolean {
+    const player = this.player;
+    if (player === null) return false;
+    this.labRefuse = mode;
+    if (this.autoMuted) {
+      this.setAutoMuted(false);
+      player.setMuted?.(false);
+    }
+    this.command('pause');
+    player.pause();
+    this.lastPlayAttempt = -Infinity;
+    this.enforce(ACTION_SEEK_SECONDS);
+    return true;
+  }
+
+  /** One play, through the Test Lab's pretend browser rule when one is set. */
+  private tryPlay(player: PlayerAdapter): Promise<'ok' | 'blocked'> {
+    const refuse = this.labRefuse;
+    if (refuse === 'all' || (refuse === 'sound' && !(player.isMuted?.() ?? false))) {
+      if (!player.isPaused()) {
+        this.command('pause');
+        player.pause();
+      }
+      return Promise.resolve('blocked');
+    }
+    return player.play();
+  }
+
   private clearAutoplayBlocked(): void {
     this.autoplayBlocked = false;
     this.options.onAutoplayCleared?.();
@@ -360,12 +440,32 @@ export class SyncEngine {
     this.command('play');
     this.lastPlayAttempt = this.wallNow();
     this.firstPlayAt ??= this.lastPlayAttempt;
-    void player.play().then((result) => {
-      if (result === 'blocked' && this.player === player) {
-        this.autoplayBlocked = true;
-        this.options.onAutoplayBlocked?.();
+    void this.tryPlay(player).then((result) => {
+      if (result !== 'blocked' || this.player !== player) return;
+      // Card AP1: refused with sound: start muted, in step with the room, and let the page offer the sound back.
+      if (this.options.mutedFallback && player.setMuted && !(player.isMuted?.() ?? false)) {
+        player.setMuted(true);
+        this.command('play');
+        this.lastPlayAttempt = this.wallNow();
+        void this.tryPlay(player).then((muted) => {
+          if (this.player !== player) return;
+          if (muted === 'blocked') {
+            // Even a muted start is refused: the sound comes back as it was and "Start watching" shows.
+            player.setMuted?.(false);
+            this.blocked();
+            return;
+          }
+          this.setAutoMuted(true);
+        });
+        return;
       }
+      this.blocked();
     });
+  }
+
+  private blocked(): void {
+    this.autoplayBlocked = true;
+    this.options.onAutoplayBlocked?.();
   }
 
   private handlePlayerEvent(player: PlayerAdapter, event: PlayerEvent): void {
