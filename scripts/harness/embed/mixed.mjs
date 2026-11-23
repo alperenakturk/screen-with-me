@@ -61,13 +61,16 @@ const room = 'mix' + Math.random().toString(36).slice(2, 7);
 const alex = await launch({ ext: OLD, out: `${OUT}-alex` });
 const sam = await launch({ ext: NEW, out: `${OUT}-sam` });
 check(!alex.loaded.error && !sam.loaded.error, 'both extension builds loaded', JSON.stringify([alex.loaded.error, sam.loaded.error]));
+/** The installed build's release number and its site ↔ extension contract number (EXT9-1b; none = 0). */
 const version = async (b) => {
   await b.navigate(`${SITE}/`);
   await until(() => b.evaluate(`document.documentElement.dataset.swmExtension || ''`), 6000);
-  return b.evaluate(`document.documentElement.dataset.swmExtension || ''`);
+  return b.evaluate(`({ v: document.documentElement.dataset.swmExtension || '', c: Number(document.documentElement.dataset.swmCompat || 0) })`);
 };
-const [va, vs] = [await version(alex), await version(sam)];
-console.log(`  Alex: ${va} · Sam: ${vs}`);
+const [{ v: va, c: ca }, { v: vs, c: cs }] = [await version(alex), await version(sam)];
+console.log(`  Alex: ${va} (contract ${ca}) · Sam: ${vs} (contract ${cs})`);
+/** Alex's build is older than the site's contract: it can't follow a moved film and is told to update. */
+const alexOld = ca < cs;
 
 for (const [b, name] of [
   [alex, 'Alex'],
@@ -118,18 +121,22 @@ for (const [b, name, v] of [
   [sam, 'Sam', vs],
 ]) {
   const go = await until(() => b.evalFrame('shell=1', `!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`));
-  if (v !== vs) {
+  if (b === alex && alexOld) {
     const note = await b.evalFrame('shell=1', `(() => { const n = document.getElementById('external-note'); return !n.hidden && /update|güncelle/i.test(n.textContent) ? n.textContent : ''; })()`);
-    check(!!note, `${name} (old build ${v}) is told to update the extension before going to the film`, String(note));
+    check(!!note, `${name} (build ${v}, contract ${ca}) is told to update the extension before going to the film`, String(note));
     await b.shot('old-note');
+  } else {
+    // Same contract (EXT9-1b): no "update" whatever the release numbers say.
+    const nag = await b.evalFrame('shell=1', `(() => { const n = document.getElementById('external-note'); return !n.hidden && /update|güncelle/i.test(n.textContent) ? n.textContent : ''; })()`);
+    check(!nag, `${name} (build ${v}, same contract) is not told to update`, String(nag));
   }
   if (go) await b.evalFrame('shell=1', `document.getElementById('external-go').click()`);
   const there = await inRoomView(b, '127.0.0.3');
-  if (v === vs || b === sam) check(!!there, `${name} (${v}) follows a film address that moved to another site, in the room view`, String(await b.evaluate('location.href')));
+  if (!(b === alex && alexOld)) check(!!there, `${name} (${v}) follows a film address that moved to another site, in the room view`, String(await b.evaluate('location.href')));
   else {
     // An old build closes the overlay when the film site sends it to another site (its own code, can't be changed now):
     // the overlay told it to update before it went (checked above). Reported, not failed.
-    console.log(`  (old build ${v}: ${there ? 'followed' : 'did not follow'} the moved address — fixed from this build on)`);
+    console.log(`  (build ${v}, contract ${ca}: ${there ? 'followed' : 'did not follow'} the moved address — fixed from contract 1 on)`);
   }
 }
 await sam.shot('after-hop');

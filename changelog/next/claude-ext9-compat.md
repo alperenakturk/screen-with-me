@@ -1,0 +1,1 @@
+- The site now asks you to update the extension only when this version of Sidelit really needs a newer one, and a Web Store install is told that Chrome updates it by itself.

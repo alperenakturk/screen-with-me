@@ -5,12 +5,15 @@
 // 3) Site "bu sekme odadaki film sayfasına gitsin" derse arka plana iletir; arka plan sekmeyi
 //    götürür ve film sayfasında odanın katmanını (kabuk) açar.
 
-import { EXT_SOURCE, SHELL_VERSION, SITE_SOURCE, type ExtToSite, type StoreEntries } from '@swm/shared/shell';
+import { EXT_COMPAT, EXT_SOURCE, SHELL_VERSION, SITE_SOURCE, type ExtToSite, type StoreEntries } from '@swm/shared/shell';
 import type { SiteGoMessage } from './messages.ts';
-import { mergeStore, readStore } from './store.ts';
+import { fromStore, mergeStore, readStore } from './store.ts';
 
 document.documentElement.dataset.swmExtension = chrome.runtime.getManifest().version;
 document.documentElement.dataset.swmShell = SHELL_VERSION;
+// Card EXT9-1b: the contract number and where it was installed from (the site words "update" by them).
+document.documentElement.dataset.swmCompat = String(EXT_COMPAT);
+if (fromStore()) document.documentElement.dataset.swmStore = '1';
 
 function toSite(message: ExtToSite | { type: 'going'; ok: boolean }): void {
   window.postMessage({ source: EXT_SOURCE, ...message }, location.origin);

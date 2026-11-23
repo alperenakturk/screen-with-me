@@ -769,6 +769,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `<html data-swm-ext-old>`, `extensionIsOld()`): an old build still closes the overlay on a cross-site redirect. No protocol change, no new message
   (optional fields only). Test Lab `ext.follow`; film-server `/hop` (302 → `127.0.0.3`); harness
   `node scripts/harness/embed/mixed.mjs <old-build-dist> [new-build-dist]` (two Chromes, Alex old, Sam new).
+  **EXT9-1b, the contract number:** `EXT_COMPAT` (`packages/shared/src/shell.ts`) moves only when the site needs
+  something an older extension doesn't do (1 = follows a moved film); never per release. The bridge marks
+  `<html data-swm-compat data-swm-store>` (`store` = the manifest has `update_url`, a Web Store install; `fromStore()`
+  in `store.ts`), the overlay sends `caps.compat` / `caps.store`. `ext-update.ts`: a lower contract → the dot, the
+  bubble (once per contract, `extUpdateSeen` = `c<n>`) and the film card's notes, worded "Chrome updates it by itself"
+  for a store install (`extUpdateStore`, `extensionOldStore`, `extensionFollowStore`); the same contract with an older
+  release → nothing for a store install, only the quiet dot for an unpacked one. CI (`e2e` job, "Site against the
+  previous release's extension"): `scripts/harness/embed/prev-extension.mjs` builds the highest `v*` tag's extension and
+  this one (development builds retargeted to the local server), `mixed.mjs` runs the site against both. Harness
+  `ext-update/run.cjs` covers the wording rules.
 - **Manual video pick (0.9.60, extension `picker.ts`):** in the shell "🎯 Video seç" → the overlay becomes a strip
   (`peek = 'pick'`), every frame draws a "Bunu senkronla" button over its videos (closed shadow DOM); the chosen video
   becomes `picked` in its frame (score `PICKED_SCORE`, synced even if short), the old video stops, another frame's

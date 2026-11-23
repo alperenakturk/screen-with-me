@@ -83,7 +83,8 @@ export type ExtToSite =
   | { type: 'tab-closed'; url: string }
   /** Eklentinin kabukta neleri desteklediği (eski eklentide gelmez: o zaman ses kapalı kalır; `cam` 0.9.65'ten). */
   /** `version` (card EXT9-1): the extension's version; older ones send none (they don't follow a moved film address). */
-  | { type: 'caps'; voice: boolean; cam?: boolean; version?: string }
+  /** `compat` / `store` (EXT9-1b): its `EXT_COMPAT` and whether it came from the Web Store (Chrome updates it). */
+  | { type: 'caps'; voice: boolean; cam?: boolean; version?: string; compat?: number; store?: boolean }
   | { type: 'voice'; msg: VoiceDown };
 
 /**
@@ -159,6 +160,16 @@ export const EXT_SOURCE = 'screenwithme-extension';
 
 /** Ana sitedeki köprünün desteklediği kabuk sürümü (eski eklenti bunu yazmaz → "güncelle" kartı). */
 export const SHELL_VERSION = '1';
+
+/**
+ * Card EXT9-1b: the site ↔ extension contract number. It moves ONLY when the site needs something an older extension
+ * doesn't do (a message, a field, a behaviour the room relies on), never per release: the site says "update the
+ * extension" only when the installed one's number is lower (a store user can't update on demand, so a release-number
+ * check would nag them after every deploy). Extensions before it send none (= 0). 1: follows a film that moved (EXT9-1).
+ * CI runs the site against the previous release's extension (`scripts/harness/embed/mixed.mjs`), so a contract change
+ * that forgets this number fails there.
+ */
+export const EXT_COMPAT = 1;
 
 /** Delikli katmanın kırpma yolu: tüm ekran, içinde delik, deliğin içinde adacıklar (evenodd). */
 export function holePath(width: number, height: number, hole: Rect, islands: Rect[]): string {

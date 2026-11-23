@@ -1,6 +1,6 @@
 // Card PERF1b: the room's styles load with the room chunk (Vite puts them in before this module runs), so the home
 // page, /connection and the TV pages never download them.
-import { extensionIsOld } from './ext-update.ts';
+import { extensionCompat, extensionIsOld } from './ext-update.ts';
 import './room.css';
 import { friendlyRoomName } from '@swm/shared/room-id';
 import { createRoomMoreMenu, roomMoreItems, type MoreItem } from './ui/room-more.ts';
@@ -9,7 +9,7 @@ import { RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
-import { holePath, mergeRects, type Rect, type ShellLayout } from '@swm/shared/shell';
+import { EXT_COMPAT, holePath, mergeRects, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
   countdownMedia,
@@ -2594,11 +2594,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card EXT9-1: in the overlay I already pressed "Go to the film" for this film and the tab still isn't on it: the
     // film site sent the tab on to another address, which an extension older than EXT9-1 (no version in `caps`)
     // can't follow. Say so plainly instead of offering the same button forever.
-    const cantFollow = isShell && shellOk && shellExtVersion === null && wentFor === item.id;
+    const cantFollow = isShell && shellOk && shellCompat < EXT_COMPAT && wentFor === item.id;
     // …and before going: an extension older than the site's (in the overlay: one without a version) is told to update.
-    const old = shellOk && !cantFollow && (isShell ? shellExtVersion === null : extensionIsOld());
+    const old = shellOk && !cantFollow && (isShell ? shellCompat < EXT_COMPAT : extensionIsOld());
+    // EXT9-1b: a store install can't be updated on demand: say Chrome updates it by itself.
+    const store = isShell ? shellStore : document.documentElement.dataset.swmStore === '1';
     note.hidden = shellOk && !cantFollow && !old;
-    note.textContent = !shellOk ? t('extensionOutdated') : cantFollow ? t('extensionFollow') : old ? t('extensionOld') : '';
+    note.textContent = !shellOk ? t('extensionOutdated') : cantFollow ? t(store ? 'extensionFollowStore' : 'extensionFollow') : old ? t(store ? 'extensionOldStore' : 'extensionOld') : '';
     const go = $<HTMLButtonElement>('#external-go');
     // Film sayfası (reklam yönlendirmesiyle) başka bir siteye gitti: oda hâlâ aynı filmde.
     const strayed = isShell && pageStrayed;
@@ -2634,6 +2636,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** Card EXT9-1: the film (item id) this overlay last sent the tab to, and the extension's version (`caps`). */
   let wentFor: string | null = null;
   let shellExtVersion: string | null = null;
+  /** EXT9-1b: the overlay's extension: its contract number (none = 0) and whether it came from the Web Store. */
+  let shellCompat = 0;
+  let shellStore = false;
   // 🐞 Test Lab (card EXT9-1): where the film tab is, the address the extension sent it to (`via`), whether that is the
   // room's film page, and the extension's version in the overlay (none = older than EXT9-1, can't follow a moved film).
   debugHooks.register('film-follow', () => ({
@@ -2650,6 +2655,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             via: shellVia,
             onRoomPage: roomUrl !== null && shellPage !== null && onRoomPage(shellPage, shellVia, roomUrl),
             extension: isShell ? shellExtVersion : (document.documentElement.dataset.swmExtension ?? null),
+            compat: isShell ? shellCompat : extensionCompat(),
+            siteCompat: EXT_COMPAT,
+            store: isShell ? shellStore : document.documentElement.dataset.swmStore === '1',
             wentFor,
           });
         },
@@ -2710,6 +2718,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     } else if (message.type === 'caps' && isShell) {
       voice.caps(message.voice === true, message.cam === true);
       shellExtVersion = typeof message.version === 'string' ? message.version : null;
+      shellCompat = typeof message.compat === 'number' ? message.compat : 0;
+      shellStore = message.store === true;
       if (externalShown && !externalEl.hidden) showExternal(externalShown.item, externalShown.url, false);
     } else if (message.type === 'voice' && isShell) {
       voice.extMessage(message.msg);

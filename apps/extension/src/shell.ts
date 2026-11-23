@@ -7,10 +7,10 @@
 // Film sitesinin kendi betikleri bu sayfanın içine erişemez (eklenti kökeni).
 
 import { ROOM_ID_PATTERN } from '@swm/shared/protocol';
-import { EXT_SOURCE, SITE_SOURCE, type ExtToSite, type SiteToExt, type StoreEntries } from '@swm/shared/shell';
+import { EXT_COMPAT, EXT_SOURCE, SITE_SOURCE, type ExtToSite, type SiteToExt, type StoreEntries } from '@swm/shared/shell';
 import { SITE_URL } from './config.ts';
 import { SHELL_PORT_NAME, type ShellPortMessage, type ShellPortReply } from './messages.ts';
-import { mergeStore, readStore } from './store.ts';
+import { fromStore, mergeStore, readStore } from './store.ts';
 
 const SITE_ORIGIN = new URL(SITE_URL).origin;
 
@@ -88,7 +88,7 @@ addEventListener('message', (event: MessageEvent) => {
       // Site çizildi: yüklenirken film sayfasını örten zemin kalkar (deliğin içindeki mesajlar saydam görünsün).
       document.documentElement.classList.add('ready');
       // Bu eklenti katmanda neleri destekliyor (eski eklentide bu mesaj yok: site sesi kapalı tutar).
-      toSite({ type: 'caps', voice: true, cam: true, version: chrome.runtime.getManifest().version });
+      toSite({ type: 'caps', voice: true, cam: true, version: chrome.runtime.getManifest().version, compat: EXT_COMPAT, store: fromStore() });
       for (const message of [latest.page, latest.video, latest.fullscreen]) if (message) toSite(message);
       break;
     case 'store-push':

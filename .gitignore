@@ -16,6 +16,8 @@ apps/web/public/dev/
 store/*.zip
 # Gerçek Chrome eklenti testinin ekran görüntüleri (scripts/harness/embed/run.mjs)
 shell-test-*.png
+mixed-test-*.png
+film-help-*.png
 # Gerçek ses testinin ekran görüntüleri (scripts/harness/voice)
 scripts/harness/voice/*.png
 scripts/harness/vimeo/*.png
