@@ -406,10 +406,28 @@ const SCREENS = {
       { what: `Card CAM4: a fresh camera window with ${n} drawn test camera${n > 1 ? 's' : ''}: the window is cameras (≥ 90 %), no band of background; the title strip shows only on hover`, room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate((n) => window.__swmLab.run('cam.layout', `${n} grid`), n); } },
     ]),
   ),
+  // Card CAM5: the cameras in the frame (the video's place) with 1, 2, 4 and 6 people (the first drawn camera is me).
+  ...Object.fromEntries(
+    [1, 2, 4, 6].map((n) => [
+      `camera-frame-${n}`,
+      { what: `Card CAM5: ${n} camera${n > 1 ? 's' : ''} in the frame (the video's place, like Meet): ${n > 1 ? 'the others fill it, I am small in the bottom-right corner' : 'only me, big'}; no bands, no scrollbars`, room: true, sizes: ['laptop', 'desktop'], after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate((n) => window.__swmLab.run('cam.frame', String(n)), n); } },
+    ]),
+  ),
+  'camera-menu': {
+    what: 'Card CAM5: 3 cameras in their window with ⋯ open: grid / small row, minimize, back to the default place, pop out',
+    room: true,
+    sizes: ['laptop', 'desktop'],
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => window.__swmLab.run('cam.layout', '3 grid'));
+      await p.evaluate(() => document.querySelector('#voice-cams .cam-more')?.click());
+      await p.waitForTimeout(200);
+    },
+  },
   'camera-pin': { what: 'Card CAM4: 4 cameras with the first pinned (📌): it is the big one, the other three a strip beside it, all inside the window', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('cam.layout', '4 pin')); } },
   'camera-strip': { what: 'Card CAM4: 4 cameras as a strip (▭): one row of small cameras', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('cam.layout', '4 strip')); } },
   'camera-hover': {
-    what: 'Card CAM4: the pointer over a camera: the title strip (count, ▭, ⊡, −) lies over the top of the pictures and the tile shows its 📌 and 🙈',
+    what: 'Card CAM4 + CAM5: the pointer over a camera: the title strip (count, then only 📷, in / out of the frame, ⛶ and ⋯) lies over the top of the pictures and the tile shows its 📌',
     room: true,
     after: async (p) => {
       await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
@@ -476,7 +494,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/chat\.ts$/, ['chat-delete', 'room']],
   [/^apps\/web\/src\/ui\/(ptt-key|talk-window)/, ['sound-settings', 'together', 'room']],
   [/^apps\/web\/src\/ui\/(confirm|people)\.ts$/, ['kick-dialog']],
-  [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-1', 'camera-2', 'camera-3', 'camera-4', 'camera-5', 'camera-6', 'camera-pin', 'camera-strip', 'camera-hover', 'camera-grid', 'camera-refused', 'room']],
+  [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-frame-1', 'camera-frame-2', 'camera-frame-4', 'camera-frame-6', 'camera-menu', 'camera-1', 'camera-2', 'camera-3', 'camera-4', 'camera-5', 'camera-6', 'camera-pin', 'camera-strip', 'camera-hover', 'camera-grid', 'camera-refused', 'room']],
   [/^apps\/web\/src\/ui\/together-compact/, ['together', 'together-compact', 'room']],
   [/^apps\/web\/public\/help/, ['help']],
   [/^apps\/web\/public\/privacy/, ['privacy']],

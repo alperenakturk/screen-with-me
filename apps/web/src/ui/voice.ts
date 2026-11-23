@@ -10,6 +10,7 @@ import { playSound } from '../sound.ts';
 import { load, postToExtension, save } from '../storage.ts';
 import { avatarNode } from './avatar.ts';
 import { createCamWindow } from './cam-float.ts';
+import { camFrame } from './cam-frame.ts';
 import { flashHint } from './hint.ts';
 import { CAM_KEY, CAM_NAME, applySpeaker, camErrorKey, devicePicks, openCam, openMic, rememberDeviceNames } from './voice-devices.ts';
 import { camStates, markSwitching, switchNote, watchCamVideo } from './cam-watch.ts';
@@ -77,6 +78,8 @@ export interface VoiceRoom {
   onCams?: (cams: Map<string, MediaStream>) => void;
   /** VC4: a grey chat line everyone should read (shown even while room activity lines are hidden). */
   note?: (text: () => string) => void;
+  /** CAM5: is a video playing for me (cameras that come on start in the frame only when none is)? */
+  videoPlaying?: () => boolean;
 }
 
 export function createVoice(root: HTMLElement, send: (message: ClientMessage) => void, myId: () => string | null, roomId: string, isShell: boolean, room: VoiceRoom, Ext: typeof ExtVoice | null = null) {
@@ -189,15 +192,16 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     button.addEventListener('focus', warmVoice, { once: true });
     button.addEventListener('touchstart', warmVoice, { once: true, passive: true });
   }
+  /** The voice client exists (the camera window draws its bar before it is made). */
+  let clientReady = false;
   const camWindow = createCamWindow({
     box: camsBox,
     theater: root.querySelector<HTMLElement>('#theater')!,
     wrap: root.querySelector<HTMLElement>('.player-wrap')!,
     onMove: () => dispatchEvent(new Event('swm-layout')),
-    onTileClick: (tileEl) => {
-      const member = members.find((m) => m.id === tileEl.dataset.voiceId);
-      if (member) openPersonMenu(member, tileEl);
-    },
+    // CAM5 (owner, 23 Nov 2026): a click on a camera hides it, for me only (👁 N or a click on their face brings it
+    // back); the person menu is on the faces in the Together card.
+    onTileClick: (tileEl) => hideCam(tileEl),
     onShowHidden: () => {
       hiddenCams = new Set();
       save('camHidden', '[]');
@@ -206,22 +210,44 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       save('opt:hideSelfCam', '0');
       renderCams();
     },
-    // CAM4: a tile's own 📌 / 🙈 (the same as the person menu's pin and hide).
-    onTileTool: (tileEl, tool) => {
+    // A tile's own 📌 (the same as the person menu's pin).
+    onTileTool: (tileEl) => {
       const key = tileEl.dataset.person;
       if (!key) return;
-      if (tool === 'pin') pinned = pinned === key ? null : key;
-      else if (tileEl.classList.contains('mine')) {
-        hideSelf = true;
-        save('opt:hideSelfCam', '1');
-      } else {
-        hiddenCams.add(key);
-        save('camHidden', JSON.stringify([...hiddenCams]));
-      }
+      pinned = pinned === key ? null : key;
       closeMenu();
       render();
     },
+    // CAM5: the bar's 📷 presses the card's own (limits, the "why it failed" note stay in one place).
+    camera: {
+      on: () => clientReady && client.active && !!client.camEnabled,
+      press: () => {
+        if (clientReady && client.active) return camButton.click();
+        joinWithCam = true;
+        joinButton.click();
+      },
+      shown: () => !clientReady || !client.active || !!client.setCam,
+    },
+    // No frame on the film page (the film is the frame there) or on a phone (its own camera row).
+    frame: camFrame(),
+    canFrame: () => !isShell && !isPhoneLayout(),
+    videoPlaying: () => room.videoPlaying?.() ?? false,
   });
+  /** CAM5: hide one camera for me (my own: my preview only; the others still see me). */
+  function hideCam(tileEl: HTMLElement): void {
+    const key = tileEl.dataset.person;
+    if (!key) return;
+    if (tileEl.classList.contains('mine')) {
+      hideSelf = true;
+      save('opt:hideSelfCam', '1');
+    } else {
+      hiddenCams.add(key);
+      save('camHidden', JSON.stringify([...hiddenCams]));
+    }
+    if (pinned === key) pinned = null;
+    closeMenu();
+    render();
+  }
   /** Camera shown big (person key); only in this tab. */
   let pinned: string | null = null;
   /** Hide my own camera preview (others still see me). */
@@ -484,6 +510,45 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         },
       },
       {
+        // CAM5: `cam.frame [1–8|off]`: drawn cameras (the first one me) in the frame: the others fill it, me in the
+        // corner; reports the frame, % camera and my corner.
+        id: 'cam.frame',
+        tab: 'video',
+        available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),
+        run: async (arg?: string) => {
+          const word = arg?.trim().toLowerCase() ?? '';
+          if (word === 'off') {
+            camWindow.setFrame(false);
+            return { en: 'cameras back in their window', tr: 'kameralar yeniden pencerelerinde' };
+          }
+          const n = Math.round(Number(word || 4));
+          if (!Number.isFinite(n) || n < 1 || n > 8) throw labFail({ en: 'use: [1–8] or off', tr: 'kullanım: [1–8] ya da off' });
+          const out = camWindow.labFrame(n, renderCams);
+          await new Promise((r) => requestAnimationFrame(r));
+          if (!out.inFrame) throw labFail({ en: 'the cameras could not take the frame', tr: 'kameralar çerçeveye geçemedi' });
+          const now = camWindow.labFill();
+          const pct = Math.round(now.fill * 100);
+          return {
+            en: `in the frame ${out.frame}: ${pct} % camera, rows ${now.rows.join(' + ') || '-'}, me in the corner ${out.corner}`,
+            tr: `çerçevede ${out.frame}: %${pct} kamera, satırlar ${now.rows.join(' + ') || '-'}, köşede ben ${out.corner}`,
+          };
+        },
+      },
+      {
+        // CAM5 bug c: the picture-in-picture window shows every camera (Chrome's own showed one).
+        id: 'cam.pip',
+        tab: 'video',
+        available: () => (camWindow.pip.supported ? true : { en: 'a browser with Document Picture-in-Picture (Chrome, Edge)', tr: 'Document Picture-in-Picture olan bir tarayıcı (Chrome, Edge)' }),
+        run: async () => {
+          if (!camsBox.querySelector('.cam-tile')) throw labFail({ en: 'no camera on screen (turn yours on, or cam.frame / camera.grid)', tr: 'ekranda kamera yok (kendininkini aç ya da cam.frame / camera.grid)' });
+          if (!(await camWindow.pip.open())) throw labFail({ en: 'the browser did not open the window (it needs a click)', tr: 'tarayıcı pencereyi açmadı (bir tıklama ister)' });
+          const shown = camsBox.querySelectorAll('.cam-tile').length;
+          const n = camWindow.pip.count();
+          if (n !== shown) throw labFail({ en: `the window shows ${n} of ${shown} cameras`, tr: `pencere ${shown} kameranın ${n} tanesini gösteriyor` });
+          return { en: `window open with all ${n} cameras`, tr: `pencere ${n} kameranın hepsiyle açık` };
+        },
+      },
+      {
         id: 'voice.switchCam',
         tab: 'video',
         where: CAM_ON,
@@ -609,6 +674,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     return p2p;
   };
   let client: Voice = makeClient();
+  clientReady = true;
   /** The film page's voice (in the extension), not the page's own. */
   function isExt(voice: Voice): voice is ExtVoice {
     return ext !== null && voice === ext;
@@ -621,6 +687,13 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   const wantKey = `voice:${roomId}`;
   const remember = (on: boolean) => save(wantKey, on ? '1' : '0');
   const micKey = `voiceMic:${roomId}`;
+  /**
+   * CAM5 bug d (owner: "going to the film page or back to the room turns my camera off"): like a call, my camera stays
+   * on across the room, the film page and another view of the room: whether I last had it on is kept per room and
+   * `rejoin` turns it back on (only when the browser already allows the camera: nothing is asked without a click).
+   */
+  const camKey = `voiceCam:${roomId}`;
+  const rememberCam = (on: boolean) => save(camKey, on ? '1' : '0');
   /** Was my microphone on the last time I chose (default on)? With push-to-talk it always starts off (render). */
   const micWanted = () => load(micKey) !== '0' && !deaf;
 
@@ -683,7 +756,19 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         const label = m.id === me ? t('voice.me') : m.name;
         const person = el('button', { type: 'button', class: 'together-person', title: m.voice ? `${m.name} · ${t('voice.inVoice')}` : m.name }, face, el('span', { class: 'together-name' }, label));
         // Discord-style menu: volume / mute for me, pin the camera, hide myself, host: remove from the room.
-        person.addEventListener('click', () => openPersonMenu(m, person));
+        // CAM5: a face whose camera I hid brings it back (the other way back is 👁 N on the cameras).
+        person.addEventListener('click', () => {
+          if (m.id === me && hideSelf && m.voice?.cam) {
+            hideSelf = false;
+            save('opt:hideSelfCam', '0');
+            return render();
+          }
+          if (m.id !== me && hiddenCams.delete(personOf(m))) {
+            save('camHidden', JSON.stringify([...hiddenCams]));
+            return render();
+          }
+          openPersonMenu(m, person);
+        });
         return person;
       }),
       ...(people.length > PEOPLE_SHOWN ? [el('span', { class: 'together-more' }, `+${people.length - PEOPLE_SHOWN}`)] : []),
@@ -984,18 +1069,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         return b;
       });
       items.push(el('div', { class: 'person-pop-sizes', role: 'group', 'aria-label': t('voice.size') }, el('span', {}, `↔ ${t('voice.size')}`), ...sizes));
-    } else if (tiles.has(member.id) && camWindow.isFree()) {
-      // Every camera has its own window: small / medium / large instead of "show big".
-      const now = camWindow.sizeOf(key);
-      const sizes = (['small', 'medium', 'large'] as const).map((size) => {
-        const b = el('button', { type: 'button', class: size === now ? 'person-pop-size on' : 'person-pop-size', 'aria-pressed': String(size === now) }, t(`voice.size.${size}`));
-        b.addEventListener('click', () => {
-          camWindow.setSize(key, size);
-          closeMenu();
-        });
-        return b;
-      });
-      items.push(el('div', { class: 'person-pop-sizes', role: 'group', 'aria-label': t('voice.size') }, el('span', {}, `↔ ${t('voice.size')}`), ...sizes));
     } else if (tiles.has(member.id)) {
       // Me too (0.9.90.5): my own camera can be the big one.
       items.push(button(pinned === key ? `📌 ${t('voice.unpin')}` : `📌 ${t('voice.pin')}`, () => (pinned = pinned === key ? null : key)));
@@ -1179,8 +1252,12 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       save(micKey, choice.mic ? '1' : '0');
       if (choice.cam && client.setCam) {
         if (members.filter((m) => m.voice?.cam).length >= CAM_MAX) flashHint(camButton, t('voice.camFullHint', { n: CAM_MAX, max: CAM_MAX }), 7000);
-        else await client.setCam(true).then(camOpened, camFailed);
-      }
+        else
+          await client.setCam(true).then(() => {
+            rememberCam(true);
+            camOpened();
+          }, camFailed);
+      } else rememberCam(false);
       // İlk katılışta kulaklık ipucu (film sesi hoparlörden karşıya gitmesin).
       hint.hidden = false;
       setTimeout(() => (hint.hidden = true), 9000);
@@ -1276,6 +1353,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     try {
       const on = !client.camEnabled;
       await client.setCam(on);
+      rememberCam(on);
       if (on) camOpened();
     } catch (error) {
       camFailed(error);
@@ -1288,6 +1366,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     if (client.active) playSound('meLeave');
     client.leave();
     remember(false);
+    rememberCam(false);
     render();
   });
 
@@ -1315,7 +1394,18 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       await client.join(micWanted()).catch(() => {});
     }
     client.sync(members, myId());
+    await reopenCam();
     render();
+  }
+  /** CAM5 bug d: my camera was on when I left the other page: on again here, if the browser allows it without asking. */
+  async function reopenCam(): Promise<void> {
+    if (!client.active || client.camEnabled || !client.setCam || load(camKey) !== '1') return;
+    if (!isExt(client)) {
+      const state = await navigator.permissions?.query({ name: 'camera' as PermissionName }).then((s) => s.state, () => 'prompt');
+      if (state !== 'granted') return;
+    }
+    if (members.filter((m) => m.voice?.cam).length >= CAM_MAX) return;
+    await (isExt(client) ? client.reopenCam() : client.setCam(true)).then(camOpened, () => {});
   }
 
   /** Is this member another connection of mine (same name and avatar)? */

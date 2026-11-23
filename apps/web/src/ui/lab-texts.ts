@@ -229,6 +229,14 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Camera window: grid, strip or pinned, how much is camera', tr: 'Kamera penceresi: ızgara, şerit ya da sabit, ne kadarı kamera' },
     help: { en: 'Shows 1–8 drawn cameras (default 3) in the camera window as a grid, a strip (one row) or with the first one pinned big ("pin"); a size like 600x300 pulls the window to it, and the window must then hug its cameras. Says how much of the window is camera: it must be 90 % or more.', tr: 'Kamera penceresinde 1–8 çizilmiş kamerayı (varsayılan 3) ızgara, şerit (tek sıra) ya da ilki büyük ("pin") olarak gösterir; 600x300 gibi bir boyut pencereyi o boyuta çeker, sonra pencere kameralarına oturmalı. Pencerenin ne kadarının kamera olduğunu söyler: %90 ya da fazlası olmalı.' },
   },
+  'cam.frame': {
+    title: { en: 'Cameras in the frame, me in the corner', tr: 'Kameralar çerçevede, ben köşede' },
+    help: { en: 'Puts 1–8 drawn cameras (default 4, the first one is "me") in the video\'s place: the others must fill it and "me" sit small in the bottom-right corner. "off" takes them out into their window again. Says the frame\'s size, how much of it is camera and the corner\'s size.', tr: 'Videonun yerine 1–8 çizilmiş kamera koyar (varsayılan 4, ilki "ben"): diğerleri orayı doldurmalı, "ben" sağ alt köşede küçük durmalı. "off" onları yeniden penceresine çıkarır. Çerçevenin boyutunu, ne kadarının kamera olduğunu ve köşenin boyutunu söyler.' },
+  },
+  'cam.pip': {
+    title: { en: 'Pop out every camera (another tab)', tr: 'Bütün kameraları dışarı al (başka sekme)' },
+    help: { en: 'Opens the small window that stays on top when I switch tabs: it must show every camera on screen, not only one. Says how many it shows.', tr: 'Sekme değiştirince üstte kalan küçük pencereyi açar: ekrandaki bütün kameraları göstermeli, sadece birini değil. Kaç tane gösterdiğini söyler.' },
+  },
   'voice.camPause': {
     title: { en: 'My camera freezes for the others for 6 s', tr: 'Kameram diğerlerinde 6 sn donsun' },
     help: { en: 'My picture stops reaching the others, as when a phone stalls: their tile must say "waiting for the picture…" and come back by itself. A number sets the seconds (1–30).', tr: 'Görüntüm diğerlerine gitmez, telefon takılınca olduğu gibi: onların ekranında "görüntü bekleniyor…" yazmalı ve kendiliğinden geri gelmeli. Bir sayı yazarsan saniye olur (1–30).' },
