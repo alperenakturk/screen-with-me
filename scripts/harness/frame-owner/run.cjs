@@ -18,35 +18,31 @@ const { fakeYouTube } = require('../fake-youtube.cjs');
 
 const SITE = process.argv[2] || 'http://localhost:8787';
 const GIVEN_FILM = process.argv[3] || process.env.FILM_URL || 'http://localhost:5300/video.webm';
-const fs = require('fs');
 const http = require('http');
-const os = require('os');
-const { execFileSync } = require('child_process');
 
 /**
- * The sync check needs a video the browser can seek in at once (Join in lands mid-film). CI's shared test webm
- * (libvpx realtime, a keyframe every ~13 s) is not reliably seekable on the runner: the engine's seeks went back to
- * ≈ 0 s four times in a row (run 45123634632). With ffmpeg here, a 2-minute webm with a keyframe every second is made
- * and served with range requests; without ffmpeg the given video is used.
+ * The sync check needs a video the browser can seek in: Join in lands mid-film. CI's shared test video is served by
+ * `python3 -m http.server` (scripts/ci-test-video.sh), which answers no range requests, so the browser treats it as
+ * not seekable and every seek snaps back to ≈ 0 s (run 45123634632: the engine seeked four times, the video stayed
+ * near 0). The harness fetches the given video once and serves it itself, with range requests.
  */
 async function seekableFilm() {
   try {
-    const file = path.join(os.tmpdir(), 'swm-frame-owner.webm');
-    if (!fs.existsSync(file)) execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=10', '-t', '120', '-c:v', 'libvpx', '-b:v', '150k', '-g', '10', '-deadline', 'realtime', '-cpu-used', '8', file]);
-    const size = fs.statSync(file).size;
+    const body = Buffer.from(await (await fetch(GIVEN_FILM)).arrayBuffer());
+    const size = body.length;
     const server = http.createServer((req, res) => {
       const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
       const start = m && m[1] ? Number(m[1]) : 0;
-      const end = m && m[2] ? Number(m[2]) : size - 1;
+      const end = Math.min(size - 1, m && m[2] ? Number(m[2]) : size - 1);
       const headers = { 'content-type': 'video/webm', 'accept-ranges': 'bytes', 'access-control-allow-origin': '*', 'content-length': end - start + 1 };
-      if (m) res.writeHead(206, { ...headers, 'content-range': `bytes ${start}-${end}/${size}` });
-      else res.writeHead(200, headers);
-      fs.createReadStream(file, { start, end }).pipe(res);
+      res.writeHead(m ? 206 : 200, m ? { ...headers, 'content-range': `bytes ${start}-${end}/${size}` } : headers);
+      res.end(body.subarray(start, end + 1));
     });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     server.unref();
     return `http://localhost:${server.address().port}/film.webm`;
-  } catch {
+  } catch (e) {
+    console.log(`(serving ${GIVEN_FILM} as given: ${e.message})`);
     return GIVEN_FILM;
   }
 }
