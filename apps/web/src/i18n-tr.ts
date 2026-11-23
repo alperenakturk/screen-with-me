@@ -350,7 +350,7 @@ export const tr: Record<I18nKey, string> = {
   'draw.players': 'Oyuncular {n}/{max}',
   'draw.round': '{n}. tur',
   'draw.start': '▶ Oyunu başlat',
-  'draw.rules': 'Her turda herkes bir kez çizer. İlk ve hızlı bilen en çok puanı alır, çok yanlış deneyen daha az; çizen, bilenlerin ortalaması kadar alır.',
+  'draw.rules': 'Her turda herkes bir kez çizer. Tahmin edenler: ilk ve hızlı bilen en çok puanı alır, çok yanlış deneyen daha az. Çizen, bilen her oyuncu için puan alır (hızlı bilinirse daha çok), herkes bilirse +80.',
   'draw.rounds': 'Tur sayısı',
   'draw.roundsN': '{n} tur',
   'draw.turn': '{n}. çizim',

@@ -348,7 +348,7 @@ const en = {
   'draw.players': 'Players {n}/{max}',
   'draw.round': 'Round {n}',
   'draw.start': '▶ Start the game',
-  'draw.rules': 'Everyone draws once per round. The first, fastest guess scores most, many wrong tries score less; the drawer gets the guessers’ average.',
+  'draw.rules': 'Everyone draws once per round. Guessers: the first, fastest guess scores most, many wrong tries score less. The drawer scores for every player who guesses (more for fast guesses), +80 when everyone gets it.',
   'draw.rounds': 'Rounds',
   'draw.roundsN': '{n}',
   'draw.turn': 'Drawing {n}',
