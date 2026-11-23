@@ -832,7 +832,7 @@ const en = {
   peekTitle: 'Show the film page as it is (to close an ad or pop-up covering the video, or to start the video)',
   peekStrip: 'The film page is showing: close whatever covers the video or start it, then go back to room view.',
   peekBack: '↩ Room view',
-  filmHelp: 'Not the film? An ad may be in its place.',
+  filmHelp: 'Not the film? An ad may be showing in its place.',
   pick: 'Pick video',
   pickTitle: 'Wrong video syncing (trailer, preview, ad)? Pick the right one from the videos on the page',
   pickStrip: 'Press "🎯 Sync this one" on the video you want. No button? Start the video or scroll the page first.',

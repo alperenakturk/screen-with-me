@@ -528,12 +528,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  max-width: calc(100% - 24px);
-  padding: 8px 8px 8px 14px;
+  /* Narrow (text over the buttons), so it hides little of the film's corner. */
+  width: max-content;
+  max-width: min(320px, calc(100% - 24px));
+  padding: 10px 10px 10px 14px;
   border-radius: 12px;
-  background: rgb(12 14 30 / 0.92);
-  border: 1px solid rgb(255 255 255 / 0.14);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.4);
+  background: rgb(12 14 30 / 0.95);
+  border: 1px solid rgb(255 255 255 / 0.32);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.55);
   color: #fff;
   font-size: 14px;
 }
@@ -546,9 +548,18 @@
   min-height: 32px;
 }
 
+.film-help-text {
+  flex: 1 1 100%;
+  order: -1;
+  padding-right: 34px;
+}
+
 .film-help-close {
-  min-width: 28px;
-  min-height: 28px;
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  min-width: 32px;
+  min-height: 32px;
 }
 
 /* "Sayfayı göster": oda görünümü üstte ince şeride çekilir, altında video sayfası olduğu gibi */

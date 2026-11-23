@@ -14,7 +14,7 @@ and the hole shows it. The extension must not get its own ad-block list, ad skip
 | | (a) "Not the film?" button on the film | (b) a "Pick the video" step for everyone first |
 |---|---|---|
 | What the person does | Nothing when the pick is right (most films). When it's wrong, one press on the card that sits over the wrong picture | Every person, every film: the page shows with "Sync this" buttons, press one, then the room view comes |
-| First-time user | Sees the film at once; the card explains itself ("Not the film? An ad may be in its place.") in the place they are looking | A strange step before anything plays; on a page with one video they still have to press |
+| First-time user | Sees the film at once; the card explains itself ("Not the film? An ad may be showing in its place.") in the place they are looking | A strange step before anything plays; on a page with one video they still have to press |
 | Friends joining later | Same as above | Each one repeats the step |
 | Wrong pick later (the player swaps to an ad mid-film) | The top bar's 🎯 / 👁 are still there; the card comes back while no video is found | The first pick is stale; same problem as (a) without the card |
 | Cost | Small: one island card, no extension change | Extension flow change for every film, a new first-run state to test and explain |
@@ -26,7 +26,7 @@ moment they matter.
 ## What was built
 
 - A small card over the film's top-left corner on the film page (`#film-help`, an island of the overlay, so it is seen
-  and clicked through the hole): "Not the film? An ad may be in its place." + **🎯 Pick video** (the video pick:
+  and clicked through the hole): "Not the film? An ad may be showing in its place." + **🎯 Pick video** (the video pick:
   "Sync this" buttons over every video on the page) + **👁 Show page** (the page as it is, to close a pop-up) + ✕.
 - When: the first 20 s of every film (`FILM_HELP_MS`), and again while no video is found after 10 s (it replaced the
   old one-time 👁 hint bubble). Not while the page or the pick is open.

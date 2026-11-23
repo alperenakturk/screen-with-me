@@ -39,6 +39,8 @@ export function createFilmHelp(wrap: HTMLElement, host: FilmHelpHost): () => voi
   const label = () => {
     pick.textContent = `🎯 ${t('pick')}`;
     peek.textContent = `👁 ${t('peek')}`;
+    pick.title = t('pickTitle');
+    peek.title = t('peekTitle');
     text.textContent = t('filmHelp');
     close.title = t('close');
     close.setAttribute('aria-label', t('close'));

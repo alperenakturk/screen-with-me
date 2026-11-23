@@ -834,7 +834,7 @@ export const tr: Record<I18nKey, string> = {
   peekTitle: 'Film sayfasını olduğu gibi göster (videonun önündeki reklamı ya da pencereyi kapatmak, videoyu başlatmak için)',
   peekStrip: 'Film sayfası açık: videonun önündeki pencereyi kapat ya da videoyu başlat, sonra oda görünümüne dön.',
   peekBack: '↩ Oda görünümü',
-  filmHelp: 'Film bu değil mi? Yerinde bir reklam olabilir.',
+  filmHelp: 'Film bu değil mi? Filmin yerinde reklam olabilir.',
   pick: 'Video seç',
   pickTitle: 'Yanlış video mu senkronlanıyor (fragman, önizleme, reklam)? Sayfadaki videolardan doğrusunu seç',
   pickStrip: 'İstediğin videonun üstündeki "🎯 Bunu senkronla" düğmesine bas. Düğme yoksa önce videoyu oynat ya da sayfayı kaydır.',
