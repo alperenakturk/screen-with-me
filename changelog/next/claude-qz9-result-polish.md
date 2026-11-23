@@ -1,0 +1,4 @@
+- Quiz's end card: a big loss no longer says "So close"; the line now fits the score.
+- The end card of Quiz and Draw & Guess covers the lobby behind it, so it no longer looks like two screens on top of each other.
+- With two players, the podium now stands in the middle.
+- Quiz on a sideways tablet: the answers get more width and fill the card, with no empty space under them.

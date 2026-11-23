@@ -684,6 +684,11 @@ jobs:
         # steps itself down, quiz.ts `fitCard`); the podium after them too. Here, not in games-more (its 20 min).
         run: GAMES=quizLong SIZES=laptop,tabland,tabup GW_LANGS=none node scripts/harness/games-sweep/run.cjs http://localhost:8787
 
+      # QZ9: Quiz's end card (the lose line by the margin, a podium of two centred, the lobby dimmed behind) and no empty
+      # band under the answers on a sideways tablet and a laptop.
+      - name: Quiz's end card
+        run: node scripts/harness/quiz-end/run.cjs http://localhost:8787
+
       # Card PROP: every game well proportioned in the video's place and the free window (laptop, desktop, tablet).
       - name: Game proportions
         run: SIZES=laptop,desktop,tablet,upright node scripts/harness/game-proportions/run.cjs http://localhost:8787
