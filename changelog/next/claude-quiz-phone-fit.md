@@ -1,1 +1,2 @@
 - Quiz on a small phone: the longest questions and answers now fit at full size, with readable text, full-size answer buttons and the players still in sight.
+- Sea Battle no longer shows an empty little button in its bar while the table is still loading.
