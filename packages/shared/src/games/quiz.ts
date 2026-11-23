@@ -179,7 +179,7 @@ export interface QuizPlayer {
   online: boolean;
 }
 
-export const QUIZ_LAB_OPS = ['skip', 'guess', 'finale'] as const;
+export const QUIZ_LAB_OPS = ['skip', 'guess', 'finale', 'long'] as const;
 export type QuizLabOp = (typeof QUIZ_LAB_OPS)[number];
 
 export type QuizClientMessage =
@@ -196,7 +196,8 @@ export type QuizClientMessage =
   /** Tournament: the round's picker chooses a category from the offer. */
   | { t: 'pick'; cat: QuizCategory }
   /** Test Lab (DL3b): end the current phase now; `guess` (QZ5): the next classic game asks only closest-guess questions;
-   * `finale` (QZ5): the next tournament goes straight to its finale. Only a local lab server acts on it. */
+   * `finale` (QZ5): the next tournament goes straight to its finale; `long` (QZ7): the next classic game asks the bank's
+   * longest questions of its language (`longestQuestions`). Only a local lab server acts on it. */
   | { t: 'lab'; op: QuizLabOp }
   | { t: 'ping' };
 

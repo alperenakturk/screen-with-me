@@ -28,6 +28,8 @@
 .sea-bot-level.on { border-color: var(--sb-gold); color: var(--sb-gold); }
 .sea-bot-leave { min-width: 30px; }
 .sea-watch-open { min-height: 30px; padding: 3px 10px; font-size: 14px; }
+/* Empty until the table's first state names the watchers: hidden, not a 22 px button (games sweep laptop/en/sea, CI). */
+.sea-watch-open:empty { display: none; }
 .sea-watch-pop {
   position: absolute; top: 38px; right: 0; z-index: 5; width: min(240px, 90%); max-height: 240px; overflow: auto; margin: 0; padding: 10px 12px;
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.45);

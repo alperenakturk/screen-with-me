@@ -58,3 +58,45 @@
 /* The tournament's 🏆 count was 11 px beside a 15 px name: it reads like the score now, in a gold pill so "🏆 0" and the score never run together. */
 .quiz-page .quiz-wins { font-size: 14px; white-space: nowrap; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--warn) 16%, transparent); }
 .quiz-page :is(.quiz-streak, .quiz-joker-used) { font-size: 13px; white-space: nowrap; }
+
+/* ---- QZ7 (CI5's games sweep, 23 Nov 2026): a running Quiz in a small phone's Games tab (360 × 640: the game gets
+   ≈ 360 × 450). The bank's longest question (151 characters in Turkish) or longest answers made the card and the players
+   taller than the tab, and the whole game was shrunk under 13 px text and 44 px buttons. Now the card keeps its full
+   size, the players' list under it takes the height that is left (at least one row) and scrolls (a list that grows),
+   and the card spaces itself tighter in a short tab. Games sweep `quizLong` pins the longest EN and TR questions.
+   (`.quiz-page.draw-page`: one class more than lobby.css's tab rules, which load after this file.) ---- */
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .draw-main { height: 100%; flex-direction: column; flex-wrap: nowrap; }
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-main { flex: none; }
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .draw-side { flex: 1 1 0; min-height: 48px; overflow: hidden; padding: 4px 6px; }
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-players { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* The players are compact chips two to a row (face, name, score): three or four players need two short rows, so the
+   list fits under the longest question without scrolling; a full table of eight scrolls (a list that grows). */
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 4px; }
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-players > .draw-player { min-width: 0; gap: 6px; padding: 2px 8px 2px 2px; }
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-players .draw-avatar { width: 28px; height: 28px; font-size: 17px; }
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-players .draw-pname { flex: 1 1 auto; }
+/* A closest-guess reveal already lists every player (name, guess, how far off, points): in the tab it takes the
+   players' room, so the eight rows fit without scrolling (harness quiz-guess); the players come back with the next
+   question. */
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby):has(.quiz-said.quiz-gr .quiz-gr-row) .draw-side { display: none; }
+/* The answers in a tab shorter than a tall phone's: 15 px (a two-line answer stays one 44 px button high). */
+@container game (max-height: 539px) {
+  /* The question 16 px and tighter gaps: the reveal's line under the answers ("+100", "Time's up") then still leaves
+     a row of players in sight under the longest question. */
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-main { gap: 4px; padding: 6px 10px; }
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .draw-top { row-gap: 2px; }
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) :is(.quiz-body, .quiz-options) { gap: 4px; }
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-question { font-size: 16px; }
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .draw-side { min-height: 44px; padding: 2px 6px; }
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { font-size: 15px; line-height: 1.2; }
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-letter { width: 28px; height: 28px; }
+}
+/* The lobby after a game in a small phone's tab (podium + four settings rows + New game): a slightly smaller winner's
+   face and tighter gaps, so the card keeps its full size (it was 7 px too tall and was shrunk under 13 px). */
+@container game (max-height: 539px) {
+  #game-stage.in-tab .quiz-page.draw-page.draw-lobby .quiz-intro .place-1 .game-podium-avatar { width: 40px; height: 40px; }
+  #game-stage.in-tab .quiz-page.draw-page.draw-lobby :is(.lobby-card, .quiz-intro, .quiz-setup) { gap: 4px; }
+  #game-stage.in-tab .quiz-page.draw-page.draw-lobby .quiz-intro > h3::before { width: 30px; height: 30px; }
+  /* The medals stay inside the low steps (22 px medals hung over the settings box below; first look). */
+  #game-stage.in-tab .quiz-page.draw-page.draw-lobby .quiz-intro .game-podium-step { font-size: 15px; line-height: 1; padding-bottom: 2px; }
+}
