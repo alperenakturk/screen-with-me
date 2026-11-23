@@ -5,6 +5,12 @@
   visibility: hidden !important;
 }
 
+/* Card RC4: the show reaches everyone, so nothing of ours stays over the video's place while it plays: a game in the
+   video's place or in its frame steps aside (kept as it is, back after the show; a game in the side panel stays). */
+html.rc-showing #game-stage:not(.in-tab) {
+  visibility: hidden !important;
+}
+
 .rc-stage {
   position: absolute;
   inset: 0;

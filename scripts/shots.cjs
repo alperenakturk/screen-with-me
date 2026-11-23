@@ -222,6 +222,23 @@ const SCREENS = {
       },
     ]),
   ),
+  // Card RC4: ✨ on the host's rail once the recap is ready (Test Lab `recap.button` counts 2 h together); only the host
+  // shows it (a guest's button is 🙋 "Ask the host for the recap").
+  'recap-button': {
+    what: 'Card RC4: the room with a video after 2 hours together: the host\'s ✨ on the rail beside the video (tooltip "✨ Show the recap to everyone", a small gold dot), nothing over the video, nothing offering itself',
+    room: true,
+    after: async (p) => {
+      await searchTab(p);
+      await p.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
+      await p.click('#media-form button[value="load"]');
+      await wait(1500);
+      if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
+      await p.evaluate(() => window.__swmLab.run('recap.button'));
+      await p.waitForFunction(() => [...document.querySelectorAll('#dock-recap, #shorts-recap')].some((b) => !b.hidden), null, { timeout: 8000 }).catch(() => {});
+      await p.hover('#dock-recap').catch(() => {});
+      await wait(600);
+    },
+  },
   // Card FR1: "Rate the film" (Test Lab `film.rate`: on the film page the rail's ⭐ starts it): the first question
   // (half stars, 3.5 chosen), then the results card after the host answered and pressed "Show the results now".
   'rate-ask': {
@@ -406,10 +423,28 @@ const SCREENS = {
       { what: `Card CAM4: a fresh camera window with ${n} drawn test camera${n > 1 ? 's' : ''}: the window is cameras (≥ 90 %), no band of background; the title strip shows only on hover`, room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate((n) => window.__swmLab.run('cam.layout', `${n} grid`), n); } },
     ]),
   ),
+  // Card CAM5: the cameras in the frame (the video's place) with 1, 2, 4 and 6 people (the first drawn camera is me).
+  ...Object.fromEntries(
+    [1, 2, 4, 6].map((n) => [
+      `camera-frame-${n}`,
+      { what: `Card CAM5: ${n} camera${n > 1 ? 's' : ''} in the frame (the video's place, like Meet): ${n > 1 ? 'the others fill it, I am small in the bottom-right corner' : 'only me, big'}; no bands, no scrollbars`, room: true, sizes: ['laptop', 'desktop'], after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate((n) => window.__swmLab.run('cam.frame', String(n)), n); } },
+    ]),
+  ),
+  'camera-menu': {
+    what: 'Card CAM5: 3 cameras in their window with ⋯ open: grid / small row, minimize, back to the default place, pop out',
+    room: true,
+    sizes: ['laptop', 'desktop'],
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => window.__swmLab.run('cam.layout', '3 grid'));
+      await p.evaluate(() => document.querySelector('#voice-cams .cam-more')?.click());
+      await p.waitForTimeout(200);
+    },
+  },
   'camera-pin': { what: 'Card CAM4: 4 cameras with the first pinned (📌): it is the big one, the other three a strip beside it, all inside the window', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('cam.layout', '4 pin')); } },
   'camera-strip': { what: 'Card CAM4: 4 cameras as a strip (▭): one row of small cameras', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('cam.layout', '4 strip')); } },
   'camera-hover': {
-    what: 'Card CAM4: the pointer over a camera: the title strip (count, ▭, ⊡, −) lies over the top of the pictures and the tile shows its 📌 and 🙈',
+    what: 'Card CAM4 + CAM5: the pointer over a camera: the title strip (count, then only 📷, in / out of the frame, ⛶ and ⋯) lies over the top of the pictures and the tile shows its 📌',
     room: true,
     after: async (p) => {
       await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
@@ -476,7 +511,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/chat\.ts$/, ['chat-delete', 'room']],
   [/^apps\/web\/src\/ui\/(ptt-key|talk-window)/, ['sound-settings', 'together', 'room']],
   [/^apps\/web\/src\/ui\/(confirm|people)\.ts$/, ['kick-dialog']],
-  [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-1', 'camera-2', 'camera-3', 'camera-4', 'camera-5', 'camera-6', 'camera-pin', 'camera-strip', 'camera-hover', 'camera-grid', 'camera-refused', 'room']],
+  [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-frame-1', 'camera-frame-2', 'camera-frame-4', 'camera-frame-6', 'camera-menu', 'camera-1', 'camera-2', 'camera-3', 'camera-4', 'camera-5', 'camera-6', 'camera-pin', 'camera-strip', 'camera-hover', 'camera-grid', 'camera-refused', 'room']],
   [/^apps\/web\/src\/ui\/together-compact/, ['together', 'together-compact', 'room']],
   [/^apps\/web\/public\/help/, ['help']],
   [/^apps\/web\/public\/privacy/, ['privacy']],
@@ -487,7 +522,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/end-card/, ['end-card']],
   [/^apps\/web\/src\/ui\/(feed-window|feed-row|shorts-feed)/, ['feed-drawer', 'feed-window', 'feed-queue', 'shorts-feed']],
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],
-  [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary']],
+  [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary', 'recap-button']],
   [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-results']],
   [/^apps\/web\/src\/ui\/hand-sync/, ['hand-dialog', 'hand-remote', 'hand-paused']],
   [/^apps\/web\/src\/ui\/(search|sources|result-row|vimeo-results|podcasts)/, ['sources', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],

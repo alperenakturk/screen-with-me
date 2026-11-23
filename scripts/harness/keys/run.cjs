@@ -5,7 +5,9 @@
 //   - the chat box: Space and T are typed, nothing else happens;
 //   - Five Frames open, focus NOT on its board: letters (T too) go into the word, Space still plays / pauses, → seeks;
 //   - the Shorts view: ↓ is "next Short", Space plays / pauses;
-//   - Test Lab `keys.map` prints the table (typing > dialogs > game > room).
+//   - Test Lab `keys.map` prints the table (typing > dialogs > game > room);
+//   - card SET1b: an empty room puts the cursor in the search box; when someone else starts a video it leaves the box
+//     and Space works; someone who joins a room with a video loaded gets no cursor there and Space works at once.
 // YouTube is the stand-in player (fake-youtube.cjs), so this needs no YouTube servers.
 //
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LOCAL_UNPACED:1 --var SWM_LAB_SERVER:1)
@@ -29,7 +31,7 @@ async function until(fn, ms = 8000) {
   return null;
 }
 
-async function room(browser, link) {
+async function open(browser, id) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   await fakeYouTube(ctx);
   await ctx.addInitScript(() => {
@@ -38,17 +40,22 @@ async function room(browser, link) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${SITE}/r/kb${Math.random().toString(36).slice(2, 8)}?debug=1#back`);
+  await page.goto(`${SITE}/r/${id}?debug=1#back`);
   await page.waitForFunction(() => !!window.__swmLab && !!document.querySelector('#media-input'), null, { timeout: 20000 });
   await wait(1200);
-  await page.fill('#media-input', link);
-  await page.click('#media-form button[value=load]');
   const map = async () => JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('keys.map')).text)).replace(/^[^{]*/, ''));
-  await until(async () => {
-    const m = await map();
-    return m.now.playerPaused === false;
-  }, 15000);
-  return { ctx, page, errors, map };
+  const playing = () => until(async () => (await map()).now.playerPaused === false, 15000);
+  const inBox = () => page.evaluate(() => document.activeElement?.id === 'media-input');
+  return { ctx, page, errors, map, playing, inBox };
+}
+const newId = () => `kb${Math.random().toString(36).slice(2, 8)}`;
+
+async function room(browser, link) {
+  const r = await open(browser, newId());
+  await r.page.fill('#media-input', link);
+  await r.page.click('#media-form button[value=load]');
+  await r.playing();
+  return r;
 }
 
 /** Presses `key`, waits, and returns the router's table afterwards. */
@@ -61,6 +68,30 @@ const unfocus = (page) => page.evaluate(() => document.activeElement instanceof 
 
 (async () => {
   const browser = await chromium.launch();
+
+  // ---- Card SET1b: the cursor in the search box only in an empty room ----
+  const id = newId();
+  const e1 = await open(browser, id);
+  check(await e1.inBox(), 'empty room: the search box has the cursor (ready to search)');
+  const e2 = await open(browser, id);
+  check(await e2.inBox(), 'empty room, a second person: the search box has the cursor too');
+  await e2.page.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
+  await e2.page.click('#media-form button[value=load]');
+  await e1.playing();
+  await wait(600);
+  check(!(await e1.inBox()), 'someone else started a video: the cursor left the empty search box');
+  let e = await press(e1, 'Space');
+  check(e.now.playerPaused === true && /room play/.test(e.last), 'then Space pauses the video without a click', e);
+  await press(e1, 'Space');
+  const e3 = await open(browser, id);
+  await e3.playing();
+  const lab = JSON.parse((await e3.page.evaluate(async () => (await window.__swmLab.run('sources.state')).text)).replace(/^[^{]*/, ''));
+  check(!(await e3.inBox()) && lab.readySkipped === true && lab.focused === false, 'joining a room with a video loaded: no cursor in the search box (lab sources.state)', lab);
+  e = await press(e3, 'Space');
+  check(e.now.playerPaused === true && /room play/.test(e.last), 'joining a room with a video loaded: Space works at once', e);
+  await press(e3, 'Space');
+  check([e1, e2, e3].every((r) => r.errors.length === 0), 'no page errors (SET1b)', [e1, e2, e3].map((r) => r.errors));
+  for (const r of [e1, e2, e3]) await r.ctx.close();
 
   // ---- A YouTube video in the room view ----
   const a = await room(browser, 'https://www.youtube.com/watch?v=M7lc1UVf-VE');

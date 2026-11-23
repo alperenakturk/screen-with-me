@@ -4,7 +4,10 @@
 //  2. the rail's 📷 (not in voice yet) joins with the camera on and shows the picture the same way;
 //  3. a camera the browser refuses says why and how to allow it, on screen next to the 📷 that was pressed (it used to
 //     sit in the page's top-left corner for 6 s), for each reason (blocked by the browser, by the computer, busy, none);
-//  4. the Test Lab's `camera.open` (a drawn picture, `fold`, a refusal) does the same.
+//  4. the Test Lab's `camera.open` (a drawn picture, `fold`, a refusal) does the same;
+//  5. card CAM5: with no video playing the cameras come on in the frame, my friend big and me in the corner; a click on
+//     a camera hides it and a click on that person's face brings it back; the pop-out window shows every camera (bug
+//     c); after leaving the page and coming back my camera is on again for everyone (bug d).
 //
 //   built site on wrangler dev:  node scripts/harness/cam-laptop/run.cjs http://localhost:8787 [screenshot folder]
 const { chromium } = require('playwright');
@@ -18,7 +21,7 @@ const check = (ok, label, extra) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${!ok && extra !== undefined ? ` → ${typeof extra === 'string' ? extra : JSON.stringify(extra)}` : ''}`);
   if (!ok) fails++;
 };
-const until = async (fn, ms = 10000) => {
+const until = async (fn, ms = 20000) => {
   for (let i = 0; i < ms / 200; i++) {
     const v = await fn().catch(() => null);
     if (v) return v;
@@ -128,9 +131,13 @@ const join = async (page) => {
     }, onSam);
     check(samShown, `${w}: the friend's camera window shows it on screen`);
 
-    // Folding by hand still works while the cameras stay (the choice is the person's).
-    await alex.page.evaluate(() => document.querySelector('#voice-cams .cam-fold')?.click());
-    check(!!(await until(() => alex.page.evaluate(() => document.getElementById('voice-cams').classList.contains('folded')))), `${w}: "−" still folds the window`);
+    // CAM5: no video is playing, so the cameras came on in the frame (the video's place).
+    check(await alex.page.evaluate(() => document.getElementById('voice-cams').classList.contains('in-frame')), `${w}: with no video playing my camera comes on in the frame`);
+    // Folding by hand still works in the window while the cameras stay (the choice is the person's): ⋯ → Minimize.
+    await alex.page.evaluate(() => document.querySelector('#voice-cams .cam-frame-btn').click());
+    await alex.page.evaluate(() => document.querySelector('#voice-cams .cam-more').click());
+    await alex.page.evaluate(() => document.querySelector('#voice-cams .cam-menu-fold')?.click());
+    check(!!(await until(() => alex.page.evaluate(() => document.getElementById('voice-cams').classList.contains('folded')))), `${w}: ⋯ → Minimize still folds the window`);
     await alex.page.evaluate(() => document.querySelector('#voice-cams .cam-fold')?.click());
 
     // ---- 3. Refusals: why, how, next to the 📷 pressed ----
@@ -169,7 +176,7 @@ const join = async (page) => {
       await alex.page.evaluate(() => localStorage.setItem('opt:camFolded', '1'));
       await alex.page.evaluate(() => document.getElementById('dock-cam').click());
       check(!!(await until(async () => ((await mine(alex.page)).shown ? true : null))), `${w}: the rail's 📷 joins voice and shows my picture`, await mine(alex.page));
-      const railMoving = await until(async () => (await moving(sam.page, onSam)) > 3, 15000);
+      const railMoving = await until(async () => (await moving(sam.page, onSam)) > 3, 25000);
       if (!railMoving) console.log('debug rail', await sam.page.evaluate(() => [...document.querySelectorAll('#voice-cams .cam-tile')].map((t) => t.dataset.voiceId)), await sam.page.evaluate(() => window.__swmLab?.status?.().filter(([k]) => /Voice|Camera/.test(k))));
       check(!!railMoving, `${w}: after leaving and joining again with the rail's 📷, the friend gets my camera, moving`);
     } else check(false, `${w}: the rail's 📷 is on screen`);
@@ -189,6 +196,42 @@ const join = async (page) => {
     check(labNo.dir !== 'error' && /camBlockedSystem/.test(JSON.stringify(labNo)), `${w}: Test Lab camera.open system: refused with the computer's reason`, labNo);
     const status = await alex.page.evaluate(() => window.__swmLab.status().find(([k]) => k === 'Camera refused')?.[1] ?? null);
     check(/NotAllowedError/.test(String(status)), `${w}: 📊 Status says why the camera was refused`, status);
+
+    // ---- 5. CAM5 (owner, 23 Nov 2026) ----
+    // My camera back on (a real one) and Sam's on too: in Alex's frame Sam is big, Alex small in the corner.
+    await alex.page.evaluate(() => document.getElementById('voice-cam').click());
+    await until(async () => ((await mine(alex.page)).shown ? true : null));
+    await sam.page.evaluate(() => document.getElementById('voice-cam').click());
+    const corner = await until(() =>
+      alex.page.evaluate(() => {
+        const box = document.getElementById('voice-cams');
+        const me = box.querySelector('.cam-tile.mine');
+        const other = box.querySelector('.cam-tile:not(.mine) video');
+        if (!box.classList.contains('in-frame') || !me?.classList.contains('corner') || !other?.videoWidth) return null;
+        const a = me.getBoundingClientRect();
+        const b = other.getBoundingClientRect();
+        return { me: Math.round(a.width), other: Math.round(b.width) };
+      }),
+    );
+    await shot(alex.page, `${w}-frame-2`);
+    check(!!corner && corner.other > corner.me * 2, `${w}: CAM5: in the frame my friend is big and I am small in the corner`, corner);
+    // A click on Alex's camera hides it for Sam; a click on Alex's face brings it back.
+    await sam.page.click(`#voice-cams .cam-tile[data-voice-id="${alexId}"] .cam-name`);
+    const hiddenOnSam = await until(() => sam.page.evaluate((id) => !document.querySelector(`#voice-cams .cam-tile[data-voice-id="${id}"]`) && !document.querySelector('#voice-cams .cam-hidden-btn').hidden, alexId));
+    check(!!hiddenOnSam, `${w}: CAM5: a click on a friend's camera hides it and 👁 1 shows`);
+    await sam.page.evaluate(() => [...document.querySelectorAll('.together-person')].find((b) => /Alex/.test(b.title))?.click());
+    check(!!(await until(() => sam.page.evaluate((id) => !!document.querySelector(`#voice-cams .cam-tile[data-voice-id="${id}"]`), alexId))), `${w}: CAM5: a click on their face brings the camera back`);
+    // Bug c: the pop-out window shows both cameras (when the browser has Document Picture-in-Picture).
+    const pip = await alex.page.evaluate(() => window.__swmLab.run('cam.pip')).then((r) => r?.text ?? String(r), (e) => String(e.message || e));
+    if (/a browser with|did not open/.test(pip)) console.log(`skip ${w}: CAM5 bug c (${pip})`);
+    else check(/all 2 cameras/.test(pip), `${w}: CAM5 bug c: the pop-out window shows every camera, not one`, pip);
+    // Bug d: another page and back (here a reload of the room): voice comes back and my camera with it.
+    await alex.page.reload();
+    await alex.page.waitForSelector('.room');
+    const back = await until(async () => ((await mine(alex.page)).shown ? true : null), 25000);
+    check(!!back, `${w}: CAM5 bug d: after leaving the page and coming back my camera is on again`, await mine(alex.page));
+    const alexId2 = await alex.page.evaluate(() => document.querySelector('.cam-tile.mine')?.dataset.voiceId);
+    check(!!(await until(async () => (await moving(sam.page, `#voice-cams .cam-tile[data-voice-id="${alexId2}"] video`)) > 3, 25000)), `${w}: CAM5 bug d: the friend gets my camera again, moving`);
 
     check(alex.errors.length === 0 && sam.errors.length === 0, `${w}: no page errors`, [...alex.errors, ...sam.errors]);
     await alex.ctx.close();

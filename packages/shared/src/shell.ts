@@ -106,7 +106,11 @@ export type VoiceUp =
   | { op: 'signal'; from: string; data: Signal }
   | { op: 'rtc-result'; id: number; result: RtcResult }
   /** Kameramı aç/kapa (izin yoksa izin sekmesi kamerayı da sorar). */
-  | { op: 'cam'; on: boolean }
+  /**
+   * CAM5: `quiet` = turn it back on after a page switch only if the camera is already allowed (no permission tab
+   * opens by itself); old extensions ignore it.
+   */
+  | { op: 'cam'; on: boolean; quiet?: boolean }
   /** Görüntü köprüsünün cevabı / ağ adayı (ses sayfası ⇄ katmandaki site, aynı bilgisayarda). */
   | { op: 'loop'; data: Signal }
   /**

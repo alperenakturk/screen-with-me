@@ -59,7 +59,7 @@ const check = (ok, label, extra = '') => {
   check(fs.tiles.length >= 2 && Math.abs(fs.tiles[0].y - fs.tiles[1].y) < 4, 'fullscreen: the two cameras sit side by side too', JSON.stringify(fs));
   check(fs.box.w > fs.box.h, 'fullscreen: the window is wider than tall', JSON.stringify(fs.box));
   // Card R15 (owner: no column beside the YouTube player any more): with YouTube in fullscreen the cameras float over
-  // the video like with other players, in the one-window layout and in the free layout; the player keeps its width.
+  // the video like with other players, in their window (CAM5: the free layout is gone); the player keeps its width.
   await a.evaluate(() => document.exitFullscreen?.().catch(() => {}));
   await a.waitForTimeout(800);
   await a.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
@@ -72,7 +72,7 @@ const check = (ok, label, extra = '') => {
     const inside = pieces.filter((r) => frame && r.left >= frame.left - 1 && r.right <= frame.right + 1 && r.top >= frame.top - 1 && r.bottom <= frame.bottom + 1);
     return { n: pieces.length, inside: inside.length, column: !!document.getElementById('fs-side'), playerR: Math.round(frame?.right ?? 0), vw: innerWidth };
   });
-  for (const layout of ['group', 'free']) {
+  for (const layout of ['group']) {
     await a.evaluate((l) => {
       localStorage.setItem('opt:camView', l);
       for (const k of ['camFloat:fsSpot', 'camTiles:fsSpot', 'camPill:fsSpot']) localStorage.removeItem(k);
