@@ -245,6 +245,22 @@ jobs:
       - name: Door, kick dialog and removed screen
         run: node scripts/harness/knock/run.cjs http://localhost:8787
 
+      # Card CI5 (23 Nov 2026): moved here from `site`, which had grown past its 20 min limit (#683's run was cancelled
+      # mid-step at 20:15); e2e had ~12 min to spare. They only need the local server and Playwright.
+      # Card SRC3: more players without the extension (SoundCloud …), each embed replaced by a fake speaking its protocol.
+      - name: More players
+        run: node scripts/harness/players/run.cjs http://localhost:8787
+
+      # Card VS1: link → first frame with real-world player delays (alone, two people, dropped plays, a dead player
+      # rebuilt, "Loading the video…" beside the player), read from Test Lab `video.startTiming`.
+      - name: Video start time
+        run: node scripts/harness/video-start/run.cjs http://localhost:8787
+
+      # Card VS2: press → first frame of the next Short with real-world player delays (alone, two people, a slow friend);
+      # the next Short waits cued in a spare player, so a move skips YouTube's cue (Test Lab `video.startTiming`).
+      - name: Shorts start time
+        run: node scripts/harness/start-speed/run.cjs http://localhost:8787
+
       # Only its end: the whole log of every run buried the failing step's own output.
       - name: Server log (on failure)
         if: failure()
@@ -375,9 +391,6 @@ jobs:
       - name: Home page
         run: node scripts/harness/home/run.cjs http://localhost:8787
 
-      # Card SRC3: more players without the extension (SoundCloud …), each embed replaced by a fake speaking its protocol.
-      - name: More players
-        run: node scripts/harness/players/run.cjs http://localhost:8787
 
       # Card SRC1: the ⠿ Sources picker (YouTube, Vimeo, search the web) on a computer (EN) and a phone (TR); Vimeo's
       # answers are stubbed in the browser, and without the secret the real route says "not available yet".
@@ -431,18 +444,10 @@ jobs:
       # beside Next), and it works again and again. YouTube's player is the test stand-in (fake-youtube.cjs, card CI4).
       - name: Shorts view way back
         run: node scripts/harness/shorts-back/run.cjs http://localhost:8787
-      # Card VS1: link → first frame with real-world player delays (alone, two people, dropped plays, a dead player
-      # rebuilt, "Loading the video…" beside the player), read from Test Lab `video.startTiming`.
-      - name: Video start time
-        run: node scripts/harness/video-start/run.cjs http://localhost:8787
       # Card SHW1: Shorts move like Reels: one wheel gesture over YouTube's frame (or beside it), ↓ / ↑ and a phone swipe
       # each move exactly one Short for both people, with the slide (none with reduce motion); Test Lab `shorts.slide`.
       - name: Shorts wheel and slide
         run: node scripts/harness/shorts-slide/run.cjs http://localhost:8787
-      # Card VS2: press → first frame of the next Short with real-world player delays (alone, two people, a slow friend);
-      # the next Short waits cued in a spare player, so a move skips YouTube's cue (Test Lab `video.startTiming`).
-      - name: Shorts start time
-        run: node scripts/harness/start-speed/run.cjs http://localhost:8787
       # Card SH1 (4): a pasted list mixing YouTube Shorts, a TikTok share link and a TikTok swipes through in paste order
       # (computer and phone); the ♾ window says TikTok has no feed. TikTok's player and the link lookup are stubbed.
       - name: Mixed Shorts and TikTok queue
