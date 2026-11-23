@@ -165,26 +165,21 @@ const alexSeesSam = await until(async () => {
 }, 20000);
 check(!!alexSeesSam, 'Alex sitede Sam’in (film sayfasından açılan) kamerasını görüyor', JSON.stringify(alexSeesSam));
 
-// Kameralar serbest (0.9.81) film sayfasında da: yüzen pencere deliğin üstüne gelince adacık olur (görünür kalır).
+// Kameralar film sayfasında: yüzen pencere deliğin üstüne gelince adacık olur (görünür kalır).
 const SHELL_CLIP = `getComputedStyle(document.querySelector('iframe[src^="chrome-extension://"]')).clipPath`;
-// Card 6g.7: cameras start in their own window (one window); switch it to free tiles here: the box lets clicks
-// through, every tile (and the pill) is its own island.
-await sam.evalFrame('shell=1', `(() => { if (!document.getElementById('voice-cams').classList.contains('free')) document.querySelector('#voice-cams .cam-layout').click(); return 1; })()`);
-const floated = await until(() => sam.evalFrame('shell=1', `(() => { const b = document.getElementById('voice-cams'); const t = b.querySelector('.cam-tile'); return b.classList.contains('floating') && b.classList.contains('free') && !b.hasAttribute('data-island') && !!t && t.hasAttribute('data-island'); })()`));
-check(!!floated, 'film sayfasında kameralar serbest bırakılabiliyor (her kutu ayrı adacık)');
-await sam.evalFrame('shell=1', `(() => { const t = document.querySelector('#voice-cams .cam-tile'); const w = document.querySelector('.player-wrap').getBoundingClientRect(); t.style.left = w.right + 40 + 'px'; t.style.top = '120px'; dispatchEvent(new Event('swm-layout')); return 1; })()`);
+// CAM5: on the film page the cameras are always their window (no frame there): an island over the hole.
+const floated = await until(() => sam.evalFrame('shell=1', `(() => { const b = document.getElementById('voice-cams'); return b.classList.contains('floating') && !b.classList.contains('in-frame') && b.hasAttribute('data-island') && !!b.querySelector('.cam-tile') && document.querySelector('#voice-cams .cam-frame-btn').hidden; })()`));
+check(!!floated, 'film sayfasında kameralar penceresinde, çerçeve düğmesi yok');
+await sam.evalFrame('shell=1', `(() => { const b = document.getElementById('voice-cams'); const w = document.querySelector('.player-wrap').getBoundingClientRect(); b.style.left = w.right + 40 + 'px'; b.style.top = '120px'; dispatchEvent(new Event('swm-layout')); return 1; })()`);
 await sam.sleep(400);
 const clipOut = await sam.evaluate(SHELL_CLIP);
-await sam.evalFrame('shell=1', `(() => { const t = document.querySelector('#voice-cams .cam-tile'); const w = document.querySelector('.player-wrap').getBoundingClientRect(); t.style.left = w.left + 30 + 'px'; t.style.top = w.top + 30 + 'px'; dispatchEvent(new Event('swm-layout')); return 1; })()`);
+await sam.evalFrame('shell=1', `(() => { const b = document.getElementById('voice-cams'); const w = document.querySelector('.player-wrap').getBoundingClientRect(); b.style.left = w.left + 30 + 'px'; b.style.top = w.top + 30 + 'px'; dispatchEvent(new Event('swm-layout')); return 1; })()`);
 const clipOver = await until(async () => {
   const clip = await sam.evaluate(SHELL_CLIP);
   return clip !== clipOut ? clip : null;
 }, 5000);
-check(!!clipOver, 'kamera kutusu deliğin üstündeyken adacık (film sayfasında görünüyor)');
-await sam.shot('kamera-film-serbest');
-await sam.evalFrame('shell=1', `document.querySelector('#voice-cams .cam-layout').click(); 1`);
-const grouped = await until(() => sam.evalFrame('shell=1', `(() => { const b = document.getElementById('voice-cams'); return b.classList.contains('floating') && !b.classList.contains('free') && b.hasAttribute('data-island'); })()`));
-check(!!grouped, 'back to the one window (an island on the film page)');
+check(!!clipOver, 'kamera penceresi deliğin üstündeyken adacık (film sayfasında görünüyor)');
+await sam.shot('kamera-film-pencere');
 
 // Bas-konuş film sayfasında: V tuşu film sitesine gösterilmeden katmana gider (basınca ve bırakınca).
 await sam.evalFrame('shell=1', `(() => { const c = document.getElementById('voice-ptt'); c.checked = true; c.dispatchEvent(new Event('change')); return 1; })()`);
