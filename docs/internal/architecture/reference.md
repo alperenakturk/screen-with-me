@@ -762,6 +762,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`peek = 'pick'`), every frame draws a "Bunu senkronla" button over its videos (closed shadow DOM); the chosen video
   becomes `picked` in its frame (score `PICKED_SCORE`, synced even if short), the old video stops, another frame's
   pick is cleared with `unpick`. Test: `/two`.
+- **"Not the film?" (card EXT9-2, `docs/internal/design/film-ads.md`):** an ad video (a betting banner) can win the
+  automatic pick. On the film page `ui/film-help.ts` (a lazy chunk only the overlay loads) puts `#film-help` (a `.player-wrap` child, so an island) sits over the film's top-left
+  corner for the first `FILM_HELP_MS` (20 s) of each film and again while no video is found after 10 s: "Not the film?
+  An ad may be in its place." + 🎯 Pick video (`setPeek('pick')`) + 👁 Show page (`setPeek('page')`) + ✕. Any of them
+  (or the top bar's 🎯 / 👁) keeps it away for that film (`helpClosedFor`). It replaced the one-time `peekHint` bubble.
+  No extension change. Test Lab `ext.filmHelp`; harness `scripts/harness/embed/film-help.mjs`.
 - **Rate lock in the extension:** the engine in the film frame uses `lockRate: true`; the rate only changes from our
   speed menu; changes by other speed extensions are not spread to the room and are reverted (with a stubbornness
   limit). Off on the site.
