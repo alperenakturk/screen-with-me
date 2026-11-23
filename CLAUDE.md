@@ -192,7 +192,7 @@ Each line names its section in `docs/internal/architecture/reference.md` ("ref: 
   Shell, Resilience to ads, Streaming.
 - **The frame belongs to one thing per person** (owner, 23 Nov 2026, SLOT1 + CAM8; replaces GW2/GW3): a game or stream
   put in the video's frame (or big mode) unloads that person's video; leaving asks "join in?". Cameras open in a free
-  window beside a busy frame, in it only when empty or by 🖼. Free window else only on pop-out; Shorts: free frames.
+  window beside (never over) a busy frame, in it only when empty or by 🖼. Free window else only on pop-out; Shorts: free frames.
 - **DRM is never bypassed.** ref: §10 Known limits.
 - **Lazy chunks:** load with `loadChunk(() => import('./x.ts'))` and check for null; never chain onto `import()`; a
   chunk that gates privacy (the IP notice) fails closed. ref: Room chunk.
