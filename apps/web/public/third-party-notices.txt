@@ -37,7 +37,8 @@ word lists, built by scripts/words/build-words.py.
    The English answers are our own selection of common words from these lists.
 
 2. Turkish allowed guesses: the lexicon of Zemberek-NLP
-   (https://github.com/ahmetaa/zemberek-nlp, morphology/src/main/resources/tr/master-dictionary.dict),
+   (https://github.com/ahmetaa/zemberek-nlp, morphology/src/main/resources/tr/master-dictionary.dict and
+   non-tdk.dict),
    Copyright 2018 Ahmet A. Akın, Mehmet D. Akın, licensed under the Apache License, Version 2.0.
    Modified by us: proper nouns, abbreviations and punctuation left out, lower-cased the Turkish way, â / î / û
    written as a / i / u; the five-letter lemmas kept, and five-letter forms made by us from the lemmas and their
