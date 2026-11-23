@@ -131,8 +131,9 @@ ok(third.rank === 3 && third.points < second.points, 'The third guesser, after t
 const reveal = await sam.wait((m) => m.t === 'state' && m.phase === 'reveal', 'reveal', 6000);
 ok(reveal.word === word, 'Everyone guessed: the round ended, the word was shown to everyone');
 const drawerGain = reveal.players.find((p) => p.id === wa.you).gained;
-const average = Math.round((right.points + second.points + third.points) / 3);
-ok(drawerGain === average && reveal.players.find((p) => p.id === wa.you).score === drawerGain, 'The drawer got the guessers’ average (everyone guessed)');
+// DG3: 60–120 per correct guess (by its speed) + 80 because everyone guessed: more than the best guesser.
+ok(drawerGain >= 3 * 60 + 80 && drawerGain <= 3 * 120 + 80 && reveal.players.find((p) => p.id === wa.you).score === drawerGain, `The drawer got a credit per guesser plus the all-guessed bonus (${drawerGain})`);
+ok(drawerGain > right.points, `A good drawing beats the best guess of the round (${drawerGain} > ${right.points})`);
 
 // Sıradaki çizen: Sam (geliş sırası).
 const next = await sam.wait((m) => m.t === 'choices', 'next choices', ALARM_WAIT);

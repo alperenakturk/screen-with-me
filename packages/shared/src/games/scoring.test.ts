@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAW_MIN_POINTS, drawGuessPoints, drawerPoints, quizPoints } from './scoring.ts';
+import { DRAW_ALL_BONUS, DRAW_MIN_POINTS, drawGuessPoints, drawerCredit, drawerPoints, quizPoints } from './scoring.ts';
 
 const T = 10_000;
 
@@ -33,11 +33,28 @@ describe('Points', () => {
     expect(new Set(byRank).size).toBe(5);
   });
 
-  it('drawer: the guessers’ average times the share who guessed', () => {
+  it('drawer (DG3): a credit per correct guess by its speed, plus the all-guessed bonus', () => {
+    expect(drawerCredit(T, T)).toBe(120);
+    expect(drawerCredit(0, T)).toBe(60);
+    expect(drawerCredit(T / 2, T)).toBe(90);
     expect(drawerPoints([], 3)).toBe(0);
-    expect(drawerPoints([200, 160, 128], 3)).toBe(163);
-    expect(drawerPoints([200], 2)).toBe(100);
-    expect(drawerPoints([150], 1)).toBe(150);
     expect(drawerPoints([100, 100], 0)).toBe(0);
+    // Everyone guessed: the sum plus the bonus; one missing: no bonus.
+    expect(drawerPoints([120, 110, 100], 3)).toBe(330 + DRAW_ALL_BONUS);
+    expect(drawerPoints([120, 110], 3)).toBe(230);
+  });
+
+  it('drawer (DG3): a good drawing pays more than any single guess of that round', () => {
+    // Four players, everyone guesses at the same moment: the drawer beats the first guesser at every speed.
+    for (const left of [T, (3 * T) / 4, T / 2, T / 4, 0]) {
+      const guesses = [1, 2, 3].map((rank) => drawGuessPoints(left, T, rank, 0));
+      const drawer = drawerPoints([1, 2, 3].map(() => drawerCredit(left, T)), 3);
+      expect(drawer).toBeGreaterThan(Math.max(...guesses));
+    }
+    // Two players (one guesser): the drawer gets at least as much as the guesser at every speed.
+    for (const left of [T, T / 2, 0]) expect(drawerPoints([drawerCredit(left, T)], 1)).toBeGreaterThanOrEqual(drawGuessPoints(left, T, 1, 0));
+    // More guessers → more for the drawer.
+    const byCount = [1, 2, 3, 4].map((n) => drawerPoints(Array(n).fill(drawerCredit(T / 2, T)), 5));
+    expect([...byCount].sort((a, b) => a - b)).toEqual(byCount);
   });
 });

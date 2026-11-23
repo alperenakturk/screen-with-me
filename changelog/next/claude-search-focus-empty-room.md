@@ -1,0 +1,2 @@
+- In a room where a video is already loaded or queued, the cursor no longer jumps into the search box when you join, so Space, the arrow keys and T work right away. An empty room still opens with the search box ready.
+- When the search box has the cursor and someone starts a video, the cursor leaves the empty box so the keyboard shortcuts work without a click.
