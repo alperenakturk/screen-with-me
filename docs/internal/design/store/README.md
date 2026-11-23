@@ -1,4 +1,4 @@
-# Chrome Web Store assets for Sidelit (design sources)
+# Chrome Web Store assets for Seatlit (design sources)
 
 _Design session, 3 Nov 2026. Brand: `../logo-sidelit.md` (logo D1, mascot Glowbeam, secondary colour T1 teal for
 promo surfaces only). The real screenshots are captured after 0.9.99; these frames are ready for them. Form texts stay
@@ -7,7 +7,7 @@ in `../../web-store.md` (they still say ScreenWithMe and need the rename pass)._
 | File | Size | Store field | Notes |
 |---|---|---|---|
 | `icon128.svg` | 128 × 128 | Store icon | D1, full drawing, 96 × 96 art centred with 16 px transparent padding (the store's icon guideline). Export to `store/icon128.png`. |
-| `promo-small.svg` | 440 × 280 | Small promo tile | Night background, Glowbeam (happy) left, logo + "Sidelit", "Watch together, in sync." / "Any site with a video." and a gold "Free · no account" pill. No capture needed. |
+| `promo-small.svg` | 440 × 280 | Small promo tile | Night background, Glowbeam (happy) left, logo + "Seatlit", "Watch together, in sync." / "Any site with a video." and a gold "Free · no account" pill. No capture needed. |
 | `marquee.svg` | 1400 × 560 | Marquee promo tile | Logo lockup, the slogan "Different screens, / same moment." (owner's home slogan in English; the second line in gold), two lines of copy, a browser window with one capture slot (`#marquee-shot`, 520 × 300 at 780, 150), Glowbeam (watching) at its corner. |
 | `screenshot-1.svg` … `-5.svg` | 1280 × 800 | Screenshots | One caption (46 px title + 21 px line) at top left, the logo lockup top right, capture slots below. Backgrounds alternate night / teal so the store strip reads as a set. |
 

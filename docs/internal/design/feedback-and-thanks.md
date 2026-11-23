@@ -28,8 +28,8 @@ scrolling: computer ≥ 1024 × 620, phone 390 × 844 (the technical details sta
 5. Checkbox, **unticked**: "Attach technical details (version, browser, connection)" · "Teknik bilgileri ekle (sürüm,
    tarayıcı, bağlantı)". Under it a folded "See what is sent" · "Neler gönderilir" showing the exact lines (site +
    extension version, browser + OS + window size, transport, last `/connection` summary). Never room id, names, chat.
-6. Privacy line (12 px, muted): "Goes to the Sidelit team only. We keep your e-mail just to reply, and delete it
-   within 90 days. Privacy" · "Sadece Sidelit ekibine gider. E-postanı yalnızca yanıt vermek için tutarız ve 90 gün
+6. Privacy line (12 px, muted): "Goes to the Seatlit team only. We keep your e-mail just to reply, and delete it
+   within 90 days. Privacy" · "Sadece Seatlit ekibine gider. E-postanı yalnızca yanıt vermek için tutarız ve 90 gün
    içinde sileriz. Gizlilik" (link to `privacy.html#feedback`; the 90 days must match the policy text card 9 writes).
 7. Buttons right: "Cancel" · "Vazgeç", "Send" · "Gönder" (primary). Send is disabled until a type is picked and the
    text has ≥ 3 non-space characters. On a phone the two buttons share the row 50 / 50.
@@ -51,13 +51,13 @@ to the opener (`a11y-1.md` K4). An unsent draft survives closing for the tab (`s
 ## 2. Thanks page `/thanks`
 
 **One screen, no scroll** at 1366 × 768 and on a phone 390 × 844 (checked with the six names in the preview).
-- Same frame as `help.html` / `privacy.html` (back link "← Sidelit" top left, TR / EN switch top right, `lang.js`,
+- Same frame as `help.html` / `privacy.html` (back link "← Seatlit" top left, TR / EN switch top right, `lang.js`,
   `?lang=tr`), but centred and in the night-gold world: background `linear-gradient(160deg, #22174f, #08061a)` with a
   soft gold glow from the left (`radial-gradient` at 12 % 60 %, gold 20 %).
 - Glowbeam (happy), 112 px (96 px on phones), gold drop shadow, a slow 2.4 s bob (none with reduced motion).
 - Title "Thank you" · "Teşekkürler" (Bricolage ExtraBold 30 px / 24 px on phones).
-- One line (14.5 px, muted, max 42 characters per line): "These people tested Sidelit before anyone else, found the
-  bugs and told us what felt wrong. The room is better because of them." · "Bu insanlar Sidelit'i herkesten önce
+- One line (14.5 px, muted, max 42 characters per line): "These people tested Seatlit before anyone else, found the
+  bugs and told us what felt wrong. The room is better because of them." · "Bu insanlar Seatlit'i herkesten önce
   denedi, hataları buldu ve neyin yanlış hissettirdiğini söyledi. Oda onlar sayesinde daha iyi."
 - The names as gold pills (gold 12 % fill, 1 px gold 33 % border, cream text, 14.5 px bold, `white-space: nowrap`),
   centred and wrapping, in the order the owner gave: **Tecem Öztürk, Feyza Hacıalioğlu, Ömer Tuğrul Bakan, Ahmet Faruk

@@ -1,4 +1,4 @@
-# Sidelit remembers: the group photo (card RC3)
+# Seatlit remembers: the group photo (card RC3)
 
 _Design session, 22 Nov 2026, for card RC3 (the owner's idea of 22 Nov). **Round 2** after the owner's feedback on
 round 1 (PR #651): no link to the room themes; instead three photo designs, and **each person picks one** when the
@@ -7,18 +7,18 @@ photo is taken. Status: **waiting for the owner's OK and the default design** (t
 the site's own fonts). Faces are drawn silhouettes and the site's own drawn avatars; no real people._
 
 ## The idea
-At the end of the session recap show (RC1 / RC2), one last scene: a photo frame drawn for Sidelit appears in the
+At the end of the session recap show (RC1 / RC2), one last scene: a photo frame drawn for Seatlit appears in the
 video's place, and everyone in the room gets a spot in it: their **live camera** if it is on, their **avatar** if not.
 A visible 3-2-1 runs for the whole room at the same moment, a soft "click", and the scene becomes a keepsake with the
-room's name, the date, the names, the time together, what we watched and "Sidelit remembers…". Everyone can save it
+room's name, the date, the names, the time together, what we watched and "Seatlit remembers…". Everyone can save it
 as a PNG. **Nothing is uploaded:** each browser draws its own copy from the cameras it already shows.
 
 ## Rules for the three designs
 - **Independent of the room's theme.** The same three designs in every theme, today's and future ones; no theme
   variants, nothing added to `themes.ts` or the theme CSS. Each design is fully self-coloured.
-- **Sidelit's brand in all three:** night gold (`#22174f`, `#ffc65a`, `#fff3d6`), Glowbeam, the D1 logo, the site's
-  own type: **Sidelit Title** (Bricolage Grotesque 800) for the room name and names, **Sidelit Body** (Figtree) for
-  small info, **Fraunces italic** (already self-hosted, OFL) for the nostalgic lines ("Sidelit remembers…", dates).
+- **Seatlit's brand in all three:** night gold (`#22174f`, `#ffc65a`, `#fff3d6`), Glowbeam, the D1 logo, the site's
+  own type: **Seatlit Title** (Bricolage Grotesque 800) for the room name and names, **Seatlit Body** (Figtree) for
+  small info, **Fraunces italic** (already self-hosted, OFL) for the nostalgic lines ("Seatlit remembers…", dates).
 - **Every design carries:** the orange old-camera **date stamp** "’26 11 22", room name (a one-time room without a
   name: "Our movie night" / "Film gecemiz"), the date, time together, what we watched (last title, cut at 48
   characters, "and N more"), everyone's name. People who picked "🚫 Not me" are not drawn and not named.
@@ -28,7 +28,7 @@ as a PNG. **Nothing is uploaded:** each browser draws its own copy from the came
 - **Size:** a 16:9 scene in the player box (never fullscreen by itself, never over the YouTube player); saved file
   1920 × 1080 PNG. Up to 12 spots; with 13+ people the first 12 by join order get spots and a line names the rest
   ("Also with us: Dana, Eli, Finn"). Under 2 people the scene is skipped.
-- **Text language:** the keepsake follows each viewer's UI language (TR: "Sidelit hatırlıyor…", "Birlikte 3 sa 12
+- **Text language:** the keepsake follows each viewer's UI language (TR: "Seatlit hatırlıyor…", "Birlikte 3 sa 12
   dk", "İzlediklerimiz: …", "TEK GECELİK", "HERKES GİREBİLİR", "en güzel gece ♥").
 
 ## The three designs
@@ -44,14 +44,14 @@ as a PNG. **Nothing is uploaded:** each browser draws its own copy from the came
 - Layout: 2–4 one row of big seats; 5–12 two rows (row B behind at 82 %, raised so its plaques show; row A in
   front). Seats keep clear of the ticket (left) and popcorn (right).
 - Camera in the shape: cover-crop on the upper third (faces sit high in webcams) into the arch, a faint warm wash.
-- Character: festive, "our big night out"; the most Sidelit (watching together), and it follows the recap's marquee
+- Character: festive, "our big night out"; the most Seatlit (watching together), and it follows the recap's marquee
   scene naturally.
 
 ### 2 · Lantern night
 `recap-photo/2-lantern-night.jpg` · layouts `2-lantern-night-layouts.jpg`
 > Preview: dusk over a sleeping town; paper lanterns with ribs, gold caps and red tassels float up, each holding one
 > face in a round window, a paper name tag hanging below; all strings meet in Glowbeam's hand on the middle rooftop.
-> A full moon, a faint milky way, lit windows below; the room name top-left with "Sidelit remembers…" in gold
+> A full moon, a faint milky way, lit windows below; the room name top-left with "Seatlit remembers…" in gold
 > italic, the date / time together / what we watched on a red ribbon, the logo and date stamp bottom-right.
 
 - Layout: hand-placed arches for 1–8 (radius 160 → 74 on the 1600 × 900 frame, never overlapping); 9–12 two
@@ -117,7 +117,7 @@ person's existing `MediaStream` (`srcObject`, reused from voice / `cam-float`, n
 text with `fillText` after `document.fonts.load()` for Title / Body / Fraunces, each bitmap cover-cropped into its
 clip, avatars via `Image` from our own origin (no taint). Switching design afterwards redraws from the same bitmaps.
 Remote WebRTC frames don't taint the canvas, so `toBlob('image/png')` works. File name
-`sidelit-<room-slug>-2026-11-22.png`. Bitmaps and the blob live only in memory (closed / revoked when the show ends);
+`seatlit-<room-slug>-2026-11-22.png`. Bitmaps and the blob live only in memory (closed / revoked when the show ends);
 never in `localStorage`, never in the saved recap. A camera with no frame (hidden for me, not received, black): that
 person's avatar, in that copy only. On an extension film page the show runs in the room view; if the cameras live only
 in the offscreen page there, everyone is drawn as an avatar in that copy with a one-line hint (check this first).

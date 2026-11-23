@@ -2,7 +2,7 @@
 
 A higher daily quota than YouTube's default (10 000 units) needs Google's **YouTube API Services – Audit and Quota
 Extension Form** (https://support.google.com/youtube/contact/yt_api_form). Every quota request goes through a
-compliance audit. The form is per API client (we have one: the Sidelit website's Worker). This page has:
+compliance audit. The form is per API client (we have one: the Seatlit website's Worker). This page has:
 - our answer to every question the form asks, ready to paste (§2);
 - how and where we use the API, with the unit math (§3);
 - how we follow the Developer Policies (§4);
@@ -22,10 +22,10 @@ Not legal advice.
 
 | Fact | Value |
 |---|---|
-| Product | Sidelit, a free watch-party website + browser extension; no ads, no accounts, no payments |
+| Product | Seatlit, a free watch-party website + browser extension; no ads, no accounts, no payments |
 | Product URL | `https://screen-with-me.swm-server.workers.dev/` (the own domain once bought, §7) |
 | Privacy policy | `/privacy.html` (EN + TR; YouTube section; Google Privacy Policy and YouTube Terms linked) |
-| Terms of use | `/terms.html` (EN + TR; "By playing or searching YouTube videos in Sidelit you agree to the YouTube Terms of Service") |
+| Terms of use | `/terms.html` (EN + TR; "By playing or searching YouTube videos in Seatlit you agree to the YouTube Terms of Service") |
 | Contact | screenwithme.app@gmail.com (the publisher e-mail; a support address on the own domain later) |
 | API client type | public web app; server-side API key (Cloudflare Worker secret `YOUTUBE_API_KEY`), never sent to browsers |
 | Google sign-in / OAuth | none; we never touch authorized (user) data |
@@ -39,24 +39,24 @@ The form's exact wording changes from time to time; these are its questions as o
 the form's known fields). Paste the answer under the closest question.
 
 **Organization / business**
-- *Organization name:* Sidelit (a personal project of Alperen Aktürk, Turkey).
+- *Organization name:* Seatlit (a personal project of Alperen Aktürk, Turkey).
 - *Website:* the product URL (§1).
 - *Contact e-mail:* screenwithme.app@gmail.com.
 - *Do you monetize?* No. Free, no ads, no paid tiers, no data sales. Donations may come after 1.0, never inside a room
   or near the player.
 
 **API client**
-- *Name of the API client:* Sidelit (website).
+- *Name of the API client:* Seatlit (website).
 - *Google Cloud project number:* 👤 the owner copies it from the Cloud console (the project that holds the API key).
 - *Is the client public or internal?* Public, anyone with a browser.
 - *Does it let users sign in with Google / access their YouTube account?* No.
 - *Describe your API client (what it does):*
 
 ```
-Sidelit is a free website where friends watch a video together in sync. One person creates a room and shares the
+Seatlit is a free website where friends watch a video together in sync. One person creates a room and shares the
 link; everyone's player plays, pauses and seeks together, and they chat, react and talk while they watch. YouTube
 videos play in YouTube's own embedded player (privacy-enhanced mode, YouTube's own controls), driven by the IFrame
-Player API so that everyone in the room stays at the same moment. Sidelit has no accounts, no ads and no payments.
+Player API so that everyone in the room stays at the same moment. Seatlit has no accounts, no ads and no payments.
 ```
 
 - *Explain in detail how you use YouTube API Services today:*
@@ -137,7 +137,7 @@ new quota (90 %, the headroom covers counting gaps), the per-address share to 5 
 
 ## 4. How we follow the policies
 
-| Rule (Developer Policies / Terms / RMF) | What Sidelit does | Where | State |
+| Rule (Developer Policies / Terms / RMF) | What Seatlit does | Where | State |
 |---|---|---|---|
 | Show that YouTube is the source of API results (branding) | "Results from YouTube · YouTube Terms of Service" under every list of API results: search, Shorts search, Discover, More like this, channel | card Y1, `.yt-attrib` (`ui/search.ts`, `room.ts`), harness `yt-attrib` | ✅ (text only, no logo: gap 5) |
 | Link the YouTube Terms of Service; users agree to them | the attribution line links them; our terms say "you agree to the YouTube Terms of Service" | `terms.html` (EN + TR) | ✅ |

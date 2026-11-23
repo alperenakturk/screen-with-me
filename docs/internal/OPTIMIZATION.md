@@ -46,7 +46,7 @@ Today every session loads CLAUDE.md (252 KB: 15 % rules, 47 % feature reference,
 other or the product.
 
 **Target:**
-- `CLAUDE.md` ≈ 22 KB: what Sidelit is; a map of where things live; language rule (said once: the owner hears Turkish,
+- `CLAUDE.md` ≈ 22 KB: what Seatlit is; a map of where things live; language rule (said once: the owner hears Turkish,
   everything in the repo is English); roles and who edits which file; working with the owner; product rules;
   must-not-break invariants (one line each + link); structure + commands; release checklist; cloud sessions; licence.
 - `docs/internal/architecture/<area>.md` (~15 files): every technical fact moved verbatim, then tidied: sync engine,
@@ -79,7 +79,7 @@ check script; 4) rewrite CLAUDE.md; 5) apply the glossary. *Status: 1–4 done; 
 | Test Lab / debug panel / test panel / Test Panosu | **Test Lab** (TR UI: Test Panosu) |
 | checklist page / test board / board / hidden board page / option pages | **the owner's board** (one Artifact URL, kept by the Planner) |
 | lanes A / B / B2 | **lane A** (room / site), **lane B** (players, Shorts, extension, ops), **Game Studio** |
-| ScreenWithMe / Sidelit / PlayWithMe | **Sidelit** (old names only in "kept on purpose") |
+| ScreenWithMe / Seatlit / PlayWithMe | **Seatlit** (old names only in "kept on purpose") |
 | rail (4 meanings) | **rail** = the control column `#fs-dock`; **side panel** = `.side`; **Shorts bar**; `.yt-rail` = rail on a YouTube player |
 | hall / hub / gallery; tables / room games; solo / side games | **games hall**; **tables** (shared); **side games** (solo) |
 | ghost (3 timeouts) | **stale connection** (room, 150 s), **silent game socket** (90 s), **idle fallback session** (45 s) |
