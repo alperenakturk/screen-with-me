@@ -369,7 +369,7 @@ export function createChatPanel(
   list.addEventListener('scroll', () => menuFor && closeMenu(), { passive: true });
   window.addEventListener('resize', () => menuFor && closeMenu());
   async function askDelete(message: ChatMessage, focusBack: HTMLElement): Promise<void> {
-    const yes = await confirmDialog({ icon: '🗑', title: t('chat.deleteTitle'), text: t('chat.deleteText'), yes: t('chat.deleteYes') });
+    const yes = await confirmDialog({ icon: '🗑', title: t('chat.deleteTitle'), text: t('chat.deleteText'), yes: t('chat.deleteYes'), danger: true });
     if (yes) send({ t: 'chat-delete', id: message.id });
     else if (focusBack.isConnected) focusBack.focus();
   }
