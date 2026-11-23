@@ -2014,6 +2014,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `QUIZ_CATEGORIES`, `quiz.cat.psychology`), eighth bank `quiz-questions-8.ts` (210, each line names its OpenStax
   "Psychology 2e" chapter, CC BY 4.0 in `third-party-notices.txt`). Review and the full list:
   `docs/internal/design/games/quiz-content-trim.md`. Test: `quiz.test.ts` "Quiz content trim and Psychology (GC1)".
+  **WD2 no giveaways (23 Nov 2026):** `quiz-giveaway.ts` (`givesAway`: the right option shares a name or stem with
+  the question, Rwanda / Rwandan, the symbol Ca / Calcium, and no wrong option does; `templateWords` are a family's
+  own words, ignored). `build.mjs` picks wrong options of the answer's shape (`shape` in `distractors`), asks a
+  currency by its unit alone (`unitOf`: "Franc", "Lira"; spelling kin such as krona / krone never side by side) and
+  marks what still gives itself away (`⚠ giveaway` in `review.md`). `emit.mjs` fixes a released family in place: it
+  only refreshes option lists of lines whose source and question match, never adds, drops or reorders; a giveaway is
+  retired in `quiz-trim.ts`. Design: `docs/internal/design/games/quiz-giveaway.md`. Test: `quiz-giveaway.test.ts`.
   Lab: pick Psychology in the table's topic list (with `quiz.level` for each level); no new hook, the topic list is the scenario.
   **QZ5b: Quiz fills the video's place (21 Nov 2026).** `.quiz-page` carries `data-fill` (quiz.ts, always: the lobby
   and podium keep lobby.css's card, centred in the box). Its own chunk stylesheet `games/quiz.css` (the older `.quiz-*`

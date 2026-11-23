@@ -51,9 +51,9 @@ topic and level). The closest-guess pool shrank most (954 → 670), because the 
 | puzzles | 16 | 0 | 4 | 0 | 7 | 5 | 0 | 10 / 1 / 5 |
 | **all** | **771** | **108** | **152** | **8** | **224** | **275** | **4** | |
 
-Follow-up for the Wikidata generator (not changed here): in the currency family the right answer names the country
-and the wrong ones do not ("What is the currency of Rwanda?" → "Rwandan franc"), so many give themselves away; the
-reviewers retired the obscure ones. A generator fix would pick wrong options of the same shape.
+Follow-up for the Wikidata generator: in the currency family the right answer named the country and the wrong ones
+did not ("What is the currency of Rwanda?" → "Rwandan franc"), so many gave themselves away; the reviewers retired the
+obscure ones. **Done in card WD2** (`quiz-giveaway.md`): currency options are units now and those questions are back.
 
 ## Psychology (new topic `psychology`, eighth bank)
 

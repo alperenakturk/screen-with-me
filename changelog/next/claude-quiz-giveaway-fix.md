@@ -1,0 +1,2 @@
+- Quiz: currency questions no longer give their answer away. "What is the currency of Rwanda?" now offers four units (Franc · Cedi · Dirham · Pound) instead of one name that repeats the country, and the currency questions taken out for this are back.
+- Quiz: chemical symbol questions offer wrong elements that start like the symbol too (C: Carbon · Chlorine · Cobalt · Copper); the few where only one element could fit, and official-language questions whose answer repeats the country's name, are no longer asked.
