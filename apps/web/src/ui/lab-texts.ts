@@ -245,6 +245,14 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Turn my camera on with a test picture', tr: 'Kameramı test görüntüsüyle aç' },
     help: { en: 'Presses 📷 with a drawn picture instead of the real camera: my camera window must open and show it. "fold" folds the window first (it must open again). "blocked", "system", "busy" or "none" makes the browser refuse instead: a message must say why and how to allow it.', tr: '📷 düğmesine gerçek kamera yerine çizilmiş bir görüntüyle basar: kamera pencerem açılıp onu göstermeli. "fold" önce pencereyi küçültür (yeniden açılmalı). "blocked", "system", "busy" ya da "none" tarayıcının reddetmesini sağlar: bir mesaj nedenini ve nasıl izin verileceğini söylemeli.' },
   },
+  'cam.quality': {
+    title: { en: 'How sharp my camera goes to each friend', tr: 'Kameram her arkadaşa ne kadar net gidiyor' },
+    help: { en: 'For each friend: the quality step (L0 = 640×480 for two people … L3 = 320×240 for six or more, L4 = a weak link), the size asked for and the size really sent, frames per second, and kbit/s sent against the cap. Fewer people = sharper; a struggling link gets a step less.', tr: 'Her arkadaş için: kalite basamağı (L0 = iki kişide 640×480 … L3 = altı ve üstünde 320×240, L4 = zayıf bağlantı), istenen ve gerçekten gönderilen boyut, saniyedeki kare sayısı ve sınıra karşı gönderilen kbit/s. Daha az kişi = daha net; zorlanan bağlantı bir basamak düşer.' },
+  },
+  'voice.rejoin': {
+    title: { en: 'Leave voice and join again, quickly', tr: 'Sesten çık ve hemen yeniden katıl' },
+    help: { en: 'Leaves voice and joins again 3 times (or the number given, up to 20), my camera as it was, and writes how long each time until every link to the others is up again. A few seconds at most; a link stuck at "starting" is the bug of card VC2.', tr: 'Sesten 3 kez (ya da verilen sayı kadar, en çok 20) çıkıp yeniden katılır, kameram olduğu gibi kalır, ve her seferinde diğerlerine bağlantıların ne kadar sürede yeniden kurulduğunu yazar. En çok birkaç saniye; "başlıyor"da takılan bir bağlantı VC2 kartının hatasıdır.' },
+  },
   'voice.crowdNote': {
     title: { en: 'Show the "many cameras" chat note', tr: '"Çok kamera" sohbet notunu göster' },
     help: { en: 'As if the room had this many cameras (default 5) and people in voice: past 4 cameras or 6 people the chat says once per room that slow connections may struggle. "reset" lets it show again.', tr: 'Odada bu kadar kamera (varsayılan 5) ve seste bu kadar kişi varmış gibi: 4 kamerayı ya da 6 kişiyi geçince sohbet, yavaş bağlantıların zorlanabileceğini oda başına bir kez söyler. "reset" yeniden çıkmasını sağlar.' },

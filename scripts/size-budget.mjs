@@ -38,9 +38,12 @@ const assets = join(dist, 'assets');
 // Card EXT9 (23 Nov 2026): following a film that moved (`via`, `onRoomPage`, the update notes) +0.6 kB and who is on
 // the film page (EXT9-3) +0.2 kB, on top of CAM5 + VS2's 151.7 kB; 152 → 153. The "Not the film?" card is a lazy chunk.
 // EXT9-3 (who is on the film page) landed after EXT9-1 and main's other changes of the night: 153.0 kB; 153 → 154.
+// Card VC2 (23 Nov 2026): the voice rejoin fix (connection ids, the answerer's ask, the connect watchdog) +0.4 kB and
+// camera quality per people count (each friend's encoding set from `cam-quality.ts`; reading the links is the lazy
+// `cam-links.ts`, both lab commands the lazy `ui/voice-lab.ts`) +0.6 kB: 154.5 kB; 154 → 155.
 // SLOT1 (23 Nov 2026): the per-person frame owner ("Join in?", "Close the video", unloading my video for a game or
-// stream in the video's place): +0.7 kB, 153.9 kB with EXT9-3, within 154.
-const BUDGET = { js: 154, css: 38, entryCss: 12 };
+// stream in the video's place): +0.7 kB, 155.3 kB with VC2; 155 → 156.
+const BUDGET = { js: 156, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

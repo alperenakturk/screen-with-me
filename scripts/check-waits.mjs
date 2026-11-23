@@ -11,8 +11,12 @@
 // helpers sleep 100–300 ms between looks; that is waiting for state, not a fixed wait).
 //
 //   node scripts/check-waits.mjs            check (CI, `checks` job)
+//   node scripts/check-waits.mjs --against origin/main   a PR: a file may also keep the count it has on its base (a PR
+//                                           that merged without this check must not fail everyone else's PRs)
+//   node scripts/check-waits.mjs --warn     on main: report as warnings, never fail (the PR was the place to stop it)
 //   node scripts/check-waits.mjs --list     every counted wait, file:line
 //   node scripts/check-waits.mjs --update   lower the baseline to today's counts (never raises it)
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -79,6 +83,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
   }
   const base = JSON.parse(readFileSync(BASELINE, 'utf8'));
+  const flag = (name) => process.argv.find((a, i) => process.argv[i - 1] === name);
+  const against = flag('--against');
+  const warn = process.argv.includes('--warn');
+  /** The file's count at a git ref (0 when it is not there). */
+  const countAt = (ref, f) => {
+    try {
+      return waitsIn(execFileSync('git', ['show', `${ref}:${f}`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).length;
+    } catch {
+      return 0;
+    }
+  };
   if (process.argv.includes('--list')) {
     for (const [f, w] of Object.entries(found)) for (const x of w) console.log(`${f}:${x.line}  ${x.text}`);
   }
@@ -92,7 +107,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const over = [];
   const lower = [];
   for (const [f, n] of Object.entries(counts)) {
-    const allowed = base[f] ?? 0;
+    let allowed = base[f] ?? 0;
+    if (n > allowed && against) allowed = Math.max(allowed, countAt(against, f));
     if (n > allowed) over.push({ f, n, allowed });
     else if (n < allowed) lower.push(f);
   }
@@ -103,9 +119,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const { f, n, allowed } of over) {
       console.log(`  ${f}: ${n} fixed waits (allowed ${allowed})`);
       for (const x of found[f]) console.log(`    ${f}:${x.line}  ${x.text}`);
-      if (process.env.GITHUB_ACTIONS) console.log(`::error file=${f}::${n} fixed waits, allowed ${allowed} (scripts/check-waits.mjs)`);
+      if (process.env.GITHUB_ACTIONS) console.log(`::${warn ? 'warning' : 'error'} file=${f}::${n} fixed waits, allowed ${allowed} (scripts/check-waits.mjs)`);
     }
-    process.exit(1);
+    process.exit(warn ? 0 : 1);
   }
   if (lower.length) console.log(`(${lower.length} file(s) have fewer fixed waits than the baseline: \`node scripts/check-waits.mjs --update\` locks that in.)`);
   console.log(`✓ No new fixed waits in test code (${total} left from before CI5, none added)`);
