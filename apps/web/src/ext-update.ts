@@ -49,6 +49,8 @@ export function checkExtensionVersion(): void {
     void fetch('/extension-version.json', { cache: 'no-store' })
       .then((response) => (response.ok ? (response.json() as Promise<{ version?: unknown }>) : null))
       .then((data) => {
+        // Harnesses wait for this mark instead of a fixed time (card CI5); the dot and bubble below are set in this tick.
+        document.documentElement.dataset.swmExtChecked = '1';
         const latest = typeof data?.version === 'string' ? data.version : null;
         // Card EXT9-1b: "update" only when the contract number is lower (the site needs something it doesn't do).
         // A newer release with the same contract is no reason to nag: a store user can't update on demand. An
