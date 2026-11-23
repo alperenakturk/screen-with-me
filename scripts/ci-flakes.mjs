@@ -127,7 +127,7 @@ async function main() {
       byCheck.set(k, c);
     }
   }
-  const esc = (s) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  const esc = (s) => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
   const verdict = (x) => (x.flake ? 'flaky' : x.shas.size > 1 ? 'repeats (check)' : 'one commit');
   const rows = (map, min) =>
     [...map.values()].filter((x) => x.n >= min).sort((a, b) => b.flake - a.flake || b.n - a.n);
