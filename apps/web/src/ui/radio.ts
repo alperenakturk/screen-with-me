@@ -68,7 +68,7 @@ export async function showRadio(panel: HTMLElement, query: string, close: HTMLEl
       ...answer.items.map((station) => {
         const media: Media = { kind: 'radio', url: station.url };
         const meta = [`🔴 ${t('live')}`, station.country, station.tags].filter(Boolean).join(' · ');
-        const thumb = el('span', { class: 'search-thumb podcast-art', 'aria-hidden': 'true' }, '📻');
+        const thumb = el('span', { class: 'search-thumb', 'aria-hidden': 'true' }, '📻');
         return resultRow(thumb, station.name, meta, () => pick(media, station.name, 'load'), () => pick(media, station.name, 'enqueue'));
       }),
     ),

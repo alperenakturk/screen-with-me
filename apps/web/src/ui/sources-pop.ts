@@ -24,7 +24,7 @@ export function tiktokUrl(words: string): string {
 
 type Chip = 'all' | 'videos' | 'shorts' | 'music' | 'link';
 const CHIPS: readonly Chip[] = ['all', 'videos', 'shorts', 'music', 'link'];
-type TileId = 'youtube' | 'shorts' | 'videos' | 'tiktok' | 'vimeo' | 'podcasts' | 'ytmusic' | 'radio' | 'dailymotion' | 'link' | 'web' | 'extension' | 'games';
+type TileId = 'youtube' | 'shorts' | 'videos' | 'tiktok' | 'vimeo' | 'ytmusic' | 'radio' | 'dailymotion' | 'link' | 'web' | 'extension' | 'games';
 
 /** The picker's own words (a lazy chunk keeps its texts, `check-game-text.mjs`). */
 const TEXT = {
@@ -50,8 +50,6 @@ const TEXT = {
     'vimeo.name': 'Vimeo',
     'vimeo.line': 'Search Vimeo',
     'vimeo.off': 'Not available yet',
-    'podcasts.name': 'Podcasts',
-    'podcasts.line': 'Shows and episodes',
     'ytmusic.name': 'YouTube Music',
     'ytmusic.line': 'Playlists and albums',
     'ytmusic.hint': 'Paste a YouTube Music playlist, album or song link here.',
@@ -96,8 +94,6 @@ const TEXT = {
     'vimeo.name': 'Vimeo',
     'vimeo.line': 'Vimeo’da ara',
     'vimeo.off': 'Henüz kullanılamıyor',
-    'podcasts.name': 'Podcastler',
-    'podcasts.line': 'Programlar ve bölümler',
     'ytmusic.name': 'YouTube Music',
     'ytmusic.line': 'Çalma listeleri ve albümler',
     'ytmusic.hint': 'Bir YouTube Music çalma listesi, albüm ya da şarkı linkini buraya yapıştır.',
@@ -138,17 +134,16 @@ const TILES: readonly TileDef[] = [
   { id: 'videos', glyph: '▶', chip: 'videos', kind: 'action' },
   { id: 'tiktok', glyph: '♪', chip: 'shorts', kind: 'action' },
   { id: 'vimeo', glyph: '🎞', chip: 'videos', kind: 'source' },
-  { id: 'podcasts', glyph: '🎙', chip: 'music', kind: 'source' },
   // Card CR2 is live: a playlist or album link fills the queue, so the tile points at the box.
   { id: 'ytmusic', glyph: '♫', chip: 'music', kind: 'action' },
-  // Card SRC3 (Planner, 22 Nov 2026): 📻 Radio takes the "Dailymotion · Coming" place until DM1 lands (12 tiles fit).
+  // Card SRC3 (Planner, 22 Nov 2026): 📻 Radio takes the "Dailymotion · Coming" place until DM1 lands (card UI6d took 🎙 Podcasts out: 11 tiles).
   { id: 'radio', glyph: '📻', chip: 'music', kind: 'source' },
   { id: 'link', glyph: '🔗', chip: 'link', kind: 'action' },
   { id: 'web', glyph: '🌐', chip: 'link', kind: 'source' },
   { id: 'extension', glyph: '🧩', chip: 'link', kind: 'action' },
   { id: 'games', glyph: '🎮', chip: null, kind: 'action' },
 ];
-const SOURCE_OF: Partial<Record<TileId, Source>> = { youtube: 'youtube', vimeo: 'vimeo', podcasts: 'podcasts', radio: 'radio', web: 'web' };
+const SOURCE_OF: Partial<Record<TileId, Source>> = { youtube: 'youtube', vimeo: 'vimeo', radio: 'radio', web: 'web' };
 
 export interface PickerDeps {
   form: HTMLFormElement;

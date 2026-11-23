@@ -4190,7 +4190,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     (id, _title, mode, short) => addMedia(short ? { kind: 'youtube', id, short: true } : { kind: 'youtube', id }, mode, undefined, mode === 'enqueue'),
     // "📱 Shorts akışı" on the results: the feed fills the queue with Shorts about these words.
     (query) => feed.startTopic(query),
-    // "🎧 Podcasts" on the results (card P2): an episode is an audio file with its cover art.
+    // A Vimeo video or a radio station from the results (any media with a title).
     (media, title, mode) => addMedia(media, mode, title, mode === 'enqueue'),
   );
   // Card SRC1: ⠿ picks what typed words search (YouTube, Vimeo or the web).
@@ -4229,9 +4229,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (sources.source === 'web') {
       search.close();
       sources.web(raw);
-    } else if (sources.source === 'podcasts') {
-      sources.note('podcasts', raw.trim(), 'searched');
-      void search.podcasts(raw);
     } else if (sources.source === 'radio') {
       sources.note('radio', raw.trim(), 'searched');
       void search.radio(raw);

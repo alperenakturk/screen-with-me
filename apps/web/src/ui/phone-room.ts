@@ -301,11 +301,11 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   $('#media-form button[value="load"]')?.addEventListener('click', () => {
     if (tab === 'search') setTimeout(() => setTab('room'), 0);
   });
-  // Card SR2: a tapped result row plays it now, and "📋 Paste and play" plays the pasted link: the same way back. A
-  // podcast show's row (data-show) only opens its episodes, and "＋ Queue" stays.
+  // Card SR2: a tapped result row plays it now, and "📋 Paste and play" plays the pasted link: the same way back.
+  // "＋ Queue" stays.
   document.addEventListener('click', (event) => {
     const target = event.target as Element | null;
-    if (tab === 'search' && target?.closest?.('#search-results .search-main:not([data-show]), #sources-paste')) setTimeout(() => setTab('room'), 0);
+    if (tab === 'search' && target?.closest?.('#search-results .search-main, #sources-paste')) setTimeout(() => setTab('room'), 0);
   });
 
   // 🎮 Games: the hall shows in the panel; picking a game (PH2: it plays in this panel) keeps the tab, closing the hall
