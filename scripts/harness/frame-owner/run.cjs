@@ -116,7 +116,11 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   check(synced, 'Alex: back in sync with Sam (within 1.5 s, in 12 s at most)', {
     times: await times(),
     alex: await alex.page.evaluate(() => { const v = document.querySelector('#player video'); return v && { paused: v.paused, seeking: v.seeking, ready: v.readyState, buffered: v.buffered.length ? [v.buffered.start(0), v.buffered.end(0)] : null, net: v.networkState }; }),
-    drift: await lab(alex.page, 'video.drift').catch(() => ''),
+    // Read-only: the engine's view (prompt, blocked, started) and the start timeline (was the player rebuilt?), and
+    // Alex's time over 2 s (does it move at all?).
+    autoplay: await lab(alex.page, 'player.autoplay').catch((e) => String(e)),
+    start: (await lab(alex.page, 'video.startTiming').catch((e) => String(e))).slice(0, 600),
+    samples: await (async () => { const out = []; for (let i = 0; i < 3; i++) { out.push(await times()); await wait(1000); } return out; })(),
   });
   check((await frame(alex.page)).owner === 'video', 'Alex: the frame is the video again (the table stays in its 🪟 frame)');
 
