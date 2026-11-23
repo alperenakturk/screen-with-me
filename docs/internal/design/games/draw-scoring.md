@@ -26,7 +26,7 @@ Round time `T` = 80 s; `share` = time left / `T` at the moment of the guess (1 a
 | Nobody guessed | the drawer gets 0. |
 
 The drawer's points are paid at the end of the round and shown on their own line in the results
-("✏️ Drawer Robin: +298"), above the guessers' chips.
+("✏️ Robin +298", highlighted), above the guessers' chips.
 
 ## Example rounds (everyone guesses at the same moment)
 

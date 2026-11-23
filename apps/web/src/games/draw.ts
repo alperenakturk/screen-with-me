@@ -489,7 +489,7 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
       overlay.append(
         el('p', { class: 'muted' }, t('draw.wordWas')),
         el('h3', { class: 'draw-reveal' }, s.word ?? ''),
-        ...(drawerP ? [el('p', { class: 'draw-drawer-gain' }, avatarNode(drawerP.avatar, 'draw-avatar'), el('span', {}, t('draw.drawerGot', { name: drawerP.name, points: drawerP.gained! })))] : []),
+        ...(drawerP ? [el('p', { class: 'draw-drawer-gain', 'aria-label': t('draw.drawerGot', { name: drawerP.name, points: drawerP.gained! }) }, avatarNode(drawerP.avatar, 'draw-avatar'), el('span', {}, `✏️ ${drawerP.name}`), el('b', {}, `+${drawerP.gained}`))] : []),
         gained.length
           ? el(
               'ul',
@@ -682,7 +682,7 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
       round: real.round || 1,
       drawer: 'lab-7',
       endsAt: Date.now() + offset + DRAW_REVEAL_MS,
-      players: names.map((n, i) => ({ ...real.players[0]!, id: `lab-${i}`, name: n, online: true, guessed: i < 7, score: 400 - i * 40, gained: i === 7 ? 7 * 100 + 80 : 200 - i * 20 })),
+      players: names.map((n, i) => ({ ...real.players[0]!, id: `lab-${i}`, name: n, online: true, guessed: i < 7, score: i === 7 ? 780 : 400 - i * 40, gained: i === 7 ? 7 * 100 + 80 : 200 - i * 20 })),
     };
     state = fake;
     lastPhase = 'reveal';
