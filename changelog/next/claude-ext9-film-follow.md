@@ -1,0 +1,2 @@
+- Film page: when a film site has moved to a new address and sends you on to it, the room view now follows the film there instead of closing or asking you to "Go to the film" again and again.
+- Film page: an extension too old to follow a moved film now says plainly that it needs an update.
