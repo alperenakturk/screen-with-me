@@ -208,12 +208,23 @@ const mode = (page, m) => page.evaluate((x) => document.querySelector(`#game-sta
 
   // All eight stands: the rows fit the window (the rest is "+N more"), the new stands show in the scene.
   await lab(page, 'snackBar.levels');
-  await wait(1200);
-  const rowsAll = await shownRows(page);
   // SIDE340 (0.9.97.115): on a 1366 laptop the default window is the narrow column beside the video (about 354 px):
   // three rows there, four in a window of the game's own size.
   const narrowWindow = await page.evaluate(() => document.getElementById('game-stage').getBoundingClientRect().width < 380);
-  check(rowsAll.length >= (narrowWindow ? 3 : 4) && rowsAll.includes('arcade'), `with eight stands the newest ones show (at least ${narrowWindow ? 'three' : 'four'} rows in the default window)`, JSON.stringify(rowsAll));
+  // CI5 (flake, 3× in Nov 2026: only ["ice-cream","arcade"] in the narrow window, never seen locally): wait for the rows
+  // (not a fixed 1200 ms) and, if they never come, say what the count was made from (snack-bar.ts `fitRows`: a head on
+  // two lines or a short window keeps two stands; an overflow at this height caps the count).
+  const rowsAll = (await until(async () => {
+    const r = await shownRows(page);
+    return r.length >= (narrowWindow ? 3 : 4) && r.includes('arcade') ? r : null;
+  }, 6000)) ?? (await shownRows(page));
+  const why = await page.evaluate(() => {
+    const sb = document.querySelector('#game-stage .sb');
+    const head = sb?.querySelector('.sb-head, header');
+    const stage = document.getElementById('game-stage');
+    return { sb: sb && `${sb.clientWidth}×${sb.clientHeight} scroll ${sb.scrollHeight}`, head: head?.offsetHeight, fit: stage && getComputedStyle(stage).getPropertyValue('--fit'), place: stage?.dataset.place, rows: [...document.querySelectorAll('#game-stage .sb-row:not([hidden])')].map((r) => r.offsetHeight) };
+  });
+  check(rowsAll.length >= (narrowWindow ? 3 : 4) && rowsAll.includes('arcade'), `with eight stands the newest ones show (at least ${narrowWindow ? 'three' : 'four'} rows in the default window)`, `${JSON.stringify(rowsAll)} ${JSON.stringify(why)}`);
   check((await fits(page)).length === 0, 'eight stands fit without scrollbars (laptop)', (await fits(page)).join('; '));
   // 0.9.97.115 (owner: "Upgrades runs off the bottom, the staff list is cut"): with every stand open the list may scroll
   // inside the panel, its ✕ stays in sight and the last staff member can be reached.

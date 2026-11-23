@@ -3506,6 +3506,23 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     undefined and Sam joined no table). The state matrix's first page waits for the room's live connection and for the games' Test Lab commands
     (registered by the lazily loaded `lab-tools.ts`), and a game that does not open is tried for 8 s and reported with
     the lab's answer: on a slow runner the first cell's six tables all "did not open" (16 Nov 2026, run 43855473075).
+  - *Trustworthy CI (card CI5, 23 Nov 2026; ~1 in 4 PR runs needed a rerun).* Three tools: `scripts/check-waits.mjs`
+    (`checks` job) fails a harness / e2e file that has more fixed waits over 200 ms (`waitForTimeout(n)`, `wait(n)`,
+    `sleep(n)`, `setTimeout(r, n)`) than its count in `scripts/check-waits-baseline.json` (a ratchet: 997 waits in 166
+    files when it came in; `--update` lowers the counts, never raises them); a wait that is right on purpose (nothing may
+    happen for a while) says so with `// wait-ok: <why>` on its line or the line above. `scripts/ci-flakes.mjs` reads the
+    last days of "Tests" runs (every attempt), takes the first `FAIL` / `::error` lines of each failed job's log and writes
+    `docs/internal/ci-flakes.md`: the repeat offenders and whether the same commit passed elsewhere (flaky) or not; the
+    "CI flakes" workflow runs it daily as a summary + artifact (read-only). Fixes of the first round: `games-shorts`,
+    `games-youtube` and `shorts-tidy` lost their first link / tab pick when it went out before the room's first welcome
+    (a product bug: `addMedia` now sends a link pressed before the connection first opens once it opens, checked by
+    games-shorts with a 400 ms network); the table's socket and the `games.frame` state are polled, not slept for;
+    `draw-layout` and `game-proportions` measure once the layout holds still (three equal looks), and the Quiz going
+    there is pinned to typed closest-guess questions (`quiz.guess`) and measured during a question; the offline-chunk
+    check waits for the reload's `load` and the room's welcome before pressing "?"; `snack-bar-3` waits for the rows and
+    prints how its count was made when it fails; `hand` clicks "🪟 Watch in a window" once the lazily loaded hand-sync chunk is
+    there (before it, the click opens no window). `cam-laptop`'s rejoin failure (Sam's voice link stays `new/new` after a
+    quick leave → rejoin) is a product race in the voice code, not a wait: a voice follow-up card.
   - *CI numbers every release (card CI3b, Planner's pick, 16 Nov 2026).* A PR carries no version: no footer bump, no
     extension bump, no `### <version>` block in `CHANGELOG.md`. Its user-facing lines go into
     `changelog/next/<branch>.md` (plain English bullets; `changelog/next/README.md`). The `deploy` job's first step,

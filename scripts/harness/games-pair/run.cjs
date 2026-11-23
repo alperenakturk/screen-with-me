@@ -426,18 +426,23 @@ async function offlineChunk(browser) {
   await p.page.evaluate(() => document.activeElement?.blur());
   await p.ctx.setOffline(true);
   await p.page.keyboard.press('?');
+  // wait-ok: the check is that nothing reloads for a while (no state to wait for).
   await wait(2500);
   check(await p.page.evaluate(() => window.__samePage === true).catch(() => false), 'offline chunk: the page does not reload while offline');
   await p.ctx.setOffline(false);
+  // wait-ok: back online, still no reload by itself for a while.
   await wait(3000);
   // Card GR1: in a room it never reloads by itself. Chrome keeps the failed import, so back online the "Sidelit was
   // updated · ↻ Refresh" note shows; its tap reloads once. (A browser that loads the chunk again needs no reload.)
   const note = await until(() => p.page.evaluate(() => !!document.getElementById('update-note')), 6000);
   if (note) {
     check(await p.page.evaluate(() => window.__samePage === true).catch(() => false), 'offline chunk: back online, the note shows and the page has not reloaded by itself');
-    await p.page.click('#update-note button');
+    // CI5 (flake: "the shortcuts card opens" failed once): the click resolves before the reload starts, so the wait
+    // below found the old page's #game-btn and "?" was pressed on a page about to go. Wait for the new page's load.
+    await Promise.all([p.page.waitForEvent('load', { timeout: 20000 }).catch(() => {}), p.page.click('#update-note button')]);
   }
-  await p.page.waitForFunction(() => !!document.querySelector('#game-btn'), null, { timeout: 20000 }).catch(() => {});
+  // The room's keys work once I'm in (room.ts `firstJoined`).
+  await p.page.waitForFunction(() => !!document.querySelector('#game-btn') && document.documentElement.dataset.swmJoined === '1', null, { timeout: 20000 }).catch(() => {});
   if (!(await p.page.evaluate(() => !!document.querySelector('.shortcuts-dialog')))) {
     await p.page.evaluate(() => document.activeElement?.blur());
     await p.page.keyboard.press('?');
