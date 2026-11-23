@@ -3495,7 +3495,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `draw-layout` and `game-proportions` measure once the layout holds still (three equal looks), and the Quiz going
     there is pinned to typed closest-guess questions (`quiz.guess`) and measured during a question; the offline-chunk
     check waits for the reload's `load` and the room's welcome before pressing "?"; `snack-bar-3` waits for the rows and
-    prints how its count was made when it fails.
+    prints how its count was made when it fails; `hand` clicks "🪟 Watch in a window" once the lazily loaded hand-sync chunk is
+    there (before it, the click opens no window). `cam-laptop`'s rejoin failure (Sam's voice link stays `new/new` after a
+    quick leave → rejoin) is a product race in the voice code, not a wait: a voice follow-up card.
   - *CI numbers every release (card CI3b, Planner's pick, 16 Nov 2026).* A PR carries no version: no footer bump, no
     extension bump, no `### <version>` block in `CHANGELOG.md`. Its user-facing lines go into
     `changelog/next/<branch>.md` (plain English bullets; `changelog/next/README.md`). The `deploy` job's first step,

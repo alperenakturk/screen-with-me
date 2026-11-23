@@ -105,6 +105,13 @@ const fit = (page) =>
     (await alex.page.textContent("#ext-window")).includes("window"),
     'without the extension the dialog offers "🪟 Watch in a window"',
   );
+  // CI5 (main run 1957: "the film opens in a window of its own" failed): the window opens from the lazily loaded
+  // hand-sync chunk (room.ts `#ext-window`); a click before it has loaded opens none (the card's "Open the film" is the
+  // way then). Click once the chunk is there, as a person a moment later would.
+  await alex.page
+    .waitForFunction(() => performance.getEntriesByType("resource").some((e) => /\/assets\/hand-sync[-.]/.test(e.name)), null, { timeout: 10000 })
+    .catch(() => {});
+  await alex.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50))));
   const popupP = alex.ctx
     .waitForEvent("page", { timeout: 8000 })
     .catch(() => null);
