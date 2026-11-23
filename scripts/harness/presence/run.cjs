@@ -52,8 +52,7 @@ const check = (ok, label, extra = '') => {
 
   // Sam comes in from the film page's overlay.
   await join('Sam', 'ext');
-  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 3);
-  await alex.waitForTimeout(300);
+  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 3 && !!document.querySelector('.together-person .where-mark')).catch(() => {});
   const b1 = Object.fromEntries(await badges());
   check(b1.Sam === '🎬 Film page', 'People: Sam shows "🎬 Film page"', JSON.stringify(b1));
   check(b1.Pat === '🏠 In the room' && Object.entries(b1).some(([n, b]) => n.startsWith('Alex') && b === '🏠 In the room'), 'People: Alex and Pat show "🏠 In the room"', JSON.stringify(b1));
@@ -73,8 +72,7 @@ const check = (ok, label, extra = '') => {
 
   // Sam leaves the film page: nobody is there, the labels go.
   await pat.evaluate(() => window.__ws.Sam.close());
-  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 2);
-  await alex.waitForTimeout(300);
+  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 2 && !document.querySelector('.where-badge, .where-mark')).catch(() => {});
   check((await badges()).every(([, b]) => b === null) && (await marks()).length === 0, 'Sam gone: no labels, no 🎬 mark', JSON.stringify(await badges()));
 
   await browser.close();
