@@ -942,3 +942,54 @@ describe('card VS2: a fresh player attached in a video\'s first seconds catches 
     expect(stuck).toBe(1);
   });
 });
+
+describe('card VS2 follow-up: my seek right after my play is not undone by the room\'s echo of that play', () => {
+  it('play, then a jump to 2:00 before the room answered the play: the echo does not pull me back; the jump is sent', async () => {
+    engine.receive(state({ paused: true, position: 10 }));
+    engine.attach(player);
+    player.time = 10;
+    await run(1000);
+    // I press play in the player's own bar: the engine reports it.
+    player.paused = false;
+    player.emit('play');
+    await run(100);
+    const play = sent.find((m) => m.t === 'play') as { position: number; at: number } | undefined;
+    expect(play).toBeDefined();
+    // At once I jump to 2:00 (a player without seek events: the engine only sees the time jump on its next tick).
+    player.time = 120;
+    await vi.advanceTimersByTimeAsync(150);
+    // The room's answer to my play arrives before that tick.
+    engine.receive(state({ paused: false, position: play!.position, updatedAt: play!.at }));
+    await run(1500);
+    expect(player.time).toBeGreaterThan(119); // not pulled back to 0:10
+    expect(sent.some((m) => m.t === 'seek' && Math.abs((m as { position: number }).position - 120) < 1)).toBe(true);
+  });
+
+  it('the same after a pause: pause, jump at once, the echo of the pause keeps me paused at my jump (sent to the room)', async () => {
+    engine.receive(state({ position: 10, updatedAt: Date.now() }));
+    engine.attach(player);
+    await run(1500);
+    player.paused = true;
+    player.emit('pause');
+    await run(100);
+    const pause = sent.find((m) => m.t === 'pause') as { position: number; at: number } | undefined;
+    expect(pause).toBeDefined();
+    player.time = 120;
+    await vi.advanceTimersByTimeAsync(150);
+    engine.receive(state({ paused: true, position: pause!.position, updatedAt: pause!.at }));
+    await run(1500);
+    expect(player.time).toBe(120);
+    expect(player.paused).toBe(true);
+    expect(sent.some((m) => m.t === 'seek' && (m as { position: number }).position === 120)).toBe(true);
+  });
+
+  it('a room state while my player did not jump is applied as always (someone else\'s seek moves me)', async () => {
+    engine.receive(state());
+    engine.attach(player);
+    await run(2000);
+    engine.receive(state({ position: 60, updatedAt: Date.now() }));
+    await run(600);
+    expect(player.time).toBeGreaterThan(59);
+    expect(sent.filter((m) => m.t === 'seek')).toEqual([]);
+  });
+});

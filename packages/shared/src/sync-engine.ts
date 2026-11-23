@@ -194,8 +194,39 @@ export class SyncEngine {
     this.started = false;
   }
 
+  /**
+   * The player's time jumped since the sample `last` by more than it could have moved by itself: the person sought in
+   * the player (our own seeks clear the sample and wait `seekSettleUntil`). A stall only loses time, which the
+   * `advance` margin allows.
+   */
+  private jumpedSince(last: { wall: number; time: number; playing: boolean } | null, player: PlayerAdapter, wall: number, time: number): boolean {
+    if (last === null || wall < this.seekSettleUntil) return false;
+    const elapsed = (wall - last.wall) / 1000;
+    const advance = last.playing ? elapsed * player.getRate() : 0;
+    // Video takılırsa zaman ilerlemez; bu sarma sayılmasın diye `advance` kadar pay bırakılır.
+    return Math.abs(time - (last.time + advance)) > advance + SEEK_DETECT_SECONDS;
+  }
+
   /** Sunucudan yeni oda durumu geldiğinde çağrılır. */
   receive(state: PlaybackState): void {
+    // Card VS2 follow-up (CI5, 23 Nov 2026): I jumped in the player a moment ago and the next tick has not reported it
+    // yet, but a room state (say the echo of my own play) arrives first. Applying it would seek me back and the jump
+    // would be lost for everyone. The jump is newer than that state: take the state, then send the jump on top of it.
+    const player = this.player;
+    if (player !== null && this.state !== null && state.item !== null && this.state.item?.id === state.item.id && this.state.rate === state.rate) {
+      const wall = this.wallNow();
+      const time = player.getTime();
+      if (this.jumpedSince(this.lastSample, player, wall, time)) {
+        if (this.holdTimer !== null) clearTimeout(this.holdTimer);
+        this.holdTimer = null;
+        this.state = state;
+        this.lastSample = { wall, time, playing: !player.isPaused() };
+        this.localChange('seek', { position: time });
+        // Play / pause still follow the room (the jump only moves the position).
+        this.enforce(ACTION_SEEK_SECONDS);
+        return;
+      }
+    }
     const rateChanged = this.state !== null && this.state.rate !== state.rate;
     this.state = state;
     if (rateChanged) this.nudgeRate = null;
@@ -425,14 +456,9 @@ export class SyncEngine {
     this.trackReadiness(player, state, wall, last, time);
 
     // 1) Kullanıcı ileri/geri sardı mı? (Biz yeni sardıysak zaman ölçümü henüz güvenilmez.)
-    if (last !== null && wall >= this.seekSettleUntil) {
-      const elapsed = (wall - last.wall) / 1000;
-      const advance = last.playing ? elapsed * player.getRate() : 0;
-      // Video takılırsa zaman ilerlemez; bu sarma sayılmasın diye `advance` kadar pay bırakılır.
-      if (Math.abs(time - (last.time + advance)) > advance + SEEK_DETECT_SECONDS) {
-        this.localChange('seek', { position: time });
-        return;
-      }
+    if (this.jumpedSince(last, player, wall, time)) {
+      this.localChange('seek', { position: time });
+      return;
     }
 
     // Kendi komutumuzun sonucunu ya da kullanıcının duraklatmasının kesinleşmesini bekle.

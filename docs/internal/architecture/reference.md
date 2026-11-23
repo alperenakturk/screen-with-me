@@ -264,7 +264,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the engine moves its own copy of the room as soon as I play / pause / seek (`localChange`); when the server refuses
   that message, `room.ts` hands the engine the room's real state again (`engine.receive(roomState)`). That used to
   happen only for `not_host`; since this follow-up `rate_limited` does the same (otherwise the page followed a room that
-  did not exist, saw no drift and stayed behind for good).
+  did not exist, saw no drift and stayed behind for good). **My jump is not undone by a room state that is older than it** (CI5, Twitch
+  "Sam jumps to 2:00" failed once): a player without seek events is only seen to jump on the next 0.5 s tick, so when
+  the room's echo of my own play / pause arrived first, `enforce()` sought me back and the jump was lost. `receive()`
+  now first checks the player against its last sample (`jumpedSince`, the tick's own test): a jump of mine takes the
+  room state, sends the jump on top of it (`localChange('seek')`) and only applies play / pause.
 - **Shorts move like Reels (card SHW1, 22 Nov 2026, `ui/shorts-motion.ts`, a lazy chunk loaded with the view and its `shorts.css`, so the room page pays 0 kB):** every input moves
   one Short per gesture through `scrollStep(dy)`: a gesture ends after `GESTURE_GAP_MS` (220 ms) without steps and
   moves once, when its steps add up to `MOVE_AT` (40 px), at most every `MOVE_EVERY_MS` (450 ms), so a trackpad flick
