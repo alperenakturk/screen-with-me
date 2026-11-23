@@ -885,7 +885,7 @@ export const tr: Record<I18nKey, string> = {
   pinSave: 'Pinle',
   pinTitle: '{time} · {who} · tıkla, oraya git',
   pinRemove: 'Pini kaldır',
-  'where.film': 'Filmde',
+  'where.film': 'Film sayfasında',
   'where.room': 'Odada',
   'where.filmTitle': '{name} film sayfasında',
   'where.roomTitle': '{name} odada',

@@ -489,10 +489,9 @@
 .where-badge {
   font-size: 12px;
   line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--muted);
+  /* Wraps rather than cutting the words off when the row's buttons leave the name little room. */
+  overflow-wrap: anywhere;
+  color: color-mix(in srgb, var(--text) 80%, transparent);
 }
 
 .where-badge.where-film {
@@ -502,8 +501,15 @@
 /* Card EXT9-3: 🎬 on a together-card face (someone on the film page), top right like a sticker. */
 .where-mark {
   position: absolute;
-  right: -5px;
-  top: -5px;
+  right: -3px;
+  top: -3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 0 0 1.5px var(--accent);
   font-size: 12px;
   line-height: 1;
   pointer-events: none;

@@ -1,6 +1,6 @@
 // EXT9-3 (owner's evening, 23 Nov 2026): People and the together card say simply who is on the film page and who is
 // in the room. Alex is on the site; Sam joins the way the film page's overlay does (`client: 'ext'`, a WebSocket from
-// a second tab). Alex sees "🎬 Film" by Sam and "🏠 Room" by himself, a 🎬 on Sam's together-card face, in English
+// a second tab). Alex sees "🎬 Film page" by Sam and "🏠 In the room" by himself, a 🎬 on Sam's together-card face, in English
 // and in Turkish; nothing when nobody is on a film page. The server relays only that coarse kind, never an address.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787)
 //   NODE_PATH=$(npm root -g) node scripts/harness/presence/run.cjs [http://localhost:8787]
@@ -55,8 +55,8 @@ const check = (ok, label, extra = '') => {
   await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 3);
   await alex.waitForTimeout(300);
   const b1 = Object.fromEntries(await badges());
-  check(b1.Sam === '🎬 Film', 'People: Sam shows "🎬 Film"', JSON.stringify(b1));
-  check(b1.Pat === '🏠 Room' && Object.entries(b1).some(([n, b]) => n.startsWith('Alex') && b === '🏠 Room'), 'People: Alex and Pat show "🏠 Room"', JSON.stringify(b1));
+  check(b1.Sam === '🎬 Film page', 'People: Sam shows "🎬 Film page"', JSON.stringify(b1));
+  check(b1.Pat === '🏠 In the room' && Object.entries(b1).some(([n, b]) => n.startsWith('Alex') && b === '🏠 In the room'), 'People: Alex and Pat show "🏠 In the room"', JSON.stringify(b1));
   check(JSON.stringify(await marks()) === '["Sam"]', 'together card: a 🎬 on Sam\'s face only', JSON.stringify(await marks()));
   const lab = await alex.evaluate(() => window.__swmLab?.run?.('people.where').catch?.(() => null) ?? null).catch(() => null);
   if (lab) console.log('  people.where:', typeof lab === 'string' ? lab : JSON.stringify(lab));
@@ -69,7 +69,7 @@ const check = (ok, label, extra = '') => {
   await alex.click('.tab[data-tab="people"]');
   await alex.waitForFunction(() => document.querySelectorAll('#members .person .where-badge').length === 3).catch(() => {});
   const b2 = Object.fromEntries(await badges());
-  check(b2.Sam === '🎬 Filmde' && b2.Pat === '🏠 Odada', 'Turkish: "🎬 Filmde" / "🏠 Odada"', JSON.stringify(b2));
+  check(b2.Sam === '🎬 Film sayfasında' && b2.Pat === '🏠 Odada', 'Turkish: "🎬 Film sayfasında" / "🏠 Odada"', JSON.stringify(b2));
 
   // Sam leaves the film page: nobody is there, the labels go.
   await pat.evaluate(() => window.__ws.Sam.close());
