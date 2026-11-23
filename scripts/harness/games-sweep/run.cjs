@@ -64,6 +64,9 @@ const GAMES = {
   seaSix: { table: 'sea', crew: 5 },
   // PH2: the running tables (the lab's fake friend sits, I press Start; Draw & Guess: I pick a word and draw).
   quizPlay: { table: 'quiz', start: true },
+  // QZ7: the bank's longest questions of the page's language (Test Lab `quiz.long`): each question and its reveal, the
+  // longest question, the longest answers, the longest two-answer one and the longest number question, then the podium.
+  quizLong: { table: 'quiz', start: true, long: true },
   drawPlay: { table: 'draw', start: true, pick: true },
   pokerPlay: { table: 'poker', start: true },
   // LH2: Last Heart with six players (me and five 🤖 friends, Test Lab `poker.compact`), the busiest table.
@@ -104,6 +107,18 @@ const check = (ok, label, extra = '') => {
   if (!ok && process.env.GITHUB_ACTIONS) console.log(`::error title=${path.basename(__dirname)}::${label}${extra ? ` → ${extra}` : ''}`.replace(/\r?\n/g, ' '));
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** QZ7: until the game window stops changing (its scale and its layout the same over three looks). */
+const settle = (page) =>
+  page
+    .waitForFunction(() => {
+      const stage = document.querySelector('#game-stage');
+      const body = stage?.querySelector('.game-stage-body');
+      if (!body) return false;
+      const sig = `${stage.style.getPropertyValue('--fit')}|${body.scrollHeight}|${[...body.querySelectorAll('button, h3, li')].map((e) => Math.round(e.getBoundingClientRect().top)).join(',')}`;
+      window.__qz7 = window.__qz7?.sig === sig ? { sig, n: window.__qz7.n + 1 } : { sig, n: 0 };
+      return window.__qz7.n >= 2;
+    }, null, { timeout: 3000, polling: 120 })
+    .catch(() => {});
 
 /** Measures the open game: inner scrollbars, small text, cut-off controls, page scroll. */
 function measure({ mayScroll, minTarget, whole }) {
@@ -322,6 +337,8 @@ async function windowPasses(page, label, g, phone) {
       for (const game of pick('GAMES', Object.keys(GAMES))) {
         const g = GAMES[game];
         const label = `${size}/${lang}/${game}`;
+        // QZ7: the longest questions are a phone's worst case; a computer or tablet runs them only when named in GAMES.
+        if (g.long && !/^(iphone|pixel|small)/.test(size) && !process.env.GAMES) continue;
         const opened = await run(`games.open.${g.table ?? g.solo}`);
         if (opened.dir !== 'lab') {
           check(false, `${label}: opens`, opened.text);
@@ -399,6 +416,11 @@ async function windowPasses(page, label, g, phone) {
           // the first word offered (the first drawer is the host).
           await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'games.friend'), null, { timeout: 15000 }).catch(() => {});
           await run('games.friend').catch(() => null);
+          // QZ7: the next classic game asks the longest questions (the Start below starts it).
+          if (g.long) {
+            await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'quiz.long'), null, { timeout: 15000 }).catch(() => {});
+            await run('quiz.long').catch(() => null);
+          }
           const started = await page
             .waitForFunction(
               () => {
@@ -555,6 +577,66 @@ async function windowPasses(page, label, g, phone) {
         if (!phone && g.table === 'quiz' && g.start) {
           const lab = await run('quiz.fill').catch((e) => ({ text: String(e) }));
           check(/Quiz fills/.test(lab.text || ''), `${label}: Quiz fills the video's place (quiz.fill)`, lab.text);
+        }
+        // QZ7: every longest question, in its question phase and its reveal, then the podium (ended with `quiz.skip`).
+        if (g.long) {
+          const seen = new Set();
+          const where = () => page.evaluate(() => {
+            const p = document.querySelector('#game-stage .quiz-page');
+            return p ? `${p.dataset.phase}:${p.dataset.kind}:${document.querySelector('#game-stage #quiz-n')?.textContent ?? ''}` : '';
+          });
+          for (let step = 0; step < 20; step++) {
+            const at = await where();
+            const [phase, kind] = at.split(':');
+            // A new screen: let it settle; if the table moved on meanwhile (a reveal's own time ran out), look again.
+            if (!seen.has(at) && step > 0 && phase !== 'over') {
+              await settle(page);
+              if ((await where()) !== at) continue;
+            }
+            if (!seen.has(at) && step > 0 && phase === 'over') {
+              // The result card over the podium (the lobby under it is covered on purpose), then "Settings and scores"
+              // (the podium with the settings and Play again).
+              await page.waitForFunction(() => !!document.querySelector('#game-stage .gr-card .gr-see'), null, { timeout: 5000, polling: 100 }).catch(() => {});
+              await settle(page);
+              const card = await page.evaluate(measure, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24 });
+              await page.screenshot({ path: path.join(SHOTS, `${size}-${lang}-${game}-card.png`) });
+              const inCard = (list) => list.filter((x) => /^\.?(gr-|btn)|\.gr-|"/.test(x) && !/game-setting|game-chip|game-podium|muted\.small/.test(x));
+              check(inCard(card.small).length === 0, `${label} result card: no text under 13 px`, card.small.join(' | '));
+              check(card.scrollers.length === 0, `${label} result card: no scrollbar inside`, card.scrollers.join(' | '));
+              await page.evaluate(() => document.querySelector('#game-stage .gr-card .gr-see')?.click());
+              await page.waitForFunction(() => !document.querySelector('#game-stage .gr-card'), null, { timeout: 5000, polling: 100 }).catch(() => {});
+            }
+            if (!seen.has(at) && step > 0) {
+              if (phase === 'over') await settle(page);
+              const m2 = await page.evaluate(measure, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24 });
+              const tag = `${label} ${phase === 'over' ? 'podium' : `${phase} ${kind === 'guess' ? 'number' : `${kind} answers`}`} (${at.split(':')[2]})`;
+              await page.screenshot({ path: path.join(SHOTS, `${size}-${lang}-${game}-${step}.png`) });
+              if (process.env.PROBE_LONG) console.log(`probe ${at}:`, JSON.stringify(await page.evaluate(process.env.PROBE_LONG).catch((e) => String(e))));
+              check(m2.scrollers.length === 0, `${tag}: no scrollbar inside`, m2.scrollers.join(' | '));
+              check(m2.small.length === 0, `${tag}: no text under 13 px`, m2.small.join(' | '));
+              check(m2.cut.length === 0, `${tag}: nothing cut off`, m2.cut.join(' | '));
+              check(m2.tinyCount === 0, `${tag}: every control is at least ${phone ? 44 : 24} px to hit`, m2.tiny.slice(0, 6).join(' | '));
+              check(m2.covered.length === 0, `${tag}: nothing lies over a control`, m2.covered.join(' | '));
+              // The players stay in sight under a question: at least one row of them, inside the tab.
+              if (phase !== 'over') {
+                const side = await page.evaluate(() => {
+                  const r = document.querySelector('#game-stage .quiz-page .draw-side')?.getBoundingClientRect();
+                  const box = document.querySelector('#game-stage .game-stage-body')?.getBoundingClientRect();
+                  return r && box ? { h: Math.round(r.height), out: Math.round(r.bottom - box.bottom) } : null;
+                });
+                check(!!side && side.h >= 44 && side.out <= 1, `${tag}: the players stay in sight (one row or more)`, JSON.stringify(side));
+              }
+            }
+            seen.add(at);
+            if (phase === 'over') break;
+            await run('quiz.skip').catch(() => null);
+            await page.waitForFunction((at) => {
+              const p = document.querySelector('#game-stage .quiz-page');
+              return p && `${p.dataset.phase}:${p.dataset.kind}:${document.querySelector('#game-stage #quiz-n')?.textContent ?? ''}` !== at;
+            }, at, { timeout: 8000, polling: 100 }).catch(() => {});
+          }
+          const kinds = [...seen].map((a) => a.split(':').slice(0, 2).join(':'));
+          check(['question:4', 'question:2', 'question:guess', 'over:0'].every((k) => kinds.some((x) => x === k || (k === 'over:0' && x.startsWith('over')))), `${label}: the longest questions ran (four and two answers, a number, the podium)`, [...seen].join(' · '));
         }
         // Card GW passes: computers only (phones play full screen); GW_LANGS narrows them (CI: Turkish, the longer texts).
         if (!phone && !g.busy && pick('GW_LANGS', ['en', 'tr']).includes(lang)) await windowPasses(page, label, g, phone);

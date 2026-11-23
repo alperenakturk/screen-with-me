@@ -1,0 +1,1 @@
+- Quiz on a small phone: the longest questions and answers now fit at full size, with readable text, full-size answer buttons and the players still in sight.

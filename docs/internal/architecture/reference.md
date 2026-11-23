@@ -2090,6 +2090,20 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   a gold pill, 🔥 / jokers used 13 px. Test Lab `quiz.fill` (during a game in the video's place: card and column the
   box's full height, else a red line); the games sweep runs it on `quizPlay` (computers and tablets). Five Frames' solo
   legend words are 14 px in a free window (`tabup/tr/word` read 12.8 px at the window's 0.98 scale).
+  **QZ7: Quiz on a small phone (23 Nov 2026).** In a phone's Games tab (360 × 640: the game gets ≈ 360 × 450) the
+  bank's longest question (151 characters in Turkish) or longest answers made the card plus the players taller than the
+  tab, and stage.ts's `refit` shrank the whole game (12.2 px text, 42 px answers). `games/quiz.css` "QZ7": while a game
+  runs, `.draw-main` is a column, the card (`.quiz-main`) keeps its full height and the players (`.draw-side`, a size
+  container `quizside`) take what is left, at least one row; the list (`#quiz-players.quiz-players`) scrolls (a list
+  that grows); a side under 80 px (too short for two rows) shows the players as one row of chips side by side. In a tab under 540 px: question
+  16 px, answers 15 px (28 px letters), 4 px gaps, so the reveal's line under the answers still leaves a row of players.
+  The lobby after a game gets a smaller winner's face and 4 px gaps there. These selectors carry `.quiz-page.draw-page` (one class more than
+  lobby.css's tab rules, which load after quiz.css). The quiz page also carries `data-phase` and `data-kind` (`4`, `2`,
+  `guess`) for harnesses. Test Lab `quiz.long` (lab op `long`, local lab server only): the next classic game asks
+  `longestQuestions(lang)` (quiz-pick.ts: the longest four-answer question, the four-answer question with the longest
+  answers, the longest two-answer one, the longest number question; options in a fixed order) and starts it when I host
+  with two online. Games sweep `quizLong` (CI: games-more, `SIZES=small`, EN + TR) measures each question, its reveal,
+  the result card and the podium after "Settings and scores": 13 px, 44 px, no scroll, nothing covered, players in sight.
   Test Lab `quiz.toEnd` sends a lab `skip` every 350 ms until the game is over; it stops at the first lobby / over the
   page sees (`endings` counter), so a rematch started before its next step is left alone (it used to skip the new
   game's questions too: quiz-click's rematch check failed now and then in CI). quiz-click checks no skip is sent after

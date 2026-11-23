@@ -38,7 +38,7 @@ import {
   type QuizTopic,
 } from '@swm/shared/games/quiz';
 import { quizPoints } from '@swm/shared/games/scoring';
-import { pickQuestions, quizOffer } from '@swm/shared/games/quiz-pick';
+import { longestQuestions, pickQuestions, quizOffer } from '@swm/shared/games/quiz-pick';
 import type { Avatar } from '@swm/shared/protocol';
 import { RateLimiter } from './rate-limit.ts';
 import { GHOST_MS, closeAsGone, closeGhosts, nextGhostCheck, touch, wasGhost } from './ghost.ts';
@@ -122,6 +122,8 @@ interface Saved {
    * tournament goes straight to its finale. */
   labGuess?: boolean;
   labFinale?: boolean;
+  /** Test Lab (QZ7): the next classic game asks the bank's longest questions (the phone layout's worst case). */
+  labLong?: boolean;
 }
 
 const fresh = (): Saved => ({
@@ -335,8 +337,9 @@ export class Quiz extends DurableObject<Env> {
         // Test Lab (DL3b): the current phase ends now, on a local lab server only (`lab.ts`).
         this.lab ||= await labRemembered(this.ctx.storage, this.env);
         if (!this.lab) return this.sendTo(ws, { t: 'error', code: 'lab_off' });
-        if (message.op === 'guess' || message.op === 'finale') {
+        if (message.op === 'guess' || message.op === 'finale' || message.op === 'long') {
           if (message.op === 'guess') this.data.labGuess = true;
+          else if (message.op === 'long') this.data.labLong = true;
           else this.data.labFinale = true;
           await this.save();
           return;
@@ -388,8 +391,10 @@ export class Quiz extends DurableObject<Env> {
         d.rounds = 0;
         d.finale = 0;
         // QZ5: 1–3 of them are closest-guess questions (all of them after the lab's `guess`).
-        d.questions = this.choose(d.count, d.topic, d.labGuess ? d.count : quizGuessCount(d.count));
+        // QZ7: the lab's `long` asks the bank's longest questions instead (the phone layout's worst case).
+        d.questions = d.labLong ? longestQuestions(d.lang) : this.choose(d.count, d.topic, d.labGuess ? d.count : quizGuessCount(d.count));
         d.labGuess = false;
+        d.labLong = false;
         d.index = -1;
         await this.next();
         return;

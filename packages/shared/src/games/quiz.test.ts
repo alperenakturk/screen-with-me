@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { doubledAfter, QUIZ_DOUBLE_GRACE_MS, QUIZ_LEVELS, levelDifficulty, QUIZ_PROTOCOL_VERSION, QUIZ_QUESTIONS, SEEN_CHARS, decodeSeen, encodeSeen, fiftyFifty, parseQuizMessage, roundWinners, tournamentOrder, QUIZ_OFFER, QUIZ_FINALE_QUESTIONS, QUIZ_GUESS_POINTS, guessPoints, parseGuess, quizGuessCount, quizAnswerMs, QUIZ_ROUND_QUESTIONS } from './quiz.ts';
 import { QUIZ_BANK, QUIZ_CATEGORIES, guessValue, isRetired } from './quiz-questions.ts';
-import { pickQuestions, quizOffer, quizPool } from './quiz-pick.ts';
+import { longestQuestions, pickQuestions, quizOffer, quizPool } from './quiz-pick.ts';
 import { questionShape, type QuizEntry } from './quiz-questions.ts';
 import { QUIZ_BANK_7 } from './quiz-questions-7.ts';
 import { QUIZ_BANK_8 } from './quiz-questions-8.ts';
@@ -98,6 +98,17 @@ describe('Quiz', () => {
     expect(spots.size).toBeGreaterThan(1);
   });
 
+  it('QZ7: the lab\'s longest questions: four kinds, the longest of each, the right answer last', () => {
+    for (const lang of ['en', 'tr'] as const) {
+      const qs = longestQuestions(lang);
+      expect(qs.map((q) => (q.guess ? 'guess' : q.options.length))).toEqual([4, 4, 2, 'guess']);
+      const live = QUIZ_BANK.filter((e) => e[lang] && !isRetired(e));
+      const longestQ = Math.max(...live.filter((e) => guessValue(e) === null && e[lang]!.o?.length === 4).map((e) => e[lang]!.q.length));
+      expect(qs[0]!.question.length).toBe(longestQ);
+      for (const q of qs.filter((q) => !q.guess)) expect(q.correct).toBe(q.options.length - 1);
+    }
+  });
+
   it('topics, lengths and recently asked questions', () => {
     const space = pickQuestions('en', 5, Math.random, 'space');
     expect(space).toHaveLength(5);
@@ -134,7 +145,7 @@ describe('Quiz', () => {
     expect(parseQuizMessage(JSON.stringify({ t: 'answer', n: 5, num: 1e13 }))).toBeNull();
     expect(parseQuizMessage('{"t":"answer","n":5,"num":1e999}')).toBeNull();
     expect(parseQuizMessage(JSON.stringify({ t: 'answer', n: 5, text: 'Paris' }))).toBeNull();
-    for (const op of ['skip', 'guess', 'finale']) expect(parseQuizMessage(JSON.stringify({ t: 'lab', op }))).toEqual({ t: 'lab', op });
+    for (const op of ['skip', 'guess', 'finale', 'long']) expect(parseQuizMessage(JSON.stringify({ t: 'lab', op }))).toEqual({ t: 'lab', op });
     expect(parseQuizMessage(JSON.stringify({ t: 'lab', op: 'typed' }))).toBeNull();
     expect(parseQuizMessage(JSON.stringify({ t: 'settings', lang: 'en', topic: 'space', count: 5 }))).toEqual({ t: 'settings', lang: 'en', topic: 'space', count: 5 });
     expect(parseQuizMessage(JSON.stringify({ t: 'settings', topic: 'films', count: 7 }))).toBeNull();

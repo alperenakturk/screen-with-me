@@ -169,3 +169,25 @@ export function quizOffer(lang: QuizLang, random: () => number = Math.random, le
   while (out.length < QUIZ_OFFER && cats.length) out.push(cats.splice(Math.floor(random() * cats.length), 1)[0]!);
   return out;
 }
+
+/**
+ * QZ7 (Test Lab `quiz.long`): the bank's hardest questions to lay out in a language, as one short game: the longest
+ * four-option question, the four-option question with the longest answers, the longest two-option question (its two
+ * answers stand side by side) and the longest closest-guess question. A small phone's Quiz must fit each whole.
+ */
+export function longestQuestions(lang: QuizLang): QuizQuestion[] {
+  const live = QUIZ_BANK.map((entry, id) => ({ entry, id, text: entry[lang] })).filter((r) => r.text && !isRetired(r.entry));
+  const choice = live.filter((r) => guessValue(r.entry) === null && (r.text!.o?.length ?? 0) >= 2);
+  const most = (rows: typeof live, size: (r: (typeof live)[number]) => number) => rows.reduce((best, r) => (size(r) > size(best) ? r : best)).id;
+  const answers = (r: (typeof live)[number]) => (r.text!.o ?? []).reduce((sum, o) => sum + o.length, 0);
+  const four = choice.filter((r) => r.text!.o!.length === 4);
+  const two = choice.filter((r) => r.text!.o!.length === 2);
+  const ids = [
+    most(four, (r) => r.text!.q.length),
+    most(four, answers),
+    most(two, (r) => r.text!.q.length + 2 * Math.max(...r.text!.o!.map((o) => o.length))),
+    most(live.filter((r) => guessValue(r.entry) !== null), (r) => r.text!.q.length),
+  ];
+  // The right answer last of the options: a fixed order, so every run shows the same screen.
+  return [...new Set(ids)].map((id) => toQuestion(id, lang, () => 0));
+}

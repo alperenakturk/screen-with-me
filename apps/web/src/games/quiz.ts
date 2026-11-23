@@ -216,7 +216,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
           <div id="quiz-body" class="quiz-body" aria-live="polite"></div>
         </section>
         <aside class="card draw-side">
-          <ul id="quiz-players" class="draw-players"></ul>
+          <ul id="quiz-players" class="draw-players quiz-players"></ul>
         </aside>
       </div>
       <div id="quiz-flash" hidden></div>
@@ -444,6 +444,9 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
         ),
     );
     app.firstElementChild!.classList.toggle('draw-lobby', s.phase === 'lobby' || s.phase === 'over');
+    // QZ7: the phase and the question's kind for the harnesses (games sweep `quizLong`).
+    (app.firstElementChild as HTMLElement).dataset.phase = s.phase;
+    (app.firstElementChild as HTMLElement).dataset.kind = s.guess ? 'guess' : `${s.options?.length ?? 0}`;
     // A tournament counts its questions per round ("Round 2/4 · Question 1/3").
     const inRound = s.rounds ? ((s.n - 1) % QUIZ_ROUND_QUESTIONS) + 1 : s.n;
     $('#quiz-n').textContent =
@@ -766,6 +769,18 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
       // its five-question finale.
       { id: 'quiz.guess', title: { en: 'Quiz: next game only closest guesses', tr: 'Bilgi yarışması: sonraki oyun sadece en yakın tahmin' }, help: { en: 'Local lab server only: the next classic game this table starts asks only number questions where only the closest guess scores (equally close: 200 / 150 / 100 / 50 by speed).', tr: 'Sadece yerel test sunucusunda: bu masanın başlattığı sonraki klasik oyun yalnızca en yakın tahminin puan aldığı sayı soruları sorar (eşit yakınlarda hıza göre 200 / 150 / 100 / 50).' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : !!state || { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' }, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => send({ t: 'lab', op: 'guess' }) },
       { id: 'quiz.finale', title: { en: 'Quiz: next tournament only the finale', tr: 'Bilgi yarışması: sonraki turnuva sadece final' }, help: { en: 'Local lab server only: the next tournament this table starts skips the topic rounds and plays only its five closest-guess questions (no jokers).', tr: 'Sadece yerel test sunucusunda: bu masanın başlattığı sonraki turnuva konu turlarını atlar, yalnızca beş tahmin sorusunu oynar (jokersiz).' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : !!state || { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' }, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => send({ t: 'lab', op: 'finale' }) },
+      // QZ7 (card hook): the next classic game asks the bank's longest questions of the table's language (the longest
+      // question, the longest answers, the longest two-answer one, the longest number question); started at once when I
+      // host a lobby with two or more online. A small phone must show each whole: 13 px text, 44 px buttons, no scroll.
+      { id: 'quiz.long', title: { en: 'Quiz: play the longest questions', tr: 'Bilgi yarışması: en uzun soruları oyna' }, help: { en: 'Local lab server only: the next classic game asks the four longest questions of the table’s language (the longest question, the longest answers, the longest two-answer one and the longest number question) and starts if you can start it. On a small phone each must fit whole, with no scrolling.', tr: 'Sadece yerel test sunucusunda: bu masanın sonraki klasik oyunu masanın dilindeki en uzun dört soruyu sorar (en uzun soru, en uzun cevaplar, en uzun iki cevaplı soru, en uzun sayı sorusu) ve başlatabiliyorsan başlar. Küçük bir telefonda her biri kaydırmadan bütün sığmalı.' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : !state ? { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' } : state.phase !== 'lobby' && state.phase !== 'over' ? { en: 'only between games', tr: 'sadece oyunlar arasında' } : true, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => {
+        send({ t: 'lab', op: 'long' });
+        const s = state!;
+        if (s.host === me && s.mode !== 'tournament' && s.players.filter((p) => p.online).length >= 2) {
+          send({ t: 'start' });
+          return 'The longest questions start now';
+        }
+        return 'The next classic game asks the longest questions';
+      } },
       // QZ6 (card hook): in the reveal of a closest-guess question, check the points against the rule: only the
       // closest score, equally close ones 200 / 150 / 100 / 50 in their places (by speed), everyone else 0.
       { id: 'quiz.guessPoints', title: { en: 'Quiz: check the closest-guess points', tr: 'Bilgi yarışması: en yakın tahmin puanlarını denetle' }, help: { en: 'In the reveal of a number question: only the closest guess scores; equally close guesses get 200 / 150 / 100 / 50 by speed, the rest 0. 🤖 friends guess round numbers, so type the same number as one to see a tie.', tr: 'Bir sayı sorusunun cevap ekranında: yalnızca en yakın tahmin puan alır; eşit yakın tahminler hıza göre 200 / 150 / 100 / 50, diğerleri 0. 🤖 arkadaşlar yuvarlak sayılar tahmin eder; berabere görmek için biriyle aynı sayıyı yaz.' }, tab: 'games' as const, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, available: () => (!state || state.phase !== 'reveal' || !state.guess || state.value === undefined ? { en: 'only in the reveal of a number question', tr: 'sadece bir sayı sorusunun cevap ekranında' } : true), run: () => {
