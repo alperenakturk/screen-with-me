@@ -76,7 +76,10 @@ Rules for all:
   only page. Every preference or design question is asked **in the Planner's chat** with clickable choices (the
   recommended one first, a short preview of each). Other sessions send the Planner the question as text: question,
   2–4 options (one marked recommended), a short preview each. They never publish Artifacts for the owner.
-- **Sessions and messages (owner, 9–16 Nov 2026):** the Planner opens, archives and gives roles to sessions by itself
+  **An unanswered question stays open (owner, 23 Nov 2026):** never answer it yourself or build on a guess; the Planner
+  asks again at every reply until he answers. Other work goes on.
+- **Sessions and messages (owner, 9–16 Nov 2026):** the Planner opens, archives (**only after its job is done and
+  reported**, never earlier, 23 Nov) and gives roles to sessions by itself
   (any role in the table, e.g. a B2, a Game Studio, a Security pass), without asking the owner. Building sessions run
   only while there is work: lane A (site, server, players, extension) and Game Studio; more when the queue is big, split
   by files so no two touch the same lines. No work = one or none. The Planner tells the owner something **only when he is needed**
@@ -126,8 +129,7 @@ Rules for all:
   Don't list future entries in advance. Never ask him to paste a secret into the chat.
 - **Tell the Planner at once when anything runs out (owner, 4 Nov 2026):** tokens, usage limits, Actions minutes or
   billing, API quotas, disk, anything: every session sends the Planner a `send_message` the moment it sees it.
-- **Skills and tools:** the owner's catalogue `alperenakturk/my-awesome-list` (private, `add_repo`); suggest a fitting
-  skill (which, why, how to run it); list: `docs/internal/tools.md`.
+- **Skills:** the owner's catalogue `alperenakturk/my-awesome-list` (`add_repo`); list `docs/internal/tools.md`.
 - **Owner's planner (22 Nov 2026):** the Planner attaches `alperenakturk/zihnimin-kivrimlari` (+ repos it names) and
   follows its `CLAUDE.md`: owner tasks go into its `Görevler.md`. Never copy his data here.
 
@@ -188,10 +190,9 @@ Each line names its section in `docs/internal/architecture/reference.md` ("ref: 
   of its own (only the overlay iframe and the "Start watching" card); never redirects anyone without asking; no own
   ad-block list, `window.open` wrapper or ad skipping; no film re-broadcasting (`tabCapture`). ref: Extension rules,
   Shell, Resilience to ads, Streaming.
-- **Nothing of ours over the YouTube player** (YouTube's Required Minimum Functionality), except a game frame the user
-  puts there himself, by dragging or by choosing 🪟 (owner, 15 Nov 2026, card GW2). ref: Shorts view, One remote; archive 0.9.97.74 (`overYoutube`).
-- **Only videos go fullscreen** (owner, 17 Nov 2026, GW3): a game's "big" mode is the video's place, chat and voice
-  stay usable; in the Shorts view games are free frames only. When the owner says "tam ekran" for a game, he means this.
+- **The frame belongs to one thing per person** (owner, 23 Nov 2026, card SLOT1; replaces GW2/GW3): a game, camera
+  stage or stream put in the video's frame (or big mode) unloads that person's video; leaving asks "join in?". So nothing
+  of ours covers a playing YouTube player. They open in the frame; free window only on pop-out; Shorts: free frames.
 - **DRM is never bypassed.** ref: §10 Known limits.
 - **Lazy chunks:** load with `loadChunk(() => import('./x.ts'))` and check for null; never chain onto `import()`; a
   chunk that gates privacy (the IP notice) fails closed. ref: Room chunk.
