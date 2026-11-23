@@ -116,6 +116,20 @@ const SCREENS = {
   // Card CAM8: cameras that come on while a video plays open in a free window beside the video (not over it or the rail).
   'camera-arrive': { what: 'Card CAM8: a video plays, then 2 drawn cameras come on: they open in their own window beside the video (over the side panel or below it), never over the picture or the rail; the video keeps playing', room: true, video: true, sizes: ['laptop', 'desktop', 'tablet'], lab: 'cam.arrive', after: () => wait(800), keepLab: false },
   'frame-game': { what: 'A table (Classics) in the video\'s place: on a computer my video is unloaded under it (others keep watching) and its head has ⤢ Bigger (mouse only) and 🪟 Frame; a phone keeps its own layout (the video as a small preview in the head)', room: true, video: true, lab: 'games.open.classics', after: () => wait(1500), keepLab: false },
+  // Card AP1: the browser refused to play with sound, so the video runs muted and offers it in one tap. The Test Lab's
+  // pretend rule stands in for the browser (`player.autoplay refuse-sound`, which takes an argument, hence `after`).
+  'sound-pill': {
+    what: 'A video the browser started muted (no gesture yet): the "🔊 Tap for sound" pill over the playing video, clear of the player\'s own bar',
+    room: true,
+    video: true,
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => window.__swmLab.run('player.autoplay', 'refuse-sound'));
+      await p.evaluate(() => document.querySelector('.debug-fab[aria-expanded="true"]')?.click());
+      await p.waitForFunction(() => !document.getElementById('sound-tap')?.hidden, null, { timeout: 15000 });
+      await wait(900);
+    },
+  },
   // Card EC1: the "Video ended" dialog (autoNext off, a video just ended), opened through the Test Lab over a video file.
   'end-card': { what: 'The "Video ended / ▶ Play next / Close" dialog after a video ended (the next one does not start by itself)', room: true, video: true, lab: 'endcard.show', after: () => wait(600), keepLab: false },
   // Card UI2: the rail's ⋯ with its one "⏩ Speed" row opened into the speed picker (computers: the rail opens at the
@@ -567,7 +581,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/settings|^apps\/web\/src\/ui\/room-more/, ['settings-me', 'settings-view', 'settings-room', 'settings-rules', 'settings-sound', 'settings-about']],
   [/^apps\/web\/src\/ui\/frame-owner/, ['frame-join', 'frame-game']],
   [/^apps\/web\/src\/games\/|^packages\/shared\/src\/games\//, ['games']],
-  [/^apps\/web\/src\/(room\.|ui\/|phone|tablet|i18n)/, ['join', 'room', 'room-video', 'room-cinema']],
+  [/^apps\/web\/src\/(room\.|ui\/|phone|tablet|i18n)/, ['join', 'room', 'room-video', 'room-cinema', 'sound-pill']],
   [/^apps\/web\//, ['room']],
 ];
 let roomSeq = 0;

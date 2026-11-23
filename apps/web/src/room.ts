@@ -512,6 +512,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 </details>
               </div>
             </div>
+            <!-- Card AP1: the browser started the video muted (it refuses sound before a gesture): one tap unmutes. -->
+            <button id="sound-tap" type="button" class="sound-tap" hidden><span data-i18n="soundTap"></span></button>
             <div id="autoplay" class="overlay" hidden>
               <p data-i18n="autoplayBlocked"></p>
               <button type="button" class="btn primary big" data-i18n="startPlayback"></button>
@@ -901,6 +903,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const emptyEl = $('#empty');
   const externalEl = $('#external');
   const autoplayEl = $('#autoplay');
+  const soundTapEl = $('#sound-tap');
   const playerErrorEl = $('#player-error');
   const nowPlayingEl = $('#now-playing');
   const nowTitleEl = $('#now-title');
@@ -1484,6 +1487,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     relaxed: tv !== undefined,
     onAutoplayBlocked: () => {
       autoplayEl.hidden = false;
+      renderWaiting();
+    },
+    // Card AP1: the browser refuses to play with sound before a gesture (a reload, a room joined from an invite link
+    // the person opened without typing a name, the extension coming back from the film): play muted in step with the
+    // room and offer the sound in one tap, instead of stopping everyone's video behind a prompt.
+    // The extension's overlay keeps the old behaviour: the film page's own video is not ours to mute.
+    mutedFallback: !isShell,
+    onAutoplayMuted: (muted) => {
+      soundTapEl.hidden = !muted;
       renderWaiting();
     },
     // Card SRC3-fix1: the video plays after all (late start, or played from the player's own bar): no prompt over it.
@@ -3709,6 +3721,30 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     autoplayEl.hidden = true;
     engine.resume();
   });
+  /**
+   * Card AP1: the browser only lets a page play with sound once the person has done something in it. Every click, tap
+   * and key in the room is that something, so the gesture we already get (the name step, "Join", a button, a chat
+   * line, a key) brings the sound or starts a refused video: nobody has to press a card of ours. A video the room
+   * started muted gets its sound here; while my TV plays the film, the muted player stays muted (only the pill goes).
+   */
+  const sawGesture = (): void => {
+    if (!engine.gesture(!mutedForTv)) return;
+    soundTapEl.hidden = true;
+    autoplayEl.hidden = true;
+    renderWaiting();
+  };
+  for (const type of ['pointerdown', 'keydown'] as const)
+    addEventListener(
+      type,
+      (event) => {
+        // A press on the pill or on the "Start watching" card waits for that button's own click: hiding it under the
+        // finger would drop the release on the video behind it, whose own bar would then pause the film for everyone.
+        if (event.target instanceof Node && (soundTapEl.contains(event.target) || autoplayEl.contains(event.target))) return;
+        sawGesture();
+      },
+      { capture: true, passive: true },
+    );
+  soundTapEl.addEventListener('click', sawGesture);
   // 🐞 Test Lab (card SRC3-fix1): the "Start watching" prompt. No argument: reads it; "block": acts as if the browser
   // had refused to play (the prompt shows, the "Loading the video" note must not); one click on it must play for good.
   debugHooks.register('autoplay', () => ({
@@ -3718,12 +3754,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         tab: 'video',
         available: () => (current ? true : { en: 'no video plays here', tr: 'burada video oynamıyor' }),
         run: (arg?: string) => {
-          const blocked = arg?.trim() === 'block' ? engine.labBlockAutoplay() : null;
+          const want = arg?.trim();
+          // Card AP1: "refuse-sound" / "refuse-all" act as the browser's rule until the next click or key.
+          const blocked =
+            want === 'block' ? engine.labBlockAutoplay() : want === 'refuse-sound' || want === 'refuse-all' ? engine.labRefuseAutoplay(want === 'refuse-all' ? 'all' : 'sound') : null;
           return JSON.stringify({
             ...(blocked !== null ? { blocked } : {}),
             kind: roomState?.item?.media.kind ?? null,
             prompt: !autoplayEl.hidden,
             engineBlocked: engine.isAutoplayBlocked(),
+            // Card AP1: the video plays muted because sound was refused, and the "Tap for sound" pill it shows.
+            engineMuted: engine.isAutoplayMuted(),
+            soundPill: !soundTapEl.hidden,
             loadingNote,
             started: engine.hasStarted(),
             paused: current?.player.isPaused() ?? null,

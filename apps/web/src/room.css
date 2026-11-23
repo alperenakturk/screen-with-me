@@ -1093,6 +1093,45 @@ html:not(.shell) .shell-only {
   gap: 12px;
 }
 
+/* Card AP1: the browser started the video muted (no gesture yet): one tap over the video brings the sound. It sits at
+   the top edge, clear of the player's own control bar at the bottom (which would take the tap). Near-black like our
+   other layers over a video, not the accent purple: white on purple was only just over 4.5:1 over a bright picture,
+   and the 🔊 (a dark glyph in the emoji font) was a smudge on it. */
+.sound-tap {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  z-index: 7;
+  min-height: 36px;
+  padding: 8px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, #000);
+  border-radius: 999px;
+  background: rgb(10 10 16 / 0.88);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.5);
+}
+
+.sound-tap[hidden] {
+  display: none;
+}
+
+.sound-tap:hover {
+  background: var(--accent);
+}
+
+/* A phone: clear of the very top edge of the screen (the browser's own bar and a notch live there). */
+@media (max-width: 700px) {
+  .sound-tap {
+    top: 12px;
+    font-size: 14px;
+  }
+}
+
 .external {
   background: var(--surface);
 }
