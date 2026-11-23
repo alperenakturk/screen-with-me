@@ -54,7 +54,7 @@ for (const family of FAMILIES) {
   });
   fs.writeFileSync(
     path.join(OUT, `${family}.ts`),
-    `// Quiz questions, seventh bank (card WD1): ${family} questions. Facts from Wikidata (CC0), written for Sidelit by\n` +
+    `// Quiz questions, seventh bank (card WD1): ${family} questions. Facts from Wikidata (CC0), written for Seatlit by\n` +
       `// scripts/quiz-import (build.mjs, then a review pass, then emit.mjs). Each line names its Wikidata source.\n` +
       `import type { QuizEntry } from '../quiz-questions.ts';\n\nexport const ${constName(family)}: readonly QuizEntry[] = [\n${lines.join('\n')}\n];\n`,
   );

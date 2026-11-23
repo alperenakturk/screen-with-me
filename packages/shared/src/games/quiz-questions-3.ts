@@ -1,4 +1,4 @@
-// Quiz questions, third bank (QZ2, 🎮 Game Studio 2, 15 Nov 2026): 587 more, written for Sidelit (no copied
+// Quiz questions, third bank (QZ2, 🎮 Game Studio 2, 15 Nov 2026): 587 more, written for Seatlit (no copied
 // question bank), English and Turkish equal. Three new categories (language, body, world), more hard questions in every
 // category, and typed-answer questions (`typed`: `a` lists the accepted answers, the first is shown at the reveal;
 // `matchTyped` forgives case, accents and one typo). Same rules as the other banks: settled facts, no film / series /
@@ -571,7 +571,7 @@ export const QUIZ_BANK_3: readonly QuizEntry[] = [
   {"c":"tech","d":1,"typed":true,"en":{"q":"What is the smallest unit of computer data, a single 0 or 1, called?","a":["Bit"]},"tr":{"q":"Bilgisayardaki en küçük veri birimi olan tek bir 0 ya da 1’e ne denir?","a":["Bit"]}},
   {"c":"tech","d":1,"en":{"q":"Which old counting tool uses beads that slide along rods?","o":["Abacus","Sundial","Astrolabe","Slide rule"]},"tr":{"q":"Teller üzerinde kayan boncuklarla sayı sayılan eski araç hangisidir?","o":["Abaküs","Güneş saati","Usturlap","Hesap cetveli"]}},
   {"c":"tech","d":1,"en":{"q":"A ramp is an example of which simple machine?","o":["Inclined plane","Lever","Pulley","Wheel and axle"]},"tr":{"q":"Rampa hangi basit makineye örnektir?","o":["Eğik düzlem","Kaldıraç","Makara","Çark ve mil"]}},
-  {"c":"tech","d":1,"en":{"q":"Which device copies a paper page into a computer as an image?","o":["Scanner","Printer","Projector","Router"]},"tr":{"q":"Kâğıttaki bir sayfayı bilgisayara görüntü olarak aktaran cihaz hangisidir?","o":["Tarayıcı","Yazıcı","Projeksiyon cihazı","Yönlendirici"]}},
+  {"c":"tech","d":1,"en":{"q":"Which device copies a paper page into a computer as an image?","o":["Scanner","Printer","Projector","Router"]},"tr":{"q":"Kâğıttaki bir sayfayı bilgisayara görüntü olarak aktaran cihaz hangisidir?","o":["Tarayıcı (scanner)","Yazıcı","Projeksiyon cihazı","Yönlendirici"]}},
   {"c":"tech","d":1,"en":{"q":"To “download” a file means to…","o":["Copy it from the internet to your device","Send it from your device to the internet","Delete it","Print it"]},"tr":{"q":"Bir dosyayı “indirmek” ne demektir?","o":["İnternetten cihazına kopyalamak","Cihazından internete göndermek","Silmek","Yazdırmak"]}},
   {"c":"tech","d":1,"en":{"q":"The small pictures you click on a screen to open programs are called…","o":["Icons","Pixels","Cursors","Tabs"]},"tr":{"q":"Ekranda programları açmak için tıkladığın küçük resimlere ne denir?","o":["Simge","Piksel","İmleç","Sekme"]}},
   {"c":"tech","d":2,"typed":true,"en":{"q":"Old filament light bulbs mostly used a thin wire of which metal?","a":["Tungsten","Wolfram"]},"tr":{"q":"Eski akkor ampullerde çoğunlukla hangi metalden ince bir tel kullanılırdı?","a":["Tungsten","Volfram"]}},

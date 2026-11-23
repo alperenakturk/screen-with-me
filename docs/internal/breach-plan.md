@@ -1,6 +1,6 @@
 # Data breach plan (one page)
 
-What to do when personal data of Sidelit users may have leaked, been changed or been lost. Written for the privacy
+What to do when personal data of Seatlit users may have leaked, been changed or been lost. Written for the privacy
 card (H3, `security-review-2.md` §3 E); the privacy policy's "Security and data breaches" section promises the same.
 Not legal advice: check the current rules on kvkk.gov.tr and with the lawyer before the store submission.
 

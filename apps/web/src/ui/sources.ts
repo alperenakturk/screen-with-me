@@ -12,7 +12,7 @@ import type { Picker } from './sources-pop.ts';
  * secret), 📻 radio stations (card SRC3) or the web (a new tab with one general search engine; back in the room a hint says
  * to paste the link). Card SET1 (owner, 22 Nov 2026): the pick lasts for this page only; every room opens with
  * YouTube search (the old remembered `searchSource` key is removed). No in-page browser, no site list, no site filter:
- * Sidelit stays a neutral sync tool. Test Lab: `sources.state` (the source, Vimeo on or off, the last search).
+ * Seatlit stays a neutral sync tool. Test Lab: `sources.state` (the source, Vimeo on or off, the last search).
  *
  * Card SRC2: ⠿ (and the empty room's "🔍 Search a video") opens "What are we watching?", a big grid of tiles with
  * category chips (a lazy chunk, `sources-pop.ts`): source tiles set the search above, action tiles open the feeds, the

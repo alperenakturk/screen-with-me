@@ -157,7 +157,7 @@ async function enterRoom(page, room, name = 'Robin') {
   // ---- This is a bug ----
   await page.click('.lab-bug');
   const text = await page.inputValue('.lab-bug-text');
-  check(text.startsWith(L('Sidelit bug report', 'Sidelit hata raporu (Sidelit bug report)')) && text.includes(site) && text.includes(L('Log, last 2 minutes', 'Kayıt, son 2 dakika')) && text.includes('lab log check') && text.includes(L('Clock difference', 'Saat farkı')), '🐞 This is a bug: versions, state, the log of the last 2 minutes', text.split('\n').slice(0, 4).join(' / '));
+  check(text.startsWith(L('Seatlit bug report', 'Seatlit hata raporu (Seatlit bug report)')) && text.includes(site) && text.includes(L('Log, last 2 minutes', 'Kayıt, son 2 dakika')) && text.includes('lab log check') && text.includes(L('Clock difference', 'Saat farkı')), '🐞 This is a bug: versions, state, the log of the last 2 minutes', text.split('\n').slice(0, 4).join(' / '));
   check(!text.includes(cid), 'the bug text has no browser id');
   await page.click('.lab-bug-copy');
   await page.waitForTimeout(300);

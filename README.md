@@ -1,7 +1,7 @@
-<p align="center"><img src="docs/internal/design/github/banner-en.svg" width="100%" alt="Sidelit: Different screens, same moment."></p>
+<p align="center"><img src="docs/internal/design/github/banner-en.svg" width="100%" alt="Seatlit: Different screens, same moment."></p>
 
 <p align="center">
-  <a href="https://screen-with-me.swm-server.workers.dev"><b>Open Sidelit</b></a> ·
+  <a href="https://screen-with-me.swm-server.workers.dev"><b>Open Seatlit</b></a> ·
   <a href="https://screen-with-me.swm-server.workers.dev/extension.html">Get the extension</a> ·
   <a href="https://screen-with-me.swm-server.workers.dev/help.html?lang=en">Help</a> ·
   <a href="README.tr.md">🇹🇷 Türkçe</a>
@@ -15,7 +15,9 @@
   <img src="https://img.shields.io/badge/Cloudflare-Workers%20%2B%20Durable%20Objects-f38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers + Durable Objects">
 </p>
 
-Sidelit lets friends watch the same video at the same second, each on their own screen. Send a link and everyone is
+_Formerly Sidelit and ScreenWithMe._
+
+Seatlit lets friends watch the same video at the same second, each on their own screen. Send a link and everyone is
 in the room. When someone pauses, seeks or changes the speed, it happens for everyone. Chat, voice, cameras, reactions,
 games and a shared queue sit around the video. It is free, there are no accounts and no ads.
 
@@ -200,4 +202,4 @@ keep their own licences: [third-party-notices.txt](apps/web/public/third-party-n
 - DRM-protected streaming services are not supported yet.
 - The extension is not in the Chrome Web Store yet (manual install, about a minute).
 - The extension works in Chromium-based desktop browsers (Chrome, Edge, Brave, Opera, Vivaldi). The website also opens in Firefox and Safari (rooms with YouTube or video files, chat, games, voice); pages from other sites need a desktop Chromium browser with the extension.
-- Sidelit never hosts or relays video content; it only synchronizes players that each person opens themselves.
+- Seatlit never hosts or relays video content; it only synchronizes players that each person opens themselves.

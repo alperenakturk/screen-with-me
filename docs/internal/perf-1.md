@@ -1,6 +1,6 @@
 # Speed and weight pass 1 (card PERF1, 8 Nov 2026, main at bc4b6ab, 0.9.97.75)
 
-How fast and how heavy Sidelit is before 0.9.98: what was measured, how, and the five wins worth doing, ranked.
+How fast and how heavy Seatlit is before 0.9.98: what was measured, how, and the five wins worth doing, ranked.
 
 **Verdict: fast enough today.**
 - Lighthouse performance is 94–100 everywhere; accessibility and best practices are 100.

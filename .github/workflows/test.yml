@@ -128,7 +128,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Name check (Sidelit)
+      - name: Name check (Seatlit)
         run: node scripts/check-name.mjs
 
       # Card PWA1: the home-screen app's manifest (English, icons and screenshots at their sizes, shortcut, share target).
@@ -613,6 +613,10 @@ jobs:
       # under a table, the Shorts view).
       - name: Frame owner
         run: node scripts/harness/frame-owner/run.cjs http://localhost:8787 http://localhost:5300/video.webm
+
+      # Card UI6b: nothing in the frame (no video, the table or the cameras left) shows the start view, never a dark frame.
+      - name: Empty frame start view
+        run: node scripts/harness/frame-empty/run.cjs http://localhost:8787
 
       - name: Games sweep on a 360 × 640 phone (the Games tab, EN + TR)
         # PH2: every game fits a small phone's Games tab unscaled (13 px text, 44 px targets), running tables included.

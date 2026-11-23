@@ -1,4 +1,4 @@
-// Quiz questions, fourth bank (QZ4, 🎮 Game Studio 2, 19 Nov 2026): about 3500 more, written for Sidelit by subagents to
+// Quiz questions, fourth bank (QZ4, 🎮 Game Studio 2, 19 Nov 2026): about 3500 more, written for Seatlit by subagents to
 // one spec (settled facts, both languages, no film / series / game titles, nothing political, religious or about wars),
 // checked for shape and duplicates. Every entry has a level; new kinds `k` (which came first, odd one out, guess the
 // year) and four new categories (music, myths, inventions, puzzles). One file per category in `quiz-bank-4/`. Ids

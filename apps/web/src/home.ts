@@ -26,7 +26,7 @@ const TEXT = {
     pill: 'Free · no account · no ads',
     slogan1: 'Different screens,',
     slogan2: 'same moment.',
-    iosHint: 'Add Sidelit to your Home Screen: tap Share, then “Add to Home Screen”.',
+    iosHint: 'Add Seatlit to your Home Screen: tap Share, then “Add to Home Screen”.',
     iosHintClose: 'Close',
     sub: 'Watch a video with friends anywhere, in sync. Talk, see each other and play in the same room.',
     create: 'Create room',
@@ -67,7 +67,7 @@ const TEXT = {
     pill: 'Ücretsiz · hesap yok · reklam yok',
     slogan1: 'Ayrı ekranlar,',
     slogan2: 'aynı an.',
-    iosHint: 'Sidelit’i ana ekranına ekle: Paylaş’a dokun, sonra “Ana Ekrana Ekle”yi seç.',
+    iosHint: 'Seatlit’i ana ekranına ekle: Paylaş’a dokun, sonra “Ana Ekrana Ekle”yi seç.',
     iosHintClose: 'Kapat',
     sub: 'Arkadaşlarınla nerede olursanız olun aynı videoyu aynı anda izle. Aynı odada konuş, birbirinizi gör, oyna.',
     create: 'Oda oluştur',
@@ -306,7 +306,7 @@ function placeMascot(app: HTMLElement): void {
 }
 
 /**
- * PWA1: what the installed app was opened for. The "Create room" shortcut (`?new=1`) and a link shared to Sidelit from
+ * PWA1: what the installed app was opened for. The "Create room" shortcut (`?new=1`) and a link shared to Seatlit from
  * another app (the manifest's `share_target`: `share_url`, `share_text`, `share_title`) both go straight to a new room;
  * a shared link starts there as soon as I'm in (room.ts reads `start:<room>` on the first welcome, the same path as a
  * link pasted on the home page). A share without a link just opens the home page. True when it left the page.
@@ -497,7 +497,7 @@ export function renderHome(app: HTMLElement): void {
 
 /**
  * PWA1: once, on iOS Safari only (Android and computers offer installing themselves), a one-line hint at the bottom of
- * the home page: how to add Sidelit to the Home Screen. ✕ closes it for good (`iosHintSeen`); it never shows inside the
+ * the home page: how to add Seatlit to the Home Screen. ✕ closes it for good (`iosHintSeen`); it never shows inside the
  * installed app.
  */
 function iosHint(app: HTMLElement): void {

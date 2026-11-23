@@ -125,7 +125,7 @@ export function fixedBoxes(design: PhotoDesign, n: number): Box[] {
   }
   if (design === 'lanterns') {
     return [
-      { x: 40, y: 30, w: 640, h: 126 }, // room name + "Sidelit remembers…"
+      { x: 40, y: 30, w: 640, h: 126 }, // room name + "Seatlit remembers…"
       { x: 14, y: 786, w: 590, h: 96 }, // the ribbon
       { x: 1350, y: 770, w: 230, h: 120 }, // logo + date stamp
       { x: 740, y: 690, w: 130, h: 110 }, // Glowbeam on the roof
@@ -342,7 +342,7 @@ export function dateStamp(at: number): string {
   return `’${p(d.getFullYear() % 100)} ${p(d.getMonth() + 1)} ${p(d.getDate())}`;
 }
 
-/** The saved file's name: `sidelit-<room-slug>-2026-11-22.png`. */
+/** The saved file's name: `seatlit-<room-slug>-2026-11-22.png`. */
 export function photoFileName(room: string | null, at: number, take = 1): string {
   // Letters and digits joined by single dashes (a loop, not a regex: no slow backtracking on odd names).
   const plain = (room ?? '').slice(0, 80).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').toLowerCase();
@@ -356,5 +356,5 @@ export function photoFileName(room: string | null, at: number, take = 1): string
   const d = new Date(at);
   const p = (x: number) => String(x).padStart(2, '0');
   const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-  return `sidelit-${slug || 'movie-night'}-${day}${take > 1 ? `-${take}` : ''}.png`;
+  return `seatlit-${slug || 'movie-night'}-${day}${take > 1 ? `-${take}` : ''}.png`;
 }

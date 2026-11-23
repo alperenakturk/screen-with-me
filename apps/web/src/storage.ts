@@ -164,7 +164,7 @@ export async function syncStore(): Promise<void> {
 }
 
 /**
- * Card SET1: "Reset this browser's Sidelit data" (the lazy chunk `ui/browser-reset.ts` does the rest). From now on this
+ * Card SET1: "Reset this browser's Seatlit data" (the lazy chunk `ui/browser-reset.ts` does the rest). From now on this
  * page writes nothing (a `pagehide` save would bring a setting back); returns every key this page knows of.
  */
 export function freezeStore(): string[] {

@@ -7,7 +7,7 @@ import type { LabText } from '../debug-lab.ts';
 export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: LabText }> = {
   'app.staleChunk': {
     title: { en: 'A missing chunk after an update', tr: 'Güncellemeden sonra eksik parça' },
-    help: { en: 'Acts as if a chunk failed to load: the "Sidelit was updated" note shows, the room stays. Run again to read it.', tr: 'Bir parça yüklenemedi gibi davranır: "Sidelit güncellendi" notu çıkar, oda kalır. Tekrar çalıştırınca okur.' },
+    help: { en: 'Acts as if a chunk failed to load: the "Seatlit was updated" note shows, the room stays. Run again to read it.', tr: 'Bir parça yüklenemedi gibi davranır: "Seatlit güncellendi" notu çıkar, oda kalır. Tekrar çalıştırınca okur.' },
   },
   'chat.fill': {
     title: { en: 'Chat: add 250 numbered messages (lab server)', tr: 'Sohbet: 250 numaralı mesaj ekle (test sunucusu)' },
@@ -194,8 +194,8 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     help: { en: 'Writes the ⠿ source (YouTube, Vimeo, radio or the web), whether Vimeo search is on at the server, the last search, whether the search box has the focus (on a computer it gets it when an empty room opens; readySkipped: true when a video was loaded or queued, so the keys work at once) (every room opens with YouTube) into the log.', tr: '⠿ kaynağını (YouTube, Vimeo, radyo ya da web), Vimeo aramasının sunucuda açık olup olmadığını, son aramayı, imlecin arama kutusunda olup olmadığını (bilgisayarda boş bir oda açılınca oraya gelir; readySkipped: true ise odada video yüklü ya da sırada vardı, kısayollar hemen çalışır) kayda yazar (her oda YouTube ile açılır).', },
   },
   'settings.resetState': {
-    title: { en: "This browser's Sidelit data", tr: 'Bu tarayıcıdaki Sidelit verisi' },
-    help: { en: 'Writes how many things this site keeps in this browser and their names into the log. After Settings → About → "Reset this browser\'s Sidelit data" only a few new ones are there (e.g. the new browser id).', tr: 'Sitenin bu tarayıcıda tuttuğu kayıtların sayısını ve adlarını kayda yazar. Ayarlar → Hakkında → "Bu tarayıcıdaki Sidelit verilerini sıfırla" sonrasında yalnızca birkaç yeni kayıt olur (ör. yeni tarayıcı kimliği).' },
+    title: { en: "This browser's Seatlit data", tr: 'Bu tarayıcıdaki Seatlit verisi' },
+    help: { en: 'Writes how many things this site keeps in this browser and their names into the log. After Settings → About → "Reset this browser\'s Seatlit data" only a few new ones are there (e.g. the new browser id).', tr: 'Sitenin bu tarayıcıda tuttuğu kayıtların sayısını ve adlarını kayda yazar. Ayarlar → Hakkında → "Bu tarayıcıdaki Seatlit verilerini sıfırla" sonrasında yalnızca birkaç yeni kayıt olur (ör. yeni tarayıcı kimliği).' },
   },
   'sources.picker': {
     title: { en: '"What are we watching?": where it sits and what it shows', tr: '"Ne izliyoruz?": nerede duruyor, ne gösteriyor' },
@@ -279,11 +279,27 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'cam.arrive': {
     title: { en: 'Cameras come on', tr: 'Kameralar açılır' },
-    help: { en: '1–8 drawn cameras come on: the frame when it is empty, else a free window beside the video. "off" = remove.', tr: '1–8 çizilmiş kamera açılır: çerçeve boşsa oraya, değilse videonun yanında ayrı pencereye. "off" = kaldır.' },
+    help: { en: '1–8 drawn cameras come on: the frame when it is empty (no video, no game open), else a free window beside the video or game. "off" = remove.', tr: '1–8 çizilmiş kamera açılır: çerçeve boşsa (video yok, açık oyun yok) oraya, değilse videonun ya da oyunun yanında ayrı pencereye. "off" = kaldır.' },
+  },
+  'cam.rail': {
+    title: { en: 'Rail over cameras in the frame', tr: 'Çerçevedeki kameraların üstünde sütun' },
+    help: { en: 'Cameras in the video\'s place (drawn ones if none): every rail button must be clickable and its windows (emojis, ⋯, games) open above the cameras.', tr: 'Kameralar videonun yerinde (yoksa çizilmiş olanlar): sütunun her düğmesi tıklanabilmeli, açtığı pencereler (emojiler, ⋯, oyunlar) kameraların üstünde açılmalı.' },
+  },
+  'cam.tileMenu': {
+    title: { en: 'Each camera\'s own menu', tr: 'Her kameranın kendi menüsü' },
+    help: { en: 'Cameras in the video\'s place (drawn ones if none): each camera\'s ⋮ must sit on its own tile, uncovered, never on a neighbour\'s; then a friend\'s menu opens (pin, hide for me…).', tr: 'Kameralar videonun yerinde (yoksa çizilmiş olanlar): her kameranın ⋮ düğmesi kendi kutusunda, açıkta olmalı, komşusununkine binmemeli; sonra bir arkadaşın menüsü açılır (sabitle, benden gizle…).' },
+  },
+  'cam.filmFrame': {
+    title: { en: '🖼 on the film page', tr: 'Film sayfasında 🖼' },
+    help: { en: 'Presses the cameras\' 🖼 as on the film page: they must stay in their window and a plain notice says the video\'s place is for the room view only.', tr: 'Kameraların 🖼 düğmesine film sayfasındaymış gibi basar: kameralar pencerelerinde kalmalı ve video yerinin sadece oda görünümünde olduğunu söyleyen sade bir uyarı çıkmalı.' },
   },
   'cam.pip': {
     title: { en: 'Pop out every camera', tr: 'Bütün kameraları dışarı al' },
     help: { en: 'The on-top window must show every camera, not one.', tr: 'Üstte kalan pencere tek kamerayı değil hepsini göstermeli.' },
+  },
+  'voice.camHide': {
+    title: { en: 'My camera survives leaving the page', tr: 'Kameram sayfadan çıkınca kurtulsun' },
+    help: { en: 'As when a phone goes to another app or the notification shade: my camera track ends, then after 2 s (or a number of seconds, 1–30) the page shows again and my camera must come back by itself for everyone.', tr: 'Telefon başka uygulamaya ya da bildirim perdesine geçince olduğu gibi: kameramın izi biter, 2 sn (ya da yazdığın saniye, 1–30) sonra sayfa yeniden görünür ve kameram herkes için kendiliğinden geri gelmeli.' },
   },
   'voice.camPause': {
     title: { en: 'My camera freezes for the others for 6 s', tr: 'Kameram diğerlerinde 6 sn donsun' },

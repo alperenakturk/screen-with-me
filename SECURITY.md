@@ -1,6 +1,6 @@
 # Security policy
 
-Sidelit is a free, account-free tool for watching videos together. It has a website, a browser extension and a
+Seatlit is a free, account-free tool for watching videos together. It has a website, a browser extension and a
 Cloudflare server. This page explains how to report a security or privacy problem in any of them.
 
 ## Reporting a problem

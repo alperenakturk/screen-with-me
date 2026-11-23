@@ -18,7 +18,7 @@ A compliance audit to request a quota extension.
 ## 3. Business model
 **What does your organization do and how is it related to YouTube?**
 
-> Sidelit is a free website (no account, no ads) where small groups of friends watch a video together in sync. A
+> Seatlit is a free website (no account, no ads) where small groups of friends watch a video together in sync. A
 > person creates a room, shares the link, and everyone's player follows the same play, pause and seek. YouTube videos
 > play only in the official embedded YouTube player, with YouTube's own controls and nothing of ours in front of it.
 > We use the YouTube Data API for: (1) search, when a person types words and presses Enter (search.list, then
@@ -33,7 +33,7 @@ A compliance audit to request a quota extension.
 - YouTube partner manager: no. How we learned about the API: the YouTube Data API documentation.
 
 ## 4. API client
-- Name: **Sidelit** (does not contain "YouTube").
+- Name: **Seatlit** (does not contain "YouTube").
 - Primary access URL: https://sidelit.app/
 - Privacy policy: https://sidelit.app/privacy.html · Terms: https://sidelit.app/terms.html
 - Public: **yes, no login.**

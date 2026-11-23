@@ -9,7 +9,7 @@ made by `feed-recap-sketches.mjs`._
 - Entry: Profile menu → "✨ Today's recap" (`#recap-open`, also ⋯ More → ✨). Few people open the Profile menu during
   a film; nothing points there.
 - Look (`ui/recap.ts`): a **phone story card** (400 × 680 on a 1366 laptop) over a dimmed room, progress bars on top,
-  tap left / right. Purple-pink gradients that are not the Sidelit night-gold palette; the room behind is hidden.
+  tap left / right. Purple-pink gradients that are not the Seatlit night-gold palette; the room behind is hidden.
 - It plays **only for the person who pressed it**; nobody else knows it exists.
 - Wording: the title says "Today's recap" although the stats are per session (`SESSION_GAP_MS`, 4 h), not per date;
   "0 videos · 1 people" (plural bug) on a short session.
@@ -20,7 +20,7 @@ made by `feed-recap-sketches.mjs`._
   game's "big" mode uses the same place). Never fullscreen by itself (only videos go fullscreen, CLAUDE.md §7), never
   over the YouTube player: the player is paused and our show replaces it in the box, as a newly opened video would.
   Chat, people and voice stay usable beside it.
-- **Our brand on every scene:** the D1 logo + "Sidelit · Session recap" top-left, the logo's **light cone** sweeping
+- **Our brand on every scene:** the D1 logo + "Seatlit · Session recap" top-left, the logo's **light cone** sweeping
   across each background (the family trait), Glowbeam (`mascot-n1-expressions`) on the opening and closing scene.
 - **Each fact its own cute background** (`session-recap/look-a-scenes.svg`), from the existing facts in
   `@swm/shared/recap` (`chooseFacts`), 5–8 per show, ~5 s each, ~45 s in all:
@@ -166,7 +166,7 @@ Sketch: `session-recap/look-b-filmstrip.svg`.
 
 ### L-C. "Postcards"
 Sketch: `session-recap/look-c-postcards.svg`.
-> Preview: each fact is a postcard with a Sidelit stamp, dealt onto a wooden table one by one, slightly tilted; the last
+> Preview: each fact is a postcard with a Seatlit stamp, dealt onto a wooden table one by one, slightly tilted; the last
 > frame is the whole collage, saved as one image.
 
 - The warmest and the best "Save image" (a collage people can share); busier, and text on tilted cards is harder to read

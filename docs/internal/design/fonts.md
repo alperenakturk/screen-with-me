@@ -13,9 +13,9 @@ How the files were made:
 1. **The site has no font of its own.** The body is `system-ui`, so the look depends on the device: Segoe UI on Windows, SF on a Mac, Roboto on Android. Only the wordmark is ours (`apps/web/public/fonts/bricolage-grotesque-800.woff2`, 22 KB, static 800).
 2. **The home title misses its font.**
    - `home.css` asks for `'Bricolage Grotesque'` (`.hm-slogan` and the "How it works" heading).
-   - The `@font-face` in `styles.css` is named `'Sidelit Wordmark'`.
+   - The `@font-face` in `styles.css` is named `'Seatlit Wordmark'`.
    - So the title quietly falls back to the system font: the "mismatch" between the logo and the title right under it.
-   - A one-line fix either way: use `'Sidelit Wordmark'` in `home.css`, or name the face 'Bricolage Grotesque'.
+   - A one-line fix either way: use `'Seatlit Wordmark'` in `home.css`, or name the face 'Bricolage Grotesque'.
 3. System bold titles next to a quirky grotesque wordmark read as two brands.
 
 ## Candidates
@@ -68,7 +68,7 @@ A missing ₺ only matters if the UI ever shows the lira sign; the browser then 
 ## Recommendation
 - **Default: Bricolage Grotesque for titles + Figtree for everything else.** One family of feeling with the logo, small, and not the overused Inter look.
 - **A "Font" setting** under Settings → Appearance, next to the theme, with five choices:
-  - **Sidelit** (the default pair);
+  - **Seatlit** (the default pair);
   - **Readable** (Atkinson Hyperlegible Next);
   - **Rounded** (Nunito);
   - **Easy reading** (Lexend);
@@ -83,7 +83,7 @@ A missing ₺ only matters if the UI ever shows the lira sign; the browser then 
   - CSP `font-src 'self'` already allows it.
   - **Never** link Google Fonts' CDN: it would send visitors' IPs to Google, and `privacy.html` would have to say so.
 - **CSS:**
-  - Set `--font: 'Sidelit Body', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` on `:root`. The token already exists in `styles.css`; no theme sets it.
+  - Set `--font: 'Seatlit Body', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif` on `:root`. The token already exists in `styles.css`; no theme sets it.
   - Add one `--font-title` used by `.hm-slogan`, headings and dialog titles.
   - `font-display: swap`, and preload only the body file on the room page.
 - **Weights in use:** 400, 500, 600, 700 and 800 (titles). The variable files cover them with no extra downloads.
@@ -106,5 +106,5 @@ A missing ₺ only matters if the UI ever shows the lira sign; the browser then 
 - **D:** Keep the device's own font; only fix the home title so it uses the logo's face.
 
 **Q2. A font choice for users:**
-- **A (recommended):** a "Font" setting with five choices: Sidelit, Readable, Rounded, Easy reading and Device font.
+- **A (recommended):** a "Font" setting with five choices: Seatlit, Readable, Rounded, Easy reading and Device font.
 - **B:** No setting; everyone gets the default.

@@ -8,7 +8,7 @@
 import type { Member, Signal } from './protocol.ts';
 import type { Voice } from './voice.ts';
 import { watchIceBlocked } from './ice-watch.ts';
-import { CAM_CAPTURE, CAM_LEVELS, camGroupLevel, camLevelFor, type LinkState } from './cam-quality.ts';
+import { CAM_CAPTURE, CAM_LEVELS, camGroupLevel, camLevelFor, camNeedsReopen, type LinkState } from './cam-quality.ts';
 
 export interface P2pVoiceOptions {
   /** Bir üyeye bağlantı mesajı yolla (sunucu iletir). */
@@ -239,11 +239,41 @@ export class P2pVoice implements Voice {
     const track = stream.getVideoTracks()[0];
     track?.addEventListener('ended', () => {
       if (!this.joined || this.cam !== stream || this.switching) return;
+      // CAM9e: a phone refuses the camera to a hidden page; `recoverCam()` reopens it when the page shows again.
+      if (typeof document !== 'undefined' && document.hidden) return;
       const now = Date.now();
       if (now - this.camReopenedAt < 5000) return;
       this.camReopenedAt = now;
       void this.switchCam().catch(() => {});
     });
+  }
+
+  /**
+   * CAM9e (owner, 23 Nov 2026): the page is visible again (a phone came back from another app or the notification
+   * shade). If my camera is still meant to be on but its track ended or stays muted, it is opened anew and put back into
+   * every connection in place (`switchCam`: `replaceTrack`, no renegotiation). Resolves with what happened.
+   */
+  async recoverCam(): Promise<'live' | 'reopened' | 'failed'> {
+    const track = this.cam?.getVideoTracks()[0] ?? null;
+    const hidden = typeof document !== 'undefined' && document.hidden;
+    if (!camNeedsReopen({ joined: this.joined, camOn: this.cam !== null, switching: this.switching, hidden, track })) return 'live';
+    this.camReopenedAt = Date.now();
+    try {
+      await this.switchCam();
+    } catch {
+      return 'failed';
+    }
+    const now = this.cam?.getVideoTracks()[0];
+    return now && now.readyState === 'live' && now !== track ? 'reopened' : 'failed';
+  }
+
+  /** 🐞 Test Lab (CAM9e): my camera track ends as when a phone's system takes it while the page is hidden. */
+  labCamLose(): boolean {
+    const track = this.cam?.getVideoTracks()[0];
+    if (!this.joined || !track) return false;
+    // `stop()` fires no 'ended' event, like a page that was hidden when the system ended it: only recoverCam brings it back.
+    track.stop();
+    return true;
   }
 
   /** 🐞 Test Lab: the others get no picture from me for `ms` (as when a phone's camera stalls), then it comes back. */

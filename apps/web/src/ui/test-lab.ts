@@ -1,4 +1,4 @@
-// 🐞 Sidelit Test Lab (card DL, DL1; grows from card 12's test panel). Only loads in a tab where `?debug=1` switched it
+// 🐞 Seatlit Test Lab (card DL, DL1; grows from card 12's test panel). Only loads in a tab where `?debug=1` switched it
 // on (debug-lab.ts); a normal visit never downloads this file. A drawer on the right (on a phone a bottom sheet; in
 // fullscreen on the left, so the rail stays free) with tabs, a command box (Ctrl+K) and "🐞 This is a bug".
 //
@@ -71,7 +71,7 @@ const TEXT = {
     clear: 'Clear',
     bug: '🐞 This is a bug',
     bugTitle: 'Bug report',
-    bugHead: 'Sidelit bug report',
+    bugHead: 'Seatlit bug report',
     bugLog: 'Log, last 2 minutes',
     bugConn: 'Connection test',
     bugNote: 'This is exactly the text that will be copied: versions, the room\'s state, errors and the last 2 minutes of the log. No names, browser ids or chat images.',
@@ -137,7 +137,7 @@ const TEXT = {
     clear: 'Temizle',
     bug: '🐞 Bu bir hata',
     bugTitle: 'Hata raporu',
-    bugHead: 'Sidelit hata raporu (Sidelit bug report)',
+    bugHead: 'Seatlit hata raporu (Seatlit bug report)',
     bugLog: 'Kayıt, son 2 dakika (Log, last 2 minutes)',
     bugConn: 'Bağlantı testi (Connection test)',
     bugNote: 'Kopyalanacak yazı tam olarak bu: sürümler, odanın durumu, hatalar ve kaydın son 2 dakikası. Ad, tarayıcı kimliği ya da sohbet resmi yok.',

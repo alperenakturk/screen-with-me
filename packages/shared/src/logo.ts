@@ -1,4 +1,4 @@
-// The Sidelit logo (D1 "night gold", owner's pick on 3 Nov 2026; spec: docs/internal/design/logo-sidelit.md) and the
+// The Seatlit logo (D1 "night gold", owner's pick on 3 Nov 2026; spec: docs/internal/design/logo-sidelit.md) and the
 // mascot Stub (card NP3; it was N1 "Glowbeam"). The one source of their shapes: the site (live SVG), the extension overlay (SVG in the DOM),
 // the intro animation and scripts/make-icons.mjs (PNG icons + logo.svg). Drawn on a 64×64 grid.
 //

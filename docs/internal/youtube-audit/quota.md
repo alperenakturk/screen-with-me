@@ -36,7 +36,7 @@ The counters live in our Worker (`GET /api/youtube/usage`, plain numbers per day
 units; no words, no addresses, no rooms; 90 days). The owner reads them; the token never goes into the chat or the repo:
 
 ```bash
-curl -s -H "X-Usage-Token: <USAGE_TOKEN, from KeePass, Sidelit folder>" https://sidelit.app/api/youtube/usage
+curl -s -H "X-Usage-Token: <USAGE_TOKEN, from KeePass, Seatlit folder>" https://sidelit.app/api/youtube/usage
 ```
 
 He sends B2 the JSON (it holds only counts). B2 fills this table with the last 30 days and the peak day:

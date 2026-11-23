@@ -18,7 +18,7 @@ all under `html.in-home[data-theme='neon']`, so the room and the other themes do
 
 | Piece | Today | Neon |
 |---|---|---|
-| Wordmark "Sidelit" (header), slogan line "same moment." | coral text | tube letters: core `#ffd3dc` (14.8:1 on `--bg`) with a three-step coral `text-shadow` halo |
+| Wordmark "Seatlit" (header), slogan line "same moment." | coral text | tube letters: core `#ffd3dc` (14.8:1 on `--bg`) with a three-step coral `text-shadow` halo |
 | "Free · no account · no ads" pill | filled tag | outlined tube: coral 1 px edge, outer + inner glow, core-coloured text |
 | Create room | flat coral | the same fill and ink (6.2:1), plus a halo |
 | Join with a code | plain border | coral tube edge, soft glow |

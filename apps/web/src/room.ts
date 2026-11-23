@@ -858,7 +858,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             </div>
           </div>
           <div class="settings-sec" data-sec="about" hidden>
-            <p class="settings-about"><b>Sidelit</b> <span id="settings-version" class="muted"></span></p>
+            <p class="settings-about"><b>Seatlit</b> <span id="settings-version" class="muted"></span></p>
             <p class="muted small" data-i18n="settings.about"></p>
             <ul class="settings-links">
               <li><a id="about-help" href="/help.html" target="_blank" rel="noopener" data-help-link data-i18n="help"></a></li>
@@ -1161,7 +1161,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     settingsDialog.close();
     openFeedbackDialog($('#about-feedback'));
   });
-  // Card SET1: "Reset this browser's Sidelit data" (a lazy chunk): ask, clear what this site keeps here, reload.
+  // Card SET1: "Reset this browser's Seatlit data" (a lazy chunk): ask, clear what this site keeps here, reload.
   const resetChunk = () => loadChunk(() => import('./ui/browser-reset.ts'));
   const resetButton = $<HTMLButtonElement>('#settings-reset');
   resetButton.addEventListener('click', () => void resetChunk().then((m) => m?.askAndReset(resetButton)));
@@ -1260,9 +1260,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     note: (text) => chat.note(text),
     // CAM8 (owner, 23 Nov 2026): cameras that come on go into the frame only when it is empty for me (no video loaded,
     // no game or stream); otherwise they open in a free window beside the video and my video keeps playing.
+    // CAM9b (owner, 23 Nov 2026): a game I have open counts too, even one in its free window (side games never take
+    // the frame): turning a camera on must not fill the frame while I play.
     frameBusy: () => {
       const owner = frameOwner.current();
-      return owner === 'game' || owner === 'stream' || (owner === 'video' && !!current);
+      return owner === 'game' || owner === 'stream' || (owner === 'video' && !!current) || !!document.querySelector('#game-stage:not([hidden])');
     },
     ...safety,
   }, extVoiceModule?.ExtVoice ?? null);
@@ -1639,7 +1641,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // changes for the person; the page only notes it (tests, `/connection`).
     onTransport: (transport) => {
       document.documentElement.dataset.swmTransport = transport;
-      if (transport === 'http') console.info('[Sidelit] WebSocket did not open on this network: using the HTTP fallback');
+      if (transport === 'http') console.info('[Seatlit] WebSocket did not open on this network: using the HTTP fallback');
     },
   });
   const retryButton = el('button', { type: 'button', class: 'btn small-btn primary' }, `⟳ ${t('netHint.retry')}`);
@@ -1663,7 +1665,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   document.body.append(netHint);
   connection.connect();
 
-  // The Sidelit intro (card 6f) while the room gets ready; not again after a reload. Its own small chunk (loaded right
+  // The Seatlit intro (card 6f) while the room gets ready; not again after a reload. Its own small chunk (loaded right
   // after joining, it starts its sound with the picture), so the room page stays within its size budget.
   // Card R7: it starts with the room's first welcome, so someone who waited at the door (R12) sees it once let in
   // instead of it running out behind the waiting screen. The chunk is fetched now so it starts at once.
@@ -2213,14 +2215,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         send({ t: 'ready', ready: true });
         emptyEl.hidden = true;
         externalEl.hidden = true;
-      } else if (roomState) {
-        // Join in: load the room's current video and sync to it (a fresh player, the engine catches up).
-        currentItemId = null;
-        void applyState(roomState);
+      } else {
+        // Card UI6b: with nothing to watch, the classic start view (logo, invite, search a video) comes back at once;
+        // applyState below returns early for "no video → no video", so it would stay hidden and the frame dark.
+        emptyEl.hidden = !!roomState?.item;
+        if (roomState) {
+          // Join in: load the room's current video and sync to it (a fresh player, the engine catches up).
+          currentItemId = null;
+          void applyState(roomState);
+        }
       }
     }
     // CAM8: what I brought in left (my cameras went off) while the room has nothing to watch: the frame is the video's
-    // again at once (as applyState does), so the next video loads here with no "Join in?".
+    // again at once (as applyState does), so the next video loads here with no "Join in?". Card UI6b: a game or a
+    // stream leaving does the same, and the start view shows (above), never a dark, empty frame.
     if (owner === 'none' && roomState && !roomState.item) {
       queueMicrotask(() => frameOwner.current() === 'none' && frameOwner.join());
       return;
@@ -2232,7 +2240,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // camera stage is in my frame (`cam.frame` puts drawn cameras there, `cam.frame off` takes them out).
   debugHooks.register('frame', () => ({
     commands: [
-      { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, cams: !!document.querySelector('#voice-cams.in-frame:not([hidden])'), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none', item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
+      { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, start: !emptyEl.hidden, cams: !!document.querySelector('#voice-cams.in-frame:not([hidden])'), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none', item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
       { id: 'frame.close', tab: 'video', run: () => frameOwner.closeVideo() },
       { id: 'frame.join', tab: 'video', run: () => frameOwner.join() },
     ],
@@ -3272,7 +3280,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const seenShorts: string[] = [];
 
   voice.onSpeak((speak) => seats.speak(speak));
-  // Card GR1: a chunk that is gone after a deploy shows "Sidelit was updated · ↻ Refresh" (main.ts), never a reload.
+  // Card GR1: a chunk that is gone after a deploy shows "Seatlit was updated · ↻ Refresh" (main.ts), never a reload.
   debugHooks.register('app', () => ({
     commands: [
       {
@@ -4647,7 +4655,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   async function shareInvite(button: HTMLButtonElement, idleText: () => string, text: HTMLElement = button): Promise<void> {
     if (canShare) {
       try {
-        await navigator.share({ title: 'Sidelit', text: t('inviteShareText'), url: inviteUrl });
+        await navigator.share({ title: 'Seatlit', text: t('inviteShareText'), url: inviteUrl });
         return;
       } catch (error) {
         // Closed, or shared and then the phone came back here (Android reports that as an abort too): nothing else
@@ -4875,7 +4883,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     input.placeholder = t('roomNameExample');
     $('#room-host-line').hidden = !host;
     drawRoomTitle();
-    baseTitle = `${saved && name ? name : friendlyRoomName(roomId, lang())} · Sidelit`;
+    baseTitle = `${saved && name ? name : friendlyRoomName(roomId, lang())} · Seatlit`;
     drawTabTitle();
     // Ana sayfadaki "Kaydedilen odalar" listesi: sadece sunucudan ayarlar geldikten sonra (önce varsayılan ayarla
     // "kayıtlı değil" sanılıp liste siliniyordu; bağlantı hiç kurulmazsa oda listeden kayboluyordu) ve sadece değişince

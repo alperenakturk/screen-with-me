@@ -1,5 +1,5 @@
 // Quiz questions, sixth bank (QZ6, 22 Nov 2026): more of the shapes the bank had few of, so a game can mix them:
-// where is …, how does … work, what is …, which one …. Written for Sidelit (settled facts, no titles, nothing political),
+// where is …, how does … work, what is …, which one …. Written for Seatlit (settled facts, no titles, nothing political),
 // English and Turkish equal, the right option first. Ids continue after the fifth bank: only ever append.
 import type { QuizEntry } from './quiz-questions.ts';
 

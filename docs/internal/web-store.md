@@ -11,7 +11,7 @@ same bytes for the same commit). Card STORE2 (21 Nov 2026): the live release num
 example `0.9.97.150`); no `1.0.0` is needed for the store.
 
 **Title and summary come from the zip** (manifest, `apps/extension/build.mjs`):
-- Title: `Sidelit – Watch Videos Together in Sync`
+- Title: `Seatlit – Watch Videos Together in Sync`
 - Summary: `A watch party for any site: everyone's video stays in sync, with chat, emoji reactions and voice. Free, no account needed.`
 
 > The repo is public since Nov 2026 but source-available, all rights reserved (card LIC): the texts never say "open
@@ -26,7 +26,7 @@ example `0.9.97.150`); no `1.0.0` is needed for the store.
 ```
 Watch videos together with friends, perfectly in sync.
 
-Create a room on the Sidelit website and share the link. Paste the link of a page with a video into the room: everyone goes to that page, and the extension opens your room around the video (chat, reactions, voice chat, controls). When anyone plays, pauses, seeks or changes the speed, it happens for everyone, and anyone who falls behind quietly catches up.
+Create a room on the Seatlit website and share the link. Paste the link of a page with a video into the room: everyone goes to that page, and the extension opens your room around the video (chat, reactions, voice chat, controls). When anyone plays, pauses, seeks or changes the speed, it happens for everyone, and anyone who falls behind quietly catches up.
 
 HOW IT WORKS
 1. Create a room on the website (no account needed) and share the invite link.
@@ -34,7 +34,7 @@ HOW IT WORKS
 3. The page opens with your room around the video. Press play and you're watching together.
 There are no settings to learn: the extension icon only shows whether the tab is in a room, with one button back to the room.
 
-WHY SIDELIT
+WHY SEATLIT
 • Works with standard HTML5 video players, even inside iframes and in players that load late
 • Tight sync, measured 30–100 ms apart on popular open-source players
 • Wrong video picked up (a trailer or a preview)? Choose the right one with one click
@@ -62,7 +62,7 @@ PRIVATE BY DESIGN
 
 NOTES
 • DRM-protected streaming services are not supported.
-• Sidelit does not host or provide any video. Only watch content you have the right to access.
+• Seatlit does not host or provide any video. Only watch content you have the right to access.
 • Free.
 
 —
@@ -99,7 +99,7 @@ site's real `styles.css`, so keep its markup in step with `room.ts` when the sit
 **Single purpose description:**
 
 ```
-Sidelit has a single purpose: watch parties. It keeps one HTML5 video, in the tab where the user joined a room, playing in sync (play, pause, seek position, playback speed) for everyone in that room. Reactions, short chat messages and voice chat with the people in the room are part of that shared-watching experience.
+Seatlit has a single purpose: watch parties. It keeps one HTML5 video, in the tab where the user joined a room, playing in sync (play, pause, seek position, playback speed) for everyone in that room. Reactions, short chat messages and voice chat with the people in the room are part of that shared-watching experience.
 ```
 
 **Permission justifications:**
@@ -116,7 +116,7 @@ Voice and video chat while watching: on the film page the microphone and camera 
 
 `scripting` (since 0.9.91.20):
 ```
-Used once, right after the extension is installed: the extension's own small bridge script (site-bridge.js, already part of the package) is injected into Sidelit website tabs that were open before the install, so a room page that was waiting for the extension notices it at once instead of asking the user to reload. It is never used on other sites and injects no remote code.
+Used once, right after the extension is installed: the extension's own small bridge script (site-bridge.js, already part of the package) is injected into Seatlit website tabs that were open before the install, so a room page that was waiting for the extension notices it at once instead of asking the user to reload. It is never used on other sites and injects no remote code.
 ```
 
 Short version (card 8, 0.9.93.16; the same two lines are on the extension page, the "Go to the film" card and in the

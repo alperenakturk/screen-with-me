@@ -27,7 +27,7 @@ const assets = join(dist, 'assets');
 // Card KB1 (22 Nov 2026, the Planner's pick A: its own step): the room's one key router (ui/keys.ts, +0.86 kB) loads
 // with the room because it is heard before every other key listener; 149.3 kB with SHW1 and the radio; 149 → 150.
 // Card SET1 (22 Nov 2026): "YouTube search ready when the room opens" (sources.ts `ready`, keys.ts handing the focus
-// to a game) and the About row + lab hook of "Reset this browser's Sidelit data" (the reset itself is a lazy chunk):
+// to a game) and the About row + lab hook of "Reset this browser's Seatlit data" (the reset itself is a lazy chunk):
 // +0.4 kB, 150.0 kB; 150 → 151.
 // Card CAM5 (23 Nov 2026): the cameras' frame and fullscreen, the bar's ⋯ menu, click-to-hide, the camera coming back
 // after a page switch and their lab hooks (the free layout's code went, the pop-out window is a lazy chunk): +0.7 kB,
@@ -48,7 +48,10 @@ const assets = join(dist, 'assets');
 // pill, the room's one gesture listener): +0.2 kB on top of CAM7, 157.2 kB; 157 → 158.
 // CAM8 (cameras that come on open beside a busy frame, off the video, and the `cam.arrive` lab hook): +0.4 kB on
 // top of AP1, 158.1 kB; 158 → 159.
-const BUDGET = { js: 159, css: 38, entryCss: 12 };
+// Card group CAM9 (owner's hand tests, 23 Nov 2026): the rail above the cameras, cameras beside an open game, each
+// camera's own menu (pin, mute for me, hide for me) with one ⋮ per tile, the film page's 🖼 notice, the phone camera
+// coming back when the page shows, and their lab hooks: +1.9 kB on top of main's 158.2 kB, 160.1 kB; 159 → 161.
+const BUDGET = { js: 161, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

@@ -60,7 +60,7 @@ export async function sendFeedback(request: Request, url: URL, env: Env, ipKey: 
       Authorization: `Bearer ${env.FEEDBACK_GITHUB_TOKEN}`,
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'sidelit-feedback',
+      'User-Agent': 'seatlit-feedback',
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(issue),

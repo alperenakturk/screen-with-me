@@ -249,7 +249,7 @@ const constant = (file, name) => Number(new RegExp(`const ${name} = ([\\d_ *]+);
       const abuse = lang === 'en' ? ['"Report"', 'within 72 hours', 'a day after the last person leaves (30 days for a saved room)'] : ['"Bildirim"', '72 saat içinde', 'son kişi çıktıktan bir gün sonra silinir (kayıtlı odada 30 gün)'];
       const missing = abuse.filter((x) => !info.text.includes(x));
       check(nums.empty === 24 && nums.saved === 30 && missing.length === 0, `terms ${lang}: the abuse contact, its answer time and the room's lifetime as the code keeps it`, missing);
-      check(/screenwithme\.app@gmail\.com/.test(info.text) && /Alperen Aktürk/.test(info.text), `terms ${lang}: names who runs Sidelit and the contact address`);
+      check(/screenwithme\.app@gmail\.com/.test(info.text) && /Alperen Aktürk/.test(info.text), `terms ${lang}: names who runs Seatlit and the contact address`);
       check(/13/.test(info.text) && /16/.test(info.text), `terms ${lang}: the same age rule as the privacy policy (13+, a parent under 16)`);
       check(problems.length === 0, `terms ${lang}: no CSP or page errors`, problems);
       await page.setViewportSize({ width: 360, height: 740 });

@@ -1,6 +1,6 @@
 # Costs and free limits (card OPS1)
 
-Sidelit runs for free today: Cloudflare's Workers **Free** plan, YouTube's free API quota and GitHub's free Actions for
+Seatlit runs for free today: Cloudflare's Workers **Free** plan, YouTube's free API quota and GitHub's free Actions for
 a public repository. This page lists every limit we lean on, how close we are, how to read today's usage, and what
 breaks when a limit runs out. Update it when a plan, a limit in the code or our usage changes.
 

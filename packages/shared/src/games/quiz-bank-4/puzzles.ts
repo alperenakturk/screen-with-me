@@ -1,4 +1,4 @@
-// Quiz questions, fourth bank (QZ4, 19 Nov 2026): puzzles. Written for Sidelit; English and Turkish equal.
+// Quiz questions, fourth bank (QZ4, 19 Nov 2026): puzzles. Written for Seatlit; English and Turkish equal.
 import type { QuizEntry } from '../quiz-questions.ts';
 
 export const Q4_PUZZLES: readonly QuizEntry[] = [

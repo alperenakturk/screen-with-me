@@ -1,4 +1,4 @@
-# CLAUDE.md — Sidelit (formerly ScreenWithMe)
+# CLAUDE.md — Seatlit (formerly Sidelit)
 
 **Talk to the owner (Alperen) in Turkish, always, in every session and every reply. Everything written to the repo
 stays English.**
@@ -7,18 +7,18 @@ This file holds the rules and a map, nothing else. **It never records what a rel
 `CHANGELOG.md`, how a feature works goes to `docs/internal/architecture/`. Only the Planner edits this file, and only
 when a rule or the map changes. Hard limit 30 KB (`scripts/check-docs.mjs` in CI).
 
-## 1. What Sidelit is
+## 1. What Seatlit is
 A free, account-free tool for watching a video on any site together with friends, in sync: **website** (YouTube /
 direct video files) + **browser extension** (any HTML5 video on any site, iframes included) + **Cloudflare server**.
 
 - Live: https://screen-with-me.swm-server.workers.dev · Repo: github.com/alperenakturk/screen-with-me (public since
   Nov 2026, source-available, all rights reserved).
-- **Renamed to Sidelit on 3 Nov 2026 (owner, card 6c, 0.9.95).** Logo D1 "night gold" + mascot N1 Glowbeam:
-  `docs/internal/design/logo-sidelit.md`. **Kept on purpose** (nothing a user saved may break): the live address
-  `screen-with-me.swm-server.workers.dev` (until the own domain), the repo name, storage keys, message `source` strings
-  (`screenwithme-site` …), `swm` prefixes, the protocol, the extension id, the publisher e-mail, and session titles
-  made before the rename ("ScreenWithMe · 🧭 Planner", "ScreenWithMe · 🎨 Design") as lookup keys. Anywhere else the
-  product is **Sidelit** (`node scripts/check-name.mjs` in CI).
+- **Renamed to Seatlit on 23 Nov 2026 (owner, card NAME4; Sidelit 3 Nov, card 6c).** Logo D1 "night gold" + mascot
+  N1 Glowbeam: `docs/internal/design/logo-sidelit.md`. **Kept on purpose** (nothing a user saved may break): the live
+  address `screen-with-me.swm-server.workers.dev`, the repo name, storage keys, message `source` strings
+  (`screenwithme-site` …), `swm` prefixes, the protocol, the extension id, the publisher e-mail, old session titles
+  ("ScreenWithMe · 🧭 Planner", "ScreenWithMe · 🎨 Design"), the font id `sidelit`, the KeePass folder `Sidelit`.
+  Anywhere else the product is **Seatlit** (`node scripts/check-name.mjs` in CI).
 
 ## 2. Map: where things live
 

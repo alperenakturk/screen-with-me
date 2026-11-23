@@ -1,7 +1,7 @@
 // Card OFFLINE2: a lazy chunk that fails while our site can't be reached must not reload the page into the browser's
 // error page, also when `navigator.onLine` stays true (Wi-Fi "connected" without internet). The page waits, asks our
 // site again every 10 s. Card GR1: in a room it never reloads by itself. Once the site answers (or when a chunk is really
-// gone after a new version) a calm "Sidelit was updated · ↻ Refresh" note shows, and only its tap reloads, once.
+// gone after a new version) a calm "Seatlit was updated · ↻ Refresh" note shows, and only its tap reloads, once.
 //
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787)
 //   NODE_PATH=$(npm root -g) node scripts/harness/offline-reload/run.cjs [http://localhost:8787]
@@ -64,7 +64,7 @@ const inRoom = (page) => page.evaluate(() => !!document.querySelector('.room') &
       // 2. The site answers again: within one re-check (10 s) the note shows (Chrome keeps the failed import), no reload.
       await page.unroute(`${SITE}/**`);
       const shown = await page.waitForSelector('#update-note', { timeout: 16000 }).then(() => true).catch(() => false);
-      check(shown && loads.length === 0, 'the site answers again: the "Sidelit was updated" note shows, no reload', { loads });
+      check(shown && loads.length === 0, 'the site answers again: the "Seatlit was updated" note shows, no reload', { loads });
       await tapRefresh(page, loads);
       await ctx.close();
     }
@@ -81,7 +81,7 @@ const inRoom = (page) => page.evaluate(() => !!document.querySelector('.room') &
         return n && r && { text: n.textContent, button: n.querySelector('button')?.textContent, inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth };
       });
       check(shown && loads.length === 0, 'a chunk gone after a new version: the note shows, the room stays (no reload)', { loads, note });
-      check(!!note && /updated/.test(note.text) && /Refresh/.test(note.button) && note.inView, 'the note reads "Sidelit was updated · ↻ Refresh", whole on screen', note);
+      check(!!note && /updated/.test(note.text) && /Refresh/.test(note.button) && note.inView, 'the note reads "Seatlit was updated · ↻ Refresh", whole on screen', note);
       check(await page.evaluate(() => document.querySelectorAll('#update-note').length === 1), 'one note, however often a chunk fails');
       await page.unroute(/\/assets\/shortcuts-[\w-]+\.js$/);
       await tapRefresh(page, loads);

@@ -6,7 +6,7 @@ import { load, save } from './storage.ts';
  * choice only sets `data-font` on `<html>`; styles.css maps it to `--font` (text) and `--font-title` (titles). The
  * faces are self-hosted OFL variable fonts (public/fonts, a latin and a latin-ext file each, `unicode-range`), and a
  * browser downloads a face only when a rule uses it, so only the picked font is ever fetched. `device` downloads nothing
- * for the text. The default is `sidelit` (card NP1, owner's font pick A: Bricolage Grotesque titles + Figtree text).
+ * for the text. The default is `seatlit` (card NP1, owner's font pick A: Bricolage Grotesque titles + Figtree text).
  */
 export const FONTS = ['device', 'sidelit', 'poster', 'polished', 'readable', 'rounded', 'easy'] as const;
 export type FontId = (typeof FONTS)[number];
@@ -30,7 +30,7 @@ export function applyFont(id: FontId, { remember = true } = {}): void {
 
 const FONT_NAMES: Record<FontId, { en: string; tr: string }> = {
   device: { en: "the device's font", tr: 'cihazın yazı tipi' },
-  sidelit: { en: 'Sidelit (Bricolage + Figtree)', tr: 'Sidelit (Bricolage + Figtree)' },
+  sidelit: { en: 'Seatlit (Bricolage + Figtree)', tr: 'Seatlit (Bricolage + Figtree)' },
   poster: { en: 'Poster (Fraunces + Manrope)', tr: 'Afiş (Fraunces + Manrope)' },
   polished: { en: 'Polished (Bricolage + Plus Jakarta Sans)', tr: 'Cilalı (Bricolage + Plus Jakarta Sans)' },
   readable: { en: 'Readable (Atkinson Hyperlegible Next)', tr: 'Okunaklı (Atkinson Hyperlegible Next)' },

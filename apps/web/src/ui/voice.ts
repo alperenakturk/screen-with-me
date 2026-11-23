@@ -200,9 +200,22 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     theater: root.querySelector<HTMLElement>('#theater')!,
     wrap: root.querySelector<HTMLElement>('.player-wrap')!,
     onMove: () => dispatchEvent(new Event('swm-layout')),
-    // CAM5 (owner, 23 Nov 2026): a click on a camera hides it, for me only (👁 N or a click on their face brings it
-    // back); the person menu is on the faces in the Together card.
-    onTileClick: (tileEl) => hideCam(tileEl),
+    // CAM9c (owner, 23 Nov 2026): a click on a camera opens its own menu; "Hide for me" there hides it, for me only (👁 N
+    // or a click on their face brings it back); the person menu is on the faces in the Together card.
+    onTileHide: (tileEl) => hideCam(tileEl),
+    tileSound: {
+      muted: (tileEl) => {
+        const member = members.find((m) => m.id === tileEl.dataset.voiceId);
+        if (!member || member.id === myId() || !member.voice || !client.active) return null;
+        return !!sound[personOf(member)]?.m;
+      },
+      toggle: (tileEl) => {
+        const member = members.find((m) => m.id === tileEl.dataset.voiceId);
+        if (!member) return;
+        setSound(member, { m: !sound[personOf(member)]?.m });
+        render();
+      },
+    },
     onShowHidden: () => {
       hiddenCams = new Set();
       save('camHidden', '[]');
@@ -233,6 +246,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     frame: camFrame(),
     // Nor in the Shorts view (free frames only there, the frame slot model's exception).
     canFrame: () => !isShell && !isPhoneLayout() && !document.documentElement.classList.contains('shorts-view'),
+    // CAM9f: on the film page (a computer) 🖼 explains that the cameras go in the video's place only in the room view.
+    filmPage: () => isShell && !isPhoneLayout(),
     frameBusy: () => room.frameBusy?.() ?? false,
     // CAM6: out of the frame, the window keeps clear of "Join in" (room.ts's `#frame-join-btn`).
     avoid: () => document.getElementById('frame-join-btn'),
@@ -629,6 +644,60 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         },
       },
       {
+        // CAM9a: `cam.rail`: with the cameras in the frame (drawn ones if none is there), every rail button is clickable
+        // and the rail (with the windows it opens) lies above the cameras.
+        id: 'cam.rail',
+        tab: 'video',
+        available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),
+        run: async () => {
+          if (!camWindow.inFrame()) camWindow.labFrame(2, renderCams);
+          await new Promise((r) => requestAnimationFrame(r));
+          if (!camWindow.inFrame()) throw labFail({ en: 'the cameras could not take the frame', tr: 'kameralar çerçeveye geçemedi' });
+          const dock = document.getElementById('fs-dock');
+          const buttons = [...(dock?.querySelectorAll<HTMLElement>('button') ?? [])].filter((b) => !b.hidden && b.getBoundingClientRect().width > 0);
+          // Only the cameras count (the Test Lab's own drawer may lie over the rail while this runs).
+          const covered = buttons.filter((b) => {
+            const r = b.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return !!hit && !b.contains(hit) && camsBox.contains(hit);
+          });
+          const above = !!dock && Number(getComputedStyle(dock).zIndex) > Number(getComputedStyle(camsBox).zIndex);
+          if (covered.length || !above) {
+            const ids = covered.map((b) => b.id).join(', ') || '-';
+            throw labFail({ en: `rail blocked: covered ${ids}, rail above the cameras: ${above}`, tr: `sütun engelli: kapalı ${ids}, sütun kameraların üstünde: ${above}` });
+          }
+          return { en: `all ${buttons.length} rail buttons clickable, the rail above the cameras`, tr: `sütunun ${buttons.length} düğmesinin hepsi tıklanabilir, sütun kameraların üstünde` };
+        },
+      },
+      {
+        // CAM9c + CAM9d: `cam.tileMenu`: cameras in the frame (two drawn ones, me in the corner, if none is on screen);
+        // every tile's ⋯ is inside its own tile, uncovered and not overlapping a neighbour's; a friend's menu opens.
+        id: 'cam.tileMenu',
+        tab: 'video',
+        available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),
+        run: async () => {
+          if (!camsBox.querySelector('.cam-tile')) camWindow.labFrame(2, renderCams);
+          await new Promise((r) => requestAnimationFrame(r));
+          const out = camWindow.labTileMenu();
+          if (out.bad.length) throw labFail({ en: `controls clash: ${out.bad.join('; ')}`, tr: `düğmeler çakışıyor: ${out.bad.join('; ')}` });
+          if (!out.items.length) throw labFail({ en: 'the camera menu did not open', tr: 'kamera menüsü açılmadı' });
+          return { en: `${out.tiles} cameras, each ⋮ on its own tile; menu: ${out.items.join(' · ')}`, tr: `${out.tiles} kamera, her ⋮ kendi kutusunda; menü: ${out.items.join(' · ')}` };
+        },
+      },
+      {
+        // CAM9f: `cam.filmFrame`: 🖼 pressed as on the film page: the cameras stay in their window and the plain notice
+        // shows (drawn cameras in the window if none is on screen).
+        id: 'cam.filmFrame',
+        tab: 'video',
+        available: () => (isPhoneLayout() ? { en: 'on a computer', tr: 'bilgisayarda' } : true),
+        run: async () => {
+          if (!camsBox.querySelector('.cam-tile')) camWindow.labGrid(2, renderCams);
+          const out = camWindow.labFilmFrame();
+          if (!out.button || !out.notice || !out.stayedOut) throw labFail({ en: `film page 🖼: ${JSON.stringify(out)}`, tr: `film sayfası 🖼: ${JSON.stringify(out)}` });
+          return { en: `cameras stayed in their window; notice: "${out.notice}"`, tr: `kameralar pencerelerinde kaldı; uyarı: "${out.notice}"` };
+        },
+      },
+      {
         // CAM5 bug c: the picture-in-picture window shows every camera (Chrome's own showed one).
         id: 'cam.pip',
         tab: 'video',
@@ -651,6 +720,23 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
           await switchCamera();
           const label = p2p?.camera?.getVideoTracks()[0]?.label;
           return label ? { en: `camera: ${label}`, tr: `kamera: ${label}` } : { en: 'camera switched', tr: 'kamera değişti' };
+        },
+      },
+      {
+        // CAM9e: `voice.camHide [s]`: as when a phone leaves for another app: my camera track ends (the system took it),
+        // then after s seconds (default 2) the page "shows" again and the camera must come back by itself.
+        id: 'voice.camHide',
+        tab: 'video',
+        where: CAM_ON,
+        available: camReady,
+        run: async (arg?: string) => {
+          const n = Number(arg?.trim());
+          const s = Number.isFinite(n) && arg?.trim() ? Math.min(30, Math.max(1, n)) : 2;
+          if (!p2p?.labCamLose()) throw labFail({ en: 'my camera is not on', tr: 'kameram açık değil' });
+          await new Promise((r) => setTimeout(r, s * 1000));
+          const out = await recoverCam();
+          if (out !== 'reopened') throw labFail({ en: `the camera did not come back (${out})`, tr: `kamera geri gelmedi (${out})` });
+          return { en: `camera lost, back after ${s} s`, tr: `kamera gitti, ${s} sn sonra geri geldi` };
         },
       },
       {
@@ -1286,6 +1372,23 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     }
     render();
   }
+
+  /**
+   * CAM9e (owner, 23 Nov 2026): a phone friend switched apps or pulled down the notification shade and their camera
+   * died for good (the voice came back). When the page shows again, a camera that is meant to be on but lost its track
+   * is opened anew and put back into every connection (`VoiceP2P.recoverCam`).
+   */
+  async function recoverCam(): Promise<'live' | 'reopened' | 'failed'> {
+    if (!p2p || client !== p2p || !client.camEnabled) return 'live';
+    const out = await p2p.recoverCam();
+    if (out !== 'live') render();
+    return out;
+  }
+  const onShown = () => {
+    if (document.visibilityState === 'visible') void recoverCam();
+  };
+  document.addEventListener('visibilitychange', onShown);
+  addEventListener('pageshow', onShown);
 
   /** "🎛 Microphone and camera" on myself: the same check window; while in voice the new devices apply at once. */
   async function changeDevices(): Promise<void> {

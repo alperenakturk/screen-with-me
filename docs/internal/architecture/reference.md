@@ -1,6 +1,6 @@
 # Feature reference (how things work)
 
-Purpose: every technical fact about how Sidelit works: files, protocol messages, constants, storage keys, invariants
+Purpose: every technical fact about how Seatlit works: files, protocol messages, constants, storage keys, invariants
 and the tests that cover them. The bullets below are the "Architecture principles (do not break!)" section of
 `CLAUDE.md` as it stood on `main` at 0.9.97.92, moved here **verbatim** by card DOCS1 (9 Nov 2026). `CLAUDE.md` keeps
 only the rules and a one-line pointer per invariant.
@@ -726,7 +726,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   music or live link" for SoundCloud / Twitch / Kick) or "📻 Radio" on the link box's results (`search.ts` `radio`) → `ui/radio.ts` (lazy, own `TEXT`)
   → `POST /api/radio/search` (words in the body) → `apps/server/src/radio.ts` asks Radio Browser
   (`all.api.radio-browser.info/json/stations/search?name=…&hidebroken=true&order=clickcount`, keyless, `User-Agent:
-  Sidelit/1.0`), cached 1 h per words, `SEARCH_LIMIT`. `packages/shared/src/radio.ts` `parseRadioBrowser` keeps https
+  Seatlit/1.0`), cached 1 h per words, `SEARCH_LIMIT`. `packages/shared/src/radio.ts` `parseRadioBrowser` keeps https
   streams with `lastcheckok`, no HLS, codec MP3 / AAC / AAC+ / OGG / OPUS, deduped, ≤ `RADIO_RESULTS` 20;
   `parseRadioAnswer` checks the answer again in the page. A station is `{kind:'radio', url}` (optional kind, https only,
   `isPublicMedia`; the `load` / `enqueue` title is accepted for it: the station's name, which the server's `withHost`
@@ -906,7 +906,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   blocked; then in memory). Shell mode only if the top frame really is `chrome-extension://` (so another site can't
   read settings with `?shell`).
   An empty value (`save(key, '')`) means "removed": `syncStore` removes such a key instead of writing ''.
-- **"Reset this browser's Sidelit data" (card SET1, owner, 22 Nov 2026):** Settings → About `#settings-reset` → lazy
+- **"Reset this browser's Seatlit data" (card SET1, owner, 22 Nov 2026):** Settings → About `#settings-reset` → lazy
   chunk `ui/browser-reset.ts` (own `TEXT`, `check-game-text.mjs`): `confirmDialog`, then `resetBrowserData()`:
   `storage.ts` `freezeStore()` stops every later write on this page (`save`, `rawSet`, `sessionSave`: a `pagehide`
   save such as `rememberRoom` would bring a key back) and returns the keys it knows; with the extension it asks for
@@ -1366,7 +1366,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   offline page and threw the room away after a Wi-Fi blip); chunks missed offline are fetched again on `online` and the
   page reloads only if one still fails (in Chrome always: it keeps a failed module import for the page's life); harness
   `games-pair` (`OFFLINE_CHUNK=1`, the drops) checks it on the built site. **Never a silent reload in a room (card
-  GR1):** `staleChunk` in main.ts routes every failed chunk; in a room (`/r/<id>`) it shows `#update-note` ("Sidelit was
+  GR1):** `staleChunk` in main.ts routes every failed chunk; in a room (`/r/<id>`) it shows `#update-note` ("Seatlit was
   updated · ↻ Refresh", styles.css, built without any chunk) and reloads only on the tap; elsewhere it is
   `reloadForNewVersion` as before. Harness `scripts/harness/offline-reload` (CI) checks both the gone chunk and the
   network-back path; Test Lab `app.staleChunk` fires a `vite:preloadError`. Voice, streams and watching fail closed when
@@ -1439,7 +1439,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   with an offline context). Site `apps/web/src/sound.ts` `playSound(id)`: one shared AudioContext created only after
   the person touched the page (`userActivation`), a suspended context gets 300 ms then the sound is dropped (never
   queued), a compressor as limiter, fires `swm-sound` (tests). Settings → Ekranım: "Sesler" (`opt:sounds`, default
-  on) + "Ses düzeyi" (`opt:soundVolume`, default 70, a sample plays when the slider is let go); room sounds at half
+  on) + "Ses düzeyi" (`opt:soundVolume`, default 70, a sample plays when the slider is let go; every range slider drops the text box's padding, border and background in `styles.css` so its fill matches the thumb at 0 and 100 %, card UI6a, checked by the settings harness); room sounds at half
   volume while the room's video plays (`setFilmPlaying`); "reduce motion" does not mute. Works on the film page as
   the site is the overlay (iframes have `allow="autoplay"`). **Which events** (others' actions unless said): voice
   join / leave (only while I'm in voice), my voice join / leave, my mic on / off (button or M), push-to-talk press /
@@ -1461,7 +1461,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Back from the film to the room:** "🏠 Odaya dön" in the overlay → the tab goes to `/r/ROOM#back` (the site enters
   without asking the name), the overlay goes away. The **popup** (0.9.83) never navigates the film tab: "🏠 Odayı ayrı
   sekmede aç" switches to an open tab of that room or opens `/r/ROOM#back` in a new tab next to the film. Outside a
-  film tab (0.9.89), if a room is open in another tab the main button is "🏠 Odama dön" (switches to it) and "Sidelit'i
+  film tab (0.9.89), if a room is open in another tab the main button is "🏠 Odama dön" (switches to it) and "Seatlit'i
   aç" is the second button. Test: `scripts/harness/popup/run.cjs` (Playwright, `channel: 'chromium'` loads extensions).
 - **Outdated extension notice (0.9.91.13, `ext-update.ts`):** the site compares the bridge's `data-swm-extension` with
   `/extension-version.json` (written by the extension build); older → a dot on the top bar's "Eklenti" link and a
@@ -2170,6 +2170,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   no three levels in a row, the winner orders), e2e `quiz.mjs` (no `lv`, a hard right answer ≤ 200) and
   `quiz-tournament.mjs` (default `points`, only the host sets trophies; finale 200 / 0 / 0, an exact tie 200 / 150, a
   three-way distance tie 200 / 150 / 100; +900 / +300 / +200). Sources for more questions: `docs/internal/research/quiz-sources.md`.
+  **GC2b Turkish terms (23 Nov 2026, owner: "klasik dörtlü bağlama" read like the instrument):** questions stay
+  Turkish; a term that is ambiguous or best known by its English name gets the English in parentheses ("Dört Taş
+  (Connect 4)", "Tarayıcı (scanner)", "yeşil perde (green screen)"); a gloss on a term the question asks for goes on
+  all four options (never only the right one). Sweep of the games, tech and screen banks + a grep of the rest: 21
+  questions, two mistranslations fixed ("Kabuk bağlar", "Anahtarlar"). `quiz.test.ts` "GC2b" holds the risky terms
+  and the gloss each needs (a new risky term goes into its table).
   **WD1 questions from Wikidata (22 Nov 2026, the owner's pick):** `scripts/quiz-import/` builds the seventh bank
   (`quiz-questions-7.ts`, one file per family in `quiz-bank-7/`) from Wikidata facts (CC0; credited in
   `third-party-notices.txt`). Steps: `queries/*.rq` (one SPARQL query per family; `#BATCH countries` runs one per 15
@@ -2766,7 +2772,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   connection with `replaceTrack` (no renegotiation, the camera never goes off for the others; a phone that can't open
   two cameras gets the old one closed first), while it runs `{t:'voice', …, switching: true}` (optional field,
   `MemberVoice.switching`, the server keeps it only with `cam`) shows "Camera changing…" over that picture; a camera
-  track the system ended is reopened (`watchCam`, ≤ every 5 s). `ui/cam-watch.ts` watches every camera picture (tiles,
+  track the system ended is reopened (`watchCam`, ≤ every 5 s). **Card CAM9e (owner, 23 Nov 2026):** a phone that
+  switches apps or opens the notification shade gets no camera while hidden, so an `ended` heard then waits; when the
+  page shows again (`visibilitychange` / `pageshow`, `ui/voice.ts` `recoverCam`) `VoiceP2P.recoverCam()` reopens a camera
+  meant to be on whose track ended or stays muted (`camNeedsReopen`, `cam-quality.ts`, unit-tested) and puts it back in
+  place (`switchCam`, `replaceTrack`, no renegotiation). Test Lab `voice.camHide [s]` (the track ends, the page "shows"
+  after s s); harness `cam-phone` part 6. `ui/cam-watch.ts` watches every camera picture (tiles,
   the phone's row and sheet): replays a paused one, on `unmute` and `visibilitychange` at once, "Waiting for the
   picture…" (`data-cam-note`, CSS `::after`) after 2 s without a frame, a fresh `srcObject` after 5 s. No camera
   picture is a mirror, my own preview included, front or rear camera (card UX7, owner 22 Nov 2026: I see myself as
@@ -2878,7 +2889,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `camera-pin`, `camera-strip`, `camera-hover`. Room JS budget 146.5 → 149 kB (`size-budget.mjs`, with SRC3: 147.7).
 - **Cameras: three ways, like Meet (card CAM5, owner 23 Nov 2026):** the free layout (every camera its own window, the
   pill, `opt:camView` / `camTiles:*` / `camPill:*`, the person menu's size presets on a computer) is gone; `ui/cam-float.ts`
-  has exactly three places. (1) **In the frame** (`.voice-cams.in-frame`, inside `.player-wrap`, ending left of the rail):
+  has exactly three places. (1) **In the frame** (`.voice-cams.in-frame`, inside `.player-wrap`, ending left of the rail; card CAM9a: the rail and the windows it opens — emojis, ⋯, the games hall — lie above them, `#fs-dock` `z-index` 7 while they are in the frame, Test Lab `cam.rail`, harness `cam-grid` `railOverCams()`):
   the others fill it with `camFill` (no set height), my own tile small in the bottom-right corner over them (`.corner`,
   `SELF_SHARE` 20 % of the frame, 140–300 px, 4:3; not when I'm the only camera, pinned, or ⤢ / ⋯ "Show me big",
   `opt:camSelfBig`). The cameras claim the frame through `ui/cam-frame.ts` (`claim()` / `release()` / `onLost`), the
@@ -2886,13 +2897,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   until that model lands the stand-in announces a `swm-frame` event (`{ owner: 'camera' | null }`) and gives the frame
   back when another owner announces. Default (card CAM8, owner 23 Nov 2026): cameras that come on with none before go
   into the frame only when it is empty for me (`VoiceRoom.frameBusy`, room.ts: false when the owner is `none`, or
-  `video` with no video loaded); with a video (even paused), a table or a stream in my frame they open in the free
+  `video` with no video loaded, and no game is open — card CAM9b: a side game in its free window never takes the frame, but
+  counts; `offVideo()` keeps the window off the game's free window too, harness `cam-grid` `camsBesideGame()`); with a video (even paused), a table or a stream in my frame they open in the free
   window, which `offVideo()` (cam-float.ts) moves off the video and the rail when it lies over them: the column right of
   them, docked to the side panel's width at its foot just above the chat's message box (the Together card's buttons stay
   free), else the strip below (an upright tablet: at the chat's foot too), left or above, shrunk to fit (never under `MIN_WIDTH`; no room
   beside it: it keeps its place); the new place is remembered. My video keeps playing. 🖼 still claims the frame by
   hand as before. The last camera going off releases the frame (and with nothing to watch the frame is the video's again
-  at once, room.ts `frameOwner.onChange`, so the next video loads with no "Join in?"). Not on the film page (the film is the frame there), a phone (its own row) or in the Shorts view (free frames only).
+  at once, room.ts `frameOwner.onChange`, so the next video loads with no "Join in?"). Not on the film page (the film is the frame there; card CAM9f: 🖼 stays on the bar there, `filmPage` in `createCamWindow`, and a
+  press only shows a plain `.cam-notice` for 4 s, `cam.frameRoomOnly`; Test Lab `cam.filmFrame` presses it as on the film
+  page), a phone (its own row) or in the Shorts view (free frames only).
   (2) **Fullscreen**: the bar's ⛶ puts them in the frame and asks fullscreen for `#theater`; ⛶ again or Esc leaves
   fullscreen and they stay in the frame; taking them out of the frame while fullscreen leaves fullscreen. The rail's ⛶
   is unchanged (a playing video fullscreen; the window floats inside it, `.in-fs`). (3) **The window**: the CAM3 / CAM4
@@ -2901,10 +2915,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   rail's; red while off), in / out of the frame (`.cam-frame-btn`, icons `place-stage` / `place-float`), ⛶
   (`.cam-fs-btn`) and ⋯ (`.cam-more` → `.cam-menu`, `role="menu"`: strip / grid, Minimize, back to the default place
   and size — window only; Show me big / in the corner — frame only; Pop out the cameras; show the hidden ones; Esc or a
-  click outside closes it); `＋` shows only while minimized. A still click on a camera hides it for me (`hideCam` in
-  `ui/voice.ts`: someone's → `camHidden`, mine → `opt:hideSelfCam`); a click on a hidden person's face in the Together
-  card brings it back instead of opening the person menu (the person menu stays on the faces; the tile's 🙈 is gone,
-  📌 stays). **Bug a** (owner: "a friend's camera window grows and shrinks by itself near its edges"): a pull whose
+  click outside closes it); `＋` shows only while minimized. **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
+  own ⋮, `.cam-tile-more`, the tile's only control, at its bottom left beside the name — the old bottom-right 📌 / ⤢ lay
+  under my corner tile in the frame) opens that camera's menu (`.cam-tile-menu`, `role="menu"`, `menu-keys.ts`: ↑ ↓,
+  Esc gives the focus back to the ⋮): 📌 pin (two cameras or more, not a strip), ⤢ me big (mine, in the frame), 🔇 mute
+  for me (`tileSound` → the person menu's `voiceSound` mute; friends I hear), 🙈 hide for me (`hideCam` in
+  `ui/voice.ts`: someone's → `camHidden`, mine → `opt:hideSelfCam`); a pinned tile shows a 📌 mark beside its ⋮; CAM7's
+  weak chip sits above them. Test Lab `cam.tileMenu`; harness `cam-grid` `tileMenus()`, `cam-laptop` (real cameras:
+  the menu has Mute / Hide); shot `camera-tile-menu`; a click on a hidden person's face in the Together
+  card brings it back instead of opening the person menu (the person menu stays on the faces). **Bug a** (owner: "a friend's camera window grows and shrinks by itself near its edges"): a pull whose
   button-up was never heard (released over the YouTube frame or outside the window, capture lost on a redraw) stayed
   armed, so plain hovering pulled it; a `pointermove` with `buttons === 0` and `lostpointercapture` now end the pull.
   **Bug b** (a thin dark line inside a tile while the window moved): the window no longer turns see-through while
@@ -3220,7 +3239,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`.rp-count`, `--rp-turn`), "Smile! Cameras stay live", `aria-live` "Photo in 3 / 2 / 1". The click: each camera's
   frame → `createImageBitmap`, one soft flash (≤ 0.8, `.rp-calm` with reduced motion), a short shutter only with room
   sounds on, the print lands (`.rp-print`). Keepsake (`.rp-keep`): design chips redraw the same moment from the same
-  bitmaps, ⬇ Save photo (`toBlob` PNG, `photoFileName` = `sidelit-<room-slug>-<date>[-take].png`), ↗ Share (touch,
+  bitmaps, ⬇ Save photo (`toBlob` PNG, `photoFileName` = `seatlit-<room-slug>-<date>[-take].png`), ↗ Share (touch,
   `navigator.canShare({ files })`), ↻ One more (hidden after take 3). Phone upright: the picker and the keepsake's
   bar go under the video (`.rp-dock` after `.player-wrap`); buttons 44 px. Nothing is uploaded; bitmaps, the canvas
   and the blob live in memory and go with the scene. Test Lab `recap.photo` (local preview with made-up people and
@@ -3260,7 +3279,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `openBlankFilmWindow`, the window's name and shape, outside the chunk) and, once the chunk arrives,
   `openFilmWindow(url, pre)` cuts its opener and sends it to the film (a chunk that fails closes it); no lost click.
   Test Lab `hand.window` (`chunk` loaded, `waits`: a click is waiting).
-  **Film window** (`openFilmWindow`): `window.open('', 'sidelit-film-<hash of the url>', 'popup,width=⅔ availWidth,
+  **Film window** (`openFilmWindow`): `window.open('', 'seatlit-film-<hash of the url>', 'popup,width=⅔ availWidth,
   height=availHeight,left,top')` (phones: a tab), then, when it's our blank window, `opener = null` (the film site
   can't navigate the room tab) and `location = url`; only http(s). Once the opener is cut the room may neither navigate
   nor close that window, nor find it by name again (Chrome refuses: measured), so the handle serves only `closed`
@@ -3467,12 +3486,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the room at 1366 and 1920, help, join, settings and the games hall at 1366, and the plain themes on a Pixel 7;
   `REPORT_ONLY=1` for audits. **Font (card FONT1, Design's
   `docs/internal/design/fonts.md`):** `fonts.ts` (`FONTS` device / sidelit (Bricolage + Figtree) / poster (Fraunces +
-  Manrope) / polished (Bricolage + Plus Jakarta Sans) / readable / rounded / easy, `DEFAULT_FONT` sidelit (card NP1,
+  Manrope) / polished (Bricolage + Plus Jakarta Sans) / readable / rounded / easy, `DEFAULT_FONT` sidelit (the id is kept after the Seatlit rename, card NAME4: it is a saved setting; only its label says Seatlit; card NP1,
   owner's pick A; a page without `data-font` asks for no text font, so the device-font choice downloads nothing), `localStorage` `font`, `applyFont` sets `data-font` on `<html>` (`device` too) from `app.ts` before the
   page is drawn, `fontchange` event); styles.css has one `@font-face` pair per family (latin + latin-ext by
   `unicode-range`, self-hosted OFL variable cuts in `public/fonts/` with their licences, also in
   `third-party-notices.txt`; never a font CDN) and maps `data-font` to `--font` / `--font-title`, so only the picked
-  font is fetched. The home titles use `--font-title` (`'Sidelit Title'`, the variable Bricolage Grotesque: the
+  font is fetched. The home titles use `--font-title` (`'Seatlit Title'`, the variable Bricolage Grotesque: the
   wordmark cut lacks ğ ş ı İ). Setting: ⚙️ My screen `#opt-font` (`ui/settings.ts`); Test Lab `fonts.next`,
   `fonts.<id>` (this page only) and a status line. Saved with `save()`, so the extension's overlay gets it too. Harness
   `scripts/harness/fonts/run.cjs` (CI, `site` job). Card 15e (0.9.97.33): one soft cone, a tidy device row, equal margins (see the Live line). **Stub (card NP3, Design's MASCOT3 `docs/internal/design/mascot-3.md`):** the mascot is
@@ -3506,7 +3525,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   off; `applyState` keeps the room's state but builds no player while away. Owner `none` with an item shows
   `#frame-join` (`.frame-join`, room.css): "The room is watching “X”. Join in?" (`frame.joinIn`, `frame.join`); Join →
   `frameOwner.join()` → `currentItemId = null`, `applyState(roomState)`: a fresh player that the engine syncs to the
-  room's time. `none` with nothing playing goes back to `video` by itself. "⏏ Close the video" (`#dock-close-video` in
+  room's time. `none` with nothing playing goes back to `video` by itself, at once (card UI6b: the `onChange` handler joins in a microtask when the room has no item, and coming back sets `#empty` from `roomState.item` because `applyState` returns early for no video → no video), so the classic start view (`#empty`: mascot, invite, Search a video) shows, never a dark frame. "⏏ Close the video" (`#dock-close-video` in
   the rail's ⋯, `frame.close`, title `frame.closeHint`; shown only while my frame plays a room video that is not a film
   page) → `closeVideo()`; the host's room playback is not changed. **Shorts view (rule 4):** games stay free frames and
   never claim, the stream keeps its window, and entering the view joins in (`renderShorts` → `apply`), so no prompt
@@ -3517,14 +3536,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the Shorts view or on a phone / the film page (`canFrame`); `onLost` puts them back in their window; 🖼 again or the
   last camera leaving releases the frame, and the window, back as a free frame, moves off "Join in" (`avoid` →
   `keepClear`, above the button or below it)). `html[data-frame]` carries the owner for CSS and tests.
-  Lab: `frame.state` (owner, player loaded, prompt shown, `cams`: the camera stage is in my frame, `camsAt`:
+  Lab: `frame.state` (owner, player loaded, prompt shown, `start`: the start view shows, `cams`: the camera stage is in my frame, `camsAt`:
   `frame` / `free` / `none`, item), `frame.close`, `frame.join`; `cam.frame [n|off]` puts drawn cameras into / out of
   the frame; `cam.arrive [n|off]` (CAM8) has drawn cameras come on with no forced place and reports where they went and
   whether the window covers the video or the rail. Harness
   `frame-owner` (two people: Alex's table in the place unloads Alex's video while Sam keeps playing, 🪟 → Join in →
   in sync again, mixed owners, Close the video, the camera stage in the frame (Alex unloaded, Sam playing, Join →
   in sync, cameras out → "Join in?" not covered; CAM8: cameras that come on into an empty frame, beside a playing video
-  or a table without covering it, the video still playing), a YouTube player gone under a table and back after Join).
+  or a table without covering it, the video still playing), a YouTube player gone under a table and back after Join). Harness
+  `frame-empty` (UI6b, games job: an empty room, a table in the place and out again (corner, 🪟) and `frame.close` all
+  end on the start view, no "Join in?").
 - **One remote (0.9.92.8, owner's picks 2A / 3A / 4A changed on https://claude.ai/artifact/LP8aB9RzKFZh3N6sAkEDvG):**
   on a computer (not the film page, phones or the Shorts view) the toolbar under the video is hidden whenever the
   dock is shown in the window (`.dock-window`); the dock is the only remote: 💬 (only in fullscreen or with the side
@@ -3859,7 +3880,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     on the first deploy follows the links from the live pages and chunks; copies every live file the new build lacks
     and every kept file younger than 7 days (`KEEP_DAYS`) from the live site into `dist/assets` (a 200 that is not the
     HTML fallback), and writes the new `assets-kept.json`. Never fails the deploy (a file it can't fetch is a warning
-    and that tab reloads as before). The client part (no silent reload; a "Sidelit was updated · ↻ Refresh" note) is
+    and that tab reloads as before). The client part (no silent reload; a "Seatlit was updated · ↻ Refresh" note) is
     lane A's.
   - Expected: one PR whose code a PR run tested: settle 2 + checks 1 + deploy 4.5 + live e2e ≈ 5 → ≈ 13 min. Three
     PRs merged within 2 min: one run, the PR test jobs on the combination (≈ 10.5, `games` the longest) → ≈ 23 min
