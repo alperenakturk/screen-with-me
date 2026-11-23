@@ -2186,7 +2186,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `fitHeadLabels`: the head goes icons-only when the name would need its own row (no two-row head in the video's
   place); "· started by Robin" cut beside the words says "· Robin" (`data-full` / `data-short` on
   `.game-stage-title-by`, widths measured on a canvas so the text changes only when it must) and keeps the words (QA2);
-  only when even that is cut do the buttons go icons-only, the opener then in full if it fits. Test Lab `quiz.long`; games sweep `quizLong` runs in CI
+  when even that is cut it goes (GN2's first look: words before the opener). Test Lab `quiz.long`; games sweep `quizLong` runs in CI
   at laptop, tabland and tabup (EN + TR, step "Quiz's longest questions" in the game-windows job: games-more is at its 20 min). quiz-guess: the eight fake players' sockets
   join again when one closes or still connects after 3 s, and the reveal table is read once the window has settled.
   (Local runs: start `wrangler dev` with `SWM_LOCAL_UNPACED:1`, as CI does: back-to-back runs otherwise hit the 60 per
@@ -3265,6 +3265,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     to its writer "You deleted a message" (`chat.deletedMine`, QA4) / "Alex (host) deleted Sam's message", not a `.chat-line`, so unread counters skip it) and breaks bubble grouping.
     Test Lab `chat.delete` (deletes my newest message, no question). e2e `chat-delete.mjs`; harness
     `scripts/harness/chat-delete` (CI `site`); shots screen `chat-delete`.
+  - **Switching tables from the hall (card GN2, 23 Nov 2026):** a table game's card in the hall goes through stage.ts
+    `pickTable(kind)`: with no table of mine open it is `openTable`; while a table I opened is open (the one I am at,
+    else the first with `by.id` = me) it asks in `confirmDialog` "You have a {game} table open. Close it and open
+    {next}?" (`hub.switchAsk`, `hub.switchAskText`, `hub.switchYes` "Close and open", `hub.switchNo` "Keep playing").
+    Yes sends `{t:'table', close}` for my table (it ends for everyone, as its "Close table" does: the opener ends a table
+    for the whole room) and then `openTable(kind)` (the new table opens in my frame, SLOT1); no changes nothing. A table
+    someone else opened never asks; side games switch without asking (`openSolo`); the lab's `games.open.<kind>` opens
+    directly. Test Lab `game.switch` (arg: a table kind, Quiz when empty; resolves `opened` / `kept` /
+    `closed-and-opened`). Harness `scripts/harness/game-switch` (CI `games`, EN + TR, Alex and Sam).
   - **A game table in the chat (card GN1, 21 Nov 2026):** a `tables` message with `opened` posts `li.chat-game`
     (`ui/chat.ts` `gameOpened`, a `Line` of kind `game`, local to the tab like activity lines and capped with them, but
     never hidden by "Hide activity"; it counts as unread except for the opener): the game's cover (`games/gallery.ts`
