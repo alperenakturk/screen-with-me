@@ -29,7 +29,9 @@ const assets = join(dist, 'assets');
 // Card SET1 (22 Nov 2026): "YouTube search ready when the room opens" (sources.ts `ready`, keys.ts handing the focus
 // to a game) and the About row + lab hook of "Reset this browser's Sidelit data" (the reset itself is a lazy chunk):
 // +0.4 kB, 150.0 kB; 150 → 151.
-const BUDGET = { js: 151, css: 38, entryCss: 12 };
+// Card EXT9 (23 Nov 2026): following a film that moved (`via`, `onRoomPage`, the update notes) +0.6 kB and who is on
+// the film page (EXT9-3) +0.2 kB, 150.8 → ~151.6 kB; 151 → 152. The "Not the film?" card is a lazy chunk.
+const BUDGET = { js: 152, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
