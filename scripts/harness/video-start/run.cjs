@@ -100,8 +100,15 @@ async function round(browser, label, delays, people, limitMs, waitMs = 15000, af
   const [slow] = await round(browser, 'alone, slow buffer', { ...REAL, bufferMs: 2500 }, 1, 4000);
   check(!!slow?.note && !slow.note.overPlayer, 'a slow start says "Loading the video…", beside the player, not over it', JSON.stringify(slow?.note));
   // A player that never plays: the page builds it anew by itself (STUCK_REBUILD_MS 8 s after the first play).
-  const [rebuilt] = await round(browser, 'alone, a dead player is rebuilt', { ...REAL, deadPlayers: 1 }, 1, 14000, 20000);
+  // CI5 (#685: 14179 ms against a flat 14000): the round's time is mostly the product's own constant (STUCK_REBUILD_MS,
+  // 8 s after the first play) plus the stand-in's delays, so a flat limit left ~0.4 s for the runner. The overall limit
+  // is a loose bound; the parts the product owns are checked on their own: the rebuild comes STUCK_REBUILD_MS after the
+  // play (+1 s), and the rebuilt player starts within the normal "alone, real-world delays" budget (2600 ms).
+  const [rebuilt] = await round(browser, 'alone, a dead player is rebuilt', { ...REAL, deadPlayers: 1 }, 1, 16000, 20000);
   check(rebuilt?.marks?.rebuild !== undefined, 'the dead player was rebuilt by itself', JSON.stringify(rebuilt?.marks));
+  const m = rebuilt?.marks ?? {};
+  check(m.rebuild - m.play <= 8000 + 1000, `the rebuild comes STUCK_REBUILD_MS after the first play (${m.rebuild - m.play} ms)`, JSON.stringify(m));
+  check(m.frame - m.rebuild <= 2600, `the rebuilt player starts within the usual time (${m.frame - m.rebuild} ms)`, JSON.stringify(m));
   // Twice dead: a plain "reload the page" line, never a silent black screen.
   await round(browser, 'alone, the rebuilt player is dead too', { ...REAL, deadPlayers: 2 }, 1, 0, 24000, async (page) => {
     const text = await page.evaluate(() => document.body.innerText);

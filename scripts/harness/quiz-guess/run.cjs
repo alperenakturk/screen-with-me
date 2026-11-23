@@ -68,8 +68,10 @@ async function run(browser, label, options, lang, extra = 0) {
   await page.evaluate(() => document.querySelector('#game-stage .quiz-type-go').click());
   const r = await until(async () => last.phase === 'reveal' && last.value !== undefined && last, 15000);
   check(!!r, `${label}: everyone answered: the reveal comes`);
-  await wait(800);
-  const table = await page.evaluate(() => {
+  // CI5 (flake on #685 and #672: "laptop: the table fits the game window" → inside false, nothing cut): one look 800 ms
+  // after the reveal could land while the window was still fitting the new table. Look until it fits and holds still
+  // (two equal looks), at most 5 s; the checks read the last look.
+  const readTable = () => page.evaluate(() => {
     const list = document.querySelector('#game-stage .quiz-said.quiz-gr');
     if (!list) return null;
     const rows = [...list.querySelectorAll('.quiz-gr-row')].map((row) => ({ cells: [...row.children].map((c) => c.textContent.trim()), right: row.classList.contains('right'), me: row.classList.contains('me') }));
@@ -86,6 +88,15 @@ async function run(browser, label, options, lang, extra = 0) {
     const head = [...list.querySelectorAll('.quiz-gr-head span')].map((s) => s.textContent);
     return { rows, answer: answer?.textContent, answerSize: answer ? parseFloat(getComputedStyle(answer).fontSize) : 0, inside: box.left >= stage.left - 1 && box.right <= stage.right + 1 && lastRow.bottom <= stage.bottom + 1, field: !!document.querySelector('#game-stage .quiz-type:not([hidden])'), scrollers, cut, head };
   });
+  let table = null;
+  let prev = '';
+  await until(async () => {
+    table = await readTable();
+    const key = JSON.stringify(table);
+    const done = !!table && table.inside && table.cut === 0 && key === prev;
+    prev = key;
+    return done;
+  }, 5000);
   const value = r?.value;
   check(!!table && table.rows.length === names.length + 1 && table.rows.every((x) => x.cells.length === 4), `${label}: one row per player, each with name, guess, how far off, points`, JSON.stringify(table?.rows));
   check(!!table && table.answerSize >= 24 && table.answer && table.answer.replace(/[.,\s]/g, '') === String(value).replace(/[.,]/g, ''), `${label}: the right answer stands big on top`, `${table?.answer} (${table?.answerSize}px) vs ${value}`);

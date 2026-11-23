@@ -70,7 +70,8 @@ async function pixel(page, x, y) {
       localStorage.setItem('lang', 'en');
     });
     await page.goto(`${SITE}/r/lb${Math.random().toString(36).slice(2, 7)}#back`);
-    await page.waitForTimeout(1500);
+    // CI5: in the room (its first welcome), not a fixed 1.5 s.
+    await page.waitForFunction(() => document.documentElement.dataset.swmJoined === '1' && !!document.getElementById('media-input'), null, { timeout: 20000 });
     await page.evaluate((link) => {
       const i = document.getElementById('media-input');
       i.value = link;
@@ -85,11 +86,15 @@ async function pixel(page, x, y) {
       await ctx.close();
       continue;
     }
-    await page.waitForTimeout(1200);
+    // CI5 (flake: "Twitch: the picture shows" failed on main 7267f53 and #682, passed on retry): one look 1.2 s after the
+    // frame appeared could land while the embed was still painting or a passing layer covered the middle. Look until
+    // the picture is there (up to 10 s); the check reports the last look.
+    const isPicture = (c) => c.g > 30 && c.g > c.r * 3 && c.g > c.b * 3;
+    let middle;
+    await until(async () => isPicture((middle = await pixel(page, Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)))), 10000);
     const side = await pixel(page, Math.round(box.x + box.width * 0.08), Math.round(box.y + box.height / 2));
-    const middle = await pixel(page, Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2));
     // (The fake never plays, so "Start watching" may dim it: green over red / blue is enough.)
-    check(middle.g > 30 && middle.g > middle.r * 3 && middle.g > middle.b * 3, `${source.name}: the picture shows`, JSON.stringify(middle));
+    check(isPicture(middle), `${source.name}: the picture shows`, JSON.stringify(middle));
     check(side.r < 60 && side.g < 60 && side.b < 60, `${source.name}: the side bar beside the picture is dark, not white`, JSON.stringify(side));
     // The command is offered once the player is built (a fake that never says "ready" takes the 8 s fallback).
     const lab = await until(async () => {
