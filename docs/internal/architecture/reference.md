@@ -867,7 +867,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `role="alertdialog"`; `danger: true` (card GC2a, 23 Nov 2026: owner thrown out of Quiz by mashed keys, Tab had
   reached "Leave table" and the confirm opened on its yes) → opens on Cancel, Enter outside a button answers nothing,
   a held (auto-repeat) Enter / Space presses nothing: used by the games' Leave table / Close table (`stage.ts` `sure`),
-  the hall's switch (`pickTable`) and Classics' end-match ask (`match.ts`)). The rarer ones live in the lazy chunk `ui/confirm-more.ts` (its own EN / TR `TEXT`;
+  the hall's switch (`pickTable`) and Classics' end-match ask (`match.ts`)). **Phone back (card UI6c):** in the phone layout the dialog pushes a history entry of its own
+  (`history.state.swmConfirm` = its id) and the back button answers no; a button answer gives the entry back
+  (`history.back()`) and resolves after that `popstate` (≤ 400 ms), so code that navigates after a yes never races it;
+  `phone-room.ts`'s sheet keeps itself when the state after a `popstate` is still its own (`phSheet`). Harness
+  `confirm-back` (site job: GN2's "Close it and open …?" on an iPhone, EN + TR: a Cancel-type button, back / Esc / no
+  close it and stay in the room, over the People sheet back closes only the question). The rarer ones live in the lazy chunk `ui/confirm-more.ts` (its own EN / TR `TEXT`;
   `confirm.ts` exports thin wrappers that load it): `noticeDialog(title)` replaces `alert()` (chat image / custom emoji
   errors); `copyTextDialog(title, text)` replaces `prompt()` (invite link when the clipboard is refused: a selected
   read-only field); `kickDialog(name)` = "Remove {name} from the room?" + what happens, used by the People tab and the
