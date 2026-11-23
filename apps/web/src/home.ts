@@ -588,7 +588,7 @@ function savedRow(app: HTMLElement, room: SavedRoom): HTMLElement {
   const remove = el('button', { type: 'button', class: 'icon-btn', title: t('remove'), 'aria-label': t('remove') }, '✕');
   remove.addEventListener('click', async () => {
     if (room.mine) {
-      const yes = await confirmDialog({ icon: '🗑️', title: t('unsaveHostTitle', { name: room.name }), text: t('unsaveHostConfirm', { name: room.name }), yes: t('unsaveHostYes') });
+      const yes = await confirmDialog({ icon: '🗑️', title: t('unsaveHostTitle', { name: room.name }), text: t('unsaveHostConfirm', { name: room.name }), yes: t('unsaveHostYes'), danger: true });
       if (!yes) return;
       const cid = load('cid');
       await fetch(`/api/rooms/${room.id}/unsave`, { method: 'POST', body: JSON.stringify({ cid }) }).catch(() => null);

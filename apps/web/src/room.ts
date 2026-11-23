@@ -1282,7 +1282,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   /** Hand the host role to someone (0.9.93.2): asked first, it can't be taken back. */
   async function askMakeHost(member: Member): Promise<void> {
-    const yes = await confirmDialog({ icon: '👑', title: t('makeHostTitle', { name: member.name }), text: t('makeHostText'), yes: t('makeHost') });
+    const yes = await confirmDialog({ icon: '👑', title: t('makeHostTitle', { name: member.name }), text: t('makeHostText'), yes: t('makeHost'), danger: true });
     if (yes) send({ t: 'make-host', id: member.id });
   }
   const live = createLive(app, send, () => myId, isShell, () => amHost());
@@ -5189,7 +5189,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     send({ t: 'settings', feedHostOnly: (event.target as HTMLInputElement).checked });
   });
   $('#opt-clear-stickers').addEventListener('click', () => {
-    void confirmDialog({ icon: '🖼️', title: t('settings.clearStickers'), text: t('settings.clearStickers.confirm'), yes: t('settings.clearStickers.btn') }).then((yes) => {
+    void confirmDialog({ icon: '🖼️', title: t('settings.clearStickers'), text: t('settings.clearStickers.confirm'), yes: t('settings.clearStickers.btn'), danger: true }).then((yes) => {
       if (yes) send({ t: 'sticker-clear' });
     });
   });
@@ -5208,7 +5208,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     send({ t: 'settings', saved: true, name });
   });
   $('#save-off').addEventListener('click', () => {
-    void confirmDialog({ icon: '🗑️', title: t('saveOffTitle'), text: t('saveOffConfirm'), yes: t('saveOffYes') }).then((yes) => yes && send({ t: 'settings', saved: false }));
+    void confirmDialog({ icon: '🗑️', title: t('saveOffTitle'), text: t('saveOffConfirm'), yes: t('saveOffYes'), danger: true }).then((yes) => yes && send({ t: 'settings', saved: false }));
   });
   $<HTMLInputElement>('#opt-autonext').addEventListener('change', (event) => {
     send({ t: 'settings', autoNext: (event.target as HTMLInputElement).checked });

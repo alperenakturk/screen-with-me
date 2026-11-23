@@ -77,17 +77,17 @@ const check = (ok, label, extra = '') => {
     const d = document.querySelector('.confirm-dialog');
     if (!d) return null;
     const r = d.getBoundingClientRect();
-    const yes = d.querySelector('[data-confirm="yes"]');
+    const no = d.querySelector('[data-confirm="no"]');
     return {
       title: d.querySelector('h3')?.textContent ?? '',
       text: d.querySelector('p')?.textContent ?? '',
       centred: Math.abs(r.left + r.width / 2 - innerWidth / 2) < 4 && Math.abs(r.top + r.height / 2 - innerHeight / 2) < 4,
-      focus: document.activeElement === yes,
+      focus: document.activeElement === no,
       tall: Math.min(...[...d.querySelectorAll('button')].map((b) => b.getBoundingClientRect().height)),
     };
   });
   check(!!asked && /Remove Sam from the room\?/.test(asked.title) && /Sam leaves the room right away/.test(asked.text), 'UX7: kick asks in our own dialog and names the person', JSON.stringify(asked));
-  check(!!asked && asked.centred && asked.focus && asked.tall >= 24, 'UX7: the dialog is centred, its "Remove" is focused, buttons ≥ 24 px', JSON.stringify(asked));
+  check(!!asked && asked.centred && asked.focus && asked.tall >= 24, 'UX7: the dialog is centred, its Cancel is focused (UI6e: a destructive question opens on Cancel), buttons ≥ 24 px', JSON.stringify(asked));
   await host.keyboard.press('Tab');
   await host.keyboard.press('Tab');
   await host.keyboard.press('Tab');
@@ -97,14 +97,17 @@ const check = (ok, label, extra = '') => {
   check(await host.evaluate(() => !document.querySelector('.confirm-dialog')) && (await friend.evaluate(() => document.getElementById('kicked').hidden)), 'UX7: Esc closes it and Sam stays');
   await kickButton();
   await host.waitForSelector('.confirm-dialog', { timeout: 4000 }).catch(() => {});
-  await host.click('.confirm-dialog h3'); // focus off the buttons: Enter still answers yes
+  // UI6e: focus off the buttons, Enter answers nothing on a destructive question; "Remove" itself removes.
+  await host.click('.confirm-dialog h3');
   await host.keyboard.press('Enter');
+  check(await host.evaluate(() => !!document.querySelector('.confirm-dialog')), 'UI6e: Enter outside the buttons does not remove Sam');
+  await host.click('.confirm-dialog [data-confirm="yes"]');
   await friend.waitForSelector('#kicked:not([hidden])', { timeout: 8000 }).catch(() => {});
   const gone = await friend.evaluate(() => {
     const k = document.getElementById('kicked');
     return { shown: !k.hidden, title: k.querySelector('h2')?.textContent ?? '' };
   });
-  check(gone.shown && /You were removed/.test(gone.title), "UX7: Enter removes Sam; Sam's own screen says so in the site's style", JSON.stringify(gone));
+  check(gone.shown && /You were removed/.test(gone.title), "UX7: Remove removes Sam; Sam's own screen says so in the site's style", JSON.stringify(gone));
   check(native === 0, 'UX7: no native browser dialog anywhere', String(native));
   await friend.goto(`${SITE}/`);
   await friend.waitForTimeout(1500);
