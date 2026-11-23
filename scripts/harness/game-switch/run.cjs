@@ -37,7 +37,8 @@ async function person(browser, room, name, lang) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${SITE}/r/${room}?debug=1#back`);
   await page.waitForFunction(() => !!window.__swmLab && !!document.querySelector('#game-btn'), null, { timeout: 20000 });
-  await wait(1500);
+  // The room's games commands are there once the game window's code has loaded.
+  await page.waitForFunction(() => window.__swmLab.list().some((c) => c.id === 'game.switch'), null, { timeout: 20000 });
   return { ctx, page, errors };
 }
 /** Opens the games hall and presses a table game's card (`data-kind`) or a side game's (`data-solo`). */
@@ -84,6 +85,8 @@ const shown = (page) => page.evaluate(() => {
     check(!!asked && asked.buttons.includes(lang === 'en' ? 'Keep playing' : 'Oynamaya devam') && asked.buttons.includes(lang === 'en' ? 'Close and open' : 'Kapat ve aç'), `${L}: Keep playing and Close and open`, asked);
     // Keep playing: nothing changes.
     await answer(alex.page, false);
+    await until(async () => !(await dialog(alex.page)), 5000);
+    // wait-ok: a check that nothing changes for a while (no table closes, no Quiz opens)
     await wait(1500);
     check((await shown(alex.page)) === 'sea', `${L}: Keep playing keeps Sea Battle open`, await shown(alex.page));
     // Again, Close and open: Quiz opens for Alex, Sea Battle is gone for both.
@@ -110,11 +113,12 @@ const shown = (page) => page.evaluate(() => {
     check(!!(await until(async () => (await shown(alex.page)) === 'draw')), `${L}: Draw & Guess opens after game.switch`, await shown(alex.page));
     // Sam picks a table game: the Draw & Guess table is Alex's, not Sam's, so nobody asks Sam.
     await pick(sam.page, '[data-kind="poker"]');
-    await wait(1500);
+    // Sam's new table opens (or a dialog would have come first).
+    await until(async () => (await dialog(sam.page)) || (await sam.page.evaluate(() => !!document.querySelector('#game-stage:not([hidden]) .pk-lobby, #game-stage:not([hidden]) .pk-table'))));
     check(!(await dialog(sam.page)), `${L}: someone else's table never asks`);
     // A side game switches without asking (Alex leaves the table for Snack Bar).
     await pick(alex.page, '[data-solo="snack"]');
-    await wait(1200);
+    await until(async () => (await dialog(alex.page)) || (await alex.page.evaluate(() => !document.querySelector('#game-stage .draw-page') && !!document.querySelector('#game-stage:not([hidden]) .game-fit > *'))));
     check(!(await dialog(alex.page)), `${L}: a side game switches without asking`);
     check(alex.errors.length === 0 && sam.errors.length === 0, `${L}: no page errors`, [...alex.errors, ...sam.errors].slice(0, 2).join('; '));
     await alex.ctx.close();
