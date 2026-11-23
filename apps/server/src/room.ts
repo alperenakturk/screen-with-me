@@ -2430,13 +2430,15 @@ export class Room extends DurableObject<Env> {
     const state = this.room.state;
     const now = Date.now();
     if (!lead || lead.itemId !== itemId || state.item?.id !== itemId || state.paused) return;
-    if (state.updatedAt <= now + SHORT_START_MARGIN_MS) return void (this.lead = null);
+    // Card VS1: alone the start only has to reach me: at once. Card VS2: so a prime that ends just before the lead-in's
+    // cap still starts it now (it used to be ignored inside the last SHORT_START_MARGIN_MS: ~0.2 s lost per Short).
+    const alone = new Set(this.joined().filter((a) => !a.tv).map((a) => keyOf(a))).size < 2;
+    const margin = alone ? 0 : SHORT_START_MARGIN_MS;
+    if (state.updatedAt <= now + margin) return void (this.lead = null);
     lead.primed.add(memberId);
     if (!this.joined().filter((a) => !a.tv).every((a) => lead.primed.has(a.id))) return;
     this.lead = null;
-    // Card VS1: alone the start only has to reach me: at once.
-    const alone = new Set(this.joined().filter((a) => !a.tv).map((a) => keyOf(a))).size < 2;
-    this.room = { ...this.room, state: { ...state, updatedAt: now + (alone ? 0 : SHORT_START_MARGIN_MS) } };
+    this.room = { ...this.room, state: { ...state, updatedAt: now + margin } };
     await this.ctx.storage.put('room', this.room);
     this.broadcast({ t: 'state', state: this.room.state, action: 'play', by: SYSTEM });
   }

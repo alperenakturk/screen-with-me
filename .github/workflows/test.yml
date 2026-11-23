@@ -406,6 +406,10 @@ jobs:
       # each move exactly one Short for both people, with the slide (none with reduce motion); Test Lab `shorts.slide`.
       - name: Shorts wheel and slide
         run: node scripts/harness/shorts-slide/run.cjs http://localhost:8787
+      # Card VS2: press → first frame of the next Short with real-world player delays (alone, two people, a slow friend);
+      # the next Short waits cued in a spare player, so a move skips YouTube's cue (Test Lab `video.startTiming`).
+      - name: Shorts start time
+        run: node scripts/harness/start-speed/run.cjs http://localhost:8787
       # Card SH1 (4): a pasted list mixing YouTube Shorts, a TikTok share link and a TikTok swipes through in paste order
       # (computer and phone); the ♾ window says TikTok has no feed. TikTok's player and the link lookup are stubbed.
       - name: Mixed Shorts and TikTok queue

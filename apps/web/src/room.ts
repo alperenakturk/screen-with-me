@@ -43,7 +43,8 @@ import { JoinFilter, personKey } from '@swm/shared/sound-policy';
 import { isPoolRegionChoice, POOL_KINDS, type PoolKind, type PoolRegionChoice } from '@swm/shared/youtube-search';
 import type { FeedKind } from '@swm/shared/feed';
 import type { ShortsMotion } from './ui/shorts-motion.ts';
-import { canShareSheet, hasMouse, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
+import type { ShortsSpare } from './ui/shorts-spare.ts';
+import { canShareSheet, hasMouse, isPhone, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
 import { el } from './dom.ts';
 import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
 import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
@@ -1510,7 +1511,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       engine.labStall(ms);
       return true;
     },
-    startTiming: () => JSON.stringify(startTiming?.report() ?? null),
+    // Card VS2: plus the spare player of the Shorts view (which Short it holds; built / cued / used / missed counts).
+    startTiming: () => JSON.stringify({ ...startTiming?.report(), spare: spareMod?.report() }),
     addLink: (url) => {
       const media = parseMediaInput(url);
       if (!media) throw new Error(`not a link: ${url}`);
@@ -1762,6 +1764,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           const at = message.resumed;
           addActivity(() => t('resumedAt', { time: formatTime(at) }));
         }
+        // Card VS2: the room's start after a lead-in (everyone primed) on the start timeline.
+        if (by.id === SYSTEM_MEMBER_ID && action === 'play') startTiming?.mark('go', state.item?.id);
         // Otomatik bekleme hareketleri "waiting" mesajıyla ayrıca anlatılıyor.
         if (by.id === SYSTEM_MEMBER_ID) break;
         const item = state.item;
@@ -1785,6 +1789,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       case 'queue': {
         queue.set(message.queue);
+        // Card VS2: a person changed the queue: the spare cues the new next Short. Not on a move to the next one (no
+        // `change`): its state comes right after and takes the spare as it is.
+        if (message.change) spareMod?.prepare();
         renderFeed();
         renderNowPlaying();
         renderShorts();
@@ -2108,6 +2115,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     void applyState(s);
   }
 
+  /** Card VS2: the next Short waits cued in a spare player (`ui/shorts-spare.ts`, lazy with the Shorts view). */
+  let spareMod: ShortsSpare | null = null;
+  /** The YouTube id of the next Short when a spare should hold it (Shorts view; the chunk loads on computers only). */
+  function spareNextId(): string | null {
+    if (!shortsOn || film || !current?.youtube) return null;
+    const next = queue.items[0];
+    return next && next.media.kind === 'youtube' && isShortItem(next) ? next.media.id : null;
+  }
   async function applyState(state: PlaybackState): Promise<void> {
     const before = roomState?.item ?? null;
     roomState = state;
@@ -2139,22 +2154,28 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const token = ++mediaToken;
     if (state.item && !freshPlayer) startTiming?.begin(state.item.id, state.item.media.kind, members.length);
     if (state.item) watchLoading(state.item.id);
+    // Card VS2: once this video has its first frame (not before: it would share the line), the spare cues the next.
+    spareMod?.afterStart();
     const rebuild = freshPlayer;
     freshPlayer = false;
     // YouTube → YouTube (every scroll in Shorts): the same player opens the next video, no new iframe. Since
     // 0.9.91.18 every YouTube video (Shorts too) shows YouTube's own bar, so any YouTube player can be reused.
     const next = state.item?.media;
+    engine.detach();
     if (current?.youtube && next?.kind === 'youtube' && current.player.load && !film && !rebuild) {
+      // Card VS2: the spare already holds this Short (cued): it is shown and the old player becomes the next spare.
+      const taken = spareMod?.take(next.id, current);
+      if (taken) current = { ...current, ...taken };
       const { player } = current;
-      const load = current.player.load.bind(current.player);
-      engine.detach();
       autoplayEl.hidden = true;
       showError(null);
       engine.receive(state);
       emptyEl.hidden = true;
       externalEl.hidden = true;
-      await load(next.id);
-      if (token !== mediaToken || current?.player !== player) return;
+      if (!taken) {
+        await player.load!(next.id);
+        if (token !== mediaToken || current?.player !== player) return;
+      }
       startTiming?.mark('ready', state.item?.id);
       if (state.item) startTiming?.watch(state.item.id, player, roomTime);
       engine.attach(player);
@@ -2339,6 +2360,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
 
   function closeCurrent(): void {
+    spareMod?.drop();
     if (current !== null) {
       current.player.destroy();
       current.slot.remove();
@@ -3134,6 +3156,22 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           prev: () => shortsPrev($('#shorts-prev')),
         }) ?? null;
       }),
+      // Card VS2: the spare player for the next Short (computer only: a second YouTube player costs memory).
+      isPhone()
+        ? null
+        : loadChunk(() => import('./ui/shorts-spare.ts')).then((chunk) => {
+            spareMod =
+              chunk?.createShortsSpare({
+                playerEl,
+                nextId: spareNextId,
+                player: () => current?.player ?? null,
+                token: () => mediaToken,
+                youtube: youtubeChunk,
+                onError: (player) => current?.player === player && showError(() => t('playerError')),
+              }) ?? null;
+            // The Short playing as the view opens gets its spare too.
+            spareMod?.afterStart();
+          }),
     ]).then(
       () => void (shortsCssReady = true),
       () => void (shortsCssReady = true),
@@ -3158,6 +3196,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     loop.title = amHost() ? t('shorts.loopHint') : t('shorts.loopHost');
     if (want === shortsOn) return;
     shortsOn = want;
+    // Card VS2: the spare player lives only in the Shorts view.
+    if (!shortsOn) spareMod?.drop();
     // Card FD1b: the Shorts view's own styles are a lazy stylesheet (the room's CSS budget is full): the view switches
     // only once it is in, so nothing shows unstyled. A failed load still switches (the room's base styles hold).
     if (shortsOn && !shortsCssReady) {
@@ -3207,6 +3247,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (!id) return;
     // Sıra boşken "sıradaki" videoyu durdururdu: geçilecek bir şey yok, kısa not.
     if (queue.length === 0) return flashHint(anchor, t('shorts.noNext'));
+    startTiming?.linkSent();
     send({ t: 'next', from: id });
   }
 
@@ -3214,6 +3255,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const id = roomState?.item?.id;
     if (!id) return;
     if (roomSettings.hostOnly && !amHost()) return flashHint(anchor, t('hostLock'));
+    startTiming?.linkSent();
     send({ t: 'prev', from: id });
     // Sunucu bir önceki videoyu hatırlamıyorsa hiçbir şey olmaz: kısa not.
     setTimeout(() => {
@@ -3515,7 +3557,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             muted: current?.player.isMuted?.() ?? null,
             // Part 2: the player's frame (host) and its color scheme ("light" = a letterbox is never white).
             frame: (() => {
-              const f = document.querySelector<HTMLIFrameElement>('#player .slot iframe');
+              const f = document.querySelector<HTMLIFrameElement>('#player .slot:not(.spare) iframe');
               return f ? { host: f.src ? new URL(f.src).host : '', scheme: getComputedStyle(f).colorScheme } : null;
             })(),
             // Part 3: the picture's own ratio and the one the box took (null: 16:9 box).
@@ -4300,6 +4342,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const add = () => {
       if (mode === 'load' || !roomState?.item) startTiming?.linkSent();
       send(title ? { t: mode, media, title } : { t: mode, media });
+      // Card VS2: I just put a YouTube video in the room: fetch YouTube's player code now, while the room answers.
+      if (media.kind === 'youtube') void youtubeChunk().then((yt) => yt?.loadYouTubeApi().catch(() => {}));
       if (!fromList) {
         mediaInput.value = '';
         setAdding(false);
