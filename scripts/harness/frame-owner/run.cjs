@@ -41,6 +41,8 @@ async function person(browser, roomId, name, viewport = { width: 1366, height: 7
     for (const [k, v] of Object.entries({ lang: 'en', name: n, avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'classics:xox:howSeen': '1' })) localStorage.setItem(k, v);
   }, name);
   const page = await ctx.newPage();
+  // CPU=4: a slow runner (CI) on a laptop.
+  if (process.env.CPU) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${SITE}/r/${roomId}?debug=1#back`);
@@ -99,9 +101,11 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
     return { shown: !!c && !c.hidden && c.getBoundingClientRect().width > 0, text: c?.textContent ?? '' };
   });
   check(a2.owner === 'none' && prompt.shown && /Join in/.test(prompt.text), 'Alex: leaving the place shows "The room is watching … Join in?"', { a2, prompt });
-  await alex.page.evaluate(() => document.getElementById('frame-join-btn').click());
+  // A real click, as a person's (it also lets the page play sound); the engine plays and seeks the new player itself.
+  await alex.page.click('#frame-join-btn');
   const back = await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000);
-  await alex.page.evaluate(() => document.querySelector('#player video')?.play().catch(() => {}));
+  // Where the browser still refuses to start it, "Start watching" shows: pressed, as a person would.
+  if (!(await until(() => playing(alex.page), 4000)) && (await alex.page.evaluate(() => !document.getElementById('autoplay').hidden))) await alex.page.click('#autoplay button');
   check(back && (await until(() => playing(alex.page), 10000)), 'Alex: Join in loads the room\'s video and it plays');
   // The sync engine catches up within a few of its ticks (a slow CI runner needs longer than a laptop).
   const times = () => Promise.all([alex.page, sam.page].map((p) => p.evaluate(() => document.querySelector('#player video')?.currentTime ?? -1)));
@@ -109,7 +113,11 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
     const [a, b] = await times();
     return a > 0 && Math.abs(a - b) < 1.5;
   }, 12000);
-  check(synced, 'Alex: back in sync with Sam (within 1.5 s, in 12 s at most)', await times());
+  check(synced, 'Alex: back in sync with Sam (within 1.5 s, in 12 s at most)', {
+    times: await times(),
+    alex: await alex.page.evaluate(() => { const v = document.querySelector('#player video'); return v && { paused: v.paused, seeking: v.seeking, ready: v.readyState, buffered: v.buffered.length ? [v.buffered.start(0), v.buffered.end(0)] : null, net: v.networkState }; }),
+    drift: await lab(alex.page, 'video.drift').catch(() => ''),
+  });
   check((await frame(alex.page)).owner === 'video', 'Alex: the frame is the video again (the table stays in its 🪟 frame)');
 
   // 3. Mixed: Sam's table in the place, Alex's in the 🪟 frame.
