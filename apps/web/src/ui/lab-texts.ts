@@ -201,6 +201,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Open "What are we watching?"', tr: '"Ne izliyoruz?" penceresini aç' },
     help: { en: 'Opens the big source picker where ⠿ would open it (the video\'s place, the side panel\'s place while YouTube plays, a sheet on a phone).', tr: 'Büyük kaynak seçiciyi ⠿ düğmesinin açacağı yerde açar (videonun yeri, YouTube oynarken yan panelin yeri, telefonda alttan açılan pencere).' },
   },
+  'people.where': {
+    title: { en: 'People: who is on the film page, who is in the room', tr: 'Kişiler: kim film sayfasında, kim odada' },
+    help: { en: 'Writes each person with where People shows them: "film" (on the film page with the extension), "room" (on the site) or null (nobody is on a film page, so nothing is shown).', tr: 'Her kişiyi Kişiler\'in onu nerede gösterdiğiyle yazar: "film" (eklentiyle film sayfasında), "room" (sitede) ya da null (kimse film sayfasında değil, bir şey gösterilmez).' },
+  },
   'stream.view': {
     title: { en: 'Where the stream I watch sits', tr: 'İzlediğim yayın nerede' },
     help: { en: 'Writes the stream viewer\'s mode (window or fullscreen), its box, whether it is on the screen and whether it covers a YouTube player (it never should) into the log.', tr: 'İzlediğim yayının hâlini (pencere ya da tam ekran), kutusunu, ekranda olup olmadığını ve bir YouTube oynatıcısını örtüp örtmediğini (hiç örtmemeli) kayda yazar.', },

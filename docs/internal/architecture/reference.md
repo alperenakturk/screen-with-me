@@ -837,6 +837,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   person, logs yes / no; the lab sweep skips it), `voice.myCamTransform` (my camera pictures' transforms, all
   `none`). Harness: `scripts/harness/knock/run.cjs` (CI `checks` job: names the person, centred, focus, ≥ 24 px,
   Tab trap, Esc keeps, Enter removes, no native dialog); `cam-phone` checks no picture is a mirror. Shots: `kick-dialog`.
+- **Who is on the film page (card EXT9-3):** the overlay's site sends `hello.client: 'ext'` (`isShell`; the site sends
+  `'web'`), the server's `memberOf` relays it as `Member.client` (a coarse kind, never an address). `ui/presence.ts`
+  `whereOf(member, members)` = `'film'` / `'room'`, or null while nobody is on a film page (then nothing is shown): People
+  puts "🎬 Film page" / "🏠 In the room" ("Film sayfasında" / "Odada") under the name (`.person-name-box` `.where-badge`, the title says
+  "{name} is on the film page"), the together card a small 🎬 on that person's face (`.where-mark`), and the site's film
+  card's existing "🎬 Still watching the film: …" line now really fills. Test Lab `people.where`; harness
+  `scripts/harness/presence/run.cjs` (CI job `e2e`, next to safety).
 - **Shared settings (`storage.ts` + extension `store.ts`):** every `save()` on the site also goes to the extension with
   its write time (`__at`) (in the extension each setting has its own key: `site:<key>`; the old single object
   `siteStore` is read-only. With a single object, two quick read-modify-writes overwrote each other: the name got

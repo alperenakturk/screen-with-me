@@ -216,6 +216,10 @@ jobs:
       - name: Block for me and Report
         run: node scripts/harness/safety/run.cjs http://localhost:8787
 
+      # Card EXT9-3: People and the together card say who is on the film page (🎬) and who is in the room (🏠).
+      - name: Who is on the film page
+        run: node scripts/harness/presence/run.cjs http://localhost:8787
+
       # Card EXT9-1b: the site against the previous release's extension (two real Chromiums: the highest v* tag's build
       # and this one). A site <-> extension contract change that forgets EXT_COMPAT fails here, not for store users.
       - name: Site against the previous release's extension

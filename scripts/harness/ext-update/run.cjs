@@ -104,7 +104,8 @@ async function page0Compat() {
     await ctx.addInitScript(mark(attrs), attrs);
     const page = await ctx.newPage();
     await page.goto(SITE + '/');
-    await page.waitForTimeout(4500);
+    // The check has run (ext-update.ts marks <html data-swm-ext-checked>); the dot and the bubble are set in that tick.
+    await page.waitForFunction(() => document.documentElement.dataset.swmExtChecked === '1', null, { timeout: 15000 }).catch(() => {});
     const r = await page.evaluate(() => ({
       dot: !!document.querySelector('.topbar a.nav-link.ext-update'),
       bubble: [...document.querySelectorAll('.hint-bubble')].map((b) => b.textContent).join(' | '),
