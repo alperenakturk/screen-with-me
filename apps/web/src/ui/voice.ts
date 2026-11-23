@@ -655,9 +655,11 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
           if (!camWindow.inFrame()) throw labFail({ en: 'the cameras could not take the frame', tr: 'kameralar çerçeveye geçemedi' });
           const dock = document.getElementById('fs-dock');
           const buttons = [...(dock?.querySelectorAll<HTMLElement>('button') ?? [])].filter((b) => !b.hidden && b.getBoundingClientRect().width > 0);
+          // Only the cameras count (the Test Lab's own drawer may lie over the rail while this runs).
           const covered = buttons.filter((b) => {
             const r = b.getBoundingClientRect();
-            return !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return !!hit && !b.contains(hit) && camsBox.contains(hit);
           });
           const above = !!dock && Number(getComputedStyle(dock).zIndex) > Number(getComputedStyle(camsBox).zIndex);
           if (covered.length || !above) {
