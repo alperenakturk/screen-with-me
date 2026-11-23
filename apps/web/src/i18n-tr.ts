@@ -520,7 +520,7 @@ export const tr: Record<I18nKey, string> = {
   'extDialog.text':
     'YouTube ya da bir video dosyası değil. Sidelit eklentisi onu kendi sitesinde senkronlar; eklentisiz, bir pencerede açıp birlikte elle başlatırsınız.',
   'extDialog.kickText':
-    "Kick başka sitelerde yalnızca canlı yayınlarını gösteriyor; bu geçmiş yayın ya da klip Kick'in kendi sayfasında oynar. Sidelit eklentisi onu orada senkronlar; eklentisiz, bir pencerede açıp birlikte elle başlatırsınız.",
+    "Kick başka sitelerde yalnızca canlı yayınlarını gösteriyor; bu geçmiş yayın ya da klip Kick'in kendi sayfasında oynar. Seatlit eklentisi onu orada senkronlar; eklentisiz, bir pencerede açıp birlikte elle başlatırsınız.",
   'extDialog.install': '🧩 Eklentiyi kur',
   'extDialog.window': '🪟 Pencerede izle',
   'hand.extMore': 'Filmin üstünde gerçek senkron: eklentiyi kur',
