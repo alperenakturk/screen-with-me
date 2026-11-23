@@ -2180,7 +2180,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   place); "· started by Robin" cut beside the words says "· Robin" (`data-full` / `data-short` on
   `.game-stage-title-by`, widths measured on a canvas so the text changes only when it must) and keeps the words (QA2);
   only when even that is cut do the buttons go icons-only, the opener then in full if it fits. Test Lab `quiz.long`; games sweep `quizLong` runs in CI
-  at laptop, tabland and tabup (EN + TR, step "Quiz's longest questions"). quiz-guess: the eight fake players' sockets
+  at laptop, tabland and tabup (EN + TR, step "Quiz's longest questions" in the game-windows job: games-more is at its 20 min). quiz-guess: the eight fake players' sockets
   join again when one closes or still connects after 3 s, and the reveal table is read once the window has settled.
   (Local runs: start `wrangler dev` with `SWM_LOCAL_UNPACED:1`, as CI does: back-to-back runs otherwise hit the 60 per
   minute connection limit and look like flakes.)
