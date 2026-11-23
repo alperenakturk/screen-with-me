@@ -139,9 +139,9 @@ const SIZES = [
         if (sec === 'sound') {
           const bad = await page.evaluate(() => [...document.querySelectorAll('input[type="range"]')].filter((r) => {
             const s = getComputedStyle(r);
-            return ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].some((k) => parseFloat(s[k]) !== 0);
+            return ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].some((k) => parseFloat(s[k]) !== 0) || (r.getBoundingClientRect().height > 0 && r.getBoundingClientRect().height < 24);
           }).map((r) => r.id || r.className));
-          check(bad.length === 0, `${where} sound: range sliders have no padding or border (fill matches the thumb)`, bad);
+          check(bad.length === 0, `${where} sound: range sliders have no padding or border (fill matches the thumb), ≥ 24 px to hit`, bad);
         }
         // Room rules in two groups (Planner's pick C): the other group fits too, and each shows only its own rows.
         if (sec === 'rules') {
