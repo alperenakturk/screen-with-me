@@ -68,3 +68,14 @@ export interface LinkState {
    */
   paused?: boolean;
 }
+
+/**
+ * Card CAM9e (owner, 23 Nov 2026: a phone friend's camera died when they switched apps or pulled down the notification
+ * shade, and never came back): when the page is visible again, my camera is opened anew if it is still meant to be on
+ * but its track ended (the system took it) or stayed muted (no frames, iOS). Not while hidden: a phone refuses the
+ * camera to a page in the background, so the reopen waits for the page to show.
+ */
+export function camNeedsReopen(s: { joined: boolean; camOn: boolean; switching: boolean; hidden: boolean; track: { readyState: string; muted: boolean } | null }): boolean {
+  if (!s.joined || !s.camOn || s.switching || s.hidden) return false;
+  return !s.track || s.track.readyState === 'ended' || s.track.muted;
+}

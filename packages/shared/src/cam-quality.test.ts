@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adaptLink, camSize, camTraffic, inboundWeak, stepNotice, type NoticeState } from './cam-links.ts';
-import { CAM_FLOOR, CAM_LEVELS, CAM_MIN_FPS, camGroupLevel, camLevelFor, type LinkState } from './cam-quality.ts';
+import { CAM_FLOOR, CAM_LEVELS, CAM_MIN_FPS, camGroupLevel, camLevelFor, camNeedsReopen, type LinkState } from './cam-quality.ts';
 
 describe('camera quality per people and cameras (card VC2)', () => {
   it('two people get the sharp picture; more people or cameras step it down', () => {
@@ -96,5 +96,24 @@ describe('camera quality per people and cameras (card VC2)', () => {
   it('a healthy link with a high estimate stays where it is; the browser\'s own "bandwidth" hold is not a weak link', () => {
     expect(adaptLink({ drop: 0, calm: 0 }, { lost: 0.01, available: 3_000_000 }, 0)).toEqual({ drop: 0, calm: 0 });
     expect(adaptLink({ drop: 0, calm: 0 }, { lost: 0, available: 2_000_000, limited: 'bandwidth' }, 0)).toEqual({ drop: 0, calm: 0 });
+  });
+});
+
+describe('camera recovery after the page was hidden (CAM9e)', () => {
+  const base = { joined: true, camOn: true, switching: false, hidden: false, track: { readyState: 'live', muted: false } };
+  it('leaves a live camera alone', () => {
+    expect(camNeedsReopen(base)).toBe(false);
+  });
+  it('reopens an ended or muted track once the page shows', () => {
+    expect(camNeedsReopen({ ...base, track: { readyState: 'ended', muted: false } })).toBe(true);
+    expect(camNeedsReopen({ ...base, track: { readyState: 'live', muted: true } })).toBe(true);
+    expect(camNeedsReopen({ ...base, track: null })).toBe(true);
+  });
+  it('waits while hidden, switching, out of voice or with the camera off', () => {
+    const dead = { readyState: 'ended', muted: false };
+    expect(camNeedsReopen({ ...base, track: dead, hidden: true })).toBe(false);
+    expect(camNeedsReopen({ ...base, track: dead, switching: true })).toBe(false);
+    expect(camNeedsReopen({ ...base, track: dead, joined: false })).toBe(false);
+    expect(camNeedsReopen({ ...base, track: dead, camOn: false })).toBe(false);
   });
 });

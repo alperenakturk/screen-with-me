@@ -2753,7 +2753,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   connection with `replaceTrack` (no renegotiation, the camera never goes off for the others; a phone that can't open
   two cameras gets the old one closed first), while it runs `{t:'voice', …, switching: true}` (optional field,
   `MemberVoice.switching`, the server keeps it only with `cam`) shows "Camera changing…" over that picture; a camera
-  track the system ended is reopened (`watchCam`, ≤ every 5 s). `ui/cam-watch.ts` watches every camera picture (tiles,
+  track the system ended is reopened (`watchCam`, ≤ every 5 s). **Card CAM9e (owner, 23 Nov 2026):** a phone that
+  switches apps or opens the notification shade gets no camera while hidden, so an `ended` heard then waits; when the
+  page shows again (`visibilitychange` / `pageshow`, `ui/voice.ts` `recoverCam`) `VoiceP2P.recoverCam()` reopens a camera
+  meant to be on whose track ended or stays muted (`camNeedsReopen`, `cam-quality.ts`, unit-tested) and puts it back in
+  place (`switchCam`, `replaceTrack`, no renegotiation). Test Lab `voice.camHide [s]` (the track ends, the page "shows"
+  after s s); harness `cam-phone` part 6. `ui/cam-watch.ts` watches every camera picture (tiles,
   the phone's row and sheet): replays a paused one, on `unmute` and `visibilitychange` at once, "Waiting for the
   picture…" (`data-cam-note`, CSS `::after`) after 2 s without a frame, a fresh `srcObject` after 5 s. No camera
   picture is a mirror, my own preview included, front or rear camera (card UX7, owner 22 Nov 2026: I see myself as

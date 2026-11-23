@@ -721,6 +721,23 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         },
       },
       {
+        // CAM9e: `voice.camHide [s]`: as when a phone leaves for another app: my camera track ends (the system took it),
+        // then after s seconds (default 2) the page "shows" again and the camera must come back by itself.
+        id: 'voice.camHide',
+        tab: 'video',
+        where: CAM_ON,
+        available: camReady,
+        run: async (arg?: string) => {
+          const n = Number(arg?.trim());
+          const s = Number.isFinite(n) && arg?.trim() ? Math.min(30, Math.max(1, n)) : 2;
+          if (!p2p?.labCamLose()) throw labFail({ en: 'my camera is not on', tr: 'kameram açık değil' });
+          await new Promise((r) => setTimeout(r, s * 1000));
+          const out = await recoverCam();
+          if (out !== 'reopened') throw labFail({ en: `the camera did not come back (${out})`, tr: `kamera geri gelmedi (${out})` });
+          return { en: `camera lost, back after ${s} s`, tr: `kamera gitti, ${s} sn sonra geri geldi` };
+        },
+      },
+      {
         id: 'voice.camPause',
         tab: 'video',
         where: CAM_ON,
@@ -1353,6 +1370,23 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     }
     render();
   }
+
+  /**
+   * CAM9e (owner, 23 Nov 2026): a phone friend switched apps or pulled down the notification shade and their camera
+   * died for good (the voice came back). When the page shows again, a camera that is meant to be on but lost its track
+   * is opened anew and put back into every connection (`VoiceP2P.recoverCam`).
+   */
+  async function recoverCam(): Promise<'live' | 'reopened' | 'failed'> {
+    if (!p2p || client !== p2p || !client.camEnabled) return 'live';
+    const out = await p2p.recoverCam();
+    if (out !== 'live') render();
+    return out;
+  }
+  const onShown = () => {
+    if (document.visibilityState === 'visible') void recoverCam();
+  };
+  document.addEventListener('visibilitychange', onShown);
+  addEventListener('pageshow', onShown);
 
   /** "🎛 Microphone and camera" on myself: the same check window; while in voice the new devices apply at once. */
   async function changeDevices(): Promise<void> {
