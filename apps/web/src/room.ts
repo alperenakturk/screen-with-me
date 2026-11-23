@@ -2184,7 +2184,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // 🐞 Test Lab: the frame's owner and the two actions (two clients can hold different owners).
   debugHooks.register('frame', () => ({
     commands: [
-      { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, item: roomState?.item?.id ?? null }) },
+      { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
       { id: 'frame.close', tab: 'video', run: () => frameOwner.closeVideo() },
       { id: 'frame.join', tab: 'video', run: () => frameOwner.join() },
     ],

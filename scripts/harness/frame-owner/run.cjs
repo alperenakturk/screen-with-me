@@ -113,6 +113,7 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   // sync engine lets any fresh player start late on purpose (a new video's "start together" window); that window's
   // behaviour belongs to the engine (sync-engine.test.ts), not to the frame.
   await until(() => sam.page.evaluate(() => (document.querySelector('#player video')?.currentTime ?? 0) > 6), 15000);
+  const atJoin = [await frame(alex.page), await frame(sam.page)];
   await alex.page.click('#frame-join-btn');
   const back = await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000);
   // Where the browser still refuses to start it, "Start watching" shows: pressed, as a person would.
@@ -132,9 +133,11 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
     autoplay: await lab(alex.page, 'player.autoplay').catch((e) => String(e)),
     // The engine's own view (drift = my time − where it thinks the room is; jumps = its drift seeks) and the last
     // messages in and out (did Alex's page send a seek or play of its own?).
+    atJoin,
+    afterJoin: [await frame(alex.page), await frame(sam.page)],
     engine: await alex.page.evaluate(() => window.__swmLab.sync()),
     samEngine: await sam.page.evaluate(() => window.__swmLab.sync()),
-    log: await alex.page.evaluate(() => JSON.stringify(window.__swmLab.log().slice(-25)).slice(0, 2500)),
+    log: await alex.page.evaluate(() => JSON.stringify(window.__swmLab.log().slice(-40)).slice(0, 5000)),
     start: (await lab(alex.page, 'video.startTiming').catch((e) => String(e))).slice(0, 600),
     // wait-ok: samples one second apart (does Alex's time move at all?).
     samples: await (async () => { const out = []; for (let i = 0; i < 3; i++) { out.push(await times()); await wait(1000); } return out; })(),
