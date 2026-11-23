@@ -3,7 +3,7 @@
 // Kept on purpose and not checked (nothing a user saved may break): the live address, the repo name, storage keys,
 // message `source` strings, `swm` prefixes, the stored font id `sidelit` (`data-font`, `font.sidelit`), the logo spec's
 // file name, the extension zip / folder name (an unpacked extension's id comes from its folder) and the publisher
-// e-mail; the READMEs' one "formerly" line; docs/internal (history), except the store texts (`web-store.md`,
+// e-mail; the READMEs' one "formerly" line; the dated rename lines in privacy / terms; docs/internal (history), except the store texts (`web-store.md`,
 // `store-checklist.md`: what we paste into the stores).
 import { execFileSync } from 'node:child_process';
 
@@ -19,6 +19,8 @@ const KEEP = [
   /"name": "screen-with-me"/,
   /screen-with-me\.example\.workers\.dev/,
   /^_(Formerly|Eski adıyla) Sidelit( ve| and) ScreenWithMe\._$/,
+  // The dated "Changes" lines of privacy.html / terms.html that record the rename.
+  /from Sidelit to Seatlit|Sidelit'ten Seatlit'e/,
   // The font setting's stored id (a saved choice must keep working) and its text key.
   /font\.sidelit/,
   /data-font='sidelit'/,
