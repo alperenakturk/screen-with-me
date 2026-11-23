@@ -469,7 +469,7 @@ export function openFeedWindow(opts: FeedWindowOptions): void {
     dialog.style.bottom = floor < innerHeight ? `${Math.round(innerHeight - floor)}px` : '';
     // An upright phone's sheet never reaches over the player (nothing of ours over a YouTube player).
     const html = document.documentElement;
-    const playing = document.querySelector('#player iframe, #player video');
+    const playing = document.querySelector('#player .slot:not(.spare) iframe, #player video');
     const player = playing && html.classList.contains('phone') && !html.classList.contains('sideways') ? document.querySelector('.player-wrap')?.getBoundingClientRect() : null;
     dialog.style.maxHeight = player && player.height > 0 && player.bottom < floor ? `${Math.round(floor - Math.max(player.bottom, 0) - 4)}px` : '';
   }

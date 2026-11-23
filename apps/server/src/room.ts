@@ -871,10 +871,12 @@ export class Room extends DurableObject<Env> {
         return;
       }
       case 'recap-show': {
-        // Card RC2 (owner's pick A, 21 Nov 2026): anyone in the room starts it once it is ready, once per session (the
-        // `shownAt` lock below). Only the host's Test Lab may skip the 2 h.
+        // Card RC4 (owner, 23 Nov 2026): only the host (acting host counts) shows this session's recap, to everyone at
+        // once; guests ask (`recap-ask`). Once ready, once per session (the `shownAt` lock below). The host's Test Lab
+        // may skip the 2 h.
+        if (!this.isHost(ws)) return this.sendTo(ws, { t: 'error', code: 'not_host' });
         this.statsTick();
-        const lab = message.lab === true && this.isHost(ws) && (this.lab ||= await labRemembered(this.ctx.storage, this.env));
+        const lab = message.lab === true && (this.lab ||= await labRemembered(this.ctx.storage, this.env));
         if (this.stats.data.shownAt) return this.sendTo(ws, { t: 'error', code: 'recap_shown' });
         if (!lab && !this.stats.ready()) return this.sendTo(ws, { t: 'error', code: 'recap_not_ready' });
         const now = Date.now();
@@ -894,6 +896,8 @@ export class Room extends DurableObject<Env> {
         }
         this.broadcast({ t: 'recap-show', show: this.publicShow(this.recapShow) });
         this.tellRecapStatus(true);
+        // RC4: the show ends for everyone by itself a minute after its last scene (the alarm), even with the host gone.
+        await this.scheduleAlarm();
         return;
       }
       case 'rate-start': {
@@ -974,6 +978,9 @@ export class Room extends DurableObject<Env> {
       }
       case 'recap':
       case 'recap-save': {
+        // Card RC4 (owner): this session's recap is the host's to show to everyone; nobody watches it alone (guests
+        // ask). Earlier sessions' recaps (the `recaps` list) still replay alone.
+        if (message.t === 'recap' && !this.isHost(ws)) return this.sendTo(ws, { t: 'error', code: 'not_host' });
         if (!this.commandLimit.allow(me.id)) return;
         this.statsTick();
         if (this.stats.isEmpty()) {
@@ -1234,6 +1241,8 @@ export class Room extends DurableObject<Env> {
     await this.pruneRecaps(now);
     // Card FR1: a poll is deleted an hour after it started (privacy.html), whoever is or isn't in the room.
     if (this.filmRate && !this.liveFilmRate()) this.broadcast({ t: 'rate', rate: null });
+    // Card RC4: a show past its last scene + a minute ends for everyone (not only for late joiners' welcome).
+    if (this.recapShow && now >= recapShowEnd(this.recapShow)) await this.endRecapShow(SYSTEM.id, false);
     if (this.chatImages.size) await this.pruneChatImages(now);
     if (this.waits.waitingSince !== null && now - this.waits.waitingSince >= WAIT_MAX_MS) await this.evaluateWait();
     await this.closeEmptyTables(now);
@@ -1459,6 +1468,7 @@ export class Room extends DurableObject<Env> {
     if (due !== null) times.push(due);
     if (this.statsDirty) times.push(this.statsSavedAt + STATS_SAVE_MS);
     if (this.filmRate) times.push(this.filmRate.pub.at + RATE_MAX_AGE_MS + 50);
+    if (this.recapShow) times.push(recapShowEnd(this.recapShow) + 50);
     if (times.length) await this.ctx.storage.setAlarm(Math.min(...times));
     else await this.ctx.storage.deleteAlarm();
   }
@@ -1598,21 +1608,21 @@ export class Room extends DurableObject<Env> {
 
   private publicShow(show: RecapShow & { resume?: boolean }): RecapShow {
     const { resume: _resume, ...rest } = show;
-    return rest;
+    // RC4: the server's time now, for a client whose clock is not measured yet.
+    return { ...rest, now: Date.now() };
   }
 
   /** Card RC1: the show still on screen (one past its last scene by a minute is dropped). */
   private liveRecapShow(): RecapShow | null {
-    if (this.recapShow && Date.now() > recapShowEnd(this.recapShow)) {
-      this.recapShow = null;
-      void this.ctx.storage.delete('recapShow').catch((error: unknown) => logError('room: recap show', error));
-    }
-    return this.recapShow;
+    // RC4: the alarm ends a show that ran out and tells everyone; until then a late joiner just doesn't get it.
+    return this.recapShow && Date.now() <= recapShowEnd(this.recapShow) ? this.recapShow : null;
   }
 
-  /** Card RC1: the host ended the show: everyone goes back, the paused video plays on if it was playing. */
-  private async endRecapShow(by: string): Promise<void> {
-    const resume = this.recapShow?.resume === true;
+  /**
+   * Card RC1: the host ended the show: everyone goes back, the paused video plays on if it was playing. RC4: the alarm
+   * ends a show that ran out (`resume` false: the room stays paused until someone plays it).
+   */
+  private async endRecapShow(by: string, resume = this.recapShow?.resume === true): Promise<void> {
     this.recapShow = null;
     await this.ctx.storage.delete('recapShow');
     this.broadcast({ t: 'recap-show', show: null, by });
@@ -2420,13 +2430,15 @@ export class Room extends DurableObject<Env> {
     const state = this.room.state;
     const now = Date.now();
     if (!lead || lead.itemId !== itemId || state.item?.id !== itemId || state.paused) return;
-    if (state.updatedAt <= now + SHORT_START_MARGIN_MS) return void (this.lead = null);
+    // Card VS1: alone the start only has to reach me: at once. Card VS2: so a prime that ends just before the lead-in's
+    // cap still starts it now (it used to be ignored inside the last SHORT_START_MARGIN_MS: ~0.2 s lost per Short).
+    const alone = new Set(this.joined().filter((a) => !a.tv).map((a) => keyOf(a))).size < 2;
+    const margin = alone ? 0 : SHORT_START_MARGIN_MS;
+    if (state.updatedAt <= now + margin) return void (this.lead = null);
     lead.primed.add(memberId);
     if (!this.joined().filter((a) => !a.tv).every((a) => lead.primed.has(a.id))) return;
     this.lead = null;
-    // Card VS1: alone the start only has to reach me: at once.
-    const alone = new Set(this.joined().filter((a) => !a.tv).map((a) => keyOf(a))).size < 2;
-    this.room = { ...this.room, state: { ...state, updatedAt: now + (alone ? 0 : SHORT_START_MARGIN_MS) } };
+    this.room = { ...this.room, state: { ...state, updatedAt: now + margin } };
     await this.ctx.storage.put('room', this.room);
     this.broadcast({ t: 'state', state: this.room.state, action: 'play', by: SYSTEM });
   }

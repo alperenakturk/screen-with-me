@@ -29,7 +29,13 @@ const assets = join(dist, 'assets');
 // Card SET1 (22 Nov 2026): "YouTube search ready when the room opens" (sources.ts `ready`, keys.ts handing the focus
 // to a game) and the About row + lab hook of "Reset this browser's Sidelit data" (the reset itself is a lazy chunk):
 // +0.4 kB, 150.0 kB; 150 → 151.
-const BUDGET = { js: 151, css: 38, entryCss: 12 };
+// Card CAM5 (23 Nov 2026): the cameras' frame and fullscreen, the bar's ⋯ menu, click-to-hide, the camera coming back
+// after a page switch and their lab hooks (the free layout's code went, the pop-out window is a lazy chunk): +0.7 kB,
+// 151.3 kB with main's changes of the day; 151 → 152.
+// Card VS2 (23 Nov 2026): the Shorts spare player lives in a lazy chunk (ui/shorts-spare.ts); the room keeps its hooks
+// (the swap in applyState, the next Short's id, the loader), the start timeline's `go` mark and the early YouTube
+// player-code fetch: +0.3 kB, 151.7 kB with CAM5 (both raised it to 152 the same day; still within).
+const BUDGET = { js: 152, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

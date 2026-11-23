@@ -574,11 +574,11 @@ html.shorts-view .room #player > .slot {
 
 /* The slide: the new Short comes in from below while the old one's picture goes out at the top, side by side inside
    the video's rounded box (`.player-wrap` clips); back = the other way. */
-.player-wrap.swipe-up .slot {
+.player-wrap.swipe-up .slot:not(.spare) {
   animation: short-in-up 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.player-wrap.swipe-down .slot {
+.player-wrap.swipe-down .slot:not(.spare) {
   animation: short-in-down 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

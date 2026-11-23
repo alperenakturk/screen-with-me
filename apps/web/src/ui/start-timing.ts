@@ -8,6 +8,7 @@ import type { PlayerAdapter } from '@swm/shared/player';
  *   api    YouTube's player code was there (YouTube only)
  *   ready  the player was built (YouTube's `onReady`)
  *   attach the sync engine took the player
+ *   go     the room's start after a lead-in arrived (everyone primed, or the lead-in's cap; card VS2)
  *   play   the first play command reached the player
  *   frame  the video's time first moved
  *   rebuild the player never moved and was built anew (card VS1 `onStuck`)
@@ -19,7 +20,7 @@ export interface StartTimeline {
   item: string;
   kind: string;
   people: number;
-  marks: Partial<Record<'link' | 'state' | 'api' | 'ready' | 'attach' | 'play' | 'frame' | 'rebuild', number>>;
+  marks: Partial<Record<'link' | 'state' | 'api' | 'ready' | 'attach' | 'go' | 'play' | 'frame' | 'rebuild', number>>;
   plays: number;
   seeks: number;
   startAt: number | null;
@@ -35,6 +36,7 @@ export class StartTiming {
   private live: StartTimeline | null = null;
   private done: StartTimeline[] = [];
   private poll: ReturnType<typeof setInterval> | null = null;
+  private originals = new WeakMap<PlayerAdapter, { play: PlayerAdapter['play']; seek: PlayerAdapter['seek'] }>();
 
   /** This tab just sent a link to play now. */
   linkSent(): void {
@@ -74,8 +76,14 @@ export class StartTiming {
   watch<P extends PlayerAdapter>(item: string, player: P, roomTime: () => number | null): P {
     const live = this.live;
     if (!live || live.item !== item) return player;
-    const play = player.play.bind(player);
-    const seek = player.seek.bind(player);
+    // Card VS2: a reused YouTube player (Shorts) is watched again for every video: wrap its own methods once, never
+    // the previous wrappers (they used to pile up, one per Short).
+    let own = this.originals.get(player);
+    if (!own) {
+      own = { play: player.play.bind(player), seek: player.seek.bind(player) };
+      this.originals.set(player, own);
+    }
+    const { play, seek } = own;
     player.play = () => {
       if (this.live === live && live.marks.frame === undefined) {
         live.plays++;

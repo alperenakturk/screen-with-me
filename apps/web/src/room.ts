@@ -43,7 +43,8 @@ import { JoinFilter, personKey } from '@swm/shared/sound-policy';
 import { isPoolRegionChoice, POOL_KINDS, type PoolKind, type PoolRegionChoice } from '@swm/shared/youtube-search';
 import type { FeedKind } from '@swm/shared/feed';
 import type { ShortsMotion } from './ui/shorts-motion.ts';
-import { canShareSheet, hasMouse, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
+import type { ShortsSpare } from './ui/shorts-spare.ts';
+import { canShareSheet, hasMouse, isPhone, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
 import { el } from './dom.ts';
 import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
 import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
@@ -115,6 +116,7 @@ import { watchTogetherCompact } from './ui/together-compact.ts';
 import { REPORT_LINES } from '@swm/shared/feedback';
 import type { createTvRoom } from './ui/tv-room.ts';
 /** "Send feedback" (card 9): its own lazy chunk (texts, styles), so the room page stays within its size budget. */
+
 function openFeedbackDialog(opener: HTMLElement | null): void {
   void import('./ui/feedback.ts').then(({ openFeedback }) => openFeedback(opener));
 }
@@ -428,7 +430,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 <button id="dock-react" type="button" class="dock-btn" aria-expanded="false"></button>
                 <button id="dock-pin" type="button" class="dock-btn"></button>
                 <button id="dock-game" type="button" class="dock-btn" aria-haspopup="true" aria-expanded="false"></button>
-                <button id="dock-recap" type="button" class="dock-btn" aria-haspopup="dialog" data-i18n-title="recap.title" hidden>✨</button>
+                <button id="dock-recap" type="button" class="dock-btn" hidden>✨</button>
                 <button id="dock-rate" type="button" class="dock-btn" aria-haspopup="dialog" data-i18n-title="rate.title" hidden>⭐</button>
               </div>
               <div id="dock-voice" class="dock-group" hidden>
@@ -572,7 +574,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           </div>
           <button id="shorts-loop" type="button" class="btn small-btn shorts-loop" aria-pressed="false">🔁 <span data-i18n="shorts.loop"></span></button>
           <span class="rail-head" data-i18n="shorts.groupRoom"></span>
-          <button id="shorts-recap" type="button" class="btn small-btn" aria-haspopup="dialog" data-i18n-title="recap.title" hidden>✨ <span data-i18n="recap.title"></span></button>
+          <button id="shorts-recap" type="button" class="btn small-btn" hidden></button>
           <div class="game-menu-wrap shorts-game-wrap">
             <button id="shorts-game" type="button" class="btn small-btn shorts-game" aria-haspopup="true" aria-expanded="false" data-i18n-title="tool.game">🎮 <span data-i18n="tool.game"></span></button>
           </div>
@@ -1241,6 +1243,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     makeHost: (member) => void askMakeHost(member),
     messagePrivately: (member) => openPrivate(member),
     note: (text) => chat.note(text),
+    // CAM5: cameras that come on start in the frame only while no video plays for me.
+    videoPlaying: () => current?.player.isPaused() === false,
     ...safety,
   }, extVoiceModule?.ExtVoice ?? null);
   // Settings → Sound & camera (card SIMP1): the devices window and "check before joining voice" (`opt:voiceCheck`, the
@@ -1507,7 +1511,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       engine.labStall(ms);
       return true;
     },
-    startTiming: () => JSON.stringify(startTiming?.report() ?? null),
+    // Card VS2: plus the spare player of the Shorts view (which Short it holds; built / cued / used / missed counts).
+    startTiming: () => JSON.stringify({ ...startTiming?.report(), spare: spareMod?.report() }),
     addLink: (url) => {
       const media = parseMediaInput(url);
       if (!media) throw new Error(`not a link: ${url}`);
@@ -1714,6 +1719,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         recapStatus = message.recapStatus ?? null;
         if (message.recapShow) startRecapShow(message.recapShow);
         else endRecapShow();
+        renderRecap();
         filmRate = message.rate ?? null;
         applyRate();
         send({ t: 'recaps' });
@@ -1758,6 +1764,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           const at = message.resumed;
           addActivity(() => t('resumedAt', { time: formatTime(at) }));
         }
+        // Card VS2: the room's start after a lead-in (everyone primed) on the start timeline.
+        if (by.id === SYSTEM_MEMBER_ID && action === 'play') startTiming?.mark('go', state.item?.id);
         // Otomatik bekleme hareketleri "waiting" mesajıyla ayrıca anlatılıyor.
         if (by.id === SYSTEM_MEMBER_ID) break;
         const item = state.item;
@@ -1781,6 +1789,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       case 'queue': {
         queue.set(message.queue);
+        // Card VS2: a person changed the queue: the spare cues the new next Short. Not on a move to the next one (no
+        // `change`): its state comes right after and takes the spare as it is.
+        if (message.change) spareMod?.prepare();
         renderFeed();
         renderNowPlaying();
         renderShorts();
@@ -1793,6 +1804,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         games.membersChanged();
         renderRateButton();
         handRemote?.render();
+        // RC4: the host changed (left, handed over): ✨ shows or asks.
+        renderRecap();
         break;
       case 'tv':
         tvRoom?.message(message);
@@ -1858,10 +1871,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       case 'sticker-removed':
         reactions.removeSticker(message.id);
-        break;
-      case 'recap':
-        // This session's recap so far, for me alone (Profile → ✨ before it is ready for everyone), card RC1's stage.
-        playRecapAlone(message.recap);
         break;
       case 'recaps':
         recaps = message.recaps;
@@ -2106,6 +2115,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     void applyState(s);
   }
 
+  /** Card VS2: the next Short waits cued in a spare player (`ui/shorts-spare.ts`, lazy with the Shorts view). */
+  let spareMod: ShortsSpare | null = null;
+  /** The YouTube id of the next Short when a spare should hold it (Shorts view; the chunk loads on computers only). */
+  function spareNextId(): string | null {
+    if (!shortsOn || film || !current?.youtube) return null;
+    const next = queue.items[0];
+    return next && next.media.kind === 'youtube' && isShortItem(next) ? next.media.id : null;
+  }
   async function applyState(state: PlaybackState): Promise<void> {
     const before = roomState?.item ?? null;
     roomState = state;
@@ -2137,22 +2154,28 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const token = ++mediaToken;
     if (state.item && !freshPlayer) startTiming?.begin(state.item.id, state.item.media.kind, members.length);
     if (state.item) watchLoading(state.item.id);
+    // Card VS2: once this video has its first frame (not before: it would share the line), the spare cues the next.
+    spareMod?.afterStart();
     const rebuild = freshPlayer;
     freshPlayer = false;
     // YouTube → YouTube (every scroll in Shorts): the same player opens the next video, no new iframe. Since
     // 0.9.91.18 every YouTube video (Shorts too) shows YouTube's own bar, so any YouTube player can be reused.
     const next = state.item?.media;
+    engine.detach();
     if (current?.youtube && next?.kind === 'youtube' && current.player.load && !film && !rebuild) {
+      // Card VS2: the spare already holds this Short (cued): it is shown and the old player becomes the next spare.
+      const taken = spareMod?.take(next.id, current);
+      if (taken) current = { ...current, ...taken };
       const { player } = current;
-      const load = current.player.load.bind(current.player);
-      engine.detach();
       autoplayEl.hidden = true;
       showError(null);
       engine.receive(state);
       emptyEl.hidden = true;
       externalEl.hidden = true;
-      await load(next.id);
-      if (token !== mediaToken || current?.player !== player) return;
+      if (!taken) {
+        await player.load!(next.id);
+        if (token !== mediaToken || current?.player !== player) return;
+      }
       startTiming?.mark('ready', state.item?.id);
       if (state.item) startTiming?.watch(state.item.id, player, roomTime);
       engine.attach(player);
@@ -2306,6 +2329,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let filmAd = false;
   /** Kabukta: film sayfasında video seçildi (seçim şeridini kapatır). */
   let onPicked: (() => void) | null = null;
+  /**
+   * Card RC4: on the film page, leaves "👁 Show the page" / "🎯 Pick the video" (the room view is a thin strip then, so a
+   * recap show in the video's place had no size: the owner's friend missed it) and the film's own fullscreen with it.
+   * True when it had to.
+   */
+  let leavePeek: () => boolean = () => false;
 
   /** Oynatıcı alanındaki videoyu/sayfayı kapatır. */
   /**
@@ -2331,6 +2360,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
 
   function closeCurrent(): void {
+    spareMod?.drop();
     if (current !== null) {
       current.player.destroy();
       current.slot.remove();
@@ -2535,7 +2565,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       const card = $('#theater').getBoundingClientRect();
       root.style.setProperty('--theater-cut', holePath(card.width, card.height, { ...hole, x: hole.x - card.left, y: hole.y - card.top }, []));
       // Sitenin bir penceresi açıksa (avatar, tema, özet, onay) delik tamamen kapanır: pencere videonun önünde görünsün.
-      const modal = document.querySelector('.dialog-backdrop:not([hidden]), .recap-backdrop, dialog[open], .profile-pop:not([hidden])') !== null;
+      // RC4: the recap's stage fills the video's place: the hole closes whole, like for a window (no seam at its edge).
+      const modal = document.querySelector('.dialog-backdrop:not([hidden]), .recap-backdrop, dialog[open], .profile-pop:not([hidden]), .rc-stage') !== null;
       const ptt = pttLayoutCode();
       layout = { mode: 'full', hole, islands: modal ? [hole] : islands.slice(0, 12), ...(ptt ? { ptt } : {}) };
     }
@@ -2797,6 +2828,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       reportLayout();
       if (mode === 'pick') postToExtension({ type: 'pick', on: true });
     };
+    leavePeek = () => {
+      if (!peek) return false;
+      setPeek('');
+      // In the strip the film page may have gone to its own fullscreen (only the video): out of it, so the room shows.
+      postToExtension({ type: 'fullscreen', on: false });
+      return true;
+    };
     onPicked = () => {
       if (peek !== 'pick') return;
       setPeek('');
@@ -2824,21 +2862,28 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       homeButton.title = t('shellBack');
       labelPeek();
     });
-    // Film açıldı ama 10 sn'dir video bulunamadı: büyük ihtimalle önünde bir reklam/pencere var, düğmeyi öner.
-    let hinted = false;
+    // Card EXT9-2: "Not the film?" over the film's corner (ui/film-help.ts, a chunk only the film page loads).
+    let helpTick: (() => void) | null = null;
+    void loadChunk(() => import('./ui/film-help.ts')).then((m) => {
+      helpTick = m?.createFilmHelp($('.player-wrap'), {
+        pick: () => setPeek('pick'),
+        page: () => setPeek('page'),
+        topButtons: [pickButton, peekButton],
+        itemId: () => roomState?.item?.id ?? null,
+        busy: () => !!peek,
+        film: () => film !== null,
+        since: () => filmSince,
+        videoFound: () => videoFound,
+        layout: () => reportLayout(),
+      }) ?? null;
+    });
     setInterval(() => {
       // Video seçimi sadece film açıkken anlamlı.
       pickButton.hidden = film === null;
-      if (film === null) {
-        filmSince = 0;
-        return;
-      }
-      filmSince ||= Date.now();
-      if (!hinted && !peek && !videoFound && Date.now() - filmSince > 10_000) {
-        hinted = true;
-        flashHint(peekButton, t('peekHint'), 7000);
-      }
-    }, 1000);
+      if (film === null) filmSince = 0;
+      else filmSince ||= Date.now();
+      helpTick?.();
+    }, 500);
   }
 
   function renderNowPlaying(): void {
@@ -3111,6 +3156,22 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           prev: () => shortsPrev($('#shorts-prev')),
         }) ?? null;
       }),
+      // Card VS2: the spare player for the next Short (computer only: a second YouTube player costs memory).
+      isPhone()
+        ? null
+        : loadChunk(() => import('./ui/shorts-spare.ts')).then((chunk) => {
+            spareMod =
+              chunk?.createShortsSpare({
+                playerEl,
+                nextId: spareNextId,
+                player: () => current?.player ?? null,
+                token: () => mediaToken,
+                youtube: youtubeChunk,
+                onError: (player) => current?.player === player && showError(() => t('playerError')),
+              }) ?? null;
+            // The Short playing as the view opens gets its spare too.
+            spareMod?.afterStart();
+          }),
     ]).then(
       () => void (shortsCssReady = true),
       () => void (shortsCssReady = true),
@@ -3135,6 +3196,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     loop.title = amHost() ? t('shorts.loopHint') : t('shorts.loopHost');
     if (want === shortsOn) return;
     shortsOn = want;
+    // Card VS2: the spare player lives only in the Shorts view.
+    if (!shortsOn) spareMod?.drop();
     // Card FD1b: the Shorts view's own styles are a lazy stylesheet (the room's CSS budget is full): the view switches
     // only once it is in, so nothing shows unstyled. A failed load still switches (the room's base styles hold).
     if (shortsOn && !shortsCssReady) {
@@ -3184,6 +3247,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (!id) return;
     // Sıra boşken "sıradaki" videoyu durdururdu: geçilecek bir şey yok, kısa not.
     if (queue.length === 0) return flashHint(anchor, t('shorts.noNext'));
+    startTiming?.linkSent();
     send({ t: 'next', from: id });
   }
 
@@ -3191,6 +3255,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const id = roomState?.item?.id;
     if (!id) return;
     if (roomSettings.hostOnly && !amHost()) return flashHint(anchor, t('hostLock'));
+    startTiming?.linkSent();
     send({ t: 'prev', from: id });
     // Sunucu bir önceki videoyu hatırlamıyorsa hiçbir şey olmaz: kısa not.
     setTimeout(() => {
@@ -3492,7 +3557,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             muted: current?.player.isMuted?.() ?? null,
             // Part 2: the player's frame (host) and its color scheme ("light" = a letterbox is never white).
             frame: (() => {
-              const f = document.querySelector<HTMLIFrameElement>('#player .slot iframe');
+              const f = document.querySelector<HTMLIFrameElement>('#player .slot:not(.spare) iframe');
               return f ? { host: f.src ? new URL(f.src).host : '', scheme: getComputedStyle(f).colorScheme } : null;
             })(),
             // Part 3: the picture's own ratio and the one the box took (null: 16:9 box).
@@ -4280,6 +4345,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // CI5: a link sent before the room's connection first opens was dropped without a word (`send` returns false);
       // it goes out with the first welcome instead.
       if (!send(message) && !joinedOnce) addEventListener('swm-joined', () => send(message), { once: true });
+      // Card VS2: I just put a YouTube video in the room: fetch YouTube's player code now, while the room answers.
+      if (media.kind === 'youtube') void youtubeChunk().then((yt) => yt?.loadYouTubeApi().catch(() => {}));
       if (!fromList) {
         mediaInput.value = '';
         setAdding(false);
@@ -4731,7 +4798,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     return recapStatus.sec + extra;
   };
   const recapReady = () => !!recapStatus && !recapStatus.shown && !recapStage && recapSec() >= RECAP_READY_MS / 1000;
-  const nudgesOff = () => load('opt:recapNudges') === '0';
   function renderRecap(): void {
     const ready = recapReady();
     const fresh = ready && recapOpenedFor !== recapStatus?.since;
@@ -4740,22 +4806,30 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       b.hidden = !ready;
       b.classList.toggle('rc-new', fresh);
     }
+    // Card RC4 (owner, 23 Nov 2026): the host shows the recap to everyone; a guest's button asks the host instead (the
+    // chunk is in by the time the button shows: the welcome's recap list loads it).
+    void recapChunk().then((m) => (recapAsked = m?.labelButtons(amHost()) ?? ''));
   }
+  /** RC4: the hint a guest gets after asking the host (from the chunk). */
+  let recapAsked = '';
   setInterval(renderRecap, 20_000);
   // Card RC2 (owner, 21 Nov 2026): no nudges (late, end of queue, last time) any more: the recap never appears by
-  // itself; ✨ shows after 2 h together and starts with one press.
+  // itself; ✨ shows after 2 h together. Card RC4 (owner, 23 Nov 2026): only the host starts it, for the whole room at
+  // once; a guest's press asks the host (🙋); nobody watches this session's recap alone (earlier ones in the Profile
+  // list still replay alone).
   function openRecapFlow(anchor: HTMLElement): void {
     recapOpenedFor = recapStatus?.since ?? null;
-    if (!recapReady()) {
-      // Not ready for everyone yet: this session so far, for me alone (as Profile → ✨ always did).
-      send({ t: 'recap' });
+    renderRecap();
+    // Pressed from ⋯ More / the phone (the Profile button itself is hidden): the hint goes to the error line.
+    const hint = (text: string) => (anchor.getBoundingClientRect().width ? flashHint(anchor, text, 4000) : showError(() => text));
+    if (recapStatus?.shown) return hint(t('error.recap_shown'));
+    if (!recapReady()) return hint(t('error.recap_not_ready'));
+    if (amHost()) {
+      send({ t: 'recap-show' });
       return;
     }
-    // RC2 (owner's pick A): one press by anyone starts the show for the whole room (preparing is the 3-2-1), once per
-    // session.
-    void anchor;
-    renderRecap();
-    send({ t: 'recap-show' });
+    send({ t: 'recap-ask' });
+    hint(recapAsked);
   }
   for (const sel of ['#dock-recap', '#shorts-recap', '#recap-open']) $(sel).addEventListener('click', (event) => openRecapFlow(event.currentTarget as HTMLElement));
   function playRecapAlone(recap: Recap): void {
@@ -4769,6 +4843,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       renderShorts();
     });
   }
+  /**
+   * Card RC4: the show must reach everyone, whatever view they are in. The stage lives in the video's place, so that
+   * place must be on screen: the film page leaves "Show the page" (and the film's own fullscreen), a game over the
+   * video steps aside while it plays (`html.rc-showing`, recap.css), the Shorts view gives way (`renderShorts`).
+   */
+  function keepRecapInView(): void {
+    if (!recapShowId) return;
+    if (isShell) leavePeek();
+    renderShorts();
+  }
   function startRecapShow(show: RecapShow): void {
     if (recapShowId === show.id) return;
     recapShowId = show.id;
@@ -4776,10 +4860,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     void recapChunk().then((m) => {
       if (!m || recapShowId !== show.id) return;
       const by = members.find((x) => x.id === show.by);
+      // RC4: the chunk keeps the stage on screen (`keep`) and plays from the server's time while `clock` is not synced.
       recapStage = m.playRecap($('.player-wrap'), {
         mode: 'room',
         show,
         now: () => clock.now(),
+        synced: () => clock.synced,
+        keep: keepRecapInView,
         host: amHost,
         byName: by ? displayName(by) : null,
         onBack: () => send({ t: 'recap-end' }),
@@ -4789,7 +4876,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           renderRecap();
         },
       });
-      renderShorts();
+      keepRecapInView();
     });
   }
   function endRecapShow(): void {
@@ -4822,7 +4909,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       {
         id: 'recap.state',
         tab: 'status',
-        run: () => JSON.stringify({ status: recapStatus, sec: Math.round(recapSec()), ready: recapReady(), show: recapShowId, stage: recapStage?.state() ?? null, button: !$('#dock-recap').hidden || !$('#shorts-recap').hidden }),
+        run: () =>
+          JSON.stringify({
+            status: recapStatus,
+            sec: Math.round(recapSec()),
+            ready: recapReady(),
+            show: recapShowId,
+            stage: recapStage?.state() ?? null,
+            button: !$('#dock-recap').hidden || !$('#shorts-recap').hidden,
+            // RC4: what the button does for me (host: show to everyone; guest: ask the host), the stage really on screen.
+            role: amHost() ? 'show' : 'ask',
+            visible: !!recapStage?.state().visible,
+          }),
       },
     ],
   }));
