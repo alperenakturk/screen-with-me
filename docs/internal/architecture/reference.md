@@ -1857,8 +1857,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   a seventh gets `full`, six used-up boards = a draw), `games-sweep` `duelSix`.
   **Draw & Guess (0.9.72):** separate object `Draw` (`apps/server/src/draw.ts`, binding `DRAWS`, migration `v3`,
   `/api/draw/:id/ws`), protocol and pure rules in `packages/shared/src/games/draw.ts` (guess matching: lower case +
-  Turkish letters optional, 1 letter off = "close"; hint letters at 40/60/80% of the round; 50–150 points, the drawer
-  gets 25 per correct guesser), words `draw-words.ts` (P10: 12 categories × 45 words a language, `DRAW_CATEGORIES` / `DRAW_WORD_SETS`, the host picks one or all (`settings.topic`); TR/EN, room language from the first arrival; tools: pen, 🧽 eraser, fill, undo, redo `{t:'redo'}` (the server keeps the last 20 undone actions until a new stroke; Ctrl+Y)). 2–8 players
+  Turkish letters optional, 1 letter off = "close"; hint letters at 40/60/80% of the round; scoring in `games/scoring.ts`, DG3 below), words `draw-words.ts` (P10: 12 categories × 45 words a language, `DRAW_CATEGORIES` / `DRAW_WORD_SETS`, the host picks one or all (`settings.topic`); TR/EN, room language from the first arrival; tools: pen, 🧽 eraser, fill, undo, redo `{t:'redo'}` (the server keeps the last 20 undone actions until a new stroke; Ctrl+Y)). 2–8 players
   (persistent `cid`), round: lobby → choose (15 s, words only to the drawer) → draw (80 s) → reveal (6 s) → next.
   Timers via storage alarm, and since 0.9.93.2 any message (the page pings every 15 s, and once the time is up) moves
   an overdue phase on (`overdue` / `advance`; Quiz the same): live alarms ran > 25 s late right after a deploy. The drawing only in memory (1000×750 grid, 50 ms chunks, latecomers get `strokes`).
@@ -1878,6 +1877,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   whose columns follow the width (a score or ✅ never adds a row), five+ results without faces or the big word, the
   guesses ≥ 44 px. Test Lab `draw.reveal8` (eight made-up players' results for one reveal's time, this screen only);
   harness `draw-layout` (3 players: page + two `GameSocket` guests; 1366, 1920, iPhone; CI `games-more`).
+  **DG3 scoring (23 Nov 2026, after skribbl.io's model; rule and numbers: `docs/internal/design/games/draw-scoring.md`):**
+  a guesser gets `drawGuessPoints` (200 × time 0.3–1 × order 0.8^(rank−1) × tries, ≥ 10, at once); each correct guess
+  also credits the drawer `drawerCredit` (60 + 60 × the time share left; kept in `Saved.credits`, reset each round); at
+  `endRound` the drawer gets `drawerPoints` = the sum + `DRAW_ALL_BONUS` 80 when every possible guesser (online
+  non-drawers + those who guessed and left) got it. Nobody guessed → 0. No protocol change (`gained` per player as
+  before). The reveal shows the drawer on a line of their own (`.draw-drawer-gain`, `draw.drawerGot`) above the guessers'
+  chips. Tests: `scoring.test.ts` (the drawer beats every guess with 4 players at any speed, ≥ the guesser with 2), e2e
+  `draw.mjs` (drawer between 3×60+80 and 3×120+80 and above the first guess), harness `draw-layout` (the drawer's line
+  shows whole); Test Lab `draw.scoring` writes example rounds (2 / 4 / 8 players) into the table's chat.
   **Quiz (0.9.74):** object `Quiz` (`apps/server/src/quiz.ts`, binding `QUIZZES`, migration `v4`, `/api/quiz/:id/ws`),
   `packages/shared/src/games/quiz.ts` + `quiz-questions.ts` + `quiz-questions-2.ts` (P9: 1175 questions, the second bank with a difficulty `d` 1–3; a game goes from easy to hard; the browser keeps the last 600 question ids it saw (`quiz:seen`) and sends them as a base64 bitmap in its hello (`encodeSeen`), the table avoids them and its own recent ones; the stars show the difficulty) (general knowledge, TR/EN, no film/series names; options
   shuffled every game). 2–8 players, 10 questions × 15 s, correct = 100–200 points (faster = more), reveal when everyone

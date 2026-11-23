@@ -43,6 +43,7 @@ import { tableHowTo } from './how-to-play.ts';
 import { resultCard, resultStub, showPointsResult } from './result.ts';
 import { langChoices, lobbyPlayers, lobbySplit, podium, settingsPanel } from './ui.ts';
 import { DRAW_CATEGORIES } from '@swm/shared/games/draw-words';
+import { drawGuessPoints, drawerCredit, drawerPoints } from '@swm/shared/games/scoring';
 import type { DrawTopic } from '@swm/shared/games/draw';
 import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
@@ -60,7 +61,7 @@ const TEXT = {
     how2: 'Draw it',
     how2Line: 'You have 80 seconds. Draw with the pen and colours: no letters, no numbers! Letters of the word show as hints while time runs.',
     how3: 'Guess in the chat',
-    how3Line: 'The others type their guesses in the chat; the sooner one is right, the more points for the guesser and for you. Everyone draws in turn.',
+    how3Line: 'The others type their guesses in the chat: the sooner, the more they score. You score for every player who gets it (more for fast guesses) plus a bonus when everyone does, so draw well! Everyone draws in turn.',
     endWin: 'The best artist in the room!',
     endLose: 'Lovely drawings. One more round?',
     endDraw: 'A tie! Play again to settle it.',
@@ -74,7 +75,7 @@ const TEXT = {
     how2: 'Çiz',
     how2Line: '80 saniyen var. Kalem ve renklerle çiz: harf yok, rakam yok! Süre aktıkça kelimenin harfleri ipucu olarak görünür.',
     how3: 'Sohbette tahmin et',
-    how3Line: 'Diğerleri tahminlerini sohbete yazar; doğru tahmin ne kadar erken gelirse bilene de sana da o kadar çok puan. Herkes sırayla çizer.',
+    how3Line: 'Diğerleri tahminlerini sohbete yazar: ne kadar erken bilirlerse o kadar çok puan alırlar. Sen bilen her oyuncu için puan alırsın (hızlı bilinirse daha çok), herkes bilirse bir de ödül: iyi çiz! Herkes sırayla çizer.',
     endWin: 'Odanın en iyi ressamı!',
     endLose: 'Çizimler harikaydı. Bir tur daha?',
     endDraw: 'Berabere! Yeniden oynayıp kapatın.',
@@ -482,17 +483,18 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
         );
       } else overlay.append(el('h3', {}, t('draw.choosing', { name: drawerName })));
     } else if (s.phase === 'reveal') {
-      const gained = s.players.filter((p) => p.gained).sort((a, b) => (b.gained ?? 0) - (a.gained ?? 0));
+      // DG3: the drawer's points on a line of their own above the guessers' chips, so a good drawing's reward shows.
+      const drawerP = s.players.find((p) => p.id === s.drawer && p.gained);
+      const gained = s.players.filter((p) => p.gained && p.id !== s.drawer).sort((a, b) => (b.gained ?? 0) - (a.gained ?? 0));
       overlay.append(
         el('p', { class: 'muted' }, t('draw.wordWas')),
         el('h3', { class: 'draw-reveal' }, s.word ?? ''),
+        ...(drawerP ? [el('p', { class: 'draw-drawer-gain' }, avatarNode(drawerP.avatar, 'draw-avatar'), el('span', {}, t('draw.drawerGot', { name: drawerP.name, points: drawerP.gained! })))] : []),
         gained.length
           ? el(
               'ul',
               { class: 'draw-gains', 'aria-label': t('draw.roundPoints') },
-              ...gained.map((p) =>
-                el('li', { class: p.id === s.drawer ? 'drawer' : '' }, avatarNode(p.avatar, 'draw-avatar'), el('span', {}, `${p.id === s.drawer ? '✏️ ' : ''}${p.name}`), el('b', {}, `+${p.gained}`)),
-              ),
+              ...gained.map((p) => el('li', {}, avatarNode(p.avatar, 'draw-avatar'), el('span', {}, p.name), el('b', {}, `+${p.gained}`))),
             )
           : el('p', {}, t('draw.nobody')),
       );
@@ -680,7 +682,7 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
       round: real.round || 1,
       drawer: 'lab-7',
       endsAt: Date.now() + offset + DRAW_REVEAL_MS,
-      players: names.map((n, i) => ({ ...real.players[0]!, id: `lab-${i}`, name: n, online: true, guessed: i < 7, score: 400 - i * 40, gained: 200 - i * 20 })),
+      players: names.map((n, i) => ({ ...real.players[0]!, id: `lab-${i}`, name: n, online: true, guessed: i < 7, score: 400 - i * 40, gained: i === 7 ? 7 * 100 + 80 : 200 - i * 20 })),
     };
     state = fake;
     lastPhase = 'reveal';
@@ -692,11 +694,24 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
       render();
     }, DRAW_REVEAL_MS);
   }
+  // DG3: the scoring's numbers in the table's chat (this screen only): 2, 4 and 8 players, everyone guessing at the
+  // same moment, at once / half time / the last second. The drawer's points must be the round's biggest.
+  function scoreExamples(): void {
+    const T = DRAW_ROUND_MS;
+    for (const players of [2, 4, 8]) {
+      for (const left of [T, T / 2, 0]) {
+        const guesses = Array.from({ length: players - 1 }, (_, i) => drawGuessPoints(left, T, i + 1, 0));
+        const drawer = drawerPoints(guesses.map(() => drawerCredit(left, T)), guesses.length);
+        line('system', `🧮 ${players} · ${Math.round((100 * left) / T)}% · ${guesses.join(' / ')} → ✏️ ${drawer}`);
+      }
+    }
+  }
   // Test Lab (DL3b): the current phase ends now (local lab server only).
   const offLab = debugHooks.register('table.draw', () => ({
     commands: [
       quiet.command('draw', { en: 'Draw & Guess', tr: 'Çiz-Bil' }),
       { id: 'draw.reveal8', title: { en: 'Draw & Guess: preview the results with 8 players', tr: 'Çiz-Bil: 8 oyunculu sonuç ekranını önizle' }, help: { en: 'Shows the end-of-drawing results with eight made-up players for a few seconds, on this screen only, to check they fit the canvas and the game keeps its size.', tr: 'Çizim sonundaki sonuçları sekiz uydurma oyuncuyla birkaç saniye gösterir, sadece bu ekranda; tuvale sığıyor mu, oyun boyunu koruyor mu diye bakmak için.' }, tab: 'games', where: { en: 'at a Draw & Guess table', tr: 'Çiz-Bil masasında' }, available: () => (!!state && state.players.length > 0) || { en: 'once the table has loaded', tr: 'masa yüklenince' }, run: previewReveal },
+      { id: 'draw.scoring', title: { en: 'Draw & Guess: show the scoring numbers', tr: 'Çiz-Bil: puan örneklerini göster' }, help: { en: 'Writes example rounds into this table’s chat (this screen only): players, time left, each guesser’s points → the drawer’s points. The drawer’s number should be the biggest.', tr: 'Bu masanın sohbetine örnek turlar yazar (sadece bu ekranda): oyuncu sayısı, kalan süre, tahmin edenlerin puanları → çizenin puanı. Çizenin puanı en büyük olmalı.' }, tab: 'games', where: { en: 'at a Draw & Guess table', tr: 'Çiz-Bil masasında' }, run: scoreExamples },
       { id: 'draw.referee', title: { en: 'Draw & Guess: Stub reacts', tr: 'Çiz-Bil: Stub tepki versin' }, help: { en: 'Stub says one of his reveal lines in the corner of the table.', tr: 'Stub masanın köşesinde kelime açılınca söylediklerinden birini söyler.' }, tab: 'games', where: { en: 'at a Draw & Guess table', tr: 'Çiz-Bil masasında' }, run: () => ref.say(tx('refAll'), 'cheer') },
       { id: 'draw.skip', title: { en: 'Draw & Guess: end this phase now', tr: 'Çiz-Bil: bu aşamayı hemen bitir' }, help: { en: 'Local lab server only: the question / round / reveal ends at once.', tr: 'Sadece yerel test sunucusunda: soru / tur / cevap ekranı hemen biter.' }, tab: 'games', available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.phase !== 'lobby' && state.phase !== 'over') || { en: 'only while a game is going: start one first', tr: 'sadece oyun sürerken: önce bir oyun başlat' }, where: { en: 'at a Draw & Guess table', tr: 'Çiz-Bil masasında' }, run: () => send({ t: 'lab', op: 'skip' }) },
       // LAB2: straight to the result card (the same skip as above, once a phase, until the game is over).
