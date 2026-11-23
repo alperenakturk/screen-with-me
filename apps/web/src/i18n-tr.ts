@@ -145,7 +145,7 @@ export const tr: Record<I18nKey, string> = {
   'hub.end': 'Bitir',
   'hub.closeAsk': 'Masa herkes için kapansın mı?',
   'hub.closeAskText': 'Oyun herkes için biter ve masa odadan kalkar.',
-  'hub.switchAsk': 'Açık bir {game} masan var. Kapatıp {next} açalım mı?',
+  'hub.switchAsk': 'Açık bir {game} masan var. Kapatıp {next} masası açalım mı?',
   'hub.switchAskText': 'O masadaki oyun herkes için biter.',
   'hub.switchYes': 'Kapat ve aç',
   'hub.switchNo': 'Oynamaya devam',
