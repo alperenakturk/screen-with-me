@@ -1398,7 +1398,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   with an offline context). Site `apps/web/src/sound.ts` `playSound(id)`: one shared AudioContext created only after
   the person touched the page (`userActivation`), a suspended context gets 300 ms then the sound is dropped (never
   queued), a compressor as limiter, fires `swm-sound` (tests). Settings → Ekranım: "Sesler" (`opt:sounds`, default
-  on) + "Ses düzeyi" (`opt:soundVolume`, default 70, a sample plays when the slider is let go); room sounds at half
+  on) + "Ses düzeyi" (`opt:soundVolume`, default 70, a sample plays when the slider is let go; every range slider drops the text box's padding, border and background in `styles.css` so its fill matches the thumb at 0 and 100 %, card UI6a, checked by the settings harness); room sounds at half
   volume while the room's video plays (`setFilmPlaying`); "reduce motion" does not mute. Works on the film page as
   the site is the overlay (iframes have `allow="autoplay"`). **Which events** (others' actions unless said): voice
   join / leave (only while I'm in voice), my voice join / leave, my mic on / off (button or M), push-to-talk press /

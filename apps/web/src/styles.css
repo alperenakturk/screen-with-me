@@ -738,6 +738,15 @@ select {
   min-width: 0;
 }
 
+/* UI6a: a range slider never takes the text box's padding, border or background: they squeezed the track, so the
+   fill and the thumb disagreed (full before 100 %, a stub at 0 %). */
+input[type='range'] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 input:focus,
 select:focus {
   outline: 2px solid var(--accent);
