@@ -200,9 +200,22 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     theater: root.querySelector<HTMLElement>('#theater')!,
     wrap: root.querySelector<HTMLElement>('.player-wrap')!,
     onMove: () => dispatchEvent(new Event('swm-layout')),
-    // CAM5 (owner, 23 Nov 2026): a click on a camera hides it, for me only (👁 N or a click on their face brings it
-    // back); the person menu is on the faces in the Together card.
-    onTileClick: (tileEl) => hideCam(tileEl),
+    // CAM9c (owner, 23 Nov 2026): a click on a camera opens its own menu; "Hide for me" there hides it, for me only (👁 N
+    // or a click on their face brings it back); the person menu is on the faces in the Together card.
+    onTileHide: (tileEl) => hideCam(tileEl),
+    tileSound: {
+      muted: (tileEl) => {
+        const member = members.find((m) => m.id === tileEl.dataset.voiceId);
+        if (!member || member.id === myId() || !member.voice || !client.active) return null;
+        return !!sound[personOf(member)]?.m;
+      },
+      toggle: (tileEl) => {
+        const member = members.find((m) => m.id === tileEl.dataset.voiceId);
+        if (!member) return;
+        setSound(member, { m: !sound[personOf(member)]?.m });
+        render();
+      },
+    },
     onShowHidden: () => {
       hiddenCams = new Set();
       save('camHidden', '[]');
@@ -233,6 +246,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     frame: camFrame(),
     // Nor in the Shorts view (free frames only there, the frame slot model's exception).
     canFrame: () => !isShell && !isPhoneLayout() && !document.documentElement.classList.contains('shorts-view'),
+    // CAM9f: on the film page (a computer) 🖼 explains that the cameras go in the video's place only in the room view.
+    filmPage: () => isShell && !isPhoneLayout(),
     frameBusy: () => room.frameBusy?.() ?? false,
     // CAM6: out of the frame, the window keeps clear of "Join in" (room.ts's `#frame-join-btn`).
     avoid: () => document.getElementById('frame-join-btn'),
@@ -652,6 +667,34 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
             throw labFail({ en: `rail blocked: covered ${ids}, rail above the cameras: ${above}`, tr: `sütun engelli: kapalı ${ids}, sütun kameraların üstünde: ${above}` });
           }
           return { en: `all ${buttons.length} rail buttons clickable, the rail above the cameras`, tr: `sütunun ${buttons.length} düğmesinin hepsi tıklanabilir, sütun kameraların üstünde` };
+        },
+      },
+      {
+        // CAM9c + CAM9d: `cam.tileMenu`: cameras in the frame (two drawn ones, me in the corner, if none is on screen);
+        // every tile's ⋯ is inside its own tile, uncovered and not overlapping a neighbour's; a friend's menu opens.
+        id: 'cam.tileMenu',
+        tab: 'video',
+        available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),
+        run: async () => {
+          if (!camsBox.querySelector('.cam-tile')) camWindow.labFrame(2, renderCams);
+          await new Promise((r) => requestAnimationFrame(r));
+          const out = camWindow.labTileMenu();
+          if (out.bad.length) throw labFail({ en: `controls clash: ${out.bad.join('; ')}`, tr: `düğmeler çakışıyor: ${out.bad.join('; ')}` });
+          if (!out.items.length) throw labFail({ en: 'the camera menu did not open', tr: 'kamera menüsü açılmadı' });
+          return { en: `${out.tiles} cameras, each ⋮ on its own tile; menu: ${out.items.join(' · ')}`, tr: `${out.tiles} kamera, her ⋮ kendi kutusunda; menü: ${out.items.join(' · ')}` };
+        },
+      },
+      {
+        // CAM9f: `cam.filmFrame`: 🖼 pressed as on the film page: the cameras stay in their window and the plain notice
+        // shows (drawn cameras in the window if none is on screen).
+        id: 'cam.filmFrame',
+        tab: 'video',
+        available: () => (isPhoneLayout() ? { en: 'on a computer', tr: 'bilgisayarda' } : true),
+        run: async () => {
+          if (!camsBox.querySelector('.cam-tile')) camWindow.labGrid(2, renderCams);
+          const out = camWindow.labFilmFrame();
+          if (!out.button || !out.notice || !out.stayedOut) throw labFail({ en: `film page 🖼: ${JSON.stringify(out)}`, tr: `film sayfası 🖼: ${JSON.stringify(out)}` });
+          return { en: `cameras stayed in their window; notice: "${out.notice}"`, tr: `kameralar pencerelerinde kaldı; uyarı: "${out.notice}"` };
         },
       },
       {

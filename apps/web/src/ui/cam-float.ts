@@ -6,6 +6,7 @@ import type { CamFrame } from './cam-frame.ts';
 import type { CamPip } from './cam-pip.ts';
 import { loadChunk } from './lazy.ts';
 import { setIcon } from './icons.ts';
+import { menuKeys } from './menu-keys.ts';
 
 /** A saved place and size, as a share of the container (window or video), so it survives size changes. */
 interface Spot {
@@ -84,7 +85,8 @@ function readSpot(key: string, fallback: Spot): Spot {
  * 2. **Fullscreen**: the same, filling the screen (the camera bar's ⛶; leaving fullscreen keeps them in the frame).
  * 3. **In a window**: one framed window over the page (or over the fullscreen video), dragged and resized from any edge.
  * The bar shows only: 📷 my camera, put in / take out of the frame, ⛶ fullscreen and ⋯ (the grid / strip, minimize,
- * reset, me big or small, pop out, hidden cameras). A click on a camera hides it for me; 👁 N brings them back. The
+ * reset, me big or small, pop out, hidden cameras). CAM9c: a click on a camera (or its own ⋯ beside its name) opens
+ * that camera's menu: 📌 pin, ⤢ me big, 🔇 mute for me, 🙈 hide for me; 👁 N brings hidden ones back. The
  * tiles are always the same elements: moving them never rebuilds the picture; moved videos are played again. In the
  * room view on the film page (shell) the window is an island (`data-island`): visible over the hole; there is no frame
  * there (the film page's video is the frame).
@@ -94,8 +96,10 @@ export function createCamWindow(opts: {
   theater: HTMLElement;
   wrap: HTMLElement;
   onMove: () => void;
-  /** CAM5: a camera was clicked (not dragged): hide it for me. */
-  onTileClick?: (tile: HTMLElement) => void;
+  /** CAM9c: "Hide for me" in a camera's own menu (CAM5's click-to-hide moved there). */
+  onTileHide?: (tile: HTMLElement) => void;
+  /** CAM9c: "Mute for me" in a camera's own menu: null = not offered (me, or someone not heard here). */
+  tileSound?: { muted: (tile: HTMLElement) => boolean | null; toggle: (tile: HTMLElement) => void };
   /** "👁 N": show the cameras I hid again. */
   onShowHidden?: () => void;
   /** A tile's own 📌 (pin for me) was pressed. */
@@ -106,6 +110,8 @@ export function createCamWindow(opts: {
   frame?: CamFrame;
   /** Can the cameras go into the frame here (not on the film page, not on a phone)? */
   canFrame?: () => boolean;
+  /** CAM9f: the film page (a computer): 🖼 stays on the bar there and explains that the frame is the room view's only. */
+  filmPage?: () => boolean;
   /** CAM8: does my frame hold a video, a game or a stream (cameras then open in a free window beside it)? */
   frameBusy?: () => boolean;
   /** CAM6: what the window must not cover when it leaves the frame (the "Join in" button), if it shows. */
@@ -122,6 +128,10 @@ export function createCamWindow(opts: {
   const fsButton = el('button', { type: 'button', class: 'cam-btn cam-fs-btn' });
   const moreButton = el('button', { type: 'button', class: 'cam-btn cam-more', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, '⋯');
   const menu = el('div', { class: 'cam-menu', role: 'menu', hidden: '' });
+  /** CAM9f: a short plain notice under the bar (e.g. 🖼 pressed on the film page). */
+  const notice = el('div', { class: 'cam-notice', role: 'status', hidden: '' });
+  /** CAM9c: one camera's own menu (pin, me big, mute for me, hide for me), opened from that tile. */
+  const tileMenu = el('div', { class: 'cam-menu cam-tile-menu', role: 'menu', hidden: '' });
   const bar = el(
     'div',
     { class: 'cam-bar' },
@@ -136,7 +146,7 @@ export function createCamWindow(opts: {
   );
   /** The window's eight resize handles (the "se" one is the old `.cam-resize` corner grip). */
   const edges = handles();
-  box.replaceChildren(bar, grid, menu, ...edges);
+  box.replaceChildren(bar, grid, menu, tileMenu, notice, ...edges);
   /** Test Lab: drawn cameras that fill the grid with no one in voice. */
   const labTiles: HTMLElement[] = [];
 
@@ -159,6 +169,21 @@ export function createCamWindow(opts: {
   const container = () => (mode() === 'float' ? { w: innerWidth, h: innerHeight } : { w: wrap.clientWidth, h: wrap.clientHeight });
   const tilesNow = () => [...grid.children] as HTMLElement[];
   const frameAllowed = () => !!opts.frame && (opts.canFrame?.() ?? true);
+  /** CAM9f: 🖼 shows on the film page too, where pressing it only explains (Test Lab: `filmTry` acts as the film page). */
+  let filmTry = false;
+  const onFilmPage = () => filmTry || (!frameAllowed() && (opts.filmPage?.() ?? false));
+  let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+  function showNotice(text: string): void {
+    notice.textContent = text;
+    notice.hidden = false;
+    if (noticeTimer !== null) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => {
+      noticeTimer = null;
+      notice.hidden = true;
+      opts.onMove();
+    }, 4000);
+    opts.onMove();
+  }
   // CAM5 bug c: the all-cameras picture-in-picture window, a lazy chunk (`cam-pip.ts`) loaded on first use.
   let pipNow: CamPip | null = null;
   const pipSupported = 'documentPictureInPicture' in window;
@@ -205,7 +230,7 @@ export function createCamWindow(opts: {
     setIcon(camButton, camOn ? 'cam' : 'cam-off');
     camButton.classList.toggle('off', !camOn);
     set(camButton, t(camOn ? 'voice.camOff' : 'voice.camOn'));
-    frameButton.hidden = !frameAllowed();
+    frameButton.hidden = !frameAllowed() && !onFilmPage();
     setIcon(frameButton, inFrame ? 'place-float' : 'place-stage');
     set(frameButton, t(inFrame ? 'cam.outFrame' : 'cam.inFrame'));
     frameButton.setAttribute('aria-pressed', String(inFrame));
@@ -217,27 +242,25 @@ export function createCamWindow(opts: {
     for (const tile of tilesNow()) toolLabels(tile);
   }
 
-  /** A tile's own buttons (shown while the pointer is over it, like Meet's): 📌 pin; on my own tile in the frame ⤢. */
+  /**
+   * CAM9c + CAM9d (owner, 23 Nov 2026): a tile's only control is its own ⋮ (vertical, unlike the bar's ⋯ for all cameras), at its bottom left beside the name (my
+   * corner tile in the frame lies over the others' bottom right, where their 📌 used to be, so the icons clashed). It
+   * opens the tile's menu; a pinned tile also shows a 📌 mark there.
+   */
   function tools(tile: HTMLElement): void {
     if (tile.querySelector(':scope > .cam-tile-tools')) return;
-    const pin = el('button', { type: 'button', class: 'cam-btn cam-tile-pin', 'data-tool': 'pin' }, '📌');
-    const big = el('button', { type: 'button', class: 'cam-btn cam-tile-big', 'data-tool': 'big' }, '⤢');
-    tile.append(el('span', { class: 'cam-tile-tools' }, pin, big));
+    const more = el('button', { type: 'button', class: 'cam-btn cam-tile-more', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, '⋮');
+    const mark = el('span', { class: 'cam-tile-pinmark', 'aria-hidden': 'true' }, '📌');
+    tile.append(el('span', { class: 'cam-tile-tools' }, more, mark));
     toolLabels(tile);
   }
   function toolLabels(tile: HTMLElement): void {
-    const pin = tile.querySelector<HTMLElement>(':scope > .cam-tile-tools .cam-tile-pin');
-    const big = tile.querySelector<HTMLElement>(':scope > .cam-tile-tools .cam-tile-big');
-    if (!pin || !big) return;
-    const pinned = tile.classList.contains('pinned');
-    // Pinning makes sense with two cameras or more, not in a strip.
-    pin.hidden = (strip && !inFrame) || count < 2;
-    pin.setAttribute('aria-pressed', String(pinned));
-    set(pin, t(pinned ? 'voice.unpin' : 'voice.pin'));
-    big.hidden = !(inFrame && tile.classList.contains('mine') && count > 1);
-    set(big, t(selfBig ? 'cam.selfSmall' : 'cam.selfBig'));
-    // CAM5: a click on the picture hides it (for me only).
-    tile.title = t(tile.classList.contains('mine') ? 'cam.clickHideSelf' : 'cam.clickHide');
+    const more = tile.querySelector<HTMLElement>(':scope > .cam-tile-tools .cam-tile-more');
+    if (!more) return;
+    const name = tile.querySelector('.cam-name')?.textContent?.trim() ?? '';
+    set(more, name ? t('cam.tileOptionsFor', { name }) : t('cam.tileOptions'));
+    more.setAttribute('aria-expanded', String(!tileMenu.hidden && menuTile === tile));
+    tile.title = t('cam.tileOptions');
   }
 
   /** Where the video sits on the page (the default window goes to its bottom-left corner). */
@@ -513,7 +536,7 @@ export function createCamWindow(opts: {
   });
   /**
    * Cameras came on with none before. CAM8 (owner, 23 Nov 2026): into the frame only when it is empty for me (no video,
-   * game or stream); otherwise a free window beside the video, off the picture and the rail, so my video keeps playing.
+   * game or stream; CAM9b: no game open in its free window either); otherwise a free window beside the video, off the picture and the rail, so my video keeps playing.
    */
   function arrive(): void {
     if (inFrame) return;
@@ -524,7 +547,8 @@ export function createCamWindow(opts: {
     if (mode() === 'float') requestAnimationFrame(offVideo);
   }
   /**
-   * CAM8: the window over the video (its saved spot, or the default corner) moves beside it: the column right of the
+   * CAM8: the window over the video (its saved spot, or the default corner) moves beside it (CAM9b: off an open game's
+   * free window too): the column right of the
    * video and its rail (over the side panel), else the strip below, left or above it, shrunk to fit if it must. With no
    * room beside the video (cinema mode on a small screen) it keeps its place. The new place is remembered.
    */
@@ -536,7 +560,12 @@ export function createCamWindow(opts: {
     const dock = dockRect && dockRect.width > 0 && dockRect.height > 0 ? dockRect : null;
     const video = { left: v.left, top: v.top, right: Math.max(v.right, dock?.right ?? 0), bottom: Math.max(v.bottom, dock?.bottom ?? 0) };
     const b = box.getBoundingClientRect();
-    if (b.right <= video.left || b.left >= video.right || b.bottom <= video.top || b.top >= video.bottom) return;
+    // CAM9b: an open game's free window is not covered either.
+    const gameRect = document.querySelector<HTMLElement>('#game-stage:not([hidden])')?.getBoundingClientRect();
+    const game = gameRect && gameRect.width > 1 && gameRect.height > 1 ? gameRect : null;
+    const hits = (r: { left: number; top: number; right: number; bottom: number } | null, x: { left: number; top: number; right: number; bottom: number }) =>
+      !!r && x.right > r.left && x.left < r.right && x.bottom > r.top && x.top < r.bottom;
+    if (!hits(video, b) && !hits(game, b)) return;
     const top0 = Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0);
     const ratio = b.height / Math.max(1, b.width);
     const gap = 8;
@@ -563,8 +592,11 @@ export function createCamWindow(opts: {
       if (box.classList.contains('sized')) box.style.height = `${Math.floor(w * ratio)}px`;
       layoutGrid();
       if (box.offsetHeight > s.bottom - s.top + 1) continue;
-      box.style.left = `${Math.round(s.left)}px`;
-      box.style.top = `${Math.round('foot' in s ? s.bottom - box.offsetHeight : s.top)}px`;
+      const left = Math.round(s.left);
+      const top = Math.round('foot' in s ? s.bottom - box.offsetHeight : s.top);
+      if (hits(game, { left, top, right: left + box.offsetWidth, bottom: top + box.offsetHeight })) continue;
+      box.style.left = `${left}px`;
+      box.style.top = `${top}px`;
       remember();
       opts.onMove();
       return;
@@ -574,7 +606,11 @@ export function createCamWindow(opts: {
     if (box.classList.contains('sized')) box.style.height = `${b.height}px`;
     layoutGrid();
   }
-  frameButton.addEventListener('click', () => setFrame(!inFrame));
+  frameButton.addEventListener('click', () => {
+    // CAM9f (owner, 23 Nov 2026): on the film page the film is the frame; the cameras stay in their window.
+    if (onFilmPage() && !inFrame) return showNotice(t('cam.frameRoomOnly'));
+    setFrame(!inFrame);
+  });
   // ⛶: the cameras fill the screen (in the frame, the room's fullscreen); again: back to the frame.
   fsButton.addEventListener('click', () => {
     if (inFrame && isFs()) {
@@ -621,7 +657,84 @@ export function createCamWindow(opts: {
   moreButton.addEventListener('click', () => (menu.hidden ? openMenu() : closeMenu()));
   addEventListener('pointerdown', (event) => {
     if (!menu.hidden && !menu.contains(event.target as Node) && event.target !== moreButton) closeMenu();
+    const target = event.target as Element;
+    if (!tileMenu.hidden && !tileMenu.contains(target) && !target.closest?.('.cam-tile')) closeTileMenu();
   });
+
+  // ---- CAM9c: a camera's own menu ----
+  /** The tile whose menu is open. */
+  let menuTile: HTMLElement | null = null;
+  const tileMore = (tile: HTMLElement) => tile.querySelector<HTMLElement>(':scope > .cam-tile-tools .cam-tile-more');
+  const tileKeys = menuKeys(tileMenu, moreButton, () => closeTileMenu());
+  function closeTileMenu(focusBack = false): void {
+    if (tileMenu.hidden) return;
+    const tile = menuTile;
+    tileMenu.hidden = true;
+    menuTile = null;
+    if (tile) {
+      toolLabels(tile);
+      if (focusBack) tileMore(tile)?.focus();
+    }
+    opts.onMove();
+  }
+  /** Opens `tile`'s menu beside its ⋯ (kept inside the screen). */
+  function openTileMenu(tile: HTMLElement): void {
+    if (menuTile === tile && !tileMenu.hidden) return closeTileMenu();
+    closeMenu();
+    const items: HTMLElement[] = [];
+    const item = (text: string, run: () => void, cls: string) => {
+      const b = el('button', { type: 'button', role: 'menuitem', class: `cam-menu-item ${cls}` }, text);
+      b.addEventListener('click', () => {
+        closeTileMenu(true);
+        run();
+      });
+      items.push(b);
+    };
+    const mine = tile.classList.contains('mine');
+    const pinned = tile.classList.contains('pinned');
+    // Pinning makes sense with two cameras or more, not in a strip.
+    if (count >= 2 && !(strip && !inFrame)) item(`📌 ${t(pinned ? 'voice.unpin' : 'voice.pin')}`, () => tileTool(tile, 'pin'), 'cam-tile-pin');
+    if (mine && inFrame && count > 1) item(`⤢ ${t(selfBig ? 'cam.selfSmall' : 'cam.selfBig')}`, () => setSelfBig(!selfBig), 'cam-tile-big');
+    const muted = tile.classList.contains('lab') ? null : (opts.tileSound?.muted(tile) ?? null);
+    if (muted !== null) item(muted ? `🔊 ${t('voice.unmuteFor')}` : `🔇 ${t('voice.muteFor')}`, () => opts.tileSound?.toggle(tile), 'cam-tile-mute');
+    item(`🙈 ${t(mine ? 'voice.hideSelf' : 'voice.hideCam')}`, () => hideTile(tile), 'cam-tile-hide');
+    tileMenu.replaceChildren(...items);
+    tileMenu.hidden = false;
+    menuTile = tile;
+    toolLabels(tile);
+    // Beside the tile's ⋯ (bottom left), above it; below or shifted when there is no room.
+    const anchor = (tileMore(tile) ?? tile).getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    tileMenu.style.right = 'auto';
+    tileMenu.style.left = `${Math.round(anchor.left - b.left)}px`;
+    tileMenu.style.top = `${Math.round(anchor.top - b.top - tileMenu.offsetHeight - 4)}px`;
+    const m = tileMenu.getBoundingClientRect();
+    if (m.top < 4) tileMenu.style.top = `${Math.round(anchor.bottom - b.top + 4)}px`;
+    if (m.right > innerWidth - 4) tileMenu.style.left = `${Math.round(innerWidth - 4 - m.width - b.left)}px`;
+    if (tileMenu.getBoundingClientRect().left < 4) tileMenu.style.left = `${Math.round(4 - b.left)}px`;
+    tileKeys.focusFirst();
+    opts.onMove();
+  }
+  // Esc / Tab from the tile's menu: the focus goes back to that tile's ⋯ (menuKeys focuses the bar's ⋯ first).
+  tileMenu.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape' || tileMenu.hidden) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeTileMenu(true);
+    },
+    true,
+  );
+  /** "Hide for me": the Test Lab's drawn cameras are hidden here, real ones by voice.ts. */
+  function hideTile(tile: HTMLElement): void {
+    if (tile.classList.contains('lab')) {
+      tile.dataset.labHidden = '1';
+      tile.classList.remove('pinned');
+      tile.remove();
+      labAgain?.();
+    } else opts.onTileHide?.(tile);
+  }
   box.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !menu.hidden) {
       event.stopPropagation();
@@ -655,24 +768,19 @@ export function createCamWindow(opts: {
     true,
   );
   box.addEventListener('click', (event) => {
-    const tool = (event.target as Element).closest<HTMLElement>('.cam-tile-tools button');
-    if (tool) {
-      const tile = tool.closest<HTMLElement>('.cam-tile');
-      if (tile) tileTool(tile, tool.dataset.tool === 'big' ? 'big' : 'pin');
+    const target = event.target as Element;
+    // CAM9c (owner: "a click hid the camera at once, confusing"): a click on a camera, or its ⋯, opens its menu.
+    const more = target.closest<HTMLElement>('.cam-tile-more');
+    if (more) {
+      const tile = more.closest<HTMLElement>('.cam-tile');
+      if (tile) openTileMenu(tile);
       return;
     }
-    if ((event.target as Element).closest('button') || !downTile || moved) return;
-    const tile = downTile;
-    if (tile.classList.contains('lab')) {
-      tile.dataset.labHidden = '1';
-      tile.classList.remove('pinned');
-      tile.remove();
-      labAgain?.();
-    } else opts.onTileClick?.(tile);
+    if (target.closest('button, .cam-menu') || !downTile || moved) return;
+    if (grid.contains(downTile)) openTileMenu(downTile);
   });
-  /** A tile's 📌 / ⤢: the Test Lab's drawn cameras are pinned here, real ones by voice.ts. */
-  function tileTool(tile: HTMLElement, tool: 'pin' | 'big'): void {
-    if (tool === 'big') return setSelfBig(!selfBig);
+  /** A tile's 📌: the Test Lab's drawn cameras are pinned here, real ones by voice.ts. */
+  function tileTool(tile: HTMLElement, tool: 'pin'): void {
     if (!tile.classList.contains('lab')) {
       opts.onTileTool?.(tile, tool);
       return;
@@ -862,6 +970,7 @@ export function createCamWindow(opts: {
       if (lab.length) grid.append(...lab);
       count = n + lab.length;
       hiddenCount = hidden + labTiles.length - lab.length;
+      if (menuTile && !grid.contains(menuTile)) closeTileMenu();
       markTiles();
       labels();
       box.hidden = count === 0 && hiddenCount === 0;
@@ -979,6 +1088,49 @@ export function createCamWindow(opts: {
       const h = inFrame ? grid.clientHeight : box.offsetHeight;
       const fill = w * h ? area / (w * h) : 0;
       return { fill: Math.round(fill * 1000) / 1000, rows: rowsNow, window: `${box.offsetWidth}×${box.offsetHeight}` };
+    },
+    /**
+     * Test Lab `cam.tileMenu` (CAM9c + CAM9d): each shown tile's ⋯ lies inside its own tile, is not covered (by my corner
+     * tile, a neighbour's control) and no two tiles' controls overlap; then opens the first other camera's menu and
+     * returns its items (it stays open, like a click).
+     */
+    labTileMenu(): { tiles: number; bad: string[]; items: string[] } {
+      const bad: string[] = [];
+      const shown = tilesNow();
+      const rects = shown.map((tile) => tileMore(tile)?.getBoundingClientRect());
+      shown.forEach((tile, i) => {
+        const r = rects[i];
+        const name = tile.querySelector('.cam-name')?.textContent ?? `#${i + 1}`;
+        if (!r || !r.width) return bad.push(`${name}: no ⋮`);
+        const tr = tile.getBoundingClientRect();
+        if (r.left < tr.left || r.right > tr.right || r.top < tr.top || r.bottom > tr.bottom) bad.push(`${name}: ⋮ outside its tile`);
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        // Only the cameras count (the Test Lab's own drawer may lie over them while this runs).
+        if (hit && box.contains(hit) && !tileMore(tile)?.contains(hit)) bad.push(`${name}: ⋮ covered`);
+        rects.forEach((o, j) => {
+          if (j > i && o && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) bad.push(`${name}: ⋮ overlaps another tile's`);
+        });
+      });
+      const target = shown.find((tile) => !tile.classList.contains('mine')) ?? shown[0];
+      if (target) {
+        closeTileMenu();
+        openTileMenu(target);
+      }
+      return { tiles: shown.length, bad, items: [...tileMenu.querySelectorAll('.cam-menu-item')].map((b) => b.textContent ?? '') };
+    },
+    /**
+     * Test Lab `cam.filmFrame` (CAM9f): 🖼 pressed as on the film page: the cameras stay in their window and the notice
+     * shows. Returns the notice and whether they stayed out of the frame.
+     */
+    labFilmFrame(): { notice: string; stayedOut: boolean; button: boolean } {
+      if (inFrame) setFrame(false);
+      filmTry = true;
+      labels();
+      const button = !frameButton.hidden;
+      frameButton.click();
+      filmTry = false;
+      labels();
+      return { notice: notice.hidden ? '' : (notice.textContent ?? ''), stayedOut: !inFrame, button };
     },
     /** Test Lab: fold the window to its title strip. */
     fold: () => setFolded(true),

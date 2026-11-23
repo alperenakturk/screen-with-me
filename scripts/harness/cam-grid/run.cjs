@@ -14,7 +14,11 @@
 //     frame, ⛶ and ⋯; out of the frame they are a window on the page again; the free layout is gone; a pull whose
 //     button-up was never heard ends on the next plain move (bug a: the window grew and shrank by itself near its
 //     edges); the all-cameras picture-in-picture window (bug c) when the browser has it.
-//  7. Card CAM9a: with the cameras in the frame the rail's buttons are clickable and its windows open above them.
+//  7. Card CAM9b: with a side game open, cameras that come on open in a free window beside it, not in the frame.
+//  9. Cards CAM9c + CAM9d: a click on a camera opens its own menu (no instant hide); each camera's ⋯ sits on its own
+//     tile in the frame (never under my corner tile or a neighbour's), and the keyboard reaches the menu.
+//     Card CAM9f: 🖼 pressed as on the film page (Test Lab `cam.filmFrame`) shows a plain notice and changes nothing.
+//  8. Card CAM9a: with the cameras in the frame the rail's buttons are clickable and its windows open above them.
 //
 //   built site on wrangler dev:  node scripts/harness/cam-grid/run.cjs http://localhost:8787 [screenshot folder]
 const { chromium } = require('playwright');
@@ -168,6 +172,63 @@ async function railOverCams(page) {
   check(await page.evaluate(() => document.getElementById('voice-cams').classList.contains('in-frame')), 'CAM9a: the cameras stay in the frame while the rail is used');
 }
 
+/**
+ * Cards CAM9c + CAM9d (owner, 23 Nov 2026): in the frame (others big, me in the corner) every camera's own ⋯ sits on
+ * its own tile, uncovered and apart from the others' (Test Lab `cam.tileMenu`); the keyboard opens a camera's menu
+ * (Enter on its ⋯, focus on the first item, ↓ moves, Esc closes it and the focus goes back to that ⋯).
+ */
+async function tileMenus(page) {
+  await page.evaluate(() => window.__swmLab.run('cam.frame', '2'));
+  await page.waitForTimeout(150);
+  const out = await page.evaluate(() => window.__swmLab.run('cam.tileMenu')).then((r) => r?.text ?? String(r), (e) => `FAIL ${e.message || e}`);
+  check(/each ⋮ on its own tile/.test(out) && /Hide/.test(out), 'CAM9d: two cameras in the frame: each ⋮ on its own tile, none covered or overlapping; CAM9c: the menu opens', out);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => document.querySelector('#voice-cams .cam-tile:not(.mine) .cam-tile-more').focus());
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(120);
+  const first = await page.evaluate(() => document.activeElement?.className ?? '');
+  await page.keyboard.press('ArrowDown');
+  const second = await page.evaluate(() => document.activeElement?.className ?? '');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(120);
+  const back = await page.evaluate(() => ({ menu: document.querySelector('#voice-cams .cam-tile-menu').hidden, focus: document.activeElement?.classList.contains('cam-tile-more') && !document.activeElement.closest('.cam-tile').classList.contains('mine') }));
+  check(/cam-menu-item/.test(first) && /cam-menu-item/.test(second) && first !== second && back.menu && back.focus, 'CAM9c: keyboard: Enter on a camera\'s ⋯ opens its menu, ↓ moves, Esc closes it and the focus goes back', { first, second, back });
+  // CAM9f: 🖼 pressed as on the film page: the cameras stay in their window, a plain notice explains.
+  const film = await page.evaluate(() => window.__swmLab.run('cam.filmFrame')).then((r) => r?.text ?? String(r), (e) => `FAIL ${e.message || e}`);
+  check(/stayed in their window/.test(film) && /only in the room view/.test(film), 'CAM9f: 🖼 on the film page keeps the cameras in their window and says the video\'s place is for the room view', film);
+  // The CAM5 checks after this one go on with six cameras.
+  await page.evaluate(() => window.__swmLab.run('cam.frame', '6'));
+  await page.waitForTimeout(150);
+}
+
+/**
+ * Card CAM9b (owner, 23 Nov 2026): with a game open (a side game in its free window, the frame itself empty) cameras
+ * that come on open in a free window, not in the frame, and leave the game where it was.
+ */
+async function camsBesideGame(page) {
+  const run = (cmd, a) => page.evaluate(([c, x]) => window.__swmLab.run(c, x), [cmd, a]).then((r) => r?.text ?? String(r), (e) => `FAIL ${e.message || e}`);
+  await run('cam.arrive', 'off');
+  await run('games.open.snack');
+  const open = await until(() => page.evaluate(() => !document.getElementById('game-stage').hidden && !document.querySelector('#game-stage .game-stage-loading')), 12000);
+  const before = await page.evaluate(() => {
+    const r = document.getElementById('game-stage').getBoundingClientRect();
+    return { x: Math.round(r.left), y: Math.round(r.top), place: document.getElementById('game-stage').dataset.place };
+  });
+  const out = await run('cam.arrive', '2');
+  const after = await page.evaluate(() => {
+    const s = document.getElementById('game-stage');
+    const r = s.getBoundingClientRect();
+    const c = document.getElementById('voice-cams').getBoundingClientRect();
+    return { x: Math.round(r.left), y: Math.round(r.top), place: s.dataset.place, hidden: s.hidden, overGame: c.right > r.left && c.left < r.right && c.bottom > r.top && c.top < r.bottom };
+  });
+  const state = JSON.parse((await run('frame.state')).replace(/^▶\s*/, '') || '{}');
+  check(open && /free window/.test(out) && state.owner !== 'camera' && state.camsAt === 'free', 'CAM9b: a side game open → cameras that come on open in a free window, not in the frame', { out, state });
+  check(!after.hidden && after.place === before.place && after.x === before.x && after.y === before.y && !after.overGame, 'CAM9b: the game stays where it was and the camera window does not cover it', { before, after });
+  await run('cam.arrive', 'off');
+  await page.evaluate(() => document.querySelector('#game-stage .game-close, #game-stage .game-minimize')?.click());
+  await until(() => page.evaluate(() => document.getElementById('game-stage').hidden), 3000);
+}
+
 /** Card CAM5: the frame, me in the corner, the bar, out of the frame, bug a, picture-in-picture. */
 async function cam5(page) {
   const run = (cmd, a) => page.evaluate(([c, x]) => window.__swmLab.run(c, x), [cmd, a]);
@@ -193,12 +254,13 @@ async function cam5(page) {
     if (OUT) await page.screenshot({ path: `${OUT}/frame-${n}.png` });
   }
   await railOverCams(page);
+  await tileMenus(page);
   const bar = (await page.evaluate(FRAME)).shown;
   check(bar.join() === 'cam-mine,cam-frame-btn,cam-fs-btn,cam-more' && !(await page.evaluate(FRAME)).free, 'CAM5: the bar shows only 📷, in / out of the frame, ⛶ and ⋯ (no free layout)', bar);
-  // ⤢ on my corner: me as big as the others.
-  await page.hover('#voice-cams .cam-tile.corner');
+  // ⤢ in my corner tile's menu (CAM9c: a click on the tile opens it): me as big as the others.
+  await page.click('#voice-cams .cam-tile.corner .cam-name');
   await page.waitForTimeout(150);
-  await page.click('#voice-cams .cam-tile.corner .cam-tile-big');
+  await page.click('#voice-cams .cam-tile-menu .cam-tile-big');
   await page.waitForTimeout(150);
   const big = await page.evaluate(FRAME);
   check(!big.tiles.some((t) => t.corner) && big.tiles.length === 6 && big.fill >= 0.7, 'CAM5: ⤢ makes me as big as the others', big.tiles.length);
@@ -266,12 +328,12 @@ async function cam4(page) {
   await page.waitForTimeout(250);
   const over = await page.evaluate(() => getComputedStyle(document.querySelector('#voice-cams .cam-bar')).opacity);
   check(away === '0' && over === '1', 'CAM4: the title strip lies over the pictures, shown while the pointer is over the window', { away, over });
-  // 📌 on a tile pins it: big, the others a strip beside it.
+  // 📌 in a tile's menu pins it: big, the others a strip beside it.
   await lab('4 grid');
   const tile = '#voice-cams .cam-tile:nth-child(2)';
-  await page.hover(tile);
-  await page.waitForTimeout(200);
-  await page.click(`${tile} .cam-tile-pin`);
+  await page.click(`${tile} .cam-tile-more`);
+  await page.waitForTimeout(150);
+  await page.click('#voice-cams .cam-tile-menu .cam-tile-pin');
   await page.waitForTimeout(200);
   const pin = await page.evaluate(() => {
     const tiles = [...document.querySelectorAll('#voice-cams .cam-tile')].map((t) => ({ pinned: t.classList.contains('pinned'), a: t.offsetWidth * t.offsetHeight }));
@@ -282,8 +344,13 @@ async function cam4(page) {
   const pg = await page.evaluate(GRID);
   check(fillOf(pg) >= 0.85, `CAM4: pinned, the window is ${Math.round(fillOf(pg) * 100)} % camera`, pg.box);
   if (OUT) await page.screenshot({ path: `${OUT}/cam4-pin.png` });
-  // CAM5: a click on a tile hides it; "👁 1" (in view without hovering) brings it back.
+  // CAM9c: a click on a tile opens its menu and hides nothing; "Hide for me" there hides it; "👁 1" (in view without
+  // hovering) brings it back.
   await page.click('#voice-cams .cam-tile:nth-child(3) .cam-name');
+  await page.waitForTimeout(200);
+  const clicked = await page.evaluate(() => ({ n: document.querySelectorAll('#voice-cams .cam-tile').length, menu: !document.querySelector('#voice-cams .cam-tile-menu').hidden, items: [...document.querySelectorAll('#voice-cams .cam-tile-menu .cam-menu-item')].map((b) => b.className.replace('cam-menu-item', '').trim()) }));
+  check(clicked.n === 4 && clicked.menu && clicked.items.includes('cam-tile-hide') && clicked.items.includes('cam-tile-pin'), 'CAM9c: a click on a camera opens its menu (📌, 🙈) and hides nothing', clicked);
+  await page.click('#voice-cams .cam-tile-menu .cam-tile-hide');
   await page.waitForTimeout(200);
   await page.mouse.move(5, 5);
   await page.waitForTimeout(250);
@@ -291,7 +358,7 @@ async function cam4(page) {
     const eye = document.querySelector('#voice-cams .cam-hidden-btn');
     return { n: document.querySelectorAll('#voice-cams .cam-tile').length, eye: eye.hidden ? '' : eye.textContent, barShown: getComputedStyle(document.querySelector('#voice-cams .cam-bar')).opacity };
   });
-  check(hid.n === 3 && /1/.test(hid.eye) && hid.barShown === '1', 'CAM5: a click on a camera hides it and "👁 1" stays in view', hid);
+  check(hid.n === 3 && /1/.test(hid.eye) && hid.barShown === '1', 'CAM9c: "Hide for me" in the menu hides it and "👁 1" stays in view', hid);
   await page.evaluate(() => document.querySelector('#voice-cams .cam-hidden-btn').click());
   await page.waitForTimeout(200);
   check((await page.evaluate(GRID)).tiles.length === 4, 'CAM4: "👁 1" brings it back');
@@ -389,6 +456,8 @@ async function cam4(page) {
 
   await cam5(page);
   await cam4(page);
+  // Last: a side game stays remembered (the rail's 🎮 reopens it instead of the games hall).
+  await camsBesideGame(page);
   // Card VC4: past 4 cameras the chat says once per room that slow connections may struggle, visible even while room
   // activity lines are hidden; a second time it stays quiet.
   await page.evaluate(() => localStorage.setItem('opt:chatEvents', '0'));

@@ -493,8 +493,19 @@ const SCREENS = {
   },
   'camera-pin': { what: 'Card CAM4: 4 cameras with the first pinned (📌): it is the big one, the other three a strip beside it, all inside the window', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('cam.layout', '4 pin')); } },
   'camera-strip': { what: 'Card CAM4: 4 cameras as a strip (▭): one row of small cameras', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('cam.layout', '4 strip')); } },
+  'camera-tile-menu': {
+    what: 'Cards CAM9c + CAM9d: 2 cameras in the frame (my friend big, me small in the corner), my friend\'s own menu open from a click on their camera (📌 pin, 🙈 hide for me); each camera has one ⋮ at its bottom left beside its name, never under my corner tile or clashing with another camera\'s',
+    room: true,
+    sizes: ['laptop', 'desktop'],
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => window.__swmLab.run('cam.frame', '2'));
+      await p.evaluate(() => window.__swmLab.run('cam.tileMenu'));
+      await p.waitForTimeout(200);
+    },
+  },
   'camera-hover': {
-    what: 'Card CAM4 + CAM5: the pointer over a camera: the title strip (count, then only 📷, in / out of the frame, ⛶ and ⋯) lies over the top of the pictures and the tile shows its 📌',
+    what: 'Card CAM4 + CAM5 + CAM9d: the pointer over a camera: the title strip (count, then only 📷, in / out of the frame, ⛶ and ⋯) lies over the top of the pictures and the tile shows its own ⋮ at its bottom left beside its name',
     room: true,
     after: async (p) => {
       await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
@@ -570,7 +581,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/(home|app)\.|^apps\/web\/index\.html|^apps\/web\/src\/styles\.css|^apps\/web\/src\/themes/, ['home', 'join', 'room']],
   [/^apps\/web\/src\/ui\/(shortcuts|keys)\./, ['shortcuts', 'room-video']],
   [/^apps\/web\/src\/ui\/end-card/, ['end-card']],
-  [/^apps\/web\/src\/ui\/cam-float/, ['camera-arrive', 'camera-grid']],
+  [/^apps\/web\/src\/ui\/cam-float/, ['camera-arrive', 'camera-grid', 'camera-tile-menu']],
   [/^apps\/web\/src\/ui\/(feed-window|feed-row|shorts-feed)/, ['feed-drawer', 'feed-window', 'feed-queue', 'shorts-feed']],
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],
   [/^apps\/web\/src\/ui\/recap-photo/, ['photo-ready', ...['premiere', 'lanterns', 'scrapbook'].flatMap((d) => [2, 4, 6, 10].map((n) => `photo-${d}-${n}`))]],

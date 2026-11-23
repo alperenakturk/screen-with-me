@@ -2881,13 +2881,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   until that model lands the stand-in announces a `swm-frame` event (`{ owner: 'camera' | null }`) and gives the frame
   back when another owner announces. Default (card CAM8, owner 23 Nov 2026): cameras that come on with none before go
   into the frame only when it is empty for me (`VoiceRoom.frameBusy`, room.ts: false when the owner is `none`, or
-  `video` with no video loaded); with a video (even paused), a table or a stream in my frame they open in the free
+  `video` with no video loaded, and no game is open — card CAM9b: a side game in its free window never takes the frame, but
+  counts; `offVideo()` keeps the window off the game's free window too, harness `cam-grid` `camsBesideGame()`); with a video (even paused), a table or a stream in my frame they open in the free
   window, which `offVideo()` (cam-float.ts) moves off the video and the rail when it lies over them: the column right of
   them, docked to the side panel's width at its foot just above the chat's message box (the Together card's buttons stay
   free), else the strip below (an upright tablet: at the chat's foot too), left or above, shrunk to fit (never under `MIN_WIDTH`; no room
   beside it: it keeps its place); the new place is remembered. My video keeps playing. 🖼 still claims the frame by
   hand as before. The last camera going off releases the frame (and with nothing to watch the frame is the video's again
-  at once, room.ts `frameOwner.onChange`, so the next video loads with no "Join in?"). Not on the film page (the film is the frame there), a phone (its own row) or in the Shorts view (free frames only).
+  at once, room.ts `frameOwner.onChange`, so the next video loads with no "Join in?"). Not on the film page (the film is the frame there; card CAM9f: 🖼 stays on the bar there, `filmPage` in `createCamWindow`, and a
+  press only shows a plain `.cam-notice` for 4 s, `cam.frameRoomOnly`; Test Lab `cam.filmFrame` presses it as on the film
+  page), a phone (its own row) or in the Shorts view (free frames only).
   (2) **Fullscreen**: the bar's ⛶ puts them in the frame and asks fullscreen for `#theater`; ⛶ again or Esc leaves
   fullscreen and they stay in the frame; taking them out of the frame while fullscreen leaves fullscreen. The rail's ⛶
   is unchanged (a playing video fullscreen; the window floats inside it, `.in-fs`). (3) **The window**: the CAM3 / CAM4
@@ -2896,10 +2899,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   rail's; red while off), in / out of the frame (`.cam-frame-btn`, icons `place-stage` / `place-float`), ⛶
   (`.cam-fs-btn`) and ⋯ (`.cam-more` → `.cam-menu`, `role="menu"`: strip / grid, Minimize, back to the default place
   and size — window only; Show me big / in the corner — frame only; Pop out the cameras; show the hidden ones; Esc or a
-  click outside closes it); `＋` shows only while minimized. A still click on a camera hides it for me (`hideCam` in
-  `ui/voice.ts`: someone's → `camHidden`, mine → `opt:hideSelfCam`); a click on a hidden person's face in the Together
-  card brings it back instead of opening the person menu (the person menu stays on the faces; the tile's 🙈 is gone,
-  📌 stays). **Bug a** (owner: "a friend's camera window grows and shrinks by itself near its edges"): a pull whose
+  click outside closes it); `＋` shows only while minimized. **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
+  own ⋮, `.cam-tile-more`, the tile's only control, at its bottom left beside the name — the old bottom-right 📌 / ⤢ lay
+  under my corner tile in the frame) opens that camera's menu (`.cam-tile-menu`, `role="menu"`, `menu-keys.ts`: ↑ ↓,
+  Esc gives the focus back to the ⋮): 📌 pin (two cameras or more, not a strip), ⤢ me big (mine, in the frame), 🔇 mute
+  for me (`tileSound` → the person menu's `voiceSound` mute; friends I hear), 🙈 hide for me (`hideCam` in
+  `ui/voice.ts`: someone's → `camHidden`, mine → `opt:hideSelfCam`); a pinned tile shows a 📌 mark beside its ⋮; CAM7's
+  weak chip sits above them. Test Lab `cam.tileMenu`; harness `cam-grid` `tileMenus()`, `cam-laptop` (real cameras:
+  the menu has Mute / Hide); shot `camera-tile-menu`; a click on a hidden person's face in the Together
+  card brings it back instead of opening the person menu (the person menu stays on the faces). **Bug a** (owner: "a friend's camera window grows and shrinks by itself near its edges"): a pull whose
   button-up was never heard (released over the YouTube frame or outside the window, capture lost on a redraw) stayed
   armed, so plain hovering pulled it; a `pointermove` with `buttons === 0` and `lostpointercapture` now end the pull.
   **Bug b** (a thin dark line inside a tile while the window moved): the window no longer turns see-through while

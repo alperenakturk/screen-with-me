@@ -215,10 +215,13 @@ const join = async (page) => {
     );
     await shot(alex.page, `${w}-frame-2`);
     check(!!corner && corner.other > corner.me * 2, `${w}: CAM5: in the frame my friend is big and I am small in the corner`, corner);
-    // A click on Alex's camera hides it for Sam; a click on Alex's face brings it back.
+    // A click on Alex's camera opens its menu (CAM9c); "Hide for me" hides it for Sam; a click on Alex's face brings it back.
     await sam.page.click(`#voice-cams .cam-tile[data-voice-id="${alexId}"] .cam-name`);
+    const items = await until(() => sam.page.evaluate(() => { const m = document.querySelector('#voice-cams .cam-tile-menu'); return m && !m.hidden ? [...m.querySelectorAll('.cam-menu-item')].map((b) => b.className) : null; }));
+    check(!!items && items.some((c) => /cam-tile-mute/.test(c)) && items.some((c) => /cam-tile-hide/.test(c)), `${w}: CAM9c: a click on a friend's camera opens its menu with "Mute for me" and "Hide for me"`, items);
+    await sam.page.click('#voice-cams .cam-tile-menu .cam-tile-hide');
     const hiddenOnSam = await until(() => sam.page.evaluate((id) => !document.querySelector(`#voice-cams .cam-tile[data-voice-id="${id}"]`) && !document.querySelector('#voice-cams .cam-hidden-btn').hidden, alexId));
-    check(!!hiddenOnSam, `${w}: CAM5: a click on a friend's camera hides it and 👁 1 shows`);
+    check(!!hiddenOnSam, `${w}: CAM9c: "Hide for me" hides a friend's camera and 👁 1 shows`);
     await sam.page.evaluate(() => [...document.querySelectorAll('.together-person')].find((b) => /Alex/.test(b.title))?.click());
     check(!!(await until(() => sam.page.evaluate((id) => !!document.querySelector(`#voice-cams .cam-tile[data-voice-id="${id}"]`), alexId))), `${w}: CAM5: a click on their face brings the camera back`);
     // Bug c: the pop-out window shows both cameras (when the browser has Document Picture-in-Picture).
