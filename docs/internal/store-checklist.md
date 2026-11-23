@@ -55,7 +55,7 @@ Legend: ✅ ready · 🔧 fixed in this card · 👤 only the owner can do it ·
 
 | Field | Text / file | State |
 |---|---|---|
-| Description | `web-store.md` §1 (English + a short Turkish paragraph) | 🔧 the old product name in a heading replaced; cameras, screen sharing, games and the site's players (Vimeo, TikTok, podcasts, YouTube search) added. `check-name.mjs` now also reads `web-store.md` and this page, so the old name can't come back. ❓ a copy pass (`humanizer`) before 1.0 |
+| Description | `web-store.md` §1 (English + a short Turkish paragraph) | 🔧 the old product name in a heading replaced; cameras, screen sharing, games and the site's players (Vimeo, TikTok, YouTube search) added; podcasts removed with the feature (UI6d). `check-name.mjs` now also reads `web-store.md` and this page, so the old name can't come back. ❓ a copy pass (`humanizer`) before 1.0 |
 | Category | Entertainment (Lifestyle) | 🔧 the fallback named the old category; now "Social Networking" |
 | Language | English | ✅ |
 | Store icon 128×128 | `store/icon128.png` | ✅ regenerated |
