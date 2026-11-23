@@ -319,7 +319,7 @@ export function createGameStage(opts: StageOptions) {
     const entered = fsNow && !fsBefore;
     fsBefore = fsNow;
     if (overYoutube() && fsNow && !stage.hidden) {
-      if (entered) return minimize();
+      if (entered) return minimize('put away: fullscreen over YouTube');
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     }
     const kind = shownKind();
@@ -355,7 +355,7 @@ export function createGameStage(opts: StageOptions) {
         if (frameForced && restoreAsked) save(TABLE_MODE_KEY, 'place');
         else if (frameForced && !frameAsked) {
           frameForced = false;
-          return minimize();
+          return minimize('put away: no room for the frame');
         }
         if (frameForced && frameAsked) {
           frameForced = false;
@@ -990,7 +990,7 @@ export function createGameStage(opts: StageOptions) {
       wasCinema = cinema;
       // Cinema mode turned on over YouTube with a game open: the game goes away (a dot on 🎮), as in fullscreen.
       // QA2: a side game too (its free window would sit over the video).
-      if (cinema && (overYoutube() || (!current && !!solo)) && !stage.hidden && !narrow.matches) return minimize();
+      if (cinema && (overYoutube() || (!current && !!solo)) && !stage.hidden && !narrow.matches) return minimize('put away: cinema mode over the video');
       if (!stage.hidden) place();
     }
     const now = shortsView();
@@ -1347,6 +1347,7 @@ export function createGameStage(opts: StageOptions) {
       text: t('hub.switchAskText'),
       yes: t('hub.switchYes'),
       no: t('hub.switchNo'),
+      danger: true,
     });
     if (!sure) return 'kept';
     // The table may have gone while the dialog was open: then the new one simply opens.
@@ -1500,8 +1501,22 @@ export function createGameStage(opts: StageOptions) {
     setTimeout(done, 2800);
   }
 
+  // Card GC2a (owner: "pressing random keys threw me out of Quiz"): why the game last went off my screen, and whether a
+  // key or a pointer did it, for the Test Lab's `game.lastExit` and the console. A Tab-focused head button pressed by
+  // Enter / Space is the keyboard's way out; the leave / close confirms open on Cancel since GC2a.
+  let lastInput: 'key' | 'pointer' = 'pointer';
+  addEventListener('keydown', () => (lastInput = 'key'), true);
+  addEventListener('pointerdown', () => (lastInput = 'pointer'), true);
+  let lastExit = '';
+  function noteExit(why: string): void {
+    if (!current && !solo) return;
+    lastExit = `${new Date().toLocaleTimeString()} · ${why} · by ${lastInput === 'key' ? 'a key' : 'a pointer'}${lastInput === 'key' && document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? ` (focus: ${document.activeElement.getAttribute('aria-label') || document.activeElement.textContent?.trim().slice(0, 30) || document.activeElement.tagName})` : ''}`;
+    console.info(`[game] off screen: ${lastExit}`);
+  }
+
   /** Leave my table (for me only): the game closes, the room learns I'm no longer there. */
-  function leave(tell = true): void {
+  function leave(tell = true, why = 'left'): void {
+    noteExit(why);
     // A solo game closes for me only: the room never knew about it.
     if (!current) tell = false;
     unmount?.();
@@ -1517,7 +1532,8 @@ export function createGameStage(opts: StageOptions) {
     if (tell) send({ t: 'at', table: null });
   }
 
-  function minimize(): void {
+  function minimize(why = 'put away'): void {
+    if (!stage.hidden) noteExit(why);
     if (current || solo) rememberAt({ id: current ? current.id : `solo:${solo}`, min: true });
     stage.hidden = true;
     place();
@@ -1533,7 +1549,7 @@ export function createGameStage(opts: StageOptions) {
     stage.hidden = false;
     for (const b of triggers) b.classList.remove('game-waiting');
     if (solo === kind && unmount) return place();
-    if (current) leave();
+    if (current) leave(true, 'left for a side game');
     rememberAt({ id: `solo:${kind}`, min: false });
     unmount?.();
     unmount = null;
@@ -1580,6 +1596,7 @@ export function createGameStage(opts: StageOptions) {
       title: t(kind === 'end' ? 'hub.closeAsk' : 'hub.leaveAsk'),
       text: t(kind === 'end' ? 'hub.closeAskText' : 'hub.leaveAskText'),
       yes: t(kind === 'end' ? 'hub.close' : 'hub.leave'),
+      danger: true,
     });
   }
   async function endTable(id: string): Promise<void> {
@@ -1587,10 +1604,10 @@ export function createGameStage(opts: StageOptions) {
   }
   // PH2: in the phone's Games tab another tab already puts the game away, so a side game's ✕ closes it (its progress is
   // kept) and the hall shows there again.
-  minimizeButton.node.addEventListener('click', () => (stage.classList.contains('in-tab') && !current ? leave(false) : minimize()));
+  minimizeButton.node.addEventListener('click', () => (stage.classList.contains('in-tab') && !current ? leave(false, 'closed (✕)') : minimize('put away (✕ Back to video)')));
   leaveButton.node.addEventListener('click', async () => {
     const table = current;
-    if (table && (await sure('leave')) && current?.id === table.id) leave();
+    if (table && (await sure('leave')) && current?.id === table.id) leave(true, 'left (Leave table, confirmed)');
   });
   endButton.node.addEventListener('click', () => current && void endTable(current.id));
   /** PH2: what the phone's Games tab shows (the Test Lab's `phoneGames.state`, the harnesses). */
@@ -1744,6 +1761,7 @@ export function createGameStage(opts: StageOptions) {
       return { mode: tableMode(), view, place: mode, forced: frameForced, gameFullscreen: !!document.fullscreenElement && stage.contains(document.fullscreenElement), pausedForPlace, fill: stage.classList.contains('fill'), fit: Number(stage.style.getPropertyValue('--fit')), own: [body.offsetWidth, body.offsetHeight], box: [Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height)], youtube: overYoutube() };
     },
     lastOpen: () => lastOpen,
+    lastExit: () => lastExit,
     scaleTo: (arg) => {
       // GW5: the free window at its smallest, a middle or its largest size (the screen allows), then what it looks like.
       const kind = shownKind();
@@ -1820,7 +1838,7 @@ export function createGameStage(opts: StageOptions) {
       // My table closed: back to the video.
       if (current && !tables.some((x) => x.id === current!.id)) {
         const who = change.by?.name;
-        leave(false);
+        leave(false, `table closed${who ? ` by ${who}` : ''}`);
         opts.hint(who ? t('hub.closedBy', { name: who }) : t('hub.closed'));
       }
       const opened = change.opened ? tables.find((x) => x.id === change.opened) : undefined;
