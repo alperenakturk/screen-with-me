@@ -3,7 +3,7 @@
 // room's rail stays out (nothing to cover) with 📌 / ⛶ dimmed. (The film page is checked by scripts/harness/embed.)
 // Needs the built site on a local server and a local video file:
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787)
-//   (cd <folder with video.webm> && python3 -m http.server 5300)
+//   node scripts/harness/video-server.mjs <folder with video.webm> 5300
 //   node scripts/harness/one-rail/run.cjs [http://localhost:8787] [http://localhost:5300/video.webm]
 const { chromium } = require('playwright');
 const SITE = process.argv[2] || 'http://localhost:8787';

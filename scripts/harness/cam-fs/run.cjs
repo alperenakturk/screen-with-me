@@ -1,7 +1,7 @@
 // One camera window in fullscreen (0.9.93.3, owner: "in fullscreen it is narrow and stacks the cameras; make it wide
 // and side by side like outside"): two people in voice with fake cameras, the "one window" layout floating, a video
 // file playing; in the window and in fullscreen the two tiles sit side by side. Needs Playwright, `npm run dev` and a
-// local video (e.g. `python3 -m http.server 5300` in a folder with `video.webm`):
+// local video (e.g. `node scripts/harness/video-server.mjs <folder with video.webm> 5300`):
 //   NODE_PATH=$(npm root -g) node scripts/harness/cam-fs/run.cjs [http://localhost:5173] [http://localhost:5300/video.webm]
 const { fakeYouTube } = require('../fake-youtube.cjs');
 const { chromium } = require('playwright');

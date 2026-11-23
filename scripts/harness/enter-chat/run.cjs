@@ -2,7 +2,7 @@
 // One Enter puts the cursor in the message box wherever the chat lives: the side panel (empty room, a video, after a
 // rail button was pressed), cinema mode and fullscreen (the rail's message window).
 //
-//   npm run dev, a local video on :5300 (e.g. `python3 -m http.server 5300` in a folder with `video.webm`), then:
+//   npm run dev, a local video on :5300 (e.g. `node scripts/harness/video-server.mjs <folder with video.webm> 5300`), then:
 //   node scripts/harness/enter-chat/run.cjs [site] [video]
 const { chromium } = require('playwright');
 

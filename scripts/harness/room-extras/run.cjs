@@ -1,7 +1,7 @@
 // 0.9.93.2 room extras in a real browser: the friendly room name, "Continue where you left off" on the home page, the
 // "?" shortcuts card, handing the host role on from the People tab, and the "3-2-1, together" countdown over the video
 // on both screens. Needs Playwright, `npm run dev` and a local video (the cloud can't fetch outside ones), e.g.
-// `python3 -m http.server 5300` in a folder with `video.webm`:
+// `node scripts/harness/video-server.mjs <folder with video.webm> 5300`:
 //   NODE_PATH=$(npm root -g) node scripts/harness/room-extras/run.cjs [http://localhost:5173] [http://localhost:5300/video.webm]
 const { chromium } = require('playwright');
 const SITE = process.argv[2] || 'http://localhost:5173';
