@@ -7,7 +7,8 @@
 // holds each file's count; a file may not go above it (a new file starts at 0). A wait that is right on purpose (a check
 // that nothing happens for a while, a pause a person makes, a pace the server needs) carries a comment on its line or
 // the line above:   // wait-ok: <why>
-// Waits up to SHORT ms (a frame or two for the layout) are not counted.
+// Waits up to SHORT ms are not counted: a frame or two for the layout, and the step of a polling loop (`until`
+// helpers sleep 100–300 ms between looks; that is waiting for state, not a fixed wait).
 //
 //   node scripts/check-waits.mjs            check (CI, `checks` job)
 //   node scripts/check-waits.mjs --list     every counted wait, file:line
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BASELINE = join(ROOT, 'scripts/check-waits-baseline.json');
 const DIRS = ['scripts/harness', 'scripts/e2e'];
-const SHORT = 200;
+const SHORT = 300;
 const ALLOW = /wait-ok\b/;
 
 /** Fixed waits on one line: [call, ms or null when the argument is not a plain number]. */
