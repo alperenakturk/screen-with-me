@@ -2176,8 +2176,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   in the card's top left (`.quiz-main > .rf`, 32 px, the bubble to his right; over "Question 3/10", no control there);
   `Referee.hide()` puts his line away when the game reaches the lobby / podium (the result card) or a new question starts. `podium()` (ui.ts):
   equal scores share a step (place = 1 + players above), so a 0–0 tie is two gold steps of one height. stage.ts
-  `fitHeadLabels`: the head goes icons-only when the name would need its own row or "· started by …" is cut beside the
-  words; the words come back if even icons leave the opener cut. Test Lab `quiz.long`; games sweep `quizLong` runs in CI
+  `fitHeadLabels`: the head goes icons-only when the name would need its own row (no two-row head in the video's
+  place); "· started by Robin" cut beside the words says "· Robin" (`data-full` / `data-short` on
+  `.game-stage-title-by`, widths measured on a canvas so the text changes only when it must) and keeps the words (QA2);
+  only when even that is cut do the buttons go icons-only, the opener then in full if it fits. Test Lab `quiz.long`; games sweep `quizLong` runs in CI
   at laptop, tabland and tabup (EN + TR, step "Quiz's longest questions"). quiz-guess: the eight fake players' sockets
   join again when one closes or still connects after 3 s, and the reveal table is read once the window has settled.
   (Local runs: start `wrangler dev` with `SWM_LOCAL_UNPACED:1`, as CI does: back-to-back runs otherwise hit the 60 per
