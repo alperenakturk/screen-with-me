@@ -156,10 +156,19 @@ jobs:
         run: node --experimental-strip-types scripts/snack-sim.mjs --check
 
       # Card CI5: no new fixed waits (sleeps) in harness / e2e code: wait for state, or say why (`// wait-ok: <why>`).
+      # A PR fails only for waits it adds (a file may keep its count on the PR's base, so a PR that merged without this
+      # check never fails the others); on main it only warns: the PR was the place to stop it, and main must deploy.
       - name: Harnesses wait for state (no new fixed waits)
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
           node --test scripts/check-waits.test.mjs
-          node scripts/check-waits.mjs
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            node scripts/check-waits.mjs --against FETCH_HEAD
+          else
+            node scripts/check-waits.mjs --warn
+          fi
 
       - name: Unit tests
         run: npm test
