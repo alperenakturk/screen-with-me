@@ -2984,6 +2984,60 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   extension, local like the embed harness): Alex on the site, Sam on the film page, Robin in "Show the page"; all three
   see the show, Robin's strip gives way, "Back to the video" ends it for all. e2e `recap.mjs`: guest `recap` refused,
   guest lab show `not_host`, `show.now`.
+- **Session recap group photo (card RC3, 23 Nov 2026; `packages/shared/src/recap-photo.ts`, site `ui/recap-photo.ts` +
+  `ui/recap-photo-draw.ts` + `ui/recap-photo.css`, a lazy chunk loaded by `ui/recap.ts`; design
+  `docs/internal/design/recap-photo.md`):** the last scene of a room's recap show. Owner's picks: all three designs
+  ship (`PHOTO_DESIGNS`: `premiere` "Premiere" / TR "Gala", `lanterns` "Lantern night" / "Fener gecesi", `scrapbook`
+  "Scrapbook" / "Albüm"), the default is Premiere (`PHOTO_DEFAULT_DESIGN`); each person picks the design of their own
+  copy (`opt:photoDesign`, last pick); the designs never read the room theme. The pose before anyone picks is one
+  constant, `PHOTO_DEFAULT_POSE`: `'camera-if-on'` (owner, 23 Nov 2026: 📷 if my camera is already on for the room,
+  else 🙂; 10 s to change); `'avatar'` (always 🙂) is the other rule. A default never turns a camera on; every copy
+  works out an unpicked person's default the same way (their camera reaches it or not).
+  Server: `recap-show` adds `photo: RecapPhoto { at, take }` to the show (`at` = the poster's start +
+  `PHOTO_AFTER_POSTER_MS`); old clients ignore it and end at the poster. `{t:'recap-pose', pose:'cam'|'avatar'|'out'}`
+  (validated, only while a show with `photo` runs, one per person per `PHOTO_POSE_GAP_MS`) is kept in memory
+  (`photoPoses`, by the public member id, never `cid`) and broadcast `{t:'recap-pose', id, pose}`; the welcome's
+  `recapShow.photo.poses` brings late joiners up to date; the poses go with the show. `{t:'recap-photo-again'}` (anyone)
+  → `nextTake`: only after this take's shot, at most `PHOTO_TAKES` (3) per show, one per `PHOTO_AGAIN_GAP_MS` (20 s)
+  room-wide → `{t:'recap-photo', photo}` with the 3 · 2 · 1 `PHOTO_AGAIN_LEAD_MS` (3 s) ahead (no second get ready).
+  `recapShowEnd` keeps a show with a photo until its last shot + `RECAP_PHOTO_KEEP_MS` (3 min). No `PROTOCOL_VERSION`
+  bump (optional field, new message types; a stale client ignores unknown types). Lab `{t:'lab', op:'recap-photo'}`
+  moves the running show's photo to now (lab server only).
+  Timeline (`photoPhase`): `ready` (`PHOTO_READY_MS` 10 s, take 1 only), `count` (`PHOTO_COUNT_MS` 3 s), `done` at
+  `shotAt`. Client: `playRecap`'s `draw()` starts the scene (`startPhoto`) once the server clock reaches `photo.at`
+  (room mode, with `StageOptions.photo` from `room.ts`: the room name, `members`, `myId`, `seatCams` = the cameras this
+  browser shows, `isShell`, `send`); fewer than `PHOTO_MIN_PEOPLE` (2) people (a paired TV is no person) = no photo, the
+  show stays on the poster. `.rc-stage.rc-photo` hides the show's head, filmstrip and scene buttons (mute, the host's ▶
+  Back to the video and ✕ Close for me stay); room messages reach it through `Stage.on`. The scene: one 1920 × 1080
+  canvas (`.rp-canvas`, 16:9 in the space above the picker bar, nothing covers a spot), redrawn at `LIVE_FPS` (15)
+  from three layers (`buildLayers`): `base` and `top` are SVG images (the designs ported from the mock-ups' `make.mjs`,
+  drawn on the 1600 × 900 design frame), the faces between them (`drawFrame`: each spot's clip, a camera
+  cover-cropped on its upper third from a hidden `<video>` per stream, else the avatar `/avatars/<id>.svg` on the
+  design's backdrop, else the name's first letter), every word with `fillText` after `document.fonts.load` (an SVG
+  image can't use web fonts). Layouts are pure (`photoLayout`, `spotParts`, `fixedBoxes`; unit-tested: on the frame,
+  ≥ 24 px apart, clear of the caption / ticket / mascot, 1–15 people): Premiere one row of seats for 2–4, rows B
+  (behind, 82 %) and A for 5–12; Lantern night a zig-zag row up to 8, alternate columns in two rows for 9–12;
+  Scrapbook one row up to 4, two rows for 5–12, fixed tilts (`printTilt`). Names are cut to fit their plaque / tag /
+  print; `framePeople` drops "🚫 Not me" (no spot, no name), the first `PHOTO_MAX_SPOTS` (12) get spots and the rest
+  are one line ("Also with us: …"). Words follow the viewer's language (`photoWords`: the room name or "Our movie
+  night", the date, time together = `recap.watchSec`, the last title cut at 48 + "and N more", the old-camera date
+  stamp `dateStamp`). Get ready: the picker bar (`.rp-pick`: the title with the seconds, three live thumbnails as a
+  labelled radio group, 📷 / 🙂 / 🚫, "Remember my choice" = `opt:photoPose`, a note when my camera is off, I am out,
+  or on the film page where the cameras live in the room view and everyone is drawn as an avatar). While the picture
+  is live `html.rp-shooting` fades the floating camera window (`#voice-cams`, still playing). 3 · 2 · 1: a gold ring
+  (`.rp-count`, `--rp-turn`), "Smile! Cameras stay live", `aria-live` "Photo in 3 / 2 / 1". The click: each camera's
+  frame → `createImageBitmap`, one soft flash (≤ 0.8, `.rp-calm` with reduced motion), a short shutter only with room
+  sounds on, the print lands (`.rp-print`). Keepsake (`.rp-keep`): design chips redraw the same moment from the same
+  bitmaps, ⬇ Save photo (`toBlob` PNG, `photoFileName` = `sidelit-<room-slug>-<date>[-take].png`), ↗ Share (touch,
+  `navigator.canShare({ files })`), ↻ One more (hidden after take 3). Phone upright: the picker and the keepsake's
+  bar go under the video (`.rp-dock` after `.player-wrap`); buttons 44 px. Nothing is uploaded; bitmaps, the canvas
+  and the blob live in memory and go with the scene. Test Lab `recap.photo` (local preview with made-up people and
+  test-pattern `captureStream` cameras: count 2–15, a design, `avatars`, `now`, `out`, `close`; `room` = the running
+  show's photo now, lab server) and `recap.photoState` (phase, take, design, my pose, names, camera / avatar per
+  face, poses, picture); unit `recap-photo.test.ts`; e2e `scripts/e2e/recap.mjs` (RC3 part: `photo` in the show, poses
+  relayed and in the welcome, bad pose refused, one more after the shot and its 20 s gap); harness
+  `scripts/harness/recap/photo.cjs` (CI `site`: three browsers, two fake cameras, one avatar and "Not me"). Privacy:
+  `privacy.html` "Voice, camera and streams" + the device list, both languages.
 - **Rate the film (card FR1, 21 Nov 2026; `packages/shared/src/film-rate.ts`, site `ui/film-rate.ts` + `.css`, a lazy
   chunk):** "⭐ Rate the film" `#dock-rate` sits in the rail's first group and shows only on the film page (`isShell`)
   for the host (`renderRateButton`, on `members` and every `rate`). `{t:'rate-start'}` (host only, else `not_host`;

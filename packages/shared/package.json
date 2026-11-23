@@ -57,6 +57,7 @@
     "./logo": "./src/logo.ts",
     "./qr": "./src/qr.ts",
     "./recap": "./src/recap.ts",
+    "./recap-photo": "./src/recap-photo.ts",
     "./film-rate": "./src/film-rate.ts",
     "./intro": "./src/intro.ts",
     "./sticker-file": "./src/sticker-file.ts",
