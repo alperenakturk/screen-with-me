@@ -19,14 +19,19 @@ const check = (ok, label, extra = '') => {
       new Promise((resolve) => {
         const v = document.getElementById('v');
         const done = () => resolve({ duration: v.duration, seekableEnd: v.seekable.length ? v.seekable.end(0) : 0 });
+        setTimeout(() => resolve({ error: 'no metadata within 15 s (is the video server up?)' }), 15000);
         if (v.readyState >= 1) done();
         else v.addEventListener('loadedmetadata', done, { once: true });
         v.addEventListener('error', () => resolve({ error: v.error?.code }), { once: true });
       }),
   );
   check(!meta.error && meta.duration > 30, 'the test video loads', JSON.stringify(meta));
+  if (meta.error) {
+    await browser.close();
+    process.exit(1);
+  }
   check(meta.seekableEnd >= meta.duration - 1, 'the whole video is seekable (the server answers ranges)', JSON.stringify(meta));
-  for (const target of [meta.duration / 2, meta.duration * 0.8, 7.5]) {
+  for (const target of [30, meta.duration / 2, meta.duration * 0.8, 7.5]) {
     const r = await page.evaluate(
       (t) =>
         new Promise((resolve) => {

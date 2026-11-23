@@ -3645,7 +3645,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     a keyframe every second (`-g 24`) and serves it with `scripts/harness/video-server.mjs`, which answers byte ranges.
     Python's `http.server`, used before, sent the whole file each time, so Chrome could not seek: a seek to 60 s landed
     at 0.03 s (SLOT1 lost 4 seeks to it). `scripts/harness/video-seek/run.cjs` (games-more, before Tablets) checks that
-    the video is seekable and that seeks to the middle, 80 % and 7.5 s land within 1 s and play on from there.
+    the video is seekable and that seeks to 30 s, the middle, 80 % and 7.5 s land within 1 s and play on from there.
   - *CI numbers every release (card CI3b, Planner's pick, 16 Nov 2026).* A PR carries no version: no footer bump, no
     extension bump, no `### <version>` block in `CHANGELOG.md`. Its user-facing lines go into
     `changelog/next/<branch>.md` (plain English bullets; `changelog/next/README.md`). The `deploy` job's first step,
