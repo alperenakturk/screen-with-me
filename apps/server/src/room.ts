@@ -53,7 +53,8 @@ import { applyRoomAction, freshItem, freshRoom, initialRoom, setItemTitle, TITLE
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
 import { applyHand, publicHand, type HandState } from '@swm/shared/hand-sync';
 import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateAnswer, type RatePerson } from '@swm/shared/film-rate';
-import { chooseFacts, freshRecaps, RECAP_ASK_GAP_MS, RECAP_COUNTDOWN_MS, RECAP_READY_MS, RECAP_MAX_AGE_MS, recapShowEnd, RECAPS_KEEP, RECAPS_KEEP_SAVED, SESSION_GAP_MS, StatsTracker, type Recap, type RecapShow, type StatsData } from '@swm/shared/recap';
+import { PHOTO_AFTER_POSTER_MS, PHOTO_AGAIN_GAP_MS, PHOTO_AGAIN_LEAD_MS, PHOTO_POSE_GAP_MS, PHOTO_TAKES, shotAt, type PhotoPose, type RecapPhoto } from '@swm/shared/recap-photo';
+import { chooseFacts, freshRecaps, RECAP_ASK_GAP_MS, RECAP_COUNTDOWN_MS, RECAP_SCENE_MS, RECAP_READY_MS, RECAP_MAX_AGE_MS, recapShowEnd, RECAPS_KEEP, RECAPS_KEEP_SAVED, SESSION_GAP_MS, StatsTracker, type Recap, type RecapShow, type StatsData } from '@swm/shared/recap';
 import { PollHub, readCapped } from './fallback.ts';
 import { IP_HEADER, ROOM_HEADER } from './ip.ts';
 import { labOnRequest, labRemembered } from './lab.ts';
@@ -309,6 +310,13 @@ export class Room extends DurableObject<Env> {
   private hand: HandState | null = null;
   /** Card RC1: last "ask the host" per person key (in memory only, never stored). */
   private recapAsks = new Map<string, number>();
+  /**
+   * Card RC3: the group photo's poses (by public person id, never a browser id) and each person's last change; in
+   * memory only, dropped with the show. The last "↻ One more" (room-wide, one per `PHOTO_AGAIN_GAP_MS`).
+   */
+  private photoPoses = new Map<string, PhotoPose>();
+  private photoPoseAt = new Map<string, number>();
+  private photoAgainAt = 0;
   /** Card RC1: the last together-seconds told to the room (`recap-status` goes out when it moves). */
   private recapToldSec = -1;
   private feedMemory: FeedMemoryEntries = [];
@@ -886,7 +894,14 @@ export class Room extends DurableObject<Env> {
         // Card RC1 (c): shown means played for everyone: the lock is set as the host's show starts.
         this.stats.data.shownAt = now;
         await this.saveStats(true);
-        this.recapShow = { id: recap.id, at: now + RECAP_COUNTDOWN_MS, facts: chooseFacts(recap, Math.random, 6), recap, by: me.id, resume: playing };
+        const at = now + RECAP_COUNTDOWN_MS;
+        const facts = chooseFacts(recap, Math.random, 6);
+        // Card RC3: the group photo follows the poster (get ready, then the 3 · 2 · 1 on this clock).
+        const photo: RecapPhoto = { at: at + (facts.length - 1) * RECAP_SCENE_MS + PHOTO_AFTER_POSTER_MS, take: 1 };
+        this.photoPoses.clear();
+        this.photoPoseAt.clear();
+        this.photoAgainAt = 0;
+        this.recapShow = { id: recap.id, at, facts, recap, by: me.id, resume: playing, photo };
         await this.ctx.storage.put('recapShow', this.recapShow);
         // The video pauses and stays where it is (the queue does not change); "Back to the video" resumes it.
         if (playing) {
@@ -954,6 +969,30 @@ export class Room extends DurableObject<Env> {
         if (!poll.pub.results) poll.pub.results = tallyRate(Object.values(poll.answers), poll.pub.people);
         else this.filmRate = null;
         await this.saveFilmRate();
+        return;
+      }
+      case 'recap-pose': {
+        // Card RC3: how someone appears in the group photo; relayed to everyone, kept in memory for late joiners.
+        const photo = this.liveRecapShow()?.photo;
+        if (!photo) return;
+        const now = Date.now();
+        if (now - (this.photoPoseAt.get(me.id) ?? 0) < PHOTO_POSE_GAP_MS) return;
+        this.photoPoseAt.set(me.id, now);
+        this.photoPoses.set(me.id, message.pose);
+        this.broadcast({ t: 'recap-pose', id: me.id, pose: message.pose });
+        return;
+      }
+      case 'recap-photo-again': {
+        // Card RC3: "↻ One more" (anyone): after this take's shot, at most `PHOTO_TAKES` per show, one per 20 s.
+        const show = this.liveRecapShow();
+        const photo = show?.photo;
+        const now = Date.now();
+        if (!show || !photo || photo.take >= PHOTO_TAKES || now < shotAt(photo) || now - this.photoAgainAt < PHOTO_AGAIN_GAP_MS) return;
+        this.photoAgainAt = now;
+        show.photo = { at: now + PHOTO_AGAIN_LEAD_MS, take: photo.take + 1 };
+        await this.ctx.storage.put('recapShow', this.recapShow);
+        this.broadcast({ t: 'recap-photo', photo: this.publicPhoto(show.photo) });
+        await this.scheduleAlarm();
         return;
       }
       case 'recap-end': {
@@ -1607,9 +1646,14 @@ export class Room extends DurableObject<Env> {
   }
 
   private publicShow(show: RecapShow & { resume?: boolean }): RecapShow {
-    const { resume: _resume, ...rest } = show;
-    // RC4: the server's time now, for a client whose clock is not measured yet.
-    return { ...rest, now: Date.now() };
+    const { resume: _resume, photo, ...rest } = show;
+    // RC4: the server's time now, for a client whose clock is not measured yet. RC3: the poses picked so far.
+    return { ...rest, ...(photo ? { photo: this.publicPhoto(photo) } : {}), now: Date.now() };
+  }
+
+  /** Card RC3: a take with the poses picked so far (late joiners draw everyone as they chose). */
+  private publicPhoto(photo: RecapPhoto): RecapPhoto {
+    return this.photoPoses.size ? { at: photo.at, take: photo.take, poses: Object.fromEntries(this.photoPoses) } : { at: photo.at, take: photo.take };
   }
 
   /** Card RC1: the show still on screen (one past its last scene by a minute is dropped). */
@@ -1624,6 +1668,8 @@ export class Room extends DurableObject<Env> {
    */
   private async endRecapShow(by: string, resume = this.recapShow?.resume === true): Promise<void> {
     this.recapShow = null;
+    this.photoPoses.clear();
+    this.photoPoseAt.clear();
     await this.ctx.storage.delete('recapShow');
     this.broadcast({ t: 'recap-show', show: null, by });
     const state = this.room.state;
@@ -2750,7 +2796,7 @@ export class Room extends DurableObject<Env> {
 // ClientMessage'ın tüm türlerinin yukarıda ele alındığını derleyiciye kontrol ettirir.
 type _Handled = Exclude<
   ClientMessage['t'],
-  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | RoomAction['t']
+  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | RoomAction['t']
 >;
 const _exhaustive: [_Handled] extends [never] ? true : never = true;
 void _exhaustive;

@@ -1,9 +1,13 @@
 import { avatarText } from '@swm/shared/protocol';
 import { createLogo, createMascot, logoSvg } from '@swm/shared/logo';
 import { chooseFacts, RECAP_SCENE_MS, STICKER_MARK, type Fact, type Recap, type RecapPerson, type RecapShow } from '@swm/shared/recap';
+import type { ClientMessage, ServerMessage } from '@swm/shared/protocol';
+import type { PhotoMember, PhotoPose } from '@swm/shared/recap-photo';
+import { debugHooks } from '../debug-lab.ts';
 import { el } from '../dom.ts';
 import { lang, t, type I18nKey } from '../i18n.ts';
 import { runningAudio, soundsOn, soundVolume } from '../sound.ts';
+import { loadChunk } from './lazy.ts';
 import './recap.css';
 
 /**
@@ -372,7 +376,7 @@ function createMusic(): { start(): void; stop(): void; muted: boolean; setMuted(
 export interface StageOptions {
   /** `room`: the show for everyone (in step); `alone`: an earlier recap, only for me. */
   mode: 'room' | 'alone';
-  show: Pick<RecapShow, 'at' | 'facts' | 'recap'> & { by?: string; now?: number };
+  show: Pick<RecapShow, 'at' | 'facts' | 'recap' | 'photo'> & { by?: string; now?: number };
   /** Server time now (room mode). */
   now: () => number;
   /** I am the host: "▶ Back to the video" ends it for everyone. */
@@ -389,11 +393,26 @@ export interface StageOptions {
   keep?: () => void;
   /** The stage went away for me (✕, Esc, the end of an alone show). */
   onClose: () => void;
+  /** Card RC3 (room mode): the group photo after the poster, when the show carries `photo`. */
+  photo?: PhotoRoom;
+}
+
+/** Card RC3: what the group photo needs from the room. */
+export interface PhotoRoom {
+  room: () => string | undefined;
+  people: () => PhotoMember[];
+  me: () => string | null;
+  cams: () => Map<string, MediaStream>;
+  shell: boolean;
+  send: (message: ClientMessage) => void;
 }
 
 export interface Stage {
   close(): void;
   refresh(): void;
+  /** Card RC3: the server's new take ("↻ One more", `recap-photo`) or someone's pose (`recap-pose`). */
+  on(message: Extract<ServerMessage, { t: 'recap-photo' | 'recap-pose' }>): void;
+  photoState(): unknown;
   state(): { scene: number; scenes: number; kind: string; paused: boolean; mine: boolean; music: boolean; level: number; sign: { bulbs: number; chasing: boolean; lines: string[] } | null; visible: boolean };
 }
 
@@ -446,6 +465,11 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
   let shown = -2;
   let timer = 0;
   const music = createMusic();
+  // Card RC3: the group photo scene (its own chunk), once the show's clock reaches `show.photo.at`.
+  let photo = show.photo ?? null;
+  const poses: Record<string, PhotoPose> = { ...(photo?.poses ?? {}) };
+  let photoScene: import('./recap-photo.ts').PhotoScene | null = null;
+  let photoAsked = false;
 
   const live = el('div', { class: 'rc-live', 'aria-live': 'polite' });
   const sceneBox = el('div', { class: 'rc-scenes' });
@@ -547,10 +571,45 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
     });
   }
 
+  /** Card RC3: the last scene of a room show (old shows without `photo`, alone replays and 1-person rooms end at the poster). */
+  async function startPhoto(): Promise<void> {
+    photoAsked = true;
+    const m = await photoChunk();
+    const room = options.photo;
+    if (!m || !room || !photo || current !== handle) return;
+    photoScene = m.startPhoto({
+      box: sceneBox,
+      photo: { ...photo, poses: { ...poses } },
+      info: { room: room.room() ?? null, from: show.recap.from, togetherSec: show.recap.watchSec, titles: show.recap.titles },
+      now: serverNow,
+      people: room.people,
+      me: room.me,
+      cams: room.cams,
+      shell: room.shell,
+      sendPose: (pose) => room.send({ t: 'recap-pose', pose }),
+      again: () => room.send({ t: 'recap-photo-again' }),
+    });
+    if (!photoScene) return;
+    stage.classList.add('rc-photo');
+    live.textContent = '';
+    draw();
+  }
+
   function draw(): void {
     clearTimeout(timer);
     const i = sceneNow();
     back.hidden = options.mode !== 'room' || !options.host();
+    if (photoScene) return;
+    if (photo && options.mode === 'room' && options.photo && !photoAsked) {
+      if (serverNow() >= photo.at) void startPhoto();
+      else timer = window.setTimeout(draw, 250);
+      if (i >= 0 && i !== shown) {
+        shown = i;
+        renderScene(i);
+      }
+      countdown.hidden = i >= 0;
+      if (i >= 0) return;
+    }
     prev.disabled = i <= 0;
     next.disabled = i >= facts.length - 1;
     if (i < 0) {
@@ -585,6 +644,8 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
     current = null;
     clearTimeout(timer);
     music.stop();
+    photoScene?.close();
+    photoScene = null;
     stage.remove();
     box.classList.remove('rc-on');
     document.documentElement.classList.remove('rc-showing');
@@ -607,6 +668,18 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
   const handle: Stage = {
     close,
     refresh: () => draw(),
+    on: (message) => {
+      if (message.t === 'recap-pose') {
+        poses[message.id] = message.pose;
+        photoScene?.setPose(message.id, message.pose);
+        return;
+      }
+      photo = message.photo;
+      for (const [id, p] of Object.entries(photo.poses ?? {})) poses[id] = p;
+      photoScene?.setPhoto(photo);
+      draw();
+    },
+    photoState: () => photoScene?.state() ?? null,
     state: () => ({ scene: sceneNow(), scenes: facts.length, kind: facts[Math.max(0, sceneNow())]!.kind, paused, mine: mine !== null, music: !music.muted, level: (RECAP_MUSIC_LEVEL * soundVolume()) / 100, sign: signState(), visible: onScreen() }),
   };
   current = handle;
@@ -718,3 +791,39 @@ function downloadImage(recap: Recap): void {
   };
   logo.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(logoSvg({ id: 'recap-logo' }))}`;
 }
+
+// ---- Card RC3: the group photo (its own lazy chunk, loaded when the show reaches it or by the Test Lab) ----
+const photoChunk = () => loadChunk(() => import('./recap-photo.ts'));
+
+debugHooks.register('recapPhoto', () => ({
+  commands: [
+    {
+      id: 'recap.photo',
+      tab: 'screen',
+      title: { en: 'Recap: group photo preview', tr: 'Özet: grup fotoğrafı önizleme' },
+      help: {
+        en: 'Opens the group photo scene alone in the video\'s place with made-up people and test-pattern cameras (every third person without one). Words: a number of people (2–15), premiere / lanterns / scrapbook, avatars (no cameras), now (straight to the 3 · 2 · 1), out (I pick Not me), close. Nothing goes to the room.',
+        tr: 'Grup fotoğrafı sahnesini, uydurma kişiler ve test desenli kameralarla (her üç kişiden birinin kamerası yok) videonun yerinde yalnız açar. Sözcükler: kişi sayısı (2–15), premiere / lanterns / scrapbook, avatars (kamera yok), now (doğrudan 3 · 2 · 1), out (Ben yokum seçerim), close. Odaya hiçbir şey gitmez.',
+      },
+      run: async (arg?: string) => {
+        const m = await photoChunk();
+        const box = document.querySelector<HTMLElement>('.player-wrap');
+        if (!m || !box) return 'no video place';
+        return m.labPhoto(box, arg ?? '');
+      },
+    },
+    {
+      id: 'recap.photoState',
+      tab: 'status',
+      title: { en: 'Recap: group photo state', tr: 'Özet: grup fotoğrafı durumu' },
+      help: {
+        en: 'Writes the group photo scene into the log: its step (ready, count, done), the take, my design and pose, the names in the picture, who is drawn from a camera or as an avatar, the poses the room picked and whether a picture exists.',
+        tr: 'Grup fotoğrafı sahnesini kayda yazar: adımı (hazırlan, geri sayım, çekildi), kaçıncı çekim, tasarımım ve görünüşüm, fotoğraftaki adlar, kimin kameradan kimin avatarla çizildiği, odanın seçtiği görünüşler ve fotoğrafın olup olmadığı.',
+      },
+      run: async () => {
+        const m = await photoChunk();
+        return JSON.stringify(current?.photoState() ?? m?.labPhotoState() ?? null);
+      },
+    },
+  ],
+}));

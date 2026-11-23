@@ -1884,6 +1884,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (message.show) startRecapShow(message.show);
         else endRecapShow();
         break;
+      case 'recap-pose':
+      case 'recap-photo':
+        recapStage?.on(message);
+        break;
       case 'rate':
         filmRate = message.rate;
         applyRate();
@@ -4872,6 +4876,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           renderShorts();
           renderRecap();
         },
+        // Card RC3: the group photo after the poster, drawn from the cameras this browser shows.
+        photo: { room: () => roomSettings.name, people: () => members.map((x) => ({ ...x, name: displayName(x) })), me: () => myId, cams: () => seatCams, shell: isShell, send },
       });
       keepRecapInView();
     });

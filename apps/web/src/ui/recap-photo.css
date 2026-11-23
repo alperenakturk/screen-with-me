@@ -1,0 +1,333 @@
+/* Card RC3: the recap's group photo (lazy chunk ui/recap-photo.ts). Self-coloured: never reads the room theme. */
+.rp-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #08061a;
+  color: #fff3d6;
+  font-family: 'Sidelit Body', Figtree, system-ui, sans-serif;
+}
+
+/* The picture keeps 16:9 in whatever room is left above the picker / the keepsake's bar (nothing covers a spot). */
+.rp-frame {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.rp-canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: block;
+  width: min(100cqw, 100cqh * 16 / 9);
+  aspect-ratio: 16 / 9;
+}
+
+.rp-videos {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rp-videos video {
+  width: 1px;
+  height: 1px;
+}
+
+.rp-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- get ready: the picker bar under the picture ---- */
+.rp-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  padding: 8px 12px 10px;
+  border-top: 2px solid #ffc65a;
+  background: #15183a;
+}
+
+.rp-pick .rp-title {
+  flex: 1 1 100%;
+}
+
+.rp-pick[hidden],
+.rp-keep[hidden],
+.rp-count[hidden],
+.rp-smile[hidden],
+.rp-note[hidden] {
+  display: none;
+}
+
+.rp-title {
+  margin: 0;
+  text-align: center;
+  font: 800 17px / 1.2 'Sidelit Title', system-ui, sans-serif;
+  color: #fff3d6;
+}
+
+.rp-designs,
+.rp-poses {
+  display: flex;
+  gap: 8px;
+}
+
+.rp-design {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 3px 3px 5px;
+  border: 2px solid #2c3170;
+  border-radius: 8px;
+  background: transparent;
+  color: #d9d4f5;
+  font: 700 13px / 1.2 'Sidelit Body', system-ui, sans-serif;
+  cursor: pointer;
+  min-height: 32px;
+}
+
+.rp-thumb {
+  display: block;
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  border-radius: 5px;
+  background: #1a1440;
+}
+
+.rp-design[aria-checked='true'] {
+  border-color: #ffc65a;
+  color: #ffc65a;
+}
+
+.rp-design[aria-checked='true'] span::before {
+  content: '✓ ';
+}
+
+.rp-pose,
+.rp-chip {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1.5px solid #2c3170;
+  border-radius: 10px;
+  background: #1d2150;
+  color: #f1eefc;
+  font: 700 14px / 1.2 'Sidelit Body', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.rp-pose[aria-checked='true'],
+.rp-chip[aria-checked='true'] {
+  border-color: #ffc65a;
+  background: #ffc65a;
+  color: #140d33;
+}
+
+.rp-remember {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #d9d4f5;
+}
+
+.rp-remember-box {
+  width: 18px;
+  height: 18px;
+  accent-color: #ffc65a;
+}
+
+.rp-note {
+  flex: 1 1 100%;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: #ffe3c0;
+}
+
+.rp-design:focus-visible,
+.rp-pose:focus-visible,
+.rp-chip:focus-visible,
+.rp-remember-box:focus-visible {
+  outline: 3px solid #fff3d6;
+  outline-offset: 2px;
+}
+
+/* ---- the 3 · 2 · 1 ---- */
+.rp-count {
+  --rp-turn: 1;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 34cqh;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(8 6 26 / 0.6);
+  pointer-events: none;
+}
+
+/* The gold ring runs out with the seconds. */
+.rp-count::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(#ffc65a calc(var(--rp-turn) * 360deg), rgb(255 198 90 / 0.2) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+}
+
+.rp-count b {
+  font: 800 20cqh / 1 'Sidelit Title', system-ui, sans-serif;
+  color: #ffc65a;
+}
+
+.rp-smile {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgb(8 6 26 / 0.85);
+  color: #fff3d6;
+  font: 700 clamp(12px, 4cqh, 16px) / 1.2 'Sidelit Body', system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ---- the click: one soft flash (≤ 0.8), a plain fade with reduced motion ---- */
+.rp-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rp-flash.rp-go {
+  animation: rp-flash 0.7s ease-out 1;
+}
+
+.rp-flash.rp-calm.rp-go {
+  animation: rp-calm 0.5s ease-out 1;
+}
+
+@keyframes rp-flash {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rp-calm {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---- the keepsake: lands like a print ---- */
+.rp-scene.rp-print .rp-frame {
+  animation: rp-land 0.6s ease-out 1 both;
+}
+
+@keyframes rp-land {
+  from {
+    transform: scale(1.04) rotate(-1.5deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-scene.rp-print .rp-frame {
+    animation: none;
+  }
+}
+
+.rp-keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  background: #15183a;
+}
+
+.rp-chips,
+.rp-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.rp-actions .btn {
+  min-height: 40px;
+}
+
+/* A short stage (narrow window, phone sideways): plain design chips, no thumbnails. */
+@media (max-height: 560px) {
+  .rp-thumb {
+    display: none;
+  }
+}
+
+/* Phone upright: the picker and the keepsake's buttons sit under the video, where the chat starts. */
+.rp-dock {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #15183a;
+  color: #fff3d6;
+}
+
+.rp-dock .rp-pick,
+.rp-dock .rp-keep {
+  border-radius: 12px;
+}
+
+.rp-dock .rp-pose,
+.rp-dock .rp-chip,
+.rp-dock .rp-design,
+.rp-dock .rp-actions .btn,
+.rp-phone .rp-pose,
+.rp-phone .rp-chip,
+.rp-phone .rp-design,
+.rp-phone .rp-actions .btn {
+  min-height: 44px;
+}
+
+/* Test Lab `recap.photo`: the scene alone over the video's place. */
+.rp-lab {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  background: #08061a;
+}
+
+.rp-lab-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+}

@@ -1,4 +1,5 @@
 import type { Recap, RecapShow, RecapStatus } from './recap.ts';
+import { isPhotoPose, type PhotoPose, type RecapPhoto } from './recap-photo.ts';
 import { cleanRateAnswer, type FilmRate, type RateAnswer } from './film-rate.ts';
 import { cleanHandAt, HAND_OPS, type HandOp, type HandSync } from './hand-sync.ts';
 import { cleanFeedIn, type FeedIn, type FeedInfo } from './feed.ts';
@@ -536,6 +537,10 @@ export type ClientMessage =
   | { t: 'recap-end' }
   /** Card RC1: a guest asks the host to show the recap (one per person per 10 min, never stored). */
   | { t: 'recap-ask' }
+  /** Card RC3: how I appear in the show's group photo (only while a show with `photo` runs; relayed, never stored). */
+  | { t: 'recap-pose'; pose: PhotoPose }
+  /** Card RC3: "↻ One more" (anyone; at most 3 takes per show, one per 20 s). */
+  | { t: 'recap-photo-again' }
   /** Card FR1: the host starts "Rate the film" for everyone (film page only; one poll at a time). */
   | { t: 'rate-start' }
   /** Card FR1: my answers to the poll `id` (sent once, after the last question). */
@@ -761,6 +766,10 @@ export type ServerMessage =
   | { t: 'recap-status'; status: RecapStatus }
   /** Card RC1: to the host's tabs only: someone asks to see the recap (display name only). */
   | { t: 'recap-ask'; name: string }
+  /** Card RC3: someone's pose for the group photo (public person id). */
+  | { t: 'recap-pose'; id: string; pose: PhotoPose }
+  /** Card RC3: a new take of the group photo ("↻ One more"). */
+  | { t: 'recap-photo'; photo: RecapPhoto }
   /** Card FR1: the room's film poll changed (started, someone answered, results out) or closed (`null`). */
   | { t: 'rate'; rate: FilmRate | null }
   /** Card NX2: the hand remote of the film page now in the room changed (`null`: nothing pressed yet). */
@@ -1179,6 +1188,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return Number.isInteger(m.page) && (m.page as number) >= 0 && (m.page as number) < 1e9 ? { t: 'chat-older', page: m.page as number } : null;
     case 'recap-show':
       return m.lab === true ? { t: 'recap-show', lab: true } : { t: 'recap-show' };
+    case 'recap-pose':
+      return isPhotoPose(m.pose) ? { t: 'recap-pose', pose: m.pose } : null;
     case 'rate-answer': {
       if (typeof m.id !== 'string' || m.id.length === 0 || m.id.length > 40) return null;
       const answer = cleanRateAnswer(m);
@@ -1196,6 +1207,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case 'recaps':
     case 'recap-end':
     case 'recap-ask':
+    case 'recap-photo-again':
     case 'home':
     case 'tip':
       return { t: m.t };
