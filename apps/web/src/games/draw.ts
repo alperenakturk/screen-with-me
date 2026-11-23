@@ -470,7 +470,10 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
     // DG4: in a game, the turn and under it the theme (and the target score, when the game ends at one).
     const head = $('#draw-round');
     if (s.phase === 'lobby' || s.phase === 'over') head.textContent = t('draw.players', { n: s.players.filter((p) => p.online).length, max: DRAW_MAX_PLAYERS });
-    else head.replaceChildren(t('draw.turn', { n: s.round, rounds: s.rounds }), el('span', { class: 'draw-theme' }, [themeName(s), ...(s.target ? [t('draw.headTarget', { n: s.target })] : [])].join(' · ')));
+    else {
+      const theme = [themeName(s), ...(s.target ? [t('draw.headTarget', { n: s.target })] : [])].join(' · ');
+      head.replaceChildren(t('draw.turn', { n: s.round, rounds: s.rounds }), el('span', { class: 'draw-theme', title: theme }, theme));
+    }
     // İpucu: çizene kelimenin kendisi, diğerlerine "_ _ a _".
     const hint = $('#draw-hint');
     hint.textContent = s.phase === 'draw' ? (s.word ?? s.hint) : s.phase === 'reveal' ? (s.word ?? '') : '';

@@ -215,10 +215,14 @@ const goalPinger = setInterval(() => {
   for (const c of [jo, lee]) if (c.ws.readyState === WebSocket.OPEN) c.send({ t: 'ping' });
 }, 2000);
 let turns = 0;
+let goalEnd = null;
 for (let round = 1; round <= 6; round++) {
   const [drawer, guesser] = round % 2 ? [jo, lee] : [lee, jo];
   const next = await jo.wait((m) => m.t === 'state' && ((m.phase === 'choose' && m.round === round) || m.phase === 'over'), 'goal turn', ALARM_WAIT);
-  if (next.phase === 'over') break;
+  if (next.phase === 'over') {
+    goalEnd = next;
+    break;
+  }
   const words = await drawer.wait((m) => m.t === 'choices', 'goal choices', ALARM_WAIT);
   drawer.send({ t: 'choose', index: 0 });
   await guesser.wait((m) => m.t === 'state' && m.phase === 'draw' && m.round === round, 'goal draw');
@@ -226,7 +230,7 @@ for (let round = 1; round <= 6; round++) {
   await guesser.wait((m) => m.t === 'state' && m.phase === 'reveal' && m.round === round, 'goal reveal');
   turns = round;
 }
-const goalEnd = await jo.wait((m) => m.t === 'state' && m.phase === 'over', 'goal over', ALARM_WAIT);
+goalEnd ??= await jo.wait((m) => m.t === 'state' && m.phase === 'over', 'goal over', ALARM_WAIT);
 const top = Math.max(...goalEnd.players.map((p) => p.score));
 ok(goalEnd.end === 'target' && top >= 500 && turns > 2, `First to 500: the game went past one round each and ended at ${top} points after ${turns} turns`);
 ok(goalEnd.players.filter((p) => p.score >= 500).length >= 1 && goalEnd.target === 500 && goalEnd.topic === 'kids', 'The podium keeps the target and the theme');
