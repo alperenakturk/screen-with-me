@@ -250,6 +250,16 @@ async function runState(browser, kinds, size, video, side) {
         if (video !== 'none' && (await page.evaluate(() => document.documentElement.dataset.frame === 'none'))) {
           await lab(page, 'frame.join');
           await until(() => page.evaluate((yt) => (yt ? document.getElementById('theater').classList.contains('yt-rail') : !!document.querySelector('#player video')), video === 'youtube'), 10000);
+          // The window settles beside the player that just came back (moved, resized, its game refitted): wait until the
+          // window and its game's box read the same three times in a row.
+          let last = '';
+          let same = 0;
+          await until(async () => {
+            const now = await page.evaluate(() => [document.getElementById('game-stage'), document.querySelector('#game-stage .game-fit')].map((e) => (e ? Object.values(e.getBoundingClientRect().toJSON()).map(Math.round).join(',') : '')).join('|') + (document.getElementById('game-stage').hidden ? 'h' : ''));
+            same = now === last ? same + 1 : 0;
+            last = now;
+            return same >= 2;
+          }, 5000);
           // With no readable room beside a YouTube player the table's 🪟 frame is tucked away (a dot on 🎮), never over it.
           if (video === 'youtube' && (await page.evaluate(() => document.getElementById('game-stage').hidden))) {
             check(await page.evaluate(() => document.querySelectorAll('.game-waiting').length > 0), `${where} ${kind} ${place}: no readable room beside YouTube: the frame is tucked away (🎮 dot)`);
