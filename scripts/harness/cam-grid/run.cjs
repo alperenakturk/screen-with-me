@@ -14,6 +14,7 @@
 //     frame, ⛶ and ⋯; out of the frame they are a window on the page again; the free layout is gone; a pull whose
 //     button-up was never heard ends on the next plain move (bug a: the window grew and shrank by itself near its
 //     edges); the all-cameras picture-in-picture window (bug c) when the browser has it.
+//  7. Card CAM9a: with the cameras in the frame the rail's buttons are clickable and its windows open above them.
 //
 //   built site on wrangler dev:  node scripts/harness/cam-grid/run.cjs http://localhost:8787 [screenshot folder]
 const { chromium } = require('playwright');
@@ -128,6 +129,45 @@ async function menuPick(page, sel) {
   await page.waitForTimeout(200);
 }
 
+/**
+ * Card CAM9a (owner, 23 Nov 2026: "while the cameras are in the frame the rail doesn't work"): with the cameras in the
+ * frame every rail button is under the mouse (nothing of the cameras over it), and the windows it opens (emojis, ⋯, the
+ * games hall) show above the cameras, not behind them.
+ */
+async function railOverCams(page) {
+  const hits = await page.evaluate(() =>
+    [...document.querySelectorAll('#fs-dock button')]
+      .filter((b) => !b.hidden && b.getBoundingClientRect().width > 0)
+      .map((b) => {
+        const r = b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) ? '' : b.id;
+      })
+      .filter(Boolean),
+  );
+  check(hits.length === 0, 'CAM9a: with the cameras in the frame every rail button can be clicked', hits);
+  const lab = await page.evaluate(() => window.__swmLab.run('cam.rail')).then((r) => r?.text ?? String(r), (e) => `FAIL ${e.message || e}`);
+  check(/rail buttons clickable/.test(lab), 'CAM9a: Test Lab cam.rail says the rail is above the cameras', lab);
+  for (const [id, pop] of [['dock-react', '#dock-react-pop'], ['dock-more', '#dock-more-pop'], ['dock-game', '.game-menu']]) {
+    if (!(await page.isVisible(`#${id}`))) continue;
+    await page.click(`#${id}`);
+    const seen = await until(() =>
+      page.evaluate((sel) => {
+        const p = [...document.querySelectorAll(sel)].find((e) => !e.hidden && e.getBoundingClientRect().width > 0);
+        if (!p) return null;
+        const r = p.getBoundingClientRect();
+        const e = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(20, r.height / 2));
+        return p.contains(e) ? 'shown' : `covered by ${e?.className || e?.id}`;
+      }, pop),
+    3000);
+    check(seen === 'shown', `CAM9a: the rail's ${id} opens its window above the cameras`, seen);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+    if (await page.evaluate((sel) => [...document.querySelectorAll(sel)].some((e) => !e.hidden && e.getBoundingClientRect().width > 0), pop)) await page.click(`#${id}`);
+    await page.waitForTimeout(150);
+  }
+  check(await page.evaluate(() => document.getElementById('voice-cams').classList.contains('in-frame')), 'CAM9a: the cameras stay in the frame while the rail is used');
+}
+
 /** Card CAM5: the frame, me in the corner, the bar, out of the frame, bug a, picture-in-picture. */
 async function cam5(page) {
   const run = (cmd, a) => page.evaluate(([c, x]) => window.__swmLab.run(c, x), [cmd, a]);
@@ -152,6 +192,7 @@ async function cam5(page) {
     check(f.inFrame && f.inWrap && f.grid.w > f.wrap.w - 90 && f.fill >= 0.7 && inCorner, `CAM5: ${n} cameras in the frame: the others fill it (${Math.round(f.fill * 100)} %), me small in the bottom-right corner`, { out, f });
     if (OUT) await page.screenshot({ path: `${OUT}/frame-${n}.png` });
   }
+  await railOverCams(page);
   const bar = (await page.evaluate(FRAME)).shown;
   check(bar.join() === 'cam-mine,cam-frame-btn,cam-fs-btn,cam-more' && !(await page.evaluate(FRAME)).free, 'CAM5: the bar shows only 📷, in / out of the frame, ⛶ and ⋯ (no free layout)', bar);
   // ⤢ on my corner: me as big as the others.

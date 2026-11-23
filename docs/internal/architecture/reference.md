@@ -2865,7 +2865,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `camera-pin`, `camera-strip`, `camera-hover`. Room JS budget 146.5 → 149 kB (`size-budget.mjs`, with SRC3: 147.7).
 - **Cameras: three ways, like Meet (card CAM5, owner 23 Nov 2026):** the free layout (every camera its own window, the
   pill, `opt:camView` / `camTiles:*` / `camPill:*`, the person menu's size presets on a computer) is gone; `ui/cam-float.ts`
-  has exactly three places. (1) **In the frame** (`.voice-cams.in-frame`, inside `.player-wrap`, ending left of the rail):
+  has exactly three places. (1) **In the frame** (`.voice-cams.in-frame`, inside `.player-wrap`, ending left of the rail; card CAM9a: the rail and the windows it opens — emojis, ⋯, the games hall — lie above them, `#fs-dock` `z-index` 7 while they are in the frame, Test Lab `cam.rail`, harness `cam-grid` `railOverCams()`):
   the others fill it with `camFill` (no set height), my own tile small in the bottom-right corner over them (`.corner`,
   `SELF_SHARE` 20 % of the frame, 140–300 px, 4:3; not when I'm the only camera, pinned, or ⤢ / ⋯ "Show me big",
   `opt:camSelfBig`). The cameras claim the frame through `ui/cam-frame.ts` (`claim()` / `release()` / `onLost`), the

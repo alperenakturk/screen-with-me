@@ -629,6 +629,30 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         },
       },
       {
+        // CAM9a: `cam.rail`: with the cameras in the frame (drawn ones if none is there), every rail button is clickable
+        // and the rail (with the windows it opens) lies above the cameras.
+        id: 'cam.rail',
+        tab: 'video',
+        available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),
+        run: async () => {
+          if (!camWindow.inFrame()) camWindow.labFrame(2, renderCams);
+          await new Promise((r) => requestAnimationFrame(r));
+          if (!camWindow.inFrame()) throw labFail({ en: 'the cameras could not take the frame', tr: 'kameralar çerçeveye geçemedi' });
+          const dock = document.getElementById('fs-dock');
+          const buttons = [...(dock?.querySelectorAll<HTMLElement>('button') ?? [])].filter((b) => !b.hidden && b.getBoundingClientRect().width > 0);
+          const covered = buttons.filter((b) => {
+            const r = b.getBoundingClientRect();
+            return !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+          });
+          const above = !!dock && Number(getComputedStyle(dock).zIndex) > Number(getComputedStyle(camsBox).zIndex);
+          if (covered.length || !above) {
+            const ids = covered.map((b) => b.id).join(', ') || '-';
+            throw labFail({ en: `rail blocked: covered ${ids}, rail above the cameras: ${above}`, tr: `sütun engelli: kapalı ${ids}, sütun kameraların üstünde: ${above}` });
+          }
+          return { en: `all ${buttons.length} rail buttons clickable, the rail above the cameras`, tr: `sütunun ${buttons.length} düğmesinin hepsi tıklanabilir, sütun kameraların üstünde` };
+        },
+      },
+      {
         // CAM5 bug c: the picture-in-picture window shows every camera (Chrome's own showed one).
         id: 'cam.pip',
         tab: 'video',
