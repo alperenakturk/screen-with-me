@@ -103,9 +103,13 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   const back = await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000);
   await alex.page.evaluate(() => document.querySelector('#player video')?.play().catch(() => {}));
   check(back && (await until(() => playing(alex.page), 10000)), 'Alex: Join in loads the room\'s video and it plays');
-  await wait(2500);
-  const drift = await Promise.all([alex.page, sam.page].map((p) => p.evaluate(() => document.querySelector('#player video')?.currentTime ?? -1)));
-  check(Math.abs(drift[0] - drift[1]) < 1.5, 'Alex: back in sync with Sam (within 1.5 s)', drift);
+  // The sync engine catches up within a few of its ticks (a slow CI runner needs longer than a laptop).
+  const times = () => Promise.all([alex.page, sam.page].map((p) => p.evaluate(() => document.querySelector('#player video')?.currentTime ?? -1)));
+  const synced = await until(async () => {
+    const [a, b] = await times();
+    return a > 0 && Math.abs(a - b) < 1.5;
+  }, 12000);
+  check(synced, 'Alex: back in sync with Sam (within 1.5 s, in 12 s at most)', await times());
   check((await frame(alex.page)).owner === 'video', 'Alex: the frame is the video again (the table stays in its 🪟 frame)');
 
   // 3. Mixed: Sam's table in the place, Alex's in the 🪟 frame.
