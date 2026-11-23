@@ -125,7 +125,10 @@ const rt = (key: keyof (typeof TEXT)['en'], name = ''): string => (lang() === 't
 
 export interface PointsLines {
   win: string;
+  /** A loss: `lose` when it was close, `loseBig` (if given) when the winner was far ahead (QZ9: "So close" after
+   * 189–0 read wrong). */
   lose: string;
+  loseBig?: string;
   draw: string;
   over: string;
 }
@@ -144,6 +147,10 @@ export function showPointsResult(
   start: () => void,
 ): void {
   const { outcome, winner } = pointsOutcome(players, me);
+  // QZ9: close = within a quarter of the winner's score (at least 100 points, about one question).
+  const best = Math.max(0, ...players.map((p) => p.score));
+  const mine = players.find((p) => p.id === me)?.score ?? 0;
+  const close = best - mine <= Math.max(100, best * 0.25);
   const online = players.filter((p) => p.online !== false).length;
   const lead = players.find((p) => p.id === host);
   const again = el('button', { type: 'button', class: 'btn primary gr-again' });
@@ -161,7 +168,7 @@ export function showPointsResult(
     key: `${game}:${players.map((p) => `${p.id}=${p.score}`).join(',')}`,
     outcome,
     title: outcome === 'win' ? rt('youWon') : outcome === 'draw' ? rt('tie') : winner ? rt('wonBy', winner) : rt('over'),
-    line: lines[outcome === 'win' ? 'win' : outcome === 'lose' ? 'lose' : outcome === 'draw' ? 'draw' : 'over'],
+    line: outcome === 'lose' ? (close || !lines.loseBig ? lines.lose : lines.loseBig) : lines[outcome === 'win' ? 'win' : outcome === 'draw' ? 'draw' : 'over'],
     extra: podium(players),
     actions: [again],
     see: rt('seeScores'),

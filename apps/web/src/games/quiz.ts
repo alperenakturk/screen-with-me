@@ -88,6 +88,7 @@ const TEXT = {
     how3Line: 'After ten questions, the most points win.',
     endWin: 'The sharpest mind in the room!',
     endLose: 'So close. One more round?',
+    endLoseBig: 'Not your round this time. One more?',
     endDraw: "It's a tie! Play again to settle it.",
     endOver: 'What a quiz!',
     refAll: 'Everyone got it!',
@@ -145,6 +146,7 @@ const TEXT = {
     how3Line: 'On sorunun sonunda puanı en çok olan kazanır.',
     endWin: 'Odanın en keskin zekâsı!',
     endLose: 'Çok yaklaştın. Bir tur daha?',
+    endLoseBig: 'Bu tur senin değildi. Bir tur daha?',
     endDraw: 'Berabere! Bir el daha oynayıp kazananı belirleyin.',
     endOver: 'Ne yarışmaydı!',
     refAll: 'Herkes bildi!',
@@ -346,7 +348,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
   const flash = (text: string) => hint.show(text, 2200);
   // GP3: the tables' result card at the end, with the podium inside.
   const result = resultCard(app.firstElementChild as HTMLElement, resultStub());
-  const endLines = () => ({ win: tx('endWin'), lose: tx('endLose'), draw: tx('endDraw'), over: tx('endOver') });
+  const endLines = () => ({ win: tx('endWin'), lose: tx('endLose'), loseBig: tx('endLoseBig'), draw: tx('endDraw'), over: tx('endOver') });
   // GP4: Stub the referee says a kind word at a reveal (everyone right, my streak, a tricky one); never a mistake.
   // QZ8: in the card's top left, over "Question 3/10" (quiz.css): at the table's bottom right he covered a player's chip
   // on a phone and the result card's "Settings and scores"; the result card puts him away (`hide`).
@@ -790,6 +792,21 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
   const offLab = debugHooks.register('table.quiz', () => ({
     commands: [
       quiet.command('quiz', { en: 'Quiz', tr: 'Bilgi yarışması' }),
+      // QZ9: the end card with made-up scores: its line follows the margin ("So close" only when it was close), the
+      // podium of two stands centred, and the lobby behind is dimmed and blurred.
+      {
+        id: 'quiz.result',
+        title: { en: 'Quiz: show the end card with these scores', tr: 'Bilgi yarışması: bitiş kartını bu puanlarla göster' },
+        help: { en: 'Shows the result card over this table with my score and Sam\u2019s ("0-189" when empty; "150-180" is a close loss, "189-189" a tie). Nothing is sent; the next state of the game puts it away.', tr: 'Bu masanın üstünde sonuç kartını benim ve Sam\u2019in puanıyla gösterir (boşsa "0-189"; "150-180" yakın bir yenilgi, "189-189" beraberlik). Hiçbir şey gönderilmez; oyunun sonraki durumu kartı kaldırır.' },
+        tab: 'games',
+        where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' },
+        run: (arg?: string) => {
+          const [mine, theirs] = (arg?.trim() || '0-189').split('-').map((n) => Math.max(0, Math.round(Number(n) || 0)));
+          const self = me ?? 'me';
+          showPointsResult(result, `quiz:lab:${Date.now()}`, [{ id: self, name, avatar, score: mine ?? 0 }, { id: 'lab-sam', name: 'Sam', score: theirs ?? 0 }], self, self, endLines(), () => result.hide());
+          return document.querySelector('#game-stage .gr-line')?.textContent ?? '';
+        },
+      },
       { id: 'quiz.referee', title: { en: 'Quiz: Stub reacts', tr: 'Bilgi yarışması: Stub tepki versin' }, help: { en: 'Stub says one of his reveal lines in the corner of the table.', tr: 'Stub masanın köşesinde cevap anındaki sözlerinden birini söyler.' }, tab: 'games', where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => ref.say(tx('refAll'), 'cheer') },
       { id: 'quiz.skip', title: { en: 'Quiz: end this phase now', tr: 'Bilgi yarışması: bu aşamayı hemen bitir' }, help: { en: 'Local lab server only: the question / round / reveal ends at once.', tr: 'Sadece yerel test sunucusunda: soru / tur / cevap ekranı hemen biter.' }, tab: 'games', available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.phase !== 'lobby' && state.phase !== 'over') || { en: 'only while a game is going: start one first', tr: 'sadece oyun sürerken: önce bir oyun başlat' }, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => send({ t: 'lab', op: 'skip' }) },
       // QZ2 (card hook): a one-lap tournament starts now (the host, two or more at the table: a 🤖 friend will do).

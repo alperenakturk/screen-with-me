@@ -44,7 +44,9 @@ const assets = join(dist, 'assets');
 // SLOT1 (23 Nov 2026): the per-person frame owner ("Join in?", "Close the video", unloading my video for a game or
 // stream in the video's place): +0.7 kB, 155.3 kB with VC2; 155 → 156.
 // CAM7 (camera 480×360 floor + the "weak connection" chip and its link notices): +0.3 kB, 156.3 kB; 156 → 157.
-const BUDGET = { js: 157, css: 38, entryCss: 12 };
+// Card AP1 (23 Nov 2026): the muted start when the browser refuses sound (the engine's fallback, the "Tap for sound"
+// pill, the room's one gesture listener): +0.2 kB on top of CAM7, 157.2 kB; 157 → 158.
+const BUDGET = { js: 158, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
