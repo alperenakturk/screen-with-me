@@ -344,14 +344,15 @@ export function dateStamp(at: number): string {
 
 /** The saved file's name: `sidelit-<room-slug>-2026-11-22.png`. */
 export function photoFileName(room: string | null, at: number, take = 1): string {
-  const slug = (room ?? '')
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/ı/g, 'i')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
+  // Letters and digits joined by single dashes (a loop, not a regex: no slow backtracking on odd names).
+  const plain = (room ?? '').slice(0, 80).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').toLowerCase();
+  let slug = '';
+  for (const ch of plain) {
+    if (/[a-z0-9]/.test(ch)) slug += ch;
+    else if (slug && !slug.endsWith('-')) slug += '-';
+  }
+  slug = slug.slice(0, 40);
+  if (slug.endsWith('-')) slug = slug.slice(0, -1);
   const d = new Date(at);
   const p = (x: number) => String(x).padStart(2, '0');
   const day = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
