@@ -210,6 +210,10 @@ jobs:
       - name: Block for me and Report
         run: node scripts/harness/safety/run.cjs http://localhost:8787
 
+      # Card EXT9-3: People and the together card say who is on the film page (🎬) and who is in the room (🏠).
+      - name: Who is on the film page
+        run: node scripts/harness/presence/run.cjs http://localhost:8787
+
       # Card R12 / BH5 / UX7: "Ask before letting people in", removed and refused people, and the kick question in our
       # own dialog (names the person, Esc keeps them, Enter removes them, Tab stays inside, never a native dialog).
       - name: Door, kick dialog and removed screen

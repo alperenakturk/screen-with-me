@@ -1574,7 +1574,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     name: myName,
     avatar: myAvatar,
     cid: clientId(),
-    client: 'web',
+    // Card EXT9-3: the overlay on a film page says so; the room shows who is on the film page and who is in the room.
+    client: isShell ? 'ext' : 'web',
     ...(tv ? { tv } : {}),
     clock,
     onMessage: handleMessage,

@@ -758,6 +758,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   active frame and the film is not playing: `{t:'ready', ready:false, ad:true}`: the server does not make the room
   wait, the member gets `ad: true` ("📺 reklamda"), cleared when the film comes (the site also clears it when
   closing). Test: film-server `/popup` `/redirect` `/preroll` (`FILM_AD`).
+- **Who is on the film page (card EXT9-3):** the overlay's site sends `hello.client: 'ext'` (`isShell`; the site sends
+  `'web'`), the server's `memberOf` relays it as `Member.client` (a coarse kind, never an address). `ui/presence.ts`
+  `whereOf(member, members)` = `'film'` / `'room'`, or null while nobody is on a film page (then nothing is shown): People
+  puts "🎬 Film" / "🏠 Room" ("Filmde" / "Odada") under the name (`.person-name-box` `.where-badge`, the title says
+  "{name} is on the film page"), the together card a small 🎬 on that person's face (`.where-mark`), and the site's film
+  card's existing "🎬 Still watching the film: …" line now really fills. Test Lab `people.where`; harness
+  `scripts/harness/presence/run.cjs` (CI job `e2e`, next to safety).
 - **Manual video pick (0.9.60, extension `picker.ts`):** in the shell "🎯 Video seç" → the overlay becomes a strip
   (`peek = 'pick'`), every frame draws a "Bunu senkronla" button over its videos (closed shadow DOM); the chosen video
   becomes `picked` in its frame (score `PICKED_SCORE`, synced even if short), the old video stops, another frame's

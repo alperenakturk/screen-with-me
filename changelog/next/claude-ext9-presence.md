@@ -1,0 +1,1 @@
+- People now shows plainly who is on the film page (🎬 Film) and who is in the room (🏠 Room) while someone watches a film on its own site, and the faces at the top get a small 🎬. The film card's "Still watching the film" line now names them too.

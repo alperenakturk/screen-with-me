@@ -8,6 +8,7 @@ import { el } from '../dom.ts';
 import { percent, t } from '../i18n.ts';
 import { playSound } from '../sound.ts';
 import { load, postToExtension, save } from '../storage.ts';
+import { whereMark } from './presence.ts';
 import { avatarNode } from './avatar.ts';
 import { createCamWindow } from './cam-float.ts';
 import { flashHint } from './hint.ts';
@@ -680,8 +681,12 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
           if (m.voice.deaf) badge.title = t('voice.deafened');
           face.append(badge);
         }
+        // Card EXT9-3: a small 🎬 on the face of someone on the film page (ui/presence.ts).
+        const mark = whereMark(m, members);
+        if (mark) face.append(mark);
         const label = m.id === me ? t('voice.me') : m.name;
-        const person = el('button', { type: 'button', class: 'together-person', title: m.voice ? `${m.name} · ${t('voice.inVoice')}` : m.name }, face, el('span', { class: 'together-name' }, label));
+        const title = [m.name, ...(m.voice ? [t('voice.inVoice')] : []), ...(mark ? [t('where.film')] : [])].join(' · ');
+        const person = el('button', { type: 'button', class: 'together-person', title }, face, el('span', { class: 'together-name' }, label));
         // Discord-style menu: volume / mute for me, pin the camera, hide myself, host: remove from the room.
         person.addEventListener('click', () => openPersonMenu(m, person));
         return person;
