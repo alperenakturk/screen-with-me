@@ -1040,23 +1040,20 @@ export function createGameStage(opts: StageOptions) {
     // yarışması" on a sideways tablet: the head took two rows and the game lost their height): icons only then.
     const tight = head.scrollWidth > head.clientWidth + 1 || name.scrollWidth > name.clientWidth + 1 || name.getBoundingClientRect().right > title.getBoundingClientRect().right + 1;
     if ((isPhoneLayout() && !isSideways()) || tight) stage.classList.remove('head-labels');
-    // QZ8: "· started by Robin" cut beside the words (Turkish at 1366: "· Robin a…") says just "· Robin" (the tooltip
-    // has it all) and keeps the words (QA2); only when even that is cut do the buttons go icons-only, and then the
-    // opener is said in full if it fits. Widths are measured on a canvas, so the text changes only when it must (a
-    // change is a mutation, and a mutation refits).
+    // QZ8: "· started by Robin" cut beside the words (Turkish at 1366: "· Robin a…") says just "· Robin"; when even that
+    // is cut it goes (the tooltip has it all) and the buttons keep their words (QA2; GN2's first look: a Turkish Quiz
+    // head lost its words to the opener's name). Widths are measured on a canvas, so the text changes only when it must
+    // (a change is a mutation, and a mutation refits).
     const by = titleText.querySelector<HTMLElement>('.game-stage-title-by');
-    if (by?.dataset.full && by.offsetWidth > 0) {
+    if (by?.dataset.full) {
       const ctx = (measureCanvas ??= document.createElement('canvas')).getContext('2d');
       const cs = getComputedStyle(by);
       if (ctx) ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       const full = by.dataset.full;
       const short = by.dataset.short ?? full;
-      const fits = (text: string) => !ctx || ctx.measureText(text).width <= title.getBoundingClientRect().right - by.getBoundingClientRect().left + 1;
-      let want = fits(full) ? full : short;
-      if (want === short && !fits(short) && stage.classList.contains('head-labels')) {
-        stage.classList.remove('head-labels');
-        want = fits(full) ? full : short;
-      }
+      const room = title.getBoundingClientRect().right - by.getBoundingClientRect().left + 1;
+      const fits = (text: string) => !ctx || ctx.measureText(text).width <= room;
+      const want = fits(full) ? full : fits(short) ? short : '';
       if (by.textContent !== want) by.textContent = want;
     }
     // R10: a window too narrow for the game's name beside the icons gives the name its own row of the head (a phone's
@@ -1275,7 +1272,7 @@ export function createGameStage(opts: StageOptions) {
           void open(table);
         },
         close: (id) => void endTable(id),
-        openTable,
+        openTable: (kind) => void pickTable(kind),
         openSolo: (kind) => {
           setHub(false);
           void openSolo(kind);
@@ -1328,6 +1325,34 @@ export function createGameStage(opts: StageOptions) {
     // be lost and the game opened only on the second press: it goes out again once the room is back.
     wantedUnsent = send({ t: 'table', open: kind }) === false;
     setHub(false);
+  }
+
+  /**
+   * GN2 (owner, 23 Nov 2026): a game picked in the games hall while a table I opened is still open asks first, in the
+   * page's own dialog: "Close it and open {new game}?". Yes closes my table for everyone (as its "Close table" does:
+   * the opener ends a table for the whole room) and then opens the new one in my frame (SLOT1); no keeps everything as
+   * it is. Side games switch without asking (`openSolo`). Resolves with what happened (the Test Lab's `game.switch`).
+   */
+  async function pickTable(kind: RoomGameKind): Promise<'opened' | 'kept' | 'closed-and-opened'> {
+    const me = meId();
+    const mine = current && current.by.id === me ? current : tables.find((x) => x.by.id === me);
+    if (!mine) {
+      openTable(kind);
+      return 'opened';
+    }
+    setHub(false);
+    const sure = await confirmDialog({
+      icon: '🎲',
+      title: t('hub.switchAsk', { game: titleOf(mine.kind), next: titleOf(kind) }),
+      text: t('hub.switchAskText'),
+      yes: t('hub.switchYes'),
+      no: t('hub.switchNo'),
+    });
+    if (!sure) return 'kept';
+    // The table may have gone while the dialog was open: then the new one simply opens.
+    if (tables.some((x) => x.id === mine.id)) send({ t: 'table', close: mine.id });
+    openTable(kind);
+    return 'closed-and-opened';
   }
 
   function setHub(show: boolean): void {
@@ -1848,7 +1873,7 @@ export function createGameStage(opts: StageOptions) {
     lab: labIsOn()
       ? void import('./lab-tools.ts').then((m) => {
           labRoom = m.labRoom;
-          m.registerGamesLab(openTable, openSolo, send, () => current);
+          m.registerGamesLab(openTable, openSolo, send, () => current, pickTable);
         })
       : undefined,
     /** Opens a solo game (the room's ⋯ menu or a test). */
