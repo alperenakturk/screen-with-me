@@ -3514,7 +3514,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     (registered by the lazily loaded `lab-tools.ts`), and a game that does not open is tried for 8 s and reported with
     the lab's answer: on a slow runner the first cell's six tables all "did not open" (16 Nov 2026, run 43855473075).
   - *Trustworthy CI (card CI5, 23 Nov 2026; ~1 in 4 PR runs needed a rerun).* Three tools: `scripts/check-waits.mjs`
-    (`checks` job) fails a harness / e2e file that has more fixed waits over 200 ms (`waitForTimeout(n)`, `wait(n)`,
+    (`checks` job) fails a harness / e2e file that has more fixed waits over 300 ms (a polling loop's step is not one) (`waitForTimeout(n)`, `wait(n)`,
     `sleep(n)`, `setTimeout(r, n)`) than its count in `scripts/check-waits-baseline.json` (a ratchet: 997 waits in 166
     files when it came in; `--update` lowers the counts, never raises them); a wait that is right on purpose (nothing may
     happen for a while) says so with `// wait-ok: <why>` on its line or the line above. `scripts/ci-flakes.mjs` reads the
