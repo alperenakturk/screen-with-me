@@ -941,6 +941,23 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `P2pVoice.sync` waits before closing a vanished person's connection (15 s if they left the list, 2.5 s if they are
   still in the room without voice). Voice-join sounds skip people who come back within 30 s. The film page (ExtVoice)
   still rebuilds. Tests: e2e `handover.mjs`, `voice/run.mjs` (the same camera track survives ⟳).
+  **Quick leave → rejoin (card VC2, CI flake in `cam-laptop`):** the offerer (smaller member id) kept a connection it
+  had made for the friend's previous voice session (the friend joined, left and joined again before answering; the
+  2.5 s grace kept it, the room had dropped the offer): a connection in "new" never fails, so it stayed "new/new" and
+  no camera came. Now (`packages/shared/src/voice-p2p.ts`): (1) every offer carries a fresh connection id `c`
+  (optional `Signal` field, validated in `cleanSignal`; no protocol bump), the answer and each candidate carry it
+  back, and an answer or candidate for another id is dropped (a late answer to the old offer was applied to the new
+  connection); (2) someone back in voice after a short absence gets a link that was never `connected` dropped and made
+  again; (3) the answerer that gets no offer from someone in voice asks for one (`{ ask: true }`, after
+  `ASK_AFTER_MS` 2.5 s, then every 4 s, at most 5; the offerer drops what it has unless its offer is under 1.5 s old,
+  crossing the ask, and calls again; old clients ignore it); (4) a link not `connected` within `CONNECT_TIMEOUT_MS`
+  (15 s) is handled like a failed one (`lostPeer`, the usual backoff); (5) after the other side's DTLS goodbye the
+  room's voice list is checked again 1.5 s later (they may already be back in voice). Tests: `voice-p2p.test.ts` (a
+  fake room that relays only between people in voice; each case fails on the old code), harness `voice-rejoin` (two
+  Chromiums, both cameras on, 20 rounds: plain, the CI order with the rail's 📷 refused first, and a flash join → leave
+  → join; both pictures move again within 10 s, ~1.2 s here; the old code failed 4 of 20 at "new/new"; `checks` job),
+  Test Lab `voice.rejoin [n]` (📊: leaves and joins n times, my camera as it was, and says how long until every link is
+  up again).
   Since QUOTA1a "last message" means the later of `seen` and the runtime's last free-keepalive answer (`heardAt`, below).
 - **Durable Objects and their migrations** (`apps/server/wrangler.jsonc`; all SQLite-backed, a new class = a new
   migration tag, never an edited one): `v1` `Room` (`ROOMS`), `v2` `Game` (`GAMES`), `v3` `Draw` (`DRAWS`), `v4` `Quiz`
