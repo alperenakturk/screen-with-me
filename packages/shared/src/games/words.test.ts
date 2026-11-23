@@ -61,6 +61,16 @@ describe('word lists', () => {
     expect(odd.split(' ').filter((w) => allowed.has(w))).toEqual([]);
   });
 
+  it('GC2c: real words the owner was refused are guesses now; misspellings and names are not', () => {
+    const tr = decodeWords(TR.WORDS, TR.ANSWERS).allowed;
+    // zübük (our pick), küvöz / kuvöz (Zemberek), zıddı / reddi (the voicing + doubling fix), forms people write.
+    const real = 'zübük küvöz kuvöz zıddı reddi hissi evden dalış yazar gelip almaz aldık alsam odama eline üzücü';
+    expect(real.split(' ').filter((w) => !tr.has(w))).toEqual([]);
+    expect('küvez fırat zıttı amımı'.split(' ').filter((w) => tr.has(w))).toEqual([]);
+    const en = decodeWords(EN.WORDS, EN.ANSWERS).allowed;
+    expect('vlogs merch swole noobs emoji'.split(' ').filter((w) => !en.has(w))).toEqual([]);
+  });
+
   for (const [lang, mod] of [['en', EN], ['tr', TR]] as const) {
     it(`${lang}: every category has three weeks of words, five letters of the alphabet, no repeats (FW1)`, () => {
       const cats = decodeCategories(mod.CATEGORIES);

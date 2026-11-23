@@ -2374,7 +2374,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   five-letter forms we make from them, 2,056 answers; a guess must be seen ≥ 5 times and an answer ≥ 20 times in the
   OpenSubtitles frequency list, used offline as a filter only, `<lang>-keep.txt` the exceptions; how, sources and the
   eye review: `docs/internal/research/word-game.md` "Shipped lists"; `build-words.py --check` re-checks the shipped
-  lists against the sources and the rules):
+  lists against the sources and the rules; **GC2c, 23 Nov 2026:** Turkish guesses 7,657 → 9,210: Zemberek's
+  `non-tdk.dict` too, more forms (ablative, aorist, -ış, -ıp, -ıcı, possessive + case, negative / conditional verb
+  forms, the voicing + doubling fix ret → reddi), lemmas and forms from 3 uses (-cı / -ca forms still 5), no forms of
+  rude roots, hand picks `tr-guess-extra.txt`; English 7,925 → 7,934 (SCOWL 70 brought back FW1's odd words, so only
+  hand picks `en-guess-extra.txt`); answers, bands and categories unchanged (same daily words); `words.test.ts` "GC2c"):
   `WORDS` = all guesses glued together (five letters each), `ANSWERS` = base-36 positions in it (not plain text), our
   own picks of common words (no suffixes, no grim words). `words/blocked.ts` (LDNOOBW five-letter words + our excludes)
   is read only by `words.test.ts` (≥ 7,000 guesses, ≥ 2,000 answers, Turkish lower case, no blocked answer, odd
