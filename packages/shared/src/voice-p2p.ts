@@ -24,6 +24,11 @@ export interface P2pVoiceOptions {
   /** The browser gathered no network address at all (it forbids direct connections, see `ice-watch.ts`). */
   onBlocked?: () => void;
   getMic?: () => Promise<MediaStream>;
+  /**
+   * CAM7: the "📶 weak connection" notices changed: `me` = my own link is weak (most of my copies struggle), `weak` =
+   * friends whose camera reaches me badly (never set while `me` is: then it is my link, not theirs).
+   */
+  onLinkNotice?: (me: boolean, weak: string[]) => void;
 }
 
 // Cloudflare only: every STUN server learns the IP of each person in voice (security review 1, W3).
@@ -95,6 +100,11 @@ interface Peer {
   link: LinkState;
   /** When it came up (its first seconds are not judged: the browser's bandwidth estimate is still ramping up). */
   upAt: number;
+  /** CAM7: my last look at this friend's camera reaching me, and their "weak connection" notice. */
+  inbound?: import('./cam-links.ts').InboundCounters;
+  notice?: import('./cam-links.ts').NoticeState;
+  /** CAM7: was my copy to them weak at the last look? */
+  outWeak?: boolean;
 }
 
 export class P2pVoice implements Voice {
@@ -275,7 +285,10 @@ export class P2pVoice implements Voice {
       const params = sender.getParameters();
       const encoding = params.encodings?.[0];
       if (!encoding) return;
-      if (encoding.maxBitrate === level.maxBitrate && encoding.scaleResolutionDownBy === level.scale && encoding.maxFramerate === level.maxFramerate) return;
+      // CAM7: a link that cannot carry even the floor step gets no video for now (their copy keeps my last frame).
+      const active = !peer?.link.paused;
+      if (encoding.maxBitrate === level.maxBitrate && encoding.scaleResolutionDownBy === level.scale && encoding.maxFramerate === level.maxFramerate && encoding.active === active) return;
+      encoding.active = active;
       encoding.maxBitrate = level.maxBitrate;
       encoding.maxFramerate = level.maxFramerate;
       encoding.scaleResolutionDownBy = level.scale;
@@ -287,9 +300,12 @@ export class P2pVoice implements Voice {
 
   private linkTimer: ReturnType<typeof setInterval> | null = null;
 
-  /** VC2: while my camera is on, each friend's link is looked at every few seconds and their step follows it. */
+  /**
+   * VC2: while my camera is on, each friend's link is looked at every few seconds and their step follows it. CAM7: in
+   * voice the looks also run without my camera (friends' cameras reaching me: their "weak connection" notice).
+   */
   private watchLinks(): void {
-    const on = this.joined && !!this.cam;
+    const on = this.joined;
     if (on && !this.linkTimer) this.linkTimer = setInterval(() => void this.checkLinks(), LINK_CHECK_MS);
     if (!on && this.linkTimer) {
       clearInterval(this.linkTimer);
@@ -305,16 +321,51 @@ export class P2pVoice implements Voice {
     const links = this.links;
     if (!links) return;
     const group = this.groupLevel();
-    for (const peer of [...this.peers.values()]) {
+    const live = [...this.peers].filter(([, p]) => p.pc.connectionState === 'connected' && Date.now() - p.upAt >= LINK_WARMUP_MS);
+    const peers = live.map(([, p]) => p);
+    for (const [id, peer] of live) {
+      // My copy to them (only while my camera is on).
       const sender = this.videoOf(peer.pc)?.sender;
-      if (!sender?.track || peer.pc.connectionState !== 'connected' || Date.now() - peer.upAt < LINK_WARMUP_MS) continue;
-      const sample = await links.sampleLink(sender);
-      if (!sample) continue;
-      const next = links.adaptLink(peer.link, sample, group);
-      const changed = next.drop !== peer.link.drop;
-      peer.link = next;
-      if (changed) await this.tune(peer.pc);
+      if (sender?.track) {
+        const sample = await links.sampleLink(sender);
+        if (sample) {
+          peer.outWeak = links.linkWeak(sample, camLevelFor(group, peer.link.drop));
+          const next = links.adaptLink(peer.link, sample, group);
+          const changed = next.drop !== peer.link.drop || !!next.paused !== !!peer.link.paused;
+          peer.link = next;
+          if (changed) await this.tune(peer.pc);
+        }
+      } else peer.outWeak = undefined;
+      // Their camera reaching me (only while it is on: a video track that brings frames).
+      const receiver = this.videoOf(peer.pc)?.receiver;
+      const now = receiver ? await links.sampleInbound(receiver) : null;
+      const camOn = this.members.some((m) => m.id === id && m.voice?.cam);
+      if (now && camOn && peer.inbound) peer.notice = links.stepNotice(peer.notice ?? { on: false, calm: 0 }, links.inboundWeak(peer.inbound, now));
+      else if (!camOn) peer.notice = undefined;
+      peer.inbound = now ?? undefined;
     }
+    // My own link: weak when most of my copies struggle (at least one), judged like a friend's notice.
+    const out = peers.filter((p) => p.outWeak !== undefined);
+    const meWeak = out.length > 0 && out.filter((p) => p.outWeak).length * 2 >= out.length;
+    this.meNotice = links.stepNotice(this.meNotice, meWeak);
+    const weak = this.meNotice.on ? [] : [...this.peers].filter(([, p]) => p.notice?.on).map(([id]) => id);
+    const key = `${this.meNotice.on}|${weak.join(',')}`;
+    if (key !== this.noticeKey) {
+      this.noticeKey = key;
+      this.options.onLinkNotice?.(this.meNotice.on, weak);
+    }
+  }
+
+  private meNotice: import('./cam-links.ts').NoticeState = { on: false, calm: 0 };
+  private noticeKey = 'false|';
+
+  /** CAM7: is my link weak now, and whose camera reaches me badly (Test Lab, harness)? */
+  linkNotice(): { me: boolean; weak: string[]; paused: string[] } {
+    return {
+      me: this.meNotice.on,
+      weak: [...this.peers].filter(([, p]) => p.notice?.on).map(([id]) => id),
+      paused: [...this.peers].filter(([, p]) => p.link.paused).map(([id]) => id),
+    };
   }
 
   /** 🐞 Test Lab (VC2): each friend's video sender and the camera step they get now (measured in the lab's chunk). */
@@ -339,6 +390,7 @@ export class P2pVoice implements Voice {
     // A muted person stays muted when voice is rebuilt after a reconnect (the track is disabled before anyone hears it).
     this.micOn = mic;
     for (const track of this.mic?.getAudioTracks() ?? []) track.enabled = mic;
+    this.watchLinks();
     this.options.announce(true, mic);
   }
 
@@ -381,6 +433,9 @@ export class P2pVoice implements Voice {
     for (const ask of this.asks.values()) clearTimeout(ask.timer);
     this.asks.clear();
     this.watchLinks();
+    this.meNotice = { on: false, calm: 0 };
+    if (this.noticeKey !== 'false|') this.options.onLinkNotice?.(false, []);
+    this.noticeKey = 'false|';
     this.options.announce(false);
   }
 
