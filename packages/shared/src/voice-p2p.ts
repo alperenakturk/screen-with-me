@@ -76,6 +76,8 @@ export const CONNECT_TIMEOUT_MS = 15000;
  */
 export const ASK_AFTER_MS = 2500;
 const ASK_EVERY_MS = 4000;
+/** CI7: a connection I answered that is still "new" this long after: the offerer has dropped it, ask again. */
+export const STUCK_AFTER_MS = 2 * ASK_AFTER_MS;
 const ASK_MAX = 5;
 /** An ask that comes this soon after my own offer crossed it on the way (the offer is answered next). */
 const ASK_CROSSED_MS = 1500;
@@ -499,15 +501,28 @@ export class P2pVoice implements Voice {
     }
   }
 
-  /** VC2: I answer this person; if no offer comes, ask for one (see ASK_AFTER_MS). */
+  /**
+   * VC2: I answer this person; if no offer comes, ask for one (see ASK_AFTER_MS). Card CI7: also when I answered an
+   * offer and my connection has not even started STUCK_AFTER_MS later (still "new"): the offerer dropped the connection
+   * my answer was for (a quick leave and join of mine crossed it) and has none for me, so nobody would call until my
+   * 15 s watchdog (CI's voice-rejoin, "a flash join first": mine "new/new", theirs none).
+   */
   private waitOffer(memberId: string): void {
     if (this.asks.has(memberId)) return;
     const entry = { timer: setTimeout(() => tick(), ASK_AFTER_MS), count: 0 };
     const tick = () => {
       if (this.asks.get(memberId) !== entry) return;
-      const stillWaiting = this.joined && !this.peers.has(memberId) && this.members.some((m) => m.id === memberId && m.voice);
+      const peer = this.peers.get(memberId);
+      const stuck = !!peer && peer.pc.connectionState === 'new';
+      const stillWaiting = this.joined && (!peer || stuck) && this.members.some((m) => m.id === memberId && m.voice);
       if (!stillWaiting || entry.count >= ASK_MAX) {
         this.asks.delete(memberId);
+        return;
+      }
+      // A connection I answered gets STUCK_AFTER_MS to start (a slow computer's first checks) before I ask.
+      const young = peer ? STUCK_AFTER_MS - (Date.now() - peer.created) : 0;
+      if (young > 0) {
+        entry.timer = setTimeout(tick, young);
         return;
       }
       entry.count++;
@@ -567,6 +582,8 @@ export class P2pVoice implements Voice {
         await peer.pc.setLocalDescription(await peer.pc.createAnswer());
         if (this.peers.get(from) !== peer) return;
         this.options.signal(from, { sdp: { type: 'answer', sdp: peer.pc.localDescription!.sdp }, ...(peer.c ? { c: peer.c } : {}) });
+        // CI7: if this connection never starts (the offerer already dropped it), ask again instead of waiting 15 s.
+        this.waitOffer(from);
         await this.flush(peer);
       } else {
         const peer = this.peers.get(from);

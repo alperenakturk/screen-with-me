@@ -12,8 +12,13 @@ export interface ConfirmOptions {
   no?: string | false;
   /** Extra content under the text (e.g. the extension page link). */
   extra?: Node;
-  /** The element focused when the dialog opens (default: the yes button). */
+  /** The element focused when the dialog opens (default: the yes button; Cancel for `danger`). */
   focus?: HTMLElement;
+  /**
+   * Card GC2a: yes loses something (leaving or closing a game in progress). The dialog opens on Cancel, Enter outside a
+   * button doesn't answer, and a held key (auto-repeat) presses nothing, so keys mashed in a game never confirm it.
+   */
+  danger?: boolean;
 }
 
 /**
@@ -70,6 +75,11 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
       // Only the topmost dialog answers (a confirm opened over another dialog).
       const all = document.querySelectorAll('.dialog-backdrop:not([hidden])');
       if (all[all.length - 1] !== backdrop) return;
+      if (options.danger && event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
@@ -80,6 +90,7 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
         if (target && backdrop.contains(target) && target.matches('button, a, input, textarea, select')) return;
         event.preventDefault();
         event.stopPropagation();
+        if (options.danger) return;
         finish(true);
       }
     };
@@ -90,7 +101,7 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
     });
     document.addEventListener('keydown', onKey, true);
     document.body.append(backdrop);
-    (options.focus ?? yes).focus();
+    (options.focus ?? (options.danger && no ? no : yes)).focus();
   });
 }
 

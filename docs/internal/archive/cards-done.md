@@ -3433,3 +3433,62 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 ### HW1. "Watch in a window" works on a slow network (CI5 finding, 23 Nov 2026; Developer)
 - What: a click that beats the lazy hand-sync chunk opens the blank window inside the click (`ui/film-window.ts`) and the chunk sends it to the film when it arrives; Test Lab `hand.window`.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/692 (v0.9.97.220).
+
+### QA4. A full QA sweep of the site, with fixes (Planner, 22 Nov 2026; lane A)
+- What: `scripts/shots.cjs` over every site screen and game (EN + TR, themes) plus a crawler; findings QA-1..QA-23 in
+  `qa-sweep-22nov.md`; fixes: "You deleted a message", a fixed room-name example, `bluetooth` dropped from
+  Permissions-Policy, 24 px TR / EN buttons, the empty phone chat's activity button hidden.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/635, https://github.com/alperenakturk/screen-with-me/pull/637, https://github.com/alperenakturk/screen-with-me/pull/638 (v0.9.97.201–.202). Open findings QA-15..QA-23 stay in `qa-sweep-22nov.md`.
+
+### QA5. First-look shots use the YouTube stand-in (QA4 finding, 22 Nov 2026; lane A)
+- What: `scripts/shots.cjs` serves the fake YouTube page, so a blocked real YouTube no longer shows a network error in
+  the first-look pictures (`cloud-testing.md`).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/640 (v0.9.97.201).
+
+### CAM7. Camera never below 480×360; a weak-link notice (owner, 23 Nov 2026; Camera / lane A)
+- What: the per-friend quality ladder keeps a 480×360 floor at every step (only frame rate and bitrate fall, min 12
+  fps); a link that cannot carry the floor pauses that copy (the friend freezes, never under 360p); "📶 Your connection
+  is weak" on my tile and "📶 weak connection" on a friend's (EN + TR); Test Lab `cam.weak`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/694 (v0.9.97.222).
+
+### CAM8. Cameras open beside the video when the frame is busy (owner, 23 Nov 2026; Camera / lane A)
+- What: 📷 with a video, game or stream in the frame opens the cameras in a free window (bottom of the side panel over
+  the chat), nothing unloads; an empty frame takes the cameras straight in; 🖼 still puts them in the frame with
+  "Join in?" for the others; turning the cameras off in an empty room lets the next video play at once.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/700 (v0.9.97.225).
+
+### CI7. Two camera CI flakes (CI5 tracker, 23 Nov 2026; Camera / lane B ops)
+- What: voice-rejoin: the answerer also asks for a new offer when the connection it answered is still `new` after
+  `STUCK_AFTER_MS` (5 s) (`voice-p2p.ts` `waitOffer`, unit test); frame-owner waits for state instead of a fixed 1 s;
+  both harnesses print diagnostics on a failure (`ci-flakes.md` "Fixes").
+- Done: https://github.com/alperenakturk/screen-with-me/pull/704 (v0.9.97.227). Watched: frame-owner "closing the
+  table leaves Join in?", game-windows `quizLong`, e2e "Video start time" (CI8 if they repeat).
+
+### GN2. "Close my table and open the new game?" (owner, 23 Nov 2026; Game Studio)
+- What: the opener of a table who picks another table game gets an in-page dialog "You have a {game} table open. Close
+  it and open {new game}?" [Keep playing] [Close and open] (TR "Açık bir {oyun} masan var. Kapatıp {yeni oyun} masası
+  açalım mı?"); the old table closes for everyone and the new one opens in the frame; side games switch without asking;
+  Test Lab `game.switch`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/696 (v0.9.97.223), https://github.com/alperenakturk/screen-with-me/pull/703 (TR copy, v0.9.97.226).
+
+### QZ9. Quiz polish from QZ8's first look (Game Studio, 23 Nov 2026; Game Studio)
+- What: the result card covers the lobby; the lose line follows the margin ("So close. One more round?" only after a
+  close loss, else "Not your round this time. One more?"); the answers fill the card on a sideways tablet; the podium centred.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/697 (v0.9.97.224).
+
+### AP1. A blocked autoplay starts muted, in sync, with "🔊 Tap for sound" (owner, 23 Nov 2026; lane B)
+- What: when the browser refuses sound the video starts muted in step with the room with a small pill ("🔊 Click for
+  sound" with a mouse, "🔊 Tap for sound" on touch; TR "Ses için tıkla / dokun"); one click or any click on the page
+  gives sound; the old card only when even muted play is refused; Test Lab `autoplay.block`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/695 (v0.9.97.223), https://github.com/alperenakturk/screen-with-me/pull/701 (wording by device, v0.9.97.225).
+
+### DG4. Draw & Guess: themes and a target score (owner, 23 Nov 2026; Game Studio)
+- What: lobby rows Game language, Theme (13 themes incl. Kids, EN + TR, ≥ 150 words each) and "Game ends" (after
+  1 / 2 / 3 rounds or first to 500 / 1000 / 1500 / 2000); the picked theme above the word and in the head; a new table
+  remembers the last theme and ending. One theme or Mixed; several themes at once not built (owner, 23 Nov).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/702 (v0.9.97.225).
+
+### NAME3. Research: deep check of the three name finalists (owner, 23 Nov 2026; Research)
+- What: domains, trademarks, products and handles, meanings in seven languages, the 50-point score:
+  Seatlit 35, Sofalight 32, Lumisofa out (`docs/internal/research/name-3.md`).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/699 (v0.9.97.223). The owner's pick is pending.

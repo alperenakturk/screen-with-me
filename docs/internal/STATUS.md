@@ -6,12 +6,18 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
-- [ ] Planner (23 Nov 2026): track to live and batch: CAM7 (#694 merged, deploy + live e2e), GN2 (#696 merged) then
-  QZ9 (Game Studio), AP1 (lane B), NAME3 (Research). When NAME3 lands: ask the owner the name question in the Planner
-  chat (options, one recommended) and keep asking until he answers; the domain is bought that day.
-- [ ] Planner: put each finished card's hand tests on the owner's board (🌙 group first); 0.9.98 after the evening set.
-- [ ] Planner: check later (seen locally by SLOT1, main CI green): cinema 1920 size, game-proportions wide quiz / duel,
-  yt-room emoji. Watch `ci-flakes.md`: snack-bar-3 "eight stands", Draw & Guess 3-turn loop, Test Lab `scenario.wait`.
+- [ ] Planner (23 Nov 2026): the owner's name pick (Seatlit 35 / Sofalight 32, NAME3 `research/name-3.md`): ask in
+  the Planner chat at every reply until he answers; the domain and the handles are bought / claimed the same day.
+- [ ] Planner: store submission (STORE2) after Wed 26 Nov, the Edge / Brave hand test (D 29) first.
+- [ ] Planner: put each finished card's hand tests on the owner's board in batches (🌙 group first); 0.9.98 after the
+  evening set.
+- [ ] Planner: CI8 watch: frame-owner "Sam: closing the table leaves Join in?" (needs a diagnostics line), game-windows
+  `quizLong`, e2e "Video start time" two people (Sam's first frame); a CI8 card only if they repeat in `ci-flakes.md`.
+  Also watch snack-bar-3 "eight stands", Draw & Guess 3-turn loop, Test Lab `scenario.wait`; check later (seen
+  locally by SLOT1): cinema 1920 size, game-proportions wide quiz / duel, yt-room emoji.
+- [ ] Planner: place QA-15..QA-23 (`qa-sweep-22nov.md`) and OBS1 as cards or ideas; refresh the Cloudflare / Google
+  Cloud owner to-do lines.
+- [ ] Planner: JS1 (room JS back toward 145 kB) after the store review.
 - [ ] Planner: remind the owner of the `five-frames-categories` branch with the next branch he deletes; tag
   `v0.9.97.113` (8ce4385) still missing.
 - [ ] Planner handoff 8 (`planner-handoff.md`, a fresh Planner, re-bind the daily check) after the store submission.
@@ -76,7 +82,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   stops, the other keeps playing; ▶ Join returns in sync; cameras out of the frame: "Join in" is not under the window.
 - [ ] 20. [HW1, 0.9.97.220] On a slow connection paste a film page link and click "🪟 Watch in a window" at once: the
   film window still opens.
-- [ ] 21. [CAM7, after #694 is live] In voice with cameras and a few friends: your picture stays clear, never a tiny
+- [ ] 21. [CAM7, 0.9.97.222] In voice with cameras and a few friends: your picture stays clear, never a tiny
   blurry box; a weak link shows "📶 Bağlantın zayıf" on your own tile, a friend's "📶 zayıf bağlantı", and they freeze
   instead of going blurry.
 - [ ] 22. [QZ8, 0.9.97.221] Computer (1366+) and a tablet sideways and upright, Quiz in the video's place in Turkish:
@@ -84,16 +90,29 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - [ ] 23. [QZ8, 0.9.97.221] A 0–0 game: both on the same gold step with "Berabere! Bir el daha oynayıp kazananı
   belirleyin."; phone, a question everyone misses: Stub's "Zorlu bir soruydu!" top left of the card, covers nothing,
   gone by the next question.
+- [ ] 24. [CAM8, 0.9.97.225] Computer, video playing, 📷: the cameras open at the bottom of the side panel over the
+  chat, the video keeps playing; the same with a table in the video's place; an empty room: the cameras fill the
+  video's place; 🖼 puts them in the frame ("Join in?" for the others); cameras off, then a video plays at once.
+- [ ] 25. [GN2, 0.9.97.226] Sea Battle open, pick Quiz: "Açık bir Amiral Battı masan var. Kapatıp Bilgi yarışması
+  masası açalım mı?"; Keep playing keeps it; Close and open: Quiz opens, the friend's Sea Battle is gone; a side game
+  switches without asking; 1366 TR: the Quiz head reads "Bilgi yarışması", never "Robin a…".
+- [ ] 26. [QZ9, 0.9.97.224] Quiz: a big loss "Bu tur senin değildi. Bir tur daha?", a close one "Çok yaklaştın. Bir tur
+  daha?"; the end card covers the lobby; a two-player podium centred; sideways tablet: the answers fill the card.
+- [ ] 27. [AP1, 0.9.97.225] Chrome, a video playing, F5 and touch nothing: it plays muted with "🔊 Ses için tıkla"; the
+  pill (or a click in the chat box) gives sound with no jump, the friend unaffected; the same with YouTube and Vimeo.
+- [ ] 28. [DG4, 0.9.97.225] Draw & Guess with a friend: lobby rows Game language, Theme, Game ends, nothing scrolls
+  (phone too); theme Animals gives animal words and "Theme: Animals"; first to 500 ends at that turn's end with
+  "First to 500 points: game over!"; Türkçe + "Çocuklar (kolay)" easy words; a new table keeps the last picks.
 
 **D. Before the store submission (STORE2, ~25 Nov)** (the Planner reminds the owner first)
-- [ ] 28. The extension in Edge, Brave and Opera: install unpacked, room + YouTube sync, voice, camera, tab share, the
+- [ ] 29. The extension in Edge, Brave and Opera: install unpacked, room + YouTube sync, voice, camera, tab share, the
   film page and voice there, fullscreen, sounds; Brave Shields + "Disable non-proxied UDP" shows the "blocks direct
   connections" note; Edge "Strict" tracking prevention; Opera's ad blocker, VPN and GX limits; write down each version.
-- [ ] 29. The site without the extension in Firefox, Safari (Mac) and on an iPhone: room, YouTube, chat, a game, voice +
+- [ ] 30. The site without the extension in Firefox, Safari (Mac) and on an iPhone: room, YouTube, chat, a game, voice +
   camera, screen share (Firefox: picture only), fullscreen, "Add to Home Screen".
-- [ ] 30. On your own phone: the 20 no-code release tests of `is-akislari/yayina-hazirlik.md` part C (in the owner's
+- [ ] 31. On your own phone: the 20 no-code release tests of `is-akislari/yayina-hazirlik.md` part C (in the owner's
   guide repo); Claude turns them into a Sidelit list when asked.
-- [ ] 31. Real YouTube / TikTok (the cloud can't play them): ♾ → 🎲 Discover chips and ✨ More like this; the Shorts view's
+- [ ] 32. Real YouTube / TikTok (the cloud can't play them): ♾ → 🎲 Discover chips and ✨ More like this; the Shorts view's
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
@@ -101,7 +120,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Scope: a soft freeze.** Only the cards on the board and fixes; new ideas go to "Ideas waiting for the owner's pick".
 - **0.9.98:** one evening of the hand tests above (🌙 group, ~18 on the board), then the bump. A closed beta comes later
   (the Planner proposes how).
-- **Store submission:** after Wednesday 26 Nov, the Edge / Brave test (D 28) first (card STORE2).
+- **Store submission:** after Wednesday 26 Nov, the Edge / Brave test (D 29) first (card STORE2).
 - **Name:** Sidelit is dropped (sidelit.com is a photographer's adult-flagged site, sidelit.app another company's
   app; `research/domain-name.md`, `research/name-2.md`). Finalists Seatlit, Sofalight, Lumisofa get a deep check
   (NAME3); the owner picks after it. The domain is bought the day the name is chosen.
@@ -110,6 +129,10 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Open questions stay open** until the owner answers (`CLAUDE.md` §4); the Planner asks again at every reply.
 - **Game switch:** picking another table while mine is open asks first (GN2).
 - **Branch `five-frames-categories`:** the owner deletes it himself, together with the next branch he deletes.
+- **Cameras:** they open in a free window beside the video when the frame holds a video, game or stream; straight
+  into the frame only when it is empty (CAM8).
+- **Draw & Guess themes:** one theme or Mixed for now; several themes at once is not built (DG4).
+- **AP1 pill wording by device:** "🔊 Click for sound" with a mouse, "🔊 Tap for sound" on touch.
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 - [ ] Cloudflare (22 Nov, `playbooks/cloudflare.md`): confirm 2FA and the members list; usage notifications at 50 / 80 %
@@ -152,6 +175,8 @@ with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `a
 - **Leftovers (23 Nov):** the frame-owner harness keeps its own range film server: switch it to CI6's shared test
   video (SLOT1); Draw & Guess pre-existing items from DG3's first look: a phone hides the big word with 5+ results,
   "(you)" cut in the phone player grid, "started by Ro…" cut in the table head, ❓ has no text label on a laptop.
+- **AP1 leftovers (23 Nov):** a file video's own mute button sits next to our sound pill; the phone room has no play /
+  pause / progress over a file video; a tablet's empty chat box is a large empty area.
 
 ## Testing in the cloud
 The tested sequence moved to `docs/internal/cloud-testing.md` (21 Nov 2026).

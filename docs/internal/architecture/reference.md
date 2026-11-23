@@ -194,6 +194,40 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     primed after 0.8 s ≈ 1.1 s, one never primed = the 1.5 s cap. Each tab records where a Short's player started
     moving (`measureSwitch` → `shortStart`, seconds, always on for Shorts; the ⏱ badge stays behind `?measure=1`):
     Test Lab `shorts.state` → `start` (0 = from its very start, null = not started yet).
+- **The muted start when the browser refuses sound (card AP1, 23 Nov 2026; owner: "why doesn't it start by itself,
+  does he really have to press?"):** browsers let a page play with sound only once the person has clicked, tapped or
+  pressed a key in it (Chrome's autoplay policy; a muted video is always allowed). Before this card every refusal
+  stopped that person's video behind the "Start watching" card, which the owner met too often on live.
+  **Measured** (real Chromium with `--autoplay-policy=document-user-activation-required`,
+  `scripts/harness/autoplay/run.cjs`): a fresh invite link never needs it (the name step's "Join" is the gesture, so
+  the video starts with sound); a **reload in the same tab** (the name step is skipped, `in:<room>`), the room opened
+  from a saved room, a tab the person left open and came back to, and the extension's `#back` are the cases that have
+  no gesture. The refusal belongs to the browser, not the player: every kind can meet it (file / HLS and the muted
+  fallback are checked in CI; iframe players — YouTube, Vimeo, Twitch, TikTok, SoundCloud — get the page's gesture
+  delegated through `allow="autoplay"`, and the Test Lab's pretend rule covers their engine path).
+  **What happens now:** `SyncEngine` option `mutedFallback` (the site; the extension keeps the old behaviour, the film
+  page's own video is not ours to mute): a `play()` that comes back `'blocked'` is tried **once more muted**
+  (`setMuted(true)`), so the video runs in step with the room, and `onAutoplayMuted(true)` shows the pill
+  `#sound-tap` (with a mouse "🔊 Click for sound" / "🔊 Ses için tıkla", `soundClick`; on touch "🔊 Tap for sound" /
+  "🔊 Ses için dokun", `soundTap`; `hasMouse()` asked each time it shows, Planner's pick A; `room.css .sound-tap`: top centre over the video,
+  clear of the player's own bar at the bottom, which would otherwise take the tap). One tap unmutes. Only a browser
+  that refuses even a muted start gets the old card (the sound setting is put back first). A player the person muted
+  themselves is never claimed (`isMuted()` is checked first), and the room is never told anything: both plays run
+  through `command('play')` and nothing is sent (`sync-engine.test.ts` "autoplay: card AP1").
+  **Every gesture counts** (`engine.gesture(unmute)`, `room.ts` `sawGesture`): one `pointerdown` / `keydown` listener
+  on the window (capture) brings the sound back to a muted start and asks a refused player again, so the name step,
+  "Join", any button, a chat line or a key is enough and we never ask for a press of our own. A press **inside** the
+  pill or the "Start watching" card is left to that button's own `click`: hiding it under the finger dropped the
+  release on the video behind it and the player's own bar paused the film for everyone (seen in the harness, and it
+  had been true of the "Start watching" card since SRC3-fix1). While my TV plays the film the player stays muted
+  (`mutedForTv` → `gesture(false)`: only the pill goes). A new player ends the muted state (`attach`).
+  **Test Lab** `player.autoplay`: `engineMuted` + `soundPill` in its report; the argument `refuse-sound` /
+  `refuse-all` makes the engine act as the browser's rule until the next gesture (`labRefuseAutoplay`, any player
+  kind), `block` is still the old one-off refusal. **Harness** `scripts/harness/autoplay/run.cjs` (CI job `e2e`,
+  "Muted start when the browser refuses sound"; the test file needs an **audio track** — `scripts/ci-test-video.sh
+  sound` — and the **full** Chromium, because the headless shell ignores the rule; it also checks the stand itself
+  first). Playwright's own `page.evaluate` runs **with** a user gesture, which would unlock the page: the harness
+  reads everything through a raw CDP `Runtime.evaluate` with `userGesture: false`.
 - **Everyone ready (`waiting.ts` + engine):** while the room plays, a client whose video has not advanced for 1.5 s
   sends `{t:'ready', ready:false}`; the server (`WaitTracker`) pauses the room as `SYSTEM` and broadcasts the
   `waiting` list. It resumes when everyone is ready or after at most 12 s; the same person cannot make the room wait
@@ -516,8 +550,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   from Vimeo's own bar; any player); `watchLoading` shows no "Loading the video…" while the prompt waits
   (`engine.isAutoplayBlocked()`). Test Lab `player.autoplay` (reads prompt / loading note / engine state; `block` acts
   as a refusal, `engine.labBlockAutoplay`); harness `scripts/harness/vimeo-autoplay/run.cjs` (CI job `site`: slow
-  start, refusal + one click + later seeks, play from Vimeo's bar, the lab command). No muted-autoplay fallback (none
-  of our players has one; YouTube neither). **Letterbox (part 2):** our pages are `color-scheme: dark`; a light,
+  start, refusal + one click + later seeks, play from Vimeo's bar, the lab command). Since card AP1 a refusal is first
+  retried **muted** on every site player (see "The muted start when the browser refuses sound"). **Letterbox (part 2):** our pages are `color-scheme: dark`; a light,
   transparent embed (Vimeo's default `transparent=1`) in a dark-scheme frame gets an opaque white canvas from Chrome
   (white side bars on a 4:3 video). `room.css` `.slot iframe { color-scheme: light }` makes every player frame either
   transparent over our `#000` or dark; `player.autoplay` reports `frame: {host, scheme}`; harness
@@ -839,7 +873,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `confirmDialog({ icon, title, text, yes, no?, extra?, focus? })` → `Promise<boolean>` (`.dialog-backdrop.confirm-backdrop`
   > `.confirm-dialog`, centred, themed; Esc / a click outside / Cancel = no; Enter outside a button or field = yes,
   a focused button answers by itself; Tab stays inside via `ui/dialog-focus.ts`; `no: false` → one OK button,
-  `role="alertdialog"`). **Phone back (card UI6c):** in the phone layout the dialog pushes a history entry of its own
+  `role="alertdialog"`; `danger: true` (card GC2a, 23 Nov 2026: owner thrown out of Quiz by mashed keys, Tab had
+  reached "Leave table" and the confirm opened on its yes) → opens on Cancel, Enter outside a button answers nothing,
+  a held (auto-repeat) Enter / Space presses nothing: used by the games' Leave table / Close table (`stage.ts` `sure`),
+  the hall's switch (`pickTable`) and Classics' end-match ask (`match.ts`)). **Phone back (card UI6c):** in the phone layout the dialog pushes a history entry of its own
   (`history.state.swmConfirm` = its id) and the back button answers no; a button answer gives the entry back
   (`history.back()`) and resolves after that `popstate` (≤ 400 ms), so code that navigates after a yes never races it;
   `phone-room.ts`'s sheet keeps itself when the state after a `popstate` is still its own (`phSheet`). Harness
@@ -969,7 +1006,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   connection); (2) someone back in voice after a short absence gets a link that was never `connected` dropped and made
   again; (3) the answerer that gets no offer from someone in voice asks for one (`{ ask: true }`, after
   `ASK_AFTER_MS` 2.5 s, then every 4 s, at most 5; the offerer drops what it has unless its offer is under 1.5 s old,
-  crossing the ask, and calls again; old clients ignore it); (4) a link not `connected` within `CONNECT_TIMEOUT_MS`
+  crossing the ask, and calls again; old clients ignore it; card CI7: the answerer also asks when the connection it
+  answered is still `new` `STUCK_AFTER_MS` (5 s) after it was made: the offerer had dropped it and had none, so only
+  the watchdog rebuilt it); (4) a link not `connected` within `CONNECT_TIMEOUT_MS`
   (15 s) is handled like a failed one (`lostPeer`, the usual backoff); (5) after the other side's DTLS goodbye the
   room's voice list is checked again 1.5 s later (they may already be back in voice). Tests: `voice-p2p.test.ts` (a
   fake room that relays only between people in voice; each case fails on the old code), harness `voice-rejoin` (two
@@ -1987,7 +2026,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   a seventh gets `full`, six used-up boards = a draw), `games-sweep` `duelSix`.
   **Draw & Guess (0.9.72):** separate object `Draw` (`apps/server/src/draw.ts`, binding `DRAWS`, migration `v3`,
   `/api/draw/:id/ws`), protocol and pure rules in `packages/shared/src/games/draw.ts` (guess matching: lower case +
-  Turkish letters optional, 1 letter off = "close"; hint letters at 40/60/80% of the round; scoring in `games/scoring.ts`, DG3 below), words `draw-words.ts` (P10: 12 categories × 45 words a language, `DRAW_CATEGORIES` / `DRAW_WORD_SETS`, the host picks one or all (`settings.topic`); TR/EN, room language from the first arrival; tools: pen, 🧽 eraser, fill, undo, redo `{t:'redo'}` (the server keeps the last 20 undone actions until a new stroke; Ctrl+Y)). 2–8 players
+  Turkish letters optional, 1 letter off = "close"; hint letters at 40/60/80% of the round; scoring in `games/scoring.ts`, DG3 below), words `draw-words.ts` (P10: categories a language, `DRAW_CATEGORIES` / `DRAW_WORD_SETS`, the host picks one or all (`settings.topic`); DG4 below; TR/EN, room language from the first arrival; tools: pen, 🧽 eraser, fill, undo, redo `{t:'redo'}` (the server keeps the last 20 undone actions until a new stroke; Ctrl+Y)). 2–8 players
   (persistent `cid`), round: lobby → choose (15 s, words only to the drawer) → draw (80 s) → reveal (6 s) → next.
   Timers via storage alarm, and since 0.9.93.2 any message (the page pings every 15 s, and once the time is up) moves
   an overdue phase on (`overdue` / `advance`; Quiz the same): live alarms ran > 25 s late right after a deploy. The drawing only in memory (1000×750 grid, 50 ms chunks, latecomers get `strokes`).
@@ -2007,6 +2046,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   whose columns follow the width (a score or ✅ never adds a row), five+ results without faces or the big word, the
   guesses ≥ 44 px. Test Lab `draw.reveal8` (eight made-up players' results for one reveal's time, this screen only);
   harness `draw-layout` (3 players: page + two `GameSocket` guests; 1366, 1920, iPhone; CI `games-more`).
+  **DG4 themes and target score (23 Nov 2026; note `docs/internal/design/games/draw-themes.md`):** 13 themes
+  (`draw-themes.ts` `DRAW_CATEGORIES`, a module of its own so the page's chunk never carries the word lists; `kids`
+  added) with their own EN and TR lists (`draw-words-en.ts`, `draw-words-tr.ts`, 150+ words each, combined in
+  `draw-words.ts`; `mix` = all themes without duplicates). The server picks with `pickDrawWords` (shared, tested): the
+  three offered words go into `recent` too (`RECENT_WORDS` 90), so an unpicked word is not offered again soon. How the
+  game ends: `settings.target` / `state.target` ∈ `DRAW_TARGETS` (0 = after the rounds, the default; 500 / 1000 / 1500 /
+  2000). With a target the turns go round without the rounds limit, and `nextRound` asks `drawTargetEnd` at every turn's
+  end: someone ≥ target → `over` with `state.end = 'target'`; `DRAW_TARGET_MAX_TURNS` (40) turns → `'turns'`; by rounds
+  → `'rounds'`. Optional fields only (no protocol bump). The page: lobby rows Theme (drop-down) and Game ends (one drop-down:
+  after 1 / 2 / 3 rounds or first to N; the old Rounds row is in it, a fourth row made the phone's lobby too small); the head shows the turn and, under it, a picked theme (not Mixed) and "first to N" (`.draw-theme`, at most 8.5em so the hint keeps its room); the
+  drawer's word pick names the theme; the result card's line starts with how it ended (`draw.endedTarget` /
+  `draw.endedTurns`). The host's picks are remembered in this browser (`draw:picks`) and sent once when the same
+  browser is the host of a new table's lobby (`restorePicks`). Test Lab `draw.theme <id>`, `draw.target <n>` (host, in
+  the lobby). Tests: `draw.test.ts` (lists ≥ 150 per theme and language, no duplicates, letters only, ≤ 20 characters;
+  pick; target end; settings parse), `scripts/e2e/draw.mjs` (kids + first to 500 ends past one round each).
   **DG3 scoring (23 Nov 2026, after skribbl.io's model; rule and numbers: `docs/internal/design/games/draw-scoring.md`):**
   a guesser gets `drawGuessPoints` (200 × time 0.3–1 × order 0.8^(rank−1) × tries, ≥ 10, at once); each correct guess
   also credits the drawer `drawerCredit` (60 + 60 × the time share left; kept in `Saved.credits`, reset each round); at
@@ -2196,6 +2250,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   join again when one closes or still connects after 3 s, and the reveal table is read once the window has settled.
   (Local runs: start `wrangler dev` with `SWM_LOCAL_UNPACED:1`, as CI does: back-to-back runs otherwise hit the 60 per
   minute connection limit and look like flakes.)
+  **QZ9: the end card and the tablet's answers (23 Nov 2026, QZ8's first look).** `showPointsResult` (result.ts) picks
+  the lose line by the margin: `PointsLines.lose` when I was within max(100, a quarter of the winner's score), else
+  `loseBig` when the game gives one (Quiz: "Not your round this time. One more?" / "Bu tur senin değildi. Bir tur
+  daha?"; Draw & Guess's kind line fits any margin). Over a points game's lobby the result layer is near-opaque
+  (`.draw-page > .gr-layer`, 0.92; no blur, phones switch blur off for speed). `podium()` with two players draws two
+  columns (`.game-podium.two`), centred. In fill mode Quiz's side column is at most a quarter of the box (min 200 px) and
+  the answers' grid grows into the card's height (`grid-auto-rows: 1fr`, at most 70 cqh), so no empty band stays under
+  them. Test Lab `quiz.result` (arg "mine-theirs", "0-189" when empty) shows the end card with made-up scores and
+  returns its line. Harness `scripts/harness/quiz-end` (CI game-windows: sideways tablet and laptop, EN + TR).
 - **Players thrown out of tables (card GD1, 19 Nov 2026):** three causes found and fixed. (1) **The room's "at
   this table" mark** lives on the room connection's attachment (`{t:'at', table}`, `setAt`); a new room connection
   (a deploy, a phone wake, a Wi-Fi switch) started without it, and the client re-sent it only when it reopened the
@@ -2816,9 +2879,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `opt:camSelfBig`). The cameras claim the frame through `ui/cam-frame.ts` (`claim()` / `release()` / `onLost`), the
   camera side of the frame slot model (lane A, card SLOT1, `frameOwner.claim('camera', onLost)` returning the release), which stops and unloads my video for me only;
   until that model lands the stand-in announces a `swm-frame` event (`{ owner: 'camera' | null }`) and gives the frame
-  back when another owner announces. Default: cameras that come on with none before go into the frame when no video plays
-  for me (`VoiceRoom.videoPlaying`, room.ts: `current.player.isPaused() === false`), else into the window; the last
-  camera going off releases the frame. Not on the film page (the film is the frame there), a phone (its own row) or in the Shorts view (free frames only).
+  back when another owner announces. Default (card CAM8, owner 23 Nov 2026): cameras that come on with none before go
+  into the frame only when it is empty for me (`VoiceRoom.frameBusy`, room.ts: false when the owner is `none`, or
+  `video` with no video loaded); with a video (even paused), a table or a stream in my frame they open in the free
+  window, which `offVideo()` (cam-float.ts) moves off the video and the rail when it lies over them: the column right of
+  them, docked to the side panel's width at its foot just above the chat's message box (the Together card's buttons stay
+  free), else the strip below (an upright tablet: at the chat's foot too), left or above, shrunk to fit (never under `MIN_WIDTH`; no room
+  beside it: it keeps its place); the new place is remembered. My video keeps playing. 🖼 still claims the frame by
+  hand as before. The last camera going off releases the frame (and with nothing to watch the frame is the video's again
+  at once, room.ts `frameOwner.onChange`, so the next video loads with no "Join in?"). Not on the film page (the film is the frame there), a phone (its own row) or in the Shorts view (free frames only).
   (2) **Fullscreen**: the bar's ⛶ puts them in the frame and asks fullscreen for `#theater`; ⛶ again or Esc leaves
   fullscreen and they stay in the frame; taking them out of the frame while fullscreen leaves fullscreen. The rail's ⛶
   is unchanged (a playing video fullscreen; the window floats inside it, `.in-fs`). (3) **The window**: the CAM3 / CAM4
@@ -3268,7 +3337,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Yes sends `{t:'table', close}` for my table (it ends for everyone, as its "Close table" does: the opener ends a table
     for the whole room) and then `openTable(kind)` (the new table opens in my frame, SLOT1); no changes nothing. A table
     someone else opened never asks; side games switch without asking (`openSolo`); the lab's `games.open.<kind>` opens
-    directly. Test Lab `game.switch` (arg: a table kind, Quiz when empty; resolves `opened` / `kept` /
+    directly. **GC2a:** stage.ts notes why a game last left my screen (`noteExit`: Leave table, ✕ Back to video, the
+    table closed by someone, a side game opened, cinema mode / fullscreen / no room putting it away) and whether a key
+    or a pointer did it (with the focused button): `console.info('[game] off screen: …')` and Test Lab
+    `game.lastExit` (lab-tools.ts `registerWindowLab`). Harness `scripts/harness/quiz-keys` (CI `games`): Leave table
+    asks on Cancel, a held Enter keeps the table, 600 random keys (no Tab; `TABS=1` adds it, `SEED=` repeats a run)
+    leave the Quiz on screen. Test Lab `game.switch` (arg: a table kind, Quiz when empty; resolves `opened` / `kept` /
     `closed-and-opened`). Harness `scripts/harness/game-switch` (CI `games`, EN + TR, Alex and Sam).
   - **A game table in the chat (card GN1, 21 Nov 2026):** a `tables` message with `opened` posts `li.chat-game`
     (`ui/chat.ts` `gameOpened`, a `Line` of kind `game`, local to the tab like activity lines and capped with them, but
@@ -3434,15 +3508,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   there; back in the room view a table whose mode is "the video's place" claims again. Owners: games/stage.ts
   (`syncPlaced`, tables in the video's place on a computer or tablet; phones keep their layouts), ui/live-float.ts (a
   stream I watch), the cameras (`ui/cam-frame.ts`, CAM5 + CAM6: `camFrame()` claims `camera` when the camera stage goes into the
-  frame — 🖼 on its bar, ⛶ (the frame, then the room's fullscreen), or cameras arriving with no video playing — never in
+  frame — 🖼 on its bar, ⛶ (the frame, then the room's fullscreen), or cameras arriving into an empty frame (CAM8; a busy frame keeps its owner and they open beside it) — never in
   the Shorts view or on a phone / the film page (`canFrame`); `onLost` puts them back in their window; 🖼 again or the
   last camera leaving releases the frame, and the window, back as a free frame, moves off "Join in" (`avoid` →
   `keepClear`, above the button or below it)). `html[data-frame]` carries the owner for CSS and tests.
-  Lab: `frame.state` (owner, player loaded, prompt shown, `cams`: the camera stage is in my frame, item),
-  `frame.close`, `frame.join`; `cam.frame [n|off]` puts drawn cameras into / out of the frame. Harness
+  Lab: `frame.state` (owner, player loaded, prompt shown, `cams`: the camera stage is in my frame, `camsAt`:
+  `frame` / `free` / `none`, item), `frame.close`, `frame.join`; `cam.frame [n|off]` puts drawn cameras into / out of
+  the frame; `cam.arrive [n|off]` (CAM8) has drawn cameras come on with no forced place and reports where they went and
+  whether the window covers the video or the rail. Harness
   `frame-owner` (two people: Alex's table in the place unloads Alex's video while Sam keeps playing, 🪟 → Join in →
   in sync again, mixed owners, Close the video, the camera stage in the frame (Alex unloaded, Sam playing, Join →
-  in sync, cameras out → "Join in?" not covered), a YouTube player gone under a table and back after Join).
+  in sync, cameras out → "Join in?" not covered; CAM8: cameras that come on into an empty frame, beside a playing video
+  or a table without covering it, the video still playing), a YouTube player gone under a table and back after Join).
 - **One remote (0.9.92.8, owner's picks 2A / 3A / 4A changed on https://claude.ai/artifact/LP8aB9RzKFZh3N6sAkEDvG):**
   on a computer (not the film page, phones or the Shorts view) the toolbar under the video is hidden whenever the
   dock is shown in the window (`.dock-window`); the dock is the only remote: 💬 (only in fullscreen or with the side

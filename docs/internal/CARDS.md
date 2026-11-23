@@ -37,39 +37,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
-### CAM7. Camera never below 480×360; a weak-link notice (owner, 23 Nov 2026; Camera / lane A)
-- Why: the owner wants a friend's camera clear, never a tiny blurry box (VC2's ladder went down to 427×320).
-- What: the per-friend quality ladder keeps a 480×360 floor at every step (only frame rate and bitrate fall, min 12
-  fps); a link that cannot carry the floor pauses that copy (the friend freezes on the last frame, never under 360p);
-  a small "📶 Your connection is weak" chip on my tile and "📶 weak connection" on a friend's (EN + TR).
-- Done when: unit tests + cam-quality harness (2 / 4 / 6 / 8 people, no copy under 480×360, the chip on the right
-  tile); Test Lab hook `cam.weak`; reference + changelog; live.
-- State: PR #694 merged 23 Nov; waiting for the deploy + live e2e. Chip wording (a) kept (Planner's call).
-- Owner's pick: "never below 360p" (owner, 23 Nov 2026).
-
-### AP1. A blocked autoplay starts muted, in sync, with "🔊 Tap for sound" (owner, 23 Nov 2026; lane B)
-- Why: "Your browser didn't let the video start by itself" shows too often (owner: "why doesn't it start by itself,
-  does he really have to press?"). Browsers block autoplay with sound until the person has used the page.
-- What: measure when it appears (fresh invite, reload, joining a playing room; YouTube, Vimeo, Twitch, file / HLS);
-  count every gesture we already get (name / avatar step, Join, any click or key) as the unlock; if sound is still
-  refused, start the video muted in step with the room and show a small "🔊 Tap for sound" pill (TR "🔊 Ses için
-  dokun"); one click unmutes; the old card only when even muted play is refused. Never unmute without a gesture;
-  never change other people's playback.
-- Done when: a harness with `--autoplay-policy=document-user-activation-required` joins a playing room by invite: the
-  video plays muted in sync with the pill; one click gives sound, still in sync; a `sync-engine.test.ts` scenario if
-  `command()` paths change; Test Lab hook `autoplay.block`; reference + changelog; live.
-
-### NAME3. Research: deep check of the three name finalists (owner, 23 Nov 2026; Research)
-- Why: Sidelit is out (sidelit.com is an adult-flagged photographer's site, sidelit.app is another company's app;
-  `research/domain-name.md`, `research/name-2.md`); the owner picks from Seatlit, Sofalight and Lumisofa after a
-  complete check, so he does not have to do the trademark search himself.
-- What: for each name: domains (.com .app .tv .io .co), trademarks (USPTO, EUIPO / TMview, WIPO, TÜRKPATENT; classes 9,
-  38, 41, 42), existing products and handles, bad meanings in seven languages and filter flags, pronunciation; the
-  50-point score of `name-2.md`; a recommendation.
-- Done when: `docs/internal/research/name-3.md` merged; the Planner asks the owner in its chat (options, one
-  recommended); the domain is bought the day he picks.
-- Owner's pick: pending (asked again at every reply until answered).
-
 ## Ready
 ### STORE2. PRIORITY: Chrome Web Store submission by ~25 Nov (owner, 21 Nov 2026; lane B, owner submits)
 - Why: the owner wants the extension in the store before Spotify Wrapped (~3 Dec); review can take days to 3 weeks.

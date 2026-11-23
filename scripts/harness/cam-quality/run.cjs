@@ -75,11 +75,13 @@ const quality = async (page) => {
     for (let i = 0; i < n; i++) people.push(await person(browser, room, NAMES[i], i === 0));
     const alex = people[0];
     const want = WANT[n];
-    // Every friend's link up and the step set (the room's voice list has everyone's camera).
+    // Every friend's link up and the step set (the room's voice list has everyone's camera). Eight browsers on one CI
+    // runner (PR #700 run 45165954321: the right step for all 7 friends, reached just after 40 s) need longer: 20 s
+    // per person, at least 40 s.
     const rows = await until(async () => {
       const q = await quality(alex.page);
       return q && q.length === n - 1 && q.every((r) => r.level === want.level && r.kbps > 0) ? q : null;
-    }, 40000);
+    }, Math.max(40000, n * 20000));
     const last = rows ?? (await quality(alex.page));
     console.log(`  ${n} people: ${JSON.stringify(last)}`);
     check(!!rows, `${n} people: every friend gets step L${want.level} (${want.size})`, last);

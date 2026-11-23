@@ -82,11 +82,12 @@ export function lobbySplit(intro: readonly (HTMLElement | null | false)[], setup
 /** QZ8: equal scores share a step (a 0–0 tie is two gold steps of one height, not gold and silver). */
 export function podium(players: readonly { name: string; avatar?: Avatar; score: number; label?: string }[]): HTMLElement {
   const top = [...players].sort((a, b) => b.score - a.score).slice(0, 3);
-  // Visual order 2 · 1 · 3.
-  const order = [top[1], top[0], top[2]];
+  // Visual order 2 · 1 · 3. QZ9: two players stand side by side in the middle (an empty third column pushed them left
+  // of centre: first look, a sideways tablet); one player keeps the empty columns around them.
+  const order = top.length === 2 ? [top[1], top[0]] : [top[1], top[0], top[2]];
   return el(
     'ol',
-    { class: 'game-podium' },
+    { class: `game-podium${top.length === 2 ? ' two' : ''}` },
     ...order.map((p) => {
       if (!p) return el('li', { class: 'vacant', 'aria-hidden': 'true' });
       const place = 1 + top.filter((o) => o.score > p.score).length;
