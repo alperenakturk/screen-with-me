@@ -159,7 +159,10 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
   const WINDOW_DOCK = { w: 480, h: 360 };
   function renderDock(): void {
     const r = wrap.getBoundingClientRect();
-    const fits = r.width >= WINDOW_DOCK.w && r.height >= WINDOW_DOCK.h;
+    // Card SRC3-fix1 part 3: a box narrowed to an upright picture (`.has-ar`) still has the card's width for the rail;
+    // judging it by the narrow box would swap the rail for the bar under the video and shrink the picture further.
+    const width = theater.classList.contains('has-ar') ? Math.max(r.width, theater.getBoundingClientRect().width) : r.width;
+    const fits = width >= WINDOW_DOCK.w && r.height >= WINDOW_DOCK.h;
     // Our own players (Shorts, the sync test) get the dock too since 0.9.91.13 (owner: no more old bottom bar), with
     // ⏯ and the volume on it and our click catcher kept (click = play / pause, the wheel scrolls Shorts). The Shorts
     // view has its own bar under the video: there only fullscreen shows the dock.

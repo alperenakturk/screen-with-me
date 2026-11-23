@@ -9,7 +9,7 @@ import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
 import { holePath, mergeRects, type Rect, type ShellLayout } from '@swm/shared/shell';
-import type { PlayerAdapter } from '@swm/shared/player';
+import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
   countdownMedia,
   avatarText,
@@ -2231,6 +2231,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     $('#theater').classList.toggle('yt-rail', media.kind === 'youtube');
     engine.attach(player);
     startTiming?.mark('attach', itemId0);
+    watchAspect(player);
     if (mutedForTv) player.setMuted?.(true);
     measureSwitch(state, player, token);
     reportLayout();
@@ -2305,6 +2306,28 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let onPicked: (() => void) | null = null;
 
   /** Oynatıcı alanındaki videoyu/sayfayı kapatır. */
+  /**
+   * Card SRC3-fix1 part 3 (owner: a 4:3 video had bars beside it): the video's box takes the picture's own ratio on a
+   * computer (room.css `.theater.has-ar`, `--video-ar`; phones keep their layout). The player knows its size once the
+   * video has loaded, so it is asked a few times a second for up to 20 s; unknown or 16:9 keeps today's box.
+   */
+  let aspectTimer: ReturnType<typeof setInterval> | undefined;
+  function setAspect(ratio: number | null): void {
+    const theater = $('#theater');
+    theater.classList.toggle('has-ar', !!ratio);
+    theater.style.setProperty('--video-ar', ratio ? String(ratio) : '');
+  }
+  function watchAspect(player: PlayerAdapter): void {
+    clearInterval(aspectTimer);
+    setAspect(null);
+    const until = performance.now() + 20_000;
+    aspectTimer = setInterval(() => {
+      const raw = current?.player === player ? player.getAspect?.() : undefined;
+      if (raw) setAspect(boxAspect(raw, 1));
+      if (raw !== null || performance.now() > until) clearInterval(aspectTimer);
+    }, 300);
+  }
+
   function closeCurrent(): void {
     if (current !== null) {
       current.player.destroy();
@@ -2312,6 +2335,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       current = null;
       $('#theater').classList.remove('yt-rail');
     }
+    clearInterval(aspectTimer);
+    setAspect(null);
     // Film sayfasındaki motor dursun (video orada kendiliğinden durur; odaya "durdur" gitmez).
     if (film) postToExtension({ type: 'embed', request: { type: 'detach' } });
     // Film reklamdayken kapandı: "reklamda" işareti kalmasın.
@@ -3468,6 +3493,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               const f = document.querySelector<HTMLIFrameElement>('#player .slot iframe');
               return f ? { host: f.src ? new URL(f.src).host : '', scheme: getComputedStyle(f).colorScheme } : null;
             })(),
+            // Part 3: the picture's own ratio and the one the box took (null: 16:9 box).
+            picture: current?.player.getAspect?.() ?? null,
+            boxRatio: Number($('#theater').style.getPropertyValue('--video-ar')) || null,
           });
         },
       },

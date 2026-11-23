@@ -46,6 +46,8 @@ export function createHtml5Player(container: HTMLElement, url: string, onError: 
     setVolume: (volume) => (video.volume = Math.min(1, Math.max(0, volume))),
     isMuted: () => video.muted,
     setMuted: (muted) => (video.muted = muted),
+    // An audio file has no picture (videoWidth 0): null, the room keeps 16:9 for its cover.
+    getAspect: () => (video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : null),
     destroy: () => {
       gone = true;
       stopHls?.();

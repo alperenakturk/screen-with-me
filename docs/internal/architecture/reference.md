@@ -490,7 +490,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   transparent over our `#000` or dark; `player.autoplay` reports `frame: {host, scheme}`; harness
   `scripts/harness/player-letterbox/run.cjs` (CI `site`; Vimeo, SoundCloud, Twitch). TikTok: still `buffering` when
   `PLAY_CONFIRM_MS` runs out = a slow start, not blocked. SoundCloud's widget never reports a refusal, so its timeout
-  still reads as blocked; `onAutoplayCleared` takes the prompt away once it plays. `seekNoise: false` (a seek
+  still reads as blocked; `onAutoplayCleared` takes the prompt away once it plays. **Box ratio (part 3, owner: "the box takes the
+  video's ratio"):** `PlayerAdapter.getAspect?()` (picture width ÷ height or null; html5 / HLS `videoWidth/Height`,
+  Vimeo `getVideoWidth` / `getVideoHeight` after ready and on the first play; YouTube, SoundCloud, Twitch none);
+  `boxAspect` (`packages/shared/src/player.ts`, unit tested: null for unknown or within 3% of 16:9, clamped 9:16 …
+  21:9). `room.ts` `watchAspect` asks every 300 ms for up to 20 s after attach and sets `#theater.has-ar` +
+  `--video-ar`; `closeCurrent` clears it. `room.css` (computer only, `min-width: 861px`, not phone / tablet / Shorts /
+  film page / fullscreen / cinema): the box keeps its height, `aspect-ratio: var(--video-ar)` on the content box,
+  centred (`align-self`), `max-width: calc(100% - 58px)` (a wider picture keeps the full width with thin black bands);
+  the shown rail is `padding-right: var(--rail-w)` so the box grows by it and the picture keeps its ratio; a table in
+  the video's place (`#game-stage.stage`) gets the full box back. Cinema mode: `--cw` and the box height use
+  `var(--video-ar, 16 / 9)`. Test Lab `player.autoplay` (`picture`, `boxRatio`); harness `scripts/harness/video-aspect/run.cjs` (CI `site`).
+  The "Start watching" text says "Your browser didn't let the video start by itself." (Planner pick, EN + TR). `seekNoise: false` (a seek
   gives `seeked`, no play / pause). Always 1× (`VIMEO_RATE`; speed only on paid accounts). Room view, gets the
   countdown. Titles from Vimeo's oEmbed (`titles.ts`), title key `vm:<id>`. CSP `frame-src https://player.vimeo.com`.
   Privacy policy "Vimeo videos". Harness `scripts/harness/vimeo/run.cjs` (fake player, 12 checks); the real player is

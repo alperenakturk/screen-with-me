@@ -1308,7 +1308,7 @@ export const tr: Record<I18nKey, string> = {
   voiceJoined: '🎙 {name} sese katıldı',
   voiceLeft: '{name} sesten ayrıldı',
   left: '{name} ayrıldı',
-  autoplayBlocked: 'Tarayıcın otomatik oynatmayı engelledi.',
+  autoplayBlocked: 'Tarayıcın videonun kendiliğinden başlamasına izin vermedi.',
   startPlayback: 'İzlemeye başla',
   playerError: 'Bu video burada oynatılamıyor (sahibi başka sitelerde oynatılmasını kapatmış olabilir).',
   'error.room_full': 'Oda dolu.',
