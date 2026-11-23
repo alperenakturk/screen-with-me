@@ -1,0 +1,1 @@
+- Draw & Guess: a right guess in the other language now counts too — type "kedi" when the word is "cat", or "cat" when it is "kedi".

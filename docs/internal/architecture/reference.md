@@ -2055,7 +2055,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the same concept (185–215 a theme, 2,600+ pairs), so mixed-language friends draw the same things; `draw-words.ts`
   derives `DRAW_WORD_SETS` from it. A side is null only for a word with no everyday name in the other language (12
   Turkish dishes such as lahmacun, 6 English foods such as burrito); `draw.test.ts` "GC2d" reports them (console) and
-  allows at most a tenth of a theme and 30 in all. A new word goes in as a pair. The server picks with `pickDrawWords` (shared, tested): the
+  allows at most a tenth of a theme and 30 in all. A new word goes in as a pair. **GC2e (23 Nov 2026, Planner's pick):** a right
+  guess in the other language counts: the server matches with `isCorrectEither` (draw-words.ts: the room's language
+  or any `drawPartners(word, lang)`, plain letters as before), for the "correct" and for the insiders' secret check;
+  `isClose` stays in the room's language. Test Lab `draw.guessOther` (local lab server: `{t:'lab', op:'guessOther'}`
+  makes me guess the current word's partner); `draw.test.ts` "GC2e"; e2e `draw.mjs` (the English game's second turn
+  is guessed in Turkish). The server picks with `pickDrawWords` (shared, tested): the
   three offered words go into `recent` too (`RECENT_WORDS` 90), so an unpicked word is not offered again soon. How the
   game ends: `settings.target` / `state.target` ∈ `DRAW_TARGETS` (0 = after the rounds, the default; 500 / 1000 / 1500 /
   2000). With a target the turns go round without the rounds limit, and `nextRound` asks `drawTargetEnd` at every turn's

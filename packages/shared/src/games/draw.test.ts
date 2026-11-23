@@ -100,6 +100,23 @@ describe('Draw & Guess themes and target score (DG4)', () => {
     expect(unmatched.length).toBeLessThanOrEqual(30);
   });
 
+  it('GC2e: a right guess in the other language counts; one-language words and wrong words do not', async () => {
+    const { drawPartners, isCorrectEither } = await import('./draw-words.ts');
+    expect(drawPartners('cat', 'en')).toContain('kedi');
+    expect(drawPartners('kedi', 'tr')).toContain('cat');
+    expect(isCorrectEither('Kedi', 'cat', 'en')).toBe(true);
+    expect(isCorrectEither('kopek', 'dog', 'en')).toBe(true); // plain letters, as in the same language
+    expect(isCorrectEither('CAT', 'kedi', 'tr')).toBe(true);
+    expect(isCorrectEither('cat', 'cat', 'en')).toBe(true);
+    expect(isCorrectEither('köpek', 'cat', 'en')).toBe(false);
+    expect(drawPartners('lahmacun', 'tr')).toEqual([]);
+    expect(isCorrectEither('lahmacun', 'lahmacun', 'tr')).toBe(true);
+    // A word in two themes may have two partners; each counts.
+    for (const p of drawPartners('fan', 'en')) expect(isCorrectEither(p, 'fan', 'en')).toBe(true);
+    const { parseDrawMessage } = await import('./draw.ts');
+    expect(parseDrawMessage(JSON.stringify({ t: 'lab', op: 'guessOther' }))).toEqual({ t: 'lab', op: 'guessOther' });
+  });
+
   it('the theme pick: only words of the list, never a recent one while enough are left, all again when not', async () => {
     const { pickDrawWords } = await import('./draw.ts');
     const all = ['cat', 'dog', 'fish', 'bird', 'cow'];
