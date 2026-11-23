@@ -297,6 +297,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Pop out every camera', tr: 'Bütün kameraları dışarı al' },
     help: { en: 'The on-top window must show every camera, not one.', tr: 'Üstte kalan pencere tek kamerayı değil hepsini göstermeli.' },
   },
+  'voice.camHide': {
+    title: { en: 'My camera survives leaving the page', tr: 'Kameram sayfadan çıkınca kurtulsun' },
+    help: { en: 'As when a phone goes to another app or the notification shade: my camera track ends, then after 2 s (or a number of seconds, 1–30) the page shows again and my camera must come back by itself for everyone.', tr: 'Telefon başka uygulamaya ya da bildirim perdesine geçince olduğu gibi: kameramın izi biter, 2 sn (ya da yazdığın saniye, 1–30) sonra sayfa yeniden görünür ve kameram herkes için kendiliğinden geri gelmeli.' },
+  },
   'voice.camPause': {
     title: { en: 'My camera freezes for the others for 6 s', tr: 'Kameram diğerlerinde 6 sn donsun' },
     help: { en: 'My picture stops reaching the others, as when a phone stalls: their tile must say "waiting for the picture…" and come back by itself. A number sets the seconds (1–30).', tr: 'Görüntüm diğerlerine gitmez, telefon takılınca olduğu gibi: onların ekranında "görüntü bekleniyor…" yazmalı ve kendiliğinden geri gelmeli. Bir sayı yazarsan saniye olur (1–30).' },

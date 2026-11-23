@@ -7,6 +7,8 @@
 //  4. no picture is ever a mirror (card UX7): not my own preview (front or rear camera, computer or phone), not the others';
 //  5. a picture that stops (Test Lab: "the others get no picture for N s") says "waiting for the picture…" and comes
 //     back by itself; a paused picture plays again; the Test Lab's Status lists every camera picture.
+//  6. Card CAM9e: the phone switches apps (its camera track ends while the page is hidden) and comes back: the camera
+//     is opened again by itself and the computer sees it moving (Test Lab `voice.camHide`).
 //
 //   built site on wrangler dev:  node scripts/harness/cam-phone/run.cjs http://localhost:8787 [screenshot folder]
 const { chromium, devices } = require('playwright');
@@ -200,6 +202,13 @@ const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name
   check(!!healed, 'the picture comes back by itself, the note goes');
   await alex.page.evaluate((sel) => document.querySelector(sel).pause(), remoteOnAlex);
   check(!!(await until(() => alex.page.evaluate((sel) => !document.querySelector(sel).paused, remoteOnAlex), 3000)), 'a paused picture plays again by itself');
+
+  // ---- 6. Card CAM9e: the phone leaves for another app and comes back: its camera comes back by itself ----
+  const offBefore9e = sam.sent.filter((x) => /"cam":false/.test(x.data)).length;
+  const hide = await sam.page.evaluate(() => window.__swmLab.run('voice.camHide', '2')).then((r) => r?.text ?? String(r), (e) => `FAIL ${e.message || e}`);
+  check(/back after/.test(hide), 'CAM9e: phone: my camera track ends while away and comes back when the page shows (Test Lab voice.camHide)', hide);
+  check(!!(await until(async () => (await moving(alex.page, remoteOnAlex, 600)) > 2, 8000)), "CAM9e: the computer sees the phone's camera moving again");
+  check(sam.sent.filter((x) => /"cam":false/.test(x.data)).length === offBefore9e, 'CAM9e: the camera never turned off for the others while it came back');
 
   check(alex.errors.length === 0 && sam.errors.length === 0, 'no page errors', [...alex.errors, ...sam.errors]);
   await browser.close();
