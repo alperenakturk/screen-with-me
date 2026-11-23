@@ -201,6 +201,7 @@ async function twitch(browser) {
     await frameOf(ben).evaluate(() => window.userPlay());
     const resumed = await until(() => frameOf(ana).evaluate(() => window.cmds.filter((c) => c === 'play').length >= 2), 8000);
     check(!!resumed, 'Twitch live: Sam plays → Alex’s player plays too');
+    // wait-ok: proves an absence (no seek is ever sent), so there is no state to wait for
     await ana.waitForTimeout(3000);
     const seeks = await Promise.all([ana, ben].map((p) => frameOf(p).evaluate(() => window.cmds.filter((c) => c === 'seek').length)));
     check(seeks[0] === 0 && seeks[1] === 0, 'Twitch live: nobody’s player is ever asked to seek', JSON.stringify(seeks));
