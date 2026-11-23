@@ -85,8 +85,14 @@ const where = (page) =>
       await page.evaluate((k) => localStorage.setItem(`gameFloat:at:${k}`, JSON.stringify({ x: 1, y: 0.5 })), kind);
       await page.evaluate((k) => window.__swmLab.run(`games.open.${k}`), kind);
       await until(async () => (await where(page)).shown);
-      await page.evaluate(() => window.__swmLab.run('games.frame', 'frame'));
-      await until(async () => (await where(page)).mode === 'float');
+      // CI5 (flake, 1024×640 sea on #688: the frame asked for came out "stage"): the request could land while the table
+      // was still settling into the video's place and be undone by it. Ask until the frame is there (it only sets the
+      // mode, so asking again is harmless).
+      await until(async () => {
+        if ((await where(page)).mode === 'float') return true;
+        await page.evaluate(() => window.__swmLab.run('games.frame', 'frame'));
+        return (await where(page)).mode === 'float';
+      });
       await joinIn();
       const now = await where(page);
       check(now.shown && now.mode === 'float' && now.onScreen && now.game[2] >= 0.85 * (kind === 'sea' ? 780 : 540), `${label} ${kind}: a frame I placed before stays a frame beside or over the player (my choice), readable, whole on screen`, now);

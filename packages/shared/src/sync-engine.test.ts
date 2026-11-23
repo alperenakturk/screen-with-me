@@ -890,3 +890,106 @@ describe('card VS2: the next Short from a spare player', () => {
     expect(sent.filter((m) => m.t === 'ready' && m.primed).map((m) => (m as { primed: string }).primed)).toEqual(['s1', 's2', 's3']);
   });
 });
+
+describe('card VS2: a fresh player attached in a video\'s first seconds catches up', () => {
+  it('a player that plays but slowly (a starved machine) counts as started: never rebuilt from 0:00, brought to the room', async () => {
+    let stuck = 0;
+    fastEngine(() => stuck++);
+    player.fineRate = true;
+    // 8 % of real speed: 0.04 s per 0.5 s tick, under the 0.05 s step the engine used to need to call it "started".
+    const tick = player.tick.bind(player);
+    player.tick = (seconds: number) => tick(seconds * 0.08);
+    engine.receive(state());
+    await vi.advanceTimersByTimeAsync(1800); // the player was built 1.8 s after the room started
+    engine.attach(player);
+    await run(5000);
+    expect(engine.hasStarted()).toBe(true); // its small steps added up
+    await run(11_000);
+    expect(stuck).toBe(0); // it moved, so it is never rebuilt (that threw its place away: back to 0:00)
+    // The drift correction keeps bringing it to the room (it falls behind between jumps, but never by much).
+    const room = (Date.now() - 1_000_000) / 1000;
+    expect(room - player.time).toBeLessThan(3.5);
+  });
+
+  it('a move of mine the room refused (too fast / host only): the room state again brings my player back to the room', async () => {
+    fastEngine();
+    const room = state();
+    engine.receive(room);
+    engine.attach(player);
+    await run(3000);
+    // My player jumps back (a seek from its own bar, or the browser reset it): the engine takes it for my seek, moves
+    // its own copy of the room there and sends it. The server refuses it (rate_limited); nothing else will come.
+    player.seek(0.2);
+    await run(1000);
+    expect(sent.some((m) => m.t === 'seek')).toBe(true);
+    await run(5000);
+    expect(player.time).toBeLessThan(7); // by its own copy it is "in sync": it stays ~3 s behind the room for good
+    // The page answers the refusal with the room's real state (room.ts, `not_host` / `rate_limited`).
+    engine.receive(room);
+    await run(1500);
+    expect(Math.abs(player.time - (Date.now() - 1_000_000) / 1000)).toBeLessThan(1);
+  });
+
+  it('a player that truly never moves is still rebuilt (the VS1 safety net stays)', async () => {
+    let stuck = 0;
+    fastEngine(() => stuck++);
+    player.isPaused = () => player.playCalls === 0;
+    player.stalled = true;
+    engine.receive(state());
+    await vi.advanceTimersByTimeAsync(1800);
+    engine.attach(player);
+    await run(9000);
+    expect(stuck).toBe(1);
+  });
+});
+
+describe('card VS2 follow-up: my seek right after my play is not undone by the room\'s echo of that play', () => {
+  it('play, then a jump to 2:00 before the room answered the play: the echo does not pull me back; the jump is sent', async () => {
+    engine.receive(state({ paused: true, position: 10 }));
+    engine.attach(player);
+    player.time = 10;
+    await run(1000);
+    // I press play in the player's own bar: the engine reports it.
+    player.paused = false;
+    player.emit('play');
+    await run(100);
+    const play = sent.find((m) => m.t === 'play') as { position: number; at: number } | undefined;
+    expect(play).toBeDefined();
+    // At once I jump to 2:00 (a player without seek events: the engine only sees the time jump on its next tick).
+    player.time = 120;
+    await vi.advanceTimersByTimeAsync(150);
+    // The room's answer to my play arrives before that tick.
+    engine.receive(state({ paused: false, position: play!.position, updatedAt: play!.at }));
+    await run(1500);
+    expect(player.time).toBeGreaterThan(119); // not pulled back to 0:10
+    expect(sent.some((m) => m.t === 'seek' && Math.abs((m as { position: number }).position - 120) < 1)).toBe(true);
+  });
+
+  it('the same after a pause: pause, jump at once, the echo of the pause keeps me paused at my jump (sent to the room)', async () => {
+    engine.receive(state({ position: 10, updatedAt: Date.now() }));
+    engine.attach(player);
+    await run(1500);
+    player.paused = true;
+    player.emit('pause');
+    await run(100);
+    const pause = sent.find((m) => m.t === 'pause') as { position: number; at: number } | undefined;
+    expect(pause).toBeDefined();
+    player.time = 120;
+    await vi.advanceTimersByTimeAsync(150);
+    engine.receive(state({ paused: true, position: pause!.position, updatedAt: pause!.at }));
+    await run(1500);
+    expect(player.time).toBe(120);
+    expect(player.paused).toBe(true);
+    expect(sent.some((m) => m.t === 'seek' && (m as { position: number }).position === 120)).toBe(true);
+  });
+
+  it('a room state while my player did not jump is applied as always (someone else\'s seek moves me)', async () => {
+    engine.receive(state());
+    engine.attach(player);
+    await run(2000);
+    engine.receive(state({ position: 60, updatedAt: Date.now() }));
+    await run(600);
+    expect(player.time).toBeGreaterThan(59);
+    expect(sent.filter((m) => m.t === 'seek')).toEqual([]);
+  });
+});

@@ -60,6 +60,14 @@ const FAKE = `<!doctype html><html><body style="margin:0;background:#123;color:#
   setTimeout(() => out({ event: 'ready' }), 100);
 </script></body></html>`;
 
+/**
+ * CI5: after a click in the player's frame the page takes the focus back (R26), on purpose only after a moment (VC1:
+ * FOCUS_FIRST_MS = 400 ms in fullscreen.ts, so a drag on the player's own volume slider is not cut). A fixed 300 ms
+ * pressed the keys while they still went into the frame; wait until the focus is back on the page.
+ */
+const focusBack = (page) =>
+  page.waitForFunction(() => !(document.activeElement instanceof HTMLIFrameElement), null, { timeout: 5000 }).catch(() => {});
+
 async function person(browser, name, avatar) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
@@ -136,7 +144,7 @@ const frameOf = (page) => page.frames().find((f) => f.url().includes('player.vim
   {
     const box = await alex.locator('#player iframe').boundingBox();
     await alex.mouse.click(box.x + box.width / 3, box.y + box.height / 2);
-    await alex.waitForTimeout(300);
+    await focusBack(alex);
     const before = await frameOf(sam).evaluate(() => window.time());
     await alex.keyboard.press('ArrowRight');
     const ahead = await until(() => frameOf(sam).evaluate((b) => (window.seekedTo ?? 0) > b + 3.5 && (window.seekedTo ?? 0) < b + 7.5, before), 6000);
@@ -165,7 +173,7 @@ const frameOf = (page) => page.frames().find((f) => f.url().includes('player.vim
     }
     const box = await alex.locator('#player iframe').boundingBox();
     await alex.mouse.click(box.x + box.width / 3, box.y + box.height / 2);
-    await alex.waitForTimeout(300);
+    await focusBack(alex);
     await alex.keyboard.press('Enter');
     const want = fs ? 'dock-chat-input' : 'chat-input';
     const got = await until(() => alex.evaluate((id) => document.activeElement?.id === id, want), 3000);
