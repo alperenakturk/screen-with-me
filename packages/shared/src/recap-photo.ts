@@ -20,12 +20,12 @@ export function isPhotoPose(x: unknown): x is PhotoPose {
 }
 
 /**
- * The pose before anyone picks. OPEN owner question (23 Nov 2026): (a) `camera-if-on` = 📷 if my camera is already on
- * for the room, else 🙂; (b) `avatar` = always 🙂. Both are built; this one constant chooses. Until the owner answers,
- * `avatar`. A default never turns a camera on.
+ * The pose before anyone picks. Owner's answer (23 Nov 2026): (a) `camera-if-on` = 📷 if my camera is already on for
+ * the room, else 🙂 (10 s to change). The other rule, `avatar` (always 🙂), stays one word away. A default never turns
+ * a camera on.
  */
 export type PhotoDefaultPose = 'avatar' | 'camera-if-on';
-export const PHOTO_DEFAULT_POSE: PhotoDefaultPose = 'avatar';
+export const PHOTO_DEFAULT_POSE: PhotoDefaultPose = 'camera-if-on';
 export function defaultPose(camOn: boolean, rule: PhotoDefaultPose = PHOTO_DEFAULT_POSE): PhotoPose {
   return rule === 'camera-if-on' && camOn ? 'cam' : 'avatar';
 }

@@ -2957,9 +2957,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `docs/internal/design/recap-photo.md`):** the last scene of a room's recap show. Owner's picks: all three designs
   ship (`PHOTO_DESIGNS`: `premiere` "Premiere" / TR "Gala", `lanterns` "Lantern night" / "Fener gecesi", `scrapbook`
   "Scrapbook" / "Albüm"), the default is Premiere (`PHOTO_DEFAULT_DESIGN`); each person picks the design of their own
-  copy (`opt:photoDesign`, last pick); the designs never read the room theme. **Open owner question:** the pose before
-  anyone picks is one constant, `PHOTO_DEFAULT_POSE` (`'avatar'` = always 🙂, or `'camera-if-on'` = 📷 if my camera is
-  already on for the room); it stays `'avatar'` until the owner answers. A default never turns a camera on.
+  copy (`opt:photoDesign`, last pick); the designs never read the room theme. The pose before anyone picks is one
+  constant, `PHOTO_DEFAULT_POSE`: `'camera-if-on'` (owner, 23 Nov 2026: 📷 if my camera is already on for the room,
+  else 🙂; 10 s to change); `'avatar'` (always 🙂) is the other rule. A default never turns a camera on; every copy
+  works out an unpicked person's default the same way (their camera reaches it or not).
   Server: `recap-show` adds `photo: RecapPhoto { at, take }` to the show (`at` = the poster's start +
   `PHOTO_AFTER_POSTER_MS`); old clients ignore it and end at the poster. `{t:'recap-pose', pose:'cam'|'avatar'|'out'}`
   (validated, only while a show with `photo` runs, one per person per `PHOTO_POSE_GAP_MS`) is kept in memory

@@ -1,7 +1,8 @@
 // Card RC3: the recap's group photo, three people in one room. Alex (host) and Sam are in voice with (fake) cameras on,
 // Kim is not in voice. The host shows the recap (Test Lab `recap.show`), the lab starts the photo now (`recap.photo
-// room`, skipping the scenes): everyone gets "get ready" with three designs and 📷 / 🙂 / 🚫, the default pose is 🙂
-// (PHOTO_DEFAULT_POSE, until the owner answers), Alex and Sam pick 📷, Kim picks 🚫 Not me. Checks:
+// room`, skipping the scenes): everyone gets "get ready" with three designs and 📷 / 🙂 / 🚫; the default pose is 📷
+// for Alex and Sam (their cameras are on) and 🙂 for Kim (PHOTO_DEFAULT_POSE, owner's answer); Alex and Sam press 📷
+// anyway, Kim picks 🚫 Not me. Checks:
 //  - every copy has Alex and Sam and never Kim (no spot, no name), in each person's own design;
 //  - Alex's copy draws Sam's camera (a real remote frame) and Kim's copy draws both as avatars (Kim shows no cameras);
 //  - the 3 · 2 · 1 is the same moment for all, the keepsake is a 1920 × 1080 PNG saved as sidelit-<room>-<date>.png;
@@ -89,7 +90,7 @@ const noScroll = (page) =>
   const ready = await Promise.all(all.map((p) => until(async () => ((await photo(p.page))?.phase === 'ready' ? photo(p.page) : null))));
   check(ready.every(Boolean), 'everyone gets "get ready"', ready.map((r) => r?.phase));
   check(ready[0]?.design === 'premiere' && ready[1]?.design === 'lanterns' && ready[2]?.design === 'scrapbook', 'each copy has its own design (Premiere by default, the last pick remembered)', ready.map((r) => r?.design));
-  check(ready.every((r) => r?.myPose === 'avatar'), 'the default pose is 🙂 Avatar (PHOTO_DEFAULT_POSE, owner question open)', ready.map((r) => r?.myPose));
+  check(ready[0]?.myPose === 'cam' && ready[1]?.myPose === 'cam' && ready[2]?.myPose === 'avatar', 'the default pose: 📷 with my camera on, else 🙂 (owner, 23 Nov 2026)', ready.map((r) => r?.myPose));
   const pickerOk = await alex.page.evaluate(() => {
     const radios = [...document.querySelectorAll('.rp-designs [role=radio], .rp-poses [role=radio]')];
     return radios.length === 6 && radios.every((b) => b.getBoundingClientRect().height >= 24 && (b.textContent ?? '').trim().length > 0) && document.querySelectorAll('.rp-thumb').length === 3;

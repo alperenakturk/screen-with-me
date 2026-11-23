@@ -97,9 +97,11 @@ describe('recap photo rules', () => {
     expect(PHOTO_DEFAULT_DESIGN).toBe('premiere');
   });
 
-  it('the default pose never turns a camera on, and waits for the owner (avatar)', () => {
-    expect(PHOTO_DEFAULT_POSE).toBe('avatar');
-    expect(defaultPose(true)).toBe('avatar');
+  it('the default pose is 📷 only with the camera already on (owner, 23 Nov 2026), never turning one on', () => {
+    expect(PHOTO_DEFAULT_POSE).toBe('camera-if-on');
+    expect(defaultPose(true)).toBe('cam');
+    expect(defaultPose(false)).toBe('avatar');
+    expect(defaultPose(true, 'avatar')).toBe('avatar');
     expect(defaultPose(false, 'camera-if-on')).toBe('avatar');
     expect(defaultPose(true, 'camera-if-on')).toBe('cam');
   });
