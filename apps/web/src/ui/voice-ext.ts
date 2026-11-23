@@ -76,7 +76,12 @@ export class ExtVoice implements Voice {
     this.setCam ??= (on) => this.toggleCam(on);
   }
 
-  private toggleCam(on: boolean): Promise<void> {
+  /** CAM5: my camera back on after a page switch, only if the extension already may use it (no permission tab). */
+  reopenCam(): Promise<void> {
+    return this.setCam ? this.toggleCam(true, true) : Promise.resolve();
+  }
+
+  private toggleCam(on: boolean, quiet = false): Promise<void> {
     if (!this.state.active || on === this.state.cam) return Promise.resolve();
     this.camming?.reject(new Error('voice: yeniden'));
     return new Promise<void>((resolve, reject) => {
@@ -85,7 +90,7 @@ export class ExtVoice implements Voice {
         reject(new Error('voice: süre doldu'));
       }, JOIN_TIMEOUT_MS);
       this.camming = { on, resolve, reject, timer };
-      this.post({ op: 'cam', on });
+      this.post({ op: 'cam', on, ...(quiet ? { quiet } : {}) });
     });
   }
 

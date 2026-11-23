@@ -69,6 +69,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },
   },
+  'ext.filmHelp': {
+    title: { en: 'Film page: the "Not the film?" card', tr: 'Film sayfası: "Film bu değil mi?" kartı' },
+    help: { en: 'Writes whether the "Not the film?" card shows over the film, for which film it was closed, since when the film is open and whether a video was found. Only on the film page.', tr: '"Film bu değil mi?" kartının filmin üstünde görünüp görünmediğini, hangi film için kapatıldığını, filmin ne zamandır açık olduğunu ve video bulunup bulunmadığını yazar. Sadece film sayfasında.' },
+  },
   'react.hands': {
     title: { en: 'Emojis: the hand signs pages', tr: 'Emojiler: el hareketleri sayfaları' },
     help: { en: 'Writes the chosen skin tone, the page the emoji picker shows and the hand signs as they would be sent into the log.', tr: 'Seçili ten rengini, emoji seçicinin gösterdiği sayfayı ve gönderilecek el hareketlerini kayda yazar.' },
@@ -147,11 +151,11 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'recap.show': {
     title: { en: 'Recap: show it to everyone now (lab server)', tr: 'Özet: şimdi herkese göster (test sunucusu)' },
-    help: { en: 'As the host, shows this session\'s recap to everyone in the video\'s place without waiting for 30 minutes together (only a local lab server allows that). A second show in the same session is refused, as for everyone.', tr: 'Yönetici olarak bu oturumun özetini, birlikte 30 dakika beklemeden videonun yerinde herkese gösterir (bunu yalnızca yerel test sunucusu izin verir). Aynı oturumda ikinci gösterim herkes için olduğu gibi reddedilir.' },
+    help: { en: 'As the host, shows this session\'s recap to everyone in the video\'s place without waiting for 2 hours together (only a local lab server allows that). A second show in the same session is refused, as for everyone.', tr: 'Yönetici olarak bu oturumun özetini, birlikte 2 saat beklemeden videonun yerinde herkese gösterir (bunu yalnızca yerel test sunucusu izin verir). Aynı oturumda ikinci gösterim herkes için olduğu gibi reddedilir.' },
   },
   'recap.state': {
     title: { en: 'Recap: status, ready, scene', tr: 'Özet: durum, hazır mı, sahne' },
-    help: { en: 'Writes this session\'s recap status into the log: minutes watched together, whether it was shown, whether ✨ is ready, the show running, which scene the stage is on and its marquee sign (bulbs, whether they chase, the three lines).', tr: 'Bu oturumun özet durumunu kayda yazar: birlikte izlenen dakikalar, gösterildi mi, ✨ hazır mı, açık gösteri, sahnenin hangi sahnede olduğu ve ışıklı tabelası (ampuller, yanıp akıyorlar mı, üç satır).' },
+    help: { en: 'Writes this session\'s recap status into the log: minutes watched together, whether it was shown, whether ✨ is ready and what it does for me (show or ask), the show running, whether its stage is really on screen, which scene the stage is on and its marquee sign (bulbs, whether they chase, the three lines).', tr: 'Bu oturumun özet durumunu kayda yazar: birlikte izlenen dakikalar, gösterildi mi, ✨ hazır mı ve benim için ne yapar (göster ya da sor), açık gösteri, sahnesi gerçekten ekranda mı, sahnenin hangi sahnede olduğu ve ışıklı tabelası (ampuller, yanıp akıyorlar mı, üç satır).' },
   },
   'shorts.tidy': {
     title: { en: 'Shorts view: rail groups, labels, pill, overlaps', tr: 'Shorts görünümü: ray grupları, etiketler, şerit, çakışmalar' },
@@ -232,6 +236,14 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   'cam.layout': {
     title: { en: 'Camera window: grid, strip or pinned, how much is camera', tr: 'Kamera penceresi: ızgara, şerit ya da sabit, ne kadarı kamera' },
     help: { en: 'Shows 1–8 drawn cameras (default 3) in the camera window as a grid, a strip (one row) or with the first one pinned big ("pin"); a size like 600x300 pulls the window to it, and the window must then hug its cameras. Says how much of the window is camera: it must be 90 % or more.', tr: 'Kamera penceresinde 1–8 çizilmiş kamerayı (varsayılan 3) ızgara, şerit (tek sıra) ya da ilki büyük ("pin") olarak gösterir; 600x300 gibi bir boyut pencereyi o boyuta çeker, sonra pencere kameralarına oturmalı. Pencerenin ne kadarının kamera olduğunu söyler: %90 ya da fazlası olmalı.' },
+  },
+  'cam.frame': {
+    title: { en: 'Cameras in the frame', tr: 'Kameralar çerçevede' },
+    help: { en: '1–8 drawn cameras (first = me) in the video\'s place: others fill it, me in the corner. "off" = window.', tr: 'Videonun yerinde 1–8 çizilmiş kamera (ilki ben): diğerleri doldurur, ben köşede. "off" = pencere.' },
+  },
+  'cam.pip': {
+    title: { en: 'Pop out every camera', tr: 'Bütün kameraları dışarı al' },
+    help: { en: 'The on-top window must show every camera, not one.', tr: 'Üstte kalan pencere tek kamerayı değil hepsini göstermeli.' },
   },
   'voice.camPause': {
     title: { en: 'My camera freezes for the others for 6 s', tr: 'Kameram diğerlerinde 6 sn donsun' },

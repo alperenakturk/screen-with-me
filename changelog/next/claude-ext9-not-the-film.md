@@ -1,0 +1,1 @@
+- Film page: when an ad (a banner video) shows in the film's place, a small "Not the film?" card over the film now offers 🎯 Pick video and 👁 Show page right there, for the first seconds of every film.

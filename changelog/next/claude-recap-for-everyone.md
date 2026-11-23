@@ -1,0 +1,4 @@
+- The session recap now reaches everyone in the room when the host shows it, also people on the film page who were looking at the page itself ("Show the page"), people who join during it and computers whose clock is off.
+- Only the host shows the recap of the current session, to everyone at once. Everyone else's ✨ button now reads "🙋 Ask the host"; earlier recaps in your Profile still replay just for you.
+- A recap show no longer stays on screen forever when the host is gone: it closes for everyone a minute after its last scene.
+- A game open over the video steps aside while the recap plays, and comes back after it.
