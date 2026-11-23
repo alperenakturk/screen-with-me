@@ -112,6 +112,8 @@ const en = {
   'game.minimize': 'Back to video',
   'game.toPlace': 'In the video’s place',
   'game.toFrame': 'Frame',
+  'game.bigger': 'Bigger',
+  'game.smaller': 'Smaller',
   'game.pausedForGame': 'Video paused for the game',
   'game.pausedShort': 'Video paused',
   'game.besideYoutube': 'YouTube doesn’t allow anything over its video, so the game keeps beside it. Drag it by this bar; double-click to put it back.',

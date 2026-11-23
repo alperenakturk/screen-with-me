@@ -318,16 +318,18 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       return { inside: document.fullscreenElement?.contains(s) ?? false, hidden: s.hidden, float: s.classList.contains('float'), w: Math.round(s.getBoundingClientRect().width) };
     });
     check(inFs.inside && !inFs.hidden && inFs.float && inFs.w < 1366, `${L}: in the video's fullscreen a side game stays a free window inside it`, inFs);
-    // GW3: a table brought up in the video's fullscreen is a free window inside that view (a game never fills the screen).
+    // SLOT1 (owner, 23 Nov 2026; it replaced GW3's "a free window inside that view"): the room's fullscreen is the
+    // video's place made big, so a table brought up there plays in that place, inside the fullscreen view (the room's
+    // view, never the game's own full screen: the rail and its chat stay).
     await page.evaluate(() => window.__swmLab.run('games.open.classics'));
     await until(() => page.evaluate(() => !!document.querySelector('#game-stage .xox-page, #game-stage .cl-pick, #game-stage .game-fit > *')), 4000);
     await wait(500);
     const tableFs = await page.evaluate(() => {
       const s = document.getElementById('game-stage');
       const r = s.getBoundingClientRect();
-      return { inside: document.fullscreenElement?.contains(s) ?? false, theater: document.fullscreenElement?.id, hidden: s.hidden, float: s.classList.contains('float'), w: Math.round(r.width), h: Math.round(r.height) };
+      return { inside: document.fullscreenElement?.contains(s) ?? false, theater: document.fullscreenElement?.id, hidden: s.hidden, stage: s.classList.contains('stage'), frame: document.documentElement.dataset.frame, w: Math.round(r.width), h: Math.round(r.height) };
     });
-    check(tableFs.inside && tableFs.theater === 'theater' && !tableFs.hidden && tableFs.float && tableFs.w < 1366, `${L}: in the video's fullscreen a table is a free window inside that view`, tableFs);
+    check(tableFs.inside && tableFs.theater === 'theater' && !tableFs.hidden && tableFs.stage && tableFs.frame === 'game', `${L} SLOT1: in the room's fullscreen a table plays in the video's place, made big`, tableFs);
     await page.click('#game-stage .game-hub-open');
     check(!!(await until(() => visible(page, '#game-menu'), 3000)), `${L} W3: 🎮 in the video's fullscreen opens the hall, visible`);
     await page.keyboard.press('Escape');
@@ -348,6 +350,10 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     check(tb.mode === 'stage' && tb.inVideo && !tb.fs && tb.w < viewport.width - 100, `${L} classics: a table opens in the video's place over YouTube too, not full screen`, tb);
     for (const kind of ['snack']) {
       await openGame(page, kind);
+      // SLOT1: the table in the video's place unloaded my YouTube player; Join in brings it back beside the side game.
+      await page.evaluate(() => window.__swmLab.run('frame.join'));
+      await until(() => page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail')), 10000);
+      await wait(600);
       const b = await box(page);
       const head = await page.evaluate(() => ({ title: document.querySelector('#game-stage .game-stage-head').title, switchShown: !document.querySelector('#game-stage .game-place').hidden }));
       check(b.mode === 'float' && !b.overPlayer, `${L} ${kind}: opens beside the player`, b);
@@ -450,13 +456,20 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       await wait(1500);
       check((await playing(alex.page)) && (await playing(sam.page)), '114: opening a side game never pauses the video');
       await openGame(alex.page, 'classics');
-      const paused = await until(async () => !(await playing(alex.page)) && !(await playing(sam.page)), 6000);
-      check(!!paused, '114 + GW3: opening a table in the video\'s place pauses the video for everyone');
-      check(await alex.page.evaluate(() => [...document.querySelectorAll('.hint, [role="status"]')].some((e) => /video paused/i.test(e.textContent))), '114: a short note says "Video paused (for the game)"');
+      // SLOT1 (owner, 23 Nov 2026; it replaced 114's "pause for everyone"): my table in the video's place unloads MY video
+      // only; Sam keeps watching. Putting the table away offers "Join in?", which loads and plays the video again.
+      const unloaded = await until(() => alex.page.evaluate(() => !document.querySelector('#player video') && document.documentElement.dataset.frame === 'game'), 6000);
+      check(!!unloaded, 'SLOT1: a table in the video\'s place unloads my video (my frame is the game\'s)');
+      await wait(1000);
+      check(await playing(sam.page), 'SLOT1: the other person\'s video keeps playing (the room is not paused)');
       await alex.page.evaluate(() => document.querySelector('#game-stage .game-minimize').click());
-      // GW2/GW3: leaving the video's place plays the video again, for everyone, when the table paused it.
-      const again = await until(async () => (await playing(alex.page)) && (await playing(sam.page)), 6000);
-      check(!!again, '114 + GW3: putting the table away plays the video again for everyone');
+      const asked = await until(() => alex.page.evaluate(() => !document.getElementById('frame-join').hidden), 4000);
+      check(!!asked, 'SLOT1: putting the table away shows "The room is watching … Join in?"');
+      await alex.page.evaluate(() => document.getElementById('frame-join-btn').click());
+      await until(() => alex.page.evaluate(() => !!document.querySelector('#theater video')), 8000);
+      await alex.page.evaluate(() => void document.querySelector('#theater video')?.play().catch(() => {}));
+      const again = await until(async () => (await playing(alex.page)) && (await playing(sam.page)), 8000);
+      check(!!again, 'SLOT1: Join in loads the video again and it plays for both');
     }
     await alex.ctx.close();
     await sam.ctx.close();
@@ -538,18 +551,18 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       return !r || r.width < 1 || w.left >= r.right || w.right <= r.left || w.top >= r.bottom || w.bottom <= r.top ? true : { w: [w.left, w.top], r: [r.right, r.bottom] };
     });
     check(play === true, `${L} 135: the window clears "Play now"`, play);
-    // QA-7 / QA-9 (QA4 sweep): a table's paused note on a tablet is in the head's title line beside the game's name; no
-    // bubble floats over "Now playing" and the head's top edge.
+    // SLOT1 (it replaced QA-7's paused note on a tablet): a table in the video's place takes my frame (my video unloads,
+    // nothing is paused for the room), so no "Video paused" note shows; the game's name stays in the head.
     await openGame(page, 'xox');
     await page.evaluate(() => window.__swmLab.run('gameWindow.autoPause'));
     await wait(300);
-    const note = await page.evaluate(() => {
-      const h = document.querySelector('#game-stage .game-stage-head').getBoundingClientRect();
-      const n = document.querySelector('#game-stage .game-paused-note:not([hidden])')?.getBoundingClientRect();
-      const name = document.querySelector('#game-stage .game-stage-title-name')?.getBoundingClientRect();
-      return { inHead: !!n && n.width > 0 && n.top >= h.top - 1 && n.bottom <= h.bottom + 1, name: !!name && name.width > 0, bubble: !!document.querySelector('.hint-bubble') };
-    });
-    check(note.inHead && note.name && !note.bubble, `${L} QA-7: the paused note sits beside the game's name in the head, no bubble over the page`, note);
+    const note = await page.evaluate(() => ({
+      frame: document.documentElement.dataset.frame,
+      note: !!document.querySelector('#game-stage .game-paused-note:not([hidden])'),
+      name: (document.querySelector('#game-stage .game-stage-title-name')?.getBoundingClientRect().width ?? 0) > 0,
+      bubble: !!document.querySelector('.hint-bubble'),
+    }));
+    check(note.frame === 'game' && !note.note && note.name && !note.bubble, `${L} SLOT1: a table in the video's place holds my frame, no paused note, the name in the head`, note);
     await ctx.close();
   }
   // A computer: labels in a table's head where they fit, the paused note under the head (not over its buttons), the gap
@@ -598,14 +611,8 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       return { labels: document.getElementById('game-stage').classList.contains('head-labels'), words: [...document.querySelectorAll('#game-stage .game-head-text')].filter((e) => e.getBoundingClientRect().width > 0).length, inHead: !!n && n.width > 0 && n.top >= h.top - 1 && n.bottom <= h.bottom + 1, bubble: !!document.querySelector('.hint-bubble') };
     });
     check(head.labels && head.words >= 3, '1366 QA2: a table\'s head shows its buttons\' words when they fit', head);
-    // GW4: the note is the head's title line for 2.8 s (under the head it covered Sea Battle's "My sea" header).
-    check(head.inHead && !head.bubble, '1366 GW4: "Video paused for the game" shows in the head\'s title line, over none of the game', head);
-    // QA-9 (QA4 sweep): the note sits beside the game's name, never in its place.
-    const named = await page.evaluate(() => {
-      const n = document.querySelector('#game-stage .game-stage-title-name');
-      return { name: n?.textContent ?? '', shown: !!n && n.getBoundingClientRect().width > 0, note: !!document.querySelector('#game-stage .game-paused-note:not([hidden])') };
-    });
-    check(named.shown && named.name.length > 0 && named.note, '1366 QA-9: the game\'s name stays in the head while the paused note shows', named);
+    // SLOT1: no "Video paused for the game" note any more on a computer (GW4 / QA-9 checked it): my video unloads instead.
+    check(!head.inHead && !head.bubble, '1366 SLOT1: no paused note in the head (my video is unloaded, not paused)', head);
     check(!errors.length, '1366 QA2: no page errors', errors.slice(0, 2));
     await ctx.close();
   }

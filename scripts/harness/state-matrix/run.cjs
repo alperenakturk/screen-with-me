@@ -245,6 +245,17 @@ async function runState(browser, kinds, size, video, side) {
           await page.evaluate((p) => document.querySelector(`#game-stage .game-place-btn.place-${p}`)?.click(), place);
           await wait(600);
         }
+        // SLOT1: a table that left the video's place leaves my frame asking "Join in?" (my video was unloaded for it);
+        // the matrix measures the free window beside a real video, so I join in, as a person would.
+        if (video !== 'none' && (await page.evaluate(() => document.documentElement.dataset.frame === 'none'))) {
+          await lab(page, 'frame.join');
+          await wait(1200);
+          // With no readable room beside a YouTube player the table's 🪟 frame is tucked away (a dot on 🎮), never over it.
+          if (video === 'youtube' && (await page.evaluate(() => document.getElementById('game-stage').hidden))) {
+            check(await page.evaluate(() => document.querySelectorAll('.game-waiting').length > 0), `${where} ${kind} ${place}: no readable room beside YouTube: the frame is tucked away (🎮 dot)`);
+            continue;
+          }
+        }
         const m = await page.evaluate(measure);
         const label = `${where} ${kind} ${m.mode}`;
         if (!m.shown) {
@@ -252,8 +263,8 @@ async function runState(browser, kinds, size, video, side) {
           continue;
         }
         check(!m.offScreen && m.cut.length === 0, `${label}: nothing cut off`, m.offScreen ? { box: m.box } : m.cut);
-        // GW3 (owner, 17 Nov 2026: "only videos ever go fullscreen"): a table in the video's place sits inside the
-        // player's box (the video paused; I picked it, CLAUDE.md §7's one exception), never in the browser's full screen.
+        // GW3 + SLOT1: a table in the video's place sits inside the player's box (my video unloaded under it), never in the
+        // browser's full screen.
         if (m.mode === 'stage' && !SOLO.includes(kind)) check(!m.fullscreen && m.inPlayer, `${label}: the table is in the video's place, not full screen`, { game: m.box, player: m.player, fullscreen: m.fullscreen });
         // GP1 (owner via the Planner, 16 Nov 2026; CLAUDE.md §7): a table's 🪟 pressed over YouTube where no readable frame
         // fits beside the player opens at the right edge at a readable size, over part of the player: the user chose it.

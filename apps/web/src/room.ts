@@ -1371,7 +1371,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     activity: (text) => addActivity(text),
     hint: (text) => flashHint($('#game-btn'), text),
     room: soloContext,
-    // 0.9.97.114 (owner): a table opening in the video's place pauses the playing video, as a press of ⏸ would.
+    // 0.9.97.114: a table in a phone's Games tab pauses the playing video, as a press of ⏸ would (SLOT1: on a computer
+    // or tablet the video's place unloads my video instead, games/stage.ts `syncPlaced`).
     pauseVideo: () => {
       const player = current?.player;
       if (!player || !roomState?.item || player.isPaused() || (roomSettings.hostOnly && !amHost())) return false;

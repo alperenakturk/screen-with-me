@@ -1486,9 +1486,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   scaled design shape. The Test Lab's `games.frame` line reports `fill`, `fit` and `own`; the status says "fills the
   place". **No game ever calls `requestFullscreen`** (`scripts/check-games-fullscreen.mjs`
   in CI over `apps/web/src/games` and the shared games; `game-window-head` W1 checks no button, key or double click
-  makes anything full screen). The video's place pauses the room's video (`autoPause`, YouTube too: I picked it or no
-  readable frame fits beside the player, CLAUDE.md §7's one exception) and leaving it (🪟, Esc, ✕, Leave, close)
-  plays it again if it paused it (`pausedForPlace`, `syncPlaced`, `room.ts` `playVideo`). In the video's own
+  makes anything full screen). **SLOT1 (owner, 23 Nov 2026; it replaced 0.9.97.114's "the video's place pauses the
+  room's video for everyone"):** my table in the video's place takes **my** frame (`syncPlaced` →
+  `frameOwner.claim('game')`, see "Frame owner" below): my video stops and unloads on my screen only (YouTube too, so
+  nothing is over a playing YouTube player), the room and the others keep playing; leaving it (🪟, Esc, ✕, Leave, close)
+  releases the frame, which offers "Join in?". Something else taking my frame (a stream, the camera stage, Join in) moves
+  my table to its 🪟 frame (`onLost` → `setTableMode('frame')`, not in the Shorts view). `autoPause` (a pause for
+  everyone) is left only for a phone's Games tab (`in-tab`); `pausedForPlace` stays false in `games.frame`. ⤢
+  `.game-big` (`game.bigger` / `game.smaller`, only in the video's place on a computer) is the place made big: it
+  presses `#side-toggle` (cinema mode: the side panel goes, the rail's message box is the chat), never the browser's
+  full screen. In the video's own
   fullscreen a table is a frame inside that view and ▣ / 🪟 hides (a game never fills the screen); entering it over
   YouTube still tucks the game away (YTG). **Shorts view:** games are free frames only (`tableHere` is false there, no
   ▣ / 🪟); the table's mode is kept and comes back in the room view (place → frame in Shorts → place again). The
@@ -2648,6 +2655,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the screen's frames drive it and a background tab doesn't freeze it; hidden where unsupported); quality changes go
   to the real screen track; the browser's "Stop sharing" ends the composed track too. `LiveKind` 'camera' stays in the
   protocol for old clients. Test: `voice/live.mjs` (19 checks).
+  **SLOT1 (owner, 23 Nov 2026): a stream I watch opens in the video's place** (`where()` = `frame`, `.in-frame`: it
+  fills `.player-wrap`, no drag, no grip) and claims my frame (`frameOwner.claim('stream')`, my video unloads, the
+  others are unaffected); `#live-pop` "⧉ Pop out" (`live.popOut`) makes it ST1's free window below and frees my frame
+  ("Join in?"), "▣ In the video's place" (`live.toFrame`) puts it back. Each time the window shows again (a new stream,
+  watching again, a reload) it starts in the frame. Never for my own preview or in the Shorts view (`canFrame` in
+  `live.ts`; the html `class` is watched). Something else taking my frame pops it out. Lab `stream.frame` (`free` pops
+  out); `stream.view` mode `frame`. Harness `voice/live.mjs`.
   **ST1 stream viewer (0.9.97.139, owner: "one button: fullscreen or a window I can put anywhere; simple"; `ui/live-float.ts`):**
   a viewer has **one** control in the window's bar, `#live-mode`: "⛶ Fullscreen" ⇄ "🪟 Window" (`live.fullscreen` /
   `live.window`, titles `live.fullscreenHint` / `live.windowHint`; under 280 px wide it shows the icon only). The old ⧉ / ⤓
@@ -3097,6 +3111,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `--side-w` (`clamp(300px, 21vw, 400px)`), centred, where `--stage-w = (100dvh − 252px) × 16 / 9 + 28px`: the video's
   card is as wide as the height allows (1920×1080: 1422 px wide video, was 878). The join card (name + avatar) is
   bigger above 700 px (580 px card, 84 px avatar, 58 px field).
+- **Frame owner (card SLOT1, owner 23 Nov 2026, `ui/frame-owner.ts`; it replaced "nothing of ours over the YouTube
+  player" as a layout rule with "nothing of ours over a PLAYING YouTube player"):** the frame is the video's place in
+  the room view, and each person's frame has one owner, local to that screen (nothing goes to the server, no protocol
+  field): `video` (default), `game`, `camera`, `stream`, or `none`. `frameOwner.claim(kind, onLost?)` returns the release
+  function; one claim at a time (a new claim runs the old one's `onLost`, which moves it out to a free window);
+  `release(kind)`; `closeVideo()`; `join()` (frees any guest, back to `video`); `onChange(fn)`; `current()` /
+  `watching()`. room.ts applies it: any owner but `video` sets `away` → `engine.detach()`, `closeCurrent()` (the player
+  is destroyed: no sound, no YouTube iframe, `.yt-rail` goes), `{t:'ready', ready:true}` (nobody waits for me), wake lock
+  off; `applyState` keeps the room's state but builds no player while away. Owner `none` with an item shows
+  `#frame-join` (`.frame-join`, room.css): "The room is watching “X”. Join in?" (`frame.joinIn`, `frame.join`); Join →
+  `frameOwner.join()` → `currentItemId = null`, `applyState(roomState)`: a fresh player that the engine syncs to the
+  room's time. `none` with nothing playing goes back to `video` by itself. "⏏ Close the video" (`#dock-close-video` in
+  the rail's ⋯, `frame.close`, title `frame.closeHint`; shown only while my frame plays a room video that is not a film
+  page) → `closeVideo()`; the host's room playback is not changed. **Shorts view (rule 4):** games stay free frames and
+  never claim, the stream keeps its window, and entering the view joins in (`renderShorts` → `apply`), so no prompt
+  there; back in the room view a table whose mode is "the video's place" claims again. Owners: games/stage.ts
+  (`syncPlaced`, tables in the video's place on a computer or tablet; phones keep their layouts), ui/live-float.ts (a
+  stream I watch), the camera stage (the "camera redo" card). `html[data-frame]` carries the owner for CSS and tests.
+  Lab: `frame.state` (owner, player loaded, prompt shown, item), `frame.close`, `frame.join`. Harness
+  `frame-owner` (two people: Alex's table in the place unloads Alex's video while Sam keeps playing, 🪟 → Join in →
+  in sync again, mixed owners, Close the video, a YouTube player gone under a table and back after Join).
 - **One remote (0.9.92.8, owner's picks 2A / 3A / 4A changed on https://claude.ai/artifact/LP8aB9RzKFZh3N6sAkEDvG):**
   on a computer (not the film page, phones or the Shorts view) the toolbar under the video is hidden whenever the
   dock is shown in the window (`.dock-window`); the dock is the only remote: 💬 (only in fullscreen or with the side

@@ -114,6 +114,8 @@ export const tr: Record<I18nKey, string> = {
   'game.minimize': 'Videoya dön',
   'game.toPlace': 'Videonun yerinde',
   'game.toFrame': 'Çerçeve',
+  'game.bigger': 'Büyüt',
+  'game.smaller': 'Küçült',
   'game.pausedForGame': 'Video oyun için durduruldu',
   'game.pausedShort': 'Video durdu',
   'game.besideYoutube': 'YouTube videosunun üstüne bir şey konmasına izin vermiyor, oyun bu yüzden yanında durur. Bu çubuktan sürükle; geri koymak için çift tıkla.',
