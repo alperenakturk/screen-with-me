@@ -3422,7 +3422,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   off; `applyState` keeps the room's state but builds no player while away. Owner `none` with an item shows
   `#frame-join` (`.frame-join`, room.css): "The room is watching “X”. Join in?" (`frame.joinIn`, `frame.join`); Join →
   `frameOwner.join()` → `currentItemId = null`, `applyState(roomState)`: a fresh player that the engine syncs to the
-  room's time. `none` with nothing playing goes back to `video` by itself. "⏏ Close the video" (`#dock-close-video` in
+  room's time. `none` with nothing playing goes back to `video` by itself, at once (card UI6b: the `onChange` handler joins in a microtask when the room has no item, and coming back sets `#empty` from `roomState.item` because `applyState` returns early for no video → no video), so the classic start view (`#empty`: mascot, invite, Search a video) shows, never a dark frame. "⏏ Close the video" (`#dock-close-video` in
   the rail's ⋯, `frame.close`, title `frame.closeHint`; shown only while my frame plays a room video that is not a film
   page) → `closeVideo()`; the host's room playback is not changed. **Shorts view (rule 4):** games stay free frames and
   never claim, the stream keeps its window, and entering the view joins in (`renderShorts` → `apply`), so no prompt
@@ -3433,11 +3433,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the Shorts view or on a phone / the film page (`canFrame`); `onLost` puts them back in their window; 🖼 again or the
   last camera leaving releases the frame, and the window, back as a free frame, moves off "Join in" (`avoid` →
   `keepClear`, above the button or below it)). `html[data-frame]` carries the owner for CSS and tests.
-  Lab: `frame.state` (owner, player loaded, prompt shown, `cams`: the camera stage is in my frame, item),
+  Lab: `frame.state` (owner, player loaded, prompt shown, `start`: the start view shows, `cams`: the camera stage is in my frame, item),
   `frame.close`, `frame.join`; `cam.frame [n|off]` puts drawn cameras into / out of the frame. Harness
   `frame-owner` (two people: Alex's table in the place unloads Alex's video while Sam keeps playing, 🪟 → Join in →
   in sync again, mixed owners, Close the video, the camera stage in the frame (Alex unloaded, Sam playing, Join →
-  in sync, cameras out → "Join in?" not covered), a YouTube player gone under a table and back after Join).
+  in sync, cameras out → "Join in?" not covered), a YouTube player gone under a table and back after Join). Harness
+  `frame-empty` (UI6b, games job: an empty room, a table in the place and out again (corner, 🪟) and `frame.close` all
+  end on the start view, no "Join in?").
 - **One remote (0.9.92.8, owner's picks 2A / 3A / 4A changed on https://claude.ai/artifact/LP8aB9RzKFZh3N6sAkEDvG):**
   on a computer (not the film page, phones or the Shorts view) the toolbar under the video is hidden whenever the
   dock is shown in the window (`.dock-window`); the dock is the only remote: 💬 (only in fullscreen or with the side
