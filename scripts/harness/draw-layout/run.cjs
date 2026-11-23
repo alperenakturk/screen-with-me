@@ -141,9 +141,24 @@ const measure = (page) =>
     const guests = [];
     for (const n of NAMES.slice(0, Number(process.env.GUESTS || 2))) guests.push(await guest(GameSocket, gameUrl, n, `dl${n}${size}0000001`.slice(0, 20), shared));
     await until(() => page.evaluate(() => (document.querySelector('#game-stage .lobby-players')?.textContent ?? '').includes('Sam')));
+    // CI5 (flake, 2× in Nov 2026: "phone: the reveal keeps the canvas size (310×233 vs 295×221)"): a fixed 700 ms
+    // sometimes measured the canvas while it was still growing into its place. Measure until the canvas and the scale
+    // hold still over three looks in a row (at most 6 s).
+    const settled = async () => {
+      let last = null;
+      let same = 0;
+      for (let i = 0; i < 40; i++) {
+        const m = await measure(page);
+        const key = m && `${m.canvas?.w}×${m.canvas?.h}@${m.fit}`;
+        same = key && key === last ? same + 1 : 0;
+        if (same >= 2) return m;
+        last = key;
+        await wait(150);
+      }
+      return measure(page);
+    };
     const shot = async (label) => {
-      await wait(700);
-      const m = await measure(page);
+      const m = await settled();
       await page.screenshot({ path: path.join(SHOTS, `${size}-${label}.png`) });
       return m;
     };

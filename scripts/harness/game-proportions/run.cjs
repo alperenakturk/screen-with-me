@@ -109,6 +109,21 @@ const measure = (page) =>
     };
   });
 
+/** CI5: `measure` until it holds still (scale, sizes and cover the same three looks in a row; at most about 5 s). */
+async function settledMeasure(page) {
+  let last = '';
+  let same = 0;
+  for (let i = 0; i < 30; i++) {
+    const m = await measure(page);
+    const key = JSON.stringify(m);
+    same = m && key === last ? same + 1 : 0;
+    if (same >= 2) return m;
+    last = key;
+    await wait(150);
+  }
+  return measure(page);
+}
+
 async function putBoard(page, g) {
   if (g.picker) {
     await page.evaluate(() => {
@@ -192,6 +207,10 @@ async function placeIn(page, mode) {
         // The 🤖 friend sits, then I start (Quiz, Draw & Guess, Last Heart) or press Ready (Duel, Sea Battle).
         await page.waitForFunction(() => !!window.__swmLab.list?.().some((c) => c.id === 'games.friend'), null, { timeout: 8000 }).catch(() => {});
         await run('games.friend');
+        // CI5 (flake: "tablet/quizPlay/stage: shown about as big as in the free window (14.2 px vs 16.8 px)"): the two
+        // placements were measured on different questions (a choice question and a typed one differ in size). The lab's
+        // `quiz.guess` makes every question of this game a typed closest-guess one, so both see the same kind.
+        if (g.table === 'quiz') await run('quiz.guess');
         await page.waitForFunction(() => /🤖/.test(document.querySelector('#game-stage .game-fit')?.textContent ?? ''), null, { timeout: 10000 }).catch(() => {});
         for (let i = 0; i < 6; i++) {
           const pressed = await page.evaluate(() => {
@@ -219,7 +238,10 @@ async function placeIn(page, mode) {
             return !!fit && [...fit.querySelectorAll('*')].some((e) => !e.closest('[hidden], .htp, .toast') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && e.getBoundingClientRect().height > 1 && getComputedStyle(e).visibility !== 'hidden');
           }, null, { timeout: 5000, polling: 100 })
           .catch(() => {});
-        const m = await measure(page);
+        // CI5: a Quiz going is measured while a question is open (not in its reveal), and every game once its layout holds
+        // still (three equal looks in a row), not after a fixed time.
+        if (game === 'quizPlay') await page.waitForFunction(() => !!document.querySelector('#game-stage .quiz-type-input')?.offsetParent, null, { timeout: 20000 }).catch(() => {});
+        const m = await settledMeasure(page);
         if (!m) {
           check(false, `${label}: measured`);
           continue;

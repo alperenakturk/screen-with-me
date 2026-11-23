@@ -1,0 +1,39 @@
+# Card CI5: the flake tracker. Once a day (and by hand from the Actions tab) it reads the last 3 days of "Tests" runs
+# and lists the checks that fail again and again, and how often the same commit later passed (scripts/ci-flakes.mjs).
+# The report is this run's summary and an artifact; docs/internal/ci-flakes.md is the copy a session commits after
+# running the script itself. Read-only: it changes nothing in the repo.
+name: CI flakes
+
+on:
+  schedule:
+    - cron: '43 5 * * *'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days of runs to read
+        default: '3'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Read the recent runs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || '3' }}
+        run: node scripts/ci-flakes.mjs --days="$DAYS" --out=ci-flakes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-flakes
+          path: ci-flakes.md
