@@ -233,6 +233,14 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Camera window: grid, strip or pinned, how much is camera', tr: 'Kamera penceresi: ızgara, şerit ya da sabit, ne kadarı kamera' },
     help: { en: 'Shows 1–8 drawn cameras (default 3) in the camera window as a grid, a strip (one row) or with the first one pinned big ("pin"); a size like 600x300 pulls the window to it, and the window must then hug its cameras. Says how much of the window is camera: it must be 90 % or more.', tr: 'Kamera penceresinde 1–8 çizilmiş kamerayı (varsayılan 3) ızgara, şerit (tek sıra) ya da ilki büyük ("pin") olarak gösterir; 600x300 gibi bir boyut pencereyi o boyuta çeker, sonra pencere kameralarına oturmalı. Pencerenin ne kadarının kamera olduğunu söyler: %90 ya da fazlası olmalı.' },
   },
+  'cam.frame': {
+    title: { en: 'Cameras in the frame', tr: 'Kameralar çerçevede' },
+    help: { en: '1–8 drawn cameras (first = me) in the video\'s place: others fill it, me in the corner. "off" = window.', tr: 'Videonun yerinde 1–8 çizilmiş kamera (ilki ben): diğerleri doldurur, ben köşede. "off" = pencere.' },
+  },
+  'cam.pip': {
+    title: { en: 'Pop out every camera', tr: 'Bütün kameraları dışarı al' },
+    help: { en: 'The on-top window must show every camera, not one.', tr: 'Üstte kalan pencere tek kamerayı değil hepsini göstermeli.' },
+  },
   'voice.camPause': {
     title: { en: 'My camera freezes for the others for 6 s', tr: 'Kameram diğerlerinde 6 sn donsun' },
     help: { en: 'My picture stops reaching the others, as when a phone stalls: their tile must say "waiting for the picture…" and come back by itself. A number sets the seconds (1–30).', tr: 'Görüntüm diğerlerine gitmez, telefon takılınca olduğu gibi: onların ekranında "görüntü bekleniyor…" yazmalı ve kendiliğinden geri gelmeli. Bir sayı yazarsan saniye olur (1–30).' },
