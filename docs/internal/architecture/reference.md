@@ -2811,9 +2811,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `opt:camSelfBig`). The cameras claim the frame through `ui/cam-frame.ts` (`claim()` / `release()` / `onLost`), the
   camera side of the frame slot model (lane A, card SLOT1, `frameOwner.claim('camera', onLost)` returning the release), which stops and unloads my video for me only;
   until that model lands the stand-in announces a `swm-frame` event (`{ owner: 'camera' | null }`) and gives the frame
-  back when another owner announces. Default: cameras that come on with none before go into the frame when no video plays
-  for me (`VoiceRoom.videoPlaying`, room.ts: `current.player.isPaused() === false`), else into the window; the last
-  camera going off releases the frame. Not on the film page (the film is the frame there), a phone (its own row) or in the Shorts view (free frames only).
+  back when another owner announces. Default (card CAM8, owner 23 Nov 2026): cameras that come on with none before go
+  into the frame only when it is empty for me (`VoiceRoom.frameBusy`, room.ts: false when the owner is `none`, or
+  `video` with no video loaded); with a video (even paused), a table or a stream in my frame they open in the free
+  window, which `offVideo()` (cam-float.ts) moves off the video and the rail when it lies over them: the column right of
+  them, docked to the side panel's width at its foot just above the chat's message box (the Together card's buttons stay
+  free), else the strip below (an upright tablet: at the chat's foot too), left or above, shrunk to fit (never under `MIN_WIDTH`; no room
+  beside it: it keeps its place); the new place is remembered. My video keeps playing. 🖼 still claims the frame by
+  hand as before. The last camera going off releases the frame (and with nothing to watch the frame is the video's again
+  at once, room.ts `frameOwner.onChange`, so the next video loads with no "Join in?"). Not on the film page (the film is the frame there), a phone (its own row) or in the Shorts view (free frames only).
   (2) **Fullscreen**: the bar's ⛶ puts them in the frame and asks fullscreen for `#theater`; ⛶ again or Esc leaves
   fullscreen and they stay in the frame; taking them out of the frame while fullscreen leaves fullscreen. The rail's ⛶
   is unchanged (a playing video fullscreen; the window floats inside it, `.in-fs`). (3) **The window**: the CAM3 / CAM4
@@ -3429,15 +3435,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   there; back in the room view a table whose mode is "the video's place" claims again. Owners: games/stage.ts
   (`syncPlaced`, tables in the video's place on a computer or tablet; phones keep their layouts), ui/live-float.ts (a
   stream I watch), the cameras (`ui/cam-frame.ts`, CAM5 + CAM6: `camFrame()` claims `camera` when the camera stage goes into the
-  frame — 🖼 on its bar, ⛶ (the frame, then the room's fullscreen), or cameras arriving with no video playing — never in
+  frame — 🖼 on its bar, ⛶ (the frame, then the room's fullscreen), or cameras arriving into an empty frame (CAM8; a busy frame keeps its owner and they open beside it) — never in
   the Shorts view or on a phone / the film page (`canFrame`); `onLost` puts them back in their window; 🖼 again or the
   last camera leaving releases the frame, and the window, back as a free frame, moves off "Join in" (`avoid` →
   `keepClear`, above the button or below it)). `html[data-frame]` carries the owner for CSS and tests.
-  Lab: `frame.state` (owner, player loaded, prompt shown, `cams`: the camera stage is in my frame, item),
-  `frame.close`, `frame.join`; `cam.frame [n|off]` puts drawn cameras into / out of the frame. Harness
+  Lab: `frame.state` (owner, player loaded, prompt shown, `cams`: the camera stage is in my frame, `camsAt`:
+  `frame` / `free` / `none`, item), `frame.close`, `frame.join`; `cam.frame [n|off]` puts drawn cameras into / out of
+  the frame; `cam.arrive [n|off]` (CAM8) has drawn cameras come on with no forced place and reports where they went and
+  whether the window covers the video or the rail. Harness
   `frame-owner` (two people: Alex's table in the place unloads Alex's video while Sam keeps playing, 🪟 → Join in →
   in sync again, mixed owners, Close the video, the camera stage in the frame (Alex unloaded, Sam playing, Join →
-  in sync, cameras out → "Join in?" not covered), a YouTube player gone under a table and back after Join).
+  in sync, cameras out → "Join in?" not covered; CAM8: cameras that come on into an empty frame, beside a playing video
+  or a table without covering it, the video still playing), a YouTube player gone under a table and back after Join).
 - **One remote (0.9.92.8, owner's picks 2A / 3A / 4A changed on https://claude.ai/artifact/LP8aB9RzKFZh3N6sAkEDvG):**
   on a computer (not the film page, phones or the Shorts view) the toolbar under the video is hidden whenever the
   dock is shown in the window (`.dock-window`); the dock is the only remote: 💬 (only in fullscreen or with the side

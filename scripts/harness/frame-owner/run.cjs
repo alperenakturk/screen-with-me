@@ -6,6 +6,8 @@
 //     video again and it plays at the room's time.
 //   - Mixed states: Sam's table in the video's place, Alex's in the 🪟 frame: each frame follows its own owner.
 //   - "Close the video" (⋯ in the rail → ⏏) unloads Alex's video only; Join brings it back.
+//   - Card CAM8: cameras that come on go into an empty frame; with a video or a table in the frame they open in a free
+//     window beside it (not over the video or the rail) and the video keeps playing.
 //   - Card CAM6: the camera stage in the frame (`cam.frame`) unloads Alex's video only; Join puts the cameras back in
 //     their window and the video plays at the room's time; taking the cameras out releases the frame ("Join in?",
 //     and the camera window keeps clear of its button).
@@ -114,6 +116,13 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   console.log(`film: ${FILM}`);
   const alex = await person(browser, roomId, 'Alex');
   const sam = await person(browser, roomId, 'Sam');
+  // 0. Card CAM8: in an empty room (no video, no game) cameras that come on go straight into the frame.
+  const empty = await lab(alex.page, 'cam.arrive', '2').catch((e) => `error: ${e.message}`);
+  const e1 = await frame(alex.page);
+  check(/in the frame/.test(empty) && e1.owner === 'camera' && e1.camsAt === 'frame', 'CAM8: empty frame → the cameras that come on go into the frame', { empty, e1 });
+  await lab(alex.page, 'cam.arrive', 'off');
+  await until(async () => (await frame(alex.page)).owner !== 'camera', 5000);
+  check((await frame(alex.page)).camsAt === 'none', 'CAM8: the drawn cameras go away');
   await alex.page.fill('#media-input', FILM);
   await alex.page.evaluate(() => (document.querySelector('#media-form button[value="load"]') ?? document.querySelector('#media-form button')).click());
   for (const p of [alex.page, sam.page]) {
@@ -237,6 +246,27 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   check(clear, 'Alex: the camera window out of the frame does not cover "Join in"');
   await alex.page.click('#frame-join-btn');
   check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000), 'Alex: Join in after the cameras brings the video back');
+
+  // 4c. Card CAM8: a video plays in Alex's frame; cameras that come on open in a free window beside the video (not over
+  // the picture or the rail), the frame stays the video and it keeps playing.
+  await alex.page.evaluate(() => document.querySelector('#player video')?.play().catch(() => {}));
+  await until(() => playing(alex.page), 10000);
+  const busy = await lab(alex.page, 'cam.arrive', '2').catch((e) => `error: ${e.message}`);
+  const b1 = await frame(alex.page);
+  check(/free window/.test(busy) && !/"covers":true/.test(busy) && b1.camsAt === 'free', 'CAM8: video in the frame → the cameras open in a free window that does not cover the video or the rail', { busy, b1 });
+  check(b1.owner === 'video' && b1.player && (await until(() => playing(alex.page), 5000)), 'CAM8: the frame stays the video and it keeps playing', b1);
+  await lab(alex.page, 'cam.arrive', 'off');
+  // A table in the frame: the same (a free window, the table keeps the frame).
+  await alex.page.evaluate(() => localStorage.setItem('gameMode', 'place'));
+  await openTable(alex.page);
+  await until(async () => (await frame(alex.page)).owner === 'game', 5000);
+  const withGame = await lab(alex.page, 'cam.arrive', '2').catch((e) => `error: ${e.message}`);
+  const g1 = await frame(alex.page);
+  check(/free window/.test(withGame) && g1.owner === 'game' && g1.camsAt === 'free', 'CAM8: a table in the frame → the cameras open in a free window, the table keeps the frame', { withGame, g1 });
+  await lab(alex.page, 'cam.arrive', 'off');
+  await leaveTable(alex.page);
+  await lab(alex.page, 'frame.join');
+  check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000), 'CAM8: the video comes back after the table');
 
   // 5. YouTube (the fake player): a table in the place leaves no YouTube player on Alex's screen.
   await alex.page.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');

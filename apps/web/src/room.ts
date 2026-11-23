@@ -1255,8 +1255,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     makeHost: (member) => void askMakeHost(member),
     messagePrivately: (member) => openPrivate(member),
     note: (text) => chat.note(text),
-    // CAM5: cameras that come on start in the frame only while no video plays for me.
-    videoPlaying: () => current?.player.isPaused() === false,
+    // CAM8 (owner, 23 Nov 2026): cameras that come on go into the frame only when it is empty for me (no video loaded,
+    // no game or stream); otherwise they open in a free window beside the video and my video keeps playing.
+    frameBusy: () => {
+      const owner = frameOwner.current();
+      return owner === 'game' || owner === 'stream' || (owner === 'video' && !!current);
+    },
     ...safety,
   }, extVoiceModule?.ExtVoice ?? null);
   // Settings → Sound & camera (card SIMP1): the devices window and "check before joining voice" (`opt:voiceCheck`, the
@@ -2194,6 +2198,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         void applyState(roomState);
       }
     }
+    // CAM8: what I brought in left (my cameras went off) while the room has nothing to watch: the frame is the video's
+    // again at once (as applyState does), so the next video loads here with no "Join in?".
+    if (owner === 'none' && roomState && !roomState.item) {
+      queueMicrotask(() => frameOwner.current() === 'none' && frameOwner.join());
+      return;
+    }
     renderFrame();
   });
   addEventListener('langchange', renderFrame);
@@ -2201,7 +2211,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // camera stage is in my frame (`cam.frame` puts drawn cameras there, `cam.frame off` takes them out).
   debugHooks.register('frame', () => ({
     commands: [
-      { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, cams: !!document.querySelector('#voice-cams.in-frame:not([hidden])'), item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
+      { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, cams: !!document.querySelector('#voice-cams.in-frame:not([hidden])'), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none', item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
       { id: 'frame.close', tab: 'video', run: () => frameOwner.closeVideo() },
       { id: 'frame.join', tab: 'video', run: () => frameOwner.join() },
     ],

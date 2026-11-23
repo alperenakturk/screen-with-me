@@ -106,8 +106,8 @@ export function createCamWindow(opts: {
   frame?: CamFrame;
   /** Can the cameras go into the frame here (not on the film page, not on a phone)? */
   canFrame?: () => boolean;
-  /** Is a video playing for me right now (cameras then start in their window, not over it)? */
-  videoPlaying?: () => boolean;
+  /** CAM8: does my frame hold a video, a game or a stream (cameras then open in a free window beside it)? */
+  frameBusy?: () => boolean;
   /** CAM6: what the window must not cover when it leaves the frame (the "Join in" button), if it shows. */
   avoid?: () => HTMLElement | null;
 }) {
@@ -511,9 +511,68 @@ export function createCamWindow(opts: {
     inFrame = false;
     place();
   });
-  /** Cameras came on with none before: in the frame when no video is playing (owner), else in their window. */
+  /**
+   * Cameras came on with none before. CAM8 (owner, 23 Nov 2026): into the frame only when it is empty for me (no video,
+   * game or stream); otherwise a free window beside the video, off the picture and the rail, so my video keeps playing.
+   */
   function arrive(): void {
-    if (!inFrame && frameAllowed() && !(opts.videoPlaying?.() ?? false)) setFrame(true);
+    if (inFrame) return;
+    if (frameAllowed() && !(opts.frameBusy?.() ?? false)) {
+      setFrame(true);
+      return;
+    }
+    if (mode() === 'float') requestAnimationFrame(offVideo);
+  }
+  /**
+   * CAM8: the window over the video (its saved spot, or the default corner) moves beside it: the column right of the
+   * video and its rail (over the side panel), else the strip below, left or above it, shrunk to fit if it must. With no
+   * room beside the video (cinema mode on a small screen) it keeps its place. The new place is remembered.
+   */
+  function offVideo(): void {
+    if (box.hidden || mode() !== 'float' || drag) return;
+    const v = wrap.getBoundingClientRect();
+    if (v.width < 2 || v.height < 2) return;
+    const dockRect = theater.querySelector<HTMLElement>('#fs-dock')?.getBoundingClientRect();
+    const dock = dockRect && dockRect.width > 0 && dockRect.height > 0 ? dockRect : null;
+    const video = { left: v.left, top: v.top, right: Math.max(v.right, dock?.right ?? 0), bottom: Math.max(v.bottom, dock?.bottom ?? 0) };
+    const b = box.getBoundingClientRect();
+    if (b.right <= video.left || b.left >= video.right || b.bottom <= video.top || b.top >= video.bottom) return;
+    const top0 = Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0);
+    const ratio = b.height / Math.max(1, b.width);
+    const gap = 8;
+    // The column right of the video: down at its foot, just above the chat's message box, so the Together card's buttons
+    // (Join voice …) at its top stay free.
+    const form = document.getElementById('chat-form')?.getBoundingClientRect();
+    const foot = form && form.height > 1 && form.left >= video.right ? form.top - gap : innerHeight - gap;
+    // Docked to the side panel's width when it is the column right of the video (no hanging past its edges).
+    const panel = document.querySelector<HTMLElement>('.room .side')?.getBoundingClientRect();
+    const docked = panel && panel.width > 1 && panel.left >= video.right - 1;
+    const spaces = [
+      { left: docked ? panel.left : video.right + gap, top: Math.max(top0, video.top), right: docked ? panel.right : innerWidth - gap, bottom: foot, foot: true },
+      // Below the video (an upright tablet): at the chat's foot too, above its message box.
+      form && form.height > 1 && form.top > video.bottom
+        ? { left: Math.max(gap, form.left), top: video.bottom + gap, right: innerWidth - gap, bottom: form.top - gap, foot: true }
+        : { left: Math.max(gap, v.left), top: video.bottom + gap, right: innerWidth - gap, bottom: innerHeight - gap },
+      { left: gap, top: Math.max(top0, video.top), right: video.left - gap, bottom: innerHeight - gap },
+      { left: gap, top: top0 + gap, right: innerWidth - gap, bottom: video.top - gap },
+    ];
+    for (const s of spaces) {
+      const w = Math.min(b.width, s.right - s.left, (s.bottom - s.top) / ratio);
+      if (w < MIN_WIDTH) continue;
+      box.style.width = `${Math.floor(w)}px`;
+      if (box.classList.contains('sized')) box.style.height = `${Math.floor(w * ratio)}px`;
+      layoutGrid();
+      if (box.offsetHeight > s.bottom - s.top + 1) continue;
+      box.style.left = `${Math.round(s.left)}px`;
+      box.style.top = `${Math.round('foot' in s ? s.bottom - box.offsetHeight : s.top)}px`;
+      remember();
+      opts.onMove();
+      return;
+    }
+    // No room beside it: back to the size it had.
+    box.style.width = `${b.width}px`;
+    if (box.classList.contains('sized')) box.style.height = `${b.height}px`;
+    layoutGrid();
   }
   frameButton.addEventListener('click', () => setFrame(!inFrame));
   // ⛶: the cameras fill the screen (in the frame, the room's fullscreen); again: back to the frame.
@@ -852,6 +911,29 @@ export function createCamWindow(opts: {
       setFrame(frame);
       apply();
       return { rows: rowsNow, tiles: tilesNow().map((tile) => `${tile.offsetWidth}×${tile.offsetHeight}`), layout: inFrame ? 'frame' : 'window' };
+    },
+    /**
+     * Test Lab `cam.arrive` (CAM8): `n` drawn cameras come on with none before, as when someone turns a camera on (no
+     * forced place): into the frame when it is empty, else a free window beside the video. Resolves after the move with
+     * where they went and whether the window covers the video or its rail.
+     */
+    async labArrive(n: number, again: () => void): Promise<{ at: 'frame' | 'free'; window: string; covers: boolean }> {
+      labAgain = again;
+      labTiles.splice(0).forEach((tile) => tile.remove());
+      setFrame(false);
+      again();
+      for (let i = 1; i <= n; i++) {
+        const tile = el('div', { class: 'cam-tile lab', 'data-person': `lab|${i}` }, el('span', { class: 'cam-name' }, `Lab ${i}`));
+        tile.style.background = `linear-gradient(160deg, hsl(${(i * 47) % 360} 55% 42%), hsl(${(i * 47 + 40) % 360} 50% 22%))`;
+        labTiles.push(tile);
+      }
+      again();
+      for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+      const b = box.getBoundingClientRect();
+      const v = wrap.getBoundingClientRect();
+      const d = theater.querySelector<HTMLElement>('#fs-dock')?.getBoundingClientRect();
+      const hits = (r: DOMRect | undefined) => !!r && r.width > 0 && r.height > 0 && b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom;
+      return { at: inFrame ? 'frame' : 'free', window: `${Math.round(b.width)}×${Math.round(b.height)} at ${Math.round(b.left)},${Math.round(b.top)}`, covers: !inFrame && (hits(v) || hits(d)) };
     },
     /**
      * Test Lab `cam.layout` (CAM4): `n` drawn cameras as a grid, a strip or with the first one pinned, the window

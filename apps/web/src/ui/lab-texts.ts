@@ -277,6 +277,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Cameras in the frame', tr: 'Kameralar çerçevede' },
     help: { en: '1–8 drawn cameras (first = me) in the video\'s place: others fill it, me in the corner. "off" = window.', tr: 'Videonun yerinde 1–8 çizilmiş kamera (ilki ben): diğerleri doldurur, ben köşede. "off" = pencere.' },
   },
+  'cam.arrive': {
+    title: { en: 'Cameras come on', tr: 'Kameralar açılır' },
+    help: { en: '1–8 drawn cameras come on: the frame when it is empty, else a free window beside the video. "off" = remove.', tr: '1–8 çizilmiş kamera açılır: çerçeve boşsa oraya, değilse videonun yanında ayrı pencereye. "off" = kaldır.' },
+  },
   'cam.pip': {
     title: { en: 'Pop out every camera', tr: 'Bütün kameraları dışarı al' },
     help: { en: 'The on-top window must show every camera, not one.', tr: 'Üstte kalan pencere tek kamerayı değil hepsini göstermeli.' },
