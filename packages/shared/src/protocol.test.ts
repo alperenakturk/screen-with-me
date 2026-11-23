@@ -89,6 +89,10 @@ describe('parseClientMessage', () => {
       data: { candidate: { candidate: 'candidate:1 1 udp 1 1.2.3.4 5 typ host', sdpMid: '0', sdpMLineIndex: 0 } },
     });
     expect(parse({ t: 'signal', to: 'abc12345', data: { sdp: { type: 'pranswer', sdp } } })).toBeNull();
+    // VC2: the optional connection id is kept when short letters / digits, dropped otherwise.
+    expect(parse({ t: 'signal', to: 'abc12345', data: { sdp: { type: 'answer', sdp }, c: 'k3x9ab' } })).toEqual({ t: 'signal', to: 'abc12345', data: { sdp: { type: 'answer', sdp }, c: 'k3x9ab' } });
+    expect(parse({ t: 'signal', to: 'abc12345', data: { candidate: { candidate: 'candidate:1' }, c: 'k3x9ab' } })).toEqual({ t: 'signal', to: 'abc12345', data: { candidate: { candidate: 'candidate:1' }, c: 'k3x9ab' } });
+    expect(parse({ t: 'signal', to: 'abc12345', data: { sdp: { type: 'offer', sdp }, c: '<b>' } })).toEqual({ t: 'signal', to: 'abc12345', data: { sdp: { type: 'offer', sdp } } });
     expect(parse({ t: 'signal', to: 'abc12345', data: { html: '<b>' } })).toBeNull();
     // BH2: a viewer asks the streamer for a fresh offer; only the bare flag survives.
     expect(parse({ t: 'live-signal', to: 'abc12345', data: { ask: true, evil: 1 } })).toEqual({ t: 'live-signal', to: 'abc12345', data: { ask: true } });

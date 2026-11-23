@@ -236,6 +236,11 @@ jobs:
       - name: Door, kick dialog and removed screen
         run: node scripts/harness/knock/run.cjs http://localhost:8787
 
+      # Card VC2: 20 quick leave → rejoin rounds of voice with both cameras on (the CI flake where the friend's link
+      # stayed "new/new" and the camera never came): both pictures move again within 10 s every round.
+      - name: Voice leave and rejoin
+        run: node scripts/harness/voice-rejoin/run.cjs http://localhost:8787
+
       # Only its end: the whole log of every run buried the failing step's own output.
       - name: Server log (on failure)
         if: failure()

@@ -457,6 +457,42 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         },
       },
       {
+        // VC2: the quick leave → rejoin race (a friend's link stayed "new/new", no camera): leaves voice and joins again
+        // `n` times (default 3, my camera as it was), then says how long until every link to the others is up again.
+        id: 'voice.rejoin',
+        tab: 'status',
+        where: { en: 'in voice with someone', tr: 'biriyle sesteyken' },
+        available: () =>
+          p2p && client === p2p && client.active && members.some((m) => m.voice && m.id !== myId()) ? true : { en: 'join voice with someone first', tr: 'önce biriyle sese katıl' },
+        run: async (arg?: string) => {
+          const rounds = Math.min(20, Math.max(1, Number(arg?.trim() || 3) || 3));
+          const voice = p2p!;
+          const cam = voice.camEnabled;
+          const times: number[] = [];
+          for (let i = 0; i < rounds; i++) {
+            leaveButton.click();
+            await new Promise((r) => setTimeout(r, Math.round(Math.random() * 150)));
+            await joinVoice(micWanted());
+            voice.sync(members, myId());
+            if (cam) await voice.setCam(true).catch(() => {});
+            remember(true);
+            rememberCam(cam);
+            render();
+            const start = Date.now();
+            const up = () => {
+              const others = members.filter((m) => m.voice && m.id !== myId()).map((m) => m.id);
+              const ok = new Set(voice.peerStates().filter((p) => p.state === 'connected').map((p) => p.id));
+              return others.length > 0 && others.every((id) => ok.has(id));
+            };
+            while (!up() && Date.now() - start < 20000) await new Promise((r) => setTimeout(r, 100));
+            if (!up()) throw labFail({ en: `round ${i + 1}: links not up after 20 s (${voice.peerStates().map((p) => p.state).join(', ') || 'none'})`, tr: `tur ${i + 1}: bağlantılar 20 sn sonra kurulmadı (${voice.peerStates().map((p) => p.state).join(', ') || 'yok'})` });
+            times.push((Date.now() - start) / 1000);
+          }
+          const text = times.map((s) => s.toFixed(1)).join(' · ');
+          return { en: `${rounds} rejoins, every link up again after ${text} s`, tr: `${rounds} yeniden katılma, her bağlantı ${text} sn sonra yeniden kuruldu` };
+        },
+      },
+      {
         // VC4: the "many cameras" chat note as if the room had this many cameras (and people in voice); `reset`
         // forgets that it was already shown in this room.
         id: 'voice.crowdNote',

@@ -378,8 +378,13 @@ export type VoiceMode = 'p2p' | 'sfu';
 
 /** Eşler arası bağlantı kurmak için iki tarayıcı arasında taşınan mesaj (WebRTC teklif/cevap ya da ağ adayı). */
 export type Signal =
-  | { sdp: { type: 'offer' | 'answer'; sdp: string } }
-  | { candidate: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null } }
+  /**
+   * `c` (optional, card VC2): which connection this belongs to. The voice offerer picks a fresh id per connection; the
+   * answer and every network candidate carry it back, so a late message for a connection that is already gone (a quick
+   * leave and rejoin) is dropped instead of being applied to the new one. Old clients send none (accepted as before).
+   */
+  | { sdp: { type: 'offer' | 'answer'; sdp: string }; c?: string }
+  | { candidate: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null }; c?: string }
   /**
    * A viewer that starts watching asks the streamer for a fresh offer (BH2): after a reload the viewer keeps its
    * member id, and the streamer still holds the connection to the page that is gone.
@@ -1085,7 +1090,8 @@ export function cleanSignal(x: unknown): Signal | null {
   if (x.ask === true) return { ask: true };
   if (isObject(x.sdp)) {
     const { type, sdp } = x.sdp;
-    return (type === 'offer' || type === 'answer') && isSdp(sdp) ? { sdp: { type, sdp } } : null;
+    if (!((type === 'offer' || type === 'answer') && isSdp(sdp))) return null;
+    return isConnId(x.c) ? { sdp: { type, sdp }, c: x.c } : { sdp: { type, sdp } };
   }
   if (isObject(x.candidate)) {
     const { candidate, sdpMid, sdpMLineIndex } = x.candidate;
@@ -1093,9 +1099,14 @@ export function cleanSignal(x: unknown): Signal | null {
     const out: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null } = { candidate };
     if (sdpMid === null || (typeof sdpMid === 'string' && sdpMid.length <= 16)) out.sdpMid = sdpMid;
     if (sdpMLineIndex === null || (typeof sdpMLineIndex === 'number' && Number.isInteger(sdpMLineIndex) && sdpMLineIndex >= 0 && sdpMLineIndex < 64)) out.sdpMLineIndex = sdpMLineIndex;
-    return { candidate: out };
+    return isConnId(x.c) ? { candidate: out, c: x.c } : { candidate: out };
   }
   return null;
+}
+
+/** A signal's connection id (VC2): short letters and digits only. */
+function isConnId(x: unknown): x is string {
+  return typeof x === 'string' && /^[A-Za-z0-9]{1,16}$/.test(x);
 }
 
 function cleanRtc(m: Record<string, unknown>): ClientMessage | null {
