@@ -6,7 +6,7 @@
 // it cut off, not covering the rail, the page not scrolling. A JSON report and a screenshot per step go to OUT.
 //
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LAB_SERVER:1)
-//   (cd <folder with video.webm> && python3 -m http.server 5300)
+//   node scripts/harness/video-server.mjs <folder with video.webm> 5300
 //   NODE_PATH=$(npm root -g) node scripts/harness/layout-audit/run.cjs [site] [video] [out]
 //   DEVICES=laptop,iphone narrows the run; STEPS=games,invite narrows the steps.
 const { chromium, devices } = require('playwright');

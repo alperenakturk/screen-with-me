@@ -5,8 +5,8 @@
 #
 #   npm run build && (cd apps/server && npx wrangler dev --port 8787 &)
 #   # a local video for the harnesses that play one (any webm; ffmpeg can make one):
-#   ffmpeg -loglevel error -f lavfi -i testsrc2=size=320x240:rate=15 -t 30 -c:v libvpx -b:v 200k /tmp/v/video.webm
-#   (cd /tmp/v && python3 -m http.server 5300 &)
+#   ffmpeg -loglevel error -f lavfi -i testsrc2=size=320x240:rate=15 -t 30 -c:v libvpx -b:v 200k -g 15 /tmp/v/video.webm
+#   (node scripts/harness/video-server.mjs /tmp/v 5300 &)
 #   bash scripts/harness/run-all.sh [http://localhost:8787] [only-these names…]
 #
 # Two need more and are skipped with a note when it is missing: five-frames and move import source modules, so they

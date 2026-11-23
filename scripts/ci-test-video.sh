@@ -3,6 +3,9 @@
 # at http://localhost:5300/video.webm. GitHub's runner image has no ffmpeg. apt-get can hang for many minutes when
 # Ubuntu's mirror is unreachable (11 Nov 2026), so ffmpeg comes from PyPI instead: imageio-ffmpeg (BSD-2-Clause) ships
 # a static ffmpeg build. It is used in CI only and never shipped.
+# Card CI6: seek-safe. A keyframe every second (-g 24 at 24 fps) and a server that answers byte ranges
+# (scripts/harness/video-server.mjs): Python's http.server sent the whole file every time, so Chrome could not seek and
+# a seek into the middle snapped back near 0. scripts/harness/video-seek/run.cjs checks it.
 set -euo pipefail
 
 ffmpeg_bin=$(command -v ffmpeg || true)
@@ -18,9 +21,9 @@ if [ -z "$ffmpeg_bin" ]; then
 fi
 
 mkdir -p /tmp/vid
-[ -s /tmp/vid/video.webm ] || "$ffmpeg_bin" -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -t 120 -c:v libvpx -b:v 300k /tmp/vid/video.webm
+[ -s /tmp/vid/video.webm ] || "$ffmpeg_bin" -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -t 120 -c:v libvpx -b:v 300k -g 24 -keyint_min 24 /tmp/vid/video.webm
 if ! curl -sf -o /dev/null http://localhost:5300/video.webm; then
-  (cd /tmp/vid && python3 -m http.server 5300 > /dev/null 2>&1 &)
+  (node "$(dirname "$0")/harness/video-server.mjs" /tmp/vid 5300 > /dev/null 2>&1 &)
   for _ in $(seq 1 20); do curl -sf -o /dev/null http://localhost:5300/video.webm && break; sleep 0.5; done
 fi
 echo "test video at http://localhost:5300/video.webm ($ffmpeg_bin)"

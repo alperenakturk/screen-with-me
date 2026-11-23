@@ -234,7 +234,7 @@ jobs:
       - name: Site against the previous release's extension
         run: |
           command -v ffmpeg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
-          ffmpeg -loglevel error -f lavfi -i testsrc2=size=320x180:rate=10 -t 660 -c:v libvpx -b:v 100k -deadline realtime -cpu-used 8 /tmp/film.webm
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=320x180:rate=10 -t 660 -c:v libvpx -b:v 100k -g 10 -deadline realtime -cpu-used 8 /tmp/film.webm
           (FILM_VIDEO=/tmp/film.webm node scripts/harness/embed/film-server.mjs > film-server.log 2>&1 &)
           node scripts/harness/embed/prev-extension.mjs /tmp/ext http://localhost:8787
           CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
@@ -566,6 +566,7 @@ jobs:
       - name: Tablets
         run: |
           bash scripts/ci-test-video.sh
+          node scripts/harness/video-seek/run.cjs http://localhost:5300/video.webm
           node scripts/harness/tablet/run.cjs http://localhost:8787 http://localhost:5300/video.webm
       # 0.9.97.137: the Snack Bar's daily special never makes a row taller or the game smaller (each stand forced to be
       # the special by the page's day, upright Android tablet): CI no longer depends on the day it runs.

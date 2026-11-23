@@ -3,7 +3,7 @@
 // columns below: chat, and Together + Queue / People; the page never scrolls. Sideways tablets keep the computer
 // layout. Checks on an iPad (820×1180 ↔ 1180×820) and an Android tablet (768×1024), touch, no mouse:
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787)
-//   (cd <folder with video.webm> && python3 -m http.server 5300)
+//   node scripts/harness/video-server.mjs <folder with video.webm> 5300
 //   NODE_PATH=$(npm root -g) node scripts/harness/tablet/run.cjs [site] [video] [screenshot folder]
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
@@ -203,7 +203,7 @@ async function gameChecks(page, where, chatSel) {
   // which reads like a bug in the room (BH, 4 Nov 2026). Say what is missing instead.
   const reachable = await fetch(VIDEO, { method: 'HEAD' }).then((r) => r.ok, () => false);
   if (!reachable) {
-    console.log(`✗ No video at ${VIDEO}: start one first, e.g. (cd <folder with video.webm> && python3 -m http.server 5300)`);
+    console.log(`✗ No video at ${VIDEO}: start one first, e.g. node scripts/harness/video-server.mjs <folder with video.webm> 5300`);
     process.exit(2);
   }
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });

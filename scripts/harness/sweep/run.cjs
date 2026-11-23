@@ -3,7 +3,7 @@
 // of ours past the right edge, no console errors, and pages that should fit the window (the room, the join card) don't
 // scroll. Kept for later sweeps: run it, then look through the screenshots.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787)
-//   (cd <folder with video.webm> && python3 -m http.server 5300)
+//   node scripts/harness/video-server.mjs <folder with video.webm> 5300
 //   NODE_PATH=$(npm root -g) node scripts/harness/sweep/run.cjs [site] [video] [out folder]
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
