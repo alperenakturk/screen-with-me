@@ -256,11 +256,6 @@ jobs:
       - name: Video start time
         run: node scripts/harness/video-start/run.cjs http://localhost:8787
 
-      # Card VS2: press → first frame of the next Short with real-world player delays (alone, two people, a slow friend);
-      # the next Short waits cued in a spare player, so a move skips YouTube's cue (Test Lab `video.startTiming`).
-      - name: Shorts start time
-        run: node scripts/harness/start-speed/run.cjs http://localhost:8787
-
       # Card AP1: a browser that refuses to play with sound before the person has done something in the page (Chrome's
       # strictest autoplay rule) must not stop the room: the invite link's Join plays with sound, a reload plays muted
       # with "🔊 Tap for sound", one tap (or any click or key) brings the sound, and only a browser that refuses even a
@@ -275,11 +270,6 @@ jobs:
       # stayed "new/new" and the camera never came): both pictures move again within 10 s every round.
       - name: Voice leave and rejoin
         run: node scripts/harness/voice-rejoin/run.cjs http://localhost:8787
-
-      # Card VC2 part 2: camera sharpness per people count (2 → 640×480, 4 → 427×320, 6 → 320×240, each copy under its
-      # bitrate cap; with two people the friend receives more than 320 px). Prints each person's measured upload.
-      - name: Camera quality per people count
-        run: node scripts/harness/cam-quality/run.cjs http://localhost:8787
 
       # Only its end: the whole log of every run buried the failing step's own output.
       - name: Server log (on failure)
@@ -558,6 +548,12 @@ jobs:
           bash scripts/ci-test-video.sh
           FILM_URL=http://localhost:5300/video.webm node scripts/harness/last-heart/run.cjs http://localhost:8787
 
+      # Card CI8 (23 Nov 2026): moved here from `e2e`, which passed its 20 minutes twice (≈ 13 min on a good runner).
+      # Card VS2: press → first frame of the next Short with real-world player delays (alone, two people, a slow friend);
+      # the next Short waits cued in a spare player, so a move skips YouTube's cue (Test Lab `video.startTiming`).
+      - name: Shorts start time
+        run: node scripts/harness/start-speed/run.cjs http://localhost:8787
+
       - name: Server log (on failure)
         if: failure()
         run: tail -n 150 wrangler.log || true
@@ -754,6 +750,12 @@ jobs:
         run: |
           DEVICES=laptop LANGS=en node scripts/harness/lab-sweep/run.cjs harness-lab-code
           DEVICES=phone LANGS=tr node scripts/harness/lab-sweep/run.cjs harness-lab-code
+
+      # Card CI8 (23 Nov 2026): moved here from `e2e`, which passed its 20 minutes twice (≈ 13 min on a good runner).
+      # Card VC2 part 2: camera sharpness per people count (2 → 640×480, 4 → 427×320, 6 → 320×240, each copy under its
+      # bitrate cap; with two people the friend receives more than 320 px). Prints each person's measured upload.
+      - name: Camera quality per people count
+        run: node scripts/harness/cam-quality/run.cjs http://localhost:8787
 
       - name: Server log (on failure)
         if: failure()
