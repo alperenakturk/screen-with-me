@@ -45,6 +45,8 @@ export const START_GRACE_S = 4;
 export const STUCK_RETRY_MS = 4000;
 /** Card VS1: …and after this long without a first frame the page rebuilds it (`onStuck`, once per player). */
 export const STUCK_REBUILD_MS = 8000;
+/** Card VS2: a player whose small forward steps add up to this much has started, however slowly it moves. */
+export const CREPT_STARTED_S = 0.25;
 
 export interface SyncEngineOptions {
   clock: Clock;
@@ -131,6 +133,8 @@ export class SyncEngine {
   private labStallUntil = 0;
   /** Card VS1: this player has shown a moving frame; when it was first told to play; `onStuck` already called. */
   private started = false;
+  /** Card VS2: forward steps (seconds) since attach, while playing (see `CREPT_STARTED_S`). */
+  private crept = 0;
   private firstPlayAt: number | null = null;
   private stuckReported = false;
 
@@ -147,6 +151,7 @@ export class SyncEngine {
     this.lastSample = null;
     this.nudgeRate = null;
     this.started = false;
+    this.crept = 0;
     this.firstPlayAt = null;
     this.stuckReported = false;
     this.autoplayBlocked = false;
@@ -405,7 +410,13 @@ export class SyncEngine {
     // Video bitmiş değilse (geri sarıldı), bir dahaki bitişte yine "sıradaki" istensin.
     if (!player.isEnded()) this.endedItemId = null;
     // Card VS1: the first moving frame (two samples in a row, playing, a natural step: not a seek).
-    const moved = last !== null && playing && last.playing && time - last.time > 0.05 && time - last.time < 2;
+    const step = last !== null && playing && last.playing ? time - last.time : 0;
+    // Card VS2 (fresh-player fix): a player that plays but slowly (a starved machine, choppy decoding) moves less than
+    // 0.05 s per tick; it still moves. Its forward steps add up (a seek's jump is never one of them: the sample after a
+    // seek starts afresh), and 0.25 s of them count as its first frame too, so it is not taken for a stuck player and
+    // rebuilt from 0:00 (which threw its place away: CI, 23 Nov 2026, a fresh player 12 s behind, then back to 0:00).
+    if (step > 0 && step < 2) this.crept += step;
+    const moved = (step > 0.05 && step < 2) || this.crept >= CREPT_STARTED_S;
     if (moved) this.started = true;
     // Card SRC3-fix1: a "blocked" player that plays now (a late start, or a play from its own bar) is no longer blocked.
     if (this.autoplayBlocked && playing) this.clearAutoplayBlocked();

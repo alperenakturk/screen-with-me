@@ -890,3 +890,36 @@ describe('card VS2: the next Short from a spare player', () => {
     expect(sent.filter((m) => m.t === 'ready' && m.primed).map((m) => (m as { primed: string }).primed)).toEqual(['s1', 's2', 's3']);
   });
 });
+
+describe('card VS2: a fresh player attached in a video\'s first seconds catches up', () => {
+  it('a player that plays but slowly (a starved machine) counts as started: never rebuilt from 0:00, brought to the room', async () => {
+    let stuck = 0;
+    fastEngine(() => stuck++);
+    player.fineRate = true;
+    // 8 % of real speed: 0.04 s per 0.5 s tick, under the 0.05 s step the engine used to need to call it "started".
+    const tick = player.tick.bind(player);
+    player.tick = (seconds: number) => tick(seconds * 0.08);
+    engine.receive(state());
+    await vi.advanceTimersByTimeAsync(1800); // the player was built 1.8 s after the room started
+    engine.attach(player);
+    await run(5000);
+    expect(engine.hasStarted()).toBe(true); // its small steps added up
+    await run(11_000);
+    expect(stuck).toBe(0); // it moved, so it is never rebuilt (that threw its place away: back to 0:00)
+    // The drift correction keeps bringing it to the room (it falls behind between jumps, but never by much).
+    const room = (Date.now() - 1_000_000) / 1000;
+    expect(room - player.time).toBeLessThan(3.5);
+  });
+
+  it('a player that truly never moves is still rebuilt (the VS1 safety net stays)', async () => {
+    let stuck = 0;
+    fastEngine(() => stuck++);
+    player.isPaused = () => player.playCalls === 0;
+    player.stalled = true;
+    engine.receive(state());
+    await vi.advanceTimersByTimeAsync(1800);
+    engine.attach(player);
+    await run(9000);
+    expect(stuck).toBe(1);
+  });
+});
