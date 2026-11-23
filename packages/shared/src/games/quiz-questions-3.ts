@@ -1,4 +1,4 @@
-// Quiz questions, third bank (QZ2, 🎮 Game Studio 2, 15 Nov 2026): 587 more, written for Sidelit (no copied
+// Quiz questions, third bank (QZ2, 🎮 Game Studio 2, 15 Nov 2026): 587 more, written for Seatlit (no copied
 // question bank), English and Turkish equal. Three new categories (language, body, world), more hard questions in every
 // category, and typed-answer questions (`typed`: `a` lists the accepted answers, the first is shown at the reveal;
 // `matchTyped` forgives case, accents and one typo). Same rules as the other banks: settled facts, no film / series /

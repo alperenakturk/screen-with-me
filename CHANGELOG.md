@@ -1,6 +1,6 @@
 # Changelog
 
-What changed for people using Sidelit, newest first. The website and the extension share one version number (shown
+What changed for people using Seatlit, newest first. The website and the extension share one version number (shown
 in the site's footer and on the extension page). Every version that went live after its tests passed is tagged in
 this repository as `v<version>` (from 0.9.97.70 on).
 

@@ -5,7 +5,7 @@
 // anyway, Kim picks 🚫 Not me. Checks:
 //  - every copy has Alex and Sam and never Kim (no spot, no name), in each person's own design;
 //  - Alex's copy draws Sam's camera (a real remote frame) and Kim's copy draws both as avatars (Kim shows no cameras);
-//  - the 3 · 2 · 1 is the same moment for all, the keepsake is a 1920 × 1080 PNG saved as sidelit-<room>-<date>.png;
+//  - the 3 · 2 · 1 is the same moment for all, the keepsake is a 1920 × 1080 PNG saved as seatlit-<room>-<date>.png;
 //  - "↻ One more" by anyone starts take 2 for everyone; nothing scrolls; the host's "▶ Back to the video" ends it.
 //
 //   wrangler dev with the lab flag (CI), then: NODE_PATH=$(npm root -g) node scripts/harness/recap/photo.cjs [site] [shots dir]
@@ -128,7 +128,7 @@ const noScroll = (page) =>
   const name = download?.suggestedFilename() ?? '';
   const file = download ? await download.path() : null;
   const head = file ? fs.readFileSync(file).subarray(0, 8).toString('hex') : '';
-  check(/^sidelit-movie-night-\d{4}-\d{2}-\d{2}\.png$/.test(name) && head === '89504e470d0a1a0a', '⬇ Save photo gives a PNG named sidelit-<room>-<date>.png', { name, head });
+  check(/^seatlit-movie-night-\d{4}-\d{2}-\d{2}\.png$/.test(name) && head === '89504e470d0a1a0a', '⬇ Save photo gives a PNG named seatlit-<room>-<date>.png', { name, head });
   await alex.page.click('.rp-chip[data-design="scrapbook"]');
   check(!!(await until(async () => (await photo(alex.page))?.design === 'scrapbook')), 'a design chip redraws the same moment in another design');
   await shot(alex.page, 'done-alex-scrapbook');

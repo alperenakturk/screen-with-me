@@ -1,4 +1,4 @@
-// Quiz questions, fifth bank (QZ5, 21 Nov 2026): film and TV as a craft, an industry and a history. Written for Sidelit; English and Turkish equal.
+// Quiz questions, fifth bank (QZ5, 21 Nov 2026): film and TV as a craft, an industry and a history. Written for Seatlit; English and Turkish equal.
 import type { QuizEntry } from '../quiz-questions.ts';
 
 export const Q5_SCREEN: readonly QuizEntry[] = [

@@ -143,8 +143,8 @@ describe('recap photo rules', () => {
   it('names the file and stamps the date', () => {
     const at = new Date(2026, 10, 22, 21, 0).getTime();
     expect(dateStamp(at)).toBe('’26 11 22');
-    expect(photoFileName('Friday Film Club', at)).toBe('sidelit-friday-film-club-2026-11-22.png');
-    expect(photoFileName('Çılgın Gece!', at, 2)).toBe('sidelit-cilgin-gece-2026-11-22-2.png');
-    expect(photoFileName(null, at)).toBe('sidelit-movie-night-2026-11-22.png');
+    expect(photoFileName('Friday Film Club', at)).toBe('seatlit-friday-film-club-2026-11-22.png');
+    expect(photoFileName('Çılgın Gece!', at, 2)).toBe('seatlit-cilgin-gece-2026-11-22-2.png');
+    expect(photoFileName(null, at)).toBe('seatlit-movie-night-2026-11-22.png');
   });
 });

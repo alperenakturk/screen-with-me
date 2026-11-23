@@ -27,7 +27,7 @@ const assets = join(dist, 'assets');
 // Card KB1 (22 Nov 2026, the Planner's pick A: its own step): the room's one key router (ui/keys.ts, +0.86 kB) loads
 // with the room because it is heard before every other key listener; 149.3 kB with SHW1 and the radio; 149 → 150.
 // Card SET1 (22 Nov 2026): "YouTube search ready when the room opens" (sources.ts `ready`, keys.ts handing the focus
-// to a game) and the About row + lab hook of "Reset this browser's Sidelit data" (the reset itself is a lazy chunk):
+// to a game) and the About row + lab hook of "Reset this browser's Seatlit data" (the reset itself is a lazy chunk):
 // +0.4 kB, 150.0 kB; 150 → 151.
 // Card CAM5 (23 Nov 2026): the cameras' frame and fullscreen, the bar's ⋯ menu, click-to-hide, the camera coming back
 // after a page switch and their lab hooks (the free layout's code went, the pop-out window is a lazy chunk): +0.7 kB,

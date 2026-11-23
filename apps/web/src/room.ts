@@ -858,7 +858,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             </div>
           </div>
           <div class="settings-sec" data-sec="about" hidden>
-            <p class="settings-about"><b>Sidelit</b> <span id="settings-version" class="muted"></span></p>
+            <p class="settings-about"><b>Seatlit</b> <span id="settings-version" class="muted"></span></p>
             <p class="muted small" data-i18n="settings.about"></p>
             <ul class="settings-links">
               <li><a id="about-help" href="/help.html" target="_blank" rel="noopener" data-help-link data-i18n="help"></a></li>
@@ -1161,7 +1161,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     settingsDialog.close();
     openFeedbackDialog($('#about-feedback'));
   });
-  // Card SET1: "Reset this browser's Sidelit data" (a lazy chunk): ask, clear what this site keeps here, reload.
+  // Card SET1: "Reset this browser's Seatlit data" (a lazy chunk): ask, clear what this site keeps here, reload.
   const resetChunk = () => loadChunk(() => import('./ui/browser-reset.ts'));
   const resetButton = $<HTMLButtonElement>('#settings-reset');
   resetButton.addEventListener('click', () => void resetChunk().then((m) => m?.askAndReset(resetButton)));
@@ -1641,7 +1641,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // changes for the person; the page only notes it (tests, `/connection`).
     onTransport: (transport) => {
       document.documentElement.dataset.swmTransport = transport;
-      if (transport === 'http') console.info('[Sidelit] WebSocket did not open on this network: using the HTTP fallback');
+      if (transport === 'http') console.info('[Seatlit] WebSocket did not open on this network: using the HTTP fallback');
     },
   });
   const retryButton = el('button', { type: 'button', class: 'btn small-btn primary' }, `⟳ ${t('netHint.retry')}`);
@@ -1665,7 +1665,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   document.body.append(netHint);
   connection.connect();
 
-  // The Sidelit intro (card 6f) while the room gets ready; not again after a reload. Its own small chunk (loaded right
+  // The Seatlit intro (card 6f) while the room gets ready; not again after a reload. Its own small chunk (loaded right
   // after joining, it starts its sound with the picture), so the room page stays within its size budget.
   // Card R7: it starts with the room's first welcome, so someone who waited at the door (R12) sees it once let in
   // instead of it running out behind the waiting screen. The chunk is fetched now so it starts at once.
@@ -3280,7 +3280,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const seenShorts: string[] = [];
 
   voice.onSpeak((speak) => seats.speak(speak));
-  // Card GR1: a chunk that is gone after a deploy shows "Sidelit was updated · ↻ Refresh" (main.ts), never a reload.
+  // Card GR1: a chunk that is gone after a deploy shows "Seatlit was updated · ↻ Refresh" (main.ts), never a reload.
   debugHooks.register('app', () => ({
     commands: [
       {
@@ -4650,7 +4650,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   async function shareInvite(button: HTMLButtonElement, idleText: () => string, text: HTMLElement = button): Promise<void> {
     if (canShare) {
       try {
-        await navigator.share({ title: 'Sidelit', text: t('inviteShareText'), url: inviteUrl });
+        await navigator.share({ title: 'Seatlit', text: t('inviteShareText'), url: inviteUrl });
         return;
       } catch (error) {
         // Closed, or shared and then the phone came back here (Android reports that as an abort too): nothing else
@@ -4878,7 +4878,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     input.placeholder = t('roomNameExample');
     $('#room-host-line').hidden = !host;
     drawRoomTitle();
-    baseTitle = `${saved && name ? name : friendlyRoomName(roomId, lang())} · Sidelit`;
+    baseTitle = `${saved && name ? name : friendlyRoomName(roomId, lang())} · Seatlit`;
     drawTabTitle();
     // Ana sayfadaki "Kaydedilen odalar" listesi: sadece sunucudan ayarlar geldikten sonra (önce varsayılan ayarla
     // "kayıtlı değil" sanılıp liste siliniyordu; bağlantı hiç kurulmazsa oda listeden kayboluyordu) ve sadece değişince

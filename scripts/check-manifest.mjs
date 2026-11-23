@@ -25,7 +25,7 @@ for (const key of ['name', 'short_name', 'description']) {
   if (typeof m[key] !== 'string' || !m[key].trim()) fail(`${key} is missing`);
   else if (TURKISH.test(m[key])) fail(`${key} is not English: "${m[key]}"`);
 }
-if (m.name !== 'Sidelit') fail(`name is "${m.name}", not "Sidelit"`);
+if (m.name !== 'Seatlit') fail(`name is "${m.name}", not "Seatlit"`);
 for (const key of ['id', 'start_url', 'scope']) if (typeof m[key] !== 'string' || !m[key].startsWith('/')) fail(`${key} must be a path on our own site`);
 if (m.display !== 'standalone') fail('display must be "standalone"');
 if (!/^#[0-9a-f]{6}$/i.test(m.theme_color ?? '')) fail('theme_color is missing');

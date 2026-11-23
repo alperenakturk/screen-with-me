@@ -1,7 +1,7 @@
-<p align="center"><img src="docs/internal/design/github/banner-tr.svg" width="100%" alt="Sidelit: Ayrı ekranlar, aynı an."></p>
+<p align="center"><img src="docs/internal/design/github/banner-tr.svg" width="100%" alt="Seatlit: Ayrı ekranlar, aynı an."></p>
 
 <p align="center">
-  <a href="https://screen-with-me.swm-server.workers.dev"><b>Sidelit'i aç</b></a> ·
+  <a href="https://screen-with-me.swm-server.workers.dev"><b>Seatlit'i aç</b></a> ·
   <a href="https://screen-with-me.swm-server.workers.dev/extension.html">Eklentiyi kur</a> ·
   <a href="https://screen-with-me.swm-server.workers.dev/help.html?lang=tr">Yardım</a> ·
   <a href="README.md">🇬🇧 English</a>
@@ -15,7 +15,9 @@
   <img src="https://img.shields.io/badge/Cloudflare-Workers%20%2B%20Durable%20Objects-f38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers + Durable Objects">
 </p>
 
-Sidelit ile arkadaşlar aynı videoyu aynı saniyede, herkes kendi ekranında izler. Bir link at, herkes odada olsun.
+_Eski adıyla Sidelit ve ScreenWithMe._
+
+Seatlit ile arkadaşlar aynı videoyu aynı saniyede, herkes kendi ekranında izler. Bir link at, herkes odada olsun.
 Biri durdurur, sarar ya da hızı değiştirirse herkeste olur. Sohbet, ses, kameralar, emojiler, oyunlar ve ortak sıra
 videonun etrafında. Ücretsiz, hesap yok, reklam yok.
 
@@ -200,4 +202,4 @@ araçları) kendi lisanslarını korur: [third-party-notices.txt](apps/web/publi
 - DRM korumalı yayın servisleri henüz desteklenmiyor.
 - Eklenti henüz Chrome Web Store'da değil (elle kurulum, yaklaşık bir dakika).
 - Eklenti Chromium tabanlı masaüstü tarayıcılarda çalışır (Chrome, Edge, Brave, Opera, Vivaldi). Site Firefox ve Safari'de de açılır (YouTube ya da video dosyası olan odalar, sohbet, oyunlar, sesli sohbet); başka sitelerdeki sayfalar için eklentili bir masaüstü Chromium tarayıcı gerekir.
-- Sidelit hiçbir video içeriğini barındırmaz ya da aktarmaz; sadece herkesin kendi açtığı oynatıcıları eşitler.
+- Seatlit hiçbir video içeriğini barındırmaz ya da aktarmaz; sadece herkesin kendi açtığı oynatıcıları eşitler.

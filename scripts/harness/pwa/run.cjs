@@ -1,5 +1,5 @@
 // PWA1 (owner, 13 Nov 2026): the home-screen app. In real browsers:
-// - a link shared to Sidelit (the manifest's share target: `/?share_url=…&share_text=…`) opens a new room, and once I'm
+// - a link shared to Seatlit (the manifest's share target: `/?share_url=…&share_text=…`) opens a new room, and once I'm
 //   in it starts there; a share without a link stays on the home page with a clean address;
 // - the "Create room" shortcut (`/?new=1`) opens a new room;
 // - the screen wake lock is asked for while the room's video plays and let go on pause (the API is stubbed: headless

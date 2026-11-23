@@ -1,5 +1,5 @@
 // Quiz questions, eighth bank (card GC1, 22 Nov 2026): the Psychology topic, asked for by a friend of the owner.
-// Written for Sidelit by subagents to one spec (settled textbook facts, nothing contested, disorders only as neutral
+// Written for Seatlit by subagents to one spec (settled textbook facts, nothing contested, disorders only as neutral
 // definitions), each line naming the chapter of OpenStax "Psychology 2e" (Rice University, CC BY 4.0) that holds its
 // fact; reviewed line by line (facts, Turkish terms, duplicates against the earlier banks), see
 // docs/internal/design/games/quiz-content-trim.md. Ids continue after the seventh bank: only ever append.

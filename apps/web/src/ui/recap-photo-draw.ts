@@ -18,9 +18,9 @@ import {
  * (`fillText`) so they use the site's own fonts (an SVG image can't). Never reads the room theme.
  */
 
-export const TITLE = "'Sidelit Title', 'Bricolage Grotesque', system-ui, sans-serif";
-export const BODY = "'Sidelit Body', Figtree, system-ui, sans-serif";
-export const SERIF = "'Sidelit Poster Title', Fraunces, Georgia, serif";
+export const TITLE = "'Seatlit Title', 'Bricolage Grotesque', system-ui, sans-serif";
+export const BODY = "'Seatlit Body', Figtree, system-ui, sans-serif";
+export const SERIF = "'Seatlit Poster Title', Fraunces, Georgia, serif";
 const STAMP = "'Courier New', ui-monospace, monospace";
 
 /** What the picture says (already in the viewer's language). */
@@ -485,7 +485,7 @@ function lanterns(ctx: Ctx, spots: Spot[], faces: PhotoFace[]): { base: string; 
     text(c, bx + 22, by + 32, `${wd.date} · ${wd.together}`, { font: SERIF, italic: true, w: 500, size: 21, fill: '#fff3d6', max: bw - 40 });
     text(c, bx + 22, by + 60, wd.watched, { font: BODY, w: 600, size: 17, fill: '#ffe3c0', max: bw - 40 });
     stamp(c, wd, W - 40, H - 30, 30);
-    text(c, W - 196 + 64 * 0.6 + 9, H - 104 + 64 * 0.6 * 0.7, 'Sidelit', { font: TITLE, w: 800, size: 64 * 0.6 * 0.62, fill: '#fff3d6' });
+    text(c, W - 196 + 64 * 0.6 + 9, H - 104 + 64 * 0.6 * 0.7, 'Seatlit', { font: TITLE, w: 800, size: 64 * 0.6 * 0.62, fill: '#fff3d6' });
     spots.forEach((sp, i) => {
       const r = sp.size;
       const tY = sp.cy + r * 1.2 + r * 0.08 + r * 0.18;
@@ -602,9 +602,9 @@ function svgImage(body: string, w: number, h: number): Promise<HTMLImageElement>
 export async function loadFonts(): Promise<void> {
   if (!document.fonts?.load) return;
   await Promise.all([
-    document.fonts.load(`800 40px ${TITLE}`, 'Sidelit Ağ'),
-    document.fonts.load(`600 20px ${BODY}`, 'Sidelit Ağ'),
-    document.fonts.load(`italic 500 20px ${SERIF}`, 'Sidelit Ağ'),
+    document.fonts.load(`800 40px ${TITLE}`, 'Seatlit Ağ'),
+    document.fonts.load(`600 20px ${BODY}`, 'Seatlit Ağ'),
+    document.fonts.load(`italic 500 20px ${SERIF}`, 'Seatlit Ağ'),
   ]).catch(() => {});
 }
 

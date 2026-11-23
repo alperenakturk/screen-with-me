@@ -1,2 +1,2 @@
 - Every room now opens with YouTube search ready: the search source you pick (⠿) is no longer remembered, and on a computer the search box is ready to type in. On a phone no keyboard pops up.
-- Settings → About has "Reset this browser's Sidelit data": after a confirm it deletes everything Sidelit keeps in this browser (name, avatar, saved rooms, settings, game progress, and the extension's copy), then reloads fresh.
+- Settings → About has "Reset this browser's Seatlit data": after a confirm it deletes everything Seatlit keeps in this browser (name, avatar, saved rooms, settings, game progress, and the extension's copy), then reloads fresh.

@@ -1,6 +1,6 @@
 {
-  "name": "Sidelit",
-  "short_name": "Sidelit",
+  "name": "Seatlit",
+  "short_name": "Seatlit",
   "description": "Watch videos together with friends, perfectly in sync. Free, no account needed.",
   "id": "/",
   "start_url": "/?source=app",
@@ -18,8 +18,8 @@
     { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "/screenshots/home-phone.jpg", "sizes": "1080x1920", "type": "image/jpeg", "form_factor": "narrow", "label": "Sidelit on a phone: start a room and watch together" },
-    { "src": "/screenshots/home-wide.jpg", "sizes": "1920x1200", "type": "image/jpeg", "form_factor": "wide", "label": "Sidelit on a computer: start a room and watch together" }
+    { "src": "/screenshots/home-phone.jpg", "sizes": "1080x1920", "type": "image/jpeg", "form_factor": "narrow", "label": "Seatlit on a phone: start a room and watch together" },
+    { "src": "/screenshots/home-wide.jpg", "sizes": "1920x1200", "type": "image/jpeg", "form_factor": "wide", "label": "Seatlit on a computer: start a room and watch together" }
   ],
   "shortcuts": [
     {

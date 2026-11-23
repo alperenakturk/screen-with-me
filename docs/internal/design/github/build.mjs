@@ -42,11 +42,11 @@ const defs = (p) => `<defs>
 </defs>`;
 const stars = (w, h) => [[.06, .18, 1.6], [.32, .1, 1.1], [.46, .86, 1.3], [.58, .08, 1], [.93, .12, 1.4], [.97, .78, 1.1], [.04, .82, 1]]
   .map(([x, y, r]) => `<circle cx="${(x * w).toFixed(0)}" cy="${(y * h).toFixed(0)}" r="${r}" fill="#fff3d6" opacity=".5"/>`).join('');
-const word = (x, y, size) => `<text x="${x}" y="${y}" font-family="'SL Bricolage', ${SANS}" font-weight="800" font-size="${size}" letter-spacing="-0.02em" fill="#fff3d6">Sidelit</text>`;
+const word = (x, y, size) => `<text x="${x}" y="${y}" font-family="'SL Bricolage', ${SANS}" font-weight="800" font-size="${size}" letter-spacing="-0.02em" fill="#fff3d6">Seatlit</text>`;
 
 function banner(lang) {
   const t = TEXT[lang], p = `b${lang}-`, W = 1280, H = 400;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Sidelit: ${t.s1} ${t.s2}">${defs(p)}
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Seatlit: ${t.s1} ${t.s2}">${defs(p)}
 <rect width="${W}" height="${H}" rx="24" fill="url(#${p}bg)"/><rect width="${W}" height="${H}" rx="24" fill="url(#${p}glow)"/><rect width="${W}" height="${H}" rx="24" fill="url(#${p}vig)"/>${stars(W, H)}
 <image href="${LOGO}" x="72" y="74" width="84" height="84"/>
 ${word(176, 142, 76)}
