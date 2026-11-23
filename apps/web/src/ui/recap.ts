@@ -43,6 +43,9 @@ const TEXT = {
     asksMany: '🙋 {names} ask to see the recap',
     showAll: '✨ Show to everyone',
     notNow: 'Not now',
+    showRecap: '✨ Show the recap to everyone',
+    ask: '🙋 Ask the host for the recap',
+    asked: 'The host knows you want to see the recap 🙋',
   },
   tr: {
     title: 'Oturum özeti',
@@ -69,6 +72,9 @@ const TEXT = {
     asksMany: '🙋 {names} özeti görmek istiyor',
     showAll: '✨ Herkese göster',
     notNow: 'Şimdi değil',
+    showRecap: '✨ Özeti herkese göster',
+    ask: '🙋 Yöneticiden özeti iste',
+    asked: 'Yönetici özeti görmek istediğini biliyor 🙋',
   },
 };
 type Count = keyof (typeof TEXT)['en']['one'];
@@ -381,7 +387,37 @@ export interface StageOptions {
 export interface Stage {
   close(): void;
   refresh(): void;
-  state(): { scene: number; scenes: number; kind: string; paused: boolean; mine: boolean; music: boolean; level: number; sign: { bulbs: number; chasing: boolean; lines: string[] } | null };
+  state(): { scene: number; scenes: number; kind: string; paused: boolean; mine: boolean; music: boolean; level: number; sign: { bulbs: number; chasing: boolean; lines: string[] } | null; visible: boolean };
+}
+
+/** Card RC4: the stage is really on screen (its place in the room has a size; on the film page it is not a strip). */
+function onScreen(): boolean {
+  const r = document.querySelector('.rc-stage')?.getBoundingClientRect();
+  return !!r && r.width > 40 && r.height > 40;
+}
+
+/**
+ * Card RC4 (owner, 23 Nov 2026): the host's ✨ shows the recap to everyone; a guest's button asks the host (🙋). Labels
+ * the rail's and the Shorts rail's buttons; returns the hint a guest gets after asking.
+ */
+export function labelButtons(host: boolean): string {
+  const label = host ? tx().showRecap : tx().ask;
+  for (const b of document.querySelectorAll<HTMLElement>('#dock-recap, #shorts-recap')) {
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.textContent = b.id === 'dock-recap' ? [...label][0]! : label;
+  }
+  return tx().asked;
+}
+
+let watch = 0;
+/** Card RC4: while `live()`, `fix()` runs every second the stage is off screen (something hid the video's place). */
+export function watchStage(live: () => boolean, fix: () => void): void {
+  clearInterval(watch);
+  watch = window.setInterval(() => {
+    if (!live()) clearInterval(watch);
+    else if (!onScreen()) fix();
+  }, 1000);
 }
 
 let current: Stage | null = null;
@@ -561,7 +597,7 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
   const handle: Stage = {
     close,
     refresh: () => draw(),
-    state: () => ({ scene: sceneNow(), scenes: facts.length, kind: facts[Math.max(0, sceneNow())]!.kind, paused, mine: mine !== null, music: !music.muted, level: (RECAP_MUSIC_LEVEL * soundVolume()) / 100, sign: signState() }),
+    state: () => ({ scene: sceneNow(), scenes: facts.length, kind: facts[Math.max(0, sceneNow())]!.kind, paused, mine: mine !== null, music: !music.muted, level: (RECAP_MUSIC_LEVEL * soundVolume()) / 100, sign: signState(), visible: onScreen() }),
   };
   current = handle;
   box.classList.add('rc-on');

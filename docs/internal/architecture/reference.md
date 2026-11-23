@@ -2850,6 +2850,30 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   chord (an octave up, 12 ms attack, 2.6 s decay) past it, all under an 1.8 kHz low-pass. `recapCard`, `nudge` and
   their texts are deleted (unused since part 1). `state().sign` = `{ bulbs, chasing, lines }` (Test Lab
   `recap.state`); the harness checks the sign, the first sign's words, reduced motion and gain ≤ 0.025.
+  **Card RC4 (23 Nov 2026, owner's report: a friend on the film page never got the host's show, and guests could open
+  this session's recap alone):** only the host (acting host counts) starts the show: the server refuses a guest's
+  `recap-show` (lab too) and a guest's `{t:'recap'}` (this session alone) with `not_host`; nobody watches the current
+  session alone any more (the client no longer sends `recap`; the Profile list of earlier recaps still replays alone,
+  `playAlone`). Buttons (`renderRecap`, also on `members` and welcome; the labels come from the chunk,
+  `labelButtons(host)`, `TEXT` `showRecap` / `ask` / `asked`, to keep the room page's budget): host ✨ "Show the recap
+  to everyone", guest 🙋 "Ask the host for the recap" → `recap-ask` + a hint; before ready / once shown a hint
+  (`error.recap_not_ready` now says 2 h, `error.recap_shown`); Profile / ⋯ More / phone press `#recap-open` (the same
+  flow). Delivery to every view: the stage
+  lives in `.player-wrap`, so `keepRecapInView` makes that place visible: on the film page `leavePeek()` leaves "👁 Show
+  the page" / "🎯 Pick the video" (the room view was a 48 px strip there, the stage had no size: the owner's case) and
+  asks the extension out of the film's own fullscreen (`{type:'fullscreen', on:false}`); the Shorts view gives way
+  (`renderShorts`); `html.rc-showing` hides `#game-stage` (not `.in-tab`) in `recap.css` while it plays; a 1 s watch
+  re-checks while the show runs (`watchStage` in the chunk). On the film page the stage counts as a window in `reportLayout` (the
+  hole closes whole: no seam). Timing: the broadcast and welcome copies carry the server's `now` (`RecapShow.now`,
+  optional, `publicShow`); a client whose `ServerClock` is not synced yet plays from receipt time + that offset. End:
+  the alarm (`scheduleAlarm` adds `recapShowEnd`) ends a show a minute after its last scene for everyone
+  (`endRecapShow(SYSTEM.id, false)`: `recap-show` `show: null`, the video stays paused); `liveRecapShow` no longer
+  deletes it silently. Test Lab: `recap.state` adds `role` (`show` / `ask`), `visible` (the stage's `state().visible`), `peek`.
+  Harness `scripts/harness/recap/run.cjs` (CI `site`): guest 🙋 reaches the host, no show; the host's press reaches host + guest
+  + a late joiner whose clock is 7 min ahead (same scene, on screen). `scripts/harness/recap/shell.mjs` (real Chrome +
+  extension, local like the embed harness): Alex on the site, Sam on the film page, Robin in "Show the page"; all three
+  see the show, Robin's strip gives way, "Back to the video" ends it for all. e2e `recap.mjs`: guest `recap` refused,
+  guest lab show `not_host`, `show.now`.
 - **Rate the film (card FR1, 21 Nov 2026; `packages/shared/src/film-rate.ts`, site `ui/film-rate.ts` + `.css`, a lazy
   chunk):** "⭐ Rate the film" `#dock-rate` sits in the rail's first group and shows only on the film page (`isShell`)
   for the host (`renderRateButton`, on `members` and every `rate`). `{t:'rate-start'}` (host only, else `not_host`;

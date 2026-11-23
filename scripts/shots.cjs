@@ -222,6 +222,23 @@ const SCREENS = {
       },
     ]),
   ),
+  // Card RC4: ✨ on the host's rail once the recap is ready (Test Lab `recap.button` counts 2 h together); only the host
+  // shows it (a guest's button is 🙋 "Ask the host for the recap").
+  'recap-button': {
+    what: 'Card RC4: the room with a video after 2 hours together: the host\'s ✨ on the rail beside the video (tooltip "✨ Show the recap to everyone", a small gold dot), nothing over the video, nothing offering itself',
+    room: true,
+    after: async (p) => {
+      await searchTab(p);
+      await p.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
+      await p.click('#media-form button[value="load"]');
+      await wait(1500);
+      if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
+      await p.evaluate(() => window.__swmLab.run('recap.button'));
+      await p.waitForFunction(() => [...document.querySelectorAll('#dock-recap, #shorts-recap')].some((b) => !b.hidden), null, { timeout: 8000 }).catch(() => {});
+      await p.hover('#dock-recap').catch(() => {});
+      await wait(600);
+    },
+  },
   // Card FR1: "Rate the film" (Test Lab `film.rate`: on the film page the rail's ⭐ starts it): the first question
   // (half stars, 3.5 chosen), then the results card after the host answered and pressed "Show the results now".
   'rate-ask': {
@@ -487,7 +504,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/end-card/, ['end-card']],
   [/^apps\/web\/src\/ui\/(feed-window|feed-row|shorts-feed)/, ['feed-drawer', 'feed-window', 'feed-queue', 'shorts-feed']],
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],
-  [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary']],
+  [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary', 'recap-button']],
   [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-results']],
   [/^apps\/web\/src\/ui\/hand-sync/, ['hand-dialog', 'hand-remote', 'hand-paused']],
   [/^apps\/web\/src\/ui\/(search|sources|result-row|vimeo-results|podcasts)/, ['sources', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],

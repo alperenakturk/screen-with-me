@@ -147,11 +147,11 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'recap.show': {
     title: { en: 'Recap: show it to everyone now (lab server)', tr: 'Özet: şimdi herkese göster (test sunucusu)' },
-    help: { en: 'As the host, shows this session\'s recap to everyone in the video\'s place without waiting for 30 minutes together (only a local lab server allows that). A second show in the same session is refused, as for everyone.', tr: 'Yönetici olarak bu oturumun özetini, birlikte 30 dakika beklemeden videonun yerinde herkese gösterir (bunu yalnızca yerel test sunucusu izin verir). Aynı oturumda ikinci gösterim herkes için olduğu gibi reddedilir.' },
+    help: { en: 'As the host, shows this session\'s recap to everyone in the video\'s place without waiting for 2 hours together (only a local lab server allows that). A second show in the same session is refused, as for everyone.', tr: 'Yönetici olarak bu oturumun özetini, birlikte 2 saat beklemeden videonun yerinde herkese gösterir (bunu yalnızca yerel test sunucusu izin verir). Aynı oturumda ikinci gösterim herkes için olduğu gibi reddedilir.' },
   },
   'recap.state': {
     title: { en: 'Recap: status, ready, scene', tr: 'Özet: durum, hazır mı, sahne' },
-    help: { en: 'Writes this session\'s recap status into the log: minutes watched together, whether it was shown, whether ✨ is ready, the show running, which scene the stage is on and its marquee sign (bulbs, whether they chase, the three lines).', tr: 'Bu oturumun özet durumunu kayda yazar: birlikte izlenen dakikalar, gösterildi mi, ✨ hazır mı, açık gösteri, sahnenin hangi sahnede olduğu ve ışıklı tabelası (ampuller, yanıp akıyorlar mı, üç satır).' },
+    help: { en: 'Writes this session\'s recap status into the log: minutes watched together, whether it was shown, whether ✨ is ready and what it does for me (show or ask), the show running, whether its stage is really on screen, the strip on the film page, which scene the stage is on and its marquee sign (bulbs, whether they chase, the three lines).', tr: 'Bu oturumun özet durumunu kayda yazar: birlikte izlenen dakikalar, gösterildi mi, ✨ hazır mı ve benim için ne yapar (göster ya da sor), açık gösteri, sahnesi gerçekten ekranda mı, film sayfasının şeridi, sahnenin hangi sahnede olduğu ve ışıklı tabelası (ampuller, yanıp akıyorlar mı, üç satır).' },
   },
   'shorts.tidy': {
     title: { en: 'Shorts view: rail groups, labels, pill, overlaps', tr: 'Shorts görünümü: ray grupları, etiketler, şerit, çakışmalar' },
