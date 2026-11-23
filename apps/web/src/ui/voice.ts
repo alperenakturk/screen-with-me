@@ -79,8 +79,8 @@ export interface VoiceRoom {
   onCams?: (cams: Map<string, MediaStream>) => void;
   /** VC4: a grey chat line everyone should read (shown even while room activity lines are hidden). */
   note?: (text: () => string) => void;
-  /** CAM5: is a video playing for me (cameras that come on start in the frame only when none is)? */
-  videoPlaying?: () => boolean;
+  /** CAM8: does my frame hold a video, a game or a stream (cameras that come on then open in a free window)? */
+  frameBusy?: () => boolean;
 }
 
 export function createVoice(root: HTMLElement, send: (message: ClientMessage) => void, myId: () => string | null, roomId: string, isShell: boolean, room: VoiceRoom, Ext: typeof ExtVoice | null = null) {
@@ -233,7 +233,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     frame: camFrame(),
     // Nor in the Shorts view (free frames only there, the frame slot model's exception).
     canFrame: () => !isShell && !isPhoneLayout() && !document.documentElement.classList.contains('shorts-view'),
-    videoPlaying: () => room.videoPlaying?.() ?? false,
+    frameBusy: () => room.frameBusy?.() ?? false,
     // CAM6: out of the frame, the window keeps clear of "Join in" (room.ts's `#frame-join-btn`).
     avoid: () => document.getElementById('frame-join-btn'),
   });
@@ -581,6 +581,26 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
             en: `${out.layout}: ${now.window}, ${pct} % camera, rows ${now.rows.join(' + ') || '-'}`,
             tr: `${out.layout}: ${now.window}, %${pct} kamera, satırlar ${now.rows.join(' + ') || '-'}`,
           };
+        },
+      },
+      {
+        // CAM8: `cam.arrive [1–8|off]`: drawn cameras come on as if someone turned a camera on; reports where they went
+        // (the frame when it is empty, else a free window) and whether the window covers the video or the rail.
+        id: 'cam.arrive',
+        tab: 'video',
+        available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),
+        run: async (arg?: string) => {
+          const word = arg?.trim().toLowerCase() ?? '';
+          if (word === 'off') {
+            camWindow.labGrid(0, renderCams);
+            return { en: 'drawn cameras removed', tr: 'çizilmiş kameralar kaldırıldı' };
+          }
+          const n = Math.round(Number(word || 2));
+          if (!Number.isFinite(n) || n < 1 || n > 8) throw labFail({ en: 'use: [1–8] or off', tr: 'kullanım: [1–8] ya da off' });
+          const out = await camWindow.labArrive(n, renderCams);
+          const en = out.at === 'frame' ? 'in the frame' : `free window ${out.window}, ${out.covers ? 'COVERS the video' : 'beside the video'}`;
+          const tr = out.at === 'frame' ? 'çerçevede' : `ayrı pencere ${out.window}, ${out.covers ? 'videonun ÜSTÜNDE' : 'videonun yanında'}`;
+          return { en: `${en} ${JSON.stringify(out)}`, tr: `${tr} ${JSON.stringify(out)}` };
         },
       },
       {

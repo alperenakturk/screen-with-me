@@ -1,0 +1,1 @@
+- Turning your camera on while a video or a game is in the video's place no longer takes it over: the cameras open in their own window beside the video, and your video keeps playing. In an empty room they still fill the video's place, and the 🖼 button still puts them there by hand.
