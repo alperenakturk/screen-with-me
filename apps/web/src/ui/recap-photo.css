@@ -89,6 +89,7 @@
   display: grid;
   gap: 4px;
   justify-items: center;
+  align-content: center;
   padding: 3px 3px 5px;
   border: 2px solid #2c3170;
   border-radius: 8px;
