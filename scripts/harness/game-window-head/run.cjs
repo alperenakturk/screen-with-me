@@ -502,7 +502,7 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     await openGame(page, 'snack');
     const s = await phoneGames(page);
     check(s.tab === 'games' && s.inTab && s.fit.inPanel, 'phone PH2: Snack Bar plays inside the Games tab', s);
-    check(await visible(page, '.ph-tabs'), 'phone PH2: the tab bar stays at the bottom');
+    check(!(await visible(page, '.ph-tabs')), 'phone PH5b: the game takes the whole screen (no tab bar)');
     check(!(await page.$('#game-stage .game-full')), 'phone: no ⛶');
     await page.evaluate(() => document.querySelector('#game-stage .game-minimize').click());
     check(!!(await until(() => visible(page, '#game-menu'), 3000)), 'phone PH2: a side game’s ✕ closes it and the hall shows in the Games tab');
@@ -616,9 +616,10 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     check(!errors.length, '1366 QA2: no page errors', errors.slice(0, 2));
     await ctx.close();
   }
-  // PH2: a phone with a table and a video: the table plays in the Games tab under the video (paused, with the note), its
-  // head one row (name, ?, 🎙, ⋯) with Leave / Close in ⋯; another tab keeps it running with a dot on 🎮. PH4: turned
-  // sideways, the "Turn your phone upright" note covers it; upright again, the table is as it was.
+  // PH2 + PH5b: a phone with a table and a video: the table plays in the Games tab on the whole screen (my video
+  // unloaded), its head one row (name, ?, 💬, 🎙, ⋯) with Leave / Close in ⋯ (leaving and "join in?": the
+  // phone-games-tab harness). PH4: turned sideways, the "Turn your phone upright" note covers it; upright again, the
+  // table is as it was.
   for (const [L, device] of [['phone', 'iPhone 13']]) {
     const ctx = await browser.newContext({ ...devices[device] });
     await ctx.addInitScript(() => {
@@ -662,40 +663,21 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     check(h.more && !h.leave && !h.back, `${L} PH2: ⋯ instead of Leave / Close, no ✕ on a table`, h);
     const s = await phoneGames(page);
     check(s.tab === 'games' && s.inTab && s.fit.inPanel, `${L} PH2: the table plays inside the Games tab`, s);
-    const where = await page.evaluate(() => {
-      const v = document.querySelector('.player-wrap').getBoundingClientRect();
-      const g = document.getElementById('game-stage').getBoundingClientRect();
-      const tabs = document.querySelector('.ph-tabs').getBoundingClientRect();
-      return { videoAbove: v.bottom <= g.top + 1 && v.height > 20, tabsBelow: tabs.top >= g.bottom - 1, paused: !!document.querySelector('#theater video')?.paused };
-    });
-    check(where.videoAbove && where.tabsBelow, `${L} PH2: the video stays above the game, the tabs below it`, where);
-    check(where.paused, `${L} PH2: the table paused the video`, where);
-    // 0.9.97.135: the "Video paused for the game" note shows under the game's head, never over the video strip.
-    const note = await page.evaluate(() => {
-      const n = [...document.querySelectorAll('.hint-bubble')].pop()?.getBoundingClientRect();
-      const v = document.querySelector('.player-wrap').getBoundingClientRect();
-      const h = document.querySelector('#game-stage .game-stage-head').getBoundingClientRect();
-      return n ? { top: Math.round(n.top), video: Math.round(v.bottom), head: Math.round(h.bottom) } : null;
-    });
-    check(!note || (note.top >= note.video && note.top >= note.head - 1), `${L} 135: the paused note sits under the game's head, not over the video`, note);
-    // GP1 (first look): in the Games tab the note is the head's title line for a moment, so it covers none of the game.
-    const inHead = await page.evaluate(() => window.__noteInHead === true);
-    // (Here the phone's video often hasn't started, so there may be nothing to pause and no note at all.)
-    check(!note, `${L} GP1: no note floats over the game (when the table pauses the video it says so in the head's title line${inHead ? ', seen' : ''})`, { inHead, note });
+    // PH5b (replaces PH2's "video above, tabs below, paused"): the table takes my frame: my video is unloaded (the
+    // others keep watching, nothing is paused), neither the video nor the tabs show, and no note floats over the game.
+    const where = await page.evaluate(() => ({
+      frame: document.documentElement.dataset.frame,
+      video: !!document.querySelector('#theater')?.getClientRects().length,
+      tabs: !!document.querySelector('.ph-tabs')?.getClientRects().length,
+      note: !![...document.querySelectorAll('.hint-bubble')].pop(),
+    }));
+    check(where.frame === 'game' && !where.video && !where.tabs && !where.note, `${L} PH5b: the table takes the whole screen and my frame`, where);
     await page.evaluate(() => window.__swmLab.run('gameWindow.more'));
     await wait(300);
     const menu = await page.evaluate(() => [...document.querySelectorAll('.game-more-pop:not([hidden]) button')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => b.textContent.trim()));
     check(menu.length >= 1 && menu.every((t) => t.length > 3), `${L} PH2: ⋯ opens Leave / Close with their words`, menu);
     await page.keyboard.press('Escape');
     if (L === 'phone') {
-      await page.click('#ph-tab-room');
-      await wait(400);
-      const away = await phoneGames(page);
-      check(away.tab === 'room' && away.game === 'xox' && away.waiting, 'phone PH2: on another tab the table keeps running with a dot on 🎮', away);
-      await page.click('#ph-tab-games');
-      await wait(400);
-      const back = await phoneGames(page);
-      check(back.tab === 'games' && back.shown && !(await visible(page, '#game-menu')), 'phone PH2: back on 🎮 the table shows again (not the hall)', back);
       // PH4: turned sideways with the table open, the "Turn your phone upright" note covers it; the table stays in the tab.
       await page.setViewportSize({ width: 664, height: 390 });
       await wait(800);

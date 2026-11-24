@@ -32,6 +32,8 @@ const SIZES = {
   phone: devices['iPhone 13'],
   'tablet-land': { viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   'phone-land': devices['iPhone 13 landscape'],
+  // Card PH5a: a small Android phone (360 px wide).
+  'phone-small': devices['Galaxy S5'],
 };
 // Themes by id (themes.ts): gece = Night (the shots' usual one; a new visitor gets acikhava = Drive-In, card UI4), matinee = Matinee, sinema / lokum … = scene themes.
 const THEMES = flag('themes', 'gece').split(',');
@@ -115,7 +117,7 @@ const SCREENS = {
   'frame-join': { what: 'After "Close the video" (only for me): the video\'s place says "The room is watching … Join in?" with a Join in button', room: true, video: true, lab: 'frame.close', after: () => wait(500), keepLab: false },
   // Card CAM8: cameras that come on while a video plays open in a free window beside the video (not over it or the rail).
   'camera-arrive': { what: 'Card CAM8: a video plays, then 2 drawn cameras come on: they open in their own window beside the video (over the side panel or below it), never over the picture or the rail; the video keeps playing', room: true, video: true, sizes: ['laptop', 'desktop', 'tablet'], lab: 'cam.arrive', after: () => wait(800), keepLab: false },
-  'frame-game': { what: 'A table (Classics) in the video\'s place: on a computer my video is unloaded under it (others keep watching) and its head has ⤢ Bigger (mouse only) and 🪟 Frame; a phone keeps its own layout (the video as a small preview in the head)', room: true, video: true, lab: 'games.open.classics', after: () => wait(1500), keepLab: false },
+  'frame-game': { what: 'A table (Classics) in the video\'s place: on a computer my video is unloaded under it (others keep watching) and its head has ⤢ Bigger (mouse only) and 🪟 Frame; on a phone (PH5b) the table takes the whole screen: no video, no tabs, 💬 and 🎙 in its head', room: true, video: true, lab: 'games.open.classics', after: () => wait(1500), keepLab: false },
   // Card AP1: the browser refused to play with sound, so the video runs muted and offers it in one tap. The Test Lab's
   // pretend rule stands in for the browser (`player.autoplay refuse-sound`, which takes an argument, hence `after`).
   'sound-pill': {

@@ -48,10 +48,22 @@ const check = (ok, label, extra = '') => {
     check(opened, `${label} ${lang}: a Short opens the Shorts view`);
     const name = label === 'computer' ? label : `${label}-${lang}`;
     for (let round = 1; round <= 3; round++) {
-      // A phone leaves through ⋯ → ↩ Room view; a computer has the button in the Shorts bar.
+      // PH5 (owner, 24 Nov 2026): a phone leaves through ↩ "Room", the last cell of its Shorts bar, in plain sight (it
+      // left the ⋯ sheet); a computer has the button in the Shorts bar.
       if (label === 'phone') {
-        await page.click('#ph-shorts-more');
-        await page.click(`.ph-sheet .ph-row:has-text("${lang === 'tr' ? 'Oda görünümü' : 'Room view'}")`);
+        // The Shorts view slides in: look once the button takes a tap at its middle (at most 5 s).
+        await page.waitForFunction(() => {
+          const b = document.querySelector('.ph-shorts-bar #ph-shorts-room');
+          const r = b?.getBoundingClientRect();
+          return !!r && r.width > 0 && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        }, null, { timeout: 5000 }).catch(() => {});
+        const exit = await page.evaluate(() => {
+          const b = document.querySelector('.ph-shorts-bar #ph-shorts-room');
+          const r = b?.getBoundingClientRect();
+          return r ? { w: Math.round(r.width), h: Math.round(r.height), inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, onTop: b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)), caption: b.parentElement?.textContent.trim() } : null;
+        });
+        check(!!exit && exit.inView && exit.onTop && exit.w >= 40 && exit.h >= 40 && /Room|Oda/.test(exit.caption), `${label} ${lang} round ${round}: ↩ Room is in the Shorts bar, whole and on top`, JSON.stringify(exit));
+        await page.click('#ph-shorts-room');
       } else await page.click('#shorts-exit');
       await page.waitForFunction(() => !document.documentElement.classList.contains('shorts-view'), null, { timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(500);
@@ -71,7 +83,7 @@ const check = (ok, label, extra = '') => {
       }, sel);
       if (round === 1) await page.screenshot({ path: `${OUT}/shorts-back-${name}.png` });
       const word = lang === 'tr' ? /Shorts görünümü/ : /Shorts view/;
-      check(!(await inShorts()) && !!back && word.test(back.text) && back.onTop && back.inView && back.h >= (label === 'phone' ? 44 : 24), `${label} ${lang} round ${round}: after "↩ Room view" a clear "📱 Shorts view" is there`, JSON.stringify(back));
+      check(!(await inShorts()) && !!back && word.test(back.text) && back.onTop && back.inView && back.h >= (label === 'phone' ? 44 : 24), `${label} ${lang} round ${round}: after "↩ Room" a clear "📱 Shorts view" is there`, JSON.stringify(back));
       if (round === 1) {
         const lab = await page.evaluate(async () => (await window.__swmLab.run('shorts.state')).text);
         check(/"view":"room"/.test(lab) && /"wayBack":true/.test(lab), `${label} ${lang}: shorts.state says the room view with the way back offered`, lab);

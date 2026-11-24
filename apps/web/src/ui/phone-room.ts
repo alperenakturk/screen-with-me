@@ -35,6 +35,10 @@ export interface PhoneRoomDeps {
 
 /** The settings categories the Me tab holds (the phone essentials). */
 const ME_SECTIONS = ['me', 'room', 'sound', 'about'];
+/** PH5c: the most camera tiles the phone's row shows (the last place goes to "+k" when there are more). */
+const CAM_ROW_MAX = 3;
+/** PH5e: the most tiles the big grid in an empty frame shows. */
+const CAM_BIG_MAX = 6;
 type Borrowed = { node: Element; parent: Node; next: Node | null };
 type Tab = 'room' | 'search' | 'games' | 'me';
 const TABS: [Tab, string, I18nKey][] = [
@@ -443,6 +447,8 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
 
   // ---- Cameras in the faces strip (7A) and big in the person sheet ----
   let cams = new Map<string, MediaStream>();
+  /** Test Lab `phone.cams draw N`: drawn cameras kept beside the real ones. */
+  let labCams = new Map<string, MediaStream>();
   const videos = new Map<string, HTMLVideoElement>();
   function camVideo(id: string, stream: MediaStream): HTMLVideoElement {
     let video = videos.get(id);
@@ -457,8 +463,29 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   }
   // A simple row of cameras under the faces strip (owner, 0.9.92.6: one picture per person, the face stays a face;
   // no free camera windows on a phone). A tap opens that person's sheet with the camera big.
+  // PH5c (owner, 24 Nov 2026: "half of a camera shows"): the row never scrolls and never cuts a picture: at most
+  // `CAM_ROW_MAX` whole tiles share its width (the others first, mine last), the rest is one "+k" chip that opens People.
+  // While a game takes the screen (PH5b) the row sits at the top of the Games panel, smaller (`ph-cams-top`).
   const camRow = el('div', { class: 'ph-cams', hidden: '' });
+  const camMore = el('button', { type: 'button', class: 'ph-cam-more' }) as HTMLButtonElement;
+  camMore.addEventListener('click', () => openPeople());
   $('.together-strip')?.after(camRow);
+  /**
+   * Where the row sits: PH5e (owner, 24 Nov 2026) with nothing in my frame (no video, no game) the cameras fill the
+   * video's place as a grid of big tiles (`ph-cams-big`, like a computer's empty frame); a game on the whole screen puts
+   * them on top of it (`ph-cams-top`); otherwise the fixed row under the faces. Returns the most tiles that mode shows.
+   */
+  function seat(): number {
+    const playing = html.classList.contains('ph-game-tab');
+    const big = !playing && cams.size > 0 && !roomBox?.classList.contains('has-item');
+    camRow.classList.toggle('ph-cams-big', big);
+    camRow.classList.toggle('ph-cams-top', playing);
+    if (big) $('.player-wrap')?.append(camRow);
+    else if (playing) panels.get('games')?.prepend(camRow);
+    else if (camRow.previousElementSibling !== $('.together-strip')) $('.together-strip')?.after(camRow);
+    return big ? CAM_BIG_MAX : CAM_ROW_MAX;
+  }
+  if (roomBox) new MutationObserver(() => placeCams()).observe(roomBox, { attributes: true, attributeFilter: ['class'] });
   function placeCams(): void {
     const on = html.classList.contains('ph-room');
     for (const [id, video] of videos) {
@@ -472,9 +499,23 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     }
     camRow.hidden = !on || cams.size === 0;
     if (!on) return;
-    for (const [id, stream] of cams) {
+    const max = seat();
+    const me = deps.myId();
+    const order = [...cams.keys()].sort((a, b) => Number(a === me) - Number(b === me));
+    const shown = order.length > max ? order.slice(0, max - 1) : order;
+    // The big grid: 1 column for one camera, 2 up to four, 3 after.
+    const cells = shown.length + (order.length > shown.length ? 1 : 0);
+    camRow.style.setProperty('--ph-cam-cols', String(cells <= 1 ? 1 : cells <= 4 ? 2 : 3));
+    for (const id of order) {
+      const stream = cams.get(id)!;
       const video = camVideo(id, stream);
       let tile = video.closest<HTMLElement>('.ph-cam');
+      if (!shown.includes(id)) {
+        // Not on screen: no tile (the picture keeps its element for when it comes back into the row).
+        tile?.remove();
+        video.remove();
+        continue;
+      }
       if (!tile) {
         tile = el('button', { type: 'button', class: 'ph-cam' }, video, el('span', { class: 'ph-cam-name' }));
         tile.addEventListener('click', () => {
@@ -485,15 +526,22 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
           toPerson = false;
         });
       }
-      if (tile.parentElement !== camRow) camRow.append(tile);
+      tile.dataset.voiceId = id;
+      camRow.append(tile);
       const person = root.querySelector<HTMLElement>(`#voice-people .voice-face[data-voice-id="${CSS.escape(id)}"]`)?.closest<HTMLElement>('.together-person');
-      const name = id === deps.myId() ? t('voice.me') : (person?.title.split(' · ')[0] ?? '');
+      const name = id === me ? t('voice.me') : (person?.title.split(' · ')[0] ?? '');
       tile.querySelector('.ph-cam-name')!.textContent = name;
       // CAM1: replayed when paused, "waiting for the picture…" / "camera changing…" over it when it shows nothing.
       watchCamVideo(video, tile, name || id.slice(0, 4), () => switchNote(id));
       tile.setAttribute('aria-label', name);
       if (video.paused) void video.play().catch(() => {});
     }
+    const rest = order.length - shown.length;
+    camMore.hidden = rest === 0;
+    camMore.textContent = `+${rest}`;
+    camMore.setAttribute('aria-label', t('phone.camsMore', { n: String(rest) }));
+    if (rest) camRow.append(camMore);
+    else camMore.remove();
   }
   const people = $('#voice-people');
   // The voice card redraws the faces on every change: put the pictures back each time.
@@ -569,6 +617,9 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   };
   if (railFeed) new MutationObserver(mirrorFeed).observe(railFeed, { attributes: true, attributeFilter: ['aria-pressed'] });
   mirrorFeed();
+  // PH5 (owner, 24 Nov 2026): ↩ back to the room view sits last in the bar, in plain sight (it left the ⋯ sheet); the
+  // left end can be under the Shorts notes (`.yt-notices-shorts`, bottom left).
+  const roomViewButton = barButton('↩', t('shorts.roomView'), () => $<HTMLButtonElement>('#shorts-exit')?.click(), 'ph-shorts-room');
   shortsBar.append(
     faces,
     toast,
@@ -577,6 +628,7 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     cell(feedButton, t('shorts.feed')),
     el('span', { class: 'ph-nav' }, cell(barButton('▲', t('shorts.prev'), () => $<HTMLButtonElement>('#shorts-prev')?.click(), 'ph-shorts-prev'), count), cell(barButton('▼', t('shorts.next'), () => $<HTMLButtonElement>('#shorts-next')?.click(), 'ph-shorts-next'), '')),
     cell(barButton('⋯', t('phone.more'), () => openShortsMore(), 'ph-shorts-more'), t('shorts.moreLabel')),
+    cell(roomViewButton, t('phone.tab.room')),
   );
   const seatsL = $('#seats-l');
   const seatsR = $('#seats-r');
@@ -638,7 +690,6 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     const inviteRow = row('🔗', t('phone.more.invite'), () => invite($('#ph-shorts-more')!));
     rows.push(
       row('＋', t('shorts.add'), press('#shorts-add')),
-      row('🎮', t('tool.game'), press('#shorts-game')),
       // Card RC1: the session recap (✨ on the computer's rail).
       row('✨', t('recap.title'), press('#recap-open')),
       inviteRow,
@@ -646,7 +697,6 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
         closeSheet();
         deps.openSettings();
       }),
-      row('↩', t('shorts.roomView'), press('#shorts-exit')),
       ...labRow(),
     );
     openSheet({ name: 'shorts-more', nodes: rows });
@@ -706,37 +756,38 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
       closeSheet();
       setTab('games');
     }
-    // The game closed or was put away on the Games tab: the hall shows there again.
-    if (gone && tab === 'games' && $('#game-menu')?.hidden) requestAnimationFrame(() => gamesButton.click());
+    // PH5c / PH5e: the cameras move with the game (on top of it while it takes the screen, back after).
+    if (opened || gone) placeCams();
+    // PH5b: the game closed or was put away. While the room plays something the Room tab shows "The room is watching X
+    // — join in?" (the game had my frame); otherwise the hall shows on the Games tab again.
+    if (gone && tab === 'games') {
+      if (roomBox?.classList.contains('has-item')) setTab('room');
+      else if ($('#game-menu')?.hidden) requestAnimationFrame(() => gamesButton.click());
+    }
     syncGamesDot();
     const head = document.querySelector('#game-stage .game-stage-head');
+    if ((now || nowTab) && head) head.querySelector('.game-hub-open')?.before(gameChat);
+    else if (!now && !nowTab) gameChat.remove();
     if (!stripVoice || !stripVoiceHome) return;
     if ((now || nowTab) && head) head.querySelector('.game-hub-open')?.before(stripVoice);
     else if (!now && !nowTab && stripVoice.parentElement !== stripVoiceHome.parent) stripVoiceHome.parent.insertBefore(stripVoice, stripVoiceHome.next);
   }).observe(html, { attributes: true, attributeFilter: ['class'] });
   $('#theater')?.addEventListener('click', (event) => {
-    // PH2: the video is a strip over a game in the Games tab (room.css): a tap on it goes back to the full video.
-    if (inTabGame && tab === 'games') {
-      event.preventDefault();
-      event.stopPropagation();
-      setTab('room');
-      return;
-    }
     if (!inGame) return;
     event.preventDefault();
     event.stopPropagation();
     gameMinimize()?.click();
   }, true);
-  // 0.9.97.135 (B2 on .132): the strip may be covered by the player's own controls (YouTube's we may not cover), so a
-  // thin bar under it, never over the player, also goes back to the full video.
-  const stripBack = el(
-    'button',
-    { type: 'button', class: 'ph-strip-back' },
-    el('span', { 'aria-hidden': 'true' }, '▶ '),
-    el('span', { 'data-i18n': 'game.minimize' }, t('game.minimize')),
-  ) as HTMLButtonElement;
-  stripBack.addEventListener('click', () => setTab('room'));
-  panels.get('games')?.prepend(stripBack);
+  // PH5b: the video no longer shows above a phone game (the game has my frame), so the PH2 strip and its "▶ Back to
+  // video" bar are gone; 💬 in the game's head opens the chat sheet (with its message box), 🎙 sits beside it.
+  const gameChat = el('button', { type: 'button', class: 'icon-btn ph-game-chat', id: 'ph-game-chat' }, '💬') as HTMLButtonElement;
+  const gameChatLabel = () => {
+    gameChat.title = t('phone.gameChat');
+    gameChat.setAttribute('aria-label', gameChat.title);
+  };
+  gameChatLabel();
+  addEventListener('langchange', gameChatLabel);
+  gameChat.addEventListener('click', () => openShortsChat());
   // A minimized table puts a dot on the Games tab, which brings it back; so does a game left running in the Games tab
   // while another tab shows (PH2).
   const gameButton = $<HTMLButtonElement>('#game-btn');
@@ -746,33 +797,9 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   }
 
   // ---- Fullscreen on a phone (0.9.92.6, owner; PH1: ⛶ Watch fullscreen is in the sideways column) ----
-  // Sideways in fullscreen, 💬 opens and closes a side panel (the faces, cameras, chat and the message box): open, the
-  // video and the panel share the screen; closed, the video fills it. Its nodes are the room's own, borrowed and put
-  // back (the browser's fullscreen only shows the theater, so they move into it).
+  // PH5 (owner, 24 Nov 2026): the sideways-fullscreen 💬 side panel is gone; 💬 there is the dock's own quick chat.
   const theaterEl = $('#theater');
-  const side = el('aside', { class: 'ph-fs-side', hidden: '' });
-  theaterEl?.append(side);
-  let sideBorrowed: Borrowed[] = [];
   const inFs = () => !!theaterEl && (document.fullscreenElement === theaterEl || theaterEl.classList.contains('fake-fs'));
-  const sideOpen = () => !side.hidden;
-  function setSide(open: boolean): void {
-    if (!theaterEl || open === sideOpen()) return;
-    if (open) {
-      const nodes = ['.together-strip', '.ph-cams', '[data-panel="chat"]', '#chat-form'].map((sel) => $(sel)).filter((n): n is HTMLElement => !!n);
-      sideBorrowed = nodes.map((node) => ({ node, parent: node.parentNode!, next: node.nextSibling }));
-      side.append(...nodes);
-    } else {
-      for (const { node, parent, next } of sideBorrowed.reverse()) parent.insertBefore(node, next && next.parentNode === parent ? next : null);
-      sideBorrowed = [];
-    }
-    side.hidden = !open;
-    theaterEl.classList.toggle('ph-side-open', open);
-    $('#dock-chat')?.classList.toggle('on', open);
-    if (open) {
-      const list = $('#chat-list');
-      if (list) list.scrollTop = list.scrollHeight;
-    }
-  }
   // Sideways without fullscreen (0.9.92.8, owner: "use it upright, or sideways in fullscreen; nothing by itself"): the
   // video big on the left, and on the right only one big ⛶ (the browser's fullscreen, which also locks the phone
   // sideways) or "hold the phone upright". No chat, faces or camera boxes there.
@@ -807,22 +834,6 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   if (playerError) new MutationObserver(drawTurn).observe(playerError, { attributes: true, attributeFilter: ['hidden'] });
   addEventListener('langchange', drawTurn);
   drawTurn();
-  $('#dock-chat')?.addEventListener(
-    'click',
-    (event) => {
-      if (!html.classList.contains('phone') || !html.classList.contains('sideways') || !inFs()) return;
-      event.stopImmediatePropagation();
-      setSide(!sideOpen());
-    },
-    true,
-  );
-  const closeSideOutsideFs = () => {
-    if (sideOpen() && (!inFs() || !html.classList.contains('sideways'))) setSide(false);
-  };
-  if (theaterEl) new MutationObserver(closeSideOutsideFs).observe(theaterEl, { attributes: true, attributeFilter: ['class'] });
-  document.addEventListener('fullscreenchange', closeSideOutsideFs);
-  new MutationObserver(closeSideOutsideFs).observe(html, { attributes: true, attributeFilter: ['class'] });
-
   onPhoneLayout(decide);
   new MutationObserver(decide).observe(html, { attributes: true, attributeFilter: ['class'] });
   decide();
@@ -849,32 +860,80 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
       tab: 'screen',
       available: () => html.classList.contains('ph-room') || { en: 'not the phone room', tr: 'telefon odası değil' },
       run: () => JSON.stringify(phoneState()),
-    }, {
-      // Card PH3: the Games tab's strip: the page never scrolls, the empty room's two buttons are whole inside the strip,
-      // above "Back to video".
-      id: 'phoneRoom.gamesTab',
+    }],
+    status: () => html.classList.contains('ph-room') ? [[{ en: 'Phone tab', tr: 'Telefon sekmesi' }, tab]] : [],
+  }));
+  // PH5b + PH5c: a game on the whole screen (no video, no tabs, 💬 and 🎙 in its head) and the fixed camera row.
+  const shown = (node: Element | null) => !!node && node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
+  const pageScrolls = () => document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth + 1;
+  // Its own group name: `phone` is ui/turn-note.ts' (a second register under one name replaces the first).
+  debugHooks.register('phoneSimple', () => ({
+    commands: [{
+      id: 'phone.game',
       tab: 'screen',
-      available: () => html.classList.contains('ph-game-tab') || { en: 'open a game in the Games tab first', tr: 'önce Oyunlar sekmesinde bir oyun aç' },
+      available: () => html.classList.contains('ph-room') || { en: 'not the phone room', tr: 'telefon odası değil' },
       run: () => {
-        const strip = document.querySelector<HTMLElement>('.room .player-wrap')?.getBoundingClientRect();
-        const back = document.querySelector<HTMLElement>('.ph-strip-back')?.getBoundingClientRect();
-        const buttons = [...document.querySelectorAll<HTMLElement>('.room .ph-empty-actions .btn')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
-        const title = document.querySelector<HTMLElement>('.room .empty h2')?.getBoundingClientRect();
+        const stage = document.querySelector<HTMLElement>('#game-stage');
+        const s = stage?.getBoundingClientRect();
         return JSON.stringify({
-          pageScrolls: document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth + 1,
-          emptyButtons: buttons.length,
-          buttonsWhole: !!strip && buttons.every((r) => r.top >= strip.top - 0.5 && r.bottom <= strip.bottom + 0.5 && (!back || r.bottom <= back.top + 0.5)),
-          titleShown: !!title && title.width > 0,
+          tab,
+          game: html.classList.contains('ph-game-tab'),
+          frame: html.dataset.frame ?? null,
+          video: shown($('#theater')),
+          tabs: shown($('.ph-tabs')),
+          chat: shown(gameChat),
+          voice: !!stripVoice && !!stripVoice.closest('#game-stage'),
+          joinIn: shown(document.getElementById('frame-join')),
+          stage: s ? { top: Math.round(s.top), bottom: Math.round(s.bottom), height: Math.round(s.height) } : null,
+          pageScrolls: pageScrolls(),
+        });
+      },
+    }, {
+      id: 'phone.cams',
+      tab: 'screen',
+      available: () => html.classList.contains('ph-room') || { en: 'not the phone room', tr: 'telefon odası değil' },
+      run: (arg) => {
+        // "draw N": N drawn test cameras in the row, beside the real ones ("draw 0" takes them away).
+        const draw = /^draw\s+(\d+)$/.exec(arg?.trim() ?? '');
+        if (draw) {
+          const next = new Map<string, MediaStream>();
+          for (let i = 0; i < Math.min(Number(draw[1]), 12); i++) {
+            const canvas = el('canvas', { width: '160', height: '120' }) as HTMLCanvasElement;
+            const g = canvas.getContext('2d')!;
+            g.fillStyle = `hsl(${i * 67} 70% 45%)`;
+            g.fillRect(0, 0, 160, 120);
+            const stream = canvas.captureStream(5);
+            // A frame now and then, so the picture counts as live.
+            const tick = setInterval(() => (stream.active ? g.fillRect(0, 0, 1, 1) : clearInterval(tick)), 200);
+            next.set(`lab-cam-${i}`, stream);
+          }
+          for (const old of labCams.values()) for (const track of old.getTracks()) track.stop();
+          labCams = next;
+          cams = new Map([...[...cams].filter(([id]) => !id.startsWith('lab-cam-')), ...labCams]);
+          placeCams();
+        }
+        const row = camRow.getBoundingClientRect();
+        const tiles = [...camRow.querySelectorAll<HTMLElement>('.ph-cam')].map((t) => t.getBoundingClientRect());
+        return JSON.stringify({
+          cams: cams.size,
+          tiles: tiles.length,
+          more: camMore.isConnected && !camMore.hidden ? camMore.textContent : null,
+          top: camRow.classList.contains('ph-cams-top'),
+          mode: camRow.classList.contains('ph-cams-big') ? 'big' : camRow.classList.contains('ph-cams-top') ? 'top' : 'row',
+          minH: tiles.length ? Math.round(Math.min(...tiles.map((r) => r.height))) : 0,
+          shown: shown(camRow),
+          whole: tiles.every((r) => r.width > 40 && r.left >= Math.max(0, row.left) - 0.5 && r.right <= Math.min(innerWidth, row.right) + 0.5 && r.top >= row.top - 0.5 && r.bottom <= row.bottom + 0.5 && r.bottom <= innerHeight),
+          rowScrolls: camRow.scrollWidth > camRow.clientWidth + 1,
+          pageScrolls: pageScrolls(),
         });
       },
     }],
-    status: () => html.classList.contains('ph-room') ? [[{ en: 'Phone tab', tr: 'Telefon sekmesi' }, tab]] : [],
   }));
 
   return {
     /** The cameras on screen (member → picture), from the voice card. */
     setCams(next: Map<string, MediaStream>): void {
-      cams = next;
+      cams = labCams.size ? new Map([...next, ...labCams]) : next;
       placeCams();
     },
     closeSheet,
