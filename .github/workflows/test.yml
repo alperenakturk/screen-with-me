@@ -370,9 +370,9 @@ jobs:
       - name: Phone cameras
         run: node scripts/harness/cam-phone/run.cjs http://localhost:8787
 
-      # Card PH3: the phone's Games tab (the short strip shows the empty room's two buttons whole, the page does not
-      # scroll).
-      - name: Phone Games tab strip
+      # Card group PH5: a phone game takes the whole screen and "join in?" follows, the camera row is fixed and whole,
+      # Five Frames reads the phone's own keyboard.
+      - name: Phone games full screen, cameras, keyboard
         run: node scripts/harness/phone-games-tab/run.cjs http://localhost:8787
 
       # Card SRC3-fix1 part 2: a player in a frame (Vimeo, SoundCloud, Twitch) never shows white side bars.
