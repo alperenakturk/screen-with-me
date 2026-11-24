@@ -37,6 +37,8 @@ export interface PhoneRoomDeps {
 const ME_SECTIONS = ['me', 'room', 'sound', 'about'];
 /** PH5c: the most camera tiles the phone's row shows (the last place goes to "+k" when there are more). */
 const CAM_ROW_MAX = 3;
+/** PH5e: the most tiles the big grid in an empty frame shows. */
+const CAM_BIG_MAX = 6;
 type Borrowed = { node: Element; parent: Node; next: Node | null };
 type Tab = 'room' | 'search' | 'games' | 'me';
 const TABS: [Tab, string, I18nKey][] = [
@@ -468,7 +470,22 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   const camMore = el('button', { type: 'button', class: 'ph-cam-more' }) as HTMLButtonElement;
   camMore.addEventListener('click', () => openPeople());
   $('.together-strip')?.after(camRow);
-  const camRowHome = () => $('.together-strip')?.after(camRow);
+  /**
+   * Where the row sits: PH5e (owner, 24 Nov 2026) with nothing in my frame (no video, no game) the cameras fill the
+   * video's place as a grid of big tiles (`ph-cams-big`, like a computer's empty frame); a game on the whole screen puts
+   * them on top of it (`ph-cams-top`); otherwise the fixed row under the faces. Returns the most tiles that mode shows.
+   */
+  function seat(): number {
+    const playing = html.classList.contains('ph-game-tab');
+    const big = !playing && cams.size > 0 && !roomBox?.classList.contains('has-item');
+    camRow.classList.toggle('ph-cams-big', big);
+    camRow.classList.toggle('ph-cams-top', playing);
+    if (big) $('.player-wrap')?.append(camRow);
+    else if (playing) panels.get('games')?.prepend(camRow);
+    else if (camRow.previousElementSibling !== $('.together-strip')) $('.together-strip')?.after(camRow);
+    return big ? CAM_BIG_MAX : CAM_ROW_MAX;
+  }
+  if (roomBox) new MutationObserver(() => placeCams()).observe(roomBox, { attributes: true, attributeFilter: ['class'] });
   function placeCams(): void {
     const on = html.classList.contains('ph-room');
     for (const [id, video] of videos) {
@@ -482,9 +499,13 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     }
     camRow.hidden = !on || cams.size === 0;
     if (!on) return;
+    const max = seat();
     const me = deps.myId();
     const order = [...cams.keys()].sort((a, b) => Number(a === me) - Number(b === me));
-    const shown = order.length > CAM_ROW_MAX ? order.slice(0, CAM_ROW_MAX - 1) : order;
+    const shown = order.length > max ? order.slice(0, max - 1) : order;
+    // The big grid: 1 column for one camera, 2 up to four, 3 after.
+    const cells = shown.length + (order.length > shown.length ? 1 : 0);
+    camRow.style.setProperty('--ph-cam-cols', String(cells <= 1 ? 1 : cells <= 4 ? 2 : 3));
     for (const id of order) {
       const stream = cams.get(id)!;
       const video = camVideo(id, stream);
@@ -732,14 +753,9 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     if (opened) {
       closeSheet();
       setTab('games');
-      // PH5c: the cameras sit fixed on top of the game while it takes the screen.
-      panels.get('games')?.prepend(camRow);
-      camRow.classList.add('ph-cams-top');
     }
-    if (gone) {
-      camRow.classList.remove('ph-cams-top');
-      camRowHome();
-    }
+    // PH5c / PH5e: the cameras move with the game (on top of it while it takes the screen, back after).
+    if (opened || gone) placeCams();
     // PH5b: the game closed or was put away. While the room plays something the Room tab shows "The room is watching X
     // — join in?" (the game had my frame); otherwise the hall shows on the Games tab again.
     if (gone && tab === 'games') {
@@ -940,6 +956,8 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
           tiles: tiles.length,
           more: camMore.isConnected && !camMore.hidden ? camMore.textContent : null,
           top: camRow.classList.contains('ph-cams-top'),
+          mode: camRow.classList.contains('ph-cams-big') ? 'big' : camRow.classList.contains('ph-cams-top') ? 'top' : 'row',
+          minH: tiles.length ? Math.round(Math.min(...tiles.map((r) => r.height))) : 0,
           shown: shown(camRow),
           whole: tiles.every((r) => r.width > 40 && r.left >= Math.max(0, row.left) - 0.5 && r.right <= Math.min(innerWidth, row.right) + 0.5 && r.top >= row.top - 0.5 && r.bottom <= row.bottom + 0.5 && r.bottom <= innerHeight),
           rowScrolls: camRow.scrollWidth > camRow.clientWidth + 1,

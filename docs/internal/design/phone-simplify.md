@@ -31,6 +31,12 @@ turn note (PH4): only the video turns.
 | Draw & Guess, Snack Bar, Classics, Sea Battle, Quiz on a phone | **keep** | They fit (QA4 sweep); now full screen they get more room. |
 | Stream watching (🖥️) on a phone | **keep** | Watching only; sharing was never offered on phones. |
 
+## Owner additions (24 Nov 2026, via the Planner)
+- Camera tiles stay clearly readable: 104 px tall in the row (84 px while playing), never tiny.
+- PH5e: no video and no game on the phone → the cameras fill the video's place as big tiles, back to the row when a
+  video or game starts.
+- Five Frames with the system keyboard: confirmed.
+
 ## REMOVE list sent to the Planner (owner confirms; nothing removed before that)
 1. Per-person camera sizes (`phone-cams.ts`, hidden on phones already).
 2. Sideways fullscreen 💬 side panel (`.ph-fs-side`).

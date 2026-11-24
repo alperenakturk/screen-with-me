@@ -1,7 +1,9 @@
 // Card group PH5 (owner, 24 Nov 2026: "a simpler phone"), replacing PH3's Games-tab strip checks. On iPhone SE,
-// Galaxy S5 and iPhone 13, a room playing a (stand-in) YouTube video:
+// Galaxy S5 and iPhone 13:
+//  0. PH5e: no video and no game: 4 drawn cameras fill the video's place as big tiles.
+// Then a room playing a (stand-in) YouTube video:
 //  1. PH5c: the camera row under the faces never scrolls and never cuts a picture: 4 drawn cameras = 2 whole tiles +
-//     "+2", 2 cameras = 2 whole tiles (Test Lab `phone.cams draw N`).
+//     "+2", 3 cameras = 3 whole tiles, each ≥ 96 px tall (Test Lab `phone.cams draw N`).
 //  2. PH5b: a table opened in the Games tab takes my frame: no video, no bottom tabs, 💬 and 🎙 in its head, the page
 //     does not scroll, the camera row sits fixed on top, whole (Test Lab `phone.game`, `phone.cams`); 💬 opens the chat
 //     sheet with its message box.
@@ -77,23 +79,30 @@ const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name
   for (const [name, dev] of PHONES) {
     const { ctx, page, errors } = await enter(browser, dev);
     await page.waitForFunction(() => document.documentElement.classList.contains('ph-room'), null, { timeout: 10000 });
+    // ---- 0. PH5e: no video and no game: the cameras fill the video's place as big tiles ----
+    await page.waitForFunction(() => !!window.__swmLab.list().find((c) => c.id === 'phone.cams'), null, { timeout: 10000 });
+    await lab(page, 'phone.cams', 'draw 4');
+    // The room's short opening animation lies over the frame at first: look once it has gone.
+    await page.waitForFunction(() => !document.querySelector('.swm-intro'), null, { timeout: 10000 }).catch(() => {});
+    let cams = await lab(page, 'phone.cams');
+    await shot(page, `${name}-cams-empty`);
+    check(!!cams && cams.mode === 'big' && cams.tiles === 4 && cams.whole && cams.minH >= 60 && !cams.pageScrolls, `${name}: empty frame = the cameras fill the video's place (4 big tiles)`, cams);
+
     // A video in the room (the stand-in YouTube player).
     await page.click('#ph-tab-search');
     if (await page.isVisible('#sources-pop')) await page.keyboard.press('Escape');
     await page.fill('#media-input', 'https://www.youtube.com/watch?v=aqz-KE-bpKQ');
     await page.getByRole('button', { name: 'Play now', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.room')?.classList.contains('has-item'), null, { timeout: 10000 });
-    await page.waitForFunction(() => !!window.__swmLab.list().find((c) => c.id === 'phone.cams'), null, { timeout: 10000 });
 
-    // ---- 1. PH5c: the camera row while watching ----
-    let cams = await lab(page, 'phone.cams', 'draw 4');
-    await page.waitForTimeout(300);
+    // ---- 1. PH5c: the camera row while watching (back from the big grid as soon as the video starts) ----
+    await page.waitForFunction(() => !document.querySelector('.ph-cams.ph-cams-big'), null, { timeout: 5000 }).catch(() => {});
     cams = await lab(page, 'phone.cams');
     await shot(page, `${name}-cams-watching`);
-    check(!!cams && cams.tiles === 2 && cams.more === '+2' && cams.whole && !cams.rowScrolls && !cams.pageScrolls && cams.shown, `${name}: 4 cameras while watching = 2 whole tiles + "+2", nothing cut, no scroll`, cams);
+    check(!!cams && cams.mode === 'row' && cams.tiles === 2 && cams.more === '+2' && cams.whole && cams.minH >= 96 && !cams.rowScrolls && !cams.pageScrolls && cams.shown, `${name}: 4 cameras while watching = the row: 2 whole tiles ≥ 96 px tall + "+2", nothing cut, no scroll`, cams);
     await lab(page, 'phone.cams', 'draw 3');
     cams = await lab(page, 'phone.cams');
-    check(!!cams && cams.tiles === 3 && cams.more === null && cams.whole && !cams.rowScrolls, `${name}: 3 cameras = 3 whole tiles`, cams);
+    check(!!cams && cams.tiles === 3 && cams.more === null && cams.whole && cams.minH >= 96 && !cams.rowScrolls, `${name}: 3 cameras = 3 whole tiles ≥ 96 px tall`, cams);
 
     // ---- 2. PH5b: a table takes the whole screen ----
     const opened = await lab(page, 'games.open.xox');
@@ -106,7 +115,7 @@ const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name
     const vh = dev.viewport.height;
     check(!!game && game.game && game.frame === 'game' && !game.video && !game.tabs && game.chat && game.voice && !game.pageScrolls, `${name}: the game takes my frame; no video, no tabs; 💬 and 🎙 in its head; no page scroll`, game);
     check(!!game?.stage && game.stage.bottom >= vh - 2 && game.stage.height >= vh * 0.75, `${name}: the game fills the screen under the cameras`, game?.stage);
-    check(!!cams && cams.top && cams.whole && !cams.rowScrolls && cams.tiles === 3, `${name}: while playing the cameras sit fixed on top, whole`, cams);
+    check(!!cams && cams.mode === 'top' && cams.whole && !cams.rowScrolls && cams.tiles === 3 && cams.minH >= 72, `${name}: while playing the cameras sit fixed on top, whole, ≥ 72 px tall`, cams);
     await page.click('#ph-game-chat');
     const sheet = await page.waitForFunction(() => {
       const input = document.querySelector('.ph-sheet:not([hidden]) #chat-input');
@@ -128,7 +137,7 @@ const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name
     cams = await lab(page, 'phone.cams');
     await shot(page, `${name}-join-in`);
     check(!!after && after.tab === 'room' && after.joinIn && after.frame === 'none' && after.tabs && !after.game, `${name}: leaving the table shows the Room tab with "join in?" and the tabs`, after);
-    check(!!cams && !cams.top && cams.whole, `${name}: the cameras are back under the faces`, cams);
+    check(!!cams && cams.mode === 'row' && cams.whole, `${name}: the cameras are back under the faces`, cams);
     await page.click('#frame-join-btn');
     await page.waitForFunction(() => document.documentElement.dataset.frame === 'video', null, { timeout: 8000 }).catch(() => {});
     const joined = await lab(page, 'phone.game');

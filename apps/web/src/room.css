@@ -10909,7 +10909,7 @@ html.ph-room .room .ph-panel:not([hidden]) {
   padding: 12px max(12px, env(safe-area-inset-right)) 16px max(12px, env(safe-area-inset-left));
 }
 
-html.ph-room:not([data-ph-tab='room']) .room :is(.together-strip, .ph-cams:not(.ph-cams-top), [data-panel='chat'], .pin-strip) {
+html.ph-room:not([data-ph-tab='room']) .room :is(.together-strip, .ph-cams:not(.ph-cams-top, .ph-cams-big), [data-panel='chat'], .pin-strip) {
   display: none !important;
 }
 
@@ -11415,11 +11415,12 @@ html.ph-room .room .ph-cams:not([hidden]) {
 
 .ph-cam {
   position: relative;
-  /* PH5c: at most three whole tiles share the row's width (ui/phone-room.ts CAM_ROW_MAX), each at most 150 px. */
+  /* PH5c: at most three whole tiles share the row's width (ui/phone-room.ts CAM_ROW_MAX), each at most 150 px wide;
+     a fixed 104 px tall so faces read clearly (owner, 24 Nov 2026). */
   flex: 1 1 0;
   min-width: 0;
   max-width: 150px;
-  aspect-ratio: 4 / 3;
+  height: 104px;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -11450,11 +11451,38 @@ html.ph-room .room .ph-cams:not([hidden]) {
 /* PH5c: while a game takes the screen (PH5b) the row sits on top of the game, smaller. */
 html.ph-room .room .ph-cams.ph-cams-top:not([hidden]) {
   order: -1;
+  justify-content: center;
   padding: 6px 8px;
 }
 
 .ph-cams.ph-cams-top .ph-cam {
-  max-width: 88px;
+  max-width: 120px;
+  height: 84px;
+}
+
+/* PH5e: nothing in my frame (no video, no game): the cameras fill the video's place as a grid of big tiles. */
+html.ph-room .room .ph-cams.ph-cams-big:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(var(--ph-cam-cols, 2), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  padding: 6px;
+  gap: 6px;
+  background: var(--bg);
+}
+
+.ph-cams.ph-cams-big :is(.ph-cam, .ph-cam-more) {
+  width: auto;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+}
+
+/* PH5b (first look): a game on the whole screen keeps its foot clear of the phone's home bar. */
+html.ph-game-tab .room .game-stage.in-tab {
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
 }
 
 .ph-cam video {
