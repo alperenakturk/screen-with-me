@@ -266,18 +266,17 @@ const sheetName = (page) => page.evaluate(() => {
     const shown = await page.evaluate(() => [...document.querySelectorAll('#fs-dock .dock-btn')].filter((b) => b.offsetParent).map((b) => b.id).join(','));
     check(!!dock && !!player && dock.y >= 0 && dock.b <= 390 && dock.x >= player.r - 1 && dock.r >= 843 && dock.w <= 70 && dock.h >= 380, 'sideways: the dock is a column beside the video', JSON.stringify({ dock, player }));
     check(shown === 'dock-chat,dock-react,dock-mic,dock-cam,dock-exit', 'sideways: the dock holds 💬 😀 🎙 📷 and exit', shown);
-    // 💬 opens the side panel (faces, chat, message box) right of the dock; closed again, the video fills the screen.
+    // PH5 (owner, 24 Nov 2026): the side panel is gone; 💬 opens the dock's own quick chat box, inside the video's view.
     await page.click('#dock-chat');
     await page.waitForTimeout(300);
-    const sidePanel = await rect(page, '.ph-fs-side');
-    const sidePlayer = await rect(page, '#player');
-    const sideDock = await rect(page, '#fs-dock');
-    const inSide = await page.evaluate(() => !!document.querySelector('.ph-fs-side [data-panel="chat"]') && !!document.querySelector('.ph-fs-side #chat-form'));
-    check(!!sidePanel && sidePanel.w > 200 && sidePanel.r >= 843 && inSide && sidePlayer.r <= sideDock.x + 1 && sideDock.r <= sidePanel.x + 1, 'sideways: 💬 opens the side panel with the chat, video and dock beside it', JSON.stringify({ sidePanel, sidePlayer, sideDock }));
+    const quick = await page.evaluate(() => {
+      const f = document.getElementById('dock-chat-form');
+      const r = f?.getBoundingClientRect();
+      return { shown: !!f && !f.hidden && !!r && r.width > 100, inTheater: !!f?.closest('#theater'), panel: !!document.querySelector('.ph-fs-side') };
+    });
+    check(quick.shown && quick.inTheater && !quick.panel, 'sideways: 💬 opens the quick chat box (no side panel)', JSON.stringify(quick));
     await page.click('#dock-chat');
     await page.waitForTimeout(300);
-    const closed = await page.evaluate(() => document.querySelector('.ph-fs-side')?.hidden === true && !!document.querySelector('.room [data-panel="chat"]') && !document.querySelector('#theater [data-panel="chat"]'));
-    check(closed, 'sideways: 💬 again closes it, the chat goes back to the room');
     await page.setViewportSize({ width: 390, height: 664 });
     await page.waitForTimeout(600);
     check(!(await page.evaluate(() => document.getElementById('theater').classList.contains('pseudo-fs'))) && (await phoneState(page)).visible['.ph-tabs'], 'phone upright again: the room and its tabs come back');
@@ -386,7 +385,7 @@ const sheetName = (page) => page.evaluate(() => {
     const video = await rect(page, '.player-wrap');
     const bar = await rect(page, '.ph-shorts-bar');
     check((await page.evaluate(() => document.documentElement.classList.contains('ph-shorts'))) && !(await page.isVisible('.topbar')) && video.h >= vh2 - 110 && Math.abs(bar.b - vh2) <= 1 && bar.y >= video.b - 1 && bar.y - video.b <= 30, 'Shorts: the video takes the screen, one bar under it, no top bar', JSON.stringify({ video, bar, vh2 }));
-    check(await page.evaluate(() => ['#ph-shorts-chat', '#ph-shorts-react', '#ph-shorts-prev', '#ph-shorts-next', '#ph-shorts-more'].every((s) => !!document.querySelector(s)?.offsetWidth) && document.querySelectorAll('.ph-faces .seat').length >= 1), 'Shorts: the bar has the seats and 💬 😀 ▲ ▼ ⋯');
+    check(await page.evaluate(() => ['#ph-shorts-room', '#ph-shorts-chat', '#ph-shorts-react', '#ph-shorts-prev', '#ph-shorts-next', '#ph-shorts-more'].every((s) => !!document.querySelector(s)?.offsetWidth) && document.querySelectorAll('.ph-faces .seat').length >= 1), 'Shorts: the bar has ↩ Room, the seats and 💬 😀 ▲ ▼ ⋯');
     // A friend writes: the message shows in the bar for a moment; 💬 opens the chat.
     const friend = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const fp = await friend.newPage();
@@ -407,7 +406,7 @@ const sheetName = (page) => page.evaluate(() => {
     await page.waitForTimeout(300);
     // ⋯ → Add: the Shorts add window opens as a sheet; a tap on its backdrop (over the video) closes it.
     await page.click('#ph-shorts-more');
-    check((await sheetName(page)) === 'shorts-more' && (await page.$$('.ph-sheet .ph-row')).length >= 7, 'Shorts: ⋯ opens the Shorts menu');
+    check((await sheetName(page)) === 'shorts-more' && (await page.$$('.ph-sheet .ph-row')).length >= 5 && !(await page.$('.ph-sheet .ph-row:has-text("Oda görünümü")')), 'Shorts: ⋯ opens the Shorts menu (its ↩ Room view row moved to the bar, PH5)');
     await page.click('.ph-sheet .ph-row:has-text("Ekle")');
     await page.waitForTimeout(400);
     const add = await rect(page, '#shorts-add-form');
@@ -423,8 +422,7 @@ const sheetName = (page) => page.evaluate(() => {
     await page.setViewportSize({ width: 412, height: 839 });
     await page.waitForTimeout(400);
     // ↩ Room view: back to the phone room, the seats back in place.
-    await page.click('#ph-shorts-more');
-    await page.click('.ph-sheet .ph-row:has-text("Oda görünümü")');
+    await page.click('#ph-shorts-room');
     await page.waitForTimeout(900);
     check((await page.evaluate(() => document.documentElement.classList.contains('ph-room') && !!document.querySelector('.stage > #seats-l') && !document.querySelector('.ph-shorts-bar'))), 'Shorts: ↩ Room view brings the phone room back');
     await friend.close();

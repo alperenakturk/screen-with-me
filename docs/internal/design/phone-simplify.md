@@ -37,10 +37,15 @@ turn note (PH4): only the video turns.
   video or game starts.
 - Five Frames with the system keyboard: confirmed.
 
-## REMOVE list sent to the Planner (owner confirms; nothing removed before that)
+## REMOVE list (owner confirmed all three on 24 Nov 2026; done in the follow-up PR `claude/phone-remove`)
 1. Per-person camera sizes (`phone-cams.ts`, hidden on phones already).
 2. Sideways fullscreen 💬 side panel (`.ph-fs-side`).
 3. Shorts ⋯ More: drop 🎮 games and ↩ room view rows.
 
 Fixed or replaced right away (plainly broken, or the owner's own order): the cut camera row (PH5c), the video strip
 over a game and "Back to video" (PH5b).
+
+Owner's condition: Shorts on a phone keeps a clear way back to the room view. ↩ "Room" is now the last cell of the
+phone's Shorts bar (in plain sight; the notes moved above the bar so they never cover it), checked by `shorts-back`.
+On ≤ 380 px phones the bar's buttons are 36 px so a face and ↩ both stay whole. Sideways in fullscreen, 💬 is the dock's
+quick chat box.

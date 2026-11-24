@@ -617,6 +617,9 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   };
   if (railFeed) new MutationObserver(mirrorFeed).observe(railFeed, { attributes: true, attributeFilter: ['aria-pressed'] });
   mirrorFeed();
+  // PH5 (owner, 24 Nov 2026): ↩ back to the room view sits last in the bar, in plain sight (it left the ⋯ sheet); the
+  // left end can be under the Shorts notes (`.yt-notices-shorts`, bottom left).
+  const roomViewButton = barButton('↩', t('shorts.roomView'), () => $<HTMLButtonElement>('#shorts-exit')?.click(), 'ph-shorts-room');
   shortsBar.append(
     faces,
     toast,
@@ -625,6 +628,7 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     cell(feedButton, t('shorts.feed')),
     el('span', { class: 'ph-nav' }, cell(barButton('▲', t('shorts.prev'), () => $<HTMLButtonElement>('#shorts-prev')?.click(), 'ph-shorts-prev'), count), cell(barButton('▼', t('shorts.next'), () => $<HTMLButtonElement>('#shorts-next')?.click(), 'ph-shorts-next'), '')),
     cell(barButton('⋯', t('phone.more'), () => openShortsMore(), 'ph-shorts-more'), t('shorts.moreLabel')),
+    cell(roomViewButton, t('phone.tab.room')),
   );
   const seatsL = $('#seats-l');
   const seatsR = $('#seats-r');
@@ -686,7 +690,6 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     const inviteRow = row('🔗', t('phone.more.invite'), () => invite($('#ph-shorts-more')!));
     rows.push(
       row('＋', t('shorts.add'), press('#shorts-add')),
-      row('🎮', t('tool.game'), press('#shorts-game')),
       // Card RC1: the session recap (✨ on the computer's rail).
       row('✨', t('recap.title'), press('#recap-open')),
       inviteRow,
@@ -694,7 +697,6 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
         closeSheet();
         deps.openSettings();
       }),
-      row('↩', t('shorts.roomView'), press('#shorts-exit')),
       ...labRow(),
     );
     openSheet({ name: 'shorts-more', nodes: rows });
@@ -795,33 +797,9 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   }
 
   // ---- Fullscreen on a phone (0.9.92.6, owner; PH1: ⛶ Watch fullscreen is in the sideways column) ----
-  // Sideways in fullscreen, 💬 opens and closes a side panel (the faces, cameras, chat and the message box): open, the
-  // video and the panel share the screen; closed, the video fills it. Its nodes are the room's own, borrowed and put
-  // back (the browser's fullscreen only shows the theater, so they move into it).
+  // PH5 (owner, 24 Nov 2026): the sideways-fullscreen 💬 side panel is gone; 💬 there is the dock's own quick chat.
   const theaterEl = $('#theater');
-  const side = el('aside', { class: 'ph-fs-side', hidden: '' });
-  theaterEl?.append(side);
-  let sideBorrowed: Borrowed[] = [];
   const inFs = () => !!theaterEl && (document.fullscreenElement === theaterEl || theaterEl.classList.contains('fake-fs'));
-  const sideOpen = () => !side.hidden;
-  function setSide(open: boolean): void {
-    if (!theaterEl || open === sideOpen()) return;
-    if (open) {
-      const nodes = ['.together-strip', '.ph-cams', '[data-panel="chat"]', '#chat-form'].map((sel) => $(sel)).filter((n): n is HTMLElement => !!n);
-      sideBorrowed = nodes.map((node) => ({ node, parent: node.parentNode!, next: node.nextSibling }));
-      side.append(...nodes);
-    } else {
-      for (const { node, parent, next } of sideBorrowed.reverse()) parent.insertBefore(node, next && next.parentNode === parent ? next : null);
-      sideBorrowed = [];
-    }
-    side.hidden = !open;
-    theaterEl.classList.toggle('ph-side-open', open);
-    $('#dock-chat')?.classList.toggle('on', open);
-    if (open) {
-      const list = $('#chat-list');
-      if (list) list.scrollTop = list.scrollHeight;
-    }
-  }
   // Sideways without fullscreen (0.9.92.8, owner: "use it upright, or sideways in fullscreen; nothing by itself"): the
   // video big on the left, and on the right only one big ⛶ (the browser's fullscreen, which also locks the phone
   // sideways) or "hold the phone upright". No chat, faces or camera boxes there.
@@ -856,22 +834,6 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   if (playerError) new MutationObserver(drawTurn).observe(playerError, { attributes: true, attributeFilter: ['hidden'] });
   addEventListener('langchange', drawTurn);
   drawTurn();
-  $('#dock-chat')?.addEventListener(
-    'click',
-    (event) => {
-      if (!html.classList.contains('phone') || !html.classList.contains('sideways') || !inFs()) return;
-      event.stopImmediatePropagation();
-      setSide(!sideOpen());
-    },
-    true,
-  );
-  const closeSideOutsideFs = () => {
-    if (sideOpen() && (!inFs() || !html.classList.contains('sideways'))) setSide(false);
-  };
-  if (theaterEl) new MutationObserver(closeSideOutsideFs).observe(theaterEl, { attributes: true, attributeFilter: ['class'] });
-  document.addEventListener('fullscreenchange', closeSideOutsideFs);
-  new MutationObserver(closeSideOutsideFs).observe(html, { attributes: true, attributeFilter: ['class'] });
-
   onPhoneLayout(decide);
   new MutationObserver(decide).observe(html, { attributes: true, attributeFilter: ['class'] });
   decide();

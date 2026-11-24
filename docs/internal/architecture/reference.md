@@ -1241,14 +1241,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   keyboard only changes the height and used to open fullscreen); phone.css uses `html.sideways`, never
   `(orientation: landscape)`. `#strip-fs` ⛶ (while something plays) presses `#fullscreen`: the browser's fullscreen +
   landscape lock; `#dock-full` upgrades the turned-sideways pseudo fullscreen to the real one (Android, a tap is
-  needed). Sideways in fullscreen `#dock-chat` toggles `.ph-fs-side` (borrows the strip, `.ph-cams`, the chat panel and
-  `#chat-form` into the theater; `.ph-side-open` moves the player and the dock left). The Shorts chat sheet is 56dvh.
+  needed). Sideways in fullscreen `#dock-chat` is the dock's own quick chat (PH5, owner, 24 Nov 2026: the `.ph-fs-side`
+  panel with the strip, cameras and chat beside the video is gone). The Shorts chat sheet is 56dvh.
   **Step 2 (0.9.92.4):** Shorts on a phone = `ph-shorts` (phone +
   Shorts view): no top bar, the video takes the screen (`width: min(100%, (100dvh − 60px − safe areas) × 9/16)`), one
   slim `.ph-shorts-bar` under it: `.ph-faces` (the `#seats-l` / `#seats-r` nodes moved in, put back when it ends),
   `.ph-toast` (someone else's newest chat line for 4 s, tap = chat), 💬 `#ph-shorts-chat` (chat sheet borrowing the chat
   panel), 😀 (presses the Shorts bar's tray), ▲ ▼ with the queue count, ⋯ `#ph-shorts-more` (mic, camera, ＋ add,
-  ♾ feed, 🎮, 🔁, invite, settings, ↩ room view). The desktop `#shorts-bar` stays hidden (fixed, 0 high); its windows
+  recap, invite, settings; PH5 (owner, 24 Nov 2026): 🎮 and ↩ left it, and ↩ `#ph-shorts-room` "Room" is the bar's last
+  cell, in plain sight, clear of the notes at the bottom left). The desktop `#shorts-bar` stays hidden (fixed, 0 high); its windows
   are bottom sheets. `.ph-pop-backdrop` sits behind the room's own small windows (tray, add, feed, games, speed): a tap
   on a YouTube frame never reaches the page, so the backdrop is what "outside" means; the Shorts add window also closes
   on an outside press / Esc. Sideways the bar is a column right of the video; swipes start on the bar. **Sideways
@@ -3632,8 +3633,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `isPhoneLayout`); sideways without fullscreen the room shows the video left and `.ph-turn` right (one big ⛶ "Watch
   fullscreen", or "hold the phone upright"; no chat / faces / cameras); a fullscreen opened there closes when the phone
   turns upright. Games live only in ⋯ (not in ＋, no `#strip-game`; a minimized table puts a dot on ⋯). ⋯ → Language
-  opens a small sheet (English / Türkçe). The person sheet's small / medium / large size the phone's camera row tile
-  (`ui/phone-cams.ts`, `phCamSizes`). **Can't reach the room:** the `.net-hint` card has "⟳ Try again"
+  opens a small sheet (English / Türkçe). (PH5, owner, 24 Nov 2026: the person sheet's small / medium / large
+  camera sizes, `ui/phone-cams.ts`, are gone: the row has one size.) **Can't reach the room:** the `.net-hint` card has "⟳ Try again"
   (`connection.reconnect()`) and "Test the connection" → `/connection?room=<id>` (same tab), whose first button is
   "← Back to the room" (`/r/<id>#back`) and "⟳ Run it again".
 - **Invite window (0.9.93.1, owner: "an invite screen when I enter the room, with a QR code, like other watch sites";

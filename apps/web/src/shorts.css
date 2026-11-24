@@ -632,3 +632,33 @@ html.shorts-view .room #player > .slot {
     display: none;
   }
 }
+
+/* PH5 (24 Nov 2026): an upright phone has no empty corner beside the Short: the notes (everyone-ready wait, a game
+   invite, "can't be played") sit just above the phone's bar, full width, instead of over its buttons (↩ Room, 💬). */
+html.ph-shorts:not(.sideways) .yt-notices-shorts {
+  left: 8px;
+  right: 8px;
+  width: auto;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+}
+
+/* PH5: with ↩ Room in the bar, narrow phones (≤ 380 px) get 36 px buttons and smaller gaps, so at least one face stays
+   and nothing is cut at the right edge (320–360 px). */
+@media (max-width: 380px) {
+  .ph-shorts-bar {
+    gap: 2px;
+  }
+
+  .ph-shorts-bar .chat-tool {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ph-shorts-bar .ph-cell {
+    min-width: 36px;
+  }
+
+  .ph-shorts-bar .ph-faces {
+    min-width: 40px;
+  }
+}

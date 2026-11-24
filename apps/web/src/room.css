@@ -7995,36 +7995,6 @@ button.together-person:focus-visible .together-name {
   display: none;
 }
 
-/* Person menu: size presets (free layout). */
-.person-pop-sizes {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  font-size: 13px;
-}
-
-.person-pop-sizes > span {
-  flex: 1;
-}
-
-.person-pop-size {
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.person-pop-size.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-
 /* ==== 0.9.90.6: pre-join voice check (ui/voice-check.ts) ==== */
 .confirm-dialog:has(.voice-check) {
   width: min(420px, calc(100vw - 32px));
@@ -11013,11 +10983,6 @@ html.ph-room:not([data-ph-tab='room']) .room :is(.together-strip, .ph-cams:not(.
   display: none;
 }
 
-/* PH1: no camera size presets on a phone (the camera row keeps one size). */
-html.ph-room .person-pop-sizes {
-  display: none;
-}
-
 /* Only the phone essentials in the Me tab: no "move to another device", sound volume, devices window or the
    computer's links (extension, thanks, licences). */
 .ph-me :is(.set-row:has(#settings-move, #settings-devices), .sound-volume-row, li:has(#about-extension, #about-thanks, #about-licenses)) {
@@ -11508,53 +11473,6 @@ html.ph-game-tab .room .game-stage.in-tab {
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
 }
 
-/* ==== Fullscreen on a phone (0.9.92.6, owner): ⛶ in the faces strip while something plays; sideways in fullscreen
-   💬 opens a side panel (faces, cameras, chat, message box) right of the dock, closed the video fills the screen. ==== */
-.ph-fs-side[hidden] {
-  display: none;
-}
-
-html.sideways.phone .theater:is(:fullscreen, .fake-fs).ph-side-open {
-  --ph-side: min(44vw, 340px);
-}
-
-html.sideways.phone .theater:is(:fullscreen, .fake-fs).dock-mode.ph-side-open :is(.player, .fs-catcher) {
-  right: calc(var(--ph-dock) + var(--ph-side));
-}
-
-html.sideways.phone .theater:is(:fullscreen, .fake-fs).dock-mode.ph-side-open .fs-dock {
-  right: var(--ph-side);
-  padding-right: 0;
-}
-
-html.sideways.phone .theater:is(:fullscreen, .fake-fs) .ph-fs-side:not([hidden]) {
-  position: absolute;
-  z-index: 6;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: var(--ph-side);
-  display: flex;
-  flex-direction: column;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
-  background: var(--bg);
-  border-left: 1px solid var(--border);
-  color: var(--text);
-}
-
-.ph-fs-side .together-strip {
-  flex: 0 0 auto;
-}
-
-.ph-fs-side [data-panel='chat'] {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.ph-fs-side #chat-form {
-  flex: 0 0 auto;
-}
-
 /* The ＋ Add window on a phone (0.9.92.6): a titled sheet; its box and button on one line (the ♾ feed window is
    card SH2's lazy feed-window.css now). */
 html.phone .feed-head {
@@ -11575,20 +11493,14 @@ html.phone #shorts-add-form .feed-topic-row .btn {
   padding: 0 14px;
 }
 
-/* In the side panel the room's column order does not apply: faces, cameras, chat, then the message box at the bottom;
-   ⛶ is already on the dock. */
-.ph-fs-side > * {
-  order: 0 !important;
-}
-
 /* ==== Sideways without fullscreen (0.9.92.8, owner: "upright, or sideways in fullscreen; nothing by itself"): the
    video left at the screen's height; on the right only ⛶ "Watch fullscreen" (or "hold the phone upright"). The
-   chat, faces and cameras stay for upright / the fullscreen side panel. ==== */
+   chat, faces and cameras stay for upright (PH5: the fullscreen side panel is gone; 💬 there is the dock's chat). ==== */
 .ph-turn {
   display: none;
 }
 
-html.sideways.ph-room .room.has-item :is(.together-strip, .ph-cams, [data-panel='chat'], #chat-form, .pin-strip, .ph-tabs, .ph-panel):not(.ph-fs-side *) {
+html.sideways.ph-room .room.has-item :is(.together-strip, .ph-cams, [data-panel='chat'], #chat-form, .pin-strip, .ph-tabs, .ph-panel) {
   display: none !important;
 }
 
