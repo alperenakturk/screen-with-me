@@ -37,7 +37,7 @@ and four screen sizes at the same time. From now on work follows this list; anyt
 | **Soft freeze (owner, 23 Nov 2026)** | Only the board's cards and fixes (CAM7, GN2, QZ9, AP1, NAME3); **0.9.98** = one evening of the ~18 hand tests in `STATUS.md` 🌙, then the bump; a closed beta later; the store submission after Wed 26 Nov (Edge / Brave test first); Cloudflare paid plan acceptable if needed |
 | **Frozen** | New features and ideas (they go to "Ideas waiting for the owner's pick" in `STATUS.md`); the TV version (after 1.0, with Google Cast) |
 | **Version plan (owner, 3 Nov 2026)** | All current work lands by **0.9.99** (feature complete); 0.9.99 → 1.0 is bug fixes, security, KVKK / legal, design fixes and the official work; then the store submission. Cloudflare: Workers **Free** (paid only with income and users) |
-| **Name (owner, 3 Nov 2026)** | **Sidelit** from now on (card 6c); trademark + domain checks by the owner before 1.0 (`research/name-sidelit-check.md`) **23 Nov 2026: Sidelit is dropped** (sidelit.com adult-flagged, sidelit.app taken); the owner picks from Seatlit / Sofalight / Lumisofa after NAME3, and the domain is bought that day |
+| **Name (owner, 3 Nov 2026)** | **Sidelit** from now on (card 6c); trademark + domain checks by the owner before 1.0 (`research/name-sidelit-check.md`) **23 Nov 2026: Sidelit is dropped** (sidelit.com adult-flagged, sidelit.app taken); the owner picks from Seatlit / Sofalight / Lumisofa after NAME3, and the domain is bought that day. **23 Nov 2026 evening: Seatlit** (NAME4 done; repo name and workers.dev address kept; domain decision Fri 27 Nov) |
 | **Owner's decisions to make early** 👤 | Final name, trademark and domain (the store listing and the own domain wait on them) |
 
 ## Milestone gates to 1.0 (owner's request, 2 Nov 2026: "be sure each version step is fully done")
@@ -308,6 +308,10 @@ implement, test, ship.
   and points go to the best guessers. Fun, light party-game tone. First step after 1.0: a Game Studio design note
   (`docs/internal/design/games/`) with round types, scoring, safe question packs (EN first, then TR) and moderation of
   typed answers (`cleanText`); then a card.
+- **Room bots** (owner's idea, 23 Nov 2026; after 1.0): bots in a room like Discord bots; first a design note, then a
+  card.
+- **TMDB film details (FILM1)** (owner, 23 Nov 2026: after 1.0): poster, genres, similar films for the recap and a
+  shared film card; parked in `CARDS.md` Proposed over TMDB's commercial-use terms, revisited with the income question.
 - **Big services** (Netflix, Prime Video, Disney+, Spotify…): one service at a time; each starts with a research note
   (does the player accept commands, terms of service, regional differences). Everyone uses their own subscription;
   **DRM is never bypassed**; service names only in "works with …" form when it really works. Spotify is

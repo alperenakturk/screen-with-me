@@ -6,24 +6,25 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
-- [ ] Planner (23 Nov 2026): the owner's name pick (Seatlit 35 / Sofalight 32, NAME3 `research/name-3.md`): ask in
-  the Planner chat at every reply until he answers; the domain and the handles are bought / claimed the same day.
-- [ ] Planner: store submission (STORE2) after Wed 26 Nov, the Edge / Brave hand test (D 29) first.
+- [ ] Planner: Fri 27 Nov reminders (scheduled): the Seatlit domain purchase decision (then the handles), NX3 b
+  (Dailymotion) / c (creator hosts), the owner's KeePass folder rename to Seatlit (then `CLAUDE.md` §5's folder name).
+- [ ] Planner: store submission (STORE2) after Wed 26 Nov, the Edge / Brave hand test (D 36) first.
 - [ ] Planner: put each finished card's hand tests on the owner's board in batches (🌙 group first); 0.9.98 after the
   evening set.
-- [ ] Planner: CI8 watch: frame-owner "Sam: closing the table leaves Join in?" (needs a diagnostics line), game-windows
-  `quizLong`, e2e "Video start time" two people (Sam's first frame); a CI8 card only if they repeat in `ci-flakes.md`.
+- [ ] Planner: CI flakes watch (CI8 #725 rebalanced the jobs): frame-owner "Sam: closing the table leaves Join in?" (needs a diagnostics line), game-windows
+  `quizLong`, e2e "Video start time" two people (Sam's first frame); a CI card only if they repeat in `ci-flakes.md`.
   Also watch snack-bar-3 "eight stands", Draw & Guess 3-turn loop, Test Lab `scenario.wait`; check later (seen
   locally by SLOT1): cinema 1920 size, game-proportions wide quiz / duel, yt-room emoji.
 - [ ] Planner: place QA-15..QA-23 (`qa-sweep-22nov.md`) and OBS1 as cards or ideas; refresh the Cloudflare / Google
   Cloud owner to-do lines.
-- [ ] Planner: JS1 (room JS back toward 145 kB) after the store review.
-- [ ] Planner: remind the owner of the `five-frames-categories` branch with the next branch he deletes; tag
-  `v0.9.97.113` (8ce4385) still missing.
+- [ ] Planner: JS1 (room JS back toward 145 kB; 161 kB since CAM9) after the store review.
+- [ ] Planner: leftover branches for the owner to delete together: `claude/cam9b-cameras-beside-game`,
+  `five-frames-categories` (+ `claude/src4-twitch-kick-sync`, `claude/nx3-no-extension-sync`,
+  `claude/ci8-rebalance-e2e` if still there); tag `v0.9.97.113` (8ce4385) still missing.
 - [ ] Planner handoff 8 (`planner-handoff.md`, a fresh Planner, re-bind the daily check) after the store submission.
 - [ ] B2: YTQ1 day-of work once the own domain is live: shots + screencast on the live domain, the usage table from the
-  owner's JSON, `node scripts/check-yt-audit.mjs https://sidelit.app` (pack: `docs/internal/youtube-audit/`; the
-  address changes with the new name).
+  owner's JSON, `node scripts/check-yt-audit.mjs https://<own domain>` (pack: `docs/internal/youtube-audit/`; the
+  Seatlit domain once bought).
 
 ## Owner's hand tests (things only the owner can try; ask Claude "what should I test?" and it reads this list)
 One ordered list, most useful first. Tick on the owner's board (`CLAUDE.md` §2) or tell the Planner. The board holds
@@ -103,16 +104,36 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - [ ] 28. [DG4, 0.9.97.225] Draw & Guess with a friend: lobby rows Game language, Theme, Game ends, nothing scrolls
   (phone too); theme Animals gives animal words and "Theme: Animals"; first to 500 ends at that turn's end with
   "First to 500 points: game over!"; Türkçe + "Çocuklar (kolay)" easy words; a new table keeps the last picks.
+- [ ] 29. [CAM9a/c/d, 0.9.97.230] Cameras in the video's place: the rail's emojis, ⋯ and 🎮 open on top of them; a
+  click on a friend's camera opens its menu (Pin, Mute for me, Hide for me), a hidden one comes back from their face in
+  the Together card; two people in the frame: one ⋮ beside each name, nothing overlaps.
+- [ ] 30. [CAM9b/e/f, 0.9.97.230] A side game open, no video, camera on: the cameras get a small own window, the game is
+  not covered; a phone friend switches app or pulls the shade down: their camera is back within a few seconds; 🖼 on
+  the film page shows a note that it works only in the room view.
+- [ ] 31. [UI6, 0.9.97.231] A volume slider at 0 % is empty, at 100 % full; empty room, a game in the video's place,
+  close it: the start screen is back; phone: a game card's question has Cancel and the back button closes it (you stay
+  in the room); no Podcasts tile or chip; chat "Delete for everyone" opens on Cancel, Enter twice deletes nothing.
+- [ ] 32. [GC2a/b, 0.9.97.229] Quiz: Tab to "Leave table" + Enter: Cancel is focused, Enter again keeps you in; mash
+  keys for 10 s: the game stays; Turkish Quiz, Games / Technology: English names in brackets ("(Connect 4)").
+- [ ] 33. [GC2c/e, 0.9.97.232] Five Frames in Turkish: zübük, küvöz, evden, gelip accepted, küvez refused; Draw & Guess
+  with one English and one Turkish player, same theme: the same kinds of words, and a guess in the other language counts.
+- [ ] 34. [NAME4, 0.9.97.230] The site name and tab title say Seatlit; Settings → Font: the first choice is "Seatlit",
+  your own pick kept; reload the extension: "Seatlit – Watch Videos Together in Sync", the popup "Seatlit'i aç"; the
+  recap photo saves as `seatlit-….png`; a link preview says Seatlit (its cache may lag; an old phone home-screen app
+  may keep the old name until re-added).
+- [ ] 35. [SRC4, 0.9.97.230] Two browsers: a Twitch past broadcast plays, pauses and seeks for both; a Twitch live
+  channel paused with Twitch's own button pauses the friend, play resumes at live; a Kick past-broadcast link: the
+  dialog says Kick works only with live channels.
 
 **D. Before the store submission (STORE2, ~25 Nov)** (the Planner reminds the owner first)
-- [ ] 29. The extension in Edge, Brave and Opera: install unpacked, room + YouTube sync, voice, camera, tab share, the
+- [ ] 36. The extension in Edge, Brave and Opera: install unpacked, room + YouTube sync, voice, camera, tab share, the
   film page and voice there, fullscreen, sounds; Brave Shields + "Disable non-proxied UDP" shows the "blocks direct
   connections" note; Edge "Strict" tracking prevention; Opera's ad blocker, VPN and GX limits; write down each version.
-- [ ] 30. The site without the extension in Firefox, Safari (Mac) and on an iPhone: room, YouTube, chat, a game, voice +
+- [ ] 37. The site without the extension in Firefox, Safari (Mac) and on an iPhone: room, YouTube, chat, a game, voice +
   camera, screen share (Firefox: picture only), fullscreen, "Add to Home Screen".
-- [ ] 31. On your own phone: the 20 no-code release tests of `is-akislari/yayina-hazirlik.md` part C (in the owner's
-  guide repo); Claude turns them into a Sidelit list when asked.
-- [ ] 32. Real YouTube / TikTok (the cloud can't play them): ♾ → 🎲 Discover chips and ✨ More like this; the Shorts view's
+- [ ] 38. On your own phone: the 20 no-code release tests of `is-akislari/yayina-hazirlik.md` part C (in the owner's
+  guide repo); Claude turns them into a Seatlit list when asked.
+- [ ] 39. Real YouTube / TikTok (the cloud can't play them): ♾ → 🎲 Discover chips and ✨ More like this; the Shorts view's
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
@@ -120,10 +141,14 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Scope: a soft freeze.** Only the cards on the board and fixes; new ideas go to "Ideas waiting for the owner's pick".
 - **0.9.98:** one evening of the hand tests above (🌙 group, ~18 on the board), then the bump. A closed beta comes later
   (the Planner proposes how).
-- **Store submission:** after Wednesday 26 Nov, the Edge / Brave test (D 29) first (card STORE2).
-- **Name:** Sidelit is dropped (sidelit.com is a photographer's adult-flagged site, sidelit.app another company's
-  app; `research/domain-name.md`, `research/name-2.md`). Finalists Seatlit, Sofalight, Lumisofa get a deep check
-  (NAME3); the owner picks after it. The domain is bought the day the name is chosen.
+- **Store submission:** after Wednesday 26 Nov, the Edge / Brave test (D 36) first (card STORE2).
+- **Name: Seatlit** (owner, 23 Nov 2026 evening, after NAME3; built in NAME4). Sidelit is dropped (sidelit.com is a
+  photographer's adult-flagged site, sidelit.app another company's app; `research/domain-name.md`, `research/name-2.md`). Kept: the repo name, the workers.dev address,
+  storage keys. The domain purchase is decided **Fri 27 Nov**; the owner renames his KeePass folder to Seatlit the same day.
+- **FILM1 / TMDB film details:** after 1.0 (ROADMAP Phase 2).
+- **Podcast source removed** (UI6d, store text #726). **Five Frames:** no place names (GC2c). **Draw & Guess:** a guess
+  in the other game language counts (GC2e).
+- **NX3 (no-extension film sync):** a (keep as is) for now; b (Dailymotion) or c (creator hosts) decided **Fri 27 Nov**.
 - **Cloudflare:** a paid plan is acceptable if it is needed.
 - **Playback start countdown** stays 3 s. **A camera is never below 480×360** (CAM7).
 - **Open questions stay open** until the owner answers (`CLAUDE.md` §4); the Planner asks again at every reply.
@@ -141,10 +166,15 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - [ ] Google Cloud: confirm 2FA and that the YouTube key is restricted to the YouTube Data API + our site.
 - [ ] The private feedback repository: Watch → Custom → Issues, so an `outage` issue reaches your phone. [0.9.97.92]
 - [ ] Before the store: the Microsoft Partner Center account for Edge Add-ons (`web-store.md`).
+- [ ] Seatlit by hand (NAME4): the GitHub About description; upload the social preview
+  `docs/internal/design/github/social-preview.png`; Fri 27 Nov: the KeePass folder → Seatlit.
 
 ## Pending decisions (owner's)
-- **Name and domain:** the owner picks from Seatlit / Sofalight / Lumisofa after NAME3 (23 Nov 2026); then the
-  domain (`custom-domain.md`) and the move.
+- **Domain:** buy the Seatlit domain or not, Fri 27 Nov 2026 (`custom-domain.md`); then the handles and the move.
+- **NX3 b / c**, Fri 27 Nov 2026: b Dailymotion or c creator hosts for film sync without the extension
+  (`research/no-extension-sync.md`).
+- **Open: VPN / TURN timing** (asked 23 Nov 2026; the Planner asks again at every reply): a after the store, a
+  fallback-only relay with a budget brake (needs a card on Cloudflare; recommended) / b after 1.0 / c never.
 - **Cloudflare Realtime card:** Cloudflare asks for a card even for the free quota and has no spending cap, so voice
   stays peer-to-peer. With a card: Worker secrets `REALTIME_APP_ID` + `REALTIME_APP_SECRET`, the code switches to SFU
   by itself (`ses-goruntu.md`), a budget brake is mandatory, and the same card could hide IP addresses in voice,
@@ -175,6 +205,9 @@ with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `a
 - **Leftovers (23 Nov):** the frame-owner harness keeps its own range film server: switch it to CI6's shared test
   video (SLOT1); Draw & Guess pre-existing items from DG3's first look: a phone hides the big word with 5+ results,
   "(you)" cut in the phone player grid, "started by Ro…" cut in the table head, ❓ has no text label on a laptop.
+- **Room bots like Discord bots** (owner, 23 Nov 2026): after 1.0 (ROADMAP Phase 2).
+- **Adult-site policy for the extension** (owner's question, 23 Nov 2026): block such sites or not; open, the owner
+  decides.
 - **AP1 leftovers (23 Nov):** a file video's own mute button sits next to our sound pill; the phone room has no play /
   pause / progress over a file video; a tablet's empty chat box is a large empty area.
 

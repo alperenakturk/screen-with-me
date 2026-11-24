@@ -3492,3 +3492,53 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - What: domains, trademarks, products and handles, meanings in seven languages, the 50-point score:
   Seatlit 35, Sofalight 32, Lumisofa out (`docs/internal/research/name-3.md`).
 - Done: https://github.com/alperenakturk/screen-with-me/pull/699 (v0.9.97.223). The owner's pick is pending.
+
+### CAM9. Camera round 2 (owner, 23 Nov 2026; Camera / lane A)
+- What: CAM9a the rail and its windows (emojis, ⋯, 🎮) stay above cameras in the frame (Test Lab `cam.rail`); CAM9b
+  cameras open in a small own window beside an open side game, never over it; CAM9c a click on a friend's camera opens
+  its menu (Pin, Mute for me, Hide for me; a hidden camera comes back from the face in the Together card); CAM9d one ⋮
+  beside each name per tile, no overlap (`cam.tileMenu`); CAM9e a phone's camera comes back when the page shows again
+  (app switch, notification shade); CAM9f 🖼 on the film page explains "only in the room view". Room JS budget 159 → 161 kB.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/708 (v0.9.97.229), https://github.com/alperenakturk/screen-with-me/pull/713 (CAM9b–d, f, v0.9.97.230), https://github.com/alperenakturk/screen-with-me/pull/716 (CAM9e, v0.9.97.230). Leftover branch
+  `claude/cam9b-cameras-beside-game` for the owner to delete.
+
+### UI6. Lane A small fixes (owner, 23 Nov 2026; lane A)
+- What: UI6a range sliders fill to the thumb (0 % empty, 100 % full) and stay ≥ 24 px tall; UI6b an empty frame shows
+  the start view again after a game closes; UI6c the phone's back button closes an open question and stays in the
+  room; UI6d the podcast search is removed (no Podcasts tile or chip), the store listing text too; UI6e destructive
+  questions (chat Delete for everyone, kick, turning saving off, clearing custom emoji) open with Cancel focused.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/707 (v0.9.97.229), https://github.com/alperenakturk/screen-with-me/pull/711 (v0.9.97.230), https://github.com/alperenakturk/screen-with-me/pull/712 (v0.9.97.230), https://github.com/alperenakturk/screen-with-me/pull/715 (v0.9.97.229),
+  https://github.com/alperenakturk/screen-with-me/pull/724 (v0.9.97.231), https://github.com/alperenakturk/screen-with-me/pull/726 (store text, docs only).
+
+### GC2. Game words and Quiz keys (owner, 23 Nov 2026; Game Studio)
+- What: GC2a mashed keys never take a player out of a game; Tab to Leave table + Enter opens a danger confirm with
+  Cancel focused; GC2b ambiguous Turkish quiz terms get English names ("(Connect 4)"); GC2c Five Frames accepts many
+  more real Turkish words (9,210 guesses; no place names, Planner's call); GC2d Draw & Guess words paired across
+  English and Turkish so mixed-language players get the same kinds of words; GC2e a Draw & Guess guess in the other
+  language counts, the hint stays on one line, Snack Bar restart and How-to-play reset confirms open on Cancel.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/710 (v0.9.97.228), https://github.com/alperenakturk/screen-with-me/pull/717 (v0.9.97.229), https://github.com/alperenakturk/screen-with-me/pull/714 (v0.9.97.229), https://github.com/alperenakturk/screen-with-me/pull/718 (v0.9.97.229),
+  https://github.com/alperenakturk/screen-with-me/pull/723 (v0.9.97.232). Leftover branch `five-frames-categories` for the owner to delete.
+
+### NAME4. Rename the product to Seatlit (owner, 23 Nov 2026; lane A + docs)
+- What: Sidelit → Seatlit everywhere a user sees it (site, tab title, extension name "Seatlit – Watch Videos Together
+  in Sync", popup, font choice, recap file `seatlit-….png`, link preview, store package), privacy and terms Changes
+  lines in both languages, `CLAUDE.md` and `docs/internal`. Kept: the repo name, the workers.dev address, storage
+  keys, message sources. The domain purchase is decided Fri 27 Nov.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/720 (v0.9.97.230), https://github.com/alperenakturk/screen-with-me/pull/721 (docs, v0.9.97.229). Owner by hand: GitHub About description, social preview
+  image, KeePass folder rename (Fri 27 Nov).
+
+### SRC4. Twitch and Kick sync fixes (owner, 23 Nov 2026; lane B)
+- What: Twitch past broadcasts play, pause and seek in sync; a Twitch live channel's pause and play (also with
+  Twitch's own button) sync, play resumes at live; a Kick past-broadcast link opens a dialog that Kick shows only live
+  channels here.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/719 (v0.9.97.230).
+
+### NX3. Research: real sync of film-page links without the extension (owner, 23 Nov 2026; Research)
+- What: no compliant way to sync a third-party film page without the extension (`research/no-extension-sync.md`).
+  Owner 23 Nov: option a (keep as is) for now; b (Dailymotion) / c (creator hosts) decided Fri 27 Nov.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/722 (v0.9.97.230).
+
+### CI8. Keep the e2e job under its timeout (CI7 follow-up, 23 Nov 2026; lane B ops)
+- What: the "Shorts start time" and "Camera quality per people count" harnesses moved out of the `e2e` job (it had
+  passed its 20 minutes twice) so the jobs stay about equal and under the timeout.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/725 (v0.9.97.231).
