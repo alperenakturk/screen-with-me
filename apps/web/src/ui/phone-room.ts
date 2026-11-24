@@ -866,7 +866,8 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   // PH5b + PH5c: a game on the whole screen (no video, no tabs, 💬 and 🎙 in its head) and the fixed camera row.
   const shown = (node: Element | null) => !!node && node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
   const pageScrolls = () => document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth + 1;
-  debugHooks.register('phone', () => ({
+  // Its own group name: `phone` is ui/turn-note.ts' (a second register under one name replaces the first).
+  debugHooks.register('phoneSimple', () => ({
     commands: [{
       id: 'phone.game',
       tab: 'screen',
