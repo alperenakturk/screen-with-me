@@ -1051,6 +1051,8 @@ const en = {
   'phone.tab.search': 'Search',
   'phone.tab.games': 'Games',
   'phone.tab.me': 'Me',
+  'phone.camsMore': '{n} more cameras: see everyone',
+  'phone.gameChat': 'Chat',
   'phone.upNext': 'Up next',
   'phone.chat': 'Chat',
   'shorts.menu': 'Room name, invite, profile and settings',

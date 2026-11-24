@@ -290,27 +290,28 @@ const sheetName = (page) => page.evaluate(() => {
     await page.waitForTimeout(400);
     check(!kb.sideways && !kb.fs, 'phone: the keyboard opening does not count as turning sideways (no fullscreen, no layout jump)', JSON.stringify(kb));
     await page.evaluate(() => document.activeElement?.blur());
-    // PH2 (owner, 13 Nov 2026): a table plays inside the Games tab, under the video, above the tabs.
+    // PH5b (owner, 24 Nov 2026; replaces PH2's "under the video, above the tabs"): a table takes the whole screen and
+    // my frame: no video, no tabs, 💬 and 🎙 in its head. Leaving it shows the Room tab with "join in?".
     await tab(page, 'Oyunlar').click();
     await page.waitForTimeout(500);
     await page.click('.hub-game >> nth=0');
     await page.waitForTimeout(1500);
     const game = await rect(page, '#game-stage');
-    const above = await rect(page, '#theater');
-    const tabs = await rect(page, '.ph-tabs');
-    const inHead = await page.evaluate(() => !!document.querySelector('#game-stage .game-stage-head #strip-voice'));
-    check(!!game && !!above && !!tabs && game.y >= above.b - 1 && game.b <= tabs.y + 1 && game.w >= vw - 1 && (await phoneState(page)).tab === 'games', 'game: it plays inside the Games tab, the video above, the tabs below', JSON.stringify({ game, above, tabs }));
-    check(inHead, 'game: 🎙 sits in its head (the strip is on the Room tab)');
-    await tab(page, 'Oda').click();
-    await page.waitForTimeout(500);
-    const away = await page.evaluate(() => ({
-      dot: document.getElementById('ph-tab-games').classList.contains('game-waiting'),
-      voice: !!document.querySelector('#chat-form #strip-voice'),
+    const full = await page.evaluate(() => ({
+      frame: document.documentElement.dataset.frame,
+      video: !!document.querySelector('#theater')?.getClientRects().length,
+      tabs: !!document.querySelector('.ph-tabs')?.getClientRects().length,
+      voice: !!document.querySelector('#game-stage .game-stage-head #strip-voice'),
+      chat: !!document.querySelector('#game-stage .game-stage-head #ph-game-chat')?.getClientRects().length,
     }));
-    check(away.dot, 'game: the Room tab keeps the table running, a dot on the Games tab', JSON.stringify(away));
-    await tab(page, 'Oyunlar').click();
-    await page.waitForTimeout(500);
-    check(await page.evaluate(() => document.documentElement.classList.contains('ph-game-tab') && !document.getElementById('game-stage').hidden), 'game: the Games tab shows the table again');
+    check(!!game && game.w >= vw - 1 && full.frame === 'game' && !full.video && !full.tabs && full.voice && full.chat && (await phoneState(page)).tab === 'games', 'game: it takes the whole screen (no video, no tabs), 💬 and 🎙 in its head', JSON.stringify({ game, full }));
+    await page.click('#game-stage .game-more');
+    await page.click('.game-leave');
+    const sure = page.locator('.confirm-dialog button.primary, .dialog-backdrop button.primary').first();
+    if (await sure.isVisible().catch(() => false)) await sure.click();
+    await page.waitForTimeout(800);
+    const left = await page.evaluate(() => ({ joinIn: !!document.getElementById('frame-join')?.getClientRects().length, voice: !!document.querySelector('#chat-form #strip-voice') }));
+    check((await phoneState(page)).tab === 'room' && left.joinIn && left.voice, 'game: leaving it shows the Room tab with "join in?"; 🎙 is back in the input row', JSON.stringify(left));
     check(errors.length === 0, 'phone: no page errors', errors.join(' | '));
     await ctx.close();
   }

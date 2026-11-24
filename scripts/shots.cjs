@@ -32,6 +32,8 @@ const SIZES = {
   phone: devices['iPhone 13'],
   'tablet-land': { viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   'phone-land': devices['iPhone 13 landscape'],
+  // Card PH5a: a small Android phone (360 px wide).
+  'phone-small': devices['Galaxy S5'],
 };
 // Themes by id (themes.ts): gece = Night (the shots' usual one; a new visitor gets acikhava = Drive-In, card UI4), matinee = Matinee, sinema / lokum … = scene themes.
 const THEMES = flag('themes', 'gece').split(',');

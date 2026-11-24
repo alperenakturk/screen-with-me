@@ -393,6 +393,8 @@ export function createGameStage(opts: StageOptions) {
       placedTable = current?.id ?? null;
       tableChangedAt = Date.now();
     }
+    // PH5b: `in-tab` before syncPlaced (a game in the phone's Games tab takes the frame).
+    stage.classList.toggle('in-tab', inTab);
     syncPlaced();
     modeButton.node.hidden = !tableHere;
     const toggle = sideToggle();
@@ -452,6 +454,8 @@ export function createGameStage(opts: StageOptions) {
    * Never in the Shorts view (games are free frames there) and never in a phone's Games tab (the video stays on top).
    */
   let frameRelease: (() => void) | null = null;
+  /** PH5b: my phone game gave the frame away (a stream took it); it stays out until the game closes. */
+  let tabYielded = false;
   /** Kept for the Test Lab's `games.frame` (always false since SLOT1: the room's video is never paused for a table). */
   const pausedForPlace = false;
   /** When the window last showed a different table (the state matrix waits on it). */
@@ -459,11 +463,17 @@ export function createGameStage(opts: StageOptions) {
   let placedTable: string | null = null;
   /** My table in the video's place holds my frame; anywhere else it lets it go. */
   function syncPlaced(): void {
-    const inPlace = mode === 'stage' && !stage.hidden && !!current && !shortsView() && !stage.classList.contains('in-tab');
+    // PH5b (owner, 24 Nov 2026: "no side-by-side on a phone, a game takes the whole screen"): any game (table or side
+    // game) showing in a phone's Games tab takes my frame too, like a table in the video's place on a computer. Taken
+    // from it by something else (a stream), it doesn't grab the frame back until it is closed or put away.
+    const inTabGame = stage.classList.contains('in-tab') && !stage.hidden && !!shownKind();
+    if (!inTabGame) tabYielded = false;
+    const inPlace = (inTabGame && !tabYielded) || (mode === 'stage' && !stage.hidden && !!current && !shortsView() && !stage.classList.contains('in-tab'));
     if (inPlace && !frameRelease) {
       frameRelease = frameOwner.claim('game', () => {
         frameRelease = null;
-        if (mode === 'stage' && !stage.hidden && current && !shortsView()) setTableMode('frame');
+        if (stage.classList.contains('in-tab')) tabYielded = true;
+        else if (mode === 'stage' && !stage.hidden && current && !shortsView()) setTableMode('frame');
       });
     } else if (!inPlace && frameRelease) {
       const release = frameRelease;
@@ -1451,7 +1461,8 @@ export function createGameStage(opts: StageOptions) {
    */
   function autoPause(): void {
     // SLOT1: only a phone's Games tab still pauses (the video's place unloads my video instead, see `syncPlaced`).
-    if (!stage.classList.contains('in-tab') || !current || !opts.pauseVideo?.()) return;
+    // PH5b: a phone's Games tab takes my frame now (my video unloads, the others keep watching): nothing pauses.
+    if (phoneTab() || !stage.classList.contains('in-tab') || !current || !opts.pauseVideo?.()) return;
     pausedAt = Date.now();
     // GP1 (first look): in a phone's Games tab a note under the head covered the game's own title and buttons; GW4: on a
     // computer it covered Sea Battle's "My sea" header the same way. The head's title line says it for 2.8 s instead,

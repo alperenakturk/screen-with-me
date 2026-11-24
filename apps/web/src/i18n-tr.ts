@@ -1052,6 +1052,8 @@ export const tr: Record<I18nKey, string> = {
   'phone.tab.search': 'Ara',
   'phone.tab.games': 'Oyunlar',
   'phone.tab.me': 'Ben',
+  'phone.camsMore': '{n} kamera daha: herkesi gör',
+  'phone.gameChat': 'Sohbet',
   'phone.upNext': 'Sırada',
   'phone.chat': 'Sohbet',
   'shorts.menu': 'Oda adı, davet, profil ve ayarlar',
