@@ -117,6 +117,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Done when: opt-in, confirm step, cache, attribution on a demo film page; no TMDB call without the host's press (e2e);
   Test Lab `film.details` with a fake response; privacy page; first look. Owner: a free TMDB account + API key.
 - Paused (Planner, 22 Nov 2026): TMDB's terms allow free use for personal projects only; a commercial licence is about $150 a month, which does not fit a free product with planned donations / premium. PR #623 closed; the work is kept on branch `claude/film-details-tmdb`. Revisit after 1.0 with the income question.
+- Owner (23 Nov 2026): after 1.0 (ROADMAP Phase 2).
 ## Done
 
 Every finished card: `docs/internal/archive/cards-done.md` (and the release notes in `CHANGELOG.md`).

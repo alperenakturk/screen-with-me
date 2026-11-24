@@ -2060,3 +2060,12 @@ phone shows only the video) replaced; the newer tests cover the same screens. Ve
 - **More players without the extension:** Vimeo + podcasts first (Planner's proposal; card under Proposed in `CARDS.md`).
 - **A link pasted while the room is still connecting:** it is dropped without a note (`connection.send` drops while
   the socket is not open); queue it until open or show "still connecting" (lane A, 16 Nov).
+
+## Lines finished or superseded 24 Nov 2026 (Seatlit picked, NAME4 built; CI8 done; verbatim)
+- [ ] Planner (23 Nov 2026): the owner's name pick (Seatlit 35 / Sofalight 32, NAME3 `research/name-3.md`): ask in
+  the Planner chat at every reply until he answers; the domain and the handles are bought / claimed the same day.
+- **Name:** Sidelit is dropped (sidelit.com is a photographer's adult-flagged site, sidelit.app another company's
+  app; `research/domain-name.md`, `research/name-2.md`). Finalists Seatlit, Sofalight, Lumisofa get a deep check
+  (NAME3); the owner picks after it. The domain is bought the day the name is chosen.
+- **Name and domain:** the owner picks from Seatlit / Sofalight / Lumisofa after NAME3 (23 Nov 2026); then the
+  domain (`custom-domain.md`) and the move.
