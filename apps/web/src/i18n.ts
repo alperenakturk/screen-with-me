@@ -139,6 +139,7 @@ const en = {
   'hub.empty': 'opened by {name} · nobody there',
   'hub.close': 'Close table',
   'hub.leave': 'Leave table',
+  'hub.leaveShort': 'Leave',
   'hub.end': 'End',
   'hub.closeAsk': 'End this table for everyone?',
   'hub.closeAskText': 'The game ends for everyone and the table leaves the room.',

@@ -1774,7 +1774,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   phone); measured by the text's own width (`Range`), as whole-pixel `scrollWidth` missed a 0.2 px cut.
   No bubble above the head any more (QA-7: on a tablet it floated over "Now playing"); closing the
   table doesn't play it again. **The head's words** (`fitHeadLabels`, QA2): `.head-labels` on the stage shows each
-  button's words whenever they fit beside the game's name (else icons only; never on a phone). **A phone's head** (QA2,
+  button's words whenever they fit beside the game's name (else icons only; never on a phone). QA-G7 (25 Nov sweep): on
+  a touch tablet (`is-touch` without `has-mouse`) the head's buttons are 44 px (room.css), and when the words don't fit
+  ↩ / ⏹ keep a short word (`.head-short`, `hub.leaveShort` "Leave" / `hub.end` "End" (not "Close": it sat beside ✕); icons only if even that
+  won't fit); `games-sweep` checks it for tables at `tabland` / `tabup`. QA-G6: on touch (not a phone) Duel's selects
+  have less inner space, so "Normal mode" fits a 130 px select. QA-G5: Window Garden's water line is two spans
+  (`waterLeft` + `waterThen`); the tail shows only where the meters are ≥ 340 px (EN) / 390 px (TR) wide (container
+  `wgmeters`), the row's tooltip keeps the whole line (`waterLine`, TR now with its verb). **A phone's head** (QA2,
   Planner's pick 1): one row, the video thumbnail is "back" (a "‹" on it; "‹ Back to video" only with no video), the
   game's name with "…", the "?" (`tableHowTo` puts it in `.game-head-slot` on phones too), 🎙, 🎮 and, upright with a
   table, ⋯ (`game-more`): Leave / Close move into a `.live-menu` sheet (`phoneHead`, `tightHead`); sideways they sit in

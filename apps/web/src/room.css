@@ -5669,6 +5669,7 @@ html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-2 .game-podium-s
 .game-stage.head-wrap .game-stage-head {
   flex-wrap: wrap;
 }
+
 .game-stage.head-wrap .game-stage-title {
   flex: 1 0 100%;
 }
@@ -5719,6 +5720,27 @@ html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-2 .game-podium-s
 
 .game-stage:not(.head-labels) .game-head-text {
   display: none;
+}
+
+/* QA-G7 (25 Nov sweep): on a touch tablet ↩ / ⏹ keep a short word when the full ones don't fit (stage.ts `head-short`),
+   and the head's buttons are 44 px (CLAUDE.md §7: game controls on touch; a tablet plays like a phone). */
+.game-head-short,
+.game-stage.head-labels .game-head-short {
+  display: none;
+}
+
+.game-stage.head-short:not(.head-labels) .game-head-short {
+  display: inline;
+}
+
+html.is-touch:not(.has-mouse) .game-stage-head .btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* (The head keeps its height: less padding around the taller buttons, so the game below keeps its size.) */
+html.is-touch:not(.has-mouse) .game-stage-head {
+  padding-block: 1px;
 }
 
 /* GW5: the head's own words and buttons ask the head's width (in its own pixels: a free window's head is zoomed with

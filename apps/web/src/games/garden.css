@@ -335,6 +335,11 @@ html.phone #game-stage .wg-btn { min-height: 44px; }
 .wg-water.low .wg-meter-text { color: var(--wg-gold); }
 .wg-bloom .wg-meter-text { color: var(--wg-muted); }
 .wg-meter-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* QA-G5 (25 Nov sweep): the water line's ", then 4× slower" only where the whole line fits (else it was cut mid-word). */
+.wg-meters { container: wgmeters / inline-size; }
+.wg-water-then { display: none; }
+@container wgmeters (min-width: 340px) { html:not([lang='tr']) .wg-water-then { display: inline; } }
+@container wgmeters (min-width: 390px) { .wg-water-then { display: inline; } }
 :root[data-theme='matinee'] .wg-meter { background: rgb(38 32 26 / 0.14); }
 
 /* GP1: the card is a grid: the name and the buttons on the first row, the text (or the two meters) across the whole
