@@ -1389,7 +1389,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   opened. `ui/menu-keys.ts`: our menus (⋯ More) open on their first item, ↑ ↓ Home End move, Esc returns to the button.
   The games hall is `role="dialog"` with plain buttons; the XOX board a named group, cells "Row r, column c, X /
   empty". The room name is the page's `h1`. New UI: give buttons a name, keep focus rings (`:focus-visible`), never
-  `outline: none`, keep white text on a button ≥ 4.5:1, targets ≥ 24 px. Harness `scripts/harness/a11y/run.cjs` (axe
+  `outline: none`, keep white text on a button ≥ 4.5:1, targets ≥ 24 px. QAS-7 (25 Nov sweep): `extension.html`'s
+  Download button has its own shades (#6d4cf5 / hover #5b3ce0, white 5.25 / 6.63 : 1) and is in the a11y harness's axe
+  pages; the Shorts feed button's "on" label uses `--text` (the accent tint was 4.28 : 1); in the Shorts view `#player`
+  (the scrolling wheel catcher) gets `tabindex="0"`, `role="region"` and the name "Shorts view" (axe
+  `scrollable-region-focusable`), removed outside it; the recap show's `.rc-btn` controls are 44 px on touch
+  (`is-touch` without `has-mouse`; `recap/run.cjs` checks it). Harness `scripts/harness/a11y/run.cjs` (axe
   WCAG 2.1 A + AA, every visible button ≥ 24 × 24 px on each page it opens (QA4: the top bar's TR / EN were 23 px;
   `.lang button` has `min-height: 24px`), + a keyboard tour) runs in CI; locally `npm i --no-save axe-core@4.10.2` once.
 - **Tablets (card T, 0.9.96.10, owner's pick B, `docs/internal/design/tablet.md`):** `device.ts` `isTabletUpright()`

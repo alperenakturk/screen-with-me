@@ -74,6 +74,11 @@ async function join(page) {
     await page.waitForTimeout(500);
     await axe(page, `${label} help`);
 
+    // QAS-7 (QA-A1, 25 Nov sweep): the extension page a store reviewer may open (its Download button was 4.34 : 1).
+    await page.goto(`${SITE}/extension.html`);
+    await page.waitForSelector('.download');
+    await axe(page, `${label} extension page`);
+
     const id = room();
     await page.goto(`${SITE}/r/${id}`);
     await page.waitForSelector('#name');

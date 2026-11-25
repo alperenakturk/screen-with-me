@@ -35,9 +35,10 @@
       .store p { margin: 4px 0 12px; color: var(--muted); }
       .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
       .chip { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
-      .download { display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: white; text-decoration: none;
+      /* QA-A1 (25 Nov sweep): white on the accent was 4.34 : 1; the button's own shades keep ≥ 4.5 : 1 (5.25 / 6.63). */
+      .download { display: inline-flex; align-items: center; gap: 10px; background: #6d4cf5; color: white; text-decoration: none;
         font-weight: 700; font-size: 18px; padding: 14px 26px; border-radius: 12px; }
-      .download:hover { background: var(--accent-hover); }
+      .download:hover { background: #5b3ce0; }
       .version { color: var(--muted); font-size: 13px; margin-left: 12px; white-space: nowrap; }
       /* QA2-A #11: on a touch device (phone, tablet) extensions can't be installed: a plain note leads, the download
          becomes a quiet secondary button (it stays, for someone who sends it on to their computer). */
