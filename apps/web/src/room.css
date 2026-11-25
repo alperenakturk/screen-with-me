@@ -8207,7 +8207,8 @@ html.shorts-view .voice-cams {
 
 .shorts-feed.on {
   border-color: var(--accent);
-  color: var(--accent-hover);
+  /* QA-A2 (25 Nov sweep): the accent tint on this background was 4.28 : 1; the theme's text colour passes everywhere. */
+  color: var(--text);
   background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
   max-width: 220px;
   overflow: hidden;

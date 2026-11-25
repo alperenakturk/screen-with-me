@@ -123,6 +123,9 @@ const stageBox = (page) =>
       const box = await stageBox(page);
       check(box?.inside && box.playerHidden && !box.scrolls, `${label}: ${who}: the stage is in the video's place, the player hidden (not covered), nothing scrolls`, box);
       check(box?.back === (who === 'host'), `${label}: ${who}: "Back to the video" only for the host`, box?.back);
+      // QA-A5 (25 Nov sweep): on a touch screen the show's controls are 44 px.
+      const small = await page.evaluate(() => (document.documentElement.classList.contains('is-touch') && !document.documentElement.classList.contains('has-mouse') ? [...document.querySelectorAll('.rc-stage .rc-btn')].filter((b) => b.getClientRects().length && !b.hidden).map((b) => b.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).map((r) => `${Math.round(r.width)}×${Math.round(r.height)}`) : []));
+      check(small.length === 0, `${label}: ${who}: on a touch screen the show's controls are 44 px`, small);
     }
     await s.click('.rc-close');
     await s.waitForTimeout(400);

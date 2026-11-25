@@ -363,6 +363,13 @@ html.rc-showing #game-stage:not(.in-tab) {
   cursor: pointer;
 }
 
+/* QA-A5 (25 Nov sweep): on a touch screen the show's controls (Pause, Next scene, Music, Close, Save) are 44 px: they
+   are its only controls there. */
+html.is-touch:not(.has-mouse) .rc-btn {
+  min-width: 44px;
+  height: 44px;
+}
+
 .rc-btn:disabled {
   opacity: 0.4;
   cursor: default;

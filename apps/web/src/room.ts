@@ -3412,6 +3412,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const apply = () => {
       roomEl.classList.toggle('shorts', shortsOn);
       document.documentElement.classList.toggle('shorts-view', shortsOn);
+      // QA-A3 (25 Nov sweep): in the Shorts view `#player` is a scrolling box (the wheel catcher): it takes keyboard
+      // focus and has a name, so Tab reaches it (↑ / ↓ already work through the key router).
+      const box = $('#player');
+      if (shortsOn) {
+        box.tabIndex = 0;
+        box.setAttribute('role', 'region');
+        box.setAttribute('aria-label', t('shorts.view'));
+      } else {
+        box.removeAttribute('tabindex');
+        box.removeAttribute('role');
+        box.removeAttribute('aria-label');
+      }
       if (!shortsOn) document.documentElement.classList.remove('topbar-peek');
       // SLOT1 (rule 4): in the Shorts view games are free frames and I watch while I play: no "Join in?" there.
       if (shortsOn && !frameOwner.watching()) frameOwner.join();
