@@ -62,8 +62,11 @@ if (process.env.TABS) KEYS.push('Tab', 'Tab', 'Tab', 'Shift+Tab');
     const run = (id, arg) => page.evaluate(([id, arg]) => window.__swmLab.run(id, arg).then((l) => l.text), [id, arg]);
     await has('games.open.quiz');
     await run('games.open.quiz');
-    await has('games.friend');
-    const friend = await run('games.friend').catch((e) => `error: ${e.message}`);
+    // CI10: wait until games.friend can run (the room knows the open table), not only until it exists: a run before
+    // that is refused ("open a table first") and no friend ever sits.
+    await page.waitForFunction(() => window.__swmLab.list().find((c) => c.id === 'games.friend')?.available === true, null, { timeout: 20000 }).catch(() => {});
+    const friend = await page.evaluate(() => window.__swmLab.run('games.friend').then((l) => `${l.dir}: ${l.text}`)).catch((e) => `error: ${e.message}`);
+    check(friend.startsWith('lab:'), `${lang}: a 🤖 friend sits at the table`, friend);
     const started = await page
       .waitForFunction(() => {
         if (document.querySelector('#game-stage .quiz-page')?.dataset.phase === 'question') return true;

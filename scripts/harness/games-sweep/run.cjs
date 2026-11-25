@@ -417,7 +417,8 @@ async function windowPasses(page, label, g, phone) {
         if (g.start) {
           // PH2: a fake friend sits (Test Lab, local server only), I press Start, the lobby goes; Draw & Guess: I pick
           // the first word offered (the first drawer is the host).
-          await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'games.friend'), null, { timeout: 15000 }).catch(() => {});
+          // CI10: until games.friend can run (the room knows the open table): right after games.open.* it is refused.
+          await page.waitForFunction(() => window.__swmLab?.list?.().find((c) => c.id === 'games.friend')?.available === true, null, { timeout: 15000 }).catch(() => {});
           await run('games.friend').catch(() => null);
           // QZ7: the next classic game asks the longest questions (the Start below starts it).
           if (g.long) {
