@@ -698,6 +698,12 @@ const en = {
   'sources.tiktokHint': 'Copy a video’s link in TikTok and come back',
   'sources.paste': 'Paste and play',
   'sources.pasteManual': 'Paste the video’s link here (press and hold, then Paste).',
+  // Card SRCPICK: the compact source picker inside the search box.
+  'srcpick.button': 'Searching {source}. Change where to search',
+  'srcpick.menu': 'Search on',
+  'srcpick.web': 'Web',
+  'srcpick.foot': 'Pasting a link from any site also works',
+  'srcpick.off': 'not available yet',
   externalTitle: 'This video is on another site',
   externalHasExt:
     'The film opens on its own site, and the extension brings the room (chat, emojis, controls) around the video.',

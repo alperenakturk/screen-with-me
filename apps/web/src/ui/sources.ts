@@ -5,6 +5,7 @@ import { flashHint } from './hint.ts';
 import { setReadyBox } from './keys.ts';
 import { loadChunk } from './lazy.ts';
 import type { Picker } from './sources-pop.ts';
+import { createSourcePick } from './source-pick.ts';
 
 /**
  * Card SRC1: the ⠿ Sources button beside the link box (computer room and the phone's 🔍 Search tab) picks what typed
@@ -80,7 +81,10 @@ export function createSources(form: HTMLFormElement, input: HTMLInputElement, bu
     button.dataset.source = source;
     input.placeholder = t(TILE[source].placeholder);
     form.dataset.source = source;
+    pick?.relabel();
   }
+  /** Card SRCPICK: the compact picker inside the box (the same pick as the big tiles). */
+  let pick: ReturnType<typeof createSourcePick> | null = null;
 
   async function checkVimeo(): Promise<boolean> {
     if (vimeoOn !== null) return vimeoOn;
@@ -147,6 +151,8 @@ export function createSources(form: HTMLFormElement, input: HTMLInputElement, bu
     last = { source: value, words, result };
   }
 
+  const field = input.closest<HTMLElement>('.media-field');
+  if (field) pick = createSourcePick(field, input, { current: () => source, choose, vimeoOn: () => vimeoOn, checkVimeo });
   label();
   // A language change re-applies the box's default placeholder: put this source's back.
   addEventListener('langchange', () => {

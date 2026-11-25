@@ -51,7 +51,9 @@ const assets = join(dist, 'assets');
 // Card group CAM9 (owner's hand tests, 23 Nov 2026): the rail above the cameras, cameras beside an open game, each
 // camera's own menu (pin, mute for me, hide for me) with one ⋮ per tile, the film page's 🖼 notice, the phone camera
 // coming back when the page shows, and their lab hooks: +1.9 kB on top of main's 158.2 kB, 160.1 kB; 159 → 161.
-const BUDGET = { js: 161, css: 38, entryCss: 12 };
+// Card SRCPICK (26 Nov 2026): the compact source picker inside the search box (ui/source-pick.ts: its menu, keys and lab
+// hook) has to be there when the room opens (the box shows it at once): +0.4 kB; with NX5's removals 161.0 kB; 161 → 162.
+const BUDGET = { js: 162, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

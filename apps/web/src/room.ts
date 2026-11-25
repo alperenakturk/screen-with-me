@@ -368,7 +368,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     <div class="room fresh">
       <div class="stage">
         <form id="media-form" class="media-form">
-          <input id="media-input" autocomplete="off" data-i18n-title="mediaLabel" />
+          <div class="media-field"><input id="media-input" autocomplete="off" data-i18n-title="mediaLabel" /></div>
           <button type="button" id="media-sources" class="btn media-sources">⠿</button>
           <button class="btn media-search" value="search" data-i18n-title="searchButton"></button>
           <button class="btn primary" value="enqueue" data-i18n="addToQueue"></button>
