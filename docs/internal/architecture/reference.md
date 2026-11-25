@@ -3234,6 +3234,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `recapShowEnd` keeps a show with a photo until its last shot + `RECAP_PHOTO_KEEP_MS` (3 min). No `PROTOCOL_VERSION`
   bump (optional field, new message types; a stale client ignores unknown types). Lab `{t:'lab', op:'recap-photo'}`
   moves the running show's photo to now (lab server only).
+  Captions (QAS-2, 25 Nov sweep: "…togeth…", "25 November…", "HERKES Gİ…" were cut): a caption's `TextOpts.least`
+  lets `shrunk` make it smaller to fit `max` before `fit` cuts it with "…" (room name, date · time together, the watched
+  line, the tickets' words); only film titles past `least` may still be cut. `fit` records every cut in `photoCuts`;
+  Test Lab `recap.photoCaptions` (`labCaptions`) draws the three designs with the longest words (a September
+  Wednesday, 23 h 58 min, a 25-letter room name) and lists the cut captions per design; `recap/photo.cjs` checks it is
+  empty in English and Turkish.
   Timeline (`photoPhase`): `ready` (`PHOTO_READY_MS` 10 s, take 1 only), `count` (`PHOTO_COUNT_MS` 3 s), `done` at
   `shotAt`. Client: `playRecap`'s `draw()` starts the scene (`startPhoto`) once the server clock reaches `photo.at`
   (room mode, with `StageOptions.photo` from `room.ts`: the room name, `members`, `myId`, `seatCams` = the cameras this
