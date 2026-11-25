@@ -2142,7 +2142,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     loadingTimer = setInterval(() => {
       const s = roomState;
       const waited = performance.now() - loadingSince;
-      if (engine.hasStarted() || s?.item?.id !== itemId) {
+      // QAS-11 (QA-S1, 25 Nov sweep): a film page never loads in the room (it plays in its own window or on the film
+      // page itself), so it never says "Loading the video…" (on a phone the pill covered "Show the film window").
+      if (engine.hasStarted() || s?.item?.id !== itemId || s.item.media.kind === 'page') {
         if (loadingTimer !== null) clearInterval(loadingTimer);
         loadingTimer = null;
         return set(null);

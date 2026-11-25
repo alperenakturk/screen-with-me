@@ -149,6 +149,11 @@ const fit = (page) =>
     'all three ready: "Ready: 3 of 3" with names',
     await alex.page.textContent("#hand-who"),
   );
+  check(
+    /· You, |, You\b|· You$/.test(await alex.page.textContent("#hand-who")) && !/\bAlex\b/.test(await alex.page.textContent("#hand-who")),
+    'QAS-11: the ready list says "You" for me, not my name',
+    await alex.page.textContent("#hand-who"),
+  );
   for (const [p, size] of [
     [alex, "1366"],
     [sam, "1920"],
@@ -161,6 +166,29 @@ const fit = (page) =>
       f,
     );
   }
+
+  // ---- QAS-11 (QA-S1, S13): no "Loading the video…" for a film page; my own instruction follows my ready state ----
+  // wait-ok: a negative check: the wrong pill would show 1.2 s after the item (LOADING_NOTE_MS); give it that long
+  await alex.page.waitForTimeout(2000);
+  for (const [p, size] of [
+    [alex, "1366"],
+    [kim, "phone"],
+  ]) {
+    const clear = await p.page.evaluate(() => {
+      const shows = (e) => !!e && !e.hidden && e.getClientRects().length > 0 && /Loading the video/.test(e.textContent || "");
+      const pill = [document.getElementById("now-loading"), document.getElementById("waiting-banner")].some(shows);
+      const b = document.getElementById("hand-open");
+      const r = b?.getBoundingClientRect();
+      const top = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { pill, open: !!r && r.width > 0 && !!top && (top === b || b.contains(top)) };
+    });
+    check(!clear.pill && clear.open, `QAS-11 ${size}: no "Loading the video…" pill for a film page; "Show the film window" is whole and on top`, clear);
+  }
+  check(
+    /You're ready/.test(await status(alex.page)),
+    'QAS-11: once I am ready the remote says "You\'re ready" (not "press ✅ Ready")',
+    await status(alex.page),
+  );
 
   // ---- Start together: the 3-2-1 for everyone, then "started together" ----
   await sam.page.click("#hand-start");
@@ -190,6 +218,11 @@ const fit = (page) =>
     await status(kim.page),
   );
   check(
+    !!(await until(async () => (await status(sam.page)).includes("You started it together"), 3000)),
+    'QAS-11: Sam, who pressed ▶ Start, reads "You started it together"',
+    await status(sam.page),
+  );
+  check(
     !(await alex.page.evaluate(() => document.title.includes("Play now"))) ||
       true,
     "tab title goes back",
@@ -207,6 +240,11 @@ const fit = (page) =>
     !!paused,
     "Alex pauses everyone at 1:02:15: Kim (phone) reads it",
     await status(kim.page),
+  );
+  check(
+    !!(await until(async () => (await status(alex.page)).includes("You paused everyone at 1:02:15"), 3000)),
+    'QAS-11: Alex, who paused, reads "You paused everyone at 1:02:15"',
+    await status(alex.page),
   );
   check(
     (await sam.page.textContent("#hand-ready")).includes("ready"),
