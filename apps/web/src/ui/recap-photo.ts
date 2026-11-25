@@ -24,7 +24,7 @@ import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 import { runningAudio, soundsOn, soundVolume } from '../sound.ts';
 import { load, save } from '../storage.ts';
-import { buildLayers, drawFrame, loadFonts, type FaceSource, type Layers, type PhotoFace, type PhotoWords } from './recap-photo-draw.ts';
+import { buildLayers, drawFrame, loadFonts, photoCuts, type FaceSource, type Layers, type PhotoFace, type PhotoWords } from './recap-photo-draw.ts';
 import './recap-photo.css';
 
 /**
@@ -182,6 +182,25 @@ function dateLong(at: number): string {
   } catch {
     return new Date(at).toDateString();
   }
+}
+
+/**
+ * QAS-2 (QA-G2, G3, T2): draws the three designs with the longest captions (a long room name, a date in the longest
+ * month, hours together, a 48-letter title + 3 more) in my language and lists, per design, the texts that were cut with
+ * "…" (the film titles may be; every other caption must fit). Test Lab `recap.photoCaptions`.
+ */
+export async function labCaptions(): Promise<string> {
+  await loadFonts();
+  const info: PhotoInfo = { room: 'Our Wednesday movie night', from: new Date(2026, 8, 30, 21).getTime(), togetherSec: 23 * 3600 + 58 * 60, titles: ['A', 'B', 'C', 'W'.repeat(60)] };
+  const words = photoWords(info, []);
+  const faces: PhotoFace[] = ['Alex', 'Sam', 'Kim'].map((name) => ({ name, pose: 'avatar' }));
+  const out: Record<string, string[]> = {};
+  for (const design of ['premiere', 'lanterns', 'scrapbook'] as const) {
+    photoCuts.length = 0;
+    await buildLayers(design, faces, words, THUMB_W).catch(() => null);
+    out[design] = photoCuts.filter((t) => !t.includes('WWWW'));
+  }
+  return JSON.stringify(out);
 }
 
 /** The words on the picture, in my language. */

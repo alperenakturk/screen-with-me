@@ -6,7 +6,8 @@
 //  - every copy has Alex and Sam and never Kim (no spot, no name), in each person's own design;
 //  - Alex's copy draws Sam's camera (a real remote frame) and Kim's copy draws both as avatars (Kim shows no cameras);
 //  - the 3 · 2 · 1 is the same moment for all, the keepsake is a 1920 × 1080 PNG saved as seatlit-<room>-<date>.png;
-//  - "↻ One more" by anyone starts take 2 for everyone; nothing scrolls; the host's "▶ Back to the video" ends it.
+//  - "↻ One more" by anyone starts take 2 for everyone; nothing scrolls; the host's "▶ Back to the video" ends it;
+//  - QAS-2: every caption of the three designs fits (shrunk, never cut) with the longest words in English and Turkish.
 //
 //   wrangler dev with the lab flag (CI), then: NODE_PATH=$(npm root -g) node scripts/harness/recap/photo.cjs [site] [shots dir]
 const { chromium } = require('playwright');
@@ -148,6 +149,14 @@ const noScroll = (page) =>
   const gone = await everyone(() => !document.querySelector('.rc-stage') && !document.querySelector('.rp-scene'));
   check(!!gone, "the host's ▶ Back to the video ends it for everyone (the photo and its frames go)");
   for (const p of all) check(p.errors.length === 0, 'no page errors', p.errors);
+
+  // ---- QAS-2 (QA-G2, G3, T2): the three designs' captions fit with the longest words, English and Turkish ----
+  for (const lang of ['en', 'tr']) {
+    const riley = await person(browser, `rq${Math.random().toString(36).slice(2, 8)}`, 'Riley', { width: 1366, height: 768 }, { lang });
+    const cuts = JSON.parse((await until(() => lab(riley.page, 'recap.photoCaptions').then((t) => (t.startsWith('{') ? t : null)))) || '{}');
+    check(['premiere', 'lanterns', 'scrapbook'].every((d) => Array.isArray(cuts[d]) && cuts[d].length === 0), `QAS-2 (${lang}): no caption of the three designs is cut with "…" (only film titles may be)`, cuts);
+    await riley.ctx.close();
+  }
   await browser.close();
   console.log(failed ? `${failed} FAILED` : 'all ok');
   process.exit(failed ? 1 : 0);
