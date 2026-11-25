@@ -156,13 +156,15 @@ const noScroll = (page) =>
     await page.waitForFunction(() => document.documentElement.classList.contains('ph-room') && !!window.__swmLab, null, { timeout: 15000 });
     await lab(page, 'recap.photo', '6 premiere');
     await page.waitForSelector('.rp-dock .rp-pick:not([hidden])');
-    await page.waitForTimeout(600);
-    const fit = await page.evaluate(() => {
-      const form = document.getElementById('chat-form').getBoundingClientRect();
-      const tabs = document.querySelector('.ph-tabs').getBoundingClientRect();
-      const pick = document.querySelector('.rp-dock').getBoundingClientRect();
-      return { form: [Math.round(form.top), Math.round(form.bottom)], tabs: Math.round(tabs.top), dock: Math.round(pick.bottom), ok: form.height > 0 && form.bottom <= tabs.top + 1 && form.top >= pick.bottom - 1 };
-    });
+    const measure = () =>
+      page.evaluate(() => {
+        const form = document.getElementById('chat-form').getBoundingClientRect();
+        const tabs = document.querySelector('.ph-tabs').getBoundingClientRect();
+        const pick = document.querySelector('.rp-dock').getBoundingClientRect();
+        return { form: [Math.round(form.top), Math.round(form.bottom)], tabs: Math.round(tabs.top), dock: Math.round(pick.bottom), ok: form.height > 0 && form.bottom <= tabs.top + 1 && form.top >= pick.bottom - 1 };
+      });
+    // The dock settles after its fonts and the strip's hiding: wait for the fit, report the last measure if it never comes.
+    const fit = (await until(async () => ((await measure()).ok ? measure() : null), 3000)) ?? (await measure());
     check(fit.ok, 'QA-G4: 360 px phone, "get ready": the picker and the chat\'s message box both fit above the tab bar', fit);
     await ctx.close();
   }
