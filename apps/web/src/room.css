@@ -10605,6 +10605,22 @@ html.ph-room .room .ph-strip-tool[aria-disabled='true'] {
   opacity: 0.45;
 }
 
+/* QA-S7: "🚪 Leave voice" in the strip, only while I am in voice (#voice-on shows). */
+html.ph-room .room .ph-voice-leave {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ph-voice-leave,
+html.ph-room .room:not(:has(#voice-on:not([hidden]))) .ph-voice-leave {
+  display: none;
+}
+
 /* The strip's right side: 📌 ⏩ 🔄 ⏭, only while something plays (an empty room shows only the faces). */
 html.ph-room .room .ph-strip-tools {
   display: flex;

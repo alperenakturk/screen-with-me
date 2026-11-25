@@ -363,7 +363,10 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     stripTool('🔄', 'tool.sync', '#sync-all'),
     stripTool('⏭', 'skip', '#skip'),
   );
-  $('.together-strip')?.append(stripTools);
+  // QA-S7 (25 Nov sweep): while I am in voice the strip shows "🚪 Leave voice" (on a phone it was only in my face's menu).
+  const leaveVoice = el('button', { type: 'button', class: 'btn small-btn ph-voice-leave' }, el('span', { 'aria-hidden': 'true' }, '🚪 '), t('voice.leaveVoice'));
+  leaveVoice.addEventListener('click', () => $<HTMLButtonElement>('#voice-leave')?.click());
+  $('.together-strip')?.append(leaveVoice, stripTools);
   // Card SH1: after "↩ Room view" a playing Short can come back to the Shorts view from here. The computer's
   // "📱 Shorts view" (#shorts-enter) sits in the toolbar a phone room hides; this one shows exactly when that one does.
   const shortsBackLabel = el('span', {}, t('shorts.view'));

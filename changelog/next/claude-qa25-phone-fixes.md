@@ -1,0 +1,2 @@
+- On a phone in voice, the strip under the video now shows "🚪 Leave voice" (before, leaving was hidden in your face's menu).
+- On a small phone the group photo's "get ready" no longer pushes the chat's message box under the bottom tabs.

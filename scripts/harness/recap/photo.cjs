@@ -10,7 +10,7 @@
 //  - QAS-2: every caption of the three designs fits (shrunk, never cut) with the longest words in English and Turkish.
 //
 //   wrangler dev with the lab flag (CI), then: NODE_PATH=$(npm root -g) node scripts/harness/recap/photo.cjs [site] [shots dir]
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const fs = require('fs');
 
 const SITE = process.argv[2] || 'http://localhost:8787';
@@ -143,6 +143,32 @@ const noScroll = (page) =>
     return s?.take === 2 && s.phase === 'done' && s.picture ? s : null;
   }, 10000);
   check(!!shot2, 'take 2 is taken (no second get ready)');
+
+  // ---- QA-G4 (25 Nov sweep): a 360 px phone's "get ready": the chat's message box stays above the tab bar ----
+  {
+    const ctx = await browser.newContext({ ...devices['Galaxy S5'] });
+    await ctx.addInitScript(() => Object.assign(localStorage, { lang: 'en', tipsSeen: '1', 'opt:autoInvite': '0' }));
+    const page = await ctx.newPage();
+    await page.goto(`${SITE}/?debug=1`);
+    await page.waitForFunction(() => sessionStorage.getItem('swm:debug') === '1', null, { timeout: 10000 });
+    await page.goto(`${SITE}/r/rs${Math.random().toString(36).slice(2, 8)}`);
+    await page.fill('#name', 'Riley');
+    await page.click('#name-form button.primary');
+    await page.waitForFunction(() => document.documentElement.classList.contains('ph-room') && !!window.__swmLab, null, { timeout: 15000 });
+    await lab(page, 'recap.photo', '6 premiere');
+    await page.waitForSelector('.rp-dock .rp-pick:not([hidden])');
+    const measure = () =>
+      page.evaluate(() => {
+        const form = document.getElementById('chat-form').getBoundingClientRect();
+        const tabs = document.querySelector('.ph-tabs').getBoundingClientRect();
+        const pick = document.querySelector('.rp-dock').getBoundingClientRect();
+        return { form: [Math.round(form.top), Math.round(form.bottom)], tabs: Math.round(tabs.top), dock: Math.round(pick.bottom), ok: form.height > 0 && form.bottom <= tabs.top + 1 && form.top >= pick.bottom - 1 };
+      });
+    // The dock settles after its fonts and the strip's hiding: wait for the fit, report the last measure if it never comes.
+    const fit = (await until(async () => ((await measure()).ok ? measure() : null), 3000)) ?? (await measure());
+    check(fit.ok, 'QA-G4: 360 px phone, "get ready": the picker and the chat\'s message box both fit above the tab bar', fit);
+    await ctx.close();
+  }
 
   // ---- back to the video ----
   await alex.page.click('.rc-back');
