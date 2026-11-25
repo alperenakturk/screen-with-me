@@ -8,6 +8,9 @@ facts from store listings, READMEs and search excerpts. **GUESS** = an inference
 spike before anything is built on it. Related: `competitors/*.md`, `competitors-how.md`, reference "Shell", "Resilience
 to ads", "Voice chat", "Following a film that moved"._
 
+> **Superseded in part (26 Nov 2026):** the owner removed the store deadline. §6 re-decides with no deadline and
+> replaces the "submit the overlay first" plan in the short answer, §3 and §5. §1, §2 and the facts stay valid.
+
 ## Short answer
 1. **Do not switch before the store submission.** Submit today's overlay unchanged (package ready, protocol frozen during
    review). Every alternative needs new behaviour, new layout work and at least one new permission or rule change.
@@ -159,6 +162,142 @@ list", "no re-broadcasting", "DRM never bypassed".
 
 **Store timing.** Unchanged: submit now. Nothing in phases 1–2 touches permissions. Phase 3 is one ordinary update
 review. Re-recording store screenshots happens only at phase 4.
+
+## 6. Re-decision without a store deadline (26 Nov)
+
+_Owner, 26 Nov 2026 (via the Planner): "There is no rush to submit to the Chrome Web Store, at all. Let's go straight
+for the most sensible model; the council must take the no-deadline into account." Second `llm-council` run: 5 advisors,
+5 anonymous peer reviews, 1 chair; same brief as §1–§5 plus the new premise. Code claims in the reviews were re-checked
+against `apps/extension/src` (lines cited below)._
+
+### 6.1 Verdict
+**Build the Chrome side panel as the only extension mode, with an "Open the full room" escape, and submit once, after
+the overlay code is gone from the package.** Do not submit the overlay first: with no deadline, a two-mode period, a
+user migration and a second store review are pure cost. Two things come before any spike day: **(1) a ~1-hour
+throwaway probe** extension the owner loads in his real Chrome, Edge and Brave, and **(2) the owner's explicit product
+pick**, because the panel reverses recent owner rules (SLOT1 + CAM8 "the frame belongs to one thing per person", games
+and cameras in the video's frame; §7 "no UI of its own"). If the probe or the owner says no, the fallback is the overlay
+plus navigation resilience, then submit. Realistic submission: **4–6 weeks** from the start, not 3.
+
+Advisor picks: Executor, First principles, Expansionist and Outsider: side panel only (Outsider: keep the overlay only
+if the panel fails fullscreen). Contrarian: overlay + resilience by default, the panel only if it wins a 3–4 day
+measured spike. The chair sided with the majority on the model and with the Contrarian on most of the risks.
+
+### 6.2 Where the council agrees
+- No deadline means: one model, one review, one screenshot set; no "Classic" mode, no migration.
+- The overlay's flaw is structural: the room lives inside a hostile page. Navigation resilience can only **reconnect
+  after** an ad redirect (the navigation destroys the overlay iframe); it cannot stop the blink.
+- Plain two tabs stays out. The sync engine, protocol, video scoring, picker, ad resilience and offscreen voice idea
+  stay.
+- Fullscreen and the user-gesture chain are the deciding unknowns, and only a real browser can answer them.
+
+### 6.3 Where they clash, and who is right (chair)
+1. **"Time box runs out → overlay wins" (Contrarian) vs no default.** No default. Without a deadline that rule just
+   keeps the status quo the owner chose to drop. The overlay wins only by measurement: it is scored on the same list
+   (kill criterion 1). A breached effort cap goes back to the owner, not automatically to the overlay.
+2. **Fullscreen answer.** "Fill the tab" (style the player to cover the viewport) is **rejected**: it is hidden fitting
+   work. `fullscreen-guard.ts` swallows `requestFullscreen` and resolves without a `fullscreenchange`, so the player
+   keeps its inline layout and its ⛶ state desyncs; cross-origin iframe players would need resizing in the parent
+   (= `focus.ts` again); the video's native ⛶ escapes the guard (`content.ts` ~618, EXT1). Two acceptable answers, both
+   tested in the probe:
+   - **(a)** the guard turns the site's fullscreen into window fullscreen (`chrome.windows.update({state:'fullscreen'})`)
+     **and the side panel stays visible** (VERIFY, owner);
+   - **(b)** the site keeps its real element fullscreen and a small **Document PiP** window (chat + play / pause),
+     opened from the panel, floats over it (VERIFY, owner: PiP from an extension page; on top of another tab's
+     fullscreen).
+   Any fitting-style code for fullscreen is capped at ~150 lines.
+3. **Panel only vs keeping the overlay for fullscreen.** Panel only. A hybrid keeps all fitting code plus the panel and
+   two to three modes to test and screenshot: the worst outcome (Contrarian, two reviews).
+4. **Fallback when the site click loses the gesture.** Not the toolbar icon (most people never pin it), and not a
+   content-script button either (it uses the same `runtime.sendMessage` chain as `site-bridge.ts`). The real fallback:
+   the "Start watching" card served as an **extension-origin iframe** (a `chrome-extension://` page like `shell.html`)
+   whose button calls `chrome.sidePanel.open()` itself. Still one click (VERIFY that the gesture counts there).
+5. **Value of submitting the overlay first** (review 4: learn review time, permission acceptance, policy objections).
+   Real but small; the main lesson (the `<all_urls>` warning, review depth) can be acted on now, before the single
+   submission (§6.4 point 3), which is cheaper than a second review plus a migration.
+
+### 6.4 What everyone missed (these change the plan)
+1. **Tab binding is the core design problem.** The panel is per window (global panel) while today's state is per tab:
+   `background.ts` keeps shells in `shells.get(tabId)` and its `onConnect` handlers expect a port from a tab;
+   `offscreen.ts` keys voice by `owner = { tabId, roomId }` (line 26). The panel needs: a panel → film-tab mapping, tab
+   switches, two film tabs, a film that moves to another tab, hiding or closing the panel on unrelated tabs ("the
+   extension does nothing outside a room"), and voice owned by the room, not the tab.
+2. **One browser id.** The site inside the shell keeps its own storage, so its `clientId()` differs from the site tab's;
+   the server merges connections only by the same browser id. Today the panel plus an "Open the full room" tab would
+   show as **two people** with two voices. Needs a shared id (via the extension's store sync) and a handover rule. New
+   state logic close to the protocol; costed in phase 2.
+3. **Host permissions.** Every model keeps `host_permissions: ['<all_urls>']`, the strongest install warning ("read and
+   change all your data on all websites") and the in-depth review path. Decide before the single submission whether
+   the film site can be asked for at the first click (`optional_host_permissions` + `permissions.request`, which also
+   needs a gesture → in the probe). GUESS: iframe players on other origins may make this hard; the probe answers it.
+4. **It is the owner's product decision**, not a technical one: 6 cams and the tables shrink to a ~360 px column, or
+   one click to "Open the full room". If he picks the panel, the Planner rewrites SLOT1/CAM8 and §7's extension line.
+5. **Probe before spike; other browsers.** Two deciding unknowns are cheap to answer in about an hour. Opera's support
+   for `chrome.sidePanel` is unknown (GUESS: missing or different): record it as "not supported at first submission",
+   not a kill. Edge and Brave must be checked, not assumed. The store reviewer needs a **one-person demo room** and
+   written test steps, because the panel is enabled only inside a room.
+6. **Advisor facts corrected by review:** the panel is **not** "`shell.ts` plus a mode flag" (the tab binding above);
+   offscreen voice **is** per tab today; the phone layout is **not** free to reuse: `room.ts` loads `phone-room.ts`
+   only when `!isShell` (line 180), so bringing it into the shell path is real work.
+
+### 6.5 Build plan
+Working days; each owner wait adds 2–5 calendar days (he is a student). Lane B owns the extension; card ids are
+proposals for the Planner (`PNL` = panel).
+
+| Card | Phase | Days | What | Done when (incl. Test Lab) |
+|---|---|---|---|---|
+| **PNL0** | Probe + owner question | 0.5 + wait | Throwaway unpacked extension (~60 lines, not merged; zip handed to the owner): a fake "Go to the film" page; opens `sidePanel` via (i) site click → content script → background, (ii) button in an extension-origin iframe; window-fullscreen button; Document PiP from the panel; mic in the panel; `permissions.request` for one origin; reports `chrome.sidePanel` presence | The owner's 6-line test (§6.7, step 1) filled in for Chrome, Edge, Brave (+ Opera presence); no Test Lab hook (not product code) |
+| — | **Gate 1** | — | Go only if: one-click open 10/10 by path (i) or (ii); fullscreen answer (a) or (b) passes; the owner picks the panel | Planner records the result in this doc's §6 and `STATUS.md` |
+| **PNL1** | Spike (headless-measurable) | 3 (cap 4) | Branch, mostly kept: `panel.html` entry + `side_panel` manifest key + `sidePanel` permission; background panel ↔ film-tab binding; offscreen voice keyed by room; shared browser id prototype; harness opens `panel.html` as a tab (same code path): 20 `/redirect` + `/popup`, drift p95, tab switch / second film tab / unrelated tab | `debugHooks.register('panel', …)`: open, close, bound tab id, redirect counter; harness scenarios green; kill criteria 4–7 measured |
+| — | **Gate 2** | end of PNL1 | Kill criteria 3–7 (§6.6) | Planner decides the same day |
+| **PNL2** | Build | 9–12 (cap 12) | Narrow room in `?shell=1` panel mode (bring the phone layout into the shell path, no scrollbars at 360 px); one presence + one voice per person with handover to "Open the full room"; the extension-origin start card; the chosen fullscreen answer; popup + start card texts (EN + TR) | Test Lab hooks: panel layout at 360 px, presence handover, fullscreen answer; e2e for one-presence; `check-texts` green; shots at 1366 / 1920 (QA1) |
+| **PNL3** | Delete the overlay | 2–3 | Remove hole fitting, clip-path, `focus.ts`, the overlay branch of `shell.ts`, overlay-only picker strip parts, the guard if unused; rewrite reference "Shell", "Resilience to ads", "Voice chat" | Package builds without the removed files; embed harness green; reference updated; Planner rewrites §7 extension line |
+| **PNL4** | Friends + store | 1 calendar week + 2 | 60-min session (kill criterion 8); demo room for the reviewer; new screenshots (`store/src/room.html`), `web-store.md` texts, `sidePanel` and host-permission justification; submit Chrome (Edge the same week) | Owner's final hand test (§6.7, step 4) ticked on the board; submitted |
+
+**Total: ~18–24 working days** (Executor's 12–16 was judged optimistic by two reviews: narrow layout, presence
+handover, harness and reference rewrite).
+
+**Fallback order if the panel fails:**
+1. Only the site-click gesture fails → keep the panel, open it from the extension-origin start card (one click).
+2. Fullscreen, voice, redirects, tab binding or presence fail → **overlay + navigation resilience** (3–5 days: keep the
+   room identity across the overlay's reload so offscreen voice does not `reset`; Test Lab hook + harness `/redirect`
+   scenario), then submit; the panel returns as a post-1.0 decision.
+3. The film window beside the room is **not** built: it has the same fullscreen problem (a fullscreen film window
+   covers the room) and nothing of it exists.
+
+### 6.6 Kill criteria (replace §4 for the build-first plan; drop the panel if any fails)
+1. **Baseline:** the overlay is scored on this same list; the panel may be worse only on width.
+2. **Fullscreen** on JW Player, Plyr, Video.js, hls.js and a YouTube iframe embed (legal demos), entered by the site's
+   ⛶, the native ⛶, double-click and F11, left by Esc and ⛶: chat and play / pause reachable within 1 s, no player
+   state desync, fullscreen fitting code ≤ 150 lines.
+3. **One click** from the invite opens the panel 10 / 10 in Chrome, Edge and Brave (site click or the extension-origin
+   card; never the toolbar icon).
+4. **Ads:** 0 room or voice drops in 20 `/redirect` + `/popup` runs; mic works on the first try in ≥ 9 of 10 fresh
+   profiles.
+5. **Sync:** drift p95 ≤ 300 ms (today's harness measure).
+6. **Tabs:** tab switch, a second film tab and an unrelated tab: correct binding every time, no panel outside a room.
+7. **One person = one presence and one voice** across the panel and the full room.
+8. **Real session:** 60 minutes, the owner + 3 friends, an ad-heavy legal demo player, voice and cams on, a fullscreen
+   stretch: "Open the full room" needed at most once per person.
+9. **Effort cap:** spike ≤ 4 days, build ≤ 12 days. A breach goes to the owner for a decision.
+
+### 6.7 What the owner must hand-test in real Chrome, and when
+The cloud cannot open developer.chrome.com, and headless Chromium is assumed not to draw side panels.
+1. **After PNL0 (day 1), ~30 min, Chrome + Edge + Brave on his Windows laptop (+ Opera: does the panel exist?):**
+   (a) "Go to the film" opens the panel, 10 tries, by path (i) and (ii); (b) the window-fullscreen button: does the
+   panel stay visible? Also F11; (c) PiP window over a video in real fullscreen: stays on top?; (d) mic from the panel
+   in a fresh profile: first try?; (e) click a link in the film tab: panel and mic stay?; (f) the one-site permission
+   prompt: what does it say?
+2. **After PNL1 (Gate 2):** a dev zip; the same (a)–(e) on the real panel + leave it 30 min with Memory Saver on.
+3. **During PNL2:** the 60-min friends session (criterion 8) on the dev build.
+4. **Before submitting (PNL4):** the store package in a fresh profile, Chrome + Edge + Brave (the existing D 36
+   Edge / Brave test, now on the panel build).
+
+### 6.8 When to submit
+After PNL4: the panel build with the overlay deleted, kill criteria 1–9 passed, the friends session done. Chrome Web
+Store first, Edge Add-ons the same week, one screenshot set. Until then the unpacked extension on
+`extension.html` keeps working as today. If Gate 1 or 2 fails: overlay + resilience, then submit (about 1 week).
+**The one thing to do first:** write the PNL0 probe and send it to the owner together with the product question.
 
 ## Sources
 - `@types/chrome` 0.3.8 (`chrome.sidePanel` namespace, version tags) — npm, read 26 Nov 2026
