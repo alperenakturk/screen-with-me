@@ -2829,6 +2829,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             siteCompat: EXT_COMPAT,
             store: isShell ? shellStore : document.documentElement.dataset.swmStore === '1',
             wentFor,
+            // Card STORE3 / SEC6-3: the overlay's address. With use_dynamic_url it is a per-session host, not the
+            // extension's id (chrome://extensions shows the id): a site can't probe for the extension.
+            shellOrigin: isShell ? (location.ancestorOrigins?.[0] ?? null) : null,
           });
         },
       },

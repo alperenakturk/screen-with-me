@@ -67,7 +67,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'ext.follow': {
     title: { en: 'Film page: is this tab on the room\'s film?', tr: 'Film sayfası: bu sekme odadaki filmde mi?' },
-    help: { en: 'Writes the film tab\'s address, the address the extension sent it to (when the film site redirected it), whether that counts as the room\'s film page, and the extension\'s version (none in the overlay = older than EXT9-1, it can\'t follow a film that moved to a new address).', tr: 'Film sekmesinin adresini, eklentinin onu gönderdiği adresi (film sitesi yönlendirdiyse), bunun odadaki film sayfası sayılıp sayılmadığını ve eklentinin sürümünü yazar (katmanda sürüm yoksa EXT9-1\'den eski: yeni adrese taşınan filmi izleyemez).' },
+    help: { en: 'Writes the film tab\'s address, the address the extension sent it to (when the film site redirected it), whether that counts as the room\'s film page, and the extension\'s version (none in the overlay = older than EXT9-1, it can\'t follow a film that moved to a new address), and the overlay\'s address (shellOrigin: a per-session host, not the extension\'s id).', tr: 'Film sekmesinin adresini, eklentinin onu gönderdiği adresi (film sitesi yönlendirdiyse), bunun odadaki film sayfası sayılıp sayılmadığını ve eklentinin sürümünü yazar (katmanda sürüm yoksa EXT9-1\'den eski: yeni adrese taşınan filmi izleyemez) ve katmanın adresini (shellOrigin: eklentinin kimliği değil, oturuma özel bir adres).' },
   },
   'pwa.state': {
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },

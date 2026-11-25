@@ -811,7 +811,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (avatar, theme, recap, confirm) the hole closes completely (the dialog is in front of the video). The film site's
   fullscreen is redirected to the room's: `fullscreen-guard.ts` runs in the page's world (MAIN world); while
   `<html data-swm-room>` is set it does not call `requestFullscreen` but dispatches a `swm-fullscreen-request` event;
-  if the video's built-in ⛶ is used, the content script exits and requests the room's fullscreen. On the main site,
+  if the video's built-in ⛶ is used, the content script exits and requests the room's fullscreen. **Card STORE3 /
+  SEC6-3 (review 6 R6-3):** the guard is no manifest content script any more: `background.ts` `guardFrame` injects
+  the packaged `fullscreen-guard.js` (`chrome.scripting.executeScript`, `world: 'MAIN'`, `injectImmediately`) into
+  each frame of a **shelled** tab when that frame's content script connects (every page load), so pages outside a room
+  keep the browser's native `requestFullscreen` (a `__swmFullscreenGuard` marker on `window` stops a double wrap).
+  `web_accessible_resources` has `use_dynamic_url: true`: no site can probe `chrome-extension://<id>/shell.html`;
+  `content.ts` gets the per-session address from `chrome.runtime.getURL`, and the background accepts the shell port
+  by path (`isShellPage`: `chrome-extension:` + `/shell.html`), since the dynamic host is not the extension id. On the main site,
   "Şimdi aç" + a film link first asks with a short explanation. Test: `scripts/harness/embed/run.mjs`.
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
@@ -836,7 +843,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   versions were not the cause: 0.9.97.70 → current follow each other, `scripts/harness/embed/mixed.mjs`). Now
   `site-go` / `navigate` call `sendTo()`: for `ARRIVE_MS` (15 s, until the first click on the film page) every address
   change of the tab is that address arriving: `Shell.landed` follows it, `Shell.site` moves to the new site, the
-  overlay stays. `pushPage` adds `via` (the address we sent the tab to) while the tab is on the landed path; the site's
+  overlay stays. **Card STORE3 / SEC6-1 (review 6 R6-1):** arriving ends at the first `status: 'complete'` of the
+  landed page (`Shell.loadedAt`); a film site that moved redirects before that. Inside the 15 s window, a cross-site hop
+  after the load and without a click is the page's own scripted redirect (an ad): `strayed` ("This page took you to
+  another site · Back to the film"), never followed (film-server `/scripted`, embed harness R6-1 case). `pushPage` adds `via` (the address we sent the tab to) while the tab is on the landed path; the site's
   `onRoomPage(url, via, roomUrl)` takes it as the room's film. `caps.version` (the extension's version) tells the
   overlay an old extension (no version) is in it: after "Go to the film" for the same item the card says
   `extensionFollow` ("update the extension") instead of the same button again; before that, the card says
