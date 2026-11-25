@@ -1054,7 +1054,7 @@ export function createGameStage(opts: StageOptions) {
     const tight = tightNow();
     if ((isPhoneLayout() && !isSideways()) || tight) stage.classList.remove('head-labels');
     // QA-G7 (25 Nov sweep): a touch tablet has no hover for the tooltips, and ↩ (leave) and ⏹ (close the table) look
-    // alike: when the full words don't fit, those two keep a short word ("Leave", "Close"); icons only if even that won't.
+    // alike: when the full words don't fit, those two keep a short word ("Leave", "End"); icons only if even that won't.
     stage.classList.remove('head-short');
     if (tight && isTouch() && !hasMouse() && !isPhoneLayout()) {
       stage.classList.add('head-short');
@@ -1226,7 +1226,7 @@ export function createGameStage(opts: StageOptions) {
     leaveButton.label(t('hub.leave'));
     endButton.label(t('hub.close'));
     leaveButton.short(t('hub.leaveShort'));
-    endButton.short(t('hub.closeShort'));
+    endButton.short(t('hub.end'));
     moreButton.label(t('more.button'));
     leaveButton.node.hidden = !current;
     for (const b of triggers) b.title = t('hub.title');
