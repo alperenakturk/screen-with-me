@@ -319,8 +319,10 @@
 }
 
 /* QA-G4 (25 Nov sweep): on a phone the dock under the picture takes the faces strip's place (the faces are in the
-   picture), so the chat's message box stays above the tab bar on a 360 px phone. */
-html.ph-room:has(.rp-dock) .room .together-strip {
+   picture) and the empty chat's note goes (it was cut in half), so the chat's message box stays above the tab bar
+   on a 360 px phone. */
+html.ph-room:has(.rp-dock) .room .together-strip,
+html.ph-room:has(.rp-dock) .room .chat-list > .chat-empty {
   display: none;
 }
 
