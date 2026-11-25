@@ -45,7 +45,7 @@ import { isPoolRegionChoice, POOL_KINDS, type PoolKind, type PoolRegionChoice } 
 import type { FeedKind } from '@swm/shared/feed';
 import type { ShortsMotion } from './ui/shorts-motion.ts';
 import type { ShortsSpare } from './ui/shorts-spare.ts';
-import { canShareSheet, hasMouse, isPhone, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
+import { canInstallExtension, canShareSheet, hasMouse, isPhone, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
 import { el } from './dom.ts';
 import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
 import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
@@ -101,9 +101,6 @@ import type { SoloRoom } from '@swm/shared/games/catalog';
 import { createLive } from './ui/live.ts';
 import { createVoice } from './ui/voice.ts';
 import { flashHint } from './ui/hint.ts';
-import type { HandRemote } from './ui/hand-sync.ts';
-import { openBlankFilmWindow } from './ui/film-window.ts';
-import type { HandSync } from '@swm/shared/hand-sync';
 import { createToasts } from './ui/toasts.ts';
 import { playSound, runningAudio, setFilmPlaying, unlockAudio } from './sound.ts';
 import { clearTvLink, tvLab, tvLink } from './tv-lab.ts';
@@ -499,17 +496,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 <button id="external-go" type="button" class="btn primary big" data-i18n="externalGoJoin"></button>
               </div>
               <div id="external-noext" class="stack external-box">
-                <div id="hand" class="hand" hidden></div>
-                <details class="external-more desktop-only">
-                  <summary data-i18n="hand.extMore"></summary>
-                  <p data-i18n="externalNoExt"></p>
-                  <ol class="external-steps">
-                    <li><a href="/extension.html" target="_blank" rel="noopener" data-i18n="externalStep1"></a></li>
-                    <li data-i18n="externalStep2"></li>
-                    <li data-i18n="externalStep3"></li>
-                  </ol>
-                  <p class="external-why"><span data-i18n="externalWhy"></span> <a id="external-why-more" target="_blank" rel="noopener" data-help-link="permissions" data-i18n="externalWhyMore"></a></p>
-                </details>
+                <p id="external-noext-text" data-i18n="noext.text"></p>
+                <a id="external-get" class="btn primary big" href="/extension.html" target="_blank" rel="noopener" data-i18n="noext.get"></a>
+                <a id="external-open" class="external-open" target="_blank" rel="noopener noreferrer" data-i18n="noext.open" hidden></a>
               </div>
             </div>
             <!-- Card AP1: the browser started the video muted (it refuses sound before a gesture): one tap unmutes. -->
@@ -751,7 +740,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       <p data-i18n="extDialog.text"></p>
       <div class="dialog-actions">
         <a class="btn primary" href="/extension.html" target="_blank" rel="noopener" data-i18n="extDialog.install"></a>
-        <button type="button" class="btn" id="ext-window" data-i18n="extDialog.window"></button>
+        <button type="button" class="btn" id="ext-add" data-i18n="extDialog.add"></button>
         <button type="button" class="btn" id="ext-cancel" data-i18n="extDialog.cancel"></button>
       </div>
     </dialog>
@@ -1451,37 +1440,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   // ---- Senkron ----
   const clock = new ServerClock();
-  // Card NX2: the hand remote of a film page watched in a window (no extension); ui/hand-sync.ts.
-  // A lazy chunk: it loads when a film page comes on (the last `hand` message waits for it).
-  let handRemote: HandRemote | null = null;
-  /** The chunk itself (its `openFilmWindow` must run inside the dialog's click). */
-  let handMod: Awaited<ReturnType<typeof handChunk>> = null;
-  let handLast: HandSync | null = null;
-  const handChunk = () => loadChunk(() => import('./ui/hand-sync.ts'));
-  /** HW1: a "Watch in a window" click is waiting for the chunk (Test Lab `hand.window`). */
-  let handWindowWaits = false;
-  // 🐞 Test Lab (HW1): is the hand-sync chunk here, and is a "Watch in a window" click waiting for it?
-  debugHooks.register('hand-window', () => ({
-    commands: [{ id: 'hand.window', tab: 'status', run: () => JSON.stringify({ chunk: !!handMod, waits: handWindowWaits }) }],
-  }));
-  function handItem(item: QueueItem | null): void {
-    if (handRemote || item?.media.kind !== 'page') return handRemote?.item(item);
-    void handChunk().then((m) => {
-      if (!m) return;
-      handMod = m;
-      handRemote ??= m.createHandRemote($('#hand'), {
-        send: (op, at) => send(at ? { t: 'hand', op, at } : { t: 'hand', op }),
-        now: () => clock.now(),
-        people: () => members.map((p) => ({ id: p.id, name: p.name })),
-        myId: () => myId,
-        locked: () => roomSettings.hostOnly === true && !amHost(),
-        countdown: (left) => runCountdown(left),
-        log: (text) => addActivity(text),
-      });
-      handRemote.item(roomState?.item ?? null);
-      handRemote.set(handLast);
-    });
-  }
   const engine = new SyncEngine({
     clock,
     send,
@@ -1828,6 +1786,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'title':
         rememberTitle(message.itemId, message.title);
         if (roomState?.item?.id === message.itemId) $('#external-title').textContent = message.title;
+        // Card NX5: a late title shows on the no-extension card too (it hides the title while it is only the address).
+        if (externalShown && !externalEl.hidden && externalShown.item.id === message.itemId) showExternal(externalShown.item, externalShown.url, false);
         renderNowPlaying();
         queue.render();
         chat.render();
@@ -1848,7 +1808,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         setMembers(message.members, message.hostId, true);
         games.membersChanged();
         renderRateButton();
-        handRemote?.render();
         // RC4: the host changed (left, handed over): ✨ shows or asks.
         renderRecap();
         break;
@@ -1887,7 +1846,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         const planned = roomSettings.startsAt;
         if (planned !== undefined && message.settings.startsAt === undefined && clock.now() >= planned - 2000) playSound('filmTime');
         roomSettings = message.settings;
-        handRemote?.render();
         renderWaiting();
         break;
       }
@@ -1936,10 +1894,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'rate':
         filmRate = message.rate;
         applyRate();
-        break;
-      case 'hand':
-        handLast = message.hand;
-        handRemote?.set(message.hand);
         break;
       case 'recap-ask':
         if (amHost()) void recapChunk().then((m) => m?.askToast(message.name, () => send({ t: 'recap-show' })));
@@ -2142,8 +2096,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     loadingTimer = setInterval(() => {
       const s = roomState;
       const waited = performance.now() - loadingSince;
-      // QAS-11 (QA-S1, 25 Nov sweep): a film page never loads in the room (it plays in its own window or on the film
-      // page itself), so it never says "Loading the video…" (on a phone the pill covered "Show the film window").
+      // QAS-11 (QA-S1, 25 Nov sweep): a film page never loads in the room (it plays on the film page itself), so it
+      // never says "Loading the video…".
       if (engine.hasStarted() || s?.item?.id !== itemId || s.item.media.kind === 'page') {
         if (loadingTimer !== null) clearInterval(loadingTimer);
         loadingTimer = null;
@@ -2342,7 +2296,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card 6 (owner's pick D): until the room's first video plays, only add a video, invite, chat and join voice show.
     if (state.item !== null) $('.room').classList.remove('fresh');
     externalEl.hidden = state.item?.media.kind !== 'page';
-    handItem(state.item);
     if (state.item === null) return;
 
     const media = state.item.media;
@@ -2754,11 +2707,27 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     externalShown = { item, url };
     const ext = hasExtension();
     const shellOk = extensionSupportsShell();
-    $('#external-title').textContent = itemTitle(item);
-    $('#external-host').textContent = hostOf(url);
+    const title = itemTitle(item);
+    const host = hostOf(url);
+    $('#external-title').textContent = title;
+    $('#external-host').textContent = ext ? host : `🌐 ${host}`;
     renderWatching();
     $('#external-ext').hidden = !ext;
     $('#external-noext').hidden = ext;
+    // Card NX5: without the extension the card says one thing: the site once (a page's own title only when it has one),
+    // one line and one button; where the extension can't be installed (a phone, Firefox, Safari), a plain line and a
+    // small "Open the site" link instead (no sync is promised there).
+    const installable = canInstallExtension();
+    $('#external-title').hidden = !ext && (title === url || title === host);
+    externalEl.classList.toggle('noext', !ext);
+    const noextText = $('#external-noext-text');
+    const noextKey: I18nKey = installable ? 'noext.text' : 'noext.cant';
+    noextText.dataset.i18n = noextKey;
+    noextText.textContent = t(noextKey);
+    $('#external-get').hidden = !installable;
+    const open = $<HTMLAnchorElement>('#external-open');
+    open.hidden = installable;
+    open.href = /^https?:/.test(url) ? url : '#';
     // Eski sürüm eklenti film sayfasında odayı açamaz: güncellemesi gerekir.
     const note = $('#external-note');
     // Card EXT9-1: in the overlay I already pressed "Go to the film" for this film and the tab still isn't on it: the
@@ -2774,7 +2743,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const go = $<HTMLButtonElement>('#external-go');
     // Film sayfası (reklam yönlendirmesiyle) başka bir siteye gitti: oda hâlâ aynı filmde.
     const strayed = isShell && pageStrayed;
-    $('#external-label').hidden = strayed;
+    $('#external-label').hidden = strayed || !ext;
     $('#external-stray').hidden = !strayed;
     go.hidden = !shellOk;
     go.disabled = false;
@@ -2809,6 +2778,24 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** EXT9-1b: the overlay's extension: its contract number (none = 0) and whether it came from the Web Store. */
   let shellCompat = 0;
   let shellStore = false;
+  // 🐞 Test Lab (card NX5): the film page card without the extension: shown, which line, the button and the link.
+  debugHooks.register('film-noext', () => ({
+    commands: [
+      {
+        id: 'film.noext',
+        tab: 'status',
+        run: () =>
+          JSON.stringify({
+            shown: !externalEl.hidden && !$('#external-noext').hidden,
+            installable: canInstallExtension(),
+            text: $('#external-noext-text').dataset.i18n ?? '',
+            button: !$('#external-get').hidden,
+            open: !$('#external-open').hidden,
+            host: $('#external-host').textContent,
+          }),
+      },
+    ],
+  }));
   // 🐞 Test Lab (card EXT9-1): where the film tab is, the address the extension sent it to (`via`), whether that is the
   // room's film page, and the extension's version in the overlay (none = older than EXT9-1, can't follow a moved film).
   debugHooks.register('film-follow', () => ({
@@ -4238,33 +4225,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       extReload.hidden = false;
     }
   });
-  // Card NX2: "🪟 Watch in a window": the film is added and, from this same click (pop-up rules), opens in a window.
-  let pendingUrl: string | null = null;
-  $('#ext-window').addEventListener('click', () => {
+  // Card NX5: "Add anyway": the film page goes into the room; the frame shows the "get the extension" card.
+  $('#ext-add').addEventListener('click', () => {
     extDialog.close();
-    // The chunk is preloaded when the dialog opens. Card HW1: a click that beats it (a slow network) opens the blank
-    // window now, inside the click (pop-up rules), and the chunk sends it to the film once it arrives: no lost click.
-    if (pendingUrl && handMod) handMod.openFilmWindow(pendingUrl);
-    else if (pendingUrl) {
-      const url = pendingUrl;
-      const pre = openBlankFilmWindow(url);
-      handWindowWaits = true;
-      void handChunk().then((m) => {
-        handWindowWaits = false;
-        if (m) {
-          handMod ??= m;
-          m.openFilmWindow(url, pre);
-        } else pre?.close();
-      });
-    }
     pendingAdd?.();
     pendingAdd = null;
-    pendingUrl = null;
   });
   $('#ext-cancel').addEventListener('click', () => {
     extDialog.close();
     pendingAdd = null;
-    pendingUrl = null;
   });
 
   const mediaForm = $<HTMLFormElement>('#media-form');
@@ -4434,7 +4403,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const people = members.filter((m) => !m.tv).length;
     runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || people < 2 ? 0 : state.updatedAt - clock.now()));
   }
-  /** The 3-2-1 over the video's place until `left()` (ms) reaches 0; card NX2's hand start uses it too. */
+  /** The 3-2-1 over the video's place until `left()` (ms) reaches 0; shown over the video's place. */
   function runCountdown(left: () => number): void {
     const stop = () => {
       if (countdownTimer !== null) clearInterval(countdownTimer);
@@ -4621,14 +4590,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // YouTube ya da video dosyası değil, bir web sayfası: eklentisi yoksa önce ne gerektiğini anlat.
     if (media.kind === 'page' && !hasExtension()) {
       pendingAdd = add;
-      // Only a film page that plays now opens its window (a queued one waits for its turn).
-      pendingUrl = mode === 'load' || !roomState?.item ? media.url : null;
-      void handChunk().then((m) => (handMod ??= m));
       // Card SRC4: a Kick past broadcast / clip says why it is not in the room's own player.
       const extText = extDialog.querySelector('p')!;
-      const extKey: I18nKey = isKickPage(media.url) ? 'extDialog.kickText' : 'extDialog.text';
+      // Card NX5 first look: where the extension can't be installed the dialog says so and offers no install.
+      const installable = canInstallExtension();
+      const extKey: I18nKey = !installable ? 'noext.cant' : isKickPage(media.url) ? 'extDialog.kickText' : 'extDialog.text';
       extText.dataset.i18n = extKey;
       extText.textContent = t(extKey);
+      extDialog.querySelector<HTMLElement>('a[href="/extension.html"]')!.hidden = !installable;
+      $('#ext-add').classList.toggle('primary', !installable);
       extDialog.showModal();
       return;
     }

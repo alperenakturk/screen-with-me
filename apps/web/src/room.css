@@ -1417,27 +1417,25 @@ html:not(.shell) .shell-only {
   line-height: 1.5;
 }
 
-.external-steps {
-  text-align: left;
-  margin: 0 auto;
-  padding-left: 22px;
-  line-height: 1.8;
+.external-open {
+  font-size: 13px;
+  padding: 4px 0;
+  min-height: 24px;
 }
 
-/* Card 8: why the extension asks for every website, in two plain lines under the install steps. */
-.external-box .external-why {
-  font-size: 13px;
-  color: var(--muted);
-  text-align: left;
+/* Card NX5: the card without the extension says one thing: the site once, one line, one button. */
+.external.noext .external-host {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
 }
-/* On a short screen the card would overflow its box: only the link stays. */
-@media (max-height: 760px) {
-  .external-box .external-why {
-    text-align: center;
-  }
-  .external-box .external-why > span {
-    display: none;
-  }
+html.phone .external.noext .external-host {
+  font-size: 14px;
+}
+html.phone .external.noext .external-box {
+  gap: 8px;
+  font-size: 14px;
 }
 
 /* Kişiler sekmesi: çıkarılanlar */
@@ -12039,111 +12037,6 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
    while the menu is open. */
 .side:has(.together-card.compact .live-menu:not([hidden])) {
   z-index: 960;
-}
-
-/* Card NX2: the hand remote of a film page watched in a window (no extension). */
-.hand {
-  display: grid;
-  gap: 8px;
-  justify-items: center;
-}
-.hand[hidden] {
-  display: none;
-}
-.hand .hand-status {
-  font-weight: 600;
-}
-.hand-status[data-phase='countdown'] {
-  color: var(--warn);
-}
-.hand-who,
-.hand-note {
-  color: var(--muted);
-  font-size: 13px;
-}
-.hand-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-  align-items: center;
-}
-.hand-at {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--muted);
-}
-.hand-at input {
-  width: 5.5em;
-  min-height: 32px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-}
-.hand #hand-ready[aria-pressed='true'] {
-  border-color: var(--ok, #43d18a);
-}
-.external-more {
-  font-size: 13px;
-  text-align: left;
-}
-.external-more summary {
-  min-height: 24px;
-  padding: 3px 0;
-  cursor: pointer;
-  text-align: center;
-  color: var(--accent-hover);
-}
-.external-more > * + * {
-  margin-top: 8px;
-}
-#hand-pip {
-  min-height: 28px;
-}
-/* A short video place: the remote keeps its buttons, the explaining lines go. */
-@media (max-height: 700px) {
-  .hand .hand-intro,
-  .hand .hand-note:not([role='alert']) {
-    display: none;
-  }
-}
-/* A phone: the video's place is a small 16:9 box; the remote keeps its buttons and its status, nothing else. */
-html.phone .external:has(#hand:not([hidden])) :is(#external-label, #external-title, #external-host),
-html.phone .hand :is(.hand-intro, .hand-who, .hand-note:not([role='alert']), .hand-at) {
-  display: none;
-}
-html.phone .external:has(#hand:not([hidden])) {
-  gap: 6px;
-}
-html.phone .hand {
-  gap: 6px;
-}
-html.phone .hand .btn {
-  min-height: 44px;
-  padding: 6px 12px;
-  font-size: 14px;
-}
-html.phone .hand .hand-status {
-  font-size: 13px;
-  line-height: 1.3;
-}
-/* "Get the extension" opened: its steps take the remote's place (the card never scrolls); closing it brings it back. */
-#external-noext:has(.external-more[open]) #hand {
-  display: none;
-}
-.hand-at input::placeholder {
-  color: var(--muted);
-  opacity: 0.6;
-}
-/* An upright tablet: the video's place is wide but short; the accuracy note (in the help) goes. */
-html.tablet-up .hand .hand-note:not([role='alert']) {
-  display: none;
 }
 
 /* QA-G1: on a short computer screen a side game in the side panel takes the faces strip's height (stage.ts `roomy`), and

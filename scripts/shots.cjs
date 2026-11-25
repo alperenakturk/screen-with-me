@@ -321,9 +321,9 @@ const SCREENS = {
       await wait(300);
     },
   },
-  // Card NX2: a film page without the extension: the dialog's "🪟 Watch in a window", then the hand remote.
-  'hand-dialog': {
-    what: 'Card NX2: a film page link pasted without the extension: the dialog "This link is a web page" with 🧩 Get the extension, 🪟 Watch in a window and Cancel',
+  // Card NX5: a film page without the extension: the dialog (no 🪟), then the one clean card in the frame.
+  'film-dialog': {
+    what: 'Card NX5: a film page link pasted without the extension: the dialog "This link is a web page" with 🧩 Get the extension, Add anyway and Cancel (no "Watch in a window")',
     room: true,
     after: async (p) => {
       await searchTab(p);
@@ -332,38 +332,18 @@ const SCREENS = {
       await p.waitForSelector('#ext-dialog[open]');
     },
   },
-  'hand-remote': {
-    what: 'Card NX2: the film page card with the hand remote after "Watch in a window" (the film opened in its own window, not shown): 🪟 Show the film window, the status line, "Ready: 1 of 1 · <me>", ↩ Not ready yet, ▶ Start together, "We\'re at" + ⏸ Pause everyone (off until something started), 📌 Floating remote (Chrome / Edge only), the accuracy note, the folded "get the extension"; a phone shows only the buttons and the status',
+  'film-noext': {
+    what: 'Card NX5: the film page card without the extension, in the frame: "🌐 example.com" once, one line "This video plays on its own site. Get the Seatlit extension to watch it together in sync." and ONE button "🧩 Get the extension". A phone / tablet (can\'t install it) shows instead "This site needs the Seatlit extension on a computer (Chrome, Edge or Brave)." with no button and a small "Open the site" link',
     room: true,
     after: async (p) => {
       await searchTab(p);
       await p.fill('#media-input', 'https://example.com/films/demo.html');
       await p.press('#media-input', 'Enter');
       await p.waitForSelector('#ext-dialog[open]');
-      await p.click('#ext-window');
-      await p.waitForSelector('#hand:not([hidden]) #hand-ready', { state: 'attached' });
-      await p.bringToFront();
+      await p.click('#ext-add');
+      await p.waitForSelector('#external:not([hidden]) #external-noext', { state: 'attached' });
       if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
-      await p.click('#hand-ready');
-      await wait(600);
-    },
-  },
-  'hand-paused': {
-    what: 'Card NX2: after ▶ Start together and its 3-2-1, someone paused everyone at 1:02:15: the status says so and asks everyone to pause and go there; ✅ I\'m ready and ▶ Start together are back',
-    room: true,
-    after: async (p) => {
-      await searchTab(p);
-      await p.fill('#media-input', 'https://example.com/films/demo.html');
-      await p.press('#media-input', 'Enter');
-      await p.waitForSelector('#ext-dialog[open]');
-      await p.click('#ext-window');
-      await p.waitForSelector('#hand:not([hidden]) #hand-ready', { state: 'attached' });
-      await p.bringToFront();
-      if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
-      await p.evaluate(() => window.__swmLab.run('hand.start'));
-      await wait(4500);
-      await p.evaluate(() => window.__swmLab.run('hand.pause', '1:02:15'));
-      await wait(800);
+      await wait(500);
     },
   },
   // Card FD1b: the Shorts view with a ♾ Shorts feed running: the rail in three labelled groups, "N left" under ▲, the
@@ -589,7 +569,6 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/recap-photo/, ['photo-ready', ...['premiere', 'lanterns', 'scrapbook'].flatMap((d) => [2, 4, 6, 10].map((n) => `photo-${d}-${n}`))]],
   [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary', 'recap-button']],
   [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-results']],
-  [/^apps\/web\/src\/ui\/hand-sync/, ['hand-dialog', 'hand-remote', 'hand-paused']],
   [/^apps\/web\/src\/ui\/(search|sources|result-row|vimeo-results|radio)/, ['sources', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
   [/^apps\/web\/src\/ui\/settings|^apps\/web\/src\/ui\/room-more/, ['settings-me', 'settings-view', 'settings-room', 'settings-rules', 'settings-sound', 'settings-about']],
   [/^apps\/web\/src\/ui\/frame-owner/, ['frame-join', 'frame-game']],

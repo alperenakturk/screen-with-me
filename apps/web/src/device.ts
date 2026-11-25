@@ -55,6 +55,16 @@ export function isIOSSafari(): boolean {
   return isIOS() && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|Instagram|FBAN|FBAV|Line\//.test(ua);
 }
 
+/**
+ * Card NX5: this browser can install the Seatlit extension: a computer (not a phone, tablet or iOS device) running a
+ * Chromium browser (Chrome, Edge, Brave, Opera). Firefox and Safari can't run it (docs/internal/browser-support.md).
+ */
+export function canInstallExtension(): boolean {
+  const ua = navigator.userAgent;
+  if (isIOS() || /Android|Mobile/.test(ua) || isPhone() || (isTouch() && !hasMouse())) return false;
+  return /Chrome\/|Chromium\//.test(ua) && !/Firefox\//.test(ua);
+}
+
 /** Opened from the home screen (PWA) or inside a store app: no browser bar around the page. */
 export function isStandalone(): boolean {
   return matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true || isApp();

@@ -296,8 +296,6 @@ const constant = (file, name) => Number(new RegExp(`const ${name} = ([\\d_ *]+);
   } else {
     for (const lang of ['en', 'tr']) {
       const room = await browser.newContext({ viewport: { width: 1366, height: 800 } });
-      // Card NX2: "Watch in a window" opens the film page in a window; answer it here (no outside site in CI).
-      await room.route('https://example.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Film</title>' }));
       await room.addInitScript((lang) => {
         localStorage.setItem('tipsSeen', '1');
         localStorage.setItem('opt:autoInvite', '0');
@@ -321,33 +319,21 @@ const constant = (file, name) => Number(new RegExp(`const ${name} = ([\\d_ *]+);
       check(!!popup && new RegExp(`/help(\\.html)?\\?lang=${lang}`).test(popup.url()), `room ${lang}: the profile menu's Help opens the help page in a new tab`, popup?.url());
       if (popup) await popup.close();
       check(page.url().includes('/r/help'), `room ${lang}: the room tab stays in the room`);
-      // Card 8: the "Go to the film" card (no extension here) says why the extension asks for every website.
+      // Card NX5: without the extension the film card says one thing (the "why every website" lines live on the
+      // extension page and in help, checked below): one line and 🧩 Get the extension, fitting its box.
       await page.fill('#media-input', 'https://example.com/films/demo.html');
       await page.press('#media-input', 'Enter');
-      // Card NX2: "Add anyway" became "🪟 Watch in a window" (it also opens the film window: closed again here).
-      const [film] = await Promise.all([room.waitForEvent('page', { timeout: 5000 }).catch(() => null), page.click('#ext-window')]);
-      if (film) await Promise.race([film.close().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
-      await page.waitForSelector('#external:not([hidden]) #external-noext');
-      // The install steps and the "why" fold under "Real sync, right on the film: get the extension".
-      await page.click('.external-more summary');
-      const why = await page.evaluate(() => {
-        const box = document.querySelector('#external');
-        return {
-          text: document.querySelector('.external-why')?.innerText ?? '',
-          href: document.querySelector('#external-why-more')?.getAttribute('href'),
-          fits: box.scrollHeight <= box.clientHeight + 1,
-        };
-      });
-      const whyText = lang === 'en' ? /Why every website\?.*does nothing outside a room/s : /Neden her site\?.*hiçbir şey yapmaz/s;
-      check(whyText.test(why.text) && why.href === `/help.html?lang=${lang}#permissions`, `room ${lang}: the film card says why every website and links the answer`, why);
-      check(why.fits, `room ${lang}: the film card fits its box`, why.fits);
-      await page.setViewportSize({ width: 1024, height: 640 });
-      await page.waitForTimeout(300);
-      const short = await page.evaluate(() => {
-        const box = document.querySelector('#external');
-        return { fits: box.scrollHeight <= box.clientHeight + 1, link: document.querySelector('#external-why-more').getBoundingClientRect().height > 0 };
-      });
-      check(short.fits && short.link, `room ${lang}: on a short screen the card still fits and keeps the link`, short);
+      await page.click('#ext-add');
+      await page.waitForSelector('#external:not([hidden]) #external-noext:not([hidden])');
+      for (const size of [{ width: 1366, height: 800 }, { width: 1024, height: 640 }]) {
+        await page.setViewportSize(size);
+        await page.waitForTimeout(300);
+        const card = await page.evaluate(() => {
+          const box = document.querySelector('#external');
+          return { fits: box.scrollHeight <= box.clientHeight + 1, get: document.querySelector('#external-get')?.getAttribute('href'), shows: document.querySelector('#external-get').getBoundingClientRect().height > 0 };
+        });
+        check(card.fits && card.shows && card.get === '/extension.html', `room ${lang} ${size.width}×${size.height}: the film card fits and offers 🧩 Get the extension`, card);
+      }
       await room.close();
     }
   }
