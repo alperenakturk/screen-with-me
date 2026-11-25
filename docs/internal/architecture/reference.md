@@ -337,7 +337,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   görünümü" in room view: since 0.9.97.137, card SH1, `#shorts-enter` sits in the "Now playing" row beside Next on a
   computer (the toolbar it was in is hidden in rail mode), and a phone's Room tab has `.ph-shorts-back` at the front of
   the strip's tools, shown exactly when `#shorts-enter` is (`phone-room.ts` mirrors its `hidden`); Test Lab
-  `shorts.state` reports the view and the way back; harness `scripts/harness/shorts-back`, CI `site`). Speaking ring
+  `shorts.state` reports the view and the way back; harness `scripts/harness/shorts-back`, CI `site`; QA-T1 (25 Nov
+  sweep): the Turkish `shorts.roomView` is "Odaya dön" (the glossary's words; "Oda görünümü" was cut in the 132 px
+  rail), and the harness checks no Shorts bar label is cut on a computer in EN and TR). Speaking ring
   (SH1 3): `voice.ts` samples every level every 100 ms (the people I hear and, now, my own microphone, so
   my face rings too; `#voice-people` / camera tiles keep their `.speaking` class), smooths it (rises at once, falls
   slowly; lit for 600 ms after the last sound) and hands `onSpeak(map)` to `seats.speak()`; `ui/speak-ring.ts`

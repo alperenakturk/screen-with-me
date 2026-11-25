@@ -1,0 +1,1 @@
+- Turkish: the Shorts bar's way back reads "Odaya dön" (it was cut to "Oda görün…").
