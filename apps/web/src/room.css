@@ -1239,7 +1239,7 @@ html:not(.shell) .shell-only {
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -1256,7 +1256,8 @@ html:not(.shell) .shell-only {
   top: calc(100% + 6px);
   inset-inline-start: 0;
   z-index: 40;
-  min-width: 220px;
+  width: 270px;
+  max-width: calc(100vw - 32px);
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -1301,6 +1302,10 @@ html:not(.shell) .shell-only {
   color: var(--muted);
   font-size: 12px;
 }
+/* Vimeo "not available yet": still listed (a pick says why), but it reads as off. */
+.src-pick-item:has(.src-pick-off:not(:empty)) {
+  opacity: 0.55;
+}
 .src-pick-off:empty {
   display: none;
 }
@@ -1308,8 +1313,8 @@ html:not(.shell) .shell-only {
   margin: 6px 4px 2px;
   padding-top: 6px;
   border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 12px;
+  color: color-mix(in srgb, var(--text) 75%, transparent);
+  font-size: 13px;
 }
 
 /* ---- Sahne: başlık + oynatıcı + araç çubuğu (tam ekranda birlikte büyür) ---- */
@@ -11054,6 +11059,10 @@ html.ph-room:not([data-ph-tab='room']) .room :is(.together-strip, .ph-cams:not(.
 }
 .ph-panel #media-form .src-pick {
   font-size: 14px;
+}
+/* A phone's box is narrow: the chip keeps its icon and ▾ (the name stays in its label for screen readers). */
+html.phone .src-pick-name {
+  display: none;
 }
 
 .ph-panel #media-form > .btn {
