@@ -168,6 +168,7 @@ const fit = (page) =>
   }
 
   // ---- QAS-11 (QA-S1, S13): no "Loading the video…" for a film page; my own instruction follows my ready state ----
+  // wait-ok: a negative check: the wrong pill would show 1.2 s after the item (LOADING_NOTE_MS); give it that long
   await alex.page.waitForTimeout(2000);
   for (const [p, size] of [
     [alex, "1366"],
