@@ -9,6 +9,8 @@
 //   PROBE='<js expression>' prints its value on every page.
 //   Card GW: on computers every game is also shrunk to its smallest and grown to its largest window (and has no ⛶:
 //   W1); GW_LANGS=tr runs those passes in Turkish only, GW_LANGS=none skips them.
+//   SB5: CI's Ubuntu draws system-ui with DejaVu Sans (much wider than Inter / Segoe UI); to see what CI sees, run with
+//   FONTCONFIG_FILE=scripts/harness/games-sweep/ci-fonts.conf.
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');

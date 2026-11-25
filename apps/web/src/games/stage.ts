@@ -1148,14 +1148,20 @@ export function createGameStage(opts: StageOptions) {
         body.style.transform = scale !== 1 ? `scale(${scale})` : '';
         let over = Math.max(body.scrollHeight / body.clientHeight, body.scrollWidth / body.clientWidth);
         // Boxes that clip their own content (the drawing's overlay, the quiz card) must fit too.
+        let inside = 0;
         for (const box of body.querySelectorAll<HTMLElement>(FIT_INSIDE)) {
-          if (box.clientHeight > 0 && !box.hidden) over = Math.max(over, box.scrollHeight / box.clientHeight);
+          if (box.clientHeight > 0 && !box.hidden) {
+            over = Math.max(over, box.scrollHeight / box.clientHeight);
+            inside = Math.max(inside, box.scrollHeight - box.clientHeight);
+          }
         }
         if (over <= 1.005 || scale <= MIN_FIT) break;
         // LH2: a game laid out in a fixed box of its own (`own`) that overflows it does not shrink by scaling (the box stays
         // the same, so the overflow did too and the scale fell to MIN_FIT: six at Last Heart showed at 0.4): the box
         // grows to the content and the whole is scaled into the window.
-        const grow: [number, number] | null = own ? [Math.max(own[0], body.scrollWidth), Math.max(own[1], body.scrollHeight)] : null;
+        // SB5: a clipping box inside (`FIT_INSIDE`) that overflows grows the box by what it lacks (a wider font wraps the
+        // Snack Bar's head to two lines: its own box overflowed while the body did not, and scaling never fixed it).
+        const grow: [number, number] | null = own ? [Math.max(own[0], body.scrollWidth), Math.max(own[1], body.scrollHeight, own[1] + Math.ceil(inside))] : null;
         if (own && grow && (grow[0] > own[0] + 1 || grow[1] > own[1] + 1)) {
           own = grow;
           scale = Math.max(MIN_FIT, Math.min(W / own[0], H / own[1]));
