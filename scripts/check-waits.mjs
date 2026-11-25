@@ -70,7 +70,33 @@ function files(dir) {
   return out;
 }
 
+/**
+ * CI10: `waitForFunction(async …)` never waits: Playwright does not await the predicate's Promise, and a Promise is
+ * truthy, so it returns at once (rail-speed's "the rate reached everyone" said yes whatever the rate was). Poll with
+ * `page.evaluate` in an `until` loop instead. Returns the lines (comments ignored); always an error, no baseline.
+ */
+export function asyncPredicates(text) {
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')).replace(/\/\/.*$/gm, '');
+  const out = [];
+  for (const m of code.matchAll(/waitForFunction\(\s*async\b/g)) out.push(code.slice(0, m.index).split('\n').length);
+  return out;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const asyncHits = [];
+  for (const dir of DIRS) {
+    for (const f of files(join(ROOT, dir))) {
+      for (const line of asyncPredicates(readFileSync(f, 'utf8'))) asyncHits.push(`${relative(ROOT, f).replace(/\\/g, '/')}:${line}`);
+    }
+  }
+  if (asyncHits.length) {
+    console.log('✗ waitForFunction(async …) returns at once (a Promise is truthy): poll with page.evaluate in an until loop.');
+    for (const h of asyncHits) {
+      console.log(`  ${h}`);
+      if (process.env.GITHUB_ACTIONS) console.log(`::error file=${h.split(':')[0]}::waitForFunction(async …) never waits (scripts/check-waits.mjs)`);
+    }
+    process.exit(1);
+  }
   const counts = {};
   const found = {};
   for (const dir of DIRS) {
