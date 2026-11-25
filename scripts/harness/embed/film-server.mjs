@@ -16,6 +16,7 @@
 //   /redirect     ilk tıklamada sekmeyi başka siteye götürür ("Filme geri dön" testi)
 //   /preroll      önce kısa bir "reklam" videosu, bitince aynı <video>'da film ("reklamda" testi; FILM_AD gerekir)
 //   /ad           reklam sayfası (127.0.0.2'den açılır)
+//   /scripted     4 s after load, sends the tab to another site by script, without a click, once per tab (R6-1)
 //   /hop          302 to the same film on another site (127.0.0.3), like a film site that moved its address (EXT9-1)
 //
 // İnternetsiz ortamda: FILM_VIDEO=/yol/video.webm verilirse video oradan (/video.webm) sunulur.
@@ -86,6 +87,11 @@ const redirect = page(
   'Yönlendiren sayfa',
   `${videoTag}<script>let gone = false; document.addEventListener('click', () => { if (gone) return; gone = true; location.href = '${AD_PAGE}'; }, true);</script>`,
 );
+// Card STORE3 / SEC6-1 (R6-1): a film page whose own script hops to an ad site after it loaded, without a click.
+const scripted = page(
+  'Scripted redirect page',
+  `${videoTag}<script>addEventListener('load', () => { if (sessionStorage.getItem('hopped')) return; setTimeout(() => { sessionStorage.setItem('hopped', '1'); location.href = '${AD_PAGE}'; }, 4000); });</script>`,
+);
 const preroll = page(
   'Ön-reklamlı sayfa',
   `<div class="player" id="box"><video id="v" controls playsinline autoplay muted src="${PLAYER_ORIGIN}/ad.webm"></video></div>
@@ -128,6 +134,7 @@ createServer((req, res) => {
   if (path === '/two') return send(res, 200, two);
   if (path === '/popup') return send(res, 200, popup);
   if (path === '/redirect') return send(res, 200, redirect);
+  if (path === '/scripted') return send(res, 200, scripted);
   if (path === '/preroll') return send(res, 200, preroll);
   if (path === '/ad') return send(res, 200, adPage);
   if (path === '/hop') return send(res, 302, '', { location: 'http://127.0.0.3:5299/film?from=hop' });

@@ -116,7 +116,7 @@ Voice and video chat while watching: on the film page the microphone and camera 
 
 `scripting` (since 0.9.91.20):
 ```
-Used once, right after the extension is installed: the extension's own small bridge script (site-bridge.js, already part of the package) is injected into Seatlit website tabs that were open before the install, so a room page that was waiting for the extension notices it at once instead of asking the user to reload. It is never used on other sites and injects no remote code.
+Two uses, both with files already in the package, never remote code: (1) right after the extension is installed, the extension's own small bridge script (site-bridge.js) is injected into Seatlit website tabs that were open before the install, so a room page that was waiting for the extension notices it at once instead of asking the user to reload; (2) only in the tab the user joined a room with, the packaged fullscreen helper (fullscreen-guard.js) is injected into that tab's frames so the film site's own fullscreen button opens the room's fullscreen (video plus the room's chat and controls) instead of the bare video. No other tab or site ever gets it.
 ```
 
 Short version (card 8, 0.9.93.16; the same two lines are on the extension page, the "Go to the film" card and in the

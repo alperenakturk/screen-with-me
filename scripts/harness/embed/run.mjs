@@ -514,6 +514,14 @@ check(!!trayBox && !!(await until(async () => !(await islandOver(trayBox)))), 'p
   check(!!gardenScene && !!(await until(() => seen(gardenScene))), 'film page: the game window’s 🎮 opens the hall and Window Garden opens from it, over the film (W3)', JSON.stringify(gardenScene));
   await a.evalFrame('shell=1', `document.querySelector('#game-stage .game-minimize')?.click(); 1`);
   await a.sleep(500);
+  // QAS-9 / SLOT1 (owner, 23 Nov 2026): a game in the frame unloaded my film; closing it leaves "Join in?" in the frame.
+  // Join in brings the film page's video back into the hole (the sync checks below need it).
+  const joinShown = await until(() => a.evalFrame('shell=1', `(() => { const c = document.getElementById('frame-join'); return !!c && !c.hidden; })()`), 5000);
+  check(!!joinShown, 'film page: after the game leaves the frame, it offers "Join in?" (SLOT1)');
+  await a.evalFrame('shell=1', `document.getElementById('frame-join-btn')?.click(); 1`);
+  const rejoined = await until(() => a.evaluate(`getComputedStyle(document.querySelector('iframe[src^="chrome-extension://"]')).clipPath.startsWith('path(') && !!document.querySelector('video')`), 10000);
+  check(!!rejoined, 'film page: Join in puts the film back into the hole (SLOT1)');
+  await a.sleep(800);
 }
 
 // 2c) Film sitesinin kendi ⛶ düğmesi → odanın tam ekranı (sitenin kontrolleri görünür).
@@ -1085,6 +1093,21 @@ const adTabs = async () => ((await a.browser('Target.getTargets')).result?.targe
   check(!!back, '"Filme geri dön" → sekme film sayfasına döndü, oda görünümü yerinde');
 }
 
+// Card STORE3 / SEC6-1 (R6-1): the film page's own script sends the tab to an ad site 4 s after it loaded, without a
+// click and inside the 15 s arrival window: the overlay must not follow it as "the film moved"; the strayed note shows.
+{
+  check(!!(await goFilm('/scripted')), '/scripted: the room view opened');
+  const stray = await until(async () => {
+    const href = String(await a.evaluate('location.href'));
+    if (!href.includes('127.0.0.2:5299/ad')) return null;
+    return (await a.evalFrame('shell=1', `(() => { const s = document.getElementById('external-stray'); return !!s && !s.hidden && !document.getElementById('external').hidden ? 1 : null; })()`)) || null;
+  }, 12000);
+  check(!!stray, 'R6-1: a scripted redirect after the film page loaded shows "Back to the film" (not followed)');
+  await a.evalFrame('shell=1', `document.getElementById('external-go').click(); 1`);
+  const back = await until(async () => (await a.evaluate(`location.pathname === '/scripted' && !!${SHELL}`)) || null, 12000);
+  check(!!back, 'R6-1: "Back to the film" returns to the film page, the room view in place');
+}
+
 // 9b-6) Ön-reklam (aynı <video>'da 12 sn'lik kısa video, sonra film): oda bu kişiyi beklemez, kişiler listesinde
 // "reklamda" görünür; reklam bitince işaret kalkar ve film odanın yerine atlar.
 if (process.env.FILM_AD) {
@@ -1213,6 +1236,25 @@ check(
   await a.shot('fr1-rate-results');
   await a.evalFrame('shell=1', `document.querySelector('.fr-results .fr-nav .btn:not(.primary)').click(); 1`);
   check(!!(await riley.wait((m) => m.t === 'rate' && m.rate === null, 5000)), 'FR1: the host closes it for everyone');
+}
+
+// Card STORE3 / SEC6-3: the page-world fullscreen helper is only in the room's tab, and no site can probe for the
+// extension: a page outside a room keeps the browser's own requestFullscreen and can't load shell.html by the
+// extension's fixed address (use_dynamic_url); the room's overlay runs under the per-session address.
+{
+  const NATIVE = `Element.prototype.requestFullscreen.toString().includes('[native code]')`;
+  check((await a.evaluate(NATIVE)) === false, 'STORE3: the room tab has the fullscreen helper (the film’s ⛶ opens the room’s fullscreen)');
+  const targets = (await a.browser('Target.getTargets')).result?.targetInfos ?? [];
+  const extId = targets.map((t) => /^chrome-extension:\/\/([a-p]{32})\//.exec(t.url)?.[1]).find(Boolean);
+  const shellSrc = await a.evaluate(`document.querySelector('iframe[src^="chrome-extension://"]')?.src ?? ''`);
+  check(!!extId && !!shellSrc && !shellSrc.startsWith(`chrome-extension://${extId}/`), 'STORE3: the overlay runs under a per-session address, not the extension id', `${extId} ${shellSrc}`);
+  const other = await a.openTab(`${FILM}/film`);
+  await until(() => other.evaluate(`document.readyState === 'complete'`), 10000);
+  await a.sleep(1000);
+  check((await other.evaluate(NATIVE)) === true, 'STORE3: a page outside a room keeps the browser’s own requestFullscreen');
+  const probe = await other.evaluate(`fetch('chrome-extension://${extId}/shell.html').then(() => 'loaded', () => 'blocked')`);
+  check(probe === 'blocked', 'STORE3: a page outside a room can’t load shell.html to detect the extension', probe);
+  await other.close();
 }
 
 riley.close();

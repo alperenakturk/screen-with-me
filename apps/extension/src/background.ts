@@ -76,6 +76,12 @@ interface Shell {
    */
   target: string | null;
   arrivingUntil: number;
+  /**
+   * Card STORE3 / SEC6-1 (R6-1): the page we arrived at finished loading (0 = not yet). From then on a hop to another
+   * site is no longer "arriving" (a film site that moved redirects before it loads), and inside the arrival window a
+   * hop without a click is the page's own scripted redirect (an ad): the strayed note, not a silent follow.
+   */
+  loadedAt: number;
   /** Where `target` landed (path compared, so the film site's own query / fragment changes keep it). */
   landed: string | null;
 }
@@ -110,6 +116,7 @@ function newShell(tabId: number, roomId: string, site: string): Shell {
     strayed: false,
     target: null,
     arrivingUntil: 0,
+    loadedAt: 0,
     landed: null,
   };
 }
@@ -129,6 +136,7 @@ function samePathOf(a: string, b: string): boolean {
 function sendTo(shell: Shell, url: string): void {
   shell.target = url;
   shell.landed = null;
+  shell.loadedAt = 0;
   shell.arrivingUntil = Date.now() + ARRIVE_MS;
 }
 
@@ -343,12 +351,24 @@ chrome.runtime.onConnect.addListener((port) => {
   void ready.then(() => {
     const shell = shells.get(tabId);
     if (!shell) return;
+    guardFrame(tabId, frameId);
     // Üst çerçeve odanın katmanını açar; her çerçeve yerleşimi bilsin.
     if (frameId === 0) post(port, { type: 'shell-open', roomId: shell.roomId });
     pushLayout(shell, frameId);
     if (shell.picking) post(port, { type: 'pick', on: true });
   });
 });
+
+/**
+ * Card STORE3 / SEC6-3: the film site's own fullscreen button opens the room's fullscreen. The page-world helper
+ * that does this goes only into the frames of a tab with a room layer, when each frame connects (every page load),
+ * never into other tabs or sites. A frame that navigated away meanwhile just fails; its next page connects again.
+ */
+function guardFrame(tabId: number, frameId: number): void {
+  void chrome.scripting
+    .executeScript({ target: { tabId, frameIds: [frameId] }, files: ['fullscreen-guard.js'], world: 'MAIN', injectImmediately: true })
+    .catch(() => {});
+}
 
 // ---- Kabuk (shell.html) ----
 
@@ -429,11 +449,27 @@ async function handleShell(shell: Shell, port: chrome.runtime.Port, message: She
   }
 }
 
+/**
+ * The sender is our own shell.html. With `use_dynamic_url` (card STORE3) the page runs under a per-session
+ * chrome-extension:// host, not the extension id, so the path is compared, not the whole address. Only this
+ * extension's own contexts reach onConnect; a content script's sender URL is the web page's.
+ */
+function isShellPage(url: string | undefined): boolean {
+  if (!url) return false;
+  if (url.startsWith(SHELL_PAGE)) return true;
+  try {
+    const page = new URL(url);
+    return page.protocol === 'chrome-extension:' && page.pathname === '/shell.html';
+  } catch {
+    return false;
+  }
+}
+
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== SHELL_PORT_NAME) return;
   const tabId = port.sender?.tab?.id;
   // Sadece eklentinin kendi shell.html sayfası (film sayfasının içinde açtığımız katman).
-  if (tabId === undefined || !port.sender?.url?.startsWith(SHELL_PAGE)) {
+  if (tabId === undefined || !isShellPage(port.sender?.url)) {
     port.disconnect();
     return;
   }
@@ -641,7 +677,8 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
   // Card EXT9-1: still arriving at the address we sent the tab to: a redirect, even to another site (a film site
   // that moved), is that address. The overlay follows it to the new site.
   // A click on the film page ends arriving: what follows a click is the page's own doing (an ad redirect, a link).
-  if (info.url && /^https?:/.test(info.url) && Date.now() < shell.arrivingUntil && shell.lastClick < shell.arrivingUntil - ARRIVE_MS) {
+  const arriving = Date.now() < shell.arrivingUntil;
+  if (info.url && /^https?:/.test(info.url) && arriving && !shell.loadedAt && shell.lastClick < shell.arrivingUntil - ARRIVE_MS) {
     shell.landed = info.url;
     if (siteOf(info.url) !== shell.site) {
       shell.site = siteOf(info.url);
@@ -649,11 +686,17 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
     }
     shell.strayed = false;
     void pushPage(shell);
-    if (info.status === 'complete') probe(tabId);
+    if (info.status === 'complete') {
+      shell.loadedAt = Date.now();
+      probe(tabId);
+    }
     return;
   }
+  // Card STORE3 / SEC6-1 (R6-1): arriving ends when the page we arrived at has finished loading.
+  if (info.status === 'complete' && arriving && shell.landed && !shell.loadedAt) shell.loadedAt = Date.now();
   if (info.url && /^https?:/.test(info.url) && shell.site && siteOf(info.url) !== shell.site) {
-    const redirected = shell.layout.mode === 'full' && Date.now() - shell.lastClick < REDIRECT_MS;
+    // R6-1: right after arriving, a hop the person didn't click is the film page's own scripted redirect.
+    const redirected = (shell.layout.mode === 'full' && Date.now() - shell.lastClick < REDIRECT_MS) || (arriving && shell.loadedAt > 0);
     if (!redirected && !shell.strayed) {
       endShell(tabId);
       return;

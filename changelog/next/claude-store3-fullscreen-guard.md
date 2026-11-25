@@ -1,0 +1,2 @@
+- The extension's fullscreen helper now runs only in the tab you watch with your room; every other page keeps the browser's own fullscreen untouched, and websites can no longer detect that Seatlit is installed.
+- If a film page sends you to another site by itself right after it opens, the room view no longer follows it: you see "This page took you to another site · Back to the film" instead.

@@ -56,7 +56,9 @@ const manifest = {
   permissions: ['storage', 'offscreen', 'scripting'],
   host_permissions: ['<all_urls>'],
   // Film sayfasının üstüne açılan oda katmanı (kabuk): içinde sitenin oda sayfası çalışır.
-  web_accessible_resources: [{ resources: ['shell.html', 'shell.js'], matches: ['<all_urls>'] }],
+  // use_dynamic_url (card STORE3 / SEC6-3): a page can't probe chrome-extension://<id>/shell.html to learn the
+  // extension is installed; content.ts gets the per-session address from chrome.runtime.getURL.
+  web_accessible_resources: [{ resources: ['shell.html', 'shell.js'], matches: ['<all_urls>'], use_dynamic_url: true }],
   background: { service_worker: 'background.js', type: 'module' },
   action: {
     default_popup: 'popup.html',
@@ -73,16 +75,7 @@ const manifest = {
       // Erken çalışır: katman ve video yerleşimi sayfa çizilirken hazır olsun.
       run_at: 'document_start',
     },
-    {
-      // Film sitesinin tam ekran düğmesi odanın tam ekranını açsın (sayfanın kendi dünyasında; oda yokken karışmaz).
-      matches: ['<all_urls>'],
-      exclude_matches: siteMatches,
-      js: ['fullscreen-guard.js'],
-      all_frames: true,
-      match_about_blank: true,
-      run_at: 'document_start',
-      world: 'MAIN',
-    },
+    // fullscreen-guard.js is not listed here: background.ts injects it only into a room tab's frames (card STORE3).
     {
       matches: siteMatches,
       js: ['site-bridge.js'],
