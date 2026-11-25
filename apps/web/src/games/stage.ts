@@ -97,6 +97,12 @@ const READ_ZOOM = 0.85;
  * gets its smallest readable size below (at 1920 × 1080 the chat was down to one line).
  */
 const CHAT_KEEP = 200;
+/**
+ * QA-G1 (25 Nov sweep: the window covered the message box at 1366 × 768 and the tabs on tablets): a side game's home
+ * keeps clear of the side panel's tabs and message box, shrinking to at most this share of its smallest readable size
+ * where the space between them is shorter (13 px text stays ≥ 11 px).
+ */
+const SQUEEZE = 0.85;
 /** PROP: the most the video's place scales a game up, and the free window's head + border its `size` includes. */
 const MAX_STAGE = 2.2;
 const CHROME_W = 2;
@@ -660,6 +666,12 @@ export function createGameStage(opts: StageOptions) {
    * size (catalog `minSize`). No room there: the largest strip beside the video (above, below, left). No room anywhere beside it (the video's fullscreen, cinema mode on a small screen) or on a
    * tablet (card GT keeps it clear of the chat): null, and the window takes `SPOT_HOME`.
    */
+  /** QA-G1: just under the side panel's Chat / Queue / People tabs when they show inside `area` above `limit` (else null). */
+  function tabsBottom(area: { left: number; right: number; top: number; bottom: number }, limit: number): number | null {
+    const tabs = document.querySelector<HTMLElement>('.room .side .tabs')?.getBoundingClientRect();
+    if (!tabs || tabs.height < 1 || tabs.right <= area.left + 1 || tabs.left >= area.right - 1) return null;
+    return tabs.bottom > area.top && tabs.bottom < limit ? tabs.bottom + EDGE / 2 : null;
+  }
   function homeBox(kind: Kind): Box | null {
     if (inFullscreen() || isPhoneLayout()) return null;
     const video = theater.getBoundingClientRect();
@@ -701,14 +713,16 @@ export function createGameStage(opts: StageOptions) {
         const aboveInput = inPanel ? form.top - EDGE / 2 : panel.bottom;
         // Past the panel only as far as the smallest readable width needs (never over the video).
         const widest = Math.min(Math.max(panel.width, dw * low), panel.right - Math.max(page.left + EDGE, wrap.getBoundingClientRect().right + EDGE / 2));
-        const tries: [number, number, number][] = [
-          [panel.width, aboveInput, aboveInput - top - CHAT_KEEP >= minSize[1] ? CHAT_KEEP : 0],
-          [widest, aboveInput, 0],
-          [widest, panel.bottom - EDGE / 2, 0],
+        // QA-G1 (25 Nov sweep): never down over the message box any more (nobody could chat with Snack Bar or Five Frames
+        // open at 1366 × 768): on a short screen the game is fitted a little under its smallest size instead (`SQUEEZE`).
+        const tries: [number, number, number, number][] = [
+          [panel.width, aboveInput, aboveInput - top - CHAT_KEEP >= minSize[1] ? CHAT_KEEP : 0, low],
+          [widest, aboveInput, 0, low],
+          [widest, aboveInput, 0, low * SQUEEZE],
         ];
-        for (const [wide, bottom, keep] of tries) {
+        for (const [wide, bottom, keep, least] of tries) {
           const zoom = Math.min(maxSize[0] / dw, wide / dw, (bottom - top - keep) / dh);
-          if (zoom < low - 0.001) continue;
+          if (zoom < least - 0.001) continue;
           const width = Math.round(dw * zoom);
           const height = Math.round(dh * zoom);
           return { left: Math.round(panel.right - width), top: Math.round(bottom - height), width, height };
@@ -724,15 +738,20 @@ export function createGameStage(opts: StageOptions) {
         // it), reaching a few px past the panel's right edge if it must (never closer than EDGE to the page's edge), at the
         // panel's full height. Only when that does not fit does it start under the link row (shorter, still fitted). The
         // 1366 laptop keeps option 1.
+        // QA-G1 (25 Nov sweep): a sideways tablet's window starts under the panel's Chat / Queue / People tabs (it covered
+        // them), down to the message box (placeFloat fits the game's shape in it).
+        const below = tabsBottom(panel, panel.top + height);
+        const fromTop = Math.round(below ?? panel.top);
+        const tall = Math.round(panel.top + height - fromTop);
         const link = document.getElementById('media-form')?.getBoundingClientRect();
-        if (isTablet() && link && link.height > 1 && link.right > left && link.bottom > panel.top && link.top < panel.top + height) {
+        if (isTablet() && link && link.height > 1 && link.right > left && link.bottom > fromTop && link.top < fromTop + tall) {
           const beside = Math.round(link.right) + 2;
           const narrow = Math.max(Math.round(panel.right - beside), minSize[0]);
-          if (beside + narrow <= Math.min(panel.right + EDGE, innerWidth - EDGE)) return { left: beside, top: Math.round(panel.top), width: narrow, height };
+          if (beside + narrow <= Math.min(panel.right + EDGE, innerWidth - EDGE)) return { left: beside, top: fromTop, width: narrow, height: tall };
           const top = Math.round(link.bottom + EDGE / 2);
-          return { left: Math.round(left), top, width: Math.round(panel.right - left), height: Math.round(panel.top + height - top) };
+          return { left: Math.round(left), top, width: Math.round(panel.right - left), height: Math.round(fromTop + tall - top) };
         }
-        return { left: Math.round(left), top: Math.round(panel.top), width: Math.round(panel.right - left), height };
+        return { left: Math.round(left), top: fromTop, width: Math.round(panel.right - left), height: tall };
       }
       // Under the video (an upright tablet): the panel's column beside the chat (Together, the queue), its full height,
       // so the chat stays whole and the game keeps a tall, readable shape (CI's tablet harness, card GT); the whole panel
@@ -740,7 +759,22 @@ export function createGameStage(opts: StageOptions) {
       if (panel.top >= video.bottom - 1) {
         const chat = document.querySelector<HTMLElement>('.room .chat-panel')?.getBoundingClientRect();
         const left = chat && chat.width > 1 && chat.left <= panel.left + 1 ? Math.round(chat.right + EDGE) : 0;
-        if (left && panel.right - left >= minSize[0] * MIN_FIT * 2) return { left, top: Math.round(panel.top), width: Math.round(panel.right - left), height: Math.round(panel.height) };
+        // QA-G1 (25 Nov sweep: it covered Join voice and the Queue / People tabs): the window keeps clear of that column's
+        // Together card and tabs and of the chat's message box. Of the two spaces left, the one where the game is bigger:
+        // that column under its tabs, or the chat's own area above its message box (like a computer's home, which covers
+        // the chat's lines too). Neither holds it readable (a small tablet): the column's full height, as before.
+        if (left && panel.right - left >= minSize[0] * MIN_FIT * 2) {
+          const [dw, dh] = sizeOf(kind).size;
+          const least = zoomRange(kind).low * SQUEEZE;
+          const zoomIn = (b: Box) => Math.min(b.width / dw, b.height / dh);
+          const below = tabsBottom({ left, right: panel.right, top: panel.top, bottom: panel.bottom }, panel.bottom);
+          const spaces: Box[] = [];
+          if (below !== null) spaces.push({ left, top: Math.round(below), width: Math.round(panel.right - left), height: Math.round(panel.bottom - below) });
+          if (chat && form && form.height > 1 && form.left < chat.right && form.top > chat.top) spaces.push({ left: Math.round(chat.left), top: Math.round(chat.top), width: Math.round(chat.width), height: Math.round(form.top - EDGE / 2 - chat.top) });
+          const best = spaces.sort((a, b) => zoomIn(b) - zoomIn(a))[0];
+          if (best && zoomIn(best) >= least - 0.001) return best;
+          return { left, top: Math.round(panel.top), width: Math.round(panel.right - left), height: Math.round(panel.height) };
+        }
         if (tallEnough) return { left: Math.round(panel.left), top: Math.round(panel.top), width: Math.round(panel.width), height };
       }
     }

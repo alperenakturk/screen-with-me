@@ -1744,8 +1744,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   side panel's Chat / Queue / People tabs (`.side .tabs`), right-aligned to the panel, foot-aligned, the game's shape,
   never below its `minSize` (text ≥ 13 px). In order: inside the panel above `#chat-form`, leaving `CHAT_KEEP` (200 px)
   of chat above it when it can; as wide as `minSize` needs, out over the theater card's padding but never over the
-  video (a 1366 panel is 300 px, the side games 320); on a short screen down over the message box too (1366 × 768:
-  Snack Bar and Five Frames 320 × 480 / 508 against 449 px of chat area; Window Garden stays above it). It follows the
+  video (a 1366 panel is 300 px, the side games 320); on a short screen (QA-G1, 25 Nov sweep: it used to reach down
+  over the message box, so nobody could chat) fitted down to `SQUEEZE` (0.85) × its smallest size above `#chat-form`
+  (1366 × 768: Snack Bar 0.93, Five Frames 0.88; text ≥ 11 px). The tabs and `#chat-form` are never covered. It follows the
   cards above the tabs (`followHome` observes them). None fits (a shorter window, 1366 × 657): the older home below.
   Before QA-5 (and still on tablets): with the
   side panel showing, the window lines up with it (its top and right
@@ -1755,8 +1756,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   than that: the window sticks out over the video's edge by the difference); over YouTube it shrinks to the column (or
   the largest strip beside the player, `largestClear`) so it never covers the player; phones and the video's
   fullscreen use `SPOT_HOME`. QA2 (owner's rule "never over the video", 0.9.97.124): tablets line up with the side panel
-  too (sideways: the right column like a computer; upright: the panel's column beside `.chat-panel` under the video, its
-  full height, so the chat stays whole and the game keeps a tall readable shape (CI's `tablet` harness); the whole
+  too (sideways: the right column like a computer, QA-G1: from under `.side .tabs` down to `#chat-form` (`tabsBottom`);
+  upright, QA-G1: clear of `#together` (Join voice), the Queue / People tabs and `#chat-form`: whichever gives the
+  bigger game of the column under the tabs and the chat's lines above `#chat-form` (an iPad: the chat's area); neither
+  readable (`SQUEEZE`, a small tablet): the panel's column beside `.chat-panel`, its full height, as before (CI's
+  `tablet` and `game-window-head` harnesses); the whole
   panel only without that column; on a tablet the panel may be 15 % shorter than `minSize`, the game fitted to it); a 1366
   laptop's window keeps its `minSize` width even where that reaches ≈ 4 px over `#media-form`'s edge (a gap to "Play now"
   would shrink its text below 13 px; the Planner's call); a window at
