@@ -22,6 +22,8 @@ const check = (ok, label, extra = '') => {
     ['phone', { ...devices['Pixel 7'] }, 'tr'],
     ['phone', { ...devices['iPhone 13'] }, 'en'],
     ['computer', { viewport: { width: 1366, height: 768 } }, 'en'],
+    // QA-T1 (25 Nov sweep): the Turkish "↩ Oda görünümü" was cut in the rail ("Oda görün…").
+    ['computer', { viewport: { width: 1366, height: 768 } }, 'tr'],
     ['tablet', { ...devices['iPad Mini'] }, 'en'],
     ['tablet', { ...devices['iPad Mini landscape'] }, 'tr'],
   ]) {
@@ -46,7 +48,7 @@ const check = (ok, label, extra = '') => {
     const inShorts = () => page.evaluate(() => document.documentElement.classList.contains('shorts-view'));
     const opened = await page.waitForFunction(() => document.documentElement.classList.contains('shorts-view'), null, { timeout: 15000 }).then(() => true).catch(() => false);
     check(opened, `${label} ${lang}: a Short opens the Shorts view`);
-    const name = label === 'computer' ? label : `${label}-${lang}`;
+    const name = `${label}-${lang}`;
     for (let round = 1; round <= 3; round++) {
       // PH5 (owner, 24 Nov 2026): a phone leaves through ↩ "Room", the last cell of its Shorts bar, in plain sight (it
       // left the ⋯ sheet); a computer has the button in the Shorts bar.
@@ -64,7 +66,11 @@ const check = (ok, label, extra = '') => {
         });
         check(!!exit && exit.inView && exit.onTop && exit.w >= 40 && exit.h >= 40 && /Room|Oda/.test(exit.caption), `${label} ${lang} round ${round}: ↩ Room is in the Shorts bar, whole and on top`, JSON.stringify(exit));
         await page.click('#ph-shorts-room');
-      } else await page.click('#shorts-exit');
+      } else {
+        const cut = await page.evaluate(() => [...document.querySelectorAll('.shorts-bar .btn span')].filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+        check(cut.length === 0, `${label} ${lang} round ${round}: no Shorts bar label is cut`, JSON.stringify(cut));
+        await page.click('#shorts-exit');
+      }
       await page.waitForFunction(() => !document.documentElement.classList.contains('shorts-view'), null, { timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(500);
       const sel = label === 'phone' ? '.ph-shorts-back' : '#shorts-enter';

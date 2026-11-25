@@ -1018,7 +1018,7 @@ export const tr: Record<I18nKey, string> = {
   'shorts.addNote': 'Link: Shorts, YouTube videosu ya da video dosyası (birkaç tane de olur). Kelime yazıp Enter: sadece Shorts aranır.',
   'shorts.loopHint': 'Açıkken video bitince sıradakine geçmez, başa sarar.',
   'shorts.loopHost': 'Döngüyü oda yöneticisi açıp kapatır.',
-  'shorts.roomView': 'Oda görünümü',
+  'shorts.roomView': 'Odaya dön',
   'shorts.roomViewHint': 'Sıra, sohbet geçmişi ve ayarlar oda görünümünde.',
   'shorts.chatHint': 'Mesaj yaz · Enter',
   'phone.more': 'Daha fazla: sıra, kişiler, davet, ayarlar',
