@@ -328,6 +328,15 @@ async function windowPasses(page, label, g, phone) {
       }, lang);
       const page = await ctx.newPage();
       page.on('pageerror', (e) => problems.push(`${size}/${lang} PAGEERROR ${e.message}`));
+      // CI10: the game connections' history, printed when a table does not start (was its socket open?).
+      const t0 = Date.now();
+      const gameSockets = [];
+      page.on('websocket', (ws) => {
+        if (!/\/api\/(?!rooms\/)/.test(ws.url())) return;
+        const s = { url: ws.url().replace(/^.*\/api\//, ''), open: Date.now() - t0 };
+        gameSockets.push(s);
+        ws.on('close', () => (s.closed = Date.now() - t0));
+      });
       const room = 'gs' + Math.random().toString(36).slice(2, 8);
       await page.goto(`${SITE}/r/${room}?debug=1#back`);
       await page.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
@@ -393,12 +402,19 @@ async function windowPasses(page, label, g, phone) {
         if (g.play) {
           // Stub's seat and the Ready button come a moment later on a slow runner (CI once ran out of a 10 s wait):
           // ask for Stub again every few seconds (a taken seat just refuses it) and press Ready until the battle starts.
-          let playing = false;
           // Sea Battle's lab commands exist once its code has loaded (late on a slow runner, where `run` used to throw
           // "no command sea.bot" out of this loop): wait for the command, and let a refused try fall to the next one.
+          // CI10 (25 Nov, 45694873279: failed after 36 s, cause unknown): first wait for my seat at the table (the
+          // command is refused before it, and `send` drops a message while the table's socket is not open), then try
+          // until one deadline; a failure prints every try's answer, the table's state and its sockets.
+          const seaState = () => page.evaluate(() => window.__swmLab.run('seaBattle.state').then((r) => r.text, (e) => `error: ${e}`));
           await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'sea.bot'), null, { timeout: 15000 }).catch(() => {});
-          for (let tries = 0; tries < 5 && !playing; tries++) {
-            await run('sea.bot').catch(() => null);
+          const end = Date.now() + 30000;
+          while (Date.now() < end && !/"seat":\s*\d/.test(await seaState())) await wait(200);
+          let playing = false;
+          const tries = [];
+          while (!playing && Date.now() < end) {
+            tries.push({ at: Date.now() - t0, bot: await run('sea.bot').then((r) => `${r.dir}: ${r.text}`, (e) => `error: ${e.message}`) });
             playing = await page
               .waitForFunction(
                 () => {
@@ -407,10 +423,11 @@ async function windowPasses(page, label, g, phone) {
                   return false;
                 },
                 null,
-                { timeout: 4000, polling: 400 },
+                { timeout: Math.max(1000, Math.min(4000, end - Date.now())), polling: 400 },
               )
               .then(() => true, () => false);
           }
+          if (!playing) console.log(`     why: ${JSON.stringify({ at: Date.now() - t0, tries, state: await seaState(), sockets: gameSockets.slice(-4) })}`);
           check(playing, `${label}: the battle against Stub starts`);
           await wait(600);
         }

@@ -279,12 +279,27 @@ async function unnamed(page) {
   const z2 = await zoom();
   check(!z2.zoomed && !z2.whole && (await sam.page.evaluate(() => !document.querySelector('#game-stage .sea-theirs .sea-cell.aimed'))), '"Whole sea" goes back to the whole sea (no aim)', z2);
   await sam.page.click(`#game-stage .sea-theirs .sea-cell[data-cell="${samMiss}"]`);
+  // CI10 (failed twice, 23 + 25 Nov, not reproduced locally in 40 tries at 4× CPU throttling): the log showed only
+  // "[object Object]", and the next tap "shot the cell" at once, as if this tap had fired instead of aiming. A failure
+  // now says what the tap did: the zoom right after it and 6 s later, the aim, whether the cell was shot, whose turn.
+  const tapped = { zoom: await zoom(), shot: (await cellsWith(alex.page, 'mine', 'miss')).includes(samMiss) };
   await until(async () => {
     const z = await zoom();
     return z.zoomed && z.q === '3';
   }, 6000);
   const z3 = await zoom();
-  check(z3.zoomed && z3.q === '3', 'phone: a tap in another corner zooms into that quarter', z3);
+  const why = async () =>
+    JSON.stringify({
+      cell: samMiss,
+      tapped,
+      later: z3,
+      aimed: await cellsWith(sam.page, 'theirs', 'aimed'),
+      shot: (await cellsWith(alex.page, 'mine', 'miss')).includes(samMiss),
+      // The phone layout's own query (device.ts isPhoneLayout): false here means a tap fires at once.
+      phone: await sam.page.evaluate(() => matchMedia('(max-width: 700px), (pointer: coarse) and (max-height: 500px)').matches),
+      state: (await run(sam.page, 'seaBattle.state').catch((e) => ({ text: String(e) }))).text,
+    });
+  check(z3.zoomed && z3.q === '3', 'phone: a tap in another corner zooms into that quarter', z3.zoomed && z3.q === '3' ? '' : await why());
   await sam.page.click(`#game-stage .sea-theirs .sea-cell[data-cell="${samMiss}"]`);
   check(!!(await until(() => turnOf())), "Sam's miss (the second tap) passes the turn back");
   check(!!(await until(async () => (await cellsWith(alex.page, 'mine', 'miss')).includes(samMiss))), 'phone: the second tap shot the cell');
