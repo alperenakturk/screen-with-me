@@ -61,7 +61,15 @@ if (process.env.TABS) KEYS.push('Tab', 'Tab', 'Tab', 'Shift+Tab');
         return false;
       }, null, { timeout: 15000, polling: 400 })
       .then(() => true, () => false);
-    check(started, `${lang}: the game starts`);
+    // CI10 (25 Nov, main 489c936): the 🤖 friend had connected before my own table page, became the table's host and
+    // never pressed Start (fixed in the lab command). A failure now says who leads the lobby and why Start is off.
+    const lobby = started ? '' : await page.evaluate(() => ({
+      phase: document.querySelector('#game-stage .quiz-page')?.dataset.phase ?? null,
+      players: document.querySelector('#game-stage .lobby-players')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+      start: [...document.querySelectorAll('#game-stage .lobby-setup .btn.primary')].map((b) => `${b.textContent}${b.disabled ? ' (off)' : ''}`),
+      note: document.querySelector('#game-stage .lobby-setup')?.textContent?.replace(/\s+/g, ' ').slice(-120) ?? null,
+    }));
+    check(started, `${lang}: the game starts`, lobby && JSON.stringify(lobby));
     // 1. Leave table asks on Cancel; Enter (and a held Enter) keeps me at the table.
     await page.click('#game-stage .game-leave').catch(() => {});
     const asked = await page.waitForSelector('.confirm-dialog', { timeout: 3000 }).then(() => true, () => false);

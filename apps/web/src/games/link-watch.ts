@@ -13,6 +13,7 @@ import { KEEPALIVE } from '@swm/shared/keepalive';
 import { OPEN, type SwmSocket } from '@swm/shared/socket';
 import type { Silence } from './silent.ts';
 import { debugHooks } from '../debug-lab.ts';
+import { noteAnswered } from './answered.ts';
 
 /** A probe without an answer this long: the connection is dead. */
 export const DEAD_MS = 8_000;
@@ -131,10 +132,12 @@ export function watchLink(game: string, current: () => SwmSocket | null, quiet: 
     attach(socket) {
       heard = Date.now();
       probeAt = 0;
+      noteAnswered(game, false);
       socket.addEventListener('open', () => {
         heard = Date.now();
       });
       socket.addEventListener('message', () => {
+        if (current() === socket) noteAnswered(game, true);
         if (Date.now() < cutUntil) return;
         heard = Date.now();
         if (probeAt) probeAt = 0;
@@ -147,6 +150,7 @@ export function watchLink(game: string, current: () => SwmSocket | null, quiet: 
     },
     woke: () => probe('woke'),
     stop() {
+      noteAnswered(game, false);
       offLab();
       clearInterval(timer);
       clearTimeout(soon);

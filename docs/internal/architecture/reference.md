@@ -2718,7 +2718,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`games/lab-table-friend.ts`, loaded on first use): `games.friend` seats a pretend player at the open Quiz, Draw &
   Guess, Last Heart, Duel or Sea Battle table (its own random `cid`, the normal hello through `openSocket`, "🤖" in its
   name; at the Classics it points to Stub). It answers questions, draws a circle / guesses words, checks or calls,
-  presses Ready and tries real words, places a fleet and shoots; it never presses Start. GMP2: `games.seats` seats three
+  presses Ready and tries real words, places a fleet and shoots; it never presses Start. CI10: `games.friend` and
+  `games.seats` first wait (up to 10 s) until this tab's own table page has been answered on its connection
+  (`games/answered.ts` `tableAnswered`, set by `link-watch.ts`): a friend connected first would become the table's host
+  and the person could not start. GMP2: `games.seats` seats three
   friends at a Sea Battle or Duel table (four players with me); a third or later friend takes a seat with `sit`, and in
   Sea Battle it names a `target` (any fleet still afloat but its own). `games.friendQuiet` (no message
   for 2 min: the table marks it offline at ≈ 90 s), `games.friendLeave`. Shortcuts: `quiz.toEnd` / `draw.toEnd` (skips
