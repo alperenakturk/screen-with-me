@@ -827,6 +827,16 @@ debugHooks.register('recapPhoto', () => ({
       },
     },
     {
+      id: 'recap.photoCaptions',
+      tab: 'status',
+      title: { en: 'Recap: photo captions fit', tr: 'Özet: fotoğraf yazıları sığıyor mu' },
+      help: {
+        en: 'Draws the three group photo designs with the longest captions in my language and writes into the log, per design, every caption that had to be cut with "…" (film titles may be cut; an empty list is right).',
+        tr: 'Üç grup fotoğrafı tasarımını en uzun yazılarla benim dilimde çizer ve her tasarım için "…" ile kesilmek zorunda kalan yazıları kayda yazar (film adları kesilebilir; boş liste doğru sonuçtur).',
+      },
+      run: async () => (await photoChunk())?.labCaptions() ?? 'no photo chunk',
+    },
+    {
       id: 'recap.photoState',
       tab: 'status',
       title: { en: 'Recap: group photo state', tr: 'Özet: grup fotoğrafı durumu' },

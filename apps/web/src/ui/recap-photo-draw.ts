@@ -77,6 +77,8 @@ interface TextOpts {
   italic?: boolean;
   ls?: number;
   max?: number;
+  /** QA-G2 / G3 / T2: before cutting with "…", the text shrinks down to this size to fit `max`. */
+  least?: number;
   stroke?: string;
 }
 type Ctx = CanvasRenderingContext2D;
@@ -85,11 +87,15 @@ function font(o: TextOpts): string {
   return `${o.italic ? 'italic ' : ''}${o.w ?? 600} ${o.size ?? 24}px ${o.font ?? BODY}`;
 }
 
+/** QAS-2: every text `fit` had to cut since the list was last emptied (Test Lab `recap.photoCaptions`). */
+export const photoCuts: string[] = [];
+
 /** Cuts `s` with "…" until it fits `max` (design units). */
 export function fit(ctx: Ctx, s: string, max: number, o: TextOpts): string {
   ctx.font = font(o);
   setSpacing(ctx, o.ls ?? 0);
   if (ctx.measureText(s).width <= max) return s;
+  photoCuts.push(s);
   const chars = [...s];
   while (chars.length > 1 && ctx.measureText(`${chars.join('').trimEnd()}…`).width > max) chars.pop();
   return `${chars.join('').trimEnd()}…`;
@@ -100,7 +106,20 @@ function setSpacing(ctx: Ctx, px: number): void {
   if ('letterSpacing' in c) c.letterSpacing = `${px}px`;
 }
 
-function text(ctx: Ctx, x: number, y: number, s: string, o: TextOpts = {}): void {
+/** The size (≥ `o.least`) at which `s` fits `o.max`; `o.size` when it fits already or nothing may shrink. */
+export function shrunk(ctx: Ctx, s: string, o: TextOpts): number {
+  const size = o.size ?? 24;
+  if (!o.max || !o.least || o.least >= size) return size;
+  const wide = measure(ctx, s, o);
+  if (wide <= o.max) return size;
+  // Text width grows with the size (letter spacing does not, so the result is checked once more).
+  let next = Math.max(o.least, Math.floor(((size * o.max) / wide) * 10) / 10);
+  while (next > o.least && measure(ctx, s, { ...o, size: next }) > o.max) next = Math.max(o.least, next - 0.5);
+  return next;
+}
+
+function text(ctx: Ctx, x: number, y: number, s: string, opts: TextOpts = {}): void {
+  const o = opts.least ? { ...opts, size: shrunk(ctx, s, opts) } : opts;
   const str = o.max ? fit(ctx, s, o.max, o) : s;
   ctx.font = font(o);
   setSpacing(ctx, o.ls ?? 0);
@@ -335,7 +354,7 @@ function premiere(ctx: Ctx, spots: Spot[], faces: PhotoFace[]): { base: string; 
   const words = (c: Ctx, wd: PhotoWords) => {
     const cy = sy + (one ? 62 : 52);
     text(c, W / 2, cy, wd.remembers.toUpperCase(), { font: BODY, w: 800, size: 19, fill: '#9a6414', anchor: 'middle', ls: 7, max: sw - 80 });
-    text(c, W / 2, cy + (one ? 74 : 64), wd.room, { font: TITLE, w: 800, size: one ? 74 : 62, fill: P.ink, anchor: 'middle', ls: -1, max: sw - 80 });
+    text(c, W / 2, cy + (one ? 74 : 64), wd.room, { font: TITLE, w: 800, size: one ? 74 : 62, least: 40, fill: P.ink, anchor: 'middle', ls: -1, max: sw - 80 });
     const ry = cy + (one ? 100 : 86);
     c.strokeStyle = P.gold;
     c.lineWidth = 2;
@@ -349,8 +368,8 @@ function premiere(ctx: Ctx, spots: Spot[], faces: PhotoFace[]): { base: string; 
       c.fillStyle = P.gold;
       c.fillRect(W / 2 - 6, ry - 6, 12, 12);
     });
-    text(c, W / 2, ry + (one ? 42 : 36), `${wd.date} · ${wd.together}`, { font: SERIF, italic: true, w: 500, size: one ? 29 : 26, fill: '#3a1a22', anchor: 'middle', max: sw - 80 });
-    text(c, W / 2, ry + (one ? 78 : 66), wd.watched, { font: BODY, w: 600, size: one ? 21 : 19, fill: '#6b4a3a', anchor: 'middle', max: sw - 80 });
+    text(c, W / 2, ry + (one ? 42 : 36), `${wd.date} · ${wd.together}`, { font: SERIF, italic: true, w: 500, size: one ? 29 : 26, least: 18, fill: '#3a1a22', anchor: 'middle', max: sw - 80 });
+    text(c, W / 2, ry + (one ? 78 : 66), wd.watched, { font: BODY, w: 600, size: one ? 21 : 19, least: 14, fill: '#6b4a3a', anchor: 'middle', max: sw - 80 });
     spots.forEach((sp, i) => {
       const w = sp.size;
       text(c, sp.cx, sp.cy + w * 0.085, sp.seat ?? '', { font: BODY, w: 800, size: w * 0.06, fill: P.gold2, anchor: 'middle', ls: 1 });
@@ -360,8 +379,8 @@ function premiere(ctx: Ctx, spots: Spot[], faces: PhotoFace[]): { base: string; 
     turned(c, -5, 36 + 135, H - 168 + 62, () => {
       const x = 36;
       const y = H - 168;
-      text(c, x + 18, y + 34, wd.admit, { font: TITLE, w: 800, size: 28, fill: '#7a1424', max: 170 });
-      text(c, x + 19, y + 54, wd.oneNight, { font: BODY, w: 800, size: 11, fill: '#7a4e0e', ls: 2, max: 170 });
+      text(c, x + 18, y + 34, wd.admit, { font: TITLE, w: 800, size: 28, least: 18, fill: '#7a1424', max: 170 });
+      text(c, x + 19, y + 54, wd.oneNight, { font: BODY, w: 800, size: 11, least: 9, fill: '#7a4e0e', ls: 2, max: 170 });
       stamp(c, wd, x + 20, y + 98, 26, 'start');
     });
     text(c, W - 250 + 40 * 1.05, H - 150 + 66 * 1.05, 'POP', { font: TITLE, w: 800, size: 16 * 1.05, fill: '#a81c30', anchor: 'middle' });
@@ -480,10 +499,10 @@ function lanterns(ctx: Ctx, spots: Spot[], faces: PhotoFace[]): { base: string; 
     top += `<path d="M${x - rx * 0.72} ${y - ry * 0.55} Q${x - rx * 0.5} ${y - ry * 0.9} ${x - rx * 0.1} ${y - ry * 0.95}" stroke="#fff" stroke-opacity=".45" stroke-width="${r * 0.05}" fill="none" stroke-linecap="round"/>`;
   }
   const words = (c: Ctx, wd: PhotoWords) => {
-    text(c, 64, 92, wd.room, { font: TITLE, w: 800, size: 60, fill: '#fff3d6', ls: -1, max: 560 });
+    text(c, 64, 92, wd.room, { font: TITLE, w: 800, size: 60, least: 38, fill: '#fff3d6', ls: -1, max: 560 });
     text(c, 66, 138, wd.remembers, { font: SERIF, italic: true, w: 500, size: 32, fill: '#ffc65a', max: 560 });
-    text(c, bx + 22, by + 32, `${wd.date} · ${wd.together}`, { font: SERIF, italic: true, w: 500, size: 21, fill: '#fff3d6', max: bw - 40 });
-    text(c, bx + 22, by + 60, wd.watched, { font: BODY, w: 600, size: 17, fill: '#ffe3c0', max: bw - 40 });
+    text(c, bx + 22, by + 32, `${wd.date} · ${wd.together}`, { font: SERIF, italic: true, w: 500, size: 21, least: 15, fill: '#fff3d6', max: bw - 40 });
+    text(c, bx + 22, by + 60, wd.watched, { font: BODY, w: 600, size: 17, least: 13, fill: '#ffe3c0', max: bw - 40 });
     stamp(c, wd, W - 40, H - 30, 30);
     text(c, W - 196 + 64 * 0.6 + 9, H - 104 + 64 * 0.6 * 0.7, 'Seatlit', { font: TITLE, w: 800, size: 64 * 0.6 * 0.62, fill: '#fff3d6' });
     spots.forEach((sp, i) => {
@@ -559,13 +578,13 @@ function scrapbook(_ctx: Ctx, spots: Spot[], faces: PhotoFace[]): { base: string
   top += glowbeam(664, 34, 1.7, 'happy', { sticker: true, rot: -8 });
   const words = (c: Ctx, wd: PhotoWords) => {
     turned(c, -1.6, 340, 90, () => {
-      text(c, 78, 94, wd.room, { font: TITLE, w: 800, size: 54, fill: '#1d1530', ls: -1, max: 540 });
-      text(c, 80, 132, `${wd.remembers} ${wd.date}`, { font: SERIF, italic: true, w: 500, size: 23, fill: '#0f6b6b', max: 540 });
+      text(c, 78, 94, wd.room, { font: TITLE, w: 800, size: 54, least: 34, fill: '#1d1530', ls: -1, max: 540 });
+      text(c, 80, 132, `${wd.remembers} ${wd.date}`, { font: SERIF, italic: true, w: 500, size: 23, least: 16, fill: '#0f6b6b', max: 540 });
     });
     turned(c, 3, tx + tw / 2, ty + th / 2, () => {
-      text(c, tx + 24, ty + 42, wd.admit, { font: TITLE, w: 800, size: 30, fill: '#ffc65a', max: tw * 0.74 - 40 });
-      text(c, tx + 25, ty + 72, wd.together, { font: SERIF, italic: true, w: 500, size: 20, fill: '#fff3d6', max: tw * 0.74 - 40 });
-      text(c, tx + 25, ty + 98, wd.short, { font: BODY, w: 600, size: 14, fill: '#d8cff5', max: tw * 0.74 - 40 });
+      text(c, tx + 24, ty + 42, wd.admit, { font: TITLE, w: 800, size: 30, least: 20, fill: '#ffc65a', max: tw * 0.74 - 40 });
+      text(c, tx + 25, ty + 72, wd.together, { font: SERIF, italic: true, w: 500, size: 20, least: 14, fill: '#fff3d6', max: tw * 0.74 - 40 });
+      text(c, tx + 25, ty + 98, wd.short, { font: BODY, w: 600, size: 14, least: 11, fill: '#d8cff5', max: tw * 0.74 - 40 });
       stamp(c, wd, tx + 25, ty + 130, 22, 'start');
     });
     spots.forEach((sp, i) => {
