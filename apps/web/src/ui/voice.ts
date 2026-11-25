@@ -991,6 +991,9 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       if (cam.textContent) cam.textContent = '';
       setIcon(cam, camOn || !active ? 'cam' : 'cam-off');
       cam.classList.toggle('off', active && !camOn);
+      // QAS-12 (QA-S12, 25 Nov sweep): the rail's / strip's 📷 looks pressed while my camera is on.
+      cam.classList.toggle('on', active && camOn);
+      cam.setAttribute('aria-pressed', String(active && camOn));
       cam.title = camLabel;
       cam.setAttribute('aria-label', camLabel);
       // Card FD1b: the Shorts rail shows a short name beside the icon where it has the width (shorts.css).

@@ -133,6 +133,8 @@ const join = async (page) => {
 
     // CAM5: no video is playing, so the cameras came on in the frame (the video's place).
     check(await alex.page.evaluate(() => document.getElementById('voice-cams').classList.contains('in-frame')), `${w}: with no video playing my camera comes on in the frame`);
+    // QAS-12 (QA-S12, 25 Nov sweep): the rail's 📷 looks pressed while my camera is on.
+    check(await alex.page.evaluate(() => { const b = document.getElementById('dock-cam'); return b.classList.contains('on') && b.getAttribute('aria-pressed') === 'true'; }), `${w}: QAS-12: the rail's 📷 shows "on" (pressed) while my camera is on`);
     // Folding by hand still works in the window while the cameras stay (the choice is the person's): ⋯ → Minimize.
     await alex.page.evaluate(() => document.querySelector('#voice-cams .cam-frame-btn').click());
     await alex.page.evaluate(() => document.querySelector('#voice-cams .cam-more').click());
@@ -149,6 +151,7 @@ const join = async (page) => {
     ];
     await alex.page.evaluate(() => document.getElementById('voice-cam').click()); // off
     await until(() => alex.page.evaluate(() => !document.querySelector('.cam-tile.mine')));
+    check(await alex.page.evaluate(() => !document.getElementById('dock-cam').classList.contains('on')), `${w}: QAS-12: camera off, the rail's 📷 is no longer "on"`);
     for (const [name, message, want] of reasons) {
       await alex.page.evaluate((f) => (window.__camFail = f), [name, message]);
       await alex.page.evaluate(() => document.getElementById('voice-cam').click());

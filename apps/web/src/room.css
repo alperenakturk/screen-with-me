@@ -8487,6 +8487,14 @@ html.is-touch:not(.has-mouse) .theater.dock-mode.dock-idle .fs-dock:not(:has(:fo
   box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
+/* QAS-12 (QA-S12): my camera on: the same green as the voice card's 📷, on the rail and the phone's input row. */
+#dock-cam.on,
+html.ph-room .room .strip-voice .cam-ctl.on {
+  border-color: var(--ok);
+  color: var(--ok);
+  box-shadow: inset 0 0 0 2px var(--ok);
+}
+
 .dock-btn.off {
   background: #d93a3a;
 }

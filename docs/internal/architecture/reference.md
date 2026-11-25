@@ -1146,7 +1146,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   window too, `.dock-window`, when the video is ≥ 480×360 and not on an upright phone, its last button opening
   fullscreen): talk (💬 message box,
   😀 emojis — the flat 8-slot bar in a window to the dock's left, 📌 pin) · together (🎙 / 📷 / 🖥️, `#dock-voice`, the
-  same quick buttons as the Shorts bar in `ui/voice.ts`; not in voice: 🎙 joins) · watch (speed `#dock-speed-pop`,
+  same quick buttons as the Shorts bar in `ui/voice.ts`; not in voice: 🎙 joins; QAS-12: their 📷 is `.on` +
+  `aria-pressed` while my camera is on, checked in `cam-laptop`) · watch (speed `#dock-speed-pop`,
   ⏭, exit). Line icons (`ui/icons.ts`), each button named with its shortcut ("Mesaj yaz · Enter"); one window at a
   time, lined up with its button, closed by a click elsewhere or Esc; Enter opens the message box. **The dock comes and goes with
   the player's own bar (0.9.91.7, owner):** `.dock-idle` hides it (opacity 0, and no island on the film page) after
