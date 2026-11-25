@@ -87,7 +87,7 @@ const SIDE_STICK = 160;
 const zoomKey = (kind: Kind) => `gameFloat:zoom:${kind}`;
 /** Gap kept between the free window and the screen's edges. */
 const EDGE = 8;
-/** `overChat`: a home over the chat's lines (QA-G1: an upright tablet); `roomy`: 1 needs the faces strip gone, 2 the Together card. */
+/** `overChat`: a home over the chat's lines (QA-G1: an upright tablet); `roomy`: 1 needs the faces strip gone, 2 the panel's tabs too. */
 type Box = { left: number; top: number; width: number; height: number; overChat?: boolean; roomy?: 0 | 1 | 2 };
 /** The least zoom at which a strip of the screen still counts as room for the free window (tablets, YouTube). */
 const MIN_ZOOM = 0.45;
@@ -669,9 +669,14 @@ export function createGameStage(opts: StageOptions) {
    */
   /** QA-G1: just under the side panel's Chat / Queue / People tabs when they show inside `area` above `limit` (else null). */
   function tabsBottom(area: { left: number; right: number; top: number; bottom: number }, limit: number): number | null {
-    const tabs = document.querySelector<HTMLElement>('.room .side .tabs')?.getBoundingClientRect();
-    if (!tabs || tabs.height < 1 || tabs.right <= area.left + 1 || tabs.left >= area.right - 1) return null;
-    return tabs.bottom > area.top && tabs.bottom < limit ? tabs.bottom + EDGE / 2 : null;
+    // (The tabs, or, while `roomier` hides them, the Together card above them.)
+    let bottom: number | null = null;
+    for (const sel of ['.room .side .tabs', '.room .side #together']) {
+      const r = document.querySelector<HTMLElement>(sel)?.getBoundingClientRect();
+      if (!r || r.height < 1 || r.right <= area.left + 1 || r.left >= area.right - 1) continue;
+      if (r.bottom > area.top && r.bottom < limit) bottom = Math.max(bottom ?? 0, r.bottom + EDGE / 2);
+    }
+    return bottom;
   }
   function homeBox(kind: Kind): Box | null {
     if (inFullscreen() || isPhoneLayout()) return null;
@@ -711,12 +716,12 @@ export function createGameStage(opts: StageOptions) {
         const low = Math.max(minSize[0] / dw, minSize[1] / dh);
         // QA-G1 (25 Nov sweep): never down over the message box any more (nobody could chat with Snack Bar or Five Frames
         // open at 1366 × 768). On a short screen the Together card's faces strip steps aside while the game is there
-        // (`roomy`, room.css; the game covers the chat's lines anyway), then the whole card (`roomier`: the rail keeps
-        // 🎙 / 📷), and only if that is not enough either the game is fitted a little under its smallest size (`SQUEEZE`).
+        // (`roomy`, room.css; the game covers the chat's lines anyway), then the Chat / Queue / People tabs too
+        // (`roomier`; the compact Together card with Join voice and Share stays, card TG1), and only if that is not
+        // enough either the game is fitted a little under its smallest size (`SQUEEZE`).
         // The game's own size first (its 13 px text and 24 px targets hold there), then down to its smallest size.
         const fit = (least0: number): Box | null => {
-          const tabs = document.querySelector<HTMLElement>('.room .side .tabs')?.getBoundingClientRect();
-          const top = tabs && tabs.height > 1 && tabs.bottom > panel.top ? tabs.bottom + EDGE / 2 : panel.top;
+          const top = tabsBottom(panel, panel.bottom) ?? panel.top;
           const formNow = document.getElementById('chat-form')?.getBoundingClientRect();
           const aboveInput = inPanel && formNow ? formNow.top - EDGE / 2 : panel.bottom;
           // Past the panel only as far as the smallest readable width needs (never over the video).
@@ -766,8 +771,8 @@ export function createGameStage(opts: StageOptions) {
         // 1366 laptop keeps option 1.
         // QA-G1 (25 Nov sweep): a sideways tablet's window starts under the panel's Chat / Queue / People tabs (it covered
         // them), down to the message box (placeFloat fits the game's shape in it).
-        // A game taller than that space gets the faces strip's or the Together card's height too (`roomy`, as on a
-        // computer), so it keeps its own size.
+        // A game taller than that space gets the faces strip's and the tabs' height too (`roomy`, as on a computer), so
+        // it keeps its own size.
         const [gw, gh] = sizeOf(kind).size;
         const before = { roomy: stage.classList.contains('roomy'), roomier: stage.classList.contains('roomier') };
         let fromTop = panel.top;

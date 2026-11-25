@@ -1746,8 +1746,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   of chat above it when it can; as wide as `minSize` needs, out over the theater card's padding but never over the
   video (a 1366 panel is 300 px, the side games 320); on a short screen (QA-G1, 25 Nov sweep: it used to reach down
   over the message box, so nobody could chat) the game keeps its own size above `#chat-form` by taking the Together
-  card's faces strip (`#game-stage.roomy` hides `.together-strip`) or the whole card (`roomier` hides `#together`; the
-  rail keeps 🎙 / 📷) while it is there (1366 × 768: Snack Bar roomy, Five Frames roomier); then its smallest size;
+  card's faces strip (`#game-stage.roomy` hides `.together-strip`) and then the panel's tabs too (`roomier` hides
+  `.side .tabs`; the compact Together card with Join voice / Share stays, TG1) while it is there (1366 × 768: Snack
+  Bar roomy, Five Frames roomier); `tabsBottom` then reads the Together card's foot; then its smallest size;
   only past that fitted down to `SQUEEZE` (0.85) ×. The tabs and `#chat-form` are never covered. It follows the
   cards above the tabs (`followHome` observes them). None fits (a shorter window, 1366 × 657): the older home below.
   Before QA-5 (and still on tablets): with the

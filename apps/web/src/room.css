@@ -12099,11 +12099,11 @@ html.tablet-up .hand .hand-note:not([role='alert']) {
   display: none;
 }
 
-/* QA-G1: on a short computer screen a side game in the side panel takes the faces strip's height (stage.ts `roomy`), or
-   the Together card's (`roomier`; the rail keeps 🎙 / 📷), so it fits above the message box at its readable size (the
-   game covers the chat's lines anyway). */
-html:has(#game-stage.roomy:not([hidden])) .room .side .together-strip,
-html:has(#game-stage.roomier:not([hidden])) .room .side #together {
+/* QA-G1: on a short computer screen a side game in the side panel takes the faces strip's height (stage.ts `roomy`), and
+   the Chat / Queue / People tabs' too (`roomier`; the compact Together card stays, TG1), so it fits above the message
+   box at its readable size (the game covers the chat's lines anyway). */
+html:has(#game-stage:is(.roomy, .roomier):not([hidden])) .room .side .together-strip,
+html:has(#game-stage.roomier:not([hidden])) .room .side .tabs {
   display: none;
 }
 
