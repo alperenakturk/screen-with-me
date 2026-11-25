@@ -1745,8 +1745,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   never below its `minSize` (text ≥ 13 px). In order: inside the panel above `#chat-form`, leaving `CHAT_KEEP` (200 px)
   of chat above it when it can; as wide as `minSize` needs, out over the theater card's padding but never over the
   video (a 1366 panel is 300 px, the side games 320); on a short screen (QA-G1, 25 Nov sweep: it used to reach down
-  over the message box, so nobody could chat) fitted down to `SQUEEZE` (0.85) × its smallest size above `#chat-form`
-  (1366 × 768: Snack Bar 0.93, Five Frames 0.88; text ≥ 11 px). The tabs and `#chat-form` are never covered. It follows the
+  over the message box, so nobody could chat) the game keeps its own size above `#chat-form` by taking the Together
+  card's faces strip (`#game-stage.roomy` hides `.together-strip`) or the whole card (`roomier` hides `#together`; the
+  rail keeps 🎙 / 📷) while it is there (1366 × 768: Snack Bar roomy, Five Frames roomier); then its smallest size;
+  only past that fitted down to `SQUEEZE` (0.85) ×. The tabs and `#chat-form` are never covered. It follows the
   cards above the tabs (`followHome` observes them). None fits (a shorter window, 1366 × 657): the older home below.
   Before QA-5 (and still on tablets): with the
   side panel showing, the window lines up with it (its top and right
@@ -1756,7 +1758,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   than that: the window sticks out over the video's edge by the difference); over YouTube it shrinks to the column (or
   the largest strip beside the player, `largestClear`) so it never covers the player; phones and the video's
   fullscreen use `SPOT_HOME`. QA2 (owner's rule "never over the video", 0.9.97.124): tablets line up with the side panel
-  too (sideways: the right column like a computer, QA-G1: from under `.side .tabs` down to `#chat-form` (`tabsBottom`);
+  too (sideways: the right column like a computer, QA-G1: from under `.side .tabs` down to `#chat-form` (`tabsBottom`),
+  with `roomy` / `roomier` when the game's own size needs it (Five Frames at 1180 × 820);
   upright, QA-G1: clear of `#together` (Join voice), the Queue / People tabs and `#chat-form`: whichever gives the
   bigger game of the column under the tabs and the chat's lines above `#chat-form` (an iPad: the chat's area, whose lines
   then hide, `#game-stage.over-chat` in room.css, so none shows half under it); neither

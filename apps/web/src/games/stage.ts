@@ -87,8 +87,8 @@ const SIDE_STICK = 160;
 const zoomKey = (kind: Kind) => `gameFloat:zoom:${kind}`;
 /** Gap kept between the free window and the screen's edges. */
 const EDGE = 8;
-/** `overChat`: a home over the chat's lines (QA-G1: an upright tablet). */
-type Box = { left: number; top: number; width: number; height: number; overChat?: boolean };
+/** `overChat`: a home over the chat's lines (QA-G1: an upright tablet); `roomy`: 1 needs the faces strip gone, 2 the Together card. */
+type Box = { left: number; top: number; width: number; height: number; overChat?: boolean; roomy?: 0 | 1 | 2 };
 /** The least zoom at which a strip of the screen still counts as room for the free window (tablets, YouTube). */
 const MIN_ZOOM = 0.45;
 /** GP1: the least zoom a table's frame starts at (its usual 13 px text stays ≥ 11 px). */
@@ -709,25 +709,50 @@ export function createGameStage(opts: StageOptions) {
       if (!isTablet() && panel.left >= video.right - 1) {
         const [dw, dh] = sizeOf(kind).size;
         const low = Math.max(minSize[0] / dw, minSize[1] / dh);
-        const tabs = document.querySelector<HTMLElement>('.room .side .tabs')?.getBoundingClientRect();
-        const top = tabs && tabs.height > 1 && tabs.bottom > panel.top ? tabs.bottom + EDGE / 2 : panel.top;
-        const aboveInput = inPanel ? form.top - EDGE / 2 : panel.bottom;
-        // Past the panel only as far as the smallest readable width needs (never over the video).
-        const widest = Math.min(Math.max(panel.width, dw * low), panel.right - Math.max(page.left + EDGE, wrap.getBoundingClientRect().right + EDGE / 2));
         // QA-G1 (25 Nov sweep): never down over the message box any more (nobody could chat with Snack Bar or Five Frames
-        // open at 1366 × 768): on a short screen the game is fitted a little under its smallest size instead (`SQUEEZE`).
-        const tries: [number, number, number, number][] = [
-          [panel.width, aboveInput, aboveInput - top - CHAT_KEEP >= minSize[1] ? CHAT_KEEP : 0, low],
-          [widest, aboveInput, 0, low],
-          [widest, aboveInput, 0, low * SQUEEZE],
-        ];
-        for (const [wide, bottom, keep, least] of tries) {
-          const zoom = Math.min(maxSize[0] / dw, wide / dw, (bottom - top - keep) / dh);
-          if (zoom < least - 0.001) continue;
-          const width = Math.round(dw * zoom);
-          const height = Math.round(dh * zoom);
-          return { left: Math.round(panel.right - width), top: Math.round(bottom - height), width, height };
+        // open at 1366 × 768). On a short screen the Together card's faces strip steps aside while the game is there
+        // (`roomy`, room.css; the game covers the chat's lines anyway), then the whole card (`roomier`: the rail keeps
+        // 🎙 / 📷), and only if that is not enough either the game is fitted a little under its smallest size (`SQUEEZE`).
+        // The game's own size first (its 13 px text and 24 px targets hold there), then down to its smallest size.
+        const fit = (least0: number): Box | null => {
+          const tabs = document.querySelector<HTMLElement>('.room .side .tabs')?.getBoundingClientRect();
+          const top = tabs && tabs.height > 1 && tabs.bottom > panel.top ? tabs.bottom + EDGE / 2 : panel.top;
+          const formNow = document.getElementById('chat-form')?.getBoundingClientRect();
+          const aboveInput = inPanel && formNow ? formNow.top - EDGE / 2 : panel.bottom;
+          // Past the panel only as far as the smallest readable width needs (never over the video).
+          const widest = Math.min(Math.max(panel.width, dw * low), panel.right - Math.max(page.left + EDGE, wrap.getBoundingClientRect().right + EDGE / 2));
+          const tries: [number, number, number][] = [
+            [panel.width, aboveInput - top - CHAT_KEEP >= minSize[1] ? CHAT_KEEP : 0, least0],
+            [widest, 0, least0],
+          ];
+          for (const [wide, keep, least] of tries) {
+            const zoom = Math.min(maxSize[0] / dw, wide / dw, (aboveInput - top - keep) / dh);
+            if (zoom < least - 0.001) continue;
+            const width = Math.round(dw * zoom);
+            const height = Math.round(dh * zoom);
+            return { left: Math.round(panel.right - width), top: Math.round(aboveInput - height), width, height };
+          }
+          return null;
+        };
+        const before = { roomy: stage.classList.contains('roomy'), roomier: stage.classList.contains('roomier') };
+        const own = Math.max(low, 1);
+        const set = (level: 0 | 1 | 2) => {
+          stage.classList.toggle('roomy', level === 1);
+          stage.classList.toggle('roomier', level === 2);
+        };
+        let box: Box | null = null;
+        const steps: [0 | 1 | 2, number][] = [[0, own], [1, own], [2, own], [0, low], [1, low], [2, low], [2, low * SQUEEZE]];
+        for (const [level, least] of steps) {
+          set(level);
+          box = fit(least);
+          if (box) {
+            box.roomy = level;
+            break;
+          }
         }
+        stage.classList.toggle('roomy', before.roomy);
+        stage.classList.toggle('roomier', before.roomier);
+        if (box) return box;
       }
       if (panel.left >= video.right - 1 && tallEnough) {
         const width = Math.round(Math.min(maxSize[0], Math.max(minSize[0], panel.width)));
@@ -741,18 +766,33 @@ export function createGameStage(opts: StageOptions) {
         // 1366 laptop keeps option 1.
         // QA-G1 (25 Nov sweep): a sideways tablet's window starts under the panel's Chat / Queue / People tabs (it covered
         // them), down to the message box (placeFloat fits the game's shape in it).
-        const below = tabsBottom(panel, panel.top + height);
-        const fromTop = Math.round(below ?? panel.top);
-        const tall = Math.round(panel.top + height - fromTop);
+        // A game taller than that space gets the faces strip's or the Together card's height too (`roomy`, as on a
+        // computer), so it keeps its own size.
+        const [gw, gh] = sizeOf(kind).size;
+        const before = { roomy: stage.classList.contains('roomy'), roomier: stage.classList.contains('roomier') };
+        let fromTop = panel.top;
+        let tall = height;
+        let roomy: 0 | 1 | 2 = 0;
+        for (const level of [0, 1, 2] as const) {
+          stage.classList.toggle('roomy', level === 1);
+          stage.classList.toggle('roomier', level === 2);
+          const below = tabsBottom(panel, panel.top + height);
+          fromTop = Math.round(below ?? panel.top);
+          tall = Math.round(panel.top + height - fromTop);
+          roomy = level;
+          if (tall >= (gh * Math.min(gw, panel.right - left)) / gw - 1) break;
+        }
+        stage.classList.toggle('roomy', before.roomy);
+        stage.classList.toggle('roomier', before.roomier);
         const link = document.getElementById('media-form')?.getBoundingClientRect();
         if (isTablet() && link && link.height > 1 && link.right > left && link.bottom > fromTop && link.top < fromTop + tall) {
           const beside = Math.round(link.right) + 2;
           const narrow = Math.max(Math.round(panel.right - beside), minSize[0]);
-          if (beside + narrow <= Math.min(panel.right + EDGE, innerWidth - EDGE)) return { left: beside, top: fromTop, width: narrow, height: tall };
+          if (beside + narrow <= Math.min(panel.right + EDGE, innerWidth - EDGE)) return { left: beside, top: fromTop, width: narrow, height: tall, roomy };
           const top = Math.round(link.bottom + EDGE / 2);
-          return { left: Math.round(left), top, width: Math.round(panel.right - left), height: Math.round(fromTop + tall - top) };
+          return { left: Math.round(left), top, width: Math.round(panel.right - left), height: Math.round(fromTop + tall - top), roomy };
         }
-        return { left: Math.round(left), top: fromTop, width: Math.round(panel.right - left), height: tall };
+        return { left: Math.round(left), top: fromTop, width: Math.round(panel.right - left), height: tall, roomy };
       }
       // Under the video (an upright tablet): the panel's column beside the chat (Together, the queue), its full height,
       // so the chat stays whole and the game keeps a tall, readable shape (CI's tablet harness, card GT); the whole panel
@@ -815,6 +855,8 @@ export function createGameStage(opts: StageOptions) {
     // the column right of the video is for the small side games (a table squeezed there was unreadable).
     const home = !spot && zoom === undefined && isSoloKind(kind) ? homeBox(kind) : null;
     stage.classList.toggle('over-chat', !!home?.overChat);
+    stage.classList.toggle('roomy', home?.roomy === 1);
+    stage.classList.toggle('roomier', home?.roomy === 2);
     if (home) {
       // GW5: the home keeps the game's shape too (no empty bands in a tall column): as wide as it gets, its height from
       // that, down at the column's foot (just above the chat's message box), so the panel's top (Together, voice, the

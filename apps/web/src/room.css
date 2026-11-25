@@ -12099,6 +12099,14 @@ html.tablet-up .hand .hand-note:not([role='alert']) {
   display: none;
 }
 
+/* QA-G1: on a short computer screen a side game in the side panel takes the faces strip's height (stage.ts `roomy`), or
+   the Together card's (`roomier`; the rail keeps 🎙 / 📷), so it fits above the message box at its readable size (the
+   game covers the chat's lines anyway). */
+html:has(#game-stage.roomy:not([hidden])) .room .side .together-strip,
+html:has(#game-stage.roomier:not([hidden])) .room .side #together {
+  display: none;
+}
+
 /* QA-G1: a side game's window over the chat's lines (an upright tablet) hides them, so none shows half under it. */
 html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-list,
 html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-events {
