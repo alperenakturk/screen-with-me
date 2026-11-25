@@ -108,8 +108,9 @@ const TEXT = {
     idleReady: "You're ready. When everyone is, press ▶ Start together.",
     playingMe:
       "▶ You started it together. Someone behind? ⏸️ Pause everyone, then Ready → Start.",
-    pausedMe: "⏸️ You paused everyone: pause your film too.",
-    pausedAtMe: "⏸️ You paused everyone at {at}: pause your film and go to {at}.",
+    pausedMe: "⏸️ You paused everyone: pause your film window too.",
+    pausedAtMe: "⏸️ You paused everyone at {at}: pause your film window there too.",
+    you: "You",
     logStartMe: "You started the film together",
     pip: "📌 Floating remote",
     pipHelp: "A small remote that stays on top of the film window",
@@ -141,9 +142,10 @@ const TEXT = {
     idleReady: "Hazırsın. Herkes hazır olunca ▶ Birlikte başlat'a bas.",
     playingMe:
       "▶ Birlikte sen başlattın. Biri geride mi? ⏸️ Herkesi durdur, sonra Hazırım → Başlat.",
-    pausedMe: "⏸️ Herkesi sen durdurdun: kendi filmini de durdur.",
+    pausedMe: "⏸️ Herkesi sen durdurdun: kendi film pencereni de durdur.",
     pausedAtMe:
-      "⏸️ Herkesi {at} anında sen durdurdun: kendi filmini de durdur ve {at} anına git.",
+      "⏸️ Herkesi {at} anında sen durdurdun: kendi film pencereni de orada durdur.",
+    you: "Sen",
     logStartMe: "Filmi birlikte sen başlattın",
     pip: "📌 Yüzen kumanda",
     pipHelp: "Film penceresinin üstünde duran küçük bir kumanda",
@@ -331,7 +333,10 @@ export function createHandRemote(
     const phase = handPhase(mine(), hooks.now());
     status.textContent = statusText();
     status.dataset.phase = phase;
-    const names = people.filter((p) => ready.includes(p.id)).map((p) => p.name);
+    const me = hooks.myId();
+    const names = people
+      .filter((p) => ready.includes(p.id))
+      .map((p) => (p.id === me ? tx("you") : p.name));
     who.textContent =
       tx("readyCount", { n: ready.length, total: people.length }) +
       (names.length ? ` · ${names.join(", ")}` : "");

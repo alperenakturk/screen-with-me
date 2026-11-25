@@ -3321,7 +3321,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `homeCall` and writes a grey activity line. QAS-11 (25 Nov sweep): my own ▶ Start / ⏸️ Pause read "You started it
   together" / "You paused everyone…" (`playingMe`, `pausedMe`, `pausedAtMe`, `logStartMe`: a press of mine and the next
   start / pause under my name within `PRESS_MS` (15 s) are mine, kept by `startAt` / pause `ts`); idle and ready says
-  "You're ready…" (`idleReady`); a film page never shows room.ts' "Loading the video…" (`watchLoading` skips
+  "You're ready…" (`idleReady`) and the ready list says "You" for me; a film page never shows room.ts' "Loading the video…" (`watchLoading` skips
   `media.kind === 'page'`; on a phone the pill covered "Show the film window"). **Floating remote:** 📌 opens a Document Picture-in-Picture window of the chunk's own (300 × 200, same API as
   the PTT1 talk window; a page has one, so it replaces the talk window if that is open): status, the big countdown
   number, Ready / Start / Pause. Hidden where `documentPictureInPicture` is missing (Firefox, Safari, phones, the

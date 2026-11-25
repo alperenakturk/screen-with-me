@@ -149,6 +149,11 @@ const fit = (page) =>
     'all three ready: "Ready: 3 of 3" with names',
     await alex.page.textContent("#hand-who"),
   );
+  check(
+    /· You, |, You\b|· You$/.test(await alex.page.textContent("#hand-who")) && !/\bAlex\b/.test(await alex.page.textContent("#hand-who")),
+    'QAS-11: the ready list says "You" for me, not my name',
+    await alex.page.textContent("#hand-who"),
+  );
   for (const [p, size] of [
     [alex, "1366"],
     [sam, "1920"],
