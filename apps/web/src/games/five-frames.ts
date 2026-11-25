@@ -15,7 +15,7 @@ import {
 } from '@swm/shared/games/five-frames';
 import { el } from '../dom.ts';
 import { lang as pageLang } from '../i18n.ts';
-import { isPhoneLayout } from '../device.ts';
+import { hasMouse, isPhoneLayout, isTouch } from '../device.ts';
 import { grabKeys, keepKeys, routeKeys } from './word-keys.ts';
 import { playSound } from '../sound.ts';
 import { load, save } from '../storage.ts';
@@ -43,6 +43,7 @@ const TEXT = {
     enter: 'Enter',
     back: '⌫',
     backTitle: 'Delete a letter',
+    sysKeys: 'Type with your keyboard',
     short: 'Five letters, please',
     letters: 'Only letters of this alphabet',
     unknown: 'Not in the word list',
@@ -96,6 +97,7 @@ const TEXT = {
     enter: 'Tamam',
     back: '⌫',
     backTitle: 'Bir harf sil',
+    sysKeys: 'Klavyenle yaz',
     short: 'Beş harf olmalı',
     letters: 'Sadece bu alfabenin harfleri',
     unknown: 'Kelime listesinde yok',
@@ -401,6 +403,34 @@ export function mountFiveFrames(root: HTMLElement): () => void {
     });
   }
 
+  // Card PH5d (owner, 24 Nov 2026): on a touch screen the phone's own keyboard types too. A see-through text box lies
+  // over the board: a tap on the board focuses it and the system keyboard opens (the letter tray stays). Its keys reach
+  // the board's keydown below (iOS sends real keys); keyboards that send only text (Android: "Unidentified" keys) are
+  // read from the box, which always holds two marks: shorter = Backspace, anything new = letters (ç ğ ı i ö ş ü too,
+  // `normalize` handles İ / I). 16 px text: no page zoom on focus. Computers (a mouse) never get it.
+  const SYS_MARK = '··';
+  const sysInput = isTouch() && !hasMouse()
+    ? (el('input', { type: 'text', class: 'ff-sys-input', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'go', 'aria-label': t('sysKeys') }) as HTMLInputElement)
+    : null;
+  function readSys(): void {
+    if (!sysInput) return;
+    const value = sysInput.value;
+    if (value.length < SYS_MARK.length) press('Backspace');
+    else for (const ch of letters(value.split(SYS_MARK).join(''))) if (ch.trim()) press(ch);
+    sysInput.value = SYS_MARK;
+    sysInput.setSelectionRange(SYS_MARK.length, SYS_MARK.length);
+  }
+  if (sysInput) {
+    sysInput.value = SYS_MARK;
+    sysInput.addEventListener('input', (event) => {
+      // A keyboard still composing a word (Android) is read when it ends.
+      if (!(event as InputEvent).isComposing) readSys();
+    });
+    sysInput.addEventListener('compositionend', () => readSys());
+    sysInput.addEventListener('focus', () => sysInput.setSelectionRange(SYS_MARK.length, SYS_MARK.length));
+    board.append(sysInput);
+  }
+
   board.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key;
@@ -631,6 +661,34 @@ export function mountFiveFrames(root: HTMLElement): () => void {
           draw();
           const leak = cinema !== cinema0 || full !== full0;
           return `${leak ? 'LEAK' : 'ok'}: cinema ${cinema ? 'on' : 'off'}, fullscreen ${full ? 'on' : 'off'}${leak ? ' (changed)' : ''}, letters "${landed}"`;
+        },
+      },
+      {
+        // PH5d: the phone's own keyboard (the see-through box over the board) as a keyboard that sends only text would.
+        id: 'ff.keyboard',
+        title: { en: 'Five Frames: the phone\'s own keyboard', tr: 'Beş Kare: telefonun kendi klavyesi' },
+        help: { en: 'Writes whether the board has the see-through text box for the phone\'s keyboard (touch screens only) and its text size (16 px or more: no zoom). With letters (e.g. "çay"), types them through the box the way an Android keyboard does, then a Backspace, and writes what reached the word (then clears it).', tr: 'Tahtada telefon klavyesi için görünmez metin kutusu olup olmadığını (yalnızca dokunmatik ekranlarda) ve yazı boyunu (16 px ya da üstü: yakınlaştırma yok) yazar. Harflerle (ör. "çay") onları bir Android klavyesi gibi kutudan yazar, sonra bir silme basar ve kelimeye ne ulaştığını yazar (sonra temizler).' },
+        tab: 'games',
+        where: { en: 'Five Frames open', tr: 'Beş Kare açıkken' },
+        available: () => (!!list && !finished(game(), answer)) || { en: 'needs an unfinished word', tr: 'bitmemiş bir kelime gerekir' },
+        run: (arg) => {
+          if (!sysInput) return JSON.stringify({ input: false });
+          const size = parseFloat(getComputedStyle(sysInput).fontSize);
+          const text = String(arg ?? '').trim();
+          if (!text) return JSON.stringify({ input: true, fontSize: size, focused: document.activeElement === sysInput });
+          const before = typed;
+          sysInput.focus({ preventScroll: true });
+          for (const ch of letters(text)) {
+            sysInput.value += ch;
+            sysInput.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: ch, bubbles: true }));
+          }
+          const afterType = typed.slice(before.length);
+          sysInput.value = SYS_MARK.slice(1);
+          sysInput.dispatchEvent(new InputEvent('input', { inputType: 'deleteContentBackward', bubbles: true }));
+          const afterBack = typed.slice(before.length);
+          typed = before;
+          draw();
+          return JSON.stringify({ input: true, fontSize: size, focused: document.activeElement === sysInput, typed: afterType, afterBackspace: afterBack, zoom: visualViewport ? visualViewport.scale : 1 });
         },
       },
       {

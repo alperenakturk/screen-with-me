@@ -7995,36 +7995,6 @@ button.together-person:focus-visible .together-name {
   display: none;
 }
 
-/* Person menu: size presets (free layout). */
-.person-pop-sizes {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  font-size: 13px;
-}
-
-.person-pop-sizes > span {
-  flex: 1;
-}
-
-.person-pop-size {
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.person-pop-size.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-
 /* ==== 0.9.90.6: pre-join voice check (ui/voice-check.ts) ==== */
 .confirm-dialog:has(.voice-check) {
   width: min(420px, calc(100vw - 32px));
@@ -10909,7 +10879,7 @@ html.ph-room .room .ph-panel:not([hidden]) {
   padding: 12px max(12px, env(safe-area-inset-right)) 16px max(12px, env(safe-area-inset-left));
 }
 
-html.ph-room:not([data-ph-tab='room']) .room :is(.together-strip, .ph-cams, [data-panel='chat'], .pin-strip) {
+html.ph-room:not([data-ph-tab='room']) .room :is(.together-strip, .ph-cams:not(.ph-cams-top, .ph-cams-big), [data-panel='chat'], .pin-strip) {
   display: none !important;
 }
 
@@ -11010,11 +10980,6 @@ html.ph-room:not([data-ph-tab='room']) .room :is(.together-strip, .ph-cams, [dat
 }
 
 .ph-me-card .settings-sec > h3 {
-  display: none;
-}
-
-/* PH1: no camera size presets on a phone (the camera row keeps one size). */
-html.ph-room .person-pop-sizes {
   display: none;
 }
 
@@ -11401,11 +11366,12 @@ html.phone :is(#voice-cams, .voice-cams, .cam-pill) {
 html.ph-room .room .ph-cams:not([hidden]) {
   order: 3;
   display: flex;
+  /* PH5c: a fixed row that never scrolls or shrinks in the column (the column's squeeze cut pictures before). */
+  flex: none;
   gap: 8px;
-  overflow-x: auto;
+  overflow: hidden;
   /* CAM1: a gap under the faces strip (the pictures sat on its line). */
   padding: 8px 10px;
-  scrollbar-width: none;
 }
 
 .ph-cams[hidden] {
@@ -11414,10 +11380,12 @@ html.ph-room .room .ph-cams:not([hidden]) {
 
 .ph-cam {
   position: relative;
-  flex: 0 0 auto;
-  /* CAM1 (owner: "the phone camera UI is very troublesome"): bigger pictures, two fit side by side on any phone. */
-  width: min(150px, 38vw);
-  aspect-ratio: 4 / 3;
+  /* PH5c: at most three whole tiles share the row's width (ui/phone-room.ts CAM_ROW_MAX), each at most 150 px wide;
+     a fixed 104 px tall so faces read clearly (owner, 24 Nov 2026). */
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 150px;
+  height: 104px;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -11426,6 +11394,60 @@ html.ph-room .room .ph-cams:not([hidden]) {
   clip-path: inset(0 round 14px);
   background: #000;
   cursor: pointer;
+}
+
+/* PH5c: "+k" = the cameras that don't fit; opens People. */
+.ph-cam-more {
+  flex: 0 0 44px;
+  min-height: 44px;
+  align-self: stretch;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.ph-cam-more[hidden] {
+  display: none;
+}
+
+/* PH5c: while a game takes the screen (PH5b) the row sits on top of the game, smaller. */
+html.ph-room .room .ph-cams.ph-cams-top:not([hidden]) {
+  order: -1;
+  justify-content: center;
+  padding: 6px 8px;
+}
+
+.ph-cams.ph-cams-top .ph-cam {
+  max-width: 120px;
+  height: 84px;
+}
+
+/* PH5e: nothing in my frame (no video, no game): the cameras fill the video's place as a grid of big tiles. */
+html.ph-room .room .ph-cams.ph-cams-big:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(var(--ph-cam-cols, 2), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  padding: 6px;
+  gap: 6px;
+  background: var(--bg);
+}
+
+.ph-cams.ph-cams-big :is(.ph-cam, .ph-cam-more) {
+  width: auto;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+}
+
+/* PH5b (first look): a game on the whole screen keeps its foot clear of the phone's home bar. */
+html.ph-game-tab .room .game-stage.in-tab {
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
 }
 
 .ph-cam video {
@@ -11451,53 +11473,6 @@ html.ph-room .room .ph-cams:not([hidden]) {
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
 }
 
-/* ==== Fullscreen on a phone (0.9.92.6, owner): ⛶ in the faces strip while something plays; sideways in fullscreen
-   💬 opens a side panel (faces, cameras, chat, message box) right of the dock, closed the video fills the screen. ==== */
-.ph-fs-side[hidden] {
-  display: none;
-}
-
-html.sideways.phone .theater:is(:fullscreen, .fake-fs).ph-side-open {
-  --ph-side: min(44vw, 340px);
-}
-
-html.sideways.phone .theater:is(:fullscreen, .fake-fs).dock-mode.ph-side-open :is(.player, .fs-catcher) {
-  right: calc(var(--ph-dock) + var(--ph-side));
-}
-
-html.sideways.phone .theater:is(:fullscreen, .fake-fs).dock-mode.ph-side-open .fs-dock {
-  right: var(--ph-side);
-  padding-right: 0;
-}
-
-html.sideways.phone .theater:is(:fullscreen, .fake-fs) .ph-fs-side:not([hidden]) {
-  position: absolute;
-  z-index: 6;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: var(--ph-side);
-  display: flex;
-  flex-direction: column;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
-  background: var(--bg);
-  border-left: 1px solid var(--border);
-  color: var(--text);
-}
-
-.ph-fs-side .together-strip {
-  flex: 0 0 auto;
-}
-
-.ph-fs-side [data-panel='chat'] {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.ph-fs-side #chat-form {
-  flex: 0 0 auto;
-}
-
 /* The ＋ Add window on a phone (0.9.92.6): a titled sheet; its box and button on one line (the ♾ feed window is
    card SH2's lazy feed-window.css now). */
 html.phone .feed-head {
@@ -11518,20 +11493,14 @@ html.phone #shorts-add-form .feed-topic-row .btn {
   padding: 0 14px;
 }
 
-/* In the side panel the room's column order does not apply: faces, cameras, chat, then the message box at the bottom;
-   ⛶ is already on the dock. */
-.ph-fs-side > * {
-  order: 0 !important;
-}
-
 /* ==== Sideways without fullscreen (0.9.92.8, owner: "upright, or sideways in fullscreen; nothing by itself"): the
    video left at the screen's height; on the right only ⛶ "Watch fullscreen" (or "hold the phone upright"). The
-   chat, faces and cameras stay for upright / the fullscreen side panel. ==== */
+   chat, faces and cameras stay for upright (PH5: the fullscreen side panel is gone; 💬 there is the dock's chat). ==== */
 .ph-turn {
   display: none;
 }
 
-html.sideways.ph-room .room.has-item :is(.together-strip, .ph-cams, [data-panel='chat'], #chat-form, .pin-strip, .ph-tabs, .ph-panel):not(.ph-fs-side *) {
+html.sideways.ph-room .room.has-item :is(.together-strip, .ph-cams, [data-panel='chat'], #chat-form, .pin-strip, .ph-tabs, .ph-panel) {
   display: none !important;
 }
 
@@ -11913,22 +11882,11 @@ html.ph-room .game-stage.in-tab {
   min-height: 0;
   padding: 0 0 0;
 }
-/* PH2 (Planner, 13 Nov): while a game shows in the Games tab the video is a strip (~84–120 px), so the game gets 450 px
-   on any phone 640 px tall or more and every game fits at 13 px text and 44 px targets. It keeps playing; nothing of
-   ours lies over it (the player only stops taking taps), and a tap on the strip goes back to the Room tab
-   (ui/phone-room.ts), where the video is full size again. */
-html.ph-game-tab[data-ph-tab='games'] .room #theater.theater:not(:fullscreen, .fake-fs, .pseudo-fs) .player-wrap {
-  aspect-ratio: auto;
-  /* The game gets 450 px on every phone 640 px tall or more (an 8 × 8 board at 44 px plus two 44 px rows): about
-     108 px of video on an iPhone 13, 84 px at 360 × 640, more on taller phones. */
-  /* Less the 28 px "▶ Back to video" bar under it (0.9.97.135). */
-  height: clamp(52px, calc(100dvh - 584px), 152px);
-  min-height: 0;
-  overflow: hidden;
-  cursor: pointer;
-}
-html.ph-game-tab[data-ph-tab='games'] .room .theater:not(:fullscreen, .fake-fs, .pseudo-fs) .player-wrap * {
-  pointer-events: none;
+/* PH5b (owner, 24 Nov 2026: "a game takes the whole screen on a phone"): the game holds my frame (my video is unloaded,
+   games/stage.ts `syncPlaced`), so neither the video nor the bottom tabs show beside it; the head keeps 💬 and 🎙 and
+   ⋯ / ✕ leave the game, which brings the tabs and "join in?" back. */
+html.ph-game-tab[data-ph-tab='games'] .room :is(#theater.theater:not(:fullscreen, .fake-fs, .pseudo-fs), .ph-tabs) {
+  display: none !important;
 }
 /* The game's own layout spaces itself in the tab (every pixel of height counts there). */
 #game-stage.in-tab .game-fit {
@@ -11939,38 +11897,19 @@ html.ph-game-tab[data-ph-tab='games'] .room .theater:not(:fullscreen, .fake-fs, 
   padding: 4px max(8px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
   gap: 6px;
 }
-/* "▶ Back to video" under the strip (ui/phone-room.ts): only while a game shows in the Games tab. */
-.ph-strip-back {
+/* PH5b: 💬 in a phone game's head opens the chat sheet. */
+.ph-game-chat {
   display: none;
 }
-html.ph-game-tab[data-ph-tab='games'] .ph-strip-back {
-  display: block;
+html.ph-game-tab .game-stage-head .ph-game-chat {
+  display: inline-flex;
   flex: none;
-  min-height: 28px;
-  padding: 4px 12px;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font: 600 13px/1.2 inherit;
-  text-align: left;
-}
-/* PH3 (GPH1 review): in the Games tab's short strip (52–152 px) the empty room's title and two 44 px buttons were cut
-   at the top and under "Back to video" on 568–640 px phones. The strip shows only the two buttons, smaller, centred
-   (a tap on the strip goes back to the Room tab, where the full card is). */
-html.ph-game-tab[data-ph-tab='games'] .room #theater.theater:not(:fullscreen, .fake-fs, .pseudo-fs) .empty {
+  align-items: center;
   justify-content: center;
-  padding: 4px 10px;
-  gap: 0;
-}
-html.ph-game-tab[data-ph-tab='games'] .room #theater.theater:not(:fullscreen, .fake-fs, .pseudo-fs) .empty :is(h2, .theme-mascot) {
-  display: none;
-}
-html.ph-game-tab[data-ph-tab='games'] .room #theater.theater:not(:fullscreen, .fake-fs, .pseudo-fs) .ph-empty-actions .btn {
-  min-height: 0;
-  height: clamp(30px, calc(100% - 4px), 40px);
-  padding: 0 12px;
-  font-size: 13px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
 }
 
 /* MSG1: a deleted message's line; the ⋯ stays out of sight until ui/chat-menu.css (lazy) styles it. */

@@ -108,6 +108,25 @@ totals against the free plan.
   spending cap**, so set the usage notifications below first.
 - Load test with many rooms before a launch push (ROADMAP §6 "Capacity and cost").
 
+### Estimate: a TURN relay for voice / camera behind a VPN (Planner, 24 Nov 2026; not built)
+Cloudflare Realtime TURN: 1 000 GB a month free, then 0.05 $/GB egress; needs a card on the account. Rough model,
+relay only when the direct path fails:
+- Assumptions: 20 % of users can't connect directly (VPN, strict networks); a session = 4 people, 2 h, 8 a month; the
+  relayed person's 3 outgoing + 3 incoming streams pass the relay. Voice ≈ 18 MB/h a stream, camera ≈ 180 MB/h.
+- Per relayed user a month: voice only ≈ 1.7 GB; voice + camera ≈ 19 GB; half the sessions with camera ≈ 10 GB.
+- The free 1 000 GB covers ≈ 500 monthly users (mixed) or ≈ 3 000 (voice only).
+
+| Monthly users | Voice + camera relayed | Voice only relayed |
+|---|---|---|
+| 500 | ≈ 0 $ | 0 $ |
+| 1 000 | ≈ 50 $ | 0 $ |
+| 5 000 | ≈ 450 $ | ≈ 35 $ |
+| 10 000 | ≈ 950 $ | ≈ 120 $ |
+
+Plan if built: always relay voice; relay cameras at low quality and drop them to the avatar when a monthly budget
+brake is reached. Income ideas (after 1.0, never inside a room): donations (≈ 0.5–2 % of users), an optional
+supporter pack (badge, themes, HD relay, bigger rooms) that never limits the free product.
+
 ## Alerts the owner can turn on (no code)
 
 1. **Cloudflare usage notifications:** dash.cloudflare.com → Notifications → Add → "Usage-based billing" (or "Workers

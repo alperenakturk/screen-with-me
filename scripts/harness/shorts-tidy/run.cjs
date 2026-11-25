@@ -87,7 +87,7 @@ const lab = async (page, id) => (await page.evaluate(async (c) => (await window.
     check(noted.hint && !noted.hint.overPlayer && !noted.hint.overRail, `${name}: a feed note never covers the video or the rail`, noted.hint);
     // UI4 (owner: "Other does nothing"): ⋯ More opens a menu, inside the window, on every size.
     const more = JSON.parse(await lab(page, 'shorts.more'));
-    const wantRow = kind === 'phone' ? /Room view/ : /Invite/;
+    const wantRow = /Invite/;
     check(more.open && more.inView && !more.overVideo && more.rows.some((r) => wantRow.test(r)), `${name}: ⋯ More opens its menu, whole, never over the video`, more);
     check(errors.length === 0, `${name}: no page errors`, errors);
     await ctx.close();

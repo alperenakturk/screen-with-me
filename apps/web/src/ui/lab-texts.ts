@@ -241,9 +241,13 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Together card: its buttons, names and sizes', tr: 'Birlikte kartı: düğmeleri, adları ve boyları' },
     help: { en: 'Writes every visible button of the Together card with its name and size, any without a name, any that spills out of the card, and whether the old title or counter is still there. "sound" opens the 🔊 sound settings window first and says whether it fits on the screen.', tr: 'Birlikte kartındaki her görünen düğmeyi adı ve boyuyla, adı olmayanları, karttan taşanları ve eski başlık ya da sayacın hâlâ olup olmadığını yazar. "sound" önce 🔊 ses ayarları penceresini açar ve ekrana sığıp sığmadığını söyler.' },
   },
-  'phoneRoom.gamesTab': {
-    title: { en: 'Phone Games tab: no page scroll, the strip\'s buttons whole', tr: 'Telefon Oyunlar sekmesi: sayfa kaymaz, şeritteki düğmeler tam' },
-    help: { en: 'With a game open in the Games tab: writes whether the page scrolls (it must not) and whether the empty room\'s Search / Invite buttons are whole inside the video strip, above "Back to video".', tr: 'Oyunlar sekmesinde bir oyun açıkken: sayfanın kayıp kaymadığını (kaymamalı) ve boş odanın Ara / Davet et düğmelerinin video şeridinde, "Videoya dön"ün üstünde tam görünüp görünmediğini yazar.' },
+  'phone.game': {
+    title: { en: 'Phone: a game on the whole screen', tr: 'Telefon: oyun tüm ekranda' },
+    help: { en: 'Writes whether a game shows in the Games tab, who holds my frame (game = my video is stopped), whether the video, the bottom tabs, 💬 and 🎙 show, whether "join in?" shows and whether the page scrolls (it must not).', tr: 'Oyunlar sekmesinde bir oyun görünüp görünmediğini, karemin kimde olduğunu (game = videom durdu), videonun, alt sekmelerin, 💬 ve 🎙\'un görünüp görünmediğini, "katıl?" notunun çıkıp çıkmadığını ve sayfanın kayıp kaymadığını (kaymamalı) yazar.' },
+  },
+  'phone.cams': {
+    title: { en: 'Phone: the camera row', tr: 'Telefon: kamera satırı' },
+    help: { en: 'Writes how many cameras are on, how many tiles show, the "+k" chip, whether every tile is whole on screen and whether the row or the page scrolls (neither may). "draw 4" puts four drawn test cameras in the row.', tr: 'Kaç kameranın açık olduğunu, kaç kutunun göründüğünü, "+k" düğmesini, her kutunun ekranda tam olup olmadığını ve satırın ya da sayfanın kayıp kaymadığını (ikisi de kaymamalı) yazar. "draw 4" satıra dört çizilmiş test kamerası koyar.' },
   },
   'camera.open': {
     title: { en: 'Turn my camera on with a test picture', tr: 'Kameramı test görüntüsüyle aç' },

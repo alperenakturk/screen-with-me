@@ -393,6 +393,8 @@ export function createGameStage(opts: StageOptions) {
       placedTable = current?.id ?? null;
       tableChangedAt = Date.now();
     }
+    // PH5b: `in-tab` before syncPlaced (a game in the phone's Games tab takes the frame).
+    stage.classList.toggle('in-tab', inTab);
     syncPlaced();
     modeButton.node.hidden = !tableHere;
     const toggle = sideToggle();
@@ -452,6 +454,8 @@ export function createGameStage(opts: StageOptions) {
    * Never in the Shorts view (games are free frames there) and never in a phone's Games tab (the video stays on top).
    */
   let frameRelease: (() => void) | null = null;
+  /** PH5b: my phone game gave the frame away (a stream took it); it stays out until the game closes. */
+  let tabYielded = false;
   /** Kept for the Test Lab's `games.frame` (always false since SLOT1: the room's video is never paused for a table). */
   const pausedForPlace = false;
   /** When the window last showed a different table (the state matrix waits on it). */
@@ -459,11 +463,17 @@ export function createGameStage(opts: StageOptions) {
   let placedTable: string | null = null;
   /** My table in the video's place holds my frame; anywhere else it lets it go. */
   function syncPlaced(): void {
-    const inPlace = mode === 'stage' && !stage.hidden && !!current && !shortsView() && !stage.classList.contains('in-tab');
+    // PH5b (owner, 24 Nov 2026: "no side-by-side on a phone, a game takes the whole screen"): any game (table or side
+    // game) showing in a phone's Games tab takes my frame too, like a table in the video's place on a computer. Taken
+    // from it by something else (a stream), it doesn't grab the frame back until it is closed or put away.
+    const inTabGame = stage.classList.contains('in-tab') && !stage.hidden && !!shownKind();
+    if (!inTabGame) tabYielded = false;
+    const inPlace = (inTabGame && !tabYielded) || (mode === 'stage' && !stage.hidden && !!current && !shortsView() && !stage.classList.contains('in-tab'));
     if (inPlace && !frameRelease) {
       frameRelease = frameOwner.claim('game', () => {
         frameRelease = null;
-        if (mode === 'stage' && !stage.hidden && current && !shortsView()) setTableMode('frame');
+        if (stage.classList.contains('in-tab')) tabYielded = true;
+        else if (mode === 'stage' && !stage.hidden && current && !shortsView()) setTableMode('frame');
       });
     } else if (!inPlace && frameRelease) {
       const release = frameRelease;
@@ -1138,14 +1148,20 @@ export function createGameStage(opts: StageOptions) {
         body.style.transform = scale !== 1 ? `scale(${scale})` : '';
         let over = Math.max(body.scrollHeight / body.clientHeight, body.scrollWidth / body.clientWidth);
         // Boxes that clip their own content (the drawing's overlay, the quiz card) must fit too.
+        let inside = 0;
         for (const box of body.querySelectorAll<HTMLElement>(FIT_INSIDE)) {
-          if (box.clientHeight > 0 && !box.hidden) over = Math.max(over, box.scrollHeight / box.clientHeight);
+          if (box.clientHeight > 0 && !box.hidden) {
+            over = Math.max(over, box.scrollHeight / box.clientHeight);
+            inside = Math.max(inside, box.scrollHeight - box.clientHeight);
+          }
         }
         if (over <= 1.005 || scale <= MIN_FIT) break;
         // LH2: a game laid out in a fixed box of its own (`own`) that overflows it does not shrink by scaling (the box stays
         // the same, so the overflow did too and the scale fell to MIN_FIT: six at Last Heart showed at 0.4): the box
         // grows to the content and the whole is scaled into the window.
-        const grow: [number, number] | null = own ? [Math.max(own[0], body.scrollWidth), Math.max(own[1], body.scrollHeight)] : null;
+        // SB5: a clipping box inside (`FIT_INSIDE`) that overflows grows the box by what it lacks (a wider font wraps the
+        // Snack Bar's head to two lines: its own box overflowed while the body did not, and scaling never fixed it).
+        const grow: [number, number] | null = own ? [Math.max(own[0], body.scrollWidth), Math.max(own[1], body.scrollHeight, own[1] + Math.ceil(inside))] : null;
         if (own && grow && (grow[0] > own[0] + 1 || grow[1] > own[1] + 1)) {
           own = grow;
           scale = Math.max(MIN_FIT, Math.min(W / own[0], H / own[1]));
@@ -1451,7 +1467,8 @@ export function createGameStage(opts: StageOptions) {
    */
   function autoPause(): void {
     // SLOT1: only a phone's Games tab still pauses (the video's place unloads my video instead, see `syncPlaced`).
-    if (!stage.classList.contains('in-tab') || !current || !opts.pauseVideo?.()) return;
+    // PH5b: a phone's Games tab takes my frame now (my video unloads, the others keep watching): nothing pauses.
+    if (phoneTab() || !stage.classList.contains('in-tab') || !current || !opts.pauseVideo?.()) return;
     pausedAt = Date.now();
     // GP1 (first look): in a phone's Games tab a note under the head covered the game's own title and buttons; GW4: on a
     // computer it covered Sea Battle's "My sea" header the same way. The head's title line says it for 2.8 s instead,

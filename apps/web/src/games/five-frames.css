@@ -288,3 +288,11 @@ html:not(.phone) .ff-head button.htp-open:not(.htp-head) { width: 24px; height: 
    the game by ≈ 0.98, so the legend's 13 px read as 12.8 px. The legend's words are 14 px in the window (they wrap
    to two lines there anyway); the swatches keep their size. */
 html:not(.phone) #game-stage .ff:not(.duel) .ff-legend-item { font-size: 14px; }
+/* PH5d: the phone's own keyboard. A see-through text box over the board (touch screens only): a tap focuses it and
+   the system keyboard opens; 16 px text so the page never zooms on focus. */
+.ff-board:has(.ff-sys-input) { position: relative; }
+.ff-sys-input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0;
+  font-size: 16px; color: transparent; caret-color: transparent; background: transparent; cursor: text;
+}
+.ff-board:has(.ff-sys-input:focus-visible) { box-shadow: 0 0 0 2px rgba(255, 198, 90, 0.8); }

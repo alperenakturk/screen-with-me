@@ -1244,21 +1244,22 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   People (borrows the people panel). Borrowed nodes go back on close. Cameras: `setCams` (room's `onCams`) puts a
   `<video class="face-cam">` into the face (`.voice-face.has-cam`, re-placed after each redraw); the person menu gets
   a big `.person-cam`. Settings is a full page on a phone. Sideways out of fullscreen: video left, strip + chat right.
-  `first-tips` anchors fall back to ⋯ / ＋ / strip 🎙. **0.9.92.6 (owner's phone feedback):** cameras are a row
+  `first-tips` anchors fall back to ⋯ / ＋ / strip 🎙. **PH5c (owner, 24 Nov 2026: "half of a camera shows"):** the row below is fixed: it never scrolls or shrinks, at most `CAM_ROW_MAX` (3) whole tiles share its width (≤ 150 px wide, 104 px tall so faces read, the others first, mine last); with more, 2 tiles + a "+k" chip `.ph-cam-more` (opens People, `phone.camsMore`). While a game takes the screen the row moves to the top of the Games panel (`.ph-cams-top`, centred, tiles ≤ 120 × 84 px) and back after. **PH5e:** with nothing in my frame (no video: `.room` not `has-item`, no game) the cameras fill the video's place as a grid of big tiles (`.ph-cams-big` inside `.player-wrap`, over the empty card, up to `CAM_BIG_MAX` 6, `--ph-cam-cols` 1 / 2 / 3) and step back to the row as soon as a video or game starts (`seat()`, a MutationObserver on `.room`'s class). Test Lab `phone.cams` (cameras, tiles, mode row / top / big, "+k", whole, smallest tile height, row / page scroll; `draw N` adds N drawn test cameras beside the real ones). **0.9.92.6 (owner's phone feedback):** cameras are a row
   `.ph-cams` under the strip (tile = video + name, tap = that person's sheet with `.person-cam`); faces never show a
   camera (the Shorts seats still do) and the computer's camera windows / pill are hidden on phones. "Sideways" is
   `device.ts` `isSideways` / `onTurn` / `<html class="sideways">`, worked out only when the page's width changes (the
   keyboard only changes the height and used to open fullscreen); phone.css uses `html.sideways`, never
   `(orientation: landscape)`. `#strip-fs` ⛶ (while something plays) presses `#fullscreen`: the browser's fullscreen +
   landscape lock; `#dock-full` upgrades the turned-sideways pseudo fullscreen to the real one (Android, a tap is
-  needed). Sideways in fullscreen `#dock-chat` toggles `.ph-fs-side` (borrows the strip, `.ph-cams`, the chat panel and
-  `#chat-form` into the theater; `.ph-side-open` moves the player and the dock left). The Shorts chat sheet is 56dvh.
+  needed). Sideways in fullscreen `#dock-chat` is the dock's own quick chat (PH5, owner, 24 Nov 2026: the `.ph-fs-side`
+  panel with the strip, cameras and chat beside the video is gone). The Shorts chat sheet is 56dvh.
   **Step 2 (0.9.92.4):** Shorts on a phone = `ph-shorts` (phone +
   Shorts view): no top bar, the video takes the screen (`width: min(100%, (100dvh − 60px − safe areas) × 9/16)`), one
   slim `.ph-shorts-bar` under it: `.ph-faces` (the `#seats-l` / `#seats-r` nodes moved in, put back when it ends),
   `.ph-toast` (someone else's newest chat line for 4 s, tap = chat), 💬 `#ph-shorts-chat` (chat sheet borrowing the chat
   panel), 😀 (presses the Shorts bar's tray), ▲ ▼ with the queue count, ⋯ `#ph-shorts-more` (mic, camera, ＋ add,
-  ♾ feed, 🎮, 🔁, invite, settings, ↩ room view). The desktop `#shorts-bar` stays hidden (fixed, 0 high); its windows
+  recap, invite, settings; PH5 (owner, 24 Nov 2026): 🎮 and ↩ left it, and ↩ `#ph-shorts-room` "Room" is the bar's last
+  cell, in plain sight, clear of the notes at the bottom left). The desktop `#shorts-bar` stays hidden (fixed, 0 high); its windows
   are bottom sheets. `.ph-pop-backdrop` sits behind the room's own small windows (tray, add, feed, games, speed): a tap
   on a YouTube frame never reaches the page, so the backdrop is what "outside" means; the Shorts add window also closes
   on an outside press / Esc. Sideways the bar is a column right of the video; swipes start on the bar. **Sideways
@@ -1307,19 +1308,22 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   with Leave / Close (`tightHead`). A side game's ✕ closes it (`leave(false)`; its progress is in storage) and the
   hall comes back. `phone-room.ts`: `ph-game-tab` turning on opens the Games tab, the hall's "closed without a game →
   Room" step waits while a game shows, coming back to 🎮 shows the game (not the hall), and `syncGamesDot` puts the
-  dot on 🎮 for a minimized table or a game left running on another tab. Tables pause the video here too (`autoPause`).
+  dot on 🎮 for a minimized table or a game left running on another tab. (PH5b: tables no longer pause the video; the game takes my frame instead.)
   Fit: a game not in `TAB_LAYOUT` (Game Studio adds each one with its own tab layout) lays out at `TAB_H` (600 px, its
   height on the phone's whole screen) and is scaled into the panel; one in it fills the panel and only overflow shrinks
   it (QA-4, QA4 sweep: `xox` and `four`, the Classics board page opened as tables of their own, are in it too; outside
   it they were scaled to 0.75 and their 44 px buttons were 33). Upright only (PH4 replaced PH2's `holdUpright` / `html.upright-turned` scaled column): held sideways, the
-  turn note ("Phones: upright only, except the video") covers the Games tab; the game keeps running under it. 0.9.97.135 (B2 on .132): `phone-room.ts` puts a
-  `.ph-strip-back` "▶ Back to video" bar (28 px, `game.minimize`) first in the Games panel, under the strip and never
-  over the player (YouTube's controls may cover the strip), shown only while a game shows in the tab; the strip is
-  `clamp(52px, 100dvh − 584px, 152px)` so the game keeps its 450 px. PH3 (GPH1 review): in that strip the empty room
-  shows only its Search / Invite buttons (`.empty` centred, its `h2` and mascot hidden, the buttons 30–40 px tall, 13 px
-  text), whole above "Back to video" on 568–664 px phones; the Room tab keeps the full card. Test Lab
-  `phoneRoom.gamesTab` (the page scrolls?, the two buttons whole?, the title shown?); harness `phone-games-tab` (site job:
-  iPhone SE, Galaxy S5, iPhone 13). A sideways tablet's side-game home starts 2 px right of
+  turn note ("Phones: upright only, except the video") covers the Games tab; the game keeps running under it. **PH5b (owner, 24 Nov 2026, replaces PH2's video strip,
+  0.9.97.135's "▶ Back to video" bar and PH3's strip checks):** any game (table or side game) showing in the Games tab
+  takes my frame (`games/stage.ts` `syncPlaced` claims `frameOwner` `game` when `in-tab`; `tabYielded` keeps it out
+  after a stream took the frame, until the game closes), so my video unloads like a computer's and nothing pauses for
+  anyone (`autoPause` returns on `phoneTab()`). `room.css` hides `#theater` and `.ph-tabs` under
+  `html.ph-game-tab[data-ph-tab='games']`: the game fills the screen; its head holds 💬 `#ph-game-chat` (opens the chat
+  sheet with its message box, `phone.gameChat`), 🎙 and ⋯ Leave / Close. When the game closes and the room plays
+  something, `phone-room.ts` opens the Room tab, where "The room is watching X — join in?" shows; with nothing playing
+  the hall comes back. Test Lab `phone.game` (tab, game, frame owner, video / tabs / 💬 / 🎙 / join-in shown, the
+  stage's box, page scroll); harness `phone-games-tab` (site job: iPhone SE, Galaxy S5, iPhone 13, also PH5c / PH5d).
+  A sideways tablet's side-game home starts 2 px right of
   `#media-form` when the link row reaches over the window, at least `minSize[0]` wide (its right edge up to `EDGE` past
   the panel's, never off screen; Snack Bar's text needs that width for 13 px), and under the link row only when that
   does not fit (`homeBox`, `isTablet()`; the 1366 laptop keeps its ≈ 4 px). The whole-screen `ph-game` is
@@ -1715,7 +1719,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Fold · Call · ± · Raise (amounts in the ± card, as in the Games tab) and the four moves 2 × 2, all at 13 px. In the wide
   video's place (a computer) three or more opponents take the same compact rows. A game whose own fixed box (`own`)
   overflows no longer shrinks by scale alone (it fell to `MIN_FIT` 0.4: six at Last Heart): `shrinkToFit` grows the box
-  to its content and scales the whole into the window. **LH3:** the same compact table also takes a very short, wide
+  to its content and scales the whole into the window (**SB5:** also by what a clipping `FIT_INSIDE` box inside lacks, e.g.
+  the Snack Bar's head wrapping to two lines in a wider font; `.sb-head` is `flex: none`, so nothing lies over its ?). **LH3:** the same compact table also takes a very short, wide
   video place (an upright tablet, ≈ 714 × 349; container query `or` branch), with tighter opponent rows and the pot's
   feed down to its newest line there; in a phone's Games tab the five shared cards use the pot box's width (≤ 40 px) and
   the feed shows its newest line. games-sweep size `tabup` (820 × 1180), CI: game-proportions `upright`, games-sweep
@@ -2438,7 +2443,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   every key stays the room's. **BUG6 (owner: "the keyboard goes straight to the word"):** `games/word-keys.ts`
   `grabKeys(board)` gives the board the focus when the word is ready (`start()`: open, the EN / TR switch, a new day)
   and, in the Duel, when a race begins (phase → `play`, seated); never on a touch-only device (the tray is the
-  keyboard), never from a text box that has the focus (chat), never under open "How to play" cards (their
+  keyboard; **PH5d (owner, 24 Nov 2026):** there Five Frames also lays a see-through `input.ff-sys-input` (16 px, no
+  autocorrect / capitals, `enterkeyhint=go`) over the board: a tap opens the phone's own keyboard; real key events
+  reach the board's keydown, text-only keyboards (Android) are read from the box, which always holds two marks
+  (`SYS_MARK`: shorter = Backspace, new text = letters, Turkish ç ğ ı i ö ş ü through `normalize`; composition is read
+  at `compositionend`); computers (a mouse) never get it; Test Lab `ff.keyboard` [letters]), never from a text box that has the focus (chat), never under open "How to play" cards (their
   `htp-close` event grabs then). `keepKeys(box, board)`: a press anywhere on the game (not a text box) and Esc in a
   text box outside the game give the keys back. Lab status "Keyboard goes to" (Five Frames); harness
   `scripts/harness/word-focus/run.cjs` (games-more). No tab lock (a save after each guess, other tabs follow by `storage`). **Card GP (0.9.97,
@@ -3635,8 +3644,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `isPhoneLayout`); sideways without fullscreen the room shows the video left and `.ph-turn` right (one big ⛶ "Watch
   fullscreen", or "hold the phone upright"; no chat / faces / cameras); a fullscreen opened there closes when the phone
   turns upright. Games live only in ⋯ (not in ＋, no `#strip-game`; a minimized table puts a dot on ⋯). ⋯ → Language
-  opens a small sheet (English / Türkçe). The person sheet's small / medium / large size the phone's camera row tile
-  (`ui/phone-cams.ts`, `phCamSizes`). **Can't reach the room:** the `.net-hint` card has "⟳ Try again"
+  opens a small sheet (English / Türkçe). (PH5, owner, 24 Nov 2026: the person sheet's small / medium / large
+  camera sizes, `ui/phone-cams.ts`, are gone: the row has one size.) **Can't reach the room:** the `.net-hint` card has "⟳ Try again"
   (`connection.reconnect()`) and "Test the connection" → `/connection?room=<id>` (same tab), whose first button is
   "← Back to the room" (`/r/<id>#back`) and "⟳ Run it again".
 - **Invite window (0.9.93.1, owner: "an invite screen when I enter the room, with a QR code, like other watch sites";

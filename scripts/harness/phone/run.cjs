@@ -266,18 +266,17 @@ const sheetName = (page) => page.evaluate(() => {
     const shown = await page.evaluate(() => [...document.querySelectorAll('#fs-dock .dock-btn')].filter((b) => b.offsetParent).map((b) => b.id).join(','));
     check(!!dock && !!player && dock.y >= 0 && dock.b <= 390 && dock.x >= player.r - 1 && dock.r >= 843 && dock.w <= 70 && dock.h >= 380, 'sideways: the dock is a column beside the video', JSON.stringify({ dock, player }));
     check(shown === 'dock-chat,dock-react,dock-mic,dock-cam,dock-exit', 'sideways: the dock holds 💬 😀 🎙 📷 and exit', shown);
-    // 💬 opens the side panel (faces, chat, message box) right of the dock; closed again, the video fills the screen.
+    // PH5 (owner, 24 Nov 2026): the side panel is gone; 💬 opens the dock's own quick chat box, inside the video's view.
     await page.click('#dock-chat');
     await page.waitForTimeout(300);
-    const sidePanel = await rect(page, '.ph-fs-side');
-    const sidePlayer = await rect(page, '#player');
-    const sideDock = await rect(page, '#fs-dock');
-    const inSide = await page.evaluate(() => !!document.querySelector('.ph-fs-side [data-panel="chat"]') && !!document.querySelector('.ph-fs-side #chat-form'));
-    check(!!sidePanel && sidePanel.w > 200 && sidePanel.r >= 843 && inSide && sidePlayer.r <= sideDock.x + 1 && sideDock.r <= sidePanel.x + 1, 'sideways: 💬 opens the side panel with the chat, video and dock beside it', JSON.stringify({ sidePanel, sidePlayer, sideDock }));
+    const quick = await page.evaluate(() => {
+      const f = document.getElementById('dock-chat-form');
+      const r = f?.getBoundingClientRect();
+      return { shown: !!f && !f.hidden && !!r && r.width > 100, inTheater: !!f?.closest('#theater'), panel: !!document.querySelector('.ph-fs-side') };
+    });
+    check(quick.shown && quick.inTheater && !quick.panel, 'sideways: 💬 opens the quick chat box (no side panel)', JSON.stringify(quick));
     await page.click('#dock-chat');
     await page.waitForTimeout(300);
-    const closed = await page.evaluate(() => document.querySelector('.ph-fs-side')?.hidden === true && !!document.querySelector('.room [data-panel="chat"]') && !document.querySelector('#theater [data-panel="chat"]'));
-    check(closed, 'sideways: 💬 again closes it, the chat goes back to the room');
     await page.setViewportSize({ width: 390, height: 664 });
     await page.waitForTimeout(600);
     check(!(await page.evaluate(() => document.getElementById('theater').classList.contains('pseudo-fs'))) && (await phoneState(page)).visible['.ph-tabs'], 'phone upright again: the room and its tabs come back');
@@ -290,27 +289,28 @@ const sheetName = (page) => page.evaluate(() => {
     await page.waitForTimeout(400);
     check(!kb.sideways && !kb.fs, 'phone: the keyboard opening does not count as turning sideways (no fullscreen, no layout jump)', JSON.stringify(kb));
     await page.evaluate(() => document.activeElement?.blur());
-    // PH2 (owner, 13 Nov 2026): a table plays inside the Games tab, under the video, above the tabs.
+    // PH5b (owner, 24 Nov 2026; replaces PH2's "under the video, above the tabs"): a table takes the whole screen and
+    // my frame: no video, no tabs, 💬 and 🎙 in its head. Leaving it shows the Room tab with "join in?".
     await tab(page, 'Oyunlar').click();
     await page.waitForTimeout(500);
     await page.click('.hub-game >> nth=0');
     await page.waitForTimeout(1500);
     const game = await rect(page, '#game-stage');
-    const above = await rect(page, '#theater');
-    const tabs = await rect(page, '.ph-tabs');
-    const inHead = await page.evaluate(() => !!document.querySelector('#game-stage .game-stage-head #strip-voice'));
-    check(!!game && !!above && !!tabs && game.y >= above.b - 1 && game.b <= tabs.y + 1 && game.w >= vw - 1 && (await phoneState(page)).tab === 'games', 'game: it plays inside the Games tab, the video above, the tabs below', JSON.stringify({ game, above, tabs }));
-    check(inHead, 'game: 🎙 sits in its head (the strip is on the Room tab)');
-    await tab(page, 'Oda').click();
-    await page.waitForTimeout(500);
-    const away = await page.evaluate(() => ({
-      dot: document.getElementById('ph-tab-games').classList.contains('game-waiting'),
-      voice: !!document.querySelector('#chat-form #strip-voice'),
+    const full = await page.evaluate(() => ({
+      frame: document.documentElement.dataset.frame,
+      video: !!document.querySelector('#theater')?.getClientRects().length,
+      tabs: !!document.querySelector('.ph-tabs')?.getClientRects().length,
+      voice: !!document.querySelector('#game-stage .game-stage-head #strip-voice'),
+      chat: !!document.querySelector('#game-stage .game-stage-head #ph-game-chat')?.getClientRects().length,
     }));
-    check(away.dot, 'game: the Room tab keeps the table running, a dot on the Games tab', JSON.stringify(away));
-    await tab(page, 'Oyunlar').click();
-    await page.waitForTimeout(500);
-    check(await page.evaluate(() => document.documentElement.classList.contains('ph-game-tab') && !document.getElementById('game-stage').hidden), 'game: the Games tab shows the table again');
+    check(!!game && game.w >= vw - 1 && full.frame === 'game' && !full.video && !full.tabs && full.voice && full.chat && (await phoneState(page)).tab === 'games', 'game: it takes the whole screen (no video, no tabs), 💬 and 🎙 in its head', JSON.stringify({ game, full }));
+    await page.click('#game-stage .game-more');
+    await page.click('.game-leave');
+    const sure = page.locator('.confirm-dialog button.primary, .dialog-backdrop button.primary').first();
+    if (await sure.isVisible().catch(() => false)) await sure.click();
+    await page.waitForTimeout(800);
+    const left = await page.evaluate(() => ({ joinIn: !!document.getElementById('frame-join')?.getClientRects().length, voice: !!document.querySelector('#chat-form #strip-voice') }));
+    check((await phoneState(page)).tab === 'room' && left.joinIn && left.voice, 'game: leaving it shows the Room tab with "join in?"; 🎙 is back in the input row', JSON.stringify(left));
     check(errors.length === 0, 'phone: no page errors', errors.join(' | '));
     await ctx.close();
   }
@@ -385,7 +385,7 @@ const sheetName = (page) => page.evaluate(() => {
     const video = await rect(page, '.player-wrap');
     const bar = await rect(page, '.ph-shorts-bar');
     check((await page.evaluate(() => document.documentElement.classList.contains('ph-shorts'))) && !(await page.isVisible('.topbar')) && video.h >= vh2 - 110 && Math.abs(bar.b - vh2) <= 1 && bar.y >= video.b - 1 && bar.y - video.b <= 30, 'Shorts: the video takes the screen, one bar under it, no top bar', JSON.stringify({ video, bar, vh2 }));
-    check(await page.evaluate(() => ['#ph-shorts-chat', '#ph-shorts-react', '#ph-shorts-prev', '#ph-shorts-next', '#ph-shorts-more'].every((s) => !!document.querySelector(s)?.offsetWidth) && document.querySelectorAll('.ph-faces .seat').length >= 1), 'Shorts: the bar has the seats and 💬 😀 ▲ ▼ ⋯');
+    check(await page.evaluate(() => ['#ph-shorts-room', '#ph-shorts-chat', '#ph-shorts-react', '#ph-shorts-prev', '#ph-shorts-next', '#ph-shorts-more'].every((s) => !!document.querySelector(s)?.offsetWidth) && document.querySelectorAll('.ph-faces .seat').length >= 1), 'Shorts: the bar has ↩ Room, the seats and 💬 😀 ▲ ▼ ⋯');
     // A friend writes: the message shows in the bar for a moment; 💬 opens the chat.
     const friend = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const fp = await friend.newPage();
@@ -406,7 +406,7 @@ const sheetName = (page) => page.evaluate(() => {
     await page.waitForTimeout(300);
     // ⋯ → Add: the Shorts add window opens as a sheet; a tap on its backdrop (over the video) closes it.
     await page.click('#ph-shorts-more');
-    check((await sheetName(page)) === 'shorts-more' && (await page.$$('.ph-sheet .ph-row')).length >= 7, 'Shorts: ⋯ opens the Shorts menu');
+    check((await sheetName(page)) === 'shorts-more' && (await page.$$('.ph-sheet .ph-row')).length >= 5 && !(await page.$('.ph-sheet .ph-row:has-text("Oda görünümü")')), 'Shorts: ⋯ opens the Shorts menu (its ↩ Room view row moved to the bar, PH5)');
     await page.click('.ph-sheet .ph-row:has-text("Ekle")');
     await page.waitForTimeout(400);
     const add = await rect(page, '#shorts-add-form');
@@ -422,8 +422,7 @@ const sheetName = (page) => page.evaluate(() => {
     await page.setViewportSize({ width: 412, height: 839 });
     await page.waitForTimeout(400);
     // ↩ Room view: back to the phone room, the seats back in place.
-    await page.click('#ph-shorts-more');
-    await page.click('.ph-sheet .ph-row:has-text("Oda görünümü")');
+    await page.click('#ph-shorts-room');
     await page.waitForTimeout(900);
     check((await page.evaluate(() => document.documentElement.classList.contains('ph-room') && !!document.querySelector('.stage > #seats-l') && !document.querySelector('.ph-shorts-bar'))), 'Shorts: ↩ Room view brings the phone room back');
     await friend.close();

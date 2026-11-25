@@ -1,0 +1,4 @@
+- On a phone, a game now takes the whole screen: your video stops while you play (the others keep watching), and when you close the game the room asks "The room is watching … — join in?". Chat (💬) and voice (🎙) sit in the game's top bar.
+- Phone cameras no longer show cut in half: the camera row stays put and shows up to three whole, bigger pictures, with a "+2" button for the rest. While you play, the cameras sit at the top of the game.
+- On a phone with nothing playing, the cameras of the people in voice fill the video's place in big tiles; they step back into the row when a video or game starts.
+- Five Frames on a phone: you can type with your phone's own keyboard too (tap the word), Turkish letters included; the on-screen letters still work.

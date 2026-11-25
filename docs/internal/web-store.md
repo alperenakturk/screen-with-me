@@ -35,30 +35,23 @@ HOW IT WORKS
 There are no settings to learn: the extension icon only shows whether the tab is in a room, with one button back to the room.
 
 WHY SEATLIT
+• Tight sync: play, pause, seek and speed happen for everyone, measured 30–100 ms apart on popular open-source players
 • Works with standard HTML5 video players, even inside iframes and in players that load late
-• Tight sync, measured 30–100 ms apart on popular open-source players
 • Wrong video picked up (a trailer or a preview)? Choose the right one with one click
-• "Everyone ready": if someone is still buffering, the room waits for them (up to 12 s)
+• "Everyone ready": if someone's video is still loading, the room waits for them (up to 12 s)
+• Shared speed: everyone watches at the same speed
 • Emoji reactions and quick chat over the video, also in fullscreen
 • Voice chat while you watch: the microphone is asked for once and only turns on when you join voice
-• Cameras and screen sharing with the people in the room, also on the film page
-• Games to play together while you wait or between episodes (chess, backgammon and other classics, Sea Battle, a quiz, draw and guess, a card game for chips, a word race) and small games on the side
-• Pin moments with an optional note and jump back to talk about them later
-• Add your own custom emojis (images or GIFs) to a room; they stay in that room only
-• Send pictures in the room chat; links open in a new tab after a check
-• Keyboard shortcuts: 1–8 send reactions, Enter opens chat, P pins the moment
-• Shared speed: other speed extensions can't knock the room out of sync
-• The room host can lock the controls, remove people and lift bans; anyone can block a person for themselves or report them
-• Ten themes and drawn avatars; just pick a name, no account
-• YouTube (with search), Vimeo, TikTok and direct video links play right on the website, no extension needed
-• English and Turkish
+• The room host can lock the controls and remove people; anyone can block a person for themselves or report them
+• YouTube (with search), Vimeo, TikTok, SoundCloud, Twitch, Kick, web radio and direct video links play right on the website, no extension needed
+• Your room on the Seatlit website also has cameras, chat with pictures and emojis, themes, and classic board and card games to play while you wait
 
 PRIVATE BY DESIGN
-• No account, no ads, no third-party analytics or tracking
-• Runs only in the tab you joined a room with; dormant everywhere else
+• No account. We show no ads and use no third-party analytics or tracking
+• Does nothing outside the tab you joined a room with
 • Videos play in each person's own browser; our server only relays small sync messages and the room's chat
 • Voice chat is direct between the people in voice; the privacy policy explains that they can see each other's IP address
-• Privacy policy: https://screen-with-me.swm-server.workers.dev/privacy.html
+• English and Turkish; privacy policy: https://screen-with-me.swm-server.workers.dev/privacy.html
 
 NOTES
 • DRM-protected streaming services are not supported.
@@ -67,7 +60,7 @@ NOTES
 
 —
 
-Türkçe: Arkadaşlarınla videoyu aynı saniyede izle. Sitede oda kur, linki paylaş, videonun olduğu sayfanın linkini odaya yapıştır: herkes o sayfaya gider ve oda (sohbet, emojiler, sesli sohbet, kontroller) videonun etrafında açılır. Biri durdurduğunda, sardığında ya da hızı değiştirdiğinde herkeste olur. Hesap yok, reklam yok, takip yok; eklenti sadece odaya katıldığın sekmede çalışır.
+Türkçe: Arkadaşlarınla videoyu aynı saniyede izle. Sitede oda kur, linki paylaş, videonun olduğu sayfanın linkini odaya yapıştır: herkes o sayfaya gider ve oda (sohbet, emojiler, sesli sohbet, kontroller) videonun etrafında açılır. Biri durdurduğunda, sardığında ya da hızı değiştirdiğinde herkeste olur. Hesap yok, reklam göstermiyoruz, takip yok; eklenti odaya katıldığın sekmenin dışında hiçbir şey yapmaz.
 ```
 
 **Category:** Entertainment (under Lifestyle). If it isn't offered: Social Networking.
@@ -134,8 +127,8 @@ Users watch videos on sites we cannot list in advance, and players are usually i
 **Are you using remote code?** **No, I am not using remote code.**
 (All code is in the package; only JSON messages go to and from the server over a WebSocket. The room layer on a film
 page is the extension's own `shell.html`, which shows our website in an iframe: the website runs as a web page in its
-own origin, never inside the extension's context, so it is not remote code in the MV3 sense. Say so in the reviewer
-note if asked.)
+own origin, never inside the extension's context, so it is not remote code in the MV3 sense. Card STORE3 (store
+readiness S-3): this is said up front in the reviewer note, §4, not "if asked".)
 
 **Data usage**: tick these boxes (declaring too much doesn't get an item rejected, declaring too little does; privacy
 card H3 + M7, 0.9.97.60):
@@ -175,14 +168,18 @@ Tick all three statements below them:
 ## 4. Test instructions (a note to the reviewer)
 
 ```
+How the extension is built: the room layer you will see over the video page is our public website (https://screen-with-me.swm-server.workers.dev) in a cross-origin iframe inside the extension's own packaged page (shell.html). The website never runs in the extension's context; it can only send a fixed set of typed messages (layout, go to the room's film page, fullscreen, pick a video, voice, reopen a closed pop-up), which the packaged extension checks by origin and type. No code is executed from it. Games, themes and chat are features of that website shown in the layer; the extension itself only syncs the video and shows the layer.
+
 No login needed. Allow autoplay or click "Start watching" if the page asks.
 1. Open https://screen-with-me.swm-server.workers.dev, press "Create room", enter a nickname and pick an avatar.
-2. Paste https://plyr.io/ (an open-source video player demo) or https://videojs.com/ into the link box and press "Play now". The tab goes to that page.
+2. Paste https://plyr.io/ (an open-source video player demo), https://videojs.com/ or https://www.jwplayer.com/developers/web-player-demos into the link box and press "Play now". The tab goes to that page.
 3. The website's room opens over the page right away (chat, reactions, pins, speed, fullscreen); once the video is found, it sits in the room's player area.
 4. Open the invite link in a second window (the same profile works) and press "Go to the film and watch together".
 5. Play, pause or seek in one window: the other follows within about 1 second.
 Tabs that have not joined a room are not affected.
 ```
+Card STORE3 / STORE4 (S-8): on submission day the owner opens the three demo pages once in Chrome with the extension and
+checks that a video is found (the container can't reach them).
 
 ---
 
