@@ -141,6 +141,8 @@ export const tr: Record<I18nKey, string> = {
   'hub.empty': '{name} açtı · kimse yok',
   'hub.close': 'Masayı kapat',
   'hub.leave': 'Masadan kalk',
+  'hub.leaveShort': 'Kalk',
+  'hub.closeShort': 'Kapat',
   'hub.end': 'Bitir',
   'hub.closeAsk': 'Masa herkes için kapansın mı?',
   'hub.closeAskText': 'Oyun herkes için biter ve masa odadan kalkar.',

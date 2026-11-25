@@ -262,6 +262,8 @@ html.phone .duel.watching.many .duel-side .duel-mini-grid { gap: 2px; }
 /* FW2: the settings after the word language are selects (games, time, hard mode, level). On a phone or a narrow box
    they stand two a row (everywhere since GFIT1 stacks the lobby), each one saying what it is. */
 .duel-select { min-height: 32px; padding-inline: 8px 4px; text-overflow: ellipsis; }
+/* QA-G6 (25 Nov sweep: "Normal mo…" on an upright tablet, touch text is 16 px in a 130 px select): less inner space. */
+html.is-touch:not(.phone) .duel-select { padding-inline: 5px 0; letter-spacing: -0.01em; }
 html.phone .duel-select { min-height: 44px; font-size: 15px; }
 #game-stage .duel-lobby.lobby-card .game-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #game-stage .duel-lobby.lobby-card .game-setting:not(.duel-pick) { display: flex; grid-column: 1 / -1; align-items: center; gap: 10px; }

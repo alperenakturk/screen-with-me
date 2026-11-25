@@ -111,6 +111,8 @@ const TEXT = {
     growLast: 'Blooms in {n} min',
     growTitle: 'Minutes of the film playing: plants grow only while the film plays.',
     waterLine: '{n} min of water, then {x}× slower',
+    waterLeft: '{n} min of water',
+    waterThen: ', then {x}× slower',
     waterLow: 'Water runs out in {n} min: water it',
     waterDry: 'Dry: grows {x}× slower. Water it!',
     waterTitle: 'Watering gives full speed for {n} film minutes. A dry plant grows {x}× slower.',
@@ -223,7 +225,9 @@ const TEXT = {
     growLine: 'Sonraki aşamaya {n} dk',
     growLast: 'Açmasına {n} dk',
     growTitle: 'Film oynarken geçen dakikalar: bitkiler yalnızca film oynarken büyür.',
-    waterLine: '{n} dk su var, sonra {x} kat yavaş',
+    waterLine: '{n} dk su var, sonra {x} kat yavaş büyür',
+    waterLeft: '{n} dk su var',
+    waterThen: ', sonra {x} kat yavaş büyür',
     waterLow: 'Su {n} dk sonra bitiyor: sula',
     waterDry: 'Kurudu: {x} kat yavaş büyür. Sula!',
     waterTitle: 'Sulamak {n} film dakikası boyunca tam hız verir. Kuru bitki {x} kat yavaş büyür.',
@@ -396,6 +400,10 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
   const growText = el('span', { class: 'wg-meter-text' });
   const waterFill = el('span', { class: 'wg-meter-fill' });
   const waterText = el('span', { class: 'wg-meter-text' });
+  // QA-G5 (25 Nov sweep: "25 min of water, then 4× slow…" was cut at every size): the line's tail shows only where it
+  // fits whole (garden.css container query); the row's tooltip always has the whole line.
+  const waterLeftText = el('span');
+  const waterThenText = el('span', { class: 'wg-water-then' });
   const bloomText = el('span', { class: 'wg-meter-text' });
   const icon = (glyph: string) => el('span', { class: 'wg-meter-icon', 'aria-hidden': 'true' }, glyph);
   const growRow = el('span', { class: 'wg-meter-row wg-grow' }, icon('🌱'), el('span', { class: 'wg-meter', 'aria-hidden': 'true' }, growFill), growText);
@@ -601,10 +609,15 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
     growRow.title = lit ? `${t('lampOn', { n: Math.round(LAMP_BONUS * 100) })}. ${t('growTitle')}` : t('growTitle');
     const left = waterSecondsLeft(p);
     const slower = Math.round(1 / DRY_SPEED);
-    waterText.textContent = left <= 0 ? t('waterDry', { x: slower }) : p.water < THIRSTY ? t('waterLow', { n: min(left) }) : t('waterLine', { n: min(left), x: slower });
+    const full = left <= 0 ? t('waterDry', { x: slower }) : p.water < THIRSTY ? t('waterLow', { n: min(left) }) : t('waterLine', { n: min(left), x: slower });
+    if (left > 0 && p.water >= THIRSTY) {
+      waterLeftText.textContent = t('waterLeft', { n: min(left) });
+      waterThenText.textContent = t('waterThen', { x: slower });
+      if (waterLeftText.parentElement !== waterText) waterText.replaceChildren(waterLeftText, waterThenText);
+    } else waterText.textContent = full;
     waterFill.style.width = `${Math.round(Math.max(0, p.water) * 100)}%`;
     waterRow.classList.toggle('low', p.water < THIRSTY);
-    waterRow.title = `${waterText.textContent}. ${t('waterTitle', { n: WATER_LAST_S / 60, x: slower })}`;
+    waterRow.title = `${full}. ${t('waterTitle', { n: WATER_LAST_S / 60, x: slower })}`;
   }
 
   function draw(): void {

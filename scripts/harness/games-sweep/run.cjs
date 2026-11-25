@@ -565,6 +565,16 @@ async function windowPasses(page, label, g, phone) {
         sam?.close();
         for (const s of extraSockets) s.close();
         check(m.tinyCount === 0, `${label}: every control is at least ${phone ? 44 : 24} px to hit`, m.tiny.slice(0, process.env.TINY_ALL ? 200 : 6).join(' | '));
+        // QA-G7 (25 Nov sweep): on a touch tablet the head's buttons are 44 px, and leave / close keep their words.
+        if (/^tab/.test(size) && g.table) {
+          const head = await page.evaluate(() => {
+            const btns = [...document.querySelectorAll('#game-stage .game-stage-head .btn')].filter((b) => b.getClientRects().length && !b.hidden);
+            const small = btns.filter((b) => { const r = b.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; }).map((b) => b.className);
+            const words = (sel) => { const b = document.querySelector(`#game-stage .game-stage-head ${sel}`); return !b || !b.getClientRects().length || [...b.querySelectorAll('.game-head-text, .game-head-short')].some((w) => w.getClientRects().length > 0 && w.textContent.trim()); };
+            return { small, labels: words('.game-leave') && words('.game-end') };
+          });
+          check(head.small.length === 0 && head.labels, `${label}: QA-G7: the head's buttons are 44 px on touch, ↩ / ⏹ with a word`, JSON.stringify(head));
+        }
         check(!m.pageScroll, `${label}: the page does not scroll`, m.pageScroll);
         check(m.covered.length === 0, `${label}: nothing lies over a control (every tap lands)`, m.covered.join(' | '));
         // GPH1: on a phone the Test Lab's own check (`games.phoneSweep`, what the owner can run on his phone) agrees.

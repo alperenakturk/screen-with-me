@@ -198,8 +198,10 @@ export function createGameStage(opts: StageOptions) {
   // Head buttons: icon + text (icon only on phones).
   const headButton = (glyph: string, cls = '') => {
     const text = el('span', { class: 'game-head-text' });
-    const node = el('button', { type: 'button', class: `btn small-btn ${cls}` }, el('span', { 'aria-hidden': 'true' }, glyph), text);
-    return { node, label: (value: string) => ((text.textContent = ` ${value}`), (node.title = value)) };
+    // QA-G7: a short word a touch tablet shows when the full words don't fit (`head-short`).
+    const short = el('span', { class: 'game-head-short', 'aria-hidden': 'true' });
+    const node = el('button', { type: 'button', class: `btn small-btn ${cls}` }, el('span', { 'aria-hidden': 'true' }, glyph), text, short);
+    return { node, label: (value: string) => ((text.textContent = ` ${value}`), (node.title = value)), short: (value: string) => (short.textContent = ` ${value}`) };
   };
   const hubButton = headButton('🎮', 'game-hub-open');
   const minimizeButton = headButton('✕', 'game-minimize');
@@ -1048,8 +1050,16 @@ export function createGameStage(opts: StageOptions) {
     // An upright phone's head is icons only (pick 1); held sideways it has room for "Leave table" / "Close table".
     // QZ8: the name beside the words also counts as too tight when it would need a row of its own (Turkish "Bilgi
     // yarışması" on a sideways tablet: the head took two rows and the game lost their height): icons only then.
-    const tight = head.scrollWidth > head.clientWidth + 1 || name.scrollWidth > name.clientWidth + 1 || name.getBoundingClientRect().right > title.getBoundingClientRect().right + 1;
+    const tightNow = () => head.scrollWidth > head.clientWidth + 1 || name.scrollWidth > name.clientWidth + 1 || name.getBoundingClientRect().right > title.getBoundingClientRect().right + 1;
+    const tight = tightNow();
     if ((isPhoneLayout() && !isSideways()) || tight) stage.classList.remove('head-labels');
+    // QA-G7 (25 Nov sweep): a touch tablet has no hover for the tooltips, and ↩ (leave) and ⏹ (close the table) look
+    // alike: when the full words don't fit, those two keep a short word ("Leave", "Close"); icons only if even that won't.
+    stage.classList.remove('head-short');
+    if (tight && isTouch() && !hasMouse() && !isPhoneLayout()) {
+      stage.classList.add('head-short');
+      if (tightNow()) stage.classList.remove('head-short');
+    }
     // QZ8: "· started by Robin" cut beside the words (Turkish at 1366: "· Robin a…") says just "· Robin"; when even that
     // is cut it goes (the tooltip has it all) and the buttons keep their words (QA2; GN2's first look: a Turkish Quiz
     // head lost its words to the opener's name). Widths are measured on a canvas, so the text changes only when it must
@@ -1215,6 +1225,8 @@ export function createGameStage(opts: StageOptions) {
     minimizeButton.label(t('game.minimize'));
     leaveButton.label(t('hub.leave'));
     endButton.label(t('hub.close'));
+    leaveButton.short(t('hub.leaveShort'));
+    endButton.short(t('hub.closeShort'));
     moreButton.label(t('more.button'));
     leaveButton.node.hidden = !current;
     for (const b of triggers) b.title = t('hub.title');
