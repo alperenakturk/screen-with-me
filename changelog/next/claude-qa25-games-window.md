@@ -1,0 +1,1 @@
+- Snack Bar, Window Garden and Five Frames no longer cover the chat's message box on a laptop or the Chat / Queue / People tabs and Join voice on a tablet: the game window fits in the space between them.

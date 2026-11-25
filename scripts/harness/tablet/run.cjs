@@ -123,7 +123,7 @@ async function gameChecks(page, where, chatSel) {
       // Drawings (svg, aria-hidden art such as Snack Bar's sign) are pictures, not text: the same rule as games-sweep.
       const texts = [...s.querySelectorAll('.game-stage-body *')].filter((e) => !e.closest('[aria-hidden="true"], svg') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && e.getBoundingClientRect().width > 0);
       const px = texts.map((e) => parseFloat(getComputedStyle(e).fontSize) * fit);
-      return { float: s.classList.contains('float'), stage: box(s), chat: box(document.querySelector(sel)), form: box(document.getElementById('chat-form')), link: box(document.getElementById('media-form')), video: box(document.querySelector('.player-wrap')), bar: Math.round(document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0), vw: innerWidth, vh: innerHeight, sh: document.documentElement.scrollHeight, minText: px.length ? Math.round(Math.min(...px) * 10) / 10 : 0,
+      return { float: s.classList.contains('float'), stage: box(s), chat: box(document.querySelector(sel)), form: box(document.getElementById('chat-form')), tabs: box(document.querySelector('.room .side .tabs')), together: box(document.getElementById('together')), link: box(document.getElementById('media-form')), video: box(document.querySelector('.player-wrap')), bar: Math.round(document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0), vw: innerWidth, vh: innerHeight, sh: document.documentElement.scrollHeight, minText: px.length ? Math.round(Math.min(...px) * 10) / 10 : 0,
         // What the game's column is made of (heights in its own pixels), shown when its text gets too small.
         fit, blocks: [...(s.querySelector('.game-stage-body .sb, .game-stage-body .wg, .game-stage-body .ff')?.children ?? [])].filter((e) => e.offsetHeight).map((e) => `${e.className.split(' ')[0]} ${e.offsetHeight}`).join(', ') };
     }, chatSel);
@@ -142,7 +142,10 @@ async function gameChecks(page, where, chatSel) {
     const topOk = s.t >= c.t - 2 || (!!g.link && g.link.r > s.l && s.t >= g.link.b - 1 && s.t <= g.link.b + 12);
     const rightOk = s.r >= c.r - 2 && s.r <= Math.min(c.r + 8, g.vw - 8) + 1;
     if (sideways) check(clear(g.form) && clear(g.link?.r > s.l ? g.link : null) && rightOk && topOk, `${where}, ${kind}: the window lines up with the side panel (beside or under the link row where that reaches it) and leaves the message box free`, { stage: s, panel: c, form: g.form, link: g.link });
-    else check(clear(c), `${where}, ${kind}: the window never covers the chat`, { stage: s, chat: c });
+    // QA-G1 (25 Nov sweep): upright it keeps clear of the message box, the Together card (Join voice) and the Queue /
+    // People tabs: under the tabs, or over the chat's lines above the message box (whichever holds the game bigger), or,
+    // where neither holds it readable (a small tablet), the column beside the chat as before (the chat whole).
+    else check(clear(g.form) && (clear(c) || (clear(g.together) && clear(g.tabs))), `${where}, ${kind}: the window never covers the message box, and the chat or Join voice and the tabs`, { stage: s, chat: c, form: g.form, tabs: g.tabs, together: g.together });
     check(s.t >= g.bar - 1, `${where}, ${kind}: the window leaves the top bar free`, { stage: s, bar: g.bar });
     check(s.l >= 0 && s.t >= 0 && s.r <= g.vw && s.b <= g.vh, `${where}, ${kind}: the window is whole on screen`, { stage: s, vw: g.vw, vh: g.vh });
     // Sized to the space: it touches the free strip's limit on one side (it can't grow without covering the chat or leaving the screen).
@@ -150,7 +153,9 @@ async function gameChecks(page, where, chatSel) {
       { w: g.vw, h: c.t - g.bar }, { w: g.vw, h: g.vh - c.b }, { w: c.l, h: g.vh - g.bar }, { w: g.vw - c.r, h: g.vh - g.bar },
     ].filter((b) => s.w <= b.w && s.h <= b.h).map((b) => Math.min(b.w - s.w, b.h - s.h));
     // GW5: a side game keeps its shape, so in the column beside the chat it may be as tall as that column and narrower.
-    if (!sideways) check((room && room.length && Math.min(...room) <= 20) || s.w >= OWN_WIDTH[kind] - 2 || (!!c && Math.abs(s.h - c.h) <= 2), `${where}, ${kind}: the window is as big as the space beside the chat allows`, { stage: s, chat: c, spare: room });
+    // (QA-G1: over the chat's lines it is as tall as the space above the message box.)
+    const overChat = !clear(c) && !!g.form && Math.abs(s.b - g.form.t) <= 8 && Math.abs(s.t - c.t) <= 2;
+    if (!sideways) check(overChat || (room && room.length && Math.min(...room) <= 20) || s.w >= OWN_WIDTH[kind] - 2 || (!!c && Math.abs(s.h - c.h) <= 2), `${where}, ${kind}: the window is as big as the space beside the chat allows`, { stage: s, chat: c, spare: room });
     check(g.minText >= 11, `${where}, ${kind}: its text stays readable (≥ 11 px)`, g.minText >= 11 ? g.minText : { minText: g.minText, fit: g.fit, blocks: g.blocks });
     check(g.sh <= g.vh + 1, `${where}, ${kind}: the page never scrolls`, { sh: g.sh, vh: g.vh });
     if (kind === 'snack') {

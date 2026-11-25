@@ -12,7 +12,7 @@
 //       resize corner never moves the window; an old
 //       saved spot is left behind once; from a free window 🎮's hall slides out of its left side, visible with the side
 //       panel open or closed, and closes on Esc, an outside click or a chosen game.
-//   QA2 Tablets: a side game lines up with the side panel (upright: its column beside the chat), never over the video; the rail's hall shows whole. 1366: words
+//   QA2 Tablets: a side game lines up with the side panel (upright, QA-G1: clear of the message box, Join voice and the tabs), never over the video; the rail's hall shows whole. 1366: words
 //       on a table's head buttons where they fit, the paused note under the head, a gap to "Play now", a side game leaves
 //       cinema mode. Phone (PH2): games play inside the Games tab; a one-row head (name, ?, 🎙, ⋯ with Leave / Close); turning the phone
 //       with a game open shows the turn-upright note (PH4).
@@ -153,10 +153,10 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     const first = await box(page);
     // 0.9.97.114 (owner): side games only ever play in the free window, in the right column. SIDE340 (0.9.97.115): they
     // read well down to 320 px, so the column right of the video (about 354 px here) holds them: never over the video.
-    // QA-5 (QA4 sweep): under the panel's tabs at 1366 × 768 Snack Bar reaches down over the message box (its smallest
-    // readable size is taller than the chat's area), so here it ends at the panel's foot.
+    // QA-G1 (25 Nov sweep; QA-5 had it reach down over the message box): under the panel's tabs at 1366 × 768 Snack Bar
+    // is fitted a little under its smallest size (SQUEEZE) so the message box stays free.
     const fit1 = await panelFit(page);
-    check(first.mode === 'float' && !first.overVideo && first.w >= 300 && fit1.right && fit1.top && fit1.inPanel, `${L} 117: Snack Bar's window lines up with the side panel (QA-5: down to its foot at 1366 × 768), never over the video`, { first, fit1 });
+    check(first.mode === 'float' && !first.overVideo && first.w >= 270 && fit1.right && fit1.top && fit1.aboveInput, `${L} 117: Snack Bar's window lines up with the side panel above the message box (QA-G1), never over the video`, { first, fit1 });
     check(await page.evaluate(() => document.querySelector('#game-stage .game-place').hidden), `${L} 114: a side game has no placement switch`);
     check(!(await page.$('#game-stage .game-full')), `${L} W1: Snack Bar has no ⛶`);
     await page.keyboard.press('Escape');
@@ -537,11 +537,15 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     await openGame(page, 'snack');
     const b = await box(page);
     const pf = await panelFit(page);
-    // Upright the side panel is under the video: the window takes its column beside the chat (the chat stays whole).
+    // Upright the side panel is under the video: QA-G1 (25 Nov sweep) the window keeps clear of the message box, Join
+    // voice and the Queue / People tabs (over the chat's lines above the message box, or under the tabs).
     const chatFree = await page.evaluate(() => {
       const w = document.getElementById('game-stage').getBoundingClientRect();
-      const c = document.querySelector('.room .chat-panel')?.getBoundingClientRect();
-      return !c || c.width < 1 || w.left >= c.right - 1 || w.right <= c.left + 1;
+      const clear = (sel) => {
+        const c = document.querySelector(sel)?.getBoundingClientRect();
+        return !c || c.width < 1 || w.left >= c.right - 1 || w.right <= c.left + 1 || w.top >= c.bottom - 1 || w.bottom <= c.top + 1;
+      };
+      return clear('#chat-form') && (clear('.room .chat-panel') || (clear('#together') && clear('.room .side .tabs')));
     });
     check(b.mode === 'float' && !b.overVideo && (pf.top || L === 'tablet-land') && (L === 'tablet' ? chatFree : pf.aboveInput), `${L} QA2: Snack Bar lines up with the side panel, never over the video, the message box free`, { b, pf, chatFree });
     // 0.9.97.135 (B2 on .132): never over "Play now", not even its border.
