@@ -31,6 +31,9 @@
 .sb-head { display: flex; align-items: center; gap: 8px; min-height: 30px; min-width: 0; }
 /* 0.9.97.134 (B2): in a narrow window the rate and the pills move to a second line instead of shrinking into "+0…". */
 .sb-head { flex-wrap: wrap; column-gap: 6px; row-gap: 4px; }
+/* SB5: the head never gives up height in the game's column: with a wider font (CI's DejaVu Sans) the ? wraps to a second
+   line, and a shrunk head let the counter picture lie over it. The picture and the rows below give up height instead. */
+.sb-head { flex: none; }
 .sb-head .sb-pill { padding-inline: 7px; }
 .sb-coin { display: inline-flex; width: 26px; height: 26px; flex: none; }
 .sb-coin.small { width: 16px; height: 16px; }
