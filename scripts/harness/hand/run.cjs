@@ -149,10 +149,12 @@ const fit = (page) =>
     'all three ready: "Ready: 3 of 3" with names',
     await alex.page.textContent("#hand-who"),
   );
+  // NX4: the ready count is dots (one per person, filled when ready); the names are their tooltips, "You" for me.
+  const dots = await alex.page.evaluate(() => [...document.querySelectorAll("#hand-who .hand-dot")].map((d) => `${d.classList.contains("on") ? "+" : "-"}${d.title}`));
   check(
-    /· You, |, You\b|· You$/.test(await alex.page.textContent("#hand-who")) && !/\bAlex\b/.test(await alex.page.textContent("#hand-who")),
-    'QAS-11: the ready list says "You" for me, not my name',
-    await alex.page.textContent("#hand-who"),
+    dots.length === 3 && dots.every((d) => d.startsWith("+")) && dots.includes("+You") && !dots.includes("+Alex"),
+    'NX4 / QAS-11: three filled ready dots, mine named "You"',
+    dots,
   );
   for (const [p, size] of [
     [alex, "1366"],
@@ -177,12 +179,13 @@ const fit = (page) =>
     const clear = await p.page.evaluate(() => {
       const shows = (e) => !!e && !e.hidden && e.getClientRects().length > 0 && /Loading the video/.test(e.textContent || "");
       const pill = [document.getElementById("now-loading"), document.getElementById("waiting-banner")].some(shows);
-      const b = document.getElementById("hand-open");
+      // NX4: the card's one main button (🪟 before my window is open, else ✅ / ▶) is whole and on top.
+      const b = ["hand-open", "hand-ready", "hand-start"].map((id) => document.getElementById(id)).find((x) => x && x.getClientRects().length > 0 && !x.closest("[hidden]"));
       const r = b?.getBoundingClientRect();
       const top = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { pill, open: !!r && r.width > 0 && !!top && (top === b || b.contains(top)) };
+      return { pill, main: b?.id ?? null, open: !!r && r.width > 0 && !!top && (top === b || b.contains(top)) };
     });
-    check(!clear.pill && clear.open, `QAS-11 ${size}: no "Loading the video…" pill for a film page; "Show the film window" is whole and on top`, clear);
+    check(!clear.pill && clear.open, `QAS-11 ${size}: no "Loading the video…" pill for a film page; the card's main button is whole and on top`, clear);
   }
   check(
     /You're ready/.test(await status(alex.page)),
@@ -229,8 +232,12 @@ const fit = (page) =>
   );
 
   // ---- Pause everyone at 1:02:15 ----
+  // NX4: "We're at" and ⏸ Pause everyone live behind ⋯.
+  await alex.page.click("#hand-more");
+  check(await alex.page.isVisible("#hand-menu"), "NX4: ⋯ opens the remote's menu");
   await alex.page.fill("#hand-at", "1:02:15");
   await alex.page.click("#hand-pause");
+  check(await alex.page.isHidden("#hand-menu"), "NX4: the menu closes after the pause");
   const paused = await until(
     async () =>
       (await status(kim.page)).includes("Alex paused everyone at 1:02:15"),
@@ -261,6 +268,7 @@ const fit = (page) =>
     const [win2] = await Promise.all([alex.ctx.waitForEvent("page", { timeout: 8000 }).catch(() => null), alex.page.click("#ext-window")]);
     if (win2) await win2.waitForURL(/privacy/, { timeout: 8000 }).catch(() => {});
     check(!!win2 && win2.url().includes("privacy") && (await win2.evaluate(() => window.opener)) === null, "a new film page opens in a window of its own (opener null), not the old film", win2?.url());
+    await alex.page.click("#hand-more");
     await alex.page.click("#hand-open");
     await alex.page.waitForTimeout(500);
     check(alex.ctx.pages().length === 3, '"Show the film window" then brings that window forward (no third window)', alex.ctx.pages().length);
@@ -307,15 +315,17 @@ const fit = (page) =>
     await ctx.close();
   }
 
-  // ---- The floating remote (Document Picture-in-Picture, where the browser has it) ----
-  const pipApi = await sam.page.evaluate(
+  // ---- The floating remote (Document Picture-in-Picture, where the browser has it). NX4: from ⋯, once my film
+  // window is open (Alex has the second film page's open; before that the card offers only 🪟) ----
+  const pipApi = await alex.page.evaluate(
     () => "documentPictureInPicture" in window,
   );
   if (pipApi) {
-    await sam.page.click("#hand-pip");
+    await alex.page.click("#hand-more");
+    await alex.page.click("#hand-pip");
     const pip = await until(
       () =>
-        sam.page.evaluate(() =>
+        alex.page.evaluate(() =>
           documentPictureInPicture.window?.document.querySelector(".hand-row")
             ? documentPictureInPicture.window.document.body.textContent
             : null,
@@ -329,7 +339,7 @@ const fit = (page) =>
     );
   } else {
     check(
-      await sam.page.isHidden("#hand-pip"),
+      await alex.page.isHidden("#hand-pip"),
       "no Document Picture-in-Picture here: the floating remote button stays hidden",
     );
   }

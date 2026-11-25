@@ -3350,7 +3350,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`publicHand()` notices; privacy.html "Watch in a window"). **Client:** phases `idle / countdown / playing / paused`
   (`handPhase`, server time); a new `startAt` runs the room's 3-2-1 (`runCountdown`, shared with the video countdown),
   a `tick` sound per number and `filmTime` on "Together!", the tab title counts, phones vibrate; a pause plays
-  `homeCall` and writes a grey activity line. QAS-11 (25 Nov sweep): my own ▶ Start / ⏸️ Pause read "You started it
+  `homeCall` and writes a grey activity line. **NX4 (owner, 25 Nov 2026: the card was "tasteless, crowded, unclear"):**
+  two states (`#hand[data-state]`, Test Lab `hand.state` → `view`). `before` (my film window not open and the room
+  hasn't started: nobody ready, no 3-2-1 / play / pause): the card shows the site once (`.external-site`: a letter badge
+  `#external-badge`, hue from the host, never an icon fetched from the site, which would tell it every visitor's
+  address; `#external-host` only when the title differs, `externalHostLine`; "This video is on another site" hides),
+  one line (`intro`), one `#hand-open` "🪟 Open the film" and a quiet `.external-ext-link` "get the extension" (the old
+  `details` with install steps went; the extension page has them). `open` / `room` (my window is open, or the room has
+  started): the status line, `#hand-who` as ready dots (`.hand-dot.on`, names in their tooltips, "You" for me) and
+  "Ready: n of N", ONE main button by state (`#hand-ready` ✅ until I'm ready → `#hand-start` ▶; `#hand-pause-now` ⏸
+  while it plays; none in the 3-2-1), `#hand-more` ⋯ → `#hand-menu` (We're at + `#hand-pause`, `#hand-pip`,
+  `#hand-open` "Show the film window" moved in once open, `#hand-unready`), `#hand-info` ⓘ toggling the accuracy note
+  (`#hand-info-note`). A phone keeps the site + 🪟 before, then the status and the buttons. QAS-11 (25 Nov sweep): my own ▶ Start / ⏸️ Pause read "You started it
   together" / "You paused everyone…" (`playingMe`, `pausedMe`, `pausedAtMe`, `logStartMe`: a press of mine and the next
   start / pause under my name within `PRESS_MS` (15 s) are mine, kept by `startAt` / pause `ts`); idle and ready says
   "You're ready…" (`idleReady`) and the ready list says "You" for me; a film page never shows room.ts' "Loading the video…" (`watchLoading` skips

@@ -87,8 +87,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 
 const TEXT = {
   en: {
-    intro:
-      "Open the film in a window beside the room and start together by hand.",
+    intro: "Plays on its own site. Open it next to the room and start together.",
     open: "🪟 Open the film",
     show: "🪟 Show the film window",
     blocked:
@@ -111,6 +110,8 @@ const TEXT = {
     pausedMe: "⏸️ You paused everyone: pause your film window too.",
     pausedAtMe: "⏸️ You paused everyone at {at}: pause your film window there too.",
     you: "You",
+    more: "More",
+    info: "How it works",
     logStartMe: "You started the film together",
     pip: "📌 Floating remote",
     pipHelp: "A small remote that stays on top of the film window",
@@ -121,7 +122,7 @@ const TEXT = {
     logStart: "{name} started the film together",
   },
   tr: {
-    intro: "Filmi odanın yanında bir pencerede aç, birlikte elle başlatın.",
+    intro: "Kendi sitesinde oynatılır. Odanın yanında aç, birlikte başlatın.",
     open: "🪟 Filmi aç",
     show: "🪟 Film penceresini göster",
     blocked:
@@ -146,6 +147,8 @@ const TEXT = {
     pausedAtMe:
       "⏸️ Herkesi {at} anında sen durdurdun: kendi film pencereni de orada durdur.",
     you: "Sen",
+    more: "Diğer",
+    info: "Nasıl çalışır",
     logStartMe: "Filmi birlikte sen başlattın",
     pip: "📌 Yüzen kumanda",
     pipHelp: "Film penceresinin üstünde duran küçük bir kumanda",
@@ -206,6 +209,10 @@ export function createHandRemote(
 ): HandRemote {
   const button = (id: string, cls = "btn") =>
     el("button", { id, type: "button", class: cls });
+  // NX4 (owner, 25 Nov 2026: "tasteless, crowded, unclear"): two clear states. Before: one line, one 🪟 button (the
+  // room card shows the site once, room.ts). Once my film window is open, or the room has started with it: a compact
+  // remote: the ready dots, ONE button that follows the state (✅ I'm ready → ▶ Start together; ⏸ Pause everyone while
+  // it plays), ⋯ for the rest (pause at a time, the floating remote, the film window, not ready yet), ⓘ for the note.
   const openBtn = button("hand-open", "btn primary big");
   const openNote = el("p", {
     id: "hand-open-note",
@@ -219,10 +226,20 @@ export function createHandRemote(
     role: "status",
     "aria-live": "polite",
   });
-  const who = el("p", { id: "hand-who", class: "hand-who" });
-  const readyBtn = button("hand-ready");
-  const startBtn = button("hand-start");
-  const pauseBtn = button("hand-pause");
+  const dots = el("span", { class: "hand-dots", "aria-hidden": "true" });
+  const whoText = el("span");
+  const who = el("p", { id: "hand-who", class: "hand-who" }, dots, whoText);
+  const readyBtn = button("hand-ready", "btn primary");
+  const startBtn = button("hand-start", "btn primary");
+  const pauseMainBtn = button("hand-pause-now", "btn primary");
+  const moreBtn = button("hand-more", "btn hand-icon");
+  moreBtn.textContent = "⋯";
+  moreBtn.setAttribute("aria-haspopup", "menu");
+  moreBtn.setAttribute("aria-expanded", "false");
+  const infoBtn = button("hand-info", "btn hand-icon");
+  infoBtn.textContent = "ⓘ";
+  infoBtn.setAttribute("aria-expanded", "false");
+  const pauseBtn = button("hand-pause", "btn small-btn");
   const atInput = el("input", {
     id: "hand-at",
     type: "text",
@@ -232,25 +249,47 @@ export function createHandRemote(
     autocomplete: "off",
   });
   const atText = el("span");
-  const pipBtn = button("hand-pip", "btn small-btn desktop-only");
+  const pipBtn = button("hand-pip", "btn small-btn hand-item desktop-only");
+  const unreadyBtn = button("hand-unready", "btn small-btn hand-item");
   const intro = el("p", { class: "hand-intro" });
-  const accuracy = el("p", { class: "hand-note" });
-  root.replaceChildren(
-    intro,
-    openBtn,
-    openNote,
-    status,
-    who,
-    el("div", { class: "hand-row" }, readyBtn, startBtn),
-    el(
-      "div",
-      { class: "hand-row" },
-      el("label", { class: "hand-at" }, atText, " ", atInput),
-      pauseBtn,
-    ),
+  const accuracy = el("p", { id: "hand-info-note", class: "hand-note", hidden: "" });
+  const menu = el(
+    "div",
+    { id: "hand-menu", class: "hand-menu", role: "menu", hidden: "" },
+    el("div", { class: "hand-row hand-item" }, el("label", { class: "hand-at" }, atText, " ", atInput), pauseBtn),
     pipBtn,
+    unreadyBtn,
+  );
+  const remote = el(
+    "div",
+    { class: "hand-remote" },
+    who,
+    el("div", { class: "hand-row hand-main" }, readyBtn, startBtn, pauseMainBtn, el("span", { class: "hand-more-wrap" }, moreBtn, menu), infoBtn),
     accuracy,
   );
+  root.replaceChildren(intro, openBtn, openNote, status, remote);
+  const closeMenu = () => {
+    menu.hidden = true;
+    moreBtn.setAttribute("aria-expanded", "false");
+  };
+  moreBtn.addEventListener("click", () => {
+    menu.hidden = !menu.hidden;
+    moreBtn.setAttribute("aria-expanded", String(!menu.hidden));
+    if (!menu.hidden) menu.querySelector<HTMLElement>("input, button:not([hidden])")?.focus();
+  });
+  infoBtn.addEventListener("click", () => {
+    accuracy.hidden = !accuracy.hidden;
+    infoBtn.setAttribute("aria-expanded", String(!accuracy.hidden));
+  });
+  document.addEventListener("pointerdown", (event) => {
+    const target = event.target as Node | null;
+    if (!menu.hidden && target && !menu.contains(target) && !moreBtn.contains(target)) closeMenu();
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    closeMenu();
+    moreBtn.focus();
+  });
 
   let item: QueueItem | null = null;
   let hand: HandSync | null = null;
@@ -326,38 +365,59 @@ export function createHandRemote(
     atText.textContent = tx("at");
     startBtn.textContent = tx("start");
     pauseBtn.textContent = tx("pause");
+    pauseMainBtn.textContent = tx("pause");
     pipBtn.textContent = tx("pip");
     pipBtn.title = tx("pipHelp");
+    unreadyBtn.textContent = tx("unready");
+    moreBtn.title = tx("more");
+    moreBtn.setAttribute("aria-label", tx("more"));
+    infoBtn.title = tx("info");
+    infoBtn.setAttribute("aria-label", tx("info"));
     openBtn.textContent = tx(open ? "show" : "open");
     const { people, ready } = here();
     const phase = handPhase(mine(), hooks.now());
+    const started = phase !== "idle" || ready.length > 0;
+    // Before: only the card's line and 🪟 (and what the room is doing, once it does something).
+    const remoteOn = open || started;
+    remote.hidden = !remoteOn;
+    intro.hidden = open;
+    status.hidden = !remoteOn;
+    root.dataset.state = open ? "open" : remoteOn ? "room" : "before";
+    // Open: 🪟 goes into ⋯ as "Show the film window"; before that it is the card's one big button.
+    if (open && openBtn.parentElement !== menu) {
+      openBtn.className = "btn small-btn hand-item";
+      menu.prepend(openBtn);
+    } else if (!open && openBtn.parentElement === menu) {
+      openBtn.className = "btn primary big";
+      intro.after(openBtn);
+    }
     status.textContent = statusText();
     status.dataset.phase = phase;
     const me = hooks.myId();
-    const names = people
-      .filter((p) => ready.includes(p.id))
-      .map((p) => (p.id === me ? tx("you") : p.name));
-    who.textContent =
-      tx("readyCount", { n: ready.length, total: people.length }) +
-      (names.length ? ` · ${names.join(", ")}` : "");
+    whoText.textContent = tx("readyCount", { n: ready.length, total: people.length });
+    dots.replaceChildren(
+      ...people.map((p) =>
+        el("span", { class: `hand-dot${ready.includes(p.id) ? " on" : ""}`, title: p.id === me ? tx("you") : p.name }),
+      ),
+    );
+    who.title = people.filter((p) => ready.includes(p.id)).map((p) => (p.id === me ? tx("you") : p.name)).join(", ");
     who.hidden = phase === "playing" || phase === "countdown";
     const meReady = amReady();
-    readyBtn.textContent = tx(meReady ? "unready" : "ready");
+    readyBtn.textContent = tx("ready");
     readyBtn.setAttribute("aria-pressed", String(meReady));
-    readyBtn.hidden = phase === "playing" || phase === "countdown";
     const locked = hooks.locked();
-    startBtn.hidden = phase === "playing" || phase === "countdown";
+    // The one button: ✅ until I'm ready, then ▶ Start together; ⏸ Pause everyone while it plays; none in the 3-2-1.
+    readyBtn.hidden = meReady || phase === "playing" || phase === "countdown";
+    startBtn.hidden = !meReady || phase === "playing" || phase === "countdown";
     startBtn.disabled = locked;
-    startBtn.classList.toggle(
-      "primary",
-      ready.length > 0 && ready.length >= people.length,
-    );
+    pauseMainBtn.hidden = phase !== "playing";
+    pauseMainBtn.disabled = locked;
+    unreadyBtn.hidden = !meReady || phase === "playing" || phase === "countdown";
     pauseBtn.disabled =
       locked ||
       phase === "idle" ||
       (phase === "paused" && !atInput.value.trim());
-    pauseBtn.hidden = phase === "countdown";
-    startBtn.title = pauseBtn.title = locked ? t("error.not_host") : "";
+    startBtn.title = pauseBtn.title = pauseMainBtn.title = locked ? t("error.not_host") : "";
     pipBtn.hidden = !pipApi();
     pipBtn.setAttribute("aria-pressed", String(!!pipWin));
     updatePip();
@@ -375,6 +435,7 @@ export function createHandRemote(
   }
 
   openBtn.addEventListener("click", () => {
+    closeMenu();
     const u = url();
     if (!u) return;
     const ok = openFilmWindow(u);
@@ -385,14 +446,21 @@ export function createHandRemote(
   readyBtn.addEventListener("click", () =>
     send(amReady() ? "unready" : "ready"),
   );
+  unreadyBtn.addEventListener("click", () => {
+    closeMenu();
+    send("unready");
+  });
+  pauseMainBtn.addEventListener("click", () => send("pause"));
   startBtn.addEventListener("click", () => send("start"));
   pauseBtn.addEventListener("click", () => {
     const at = atInput.value.trim();
     send("pause", at || undefined);
     atInput.value = "";
+    closeMenu();
   });
   atInput.addEventListener("input", render);
   pipBtn.addEventListener("click", () => {
+    closeMenu();
     if (pipWin) {
       pipWin.close();
       pipWin = null;
@@ -557,6 +625,7 @@ export function createHandRemote(
     const { people, ready } = here();
     return {
       shown: root.getClientRects().length > 0,
+      view: root.dataset.state ?? null,
       phase: handPhase(mine(), hooks.now()),
       ready: ready.length,
       people: people.length,

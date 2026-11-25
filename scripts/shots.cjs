@@ -332,8 +332,25 @@ const SCREENS = {
       await p.waitForSelector('#ext-dialog[open]');
     },
   },
+  // Card NX4: the film page card before the film's window is open (the dialog answered with Cancel).
+  'hand-card': {
+    what: 'Card NX4: the film page card before its window is open (here: opened, then closed): the site (icon + name, once), one short line, one button "🪟 Open the film", a quiet "get the extension" link; nothing else',
+    room: true,
+    after: async (p) => {
+      await searchTab(p);
+      await p.fill('#media-input', 'https://example.com/films/demo.html');
+      await p.press('#media-input', 'Enter');
+      await p.waitForSelector('#ext-dialog[open]');
+      await p.click('#ext-window');
+      await p.waitForSelector('#hand:not([hidden]) #hand-open', { state: 'attached' });
+      for (const other of p.context().pages()) if (other !== p) await other.close();
+      await p.bringToFront();
+      if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
+      await wait(1600);
+    },
+  },
   'hand-remote': {
-    what: 'Card NX2: the film page card with the hand remote after "Watch in a window" (the film opened in its own window, not shown): 🪟 Show the film window, the status line, "Ready: 1 of 1 · <me>", ↩ Not ready yet, ▶ Start together, "We\'re at" + ⏸ Pause everyone (off until something started), 📌 Floating remote (Chrome / Edge only), the accuracy note, the folded "get the extension"; a phone shows only the buttons and the status',
+    what: 'Card NX2 + NX4: the film page card once my film window is open: the site once (letter badge + name), the status line, the ready dots ("Ready: 1 of 1"), ONE main button that follows the state (here ▶ Start together), ⋯ (pause at a time, floating remote, show the film window, not ready yet) and ⓘ (how it works); a quiet "get the extension" link; a phone shows only the status and the buttons',
     room: true,
     after: async (p) => {
       await searchTab(p);
@@ -349,7 +366,7 @@ const SCREENS = {
     },
   },
   'hand-paused': {
-    what: 'Card NX2: after ▶ Start together and its 3-2-1, someone paused everyone at 1:02:15: the status says so and asks everyone to pause and go there; ✅ I\'m ready and ▶ Start together are back',
+    what: 'Card NX2 + NX4: after ▶ Start together and its 3-2-1, I paused everyone at 1:02:15: the status says so ("You paused everyone at 1:02:15…"); the main button is ✅ I\'m ready again, with ⋯ and ⓘ beside it',
     room: true,
     after: async (p) => {
       await searchTab(p);

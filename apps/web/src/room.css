@@ -1417,29 +1417,6 @@ html:not(.shell) .shell-only {
   line-height: 1.5;
 }
 
-.external-steps {
-  text-align: left;
-  margin: 0 auto;
-  padding-left: 22px;
-  line-height: 1.8;
-}
-
-/* Card 8: why the extension asks for every website, in two plain lines under the install steps. */
-.external-box .external-why {
-  font-size: 13px;
-  color: var(--muted);
-  text-align: left;
-}
-/* On a short screen the card would overflow its box: only the link stays. */
-@media (max-height: 760px) {
-  .external-box .external-why {
-    text-align: center;
-  }
-  .external-box .external-why > span {
-    display: none;
-  }
-}
-
 /* Kişiler sekmesi: çıkarılanlar */
 .bans h4 {
   margin: 16px 0 6px;
@@ -12041,23 +12018,107 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
   z-index: 960;
 }
 
-/* Card NX2: the hand remote of a film page watched in a window (no extension). */
-.hand {
-  display: grid;
-  gap: 8px;
-  justify-items: center;
-}
-.hand[hidden] {
+/* Card NX2: the hand remote of a film page watched in a window (no extension). NX4 (owner, 25 Nov 2026): two clear
+   states. Before: the site once (letter badge + name), one line, one 🪟 button, a quiet extension link. Then a compact
+   remote: ready dots, one button that follows the state, ⋯ for the rest, ⓘ for the note. */
+.external:has(#hand:not([hidden])) #external-label {
   display: none;
 }
+.external-site {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+.external-site h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.external-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: hsl(var(--badge-hue, 250) 45% 34%);
+  color: #fff;
+  font-weight: 800;
+  font-size: 17px;
+}
+.external-badge:empty {
+  display: none;
+}
+.external #external-host[hidden] {
+  display: none;
+}
+.external a.external-ext-link {
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.external a.external-ext-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.hand {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.hand[hidden],
+.hand [hidden] {
+  display: none;
+}
+.hand .hand-intro {
+  margin: 0;
+  text-wrap: balance;
+  max-width: 34em;
+  color: var(--muted);
+}
 .hand .hand-status {
+  margin: 0;
+  text-wrap: balance;
+  max-width: 34em;
   font-weight: 600;
 }
 .hand-status[data-phase='countdown'] {
   color: var(--warn);
 }
-.hand-who,
+.hand-remote {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.hand-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.hand-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.hand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted);
+}
+.hand-dot.on {
+  border-color: var(--ok, #43d18a);
+  background: var(--ok, #43d18a);
+}
 .hand-note {
+  margin: 0;
+  max-width: 30em;
   color: var(--muted);
   font-size: 13px;
 }
@@ -12067,6 +12128,40 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
   gap: 8px;
   justify-content: center;
   align-items: center;
+}
+.hand-main .btn.primary {
+  min-width: 12em;
+}
+.hand .hand-icon {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 17px;
+}
+.hand-more-wrap {
+  position: relative;
+}
+.hand-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  display: grid;
+  gap: 6px;
+  min-width: 15em;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.4);
+}
+.hand-menu .hand-item {
+  justify-content: flex-start;
+  width: 100%;
+}
+.hand-menu .hand-row {
+  flex-wrap: nowrap;
+  justify-content: space-between;
 }
 .hand-at {
   display: inline-flex;
@@ -12086,36 +12181,14 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
-.hand #hand-ready[aria-pressed='true'] {
-  border-color: var(--ok, #43d18a);
+.hand-at input::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
 }
-.external-more {
-  font-size: 13px;
-  text-align: left;
-}
-.external-more summary {
-  min-height: 24px;
-  padding: 3px 0;
-  cursor: pointer;
-  text-align: center;
-  color: var(--accent-hover);
-}
-.external-more > * + * {
-  margin-top: 8px;
-}
-#hand-pip {
-  min-height: 28px;
-}
-/* A short video place: the remote keeps its buttons, the explaining lines go. */
-@media (max-height: 700px) {
-  .hand .hand-intro,
-  .hand .hand-note:not([role='alert']) {
-    display: none;
-  }
-}
-/* A phone: the video's place is a small 16:9 box; the remote keeps its buttons and its status, nothing else. */
-html.phone .external:has(#hand:not([hidden])) :is(#external-label, #external-title, #external-host),
-html.phone .hand :is(.hand-intro, .hand-who, .hand-note:not([role='alert']), .hand-at) {
+/* A phone: the video's place is a small 16:9 box: before, the site and 🪟; then the remote keeps its button, status and
+   ⋯ (the site name, line and ready count go). */
+html.phone .external:has(#hand:not([hidden]):not([data-state='before'])) :is(.external-site, #external-host),
+html.phone .hand :is(.hand-intro, .hand-who) {
   display: none;
 }
 html.phone .external:has(#hand:not([hidden])) {
@@ -12129,21 +12202,12 @@ html.phone .hand .btn {
   padding: 6px 12px;
   font-size: 14px;
 }
+html.phone .hand .hand-icon {
+  min-width: 44px;
+}
 html.phone .hand .hand-status {
   font-size: 13px;
   line-height: 1.3;
-}
-/* "Get the extension" opened: its steps take the remote's place (the card never scrolls); closing it brings it back. */
-#external-noext:has(.external-more[open]) #hand {
-  display: none;
-}
-.hand-at input::placeholder {
-  color: var(--muted);
-  opacity: 0.6;
-}
-/* An upright tablet: the video's place is wide but short; the accuracy note (in the help) goes. */
-html.tablet-up .hand .hand-note:not([role='alert']) {
-  display: none;
 }
 
 /* QA-G1: on a short computer screen a side game in the side panel takes the faces strip's height (stage.ts `roomy`), and

@@ -875,13 +875,6 @@ export const tr: Record<I18nKey, string> = {
   extensionStale: 'Eklentiyle bağlantı kurulamadı. Eklenti yeni güncellendiyse bu olur: sayfayı yenilemen yeterli.',
   reloadPage: 'Sayfayı yenile',
   externalGoing: 'Filme gidiliyor…',
-  externalNoExt: 'Bu video sitemizde oynatılamıyor. Kendi sitesinde birlikte izlemek için Seatlit eklentisi gerekiyor (bir kez kurulur, 1 dakika sürer):',
-  externalStep1: 'Eklentiyi kur',
-  externalStep2: 'Bu sekmeye geri dön (kendiliğinden fark eder)',
-  externalStep3: '"Filme git ve birlikte izle" düğmesine bas',
-  externalWhy:
-    'Neden her site? Film herhangi bir sitede olabilir, eklentinin videoyu orada bulması gerekir. Bir odada değilken hiçbir şey yapmaz; odadayken sadece filmin oynat, durdur, konum ve hızını izler.',
-  externalWhyMore: 'Neyi görür, neyi görmez →',
   bansTitle: 'Çıkarılanlar',
   bansHint: 'Çıkardığın kişiler, sen yasağı kaldırana kadar bu odaya giremez. Kişiler tarayıcılarından tanınır; başka bir tarayıcıdan girebilirler.',
   unban: 'Yasağı kaldır',

@@ -490,7 +490,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             <div id="external" class="overlay external" hidden>
               <p id="external-label" class="muted" data-i18n="externalTitle"></p>
               <p id="external-stray" class="external-stray" data-i18n="strayTitle" hidden></p>
-              <h2 id="external-title"></h2>
+              <div class="external-site"><span id="external-badge" class="external-badge" aria-hidden="true"></span><h2 id="external-title"></h2></div>
               <p id="external-host" class="external-host"></p>
               <p id="external-watching" class="external-watching" hidden></p>
               <div id="external-ext" class="stack external-box">
@@ -500,16 +500,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               </div>
               <div id="external-noext" class="stack external-box">
                 <div id="hand" class="hand" hidden></div>
-                <details class="external-more desktop-only">
-                  <summary data-i18n="hand.extMore"></summary>
-                  <p data-i18n="externalNoExt"></p>
-                  <ol class="external-steps">
-                    <li><a href="/extension.html" target="_blank" rel="noopener" data-i18n="externalStep1"></a></li>
-                    <li data-i18n="externalStep2"></li>
-                    <li data-i18n="externalStep3"></li>
-                  </ol>
-                  <p class="external-why"><span data-i18n="externalWhy"></span> <a id="external-why-more" target="_blank" rel="noopener" data-help-link="permissions" data-i18n="externalWhyMore"></a></p>
-                </details>
+                <a class="external-ext-link desktop-only" href="/extension.html" target="_blank" rel="noopener" data-i18n="hand.extMore"></a>
               </div>
             </div>
             <!-- Card AP1: the browser started the video muted (it refuses sound before a gesture): one tap unmutes. -->
@@ -1827,7 +1818,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       }
       case 'title':
         rememberTitle(message.itemId, message.title);
-        if (roomState?.item?.id === message.itemId) $('#external-title').textContent = message.title;
+        if (roomState?.item?.id === message.itemId) {
+          $('#external-title').textContent = message.title;
+          externalHostLine();
+        }
         renderNowPlaying();
         queue.render();
         chat.render();
@@ -2750,12 +2744,29 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (externalShown && !externalEl.hidden) showExternal(externalShown.item, externalShown.url, false);
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-swm-ext-old'] });
 
+  /** NX4: the host line only when the title says something else (else the site would show twice). */
+  function externalHostLine(): void {
+    const bare = (s: string | null) => (s ?? '').trim().replace(/^www\./, '').toLowerCase();
+    $('#external-host').hidden = bare($('#external-title').textContent) === bare($('#external-host').textContent);
+  }
+
   function showExternal(item: QueueItem, url: string, auto: boolean): void {
     externalShown = { item, url };
     const ext = hasExtension();
     const shellOk = extensionSupportsShell();
-    $('#external-title').textContent = itemTitle(item);
-    $('#external-host').textContent = hostOf(url);
+    const title = itemTitle(item);
+    const host = hostOf(url);
+    $('#external-title').textContent = title;
+    // NX4: the site once: a letter badge (no icon fetched from the site: that would tell it every visitor's address,
+    // even those who never open it) beside the name; the host line only when the title says something else.
+    const badge = $('#external-badge');
+    const bare = host.replace(/^www\./, '');
+    badge.textContent = (bare[0] ?? '?').toUpperCase();
+    let hue = 0;
+    for (const ch of bare) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+    badge.style.setProperty('--badge-hue', String(hue));
+    $('#external-host').textContent = host;
+    externalHostLine();
     renderWatching();
     $('#external-ext').hidden = !ext;
     $('#external-noext').hidden = ext;

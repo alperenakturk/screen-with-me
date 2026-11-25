@@ -874,13 +874,6 @@ const en = {
   extensionStale: 'Couldn’t reach the extension. This happens right after it was updated: just reload this page.',
   reloadPage: 'Reload the page',
   externalGoing: 'Taking you to the film…',
-  externalNoExt: 'This video can\'t play on our site. To watch it together on its own site, you need the Seatlit extension (a one-time install, about a minute):',
-  externalStep1: 'Install the extension',
-  externalStep2: 'Come back to this tab (it notices by itself)',
-  externalStep3: 'Press "Go to the film and watch together"',
-  externalWhy:
-    'Why every website? A film can be on any site, so the extension has to find the video there. It does nothing outside a room; in a room it only follows the film’s play, pause, position and speed.',
-  externalWhyMore: 'What it can and cannot see →',
   bansTitle: 'Removed',
   bansHint: "People you removed can't rejoin this room until you lift the ban. People are recognized by their browser, so they could still join from another one.",
   unban: 'Unban',

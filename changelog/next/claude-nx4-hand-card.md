@@ -1,0 +1,1 @@
+- Watch in a window: the film page card is now simple. Before you open it: the site's name once, one line and one "🪟 Open the film" button. After: a small remote with the ready dots, one button that changes with the moment (I'm ready → Start together → Pause everyone), and ⋯ for the rest.
