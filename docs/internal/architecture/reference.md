@@ -3336,7 +3336,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   its HW1 / QAS-11 follow-ups, all removed):** a film page (`media.kind === 'page'`) for someone without the extension.
   A page can't read or control another site's video, so there is no hand sync any more: the card says one thing.
   Extension users see no change (`#external-ext`, the overlay). **Adding:** `#ext-dialog` ("This link is a web page")
-  offers 🧩 Get the extension (`/extension.html`, new tab), **Add it anyway** (`#ext-add`, `extDialog.add`: adds the
+  offers 🧩 Get the extension (`/extension.html`, new tab), **Add anyway** (`#ext-add`, `extDialog.add`: adds the
   item; the frame then shows the card) and Cancel. **The card** (`#external-noext` in `#external`, `showExternal` in
   `room.ts`; `#external` gets `.noext`): the "This video is on another site" label hides; the site shows once as
   `🌐 <host>` (`#external-host`; no third-party favicon: it would need a new `img-src` host and would tell a favicon

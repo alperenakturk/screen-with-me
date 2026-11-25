@@ -522,7 +522,7 @@ const en = {
   'extDialog.kickText':
     "Kick lets other sites show only its live channels, so this past broadcast or clip plays on Kick's own page. The Seatlit extension syncs it there.",
   'extDialog.install': '🧩 Get the extension',
-  'extDialog.add': 'Add it anyway',
+  'extDialog.add': 'Add anyway',
   'extDialog.cancel': 'Cancel',
   // Card NX5: the film page card for someone without the extension.
   'noext.text': 'This video plays on its own site. Get the Seatlit extension to watch it together in sync.',

@@ -4225,7 +4225,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       extReload.hidden = false;
     }
   });
-  // Card NX5: "Add it anyway": the film page goes into the room; the frame shows the "get the extension" card.
+  // Card NX5: "Add anyway": the film page goes into the room; the frame shows the "get the extension" card.
   $('#ext-add').addEventListener('click', () => {
     extDialog.close();
     pendingAdd?.();
@@ -4592,9 +4592,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       pendingAdd = add;
       // Card SRC4: a Kick past broadcast / clip says why it is not in the room's own player.
       const extText = extDialog.querySelector('p')!;
-      const extKey: I18nKey = isKickPage(media.url) ? 'extDialog.kickText' : 'extDialog.text';
+      // Card NX5 first look: where the extension can't be installed the dialog says so and offers no install.
+      const installable = canInstallExtension();
+      const extKey: I18nKey = !installable ? 'noext.cant' : isKickPage(media.url) ? 'extDialog.kickText' : 'extDialog.text';
       extText.dataset.i18n = extKey;
       extText.textContent = t(extKey);
+      extDialog.querySelector<HTMLElement>('a[href="/extension.html"]')!.hidden = !installable;
+      $('#ext-add').classList.toggle('primary', !installable);
       extDialog.showModal();
       return;
     }

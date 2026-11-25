@@ -1,6 +1,6 @@
 // Card NX5: a film page without the extension, through the real UI. "Watch in a window" is gone: Alex (laptop
-// 1366×768, Chrome) pastes a film page link, the dialog offers 🧩 Get the extension / Add it anyway / Cancel (no 🪟),
-// "Add it anyway" puts it in the room and the frame shows one clean card: the site once, one line, ONE button
+// 1366×768, Chrome) pastes a film page link, the dialog offers 🧩 Get the extension / Add anyway / Cancel (no 🪟),
+// "Add anyway" puts it in the room and the frame shows one clean card: the site once, one line, ONE button
 // (🧩 Get the extension → /extension.html). Sam (1920×1080, Turkish) sees the same card in Turkish. Kim (a phone) and
 // Lee (Firefox on a computer) can't install the extension: "needs the extension on a computer", no button, a small
 // "Open the site" link (new tab). Every card fits its place without scrolling, targets ≥ 24 px, the Test Lab hook
@@ -86,9 +86,21 @@ const lab = async (page) => JSON.parse((await page.evaluate(async () => (await w
     buttons: [...document.querySelectorAll("#ext-dialog .dialog-actions > *")].map((b) => b.textContent.trim()),
     text: document.querySelector("#ext-dialog p").textContent,
   }));
-  check(!dialog.window && dialog.buttons.length === 3 && /extension/.test(dialog.buttons[0]), "the dialog: 🧩 Get the extension, Add it anyway, Cancel (no 🪟)", dialog);
+  check(!dialog.window && dialog.buttons.length === 3 && /extension/.test(dialog.buttons[0]), "the dialog: 🧩 Get the extension, Add anyway, Cancel (no 🪟)", dialog);
   check(!/window|by hand/.test(dialog.text), "the dialog's text promises no window or hand sync", dialog.text);
   await alex.page.click("#ext-add");
+  // First look: on a phone the dialog offers no install it can't do.
+  await kim.page.click("#ph-tab-search").catch(() => {});
+  await kim.page.fill("#media-input", FILM + "?b");
+  await kim.page.press("#media-input", "Enter");
+  await kim.page.waitForSelector("#ext-dialog[open]");
+  const phoneDialog = await kim.page.evaluate(() => ({
+    install: document.querySelector('#ext-dialog a[href="/extension.html"]').getClientRects().length > 0,
+    text: document.querySelector("#ext-dialog p").textContent,
+  }));
+  check(!phoneDialog.install && /on a computer/.test(phoneDialog.text), "phone: the dialog says it needs a computer, no install button", phoneDialog);
+  await kim.page.click("#ext-cancel");
+  await kim.page.click("#ph-tab-room").catch(() => {});
 
   for (const p of [alex, sam, kim, lee]) await p.page.waitForSelector("#external:not([hidden]) #external-noext:not([hidden])", { timeout: 10000 });
   check(true, "everyone without the extension sees the film card");

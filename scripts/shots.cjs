@@ -323,7 +323,7 @@ const SCREENS = {
   },
   // Card NX5: a film page without the extension: the dialog (no 🪟), then the one clean card in the frame.
   'film-dialog': {
-    what: 'Card NX5: a film page link pasted without the extension: the dialog "This link is a web page" with 🧩 Get the extension, Add it anyway and Cancel (no "Watch in a window")',
+    what: 'Card NX5: a film page link pasted without the extension: the dialog "This link is a web page" with 🧩 Get the extension, Add anyway and Cancel (no "Watch in a window")',
     room: true,
     after: async (p) => {
       await searchTab(p);
