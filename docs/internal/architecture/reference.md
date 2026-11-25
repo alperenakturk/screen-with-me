@@ -1758,7 +1758,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fullscreen use `SPOT_HOME`. QA2 (owner's rule "never over the video", 0.9.97.124): tablets line up with the side panel
   too (sideways: the right column like a computer, QA-G1: from under `.side .tabs` down to `#chat-form` (`tabsBottom`);
   upright, QA-G1: clear of `#together` (Join voice), the Queue / People tabs and `#chat-form`: whichever gives the
-  bigger game of the column under the tabs and the chat's lines above `#chat-form` (an iPad: the chat's area); neither
+  bigger game of the column under the tabs and the chat's lines above `#chat-form` (an iPad: the chat's area, whose lines
+  then hide, `#game-stage.over-chat` in room.css, so none shows half under it); neither
   readable (`SQUEEZE`, a small tablet): the panel's column beside `.chat-panel`, its full height, as before (CI's
   `tablet` and `game-window-head` harnesses); the whole
   panel only without that column; on a tablet the panel may be 15 % shorter than `minSize`, the game fitted to it); a 1366

@@ -87,7 +87,8 @@ const SIDE_STICK = 160;
 const zoomKey = (kind: Kind) => `gameFloat:zoom:${kind}`;
 /** Gap kept between the free window and the screen's edges. */
 const EDGE = 8;
-type Box = { left: number; top: number; width: number; height: number };
+/** `overChat`: a home over the chat's lines (QA-G1: an upright tablet). */
+type Box = { left: number; top: number; width: number; height: number; overChat?: boolean };
 /** The least zoom at which a strip of the screen still counts as room for the free window (tablets, YouTube). */
 const MIN_ZOOM = 0.45;
 /** GP1: the least zoom a table's frame starts at (its usual 13 px text stays ≥ 11 px). */
@@ -772,7 +773,8 @@ export function createGameStage(opts: StageOptions) {
           if (below !== null) spaces.push({ left, top: Math.round(below), width: Math.round(panel.right - left), height: Math.round(panel.bottom - below) });
           if (chat && form && form.height > 1 && form.left < chat.right && form.top > chat.top) spaces.push({ left: Math.round(chat.left), top: Math.round(chat.top), width: Math.round(chat.width), height: Math.round(form.top - EDGE / 2 - chat.top) });
           const best = spaces.sort((a, b) => zoomIn(b) - zoomIn(a))[0];
-          if (best && zoomIn(best) >= least - 0.001) return best;
+          // Over the chat's lines: `overChat` hides them while it is there (room.css; no line half under the window).
+          if (best && zoomIn(best) >= least - 0.001) return best.left === Math.round(chat?.left ?? -1) ? { ...best, overChat: true } : best;
           return { left, top: Math.round(panel.top), width: Math.round(panel.right - left), height: Math.round(panel.height) };
         }
         if (tallEnough) return { left: Math.round(panel.left), top: Math.round(panel.top), width: Math.round(panel.width), height };
@@ -812,6 +814,7 @@ export function createGameStage(opts: StageOptions) {
     // GW2: a table's frame starts at the right edge at its own size (grown with the screen, never past it); the home in
     // the column right of the video is for the small side games (a table squeezed there was unreadable).
     const home = !spot && zoom === undefined && isSoloKind(kind) ? homeBox(kind) : null;
+    stage.classList.toggle('over-chat', !!home?.overChat);
     if (home) {
       // GW5: the home keeps the game's shape too (no empty bands in a tall column): as wide as it gets, its height from
       // that, down at the column's foot (just above the chat's message box), so the panel's top (Together, voice, the

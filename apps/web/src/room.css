@@ -12098,3 +12098,9 @@ html.phone .hand .hand-status {
 html.tablet-up .hand .hand-note:not([role='alert']) {
   display: none;
 }
+
+/* QA-G1: a side game's window over the chat's lines (an upright tablet) hides them, so none shows half under it. */
+html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-list,
+html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-events {
+  visibility: hidden;
+}
