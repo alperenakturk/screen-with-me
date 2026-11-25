@@ -1711,7 +1711,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Fold · Call · ± · Raise (amounts in the ± card, as in the Games tab) and the four moves 2 × 2, all at 13 px. In the wide
   video's place (a computer) three or more opponents take the same compact rows. A game whose own fixed box (`own`)
   overflows no longer shrinks by scale alone (it fell to `MIN_FIT` 0.4: six at Last Heart): `shrinkToFit` grows the box
-  to its content and scales the whole into the window. **LH3:** the same compact table also takes a very short, wide
+  to its content and scales the whole into the window (**SB5:** also by what a clipping `FIT_INSIDE` box inside lacks, e.g.
+  the Snack Bar's head wrapping to two lines in a wider font; `.sb-head` is `flex: none`, so nothing lies over its ?). **LH3:** the same compact table also takes a very short, wide
   video place (an upright tablet, ≈ 714 × 349; container query `or` branch), with tighter opponent rows and the pot's
   feed down to its newest line there; in a phone's Games tab the five shared cards use the pot box's width (≤ 40 px) and
   the feed shows its newest line. games-sweep size `tabup` (820 × 1180), CI: game-proportions `upright`, games-sweep
