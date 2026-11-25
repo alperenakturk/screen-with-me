@@ -103,24 +103,17 @@ async function withVideo(ctx: Ctx): Promise<string> {
   return say({ en: 'sync test playing', tr: 'senkron testi oynuyor' });
 }
 
-/** Card NX2: the hand remote's state (Test Lab command `hand.state`). */
-interface HandLab {
+/** Card NX5: the film page card without the extension (Test Lab command `film.noext`). */
+interface NoextLab {
   shown: boolean;
-  phase: string;
-  ready: number;
-  pausedAt: string | null;
+  installable: boolean;
+  text: string;
+  button: boolean;
+  open: boolean;
 }
-async function hand(ctx: Ctx): Promise<HandLab> {
+async function noext(ctx: Ctx): Promise<NoextLab> {
   // The command's log text starts with "▶ " (the lab's mark for a command that ran).
-  return JSON.parse(String(await ctx.command('hand.state')).replace(/^[^{]*/, '')) as HandLab;
-}
-async function untilHand(ctx: Ctx, ok: (h: HandLab) => boolean, why: LabText, ms = 8000): Promise<void> {
-  const end = Date.now() + ms;
-  for (;;) {
-    if (ok(await hand(ctx))) return;
-    if (Date.now() > end) throw labFail(why);
-    await sleep(150);
-  }
+  return JSON.parse(String(await ctx.command('film.noext')).replace(/^[^{]*/, '')) as NoextLab;
 }
 
 const A_FRIEND_JOINS = { en: 'a fake friend joins', tr: 'sahte bir arkadaş girer' };
@@ -320,42 +313,29 @@ const SCENARIOS: Scenario[] = [
     ],
   },
   {
-    id: 'handSync',
-    title: { en: 'Hand-sync room: a film page watched in windows (3 people)', tr: 'Elle senkron odası: pencerelerde izlenen film sayfası (3 kişi)' },
+    id: 'filmNoext',
+    title: { en: 'Film page without the extension: the card (2 people)', tr: 'Eklentisiz film sayfası: kart (2 kişi)' },
     help: {
-      en: 'Two fake friends join, one adds a film page; both press ✅ Ready, I press ▶ Start together (3-2-1), then one pauses everyone at 1:02:15. Without the extension the remote shows on my screen; with it only the room\'s state is checked.',
-      tr: 'İki sahte arkadaş girer, biri bir film sayfası ekler; ikisi ✅ Hazırım\'a basar, ben ▶ Birlikte başlat\'a basarım (3-2-1), sonra biri herkesi 1:02:15\'te durdurur. Eklentisizsem kumanda ekranımda görünür; eklentiyle yalnızca odanın durumu denetlenir.',
+      en: 'A fake friend joins and adds a film page. Without the extension I see one card: the site, one line and 🧩 Get the extension (a phone, Firefox or Safari: "needs a computer" and a small "Open the site" link). With the extension the "Go to the film" card shows instead.',
+      tr: 'Sahte bir arkadaş girer ve bir film sayfası ekler. Eklentisizsem tek bir kart görürüm: site, tek satır ve 🧩 Eklentiyi kur (telefon, Firefox ya da Safari: "bilgisayar gerekir" ve küçük bir "Siteyi aç" linki). Eklentiyle onun yerine "Filme git" kartı çıkar.',
     },
     steps: [
-      { title: { en: 'two fake friends join', tr: 'iki sahte arkadaş girer' }, run: async (ctx) => (await addFriends(ctx, 2)).map((f) => f.name).join(', ') },
+      { title: { en: 'a fake friend joins', tr: 'sahte bir arkadaş girer' }, run: async (ctx) => (await addFriends(ctx, 1)).map((f) => f.name).join(', ') },
       {
-        title: { en: 'a friend adds a film page', tr: 'bir arkadaş film sayfası ekler' },
+        title: { en: 'the friend adds a film page', tr: 'arkadaş bir film sayfası ekler' },
         run: async (ctx) => {
           ctx.inRoom()[0]!.send({ t: 'load', media: { kind: 'page', url: `https://example.com/film-${stamp()}` } });
           await ctx.until(() => shown('#external'), { en: 'the film page card never showed', tr: 'film sayfası kartı hiç görünmedi' });
-          return (await hand(ctx)).shown ? say({ en: 'the hand remote shows', tr: 'el kumandası görünüyor' }) : say({ en: 'extension here: remote hidden (right)', tr: 'eklenti var: kumanda gizli (doğru)' });
         },
       },
       {
-        title: { en: 'both friends press ✅ Ready: 2 of 3', tr: 'iki arkadaş ✅ Hazırım\'a basar: 3 kişiden 2' },
+        title: { en: 'the card says one thing', tr: 'kart tek bir şey söyler' },
         run: async (ctx) => {
-          for (const f of ctx.inRoom().slice(0, 2)) f.send({ t: 'hand', op: 'ready' });
-          await untilHand(ctx, (h) => h.ready === 2, { en: 'the ready count never reached 2', tr: 'hazır sayısı 2\'ye hiç ulaşmadı' });
-        },
-      },
-      {
-        title: { en: 'I press ▶ Start together: 3-2-1, then playing', tr: 'ben ▶ Birlikte başlat\'a basarım: 3-2-1, sonra oynuyor' },
-        run: async (ctx) => {
-          await ctx.command('hand.start');
-          await untilHand(ctx, (h) => h.phase === 'countdown', { en: 'no countdown', tr: 'geri sayım yok' }, 3000);
-          await untilHand(ctx, (h) => h.phase === 'playing' && h.ready === 0, { en: 'the countdown never ended', tr: 'geri sayım hiç bitmedi' }, 8000);
-        },
-      },
-      {
-        title: { en: 'a friend pauses everyone at 1:02:15', tr: 'bir arkadaş herkesi 1:02:15\'te durdurur' },
-        run: async (ctx) => {
-          ctx.inRoom()[1]!.send({ t: 'hand', op: 'pause', at: '1:02:15' });
-          await untilHand(ctx, (h) => h.phase === 'paused' && h.pausedAt === '1:02:15', { en: 'the pause never showed', tr: 'durdurma hiç görünmedi' });
+          const card = await noext(ctx);
+          if (!card.shown) return say({ en: 'extension here: "Go to the film" card (right)', tr: 'eklenti var: "Filme git" kartı (doğru)' });
+          if (card.installable && (!card.button || card.open || card.text !== 'noext.text')) throw labFail({ en: 'the card should show 🧩 only', tr: 'kart yalnızca 🧩 göstermeli' });
+          if (!card.installable && (card.button || !card.open || card.text !== 'noext.cant')) throw labFail({ en: 'the card should show "Open the site" only', tr: 'kart yalnızca "Siteyi aç" göstermeli' });
+          return card.installable ? say({ en: '🧩 Get the extension', tr: '🧩 Eklentiyi kur' }) : say({ en: 'needs a computer + Open the site', tr: 'bilgisayar gerekir + Siteyi aç' });
         },
       },
     ],

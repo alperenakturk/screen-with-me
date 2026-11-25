@@ -1,0 +1,2 @@
+- A film page on another site, without the extension, now shows one clear card: the site, one line and 🧩 Get the extension. On a phone, Firefox or Safari, where the extension can't be installed, the card says it needs a computer and offers a small "Open the site" link.
+- "Watch in a window" (starting a film page together by hand) is gone: the link dialog now offers 🧩 Get the extension, Add it anyway and Cancel, and the server no longer keeps "ready" ticks for film pages.

@@ -1610,8 +1610,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   else mute / unmute via 🎙) and a line naming the key; the push-to-talk key works while it is in front, and its blur
   ends talking. The room window's own blur ends talking unless the focus went to the talk window (checked 60 ms
   later). It closes from the same button or when I leave voice. Needs a click, no permission, no extension, nothing
-  over the YouTube player. NX2's floating film remote is a separate window of the same kind (one per page: opening one
-  closes the other). Harness `voice/run.mjs` (opens it, B in it talks, closes).
+  over the YouTube player. Harness `voice/run.mjs` (opens it, B in it talks, closes).
   **Focus after a click in the YouTube player (VC1, with R26):** R26 takes the keyboard focus back from the player's
   frame after a click there; doing it at once ended a drag on YouTube's own volume slider. `fullscreen.ts`
   `focusBackFrom` now watches the player's volume / mute: unchanged after 400 ms → focus back (Enter etc. work again);
@@ -3333,48 +3332,28 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `film.rate` (start it anywhere, host only) / `film.rate.state`; unit `film-rate.test.ts`; e2e
   `scripts/e2e/film-rate.mjs`; harness `scripts/harness/film-rate/run.cjs` (CI `site`); the embed harness clicks ⭐ on
   the film page; shots `rate-ask`, `rate-results`.
-- **Watch in a window (card NX2, 22 Nov 2026; owner's pick A; `packages/shared/src/hand-sync.ts`, site
-  `ui/hand-sync.ts`, a lazy chunk with its own `TEXT`):** a film page (`media.kind === 'page'`) for people without the
-  extension (Firefox / Safari / phones too). A page can't read or control another site's video, so sync is by hand.
-  Extension users see no change (`#external-ext`, the overlay). **Adding:** `#ext-dialog` offers 🧩 Get the extension
-  and **🪟 Watch in a window** (`#ext-window`, was "Add anyway"): it adds the item and, in the same click (pop-up
-  rules), opens the film window when it plays now (`pendingUrl`; the chunk is preloaded when the dialog opens). **Slow
-  network (card HW1):** a click that beats the chunk opens the blank window in the click (`ui/film-window.ts`
-  `openBlankFilmWindow`, the window's name and shape, outside the chunk) and, once the chunk arrives,
-  `openFilmWindow(url, pre)` cuts its opener and sends it to the film (a chunk that fails closes it); no lost click.
-  Test Lab `hand.window` (`chunk` loaded, `waits`: a click is waiting).
-  **Film window** (`openFilmWindow`): `window.open('', 'seatlit-film-<hash of the url>', 'popup,width=⅔ availWidth,
-  height=availHeight,left,top')` (phones: a tab), then, when it's our blank window, `opener = null` (the film site
-  can't navigate the room tab) and `location = url`; only http(s). Once the opener is cut the room may neither navigate
-  nor close that window, nor find it by name again (Chrome refuses: measured), so the handle serves only `closed`
-  (a 1 s poll flips "Show the film window" back to "Open the film") and `focus`, and only for the film page it was
-  opened for; another film page opens a window of its own (security review 5, R5-7). After a reload of the room tab
-  "Open the film" opens a new window too. **The remote** (`#hand` in `#external-noext`, built by the chunk): status line, "Ready: n of m · names", ✅ I'm ready
-  / ↩ Not ready yet, ▶ Start together, "We're at" (`1:02:15`) + ⏸ Pause everyone, 📌 Floating remote, the accuracy
-  note; the install steps fold into a `<details>` (`hand.extMore`). Phones hide everything but the buttons and status
-  (`html.phone` rules in `room.css`; tablets drop the accuracy note, short screens the intro too). **Server:** `{t:'hand', op: 'ready'|'unready'|'start'|'pause', at?}` (protocol
-  copies known ops; `at` only for pause and only through `cleanHandAt`: `m:ss` / `h:mm:ss`). Only while a film page
-  is on; start / pause are the host's in a locked room (`hostOnly`, `not_host`); `commandLimit`. `applyHand` (pure,
-  unit tested): ready ticks per browser key (ticks of people no longer here drop on each press, at most `HAND_READY_MAX` 100; R5-3); start = `startAt` now + `HAND_LEAD_MS` (3.5 s), once at a time, clears
-  ticks and pause; pause = `{by, at?, ts}`, clears start and ticks; a new item starts fresh. Stored as `hand` (keys
-  never leave), broadcast as `{t:'hand', hand: HandSync | null}` with ready as the member ids of people here
-  (`publicHand`), re-broadcast on every join (a reconnect keeps its tick), deleted when another item comes on
-  (`publicHand()` notices; privacy.html "Watch in a window"). **Client:** phases `idle / countdown / playing / paused`
-  (`handPhase`, server time); a new `startAt` runs the room's 3-2-1 (`runCountdown`, shared with the video countdown),
-  a `tick` sound per number and `filmTime` on "Together!", the tab title counts, phones vibrate; a pause plays
-  `homeCall` and writes a grey activity line. QAS-11 (25 Nov sweep): my own ▶ Start / ⏸️ Pause read "You started it
-  together" / "You paused everyone…" (`playingMe`, `pausedMe`, `pausedAtMe`, `logStartMe`: a press of mine and the next
-  start / pause under my name within `PRESS_MS` (15 s) are mine, kept by `startAt` / pause `ts`); idle and ready says
-  "You're ready…" (`idleReady`) and the ready list says "You" for me; a film page never shows room.ts' "Loading the video…" (`watchLoading` skips
-  `media.kind === 'page'`; on a phone the pill covered "Show the film window"). **Floating remote:** 📌 opens a Document Picture-in-Picture window of the chunk's own (300 × 200, same API as
-  the PTT1 talk window; a page has one, so it replaces the talk window if that is open): status, the big countdown
-  number, Ready / Start / Pause. Hidden where `documentPictureInPicture` is missing (Firefox, Safari, phones, the
-  overlay iframe). The room page's budget kept it out of `talk-window.ts`. **Tests:**
-  `hand-sync.test.ts`, e2e `hand.mjs` (3 people, ids not keys, one countdown, typed time, lock, reconnect, late
-  joiner, new item), harness `hand/run.cjs` (dialog → window with `opener` null, 3 of 3, 3-2-1, pause, fit at 1366 /
-  1920 / phone, the floating remote, HW1: a click before the chunk on a slow network still opens the window, QAS-11: no
-  loading pill and "Show the film window" on top at 1366 and phone, "You…" for the presser), Test Lab `hand.state` / `hand.ready` / `hand.start` / `hand.pause` and 🧪
-  scenario `handSync` ("Hand-sync room": two fake friends, a film page, ready, start, pause).
+- **Film page without the extension (card NX5, 26 Nov 2026, owner's decision; replaces NX2 "Watch in a window" and
+  its HW1 / QAS-11 follow-ups, all removed):** a film page (`media.kind === 'page'`) for someone without the extension.
+  A page can't read or control another site's video, so there is no hand sync any more: the card says one thing.
+  Extension users see no change (`#external-ext`, the overlay). **Adding:** `#ext-dialog` ("This link is a web page")
+  offers 🧩 Get the extension (`/extension.html`, new tab), **Add it anyway** (`#ext-add`, `extDialog.add`: adds the
+  item; the frame then shows the card) and Cancel. **The card** (`#external-noext` in `#external`, `showExternal` in
+  `room.ts`; `#external` gets `.noext`): the "This video is on another site" label hides; the site shows once as
+  `🌐 <host>` (`#external-host`; no third-party favicon: it would need a new `img-src` host and would tell a favicon
+  service or the film site who is in the room before anyone chose to go there); the page's title (`#external-title`)
+  shows only when it is a real title (not the address or the host; a late `title` message redraws the card); one line
+  and ONE button. `device.ts` `canInstallExtension()` (a computer, not iOS / Android / a phone / a touch-only device,
+  a Chromium browser, not Firefox): yes → `noext.text` "This video plays on its own site. Get the Seatlit extension to
+  watch it together in sync." + `#external-get` "🧩 Get the extension"; no → `noext.cant` "This site needs the Seatlit
+  extension on a computer (Chrome, Edge or Brave)." with no button and a small `#external-open` "Open the site" link
+  (`target=_blank`, `noopener noreferrer`, http(s) only; no sync claim). **Server:** a `{t:'hand'}` from a tab still
+  open from before is dropped (the protocol keeps the message, no `PROTOCOL_VERSION` bump; `packages/shared/src/
+  hand-sync.ts` stays for its validation), nothing is stored; a room's old `hand` storage key is deleted when the
+  object loads (privacy.html "Changes", 26 Nov 2026). **Tests:** harness `noext/run.cjs` (CI `site`: the dialog has no
+  🪟, Chrome 1366 EN + 1920 TR: one line + one button, a phone and Firefox: "needs a computer" + Open the site, fit and
+  ≥ 24 px targets, 1024×600, the Test Lab hook agrees), `help/run.cjs` (the card fits at 1366 and 1024×640 in EN and
+  TR), Test Lab `film.noext` (shown, installable, text key, button, link, host) and 🧪 scenario `filmNoext`; shots
+  `film-dialog`, `film-noext`.
 - **Simpler room (0.9.93.13, card 6, owner's picks C + D):** `ui/room-more.ts` `roomMoreItems` = the room's "⋯ More"
   list (games (phones), film time (host), save, recap, shortcuts (computer), sync test (dimmed while something plays),
   rules; R9, 0.9.97.16: nothing else, Help · Feedback · Privacy are one small line at the foot of the profile menu,
@@ -3914,8 +3893,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `draw-layout` and `game-proportions` measure once the layout holds still (three equal looks), and the Quiz going
     there is pinned to typed closest-guess questions (`quiz.guess`) and measured during a question; the offline-chunk
     check waits for the reload's `load` and the room's welcome before pressing "?"; `snack-bar-3` waits for the rows and
-    prints how its count was made when it fails; `hand` clicks "🪟 Watch in a window" once the lazily loaded hand-sync chunk is
-    there (since HW1 a click before it opens the window too; the harness checks that path separately). `cam-laptop`'s rejoin failure (Sam's voice link stays `new/new` after a
+    prints how its count was made when it fails. `cam-laptop`'s rejoin failure (Sam's voice link stays `new/new` after a
     quick leave → rejoin) is a product race in the voice code, not a wait: a voice follow-up card.
   - *A seek-safe test video (card CI6, 23 Nov 2026).* `scripts/ci-test-video.sh` makes the shared :5300/video.webm with
     a keyframe every second (`-g 24`) and serves it with `scripts/harness/video-server.mjs`, which answers byte ranges.
