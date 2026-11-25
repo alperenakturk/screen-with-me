@@ -126,7 +126,7 @@
           `<div class="ring" style="left: 84px; top: 619px; width: 272px; height: 38px"></div>`;
       } else if (shot === '3') {
         app.innerHTML =
-          headline('Nobody gets left behind', 'The room waits for anyone still buffering, and everyone shares the same speed.') +
+          headline('Nobody gets left behind', 'The room waits for anyone whose video is still loading, and everyone watches at the same speed.') +
           bigWindow('wait=1&rate=1.25&tab=people');
       } else if (shot === '4') {
         app.innerHTML =
@@ -134,11 +134,11 @@
           bigWindow('theme=sinema&dialog=theme');
       } else if (shot === '5') {
         app.innerHTML =
-          headline('Private by design', 'No account, no ads, no tracking. It only works in the tab you joined a room with.') +
+          headline('Private by design', 'No account, no tracking, and we show no ads. It does nothing outside the tab you joined a room with.') +
           `<div class="points">
             <div class="point"><em>🙈</em><div><b>No account</b><span>Pick a name and an avatar, that's it. Nothing to sign up for.</span></div></div>
-            <div class="point"><em>🚫</em><div><b>No ads, no trackers</b><span>No third-party analytics. Free.</span></div></div>
-            <div class="point"><em>🎯</em><div><b>Only in the room's tab</b><span>Dormant on every other page and tab.</span></div></div>
+            <div class="point"><em>🚫</em><div><b>We show no ads</b><span>No trackers, no third-party analytics. Free.</span></div></div>
+            <div class="point"><em>🎯</em><div><b>Only in the room's tab</b><span>Does nothing on any other page or tab.</span></div></div>
             <div class="point"><em>🔒</em><div><b>Videos stay on your side</b><span>Each person plays the video in their own browser; our server only relays sync messages and chat.</span></div></div>
           </div>` +
           windowFrame({ x: 490, y: 150, w: 760, h: 650, url: FILM_URL, room: 'reacts=1', vw: 1250, ext: true }) +
