@@ -698,6 +698,11 @@ export const tr: Record<I18nKey, string> = {
   'sources.tiktokHint': 'TikTok’ta bir videonun linkini kopyala ve geri gel',
   'sources.paste': 'Yapıştır ve oynat',
   'sources.pasteManual': 'Videonun linkini buraya yapıştır (basılı tut, sonra Yapıştır).',
+  'srcpick.button': '{source} aranıyor. Nerede aranacağını değiştir',
+  'srcpick.menu': 'Şurada ara',
+  'srcpick.web': 'Web',
+  'srcpick.foot': 'Herhangi bir siteden link yapıştırmak da olur',
+  'srcpick.off': 'henüz yok',
   externalTitle: 'Bu video başka bir sitede',
   externalHasExt:
     'Film kendi sitesinde açılır; eklenti odayı (sohbet, emojiler, kontroller) videonun etrafına getirir.',

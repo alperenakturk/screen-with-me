@@ -1208,8 +1208,108 @@ html:not(.shell) .shell-only {
   gap: 8px;
 }
 
-.media-form input {
+.media-form .media-field {
   flex: 1;
+}
+
+/* Card SRCPICK: the box holds the compact source picker ("▶ YouTube ▾") at its left edge; the text starts after it
+   (source-pick.ts sets the padding from the button's width). */
+.media-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.media-field input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.src-pick {
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 4px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.src-pick:hover {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+.src-pick-caret {
+  color: var(--muted);
+  font-size: 11px;
+}
+.src-pick-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 40;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+}
+.src-pick-pop[hidden] {
+  display: none;
+}
+.src-pick-menu {
+  display: grid;
+  gap: 2px;
+}
+.src-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+.src-pick-item:hover,
+.src-pick-item:focus-visible {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.src-pick-item[aria-checked='true'] {
+  font-weight: 600;
+}
+.src-pick-item[aria-checked='true']::after {
+  content: '✓';
+  margin-inline-start: auto;
+  color: var(--accent-hover);
+}
+.src-pick-off {
+  color: var(--muted);
+  font-size: 12px;
+}
+.src-pick-off:empty {
+  display: none;
+}
+.src-pick-foot {
+  margin: 6px 4px 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
 }
 
 /* ---- Sahne: başlık + oynatıcı + araç çubuğu (tam ekranda birlikte büyür) ---- */
@@ -2024,7 +2124,7 @@ html.phone .external.noext .external-box {
     flex-wrap: wrap;
   }
 
-  .media-form input {
+  .media-form .media-field {
     flex-basis: 100%;
   }
 
@@ -2447,7 +2547,7 @@ html.phone .external.noext .external-box {
     flex-wrap: wrap;
   }
 
-  .media-form input {
+  .media-form .media-field {
     flex: 1 1 100%;
   }
 
@@ -10945,10 +11045,15 @@ html.ph-room:not([data-ph-tab='room']) .room :is(.together-strip, .ph-cams:not(.
   position: static;
 }
 
-.ph-panel #media-form input {
+.ph-panel #media-form .media-field {
   flex: 1 1 100%;
   min-width: 0;
+}
+.ph-panel #media-form input {
   height: 44px;
+}
+.ph-panel #media-form .src-pick {
+  font-size: 14px;
 }
 
 .ph-panel #media-form > .btn {

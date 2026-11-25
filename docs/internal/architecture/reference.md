@@ -582,6 +582,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   optional `poster`, only `https://*.mzstatic.com`, `POSTER` in `protocol.ts`; the html5 player shows it) and the CSP
   `img-src *.mzstatic.com`, so an episode already in a saved queue or history still plays with its art; no protocol
   change. Privacy policy "Podcast episodes" + a dated change line in both languages; help page; README.
+- **Search box source picker (card SRCPICK, 26 Nov 2026, `ui/source-pick.ts`, built by `sources.ts`):** inside the
+  room's search box, at its left edge, `#src-pick` "▶ YouTube ▾" (icon + short name + ▾; `#media-input` sits in a
+  `.media-field` wrapper, the button is absolute in it and a `ResizeObserver` sets the input's `padding-inline-start`
+  from the button's width, so typed text starts after it in every language). A menu button (`aria-haspopup=menu`,
+  `aria-expanded`, label "Searching {source}. Change where to search"): `.src-pick-pop` holds `#src-pick-menu`
+  (`role=menu`, four `role=menuitemradio` rows with `aria-checked` and a ✓: ▶ YouTube, 🎞️ Vimeo (+ "not available yet"
+  when `/api/vimeo/status` says off), 📻 Radio, 🌐 Web; no podcasts) and, outside the menu's items, the footer
+  "Pasting a link from any site also works". Keys: Enter / Space / ↓ open on the current source, ↑ on the last; ↑ ↓
+  Home End move; Enter / Space pick (focus back in the box); Esc closes (focus on the button); Tab or a click outside
+  closes. The pick is `sources.ts` `choose`, the same one ⠿'s big tiles make: for this page only, never stored (card
+  SET1), a reload is on YouTube. Styles in `room.css` (`.media-field`, `.src-pick*`; the box's flex rules moved from
+  `.media-form input` to `.media-form .media-field`, also in `tablet.css` and the phone's `.ph-panel` rules). Texts
+  `srcpick.*` (EN + TR). Test Lab `search.source` (state; an argument picks a source). Harness `srcpick/run.cjs` (CI
+  `site`: laptop keyboard only, Vimeo picked → Vimeo's stubbed results, Esc, reload → YouTube; iPhone 13 in Turkish:
+  inside the box, the list on screen, a tap picks Radio). Shots `search-source`.
 - **⠿ Sources picker (card SRC1, 0.9.97.136; card SRC2 "What are we watching?", 17 Nov 2026):** a ⠿ button after the
   link box (`#media-sources`, computer room and the phone's 🔍 Search tab, since `#media-form` moves there) and the
   empty room's "🔍 Search a video" (`#empty-sources` in step 2 on a computer, `#empty-search` on a phone after the

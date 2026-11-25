@@ -173,7 +173,7 @@ html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .media-form {
   flex-wrap: nowrap;
 }
 
-html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .media-form input {
+html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .media-form .media-field {
   flex: 1 1 auto;
   min-width: 0;
 }

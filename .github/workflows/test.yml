@@ -416,6 +416,9 @@ jobs:
       # answers are stubbed in the browser, and without the secret the real route says "not available yet".
       - name: Sources picker
         run: node scripts/harness/sources/run.cjs http://localhost:8787
+      # Card SRCPICK: the compact source picker inside the search box (keyboard on a laptop, a tap on a phone, reload → YouTube).
+      - name: Search box source picker
+        run: node scripts/harness/srcpick/run.cjs http://localhost:8787
 
       # Card SH2: the room's feeds from the Queue (start, pause from a friend, steer, stop; YouTube faked).
       - name: Feeds from the Queue

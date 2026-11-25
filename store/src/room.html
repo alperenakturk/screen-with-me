@@ -164,7 +164,7 @@
               // The film page has no link box (and no queue tab): the next film is picked back in the room.
               view === 'external'
                 ? `<form class="media-form">
-              <input placeholder="Search YouTube or paste a link" value="https://example.com/videos/sunset-hills-part-3" />
+              <div class="media-field"><button type="button" class="src-pick" style="position:absolute"><span aria-hidden="true">▶</span><span>YouTube</span><span class="src-pick-caret">▾</span></button><input placeholder="Search YouTube or paste a link" value="https://example.com/videos/sunset-hills-part-3" style="padding-inline-start:104px" /></div>
               <button type="button" class="btn media-search" title="Search">${'<svg viewBox="0 0 24 24" class="ico" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.3" y1="15.3" x2="20.5" y2="20.5"/></svg>'}</button>
               <button class="btn primary">Add to queue</button>
               <button class="btn">Play now</button>

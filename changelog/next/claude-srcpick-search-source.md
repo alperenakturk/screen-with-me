@@ -1,0 +1,1 @@
+- The room's search box now shows where it searches, right at its left edge ("▶ YouTube ▾"). Open it to search Vimeo, radio stations or the web instead; pasting a link from any site works too. The pick lasts until you reload, then it's YouTube again. It works with the keyboard and screen readers.

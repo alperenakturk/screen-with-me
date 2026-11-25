@@ -9,6 +9,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'A missing chunk after an update', tr: 'Güncellemeden sonra eksik parça' },
     help: { en: 'Acts as if a chunk failed to load: the "Seatlit was updated" note shows, the room stays. Run again to read it.', tr: 'Bir parça yüklenemedi gibi davranır: "Seatlit güncellendi" notu çıkar, oda kalır. Tekrar çalıştırınca okur.' },
   },
+  'search.source': {
+    title: { en: 'Search box: source (youtube / vimeo / radio / web)', tr: 'Arama kutusu: kaynak (youtube / vimeo / radio / web)' },
+    help: { en: 'Writes what the search box searches now and whether its ▾ list is open. Type a source after it (e.g. vimeo) to pick it, as the ▾ list does; a reload goes back to YouTube.', tr: 'Arama kutusunun şu an neyi aradığını ve ▾ listesinin açık olup olmadığını yazar. Arkasına bir kaynak yaz (ör. vimeo), ▾ listesi gibi onu seçer; yenileyince YouTube\'a döner.' },
+  },
   'chat.fill': {
     title: { en: 'Chat: add 250 numbered messages (lab server)', tr: 'Sohbet: 250 numaralı mesaj ekle (test sunucusu)' },
     help: { en: 'The room keeps 250 "Lab message N" lines at once (only on a local lab server), to check that a long chat stays after a reload and pages back in on scroll-up.', tr: 'Oda bir seferde 250 "Lab message N" satırı saklar (yalnızca yerel test sunucusunda); uzun bir sohbetin yenilemeden sonra kaldığını ve yukarı kaydırınca geri geldiğini denemek için.', },

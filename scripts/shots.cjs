@@ -163,6 +163,15 @@ const SCREENS = {
       await p.waitForSelector('#sources-pop:not([hidden]) .sources-tile');
     },
   },
+  'search-source': {
+    what: 'Card SRCPICK: the compact source picker inside the search box opened: "▶ YouTube ▾" at the box\'s left edge, the list (▶ YouTube ✓, 🎞️ Vimeo, 📻 Radio, 🌐 Web) and the footer "Pasting a link from any site also works"; ⠿ (the big tiles) still beside the box',
+    room: true,
+    after: async (p) => {
+      await searchTab(p);
+      await p.click('#src-pick');
+      await p.waitForSelector('.src-pick-pop:not([hidden])');
+    },
+  },
   'sources-music': { what: '"What are we watching?" filtered by the Music chip (YouTube Music, Radio only)', room: true, after: async (p) => { await searchTab(p); await p.click('#media-sources'); await p.waitForSelector('#sources-pop:not([hidden]) .sources-tile'); await p.click('.srcp-chip[data-chip="music"]'); } },
   'search-results': {
     what: 'YouTube results under the link box while a video file plays: a tap on a row plays it, "＋ Queue" beside each row queues it (the second row was just queued)',
@@ -569,7 +578,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/recap-photo/, ['photo-ready', ...['premiere', 'lanterns', 'scrapbook'].flatMap((d) => [2, 4, 6, 10].map((n) => `photo-${d}-${n}`))]],
   [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary', 'recap-button']],
   [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-results']],
-  [/^apps\/web\/src\/ui\/(search|sources|result-row|vimeo-results|radio)/, ['sources', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
+  [/^apps\/web\/src\/ui\/(search|sources|source-pick|result-row|vimeo-results|radio)/, ['sources', 'search-source', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
   [/^apps\/web\/src\/ui\/settings|^apps\/web\/src\/ui\/room-more/, ['settings-me', 'settings-view', 'settings-room', 'settings-rules', 'settings-sound', 'settings-about']],
   [/^apps\/web\/src\/ui\/frame-owner/, ['frame-join', 'frame-game']],
   [/^apps\/web\/src\/games\/|^packages\/shared\/src\/games\//, ['games']],
