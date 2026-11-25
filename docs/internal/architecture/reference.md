@@ -1283,7 +1283,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the room has set itself up, so the Me tab can read the room). The video stays on top on every tab; the other tabs
   replace the strip, the chat and the input row. **Room:** the strip = the faces (a tap opens the People sheet with
   🔗 Invite) + `.ph-strip-tools` 📌 🔄 ⏭ (press `#pin-btn` / `#sync-all` / `#skip`; a disabled one shows its reason;
-  only while something plays), the chat with the room's activity shown by default on a phone (`opt:chatEvents`), then
+  only while something plays) + `.ph-voice-leave` "🚪 Leave voice" (QA-S7, 25 Nov sweep: presses `#voice-leave`; only
+  while `#voice-on` shows, CSS `:has`; before, leaving was only in my face's menu; harness `cam-phone` part 7), the
+  chat with the room's activity shown by default on a phone (`opt:chatEvents`), then
   one input row `#chat-invite` 🔗 · `#chat-input` · `#strip-voice` (🎙 📷, moved here) · `#chat-send` · `#chat-react`
   😀; while the box has text ➤ replaces 🎙 📷 (`:has(#chat-input:placeholder-shown)`, CSS only). 😀 opens the tray
   sheet, which gets a `.ph-tray-image` row "🖼 Send an image" (re-added by a MutationObserver when the tray redraws).
@@ -3261,7 +3263,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   sounds on, the print lands (`.rp-print`). Keepsake (`.rp-keep`): design chips redraw the same moment from the same
   bitmaps, ⬇ Save photo (`toBlob` PNG, `photoFileName` = `seatlit-<room-slug>-<date>[-take].png`), ↗ Share (touch,
   `navigator.canShare({ files })`), ↻ One more (hidden after take 3). Phone upright: the picker and the keepsake's
-  bar go under the video (`.rp-dock` after `.player-wrap`); buttons 44 px. Nothing is uploaded; bitmaps, the canvas
+  bar go under the video (`.rp-dock` after `.player-wrap`); buttons 44 px; while the dock shows, the faces strip hides
+  (QA-G4, 25 Nov sweep: on a 360 px phone it pushed the message box under the tab bar; `recap/photo.cjs` checks it
+  at Galaxy S5 size). Nothing is uploaded; bitmaps, the canvas
   and the blob live in memory and go with the scene. Test Lab `recap.photo` (local preview with made-up people and
   test-pattern `captureStream` cameras: count 2–15, a design, `avatars`, `now`, `out`, `close`; `room` = the running
   show's photo now, lab server) and `recap.photoState` (phase, take, design, my pose, names, camera / avatar per

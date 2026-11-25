@@ -210,6 +210,17 @@ const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name
   check(!!(await until(async () => (await moving(alex.page, remoteOnAlex, 600)) > 2, 8000)), "CAM9e: the computer sees the phone's camera moving again");
   check(sam.sent.filter((x) => /"cam":false/.test(x.data)).length === offBefore9e, 'CAM9e: the camera never turned off for the others while it came back');
 
+  // ---- 7. QA-S7 (25 Nov sweep): in voice the phone's faces strip shows "🚪 Leave voice", which leaves voice ----
+  const leave = await sam.page.evaluate(() => {
+    const b = document.querySelector('.ph-voice-leave');
+    const r = b?.getBoundingClientRect();
+    return !!b && !!r && r.width > 0 && r.height >= 44 && r.right <= innerWidth + 1 && /Leave voice/.test(b.textContent || '');
+  });
+  check(leave, 'QA-S7: phone in voice: "🚪 Leave voice" shows in the faces strip, whole, 44 px tall');
+  await sam.page.click('.ph-voice-leave');
+  const left = await until(() => sam.page.evaluate(() => document.getElementById('voice-on').hidden && !(document.querySelector('.ph-voice-leave')?.getBoundingClientRect().width)), 5000);
+  check(!!left, 'QA-S7: pressing it leaves voice and the button goes');
+
   check(alex.errors.length === 0 && sam.errors.length === 0, 'no page errors', [...alex.errors, ...sam.errors]);
   await browser.close();
   console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ Cameras on phones work');
