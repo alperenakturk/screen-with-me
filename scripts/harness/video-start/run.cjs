@@ -16,6 +16,8 @@ const check = (ok, label, extra = '') => {
 };
 const REAL = { readyMs: 900, bufferMs: 1200, aheadS: 20 };
 
+const timing = async (page) => JSON.parse(((await page.evaluate(async () => (await window.__swmLab.run('video.startTiming')).text)) || '{}').replace(/^[^{]*/, ''));
+
 async function person(browser, room, name, delays) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   await fakeYouTube(ctx, { duration: 120, ...delays });
@@ -32,10 +34,18 @@ async function person(browser, room, name, delays) {
   await page.click('#name-form button.primary');
   await page.waitForSelector('.room');
   await page.waitForFunction(() => !!window.__swmLab, null, { timeout: 10000 });
+  // CI10: the timeline lives in a lazy chunk the room fetches as it opens; a video that arrives before it is there
+  // has no timeline at all (`{"note":…}` only, "none ms"; 6 of 7 failures on 23–25 Nov, Alex's or Sam's tab). Wait for
+  // the chunk (its report has `last`) before anyone sends the link.
+  // (A poll, not waitForFunction: it does not await an async predicate, and a Promise is truthy.)
+  const end = Date.now() + 10000;
+  while (!('last' in (await timing(page)))) {
+    if (Date.now() > end) throw new Error(`${name}: the start-timing chunk never loaded`);
+    await page.waitForTimeout(100);
+  }
   return { ctx, page };
 }
 
-const timing = async (page) => JSON.parse(((await page.evaluate(async () => (await window.__swmLab.run('video.startTiming')).text)) || '{}').replace(/^[^{]*/, ''));
 
 /** The first frame's timeline; `note` = the first "Loading the video…" seen in the notes (never over the player). */
 async function firstFrame(page, ms = 15000) {
@@ -59,6 +69,16 @@ async function firstFrame(page, ms = 15000) {
   return { ...(await timing(page)).now, note };
 }
 
+/** CI10: what a tab looks like when its first frame is late or missing. */
+const diagnose = (page) => page.evaluate(async () => {
+  const lab = (id) => window.__swmLab.run(id).then((r) => r.text).catch((e) => `error: ${e}`);
+  return {
+    timeline: await lab('video.startTiming'),
+    frames: [...document.querySelectorAll('#player iframe')].map((f) => f.src.replace(/\?.*/, '')),
+    loading: document.getElementById('now-loading')?.hidden === false ? document.getElementById('now-loading').textContent : null,
+  };
+}).catch((e) => `page gone: ${e}`);
+
 async function round(browser, label, delays, people, limitMs, waitMs = 15000, after = null) {
   const room = `vs${Math.random().toString(36).slice(2, 8)}`;
   const tabs = [];
@@ -79,6 +99,9 @@ async function round(browser, label, delays, people, limitMs, waitMs = 15000, af
     results.push(t);
     const frame = t?.marks?.frame;
     console.log(`     ${label} ${i === 0 ? 'Alex' : 'Sam'}: ${JSON.stringify(t)}`);
+    // CI10: a missing frame says why: the raw timeline (a timeline that never began, or one stuck at a step) and what
+    // the page's player is doing.
+    if (frame === undefined || frame > limitMs) console.log(`     why: ${JSON.stringify(await diagnose(tab.page))}`);
     check(frame !== undefined && frame <= limitMs, `${label}, ${i === 0 ? 'Alex' : 'Sam'}: first frame within ${limitMs} ms`, `${frame ?? 'none'} ms`);
   }
   // Two people still play together once both have started.
