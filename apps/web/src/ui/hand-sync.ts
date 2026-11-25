@@ -105,6 +105,12 @@ const TEXT = {
       "▶ {name} started it together. Someone behind? ⏸️ Pause everyone, then Ready → Start.",
     paused: "⏸️ {name} paused everyone: pause yours too.",
     pausedAt: "⏸️ {name} paused everyone at {at}: pause yours and go to {at}.",
+    idleReady: "You're ready. When everyone is, press ▶ Start together.",
+    playingMe:
+      "▶ You started it together. Someone behind? ⏸️ Pause everyone, then Ready → Start.",
+    pausedMe: "⏸️ You paused everyone: pause your film too.",
+    pausedAtMe: "⏸️ You paused everyone at {at}: pause your film and go to {at}.",
+    logStartMe: "You started the film together",
     pip: "📌 Floating remote",
     pipHelp: "A small remote that stays on top of the film window",
     pipTitle: "Film remote",
@@ -132,6 +138,13 @@ const TEXT = {
     paused: "⏸️ {name} herkesi durdurdu: sen de durdur.",
     pausedAt:
       "⏸️ {name} herkesi durdurdu ({at}): sen de durdur ve {at} anına git.",
+    idleReady: "Hazırsın. Herkes hazır olunca ▶ Birlikte başlat'a bas.",
+    playingMe:
+      "▶ Birlikte sen başlattın. Biri geride mi? ⏸️ Herkesi durdur, sonra Hazırım → Başlat.",
+    pausedMe: "⏸️ Herkesi sen durdurdun: kendi filmini de durdur.",
+    pausedAtMe:
+      "⏸️ Herkesi {at} anında sen durdurdun: kendi filmini de durdur ve {at} anına git.",
+    logStartMe: "Filmi birlikte sen başlattın",
     pip: "📌 Yüzen kumanda",
     pipHelp: "Film penceresinin üstünde duran küçük bir kumanda",
     pipTitle: "Film kumandası",
@@ -245,6 +258,30 @@ export function createHandRemote(
   let tick: ReturnType<typeof setInterval> | null = null;
   let closedTimer: ReturnType<typeof setInterval> | null = null;
   const titleBefore = { text: "", flashing: false };
+  // QAS-11 (QA-S13): my own ▶ Start / ⏸️ Pause say "You" (the room only sends the presser's name). A press of mine and
+  // the next start / pause under my name within PRESS_MS are mine; kept by their start time / pause stamp.
+  const PRESS_MS = 15000;
+  const pressed: { start?: number; pause?: number } = {};
+  let startMine: number | null = null;
+  let pauseMine: number | null = null;
+  const send = (op: HandOp, at?: string) => {
+    if (op === "start" || op === "pause") pressed[op] = Date.now();
+    hooks.send(op, at);
+  };
+  const myName = () => {
+    const me = hooks.myId();
+    return hooks.people().find((p) => p.id === me)?.name ?? null;
+  };
+  const byMe = (name: string | undefined, op: "start" | "pause") =>
+    !!name && name === myName() && Date.now() - (pressed[op] ?? 0) < PRESS_MS;
+  const pausedText = (p: NonNullable<HandSync["pause"]>) =>
+    p.ts === pauseMine
+      ? p.at
+        ? tx("pausedAtMe", { at: p.at })
+        : tx("pausedMe")
+      : p.at
+        ? tx("pausedAt", { name: p.by, at: p.at })
+        : tx("paused", { name: p.by });
 
   const url = () => (item?.media.kind === "page" ? item.media.url : null);
   const mine = () => (hand && item && hand.item === item.id ? hand : null);
@@ -266,16 +303,14 @@ export function createHandRemote(
   function statusText(): string {
     const h = mine();
     const phase = handPhase(h, hooks.now());
-    if (phase === "paused") {
-      const p = h!.pause!;
-      return p.at
-        ? tx("pausedAt", { name: p.by, at: p.at })
-        : tx("paused", { name: p.by });
-    }
+    if (phase === "paused") return pausedText(h!.pause!);
     if (phase === "countdown")
       return tx("countdown", { n: Math.max(1, Math.ceil(left() / 1000)) });
-    if (phase === "playing") return tx("playing", { name: h!.startBy ?? "" });
-    return tx("idle");
+    if (phase === "playing")
+      return h!.startAt === startMine
+        ? tx("playingMe")
+        : tx("playing", { name: h!.startBy ?? "" });
+    return tx(amReady() ? "idleReady" : "idle");
   }
 
   function render(): void {
@@ -343,12 +378,12 @@ export function createHandRemote(
     render();
   });
   readyBtn.addEventListener("click", () =>
-    hooks.send(amReady() ? "unready" : "ready"),
+    send(amReady() ? "unready" : "ready"),
   );
-  startBtn.addEventListener("click", () => hooks.send("start"));
+  startBtn.addEventListener("click", () => send("start"));
   pauseBtn.addEventListener("click", () => {
     const at = atInput.value.trim();
-    hooks.send("pause", at || undefined);
+    send("pause", at || undefined);
     atInput.value = "";
   });
   atInput.addEventListener("input", render);
@@ -406,7 +441,7 @@ export function createHandRemote(
     s.setAttribute("role", "status");
     const ready = make("", () => readyBtn.click());
     const start = make("", () => startBtn.click());
-    const pause = make("", () => hooks.send("pause"));
+    const pause = make("", () => send("pause"));
     const row = doc.createElement("div");
     row.className = "hand-row";
     row.append(ready, start, pause);
@@ -488,15 +523,18 @@ export function createHandRemote(
     const h = mine();
     if (h?.startAt !== undefined && h.startAt !== seenStart) {
       seenStart = h.startAt;
+      if (byMe(h.startBy, "start")) startMine = h.startAt;
       if (h.startAt - hooks.now() > 0) runCountdown();
       if (h.startAt - hooks.now() > -2000 && h.startBy) {
         const by = h.startBy;
-        hooks.log(() => tx("logStart", { name: by }));
+        const me = startMine === h.startAt;
+        hooks.log(() => (me ? tx("logStartMe") : tx("logStart", { name: by })));
       }
     }
     if (h?.pause && h.pause.ts !== seenPause) {
       const fresh = seenPause !== null || hooks.now() - h.pause.ts < 5000;
       seenPause = h.pause.ts;
+      if (byMe(h.pause.by, "pause")) pauseMine = h.pause.ts;
       if (fresh) {
         if (tick !== null) clearInterval(tick);
         tick = null;
@@ -504,11 +542,7 @@ export function createHandRemote(
         flashTitle(null);
         playSound("homeCall");
         const p = h.pause;
-        hooks.log(() =>
-          p.at
-            ? tx("pausedAt", { name: p.by, at: p.at })
-            : tx("paused", { name: p.by }),
-        );
+        hooks.log(() => pausedText(p));
       }
     }
     render();
@@ -541,19 +575,19 @@ export function createHandRemote(
         id: "hand.ready",
         tab: "screen",
         available: handHere,
-        run: () => hooks.send(amReady() ? "unready" : "ready"),
+        run: () => send(amReady() ? "unready" : "ready"),
       },
       {
         id: "hand.start",
         tab: "screen",
         available: handHere,
-        run: () => hooks.send("start"),
+        run: () => send("start"),
       },
       {
         id: "hand.pause",
         tab: "screen",
         available: handHere,
-        run: (arg) => hooks.send("pause", arg?.trim() || undefined),
+        run: (arg) => send("pause", arg?.trim() || undefined),
       },
     ],
   }));

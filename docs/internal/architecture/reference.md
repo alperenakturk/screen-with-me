@@ -3318,13 +3318,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`publicHand()` notices; privacy.html "Watch in a window"). **Client:** phases `idle / countdown / playing / paused`
   (`handPhase`, server time); a new `startAt` runs the room's 3-2-1 (`runCountdown`, shared with the video countdown),
   a `tick` sound per number and `filmTime` on "Together!", the tab title counts, phones vibrate; a pause plays
-  `homeCall` and writes a grey activity line. **Floating remote:** 📌 opens a Document Picture-in-Picture window of the chunk's own (300 × 200, same API as
+  `homeCall` and writes a grey activity line. QAS-11 (25 Nov sweep): my own ▶ Start / ⏸️ Pause read "You started it
+  together" / "You paused everyone…" (`playingMe`, `pausedMe`, `pausedAtMe`, `logStartMe`: a press of mine and the next
+  start / pause under my name within `PRESS_MS` (15 s) are mine, kept by `startAt` / pause `ts`); idle and ready says
+  "You're ready…" (`idleReady`); a film page never shows room.ts' "Loading the video…" (`watchLoading` skips
+  `media.kind === 'page'`; on a phone the pill covered "Show the film window"). **Floating remote:** 📌 opens a Document Picture-in-Picture window of the chunk's own (300 × 200, same API as
   the PTT1 talk window; a page has one, so it replaces the talk window if that is open): status, the big countdown
   number, Ready / Start / Pause. Hidden where `documentPictureInPicture` is missing (Firefox, Safari, phones, the
   overlay iframe). The room page's budget kept it out of `talk-window.ts`. **Tests:**
   `hand-sync.test.ts`, e2e `hand.mjs` (3 people, ids not keys, one countdown, typed time, lock, reconnect, late
   joiner, new item), harness `hand/run.cjs` (dialog → window with `opener` null, 3 of 3, 3-2-1, pause, fit at 1366 /
-  1920 / phone, the floating remote, HW1: a click before the chunk on a slow network still opens the window), Test Lab `hand.state` / `hand.ready` / `hand.start` / `hand.pause` and 🧪
+  1920 / phone, the floating remote, HW1: a click before the chunk on a slow network still opens the window, QAS-11: no
+  loading pill and "Show the film window" on top at 1366 and phone, "You…" for the presser), Test Lab `hand.state` / `hand.ready` / `hand.start` / `hand.pause` and 🧪
   scenario `handSync` ("Hand-sync room": two fake friends, a film page, ready, start, pause).
 - **Simpler room (0.9.93.13, card 6, owner's picks C + D):** `ui/room-more.ts` `roomMoreItems` = the room's "⋯ More"
   list (games (phones), film time (host), save, recap, shortcuts (computer), sync test (dimmed while something plays),
