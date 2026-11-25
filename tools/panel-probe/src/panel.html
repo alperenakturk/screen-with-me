@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Panel probe</title>
+<style>
+body{font:14px system-ui;background:#0e1220;color:#eef;margin:0;padding:10px}
+h1{font-size:16px;margin:0 0 4px}h2{font-size:14px;margin:14px 0 4px;color:#f5c542}
+.q{border-top:1px solid #2a3150;padding:6px 0}.q .t{margin-bottom:4px}
+.q button{font:13px system-ui;padding:4px 10px;border-radius:6px;border:1px solid #445;background:#1b2238;color:#eef;cursor:pointer;min-height:28px}
+.q button.on.y{background:#1f7a3a}.q button.on.n{background:#8a2a2a}
+.q input{width:100%;box-sizing:border-box;margin-top:4px;background:#151b2e;color:#eef;border:1px solid #334;border-radius:6px;padding:4px}
+.tool{font:13px system-ui;padding:6px 10px;margin:4px 4px 0 0;border-radius:6px;border:0;background:#f5c542;color:#111;cursor:pointer}
+#meter{height:12px;background:#222;border-radius:6px;overflow:hidden;margin-top:4px}#bar{height:100%;width:0;background:#3c3}
+small,.info{color:#9ab}
+#copy{width:100%;margin-top:12px;padding:10px;font-size:15px}
+</style></head><body>
+<h1>Seatlit side panel probe / Yan panel testi</h1>
+<div class="info" id="who"></div>
+<div class="info">Width now / Şu anki genişlik: <b id="w"></b> px · min <b id="wmin"></b> · max <b id="wmax"></b></div>
+<div class="info">Active tab / Etkin sekme: <b id="tab"></b></div>
+<button class="tool" id="openvideo">Open test video / Test videosunu aç</button>
+<div id="list"></div>
+<button class="tool" id="copy">Copy results / Sonuçları kopyala</button>
+<div class="info" id="copied"></div>
+<button class="tool" id="reset" style="background:#556;color:#fff">Clear answers / Cevapları sil</button>
+<script src="panel.js"></script>
+</body></html>
