@@ -16,21 +16,6 @@ const tr = {
   pickThis: '🎯 Bunu senkronla',
   pickCurrent: '✓ Şu an senkronlanan',
   pickLength: '{n} dk',
-  altShowRoom: '🏠 Odayı göster',
-  altCloseFilm: '✕ Filmi kapat',
-  altPlay: 'Oynat',
-  altPause: 'Duraklat',
-  altSearching: 'Film videosu aranıyor…',
-  altPick: '🎯 Videoyu seç',
-  altPickHint: 'Filmin videosundaki "🎯 Bunu senkronla" düğmesine bas.',
-  altPickCancel: 'Vazgeç',
-  altJoinVoice: 'Sese katıl',
-  altLeaveVoice: 'Sesten çık',
-  altMute: 'Mikrofonu kapat',
-  altUnmute: 'Mikrofonu aç',
-  altHoldToTalk: 'Konuşmak için basılı tut',
-  altDeafen: 'Sağırlaştır (kimseyi duyma)',
-  altUndeafen: 'Sesleri yeniden duy',
 };
 
 const en: typeof tr = {
@@ -46,21 +31,6 @@ const en: typeof tr = {
   pickThis: '🎯 Sync this one',
   pickCurrent: '✓ Currently synced',
   pickLength: '{n} min',
-  altShowRoom: '🏠 Show room',
-  altCloseFilm: '✕ Close film',
-  altPlay: 'Play',
-  altPause: 'Pause',
-  altSearching: 'Looking for the film’s video…',
-  altPick: '🎯 Pick the video',
-  altPickHint: 'Press "🎯 Sync this one" on the film’s video.',
-  altPickCancel: 'Cancel',
-  altJoinVoice: 'Join voice',
-  altLeaveVoice: 'Leave voice',
-  altMute: 'Mute',
-  altUnmute: 'Unmute',
-  altHoldToTalk: 'Hold to talk',
-  altDeafen: 'Deafen (hear no one)',
-  altUndeafen: 'Undeafen',
 };
 
 export type Key = keyof typeof tr;

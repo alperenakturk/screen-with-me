@@ -86,13 +86,12 @@ interface Shell {
   /** Where `target` landed (path compared, so the film site's own query / fragment changes keep it). */
   landed: string | null;
   /**
-   * Card ALT1 (Alt 1 / Alt 2 builds): the room's own tab on our site. `port` is then that tab's site bridge, not a
-   * shell.html; this shell's tab is the film's separate window / tab. `room` = the room's name for the film's bar.
+   * Card ALT1 (Alt 1 / Alt 2 builds): the room's own tab on our site (its site bridge is `bridges.get(roomTab)`);
+   * this shell's tab is the film's separate window / tab. Card ALT2: the film's window has today's overlay
+   * (`port` = its shell.html, as in the normal extension). `room` = the room's name.
    */
   roomTab: number | null;
   room: string;
-  /** Card ALT2: the film's last play state (the layer's ▶ / ❚❚); null until its video is found. */
-  altPaused: boolean | null;
 }
 
 /** Card EXT9-1: how long after we send a tab to an address its redirects still count as arriving there. */
@@ -129,7 +128,6 @@ function newShell(tabId: number, roomId: string, site: string): Shell {
     landed: null,
     roomTab: null,
     room: '',
-    altPaused: null,
   };
 }
 
@@ -209,7 +207,7 @@ function endShell(tabId: number): void {
   const ended = shells.get(tabId);
   if (!shells.delete(tabId)) return;
   // Card ALT1: the room tab hears that the film's window / tab is gone ("Open the film again").
-  if (ALT && ended) post(ended.port, { type: 'film', open: false });
+  if (ALT && ended?.roomTab != null) post(bridges.get(ended.roomTab), { type: 'film', open: false });
   // Sesli sohbet bu sekmedeyse biter (sitedeki odaya dönüldüyse site kendi sesini açar).
   toVoice({ type: 'end', tabId });
   // Film sayfasındaki çerçeveler uyusun (video aramayı, senkronu bıraksın, katman kalksın).
@@ -264,8 +262,6 @@ function pushVideo(shell: Shell): void {
 
 /** Yerleşimi tüm çerçevelere duyurur (üst çerçeve katmanı ve videoyu yerleştirir). */
 function pushLayout(shell: Shell, only?: number): void {
-  // Card ALT1: no overlay in the Alt builds, so no layout (the film page stays as it is).
-  if (ALT) return;
   for (const [frameId, frame] of frames.get(shell.tabId) ?? []) {
     if (only !== undefined && frameId !== only) continue;
     post(frame.port, { type: 'shell-layout', layout: shell.layout, active: frameId === shell.activeFrame, fromSite: shell.layout !== START });
@@ -303,34 +299,7 @@ async function handleFrame(tabId: number, frameId: number, port: chrome.runtime.
       if (shell.activeFrame === frameId && isRelayable(message.message)) reply(shell, { type: 'send', message: message.message });
       break;
     case 'status':
-      if (shell.activeFrame === frameId) {
-        reply(shell, { type: 'status', status: message.status });
-        if (ALT) {
-          shell.altPaused = message.status.paused === true;
-          post(frames.get(tabId)?.get(0)?.port, { type: 'alt-status', paused: shell.altPaused });
-        }
-      }
-      break;
-    case 'alt-home':
-      if (ALT && frameId === 0) void altShowRoom(shell);
-      break;
-    case 'alt-close':
-      if (ALT && frameId === 0) void chrome.tabs.remove(tabId).catch(() => {});
-      break;
-    case 'alt-toggle': {
-      // Card ALT2: the layer's ▶ / ❚❚: the film's engine plays / pauses it like the person did, the room follows.
-      if (!ALT || frameId !== 0) break;
-      const film = activePort(shell);
-      if (film) post(film, { type: 'control', control: { action: shell.altPaused === false ? 'pause' : 'play' } });
-      break;
-    }
-    case 'alt-pick':
-      // Card ALT2: the layer's 🎯 Pick the video: today's picker in every frame of the film's page.
-      if (ALT && frameId === 0) setPicking(shell, message.on === true);
-      break;
-    case 'alt-voice-cmd':
-      // Card ALT2: a voice button in the film window: the room tab's voice does it (one voice connection).
-      if (ALT && frameId === 0 && ALT_VOICE_COMMANDS.includes(message.cmd)) post(shell.port, { type: 'voice-cmd', cmd: message.cmd });
+      if (shell.activeFrame === frameId) reply(shell, { type: 'status', status: message.status });
       break;
     case 'key':
       // Odak film sayfasındayken basılan kısayollar (1–8 emoji, Enter mesaj, P pin) sitede işlensin.
@@ -361,7 +330,6 @@ async function handleFrame(tabId: number, frameId: number, port: chrome.runtime.
       shell.picking = false;
       for (const [id, other] of frames.get(tabId) ?? []) post(other.port, id === frameId ? { type: 'pick', on: false } : { type: 'unpick' });
       post(shell.port, { type: 'picked' });
-      if (ALT) post(frames.get(tabId)?.get(0)?.port, { type: 'alt-picking', on: false });
       break;
   }
 }
@@ -398,18 +366,6 @@ chrome.runtime.onConnect.addListener((port) => {
   void ready.then(() => {
     const shell = shells.get(tabId);
     if (!shell) return;
-    // Card ALT1: the film plays in its own window / tab, as the film site made it: no overlay, no fullscreen guard,
-    // only the small bar in the top frame.
-    if (ALT) {
-      if (frameId === 0) {
-        post(port, { type: 'alt-bar', room: shell.room, kind: ALT });
-        const voice = shell.roomTab !== null ? roomVoice.get(shell.roomTab) : undefined;
-        if (voice) post(port, { type: 'alt-voice', voice });
-        if (shell.picking) post(port, { type: 'alt-picking', on: true });
-        if (shell.altPaused !== null) post(port, { type: 'alt-status', paused: shell.altPaused });
-      }
-      return;
-    }
     guardFrame(tabId, frameId);
     // Üst çerçeve odanın katmanını açar; her çerçeve yerleşimi bilsin.
     if (frameId === 0) post(port, { type: 'shell-open', roomId: shell.roomId });
@@ -431,21 +387,18 @@ function guardFrame(tabId: number, frameId: number): void {
 
 // ---- Kabuk (shell.html) ----
 
-/** Picking the video on / off in every frame of the film's page (card ALT2: the layer hears it too). */
-function setPicking(shell: Shell, on: boolean): void {
-  shell.picking = on;
-  for (const frame of frames.get(shell.tabId)?.values() ?? []) post(frame.port, { type: 'pick', on });
-  if (ALT) post(frames.get(shell.tabId)?.get(0)?.port, { type: 'alt-picking', on });
-}
-
 async function handleShell(shell: Shell, port: chrome.runtime.Port, message: ShellPortMessage): Promise<void> {
   if (shell.port !== port) return;
   switch (message.type) {
-    case 'hello':
+    case 'hello': {
       shell.videoSent = null;
       pushVideo(shell);
       await pushPage(shell);
+      // Card ALT2: the overlay in the film window shows my voice as the room tab has it.
+      const voice = ALT && shell.roomTab !== null ? roomVoice.get(shell.roomTab) : undefined;
+      if (voice) post(port, { type: 'voice-state', voice });
       break;
+    }
     case 'embed': {
       const request = message.request;
       if (request.type === 'state') {
@@ -496,7 +449,16 @@ async function handleShell(shell: Shell, port: chrome.runtime.Port, message: She
       post(frames.get(shell.tabId)?.get(0)?.port, { type: 'shell-fullscreen', on: message.on });
       break;
     case 'pick':
-      setPicking(shell, message.on);
+      shell.picking = message.on;
+      for (const frame of frames.get(shell.tabId)?.values() ?? []) post(frame.port, { type: 'pick', on: message.on });
+      break;
+    case 'room-show':
+      // Card ALT2: the overlay's "🏠 Show room" (Alt builds): the room's own tab / window comes up, nothing changes.
+      if (ALT && shell.roomTab !== null) await focusTab(shell.roomTab);
+      break;
+    case 'voice-cmd':
+      // Card ALT2: a voice button in the film window's overlay: the room tab's one voice connection does it.
+      if (ALT && shell.roomTab !== null && ALT_VOICE_COMMANDS.includes(message.cmd)) post(bridges.get(shell.roomTab), { type: 'voice-cmd', cmd: message.cmd });
       break;
     case 'open-ok':
       shell.allowTabsUntil = Date.now() + 3000;
@@ -740,12 +702,6 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
     endShell(tabId);
     return;
   }
-  // Card ALT1: the film's own window / tab may go anywhere (the person sees it); the frames are just asked again.
-  if (ALT) {
-    if (info.url) void pushPage(shell);
-    if (info.status === 'complete') probe(tabId);
-    return;
-  }
   // Film sitesinden başka bir siteye gidildi. Oda görünümündeyken deliğe tıklamanın hemen ardındaysa bu bir reklam
   // yönlendirmesidir: katman kalkmaz, site "Bu sayfa seni başka siteye götürdü · Filme geri dön" der.
   // Değilse (adres çubuğu, bilerek gidilen link) katman kalkar.
@@ -804,7 +760,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 
 /** Room tab → its site bridge's port. */
 const bridges = new Map<number, chrome.runtime.Port>();
-/** Card ALT2: room tab → my voice there, as it last told (the film window's layer shows it, even opened later). */
+/** Card ALT2: room tab → my voice there, as it last told (the film window's overlay shows it, even one opened later). */
 const roomVoice = new Map<number, AltVoice>();
 
 function shellOfRoom(roomTab: number): Shell | undefined {
@@ -825,6 +781,7 @@ async function altGo(roomTab: number, roomId: string, url: string, room: string)
     old.activeFrame = null;
     old.activated = false;
     old.videoSent = null;
+    sendTo(old, url);
     await persist();
     // Already on that page (the room tab was reloaded and asked again): left as it is, not reloaded or brought up.
     const now = await chrome.tabs.get(old.tabId).catch(() => null);
@@ -852,11 +809,11 @@ async function altGo(roomTab: number, roomId: string, url: string, room: string)
   const shell = newShell(filmTab, roomId, siteOf(url));
   shell.roomTab = roomTab;
   shell.room = room;
-  shell.port = bridges.get(roomTab) ?? null;
+  sendTo(shell, url);
   shells.set(filmTab, shell);
   await persist();
   probe(filmTab);
-  post(shell.port, { type: 'film', open: true });
+  post(bridges.get(roomTab), { type: 'film', open: true });
   return true;
 }
 
@@ -903,20 +860,18 @@ chrome.runtime.onConnect.addListener((port) => {
     return;
   }
   bridges.set(roomTab, port);
-  let queue = ready.then(() => {
-    const shell = shellOfRoom(roomTab);
-    if (shell) shell.port = port;
-  });
+  let queue = ready;
   port.onMessage.addListener((message: ShellPortMessage) => {
     queue = queue
       .then(async () => {
         const shell = shellOfRoom(roomTab);
         if (message.type === 'alt-voice') {
-          // Card ALT2: my voice changed in the room tab: the film window's layer follows at once.
+          // Card ALT2: my voice changed in the room tab (kept for an overlay that connects later).
           const voice = cleanAltVoice(message.voice);
           if (!voice) return;
           roomVoice.set(roomTab, voice);
-          if (shell) post(frames.get(shell.tabId)?.get(0)?.port, { type: 'alt-voice', voice });
+          // Card ALT2: the film window's overlay shows it at once.
+          if (shell) post(shell.port, { type: 'voice-state', voice });
           return;
         }
         if (!shell) {
@@ -926,15 +881,14 @@ chrome.runtime.onConnect.addListener((port) => {
         if (message.type === 'room-show') return focusTab(roomTab);
         if (message.type === 'film-show') return focusTab(shell.tabId);
         if (message.type === 'film-close') return void (await chrome.tabs.remove(shell.tabId).catch(() => {}));
+        // Card ALT2: the film window's overlay plays the film (as in the normal extension); the room tab only hears
+        // whether that window is open.
         if (message.type === 'hello') post(port, { type: 'film', open: true });
-        if (message.type === 'hello' || message.type === 'embed') return handleShell(shell, port, message);
       })
       .catch(() => {});
   });
   port.onDisconnect.addListener(() => {
     if (bridges.get(roomTab) === port) bridges.delete(roomTab);
-    const shell = shellOfRoom(roomTab);
-    if (shell?.port === port) shell.port = null;
   });
 });
 

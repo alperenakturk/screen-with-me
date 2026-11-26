@@ -109,7 +109,7 @@ addEventListener('message', (event: MessageEvent) => {
       if (ALT) altSend({ type: data.type });
       break;
     case 'voice-state': {
-      // Card ALT2: my voice changed here: the film window's layer shows it.
+      // Card ALT2: my voice changed here: the film window's overlay shows it.
       const voice = ALT ? cleanAltVoice(data.voice) : null;
       if (voice) altSend({ type: 'alt-voice', voice });
       break;

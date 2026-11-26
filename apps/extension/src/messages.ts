@@ -57,14 +57,7 @@ export type FrameMessage =
   | { type: 'fullscreen-changed'; on: boolean }
   /** Seçim modunda kullanıcı bu çerçevedeki bir videoyu seçti ("🎯 Bunu senkronla"). */
   | { type: 'picked' }
-  | { type: 'send'; message: ClientMessage }
-  /** Card ALT1: the film page's small bar: "🏠 Show room" / "✕ Close film". */
-  | { type: 'alt-home' }
-  | { type: 'alt-close' }
-  /** Card ALT2, the film window's layer: ▶ / ❚❚, 🎯 Pick the video (on / off), a voice button. */
-  | { type: 'alt-toggle' }
-  | { type: 'alt-pick'; on: boolean }
-  | { type: 'alt-voice-cmd'; cmd: AltVoiceCommand };
+  | { type: 'send'; message: ClientMessage };
 
 /** Arka plan → çerçeve */
 export type BackgroundMessage =
@@ -90,15 +83,7 @@ export type BackgroundMessage =
   /** Elle video seçimi: videoların üstüne "Bunu senkronla" düğmeleri çizilsin / kalksın. */
   | { type: 'pick'; on: boolean }
   /** Başka bir çerçevedeki video seçildi: bu çerçevenin elle seçimi geçersiz. */
-  | { type: 'unpick' }
-  /** Card ALT1, top frame: show the small bar (the film plays in its own window / tab, the room is elsewhere). */
-  | { type: 'alt-bar'; room: string; kind: 'window' | 'tab' }
-  /** Card ALT1, top frame: the film's play state for the bar. */
-  | { type: 'alt-status'; paused: boolean }
-  /** Card ALT2, top frame: my voice as the room tab has it (the layer's voice buttons follow it). */
-  | { type: 'alt-voice'; voice: AltVoice }
-  /** Card ALT2, top frame: picking the video started / ended (the layer shows the pick strip). */
-  | { type: 'alt-picking'; on: boolean };
+  | { type: 'unpick' };
 
 /** Arka plan → sekmedeki tüm çerçeveler: "bu sekmede oda var, videonu bildir". */
 export const PROBE = 'swm-probe';
@@ -119,9 +104,12 @@ export type ShellPortMessage =
   /** Card ALT1 (from the room tab's bridge): show / close the film's window or tab. */
   | { type: 'film-show' }
   | { type: 'film-close' }
-  /** Card ALT2 (from the room tab's bridge): my voice now; bring the room tab up. */
+  /** Card ALT2 (from the room tab's bridge): my voice now. */
   | { type: 'alt-voice'; voice: AltVoice }
-  | { type: 'room-show' };
+  /** Card ALT2: bring the room's own tab up (bridge, or the film window's overlay: "🏠 Show room"). */
+  | { type: 'room-show' }
+  /** Card ALT2 (from the film window's overlay): a voice button, for the room tab's one voice connection. */
+  | { type: 'voice-cmd'; cmd: AltVoiceCommand };
 
 /** Arka plan → shell.html */
 export type ShellPortReply =
@@ -139,7 +127,9 @@ export type ShellPortReply =
   /** Card ALT1 (to the room tab's bridge): the film's window / tab is open or was closed. */
   | { type: 'film'; open: boolean }
   /** Card ALT2 (to the room tab's bridge): a voice button was pressed in the film window. */
-  | { type: 'voice-cmd'; cmd: AltVoiceCommand };
+  | { type: 'voice-cmd'; cmd: AltVoiceCommand }
+  /** Card ALT2 (to the film window's overlay): my voice as the room tab has it. */
+  | { type: 'voice-state'; voice: AltVoice };
 
 /** Ana site → arka plan (site-bridge üzerinden): "bu sekme film sayfasına gitsin, odanın katmanıyla". */
 export interface SiteGoMessage {

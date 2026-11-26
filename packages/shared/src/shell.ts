@@ -61,14 +61,16 @@ export type SiteToExt =
   /** Card ALT1 (Alt 1 / Alt 2 extensions only): bring the film's own window / tab to the front, or close it. */
   | { type: 'film-show' }
   | { type: 'film-close' }
-  /** Card ALT2: my voice as the room tab has it now, for the film window's layer (sent when it changes). */
+  /** Card ALT2: my voice as the room tab has it now, for the film window's overlay (sent when it changes). */
   | { type: 'voice-state'; voice: AltVoice }
-  /** Card ALT2: bring the room's own tab / window to the front (a join from the film window that needs a question). */
-  | { type: 'room-show' };
+  /** Card ALT2: bring the room's own tab / window to the front ("🏠 Show room"; a join that needs a question). */
+  | { type: 'room-show' }
+  /** Card ALT2 (the film window's overlay): a voice button, done by the room tab's one voice connection. */
+  | { type: 'voice-cmd'; cmd: AltVoiceCommand };
 
 /**
- * Card ALT2 (Alt 1 / Alt 2 only): the voice controls of the film window's layer. Voice is ONE connection, owned by the
- * room tab: the layer shows this state and sends commands back; it never opens a voice connection of its own.
+ * Card ALT2 (Alt 1 / Alt 2 only): my voice, for the overlay in the film's window. Voice is ONE connection, owned by the
+ * room tab: the overlay's voice card shows this state and sends commands back; it never opens voice of its own.
  */
 export interface AltVoice {
   /** The room has voice (the server offers it). */
@@ -124,8 +126,10 @@ export type ExtToSite =
   | { type: 'caps'; voice: boolean; cam?: boolean; version?: string; compat?: number; store?: boolean }
   /** Card ALT1 (Alt 1 / Alt 2 only): the film's separate window / tab is open (or was closed). */
   | { type: 'film'; open: boolean }
-  /** Card ALT2 (Alt 1 / Alt 2 only): a voice button was pressed in the film window's layer. */
+  /** Card ALT2 (Alt 1 / Alt 2 only): a voice button was pressed in the film window's overlay. */
   | { type: 'voice-cmd'; cmd: AltVoiceCommand }
+  /** Card ALT2 (to the film window's overlay): my voice as the room tab has it. */
+  | { type: 'voice-state'; voice: AltVoice }
   | { type: 'voice'; msg: VoiceDown };
 
 /**

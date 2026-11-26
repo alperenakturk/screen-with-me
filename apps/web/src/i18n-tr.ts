@@ -711,6 +711,7 @@ export const tr: Record<I18nKey, string> = {
   altFilmWindow: 'Film kendi penceresinde, bunun yanında oynuyor.',
   altFilmTab: 'Film kendi sekmesinde, bunun yanında oynuyor.',
   altShowFilm: '🎬 Filmi göster',
+  altShowRoom: 'Odayı göster',
   altCloseFilm: '✕ Filmi kapat',
   altOpenAgain: '🎬 Filmi yeniden aç',
   strayTitle: 'Film sayfası seni başka bir siteye götürdü (büyük ihtimalle reklam). Oda burada, seni bekliyor:',

@@ -7,8 +7,8 @@
 // Film sitesinin kendi betikleri bu sayfanın içine erişemez (eklenti kökeni).
 
 import { ROOM_ID_PATTERN } from '@swm/shared/protocol';
-import { EXT_COMPAT, EXT_SOURCE, SITE_SOURCE, type ExtToSite, type SiteToExt, type StoreEntries } from '@swm/shared/shell';
-import { SITE_URL } from './config.ts';
+import { ALT_VOICE_COMMANDS, EXT_COMPAT, EXT_SOURCE, SITE_SOURCE, type ExtToSite, type SiteToExt, type StoreEntries } from '@swm/shared/shell';
+import { ALT, SITE_URL } from './config.ts';
 import { SHELL_PORT_NAME, type ShellPortMessage, type ShellPortReply } from './messages.ts';
 import { fromStore, mergeStore, readStore } from './store.ts';
 
@@ -22,7 +22,9 @@ let frame: HTMLIFrameElement | null = null;
 function openSite(roomId: string): void {
   if (frame || !ROOM_ID_PATTERN.test(roomId)) return;
   frame = document.createElement('iframe');
-  frame.src = `${SITE_URL}/r/${roomId}?shell=1`;
+  // Card ALT2: in the Alt builds the room also stays in its own tab: `alt=1` tells the site (voice is that tab's,
+  // "🏠 Show room" instead of "Back to the room").
+  frame.src = `${SITE_URL}/r/${roomId}?shell=1${ALT ? '&alt=1' : ''}`;
   frame.allow = 'autoplay; clipboard-write';
   frame.title = 'Seatlit';
   document.body.append(frame);
@@ -36,7 +38,7 @@ function toSite(message: ExtToSite): void {
 let port: chrome.runtime.Port | null = null;
 const last: { state?: ShellPortMessage; clock?: ShellPortMessage; layout?: ShellPortMessage } = {};
 /** Arka plandan gelen son sayfa adresi / video durumu: site hazır olmadan geldiyse sonra tekrar verilir. */
-const latest: Partial<Record<'page' | 'video' | 'fullscreen', Exclude<ShellPortReply, { type: 'room' }>>> = {};
+const latest: Partial<Record<'page' | 'video' | 'fullscreen' | 'voice-state', Exclude<ShellPortReply, { type: 'room' }>>> = {};
 
 function connect(): void {
   if (port) return;
@@ -51,7 +53,8 @@ function connect(): void {
       openSite(message.roomId);
       return;
     }
-    if (message.type === 'page' || message.type === 'video' || message.type === 'fullscreen') latest[message.type] = message;
+    // Card ALT2: `voice-state` too (it can come before the site listens).
+    if (message.type === 'page' || message.type === 'video' || message.type === 'fullscreen' || message.type === 'voice-state') latest[message.type] = message;
     toSite(message);
   });
   port.onDisconnect.addListener(() => {
@@ -89,7 +92,7 @@ addEventListener('message', (event: MessageEvent) => {
       document.documentElement.classList.add('ready');
       // Bu eklenti katmanda neleri destekliyor (eski eklentide bu mesaj yok: site sesi kapalı tutar).
       toSite({ type: 'caps', voice: true, cam: true, version: chrome.runtime.getManifest().version, compat: EXT_COMPAT, store: fromStore() });
-      for (const message of [latest.page, latest.video, latest.fullscreen]) if (message) toSite(message);
+      for (const message of [latest.page, latest.video, latest.fullscreen, latest['voice-state']]) if (message) toSite(message);
       break;
     case 'store-push':
       void mergeStore(data.entries as StoreEntries);
@@ -117,6 +120,12 @@ addEventListener('message', (event: MessageEvent) => {
       break;
     case 'reopen':
       if (typeof data.url === 'string') toBackground({ type: 'reopen', url: data.url });
+      break;
+    case 'room-show':
+      if (ALT) toBackground({ type: 'room-show' });
+      break;
+    case 'voice-cmd':
+      if (ALT && ALT_VOICE_COMMANDS.includes(data.cmd)) toBackground({ type: 'voice-cmd', cmd: data.cmd });
       break;
   }
 });
