@@ -1,7 +1,7 @@
 // Card CAM3 (owner, 21 Nov 2026): the camera window.
 //  1. A fresh browser and an old one (with "free" saved by an earlier default) both start in the one window (framed).
 //  2. 1–8 cameras (Test Lab `camera.grid`, drawn cameras) at three window shapes: rows never hold more cameras lower
-//     down, every tile is the same size, 4:3, inside the window, none overlapping; 4 = 2 × 2, 5 = 3 + 2.
+//     down, every tile is the same size, 4:3, inside the window, none overlapping; 4 = 2 × 2, 5 = 3 + 2 (CAM10: 2 + 2 + 1 in a 4:3 window).
 //  3. The window resizes from all eight handles (each edge and corner moves the right sides).
 //  4. Card VC4: past 4 cameras the chat shows one note per room (Test Lab `voice.crowdNote`), even with activity hidden.
 //  5. Card CAM4 (owner, 22 Nov 2026: "the camera should fill ~90–95 % of the window"): tiles flex from square to 16:9
@@ -19,6 +19,10 @@
 //     tile in the frame (never under my corner tile or a neighbour's), and the keyboard reaches the menu.
 //     Card CAM9f: 🖼 pressed as on the film page (Test Lab `cam.filmFrame`) shows a plain notice and changes nothing.
 //  8. Card CAM9a: with the cameras in the frame the rail's buttons are clickable and its windows open above them.
+// 10. Card CAM10 (owner, 26 Nov 2026, like Meet / Zoom; replaces CAM4's "fill ~90–95 %"): with 2 cameras in the frame
+//     the friend fills it and I'm in the corner; with 3–6 (in the frame and in fullscreen) every tile, mine too, is one
+//     size (± 2 px), rows 2+1 / 2+2 / 3+2 / 3+3 with the last row centred, none overlapping; the window's tiles are one
+//     size too (≥ 80 % camera with a shorter last row).
 //
 //   built site on wrangler dev:  node scripts/harness/cam-grid/run.cjs http://localhost:8787 [screenshot folder]
 const { chromium } = require('playwright');
@@ -87,7 +91,9 @@ function gridOk(g) {
   // CAM4: the tiles of one row are the same size; every tile is between square and 16:9.
   for (const t of g.tiles) {
     const same = g.tiles.filter((u) => Math.abs(u.y - t.y) < 3);
-    if (same.some((u) => Math.abs(u.w - t.w) > 1.5)) why.push('sizes differ in a row');
+    // CAM10 (owner, 26 Nov 2026, like Meet / Zoom): every tile the same size, not only within a row.
+    if (g.tiles.some((u) => Math.abs(u.w - t.w) > 2 || Math.abs(u.h - t.h) > 2)) why.push('sizes differ');
+    if (same.length && Math.abs((Math.min(...same.map((u) => u.x)) + Math.max(...same.map((u) => u.x + u.w))) / 2 - (g.box.x + g.box.w / 2)) > 3) why.push('row off centre');
     if (t.w / t.h < 1 - 0.03 || t.w / t.h > 16 / 9 + 0.03) why.push(`shape ${(t.w / t.h).toFixed(2)} (${t.w}×${t.h})`);
     if (t.x < g.box.x - 1 || t.y < g.box.y - 1 || t.x + t.w > g.box.x + g.box.w + 1 || t.y + t.h > g.box.y + g.box.h + 1) why.push('outside');
   }
@@ -100,6 +106,35 @@ function gridOk(g) {
   }
   return why;
 }
+
+/** CAM10: in the frame from three cameras: no corner, me a tile, one size (± 2 px), rows as Meet's, centred, apart. */
+function frameTilesOk(f, n) {
+  const why = [];
+  const want = { 3: '2,1', 4: '2,2', 5: '3,2', 6: '3,3', 7: '3,2,2', 8: '3,3,2' }[n];
+  if (f.tiles.length !== n) why.push(`${f.tiles.length} tiles`);
+  if (f.tiles.some((t) => t.corner)) why.push('a corner tile');
+  if (!f.tiles.some((t) => t.me)) why.push('me missing');
+  const [a] = f.tiles;
+  if (f.tiles.some((t) => Math.abs(t.w - a.w) > 2 || Math.abs(t.h - a.h) > 2)) why.push(`sizes ${f.tiles.map((t) => `${Math.round(t.w)}×${Math.round(t.h)}`).join(' ')}`);
+  const tops = [...new Set(f.tiles.map((t) => Math.round(t.y / 3)))].sort((x, y) => x - y);
+  const rows = tops.map((top) => f.tiles.filter((t) => Math.round(t.y / 3) === top));
+  if (rows.map((r) => r.length).join() !== want) why.push(`rows ${rows.map((r) => r.length).join('+')} (want ${want})`);
+  const mid = f.grid.x + f.grid.w / 2;
+  for (const r of rows) if (Math.abs((Math.min(...r.map((t) => t.x)) + Math.max(...r.map((t) => t.x + t.w))) / 2 - mid) > 2) why.push('row off centre');
+  for (let i = 0; i < f.tiles.length; i++)
+    for (let j = i + 1; j < f.tiles.length; j++) {
+      const p = f.tiles[i];
+      const q = f.tiles[j];
+      if (p.x + 1 < q.x + q.w && q.x + 1 < p.x + p.w && p.y + 1 < q.y + q.h && q.y + 1 < p.y + p.h) why.push('overlap');
+    }
+  return why;
+}
+
+/**
+ * CAM10: the least share of camera to expect: `even` when every row holds the same count, else (a shorter last row
+ * centred with empty corners, like Meet / Zoom) 0.65 (3 = 2 + 1 can't pass 75 %).
+ */
+const fillMin = (g, even) => (g.rows.every((k) => k === g.rows[0]) ? even : 0.65);
 
 /** Camera area ÷ window area. */
 const fillOf = (g) => g.tiles.reduce((a, t) => a + t.w * t.h, 0) / Math.max(1, g.box.w * g.box.h);
@@ -244,28 +279,61 @@ async function cam5(page) {
     const shown = [...box.querySelectorAll('.cam-bar > button')].filter((b) => !b.hidden && getComputedStyle(b).display !== 'none').map((b) => b.className.replace(/cam-btn|\boff\b/g, '').trim());
     return { inFrame: box.classList.contains('in-frame'), inWrap: box.parentElement?.classList.contains('player-wrap'), grid: { x: grid.left, y: grid.top, w: grid.width, h: grid.height }, wrap: { w: wrap.width, h: wrap.height }, tiles, fill: others / Math.max(1, grid.width * grid.height), shown, free: !!document.querySelector('.cam-pill, .cam-layout') };
   };
-  for (const n of [2, 4, 6]) {
+  for (const n of [2, 3, 4, 5, 6]) {
     const out = await run('cam.frame', String(n));
     await page.waitForTimeout(120);
     const f = await page.evaluate(FRAME);
-    const corner = f.tiles.find((t) => t.corner);
-    const inCorner = !!corner && corner.me && corner.x + corner.w > f.grid.x + f.grid.w - 30 && corner.y + corner.h > f.grid.y + f.grid.h - 30 && corner.w < f.grid.w / 2 + 1;
-    check(f.inFrame && f.inWrap && f.grid.w > f.wrap.w - 90 && f.fill >= 0.7 && inCorner, `CAM5: ${n} cameras in the frame: the others fill it (${Math.round(f.fill * 100)} %), me small in the bottom-right corner`, { out, f });
+    if (n === 2) {
+      const corner = f.tiles.find((t) => t.corner);
+      const inCorner = !!corner && corner.me && corner.x + corner.w > f.grid.x + f.grid.w - 30 && corner.y + corner.h > f.grid.y + f.grid.h - 30 && corner.w < f.grid.w / 2 + 1;
+      check(f.inFrame && f.inWrap && f.grid.w > f.wrap.w - 90 && f.fill >= 0.7 && inCorner, `CAM5: 2 cameras in the frame: the friend fills it (${Math.round(f.fill * 100)} %), me small in the bottom-right corner`, { out, f });
+    } else {
+      const why = frameTilesOk(f, n);
+      check(f.inFrame && f.inWrap && why.length === 0, `CAM10: ${n} cameras in the frame: one tile size for everyone (me too, ± 2 px), last row centred, no overlap (${Math.round(f.fill * 100)} %)`, { why, rows: out?.text ?? out });
+    }
     if (OUT) await page.screenshot({ path: `${OUT}/frame-${n}.png` });
+  }
+  // CAM10 in fullscreen: the bar's ⛶ puts the frame on the whole screen; the same rule holds there.
+  await page.hover('#voice-cams .cam-grid');
+  await page.click('#voice-cams .cam-fs-btn');
+  const fs = await until(() => page.evaluate(() => !!document.fullscreenElement), 4000);
+  if (!fs) console.log('skip CAM10 fullscreen here (this browser refused fullscreen)');
+  else {
+    for (const n of [3, 4, 5, 6]) {
+      await run('cam.frame', String(n));
+      await page.waitForTimeout(150);
+      const f = await page.evaluate(FRAME);
+      const why = frameTilesOk(f, n);
+      check(f.inFrame && why.length === 0, `CAM10: fullscreen, ${n} cameras: one tile size, last row centred, no overlap (${Math.round(f.fill * 100)} %)`, why);
+      if (OUT && n === 5) await page.screenshot({ path: `${OUT}/frame-fs-5.png` });
+    }
+    await page.evaluate(() => document.exitFullscreen());
+    const left = await until(() => page.evaluate(() => !document.fullscreenElement), 4000);
+    check(!!left && (await page.evaluate(FRAME)).inFrame, 'CAM10: leaving fullscreen keeps the cameras in the frame');
   }
   await railOverCams(page);
   await tileMenus(page);
   const bar = (await page.evaluate(FRAME)).shown;
   check(bar.join() === 'cam-mine,cam-frame-btn,cam-fs-btn,cam-more' && !(await page.evaluate(FRAME)).free, 'CAM5: the bar shows only 📷, in / out of the frame, ⛶ and ⋯ (no free layout)', bar);
-  // ⤢ in my corner tile's menu (CAM9c: a click on the tile opens it): me as big as the others.
+  // CAM10: from three cameras I'm a normal tile, so my menu has no ⤢.
+  await page.click('#voice-cams .cam-tile.mine .cam-name');
+  await page.waitForTimeout(150);
+  const noBig = await page.evaluate(() => !document.querySelector('#voice-cams .cam-tile-menu').hidden && !document.querySelector('#voice-cams .cam-tile-menu .cam-tile-big'));
+  check(noBig, 'CAM10: with 6 cameras my own menu has no "Show me big" (I\'m already a tile like everyone)');
+  await page.keyboard.press('Escape');
+  // ⤢ in my corner tile's menu (CAM9c: a click on the tile opens it): me as big as the friend (two cameras).
+  await run('cam.frame', '2');
+  await page.waitForTimeout(150);
   await page.click('#voice-cams .cam-tile.corner .cam-name');
   await page.waitForTimeout(150);
   await page.click('#voice-cams .cam-tile-menu .cam-tile-big');
   await page.waitForTimeout(150);
   const big = await page.evaluate(FRAME);
-  check(!big.tiles.some((t) => t.corner) && big.tiles.length === 6 && big.fill >= 0.7, 'CAM5: ⤢ makes me as big as the others', big.tiles.length);
+  check(!big.tiles.some((t) => t.corner) && big.tiles.length === 2 && big.fill >= 0.7, 'CAM5: ⤢ makes me as big as the friend', big.tiles.length);
   await menuPick(page, '.cam-menu-self');
   check((await page.evaluate(FRAME)).tiles.some((t) => t.corner), 'CAM5: ⋯ → "Show me in the corner" puts me back');
+  await run('cam.frame', '6');
+  await page.waitForTimeout(150);
   // ⋯ opens a menu; Esc closes it.
   await page.click('#voice-cams .cam-more');
   const menuOpen = await page.evaluate(() => !document.querySelector('#voice-cams .cam-menu').hidden && document.querySelectorAll('#voice-cams .cam-menu .cam-menu-item').length >= 1);
@@ -316,7 +384,9 @@ async function cam4(page) {
     const out = await lab(`${n} grid`);
     await page.waitForTimeout(80);
     const g = await page.evaluate(GRID);
-    check(fillOf(g) >= 0.9 && gridOk(g).length === 0, `CAM4: a fresh window with ${n} camera${n > 1 ? 's' : ''} is ${Math.round(fillOf(g) * 100)} % camera (≥ 90)`, { out, box: g.box, why: gridOk(g) });
+    // CAM10: a shorter last row is centred with empty corners (≈ 80 %), so ≥ 80 % then, ≥ 90 % when the rows are even.
+    const even = g.rows.every((k) => k === g.rows[0]);
+    check(fillOf(g) >= (even ? 0.9 : 0.75) && gridOk(g).length === 0, `CAM4 + CAM10: a fresh window with ${n} camera${n > 1 ? 's' : ''} is ${Math.round(fillOf(g) * 100)} % camera (≥ ${even ? 90 : 75}), one tile size`, { out, box: g.box, why: gridOk(g) });
   }
   if (OUT) await page.screenshot({ path: `${OUT}/cam4-6.png` });
   // The title strip lies over the pictures and shows only on hover.
@@ -412,16 +482,17 @@ async function cam4(page) {
     await pull(page, '#voice-cams .cam-resize', want.w - at.box.w, want.h - at.box.h);
     const sized = await page.evaluate(GRID);
     // CAM4: it takes the pulled size, then hugs its cameras (never bigger than pulled, ≥ 90 % camera).
-    check(sized.box.w <= want.w + 12 && sized.box.h <= want.h + 12 && (Math.abs(sized.box.w - want.w) < 12 || Math.abs(sized.box.h - want.h) < 12) && fillOf(sized) >= 0.9, `${label}: the window takes the size pulled to, then hugs its cameras (${Math.round(fillOf(sized) * 100)} %)`, { want, got: sized.box });
+    check(sized.box.w <= want.w + 12 && sized.box.h <= want.h + 12 && (Math.abs(sized.box.w - want.w) < 12 || Math.abs(sized.box.h - want.h) < 12) && fillOf(sized) >= fillMin(sized, 0.9), `${label}: the window takes the size pulled to, then hugs its cameras (${Math.round(fillOf(sized) * 100)} %)`, { want, got: sized.box });
     for (let n = 1; n <= 8; n++) {
       const out = await page.evaluate((n) => window.__swmLab.run('camera.grid', String(n)), n);
       await page.waitForTimeout(60);
       const g = await page.evaluate(GRID);
       const why = gridOk(g);
       check(g.tiles.length === n && why.length === 0, `${label}, ${n} camera${n > 1 ? 's' : ''}: rows ${g.rows.join(' + ')}, even rows, square to 16:9, inside, apart`, { why, g, out });
-      check(fillOf(g) >= 0.85, `${label}, ${n}: the window hugs its cameras (${Math.round(fillOf(g) * 100)} % camera)`, g.box);
+      check(fillOf(g) >= fillMin(g, 0.85), `${label}, ${n}: the window hugs its cameras (${Math.round(fillOf(g) * 100)} % camera)`, g.box);
       if (label === '4:3' && n === 4) check(g.rows.join() === '2,2', '4:3 window, 4 cameras: 2 × 2', g.rows);
-      if (label === '4:3' && n === 5) check(g.rows.join() === '3,2', '4:3 window, 5 cameras: 3 + 2', g.rows);
+      // CAM10: equal tiles; in a 4:3 window 2 + 2 + 1 gives each camera a bigger picture than 3 + 2.
+      if (label === '4:3' && n === 5) check(g.rows.join() === '2,2,1', '4:3 window, 5 cameras: 2 + 2 + 1 (the biggest equal tiles)', g.rows);
       if (label === 'wide' && n === 2) check(g.rows.join() === '2', 'wide window, 2 cameras: side by side', g.rows);
       if (label === 'tall' && n === 2) check(g.rows.join() === '1,1', 'tall window, 2 cameras: stacked', g.rows);
       if (OUT && [4, 5, 8].includes(n)) await page.screenshot({ path: `${OUT}/grid-${label.replace(':', 'x')}-${n}.png` });

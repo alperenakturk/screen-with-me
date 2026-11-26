@@ -88,13 +88,14 @@ describe('camera grid (CAM3)', () => {
 describe('camera fill (CAM4)', () => {
   /** The default window widths at 1366 for 1–6 cameras (cam-float's ROW rule). */
   const WIDTH = [273, 316, 472, 472, 472, 472];
-  it('a window at its natural height is at least 90 % camera for 1–6 cameras', () => {
+  it('a window at its natural height is at least 90 % camera for 1–6 cameras (CAM10: ≥ 80 % for an odd last row)', () => {
     for (let n = 1; n <= 6; n++) {
       const w = WIDTH[n - 1]!;
       const h = camNaturalHeight(n, w, 500);
       const out = camFill(n, w, h);
       expect(out.boxes).toHaveLength(n);
-      expect(out.fill).toBeGreaterThanOrEqual(0.9);
+      const even = out.rows.every((k) => k === out.rows[0]);
+      expect(out.fill).toBeGreaterThanOrEqual(even ? 0.9 : 0.8);
     }
   });
 
@@ -114,10 +115,12 @@ describe('camera fill (CAM4)', () => {
     }
   });
 
-  it('a short last row gets wider tiles instead of empty corners', () => {
+  it('a short last row keeps the same tile size and is centred (CAM10)', () => {
     const out = camFill(3, 480, 380);
-    if (out.rows.join() === '2,1') expect(out.boxes[2]!.w).toBeGreaterThan(out.boxes[0]!.w);
-    expect(out.fill).toBeGreaterThan(0.8);
+    expect(out.rows).toEqual([2, 1]);
+    expect(out.boxes[2]!.w).toBeCloseTo(out.boxes[0]!.w, 6);
+    const last = out.boxes[2]!;
+    expect(last.x + last.w / 2).toBeCloseTo(240, 6);
   });
 
   it('a strip is one row, or one column when forced', () => {
@@ -135,6 +138,47 @@ describe('camera fill (CAM4)', () => {
     for (const [n, rows] of [[4, 2], [5, 2], [6, 2], [3, 2]] as const) {
       const h = camNaturalHeight(n, 238, 2000, { minTileW: 120 });
       expect(camFill(n, 238, h).rows.length).toBe(rows);
+    }
+  });
+});
+
+describe('equal tiles like Meet / Zoom (CAM10)', () => {
+  const FRAMES = [
+    [1366 - 80, (1366 - 80) * (9 / 16)],
+    [1920 - 80, (1920 - 80) * (9 / 16)],
+    [1024, 600],
+  ] as const;
+  const WANT: Record<number, number[]> = { 3: [2, 1], 4: [2, 2], 5: [3, 2], 6: [3, 3] };
+  it('3–6 cameras in a video frame: one tile size, rows as Meet does, the last row centred, no overlap', () => {
+    for (const [w, h] of FRAMES) {
+      for (let n = 3; n <= 6; n++) {
+        const out = camFill(n, w, h);
+        expect(out.rows).toEqual(WANT[n]);
+        const [first] = out.boxes;
+        for (const b of out.boxes) {
+          expect(Math.abs(b.w - first!.w)).toBeLessThan(1e-6);
+          expect(Math.abs(b.h - first!.h)).toBeLessThan(1e-6);
+          expect(b.x).toBeGreaterThanOrEqual(-1e-6);
+          expect(b.x + b.w).toBeLessThanOrEqual(w + 1e-6);
+          expect(b.y + b.h).toBeLessThanOrEqual(h + 1e-6);
+        }
+        // Every row centred on the frame's middle.
+        let i = 0;
+        for (const k of out.rows) {
+          const row = out.boxes.slice(i, i + k);
+          i += k;
+          const mid = (row[0]!.x + row[k - 1]!.x + row[k - 1]!.w) / 2;
+          expect(Math.abs(mid - w / 2)).toBeLessThan(1e-6);
+        }
+        for (let a = 0; a < out.boxes.length; a++) {
+          for (let b = a + 1; b < out.boxes.length; b++) {
+            const p = out.boxes[a]!;
+            const q = out.boxes[b]!;
+            expect(p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h).toBe(false);
+          }
+        }
+        expect(out.fill).toBeGreaterThan(n === 3 || n === 5 ? 0.6 : 0.85);
+      }
     }
   });
 });

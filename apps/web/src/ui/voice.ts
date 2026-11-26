@@ -563,16 +563,23 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       },
       {
         // CAM3: 1–8 drawn cameras in the camera window (no one needs to be in voice): the grid rule can be seen and
-        // read; 0 takes them away.
+        // read; 0 takes them away. CAM10: `camera.grid [n] frame` puts them (the first one me) in the video's frame;
+        // both report whether the tiles are one size, the rows centred, none overlapping and me in the corner.
         id: 'camera.grid',
         tab: 'video',
         run: async (arg?: string) => {
-          const n = Math.round(Number(arg?.trim() || 4));
-          if (!Number.isFinite(n) || n < 0 || n > 8) throw labFail({ en: 'use a number 0–8', tr: '0–8 arası bir sayı yaz' });
-          const out = camWindow.labGrid(n, renderCams);
+          const parts = (arg ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+          const frame = parts.includes('frame');
+          const n = Math.round(Number(parts.find((p) => /^\d+$/.test(p)) ?? 4));
+          if (!Number.isFinite(n) || n < 0 || n > 8) throw labFail({ en: 'use: [0–8] [frame]', tr: 'kullanım: [0–8] [frame]' });
+          if (frame && (isShell || isPhoneLayout())) throw labFail({ en: 'frame: on the room page of a computer', tr: 'frame: bilgisayarda oda sayfasında' });
+          const out = camWindow.labGrid(n, renderCams, frame, frame);
           await new Promise((r) => requestAnimationFrame(r));
-          const text = n ? `${out.layout}: rows ${out.rows.join(' + ') || '-'} · ${out.tiles.join(', ')}` : 'drawn cameras removed';
-          return { en: text, tr: n ? `${out.layout}: satırlar ${out.rows.join(' + ') || '-'} · ${out.tiles.join(', ')}` : 'çizilmiş kameralar kaldırıldı' };
+          if (!n) return { en: 'drawn cameras removed', tr: 'çizilmiş kameralar kaldırıldı' };
+          const c = camWindow.labTiles();
+          const en = `${out.layout}: rows ${out.rows.join(' + ') || '-'} · ${out.tiles.join(', ')} · ${c.equal ? 'one size' : 'SIZES DIFFER'}, ${c.centred ? 'rows centred' : 'ROWS OFF CENTRE'}, ${c.overlap ? 'OVERLAP' : 'no overlap'}${c.corner ? ', me in the corner' : ''}`;
+          const tr = `${out.layout}: satırlar ${out.rows.join(' + ') || '-'} · ${out.tiles.join(', ')} · ${c.equal ? 'tek boy' : 'BOYLAR FARKLI'}, ${c.centred ? 'satırlar ortada' : 'SATIRLAR KAYMIŞ'}, ${c.overlap ? 'ÜST ÜSTE' : 'çakışma yok'}${c.corner ? ', köşede ben' : ''}`;
+          return { en, tr };
         },
       },
       {
@@ -591,9 +598,10 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
           await new Promise((r) => requestAnimationFrame(r));
           const now = camWindow.labFill();
           const pct = Math.round(now.fill * 100);
+          const c = camWindow.labTiles();
           return {
-            en: `${out.layout}: ${now.window}, ${pct} % camera, rows ${now.rows.join(' + ') || '-'}`,
-            tr: `${out.layout}: ${now.window}, %${pct} kamera, satırlar ${now.rows.join(' + ') || '-'}`,
+            en: `${out.layout}: ${now.window}, ${pct} % camera, rows ${now.rows.join(' + ') || '-'}, ${c.equal ? 'one size' : 'sizes differ'}, ${c.centred ? 'rows centred' : 'rows off centre'}`,
+            tr: `${out.layout}: ${now.window}, %${pct} kamera, satırlar ${now.rows.join(' + ') || '-'}, ${c.equal ? 'tek boy' : 'boylar farklı'}, ${c.centred ? 'satırlar ortada' : 'satırlar kaymış'}`,
           };
         },
       },
@@ -618,8 +626,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         },
       },
       {
-        // CAM5: `cam.frame [1–8|off]`: drawn cameras (the first one me) in the frame: the others fill it, me in the
-        // corner; reports the frame, % camera and my corner.
+        // CAM5: `cam.frame [1–8|off]`: drawn cameras (the first one me) in the frame: with two, the other fills it and
+        // I'm in the corner; from three (CAM10) everyone has one tile size; reports the frame, % camera and my corner.
         id: 'cam.frame',
         tab: 'video',
         available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),

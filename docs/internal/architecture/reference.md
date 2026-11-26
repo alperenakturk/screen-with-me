@@ -2927,7 +2927,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   drawn cameras with no one in voice: `labGrid`, answers the rows and tile sizes); harness
   `scripts/harness/cam-grid/run.cjs` (`site` job: fresh and old profile start framed, 1–8 cameras at three shapes,
   all eight handles, free tile edges keep 4:3); `scripts/shots.cjs` screens `camera-grid`, `camera-grid-4`.
-- **Camera window: cameras fill it (card CAM4, owner 22 Nov 2026; research `docs/internal/research/camera-ui.md`):**
+- **Camera window: cameras fill it (card CAM4, owner 22 Nov 2026; research `docs/internal/research/camera-ui.md`;
+  the "fill ~90–95 %" rule and "a shorter last row gets bigger tiles" are replaced by CAM10's one tile size, below):**
   measured before: the framed window was 62–83 % camera (1–6 drawn cameras at 1366 / 1920; a fixed title bar, 6 px
   padding, every tile forced to 4:3). Now ≥ 90 % (91–95 % measured). (1) **Fill:** `camFill(n, w, h, opts)` in
   `packages/shared/src/cam-grid.ts`: every row spans the width, all tiles share one shape between `minRatio` 1 and
@@ -2960,10 +2961,30 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   equal within a row, ≥ 90 % camera after every pull, side handles keep the shape; `cam4()`: 1–6 fresh ≥ 90 %, hover
   strip, 📌, 🙈 + "👁 1", ▭ / ⊞, a 900 × 200 pull hugs); `scripts/shots.cjs` screens `camera-1` … `camera-6`,
   `camera-pin`, `camera-strip`, `camera-hover`. Room JS budget 146.5 → 149 kB (`size-budget.mjs`, with SRC3: 147.7).
+- **Camera tiles like Meet / Zoom (card CAM10, owner 26 Nov 2026, answering QA-S2 / QA-S3 of
+  `docs/internal/qa-sweep-25nov.md`; replaces CAM4's "fill ~90–95 %" rule):** every tile has **one size**.
+  `camFill` (`packages/shared/src/cam-grid.ts`) no longer lets a shorter last row grow: `rowsIn` gives all tiles the
+  size of the top row's cells (shape still clamped square–16:9, the picture cropped to fill), each row is centred and
+  the block is centred, so 3 = 2 + 1, 4 = 2 × 2, 5 = 3 + 2, 6 = 3 + 3 in a video frame (empty corners accepted: ≈ 74 %
+  for 3, ≈ 82 % for 5, ≈ 99 % for 4 / 6). The row count is still the one with the biggest tiles minus half a point per
+  point of crop (a 4:3 window takes 5 as 2 + 2 + 1). `camNaturalHeight` stacks rows as tall as the top row's tiles.
+  **In the frame** (`layoutGrid` in `ui/cam-float.ts`): with exactly two cameras the friend fills it and I'm small in
+  the corner (`.corner`, ⤢ "Show me big" as before); from three cameras I'm a normal tile and ⤢ is not offered (bar ⋯
+  `.cam-menu-self`, tile menu `.cam-tile-big`: only with two). The same holds in fullscreen (the frame on the whole
+  screen), the free camera window and the pop-out (all use `camFill`); a pinned camera and a strip keep their layouts;
+  the phone's camera row (PH5) is its own. Test Lab: `camera.grid [0–8] [frame]` (the window, or with `frame` the
+  video's place, the first drawn camera me) and `cam.layout` now say whether the tiles are one size (± 2 px), the rows
+  centred and none overlapping (`labTiles` in cam-float.ts); `cam.frame` as before. Unit test `cam-grid.test.ts`
+  ("equal tiles like Meet / Zoom (CAM10)": 3–6 at three frame shapes). Harness `cam-grid/run.cjs` part 10: 2 in the
+  frame keeps the corner, 3–6 in the frame and in fullscreen (the bar's ⛶) are one size ± 2 px, rows 2+1 / 2+2 / 3+2 /
+  3+3 centred, no overlap, me a tile; with 6 my menu has no ⤢; the window's `gridOk` wants one size across rows and
+  centred rows (≥ 75–80 % camera with an odd last row, ≥ 90 % with even rows). Shots `camera-frame-1` … `camera-frame-6`
+  (laptop, desktop, tablet).
 - **Cameras: three ways, like Meet (card CAM5, owner 23 Nov 2026):** the free layout (every camera its own window, the
   pill, `opt:camView` / `camTiles:*` / `camPill:*`, the person menu's size presets on a computer) is gone; `ui/cam-float.ts`
   has exactly three places. (1) **In the frame** (`.voice-cams.in-frame`, inside `.player-wrap`, ending left of the rail; card CAM9a: the rail and the windows it opens — emojis, ⋯, the games hall — lie above them, `#fs-dock` `z-index` 7 while they are in the frame, Test Lab `cam.rail`, harness `cam-grid` `railOverCams()`):
-  the others fill it with `camFill` (no set height), my own tile small in the bottom-right corner over them (`.corner`,
+  the others fill it with `camFill` (no set height), my own tile small in the bottom-right corner over them (CAM10: only
+  with two cameras; from three I'm a tile like everyone) (`.corner`,
   `SELF_SHARE` 20 % of the frame, 140–300 px, 4:3; not when I'm the only camera, pinned, or ⤢ / ⋯ "Show me big",
   `opt:camSelfBig`). The cameras claim the frame through `ui/cam-frame.ts` (`claim()` / `release()` / `onLost`), the
   camera side of the frame slot model (lane A, card SLOT1, `frameOwner.claim('camera', onLost)` returning the release), which stops and unloads my video for me only;

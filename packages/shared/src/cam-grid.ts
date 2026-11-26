@@ -60,11 +60,11 @@ export function camGridBoxes(grid: CamGrid, width: number, height: number, gap =
 }
 
 /**
- * Card CAM4 (owner, 22 Nov 2026: "the camera should fill ~90–95 % of the window"): the grid with tiles that may flex
- * between `minRatio` and `maxRatio` (width / height) and crop the camera picture to fill (like Meet, Discord, Zoom).
- * Every tile has the same shape; each row's tiles share the row's whole width, so a shorter last row gets bigger tiles
- * instead of empty corners. A camera of shape `ratio` is cropped at most 1 − minRatio / ratio across or
- * 1 − ratio / maxRatio down.
+ * Card CAM4 (owner, 22 Nov 2026) made tiles flex between `minRatio` and `maxRatio` (width / height) and crop the
+ * camera picture to fill (like Meet, Discord, Zoom). Card CAM10 (owner, 26 Nov 2026, replacing CAM4's "fill ~90–95 %"
+ * rule): **every tile has the same size**, like Meet / Zoom; rows fill left to right and a shorter last row is
+ * centred (5 = 3 on top + 2 centred below, 4 = 2 × 2, 6 = 3 + 3). Empty corners are accepted (≈ 80 % for 3 / 5 / 7).
+ * A camera of shape `ratio` is cropped at most 1 − minRatio / ratio across or 1 − ratio / maxRatio down.
  */
 export interface CamFill {
   /** Tiles per row, top first; never more lower down than higher up. */
@@ -96,35 +96,30 @@ export function cropShare(tile: number, ratio = 4 / 3): number {
 }
 
 /**
- * One layout of `rows` inside width × height: every row spans the width, row heights follow from one shared tile
- * shape (the space's height decides it), clamped to [minRatio, maxRatio]; rows centred, the block centred.
+ * One layout of `rows` inside width × height (CAM10): one tile size for all, as big as the widest row and the row
+ * count allow, its shape clamped to [minRatio, maxRatio]; each row centred, the block centred.
  */
 function rowsIn(rows: number[], width: number, height: number, o: Required<Omit<CamFillOptions, 'rowCount' | 'minTileW'>>): CamFill & { crop: number } {
   const { gap, ratio, minRatio, maxRatio } = o;
   const r = rows.length;
-  const rowW = rows.map((k) => Math.max(0, (width - (k - 1) * gap) / k));
-  const free = Math.max(0, height - (r - 1) * gap);
-  // Σ rowW / q = free → q, the shared tile shape.
-  const sumW = rowW.reduce((a, b) => a + b, 0);
-  const q = Math.min(maxRatio, Math.max(minRatio, free > 0 ? sumW / free : maxRatio));
-  // Too wide a space (q at maxRatio): heights from the space, widths narrower. Too tall (q at minRatio): full widths.
-  const scale = sumW / q > free + 1e-9 ? free / (sumW / q) : 1;
+  const cols = rows[0] ?? 1;
+  let w = Math.max(0, (width - (cols - 1) * gap) / cols);
+  let h = Math.max(0, (height - (r - 1) * gap) / r);
+  // Too wide a cell: narrower tiles (bands at the sides); too tall: shorter ones (bands above and below).
+  if (h > 0 && w / h > maxRatio) w = h * maxRatio;
+  else if (h > 0 && w / h < minRatio) h = w / minRatio;
+  const q = h > 0 ? w / h : maxRatio;
   const boxes: CamFill['boxes'] = [];
-  const heights = rowW.map((w) => (w / q) * scale);
-  const usedH = heights.reduce((a, b) => a + b, 0) + (r - 1) * gap;
+  const usedH = r * h + (r - 1) * gap;
+  const usedW = cols * w + (cols - 1) * gap;
   let y = Math.max(0, (height - usedH) / 2);
-  let usedW = 0;
-  let area = 0;
-  rows.forEach((k, i) => {
-    const h = heights[i]!;
-    const w = h * q;
+  rows.forEach((k) => {
     const span = k * w + (k - 1) * gap;
-    usedW = Math.max(usedW, span);
     const left = Math.max(0, (width - span) / 2);
     for (let j = 0; j < k; j++) boxes.push({ x: left + j * (w + gap), y, w, h });
-    area += k * w * h;
     y += h + gap;
   });
+  const area = rows.reduce((a, k) => a + k, 0) * w * h;
   return { rows, boxes, usedW, usedH, fill: width * height > 0 ? area / (width * height) : 0, crop: cropShare(q, ratio) };
 }
 
@@ -163,9 +158,10 @@ export function camNaturalHeight(n: number, width: number, maxHeight: number, op
   let h = 0;
   for (const r of rowCounts(n, opts.rowCount)) {
     const rows = splitRows(n, r);
-    const rowW = rows.map((k) => (width - (k - 1) * gap) / k);
-    h = rowW.reduce((a, w) => a + w / ratio, 0) + (r - 1) * gap;
-    if (rowW[0]! >= minTileW || h >= maxHeight) break;
+    // CAM10: every row's tiles are as wide as the top row's.
+    const tileW = (width - (rows[0]! - 1) * gap) / rows[0]!;
+    h = rows.length * (tileW / ratio) + (rows.length - 1) * gap;
+    if (tileW >= minTileW || h >= maxHeight) break;
   }
   return Math.round(Math.min(h, maxHeight));
 }
