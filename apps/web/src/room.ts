@@ -56,6 +56,7 @@ import { registerPlayerLab } from './players/lab.ts';
 import {
   clientId,
   extensionSupportsShell,
+  extKind,
   hasExtension,
   isShell,
   load,
@@ -2303,7 +2304,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // Kabukta ve film sekmesi bu sayfadaysa video katmanın deliğinde; değilse "Filme git" kartı
       // (kendim açtıysam beklemeden gidilir).
       if (isShell && shellPage !== null && onRoomPage(shellPage, shellVia, media.url)) startFilm(state.item);
-      else showExternal(state.item, media.url, lastBy !== null && lastBy.id === myId);
+      else if (altFilm() && altFilmOpen) {
+        // Card ALT1: the film's window / tab is open: it follows the room to this film page by itself.
+        if (altFilmFor !== state.item.id) {
+          altFilmFor = state.item.id;
+          postToExtension({ type: 'go', roomId, url: media.url, name: altRoomName() });
+        }
+        startFilm(state.item);
+      } else showExternal(state.item, media.url, lastBy !== null && lastBy.id === myId);
       reportLayout();
       return;
     }
@@ -2411,6 +2419,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // ---- Film (kabuk): film kendi sekmesinde oynar, video bu katmanın deliğinde ----
   /** Film sayfasındaki video (kabukta, odadaki sayfa açık sekmenin sayfasıysa). */
   let film: ShellPlayer | null = null;
+  /**
+   * Card ALT1 (the experimental Alt 1 / Alt 2 extensions): the room stays in this tab and the film plays in its own
+   * window / tab, which the extension opened. `altFilmOpen`: that window / tab is open; `altFilmFor`: the item it was
+   * sent to; `altClosedFor`: the item whose film window was closed ("Open the film again").
+   */
+  const altFilm = (): boolean => !isShell && extKind() !== 'overlay';
+  let altFilmOpen = false;
+  let altFilmFor: string | null = null;
+  let altClosedFor: string | null = null;
+  const altRoomName = (): string => (roomSettings.saved && roomSettings.name ? roomSettings.name : friendlyRoomName(roomId, lang()));
   /** Kabukta: film sekmesinin adresi. */
   let shellPage: string | null = null;
   /**
@@ -2509,6 +2527,22 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     current = { player, slot, youtube: false, own: false };
     $('#theater').classList.remove('yt-rail');
     film = player;
+    if (altFilm()) {
+      // Card ALT1: the film plays in its own window / tab; here a card says so, with "Show the film" / "Close the film".
+      const show = el('button', { type: 'button', class: 'btn primary', id: 'alt-film-show' }, t('altShowFilm'));
+      const close = el('button', { type: 'button', class: 'btn', id: 'alt-film-close' }, t('altCloseFilm'));
+      show.addEventListener('click', () => postToExtension({ type: 'film-show' }));
+      close.addEventListener('click', () => postToExtension({ type: 'film-close' }));
+      slot.append(
+        el(
+          'div',
+          { class: 'alt-film', role: 'status' },
+          el('p', {}, t(extKind() === 'tab' ? 'altFilmTab' : 'altFilmWindow')),
+          el('h2', {}, itemTitle(item)),
+          el('div', { class: 'alt-film-buttons' }, show, close),
+        ),
+      );
+    }
     if (roomState) player.setState(roomState);
     player.setClock(clock.now() - Date.now(), clock.synced);
     renderNowPlaying();
@@ -2747,7 +2781,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     $('#external-stray').hidden = !strayed;
     go.hidden = !shellOk;
     go.disabled = false;
-    go.textContent = t(strayed ? 'strayBack' : 'externalGoJoin');
+    go.textContent = t(strayed ? 'strayBack' : altFilm() && altClosedFor === item.id ? 'altOpenAgain' : 'externalGoJoin');
     go.onclick = () => {
       go.disabled = true;
       go.textContent = t('externalGoing');
@@ -2757,7 +2791,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         postToExtension({ type: 'navigate', url });
       }
       else {
-        postToExtension({ type: 'go', roomId, url });
+        // Card ALT1: the Alt extensions open the film in a separate window / tab (the room's name goes to its bar).
+        if (altFilm()) altFilmFor = item.id;
+        postToExtension({ type: 'go', roomId, url, ...(altFilm() ? { name: altRoomName() } : {}) });
         // An extension that was updated/reloaded while this tab was open leaves a dead bridge behind that never
         // answers; without this the button would stay on "Taking you to the film…" forever.
         if (goTimer !== null) clearTimeout(goTimer);
@@ -2768,7 +2804,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       }
     };
     // Kendim açtıysam beklemeden gideriz; başkası açtıysa herkes "Filme git" ile kendisi gider.
-    if (auto && shellOk) go.click();
+    // Card ALT1: not when I just closed the film's window / tab myself (it would open again at once).
+    if (auto && shellOk && !(altFilm() && altClosedFor === item.id)) go.click();
   }
 
   let goTimer: ReturnType<typeof setTimeout> | null = null;
@@ -2825,6 +2862,38 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     ],
   }));
 
+  /** Card ALT1: the film's window / tab opened or closed: the room shows the film card or "Open the film again". */
+  function altFilmChanged(open: boolean): void {
+    if (open === altFilmOpen) return;
+    altFilmOpen = open;
+    const item = roomState?.item;
+    if (!open) altClosedFor = altFilmFor;
+    else if (item) altFilmFor ??= item.id;
+    if (open) altClosedFor = null;
+    if (item?.media.kind !== 'page' || !roomState) return;
+    currentItemId = null;
+    void applyState(roomState);
+  }
+  // 🐞 Test Lab (card ALT1): which extension is here (overlay / Alt 1 window / Alt 2 tab) and whether the film's own
+  // window / tab is open.
+  debugHooks.register('ext-kind', () => ({
+    commands: [
+      {
+        id: 'ext.kind',
+        tab: 'status',
+        run: () =>
+          JSON.stringify({
+            kind: hasExtension() ? (isShell ? 'overlay' : extKind()) : null,
+            extension: document.documentElement.dataset.swmExtension ?? null,
+            filmOpen: altFilmOpen,
+            filmFor: altFilmFor,
+            closedFor: altClosedFor,
+            playing: film !== null,
+          }),
+      },
+    ],
+  }));
+
   /**
    * The extension couldn't take this tab to the film. Almost always the extension was updated or reloaded while
    * this page was open (Chrome cuts the old page off from it), so reloading the page is the fix — not reinstalling.
@@ -2855,6 +2924,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (goTimer !== null) clearTimeout(goTimer);
       goTimer = null;
       if (!message.ok) extensionStale();
+      else if (altFilm()) altFilmChanged(true);
+    } else if (message.type === 'film' && altFilm()) {
+      altFilmChanged(message.open === true);
     } else if (message.type === 'page' && isShell) {
       // Sadece "odadaki sayfa bu mu" sonucu değiştiyse yeniden kur: film sitesi oynarken adresine sorgu/zaman
       // eklese (replaceState) film kapanıp video durmasın.

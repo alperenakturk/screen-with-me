@@ -14,7 +14,9 @@ import type { PlaybackState } from '@swm/shared/protocol';
 import { holePath, type ShellLayout } from '@swm/shared/shell';
 import { SyncEngine } from '@swm/shared/sync-engine';
 import { describeVideo, findVideos, scoreVideo, wrapVideoElement } from '@swm/shared/video-element';
-import { isSiteOrigin } from './config.ts';
+import { removeAltBar, setAltBarState, showAltBar } from './alt-bar.ts';
+import { ALT, isSiteOrigin } from './config.ts';
+import { langReady } from './i18n.ts';
 import { applyFocus, NO_INSETS, type Insets } from './focus.ts';
 import { PORT_NAME, PROBE, SESSIONS_KEY, type BackgroundMessage, type FrameMessage } from './messages.ts';
 import { startPicking, stopPicking } from './picker.ts';
@@ -111,6 +113,7 @@ function sleep(): void {
   stopScanning();
   setLayout(null, false);
   removeShell();
+  removeAltBar();
   const old = port;
   port = null;
   old?.disconnect();
@@ -733,6 +736,18 @@ function onMessage(message: BackgroundMessage): void {
     case 'shell-open':
       openShell(message.roomId);
       break;
+    case 'alt-bar':
+      // Card ALT1: the film plays in its own window / tab; only the small bar (top frame).
+      if (ALT && isTop) {
+        const room = message.room;
+        void langReady.then(() => {
+          if (port) showAltBar(room, () => send({ type: 'alt-home' }), () => send({ type: 'alt-close' }));
+        });
+      }
+      break;
+    case 'alt-status':
+      if (ALT && isTop) setAltBarState(message.paused);
+      break;
     case 'shell-layout':
       setLayout(message.layout, message.active, message.fromSite);
       break;
@@ -797,7 +812,7 @@ async function checkSessions(): Promise<void> {
   const items = await chrome.storage.session.get(SESSIONS_KEY).catch(() => ({}) as Record<string, unknown>);
   const sessions = items[SESSIONS_KEY];
   // Bu siteye açılmış bir oda var: oda katmanı gelene kadar film sayfası hiç görünmesin.
-  if (isTop && Array.isArray(sessions) && sessions.some((entry) => (entry as { site?: unknown } | null)?.site === siteOf(location.href))) cover();
+  if (!ALT && isTop && Array.isArray(sessions) && sessions.some((entry) => (entry as { site?: unknown } | null)?.site === siteOf(location.href))) cover();
   if (hasSessions(sessions)) connect();
   else {
     uncover();
@@ -857,7 +872,8 @@ function uncover(): void {
   coverTimer = null;
 }
 
-if (isTop && !insideOurSite) {
+// Card ALT1: the Alt builds never cover the film page (the person sees the film site as it is).
+if (isTop && !insideOurSite && !ALT) {
   // First arrival from our site: the background adds `#swm-cover` to the film address (the film origin has no
   // sessionStorage flag yet, and waiting for storage.session lost the race against the first paint: the film site
   // flashed for one frame). Removed before any page script runs; it carries no room information.

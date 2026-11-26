@@ -39,6 +39,11 @@
       .download { display: inline-flex; align-items: center; gap: 10px; background: #6d4cf5; color: white; text-decoration: none;
         font-weight: 700; font-size: 18px; padding: 14px 26px; border-radius: 12px; }
       .download:hover { background: #5b3ce0; }
+      .alt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+      .alt-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+      .alt-card h3 { margin: 0 0 6px; font-size: 16px; }
+      .alt-card ol { margin: 10px 0 0; padding-left: 20px; }
+      .alt-download { font-size: 15px; padding: 10px 16px; }
       .version { color: var(--muted); font-size: 13px; margin-left: 12px; white-space: nowrap; }
       /* QA2-A #11: on a touch device (phone, tablet) extensions can't be installed: a plain note leads, the download
          becomes a quiet secondary button (it stays, for someone who sends it on to their computer). */
@@ -240,6 +245,33 @@
           </div>
         </section>
 
+        <section id="alternatives">
+          <h2>Try the new ways (experimental)</h2>
+          <p>Two test versions of the extension. In both, the room stays in its own tab (voice, cameras, chat and games are never interrupted) and the film opens beside it, on its own site, as it is. They are experiments, not the normal extension: <b>turn off the other Seatlit extensions</b> on <code>chrome://extensions</code> while you test one.</p>
+          <div class="alt-grid">
+            <div class="alt-card">
+              <h3>Alternative extension 1 — film in a separate window</h3>
+              <p>"Go to the film" opens the film in a new window next to the room's window; the two share the screen.</p>
+              <a class="download alt-download" href="/seatlit-alt-window.zip" download>⬇ Alternative extension 1</a>
+              <ol>
+                <li>Unzip the downloaded file.</li>
+                <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
+                <li>Press <b>Load unpacked</b> and choose the unzipped folder.</li>
+              </ol>
+            </div>
+            <div class="alt-card">
+              <h3>Alternative extension 2 — film in a separate tab</h3>
+              <p>"Go to the film" opens the film in a new tab next to the room's tab; a small bar on the film page takes you back to the room.</p>
+              <a class="download alt-download" href="/seatlit-alt-tab.zip" download>⬇ Alternative extension 2</a>
+              <ol>
+                <li>Unzip the downloaded file.</li>
+                <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
+                <li>Press <b>Load unpacked</b> and choose the unzipped folder.</li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
         <section>
           <h2>FAQ</h2>
           <details><summary>How do I update it?</summary><p>Download the new zip from this page, extract it into the <b>same folder</b> (overwrite the old files) and press ↻ on the Seatlit card on the extensions page, then reload the site's tab. ↻ only re-reads the folder the extension was loaded from: if you extracted the new zip somewhere else, press <b>Remove</b> on the old card and load the new folder with "Load unpacked". The site's "Extension" button shows a dot while a newer version is out.</p></details>
@@ -355,6 +387,33 @@
           </div>
           <div class="note">
             <b>İpucu:</b> bazı sayfalar çok reklamlıdır. Açılır pencereler ya da reklamlar izlemeyi bölerse <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank" rel="noopener">uBlock Origin Lite</a> gibi ücretsiz bir reklam engelleyici kurabilirsin. Ayrı bir eklentidir, Seatlit'in parçası değildir.
+          </div>
+        </section>
+
+        <section id="alternatives-tr">
+          <h2>Yeni yolları dene (deneme)</h2>
+          <p>Eklentinin iki deneme sürümü. İkisinde de oda kendi sekmesinde kalır (ses, kameralar, sohbet ve oyunlar hiç kesilmez), film de yanında, kendi sitesinde olduğu gibi açılır. Bunlar deneme, normal eklenti değil: birini denerken <code>chrome://extensions</code> sayfasında <b>diğer Seatlit eklentilerini kapat</b>.</p>
+          <div class="alt-grid">
+            <div class="alt-card">
+              <h3>Alternatif eklenti 1 — film ayrı pencerede</h3>
+              <p>"Filme git" filmi odanın penceresinin yanında yeni bir pencerede açar; ikisi ekranı paylaşır.</p>
+              <a class="download alt-download" href="/seatlit-alt-window.zip" download>⬇ Alternatif eklenti 1</a>
+              <ol>
+                <li>İndirdiğin dosyayı zipten çıkar.</li>
+                <li><code>chrome://extensions</code> sayfasını aç, sağ üstten <b>Geliştirici modu</b>nu aç.</li>
+                <li><b>Paketlenmemiş öğe yükle</b>'ye bas ve çıkardığın klasörü seç.</li>
+              </ol>
+            </div>
+            <div class="alt-card">
+              <h3>Alternatif eklenti 2 — film ayrı sekmede</h3>
+              <p>"Filme git" filmi odanın sekmesinin yanında yeni bir sekmede açar; film sayfasındaki küçük çubuk seni odaya geri götürür.</p>
+              <a class="download alt-download" href="/seatlit-alt-tab.zip" download>⬇ Alternatif eklenti 2</a>
+              <ol>
+                <li>İndirdiğin dosyayı zipten çıkar.</li>
+                <li><code>chrome://extensions</code> sayfasını aç, sağ üstten <b>Geliştirici modu</b>nu aç.</li>
+                <li><b>Paketlenmemiş öğe yükle</b>'ye bas ve çıkardığın klasörü seç.</li>
+              </ol>
+            </div>
           </div>
         </section>
 

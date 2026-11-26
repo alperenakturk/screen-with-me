@@ -73,6 +73,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Film page: is this tab on the room\'s film?', tr: 'Film sayfası: bu sekme odadaki filmde mi?' },
     help: { en: 'Writes the film tab\'s address, the address the extension sent it to (when the film site redirected it), whether that counts as the room\'s film page, and the extension\'s version (none in the overlay = older than EXT9-1, it can\'t follow a film that moved to a new address), and the overlay\'s address (shellOrigin: a per-session host, not the extension\'s id).', tr: 'Film sekmesinin adresini, eklentinin onu gönderdiği adresi (film sitesi yönlendirdiyse), bunun odadaki film sayfası sayılıp sayılmadığını ve eklentinin sürümünü yazar (katmanda sürüm yoksa EXT9-1\'den eski: yeni adrese taşınan filmi izleyemez) ve katmanın adresini (shellOrigin: eklentinin kimliği değil, oturuma özel bir adres).' },
   },
+  'ext.kind': {
+    title: { en: 'Extension: which kind (overlay, film window, film tab)', tr: 'Eklenti: hangi tür (katman, film penceresi, film sekmesi)' },
+    help: { en: 'Writes which extension is here (overlay = the normal one; window / tab = the experimental Alt 1 / Alt 2), its version, whether the film\'s own window / tab is open, for which film, and whether the room plays it.', tr: 'Burada hangi eklentinin olduğunu (overlay = normal olan; window / tab = deneme Alt 1 / Alt 2), sürümünü, filmin kendi penceresinin / sekmesinin açık olup olmadığını, hangi film için olduğunu ve odanın onu oynatıp oynatmadığını yazar.' },
+  },
   'pwa.state': {
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },

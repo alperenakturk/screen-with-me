@@ -18,6 +18,8 @@ export const SESSIONS_KEY = 'sessions';
 export const PORT_NAME = 'swm';
 /** shell.html ⇄ arka plan. */
 export const SHELL_PORT_NAME = 'swm-shell';
+/** Card ALT1: our site's room tab (site-bridge) ⇄ background, in the Alt 1 / Alt 2 builds only. */
+export const BRIDGE_PORT_NAME = 'swm-bridge';
 /** Ses sayfası (offscreen) ⇄ arka plan. */
 export const VOICE_PORT_NAME = 'swm-voice';
 /** İzin sayfası (mic.html) → arka plan: mikrofon izni verildi mi. */
@@ -55,7 +57,10 @@ export type FrameMessage =
   | { type: 'fullscreen-changed'; on: boolean }
   /** Seçim modunda kullanıcı bu çerçevedeki bir videoyu seçti ("🎯 Bunu senkronla"). */
   | { type: 'picked' }
-  | { type: 'send'; message: ClientMessage };
+  | { type: 'send'; message: ClientMessage }
+  /** Card ALT1: the film page's small bar: "🏠 Show room" / "✕ Close film". */
+  | { type: 'alt-home' }
+  | { type: 'alt-close' };
 
 /** Arka plan → çerçeve */
 export type BackgroundMessage =
@@ -81,7 +86,11 @@ export type BackgroundMessage =
   /** Elle video seçimi: videoların üstüne "Bunu senkronla" düğmeleri çizilsin / kalksın. */
   | { type: 'pick'; on: boolean }
   /** Başka bir çerçevedeki video seçildi: bu çerçevenin elle seçimi geçersiz. */
-  | { type: 'unpick' };
+  | { type: 'unpick' }
+  /** Card ALT1, top frame: show the small bar (the film plays in its own window / tab, the room is elsewhere). */
+  | { type: 'alt-bar'; room: string; kind: 'window' | 'tab' }
+  /** Card ALT1, top frame: the film's play state for the bar. */
+  | { type: 'alt-status'; paused: boolean };
 
 /** Arka plan → sekmedeki tüm çerçeveler: "bu sekmede oda var, videonu bildir". */
 export const PROBE = 'swm-probe';
@@ -98,7 +107,10 @@ export type ShellPortMessage =
   | { type: 'open-ok' }
   /** Kapatılan reklam sekmesini geri aç ("Geri aç"). */
   | { type: 'reopen'; url: string }
-  | { type: 'voice'; msg: VoiceUp };
+  | { type: 'voice'; msg: VoiceUp }
+  /** Card ALT1 (from the room tab's bridge): show / close the film's window or tab. */
+  | { type: 'film-show' }
+  | { type: 'film-close' };
 
 /** Arka plan → shell.html */
 export type ShellPortReply =
@@ -112,13 +124,17 @@ export type ShellPortReply =
   | { type: 'hole' }
   | { type: 'picked' }
   | { type: 'tab-closed'; url: string }
-  | { type: 'voice'; msg: VoiceDown };
+  | { type: 'voice'; msg: VoiceDown }
+  /** Card ALT1 (to the room tab's bridge): the film's window / tab is open or was closed. */
+  | { type: 'film'; open: boolean };
 
 /** Ana site → arka plan (site-bridge üzerinden): "bu sekme film sayfasına gitsin, odanın katmanıyla". */
 export interface SiteGoMessage {
   type: 'site-go';
   roomId: string;
   url: string;
+  /** Card ALT1: the room's name for the film page's bar. */
+  name?: string;
 }
 
 export type { Rect };

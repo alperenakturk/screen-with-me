@@ -835,6 +835,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `content.ts` gets the per-session address from `chrome.runtime.getURL`, and the background accepts the shell port
   by path (`isShellPage`: `chrome-extension:` + `/shell.html`), since the dynamic host is not the extension id. On the main site,
   "Şimdi aç" + a film link first asks with a short explanation. Test: `scripts/harness/embed/run.mjs`.
+- **Alternative extensions (card ALT1, experimental, never for the store):** two more builds of `apps/extension`
+  (`node build.mjs --alt window|tab` → `dist-alt-<kind>/` and `apps/web/public/seatlit-alt-<kind>.zip`; `npm run
+  build` makes both). Names "Seatlit Alt 1 — film window" / "Seatlit Alt 2 — film tab", icons with a 1 / 2 badge
+  (`static-alt/<kind>/`), so they install beside the normal one (people turn the others off while testing). The build
+  flag is `__ALT__` (`config.ts` `ALT`, `EXT_KIND`). The site bridge writes `data-swm-kind` (`overlay` / `window` /
+  `tab`; absent = an older extension = overlay; `storage.ts` `extKind()`). In the Alt builds the room never leaves its
+  own tab: "Go to the film" still sends `go` (+ `name`, the room's name), and the background (`altGo`) opens the film
+  in a new window beside the room's window (Alt 1: the room's window takes the left half, the film's the right half;
+  bounds Chrome refuses → normal size) or in a new tab right after the room's tab (Alt 2), marks the room tab
+  `autoDiscardable: false`, and records a `shells` entry for the film tab with `roomTab` and `room`. The room tab's
+  site bridge connects a `swm-bridge` port (our site's top frame only) and takes shell.html's place: the site's
+  `players/shell.ts` sends `embed` requests through it, `reply` / `video` / `film` come back. No overlay, cover,
+  layout or fullscreen guard: the film page stays as the film site made it (its own fullscreen), only a small bar in
+  a closed shadow root (`alt-bar.ts`: room name, ▶ / ❚❚, "🏠 Show room" focuses the room tab, "✕ Close film" closes
+  the film's tab). The room's frame shows "The film is playing in its own window / tab" with "🎬 Show the film" /
+  "✕ Close the film" (`film-show` / `film-close`). Closing the film's window / tab → `{type:'film', open:false}` →
+  the room shows the film card with "🎬 Open the film again" (never reopened by itself). While the film's window /
+  tab is open, a new film page in the room sends it there by itself; the room tab's reload finds it again (`hello`
+  → `film` open, same page not reloaded). Test Lab: `ext.kind` (kind, version, film open, playing). Harness:
+  `scripts/harness/embed/alt.mjs [window|tab|both] [site] [ws]` (CI job `e2e`). Downloads: `extension.html`
+  "Try the new ways (experimental)" (EN + TR). The old side panel probe (`tools/panel-probe`, `/probe/`) is gone.
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
   same `<video>` changes we don't attach until the duration is known (at most 3 s); once it is long (the film) we
