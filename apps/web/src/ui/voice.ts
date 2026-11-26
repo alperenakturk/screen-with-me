@@ -1,5 +1,5 @@
 import { CAM_MAX, CAM_RECOMMENDED, VOICE_MAX, VOICE_MAX_P2P, VOICE_RECOMMENDED, personOf, type ClientMessage, type Member, type RtcRequest, type RtcResult, type ServerMessage, type Signal, type VoiceMode } from '@swm/shared/protocol';
-import type { VoiceDown } from '@swm/shared/shell';
+import type { AltVoice, AltVoiceCommand, VoiceDown } from '@swm/shared/shell';
 import { VoiceClient, type Voice } from '@swm/shared/voice';
 import { LevelMeter } from '@swm/shared/level-meter';
 import { SpeechDetector } from '@swm/shared/speech-detector';
@@ -1018,7 +1018,10 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       flipButton.disabled = !!p2p?.camSwitching;
     }
     renderCams();
+    remoteListener?.();
   }
+  /** Card ALT2: told after every render (the Alt extensions' film window mirrors my voice). */
+  let remoteListener: (() => void) | null = null;
 
   // ---- Kameralar: tek kutu takımı; kartta, yüzen pencerede ya da tam ekranda videonun içinde (cam-float.ts) ----
   /** Üye → kutu (her çizimde yeniden yaratılmaz: görüntü titremesin). */
@@ -1846,6 +1849,45 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     },
     toggleCam(): void {
       camButton.click();
+    },
+    /**
+     * Card ALT2: my voice for the film window of the Alt 1 / Alt 2 extensions (one voice connection, here; the film
+     * window only shows this and sends `remote` commands).
+     */
+    remoteState(): AltVoice {
+      return { available, active: client.active, mic: client.active && client.micEnabled, deaf, ptt, talking };
+    },
+    onRemote(listener: () => void): void {
+      remoteListener = listener;
+    },
+    /**
+     * Card ALT2: a voice button pressed in the film window. A join that needs a question (the microphone permission,
+     * a full voice) answers false: the room shows its own join (with its check) instead.
+     */
+    async remote(cmd: AltVoiceCommand): Promise<boolean> {
+      if (cmd === 'join') {
+        if (client.active) return true;
+        if (!available || members.filter((m) => m.voice).length >= voiceMax()) return false;
+        const granted = await navigator.permissions
+          ?.query({ name: 'microphone' as PermissionName })
+          .then((status) => status.state === 'granted', () => false);
+        if (!granted) return false;
+        client.sync(members, myId());
+        const ok = await joinVoice(micWanted()).then(() => true, () => false);
+        if (ok) {
+          remember(true);
+          playSound('meJoin');
+          client.sync(members, myId());
+        }
+        render();
+        return ok;
+      }
+      if (!client.active) return true;
+      if (cmd === 'leave') leaveButton.click();
+      else if (cmd === 'mic') micButton.click();
+      else if (cmd === 'deaf') deafButton.click();
+      else talk(cmd === 'talk-on');
+      return true;
     },
     /** Push-to-talk from the phone remote's big button. */
     talk(on: boolean): void {

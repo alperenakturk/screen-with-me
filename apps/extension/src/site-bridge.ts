@@ -5,7 +5,7 @@
 // 3) Site "bu sekme odadaki film sayfasına gitsin" derse arka plana iletir; arka plan sekmeyi
 //    götürür ve film sayfasında odanın katmanını (kabuk) açar.
 
-import { EXT_COMPAT, EXT_SOURCE, SHELL_VERSION, SITE_SOURCE, type ExtToSite, type StoreEntries } from '@swm/shared/shell';
+import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, EXT_SOURCE, SHELL_VERSION, SITE_SOURCE, type ExtToSite, type StoreEntries } from '@swm/shared/shell';
 import { ALT, EXT_KIND } from './config.ts';
 import { BRIDGE_PORT_NAME, type ShellPortMessage, type ShellPortReply, type SiteGoMessage } from './messages.ts';
 import { fromStore, mergeStore, readStore } from './store.ts';
@@ -27,7 +27,7 @@ function toSite(message: ExtToSite | { type: 'going'; ok: boolean }): void {
 // through the background, the film's engine messages and status come back here. Reconnects if Chrome stops the
 // background; the last state and clock are sent again.
 let altPort: chrome.runtime.Port | null = null;
-const altLast: { state?: ShellPortMessage; clock?: ShellPortMessage } = {};
+const altLast: { state?: ShellPortMessage; clock?: ShellPortMessage; voice?: ShellPortMessage } = {};
 
 function altConnect(): void {
   if (!ALT || altPort) return;
@@ -38,17 +38,20 @@ function altConnect(): void {
   }
   altPort.onMessage.addListener((message: ShellPortReply) => {
     if (message.type === 'reply' || message.type === 'video' || message.type === 'film') toSite(message);
+    // Card ALT2: a voice button in the film window: the room's voice (here) does it.
+    else if (message.type === 'voice-cmd' && ALT_VOICE_COMMANDS.includes(message.cmd)) toSite({ type: 'voice-cmd', cmd: message.cmd });
   });
   altPort.onDisconnect.addListener(() => {
     altPort = null;
     setTimeout(altConnect, 500);
   });
-  for (const message of [{ type: 'hello' } as ShellPortMessage, altLast.state, altLast.clock]) if (message) altPort.postMessage(message);
+  for (const message of [{ type: 'hello' } as ShellPortMessage, altLast.state, altLast.clock, altLast.voice]) if (message) altPort.postMessage(message);
 }
 
 function altSend(message: ShellPortMessage): void {
   if (message.type === 'embed' && message.request.type === 'state') altLast.state = message;
   if (message.type === 'embed' && message.request.type === 'clock') altLast.clock = message;
+  if (message.type === 'alt-voice') altLast.voice = message;
   altConnect();
   try {
     altPort?.postMessage(message);
@@ -69,6 +72,7 @@ addEventListener('message', (event: MessageEvent) => {
     url?: unknown;
     name?: unknown;
     request?: { type?: unknown };
+    voice?: unknown;
   } | null;
   if (data?.source !== SITE_SOURCE) return;
   switch (data.type) {
@@ -101,7 +105,14 @@ addEventListener('message', (event: MessageEvent) => {
       break;
     case 'film-show':
     case 'film-close':
+    case 'room-show':
       if (ALT) altSend({ type: data.type });
       break;
+    case 'voice-state': {
+      // Card ALT2: my voice changed here: the film window's layer shows it.
+      const voice = ALT ? cleanAltVoice(data.voice) : null;
+      if (voice) altSend({ type: 'alt-voice', voice });
+      break;
+    }
   }
 });

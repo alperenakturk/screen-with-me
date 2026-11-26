@@ -236,7 +236,9 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
   const attach = async (targetId) => {
     const s = (await send('Target.attachToTarget', { targetId, flatten: true })).result?.sessionId;
     return {
-      evaluate: async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, s)).result?.result?.value,
+      evaluate: async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }, s)).result?.result?.value,
+      /** A CDP command in that target (e.g. DOM.getDocument, Input.dispatchMouseEvent). */
+      cdp: (method, params = {}) => send(method, params, s),
     };
   };
   return { loaded, cdp, browser, attach, evaluate, evalFrame, shot, pixels, openTab, onEvent, mouse, click, press, type, navigate, center, sleep, close: () => chrome.kill() };

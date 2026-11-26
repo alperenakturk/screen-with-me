@@ -9,7 +9,7 @@
 
 import type { EmbedControl, EmbedReply, EmbedRequest, EmbedStatus } from '@swm/shared/embed';
 import type { ClientMessage, PlaybackState } from '@swm/shared/protocol';
-import type { Rect, ShellLayout, VoiceDown, VoiceUp } from '@swm/shared/shell';
+import type { AltVoice, AltVoiceCommand, Rect, ShellLayout, VoiceDown, VoiceUp } from '@swm/shared/shell';
 
 /** Çerçevelerin "bir sekmede oda var mı" diye baktığı yer (chrome.storage.session): kabuklu sekmeler. */
 export const SESSIONS_KEY = 'sessions';
@@ -60,7 +60,11 @@ export type FrameMessage =
   | { type: 'send'; message: ClientMessage }
   /** Card ALT1: the film page's small bar: "🏠 Show room" / "✕ Close film". */
   | { type: 'alt-home' }
-  | { type: 'alt-close' };
+  | { type: 'alt-close' }
+  /** Card ALT2, the film window's layer: ▶ / ❚❚, 🎯 Pick the video (on / off), a voice button. */
+  | { type: 'alt-toggle' }
+  | { type: 'alt-pick'; on: boolean }
+  | { type: 'alt-voice-cmd'; cmd: AltVoiceCommand };
 
 /** Arka plan → çerçeve */
 export type BackgroundMessage =
@@ -90,7 +94,11 @@ export type BackgroundMessage =
   /** Card ALT1, top frame: show the small bar (the film plays in its own window / tab, the room is elsewhere). */
   | { type: 'alt-bar'; room: string; kind: 'window' | 'tab' }
   /** Card ALT1, top frame: the film's play state for the bar. */
-  | { type: 'alt-status'; paused: boolean };
+  | { type: 'alt-status'; paused: boolean }
+  /** Card ALT2, top frame: my voice as the room tab has it (the layer's voice buttons follow it). */
+  | { type: 'alt-voice'; voice: AltVoice }
+  /** Card ALT2, top frame: picking the video started / ended (the layer shows the pick strip). */
+  | { type: 'alt-picking'; on: boolean };
 
 /** Arka plan → sekmedeki tüm çerçeveler: "bu sekmede oda var, videonu bildir". */
 export const PROBE = 'swm-probe';
@@ -110,7 +118,10 @@ export type ShellPortMessage =
   | { type: 'voice'; msg: VoiceUp }
   /** Card ALT1 (from the room tab's bridge): show / close the film's window or tab. */
   | { type: 'film-show' }
-  | { type: 'film-close' };
+  | { type: 'film-close' }
+  /** Card ALT2 (from the room tab's bridge): my voice now; bring the room tab up. */
+  | { type: 'alt-voice'; voice: AltVoice }
+  | { type: 'room-show' };
 
 /** Arka plan → shell.html */
 export type ShellPortReply =
@@ -126,7 +137,9 @@ export type ShellPortReply =
   | { type: 'tab-closed'; url: string }
   | { type: 'voice'; msg: VoiceDown }
   /** Card ALT1 (to the room tab's bridge): the film's window / tab is open or was closed. */
-  | { type: 'film'; open: boolean };
+  | { type: 'film'; open: boolean }
+  /** Card ALT2 (to the room tab's bridge): a voice button was pressed in the film window. */
+  | { type: 'voice-cmd'; cmd: AltVoiceCommand };
 
 /** Ana site → arka plan (site-bridge üzerinden): "bu sekme film sayfasına gitsin, odanın katmanıyla". */
 export interface SiteGoMessage {

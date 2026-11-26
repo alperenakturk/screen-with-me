@@ -9,7 +9,7 @@ import { RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
-import { EXT_COMPAT, holePath, mergeRects, type Rect, type ShellLayout } from '@swm/shared/shell';
+import { ALT_VOICE_COMMANDS, EXT_COMPAT, holePath, mergeRects, type AltVoiceCommand, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
   countdownMedia,
@@ -2870,10 +2870,51 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (!open) altClosedFor = altFilmFor;
     else if (item) altFilmFor ??= item.id;
     if (open) altClosedFor = null;
+    sendAltVoice();
     if (item?.media.kind !== 'page' || !roomState) return;
     currentItemId = null;
     void applyState(roomState);
   }
+  // ---- Card ALT2: the voice controls of the film's own window (Alt 1 / Alt 2) ----
+  // Voice is ONE connection, here: the film window's layer shows my voice as this tab has it and its buttons come
+  // back as `voice-cmd`. Leaving, joining, muting or deafening in either place shows in both at once. Closing the
+  // film's window never touches voice.
+  let altVoiceSent = '';
+  let altVoiceLast: { cmd: AltVoiceCommand; at: number; ok: boolean } | null = null;
+  function sendAltVoice(): void {
+    if (!altFilm()) return;
+    const state = voice.remoteState();
+    const key = JSON.stringify(state);
+    if (key === altVoiceSent) return;
+    altVoiceSent = key;
+    postToExtension({ type: 'voice-state', voice: state });
+  }
+  // The bridge may mark the extension's kind a moment after this runs: every render asks again.
+  voice.onRemote(sendAltVoice);
+  sendAltVoice();
+  function altVoiceCommand(cmd: AltVoiceCommand): void {
+    void voice.remote(cmd).then((ok) => {
+      altVoiceLast = { cmd, at: Date.now(), ok };
+      // A join that needs a question (microphone permission, voice full): this tab comes up and asks with its own
+      // join button (its check window), like a join pressed here.
+      if (!ok && cmd === 'join') {
+        postToExtension({ type: 'room-show' });
+        voice.toggleJoin();
+      }
+      sendAltVoice();
+    });
+  }
+  // 🐞 Test Lab (card ALT2): what the film window's layer shows of my voice and the last command it sent here.
+  debugHooks.register('ext-alt-layer', () => ({
+    commands: [
+      {
+        id: 'ext.altLayer',
+        tab: 'status',
+        run: () =>
+          `{"voice":${JSON.stringify(voice.remoteState())},"sent":${altVoiceSent || null},"lastCommand":${JSON.stringify(altVoiceLast)}}`,
+      },
+    ],
+  }));
   // 🐞 Test Lab (card ALT1): which extension is here (overlay / Alt 1 window / Alt 2 tab) and whether the film's own
   // window / tab is open.
   debugHooks.register('ext-kind', () => ({
@@ -2927,6 +2968,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       else if (altFilm()) altFilmChanged(true);
     } else if (message.type === 'film' && altFilm()) {
       altFilmChanged(message.open === true);
+    } else if (message.type === 'voice-cmd' && altFilm() && ALT_VOICE_COMMANDS.includes(message.cmd)) {
+      altVoiceCommand(message.cmd);
     } else if (message.type === 'page' && isShell) {
       // Sadece "odadaki sayfa bu mu" sonucu değiştiyse yeniden kur: film sitesi oynarken adresine sorgu/zaman
       // eklese (replaceState) film kapanıp video durmasın.

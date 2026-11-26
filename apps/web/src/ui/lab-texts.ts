@@ -77,6 +77,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Extension: which kind (overlay, film window, film tab)', tr: 'Eklenti: hangi tür (katman, film penceresi, film sekmesi)' },
     help: { en: 'Writes which extension is here (overlay = the normal one; window / tab = the experimental Alt 1 / Alt 2), its version, whether the film\'s own window / tab is open, for which film, and whether the room plays it.', tr: 'Burada hangi eklentinin olduğunu (overlay = normal olan; window / tab = deneme Alt 1 / Alt 2), sürümünü, filmin kendi penceresinin / sekmesinin açık olup olmadığını, hangi film için olduğunu ve odanın onu oynatıp oynatmadığını yazar.' },
   },
+  'ext.altLayer': {
+    title: { en: 'Extension: film window voice (Alt 1 / 2)', tr: 'Eklenti: film penceresinde ses (Alt 1 / 2)' },
+    help: { en: 'My voice here, what the film window shows, its last voice button.', tr: 'Buradaki sesim, film penceresinin gösterdiği, oradaki son ses düğmesi.' },
+  },
   'pwa.state': {
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },

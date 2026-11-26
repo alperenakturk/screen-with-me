@@ -847,15 +847,37 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `autoDiscardable: false`, and records a `shells` entry for the film tab with `roomTab` and `room`. The room tab's
   site bridge connects a `swm-bridge` port (our site's top frame only) and takes shell.html's place: the site's
   `players/shell.ts` sends `embed` requests through it, `reply` / `video` / `film` come back. No overlay, cover,
-  layout or fullscreen guard: the film page stays as the film site made it (its own fullscreen), only a small bar in
-  a closed shadow root (`alt-bar.ts`: room name, ▶ / ❚❚, "🏠 Show room" focuses the room tab, "✕ Close film" closes
-  the film's tab). The room's frame shows "The film is playing in its own window / tab" with "🎬 Show the film" /
+  layout or fullscreen guard: the film page stays as the film site made it (its own fullscreen), only our trimmed
+  layer in a closed shadow root (card ALT2, `alt-layer.ts`, below). The room's frame shows "The film is playing in its own window / tab" with "🎬 Show the film" /
   "✕ Close the film" (`film-show` / `film-close`). Closing the film's window / tab → `{type:'film', open:false}` →
   the room shows the film card with "🎬 Open the film again" (never reopened by itself). While the film's window /
   tab is open, a new film page in the room sends it there by itself; the room tab's reload finds it again (`hello`
   → `film` open, same page not reloaded). Test Lab: `ext.kind` (kind, version, film open, playing). Harness:
   `scripts/harness/embed/alt.mjs [window|tab|both] [site] [ws]` (CI job `e2e`). Downloads: `extension.html`
   "Try the new ways (experimental)" (EN + TR). The old side panel probe (`tools/panel-probe`, `/probe/`) is gone.
+- **The film window's layer (card ALT2, Alt 1 / Alt 2 only):** owner: "my design in the film window too, trimmed".
+  `alt-layer.ts` draws the room's rail look (`.fs-dock`: dark glass column on the right edge, 44 px buttons, the
+  site's own line icons imported from `apps/web/src/ui/icons.ts`; background 0.9 instead of 0.66 because film sites
+  are often light) with ONLY: ▶ / ❚❚ (`alt-toggle` → the active frame's `control` play / pause, the engine spreads it
+  like a person's press; disabled with a "Looking for the film's video…" note until a status comes), 🎯 Pick the video
+  (`alt-pick` → `setPicking`: today's `picker.ts` in every frame; the layer shows "Press 🎯 Sync this one" + Cancel
+  while `alt-picking`), voice (join; mic, or hold-to-talk when push-to-talk is on; 🎧 deafen; leave), 🏠 Show room
+  (`alt-home`, only focuses the room's tab / window) and ✕ Close film. No "Go to the film / Back to the room", games,
+  cameras, settings, queue or chat. It fades while the film plays and the mouse rests (2.5 s) and hides
+  (`display: none` on the host) while anything is in fullscreen. No state is written where the film site can read it
+  (the host carries no data). **Voice is ONE connection, the room tab's:** the room's `voice.ts` tells `onRemote`
+  after every render, `room.ts` `sendAltVoice` posts `voice-state` (`AltVoice`: available, active, mic, deaf, ptt,
+  talking; deduplicated) → site bridge (`alt-voice`, resent after a reconnect) → background (`roomVoice` per room
+  tab, also handed to a film window opened later) → the film's top frame (`alt-voice`). A layer button sends
+  `alt-voice-cmd` → background → the bridge port (`voice-cmd`, checked against `ALT_VOICE_COMMANDS`) → the site →
+  `voice.remote(cmd)`: leave / mic / deafen press the room card's own buttons, talk-on / talk-off its push-to-talk;
+  join joins at once only when the microphone permission is already granted and voice isn't full, otherwise the
+  site sends `room-show` (the room tab comes up) and presses its own join (with its check window). The film window
+  never opens voice (no offscreen page). Closing the film's window / tab touches neither the room nor voice. Test
+  Lab `ext.altLayer` (my voice, what was sent to the layer, the last command from it and whether it worked). Harness
+  `alt.mjs` reads the layer through CDP (`DOM.getDocument` pierce) and clicks it with real mouse events: exactly those
+  buttons, ▶ / ❚❚ both ways, join / mute / deafen / leave mirrored both ways, picker (Cancel and "Sync this one"),
+  element fullscreen, closing keeps room + voice.
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
   same `<video>` changes we don't attach until the duration is known (at most 3 s); once it is long (the film) we

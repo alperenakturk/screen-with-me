@@ -11,10 +11,10 @@
 import { OffsetClock } from '@swm/shared/clock';
 import { FILM_EDGE, isShortcutKey, KNOWN_PLAYER_CONTROLS, type EmbedControl } from '@swm/shared/embed';
 import type { PlaybackState } from '@swm/shared/protocol';
-import { holePath, type ShellLayout } from '@swm/shared/shell';
+import { holePath, type AltVoice, type ShellLayout } from '@swm/shared/shell';
 import { SyncEngine } from '@swm/shared/sync-engine';
 import { describeVideo, findVideos, scoreVideo, wrapVideoElement } from '@swm/shared/video-element';
-import { removeAltBar, setAltBarState, showAltBar } from './alt-bar.ts';
+import { removeAltLayer, setAltLayerPicking, setAltLayerStatus, setAltLayerVoice, showAltLayer } from './alt-layer.ts';
 import { ALT, isSiteOrigin } from './config.ts';
 import { langReady } from './i18n.ts';
 import { applyFocus, NO_INSETS, type Insets } from './focus.ts';
@@ -113,7 +113,7 @@ function sleep(): void {
   stopScanning();
   setLayout(null, false);
   removeShell();
-  removeAltBar();
+  removeAltLayer();
   const old = port;
   port = null;
   old?.disconnect();
@@ -712,6 +712,11 @@ addEventListener(
   true,
 );
 
+/** Card ALT2: what the film window's layer last heard (it may be built after the first messages came). */
+let altVoice: AltVoice | null = null;
+let altPicking = false;
+let altPaused: boolean | null = null;
+
 function onMessage(message: BackgroundMessage): void {
   switch (message.type) {
     case 'activate':
@@ -737,16 +742,32 @@ function onMessage(message: BackgroundMessage): void {
       openShell(message.roomId);
       break;
     case 'alt-bar':
-      // Card ALT1: the film plays in its own window / tab; only the small bar (top frame).
+      // Cards ALT1 + ALT2: the film plays in its own window / tab; our trimmed layer (top frame).
       if (ALT && isTop) {
         const room = message.room;
         void langReady.then(() => {
-          if (port) showAltBar(room, () => send({ type: 'alt-home' }), () => send({ type: 'alt-close' }));
+          if (!port) return;
+          showAltLayer(room, {
+            toggle: () => send({ type: 'alt-toggle' }),
+            pick: (on) => send({ type: 'alt-pick', on }),
+            voice: (cmd) => send({ type: 'alt-voice-cmd', cmd }),
+            home: () => send({ type: 'alt-home' }),
+            close: () => send({ type: 'alt-close' }),
+          });
+          if (altVoice) setAltLayerVoice(altVoice);
+          if (altPicking) setAltLayerPicking(true);
+          if (altPaused !== null) setAltLayerStatus(altPaused);
         });
       }
       break;
     case 'alt-status':
-      if (ALT && isTop) setAltBarState(message.paused);
+      if (ALT && isTop) setAltLayerStatus((altPaused = message.paused));
+      break;
+    case 'alt-voice':
+      if (ALT && isTop) setAltLayerVoice((altVoice = message.voice));
+      break;
+    case 'alt-picking':
+      if (ALT && isTop) setAltLayerPicking((altPicking = message.on));
       break;
     case 'shell-layout':
       setLayout(message.layout, message.active, message.fromSite);
