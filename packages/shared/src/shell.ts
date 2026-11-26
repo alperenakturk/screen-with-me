@@ -57,7 +57,13 @@ export type SiteToExt =
   /** Kapatılan reklam sekmesini geri aç. */
   | { type: 'reopen'; url: string }
   /** Film sayfasında sesli sohbet: eklentinin görünmeyen sayfası (offscreen) mikrofonu ve bağlantıları tutar. */
-  | { type: 'voice'; msg: VoiceUp };
+  | { type: 'voice'; msg: VoiceUp }
+  /** Card ALT1 (Alt 1 / Alt 2 extensions only): bring the film's own window / tab to the front, or close it. */
+  | { type: 'film-show' }
+  | { type: 'film-close' };
+
+/** Card ALT1: which extension is installed (`data-swm-kind`; absent = an older one = the overlay). */
+export type ExtKind = 'overlay' | 'window' | 'tab';
 
 /** Eklenti → site. */
 export type ExtToSite =
@@ -85,6 +91,8 @@ export type ExtToSite =
   /** `version` (card EXT9-1): the extension's version; older ones send none (they don't follow a moved film address). */
   /** `compat` / `store` (EXT9-1b): its `EXT_COMPAT` and whether it came from the Web Store (Chrome updates it). */
   | { type: 'caps'; voice: boolean; cam?: boolean; version?: string; compat?: number; store?: boolean }
+  /** Card ALT1 (Alt 1 / Alt 2 only): the film's separate window / tab is open (or was closed). */
+  | { type: 'film'; open: boolean }
   | { type: 'voice'; msg: VoiceDown };
 
 /**

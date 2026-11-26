@@ -8,7 +8,7 @@
 // çalışsın (bu sayfa açık kaldıkça bellekte tutulur).
 
 import { CLIENT_ID, randomAvatar, replaceRemovedAvatar, type Avatar } from '@swm/shared/protocol';
-import { EXT_SOURCE, SITE_SOURCE, type ExtToSite, type SiteToExt, type StoreEntries } from '@swm/shared/shell';
+import { EXT_SOURCE, SITE_SOURCE, type ExtKind, type ExtToSite, type SiteToExt, type StoreEntries } from '@swm/shared/shell';
 
 /**
  * Kabuk modu: film sayfasının üstünde, eklentinin katmanının içinde açıldık (sitemiz/r/ODA?shell=1).
@@ -28,7 +28,16 @@ export function extensionSupportsShell(): boolean {
   return isShell || document.documentElement.dataset.swmShell !== undefined;
 }
 
-export function postToExtension(message: SiteToExt | { type: 'go'; roomId: string; url: string }): void {
+/**
+ * Card ALT1: which extension the site bridge belongs to: 'window' / 'tab' = the experimental Alt 1 / Alt 2 builds
+ * (the film opens in a separate window / tab, the room stays here); anything else (or none said) = the overlay.
+ */
+export function extKind(): ExtKind {
+  const kind = document.documentElement.dataset.swmKind;
+  return !isShell && (kind === 'window' || kind === 'tab') ? kind : 'overlay';
+}
+
+export function postToExtension(message: SiteToExt | { type: 'go'; roomId: string; url: string; name?: string }): void {
   const data = { source: SITE_SOURCE, ...message };
   if (isShell) window.parent.postMessage(data, parentOrigin);
   else window.postMessage(data, location.origin);

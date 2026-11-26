@@ -3032,6 +3032,42 @@ html.shell-film:has(.theater.fake-fs) :is(body > .topbar, .side, .stage > :not(.
   height: 100%;
 }
 
+/* Card ALT1: the Alt 1 / Alt 2 extensions play the film in its own window / tab; the room's frame says so. */
+.film-slot:has(.alt-film) {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+
+.alt-film {
+  display: grid;
+  gap: 10px;
+  max-width: min(90%, 520px);
+  padding: 16px;
+  text-align: center;
+  color: #fff;
+}
+
+.alt-film h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.alt-film p {
+  margin: 0;
+  opacity: 0.85;
+}
+
+.alt-film-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
 /* Kabukta tam ekran: tarayıcı film sayfasını tam ekran yapar, oda kendi tam ekran görünümüne geçer */
 .theater.fake-fs {
   position: fixed;

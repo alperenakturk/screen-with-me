@@ -11,9 +11,10 @@
 import { cleanPttCode, isForwardedKey, isRelayable, type EmbedReply } from '@swm/shared/embed';
 import { ROOM_ID_PATTERN, type PlaybackState } from '@swm/shared/protocol';
 import { cleanLayout, type ShellLayout } from '@swm/shared/shell';
-import { isSiteOrigin, sitePatterns } from './config.ts';
+import { ALT, isSiteOrigin, sitePatterns } from './config.ts';
 import { readValue } from './store.ts';
 import {
+  BRIDGE_PORT_NAME,
   MIC_RESULT,
   PORT_NAME,
   PROBE,
@@ -84,6 +85,12 @@ interface Shell {
   loadedAt: number;
   /** Where `target` landed (path compared, so the film site's own query / fragment changes keep it). */
   landed: string | null;
+  /**
+   * Card ALT1 (Alt 1 / Alt 2 builds): the room's own tab on our site. `port` is then that tab's site bridge, not a
+   * shell.html; this shell's tab is the film's separate window / tab. `room` = the room's name for the film's bar.
+   */
+  roomTab: number | null;
+  room: string;
 }
 
 /** Card EXT9-1: how long after we send a tab to an address its redirects still count as arriving there. */
@@ -118,6 +125,8 @@ function newShell(tabId: number, roomId: string, site: string): Shell {
     arrivingUntil: 0,
     loadedAt: 0,
     landed: null,
+    roomTab: null,
+    room: '',
   };
 }
 
@@ -152,20 +161,22 @@ function siteOf(url: string): string {
 // ---- Kalıcılık ----
 
 async function persist(): Promise<void> {
-  const saved = [...shells.values()].map(({ tabId, roomId, site, target, landed }) => ({ tabId, roomId, site, target, landed }));
+  const saved = [...shells.values()].map(({ tabId, roomId, site, target, landed, roomTab, room }) => ({ tabId, roomId, site, target, landed, roomTab, room }));
   await chrome.storage.session.set({ [SESSIONS_KEY]: saved });
 }
 
 async function restore(): Promise<void> {
   const { [SESSIONS_KEY]: saved } = await chrome.storage.session.get(SESSIONS_KEY);
   if (!Array.isArray(saved)) return;
-  for (const entry of saved as { tabId?: unknown; roomId?: unknown; site?: unknown; target?: unknown; landed?: unknown }[]) {
+  for (const entry of saved as { tabId?: unknown; roomId?: unknown; site?: unknown; target?: unknown; landed?: unknown; roomTab?: unknown; room?: unknown }[]) {
     if (typeof entry.tabId !== 'number' || typeof entry.roomId !== 'string') continue;
     const tab = await chrome.tabs.get(entry.tabId).catch(() => null);
     if (!tab) continue;
     const shell = newShell(entry.tabId, entry.roomId, typeof entry.site === 'string' ? entry.site : siteOf(tab.url ?? ''));
     if (typeof entry.target === 'string') shell.target = entry.target;
     if (typeof entry.landed === 'string') shell.landed = entry.landed;
+    if (typeof entry.roomTab === 'number') shell.roomTab = entry.roomTab;
+    if (typeof entry.room === 'string') shell.room = entry.room;
     shells.set(entry.tabId, shell);
   }
   if (shells.size !== saved.length) await persist();
@@ -192,7 +203,10 @@ function probe(tabId: number): void {
 }
 
 function endShell(tabId: number): void {
+  const ended = shells.get(tabId);
   if (!shells.delete(tabId)) return;
+  // Card ALT1: the room tab hears that the film's window / tab is gone ("Open the film again").
+  if (ALT && ended) post(ended.port, { type: 'film', open: false });
   // Sesli sohbet bu sekmedeyse biter (sitedeki odaya dönüldüyse site kendi sesini açar).
   toVoice({ type: 'end', tabId });
   // Film sayfasındaki çerçeveler uyusun (video aramayı, senkronu bıraksın, katman kalksın).
@@ -247,6 +261,8 @@ function pushVideo(shell: Shell): void {
 
 /** Yerleşimi tüm çerçevelere duyurur (üst çerçeve katmanı ve videoyu yerleştirir). */
 function pushLayout(shell: Shell, only?: number): void {
+  // Card ALT1: no overlay in the Alt builds, so no layout (the film page stays as it is).
+  if (ALT) return;
   for (const [frameId, frame] of frames.get(shell.tabId) ?? []) {
     if (only !== undefined && frameId !== only) continue;
     post(frame.port, { type: 'shell-layout', layout: shell.layout, active: frameId === shell.activeFrame, fromSite: shell.layout !== START });
@@ -284,7 +300,16 @@ async function handleFrame(tabId: number, frameId: number, port: chrome.runtime.
       if (shell.activeFrame === frameId && isRelayable(message.message)) reply(shell, { type: 'send', message: message.message });
       break;
     case 'status':
-      if (shell.activeFrame === frameId) reply(shell, { type: 'status', status: message.status });
+      if (shell.activeFrame === frameId) {
+        reply(shell, { type: 'status', status: message.status });
+        if (ALT) post(frames.get(tabId)?.get(0)?.port, { type: 'alt-status', paused: message.status.paused });
+      }
+      break;
+    case 'alt-home':
+      if (ALT && frameId === 0) void altShowRoom(shell);
+      break;
+    case 'alt-close':
+      if (ALT && frameId === 0) void chrome.tabs.remove(tabId).catch(() => {});
       break;
     case 'key':
       // Odak film sayfasındayken basılan kısayollar (1–8 emoji, Enter mesaj, P pin) sitede işlensin.
@@ -351,6 +376,12 @@ chrome.runtime.onConnect.addListener((port) => {
   void ready.then(() => {
     const shell = shells.get(tabId);
     if (!shell) return;
+    // Card ALT1: the film plays in its own window / tab, as the film site made it: no overlay, no fullscreen guard,
+    // only the small bar in the top frame.
+    if (ALT) {
+      if (frameId === 0) post(port, { type: 'alt-bar', room: shell.room, kind: ALT });
+      return;
+    }
     guardFrame(tabId, frameId);
     // Üst çerçeve odanın katmanını açar; her çerçeve yerleşimi bilsin.
     if (frameId === 0) post(port, { type: 'shell-open', roomId: shell.roomId });
@@ -636,6 +667,10 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   }
   if ((url.protocol !== 'https:' && url.protocol !== 'http:') || isSiteOrigin(url.origin)) return;
   const roomId = go.roomId;
+  if (ALT) {
+    void altGo(tabId, roomId, url.href, typeof go.name === 'string' ? go.name.slice(0, 60) : '').then((ok) => sendResponse({ ok }));
+    return true;
+  }
   void (async () => {
     await ready;
     const shell = newShell(tabId, roomId, siteOf(url.href));
@@ -669,6 +704,12 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
   // Sekme sitemize döndüyse (🏠, geri tuşu): katman kalkar, site kendi sayfasında devralır.
   if (info.url && isSiteOrigin(originOf(info.url))) {
     endShell(tabId);
+    return;
+  }
+  // Card ALT1: the film's own window / tab may go anywhere (the person sees it); the frames are just asked again.
+  if (ALT) {
+    if (info.url) void pushPage(shell);
+    if (info.status === 'complete') probe(tabId);
     return;
   }
   // Film sitesinden başka bir siteye gidildi. Oda görünümündeyken deliğe tıklamanın hemen ardındaysa bu bir reklam
@@ -714,6 +755,141 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   endShell(tabId);
   frames.delete(tabId);
   opened.delete(tabId);
+  // Card ALT1: the room tab was closed: its film window / tab stays open as a plain page (the bar goes).
+  if (ALT) {
+    bridges.delete(tabId);
+    for (const shell of [...shells.values()]) if (shell.roomTab === tabId) endShell(shell.tabId);
+  }
+});
+
+// ---- Card ALT1: the film in a separate window (Alt 1) or tab (Alt 2) ----
+// The room stays in its own tab on our site (voice, cameras, chat and games never reload). "Go to the film" opens the
+// film beside it: a new window placed next to the room's window, or a new tab next to the room's tab. The room tab's
+// site bridge takes the place of shell.html: state and clock come from it, the film's engine messages go back to it.
+
+/** Room tab → its site bridge's port. */
+const bridges = new Map<number, chrome.runtime.Port>();
+
+function shellOfRoom(roomTab: number): Shell | undefined {
+  for (const shell of shells.values()) if (shell.roomTab === roomTab) return shell;
+  return undefined;
+}
+
+async function altGo(roomTab: number, roomId: string, url: string, room: string): Promise<boolean> {
+  await ready;
+  // The room tab must stay alive in the background (Alt 2 especially): Chrome's Memory Saver may not discard it.
+  void chrome.tabs.update(roomTab, { autoDiscardable: false }).catch(() => {});
+  const old = shellOfRoom(roomTab);
+  if (old && (await chrome.tabs.get(old.tabId).catch(() => null))) {
+    // The film's window / tab is already open: it goes to the room's new film page and comes to the front.
+    old.roomId = roomId;
+    old.room = room;
+    old.site = siteOf(url);
+    old.activeFrame = null;
+    old.activated = false;
+    old.videoSent = null;
+    await persist();
+    // Already on that page (the room tab was reloaded and asked again): left as it is, not reloaded or brought up.
+    const now = await chrome.tabs.get(old.tabId).catch(() => null);
+    if (now?.url && samePathOf(now.url, url)) {
+      probe(old.tabId);
+      return true;
+    }
+    await chrome.tabs.update(old.tabId, { url, active: true }).catch(() => {});
+    await focusTab(old.tabId);
+    return true;
+  }
+  if (old) endShell(old.tabId);
+  const roomTabInfo = await chrome.tabs.get(roomTab).catch(() => null);
+  if (!roomTabInfo) return false;
+  let filmTab: number | undefined;
+  if (ALT === 'tab') {
+    const tab = await chrome.tabs
+      .create({ url, windowId: roomTabInfo.windowId, index: roomTabInfo.index + 1, openerTabId: roomTab, active: true })
+      .catch(() => null);
+    filmTab = tab?.id;
+  } else {
+    filmTab = await openFilmWindow(roomTabInfo.windowId, url);
+  }
+  if (filmTab === undefined) return false;
+  const shell = newShell(filmTab, roomId, siteOf(url));
+  shell.roomTab = roomTab;
+  shell.room = room;
+  shell.port = bridges.get(roomTab) ?? null;
+  shells.set(filmTab, shell);
+  await persist();
+  probe(filmTab);
+  post(shell.port, { type: 'film', open: true });
+  return true;
+}
+
+/** Alt 1: the room's window takes the left half of its place, the film's new window the right half. */
+async function openFilmWindow(roomWindow: number, url: string): Promise<number | undefined> {
+  const win = await chrome.windows.get(roomWindow).catch(() => null);
+  const box =
+    win && win.left !== undefined && win.top !== undefined && win.width && win.height
+      ? { left: win.left, top: win.top, width: win.width, height: win.height }
+      : null;
+  if (!box || box.width < 900) {
+    // Too narrow to share (or unknown): the film's window opens at its normal size.
+    const film = await chrome.windows.create({ url, type: 'normal', focused: true }).catch(() => null);
+    return film?.tabs?.[0]?.id;
+  }
+  const half = Math.round(box.width / 2);
+  // A maximized or fullscreen window can't be resized: make it normal first.
+  if (win?.state && win.state !== 'normal') await chrome.windows.update(roomWindow, { state: 'normal' }).catch(() => {});
+  await chrome.windows.update(roomWindow, { left: box.left, top: box.top, width: half, height: box.height }).catch(() => {});
+  const film =
+    (await chrome.windows
+      .create({ url, type: 'normal', focused: true, left: box.left + half, top: box.top, width: box.width - half, height: box.height })
+      .catch(() => null)) ??
+    // Chrome refuses bounds mostly off the screen (a window that spans two screens, a small screen): normal size then.
+    (await chrome.windows.create({ url, type: 'normal', focused: true }).catch(() => null));
+  return film?.tabs?.[0]?.id;
+}
+
+async function focusTab(tabId: number): Promise<void> {
+  const tab = await chrome.tabs.update(tabId, { active: true }).catch(() => null);
+  if (tab?.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+}
+
+async function altShowRoom(shell: Shell): Promise<void> {
+  if (shell.roomTab !== null) await focusTab(shell.roomTab);
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== BRIDGE_PORT_NAME) return;
+  const roomTab = port.sender?.tab?.id;
+  // Only our site's own page (top frame), and only in the Alt builds.
+  if (!ALT || roomTab === undefined || !isSiteOrigin(port.sender?.origin) || port.sender?.frameId !== 0) {
+    port.disconnect();
+    return;
+  }
+  bridges.set(roomTab, port);
+  let queue = ready.then(() => {
+    const shell = shellOfRoom(roomTab);
+    if (shell) shell.port = port;
+  });
+  port.onMessage.addListener((message: ShellPortMessage) => {
+    queue = queue
+      .then(async () => {
+        const shell = shellOfRoom(roomTab);
+        if (!shell) {
+          if (message.type === 'hello') post(port, { type: 'film', open: false });
+          return;
+        }
+        if (message.type === 'film-show') return focusTab(shell.tabId);
+        if (message.type === 'film-close') return void (await chrome.tabs.remove(shell.tabId).catch(() => {}));
+        if (message.type === 'hello') post(port, { type: 'film', open: true });
+        if (message.type === 'hello' || message.type === 'embed') return handleShell(shell, port, message);
+      })
+      .catch(() => {});
+  });
+  port.onDisconnect.addListener(() => {
+    if (bridges.get(roomTab) === port) bridges.delete(roomTab);
+    const shell = shellOfRoom(roomTab);
+    if (shell?.port === port) shell.port = null;
+  });
 });
 
 // ---- Reklam sekmeleri ve yönlendirmeleri ----

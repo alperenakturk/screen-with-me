@@ -708,6 +708,12 @@ const en = {
   externalHasExt:
     'The film opens on its own site, and the extension brings the room (chat, emojis, controls) around the video.',
   externalGoJoin: 'Go to the film and watch together',
+  // Card ALT1: the experimental Alt 1 / Alt 2 extensions (the film in its own window / tab).
+  altFilmWindow: 'The film is playing in its own window, beside this one.',
+  altFilmTab: 'The film is playing in its own tab, next to this one.',
+  altShowFilm: '🎬 Show the film',
+  altCloseFilm: '✕ Close the film',
+  altOpenAgain: '🎬 Open the film again',
   strayTitle: 'The film page sent you to another site (probably an ad). The room is still here, waiting for you:',
   strayBack: '↩ Back to the film',
   tabClosed: 'Closed a tab the film page opened ({host})',

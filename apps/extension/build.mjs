@@ -4,6 +4,8 @@
 //
 //   node build.mjs        → yayındaki siteye bağlanır
 //   node build.mjs --dev  → yerel geliştirme sunucusuna (localhost:5173) bağlanır
+//   node build.mjs --alt window|tab  → card ALT1's experimental builds (film in a separate window / tab), into
+//                                       dist-alt-<kind>/ and ../web/public/seatlit-alt-<kind>.zip; never for the store
 
 import { build } from 'esbuild';
 import { zipSync } from 'fflate';
@@ -16,17 +18,22 @@ const site = readSiteConfig();
 const SITE_URL = dev ? 'http://localhost:5173' : site.origin;
 const SITE_ALIASES = dev ? [] : site.aliases;
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const altAt = process.argv.indexOf('--alt');
+const ALT = altAt > 0 ? process.argv[altAt + 1] : '';
+if (ALT !== '' && ALT !== 'window' && ALT !== 'tab') throw new Error('--alt window|tab');
+const OUT = ALT ? `dist-alt-${ALT}` : 'dist';
+const ALT_NAMES = { window: 'Seatlit Alt 1 — film window', tab: 'Seatlit Alt 2 — film tab' };
 
-rmSync('dist', { recursive: true, force: true });
-mkdirSync('dist');
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT);
 
 const common = {
-  outdir: 'dist',
+  outdir: OUT,
   bundle: true,
   target: 'chrome110',
   minify: !dev,
   sourcemap: dev ? 'inline' : false,
-  define: { __SITE_URL__: JSON.stringify(SITE_URL), __SITE_ALIASES__: JSON.stringify(SITE_ALIASES) },
+  define: { __SITE_URL__: JSON.stringify(SITE_URL), __SITE_ALIASES__: JSON.stringify(SITE_ALIASES), __ALT__: JSON.stringify(ALT) },
   logLevel: 'info',
 };
 // Arka plan ES modülü olarak yüklenir; sayfalara eklenen betikler ise klasik
@@ -41,10 +48,12 @@ const siteMatches = dev
 const manifest = {
   manifest_version: 3,
   // Mağazadaki başlık ve özet buradan gelir (özet en fazla 132 karakter).
-  name: dev ? 'Seatlit (dev)' : 'Seatlit – Watch Videos Together in Sync',
-  short_name: 'Seatlit',
+  name: ALT ? `${ALT_NAMES[ALT]}${dev ? ' (dev)' : ''}` : dev ? 'Seatlit (dev)' : 'Seatlit – Watch Videos Together in Sync',
+  short_name: ALT ? `Seatlit Alt ${ALT === 'window' ? 1 : 2}` : 'Seatlit',
   version: pkg.version,
-  description: "A watch party for any site: everyone's video stays in sync, with chat, emoji reactions and voice. Free, no account needed.",
+  description: ALT
+    ? `Experimental (not for the store): the room stays in its own tab, the film opens in a separate ${ALT}. Turn off the other Seatlit extensions while testing.`
+    : "A watch party for any site: everyone's video stays in sync, with chat, emoji reactions and voice. Free, no account needed.",
   // WebSocket trafiğinin service worker'ı açık tutması Chrome 116'dan beri var.
   minimum_chrome_version: '116',
   homepage_url: `${site.origin}/extension.html`,
@@ -62,7 +71,7 @@ const manifest = {
   background: { service_worker: 'background.js', type: 'module' },
   action: {
     default_popup: 'popup.html',
-    default_title: 'Seatlit',
+    default_title: ALT ? ALT_NAMES[ALT] : 'Seatlit',
     default_icon: { 16: 'icon16.png', 32: 'icon32.png' },
   },
   content_scripts: [
@@ -83,18 +92,25 @@ const manifest = {
     },
   ],
 };
-writeFileSync('dist/manifest.json', JSON.stringify(manifest, null, 2));
-cpSync('static', 'dist', { recursive: true });
-console.log(`\n✓ dist/ hazır (${dev ? 'geliştirme' : 'yayın'}: ${SITE_URL})`);
+writeFileSync(`${OUT}/manifest.json`, JSON.stringify(manifest, null, 2));
+cpSync('static', OUT, { recursive: true });
+// Card ALT1: the Alt builds have their own icons (a "1" / "2" badge), so they look different beside the normal one.
+if (ALT) cpSync(`static-alt/${ALT}`, OUT, { recursive: true });
+console.log(`\n✓ ${OUT}/ hazır (${dev ? 'geliştirme' : 'yayın'}: ${SITE_URL})`);
 
 // Yayın sürümü, arkadaşların siteden indirebilmesi için zip'lenip sitenin
 // public klasörüne konur (site/extension.html sayfasındaki indirme linki).
 if (!dev) {
   // Alt klasörler de (avatars/) zip'e girsin.
   const files = {};
-  for (const name of readdirSync('dist', { recursive: true })) {
+  for (const name of readdirSync(OUT, { recursive: true })) {
     const path = String(name).replace(/\\/g, '/');
-    if (statSync(`dist/${path}`).isFile()) files[path] = readFileSync(`dist/${path}`);
+    if (statSync(`${OUT}/${path}`).isFile()) files[path] = readFileSync(`${OUT}/${path}`);
+  }
+  if (ALT) {
+    writeFileSync(`../web/public/seatlit-alt-${ALT}.zip`, zipSync(files, { level: 9 }));
+    console.log(`✓ ../web/public/seatlit-alt-${ALT}.zip yazıldı`);
+    process.exit(0);
   }
   writeFileSync('../web/public/screenwithme-extension.zip', zipSync(files, { level: 9 }));
   writeFileSync('../web/public/extension-version.json', JSON.stringify({ version: pkg.version }));

@@ -16,6 +16,8 @@ const tr = {
   pickThis: '🎯 Bunu senkronla',
   pickCurrent: '✓ Şu an senkronlanan',
   pickLength: '{n} dk',
+  altShowRoom: '🏠 Odayı göster',
+  altCloseFilm: '✕ Filmi kapat',
 };
 
 const en: typeof tr = {
@@ -31,6 +33,8 @@ const en: typeof tr = {
   pickThis: '🎯 Sync this one',
   pickCurrent: '✓ Currently synced',
   pickLength: '{n} min',
+  altShowRoom: '🏠 Show room',
+  altCloseFilm: '✕ Close film',
 };
 
 export type Key = keyof typeof tr;

@@ -707,6 +707,12 @@ export const tr: Record<I18nKey, string> = {
   externalHasExt:
     'Film kendi sitesinde açılır; eklenti odayı (sohbet, emojiler, kontroller) videonun etrafına getirir.',
   externalGoJoin: 'Filme git ve birlikte izle',
+  // Card ALT1: the experimental Alt 1 / Alt 2 extensions (the film in its own window / tab).
+  altFilmWindow: 'Film kendi penceresinde, bunun yanında oynuyor.',
+  altFilmTab: 'Film kendi sekmesinde, bunun yanında oynuyor.',
+  altShowFilm: '🎬 Filmi göster',
+  altCloseFilm: '✕ Filmi kapat',
+  altOpenAgain: '🎬 Filmi yeniden aç',
   strayTitle: 'Film sayfası seni başka bir siteye götürdü (büyük ihtimalle reklam). Oda burada, seni bekliyor:',
   strayBack: '↩ Filme geri dön',
   tabClosed: 'Film sayfasının açtığı bir sekmeyi kapattık ({host})',

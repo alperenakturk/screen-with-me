@@ -11,12 +11,16 @@ Thumbs.db
 # Eklentinin derlenmiş zip'i (npm run build sırasında üretilir)
 apps/web/public/screenwithme-extension.zip
 apps/web/public/extension-version.json
+# Card ALT1: the experimental Alt 1 / Alt 2 builds and their zips
+apps/extension/dist-alt-*/
+apps/web/public/seatlit-alt-*.zip
 apps/web/public/dev/
 # Mağazaya yüklenecek zip (npm run store üretir)
 store/*.zip
 # Gerçek Chrome eklenti testinin ekran görüntüleri (scripts/harness/embed/run.mjs)
 shell-test-*.png
 mixed-test-*.png
+alt-test-*.png
 film-help-*.png
 # Gerçek ses testinin ekran görüntüleri (scripts/harness/voice)
 scripts/harness/voice/*.png
