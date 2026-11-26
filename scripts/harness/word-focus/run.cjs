@@ -117,6 +117,8 @@ const roomKeysState = (page) =>
   await c.run('games.open.duel');
   await until(() => c.page.evaluate(() => !!document.querySelector('#game-stage .duel')));
   await wait(1000);
+  // CI10: until games.friend can run (the room knows the open table): right after games.open.* it is refused.
+  await c.page.waitForFunction(() => window.__swmLab.list().find((c) => c.id === 'games.friend')?.available === true, null, { timeout: 10000 }).catch(() => {});
   await c.run('games.friend');
   await until(() => c.page.evaluate(() => [...document.querySelectorAll('#game-stage .duel-lobby li, #game-stage .duel-face')].some((x) => /🤖/.test(x.textContent))), 8000);
   // Ready with the mouse (the way a person does), then type without another click.

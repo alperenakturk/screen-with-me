@@ -41,10 +41,15 @@ const check = (ok, label, extra = '') => {
     await page.mouse.move(w.r - 20, w.t + w.h / 2, { steps: 5 });
     await page.waitForSelector('#dock-more', { state: 'visible', timeout: 4000 }).catch(() => {});
   };
-  const rateIs = (page, rate) => page.waitForFunction(async (r) => {
-    const text = (await window.__swmLab.run('rail.speed')).text;
-    return JSON.parse(text.replace(/^[^{]*/, '')).rate === r;
-  }, rate, { timeout: 6000 }).then(() => true).catch(() => false);
+  // CI10: a poll, not waitForFunction(async …): that one does not await an async predicate (a Promise is truthy), so
+  // it said "yes" at once whatever the rate was.
+  const rateIs = async (page, rate) => {
+    for (const end = Date.now() + 6000; Date.now() < end; await page.waitForTimeout(150)) {
+      const text = await page.evaluate(async () => (await window.__swmLab.run('rail.speed')).text).catch(() => '');
+      if (JSON.parse(text.replace(/^[^{]*/, '') || '{}').rate === rate) return true;
+    }
+    return false;
+  };
 
   // Computer (English) with a friend on a phone (Turkish).
   const alex = await person('Alex', { viewport: { width: 1366, height: 768 } }, 'en');

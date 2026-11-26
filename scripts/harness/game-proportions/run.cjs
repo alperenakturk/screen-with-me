@@ -205,7 +205,8 @@ async function placeIn(page, mode) {
       await putBoard(page, g);
       if (g.play) {
         // The 🤖 friend sits, then I start (Quiz, Draw & Guess, Last Heart) or press Ready (Duel, Sea Battle).
-        await page.waitForFunction(() => !!window.__swmLab.list?.().some((c) => c.id === 'games.friend'), null, { timeout: 8000 }).catch(() => {});
+        // CI10: until games.friend can run (the room knows the open table): right after games.open.* it is refused.
+        await page.waitForFunction(() => window.__swmLab.list?.().find((c) => c.id === 'games.friend')?.available === true, null, { timeout: 8000 }).catch(() => {});
         await run('games.friend');
         // CI5 (flake: "tablet/quizPlay/stage: shown about as big as in the free window (14.2 px vs 16.8 px)"): the two
         // placements were measured on different questions (a choice question and a typed one differ in size). The lab's
