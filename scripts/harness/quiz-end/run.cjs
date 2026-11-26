@@ -43,7 +43,8 @@ const LINES = {
       await has('games.open.quiz');
       await run('games.open.quiz');
       await has('quiz.result');
-      await has('games.friend');
+      // CI10: until games.friend can run (the room knows the open table): right after games.open.* it is refused.
+      await page.waitForFunction(() => window.__swmLab.list().find((c) => c.id === 'games.friend')?.available === true, null, { timeout: 20000 }).catch(() => {});
       await run('games.friend');
       // The game starts (the lab's fake friend sits, I press Start).
       const started = await page

@@ -7,6 +7,7 @@ import { ROOM_GAME_KINDS, type ClientMessage, type RoomGame, type RoomGameKind }
 import { SOLO_KINDS, type SoloKind, type SoloRoom } from '@swm/shared/games/catalog';
 import { debugHooks, type LabCommand, type LabText } from '../debug-lab.ts';
 import { LOCAL_ONLY, labServerHere } from './lab-server.ts';
+import { tableAnswered } from './answered.ts';
 import { load, save } from '../storage.ts';
 
 /** Side games: how fast their clock runs, and whether they act as if the room's film played. */
@@ -75,6 +76,14 @@ const SOLO_NAMES: Record<SoloKind, { en: string; tr: string }> = {
   word: { en: 'Five Frames', tr: 'Beş Kare' },
 };
 const IN_ROOM = { en: 'in a room', tr: 'odada' };
+/**
+ * CI10: before a 🤖 friend sits, this tab's own page must be at the table (its connection answered). A friend that
+ * connects first becomes the table's host and never presses Start, so the person could not start the game. Waits up
+ * to 10 s, then sits anyway (a table page that never connects is the bug to see, not a reason to hang the command).
+ */
+async function myConnection(kind: string): Promise<void> {
+  for (const end = Date.now() + 10_000; !tableAnswered(kind) && Date.now() < end; ) await new Promise((r) => setTimeout(r, 100));
+}
 /** LAB2: the tables by name (the owner reads the Turkish list, never an id). */
 const TABLE_NAMES: Record<RoomGameKind, { en: string; tr: string }> = {
   classics: { en: 'Classics', tr: 'Klasikler' },
@@ -314,6 +323,7 @@ export function registerGamesLab(
           const open = table()!;
           const m = await import('./lab-table-friend.ts');
           if (!m.canSit(open.kind)) return '';
+          await myConnection(open.kind);
           const name = m.sitFriend(open.kind, open.id);
           friendsAtTables = m.tableFriends().length;
           return name;
@@ -343,6 +353,7 @@ export function registerGamesLab(
           const open = table()!;
           const m = await import('./lab-table-friend.ts');
           if (!m.canSit(open.kind)) return '';
+          await myConnection(open.kind);
           const names = [0, 1, 2].map(() => m.sitFriend(open.kind as 'sea' | 'duel', open.id));
           friendsAtTables = m.tableFriends().length;
           return names.join(', ');

@@ -44,6 +44,16 @@ if (process.env.TABS) KEYS.push('Tab', 'Tab', 'Tab', 'Shift+Tab');
       for (const [k, v] of Object.entries({ lang, name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'quiz:howSeen': '1' })) localStorage.setItem(k, v);
     }, lang);
     const page = await ctx.newPage();
+    // CI10: the table's connections (mine and the 🤖 friend's), printed when the game does not start.
+    const t0 = Date.now();
+    const sockets = [];
+    page.on('websocket', (ws) => {
+      if (!/\/api\/quiz\//.test(ws.url())) return;
+      const s = { open: Date.now() - t0, got: 0 };
+      sockets.push(s);
+      ws.on('framereceived', () => s.got++);
+      ws.on('close', () => (s.closed = Date.now() - t0));
+    });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${SITE}/r/qk${Math.random().toString(36).slice(2, 8)}?debug=1#back`);
@@ -52,8 +62,11 @@ if (process.env.TABS) KEYS.push('Tab', 'Tab', 'Tab', 'Shift+Tab');
     const run = (id, arg) => page.evaluate(([id, arg]) => window.__swmLab.run(id, arg).then((l) => l.text), [id, arg]);
     await has('games.open.quiz');
     await run('games.open.quiz');
-    await has('games.friend');
-    await run('games.friend');
+    // CI10: wait until games.friend can run (the room knows the open table), not only until it exists: a run before
+    // that is refused ("open a table first") and no friend ever sits.
+    await page.waitForFunction(() => window.__swmLab.list().find((c) => c.id === 'games.friend')?.available === true, null, { timeout: 20000 }).catch(() => {});
+    const friend = await page.evaluate(() => window.__swmLab.run('games.friend').then((l) => `${l.dir}: ${l.text}`)).catch((e) => `error: ${e.message}`);
+    check(friend.startsWith('lab:'), `${lang}: a 🤖 friend sits at the table`, friend);
     const started = await page
       .waitForFunction(() => {
         if (document.querySelector('#game-stage .quiz-page')?.dataset.phase === 'question') return true;
@@ -61,7 +74,18 @@ if (process.env.TABS) KEYS.push('Tab', 'Tab', 'Tab', 'Shift+Tab');
         return false;
       }, null, { timeout: 15000, polling: 400 })
       .then(() => true, () => false);
-    check(started, `${lang}: the game starts`);
+    // CI10 (25 Nov, main 489c936): the 🤖 friend had connected before my own table page, became the table's host and
+    // never pressed Start (fixed in the lab command). Once more on #753's CI (TR pass): I was the host but no friend
+    // sat, not reproduced locally. A failure now says who leads the lobby, why Start is off, what games.friend answered
+    // and the table's sockets (open / closed ms, frames received: the friend's is the second).
+    const lobby = started ? '' : await page.evaluate(() => ({
+      phase: document.querySelector('#game-stage .quiz-page')?.dataset.phase ?? null,
+      players: document.querySelector('#game-stage .lobby-players')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+      start: [...document.querySelectorAll('#game-stage .lobby-setup .btn.primary')].map((b) => `${b.textContent}${b.disabled ? ' (off)' : ''}`),
+      note: document.querySelector('#game-stage .lobby-setup')?.textContent?.replace(/\s+/g, ' ').slice(-120) ?? null,
+    }));
+    if (lobby) Object.assign(lobby, { friend, sockets, at: Date.now() - t0 });
+    check(started, `${lang}: the game starts`, lobby && JSON.stringify(lobby));
     // 1. Leave table asks on Cancel; Enter (and a held Enter) keeps me at the table.
     await page.click('#game-stage .game-leave').catch(() => {});
     const asked = await page.waitForSelector('.confirm-dialog', { timeout: 3000 }).then(() => true, () => false);
