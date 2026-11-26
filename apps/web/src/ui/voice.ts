@@ -1,5 +1,5 @@
 import { CAM_MAX, CAM_RECOMMENDED, VOICE_MAX, VOICE_MAX_P2P, VOICE_RECOMMENDED, personOf, type ClientMessage, type Member, type RtcRequest, type RtcResult, type ServerMessage, type Signal, type VoiceMode } from '@swm/shared/protocol';
-import type { VoiceDown } from '@swm/shared/shell';
+import type { AltVoice, AltVoiceCommand, VoiceDown } from '@swm/shared/shell';
 import { VoiceClient, type Voice } from '@swm/shared/voice';
 import { LevelMeter } from '@swm/shared/level-meter';
 import { SpeechDetector } from '@swm/shared/speech-detector';
@@ -82,7 +82,7 @@ export interface VoiceRoom {
   frameBusy?: () => boolean;
 }
 
-export function createVoice(root: HTMLElement, send: (message: ClientMessage) => void, myId: () => string | null, roomId: string, isShell: boolean, room: VoiceRoom, Ext: typeof ExtVoice | null = null) {
+export function createVoice(root: HTMLElement, send: (message: ClientMessage) => void, myId: () => string | null, roomId: string, isShell: boolean, room: VoiceRoom, Ext: typeof ExtVoice | null = null, remote = false) {
   const card = root.querySelector<HTMLElement>('#voice-card')!;
   const joinButton = root.querySelector<HTMLButtonElement>('#voice-join')!;
   const onBox = root.querySelector<HTMLElement>('#voice-on')!;
@@ -826,7 +826,30 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     flashHint(peopleBox, t('voice.blocked'), 15000);
   };
   if (!isShell) rememberDeviceNames();
+  /**
+   * Card ALT2: the overlay in the Alt extensions' film window (`mirrored`). My voice is the room tab's ONE connection:
+   * this card shows it (`mirror`, sent by that tab through the extension) and its buttons go there as commands. A
+   * client that does nothing itself stands in, so nothing here opens a microphone or a voice link.
+   */
+  let mirror: AltVoice = { available: false, active: false, mic: false, deaf: false, ptt: false, talking: false };
+  const mirrored: Voice | null = remote
+    ? {
+        get active() {
+          return mirror.active;
+        },
+        get micEnabled() {
+          return mirror.mic;
+        },
+        join: async () => {},
+        setMic() {},
+        leave() {},
+        sync() {},
+        levels: () => new Map(),
+      }
+    : null;
+  const remoteCmd = (cmd: AltVoiceCommand) => postToExtension({ type: 'voice-cmd', cmd });
   const makeClient = (): Voice => {
+    if (mirrored) return mirrored;
     if (isShell && Ext) {
       ext ??= new Ext((msg) => postToExtension({ type: 'voice', msg }), {
         announce,
@@ -1018,7 +1041,10 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       flipButton.disabled = !!p2p?.camSwitching;
     }
     renderCams();
+    remoteListener?.();
   }
+  /** Card ALT2: told after every render (the Alt extensions' film window mirrors my voice). */
+  let remoteListener: (() => void) | null = null;
 
   // ---- Kameralar: tek kutu takımı; kartta, yüzen pencerede ya da tam ekranda videonun içinde (cam-float.ts) ----
   /** Üye → kutu (her çizimde yeniden yaratılmaz: görüntü titremesin). */
@@ -1436,6 +1462,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   }
 
   joinButton.addEventListener('click', async () => {
+    if (mirrored) return remoteCmd('join');
     const wantCam = joinWithCam;
     joinWithCam = false;
     const inVoice = members.filter((m) => m.voice).length;
@@ -1493,8 +1520,9 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     playSound(on ? 'micOff' : 'micOn');
     render();
   }
-  deafButton.addEventListener('click', () => setDeaf(!deaf));
+  deafButton.addEventListener('click', () => (mirrored ? remoteCmd('deaf') : setDeaf(!deaf)));
   micButton.addEventListener('click', () => {
+    if (mirrored && !ptt) return remoteCmd('mic');
     if (ptt) return;
     // Discord-like: unmuting while deafened undeafens.
     if (deaf) {
@@ -1511,6 +1539,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   // Bas-konuş: tuş ya da 🎙 basılı tutulurken konuşulur; pencereden çıkınca (tuş bırakılmadan) kapanır.
   function talk(on: boolean): void {
     if (!ptt || !client.active || talking === on || (on && deaf)) return;
+    if (mirrored) return remoteCmd(on ? 'talk-on' : 'talk-off');
     talking = on;
     client.setMic(on);
     playSound(on ? 'pttDown' : 'pttUp');
@@ -1571,6 +1600,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     }
   }
   leaveButton.addEventListener('click', () => {
+    if (mirrored) return remoteCmd('leave');
     if (client.active) playSound('meLeave');
     client.leave();
     remember(false);
@@ -1588,6 +1618,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
 
   /** Sitedeki odadan filme geçince (ya da tersi) seste idiysek ve izin zaten verilmişse sessizce yeniden katıl. */
   async function rejoin(): Promise<void> {
+    if (mirrored) return;
     if (client.active || load(wantKey) !== '1' || !available || !myId()) return;
     // Another tab of mine (e.g. the film tab while this room tab was opened from the popup) is already in voice:
     // don't join a second time (I would hear myself and appear twice). The "Join voice" button still works.
@@ -1727,6 +1758,11 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     },
     /** Sunucu sesli sohbeti destekliyor mu (yeni bağlantıda). Yeniden bağlanınca ses de yeniden kurulur. */
     welcome(voice: boolean, nextMode: VoiceMode = 'p2p'): void {
+      if (mirrored) {
+        serverVoice = voice;
+        available = serverVoice && mirror.available;
+        return render();
+      }
       serverVoice = voice;
       available = serverVoice && (!isShell || extVoice);
       if (isExt(client)) {
@@ -1772,6 +1808,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     },
     /** Kabuk: eklenti sesi destekliyor (shell.html söyler). */
     caps(voice: boolean, cam: boolean): void {
+      if (mirrored) return;
       extVoice = voice;
       if (cam) ext?.enableCam();
       available = serverVoice && (!isShell || extVoice);
@@ -1846,6 +1883,56 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     },
     toggleCam(): void {
       camButton.click();
+    },
+    /**
+     * Card ALT2: my voice for the film window of the Alt 1 / Alt 2 extensions (one voice connection, here; the film
+     * window only shows this and sends `remote` commands).
+     */
+    remoteState(): AltVoice {
+      return { available, active: client.active, mic: client.active && client.micEnabled, deaf, ptt, talking };
+    },
+    /** Card ALT2 (the film window's overlay): my voice as the room tab has it now. */
+    mirror(next: AltVoice): void {
+      if (!mirrored) return;
+      mirror = next;
+      deaf = next.deaf;
+      ptt = next.ptt;
+      talking = next.talking;
+      pttBox.checked = ptt;
+      available = serverVoice && next.available;
+      render();
+    },
+    onRemote(listener: () => void): void {
+      remoteListener = listener;
+    },
+    /**
+     * Card ALT2: a voice button pressed in the film window. A join that needs a question (the microphone permission,
+     * a full voice) answers false: the room shows its own join (with its check) instead.
+     */
+    async remote(cmd: AltVoiceCommand): Promise<boolean> {
+      if (cmd === 'join') {
+        if (client.active) return true;
+        if (!available || members.filter((m) => m.voice).length >= voiceMax()) return false;
+        const granted = await navigator.permissions
+          ?.query({ name: 'microphone' as PermissionName })
+          .then((status) => status.state === 'granted', () => false);
+        if (!granted) return false;
+        client.sync(members, myId());
+        const ok = await joinVoice(micWanted()).then(() => true, () => false);
+        if (ok) {
+          remember(true);
+          playSound('meJoin');
+          client.sync(members, myId());
+        }
+        render();
+        return ok;
+      }
+      if (!client.active) return true;
+      if (cmd === 'leave') leaveButton.click();
+      else if (cmd === 'mic') micButton.click();
+      else if (cmd === 'deaf') deafButton.click();
+      else talk(cmd === 'talk-on');
+      return true;
     },
     /** Push-to-talk from the phone remote's big button. */
     talk(on: boolean): void {

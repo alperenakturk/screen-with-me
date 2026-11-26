@@ -1,0 +1,3 @@
+- Alternative extensions 1 and 2: the film's own window / tab now has the same room layer as the normal extension (chat, emoji reactions, people, the rail, "Show page", "Pick video"), with "🏠 Show room" in place of "Back to the room": it brings the room's window up and changes nothing.
+- It is the same voice as in the room: joining, muting, deafening or leaving in either place shows in both at once, and closing the film keeps you in the room and in voice.
+- People and the people count show people, not connections: the same person in the room and on the film counts once.

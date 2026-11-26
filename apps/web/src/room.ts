@@ -9,7 +9,7 @@ import { RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
-import { EXT_COMPAT, holePath, mergeRects, type Rect, type ShellLayout } from '@swm/shared/shell';
+import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoiceCommand, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
   countdownMedia,
@@ -58,6 +58,7 @@ import {
   extensionSupportsShell,
   extKind,
   hasExtension,
+  isAltShell,
   isShell,
   load,
   onExtensionMessage,
@@ -1257,7 +1258,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       return owner === 'game' || owner === 'stream' || (owner === 'video' && !!current) || !!document.querySelector('#game-stage:not([hidden])');
     },
     ...safety,
-  }, extVoiceModule?.ExtVoice ?? null);
+  }, extVoiceModule?.ExtVoice ?? null, isAltShell);
   // Settings → Sound & camera (card SIMP1): the devices window and "check before joining voice" (`opt:voiceCheck`, the
   // same key as the check window's own box). Nothing here opens the microphone before "Join voice" is pressed.
   $('#settings-devices').addEventListener('click', () => {
@@ -2552,6 +2553,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   /** Kabuktan sitedeki odaya dön (katman kalkar). Filmdeyken diğerlerine de haber gider: onlara "sen de dön" sorulur. */
   function returnToRoom(): void {
+    // Card ALT2: in the Alt extensions' film window the room is still open in its own tab: that tab comes up.
+    if (isAltShell) return postToExtension({ type: 'room-show' });
     if (film !== null) send({ t: 'home' });
     postToExtension({ type: 'navigate', url: `${location.origin}/r/${roomId}#back` });
   }
@@ -2870,10 +2873,51 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (!open) altClosedFor = altFilmFor;
     else if (item) altFilmFor ??= item.id;
     if (open) altClosedFor = null;
+    sendAltVoice();
     if (item?.media.kind !== 'page' || !roomState) return;
     currentItemId = null;
     void applyState(roomState);
   }
+  // ---- Card ALT2: the voice controls of the film's own window (Alt 1 / Alt 2) ----
+  // Voice is ONE connection, here: the film window's overlay shows my voice as this tab has it and its voice card's
+  // buttons come back as `voice-cmd`. Leaving, joining, muting or deafening in either place shows in both at once. Closing the
+  // film's window never touches voice.
+  let altVoiceSent = '';
+  let altVoiceLast: { cmd: AltVoiceCommand; at: number; ok: boolean } | null = null;
+  function sendAltVoice(): void {
+    if (!altFilm()) return;
+    const state = voice.remoteState();
+    const key = JSON.stringify(state);
+    if (key === altVoiceSent) return;
+    altVoiceSent = key;
+    postToExtension({ type: 'voice-state', voice: state });
+  }
+  // The bridge may mark the extension's kind a moment after this runs: every render asks again.
+  voice.onRemote(sendAltVoice);
+  sendAltVoice();
+  function altVoiceCommand(cmd: AltVoiceCommand): void {
+    void voice.remote(cmd).then((ok) => {
+      altVoiceLast = { cmd, at: Date.now(), ok };
+      // A join that needs a question (microphone permission, voice full): this tab comes up and asks with its own
+      // join button (its check window), like a join pressed here.
+      if (!ok && cmd === 'join') {
+        postToExtension({ type: 'room-show' });
+        voice.toggleJoin();
+      }
+      sendAltVoice();
+    });
+  }
+  // 🐞 Test Lab (card ALT2): what the film window's overlay shows of my voice and the last command it sent here.
+  debugHooks.register('ext-alt-layer', () => ({
+    commands: [
+      {
+        id: 'ext.altLayer',
+        tab: 'status',
+        run: () =>
+          `{"voice":${JSON.stringify(voice.remoteState())},"sent":${altVoiceSent || null},"lastCommand":${JSON.stringify(altVoiceLast)}}`,
+      },
+    ],
+  }));
   // 🐞 Test Lab (card ALT1): which extension is here (overlay / Alt 1 window / Alt 2 tab) and whether the film's own
   // window / tab is open.
   debugHooks.register('ext-kind', () => ({
@@ -2927,6 +2971,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       else if (altFilm()) altFilmChanged(true);
     } else if (message.type === 'film' && altFilm()) {
       altFilmChanged(message.open === true);
+    } else if (message.type === 'voice-cmd' && altFilm() && ALT_VOICE_COMMANDS.includes(message.cmd)) {
+      altVoiceCommand(message.cmd);
+    } else if (message.type === 'voice-state' && isAltShell) {
+      // Card ALT2: the overlay in the film's window shows my voice as the room tab has it.
+      const state = cleanAltVoice(message.voice);
+      if (state) voice.mirror(state);
     } else if (message.type === 'page' && isShell) {
       // Sadece "odadaki sayfa bu mu" sonucu değiştiyse yeniden kur: film sitesi oynarken adresine sorgu/zaman
       // eklese (replaceState) film kapanıp video durmasın.
@@ -3042,6 +3092,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     setInterval(reportLayout, 1000);
     // Odaya dön: önce sorulur; evet → sekme sitedeki odaya gider (katman kalkar, site kendi sayfasında devam eder).
     const goHome = async () => {
+      if (isAltShell) return returnToRoom();
       const yes = await confirmDialog({ icon: '🏠', title: t('shellBackTitle'), text: t('shellBackText'), yes: t('shellBackYes'), no: t('shellBackNo') });
       if (yes) returnToRoom();
     };
@@ -3064,8 +3115,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const toolLabel = (button: HTMLElement, icon: string, text: string) =>
       button.replaceChildren(el('span', { 'aria-hidden': 'true' }, icon), el('span', { class: 'shell-tool-text' }, text));
     const homeButton = el('button', { type: 'button', class: 'nav-link shell-home' });
-    toolLabel(homeButton, '🏠', t('shellBack'));
-    homeButton.title = t('shellBack');
+    const homeText = () => t(isAltShell ? 'altShowRoom' : 'shellBack');
+    toolLabel(homeButton, '🏠', homeText());
+    homeButton.title = homeText();
     homeButton.addEventListener('click', goHome);
     // The film-page tools sit together in the middle of the top bar (owner: easier to notice than among the buttons
     // on the right). The group takes the free space between the room title and the right-hand buttons.
@@ -3122,8 +3174,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     };
     labelPeek();
     window.addEventListener('langchange', () => {
-      toolLabel(homeButton, '🏠', t('shellBack'));
-      homeButton.title = t('shellBack');
+      toolLabel(homeButton, '🏠', homeText());
+      homeButton.title = homeText();
       labelPeek();
     });
     // Card EXT9-2: "Not the film?" over the film's corner (ui/film-help.ts, a chunk only the film page loads).
@@ -4859,15 +4911,35 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   /** Odada benden başka kimse yok: senkron düğmeleri (herkesi eşitle, senkron testi) 2+ kişiyle anlamlı. */
   function isAlone(): boolean {
-    return members.length < 2;
+    return onePerPerson().length < 2;
+  }
+
+  /**
+   * People, not connections (card ALT2): one person's two connections (the room tab and the Alt extensions' film
+   * window, or an old site tab + film tab) are one row in People and count once; the row keeps my own (or the host's)
+   * connection, else the first, with voice / stream from either.
+   */
+  function onePerPerson(): Member[] {
+    const byPerson = new Map<string, Member>();
+    for (const m of members) {
+      const key = personOf(m);
+      const seen = byPerson.get(key);
+      if (!seen) byPerson.set(key, m);
+      else {
+        const [keep, other] = m.id === myId || m.id === hostId ? [m, seen] : [seen, m];
+        byPerson.set(key, { ...keep, voice: keep.voice ?? other.voice, live: keep.live ?? other.live });
+      }
+    }
+    return [...byPerson.values()];
   }
 
   function renderMembers(): void {
-    people.set(members, hostId, myId);
+    const persons = onePerPerson();
+    people.set(persons, hostId, myId);
     seats.setMembers(members, myId);
     voice.members(members);
     live.members(members);
-    $('#people-count').textContent = String(members.length);
+    $('#people-count').textContent = String(persons.length);
     drawRoomTitle();
     renderAlone();
     renderWaiting();

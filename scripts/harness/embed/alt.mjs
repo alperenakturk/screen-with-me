@@ -1,7 +1,9 @@
-// Card ALT1: the experimental Alt 1 (film in a separate window) and Alt 2 (film in a separate tab) extensions, in a
-// real Chromium. The room stays in its own tab on the site; "Go to the film" opens the film beside it; play, pause and
-// seek follow both ways (room → film and film → room); the film page shows the small bar; closing the film's window /
-// tab brings "Open the film again" back to the room.
+// Cards ALT1 + ALT2: the experimental Alt 1 (film in a separate window) and Alt 2 (film in a separate tab) extensions,
+// in a real Chromium. The room stays in its own tab on the site; "Go to the film" opens the film beside it with
+// today's overlay over it (ALT2: the same room layer as the normal extension, with "🏠 Show room" instead of "Back to
+// the room"); play, pause and seek follow both ways; the overlay is the same browser id as the room tab; its voice card
+// drives the room tab's ONE voice connection and follows it; the picker works; closing the film's window / tab keeps
+// the room and voice and brings "Open the film again" back to the room.
 //
 //   npm run dev  ·  FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs
 //   node scripts/harness/embed/alt.mjs [window|tab|both] [site] [server-ws]
@@ -20,6 +22,12 @@ const FILM = 'http://127.0.0.1:5299';
 const OUT = resolve('alt-test');
 
 let failed = 0;
+/** The overlay's page (our site inside the film page, `?shell=1&alt=1`): a target of its own (another origin). */
+async function overlayOf(b, room) {
+  const info = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.url.includes(`/r/${room}?shell=1`));
+  return info ? { info, page: await b.attach(info.targetId) } : null;
+}
+
 const check = (ok, text, detail = '') => {
   if (!ok) failed++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}${!ok && detail ? ` → ${detail}` : ''}`);
@@ -75,12 +83,20 @@ async function fakeUser(room, name) {
 for (const kind of KINDS) {
   console.log(`\n— Alt ${kind === 'window' ? '1 (film window)' : '2 (film tab)'} —`);
   const ext = buildAlt(kind);
-  const b = await launch({ ext, out: `${OUT}-${kind}`, args: ['--autoplay-policy=no-user-gesture-required'] });
+  const b = await launch({
+    ext,
+    out: `${OUT}-${kind}`,
+    args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+  });
   check(!b.loaded.error, 'the Alt extension loads', JSON.stringify(b.loaded.error));
   await b.navigate(`${SITE}/`);
   const seen = await until(() => b.evaluate(`document.documentElement.dataset.swmKind || ''`), 8000);
   check(seen === kind, `the site sees the extension's kind (${kind})`, String(seen));
   await b.evaluate(`localStorage.setItem('name', 'Alex'); localStorage.setItem('lang', 'en'); localStorage.setItem('tipsSeen', '1'); 1`);
+  // The Test Lab (ext.altLayer) and the microphone (voice from the film window joins without asking once allowed).
+  await b.navigate(`${SITE}/?debug=1`);
+  await until(() => b.evaluate(`sessionStorage.getItem('swm:debug') === '1'`), 8000);
+  await b.browser('Browser.grantPermissions', { origin: new URL(SITE).origin, permissions: ['audioCapture'] });
 
   const room = 'alt' + Math.random().toString(36).slice(2, 7);
   await b.navigate(`${SITE}/r/${room}`);
@@ -111,8 +127,16 @@ for (const kind of KINDS) {
   const film = await b.attach(filmInfo.targetId);
   const filmCard = await until(() => b.evaluate(`!!document.getElementById('alt-film-show') && document.getElementById('external').hidden`));
   check(!!filmCard, 'the room says the film plays in its own window / tab ("Show the film" / "Close the film")');
-  check(!!(await until(() => film.evaluate(`!!document.querySelector('[data-swm-alt-bar]')`))), 'the film page shows the small bar');
-  check(!(await film.evaluate(`!!document.querySelector('iframe[src^="chrome-extension://"]') || !!document.querySelector('[data-swm-cover]')`)), 'no overlay or cover on the film page');
+  check(!!(await until(() => film.evaluate(`!!document.querySelector('iframe[src^="chrome-extension://"]')`))), "the film page has today's overlay (shell.html)");
+  const ov = await until(() => overlayOf(b, room), 15000);
+  check(!!ov && ov.info.url.includes('alt=1'), 'the overlay is our room page, marked as the Alt film window', ov?.info.url);
+  const o = ov?.page;
+  const oe = (expr) => (o ? o.evaluate(expr) : null);
+  check(!!(await until(() => oe(`document.documentElement.dataset.swmJoined === '1' && !!document.getElementById('chat-input') && !!document.getElementById('voice-card')`), 15000)), 'the overlay is the full room layer (chat, voice card…)');
+  const home = await until(() => oe(`document.querySelector('.shell-home')?.textContent || ''`));
+  check(/show room|odayı göster/i.test(String(home)) && !/back to|odaya dön/i.test(String(home)), 'its 🏠 is "Show room", not "Back to the room"', String(home));
+  const cids = [await b.evaluate(`localStorage.getItem('cid')`), await oe(`localStorage.getItem('cid')`)];
+  check(!!cids[0] && cids[0] === cids[1], 'the overlay is the same browser id as the room tab (one person)', JSON.stringify(cids));
 
   // 2) Room → film: Sam plays from 30 s, pauses, seeks.
   await until(() => film.evaluate(`(document.querySelector('video')?.readyState ?? 0) >= 1`));
@@ -123,8 +147,73 @@ for (const kind of KINDS) {
   sam.send({ t: 'pause', position: 50 });
   const paused = await until(() => film.evaluate(`(() => { const v = document.querySelector('video'); return !!v && v.paused && Math.abs(v.currentTime - 50) < 1.5; })()`));
   check(!!paused, 'room → film: pause at 50 s pauses the film there', String(await film.evaluate(`document.querySelector('video')?.currentTime`)));
-  const barState = await until(() => film.evaluate(`document.querySelector('[data-swm-alt-bar]') ? 1 : 0`));
-  check(!!barState, 'the bar is still there after the commands');
+  // ALT2 voice: ONE voice connection, in the room tab; the overlay's voice card drives it and follows it.
+  const rv = {
+    inVoice: () => b.evaluate(`!document.getElementById('voice-on').hidden`),
+    muted: () => b.evaluate(`document.getElementById('voice-mic').classList.contains('muted-mic')`),
+    deaf: () => b.evaluate(`document.getElementById('voice-deaf').getAttribute('aria-pressed') === 'true'`),
+  };
+  const ov2 = {
+    joinShown: () => oe(`!document.getElementById('voice-join').hidden && !document.getElementById('voice-card').hidden`),
+    inVoice: () => oe(`!document.getElementById('voice-on').hidden`),
+    muted: () => oe(`document.getElementById('voice-mic').classList.contains('muted-mic')`),
+    deaf: () => oe(`document.getElementById('voice-deaf').getAttribute('aria-pressed') === 'true'`),
+    click: (id) => oe(`document.getElementById('${id}').click(); 1`),
+  };
+  check(!!(await until(ov2.joinShown)), 'the overlay offers "Join voice" (the room has voice, I am not in it)');
+  await ov2.click('voice-join');
+  check(!!(await until(rv.inVoice)), 'overlay "Join voice" → the room tab joins voice');
+  check(!!(await until(ov2.inVoice)), 'the overlay shows me in voice');
+  await ov2.click('voice-mic');
+  check(!!(await until(rv.muted)), 'overlay mute → the room tab is muted');
+  check(!!(await until(ov2.muted)), 'the overlay shows the mic off');
+  await b.evaluate(`document.getElementById('voice-mic').click(); 1`);
+  check(!!(await until(async () => !(await ov2.muted()))), 'room tab unmute → the overlay shows the mic on');
+  await ov2.click('voice-deaf');
+  check(!!(await until(rv.deaf)), 'overlay deafen → the room tab is deafened');
+  await b.evaluate(`document.getElementById('voice-deaf').click(); 1`);
+  check(!!(await until(async () => !(await ov2.deaf()))), 'room tab undeafen → the overlay follows');
+  await b.evaluate(`document.getElementById('voice-leave').click(); 1`);
+  check(!!(await until(ov2.joinShown)), 'room tab leaves voice → the overlay offers "Join voice" again');
+  await ov2.click('voice-join');
+  check(!!(await until(rv.inVoice)), 'the overlay joins again');
+  await ov2.click('voice-leave');
+  check(!!(await until(async () => !(await rv.inVoice()))), 'overlay "Leave voice" → the room tab leaves voice');
+  await ov2.click('voice-join');
+  check(!!(await until(rv.inVoice)), 'and joins once more (stays in voice for the close test)');
+  const lab = await b.evaluate(`window.__swmLab ? window.__swmLab.run('ext.altLayer').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e) : 'no lab'`);
+  check(/"active":true/.test(String(lab)) && /"lastCommand":\{"cmd":"join"/.test(String(lab)), 'Test Lab ext.altLayer: in voice, last command from the film window = join', String(lab).slice(0, 300));
+  const targets = (await b.browser('Target.getTargets')).result.targetInfos;
+  check(!targets.some((t) => /offscreen/.test(t.url)), 'no second voice connection (no offscreen voice page)', targets.map((t) => t.url).join(' '));
+  writeFileSync(`${OUT}-${kind}-film-overlay.png`, Buffer.from((await film.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
+  console.log(`  📸 ${OUT}-${kind}-film-overlay.png`);
+
+  // 🎯 Pick the video: the overlay's own picker (the film page shows, "Sync this one" over its videos).
+  await oe(`document.querySelector('.shell-pick').click(); 1`);
+  check(!!(await until(() => film.evaluate(`!!document.querySelector('swm-picker')`))), '🎯 Pick the video shows "Sync this one" over the film');
+  const pickDoc = (await film.cdp('DOM.getDocument', { depth: -1, pierce: true })).result?.root;
+  let pickBtn = null;
+  const findPick = (n, inPicker) => {
+    const isPicker = inPicker || n.nodeName === 'SWM-PICKER';
+    if (isPicker && n.nodeName === 'BUTTON' && !pickBtn) pickBtn = n.backendNodeId;
+    for (const c of [...(n.children ?? []), ...(n.shadowRoots ?? [])]) findPick(c, isPicker);
+  };
+  if (pickDoc) findPick(pickDoc, false);
+  const pickBox = pickBtn ? (await film.cdp('DOM.getBoxModel', { backendNodeId: pickBtn })).result?.model?.content : null;
+  if (pickBox) {
+    const x = (pickBox[0] + pickBox[4]) / 2;
+    const y = (pickBox[1] + pickBox[5]) / 2;
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await film.cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  }
+  check(!!pickBox && !!(await until(() => film.evaluate(`!document.querySelector('swm-picker')`))), '"Sync this one" picks the video and ends picking');
+  check(!!(await until(() => oe(`!document.documentElement.classList.contains('shell-peek')`))), 'the overlay leaves pick mode');
+
+  // "🏠 Show room" only brings the room up: the film window, the overlay and the room tab stay as they are.
+  await oe(`document.querySelector('.shell-home').click(); 1`);
+  check(!!(await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.some((t) => t.targetId === filmInfo.targetId))) && String(await b.evaluate('location.href')).includes(`/r/${room}`), '"Show room" changes nothing (the film stays open, no navigation)');
+  // Back to the film (Alt 2: the film's tab is in the back now; a person presses the film's own controls in front).
+  await b.evaluate(`document.getElementById('alt-film-show').click(); 1`);
+  await until(() => film.evaluate(`document.visibilityState === 'visible'`));
 
   // 3) Film → room: Alex uses the film site's own controls.
   await film.evaluate(`(() => { const v = document.querySelector('video'); v.currentTime = 120; return v.play().then(() => 1, () => 0); })()`);
@@ -145,6 +234,7 @@ for (const kind of KINDS) {
     b.evaluate(`!document.getElementById('external').hidden && /again|yeniden/i.test(document.getElementById('external-go').textContent || '')`),
   );
   check(!!again, 'closing the film\'s window / tab: the room shows "Open the film again"', String(await b.evaluate(`document.getElementById('external-go')?.textContent`)));
+  check(String(await b.evaluate(`document.documentElement.dataset.swmJoined`)) === '1' && !!(await rv.inVoice()), 'closing the film keeps me in the room and in voice');
   await b.evaluate(`document.getElementById('external-go').click(); 1`);
   const reopened = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.startsWith(`${FILM}/film`)));
   check(!!reopened, '"Open the film again" opens it again');

@@ -60,7 +60,40 @@ export type SiteToExt =
   | { type: 'voice'; msg: VoiceUp }
   /** Card ALT1 (Alt 1 / Alt 2 extensions only): bring the film's own window / tab to the front, or close it. */
   | { type: 'film-show' }
-  | { type: 'film-close' };
+  | { type: 'film-close' }
+  /** Card ALT2: my voice as the room tab has it now, for the film window's overlay (sent when it changes). */
+  | { type: 'voice-state'; voice: AltVoice }
+  /** Card ALT2: bring the room's own tab / window to the front ("🏠 Show room"; a join that needs a question). */
+  | { type: 'room-show' }
+  /** Card ALT2 (the film window's overlay): a voice button, done by the room tab's one voice connection. */
+  | { type: 'voice-cmd'; cmd: AltVoiceCommand };
+
+/**
+ * Card ALT2 (Alt 1 / Alt 2 only): my voice, for the overlay in the film's window. Voice is ONE connection, owned by the
+ * room tab: the overlay's voice card shows this state and sends commands back; it never opens voice of its own.
+ */
+export interface AltVoice {
+  /** The room has voice (the server offers it). */
+  available: boolean;
+  /** I am in voice. */
+  active: boolean;
+  mic: boolean;
+  deaf: boolean;
+  /** Push-to-talk is on (the mic button is held to talk). */
+  ptt: boolean;
+  talking: boolean;
+}
+
+export type AltVoiceCommand = 'join' | 'leave' | 'mic' | 'deaf' | 'talk-on' | 'talk-off';
+export const ALT_VOICE_COMMANDS: readonly AltVoiceCommand[] = ['join', 'leave', 'mic', 'deaf', 'talk-on', 'talk-off'];
+
+/** A clean copy of an `AltVoice` from another context, or null. */
+export function cleanAltVoice(x: unknown): AltVoice | null {
+  if (!x || typeof x !== 'object') return null;
+  const v = x as Record<string, unknown>;
+  const b = (key: string) => v[key] === true;
+  return { available: b('available'), active: b('active'), mic: b('mic'), deaf: b('deaf'), ptt: b('ptt'), talking: b('talking') };
+}
 
 /** Card ALT1: which extension is installed (`data-swm-kind`; absent = an older one = the overlay). */
 export type ExtKind = 'overlay' | 'window' | 'tab';
@@ -93,6 +126,10 @@ export type ExtToSite =
   | { type: 'caps'; voice: boolean; cam?: boolean; version?: string; compat?: number; store?: boolean }
   /** Card ALT1 (Alt 1 / Alt 2 only): the film's separate window / tab is open (or was closed). */
   | { type: 'film'; open: boolean }
+  /** Card ALT2 (Alt 1 / Alt 2 only): a voice button was pressed in the film window's overlay. */
+  | { type: 'voice-cmd'; cmd: AltVoiceCommand }
+  /** Card ALT2 (to the film window's overlay): my voice as the room tab has it. */
+  | { type: 'voice-state'; voice: AltVoice }
   | { type: 'voice'; msg: VoiceDown };
 
 /**
