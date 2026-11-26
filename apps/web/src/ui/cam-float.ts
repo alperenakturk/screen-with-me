@@ -296,11 +296,11 @@ export function createCamWindow(opts: {
     tile.style.height = `${Math.round(b.h)}px`;
   };
   /**
-   * CAM3 + CAM4 + CAM5: the tiles. Every row has the same height; tiles flex from square to 16:9 and the picture is
-   * cropped to fill them (`camFill`). With no set height the window is as tall as its rows of 4:3 tiles
+   * CAM3 + CAM4 + CAM5 + CAM10: the tiles. Every tile has the same size (CAM10, like Meet / Zoom: a shorter last row
+   * is centred); tiles flex from square to 16:9 and the picture is cropped to fill them (`camFill`). With no set height the window is as tall as its rows of 4:3 tiles
    * (`camNaturalHeight`). A pinned camera takes ¾ (the others share the rest). In a strip they are one row (a column
-   * when the window stands up). In the frame the others fill it and my own picture sits small in the bottom-right
-   * corner, over them (unless ⤢ made me big, or I'm the only camera, or I'm pinned).
+   * when the window stands up). In the frame with two cameras the friend fills it and my own picture sits small in the
+   * bottom-right corner, over them (unless ⤢ made me big, or I'm pinned); from three cameras I'm a tile like everyone.
    */
   function layoutGrid(): void {
     let tiles = tilesNow();
@@ -318,7 +318,7 @@ export function createCamWindow(opts: {
     const maxH = Math.max(MIN_TILE_H, c.h * MAX_SHARE - 2 * PAD);
     let height = inFrame ? grid.clientHeight : sized ? Math.max(MIN_TILE_H, box.clientHeight - 2 * PAD) : 0;
     const mine = tiles.find((tile) => tile.classList.contains('mine'));
-    if (inFrame && mine && !selfBig && tiles.length > 1 && !mine.classList.contains('pinned')) {
+    if (inFrame && mine && !selfBig && tiles.length === 2 && !mine.classList.contains('pinned')) {
       // Like Meet: me small in the corner, over the others.
       cornerNow = mine;
       tiles = tiles.filter((tile) => tile !== mine);
@@ -640,7 +640,7 @@ export function createCamWindow(opts: {
       items.push(b);
     };
     if (inFrame) {
-      if (tilesNow().some((tile) => tile.classList.contains('mine')) && count > 1) item(`⤢ ${t(selfBig ? 'cam.selfSmall' : 'cam.selfBig')}`, () => setSelfBig(!selfBig), 'cam-menu-self');
+      if (tilesNow().some((tile) => tile.classList.contains('mine')) && count === 2) item(`⤢ ${t(selfBig ? 'cam.selfSmall' : 'cam.selfBig')}`, () => setSelfBig(!selfBig), 'cam-menu-self');
     } else {
       item(strip ? `⊞ ${t('cam.unstrip')}` : `▭ ${t('cam.strip')}`, () => setStrip(!strip), 'cam-menu-strip');
       item(`− ${t('cam.collapse')}`, () => setFolded(true), 'cam-menu-fold');
@@ -694,7 +694,7 @@ export function createCamWindow(opts: {
     const pinned = tile.classList.contains('pinned');
     // Pinning makes sense with two cameras or more, not in a strip.
     if (count >= 2 && !(strip && !inFrame)) item(`📌 ${t(pinned ? 'voice.unpin' : 'voice.pin')}`, () => tileTool(tile, 'pin'), 'cam-tile-pin');
-    if (mine && inFrame && count > 1) item(`⤢ ${t(selfBig ? 'cam.selfSmall' : 'cam.selfBig')}`, () => setSelfBig(!selfBig), 'cam-tile-big');
+    if (mine && inFrame && count === 2) item(`⤢ ${t(selfBig ? 'cam.selfSmall' : 'cam.selfBig')}`, () => setSelfBig(!selfBig), 'cam-tile-big');
     const muted = tile.classList.contains('lab') ? null : (opts.tileSound?.muted(tile) ?? null);
     if (muted !== null) item(muted ? `🔊 ${t('voice.unmuteFor')}` : `🔇 ${t('voice.muteFor')}`, () => opts.tileSound?.toggle(tile), 'cam-tile-mute');
     item(`🙈 ${t(mine ? 'voice.hideSelf' : 'voice.hideCam')}`, () => hideTile(tile), 'cam-tile-hide');
@@ -1078,6 +1078,25 @@ export function createCamWindow(opts: {
     labFrame(n: number, again: () => void): { inFrame: boolean; fill: number; rows: number[]; frame: string; corner: string } {
       this.labGrid(n, again, true, true);
       return { inFrame, ...this.labFill(), frame: `${grid.clientWidth}×${grid.clientHeight}`, corner: cornerNow ? `${cornerNow.offsetWidth}×${cornerNow.offsetHeight}` : '-' };
+    },
+    /**
+     * Card CAM10 (Test Lab `camera.grid`, `cam.layout`, harness): are the tiles (my corner tile aside) one size (± 2 px),
+     * is every row centred (± 2 px) and does no tile overlap another? `corner`: my picture is in the frame's corner.
+     */
+    labTiles(): { equal: boolean; centred: boolean; overlap: boolean; corner: boolean } {
+      const boxes = tilesNow()
+        .filter((tile) => tile !== cornerNow)
+        .map((tile) => ({ x: tile.offsetLeft, y: tile.offsetTop, w: tile.offsetWidth, h: tile.offsetHeight }));
+      const first = boxes[0];
+      const equal = !!first && boxes.every((b) => Math.abs(b.w - first.w) <= 2 && Math.abs(b.h - first.h) <= 2);
+      const mids: number[] = [];
+      for (const top of [...new Set(boxes.map((b) => Math.round(b.y)))]) {
+        const row = boxes.filter((b) => Math.abs(b.y - top) <= 2);
+        mids.push((Math.min(...row.map((b) => b.x)) + Math.max(...row.map((b) => b.x + b.w))) / 2);
+      }
+      const centred = mids.every((m) => Math.abs(m - mids[0]!) <= 2);
+      const overlap = boxes.some((a, i) => boxes.some((b, j) => j > i && a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1));
+      return { equal, centred, overlap, corner: !!cornerNow };
     },
     /** How much of the window (or the frame) is camera right now (Test Lab, harness); my corner tile not counted twice. */
     labFill(): { fill: number; rows: number[]; window: string } {

@@ -455,20 +455,20 @@ const SCREENS = {
   // Card CAM2: my camera on (the Test Lab's drawn picture, the window folded before), and a refused camera's message.
   'camera-on': { what: 'Card CAM2: in voice with my camera on (a drawn test picture): my camera window shows it, even though it had been folded with "−" before', room: true, after: (p) => camera(p, 'fold') },
   // Card CAM3: the camera window as a grid (the Test Lab's drawn cameras: 5 = 3 + 2) and as 4 (2 × 2).
-  'camera-grid': { what: 'Card CAM3: the one camera window with 5 drawn test cameras: a grid of equal 4:3 tiles, 3 on top and 2 centred below, never more lower down; it can be resized from any edge', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('camera.grid', '5')); } },
+  'camera-grid': { what: 'Card CAM3 + CAM10: the one camera window with 5 drawn test cameras: a grid of tiles all the same size, 3 on top and 2 centred below, never more lower down; it can be resized from any edge', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('camera.grid', '5')); } },
   'camera-grid-4': { what: 'Card CAM3: the camera window with 4 drawn test cameras: 2 × 2', room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('camera.grid', '4')); } },
   // Card CAM4: the camera window is ≥ 90 % camera with 1–6 cameras (Test Lab `cam.layout`), pinned, a strip, on hover.
   ...Object.fromEntries(
     [1, 2, 3, 4, 5, 6].map((n) => [
       `camera-${n}`,
-      { what: `Card CAM4: a fresh camera window with ${n} drawn test camera${n > 1 ? 's' : ''}: the window is cameras (≥ 90 %), no band of background; the title strip shows only on hover`, room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate((n) => window.__swmLab.run('cam.layout', `${n} grid`), n); } },
+      { what: `Card CAM4: a fresh camera window with ${n} drawn test camera${n > 1 ? 's' : ''}: every tile the same size (CAM10), the window hugs them (≥ 90 %; about 80 % with a shorter, centred last row); the title strip shows only on hover`, room: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate((n) => window.__swmLab.run('cam.layout', `${n} grid`), n); } },
     ]),
   ),
-  // Card CAM5: the cameras in the frame (the video's place) with 1, 2, 4 and 6 people (the first drawn camera is me).
+  // Card CAM5 + CAM10: the cameras in the frame (the video's place) with 1–6 people (the first drawn camera is me).
   ...Object.fromEntries(
-    [1, 2, 4, 6].map((n) => [
+    [1, 2, 3, 4, 5, 6].map((n) => [
       `camera-frame-${n}`,
-      { what: `Card CAM5: ${n} camera${n > 1 ? 's' : ''} in the frame (the video's place, like Meet): ${n > 1 ? 'the others fill it, I am small in the bottom-right corner' : 'only me, big'}; no bands, no scrollbars`, room: true, sizes: ['laptop', 'desktop'], after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate((n) => window.__swmLab.run('cam.frame', String(n)), n); } },
+      { what: `Card CAM5 + CAM10: ${n} camera${n > 1 ? 's' : ''} in the frame (the video's place, like Meet / Zoom): ${n === 1 ? 'only me, big' : n === 2 ? 'the friend fills it, I am small in the bottom-right corner' : 'every tile, mine too, is the same size; a shorter last row is centred (empty corners are fine), 4 = 2 × 2, 6 = 3 + 3'}; no scrollbars`, room: true, sizes: ['laptop', 'desktop', 'tablet'], after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate((n) => window.__swmLab.run('cam.frame', String(n)), n); } },
     ]),
   ),
   'camera-menu': {
@@ -563,7 +563,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/chat\.ts$/, ['chat-delete', 'room']],
   [/^apps\/web\/src\/ui\/(ptt-key|talk-window)/, ['sound-settings', 'together', 'room']],
   [/^apps\/web\/src\/ui\/(confirm|people)\.ts$/, ['kick-dialog']],
-  [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-frame-1', 'camera-frame-2', 'camera-frame-4', 'camera-frame-6', 'camera-menu', 'camera-1', 'camera-2', 'camera-3', 'camera-4', 'camera-5', 'camera-6', 'camera-pin', 'camera-strip', 'camera-hover', 'camera-grid', 'camera-refused', 'room']],
+  [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-frame-1', 'camera-frame-2', 'camera-frame-3', 'camera-frame-4', 'camera-frame-5', 'camera-frame-6', 'camera-menu', 'camera-1', 'camera-2', 'camera-3', 'camera-4', 'camera-5', 'camera-6', 'camera-pin', 'camera-strip', 'camera-hover', 'camera-grid', 'camera-refused', 'room']],
   [/^apps\/web\/src\/ui\/together-compact/, ['together', 'together-compact', 'room']],
   [/^apps\/web\/public\/help/, ['help']],
   [/^apps\/web\/public\/privacy/, ['privacy']],
