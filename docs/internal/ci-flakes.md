@@ -99,3 +99,23 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
   The first was one look after a fixed 1 s wait, the last one look at once while Sam's player was still loading: both
   now wait for the state (Sam's video time moves on by a second; Sam's YouTube player within 10 s), and a failure
   prints Sam's frame, the room's state and the video. Not reproduced locally at 4× CPU throttling.
+- **e2e · video-start "first frame within N ms → none ms"** (card CI10, #751; 6 of 7 failures on 23–25 Nov, Alex's or
+  Sam's tab, any round). The timeline lives in a lazy chunk (`start-timing.ts`); a link sent before it ran got no
+  timeline at all (`{"note":…}` only) and the harness waited out 15 s. Reproduced at 4× CPU throttling and every time
+  with the chunk held back 3 s. Each tab now waits for the chunk before the link; budgets unchanged. A late or missing
+  frame prints the raw timeline. Also: `waitForFunction(async …)` returns at once (a Promise is truthy), so
+  `check-waits.mjs` now refuses it (#754, which also fixed rail-speed's "the speed reaches everyone").
+- **games · quiz-keys "the game starts"** (CI10, #753; main 489c936, then once more on #753's own CI). Two races in
+  seating the Test Lab 🤖 friend: (1) its socket reached the table first, it became the host and never presses Start
+  (reproduced every time with my socket held back 2.5 s); (2) right after `games.open.*` the command is refused until
+  the room knows the table ("open a table first", 5 of 5 times locally) and the harness ignored the refusal. The friend
+  commands now wait for my own table connection (`games/answered.ts`), and quiz-keys, quiz-end, word-focus,
+  games-sweep and game-proportions wait until the command is available. A failed start prints the lobby, the friend's
+  answer and the table's sockets.
+- **games · games-sweep "seaPlay: the battle against Stub starts"** and **sea "phone: a tap in another corner zooms
+  into that quarter"** (CI10, #752; once and twice). Not reproduced locally (16 runs at 6×, 40 tries + 12 runs at 4×
+  CPU throttling). seaPlay waits for my seat, then tries until one deadline; a failure prints every try, the table's
+  state and its sockets. The corner tap's failure (the next tap "shot the cell" at once, as if this tap fired) now
+  prints the zoom right after the tap and later, the aim, whether the cell was shot and the phone-layout query.
+- **games-more · snackBusy ".htp-open under path"**: every failure (≈15 runs, 25 Nov) predates #744 (SB5, 20:03 UTC);
+  none since, and it passes locally with CI's fonts. No further change.
