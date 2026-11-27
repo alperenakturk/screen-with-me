@@ -1700,11 +1700,21 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (fresh) playSound('roomJoin');
   }
 
+  /** LOAD1: `join_busy` answers in a row; the page tries again by itself this many times, ~2 s apart (+ jitter). */
+  let joinBusyTries = 0;
+  const JOIN_BUSY_TRIES = 5;
+  const JOIN_BUSY_MS = 2000;
+  const JOIN_BUSY_JITTER_MS = 1000;
+
   function handleMessage(message: ServerMessage): void {
     debugTap('in', message);
     switch (message.t) {
       case 'welcome':
         myId = message.you;
+        if (joinBusyTries > 0) {
+          joinBusyTries = 0;
+          showError(null);
+        }
         playIntro();
         firstJoined();
         // R12: let in (or no door at all): the waiting card goes.
@@ -2057,6 +2067,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (message.code === 'others_watching') {
           // Kim hâlâ filmde, onu söyle: herkes çubuktaki 🏠 ile dönünce yeni video açılabilir.
           showError(() => t('error.others_watching', { names: watchingNames() }));
+          break;
+        }
+        if (message.code === 'join_busy') {
+          // LOAD1: a big group opened the link at the same moment; the room has places. Try again by ourselves in
+          // ~2 s (with jitter, so the group spreads out), a few times, then ask for a reload.
+          connection.close();
+          const again = joinBusyTries < JOIN_BUSY_TRIES;
+          showError(() => t(again ? 'error.join_busy' : 'error.join_busy_end'));
+          if (again) {
+            joinBusyTries++;
+            setTimeout(() => connection.connect(), JOIN_BUSY_MS + Math.random() * JOIN_BUSY_JITTER_MS);
+          }
           break;
         }
         if (message.code === 'private_gone') chat.privateGone();

@@ -71,6 +71,11 @@ const MAX_MEMBERS = 50;
 /** Security L5: a connection that never says `hello` is closed after this long, and at most this many may wait. */
 const UNJOINED_MS = 15_000;
 const MAX_UNJOINED = 30;
+
+/** The close reason for a connection refused at the door (its code is in `Attachment.refused`). */
+function refusedReason(code: 4001 | 4012 | 4013): string {
+  return code === 4012 ? 'room_ip_full' : code === 4013 ? 'join_busy' : 'room_full';
+}
 /** R12 "Ask before letting people in": at most this many people wait at the door at once, this many per address, and
  * each waits this long before the door closes on them; someone let in (or in the room) passes straight in for a day. */
 const MAX_KNOCKS = 8;
@@ -129,7 +134,7 @@ interface Attachment {
    * during the upgrade never reaches the page (and blocks a later one), so the socket is closed on its first message (a
    * page sends its hello at once) or by the unjoined sweep after `UNJOINED_MS`.
    */
-  refused?: 4001 | 4012;
+  refused?: 4001 | 4012 | 4013;
   id: string;
   name: string | null;
   avatar?: Avatar;
@@ -520,11 +525,17 @@ export class Room extends DurableObject<Env> {
     this.closeUnjoined(now, server);
     const others = this.openSockets().filter((s) => s !== server).map((s) => s.deserializeAttachment() as Attachment | null);
     const joined = others.filter((a) => a?.name).length;
-    const waiting = others.length - joined;
+    // LOAD1: a socket already refused is on its way out (closed on its first message), so it doesn't hold a place.
+    const waiting = others.filter((a) => !a?.name && !a?.refused).length;
     const ip = request.headers.get(IP_HEADER);
-    if (joined >= MAX_MEMBERS || waiting >= MAX_UNJOINED) {
+    if (joined >= MAX_MEMBERS) {
       server.serializeAttachment({ id: newId().slice(0, 8), name: null, openedAt: now, refused: 4001 } satisfies Attachment);
       this.sendTo(server, { t: 'error', code: 'room_full' });
+    } else if (waiting >= MAX_UNJOINED) {
+      // LOAD1: only the line of connections still saying hello is full (a big group opening one link at once); the
+      // room has places, so the page tries again in ~2 s (`join_busy`), instead of being told the room is full.
+      server.serializeAttachment({ id: newId().slice(0, 8), name: null, openedAt: now, refused: 4013 } satisfies Attachment);
+      this.sendTo(server, { t: 'error', code: 'join_busy' });
     } else if (ip && !this.unpaced(request) && others.filter((a) => a?.ip === ip && !a.refused).length >= limitOf(this.env, 'ROOM_IP_CONNECTIONS')) {
       // QUOTA1a: one address can't fill a room (generous for carrier NAT and families; CI's local server skips it).
       server.serializeAttachment({ id: newId().slice(0, 8), name: null, openedAt: now, refused: 4012 } satisfies Attachment);
@@ -551,7 +562,7 @@ export class Room extends DurableObject<Env> {
     }
     const refused = (ws.deserializeAttachment() as Attachment | null)?.refused;
     if (refused) {
-      ws.close(refused, refused === 4012 ? 'room_ip_full' : 'room_full');
+      ws.close(refused, refusedReason(refused));
       return;
     }
     // QUOTA1a: a connection that sends far more than any person would is closed (pings count, the keepalive doesn't).
@@ -1469,7 +1480,7 @@ export class Room extends DurableObject<Env> {
       if (!a || a.name || a.openedAt === undefined || now - a.openedAt <= UNJOINED_MS) continue;
       if (a.knock && now - a.knock.at <= KNOCK_MAX_MS) continue;
       try {
-        if (a.refused) ws.close(a.refused, a.refused === 4012 ? 'room_ip_full' : 'room_full');
+        if (a.refused) ws.close(a.refused, refusedReason(a.refused));
         else ws.close(a.knock ? 4011 : 4008, a.knock ? 'knock_timeout' : 'no_hello');
       } catch {
         // Already closed.

@@ -1,0 +1,1 @@
+- When a big group opens the same room link at the same moment, nobody is told the room is full any more: a few see "one moment…" and get in a couple of seconds later by themselves.
