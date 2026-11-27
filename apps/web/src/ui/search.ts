@@ -77,11 +77,12 @@ export function createSearch(
     (styled ??= loadChunk(() => import('./search-list.ts')).then((chunk) => chunk?.watchResults(panel, () => lastQuery)));
 
   function row(result: SearchResult): HTMLElement {
-    const meta = [result.short ? t('searchShort') : '', result.channel, result.live ? t('searchLive') : result.duration ? formatDuration(result.duration) : ''].filter(Boolean).join(' · ');
+    const meta = [result.short ? t('searchShort') : '', result.channel].filter(Boolean).join(' · ');
+    const tail = result.live ? t('searchLive') : result.duration ? formatDuration(result.duration) : '';
     const thumb = el('img', { class: 'search-thumb', src: `https://i.ytimg.com/vi/${result.id}/mqdefault.jpg`, alt: '', loading: 'lazy' });
     // No broken-image icon when the picture can't load: the empty grey box stays.
     thumb.addEventListener('error', () => (thumb.style.visibility = 'hidden'), { once: true });
-    return resultRow(thumb, result.title, meta, () => choose(result, 'load'), () => pick(result.id, result.title, 'enqueue', result.short === true));
+    return resultRow(thumb, result.title, meta, () => choose(result, 'load'), () => pick(result.id, result.title, 'enqueue', result.short === true), tail);
   }
 
   /** Playing closes the list and empties the box; "＋ Queue" keeps both (several can be queued in a row). */

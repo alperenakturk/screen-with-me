@@ -1,0 +1,1 @@
+- Search results: on narrow phones a video's length now always shows in full; a long channel name gets shortened instead.
