@@ -7,7 +7,7 @@ before a daily limit runs out, which limit runs out first, and what does it cost
 p50 latency 10–40 ms). What runs out is Cloudflare's **free daily allowance**, and the first one is **Durable Object
 duration (13 000 GB-s a day)**, not "rows written" as `costs.md` assumed: a room is billed for every second its object
 is awake, and a room where people chat or react is awake all the time. The Free plan holds roughly **15–50 two-hour
-room evenings a day (≈ 60–200 people)**. Workers Paid (5 $ a month) holds ~900–3 000 room-hours a month included and
+room evenings a day (≈ 60–200 people)** when people talk, up to ≈ 170 when they mostly watch. Workers Paid (5 $ a month) holds ~900 busy to ~10 000 quiet room-hours a month included and
 costs about **1–1.5 cents per busy room evening** beyond that.
 
 All numbers below come from a **local** `wrangler dev` (never live: the Free plan's daily limits are shared with the real
@@ -68,7 +68,7 @@ Server CPU per DO request: 0.4–0.7 ms (3 ms with fallback polls), far under Wo
 | 200 × 4, busy, 120 s | 800 / 800 in 3.6 s | 212 | 600 | 0 | 465 | 8 % | 32 / 49 ms | none |
 | 20 × 20, busy, 120 s | 400 / 400 in 1.6 s | 2 313 | 1 775 | 0 | 484 | 10 % | 38 / 101 ms | `voice_full` (only 8 in voice) |
 | 20 × 4, quiet (only watching) | 80 / 80 | 56 | 40 | 0 | 125 | ~0 % | — | none |
-| 20 × 6, quiet, before → after the clock fix | 120 / 120 | 56 → 43 | 40 | 0 | **125 → 74** (see below) | ~0 % | — | none |
+| 20 × 6, quiet, before → after the clock fix (3 min → 8 min run) | 120 / 120 | 56 → 68 | 40 → 105 | 0 | **125 → 38** | ~0 % | — | none |
 | 20 × 4, busy, 25 % on the HTTP fallback | 80 / 80 | **1 903** | 601 | **1 670** | 474 | 5 % | 8 / 24 ms | none |
 | 50 × 4, busy, reconnect storm | 200 / 200, all back | 365 | 1 106 | 120 | 472 | 3 % | 11 / 19 ms | none |
 | 1 × 100 (cap is 50) | **31–33** | — | — | — | — | 9 % | 4 / 5 ms | `room_full` for 67–69 |
@@ -82,7 +82,7 @@ Latency spikes (p99 up to 2.6 s in 20 × 20) come from the test machine: one Nod
 
 | Free limit | a day | busy room of 4 (per room-hour) | room-hours / day | quiet room of 4–6 | room-hours / day |
 |---|---|---|---|---|---|
-| **DO duration** | 13 000 GB-s | 465 GB-s | **28** | 74 GB-s (after fix; 125 before) | **175** (104 before) |
+| **DO duration** | 13 000 GB-s | 465 GB-s | **28** | 38 GB-s (after fix; 125 before) | **340** (104 before) |
 | DO requests | 100 000 | 212 (2 313 for a room of 20) | 470 (43) | 43 | 2 300 |
 | Rows written | 100 000 | 600 (1 775 for 20) | 166 (56) | 40 | 2 500 |
 | Rows read | 5 000 000 | ~2 000 (wakes) | 2 500 | ~2 000 | 2 500 |
@@ -97,7 +97,7 @@ own objects and add their own awake time while being played (another ~450 GB-s p
 **Rooms per evening (2 h) on the Free plan:**
 - all busy (chat + reactions all evening): **≈ 14 room evenings ≈ 55 people**;
 - mixed (awake ~60 % of the time): **≈ 23 room evenings ≈ 90 people**;
-- all quiet (people mostly just watch): **≈ 85 room evenings ≈ 350 people** (after the clock fix; ≈ 50 before).
+- all quiet (people mostly just watch): **≈ 170 room evenings ≈ 700 people** (after the clock fix; ≈ 50 before).
 
 When the daily duration runs out, Cloudflare refuses Durable Object work until 00:00 UTC: **every room and game stops**
 (open sockets fail, new joins fail). The site's static pages keep loading.
@@ -111,10 +111,10 @@ Workers Paid: 5 $ a month, includes per month 400 000 GB-s, 1 M DO requests, 50 
 | Per room-hour | duration | requests | rows | total |
 |---|---|---|---|---|
 | busy room of 4 | 0.0058 $ | 0.00003 $ | 0.0006 $ | **≈ 0.65 cent** |
-| quiet room of 4–6 | 0.0009 $ | ~0 | 0.00004 $ | **≈ 0.1 cent** |
+| quiet room of 4–6 | 0.0005 $ | ~0 | 0.0001 $ | **≈ 0.06 cent** |
 | busy room of 20 | 0.0061 $ | 0.0003 $ | 0.0018 $ | ≈ 0.8 cent |
 
-The 5 $ includes ≈ 860 busy or ≈ 5 400 quiet room-hours a month. Example: **100 rooms every evening, 2 h, mixed** ≈
+The 5 $ includes ≈ 860 busy or ≈ 10 000 quiet room-hours a month. Example: **100 rooms every evening, 2 h, mixed** ≈
 6 000 room-hours a month ≈ 1.7 M GB-s → ≈ 16 $ duration + well under 1 $ for requests and rows ≈ **21 $ a month in total**.
 1 000 rooms every evening ≈ **200 $ a month**. Duration stays ~90 % of the bill.
 
@@ -129,8 +129,8 @@ The 5 $ includes ≈ 860 busy or ≈ 5 400 quiet room-hours a month. Example: **
 2. **Fixed (PR `claude/load-clock-ping`): the clock ping kept quiet rooms awake.** Each page sent a real ping (a
    `ServerClock` sample) every minute, and each one wakes the room for ~10 s: a quiet room of 6 was awake about half
    the time. Now every 5 minutes (`ROOM_CLOCK_EVERY` 6 → 30), and the clock drops samples older than 12 minutes so a
-   computer clock that jumps (sleep, an NTP step) is not judged by an old sample. Quiet room of 6: 125 → 74 GB-s per
-   room-hour in a 3-minute run (it includes the pings every page sends right after joining); steady state is lower.
+   computer clock that jumps (sleep, an NTP step) is not judged by an old sample. Quiet room of 6: 125 → 38 GB-s per
+   room-hour (8-minute run; a 3-minute run, which still holds the pings sent right after joining, gave 74).
 3. **Question for the Planner:** a burst of more than 30 people joining one room within the same second is refused
    with "The room is full" although it holds 50: only `MAX_UNJOINED` (30) connections may wait for their hello at once
    (security L5). Only a big group clicking one link at the same moment hits it.

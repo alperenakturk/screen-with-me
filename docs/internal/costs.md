@@ -26,7 +26,7 @@ Docs: https://developers.cloudflare.com/workers/platform/limits/ · https://deve
 | Limit | Free plan | What uses it | When it runs out |
 | --- | --- | --- | --- |
 | Requests | 100 000 a day | each socket opened, each HTTP-fallback request, each alarm; **incoming WebSocket messages count 20 : 1** (20 messages = 1 request). ≈ 210 billed per busy room-hour of 4, 2 300 for 20 people; one HTTP-fallback person ≈ 1 100 an hour (LOAD1) | objects refuse work until midnight UTC: rooms, games and voice signalling stop |
-| Duration | 13 000 GB-s a day | time objects stay awake in memory, billed at 128 MB each. WebSocket Hibernation lets an idle room sleep ~10 s after its last message, but a room where people chat or react is awake all evening: ≈ 465 GB-s per busy room-hour, ≈ 74 per quiet one (LOAD1) | as above. **This is the limit we hit first** (load test LOAD1, `research/load-test.md`): ≈ 28 busy or ≈ 175 quiet room-hours a day |
+| Duration | 13 000 GB-s a day | time objects stay awake in memory, billed at 128 MB each. WebSocket Hibernation lets an idle room sleep ~10 s after its last message, but a room where people chat or react is awake all evening: ≈ 465 GB-s per busy room-hour, ≈ 38 per quiet one after LOAD1's clock fix | as above. **This is the limit we hit first** (load test LOAD1, `research/load-test.md`): ≈ 28 busy or ≈ 340 quiet room-hours a day |
 | Rows read | 5 million a day | every `storage.get`; a room reads ~33 keys each time it starts or wakes from hibernation (≈ 2 000 an hour) | as above |
 | Rows written | 100 000 a day | every `storage.put` / `delete`: room state on play / pause / seek, chat (2 rows a line), queue, pins, stats (≤ 1 per 30 s), game moves, the upload / feedback / usage counters | as above. ≈ 600 rows per busy room-hour of 4, 1 775 for 20 people (LOAD1): ≈ 166 busy room-hours a day, after duration |
 | Stored data | 5 GB for the account | see "Storage per room" | new writes fail (rooms can't save state, images, chat) until old rooms are deleted |
@@ -108,7 +108,7 @@ totals against the free plan.
   spending cap**, so set the usage notifications below first.
 - **Load test (LOAD1, 27 Nov 2026, `research/load-test.md`, `scripts/load/run.mjs`, local only):** the Free plan holds
   ≈ 15–50 two-hour room evenings a day (≈ 60–200 people), duration first. On Workers Paid a busy room-hour costs ≈ 0.65
-  cent (90 % duration), a quiet one ≈ 0.1 cent; 100 rooms every evening ≈ 21 $ a month including the 5 $.
+  cent (90 % duration), a quiet one ≈ 0.06 cent; 100 rooms every evening ≈ 21 $ a month including the 5 $.
 
 ## Alerts the owner can turn on (no code)
 
