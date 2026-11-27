@@ -2058,7 +2058,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   small boats, `aria-pressed`) instead of the ships-left pips. Lab `sea.theme` (next theme); `seaBattle.state` adds
   `theme`, `shipsDrawn`. Sea harness: five drawn ships in Navy, Pirates redraws and is remembered.
   GFIT1: the root carries `data-fill`; in the video's place the side column is `var(--game-side)` and, in battle, the
-  sea in play takes two thirds of the width (the full height), the other sea one third (swapped while `.following`).
+  sea in play takes two thirds of the width (the full height), the other sea one third (swapped while `.following`). GL1 (owner, 27 Nov 2026): in battle (not watching or following, a box at least 440 px tall) `.sea-seas` is `display: contents`: the sea I aim at takes the full height on the left (its column as wide as the square, both columns centred) and the side column is one vertically centred group: the bar, my sea (`--game-side` wide), Stub's line and the buttons.
   **FW2 levels:** `packages/shared/src/games/five-frames.ts` `LEVELS` (`easy` / `medium` default / `hard` / `mixed`),
   `levelWords(words, bands, level)` (bands 1 / 1–2 / 2–3 / all; missing bands = all), `levelAnswer` (each level its own
   salt, Medium 0), `categoryAnswer(…, level, bands)`; the word modules carry `BANDS` (one digit per answer) and
