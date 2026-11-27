@@ -92,5 +92,11 @@ sent with `go` (SEC7-4).
 
 - **S1 · A pause right after a play is lost (F7).** Repro: `film-tab.mjs` step 3 (play at 120 s, then pause at once
   from the film page). Look at the film engine's expected-event window after a local play and add a
-  `sync-engine.test.ts` scenario. Done when: 20 runs of that step in a row pause the room.
+  `sync-engine.test.ts` scenario. Done when: 20 runs of that step in a row pause the room. Likely cause (read, not
+  proven): setting `currentTime` then `play()` sends a seek and a play; the film layer's engine hears the room's echo
+  of the seek (still paused) through the longer extension path after Sam's direct socket already shows "playing".
+  `receive` takes that older state over the newer local play (`state.paused` true again), so the pause that follows
+  is dropped (`case 'pause': if (state.paused …) break`), and the play echo then plays the film again. A fix would
+  keep a local change until the room's state is at least as new as it (an ack by `updatedAt` / `by`), which touches
+  the engine's core rules, so it is its own card with its own scenario.
 - **S2 · One connection per person (P1)**, only if rooms grow (see section 4).
