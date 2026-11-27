@@ -99,6 +99,23 @@ async function answer(page, label, { star, most, again, word }) {
   await a.click('.fr-results .fr-nav .btn:not(.primary)');
   await s.waitForTimeout(600);
   check((await state(a)).poll === null && (await state(s)).poll === null, 'the host closes it for everyone');
+  // QA26 (27 Nov sweep): in Turkish a half star reads "3,5 / 5" (decimal comma), never "3.5".
+  {
+    const room2 = `frtr${Math.random().toString(36).slice(2, 7)}`;
+    const robin = await join(browser, { viewport: { width: 1366, height: 768 } }, room2, 'Robin');
+    await robin.page.evaluate(() => localStorage.setItem('lang', 'tr'));
+    await robin.page.reload();
+    await robin.page.waitForSelector('#chat-input', { state: 'attached' });
+    await lab(robin.page, 'film.rate');
+    await robin.page.waitForSelector('.fr-card', { timeout: 8000 });
+    await robin.page.click('.fr-half[aria-label="3,5 yıldız"]', { timeout: 5000 }).catch(() => {});
+    const shown = await robin.page.evaluate(() => {
+      const value = document.querySelector('.fr-value');
+      return value ? value.textContent : null;
+    });
+    check(shown === '3,5 / 5', 'Turkish: a half star reads "3,5 / 5" (its button is named "3,5 yıldız")', shown);
+    await robin.ctx.close();
+  }
   check(alex.errors.length === 0 && sam.errors.length === 0, 'no page errors', [...alex.errors, ...sam.errors]);
   await browser.close();
   console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');

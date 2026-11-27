@@ -117,6 +117,16 @@ async function fakeYouTube(ctx, asked) {
     const pill = JSON.parse(await friend.evaluate(async () => (await window.__swmLab.run('ui.feedPill')).text).then((t) => t.replace(/^▶ /, '')));
     const row = await friend.evaluate(() => ({ text: document.getElementById('feed-row')?.textContent ?? '', pause: !!document.getElementById('feed-row-pause'), stop: !!document.getElementById('feed-row-stop') }));
     check(!pill.pill && /Popular|Music|Popüler|Müzik/.test(row.text) && row.pause && row.stop, `${label}: no feed pill above the video; the friend sees the feed in the Queue's row with ⏸ and ✕`, JSON.stringify({ pill, row }));
+    // QA26 (27 Nov sweep): ✕ is a button like ⏸ beside it (same border and height), not a bare glyph on the tinted row.
+    const look = await friend.evaluate(() => {
+      const of = (id) => {
+        const b = document.getElementById(id);
+        const s = b && getComputedStyle(b);
+        return s && { cls: b.className, bg: s.backgroundColor, h: Math.round(b.getBoundingClientRect().height) };
+      };
+      return { pause: of('feed-row-pause'), stop: of('feed-row-stop') };
+    });
+    check(!!look.stop && look.stop.cls === look.pause.cls && look.stop.bg === look.pause.bg && look.stop.h === look.pause.h, `${label}: the feed row's ✕ looks like its ⏸ button`, JSON.stringify(look));
     await page.selectOption('#feed-steer-region', 'JP');
     await page.click('#feed-steer-country');
     await page.waitForTimeout(5000);

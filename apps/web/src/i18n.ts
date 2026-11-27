@@ -1128,6 +1128,8 @@ const en = {
   emptyBody: "Paste a YouTube link above and it opens on everyone's screen at the same time.",
   'netHint.title': "Can't reach the room",
   'netHint.text': "This network may be blocking the room's live connection (some mobile carriers and school/work networks do). Try another network (e.g. Wi-Fi) or set your device's DNS to 1.1.1.1.",
+  'netHint.lostTitle': 'Connection lost',
+  'netHint.lostText': "Reconnecting to the room… If it doesn't come back, check your internet connection.",
   'netHint.test': 'Test the connection',
   'netHint.help': 'Help',
   'netHint.retry': 'Try again',

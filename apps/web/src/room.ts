@@ -786,7 +786,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           <div class="settings-sec" data-sec="room" hidden>
             <p class="settings-room"><b id="settings-room-name"></b> <span id="settings-room-count" class="muted"></span></p>
             <p id="room-host-line" class="muted small" data-i18n="settings.youAreHost" hidden></p>
-            <p id="save-status" class="small"></p>
+            <p id="save-status" class="small muted"></p>
             <form id="save-form" class="set-inline">
               <input id="save-name" maxlength="40" autocomplete="off" data-i18n-placeholder="roomNamePlaceholder" />
               <button class="btn" id="save-submit"></button>
@@ -917,6 +917,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let settingsKnown = false;
   let savedEntry: string | null = null;
   let status: ConnectionStatus = 'connecting';
+  /** QA26: this page has been connected at least once (a later drop is "connection lost", not "network blocks it"). */
+  let everOpen = false;
   let errorText: (() => string) | null = null;
   let roomState: PlaybackState | null = null;
   // PWA1: screen wake lock while the video plays; `pwa.state` in the Test Lab reports it with the installed-app checks.
@@ -1590,12 +1592,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     onMessage: handleMessage,
     onStatus: (next) => {
       status = next;
+      if (next === 'open') everOpen = true;
       renderStatus();
     },
     // Birkaç denemede hiç bağlanılamazsa (bazı mobil hatlar/okul ağları oda bağlantısını geçirmiyor) ne olduğunu ve
-    // ne yapılabileceğini söyle; bağlanınca kalkar.
+    // ne yapılabileceğini söyle; bağlanınca kalkar. QA26: once this page was connected, a drop is not the network
+    // blocking us: the card says the connection was lost and is coming back (a phone has no top bar to say it).
     onFailures: (count) => {
       netHint.hidden = count < 2;
+      if (!netHint.hidden) {
+        netHintTitle.textContent = `📶 ${t(everOpen ? 'netHint.lostTitle' : 'netHint.title')}`;
+        netHintText.textContent = t(everOpen ? 'netHint.lostText' : 'netHint.text');
+      }
     },
     // Networks where WebSockets never open (phone hotspots): the room runs over the HTTP fallback (0.9.92). Nothing
     // changes for the person; the page only notes it (tests, `/connection`).
@@ -1606,11 +1614,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   });
   const retryButton = el('button', { type: 'button', class: 'btn small-btn primary' }, `⟳ ${t('netHint.retry')}`);
   retryButton.addEventListener('click', () => connection.reconnect());
+  const netHintTitle = el('b', {}, `📶 ${t('netHint.title')}`);
+  const netHintText = el('span', {}, t('netHint.text'));
   const netHint = el(
     'div',
     { class: 'net-hint card', role: 'alert' },
-    el('b', {}, `📶 ${t('netHint.title')}`),
-    el('span', {}, t('netHint.text')),
+    netHintTitle,
+    netHintText,
     // 0.9.92.8 (owner): try again right here, or run the connection test, which links back to this room.
     el(
       'div',

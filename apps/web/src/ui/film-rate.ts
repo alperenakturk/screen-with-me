@@ -106,6 +106,8 @@ const TEXT = {
   },
 };
 type Key = keyof (typeof TEXT)['en'];
+/** QA26: a star count in the page's language (Turkish uses a decimal comma: "3,5"). */
+const num = (n: number, digits = 0) => n.toLocaleString(lang() === 'tr' ? 'tr' : 'en', { minimumFractionDigits: digits, maximumFractionDigits: 1 });
 const tx = (key: Key, params: Record<string, string | number> = {}) => TEXT[lang() === 'tr' ? 'tr' : 'en'][key].replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? ''));
 
 export interface RateContext {
@@ -261,7 +263,7 @@ function personText(p: RatePerson): string {
 
 /** Five stars, each two half buttons (left = .5); the value shows beside them. */
 function stars(nextBtn: HTMLButtonElement): HTMLElement {
-  const value = el('span', { class: 'fr-value', 'aria-live': 'polite' }, answer.stars ? `${answer.stars} / 5` : '– / 5');
+  const value = el('span', { class: 'fr-value', 'aria-live': 'polite' }, answer.stars ? `${num(answer.stars)} / 5` : '– / 5');
   const row = el('div', { class: 'fr-stars', role: 'group', 'aria-labelledby': 'fr-q' });
   const paint = (v: number) => {
     row.querySelectorAll<HTMLElement>('.fr-star').forEach((s, i) => {
@@ -273,12 +275,12 @@ function stars(nextBtn: HTMLButtonElement): HTMLElement {
     for (const v of [i - 0.5, i]) {
       const half = button('', `fr-half ${v % 1 ? 'fr-left' : 'fr-right'}`, () => {
         answer.stars = v;
-        value.textContent = `${v} / 5`;
+        value.textContent = `${num(v)} / 5`;
         nextBtn.disabled = false;
         row.querySelectorAll('.fr-half').forEach((h) => h.setAttribute('aria-pressed', String(h === half)));
         paint(v);
         nextBtn.focus({ preventScroll: true });
-      }, { 'aria-label': tx('starLabel', { n: v }), title: tx('starLabel', { n: v }), 'aria-pressed': String(answer.stars === v) });
+      }, { 'aria-label': tx('starLabel', { n: num(v) }), title: tx('starLabel', { n: num(v) }), 'aria-pressed': String(answer.stars === v) });
       if (answer.stars === v) half.classList.add('fr-focus');
       half.addEventListener('pointerenter', () => paint(v));
       half.addEventListener('pointerleave', () => paint(answer.stars ?? 0));
@@ -341,7 +343,7 @@ function resultsBody(r: RateResults): HTMLElement[] {
   else {
     const peak = Math.max(...r.hist, 1);
     body.append(
-      el('div', { class: 'fr-score' }, el('b', { class: 'fr-avg' }, r.stars.toFixed(1)), el('div', {}, starsShow(r.stars), el('span', { class: 'fr-by' }, r.votes === 1 ? tx('votes1') : tx('votesN', { n: r.votes })))),
+      el('div', { class: 'fr-score' }, el('b', { class: 'fr-avg' }, num(r.stars, 1)), el('div', {}, starsShow(r.stars), el('span', { class: 'fr-by' }, r.votes === 1 ? tx('votes1') : tx('votesN', { n: r.votes })))),
       el(
         'div',
         { class: 'fr-chart', 'aria-hidden': 'true' },
