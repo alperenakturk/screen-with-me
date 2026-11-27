@@ -130,11 +130,12 @@ span.search-thumb {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: pre;
+  white-space: nowrap;
 }
 
 .search-meta-tail {
   flex: none;
+  white-space: pre;
 }
 
 .search-queue {

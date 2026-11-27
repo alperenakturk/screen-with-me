@@ -163,7 +163,7 @@ const VIMEO_ITEMS = [
         return tail ? { text: tail.textContent, whole: tail.scrollWidth <= tail.clientWidth + 1 && tail.getBoundingClientRect().right <= m.getBoundingClientRect().right + 1 } : null;
       }),
     );
-    check(tails.length === 2 && tails[0]?.text === '3:02' && tails.every((x) => x?.whole), `${label}: a result's length shows whole beside a long channel name`, JSON.stringify(tails));
+    check(tails.length === 2 && tails[0]?.text === ' · 3:02' && tails.every((x) => x?.whole), `${label}: a result's length shows whole beside a long channel name`, JSON.stringify(tails));
     check(searched?.method === 'POST' && /q=light\+film/.test(searched.body ?? '') && !/light/.test(searched.url), `${label}: the words go in the POST body, never in the address`, JSON.stringify(searched));
     // Card SR2: each row has a clear "＋ Queue" beside it; the Test Lab lists both.
     const offer = JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('search.results')).text)).replace(/^[^{]*/, ''));
