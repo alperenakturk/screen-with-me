@@ -32,6 +32,7 @@ shots (the site was rebuilt while the shots ran).
 | Q27-7 | bug | connection card · everyone, phone most | A connection that worked and dropped (server restart, Wi-Fi blip) showed "this network may be blocking the room… set your DNS to 1.1.1.1"; now "Connection lost · Reconnecting…" | #775 |
 | Q27-9 | polish | Queue · running feed row | The "✕" that ends a feed had no visible border on the tinted row (a bare glyph beside Pause / Steer) | #780 |
 | Q27-13 | ux | kick dialog · phone | "…(People tab → Removed)": a phone has no People tab; on a phone it now says "(tap the faces → People → Removed)" (QA-S9) | #789 |
+| Q27-25 | ux | Shorts view rail · computer | 🎙 Voice and 📷 Camera looked "on" (lighter grey) while not in voice (QA-S16) | #790 |
 | SEC6-4 / SEC6-2 | docs | privacy.html, reference.md | (Planner, from security review 6) the retention table now lists Vimeo 24 h and radio 1 h caches (EN + TR, dated Changes line); reference.md notes `connect-src https:` on `/r/*` is not an exfiltration barrier | #782 |
 | Q27-8 | bug | Turkish texts | Recap heading "Özetle" (imperative) → "Kısaca"; "3.5 / 5" → "3,5 / 5" (and the star buttons' names, the camera status seconds); "Adın, resmin ve teman" → "avatarın" (QA-T3, T9, T12 of 25 Nov) | #776 |
 
