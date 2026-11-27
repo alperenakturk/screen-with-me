@@ -61,6 +61,9 @@ async function toFilm(b, who) {
   const go = await until(() => b.evaluate(`!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`));
   check(!!go, `${who} sees "Go to the film" in the room`);
   await b.evaluate(`document.getElementById('external-go').click(); 1`);
+  // Card ALT3: the room asks first, then the film opens in its own tab; the checks below act on that tab.
+  if (await until(() => b.evaluate(`!!document.querySelector('.confirm-dialog')`), 4000)) await b.evaluate(`document.querySelector('.confirm-dialog [data-confirm=yes]').click(); 1`);
+  await b.useTab('127.0.0.1:5299');
   const inShell = await until(() => b.evalFrame('shell=1', `!!document.querySelector('#chat-input')`), 25000);
   check(!!inShell, `${who} is in the room view on the film page`);
   await b.sleep(2500);

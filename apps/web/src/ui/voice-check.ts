@@ -1,9 +1,8 @@
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
-import type { DeviceInfo, DevicePicks } from '@swm/shared/shell';
 import { confirmDialog } from './confirm.ts';
-import { CAM_KEY, CAM_NAME, MIC_KEY, MIC_NAME, SPEAKER_KEY, SPEAKER_NAME, camErrorKey, canPickSpeaker, chosenName, devicePicks, openCam, openMic, permission } from './voice-devices.ts';
+import { CAM_KEY, CAM_NAME, MIC_KEY, MIC_NAME, SPEAKER_KEY, SPEAKER_NAME, camErrorKey, canPickSpeaker, chosenName, openCam, openMic, permission } from './voice-devices.ts';
 
 /**
  * Pre-join check (0.9.90.6, rest of camera layout 2): before joining voice a small window shows a camera preview, a
@@ -228,34 +227,4 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
   }
   const changed = micSel.s.value !== before.mic || camSel.s.value !== before.cam || speakerSel.s.value !== before.speaker;
   return { mic: join ? !muted.input.checked : remembered.mic, cam: join ? opts.canCam && withCam.input.checked : remembered.cam, changed };
-}
-
-/**
- * On the film page (0.9.91.14, owner: "I want to choose my mic, camera and headphones myself, not in Chrome's menu"):
- * the voice runs in the extension, which has the permission and so knows the devices' names (`list`). The same three
- * choices by name, without a preview (asking for the microphone from the film page would ask on the film site's
- * behalf). Returns the new choices, or null on "Vazgeç".
- */
-export async function shellDeviceCheck(list: DeviceInfo[]): Promise<DevicePicks | null> {
-  const now = devicePicks();
-  const select = (label: string, kind: DeviceInfo['kind'], saved: string) => {
-    const names = list.filter((d) => d.kind === kind).map((d) => d.label);
-    const s = el('select', { class: 'voice-check-select', 'aria-label': label }) as HTMLSelectElement;
-    s.replaceChildren(el('option', { value: '' }, t('voiceCheck.default')), ...names.map((name) => el('option', { value: name }, name)));
-    s.value = names.includes(saved) ? saved : '';
-    return { s, row: el('label', { class: 'voice-check-row' }, el('span', {}, label), s), empty: names.length === 0 };
-  };
-  const mic = select(`🎙 ${t('voiceCheck.mic')}`, 'audioinput', now.mic);
-  const cam = select(`📷 ${t('voiceCheck.cam')}`, 'videoinput', now.cam);
-  const speaker = select(`🔈 ${t('voiceCheck.speaker')}`, 'audiooutput', now.speaker);
-  cam.row.hidden = cam.empty;
-  speaker.row.hidden = speaker.empty;
-  const extra = el('div', { class: 'voice-check' }, mic.row, cam.row, speaker.row);
-  const ok = await confirmDialog({ icon: '🎛', title: t('voiceCheck.settingsTitle'), text: t('voiceCheck.shellText'), yes: t('voiceCheck.save'), extra });
-  if (!ok) return null;
-  const picks = { mic: mic.s.value, cam: cam.s.value, speaker: speaker.s.value };
-  save(MIC_NAME, picks.mic);
-  save(CAM_NAME, picks.cam);
-  save(SPEAKER_NAME, picks.speaker);
-  return picks;
 }

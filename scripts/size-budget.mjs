@@ -57,8 +57,9 @@ const assets = join(dist, 'assets');
 // one voice connection (voice.ts `remote` / `mirror`, room.ts `voice-cmd` / `voice-state`, People counted per person,
 // Test Lab ext.altLayer): +0.9 kB, 162.9 kB; 162 → 163.
 // Card ALT3 (27 Nov 2026): the Alt film layer's side panel without games (`alt-shell`), the ask before opening (its
-// dialog and lab hook are the lazy `ui/first-steps.ts`): +0.2 kB, 163.1 kB; 163 → 164.
-const BUDGET = { js: 164, css: 38, entryCss: 12 };
+// dialog and lab hook are the lazy `ui/first-steps.ts`): +0.2 kB, 163.1 kB; 163 → 164. Then the in-place overlay's
+// removal (its voice relay, "Back to the room", the home question): −1.0 kB, 162.1 kB; 164 → 163.
+const BUDGET = { js: 163, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

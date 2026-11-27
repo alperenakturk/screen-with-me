@@ -102,10 +102,7 @@ Seatlit has a single purpose: watch parties. It keeps one HTML5 video, in the fi
 Stores the website's settings locally in chrome.storage.local, so the room layer on the film page uses the same settings as the website: the nickname and avatar (per room and the default), a random browser ID, language, theme and screen settings, saved rooms and the last room, the user's own custom emoji collection, recent emojis and seen tips, the chosen microphone, camera and speaker (including the device names the browser reports), per-person volume, hidden cameras and camera tile places (stored by the other people's nicknames and avatars), and the side games' progress. chrome.storage.session holds which tab shows a room layer, so it survives the service worker restarting. Nothing in it leaves the device by itself; a custom emoji is sent to a room only when the user adds it there.
 ```
 
-`offscreen` (since 0.9.60):
-```
-Voice and video chat while watching: on the film page the microphone and camera are used in the extension's own offscreen document (reason USER_MEDIA), so the permission is asked once for the extension instead of for every film site, the film site can never reach the microphone or camera through us, and voice keeps going when the film page reloads. The microphone is only on after the user presses "Join voice", the camera only after they press the camera button; "Leave" turns both off. Nothing is recorded; audio and video go peer-to-peer (encrypted) to the others in voice.
-```
+(`offscreen` was dropped in card ALT3, 27 Nov 2026: voice and cameras run in the room's own tab, never on the film page.)
 
 `scripting` (since 0.9.91.20):
 ```
@@ -138,8 +135,7 @@ card H3 + M7, 0.9.97.60):
   chat, custom emojis, private messages (passed on, never stored), and on film pages voice, camera and screen streams
   (peer-to-peer, never stored). A report about a person (🚩 Report) sends us the room ID, their shown name, their last
   chat lines, the reason and the reporter's optional note.
-- ☑ **Location**: IP address. In peer-to-peer voice, camera and streams (also on film pages, through the offscreen
-  document) the people in voice or watching can see each other's public IP address; the privacy policy says so (Settings → Sound &
+- ☑ **Location**: IP address. In peer-to-peer voice, camera and streams (in the room's own tab) the people in voice or watching can see each other's public IP address; the privacy policy says so (Settings → Sound &
   camera links to it; the separate notice before joining was removed in 0.9.97, the policy section stayed).
 - ☑ **User activity**: on the film tab of a room the content script passes key presses, clicks and mouse moves over the
   film to our own room layer on the same page (so room shortcuts and the controls work there); this stays on the device
@@ -220,14 +216,13 @@ Web Store ("Add to Opera"). Firefox / Safari: see `browser-support.md` (after 1.
 ## 1.0 readiness checklist
 
 Before submitting (Claude checks; ✅ items were done in 0.9.0):
-- ✅ Minimal permissions: `storage` + `<all_urls>` (to find the video on any site) + `offscreen` (voice chat on film
-  pages, 0.9.60; shows no warning) + `scripting` (0.9.91.20, bridge into our own open tabs on install; no extra
+- ✅ Minimal permissions: `storage` + `<all_urls>` (to find the video on any site) + `scripting` (0.9.91.20, bridge into our own open tabs on install; no extra
   warning next to `<all_urls>`); justifications above.
 - ✅ The privacy policy describes every piece of data stored (name/avatar, room state, chat, browser ID, pins, custom
   emojis, IP addresses in voice).
 - ✅ No film/series/site names in the description; "a neutral sync tool for any HTML5 video".
 - ✅ Automated tests (GitHub Actions: typecheck, unit, build, end-to-end).
-- ✅ Screenshots up to date (`npm run store`).
+- ⬜ Screenshots up to date (`npm run store`): they still show the in-place layout; renew them for the tab model (ALT3).
 - ⬜ A real test with a friend on Brave/Edge/Opera (checklist: `STATUS.md` "Owner's hand tests").
 - ⬜ Edge Add-ons listing submitted together with the Chrome Web Store (section above).
 - ⬜ The live release's zip (see "File to upload") → upload it in the dashboard → fill in the form with this guide →

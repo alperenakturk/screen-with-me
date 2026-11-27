@@ -837,10 +837,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   "Şimdi aç" + a film link first asks with a short explanation. Test: `scripts/harness/embed/run.mjs`.
 - **The tab model (cards ALT1 / ALT2 / ALT3; the one extension since ALT3, owner 27 Nov 2026):** `node build.mjs`
   builds it (`dist/`, `apps/web/public/screenwithme-extension.zip`, `npm run store`); the experimental "Alt 1 — film
-  window" build, its zip, `static-alt/` icons and the `--alt` flag are gone, and the old in-place overlay (the room's
-  own tab going to the film) has no build any more (its code paths are removed next). The build flag is `__ALT__` =
-  `'tab'` (`config.ts` `ALT`, `EXT_KIND`). The site bridge writes `data-swm-kind` (`tab`; absent = an older extension =
-  overlay; an old Alt 1 install's `window` counts as `tab`; `storage.ts` `extKind()`). The room never leaves its own
+  window" build, its zip, `static-alt/` icons and the `--alt` flag are gone, and so is the old in-place overlay (the
+  room's own tab going to the film, "🏠 Back to the room" and its question, the `home` notice, the overlay's
+  offscreen voice and cameras, the `offscreen` permission). `config.ts` `EXT_KIND` = `'tab'`. The site bridge writes
+  `data-swm-kind` (`tab`; absent = an older extension = overlay; an old Alt 1 install's `window` counts as `tab`;
+  `storage.ts` `extKind()`). `EXT_COMPAT` 2 = the tab model: an older in-place extension gets "Your Seatlit extension
+  is out of date: the film now opens in its own tab. Update it" (link to `extension.html`) in the film card, and
+  "Go to the film" (also the automatic one) waits (`room.ts` `inPlace`). Every shell page is the film tab's layer
+  (`main.ts` adds `alt-shell`; `alt=1` is still sent). The room never leaves its own
   tab: "Go to the film" asks first (ALT3, below), then sends `go` (+ `name`, the room's name), and the background
   (`altGo`) opens the film in a new tab right after the room's tab, marks the room tab `autoDiscardable: false`, and
   records a `shells` entry for the film tab with `roomTab` and `room`. The room tab's site bridge connects a
@@ -853,7 +857,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   film open, playing). Harnesses: `scripts/harness/embed/film-tab.mjs [site] [ws]` (CI job `e2e`, "The film in its own
   tab"); `mixed.mjs` (CI, the previous release's build beside this one) knows both kinds (`kindOf`: the overlay's tab
   goes to the film, the tab model's film is a tab of its own, which follows a moved film by itself; a tab-model person
-  is two connections, the room tab and the film layer). `extension.html` (EN + TR) and `docs/internal/web-store.md`
+  is two connections, the room tab and the film layer; an in-place build older than contract 2 must get the update
+  notice and stay in the room). `prev-extension.mjs` builds the previous tag with that tag's own `@swm/*` packages
+  (before ALT3 the whole `node_modules` link made it use this checkout's `@swm/shared`). `cdp.mjs` `useTab(urlPart)`
+  points a harness at the film's tab (`film-help.mjs`, `recap/shell.mjs`); `voice/shell.mjs` (offscreen voice) is gone. `extension.html` (EN + TR) and `docs/internal/web-store.md`
   describe the tab model; the store screenshots still show the in-place layout.
 - **The film tab's overlay (card ALT2):** owner: "the same as the current extension, just
   opened in another window; the new-tab one the same way". The film's window / tab gets today's overlay exactly as
@@ -1614,6 +1621,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   alone" bubble (`isAlone`, `ui/hint.ts` `flashHint`); on the server there is no "everyone ready" wait when fewer than
   2 distinct cids are present.
 - **Voice chat (`packages/shared/src/voice.ts`, `voice-p2p.ts`, site `ui/voice.ts`, plan `docs/internal/ses-goruntu.md`):**
+  **Card ALT3 (27 Nov 2026): the in-place overlay is gone, and with it the film page's own voice and cameras (`offscreen.ts`, `mic.html`, `ui/voice-ext.ts` / `ExtVoice`, `shellDeviceCheck`, the `offscreen` permission, `{type:'voice'}` / `caps` voice): the film tab's layer mirrors the room tab's one voice connection (see "The film tab's overlay"). The film-page parts below are history.** 
   "🎙 Sese katıl" in the Together card; after joining 🎙/🔇, 🎧, 📷, 🔊 and Leave (icons since TG2); the card shows avatars of people in the room
   (those in voice have a green ring, the speaker glows, `getSynchronizationSources`), 🎙/🔇 in the people list. Those
   who didn't join hear nobody. Member field `voice: {mic, track?}` (no version bump); `{t:'voice', on, mic}`. Transport
@@ -2821,6 +2829,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `scripts/harness/voice/blocked.mjs` (Playwright's Chromium: the full Chrome binary ignores
   `--force-webrtc-ip-handling-policy`; `POLICY=default` is the control run). Browser research: `browser-support.md`.
 - **Video chat (0.9.63, peer-to-peer only, on the site):** 📷 in voice → `P2pVoice.setCam` (320×240, 15 fps,
+  **Card ALT3 (27 Nov 2026): the in-place overlay is gone, and with it the film page's own voice and cameras (`offscreen.ts`, `mic.html`, `ui/voice-ext.ts` / `ExtVoice`, `shellDeviceCheck`, the `offscreen` permission, `{type:'voice'}` / `caps` voice): the film tab's layer mirrors the room tab's one voice connection (see "The film tab's overlay"). The film-page parts below are history.** 
   ≤280 kbit/s; the video channel is always created with the connection, turning the camera on/off only does
   `replaceTrack`, no renegotiation; old versions' audio-only offers have no video). Member `voice.cam` (no version
   bump), `{t:'voice', on, mic, cam}`; no video on the Cloudflare path. Site: tiles (`#voice-cams`, my own preview
@@ -3185,6 +3194,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   router, rooms are real pages); invite links open in the installed app where the OS hands over in-scope links
   (Android WebAPK), otherwise in the browser.
 - **"Back to the room" notice:** in the shell, "🏠 Odaya dön" → `{t:'home'}` → the server sends `{t:'home', by}` to
+  **Removed in card ALT3:** the tab model never leaves the film for the room, so nobody sends `home` any more (the server still relays it; the site ignores it).
   everyone except the sender (once per 30 s per person, `homeLimit`); people on the film get a "join them?" card over
   the video (`askHome`, 20 s; at most once a minute from the same person).
 - **Keyboard:** 1–8 that page's emojis/custom emojis, Enter message, P pin, the push-to-talk key (V unless changed,
