@@ -36,7 +36,7 @@ import { addGameKeys } from '../ui/keys.ts';
 import { resultCard } from './result.ts';
 import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
-import { GAME_CLOCK_EVERY, GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, keepaliveTicks } from '@swm/shared/keepalive';
+import { GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, TABLE_CLOCK_EVERY, keepaliveTicks } from '@swm/shared/keepalive';
 
 type State = Extract<SeaServerMessage, { t: 'state' }>;
 
@@ -1148,9 +1148,9 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
     connect();
   });
   connect();
-  // QUOTA1a: the free keepalive (answered without waking the table), a real ping once a minute (the clock offset).
+  // QUOTA1a: the free keepalive (answered without waking the table), a real ping every 5 minutes (the clock offset; LOAD1).
   const ping = window.setInterval(
-    keepaliveTicks(GAME_CLOCK_EVERY, sendKeepalive, () => {
+    keepaliveTicks(TABLE_CLOCK_EVERY, sendKeepalive, () => {
       send({ t: 'ping' });
     }),
     GAME_KEEPALIVE_MS,

@@ -25,6 +25,12 @@ export const ROOM_CLOCK_EVERY = 30;
 export const GAME_KEEPALIVE_MS = 15_000;
 /** Every this many ticks a game page sends a real ping (its clock offset): once a minute. */
 export const GAME_CLOCK_EVERY = 4;
+/**
+ * LOAD1: Classics and Sea Battle use their real ping only as a clock sample, so they send it every 20th tick (5 min):
+ * each one wakes the table for ~10 s of billed duration (an idle table of 2 was awake a third of the time). Draw &
+ * Guess, Quiz, Poker and Five Frames keep `GAME_CLOCK_EVERY` (their ping also nudges an overdue phase).
+ */
+export const TABLE_CLOCK_EVERY = 20;
 
 /**
  * One tick function for a page's keepalive timer: a real ping on the first tick and every `every`-th after it, the

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEEPALIVE, KEEPALIVE_ACK, keepaliveTicks, lastHeard } from './keepalive.ts';
+import { GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, TABLE_CLOCK_EVERY, keepaliveTicks, lastHeard } from './keepalive.ts';
 
 describe('keepalive (QUOTA1a)', () => {
   it('is one exact text (the runtime matches it byte for byte)', () => {
@@ -20,5 +20,9 @@ describe('keepalive (QUOTA1a)', () => {
     expect(lastHeard(9000, new Date(5000))).toBe(9000);
     expect(lastHeard(undefined, new Date(5000))).toBe(5000);
     expect(lastHeard(undefined, null)).toBeUndefined();
+  });
+
+  it('Classics and Sea Battle send their clock ping every 5 minutes (LOAD1)', () => {
+    expect(TABLE_CLOCK_EVERY * GAME_KEEPALIVE_MS).toBe(300_000);
   });
 });
