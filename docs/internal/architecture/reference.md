@@ -1056,7 +1056,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - **Free keepalive** (`packages/shared/src/keepalive.ts`, `apps/server/src/keepalive.ts`): pages send the exact text
     `KEEPALIVE` (`{"t":"hb"}`); every object answers it through `ctx.setWebSocketAutoResponse` (`startKeepalive`), so it
     neither wakes nor bills the object and a room where people only watch can hibernate. The room page sends it every
-    10 s (`ROOM_KEEPALIVE_MS`) and a real `{t:'ping', c}` (a `ServerClock` sample) every 6th tick plus the burst after
+    10 s (`ROOM_KEEPALIVE_MS`) and a real `{t:'ping', c}` (a `ServerClock` sample) every 30th tick (5 min, `ROOM_CLOCK_EVERY`; LOAD1: each one wakes the room for ~10 s of billed duration; `ServerClock` drops samples older than `SAMPLE_MAX_AGE_MS` 12 min) plus the burst after
     opening; game pages every 15 s (`GAME_KEEPALIVE_MS`) and a real ping every 4th tick (their clock offset). Any answer
     counts as "heard" for `RoomConnection`'s 15 s silence check; the answer never reaches `onMessage`. Liveness checks read
     `heardAt` = max(`seen`, `getWebSocketAutoResponseTimestamp`): the room's 150 s stale check and the games' `GHOST_MS`

@@ -87,20 +87,20 @@ describe('RoomConnection silence detection', () => {
 });
 
 describe('RoomConnection keepalive (QUOTA1a)', () => {
-  it('sends the free keepalive on most ticks and a real clock ping once a minute', async () => {
+  it('sends the free keepalive on most ticks and a real clock ping once every 5 minutes', async () => {
     const conn = connect();
     await vi.advanceTimersByTimeAsync(5);
     const socket = FakeSocket.all[0]!;
     await vi.advanceTimersByTimeAsync(2_000); // the first pings after opening (clock samples)
     socket.sent.length = 0;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 60; i++) {
       await vi.advanceTimersByTimeAsync(10_000);
       socket.emit('message', JSON.parse(KEEPALIVE_ACK));
       socket.pong();
     }
     const kinds = socket.sent.map((m) => m.t);
     expect(kinds.filter((t) => t === 'ping').length).toBe(2);
-    expect(kinds.filter((t) => t === 'hb').length).toBe(10);
+    expect(kinds.filter((t) => t === 'hb').length).toBe(58);
     conn.close();
   });
 

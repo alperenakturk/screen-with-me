@@ -35,8 +35,14 @@ export class OffsetClock implements Clock {
  * önce sunucu saati `s` idi; buradan fark (offset) hesaplanır. En kısa
  * gidiş-dönüşlü ölçüm en güvenilir olandır, o kullanılır.
  */
+/**
+ * LOAD1: a sample older than this is dropped, so a computer clock that jumped (sleep, an NTP step) is not judged by an
+ * old low-latency sample for long. The room page samples every 5 minutes (`ROOM_CLOCK_EVERY`) and on every (re)connect.
+ */
+export const SAMPLE_MAX_AGE_MS = 12 * 60_000;
+
 export class ServerClock implements Clock {
-  private samples: { rtt: number; offset: number }[] = [];
+  private samples: { rtt: number; offset: number; at: number }[] = [];
   private offset = 0;
 
   constructor(private readonly localNow: () => number = () => Date.now()) {}
@@ -46,7 +52,8 @@ export class ServerClock implements Clock {
     const rtt = now - clientSent;
     if (rtt < 0) return;
     const offset = serverTime + rtt / 2 - now;
-    this.samples.push({ rtt, offset });
+    this.samples = this.samples.filter((sample) => now - sample.at <= SAMPLE_MAX_AGE_MS);
+    this.samples.push({ rtt, offset, at: now });
     if (this.samples.length > 8) this.samples.shift();
     let best = this.samples[0]!;
     for (const sample of this.samples) if (sample.rtt < best.rtt) best = sample;
