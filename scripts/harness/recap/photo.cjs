@@ -29,7 +29,11 @@ const until = async (fn, ms = 15000) => {
   }
   return null;
 };
-const lab = async (page, id, arg) => (await page.evaluate(async ([c, a]) => (await window.__swmLab.run(c, a)).text, [id, arg])).replace(/^▶ /, '');
+// A command from a lazy chunk (recap.ts) registers when that chunk has loaded: wait for it, then run it.
+const lab = async (page, id, arg) => {
+  await page.waitForFunction((c) => window.__swmLab?.list().some((x) => x.id === c), id, { timeout: 15000 });
+  return (await page.evaluate(async ([c, a]) => (await window.__swmLab.run(c, a)).text, [id, arg])).replace(/^▶ /, '');
+};
 const photo = async (page) => JSON.parse((await lab(page, 'recap.photoState')) || 'null');
 const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name}.png` });
 
