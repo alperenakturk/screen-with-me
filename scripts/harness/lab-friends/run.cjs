@@ -106,10 +106,16 @@ const until = async (fn, ms = 8000) => {
   await run('friends.seek', '1');
   check(!!(await until(() => page.evaluate((n) => window.__swmLab.log().filter((l) => l.type === 'state' && l.dir === 'in').length > n, before))), 'a friend jumps: a new room state reaches me');
 
-  // Leave and come back with the same member id.
+  // Leave and come back with the same member id within the held seat (card QA27a): nobody sees them leave.
   await run('friends.bounce', '1');
-  check(!!(await until(async () => (await people()) === 1, 6000)), 'a friend leaves (1 person)…');
-  check(!!(await until(async () => (await people()) === 2, 12000)), '…and comes back (2 people)');
+  const dropped = await until(async () => (await people()) === 1, 3000);
+  check(!dropped, 'a friend\'s quick reconnect is invisible (still 2 people)…');
+  // Their own connection takes a moment to come back (the count above never moved): they can write again.
+  const back = await until(async () => {
+    await run('friends.say').catch(() => {});
+    return page.evaluate(() => window.__swmLab.log().filter((l) => l.type === 'friends.say').at(-1)?.dir === 'lab');
+  }, 12000);
+  check(!!back && (await people()) === 2, '…and they are back (2 people, writing again)');
 
   // Chatty mode at a 2 s pace.
   const linesBefore = await page.evaluate(() => document.querySelectorAll('.chat-line').length);

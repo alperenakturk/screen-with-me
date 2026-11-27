@@ -5,7 +5,7 @@ import './room.css';
 import { friendlyRoomName } from '@swm/shared/room-id';
 import { createRoomMoreMenu, roomMoreItems, type MoreItem } from './ui/room-more.ts';
 import { ServerClock } from '@swm/shared/clock';
-import { RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
+import { LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
@@ -4131,7 +4131,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       myId: () => myId,
       syncStats: () => engine.syncStats(),
       leave: () => {
-        connection.close();
+        connection.close(LEFT_CLOSE_CODE);
         voice.leave();
         clearTvLink();
         location.replace('/tv');

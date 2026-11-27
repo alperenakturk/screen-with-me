@@ -1062,7 +1062,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`HOST_GRACE_MS`) they stay host (page reload); otherwise on the next join hosting moves permanently to the oldest
   person in the room (`settleHost`); the old host cannot take it back.
 - **Held seats on reload (card QA27a):** when a person's last connection closes with 1000 / 1001 / 1005 / 1006 (a
-  reload or a dropped network; never a kick 4003, a ban or a TV), `holdSeat` keeps them in `seats` (storage key
+  reload or a dropped network; never a kick 4003, a ban, a TV or `LEFT_CLOSE_CODE` 4100 = a real leave: the TV remote's Leave, a Test Lab friend leaving), `holdSeat` keeps them in `seats` (storage key
   `seats`, by browser key) for `SEAT_GRACE_MS` (10 s). `seated()` = joined people + held seats feeds `membersMessage`
   and `hostId`, so the others' member list does not change and nobody else becomes acting host (`isHost` is false for
   everyone while the host's seat is held). The same browser coming back (`takeSeat` in `join`) takes the seat; with

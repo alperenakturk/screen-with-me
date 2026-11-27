@@ -6,7 +6,7 @@
 // off or the tab goes. No new server power: everything they do is a normal client message.
 import { el } from '../dom.ts';
 import { ServerClock } from '@swm/shared/clock';
-import { RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
+import { LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { AVATAR_PAGES, REACTIONS, type Avatar, type Member, type PlaybackState, type ServerMessage } from '@swm/shared/protocol';
 import { debugRoom, labFail, type LabCommand, type LabText } from '../debug-lab.ts';
 import { errorText, labTr } from './lab-text.ts';
@@ -220,7 +220,7 @@ export class FakeFriend {
     clearTimeout(this.back);
     clearTimeout(this.stall);
     this.status = 'gone';
-    this.conn.close();
+    this.conn.close(LEFT_CLOSE_CODE);
   }
 }
 
