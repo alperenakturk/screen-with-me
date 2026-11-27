@@ -150,6 +150,29 @@ const stageBox = (page) =>
       const small = await page.evaluate(() => (document.documentElement.classList.contains('is-touch') && !document.documentElement.classList.contains('has-mouse') ? [...document.querySelectorAll('.rc-stage .rc-btn')].filter((b) => b.getClientRects().length && !b.hidden).map((b) => b.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).map((r) => `${Math.round(r.width)}×${Math.round(r.height)}`) : []));
       check(small.length === 0, `${label}: ${who}: on a touch screen the show's controls are 44 px`, small);
     }
+    // QA26 (27 Nov sweep): the host's touch-sized row (44 px, with "▶ Back to the video") fits a 360 px wide stage;
+    // it ran past both edges (Pause and ✕ cut). The host's page is narrowed and marked touch for this one check.
+    if (!short) {
+      const was = a.viewportSize();
+      await a.evaluate(() => {
+        document.documentElement.classList.add('is-touch');
+        document.documentElement.classList.remove('has-mouse');
+      });
+      await a.setViewportSize({ width: 360, height: 740 });
+      await a.waitForFunction(() => (document.querySelector('.rc-stage')?.getBoundingClientRect().width ?? 999) <= 360 && getComputedStyle(document.querySelector('.rc-step')).display === 'none', null, { timeout: 5000 }).catch(() => {});
+      const row = await a.evaluate(() => {
+        const stage = document.querySelector('.rc-stage')?.getBoundingClientRect();
+        const out = [...document.querySelectorAll('.rc-stage .rc-btn')].filter((b) => b.getClientRects().length && !b.hidden).map((b) => b.getBoundingClientRect()).filter((r) => r.left < stage.left - 1 || r.right > stage.right + 1);
+        return { stage: stage && Math.round(stage.width), out: out.map((r) => `${Math.round(r.left)}..${Math.round(r.right)}`) };
+      });
+      check(row.stage > 0 && row.out.length === 0, `${label}: host on a 360 px touch screen: every control of the show is inside the stage`, row);
+      await a.evaluate(() => {
+        document.documentElement.classList.remove('is-touch');
+        document.documentElement.classList.add('has-mouse');
+      });
+      await a.setViewportSize(was);
+      await a.waitForFunction((w) => innerWidth === w, was.width, { timeout: 5000 }).catch(() => {});
+    }
     await s.click('.rc-close');
     await s.waitForTimeout(400);
     check(!(await s.isVisible('.rc-stage')) && (await a.isVisible('.rc-stage')), `${label}: "Close for me" closes it for that person only`);
