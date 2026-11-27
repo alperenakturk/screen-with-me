@@ -776,6 +776,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   add it to the CSP). `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
   refuses to run in any frame except the extension overlay (`isShell`). `Permissions-Policy` names only features
   Chromium knows (QA4 dropped `bluetooth`, which logged "Unrecognized feature" on every page; `a11y/run.cjs` checks).
+  **`connect-src` on the room page is not an exfiltration barrier (SEC6-2, review 6 R6-2, accepted risk):** since SRC3
+  (HLS / web radio streams from any host) `/r/*` allows `connect-src 'self' https:` (and so `wss:` to any host). The
+  room page holds the host key (`hostKey`), the browser id (`cid`) and the live chat, so an XSS there would have a
+  two-way channel out; the only guard is §7's "never `innerHTML` with user data" + `cleanText`. Other pages keep
+  `'self'`. If HLS / radio ever move to a lazy page of their own (an iframe on a separate path), `/r/*` can go back to
+  `'self'`; later reviews should not count on the room's CSP to stop data leaving.
 - **Shell (room overlay, `packages/shared/src/shell.ts`):** when a `page` opens in the room, the site sends
   `{source:'screenwithme-site', type:'go', roomId, url}` → site-bridge → background `site-go` (records the tab in
   `shells`, `storage.session`) → the tab goes to the film page. The person who opened it goes there directly; others
