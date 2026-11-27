@@ -753,10 +753,9 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   }
 });
 
-// ---- Card ALT1: the film in a separate window (Alt 1) or tab (Alt 2) ----
-// The room stays in its own tab on our site (voice, cameras, chat and games never reload). "Go to the film" opens the
-// film beside it: a new window placed next to the room's window, or a new tab next to the room's tab. The room tab's
-// site bridge takes the place of shell.html: state and clock come from it, the film's engine messages go back to it.
+// ---- Cards ALT1 / ALT3: the film in its own tab (the tab model, the one build since ALT3) ----
+// The room stays in its own tab on our site (voice, cameras, chat and games never reload). "Go to the film" (after the
+// room asked) opens the film in a new tab right after the room's tab, with today's overlay over it (shell.html).
 
 /** Room tab → its site bridge's port. */
 const bridges = new Map<number, chrome.runtime.Port>();
@@ -796,15 +795,10 @@ async function altGo(roomTab: number, roomId: string, url: string, room: string)
   if (old) endShell(old.tabId);
   const roomTabInfo = await chrome.tabs.get(roomTab).catch(() => null);
   if (!roomTabInfo) return false;
-  let filmTab: number | undefined;
-  if (ALT === 'tab') {
-    const tab = await chrome.tabs
-      .create({ url, windowId: roomTabInfo.windowId, index: roomTabInfo.index + 1, openerTabId: roomTab, active: true })
-      .catch(() => null);
-    filmTab = tab?.id;
-  } else {
-    filmTab = await openFilmWindow(roomTabInfo.windowId, url);
-  }
+  const tab = await chrome.tabs
+    .create({ url, windowId: roomTabInfo.windowId, index: roomTabInfo.index + 1, openerTabId: roomTab, active: true })
+    .catch(() => null);
+  const filmTab = tab?.id;
   if (filmTab === undefined) return false;
   const shell = newShell(filmTab, roomId, siteOf(url));
   shell.roomTab = roomTab;
@@ -815,31 +809,6 @@ async function altGo(roomTab: number, roomId: string, url: string, room: string)
   probe(filmTab);
   post(bridges.get(roomTab), { type: 'film', open: true });
   return true;
-}
-
-/** Alt 1: the room's window takes the left half of its place, the film's new window the right half. */
-async function openFilmWindow(roomWindow: number, url: string): Promise<number | undefined> {
-  const win = await chrome.windows.get(roomWindow).catch(() => null);
-  const box =
-    win && win.left !== undefined && win.top !== undefined && win.width && win.height
-      ? { left: win.left, top: win.top, width: win.width, height: win.height }
-      : null;
-  if (!box || box.width < 900) {
-    // Too narrow to share (or unknown): the film's window opens at its normal size.
-    const film = await chrome.windows.create({ url, type: 'normal', focused: true }).catch(() => null);
-    return film?.tabs?.[0]?.id;
-  }
-  const half = Math.round(box.width / 2);
-  // A maximized or fullscreen window can't be resized: make it normal first.
-  if (win?.state && win.state !== 'normal') await chrome.windows.update(roomWindow, { state: 'normal' }).catch(() => {});
-  await chrome.windows.update(roomWindow, { left: box.left, top: box.top, width: half, height: box.height }).catch(() => {});
-  const film =
-    (await chrome.windows
-      .create({ url, type: 'normal', focused: true, left: box.left + half, top: box.top, width: box.width - half, height: box.height })
-      .catch(() => null)) ??
-    // Chrome refuses bounds mostly off the screen (a window that spans two screens, a small screen): normal size then.
-    (await chrome.windows.create({ url, type: 'normal', focused: true }).catch(() => null));
-  return film?.tabs?.[0]?.id;
 }
 
 async function focusTab(tabId: number): Promise<void> {

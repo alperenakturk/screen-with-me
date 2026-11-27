@@ -5,19 +5,19 @@ import { load, save } from '../storage.ts';
 import { confirmDialog } from './confirm.ts';
 
 /**
- * Card ALT3 (Alt 1 / Alt 2 extensions): before "Go to the film" opens the film's own window / tab, the room asks
+ * Card ALT3 (the tab model): before "Go to the film" opens the film's own tab, the room asks
  * (never a redirect without asking). "Don't ask again in this room" is kept as `altNoAsk:<room>`.
  */
 let asked = 0;
 let answer: 'open' | 'cancel' | null = null;
 
-export async function askAltOpen(roomId: string, tab: boolean): Promise<boolean> {
+export async function askAltOpen(roomId: string): Promise<boolean> {
   if (load(`altNoAsk:${roomId}`) === '1') return true;
   asked++;
   answer = null;
   const box = el('input', { type: 'checkbox', id: 'alt-noask' }) as HTMLInputElement;
   const extra = el('label', { class: 'alt-noask', for: 'alt-noask' }, box, ' ', t('altAskNoMore'));
-  const yes = await confirmDialog({ icon: '🎬', title: t(tab ? 'altAskTitleTab' : 'altAskTitleWindow'), text: t('altAskText'), yes: t('altAskOpen'), extra });
+  const yes = await confirmDialog({ icon: '🎬', title: t('altAskTitleTab'), text: t('altAskText'), yes: t('altAskOpen'), extra });
   answer = yes ? 'open' : 'cancel';
   if (yes && box.checked) save(`altNoAsk:${roomId}`, '1');
   return yes;

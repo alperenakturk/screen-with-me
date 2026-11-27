@@ -240,13 +240,13 @@ jobs:
           CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
             node scripts/harness/embed/mixed.mjs /tmp/ext/prev /tmp/ext/now http://localhost:8787 ws://localhost:8787
 
-      # Card ALT1: the experimental Alt 1 (film window) and Alt 2 (film tab) extensions in a real Chromium: the room stays
-      # in its tab, the film opens beside it, play / pause / seek follow both ways, closing the film is handled.
-      - name: Alternative extensions (film window / film tab)
+      # Cards ALT1-ALT3: the extension's tab model in a real Chromium: the room stays in its tab, the film opens in a tab
+      # beside it after a question, play / pause / seek follow both ways, voice is one, closing the film is handled.
+      - name: The film in its own tab
         run: |
-          curl -s -o /dev/null http://127.0.0.1:5299/film || (FILM_VIDEO=/tmp/film.webm node scripts/harness/embed/film-server.mjs > film-server-alt.log 2>&1 &)
+          curl -s -o /dev/null http://127.0.0.1:5299/film || (FILM_VIDEO=/tmp/film.webm node scripts/harness/embed/film-server.mjs > film-server-tab.log 2>&1 &)
           CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
-            node scripts/harness/embed/alt.mjs both http://localhost:8787 ws://localhost:8787
+            node scripts/harness/embed/film-tab.mjs http://localhost:8787 ws://localhost:8787
 
       # Card R12 / BH5 / UX7: "Ask before letting people in", removed and refused people, and the kick question in our
       # own dialog (names the person, Esc keeps them, Enter removes them, Tab stays inside, never a native dialog).

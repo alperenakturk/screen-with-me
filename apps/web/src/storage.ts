@@ -34,12 +34,13 @@ export function extensionSupportsShell(): boolean {
 }
 
 /**
- * Card ALT1: which extension the site bridge belongs to: 'window' / 'tab' = the experimental Alt 1 / Alt 2 builds
+ * Cards ALT1 / ALT3: which extension the site bridge belongs to: 'tab' = the tab model (the one build since ALT3; an
+ * old Alt 1 install says 'window' and is treated the same)
  * (the film opens in a separate window / tab, the room stays here); anything else (or none said) = the overlay.
  */
 export function extKind(): ExtKind {
   const kind = document.documentElement.dataset.swmKind;
-  return !isShell && (kind === 'window' || kind === 'tab') ? kind : 'overlay';
+  return !isShell && (kind === 'window' || kind === 'tab') ? 'tab' : 'overlay';
 }
 
 export function postToExtension(message: SiteToExt | { type: 'go'; roomId: string; url: string; name?: string }): void {

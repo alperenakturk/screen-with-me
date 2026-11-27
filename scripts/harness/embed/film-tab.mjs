@@ -1,26 +1,25 @@
-// Cards ALT1 + ALT2: the experimental Alt 1 (film in a separate window) and Alt 2 (film in a separate tab) extensions,
-// in a real Chromium. The room stays in its own tab on the site; "Go to the film" opens the film beside it with
-// today's overlay over it (ALT2: the same room layer as the normal extension, with "🏠 Show room" instead of "Back to
-// the room"); play, pause and seek follow both ways; the overlay is the same browser id as the room tab; its voice card
-// drives the room tab's ONE voice connection and follows it; the picker works; closing the film's window / tab keeps
-// the room and voice and brings "Open the film again" back to the room. Card ALT3: "Go to the film" asks first (Cancel
-// opens nothing), the film layer has the side panel without games, and the film page's first steps go 1 → 2.
+// Cards ALT1 / ALT2 / ALT3: the tab model (the one extension since ALT3), in a real Chromium. The room stays in its own
+// tab on the site; "Go to the film" asks first (Cancel opens nothing), then opens the film in a new tab beside it with
+// the room layer over it ("🏠 Show room" instead of "Back to the room", the side panel without games); play, pause
+// and seek follow both ways; the overlay is the same browser id as the room tab; its voice card drives the room tab's
+// ONE voice connection and follows it; the picker works; the film page's first steps go 1 → 2; closing the film's tab
+// keeps the room and voice and brings "Open the film again" back to the room.
 //
 //   npm run dev  ·  FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs
-//   node scripts/harness/embed/alt.mjs [window|tab|both] [site] [server-ws]
+//   node scripts/harness/embed/film-tab.mjs [site] [server-ws]
 //
-// Builds the Alt extension itself (development build, pointed at the given site).
+// Builds the extension itself (development build, pointed at the given site).
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { launch } from './cdp.mjs';
 
-const KINDS = (process.argv[2] ?? 'both') === 'both' ? ['window', 'tab'] : [process.argv[2]];
-const SITE = process.argv[3] ?? 'http://localhost:5173';
-const WS = process.argv[4] ?? 'ws://localhost:8787';
+const KINDS = ['tab'];
+const SITE = process.argv[2] ?? 'http://localhost:5173';
+const WS = process.argv[3] ?? 'ws://localhost:8787';
 const FILM = 'http://127.0.0.1:5299';
-const OUT = resolve('alt-test');
+const OUT = resolve('film-tab-test');
 
 let failed = 0;
 /** The overlay's page (our site inside the film page, `?shell=1&alt=1`): a target of its own (another origin). */
@@ -43,11 +42,11 @@ async function until(fn, ms = 12000) {
   return null;
 }
 
-/** Builds the Alt extension (development) and points it at SITE. */
-function buildAlt(kind) {
-  execFileSync('node', ['build.mjs', '--dev', '--alt', kind], { cwd: 'apps/extension', stdio: 'ignore' });
-  const dest = mkdtempSync(join(tmpdir(), `swm-alt-${kind}-`));
-  cpSync(`apps/extension/dist-alt-${kind}`, dest, { recursive: true });
+/** Builds the extension (development) and points it at SITE. */
+function buildExt() {
+  execFileSync('node', ['build.mjs', '--dev'], { cwd: 'apps/extension', stdio: 'ignore' });
+  const dest = mkdtempSync(join(tmpdir(), 'swm-ext-'));
+  cpSync('apps/extension/dist', dest, { recursive: true });
   for (const name of readdirSync(dest)) {
     const file = join(dest, name);
     if (statSync(file).isDirectory() || !/\.(js|json)$/.test(name)) continue;
@@ -82,10 +81,10 @@ async function fakeUser(room, name) {
 }
 
 for (const kind of KINDS) {
-  console.log(`\n— Alt ${kind === 'window' ? '1 (film window)' : '2 (film tab)'} —`);
-  const ext = buildAlt(kind);
-  // ALT_SIZE=1366x768 (QA1 first-look shots at a given window size).
-  const [width, height] = (process.env.ALT_SIZE ?? '1280x860').split('x').map(Number);
+  console.log('\n— The film in its own tab —');
+  const ext = buildExt();
+  // FILM_TAB_SIZE=1366x768 (QA1 first-look shots at a given window size).
+  const [width, height] = (process.env.FILM_TAB_SIZE ?? '1280x860').split('x').map(Number);
   const b = await launch({
     ext,
     width,
@@ -93,7 +92,7 @@ for (const kind of KINDS) {
     out: `${OUT}-${kind}`,
     args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
   });
-  check(!b.loaded.error, 'the Alt extension loads', JSON.stringify(b.loaded.error));
+  check(!b.loaded.error, 'the extension loads', JSON.stringify(b.loaded.error));
   await b.navigate(`${SITE}/`);
   const seen = await until(() => b.evaluate(`document.documentElement.dataset.swmKind || ''`), 8000);
   check(seen === kind, `the site sees the extension's kind (${kind})`, String(seen));
@@ -119,7 +118,7 @@ for (const kind of KINDS) {
   const filmPages = async () => (await b.browser('Target.getTargets')).result.targetInfos.filter((t) => t.type === 'page' && t.url.startsWith(FILM)).length;
   await b.evaluate(`document.getElementById('external-go').click(); 1`);
   const ask = await until(() => b.evaluate(`document.querySelector('.confirm-dialog h3')?.textContent || ''`), 5000);
-  check(new RegExp(kind === 'tab' ? 'new tab' : 'new window', 'i').test(String(ask)) && !!(await b.evaluate(`!!document.querySelector('.confirm-dialog .alt-noask input')`)), `"Go to the film" first asks ("${ask}", with "Don't ask again in this room")`);
+  check(/new tab/i.test(String(ask)) && !!(await b.evaluate(`!!document.querySelector('.confirm-dialog .alt-noask input')`)), `"Go to the film" first asks ("${ask}", with "Don't ask again in this room")`);
   await b.sleep(1200);
   check((await filmPages()) === 0, 'nothing opens while the question is up');
   await b.shot('ask');
@@ -142,8 +141,7 @@ for (const kind of KINDS) {
   check(String(await b.evaluate('location.href')).includes(`/r/${room}`), 'the room tab stays on the room');
   const roomWin = (await b.browser('Browser.getWindowForTarget', { targetId: roomTarget?.targetId })).result?.windowId;
   const filmWin = (await b.browser('Browser.getWindowForTarget', { targetId: filmInfo.targetId })).result?.windowId;
-  if (kind === 'window') check(roomWin !== undefined && filmWin !== undefined && roomWin !== filmWin, 'the film is in a separate window', `${roomWin} / ${filmWin}`);
-  else check(roomWin !== undefined && roomWin === filmWin, 'the film is a tab in the room window', `${roomWin} / ${filmWin}`);
+  check(roomWin !== undefined && roomWin === filmWin, 'the film is a tab in the room window', `${roomWin} / ${filmWin}`);
   const film = await b.attach(filmInfo.targetId);
   const filmCard = await until(() => b.evaluate(`!!document.getElementById('alt-film-show') && document.getElementById('external').hidden`));
   check(!!filmCard, 'the room says the film plays in its own window / tab ("Show the film" / "Close the film")');
