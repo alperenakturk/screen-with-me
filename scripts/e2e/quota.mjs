@@ -190,5 +190,23 @@ if (local && process.env.LAB_SERVER === '1') {
 } else {
   console.log('    (image expiry is checked on a local lab server)');
 }
+// 8. LOAD1: a "ready" that changes nothing and a leave while nobody is waited for write no storage row (the lab meter
+//    counts rows; quota.mjs runs alone, so the rooms' count is only this file's).
+if (local && process.env.LAB_SERVER === '1') {
+  const http = base.replace(/^ws/, 'http');
+  const rows = async () => (await (await fetch(`${http}/api/lab/meter?reset=1`)).json()).room?.rows ?? 0;
+  const robin = await join('Robin', 'quotaRobin0001');
+  await sleep(500); // wait-ok: the join's own writes land before the meter is read
+  await rows();
+  for (let i = 0; i < 5; i++) robin.send({ t: 'ready', ready: true });
+  robin.send({ t: 'ping', c: 1 });
+  await robin.wait((m) => m.t === 'pong', 'pong after ready');
+  ok((await rows()) === 0, 'a "ready" that changes nothing writes no row');
+  robin.ws.close();
+  await alex.wait((m) => m.t === 'members' && !m.members.some((x) => x.name === 'Robin'), 'Robin gone');
+  ok((await rows()) === 0, 'a person leaving while nobody is waited for writes no row');
+} else {
+  console.log('    (storage rows are checked on a local lab server)');
+}
 alex.ws.close();
 process.exit(0);

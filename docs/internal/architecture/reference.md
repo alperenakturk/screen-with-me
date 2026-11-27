@@ -1073,7 +1073,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Networks that cannot connect (0.9.79):** on some mobile networks (the user's phone hotspot) the page loads but the
   room's WebSocket neither opens nor closes (stuck on "Bağlanıyor…"). `RoomConnection` closes a connection that does
   not open in time and retries (`OPEN_TIMEOUT_MS`, 16 s since 0.9.92, `onFailures`); after 2 failed attempts the room shows
-  "📶 Odaya bağlanılamıyor" (`.net-hint`, suggests another network / DNS 1.1.1.1). `/connection` (`diag.ts`, the old `/baglanti` redirects): page
+  "📶 Odaya bağlanılamıyor" (`.net-hint`, suggests another network / DNS 1.1.1.1); once the page has been connected
+  (`everOpen`), the same card says "📶 Connection lost · Reconnecting…" (`netHint.lostTitle` / `lostText`) instead, since
+  a drop is not the network blocking us (QA26; `offline-reload` harness part 4). `/connection` (`diag.ts`, the old `/baglanti` redirects): page
   protocol (h3 = UDP), plain request, WebSocket open, welcome, ping; "Sonucu kopyala" (0.9.92: + a 200 kB answer, a tiny
   WebSocket, the HTTP fallback and a `guess:` line). The HTTP fallback shipped in 0.9.92 (above); an own domain is still
   recommended (workers.dev may be filtered).
@@ -1196,6 +1198,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Tests: e2e `quota.mjs` (keepalive answers, flood, the per-address cap against a paced server, image expiry on a lab
     server), `ghost.mjs` (players sending only the keepalive stay online), unit `keepalive.test.ts`,
     `connection.test.ts`, `upload-budget.test.ts`.
+  - **Writes only on change (LOAD1):** `saveWaits` writes the waits snapshot only when it changed (`savedWaits`; every leave and every `ready` used
+    to write it), and a connection that never joined (refused at a full room, a knocker, no hello) sends nobody a member
+    list or the bans when it closes. e2e `quota.mjs` part 8 checks both with the lab meter.
   - **The HTTP fallback (QUOTA2, 0.9.97.95; CF-2):** one address holds at most `FALLBACK_SESSIONS_PER_IP` (12) fallback
     sessions across every room and table. `FallbackGate` (`fallback-gate.ts`, binding `FBGATE`, migration `v13`) is one
     small object per IP hash (no single gate for everyone): the Worker takes a lease on `open` (`takeFallbackLease`,
@@ -3628,8 +3633,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Theme tokens
   (THEME1, Design's `docs/internal/design/themes-2.md`):** `--field-border` (inputs, selects, the switch's off edge;
   `--muted` 62 % into `--surface`, ≥ 3:1) and `--hero-scrim` (`--bg` at 88 % on the six scene themes, `none` on plain
-  ones) are worked out in `styles.css` from each theme's own colours; my chat bubble and primary buttons use
-  `--accent-btn` (Gece `#6a4cf2`, white text ≥ 4.5:1). **The home follows the theme (card NP1, owner's 3A):**
+  ones) are worked out in `styles.css` from each theme's own colours; my chat bubble, the chat's ➤ and primary buttons use
+  `--accent-btn` (Gece `#6a4cf2`, white text ≥ 4.5:1); their hover darkens it on Night and Matinee (white ink) and
+  turns to the theme's own `--accent-hover` on the dark-ink themes (THEME9, `docs/internal/design/themes-gaps.md`). **The home follows the theme (card NP1, owner's 3A):**
   `home.css` `html.in-home` sets `--hm-accent` / `--hm-accent-fill` / `--hm-accent-ink` to `--accent` /
   `--accent-btn` / `--on-accent` (slogan, pill, "Create room", the step numbers, the help link, the art's progress bars
   and chat bubble); Night (`gece`, or no theme) keeps the brand gold; its soft text is `--hm-soft` (from `--text` and
@@ -3653,7 +3659,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   only, `applyTheme(id, { remember: false })`) and a status line (`registerThemeLab`). Harness
   `scripts/harness/contrast/run.cjs` (CI, `site` job): every theme's text against the real pixels behind it (WCAG AA,
   4.5:1 or 3:1 for large text; the worst 15 % of the background counts; one run per line of a wrapped text) on home and
-  the room at 1366 and 1920, help, join, settings and the games hall at 1366, and the plain themes on a Pixel 7;
+  the room at 1366 and 1920, help, join, settings, the games hall, the Queue and People tabs, the Invite window and a
+  Classics table (a room of its own with `?debug=1`, lab `games.open.classics`; card THEME9) at 1366, and the plain themes on a Pixel 7;
   `REPORT_ONLY=1` for audits. **Font (card FONT1, Design's
   `docs/internal/design/fonts.md`):** `fonts.ts` (`FONTS` device / sidelit (Bricolage + Figtree) / poster (Fraunces +
   Manrope) / polished (Bricolage + Plus Jakarta Sans) / readable / rounded / easy, `DEFAULT_FONT` sidelit (the id is kept after the Seatlit rename, card NAME4: it is a saved setting; only its label says Seatlit; card NP1,
@@ -3754,7 +3761,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   theater's class changes and `fullscreenchange`). Touch screens without a mouse have no edge and no button. Test Lab
   `rail.pin` (saved choice, fixed now, edge mode, resting). Harnesses `yt-room` (fresh = fixed, the button on the rail,
   nothing in ⋯, pinned yet resting in YouTube fullscreen), `rail-speed`; `one-rail`, `embed` start with `opt:railAuto`
-  = '1' for their edge checks. "Hide the controls" (`opt:railOff`, `#rail-show`) is gone and no longer read. Since 0.9.93.9 (card 2,
+  = '1' for their edge checks. **Card GL1 (owner, 27 Nov 2026):** a game in my frame (`frameOwner.current() === 'game'`:
+  a table in the video's place, big mode, its fullscreen, a phone's Games tab) holds the rail out whatever the saved
+  choice (`gameInFrame` in `pinWanted`, re-checked on `frameOwner.onChange`): waiting for the edge, the rail came and went
+  while a player typed on Five Frames' letter keys (inside the edge's 72 px, and each open or close moved the game under
+  the mouse). Meanwhile `#rail-pin` is disabled with the label `rail.game`; the choice applies again when the video comes
+  back. `rail.pin` also writes `game`; harness `frame-owner` (1b: edge mode, mouse at the table's bottom-right corner and
+  away, the rail neither comes nor goes; back to the edge with the video). "Hide the controls" (`opt:railOff`, `#rail-show`) is gone and no longer read. Since 0.9.93.9 (card 2,
   "one rail everywhere") every docked theater is `side-rail`: video files and the sync test use the same column, the
   empty room gets it too (`rail-bare`, always out, 📌 / ⛶ dimmed) and the film page has no toolbar either: its rail is
   a column beside the film, the hole being `#player` left of it (`reportLayout`). **Card 2b (0.9.93.17, owner's B):** the
