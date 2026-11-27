@@ -1126,6 +1126,8 @@ export const tr: Record<I18nKey, string> = {
   emptyBody: 'Yukarıya bir YouTube linki yapıştır; odadaki herkesin ekranında aynı anda açılır.',
   'netHint.title': 'Odaya bağlanılamıyor',
   'netHint.text': 'Bu ağ odanın canlı bağlantısını engelliyor olabilir (bazı mobil hatlar ve okul/iş ağları). Başka bir ağ (ör. Wi-Fi) dene ya da cihazının DNS ayarını 1.1.1.1 yap.',
+  'netHint.lostTitle': 'Bağlantı koptu',
+  'netHint.lostText': 'Odaya yeniden bağlanılıyor… Geri gelmezse internet bağlantını kontrol et.',
   'netHint.test': 'Bağlantıyı test et',
   'netHint.help': 'Yardım',
   'netHint.retry': 'Yeniden dene',

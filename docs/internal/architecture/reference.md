@@ -1058,7 +1058,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Networks that cannot connect (0.9.79):** on some mobile networks (the user's phone hotspot) the page loads but the
   room's WebSocket neither opens nor closes (stuck on "Bağlanıyor…"). `RoomConnection` closes a connection that does
   not open in time and retries (`OPEN_TIMEOUT_MS`, 16 s since 0.9.92, `onFailures`); after 2 failed attempts the room shows
-  "📶 Odaya bağlanılamıyor" (`.net-hint`, suggests another network / DNS 1.1.1.1). `/connection` (`diag.ts`, the old `/baglanti` redirects): page
+  "📶 Odaya bağlanılamıyor" (`.net-hint`, suggests another network / DNS 1.1.1.1); once the page has been connected
+  (`everOpen`), the same card says "📶 Connection lost · Reconnecting…" (`netHint.lostTitle` / `lostText`) instead, since
+  a drop is not the network blocking us (QA26; `offline-reload` harness part 4). `/connection` (`diag.ts`, the old `/baglanti` redirects): page
   protocol (h3 = UDP), plain request, WebSocket open, welcome, ping; "Sonucu kopyala" (0.9.92: + a 200 kB answer, a tiny
   WebSocket, the HTTP fallback and a `guess:` line). The HTTP fallback shipped in 0.9.92 (above); an own domain is still
   recommended (workers.dev may be filtered).
