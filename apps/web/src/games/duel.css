@@ -305,3 +305,9 @@ html.phone .duel[data-phase='play'] .duel-bar .duel-tag { display: none; }
   #game-stage .ff.duel.many:not(.watching) .duel-side[data-count='2'] { grid-template-columns: repeat(2, auto); }
   #game-stage .ff.duel.many:not(.watching) .duel-side[data-count='4'] { grid-template-columns: repeat(2, auto); }
 }
+
+/* GL1 (first look, a sideways tablet ≈ 740 × 590): below the wide layout the race left a band between my tickets and
+   the referee's line above the letters; the tickets and the others' marks now sit in the middle of that height. */
+@container game (max-aspect-ratio: 16 / 10) {
+  html:not(.phone) #game-stage .ff.duel:not(.watching) .duel-main { align-items: center; }
+}
