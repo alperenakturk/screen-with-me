@@ -17,7 +17,7 @@ import { youtubeUsage } from './usage.ts';
 import { vimeoSearch, vimeoStatus } from './vimeo.ts';
 import { ipKey } from './ip-key.ts';
 import { runUptime } from './uptime.ts';
-import { meterRead } from './meter.ts';
+import { meterRead, meterWorker } from './meter.ts';
 
 export { Draw } from './draw.ts';
 export { FeedbackGate } from './feedback.ts';
@@ -145,6 +145,11 @@ async function takeFallbackLease(forwarded: Request, url: URL, env: Env): Promis
 export default {
   async fetch(request, env): Promise<Response> {
     let response: Response;
+    // LOAD1: the lab meter counts Worker requests too (local lab server only; the meter route itself is left out).
+    if (env.SWM_LAB_SERVER === '1') {
+      const path = new URL(request.url).pathname;
+      if (path.startsWith('/api/') && path !== '/api/lab/meter') meterWorker(routeOf(path));
+    }
     try {
       response = await route(request, env);
     } catch (error) {
