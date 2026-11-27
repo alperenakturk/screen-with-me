@@ -51,6 +51,7 @@ shots (the site was rebuilt while the shots ran).
 | Q27-20 | polish | Turkish wording | "Hareketleri gizle / göster" for room activity ("hareket" reads as body movement; "Oda olaylarını…"?); home intro mixes "izle" with "birbirinizi gör"; "🏠 Odada" rules chip is vague; key cap "Space" (→ "Boşluk"); TR queue toggle "…sıradakine otomatik / geç" leaves "geç" alone on a tablet | Copy (Planner); not changed tonight |
 | Q27-22 | polish | door card · laptop | The host's "Sam wants to join · Let in · Refuse" card sits over the toolbar's right end ("Şimdi aç" cut) and the top of the Together card until answered | Transient card; position pick |
 | Q27-23 | polish | search box · 1024 px, TR | The placeholder "YouTube'da ara ya da bir link yapıştır" is cut mid-word ("…bir link ya") | Shorter TR placeholder at narrow widths (copy) |
+| Q27-26 | ci | contrast job | `laptop · neon · table: no command games.open.classics` on #771 (recap CSS only); re-run | Not ours; possible Test Lab readiness race in `contrast/run.cjs` |
 | Q27-24 | ci | e2e `voice-rejoin` | "Sam rejoins, a flash join first: both cameras move again" failed twice tonight on unrelated PRs (#762, #766), passed on re-run (CI7 flake in `ci-flakes.md`) | Not ours; noted for the CI owner |
 | Q27-21 | harness | `shots.cjs` | `settings-view` / `settings-rules` on a phone show the top of the Me sheet, not the section (QA-S6 / S27); `camera-*` screens show nothing on phones | Harness follow-up |
 
