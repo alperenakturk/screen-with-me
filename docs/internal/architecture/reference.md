@@ -2621,6 +2621,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   rate, so the pills take the second line; under 360 px the paused pill is just ⏸, `.sb-state-word`), names wrap beside their tag, the counter picture is `xMaxYMin slice` (the
   sign at its top right is never cropped) and shrinks 104 → 64 px (`.sb-scene-box` flex basis) before the window
   scales; under 470 px the "closed" note is one line on the counter's edge, under 420 px the cinema line hides and
+  GL1: in a game box under 460 px tall the counter picture may shrink to 48 px (spare room for a head that wraps on
+  CI's wider font: laptop/tr/snackBusy ended 5 px taller than its column at two stands), while `fitRows` keeps counting
+  it at `SCENE_FLOOR` (64 px), so that room never buys another stand.
   `fitRows` may keep two stands (`SHORT_H`, or a head on two lines: `HEAD_ONE_LINE`), drops one more while the
   column still overflows (a taller stand further down; `rowCap` keeps that count for the height; the stands never
   shrink, `.sb-rows { flex-shrink: 0 }`) and adds the column's blocks up
