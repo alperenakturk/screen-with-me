@@ -836,3 +836,6 @@ html.in-home[data-theme='neon'] .hm-feat > div {
   border-color: rgb(0 240 255 / 0.4);
   box-shadow: 0 0 16px rgb(0 240 255 / 0.12);
 }
+
+/* THEME9: Ocean's light is aqua (sunlight through water); Night's gold turned a muddy olive on the teal. */
+html.in-home[data-theme='okyanus'] :is(#hm-light, #hm-halo) stop { stop-color: #9eeeff; }

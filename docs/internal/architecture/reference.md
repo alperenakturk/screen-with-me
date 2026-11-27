@@ -3589,7 +3589,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Theme tokens
   (THEME1, Design's `docs/internal/design/themes-2.md`):** `--field-border` (inputs, selects, the switch's off edge;
   `--muted` 62 % into `--surface`, ≥ 3:1) and `--hero-scrim` (`--bg` at 88 % on the six scene themes, `none` on plain
-  ones) are worked out in `styles.css` from each theme's own colours; my chat bubble and primary buttons use
+  ones) are worked out in `styles.css` from each theme's own colours, so is `--rail-ink` (card THEME9: the rail's glass,
+  `--bg` 62 % into black; Matinee's warm umber `#2e251d`; the games hall's "What's new" box is `--accent`, not `--warn`;
+  Ocean's home light is aqua); my chat bubble and primary buttons use
   `--accent-btn` (Gece `#6a4cf2`, white text ≥ 4.5:1). **The home follows the theme (card NP1, owner's 3A):**
   `home.css` `html.in-home` sets `--hm-accent` / `--hm-accent-fill` / `--hm-accent-ink` to `--accent` /
   `--accent-btn` / `--on-accent` (slogan, pill, "Create room", the step numbers, the help link, the art's progress bars

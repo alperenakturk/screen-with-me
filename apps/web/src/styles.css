@@ -38,6 +38,9 @@
 :root {
   --field-border: color-mix(in srgb, var(--muted) 62%, var(--surface));
   --hero-scrim: none;
+  /* THEME9: the rail beside the video (room.css .fs-dock, white icons): the theme's own night, a shade under --bg
+     (Night ≈ the old #0c0e16, Ocean deep teal, Sunset plum, Neon violet). Matinee sets its warm umber screen. */
+  --rail-ink: color-mix(in srgb, var(--bg) 62%, #000);
 }
 
 :root:is([data-theme='neon'], [data-theme='lokum'], [data-theme='binbirgece'], [data-theme='sinema'], [data-theme='acikhava'], [data-theme='tren']) {
@@ -160,6 +163,7 @@
   --bezel: #4a3d30; /* the thin dark frame where the mat meets the screen */
   --screen: #231c16; /* deep warm umber instead of #000; films' own black bars stay black inside the picture */
   --screen-lit: #43382c; /* the screen's softly lit middle (the empty room) */
+  --rail-ink: #2e251d; /* THEME9: the rail beside the video, the screen's warm umber a step lighter (was blue-black) */
   /* No bright window light any more: one quiet gradient and the faint paper grain. */
   --art: radial-gradient(1px 1px at 20px 30px, rgb(90 64 34 / 0.1) 99%, transparent),
     radial-gradient(1px 1px at 70px 90px, rgb(90 64 34 / 0.08) 99%, transparent),
