@@ -9,7 +9,7 @@ import { RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
-import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoiceCommand, type Rect, type ShellLayout } from '@swm/shared/shell';
+import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
   countdownMedia,
@@ -2558,17 +2558,34 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // Card ALT1: the film plays in its own window / tab; here a card says so, with "Show the film" / "Close the film".
       const show = el('button', { type: 'button', class: 'btn primary', id: 'alt-film-show' }, t('altShowFilm'));
       const close = el('button', { type: 'button', class: 'btn', id: 'alt-film-close' }, t('altCloseFilm'));
-      show.addEventListener('click', () => postToExtension({ type: 'film-show' }));
+      show.addEventListener('click', () => {
+        // Card ALT4: the click also puts the friends' cameras on top of the film (it needs this click).
+        void openFaces();
+        postToExtension({ type: 'film-show' });
+      });
       close.addEventListener('click', () => postToExtension({ type: 'film-close' }));
+      // Card ALT4: under the note, where the cameras are (only while a friend's camera is on).
+      const camsText = el('span', { class: 'alt-cams-text' });
+      const camsOpen = el('button', { type: 'button', class: 'btn small-btn', id: 'alt-cams-open', title: t('altFacesTip') }, t('altFacesOpen'));
+      camsOpen.addEventListener('click', () => {
+        void openFaces().then((ok) => {
+          // Asked from the film tab: back to the film once the window is open.
+          if (ok && facesAsked) postToExtension({ type: 'film-show' });
+          facesAsked = false;
+          renderAltCams();
+        });
+      });
       slot.append(
         el(
           'div',
           { class: 'alt-film', role: 'status' },
           el('p', {}, t('altFilmTab')),
+          el('p', { class: 'alt-cams', id: 'alt-cams', hidden: '' }, camsText, camsOpen),
           el('h2', {}, itemTitle(item)),
           el('div', { class: 'alt-film-buttons' }, show, close),
         ),
       );
+      renderAltCams();
     }
     if (roomState) player.setState(roomState);
     player.setClock(clock.now() - Date.now(), clock.synced);
@@ -2576,6 +2593,42 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   // Film çerçevesindeki motor sunucu saatini sitenin ölçümünden alır.
   setInterval(() => film?.setClock(clock.now() - Date.now(), clock.synced), 2000);
+
+  /**
+   * Card ALT4: the floating camera window (picture-in-picture over every tab) while the film plays in its own tab.
+   * Only this tab has the cameras (one voice connection), and Chrome opens the window only on a click here: "Go to the
+   * film", "Show the film" or the note's "Faces on top" (the film tab's button brings this tab up to take that click).
+   */
+  let facesAsked = false;
+  async function openFaces(): Promise<boolean> {
+    if (isShell || !altFilm() || !voice.faces.supported || voice.faces.friends() === 0) return false;
+    return voice.faces.isOpen() || voice.faces.open();
+  }
+  function renderAltCams(): void {
+    const line = document.getElementById('alt-cams');
+    if (!line) return;
+    const friends = voice.faces.friends();
+    const open = voice.faces.isOpen();
+    line.hidden = friends === 0;
+    line.querySelector('.alt-cams-text')!.textContent = t(open ? 'altCamsFloating' : facesAsked ? 'altFacesHint' : 'altCamsOn');
+    const button = line.querySelector<HTMLButtonElement>('#alt-cams-open')!;
+    button.hidden = open || !voice.faces.supported;
+    button.classList.toggle('primary', facesAsked);
+  }
+  /** The film tab's "Faces on top": this tab came up; its button takes the click Chrome needs. */
+  function facesFromFilm(): void {
+    facesAsked = true;
+    renderAltCams();
+    document.getElementById('alt-cams-open')?.focus();
+  }
+
+  /** Card ALT4 (film tab): my voice as the room tab last sent it; "📷 Faces on top" follows it. */
+  let shellVoice: AltVoice | null = null;
+  function renderShellFaces(): void {
+    const faces = document.getElementById('shell-faces');
+    // While a friend's camera is on and the floating window is closed (the state can come before the button exists).
+    if (faces) faces.hidden = !shellVoice?.active || !shellVoice.faces || shellVoice.facesOpen === true;
+  }
 
   /** Cards ALT2 / ALT3: "🏠 Show room" on the film page: the room's own tab comes up (nothing navigates). */
   function returnToRoom(): void {
@@ -2824,7 +2877,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       go.disabled = true;
       void askAltOpen().then((yes) => {
         go.disabled = false;
-        if (yes) send();
+        if (!yes) return;
+        // Card ALT4: this click (or the question's) opens the floating camera window first, while Chrome allows it.
+        void openFaces();
+        send();
       });
     };
     // Kendim açtıysam beklemeden gideriz; başkası açtıysa herkes "Filme git" ile kendisi gider.
@@ -2915,6 +2971,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   // The bridge may mark the extension's kind a moment after this runs: every render asks again.
   voice.onRemote(sendAltVoice);
+  voice.faces.onChange(() => {
+    if (voice.faces.isOpen() || voice.faces.friends() === 0) facesAsked = false;
+    renderAltCams();
+  });
   sendAltVoice();
   function altVoiceCommand(cmd: AltVoiceCommand): void {
     void voice.remote(cmd).then((ok) => {
@@ -2924,6 +2984,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (!ok && cmd === 'join') {
         postToExtension({ type: 'room-show' });
         voice.toggleJoin();
+      }
+      // Card ALT4: the floating camera window needs a click in this tab.
+      if (!ok && cmd === 'faces' && voice.faces.friends() > 0) {
+        postToExtension({ type: 'room-show' });
+        facesFromFilm();
       }
       sendAltVoice();
     });
@@ -2942,7 +3007,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Card ALT3: the "open the film?" question and the Test Lab's `ext.firstSteps` (a small chunk; fails closed: no
   // question, no film window).
   const firstSteps = () => loadChunk(() => import('./ui/first-steps.ts'));
-  if (hasExtension()) void firstSteps().then((m) => m?.registerFirstSteps(roomId));
+  if (hasExtension()) void firstSteps().then((m) => m?.registerFirstSteps(roomId, { faces: voice.faces, open: openFaces, asked: () => facesAsked }));
   const askAltOpen = (): Promise<boolean> => firstSteps().then((m) => (m ? m.askAltOpen(roomId) : false));
   // 🐞 Test Lab (card ALT1): which extension is here (overlay / Alt 1 window / Alt 2 tab) and whether the film's own
   // window / tab is open.
@@ -3003,6 +3068,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // Card ALT2: the overlay in the film's window shows my voice as the room tab has it.
       const state = cleanAltVoice(message.voice);
       if (state) voice.mirror(state);
+      if (state) {
+        shellVoice = state;
+        renderShellFaces();
+      }
     } else if (message.type === 'page' && isShell) {
       // Sadece "odadaki sayfa bu mu" sonucu değiştiyse yeniden kur: film sitesi oynarken adresine sorgu/zaman
       // eklese (replaceState) film kapanıp video durmasın.
@@ -3138,10 +3207,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     toolLabel(homeButton, '🏠', homeText());
     homeButton.title = homeText();
     homeButton.addEventListener('click', goHome);
+    // Card ALT4: the friends' cameras over the film. The room tab owns them and Chrome opens the floating window only
+    // on a click there: it comes up with its "Faces on top" ready.
+    const facesButton = el('button', { type: 'button', class: 'nav-link shell-faces', id: 'shell-faces', hidden: '' });
+    const facesText = () => t('altFacesOpen').replace(/^📷\s*/, '');
+    toolLabel(facesButton, '📷', facesText());
+    facesButton.title = t('altFacesTip');
+    facesButton.addEventListener('click', () => postToExtension({ type: 'voice-cmd', cmd: 'faces' }));
     // The film-page tools sit together in the middle of the top bar (owner: easier to notice than among the buttons
     // on the right). The group takes the free space between the room title and the right-hand buttons.
-    const shellTools = el('div', { class: 'shell-tools', role: 'toolbar' }, homeButton);
+    const shellTools = el('div', { class: 'shell-tools', role: 'toolbar' }, homeButton, facesButton);
     document.querySelector('.topbar-right')?.before(shellTools);
+    renderShellFaces();
     // 👁 Sayfayı göster: geçiş reklamı, açılır pencere ya da videonun önünü kapatan bir şey varsa film sayfası olduğu
     // gibi görünür (üstte ince şerit kalır), kullanıcı kapatır, "Oda görünümü" ile geri gelir.
     const peekButton = el('button', { type: 'button', class: 'nav-link shell-peek' });
@@ -3195,6 +3272,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     window.addEventListener('langchange', () => {
       toolLabel(homeButton, '🏠', homeText());
       homeButton.title = homeText();
+      toolLabel(facesButton, '📷', facesText());
+      facesButton.title = t('altFacesTip');
       labelPeek();
     });
     // Card EXT9-2: "Not the film?" over the film's corner (ui/film-help.ts, a chunk only the film page loads).

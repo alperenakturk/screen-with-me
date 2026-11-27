@@ -720,7 +720,12 @@ const en = {
   altAskTitleTab: 'The film opens in a new tab',
   altAskText: 'Your room stays here, with the chat and voice. OK?',
   altAskOpen: '🎬 Open the film',
-  altAskNoMore: "Don't ask again in this room",
+  // Card ALT4: the floating camera window (picture-in-picture) while the film plays in its own tab.
+  altCamsOn: '📷 Cameras are on.',
+  altCamsFloating: '📷 Cameras are on, in the floating window.',
+  altFacesHint: '📷 Press to put your friends’ cameras over the film:',
+  altFacesOpen: '📷 Put faces on top',
+  altFacesTip: 'Show your friends’ cameras in a small window on top of every tab',
   altOpenAgain: '🎬 Open the film again',
   strayTitle: 'The film page sent you to another site (probably an ad). The room is still here, waiting for you:',
   strayBack: '↩ Back to the film',

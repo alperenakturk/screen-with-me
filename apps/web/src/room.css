@@ -605,22 +605,6 @@
   font-size: 13px;
 }
 
-/* Card ALT3: "Don't ask again for this room" under the "open the film?" question (Alt 1 / Alt 2). */
-.alt-noask {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  margin: 0 0 12px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.alt-noask input {
-  width: 18px;
-  height: 18px;
-}
-
 .film-help-close {
   position: absolute;
   right: 6px;
@@ -2944,9 +2928,15 @@ html.shell .brand {
 }
 
 .shell-home,
+.nav-link.shell-faces,
 .nav-link.shell-peek,
 .nav-link.shell-pick {
   white-space: nowrap;
+}
+
+/* Card ALT4: 📷 Faces on top shows only while a friend's camera is on. */
+.shell-tools .nav-link.shell-faces[hidden] {
+  display: none;
 }
 
 /* Film page: 🏠 / 👁 / 🎯 grouped in the middle of the top bar (0.9.90) */
@@ -3103,6 +3093,20 @@ html.shell-film:has(.theater.fake-fs) :is(body > .topbar, .side, .stage > :not(.
 .alt-film p {
   margin: 0;
   opacity: 0.85;
+}
+
+/* Card ALT4: where the cameras are (the floating window), with "Faces on top" while it is closed. */
+.alt-film p.alt-cams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  opacity: 1;
+}
+
+.alt-film p.alt-cams[hidden] {
+  display: none;
 }
 
 .alt-film-buttons {

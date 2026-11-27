@@ -21,7 +21,13 @@ html, body { margin: 0; height: 100%; background: #0b0d18; overflow: hidden; fon
 .pip-name { position: absolute; left: 6px; bottom: 5px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; padding: 1px 6px; border-radius: 6px; background: rgb(0 0 0 / 0.55); color: #fff; }
 .pip-tile.speaking { box-shadow: inset 0 0 0 2px #3ddc84; }
+.pip-tile.corner { z-index: 1; box-shadow: 0 2px 10px rgb(0 0 0 / 0.6); }
+.pip-tile.corner.speaking { box-shadow: inset 0 0 0 2px #3ddc84, 0 2px 10px rgb(0 0 0 / 0.6); }
 `;
+
+/** Card ALT4 (like CAM10 in the frame): with two cameras the friend fills the window and mine sits small in a corner. */
+const SELF_SHARE = 0.3;
+const SELF_MARGIN = 6;
 
 export interface CamPip {
   /** Is the picture-in-picture window possible in this browser? */
@@ -34,12 +40,16 @@ export interface CamPip {
   isOpen(): boolean;
   /** How many cameras the window shows (Test Lab, harness). */
   count(): number;
+  /** The tiles' layout now (Test Lab, harness): `corner` = mine small over the friend. */
+  layout(): 'corner' | 'grid' | 'none';
 }
 
-export function camPip(source: () => HTMLElement[]): CamPip {
+/** `changed` (card ALT4): the window opened or closed (the room tab's note and the film tab's button follow). */
+export function camPip(source: () => HTMLElement[], changed: () => void = () => {}): CamPip {
   let win: Window | null = null;
   let grid: HTMLElement | null = null;
   const made = new Map<string, HTMLElement>();
+  let layoutNow: 'corner' | 'grid' | 'none' = 'none';
 
   const keyOf = (tile: HTMLElement) => tile.dataset.person ?? tile.dataset.voiceId ?? '';
 
@@ -82,6 +92,8 @@ export function camPip(source: () => HTMLElement[]): CamPip {
       }
       box.querySelector('.pip-name')!.textContent = tile.querySelector('.cam-name')?.textContent ?? '';
       box.classList.toggle('speaking', tile.classList.contains('speaking'));
+      box.classList.toggle('mine', tile.classList.contains('mine'));
+      box.classList.remove('corner');
       boxes.push(box);
     }
     for (const [key, box] of [...made]) {
@@ -89,16 +101,30 @@ export function camPip(source: () => HTMLElement[]): CamPip {
       box.remove();
       made.delete(key);
     }
-    const fill = camFill(boxes.length, Math.max(1, win.innerWidth - 8), Math.max(1, win.innerHeight - 8), { gap: 4, ratio: 4 / 3, minRatio: 1, maxRatio: 16 / 9 });
-    boxes.forEach((box, i) => {
-      const b = fill.boxes[i];
-      if (!b) return;
+    const put = (box: HTMLElement, b: { x: number; y: number; w: number; h: number }) => {
       box.style.left = `${Math.round(b.x)}px`;
       box.style.top = `${Math.round(b.y)}px`;
       box.style.width = `${Math.round(b.w)}px`;
       box.style.height = `${Math.round(b.h)}px`;
+    };
+    const width = Math.max(1, win.innerWidth - 8);
+    const height = Math.max(1, win.innerHeight - 8);
+    const mine = boxes.length === 2 ? boxes.find((box) => box.classList.contains('mine')) : undefined;
+    const big = mine ? boxes.filter((box) => box !== mine) : boxes;
+    const fill = camFill(big.length, width, height, { gap: 4, ratio: 4 / 3, minRatio: 1, maxRatio: 16 / 9 });
+    big.forEach((box, i) => {
+      const b = fill.boxes[i];
+      if (b) put(box, b);
     });
-    grid.replaceChildren(...boxes);
+    if (mine) {
+      // Like Meet: the friend fills the window, my own picture small in the bottom-right corner, over them.
+      const w = Math.round(Math.max(64, width * SELF_SHARE));
+      const h = Math.round((w * 3) / 4);
+      mine.classList.add('corner');
+      put(mine, { x: width - w - SELF_MARGIN, y: height - h - SELF_MARGIN, w, h });
+    }
+    layoutNow = !boxes.length ? 'none' : mine ? 'corner' : 'grid';
+    grid.replaceChildren(...big, ...(mine ? [mine] : []));
   }
 
   async function open(): Promise<boolean> {
@@ -129,8 +155,11 @@ export function camPip(source: () => HTMLElement[]): CamPip {
       win = null;
       grid = null;
       made.clear();
+      layoutNow = 'none';
+      changed();
     });
     draw();
+    changed();
     return true;
   }
 
@@ -143,5 +172,6 @@ export function camPip(source: () => HTMLElement[]): CamPip {
     refresh: draw,
     isOpen: () => !!win,
     count: () => made.size,
+    layout: () => layoutNow,
   };
 }

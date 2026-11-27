@@ -826,7 +826,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
    * this card shows it (`mirror`, sent by that tab through the extension) and its buttons go there as commands. A
    * client that does nothing itself stands in, so nothing here opens a microphone or a voice link.
    */
-  let mirror: AltVoice = { available: false, active: false, mic: false, deaf: false, ptt: false, talking: false };
+  let mirror: AltVoice = { available: false, active: false, mic: false, deaf: false, ptt: false, talking: false, faces: 0, facesOpen: false };
   const mirrored: Voice | null = remote
     ? {
         get active() {
@@ -1817,7 +1817,27 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
      * window only shows this and sends `remote` commands).
      */
     remoteState(): AltVoice {
-      return { available, active: client.active, mic: client.active && client.micEnabled, deaf, ptt, talking };
+      const faces = client.active ? camWindow.pip.friends() : 0;
+      return { available, active: client.active, mic: client.active && client.micEnabled, deaf, ptt, talking, faces, facesOpen: camWindow.pip.isOpen() };
+    },
+    /**
+     * Card ALT4: the floating camera window (Document Picture-in-Picture, on top of every tab) for the tab model:
+     * `open` needs a click in this tab (Chrome's user activation), `onChange` hears it open / close and the friends'
+     * cameras change.
+     */
+    faces: {
+      supported: camWindow.pip.supported,
+      friends: (): number => (client.active ? camWindow.pip.friends() : 0),
+      isOpen: (): boolean => camWindow.pip.isOpen(),
+      open: (): Promise<boolean> => camWindow.pip.open(),
+      layout: () => camWindow.pip.layout(),
+      count: (): number => camWindow.pip.count(),
+      onChange(listener: () => void): void {
+        camWindow.pip.onChange(() => {
+          listener();
+          remoteListener?.();
+        });
+      },
     },
     /** Card ALT2 (the film window's overlay): my voice as the room tab has it now. */
     mirror(next: AltVoice): void {
@@ -1855,6 +1875,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         render();
         return ok;
       }
+      // Card ALT4: the floating window needs a click in this tab: the room answers by asking for one.
+      if (cmd === 'faces') return camWindow.pip.isOpen();
       if (!client.active) return true;
       if (cmd === 'leave') leaveButton.click();
       else if (cmd === 'mic') micButton.click();
