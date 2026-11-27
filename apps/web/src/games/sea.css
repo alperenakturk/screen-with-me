@@ -177,6 +177,16 @@
    ("Benim denizim" had wrapped in a narrowed head). */
 html.phone .sea-bot-label { flex-basis: auto; }
 .sea-head :is(b, small, span) { white-space: nowrap; }
+/* GL1 (first look, upright tablet): in a small sea's narrow head "My sea" ran over the ships-left marks; it now gives
+   way with "…" like the name under it. */
+.sea-name b { overflow: hidden; text-overflow: ellipsis; }
+/* A small sea (≤ 300 px, the one beside the big sea in a short box): slimmer marks and face, so the words keep room. */
+@container (max-width: 300px) {
+  .sea-head { gap: 6px; padding-inline: 6px; }
+  .sea-head .sea-avatar { width: 24px; height: 24px; }
+  .sea-left { gap: 2px; }
+  .sea-left i { width: 5px; height: 12px; }
+}
 
 /* PH2 (0.9.97.130): Sea Battle in a phone's Games tab (about 360 × 450): the bar is one row (the score, Stub's label in
    two lines beside its levels; 👁 only when someone watches), so the sea gets the height. Its cells keep their own rule
@@ -380,4 +390,24 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
 @container (max-width: 340px) or (max-height: 386px) {
   .sea-head:has(.sea-themes) :is(.sea-name, .sea-avatar) { display: none; }
   .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
+}
+
+/* Card GL1 (owner, 27 Nov 2026: "big empty space; the other's preview sits oddly"): in the video's place during the
+   battle, the sea I aim at takes the full height on the left, and the side column is one group, centred up and down:
+   the bar, my own sea (as wide as the column), Stub's line and the buttons. Before, my sea stood between the two and
+   both seas left a band below them. Watching, following someone's aim, placing and a short box (an upright tablet's:
+   my sea's head would be squeezed) keep the layout above. */
+@container game (min-aspect-ratio: 16 / 10) and (min-height: 440px) {
+  #game-stage .sea[data-phase='play']:not(.watching, .following) {
+    grid-template-rows: minmax(0, 1fr) auto min(var(--game-side) + 46px, 52cqh) auto auto minmax(0, 1fr);
+    grid-template-areas: 'seas .' 'seas bar' 'seas mine' 'seas ref' 'seas actions' 'seas .';
+    /* The left column is as wide as the square sea (its head and the padding off the height), the two centred together. */
+    grid-template-columns: min(100cqh - 68px, 100cqw - 24px - var(--game-side) - var(--game-gap, 18px)) var(--game-side);
+    justify-content: center;
+  }
+  #game-stage .sea[data-phase='play']:not(.watching, .following) .sea-seas { display: contents; }
+  #game-stage .sea[data-phase='play']:not(.watching, .following) .sea-theirs { grid-area: seas; justify-content: center; }
+  #game-stage .sea[data-phase='play']:not(.watching, .following) .sea-mine { grid-area: mine; }
+  /* Nobody watching: no "👁 0" pill on a line of its own over my sea (it opens the watchers' list, empty then). */
+  #game-stage .sea[data-phase='play']:not(.watching, .following) .sea-watch-open[data-n='0'] { display: none; }
 }
