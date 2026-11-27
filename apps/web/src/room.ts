@@ -1126,7 +1126,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (tabChosen) return;
     tabChosen = true;
     const remembered = sessionLoad(`tab:${roomId}`);
-    tabs.show(isTabId(remembered) && !(isShell && remembered === 'queue') ? remembered : 'chat');
+    tabs.show(isTabId(remembered) && !(isShell && !isAltShell && remembered === 'queue') ? remembered : 'chat');
   }
   // ⚙️ Settings (top right, next to the profile picture) opens the centered dialog.
   // Card SIMP1: the categories always show beside the open one; Room and About fill in their facts when shown.
@@ -2538,7 +2538,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         el(
           'div',
           { class: 'alt-film', role: 'status' },
-          el('p', {}, t(extKind() === 'tab' ? 'altFilmTab' : 'altFilmWindow')),
+          el('p', {}, t('altFilmTab')),
           el('h2', {}, itemTitle(item)),
           el('div', { class: 'alt-film-buttons' }, show, close),
         ),
@@ -2785,7 +2785,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     go.hidden = !shellOk;
     go.disabled = false;
     go.textContent = t(strayed ? 'strayBack' : altFilm() && altClosedFor === item.id ? 'altOpenAgain' : 'externalGoJoin');
-    go.onclick = () => {
+    const send = () => {
       go.disabled = true;
       go.textContent = t('externalGoing');
       // Sekme film sayfasına gider; eklenti orada odanın görünümünü videonun etrafına kurar.
@@ -2805,6 +2805,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           if (go.disabled) extensionStale();
         }, 4000);
       }
+    };
+    // Card ALT3: the Alt extensions ask before they open the film's window / tab (never a redirect without asking);
+    // "Don't ask again" is kept per room.
+    go.onclick = () => {
+      if (isShell || !altFilm()) return send();
+      go.disabled = true;
+      void askAltOpen().then((yes) => {
+        go.disabled = false;
+        if (yes) send();
+      });
     };
     // Kendim açtıysam beklemeden gideriz; başkası açtıysa herkes "Filme git" ile kendisi gider.
     // Card ALT1: not when I just closed the film's window / tab myself (it would open again at once).
@@ -2918,6 +2928,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       },
     ],
   }));
+  // Card ALT3: the "open the film?" question and the Test Lab's `ext.firstSteps` (a small chunk; fails closed: no
+  // question, no film window).
+  const firstSteps = () => loadChunk(() => import('./ui/first-steps.ts'));
+  if (hasExtension()) void firstSteps().then((m) => m?.registerFirstSteps(roomId));
+  const askAltOpen = (): Promise<boolean> => firstSteps().then((m) => (m ? m.askAltOpen(roomId) : false));
   // 🐞 Test Lab (card ALT1): which extension is here (overlay / Alt 1 window / Alt 2 tab) and whether the film's own
   // window / tab is open.
   debugHooks.register('ext-kind', () => ({
@@ -4727,7 +4742,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       return;
     }
     // Şimdi açılan film sayfası: sekme o siteye gidecek, önce sor.
-    if (media.kind === 'page' && mode === 'load') {
+    // (Card ALT3: not with the Alt extensions, which ask on their own before the film's window / tab opens.)
+    if (media.kind === 'page' && mode === 'load' && !altFilm()) {
       void confirmDialog({ icon: '🎬', title: t('goFilmTitle'), text: t('goFilmText'), yes: t('goFilmYes') }).then((yes) => {
         if (yes) add();
       });

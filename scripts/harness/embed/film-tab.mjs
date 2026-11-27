@@ -1,25 +1,25 @@
-// Cards ALT1 + ALT2: the experimental Alt 1 (film in a separate window) and Alt 2 (film in a separate tab) extensions,
-// in a real Chromium. The room stays in its own tab on the site; "Go to the film" opens the film beside it with
-// today's overlay over it (ALT2: the same room layer as the normal extension, with "🏠 Show room" instead of "Back to
-// the room"); play, pause and seek follow both ways; the overlay is the same browser id as the room tab; its voice card
-// drives the room tab's ONE voice connection and follows it; the picker works; closing the film's window / tab keeps
-// the room and voice and brings "Open the film again" back to the room.
+// Cards ALT1 / ALT2 / ALT3: the tab model (the one extension since ALT3), in a real Chromium. The room stays in its own
+// tab on the site; "Go to the film" asks first (Cancel opens nothing), then opens the film in a new tab beside it with
+// the room layer over it ("🏠 Show room" instead of "Back to the room", the side panel without games); play, pause
+// and seek follow both ways; the overlay is the same browser id as the room tab; its voice card drives the room tab's
+// ONE voice connection and follows it; the picker works; the film page's first steps go 1 → 2; closing the film's tab
+// keeps the room and voice and brings "Open the film again" back to the room.
 //
 //   npm run dev  ·  FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs
-//   node scripts/harness/embed/alt.mjs [window|tab|both] [site] [server-ws]
+//   node scripts/harness/embed/film-tab.mjs [site] [server-ws]
 //
-// Builds the Alt extension itself (development build, pointed at the given site).
+// Builds the extension itself (development build, pointed at the given site).
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { launch } from './cdp.mjs';
 
-const KINDS = (process.argv[2] ?? 'both') === 'both' ? ['window', 'tab'] : [process.argv[2]];
-const SITE = process.argv[3] ?? 'http://localhost:5173';
-const WS = process.argv[4] ?? 'ws://localhost:8787';
+const KINDS = ['tab'];
+const SITE = process.argv[2] ?? 'http://localhost:5173';
+const WS = process.argv[3] ?? 'ws://localhost:8787';
 const FILM = 'http://127.0.0.1:5299';
-const OUT = resolve('alt-test');
+const OUT = resolve('film-tab-test');
 
 let failed = 0;
 /** The overlay's page (our site inside the film page, `?shell=1&alt=1`): a target of its own (another origin). */
@@ -42,11 +42,11 @@ async function until(fn, ms = 12000) {
   return null;
 }
 
-/** Builds the Alt extension (development) and points it at SITE. */
-function buildAlt(kind) {
-  execFileSync('node', ['build.mjs', '--dev', '--alt', kind], { cwd: 'apps/extension', stdio: 'ignore' });
-  const dest = mkdtempSync(join(tmpdir(), `swm-alt-${kind}-`));
-  cpSync(`apps/extension/dist-alt-${kind}`, dest, { recursive: true });
+/** Builds the extension (development) and points it at SITE. */
+function buildExt() {
+  execFileSync('node', ['build.mjs', '--dev'], { cwd: 'apps/extension', stdio: 'ignore' });
+  const dest = mkdtempSync(join(tmpdir(), 'swm-ext-'));
+  cpSync('apps/extension/dist', dest, { recursive: true });
   for (const name of readdirSync(dest)) {
     const file = join(dest, name);
     if (statSync(file).isDirectory() || !/\.(js|json)$/.test(name)) continue;
@@ -81,14 +81,18 @@ async function fakeUser(room, name) {
 }
 
 for (const kind of KINDS) {
-  console.log(`\n— Alt ${kind === 'window' ? '1 (film window)' : '2 (film tab)'} —`);
-  const ext = buildAlt(kind);
+  console.log('\n— The film in its own tab —');
+  const ext = buildExt();
+  // FILM_TAB_SIZE=1366x768 (QA1 first-look shots at a given window size).
+  const [width, height] = (process.env.FILM_TAB_SIZE ?? '1280x860').split('x').map(Number);
   const b = await launch({
     ext,
+    width,
+    height,
     out: `${OUT}-${kind}`,
     args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
   });
-  check(!b.loaded.error, 'the Alt extension loads', JSON.stringify(b.loaded.error));
+  check(!b.loaded.error, 'the extension loads', JSON.stringify(b.loaded.error));
   await b.navigate(`${SITE}/`);
   const seen = await until(() => b.evaluate(`document.documentElement.dataset.swmKind || ''`), 8000);
   check(seen === kind, `the site sees the extension's kind (${kind})`, String(seen));
@@ -110,7 +114,22 @@ for (const kind of KINDS) {
   const card = await until(() => b.evaluate(`!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`));
   check(!!card, 'the room shows "Go to the film"');
   const roomTarget = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.includes(`/r/${room}`));
+  // ALT3: "Go to the film" asks first; Cancel opens nothing.
+  const filmPages = async () => (await b.browser('Target.getTargets')).result.targetInfos.filter((t) => t.type === 'page' && t.url.startsWith(FILM)).length;
   await b.evaluate(`document.getElementById('external-go').click(); 1`);
+  const ask = await until(() => b.evaluate(`document.querySelector('.confirm-dialog h3')?.textContent || ''`), 5000);
+  check(/new tab/i.test(String(ask)) && !!(await b.evaluate(`!!document.querySelector('.confirm-dialog .alt-noask input')`)), `"Go to the film" first asks ("${ask}", with "Don't ask again in this room")`);
+  await b.sleep(1200);
+  check((await filmPages()) === 0, 'nothing opens while the question is up');
+  await b.shot('ask');
+  await b.evaluate(`document.querySelector('.confirm-dialog [data-confirm=no]').click(); 1`);
+  await b.sleep(1500);
+  check((await filmPages()) === 0 && !(await b.evaluate(`!!document.querySelector('.confirm-dialog')`)), 'Cancel opens nothing');
+  await b.evaluate(`document.getElementById('external-go').click(); 1`);
+  await until(() => b.evaluate(`!!document.querySelector('.confirm-dialog')`), 5000);
+  await b.evaluate(`document.querySelector('.confirm-dialog [data-confirm=yes]').click(); 1`);
+  const firstSteps = await b.evaluate(`window.__swmLab ? window.__swmLab.run('ext.firstSteps').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e) : 'no lab'`);
+  check(/"asked":2/.test(String(firstSteps)) && /"answer":"open"/.test(String(firstSteps)), 'Test Lab ext.firstSteps: asked twice, the last answer was "open"', String(firstSteps).slice(0, 200));
   const filmInfo = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.startsWith(`${FILM}/film`)));
   check(!!filmInfo, `the film opens in its own ${kind}`);
   if (!filmInfo) {
@@ -122,8 +141,7 @@ for (const kind of KINDS) {
   check(String(await b.evaluate('location.href')).includes(`/r/${room}`), 'the room tab stays on the room');
   const roomWin = (await b.browser('Browser.getWindowForTarget', { targetId: roomTarget?.targetId })).result?.windowId;
   const filmWin = (await b.browser('Browser.getWindowForTarget', { targetId: filmInfo.targetId })).result?.windowId;
-  if (kind === 'window') check(roomWin !== undefined && filmWin !== undefined && roomWin !== filmWin, 'the film is in a separate window', `${roomWin} / ${filmWin}`);
-  else check(roomWin !== undefined && roomWin === filmWin, 'the film is a tab in the room window', `${roomWin} / ${filmWin}`);
+  check(roomWin !== undefined && roomWin === filmWin, 'the film is a tab in the room window', `${roomWin} / ${filmWin}`);
   const film = await b.attach(filmInfo.targetId);
   const filmCard = await until(() => b.evaluate(`!!document.getElementById('alt-film-show') && document.getElementById('external').hidden`));
   check(!!filmCard, 'the room says the film plays in its own window / tab ("Show the film" / "Close the film")');
@@ -133,6 +151,9 @@ for (const kind of KINDS) {
   const o = ov?.page;
   const oe = (expr) => (o ? o.evaluate(expr) : null);
   check(!!(await until(() => oe(`document.documentElement.dataset.swmJoined === '1' && !!document.getElementById('chat-input') && !!document.getElementById('voice-card')`), 15000)), 'the overlay is the full room layer (chat, voice card…)');
+  // ALT3: the room's side panel (chat, queue, people) is there, the games are not (the room tab keeps them).
+  const side = await until(() => oe(`(() => { const vis = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0); const s = document.querySelector('.side'); return s && s.getClientRects().length > 0 && vis(".tab[data-tab='chat']") && vis(".tab[data-tab='queue']") && vis(".tab[data-tab='people']") ? { games: vis('#dock-game, #game-btn, .chat-game-join, #shorts-game'), scroll: document.scrollingElement.scrollHeight > innerHeight + 1 } : null; })()`), 8000);
+  check(!!side && !side.games && !side.scroll, 'the film layer has the side panel (chat, queue, people), no games entry and no page scrolling', JSON.stringify(side));
   const home = await until(() => oe(`document.querySelector('.shell-home')?.textContent || ''`));
   check(/show room|odayı göster/i.test(String(home)) && !/back to|odaya dön/i.test(String(home)), 'its 🏠 is "Show room", not "Back to the room"', String(home));
   const cids = [await b.evaluate(`localStorage.getItem('cid')`), await oe(`localStorage.getItem('cid')`)];
@@ -236,8 +257,30 @@ for (const kind of KINDS) {
   check(!!again, 'closing the film\'s window / tab: the room shows "Open the film again"', String(await b.evaluate(`document.getElementById('external-go')?.textContent`)));
   check(String(await b.evaluate(`document.documentElement.dataset.swmJoined`)) === '1' && !!(await rv.inVoice()), 'closing the film keeps me in the room and in voice');
   await b.evaluate(`document.getElementById('external-go').click(); 1`);
+  // It asks again ("Don't ask again" ticked this time: the next time opens at once).
+  await until(() => b.evaluate(`!!document.querySelector('.confirm-dialog')`), 5000);
+  await b.evaluate(`document.querySelector('.confirm-dialog .alt-noask input').click(); document.querySelector('.confirm-dialog [data-confirm=yes]').click(); 1`);
   const reopened = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.startsWith(`${FILM}/film`)));
   check(!!reopened, '"Open the film again" opens it again');
+  // ALT3 first steps on the film page: a page whose player loads only after "play" → step 1 "Start the video", then,
+  // once the video is there, step 2 "Is this your film?" with 🎯 Pick video.
+  if (reopened) {
+    sam.send({ t: 'load', media: { kind: 'page', url: `${FILM}/late` } });
+    const late = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.startsWith(`${FILM}/late`)), 15000);
+    const lp = late ? await b.attach(late.targetId) : null;
+    const ov3 = await until(async () => {
+      const found = await overlayOf(b, room);
+      return found && (await found.page.evaluate(`!!document.getElementById('film-help')`)) ? found.page : null;
+    }, 15000);
+    const guide = `(() => { const h = document.getElementById('film-help'); return h && !h.hidden ? { step: h.dataset.step, text: h.textContent, pick: !h.querySelector('.btn.primary').hidden } : null; })()`;
+    const s1 = ov3 ? await until(async () => { const g = await ov3.evaluate(guide); return g?.step === '1' ? g : null; }, 10000) : null;
+    check(!!s1 && /start the video|videoyu başlat/i.test(s1.text) && !s1.pick, 'first steps: (1) "Start the video" while no video is found', JSON.stringify(s1));
+    if (ov3) writeFileSync(`${OUT}-${kind}-step1.png`, Buffer.from((await lp.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
+    await lp?.evaluate(`document.getElementById('go').click(); 1`);
+    const s2 = ov3 ? await until(async () => { const g = await ov3.evaluate(guide); return g?.step === '2' ? g : null; }, 15000) : null;
+    check(!!s2 && /is this your film|film bu mu/i.test(s2.text) && s2.pick, 'first steps: (2) once a video is found, "Is this your film?" with 🎯 Pick video right there', JSON.stringify(s2));
+    if (lp) writeFileSync(`${OUT}-${kind}-step2.png`, Buffer.from((await lp.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
+  }
   await b.shot('end');
   sam.close();
   b.close();

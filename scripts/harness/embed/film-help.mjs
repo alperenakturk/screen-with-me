@@ -53,7 +53,7 @@ check(auto === 'big', 'the automatic pick took the big "ad" video (the wrong pic
 
 const helpBox = `(() => { const h = document.getElementById('film-help'); if (!h || h.hidden) return null; const r = h.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, text: h.textContent }; })()`;
 const box = await until(() => a.evalFrame('shell=1', helpBox), 6000);
-check(!!box && /Not the film|Film bu değil/.test(box.text), '"Not the film?" shows over the film with 🎯 Pick video and 👁 Show page', JSON.stringify(box));
+check(!!box && /Is this your film|Film bu mu/.test(box.text), '"Is this your film?" (first step 2) shows over the film with 🎯 Pick video and 👁 Show page', JSON.stringify(box));
 // It is an island of the overlay: the clip path keeps it (a rectangle at its place), so it is seen and clickable.
 const island = box && (await a.evaluate(`(() => { const c = getComputedStyle(${SHELL}).clipPath; return [...c.matchAll(/M\\s*(-?[\\d.]+)[\\s,]+(-?[\\d.]+)/g)].map((m) => [+m[1], +m[2]]); })()`));
 check(!!island && island.some(([x, y]) => Math.abs(x - box.x) <= 2 && Math.abs(y - box.y) <= 2), 'the card is an island of the overlay (visible through the hole)', JSON.stringify({ box, island }));
