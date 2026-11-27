@@ -4,6 +4,7 @@
  */
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
+import { isPhoneLayout } from '../device.ts';
 import { confirmDialog } from './confirm.ts';
 
 const TEXT = {
@@ -12,6 +13,7 @@ const TEXT = {
     copyByHand: 'Copying didn’t work here. Select the text and copy it yourself (Ctrl+C).',
     kickTitle: 'Remove {name} from the room?',
     kickText: '{name} leaves the room right away and can’t come back in until you lift the ban (People tab → Removed).',
+    kickTextPhone: '{name} leaves the room right away and can’t come back in until you lift the ban (tap the faces → People → Removed).',
     kickYes: 'Remove',
   },
   tr: {
@@ -19,6 +21,7 @@ const TEXT = {
     copyByHand: 'Burada kopyalanamadı. Yazıyı seçip kendin kopyala (Ctrl+C).',
     kickTitle: '{name} odadan çıkarılsın mı?',
     kickText: '{name} hemen odadan çıkar ve sen yasağı kaldırana kadar geri giremez (Kişiler sekmesi → Çıkarılanlar).',
+    kickTextPhone: '{name} hemen odadan çıkar ve sen yasağı kaldırana kadar geri giremez (yüzlere dokun → Kişiler → Çıkarılanlar).',
     kickYes: 'Çıkar',
   },
 };
@@ -42,5 +45,6 @@ export function copyTextDialog(title: string, text: string): Promise<void> {
 
 /** "Remove Alex from the room?" in our own dialog, naming the person and what happens. */
 export function kickDialog(name: string): Promise<boolean> {
-  return confirmDialog({ icon: '🚪', title: tx('kickTitle', name), text: tx('kickText', name), yes: tx('kickYes'), danger: true });
+  // QA26 (27 Nov sweep): a phone has no People tab; its People sheet opens from the faces under the video.
+  return confirmDialog({ icon: '🚪', title: tx('kickTitle', name), text: tx(isPhoneLayout() ? 'kickTextPhone' : 'kickText', name), yes: tx('kickYes'), danger: true, destructive: true });
 }

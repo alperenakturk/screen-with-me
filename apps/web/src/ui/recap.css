@@ -370,6 +370,18 @@ html.is-touch:not(.has-mouse) .rc-btn {
   height: 44px;
 }
 
+/* QA26 (27 Nov sweep): on a touch screen the filmstrip's scene buttons ("1", "2"…) got squeezed to ~16 px wide (a
+   sideways phone); below 760 px the "2 / 2" count stands in for the strip there, as it does under 520 px everywhere. */
+@container (max-width: 760px) {
+  html.is-touch:not(.has-mouse) .rc-strip {
+    display: none;
+  }
+
+  html.is-touch:not(.has-mouse) .rc-step {
+    display: inline;
+  }
+}
+
 .rc-btn:disabled {
   opacity: 0.4;
   cursor: default;
@@ -426,6 +438,26 @@ html.is-touch:not(.has-mouse) .rc-btn {
 
   .rc-controls {
     justify-content: center;
+  }
+}
+
+/* QA26 (27 Nov sweep): on a 360 px phone the touch-sized row (44 px buttons) was wider than the screen, so Pause and
+   ✕ were cut at both edges. There the "2 / 2" count goes and "▶ Back to the video" gives way first. */
+@container (max-width: 400px) {
+  .rc-step,
+  html.is-touch:not(.has-mouse) .rc-step {
+    display: none;
+  }
+
+  .rc-controls {
+    gap: 3px;
+  }
+
+  .rc-btn.rc-back {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 

@@ -46,12 +46,15 @@ const dialogOpen = (page) => page.evaluate(() => !!document.querySelector('.conf
 const focusedAnswer = (page) => page.evaluate(() => document.activeElement?.getAttribute('data-confirm') ?? document.activeElement?.tagName ?? null);
 
 /** Opens a question with `open`, checks it starts on Cancel, a held Enter does nothing, then Enter, Enter. */
-async function mash(page, label, open) {
+async function mash(page, label, open, red = true) {
   await open();
   const shown = await until(() => dialogOpen(page), 5000);
   check(shown, `${label}: the question shows`);
   if (!shown) return;
   check((await focusedAnswer(page)) === 'no', `${label}: it opens with the focus on Cancel`, await focusedAnswer(page));
+  // QA26: a question that removes or ends something for good has a red yes (`destructive`); the others keep the accent.
+  const yesRed = await page.evaluate(() => document.querySelector('.confirm-dialog [data-confirm="yes"]')?.classList.contains('danger'));
+  check(yesRed === red, `${label}: its yes button is ${red ? 'red (danger)' : 'the accent, not red'}`, String(yesRed));
   // A held key: auto-repeat keydowns (repeat: true) press nothing and leave the question open.
   await page.evaluate(() => {
     for (let i = 0; i < 3; i++) document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }));
@@ -98,7 +101,7 @@ async function mash(page, label, open) {
   // The 👑 buttons show only to the host.
   const alexHost = () => alex.page.evaluate(() => [...document.querySelectorAll('#members .make-host')].some((b) => !b.hidden && getComputedStyle(b).display !== 'none'));
   check(await alexHost(), 'Alex starts as the host');
-  await mash(alex.page, 'Hand over the host role', () => alex.page.evaluate(() => [...document.querySelectorAll('#members li')].find((li) => li.textContent.includes('Sam'))?.querySelector('.make-host')?.click()));
+  await mash(alex.page, 'Hand over the host role', () => alex.page.evaluate(() => [...document.querySelectorAll('#members li')].find((li) => li.textContent.includes('Sam'))?.querySelector('.make-host')?.click()), false);
   // wait-ok: a hand-over that went through would arrive within this time.
   await wait(800);
   check(await alexHost(), 'Hand over the host role: Alex is still the host');

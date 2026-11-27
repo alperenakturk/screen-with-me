@@ -87,6 +87,17 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
 <!-- Fixes: written by hand, kept by scripts/ci-flakes.mjs -->
 ## Fixes
 
+- **e2e · voice-rejoin "round N … both cameras move again"** (card CI11, 27 Nov 2026; #758, #772, #762, #766, #790,
+  #785; e.g. job 140277686825, round 8, a flash join, 10.0 s). Not a timing problem in the test: the room's per-pair
+  signal limit (security L2, burst 40, refill **2 a second**) ran dry. Every round makes Sam (the offerer) send one to
+  three new connections of an offer + 4-7 ICE candidates; by round ~8 the pair's budget was gone, the server dropped
+  Sam's next offer and candidates without a word (Alex's log shows no `in signal … offer`), Alex still held the
+  previous connection as `connected` (Sam closed it before DTLS finished, so no goodbye) and never asked; only the 15 s
+  watchdog would rebuild it. The 3.8 s rounds in the same runs were the same drops healed by an ask. Reproduced locally
+  by lowering the refill (1 and 0.5 a second: rounds of 3.6-8.8 s); the cloud container makes fewer candidates, so it
+  passed at 2. Fix: refill **6 a second** per pair (`pairSignalLimit`, burst still 40, half the person's own 12/s);
+  3 parallel runs × 20 rounds after it: every round 1.2-1.7 s. `abuse.mjs`'s reconnect check now allows ≤ 25
+  (a reset budget would let 40 through; 11 arrive locally).
 - **e2e · voice-rejoin "round N (Sam rejoins, a flash join first): both cameras move again"** (card CI7, 23 Nov 2026;
   failed in 45156874620, 45162408312, 45165954321, 45167415936, passed on rerun, 20/20 locally even at 8× CPU
   throttling). Every failure ended the same way: the rejoining side held a connection still `new/new`, the other side

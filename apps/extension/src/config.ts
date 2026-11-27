@@ -13,13 +13,5 @@ export const isSiteOrigin = (origin: string | null | undefined): boolean => !!or
 /** Tab-query patterns for every address of our site, e.g. `/r/*` for the rooms. */
 export const sitePatterns = (path = '/*'): string[] => SITE_ORIGINS.map((origin) => `${origin}${path}`);
 
-declare const __ALT__: '' | 'window' | 'tab';
-
-/**
- * Card ALT1: which experimental build this is. '' = the normal extension (the overlay). 'window' (Alt 1) / 'tab'
- * (Alt 2): the room stays in its own tab on our site and the film opens in a separate window / tab beside it.
- */
-export const ALT: '' | 'window' | 'tab' = __ALT__;
-
-/** The kind the site hears (`data-swm-kind`). */
-export const EXT_KIND: 'overlay' | 'window' | 'tab' = ALT || 'overlay';
+/** Cards ALT1 / ALT3: the kind the site hears (`data-swm-kind`): the film opens in its own tab, the room stays. */
+export const EXT_KIND = 'tab';

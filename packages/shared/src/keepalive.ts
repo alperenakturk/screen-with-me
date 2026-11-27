@@ -13,13 +13,24 @@ export const KEEPALIVE_ACK = '{"t":"hb"}';
 
 /** The room page's keepalive period (as the old ping's: the reconnect logic waits 15 s for an answer). */
 export const ROOM_KEEPALIVE_MS = 10_000;
-/** Every this many keepalive ticks the room page sends a real ping (a clock sample) instead: once a minute. */
-export const ROOM_CLOCK_EVERY = 6;
+/**
+ * Every this many keepalive ticks the room page sends a real ping (a clock sample) instead: once every 5 minutes.
+ * LOAD1: each real ping wakes the room object, which then stays billed for ~10 s; at once a minute a quiet room of 6
+ * was awake (and billed) almost all evening. The clock keeps the best of its last 8 samples and a computer's clock
+ * drifts by well under 1 ms a minute, so 5 minutes loses nothing the sync engine can see (it corrects from ~0.3 s up).
+ */
+export const ROOM_CLOCK_EVERY = 30;
 
 /** The game pages' keepalive period (the objects' ghost limit is 90 s, room for a hidden tab's once-a-minute timers). */
 export const GAME_KEEPALIVE_MS = 15_000;
 /** Every this many ticks a game page sends a real ping (its clock offset): once a minute. */
 export const GAME_CLOCK_EVERY = 4;
+/**
+ * LOAD1: Classics and Sea Battle use their real ping only as a clock sample, so they send it every 20th tick (5 min):
+ * each one wakes the table for ~10 s of billed duration (an idle table of 2 was awake a third of the time). Draw &
+ * Guess, Quiz, Poker and Five Frames keep `GAME_CLOCK_EVERY` (their ping also nudges an overdue phase).
+ */
+export const TABLE_CLOCK_EVERY = 20;
 
 /**
  * One tick function for a page's keepalive timer: a real ping on the first tick and every `every`-th after it, the

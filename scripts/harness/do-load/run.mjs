@@ -107,13 +107,13 @@ for (let m = 1; m <= MINUTES; m++) {
   await sleep(60_000);
   const read = await meter(true);
   minutes.push(read);
-  const line = Object.entries(read)
+  const line = Object.entries(read).filter(([k]) => k !== 'worker')
     .map(([k, c]) => `${k}: ${c.requests} req (${c.messages} msg), ${c.rows} rows, ${(c.awakeMs / 1000).toFixed(0)} s awake`)
     .join(' · ');
   console.log(`minute ${m}: ${line}`);
 }
 const total = { requests: 0, messages: 0, rows: 0, awakeMs: 0 };
-for (const read of minutes) for (const c of Object.values(read)) for (const k of Object.keys(total)) total[k] += c[k];
+for (const read of minutes) for (const [k0, c] of Object.entries(read)) if (k0 !== 'worker') for (const k of Object.keys(total)) total[k] += c[k];
 const per = (v) => v / MINUTES;
 // Billed requests: HTTP and alarms 1:1, WebSocket messages 20:1.
 const billed = per(total.requests - total.messages + total.messages / 20);

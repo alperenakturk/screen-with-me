@@ -38,6 +38,9 @@
 :root {
   --field-border: color-mix(in srgb, var(--muted) 62%, var(--surface));
   --hero-scrim: none;
+  /* THEME9: the rail beside the video (room.css .fs-dock, white icons): the theme's own night, a shade under --bg
+     (Night ≈ the old #0c0e16, Ocean deep teal, Sunset plum, Neon violet). Matinee sets its warm umber screen. */
+  --rail-ink: color-mix(in srgb, var(--bg) 62%, #000);
 }
 
 :root:is([data-theme='neon'], [data-theme='lokum'], [data-theme='binbirgece'], [data-theme='sinema'], [data-theme='acikhava'], [data-theme='tren']) {
@@ -160,6 +163,7 @@
   --bezel: #4a3d30; /* the thin dark frame where the mat meets the screen */
   --screen: #231c16; /* deep warm umber instead of #000; films' own black bars stay black inside the picture */
   --screen-lit: #43382c; /* the screen's softly lit middle (the empty room) */
+  --rail-ink: #2e251d; /* THEME9: the rail beside the video, the screen's warm umber a step lighter (was blue-black) */
   /* No bright window light any more: one quiet gradient and the faint paper grain. */
   --art: radial-gradient(1px 1px at 20px 30px, rgb(90 64 34 / 0.1) 99%, transparent),
     radial-gradient(1px 1px at 70px 90px, rgb(90 64 34 / 0.08) 99%, transparent),
@@ -185,7 +189,7 @@
   --accent: #e0a84a;
   --accent-hover: #f0bd66;
   --on-accent: #1e1206;
-  --danger: #d8442e;
+  --danger: #f0664d; /* THEME9: was #d8442e, 4.1:1 on the see-through card; now ≥ 4.5:1 */
   --ok: #2fa6b0;
   --radius: 8px;
   /* Sahne yüklenene kadar aynı gökyüzü renkleri */
@@ -722,9 +726,11 @@ main {
   background: color-mix(in srgb, var(--accent-btn, var(--accent)) 86%, #000);
 }
 
-/* Neon's buttons carry dark ink: the hover gets lighter (NEON2). */
-:root[data-theme='neon'] .btn.primary:hover {
-  background: color-mix(in srgb, var(--accent) 80%, #fff);
+/* Dark ink on a light accent (NEON2, THEME9: every theme but Night and Matinee): the hover gets lighter (the theme's own
+   --accent-hover), so the ink keeps its contrast; darkening took Ocean's 8.1:1 down to 6.0:1 and looked like a press. */
+:root:is([data-theme='okyanus'], [data-theme='gunbatimi'], [data-theme='neon'], [data-theme='lokum'], [data-theme='binbirgece'], [data-theme='sinema'], [data-theme='acikhava'], [data-theme='tren']) .btn.primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 input,
@@ -874,6 +880,12 @@ html.phone .topbar .nav-link[href='/extension.html'] {
   padding: 16px;
   background: rgb(0 0 0 / 0.6);
   backdrop-filter: blur(3px);
+}
+
+/* THEME9: Matinee's dim is warm umber like its `.dialog::backdrop` (black at 60 % turned the paper a muddy grey). The
+   image viewer keeps black: a picture is looked at on black. */
+:root[data-theme='matinee'] .dialog-backdrop:not(.image-viewer) {
+  background: rgb(46 32 20 / 0.55);
 }
 
 /* LAYOUT1 (Planner's E): on big screens a dialog grows a little, so a 440 px card is not a toast on a 2560 px screen.
@@ -1141,6 +1153,20 @@ html.phone .topbar .nav-link[href='/extension.html'] {
   justify-content: center;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* QA26: a yes that removes someone (kick) is red in every theme, not the accent. The page colour on --danger keeps
+   4.5:1 or more in every theme (dark themes: light red with dark text; Matinee: dark red with light text). */
+/* `:root:root` outranks the themes' `.btn.primary:hover` rules, so hover stays red too. */
+:root:root .confirm-actions .btn.primary.danger,
+:root:root .confirm-actions .btn.primary.danger:hover {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--bg);
+}
+
+:root:root .confirm-actions .btn.primary.danger:hover {
+  filter: brightness(1.08);
 }
 
 @media (max-width: 560px) {

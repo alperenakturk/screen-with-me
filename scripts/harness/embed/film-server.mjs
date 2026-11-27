@@ -92,6 +92,11 @@ const scripted = page(
   'Scripted redirect page',
   `${videoTag}<script>addEventListener('load', () => { if (sessionStorage.getItem('hopped')) return; setTimeout(() => { sessionStorage.setItem('hopped', '1'); location.href = '${AD_PAGE}'; }, 4000); });</script>`,
 );
+// SEC7-1 (review 7 R7-1): the same hop while a slow image still keeps the page loading (no 'complete' yet).
+const slowhop = page(
+  'Scripted redirect while loading',
+  `${videoTag}<img src="/slow" alt="" width="1" height="1"><script>if (!sessionStorage.getItem('hopped')) setTimeout(() => { sessionStorage.setItem('hopped', '1'); location.href = '${AD_PAGE}'; }, 2500);</script>`,
+);
 const preroll = page(
   'Ön-reklamlı sayfa',
   `<div class="player" id="box"><video id="v" controls playsinline autoplay muted src="${PLAYER_ORIGIN}/ad.webm"></video></div>
@@ -135,6 +140,9 @@ createServer((req, res) => {
   if (path === '/popup') return send(res, 200, popup);
   if (path === '/redirect') return send(res, 200, redirect);
   if (path === '/scripted') return send(res, 200, scripted);
+  if (path === '/slowhop') return send(res, 200, slowhop);
+  // An image that takes 15 s (holds the page in "loading").
+  if (path === '/slow') return void setTimeout(() => send(res, 200, ''), 15000);
   if (path === '/preroll') return send(res, 200, preroll);
   if (path === '/ad') return send(res, 200, adPage);
   if (path === '/hop') return send(res, 302, '', { location: 'http://127.0.0.3:5299/film?from=hop' });

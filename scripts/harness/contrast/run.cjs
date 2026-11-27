@@ -8,6 +8,8 @@
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LAB_SERVER:1)
 //   NODE_PATH=$(npm root -g) node scripts/harness/contrast/run.cjs [site] [out]
 //   THEMES=gece,sinema · PAGES=home,room · DEVICES=laptop narrow the run; REPORT_ONLY=1 never fails (for audits).
+// Card THEME9 added the room's other screens: the Queue and People tabs, the Invite window and a table (Classics, opened
+// with the Test Lab in a room of its own) on a computer.
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -21,7 +23,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ALL_THEMES = ['gece', 'matinee', 'okyanus', 'gunbatimi', 'neon', 'lokum', 'binbirgece', 'sinema', 'acikhava', 'tren'];
 const PLAIN = ['gece', 'matinee', 'okyanus', 'gunbatimi', 'neon'];
 const THEMES = pick('THEMES', ALL_THEMES);
-const PAGES = pick('PAGES', ['home', 'help', 'join', 'room', 'settings', 'games']);
+const PAGES = pick('PAGES', ['home', 'help', 'join', 'room', 'queue', 'people', 'invite', 'settings', 'games', 'table']);
 const DEVICES = {
   laptop: { viewport: { width: 1366, height: 768 } },
   // The scene is cover-scaled from the bottom centre, so a wide screen puts other parts of it behind the home text.
@@ -29,7 +31,7 @@ const DEVICES = {
   phone: devices['Pixel 7'],
 };
 /** Pages per device: the 1920 run is for the home page's scene and the room (card NP1). */
-const DEVICE_PAGES = { desktop: ['home', 'room'] };
+const DEVICE_PAGES = { desktop: ['home', 'room'], phone: ['home', 'help', 'join', 'room', 'settings', 'games'] };
 
 /** Visible text runs in the viewport: one entry per element with its own text. */
 function collect() {
@@ -174,7 +176,7 @@ const STILL = `*, *::before, *::after { animation-play-state: paused !important;
           'snackBar:howSeen': '1', 'windowGarden:howSeen': '1', 'fiveFrames:howSeen': '1',
         })) localStorage.setItem(k, v);
       }, theme);
-      const page = await ctx.newPage();
+      let page = await ctx.newPage();
       const audit = async (name) => {
         await page.addStyleTag({ content: STILL }).catch(() => {});
         await wait(400);
@@ -238,6 +240,40 @@ const STILL = `*, *::before, *::after { animation-play-state: paused !important;
             });
             await wait(800);
             await audit('room');
+          } else if (name === 'queue' || name === 'people') {
+            if (!(await page.$('.room'))) continue;
+            await page.evaluate((tab) => document.querySelector(`.tab[data-tab="${tab}"]`)?.click(), name);
+            await page.waitForSelector(`.tab[data-tab="${name}"][aria-selected="true"]`, { timeout: 5000 }).catch(() => {});
+            await audit(name);
+            await page.evaluate(() => document.querySelector('.tab[data-tab="chat"]')?.click());
+          } else if (name === 'invite') {
+            if (!(await page.$('.room'))) continue;
+            await page.evaluate(() => document.querySelector('#invite-btn')?.click());
+            await page.waitForSelector('.invite-dialog', { timeout: 5000 }).catch(() => {});
+            await audit('invite');
+            await page.keyboard.press('Escape');
+            await wait(300);
+          } else if (name === 'table') {
+            // A room of its own with the Test Lab (?debug=1), so the lab can open a table.
+            const tablePage = await ctx.newPage();
+            await tablePage.goto(`${SITE}/r/${room}t?debug=1`);
+            await tablePage.waitForSelector('#name-form', { timeout: 15000 });
+            await tablePage.fill('#name', 'Robin');
+            await tablePage.click('#name-form button.primary');
+            await tablePage.waitForSelector('.room', { timeout: 15000 });
+            // The games' lab commands register when the games code loads, after the lab itself: wait for this one.
+            await tablePage.waitForFunction(() => !document.querySelector('.swm-intro') && (window.__swmLab?.list() ?? []).some((c) => c.id === 'games.open.classics'), null, { timeout: 30000 });
+            await tablePage.evaluate(() => window.__swmLab.run('games.open.classics'));
+            await tablePage.evaluate(() => document.querySelector('.debug-fab[aria-expanded="true"]')?.click());
+            await tablePage.waitForSelector('html[data-frame="game"]', { timeout: 10000 }).catch(() => {});
+            const main = page;
+            page = tablePage;
+            try {
+              await audit('table');
+            } finally {
+              page = main;
+              await tablePage.close();
+            }
           } else if (name === 'settings') {
             if (!(await page.$('.room'))) continue;
             await page.evaluate(() => document.querySelector('#settings-open')?.click());

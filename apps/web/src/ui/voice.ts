@@ -1,5 +1,5 @@
 import { CAM_MAX, CAM_RECOMMENDED, VOICE_MAX, VOICE_MAX_P2P, VOICE_RECOMMENDED, personOf, type ClientMessage, type Member, type RtcRequest, type RtcResult, type ServerMessage, type Signal, type VoiceMode } from '@swm/shared/protocol';
-import type { AltVoice, AltVoiceCommand, VoiceDown } from '@swm/shared/shell';
+import type { AltVoice, AltVoiceCommand } from '@swm/shared/shell';
 import { VoiceClient, type Voice } from '@swm/shared/voice';
 import { LevelMeter } from '@swm/shared/level-meter';
 import { SpeechDetector } from '@swm/shared/speech-detector';
@@ -13,10 +13,9 @@ import { avatarNode } from './avatar.ts';
 import { createCamWindow } from './cam-float.ts';
 import { camFrame } from './cam-frame.ts';
 import { flashHint } from './hint.ts';
-import { CAM_KEY, CAM_NAME, applySpeaker, camErrorKey, devicePicks, openCam, openMic, rememberDeviceNames } from './voice-devices.ts';
+import { CAM_KEY, CAM_NAME, applySpeaker, camErrorKey, openCam, openMic, rememberDeviceNames } from './voice-devices.ts';
 import { camStates, markSwitching, switchNote, watchCamVideo } from './cam-watch.ts';
 import { setIcon } from './icons.ts';
-import type { ExtVoice } from './voice-ext.ts';
 import { isPhoneLayout } from '../device.ts';
 import { isTyping } from './typing.ts';
 import { isPttEvent, onPttKeyChange, pttKeyButton, pttLabel, setPttLive } from './ptt-key.ts';
@@ -32,9 +31,8 @@ const RPC_TIMEOUT_MS = 12_000;
  * Sesli sohbet kartı (sağ panelde, davet linkinin altında): "🎙 Sese katıl", katılınca 🎙/🔇 ve "Ayrıl";
  * seste olanların avatarları (konuşanın çevresi parlar). Katılmayan kimseyi duymaz (sürpriz ses yok).
  * Taşıma yolu sunucudan gelir: eşler arası (varsayılan, ücretsiz) ya da Cloudflare Realtime (anahtar varsa).
- * Film sayfasındaki katmanda (kabuk) ses eklentinin görünmeyen sayfasında çalışır (`ExtVoice`): mikrofon izni film
- * sitesinin değil eklentinin adına sorulur, film sayfası değişse de ses kopmaz. Eski eklenti bunu bilmez (`caps`
- * gelmez): o zaman katmanda kart gizli kalır.
+ * Card ALT3: on the film page (the film tab's layer) this card mirrors the room tab's voice (`remote`): the room tab
+ * holds the one connection; the extension's offscreen voice page of the old in-place overlay is gone.
  *
  * Seste olduğum bu sekmeden bağımsız hatırlanır (`voice:<oda>`): sitedeki odadan filme geçince (ya da tersi) izin
  * zaten verilmişse ses kendiliğinden yeniden açılır.
@@ -82,7 +80,7 @@ export interface VoiceRoom {
   frameBusy?: () => boolean;
 }
 
-export function createVoice(root: HTMLElement, send: (message: ClientMessage) => void, myId: () => string | null, roomId: string, isShell: boolean, room: VoiceRoom, Ext: typeof ExtVoice | null = null, remote = false) {
+export function createVoice(root: HTMLElement, send: (message: ClientMessage) => void, myId: () => string | null, roomId: string, isShell: boolean, room: VoiceRoom, remote = false) {
   const card = root.querySelector<HTMLElement>('#voice-card')!;
   const joinButton = root.querySelector<HTMLButtonElement>('#voice-join')!;
   const onBox = root.querySelector<HTMLElement>('#voice-on')!;
@@ -335,7 +333,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   });
   root.querySelector('#voice-devices')!.addEventListener('click', () => {
     setSoundPop(false);
-    void (isShell ? changeShellDevices() : changeDevices());
+    void (isShell ? null : changeDevices());
   });
   /** Card PTT1: the talk window (talk-window.ts), for talking while another tab is in front. */
   const talkWinBtn = root.querySelector<HTMLButtonElement>('#voice-talk-window')!;
@@ -396,7 +394,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   let shownLevel = 0;
   function myLevel(): number {
     if (!client.active || !client.micEnabled) return 0;
-    if (isExt(client)) return client.me;
     const mic = client.microphone ?? null;
     if (mic !== meteredMic) {
       meteredMic = mic;
@@ -438,7 +435,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   /** How many cameras this device has (CAM1), and whether my camera was on at the last draw. */
   let camCount = 0;
   let camWasOn = false;
-    let ext: ExtVoice | null = null;
   // 🐞 Test Lab: each voice connection's state (ids shortened; read only).
   // CAM1: camera accidents on this tab's own side (the 🎬 tab), and every camera picture's state on 📊 Status.
   const camReady = () => (p2p && client === p2p && client.camEnabled ? true : { en: 'my camera is not on (join voice, press 📷)', tr: 'kameram açık değil (sese katıl, 📷\'a bas)' });
@@ -780,7 +776,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
           { en: 'Voice connections', tr: 'Ses bağlantıları' },
           peers.length
             ? { en: peers.map((p) => labText(labPeer(p.id, p.state, p.ice), 'en')).join(', '), tr: peers.map((p) => labText(labPeer(p.id, p.state, p.ice), 'tr')).join(', ') }
-            : ext ? { en: 'on the film page (the extension holds them)', tr: 'film sayfasında (eklentide)' } : { en: 'none', tr: 'yok' },
+            : { en: 'none', tr: 'yok' },
         ],
       ];
       if (camError) rows.push([{ en: 'Camera refused', tr: 'Kamera reddedildi' }, { en: camError, tr: camError }]);
@@ -789,7 +785,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       const pic = (c: { label: string; state: string; ms: number }, l: 'en' | 'tr') => {
         const stuck = c.ms > 1500;
         const mark = c.state === 'playing' && !stuck ? '🟢' : stuck ? '🔴' : '🟡';
-        const gap = stuck ? (l === 'en' ? ` (no new frame for ${(c.ms / 1000).toFixed(1)} s)` : ` (${(c.ms / 1000).toFixed(1)} sn yeni kare yok)`) : '';
+        const gap = stuck ? (l === 'en' ? ` (no new frame for ${(c.ms / 1000).toFixed(1)} s)` : ` (${(c.ms / 1000).toFixed(1).replace('.', ',')} sn yeni kare yok)`) : '';
         return `${mark} ${c.label}: ${c.state}${gap}`;
       };
       rows.push([{ en: 'Camera pictures', tr: 'Kamera görüntüleri' }, cams.length ? { en: cams.map((c) => pic(c, 'en')).join(', '), tr: cams.map((c) => pic(c, 'tr')).join(', ') } : { en: 'none', tr: 'yok' }]);
@@ -813,7 +809,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   }
   /** Sunucu sesi destekliyor mu / eklenti katmanda sesi destekliyor mu (sadece kabukta gerekir). */
   let serverVoice = false;
-  let extVoice = false;
   const failed = (memberId: string) => {
     const who = members.find((m) => m.id === memberId)?.name ?? '';
     flashHint(peopleBox, t('voice.p2pFailed', { name: who }), 7000);
@@ -850,20 +845,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   const remoteCmd = (cmd: AltVoiceCommand) => postToExtension({ type: 'voice-cmd', cmd });
   const makeClient = (): Voice => {
     if (mirrored) return mirrored;
-    if (isShell && Ext) {
-      ext ??= new Ext((msg) => postToExtension({ type: 'voice', msg }), {
-        announce,
-        signal: (to, data) => send({ t: 'signal', to, data }),
-        rpc: (id, request) => void rpc(request).then((result) => ext?.rtcResult(id, result)),
-        failed,
-        blocked,
-        changed: () => render(),
-        onRemoteVideo,
-        picks: devicePicks,
-      });
-      ext.mode = mode;
-      return ext;
-    }
     // The devices chosen in the pre-join check (the default ones if none or gone).
     if (mode === 'sfu') return new VoiceClient({ rpc, announce, onRemote, getMic: () => openMic() });
     p2p = new P2pVoice({
@@ -886,15 +867,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   };
   let client: Voice = makeClient();
   clientReady = true;
-  /** The film page's voice (in the extension), not the page's own. */
-  function isExt(voice: Voice): voice is ExtVoice {
-    return ext !== null && voice === ext;
-  }
-  /**
-   * Join with the microphone on or off. ExtVoice (film page) takes `(quiet, mic)`: `quiet` = no permission tab (silent
-   * rejoins). Calling it as `join(mic)` turned a muted microphone back on after a reconnect on the film page.
-   */
-  const joinVoice = (mic: boolean, quiet = false) => (isExt(client) ? client.join(quiet, mic) : client.join(mic));
+  /** Join with the microphone on or off (`_quiet`: a silent rejoin, which never asks for anything here either). */
+  const joinVoice = (mic: boolean, _quiet = false) => client.join(mic);
   const wantKey = `voice:${roomId}`;
   const remember = (on: boolean) => save(wantKey, on ? '1' : '0');
   const micKey = `voiceMic:${roomId}`;
@@ -1232,8 +1206,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   }
   function applyVolumes(): void {
     for (const [memberId, audio] of audios) setVolume(audio, memberId);
-    // On the film page the voices play in the extension.
-    if (isExt(client)) client.volumes(Object.fromEntries(members.filter((m) => m.voice).map((m) => [m.id, volumeOf(m.id)])));
   }
   function setSound(member: Member, next: PersonSound): void {
     const key = personOf(member);
@@ -1323,7 +1295,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       if (client.active) items.push(button(`🚪 ${t('voice.leaveVoice')}`, () => leaveButton.click()));
       else if (!joinButton.hidden) items.push(button(`🎙 ${t('voice.join')}`, () => joinButton.click()));
       // On the film page too since 0.9.91.14: the extension lists the devices (it has the permission).
-      items.push(button(`🎛 ${t('voice.devices')}`, () => void (isShell ? changeShellDevices() : changeDevices())));
+      items.push(button(`🎛 ${t('voice.devices')}`, () => void (isShell ? null : changeDevices())));
       items.push(button(`👤 ${t('voice.editMe')}`, () => document.querySelector<HTMLElement>('.topbar-right .profile-btn')?.click()));
     }
     if (!isMe && !member.tv && room.messagePrivately) items.push(button(`🔒 ${t('chat.private')}`, () => room.messagePrivately!(member)));
@@ -1346,17 +1318,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     menu.style.left = `${Math.round(left)}px`;
     menu.style.top = `${Math.round(top)}px`;
     dispatchEvent(new Event('swm-layout'));
-  }
-
-  /** "🎛" on the film page: the extension's device list, choices by name; the extension switches them at once. */
-  async function changeShellDevices(): Promise<void> {
-    if (!isExt(client)) return;
-    const list = await client.devices();
-    if (!list) return flashHint(peopleBox, t('voiceCheck.shellOld'), 6000);
-    const check = await checkWindow().catch(() => null);
-    if (!check) return flashHint(peopleBox, t('voice.failed'), 6000);
-    const picks = await check.shellDeviceCheck(list);
-    if (picks) client.pick(picks);
   }
 
   /** How many cameras this device has (CAM1: "🔄 Switch camera" only with two or more); refreshed when mine opens. */
@@ -1611,7 +1572,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   /** Dinlediklerimin seviyesi: WebRTC'nin ölçüsü ile sesin kendisinden ölçülenin büyüğü (eklentide ölçüm orada). */
   function allLevels(): Map<string, number> {
     const out = new Map(client.levels());
-    if (isExt(client)) return out;
     for (const [memberId, level] of meter.levels()) if (memberId !== 'me') out.set(memberId, Math.max(out.get(memberId) ?? 0, level));
     return out;
   }
@@ -1623,15 +1583,9 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     // Another tab of mine (e.g. the film tab while this room tab was opened from the popup) is already in voice:
     // don't join a second time (I would hear myself and appear twice). The "Join voice" button still works.
     if (myOtherTabInVoice()) return;
-    if (isExt(client)) {
-      // Eklenti katılmak için üye kimliğimi ve odadakileri bilmeli.
-      client.sync(members, myId());
-      await client.join(true, micWanted()).catch(() => {});
-    } else {
-      const state = await navigator.permissions?.query({ name: 'microphone' as PermissionName }).then((s) => s.state, () => 'prompt');
-      if (state !== 'granted') return;
-      await client.join(micWanted()).catch(() => {});
-    }
+    const state = await navigator.permissions?.query({ name: 'microphone' as PermissionName }).then((s) => s.state, () => 'prompt');
+    if (state !== 'granted') return;
+    await client.join(micWanted()).catch(() => {});
     client.sync(members, myId());
     await reopenCam();
     render();
@@ -1639,12 +1593,10 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   /** CAM5 bug d: my camera was on when I left the other page: on again here, if the browser allows it without asking. */
   async function reopenCam(): Promise<void> {
     if (!client.active || client.camEnabled || !client.setCam || load(camKey) !== '1') return;
-    if (!isExt(client)) {
-      const state = await navigator.permissions?.query({ name: 'camera' as PermissionName }).then((s) => s.state, () => 'prompt');
-      if (state !== 'granted') return;
-    }
+    const state = await navigator.permissions?.query({ name: 'camera' as PermissionName }).then((s) => s.state, () => 'prompt');
+    if (state !== 'granted') return;
     if (members.filter((m) => m.voice?.cam).length >= CAM_MAX) return;
-    await (isExt(client) ? client.reopenCam() : client.setCam(true)).then(camOpened, () => {});
+    await client.setCam(true).then(camOpened, () => {});
   }
 
   /** Is this member another connection of mine (same name and avatar)? */
@@ -1754,7 +1706,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   return {
     /** Settings → Sound & camera (card SIMP1): the same "🎛 Choose microphone and camera" window as on myself. */
     devices(): void {
-      void (isShell ? changeShellDevices() : changeDevices());
+      void (isShell ? null : changeDevices());
     },
     /** Sunucu sesli sohbeti destekliyor mu (yeni bağlantıda). Yeniden bağlanınca ses de yeniden kurulur. */
     welcome(voice: boolean, nextMode: VoiceMode = 'p2p'): void {
@@ -1764,17 +1716,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         return render();
       }
       serverVoice = voice;
-      available = serverVoice && (!isShell || extVoice);
-      if (isExt(client)) {
-        // Ses eklentide sürüyor: yeni üye kimliğiyle bağlantılar baştan kurulur (mikrofon kalır).
-        mode = nextMode;
-        client.mode = mode;
-        client.reconnected();
-        render();
-        // After this welcome's member list is in (room.ts sets it right after us): rejoin checks my other tabs.
-        setTimeout(() => void rejoin(), 0);
-        return;
-      }
+      available = serverVoice;
       const wasActive = client.active;
       // 0.9.91.16: the server gave me my member id back, so the direct connections to the others are still up.
       // Keep them (microphone and camera stay as they are) and only tell the server again that I'm in voice.
@@ -1806,27 +1748,13 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       else setTimeout(() => void rejoin(), 0);
       render();
     },
-    /** Kabuk: eklenti sesi destekliyor (shell.html söyler). */
-    caps(voice: boolean, cam: boolean): void {
-      if (mirrored) return;
-      extVoice = voice;
-      if (cam) ext?.enableCam();
-      available = serverVoice && (!isShell || extVoice);
-      render();
-      void rejoin();
-    },
-    /** Eklentinin ses sayfasından gelen (kabukta). */
-    extMessage(msg: VoiceDown): void {
-      ext?.receive(msg);
-    },
     /** Biri konuşuyor mu (film sesini kısmak için). */
     speaking(): boolean {
       return client.active && speech.anyone(Date.now());
     },
     /** Eşler arası seste bir üyeden gelen bağlantı mesajı. */
     signal(from: string, data: Signal): void {
-      if (isExt(client)) client.signal(from, data);
-      else void p2p?.receive(from, data).catch(() => {});
+      void p2p?.receive(from, data).catch(() => {});
     },
     members(next: Member[]): void {
       members = next;
@@ -1853,9 +1781,9 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       void client.setCam?.(false).finally(() => render());
       flashHint(camButton, t('voice.camFullHint', { n: CAM_MAX, max: CAM_MAX }), 7000);
     },
-    /** Sayfadan çıkarken mikrofonu bırak. Kabukta ses eklentide sürer (film sayfası değişse de kopmaz). */
+    /** Sayfadan çıkarken mikrofonu bırak. */
     leave(): void {
-      if (!isExt(client)) client.leave();
+      client.leave();
     },
     /** Odadan çıkarıldım: ses her yerde (eklentide de) biter, kendiliğinden yeniden açılmaz. */
     end(): void {

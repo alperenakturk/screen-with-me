@@ -98,6 +98,17 @@ const history = async (page) => JSON.parse(await lab(page, 'chat.history'));
     await page.waitForFunction(() => document.querySelectorAll('#chat-list .chat-system').length >= 10, null, { timeout: 10000 }).catch(() => {});
     h = await history(page);
     check(h.loaded === before && h.system >= 10, `${label}: room activity does not push chat out`, JSON.stringify(h));
+    // QA26 (27 Nov sweep): the "Show / Hide activity" pill floats over the chat's corner; the list's scroll area starts
+    // below it, so a scrolled message never runs under the pill (it covered a phone's message text).
+    if (await page.isVisible('#ph-tab-room')) await page.click('#ph-tab-room');
+    await sleep(300);
+    const under = await page.evaluate(() => {
+      const pill = document.getElementById('chat-events');
+      const list = document.getElementById('chat-list');
+      if (!pill || pill.hidden || !list) return null;
+      return { pillBottom: Math.round(pill.getBoundingClientRect().bottom), listTop: Math.round(list.getBoundingClientRect().top), scrolls: list.scrollHeight > list.clientHeight };
+    });
+    check(!!under && under.scrolls && under.listTop >= under.pillBottom, `${label}: the chat scrolls below the "activity" pill, never under it`, JSON.stringify(under));
     const lab2 = await lab(page, 'chat.history');
     check(/"loaded":\d+/.test(lab2) && /"olderPage":null/.test(lab2), `${label}: chat.history reports what is loaded`, lab2);
     await ctx.close();

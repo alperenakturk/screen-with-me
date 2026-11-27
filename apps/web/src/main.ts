@@ -12,6 +12,8 @@ keepFloatingInFullscreen();
 // Film sayfasının üstündeki oda katmanında (kabuk) sitenin bazı parçaları (eklenti linki, ana sayfa
 // logosu, alt bilgi) gizlenir; sınıf en başta konur ki ilk karede görünmesin.
 if (isShell) document.documentElement.classList.add('shell');
+// Card ALT3: the film tab's layer (the side panel without games: the room tab keeps them).
+if (isShell) document.documentElement.classList.add('alt-shell');
 
 // Yeni sürüm yüklenince eski parça dosyaları (oda, oyunlar…) sunucudan silinir. Eski sayfa (açık kalmış sekme,
 // önbellekteki sayfa) bir parçayı bulamazsa oda hiç açılmıyordu: sayfa bir kez kendiliğinden yenilenir (döngü olmasın

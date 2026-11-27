@@ -42,7 +42,7 @@ import { tableHowTo, type HowToPlay } from './how-to-play.ts';
 import { resultCard } from './result.ts';
 import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
-import { GAME_CLOCK_EVERY, GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, keepaliveTicks } from '@swm/shared/keepalive';
+import { GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, TABLE_CLOCK_EVERY, keepaliveTicks } from '@swm/shared/keepalive';
 
 const MARKS: readonly [Mark, Mark] = ['X', 'O'];
 type State = Extract<GameServerMessage, { t: 'state' }>;
@@ -377,7 +377,7 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
   const running = () => !!state?.started && state.game.winner === null;
   shelfButton.addEventListener('click', async () => {
     if (running()) {
-      const yes = await confirmDialog({ icon: '🎲', title: tc('endAsk'), text: tc('endAskText'), yes: tc('endYes'), danger: true });
+      const yes = await confirmDialog({ icon: '🎲', title: tc('endAsk'), text: tc('endAskText'), yes: tc('endYes'), danger: true, destructive: true });
       if (!yes) return;
       endOnPick = true;
     }
@@ -942,7 +942,7 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
   build();
   connect();
   // QUOTA1a: the free keepalive (answered without waking the table), a real ping once a minute.
-  const ping = window.setInterval(keepaliveTicks(GAME_CLOCK_EVERY, sendKeepalive, () => send({ t: 'ping' })), GAME_KEEPALIVE_MS);
+  const ping = window.setInterval(keepaliveTicks(TABLE_CLOCK_EVERY, sendKeepalive, () => send({ t: 'ping' })), GAME_KEEPALIVE_MS);
   const close = () => {
     stopped = true;
     ws?.close();

@@ -8,7 +8,7 @@
 
 import { ROOM_ID_PATTERN } from '@swm/shared/protocol';
 import { ALT_VOICE_COMMANDS, EXT_COMPAT, EXT_SOURCE, SITE_SOURCE, type ExtToSite, type SiteToExt, type StoreEntries } from '@swm/shared/shell';
-import { ALT, SITE_URL } from './config.ts';
+import { SITE_URL } from './config.ts';
 import { SHELL_PORT_NAME, type ShellPortMessage, type ShellPortReply } from './messages.ts';
 import { fromStore, mergeStore, readStore } from './store.ts';
 
@@ -22,9 +22,9 @@ let frame: HTMLIFrameElement | null = null;
 function openSite(roomId: string): void {
   if (frame || !ROOM_ID_PATTERN.test(roomId)) return;
   frame = document.createElement('iframe');
-  // Card ALT2: in the Alt builds the room also stays in its own tab: `alt=1` tells the site (voice is that tab's,
-  // "🏠 Show room" instead of "Back to the room").
-  frame.src = `${SITE_URL}/r/${roomId}?shell=1${ALT ? '&alt=1' : ''}`;
+  // Cards ALT2 / ALT3: the room also stays in its own tab: `alt=1` tells the site (voice is that tab's, "🏠 Show room"
+  // instead of "Back to the room", the side panel without games).
+  frame.src = `${SITE_URL}/r/${roomId}?shell=1&alt=1`;
   frame.allow = 'autoplay; clipboard-write';
   frame.title = 'Seatlit';
   document.body.append(frame);
@@ -115,17 +115,14 @@ addEventListener('message', (event: MessageEvent) => {
     case 'open-ok':
       toBackground({ type: 'open-ok' });
       break;
-    case 'voice':
-      if (data.msg && typeof data.msg === 'object' && typeof (data.msg as { op?: unknown }).op === 'string') toBackground({ type: 'voice', msg: data.msg });
-      break;
     case 'reopen':
       if (typeof data.url === 'string') toBackground({ type: 'reopen', url: data.url });
       break;
     case 'room-show':
-      if (ALT) toBackground({ type: 'room-show' });
+      toBackground({ type: 'room-show' });
       break;
     case 'voice-cmd':
-      if (ALT && ALT_VOICE_COMMANDS.includes(data.cmd)) toBackground({ type: 'voice-cmd', cmd: data.cmd });
+      if (ALT_VOICE_COMMANDS.includes(data.cmd)) toBackground({ type: 'voice-cmd', cmd: data.cmd });
       break;
   }
 });

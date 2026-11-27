@@ -1,0 +1,1 @@
+- Game tables of Classics and Sea Battle let the server rest more between moves, so more games fit into a day on the free plan.

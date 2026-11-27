@@ -1,0 +1,1 @@
+- Session recap on a phone held sideways: the tiny scene buttons give way to a clear "2 / 2" count.

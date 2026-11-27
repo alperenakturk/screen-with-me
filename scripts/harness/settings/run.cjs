@@ -168,6 +168,12 @@ const SIZES = [
       check(moved.roomName.length > 0 && moved.roomName === moved.heading && /1/.test(moved.count), `${where}: Room shows the room's name and "1 person"`, moved);
       // QA4 (QA-11): the name box's example is a fixed one, never the room's own name shown right above it.
       check(!!moved.placeholder && !moved.placeholder.includes(moved.roomName), `${where}: the name box's example is not the room's own name`, moved);
+      // QA26 (27 Nov sweep): the room's "one-time / saved" line is a helper line, muted like the others (it was full white).
+      const tone = await page.evaluate(() => {
+        const status = document.getElementById('save-status');
+        return { status: status && getComputedStyle(status).color, text: getComputedStyle(document.body).color };
+      });
+      check(!!tone.status && tone.status !== tone.text, `${where}: Room's one-time / saved line is muted, not the full text colour`, tone);
       check(moved.move, `${where}: Me has "Move to another device"`);
       check(moved.version === top.version && /^v\d/.test(moved.version), `${where}: About shows the site's version`, moved.version);
       check(moved.privacy === `/privacy.html?lang=${lang}` && moved.terms === `/terms.html?lang=${lang}`, `${where}: About links privacy and terms in the page language`, moved);

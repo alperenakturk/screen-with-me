@@ -6,7 +6,7 @@
 //   node scripts/harness/embed/prev-extension.mjs <out-dir> [site-origin] [ref]
 //   → <out-dir>/prev (previous release) and <out-dir>/now (this checkout); prints the previous tag.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const OUT = resolve(process.argv[2] ?? 'prev-ext');
@@ -47,11 +47,24 @@ rmSync(tree, { recursive: true, force: true });
 try {
   git('worktree', 'prune');
   git('worktree', 'add', '--force', '--detach', tree, ref);
-  // The old tree uses this checkout's packages (esbuild); its own shared sources come from the tag.
-  for (const dir of ['', 'apps/extension']) {
-    const link = join(tree, dir, 'node_modules');
-    if (!existsSync(link) && existsSync(join(ROOT, dir, 'node_modules'))) symlinkSync(join(ROOT, dir, 'node_modules'), link);
+  // The old tree uses this checkout's packages (esbuild); its own shared sources come from the tag. Card ALT3: the
+  // workspace links (`node_modules/@swm/*`) must point into the old tree: linking the whole node_modules made the old
+  // build use this checkout's `@swm/shared` (its EXT_COMPAT and messages), so it looked newer than it is.
+  const nm = join(tree, 'node_modules');
+  if (!existsSync(nm)) {
+    mkdirSync(nm);
+    for (const name of readdirSync(join(ROOT, 'node_modules'))) {
+      if (name === '@swm') continue;
+      symlinkSync(join(ROOT, 'node_modules', name), join(nm, name));
+    }
+    mkdirSync(join(nm, '@swm'));
+    for (const name of readdirSync(join(ROOT, 'node_modules/@swm'))) {
+      const target = readlinkSync(join(ROOT, 'node_modules/@swm', name));
+      symlinkSync(target, join(nm, '@swm', name));
+    }
   }
+  const extNm = join(tree, 'apps/extension/node_modules');
+  if (!existsSync(extNm) && existsSync(join(ROOT, 'apps/extension/node_modules'))) symlinkSync(join(ROOT, 'apps/extension/node_modules'), extNm);
   build(tree, join(OUT, 'prev'));
 } finally {
   try {

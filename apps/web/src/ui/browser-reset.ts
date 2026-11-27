@@ -31,7 +31,7 @@ export type ResetResult = { keys: number; extension: 'none' | 'cleared' | 'no-an
 /** Asks first; on yes clears and reloads. */
 export async function askAndReset(button: HTMLButtonElement): Promise<void> {
   const tx = TEXT[lang() === 'tr' ? 'tr' : 'en'];
-  if (!(await confirmDialog({ icon: '🧹', title: tx.title, text: tx.text, yes: tx.yes, danger: true }))) return;
+  if (!(await confirmDialog({ icon: '🧹', title: tx.title, text: tx.text, yes: tx.yes, danger: true, destructive: true }))) return;
   button.disabled = true;
   await resetBrowserData();
   location.reload();

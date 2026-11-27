@@ -87,6 +87,35 @@ const inRoom = (page) => page.evaluate(() => !!document.querySelector('.room') &
       await tapRefresh(page, loads);
       await ctx.close();
     }
+    // 4. QA26 (27 Nov sweep): a connection that worked and then drops says "Connection lost", not "this network may be
+    // blocking the room … set your DNS to 1.1.1.1" (that advice is for a page that never connected).
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+      await ctx.addInitScript(() => {
+        localStorage.setItem('tipsSeen', '1');
+        localStorage.setItem('opt:autoInvite', '0');
+        localStorage.setItem('lang', 'en');
+      });
+      const page = await ctx.newPage();
+      await page.goto(`${SITE}/r/lost${Math.random().toString(36).slice(2, 7)}?debug=harness-lab-code`);
+      await page.fill('#name', 'Alex');
+      await page.click('#name-form button.primary');
+      await page.waitForSelector('.room-title-dot[data-status="open"]', { state: 'attached', timeout: 20000 });
+      await page.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      // The browser goes offline (new connections fail) and the Test Lab drops the open one.
+      await ctx.setOffline(true);
+      await page.evaluate(() => window.__swmLab.run('net.drop', '1'));
+      await page.waitForSelector('.net-hint:not([hidden])', { timeout: 15000 }).catch(() => {});
+      const hint = await page.evaluate(() => {
+        const n = document.querySelector('.net-hint');
+        return n && !n.hidden ? n.textContent : null;
+      });
+      check(!!hint && /Connection lost/.test(hint) && !/1\.1\.1\.1|blocking/.test(hint), 'a working connection that drops: the card says "Connection lost", no network / DNS advice', hint);
+      await ctx.setOffline(false);
+      await page.waitForSelector('.net-hint', { state: 'hidden', timeout: 30000 }).catch(() => {});
+      check(await page.evaluate(() => document.querySelector('.net-hint')?.hidden === true), 'back online: the card goes away by itself');
+      await ctx.close();
+    }
   } finally {
     await browser.close();
   }

@@ -1460,6 +1460,7 @@ export function createGameStage(opts: StageOptions) {
       yes: t('hub.switchYes'),
       no: t('hub.switchNo'),
       danger: true,
+      destructive: true,
     });
     if (!sure) return 'kept';
     // The table may have gone while the dialog was open: then the new one simply opens.
@@ -1710,6 +1711,8 @@ export function createGameStage(opts: StageOptions) {
       text: t(kind === 'end' ? 'hub.closeAskText' : 'hub.leaveAskText'),
       yes: t(kind === 'end' ? 'hub.close' : 'hub.leave'),
       danger: true,
+      // QA26: closing a table ends the game for everyone (red); leaving it is not (accent).
+      destructive: kind === 'end',
     });
   }
   async function endTable(id: string): Promise<void> {

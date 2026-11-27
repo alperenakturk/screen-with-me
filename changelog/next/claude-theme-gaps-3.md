@@ -1,0 +1,1 @@
+- Illustrated themes: inside a room the scene turns into a soft glow behind the cards instead of showing cut-off pieces between them.

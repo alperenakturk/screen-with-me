@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ServerClock } from './clock.ts';
+import { SAMPLE_MAX_AGE_MS, ServerClock } from './clock.ts';
 
 describe('ServerClock', () => {
   it('estimates the server offset from the lowest-latency sample', () => {
@@ -17,5 +17,19 @@ describe('ServerClock', () => {
     expect(clock.synced).toBe(true);
     expect(clock.rtt).toBe(40);
     expect(clock.now()).toBe(7040);
+  });
+
+  it('drops samples older than SAMPLE_MAX_AGE_MS, so a clock that jumped is not judged by an old sample (LOAD1)', () => {
+    let local = 1000;
+    const clock = new ServerClock(() => local);
+    // A fast old sample: the server is 5 s ahead.
+    local = 1010;
+    clock.addSample(1000, 6005);
+    expect(clock.now()).toBe(6010);
+    // Later the local clock jumped 2 s forward; a slower new sample says the server is now only 3 s ahead.
+    local = 1000 + SAMPLE_MAX_AGE_MS + 60_000;
+    clock.addSample(local - 100, local - 100 + 3000 + 50);
+    expect(clock.rtt).toBe(100);
+    expect(clock.now()).toBe(local + 3000);
   });
 });

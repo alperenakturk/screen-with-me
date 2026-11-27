@@ -17,12 +17,6 @@ import { EXT_SOURCE, SITE_SOURCE, type ExtKind, type ExtToSite, type SiteToExt, 
  */
 const parentOrigin = location.ancestorOrigins?.[0] ?? '';
 export const isShell = window.parent !== window && new URLSearchParams(location.search).has('shell') && parentOrigin.startsWith('chrome-extension://');
-/**
- * Card ALT2: the overlay in the film's own window / tab of the Alt 1 / Alt 2 extensions (`alt=1`): the room also stays
- * open in its own tab, which owns my voice; here "🏠 Show room" brings that tab up instead of "Back to the room".
- */
-export const isAltShell = isShell && new URLSearchParams(location.search).get('alt') === '1';
-
 /** Eklenti kurulu mu (ana sitede site-bridge sayfa açılırken yazar; kabukta zaten eklentinin içindeyiz)? */
 export function hasExtension(): boolean {
   return isShell || document.documentElement.dataset.swmExtension !== undefined;
@@ -34,15 +28,16 @@ export function extensionSupportsShell(): boolean {
 }
 
 /**
- * Card ALT1: which extension the site bridge belongs to: 'window' / 'tab' = the experimental Alt 1 / Alt 2 builds
+ * Cards ALT1 / ALT3: which extension the site bridge belongs to: 'tab' = the tab model (the one build since ALT3; an
+ * old Alt 1 install says 'window' and is treated the same)
  * (the film opens in a separate window / tab, the room stays here); anything else (or none said) = the overlay.
  */
 export function extKind(): ExtKind {
   const kind = document.documentElement.dataset.swmKind;
-  return !isShell && (kind === 'window' || kind === 'tab') ? kind : 'overlay';
+  return !isShell && (kind === 'window' || kind === 'tab') ? 'tab' : 'overlay';
 }
 
-export function postToExtension(message: SiteToExt | { type: 'go'; roomId: string; url: string; name?: string }): void {
+export function postToExtension(message: SiteToExt | { type: 'go'; roomId: string; url: string }): void {
   const data = { source: SITE_SOURCE, ...message };
   if (isShell) window.parent.postMessage(data, parentOrigin);
   else window.postMessage(data, location.origin);

@@ -39,11 +39,6 @@
       .download { display: inline-flex; align-items: center; gap: 10px; background: #6d4cf5; color: white; text-decoration: none;
         font-weight: 700; font-size: 18px; padding: 14px 26px; border-radius: 12px; }
       .download:hover { background: #5b3ce0; }
-      .alt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-      .alt-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-      .alt-card h3 { margin: 0 0 6px; font-size: 16px; }
-      .alt-card ol { margin: 10px 0 0; padding-left: 20px; }
-      .alt-download { font-size: 15px; padding: 10px 16px; }
       .version { color: var(--muted); font-size: 13px; margin-left: 12px; white-space: nowrap; }
       /* QA2-A #11: on a touch device (phone, tablet) extensions can't be installed: a plain note leads, the download
          becomes a quiet secondary button (it stays, for someone who sends it on to their computer). */
@@ -162,8 +157,8 @@
           <div class="features">
             <div class="feature"><div class="big">🎬</div><h3>Any website</h3><p>Finds the video on the page by itself, even when the player is tucked inside another part of the page. Wrong one? Pick the right one with 🎯.</p></div>
             <div class="feature"><div class="big">⏯️</div><h3>Tight sync</h3><p>Play, pause, seek, speed: when one person does it, it happens for everyone. Anyone who falls behind catches up.</p></div>
-            <div class="feature"><div class="big">🍿</div><h3>The room over the film</h3><p>Chat, emojis, voice chat and controls around the video, just like on the site. In fullscreen too.</p></div>
-            <div class="feature"><div class="big">🔒</div><h3>Private & steady</h3><p>Only works in the tab you joined a room with. Other speed extensions can't knock the room out of sync.</p></div>
+            <div class="feature"><div class="big">🍿</div><h3>The room over the film</h3><p>The film opens in its own tab, with chat, emojis, voice and controls around it. Your room stays in its tab: voice, cameras and games keep going.</p></div>
+            <div class="feature"><div class="big">🔒</div><h3>Private & steady</h3><p>Only works in the film tab your room opened. Other speed extensions can't knock the room out of sync.</p></div>
           </div>
           <p class="note" id="why-all-sites"><b>Why does Chrome say it can "read and change all your data on all websites"?</b> A film can be on any site, so the extension has to be able to find the video there.<br />It does nothing while you are not in a room; in a room it only follows the film's play, pause, position and speed in the tab you opened from the room. <a href="/help.html?lang=en#permissions">What it can and cannot see →</a></p>
         </section>
@@ -237,38 +232,11 @@
           <p class="sub">Your friends need the extension too (not for YouTube: that plays right on the site).</p>
           <div class="use">
             <div class="feature"><div class="big">🏠</div><h3>1. Create a room on the site</h3><p>Create a room on Seatlit (or join with a friend's link).</p></div>
-            <div class="feature"><div class="big">🔗</div><h3>2. Paste the video page</h3><p>Paste the link of the page with the video and press "Play now". The tab goes to that page.</p></div>
-            <div class="feature"><div class="big">🍿</div><h3>3. Watch together</h3><p>The room (chat, emojis, controls) opens around the video right away, just like on the site. Friends join by pressing "Go to the film".</p></div>
+            <div class="feature"><div class="big">🔗</div><h3>2. Paste the video page</h3><p>Paste the link of the page with the video and press "Play now". Seatlit asks, then opens the film in a new tab; your room stays where it is.</p></div>
+            <div class="feature"><div class="big">🍿</div><h3>3. Watch together</h3><p>On the film page, press play on the site's player; if the wrong video was found, pick yours with 🎯. Friends join with "Go to the film", and "🏠 Show room" takes you back to the room.</p></div>
           </div>
           <div class="note">
             <b>Tip:</b> some pages are full of ads. If pop-ups or ads interrupt watching, you can install a free ad blocker such as <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank" rel="noopener">uBlock Origin Lite</a>. It is a separate extension, not part of Seatlit.
-          </div>
-        </section>
-
-        <section id="alternatives">
-          <h2>Try the new ways (experimental)</h2>
-          <p>Two test versions of the extension. In both, the room stays in its own tab (voice, cameras, chat and games are never interrupted) and the film opens beside it, on its own site, as it is. They are experiments, not the normal extension: <b>turn off the other Seatlit extensions</b> on <code>chrome://extensions</code> while you test one.</p>
-          <div class="alt-grid">
-            <div class="alt-card">
-              <h3>Alternative extension 1 — film in a separate window</h3>
-              <p>"Go to the film" opens the film in a new window next to the room's window; the two share the screen. Over the film, the same room layer as the normal extension (chat, reactions, voice — the same voice as in the room), with "Show room" instead of "Back to the room".</p>
-              <a class="download alt-download" href="/seatlit-alt-window.zip" download>⬇ Alternative extension 1</a>
-              <ol>
-                <li>Unzip the downloaded file.</li>
-                <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
-                <li>Press <b>Load unpacked</b> and choose the unzipped folder.</li>
-              </ol>
-            </div>
-            <div class="alt-card">
-              <h3>Alternative extension 2 — film in a separate tab</h3>
-              <p>"Go to the film" opens the film in a new tab next to the room's tab; the film page has the same room layer as the normal extension, and its "Show room" takes you back to the room.</p>
-              <a class="download alt-download" href="/seatlit-alt-tab.zip" download>⬇ Alternative extension 2</a>
-              <ol>
-                <li>Unzip the downloaded file.</li>
-                <li>Open <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
-                <li>Press <b>Load unpacked</b> and choose the unzipped folder.</li>
-              </ol>
-            </div>
           </div>
         </section>
 
@@ -279,7 +247,7 @@
           <details><summary>Does it work with subscription streaming services?</summary><p>No, services with encrypted (DRM) video aren't supported.</p></details>
           <details><summary>Firefox or Safari?</summary><p>The extension works only in Chromium-based browsers for now (Chrome, Edge, Brave, Opera, Vivaldi). The website itself opens in Firefox and Safari too: rooms with YouTube or video files, chat, games and voice work without the extension (a film page on another site needs the extension on a computer).</p></details>
           <details><summary>Voice or camera doesn't connect</summary><p>Some privacy settings block direct connections between browsers, and voice, cameras and screen sharing need them. Brave / Vivaldi: Settings → Privacy → "WebRTC IP handling policy" → <b>Default</b>. uBlock Origin: turn off "Prevent WebRTC from leaking local IP addresses". Opera: turn off the built-in VPN while you're in voice. The room tells you when this is the reason.</p></details>
-          <details><summary>What data does it use?</summary><p>Only in the tab you joined a room with: the state of the video on the page (playing or not, at which second). It doesn't collect browsing history. Details: <a href="/privacy.html?lang=en">privacy policy</a>.</p></details>
+          <details><summary>What data does it use?</summary><p>Only in the film tab your room opened: the state of the video on the page (playing or not, at which second). It doesn't collect browsing history. Details: <a href="/privacy.html?lang=en">privacy policy</a>.</p></details>
         </section>
       </div>
 
@@ -307,8 +275,8 @@
           <div class="features">
             <div class="feature"><div class="big">🎬</div><h3>Her sitede</h3><p>Sayfadaki videoyu kendisi bulur, oynatıcı sayfanın başka bir bölümüne gömülü olsa bile. Yanlış videoyu mu buldu? 🎯 ile doğrusunu seç.</p></div>
             <div class="feature"><div class="big">⏯️</div><h3>Tam senkron</h3><p>Oynat, durdur, sar, hız: biri yapınca herkeste olur. Geride kalan kendiliğinden yetişir.</p></div>
-            <div class="feature"><div class="big">🍿</div><h3>Film sayfasında oda</h3><p>Sohbet, emojiler, sesli sohbet ve kontroller videonun etrafında, sitedekinin aynısı. Tam ekranda da.</p></div>
-            <div class="feature"><div class="big">🔒</div><h3>Gizli ve sağlam</h3><p>Sadece odaya katıldığın sekmede çalışır. Başka hız eklentileri odanın senkronunu bozamaz.</p></div>
+            <div class="feature"><div class="big">🍿</div><h3>Film sayfasında oda</h3><p>Film kendi sekmesinde açılır; sohbet, emojiler, ses ve kontroller etrafında. Odan kendi sekmesinde kalır: ses, kameralar ve oyunlar kesilmez.</p></div>
+            <div class="feature"><div class="big">🔒</div><h3>Gizli ve sağlam</h3><p>Sadece odanın açtığı film sekmesinde çalışır. Başka hız eklentileri odanın senkronunu bozamaz.</p></div>
           </div>
           <p class="note" id="why-all-sites-tr"><b>Chrome neden "tüm web sitelerindeki tüm verilerinizi okuyabilir ve değiştirebilir" diyor?</b> Film herhangi bir sitede olabilir; eklentinin videoyu orada bulabilmesi gerekir.<br />Bir odada değilken hiçbir şey yapmaz; odadayken sadece odadan açtığın film sekmesinde videonun oynat, durdur, konum ve hızını izler. <a href="/help.html?lang=tr#permissions">Neyi görür, neyi görmez →</a></p>
         </section>
@@ -382,38 +350,11 @@
           <p class="sub">Arkadaşlarında da eklenti olmalı (YouTube için gerekmez, o doğrudan sitede oynar).</p>
           <div class="use">
             <div class="feature"><div class="big">🏠</div><h3>1. Sitede oda kur</h3><p>Seatlit'te oda kur (ya da arkadaşının linkiyle katıl).</p></div>
-            <div class="feature"><div class="big">🔗</div><h3>2. Videonun sayfasını yapıştır</h3><p>Videonun olduğu sayfanın linkini yapıştırıp "Şimdi aç"a bas. Sekme o sayfaya gider.</p></div>
-            <div class="feature"><div class="big">🍿</div><h3>3. Birlikte izle</h3><p>Oda (sohbet, emojiler, kontroller) hemen videonun etrafında açılır, sitedekinin aynısı. Arkadaşların "Filme git"e basıp gelir.</p></div>
+            <div class="feature"><div class="big">🔗</div><h3>2. Videonun sayfasını yapıştır</h3><p>Videonun olduğu sayfanın linkini yapıştırıp "Şimdi aç"a bas. Seatlit sorar, sonra filmi yeni bir sekmede açar; odan olduğu yerde kalır.</p></div>
+            <div class="feature"><div class="big">🍿</div><h3>3. Birlikte izle</h3><p>Film sayfasında sitenin oynatıcısında oynat'a bas; yanlış video bulunduysa 🎯 ile kendininkini seç. Arkadaşların "Filme git" ile gelir, "🏠 Odayı göster" seni odaya döndürür.</p></div>
           </div>
           <div class="note">
             <b>İpucu:</b> bazı sayfalar çok reklamlıdır. Açılır pencereler ya da reklamlar izlemeyi bölerse <a href="https://github.com/uBlockOrigin/uBOL-home" target="_blank" rel="noopener">uBlock Origin Lite</a> gibi ücretsiz bir reklam engelleyici kurabilirsin. Ayrı bir eklentidir, Seatlit'in parçası değildir.
-          </div>
-        </section>
-
-        <section id="alternatives-tr">
-          <h2>Yeni yolları dene (deneme)</h2>
-          <p>Eklentinin iki deneme sürümü. İkisinde de oda kendi sekmesinde kalır (ses, kameralar, sohbet ve oyunlar hiç kesilmez), film de yanında, kendi sitesinde olduğu gibi açılır. Bunlar deneme, normal eklenti değil: birini denerken <code>chrome://extensions</code> sayfasında <b>diğer Seatlit eklentilerini kapat</b>.</p>
-          <div class="alt-grid">
-            <div class="alt-card">
-              <h3>Alternatif eklenti 1 — film ayrı pencerede</h3>
-              <p>"Filme git" filmi odanın penceresinin yanında yeni bir pencerede açar; ikisi ekranı paylaşır. Filmin üstünde normal eklentideki oda katmanının aynısı (sohbet, tepkiler, ses — odadakiyle aynı ses); "Odaya dön" yerine "Odayı göster".</p>
-              <a class="download alt-download" href="/seatlit-alt-window.zip" download>⬇ Alternatif eklenti 1</a>
-              <ol>
-                <li>İndirdiğin dosyayı zipten çıkar.</li>
-                <li><code>chrome://extensions</code> sayfasını aç, sağ üstten <b>Geliştirici modu</b>nu aç.</li>
-                <li><b>Paketlenmemiş öğe yükle</b>'ye bas ve çıkardığın klasörü seç.</li>
-              </ol>
-            </div>
-            <div class="alt-card">
-              <h3>Alternatif eklenti 2 — film ayrı sekmede</h3>
-              <p>"Filme git" filmi odanın sekmesinin yanında yeni bir sekmede açar; film sayfasında normal eklentideki oda katmanının aynısı var; "Odayı göster" seni odaya götürür.</p>
-              <a class="download alt-download" href="/seatlit-alt-tab.zip" download>⬇ Alternatif eklenti 2</a>
-              <ol>
-                <li>İndirdiğin dosyayı zipten çıkar.</li>
-                <li><code>chrome://extensions</code> sayfasını aç, sağ üstten <b>Geliştirici modu</b>nu aç.</li>
-                <li><b>Paketlenmemiş öğe yükle</b>'ye bas ve çıkardığın klasörü seç.</li>
-              </ol>
-            </div>
           </div>
         </section>
 
@@ -424,7 +365,7 @@
           <details><summary>Abonelikli dizi/film servislerinde çalışır mı?</summary><p>Hayır, şifreli (DRM'li) video kullanan servisler desteklenmiyor.</p></details>
           <details><summary>Firefox ya da Safari?</summary><p>Eklenti şimdilik sadece Chromium tabanlı tarayıcılarda çalışıyor (Chrome, Edge, Brave, Opera, Vivaldi). Sitenin kendisi Firefox ve Safari'de de açılır: YouTube ya da video dosyası olan odalar, sohbet, oyunlar ve sesli sohbet eklentisiz çalışır (başka bir sitedeki film sayfası için bilgisayarda eklenti gerekir).</p></details>
           <details><summary>Ses ya da kamera bağlanmıyor</summary><p>Bazı gizlilik ayarları tarayıcılar arasındaki doğrudan bağlantıyı engeller; ses, kamera ve ekran paylaşımı buna ihtiyaç duyar. Brave / Vivaldi: Ayarlar → Gizlilik → "WebRTC IP handling policy" → <b>Varsayılan</b>. uBlock Origin: "WebRTC'nin yerel IP sızdırmasını önle" kapalı olsun. Opera: sesteyken yerleşik VPN'i kapat. Sebep buysa oda sana söyler.</p></details>
-          <details><summary>Hangi bilgileri kullanıyor?</summary><p>Sadece odaya katıldığın sekmede, sayfadaki videonun durumunu (oynuyor mu, kaçıncı saniyede). Gezinti geçmişini toplamaz. Ayrıntılar: <a href="/privacy.html?lang=tr">gizlilik politikası</a>.</p></details>
+          <details><summary>Hangi bilgileri kullanıyor?</summary><p>Sadece odanın açtığı film sekmesinde, sayfadaki videonun durumunu (oynuyor mu, kaçıncı saniyede). Gezinti geçmişini toplamaz. Ayrıntılar: <a href="/privacy.html?lang=tr">gizlilik politikası</a>.</p></details>
         </section>
       </div>
 

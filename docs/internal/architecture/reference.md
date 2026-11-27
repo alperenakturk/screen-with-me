@@ -168,6 +168,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   position = `position + (serverTime − updatedAt) × rate`. Clients estimate server time with `ServerClock` (in the
   extension the background sends `offset` → `OffsetClock`).
 - **Sync engine (`sync-engine.ts`):**
+  **Tab-model review S1:** for `LOCAL_HOLD_MS` (2 s) after a change of mine, `receive` ignores a room state of the same item older than that change (`updatedAt` < my `at`): a late echo of my earlier seek no longer makes the engine think the room is paused and drop the pause I press just after a play. Test: `sync-engine.test.ts` "tab-model review S1".
   - Every command to the player goes through `command()`; expected events are counted. Within the window (1 s) only
     **expected** events are swallowed; every unexpected event comes from the user.
   - `enforce()` only commands what is really different (an unchanged message opens no window).
@@ -670,7 +671,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   row's `.search-main` button plays now (`'load'`, the list closes and the box empties; on a phone the Search tab goes
   back to the Room tab, `phone-room.ts`), and `.search-queue` "＋ Queue" / "＋ Sıraya" queues (`'enqueue'`; `room.ts`
   `addMedia(..., fromList)` keeps the box's words and the list open; the button reads "✓ Added" for 2 s). Arrow keys
-  still move between rows' `.search-main`; Tab reaches the queue button. The list's styles are `ui/search-list.css`, loaded with the tiny `ui/search-list.ts` chunk on the first
+  still move between rows' `.search-main`; Tab reaches the queue button. `resultRow`'s last argument `tail` (the length,
+  "LIVE") sits in `.search-meta-tail`, which never shrinks: a long channel name takes the ellipsis (QA26; `sources`
+  harness checks it). The list's styles are `ui/search-list.css`, loaded with the tiny `ui/search-list.ts` chunk on the first
   search (room CSS budget); context rules (film page, Shorts view, phone tab) stay in `room.css`. Test Lab
   `search.results` (each row's title, play name, queue label and sizes). The Shorts bar's "＋ Add" search
   (`shorts-search.ts`) is a queue-only list and keeps one tap = queue.
@@ -776,6 +779,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   add it to the CSP). `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
   refuses to run in any frame except the extension overlay (`isShell`). `Permissions-Policy` names only features
   Chromium knows (QA4 dropped `bluetooth`, which logged "Unrecognized feature" on every page; `a11y/run.cjs` checks).
+  **`connect-src` on the room page is not an exfiltration barrier (SEC6-2, review 6 R6-2, accepted risk):** since SRC3
+  (HLS / web radio streams from any host) `/r/*` allows `connect-src 'self' https:` (and so `wss:` to any host). The
+  room page holds the host key (`hostKey`), the browser id (`cid`) and the live chat, so an XSS there would have a
+  two-way channel out; the only guard is §7's "never `innerHTML` with user data" + `cleanText`. Other pages keep
+  `'self'`. If HLS / radio ever move to a lazy page of their own (an iframe on a separate path), `/r/*` can go back to
+  `'self'`; later reviews should not count on the room's CSP to stop data leaving.
 - **Shell (room overlay, `packages/shared/src/shell.ts`):** when a `page` opens in the room, the site sends
   `{source:'screenwithme-site', type:'go', roomId, url}` → site-bridge → background `site-go` (records the tab in
   `shells`, `storage.session`) → the tab goes to the film page. The person who opened it goes there directly; others
@@ -835,26 +844,41 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `content.ts` gets the per-session address from `chrome.runtime.getURL`, and the background accepts the shell port
   by path (`isShellPage`: `chrome-extension:` + `/shell.html`), since the dynamic host is not the extension id. On the main site,
   "Şimdi aç" + a film link first asks with a short explanation. Test: `scripts/harness/embed/run.mjs`.
-- **Alternative extensions (card ALT1, experimental, never for the store):** two more builds of `apps/extension`
-  (`node build.mjs --alt window|tab` → `dist-alt-<kind>/` and `apps/web/public/seatlit-alt-<kind>.zip`; `npm run
-  build` makes both). Names "Seatlit Alt 1 — film window" / "Seatlit Alt 2 — film tab", icons with a 1 / 2 badge
-  (`static-alt/<kind>/`), so they install beside the normal one (people turn the others off while testing). The build
-  flag is `__ALT__` (`config.ts` `ALT`, `EXT_KIND`). The site bridge writes `data-swm-kind` (`overlay` / `window` /
-  `tab`; absent = an older extension = overlay; `storage.ts` `extKind()`). In the Alt builds the room never leaves its
-  own tab: "Go to the film" still sends `go` (+ `name`, the room's name), and the background (`altGo`) opens the film
-  in a new window beside the room's window (Alt 1: the room's window takes the left half, the film's the right half;
-  bounds Chrome refuses → normal size) or in a new tab right after the room's tab (Alt 2), marks the room tab
-  `autoDiscardable: false`, and records a `shells` entry for the film tab with `roomTab` and `room`. The room tab's
-  site bridge connects a `swm-bridge` port (our site's top frame only). ALT1 let it take shell.html's place (no
-  overlay, only a small bar on the film page); since card ALT2 the film's window has today's overlay, which drives
-  the film, and the bridge carries only the film window's open / closed state, "show / close" and voice (below). The room's frame shows "The film is playing in its own window / tab" with "🎬 Show the film" /
-  "✕ Close the film" (`film-show` / `film-close`). Closing the film's window / tab → `{type:'film', open:false}` →
-  the room shows the film card with "🎬 Open the film again" (never reopened by itself). While the film's window /
-  tab is open, a new film page in the room sends it there by itself; the room tab's reload finds it again (`hello`
-  → `film` open, same page not reloaded). Test Lab: `ext.kind` (kind, version, film open, playing). Harness:
-  `scripts/harness/embed/alt.mjs [window|tab|both] [site] [ws]` (CI job `e2e`). Downloads: `extension.html`
-  "Try the new ways (experimental)" (EN + TR). The old side panel probe (`tools/panel-probe`, `/probe/`) is gone.
-- **The film window's overlay (card ALT2, Alt 1 / Alt 2 only):** owner: "the same as the current extension, just
+- **The tab model (cards ALT1 / ALT2 / ALT3; the one extension since ALT3, owner 27 Nov 2026):** `node build.mjs`
+  builds it (`dist/`, `apps/web/public/screenwithme-extension.zip`, `npm run store`); the experimental "Alt 1 — film
+  window" build, its zip, `static-alt/` icons and the `--alt` flag are gone, and so is the old in-place overlay (the
+  room's own tab going to the film, "🏠 Back to the room" and its question, the `home` notice, the overlay's
+  offscreen voice and cameras, the `offscreen` permission). `config.ts` `EXT_KIND` = `'tab'`. The site bridge writes
+  `data-swm-kind` (`tab`; absent = an older extension = overlay; an old Alt 1 install's `window` counts as `tab`;
+  `storage.ts` `extKind()`). The film tab opens with `#swm-cover` (`withCover`; content.ts covers the page before
+  its scripts run and removes the mark), so the film site never shows before the layer (tab-model review F1).
+  SEC7-1: a cross-site hop while arriving is followed only before the first commit (`landed === null`, an HTTP
+  redirect); a scripted one after a commit is `strayed` (film-server `/slowhop`). SEC7-2: `content.ts` `guardShell`
+  puts the overlay iframe's fixed styles back at once when the film page changes them (opacity, transform, `hidden`
+  …; values compared as the browser reads them back; at most 20 restores a second). SEC7-4: the room tab's
+  `autoDiscardable` is set back to `true` when its film tab closes; `go` no longer carries the room's name. Review:
+  `docs/internal/research/tab-model-review.md`. `EXT_COMPAT` 2 = the tab model: an older in-place extension gets "Your Seatlit extension
+  is out of date: the film now opens in its own tab. Update it" (link to `extension.html`) in the film card, and
+  "Go to the film" (also the automatic one) waits (`room.ts` `inPlace`). Every shell page is the film tab's layer
+  (`main.ts` adds `alt-shell`; `alt=1` is still sent). The room never leaves its own
+  tab: "Go to the film" asks first (ALT3, below), then sends `go` (+ `name`, the room's name), and the background
+  (`altGo`) opens the film in a new tab right after the room's tab, marks the room tab `autoDiscardable: false`, and
+  records a `shells` entry for the film tab with `roomTab` and `room`. The room tab's site bridge connects a
+  `swm-bridge` port (our site's top frame only). The film's tab has today's overlay, which drives the film, and the
+  bridge carries only the film tab's open / closed state, "show / close" and voice (below). The room's frame shows "The
+  film is playing in its own tab" with "🎬 Show the film" / "✕ Close the film" (`film-show` / `film-close`). Closing
+  the film's tab → `{type:'film', open:false}` → the room shows the film card with "🎬 Open the film again" (never
+  reopened by itself). While the film's tab is open, a new film page in the room sends it there by itself; the room
+  tab's reload finds it again (`hello` → `film` open, same page not reloaded). Test Lab: `ext.kind` (kind, version,
+  film open, playing). Harnesses: `scripts/harness/embed/film-tab.mjs [site] [ws]` (CI job `e2e`, "The film in its own
+  tab"); `mixed.mjs` (CI, the previous release's build beside this one) knows both kinds (`kindOf`: the overlay's tab
+  goes to the film, the tab model's film is a tab of its own, which follows a moved film by itself; a tab-model person
+  is two connections, the room tab and the film layer; an in-place build older than contract 2 must get the update
+  notice and stay in the room). `prev-extension.mjs` builds the previous tag with that tag's own `@swm/*` packages
+  (before ALT3 the whole `node_modules` link made it use this checkout's `@swm/shared`). `cdp.mjs` `useTab(urlPart)`
+  points a harness at the film's tab (`film-help.mjs`, `recap/shell.mjs`); `voice/shell.mjs` (offscreen voice) is gone. `extension.html` (EN + TR) and `docs/internal/web-store.md`
+  describe the tab model; the store screenshots still show the in-place layout.
+- **The film tab's overlay (card ALT2):** owner: "the same as the current extension, just
   opened in another window; the new-tab one the same way". The film's window / tab gets today's overlay exactly as
   the normal extension does it (cover, shell.html + our site `?shell=1`, hole layout, fullscreen guard, rail, chat,
   reactions, people, 👁 / 🎯 picker, "Not the film?"); `shell.port` is that shell.html again and it drives the film.
@@ -876,9 +900,22 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `film-close` / `room-show` and hears `film` open / closed (the overlay plays the film). Closing the film's window /
   tab ends that shell (`film` closed → "Open the film again") and touches neither the room nor voice. Test Lab
   `ext.altLayer` (my voice, what was sent to the overlay, the last voice command from it and whether it worked).
-  Harness `alt.mjs`: the overlay is our room page with `alt=1`, the full layer, "Show room", the same `cid`, voice
+  **Card ALT3:** (1) **ask before opening:** in the room tab "Go to the film" / "Open the film again" (and the automatic
+  go after I added the film) first shows `confirmDialog` "The film opens in a new tab · Your room stays here,
+  with the chat and voice. OK?" [Cancel] [🎬 Open the film] (focus on Open) with "Don't ask again in this room" (saved
+  as `altNoAsk:<room>` = `1`, then it opens at once); Cancel sends nothing. The overlay's own "Go to the film?" question
+  (`goFilmTitle`, "this tab goes to that site") is skipped with the Alt builds (it would ask twice and say the wrong
+  thing). (2) The film page's first steps guide (see "Not the film?" below). (3) **Side panel without games:** the film
+  layer is the overlay's room page with `html.alt-shell` (`main.ts`): it shows the room's side panel as the room does
+  (chat, queue: the `.tab[data-tab='queue']` the plain overlay hides, people; the rail's side-panel button opens and
+  closes it, settings, pins, voice) but hides every way into the games (`#dock-game`, `#game-btn`, `.game-menu-wrap`,
+  `.chat-game-join`, `#shorts-game`, `#ph-games-open`; the room tab keeps them). The link box stays hidden as in the
+  overlay (new films are added in the room tab). Test Lab `ext.firstSteps` (room tab or film layer): `ask` (times asked,
+  last answer), `noAsk`, `guide` (shown, step) and `games` (a games entry is visible).
+  Harness `film-tab.mjs`: the overlay is our room page with `alt=1`, the full layer, "Show room", the same `cid`, voice
   join / mute / deafen / leave mirrored both ways, no offscreen page, the picker, play / pause both ways, closing keeps
-  room + voice.
+  room + voice; ALT3: the question before opening (Cancel opens nothing; "Don't ask again" on the reopen), the side
+  panel with chat / queue / people and no games entry, no page scrolling, first steps 1 → 2 on `/late`.
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
   same `<video>` changes we don't attach until the duration is known (at most 3 s); once it is long (the film) we
@@ -933,6 +970,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   An ad may be in its place." + 🎯 Pick video (`setPeek('pick')`) + 👁 Show page (`setPeek('page')`) + ✕. Any of them
   (or the top bar's 🎯 / 👁) keeps it away for that film (`helpClosedFor`). It replaced the one-time `peekHint` bubble.
   No extension change. Test Lab `ext.filmHelp`; harness `scripts/harness/embed/film-help.mjs`.
+  **First steps (card ALT3, every build):** the card is now a two-step guide with a round step number
+  (`.film-help-step`, `data-step`): step 1 while no video is found (`videoFound` false), from the film's start:
+  "Start the video: press play on the film page's player." + 👁 Show page + ✕ (no 🎯: nothing to pick yet); step 2
+  once a video is found, for `FILM_HELP_MS` from that moment: "Is this your film? If it's an ad or the wrong video, pick
+  it yourself." + 🎯 Pick video + 👁 Show page + ✕ (the old "Not the film?" text and its 10 s wait are gone). ✕ / 🎯 / 👁
+  still close it for that film. Harnesses: `film-help.mjs` (step 2 over the wrong video), `film-tab.mjs` (film-server `/late`:
+  1 → 2). Test Lab `ext.firstSteps` (below) and `ext.filmHelp` (`step`).
 - **Rate lock in the extension:** the engine in the film frame uses `lockRate: true`; the rate only changes from our
   speed menu; changes by other speed extensions are not spread to the room and are reverted (with a stubbornness
   limit). Off on the site.
@@ -949,7 +993,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `role="alertdialog"`; `danger: true` (card GC2a, 23 Nov 2026: owner thrown out of Quiz by mashed keys, Tab had
   reached "Leave table" and the confirm opened on its yes) → opens on Cancel, Enter outside a button answers nothing,
   a held (auto-repeat) Enter / Space presses nothing: used by the games' Leave table / Close table (`stage.ts` `sure`),
-  the hall's switch (`pickTable`) and Classics' end-match ask (`match.ts`), Snack Bar's new cinema and the How-to-play reset (GC2e); card UI6e: also every destructive question in the room: chat "Delete for everyone", remove from the room (`kickDialog`), hand over the host role, clear the room's emoji, stop saving the room, the home page's "stop saving" and Reset this browser's data; harness `danger-confirms` (site job: each opens on Cancel, a held Enter presses nothing, Enter, Enter changes nothing), `knock` checks the kick question opens on Cancel). **Phone back (card UI6c):** in the phone layout the dialog pushes a history entry of its own
+  the hall's switch (`pickTable`) and Classics' end-match ask (`match.ts`), Snack Bar's new cinema and the How-to-play reset (GC2e); card UI6e: also every destructive question in the room: chat "Delete for everyone", remove from the room (`kickDialog`), hand over the host role, clear the room's emoji, stop saving the room, the home page's "stop saving" and Reset this browser's data; harness `danger-confirms` (site job: each opens on Cancel, a held Enter presses nothing, Enter, Enter changes nothing), `knock` checks the kick question opens on Cancel). **`destructive` (QA26):** the yes button becomes `.btn.primary.danger`
+  (`--danger` fill, `--bg` text, ≥ 4.5 : 1 in every theme, hover too, `styles.css`) for every question that removes or
+  ends something for good: kick, chat "Delete for everyone", clear the room's emoji, stop saving the room, the home
+  page's "stop saving", Reset this browser, close a table / switch tables (closes mine), Classics' end match. "Make host",
+  "Leave the table" and the non-danger questions keep the accent. `knock` measures the kick button in all ten themes;
+  `danger-confirms` checks red vs accent per question. **Phone back (card UI6c):** in the phone layout the dialog pushes a history entry of its own
   (`history.state.swmConfirm` = its id) and the back button answers no; a button answer gives the entry back
   (`history.back()`) and resolves after that `popstate` (≤ 400 ms), so code that navigates after a yes never races it;
   `phone-room.ts`'s sheet keeps itself when the state after a `popstate` is still its own (`phSheet`). Harness
@@ -1037,7 +1086,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Networks that cannot connect (0.9.79):** on some mobile networks (the user's phone hotspot) the page loads but the
   room's WebSocket neither opens nor closes (stuck on "Bağlanıyor…"). `RoomConnection` closes a connection that does
   not open in time and retries (`OPEN_TIMEOUT_MS`, 16 s since 0.9.92, `onFailures`); after 2 failed attempts the room shows
-  "📶 Odaya bağlanılamıyor" (`.net-hint`, suggests another network / DNS 1.1.1.1). `/connection` (`diag.ts`, the old `/baglanti` redirects): page
+  "📶 Odaya bağlanılamıyor" (`.net-hint`, suggests another network / DNS 1.1.1.1); once the page has been connected
+  (`everOpen`), the same card says "📶 Connection lost · Reconnecting…" (`netHint.lostTitle` / `lostText`) instead, since
+  a drop is not the network blocking us (QA26; `offline-reload` harness part 4). `/connection` (`diag.ts`, the old `/baglanti` redirects): page
   protocol (h3 = UDP), plain request, WebSocket open, welcome, ping; "Sonucu kopyala" (0.9.92: + a 200 kB answer, a tiny
   WebSocket, the HTTP fallback and a `guess:` line). The HTTP fallback shipped in 0.9.92 (above); an own domain is still
   recommended (workers.dev may be filtered).
@@ -1083,7 +1134,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   answered is still `new` `STUCK_AFTER_MS` (5 s) after it was made: the offerer had dropped it and had none, so only
   the watchdog rebuilt it); (4) a link not `connected` within `CONNECT_TIMEOUT_MS`
   (15 s) is handled like a failed one (`lostPeer`, the usual backoff); (5) after the other side's DTLS goodbye the
-  room's voice list is checked again 1.5 s later (they may already be back in voice). Tests: `voice-p2p.test.ts` (a
+  room's voice list is checked again 1.5 s later (they may already be back in voice); (6) card CI11: the room relays
+  signals within a per-pair budget (`pairSignalLimit` in `apps/server/src/room.ts`, burst 40, refill 6 a second, was 2;
+  per person 120 + 12/s, security L2): a few quick rejoins (an offer + 4-7 candidates each) emptied the old one and the
+  next offer was dropped silently, so the camera waited for the watchdog. Tests: `voice-p2p.test.ts` (a
   fake room that relays only between people in voice; each case fails on the old code), harness `voice-rejoin` (two
   Chromiums, both cameras on, 20 rounds: plain, the CI order with the rail's 📷 refused first, and a flash join → leave
   → join; both pictures move again within 10 s, ~1.2 s here; the old code failed 4 of 20 at "new/new"; `checks` job),
@@ -1127,8 +1181,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - **Free keepalive** (`packages/shared/src/keepalive.ts`, `apps/server/src/keepalive.ts`): pages send the exact text
     `KEEPALIVE` (`{"t":"hb"}`); every object answers it through `ctx.setWebSocketAutoResponse` (`startKeepalive`), so it
     neither wakes nor bills the object and a room where people only watch can hibernate. The room page sends it every
-    10 s (`ROOM_KEEPALIVE_MS`) and a real `{t:'ping', c}` (a `ServerClock` sample) every 6th tick plus the burst after
-    opening; game pages every 15 s (`GAME_KEEPALIVE_MS`) and a real ping every 4th tick (their clock offset). Any answer
+    10 s (`ROOM_KEEPALIVE_MS`) and a real `{t:'ping', c}` (a `ServerClock` sample) every 30th tick (5 min, `ROOM_CLOCK_EVERY`; LOAD1: each one wakes the room for ~10 s of billed duration; `ServerClock` drops samples older than `SAMPLE_MAX_AGE_MS` 12 min) plus the burst after
+    opening; game pages every 15 s (`GAME_KEEPALIVE_MS`) and a real ping every 4th tick (their clock offset; Classics and Sea Battle every 20th, 5 min, `TABLE_CLOCK_EVERY`, LOAD1: an idle table of 2 was awake a third of the time). Any answer
     counts as "heard" for `RoomConnection`'s 15 s silence check; the answer never reaches `onMessage`. Liveness checks read
     `heardAt` = max(`seen`, `getWebSocketAutoResponseTimestamp`): the room's 150 s stale check and the games' `GHOST_MS`
     (`ghost.ts` takes a `heard` function). The HTTP fallback can't be auto-answered: its keepalive reaches the object,
@@ -1143,7 +1197,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `RoomConnection` `FLOOD_FIRST_MS` / `FLOOD_MAX_MS`, no reconnect storm), a game sends `rate` and closes it the same way (`closeAsGone`, the leave runs once).
     `ROOM_IP_CONNECTIONS` 12 connections per IP hash per room (carrier NAT and families; CI's local server is unpaced and
     skips it, no live e2e file holds more than 12 in a room): the 13th gets `room_ip_full` (`error.room_ip_full`, the
-    page stops reconnecting). A socket refused during its upgrade (also `room_full`) is marked `refused` and closed on its
+    page stops reconnecting). LOAD1 join burst: when only the line of connections still saying hello is full (`MAX_UNJOINED` 30, security L5)
+    but the room has places, the answer is `join_busy` (close 4013), not `room_full`; the page says "Lots of people are
+    joining right now, one moment…" and connects again after 2–3 s, up to 5 times (`JOIN_BUSY_TRIES`), then asks for a
+    reload; refused sockets no longer count in that line (e2e `join-burst.mjs`: 45 at once, all get in). A socket refused during its upgrade (also `room_full`) is marked `refused` and closed on its
     first message (a close made during the upgrade never reaches the page and blocks a later one) or by the unjoined sweep.
     Image budgets `UPLOAD_IP_BYTES` 10 MB / `UPLOAD_DAY_BYTES` 150 MB per UTC day and `UPLOAD_WINDOW_BYTES` 3 GB over 30
     days (`upload-budget.ts`; the window bounds what the account's rooms can hold, well under Free's 5 GB; answer `store`).
@@ -1155,11 +1212,20 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `SWM_LAB_SERVER`: requests, WebSocket messages, rows written, awake time per object kind). On 9 Nov 2026, per minute
     for room + table: quiet 65 → 11 requests, 174 → 33 s awake; busy 129 → 83 requests, 118 → 106 s awake (reactions
     every 8 s keep a busy room awake by nature), rows unchanged (13.7).
+    **Load test (LOAD1):** `scripts/load/run.mjs` (local only, refuses any non-localhost address): `costs` = what each
+    action costs (meter read around it in a 4-person room), `scale NxM [s]` = many rooms of the page's own
+    `RoomConnection` with evening traffic (`--quiet`, `--fallback <share>`, `--voice <share>`, `--storm`), printing
+    latency, errors, the meter per minute and per room-hour and the local `workerd` CPU. The meter also counts Worker
+    requests by route (`meterWorker`, in the Worker's `fetch`), rows read (`get` keys, `list` rows) and alarms set.
+    Results and the Free / Paid capacity: `docs/internal/research/load-test.md`.
   - **Test Lab** (🎬 tab): "Send too much at once" (`limits.flood`), "Open 12 more connections to this room"
     (`limits.crowd`), "Chat images run out now" (`limits.ageImages`, local lab server: `{t:'lab', op:'age-images'}`).
     Tests: e2e `quota.mjs` (keepalive answers, flood, the per-address cap against a paced server, image expiry on a lab
     server), `ghost.mjs` (players sending only the keepalive stay online), unit `keepalive.test.ts`,
     `connection.test.ts`, `upload-budget.test.ts`.
+  - **Writes only on change (LOAD1):** `saveWaits` writes the waits snapshot only when it changed (`savedWaits`; every leave and every `ready` used
+    to write it), and a connection that never joined (refused at a full room, a knocker, no hello) sends nobody a member
+    list or the bans when it closes. e2e `quota.mjs` part 8 checks both with the lab meter.
   - **The HTTP fallback (QUOTA2, 0.9.97.95; CF-2):** one address holds at most `FALLBACK_SESSIONS_PER_IP` (12) fallback
     sessions across every room and table. `FallbackGate` (`fallback-gate.ts`, binding `FBGATE`, migration `v13`) is one
     small object per IP hash (no single gate for everyone): the Worker takes a lease on `open` (`takeFallbackLease`,
@@ -1468,7 +1534,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   pages; the Shorts feed button's "on" label uses `--text` (the accent tint was 4.28 : 1); in the Shorts view `#player`
   (the scrolling wheel catcher) gets `tabindex="0"`, `role="region"` and the name "Shorts view" (axe
   `scrollable-region-focusable`), removed outside it; the recap show's `.rc-btn` controls are 44 px on touch
-  (`is-touch` without `has-mouse`; `recap/run.cjs` checks it). Harness `scripts/harness/a11y/run.cjs` (axe
+  (`is-touch` without `has-mouse`; `recap/run.cjs` checks it); on touch with a stage under 760 px the "2 / 2" count
+  stands in for the filmstrip, whose scene buttons got squeezed to ~16 px; on a stage ≤ 400 px wide (a 360 px phone)
+  the "2 / 2" count hides too and "▶ Back to the video" shrinks with an ellipsis so the row fits (QA26,
+  `recap/run.cjs` checks both). Harness `scripts/harness/a11y/run.cjs` (axe
   WCAG 2.1 A + AA, every visible button ≥ 24 × 24 px on each page it opens (QA4: the top bar's TR / EN were 23 px;
   `.lang button` has `min-height: 24px`), + a keyboard tour) runs in CI; locally `npm i --no-save axe-core@4.10.2` once.
 - **Tablets (card T, 0.9.96.10, owner's pick B, `docs/internal/design/tablet.md`):** `device.ts` `isTabletUpright()`
@@ -1593,6 +1662,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   alone" bubble (`isAlone`, `ui/hint.ts` `flashHint`); on the server there is no "everyone ready" wait when fewer than
   2 distinct cids are present.
 - **Voice chat (`packages/shared/src/voice.ts`, `voice-p2p.ts`, site `ui/voice.ts`, plan `docs/internal/ses-goruntu.md`):**
+  **Card ALT3 (27 Nov 2026): the in-place overlay is gone, and with it the film page's own voice and cameras (`offscreen.ts`, `mic.html`, `ui/voice-ext.ts` / `ExtVoice`, `shellDeviceCheck`, the `offscreen` permission, `{type:'voice'}` / `caps` voice): the film tab's layer mirrors the room tab's one voice connection (see "The film tab's overlay"). The film-page parts below are history.** 
   "🎙 Sese katıl" in the Together card; after joining 🎙/🔇, 🎧, 📷, 🔊 and Leave (icons since TG2); the card shows avatars of people in the room
   (those in voice have a green ring, the speaker glows, `getSynchronizationSources`), 🎙/🔇 in the people list. Those
   who didn't join hear nobody. Member field `voice: {mic, track?}` (no version bump); `{t:'voice', on, mic}`. Transport
@@ -2058,7 +2128,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   small boats, `aria-pressed`) instead of the ships-left pips. Lab `sea.theme` (next theme); `seaBattle.state` adds
   `theme`, `shipsDrawn`. Sea harness: five drawn ships in Navy, Pirates redraws and is remembered.
   GFIT1: the root carries `data-fill`; in the video's place the side column is `var(--game-side)` and, in battle, the
-  sea in play takes two thirds of the width (the full height), the other sea one third (swapped while `.following`).
+  sea in play takes two thirds of the width (the full height), the other sea one third (swapped while `.following`). GL1 (owner, 27 Nov 2026): in battle (not watching or following, a box at least 440 px tall) `.sea-seas` is `display: contents`: the sea I aim at takes the full height on the left (its column as wide as the square, both columns centred) and the side column is one vertically centred group: the bar, my sea (`--game-side` wide), Stub's line and the buttons. Nobody watching, its "👁 0" pill hides there. A small sea (≤ 300 px, its own size container) has slimmer marks and face; "My sea" ends with "…" instead of running over them. Backgammon's seat line ("0/15 home · Pips 167") wraps at word breaks in a box at least 440 px tall (was cut with "…").
   **FW2 levels:** `packages/shared/src/games/five-frames.ts` `LEVELS` (`easy` / `medium` default / `hard` / `mixed`),
   `levelWords(words, bands, level)` (bands 1 / 1–2 / 2–3 / all; missing bands = all), `levelAnswer` (each level its own
   salt, Medium 0), `categoryAnswer(…, level, bands)`; the word modules carry `BANDS` (one digit per answer) and
@@ -2091,7 +2161,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the word and every guess live only there; each connection's `view` carries my own words, everyone's marks (`score`),
   `solved` / `out`; the word (`answer`) and all words only once the game is over. Rules and protocol in
   `packages/shared/src/games/duel.ts` (`duelGuess` = the solo game's `guess` checks, `duelOutcome`: the first to solve
-  wins, both used up = draw; `practiceWord`; FW2 `duelPlace`: a solver's place in the finishing order, sent as `place` on their seat so the page never counts solvers); FW2 time and points: the lobby's `settings` carries `time` (`DUEL_TIMES` 0 / 60 / 120 / 180 / 300 s, 180 by default); `start` sets `endsAt`, `scheduleAlarm` includes it and `alarm` (or a guess that comes after it, answered `error` `time`) calls `timeUp` → `duelTimeUp` (every board not done gets `timeUp`, the first solver wins, else a draw); `state.left` is the milliseconds left while a game runs (the page counts it down, `.duel-clock`). `finish` gives `duelPoints` (7 → 1 by the guess it took, `FIRST_BONUS` 3 to the first finder) as each seat's `gained` and adds it to its `points` (the bar shows points; best of three still counts matches). In the video's place the Duel's root carries `data-fill` (GFIT1: laid out at the box itself) and my tickets share the full height (rows ≤ 64 px, cells 26–58 px) and three to six others are one-line strips; the lobby's settings after the word language are selects (two a row under 520 px). Lab `duel.timeup` ends the time at once (lab server only). the word lists moved to `packages/shared/src/games/words/` (the server
+  wins, both used up = draw; `practiceWord`; FW2 `duelPlace`: a solver's place in the finishing order, sent as `place` on their seat so the page never counts solvers); FW2 time and points: the lobby's `settings` carries `time` (`DUEL_TIMES` 0 / 60 / 120 / 180 / 300 s, 180 by default); `start` sets `endsAt`, `scheduleAlarm` includes it and `alarm` (or a guess that comes after it, answered `error` `time`) calls `timeUp` → `duelTimeUp` (every board not done gets `timeUp`, the first solver wins, else a draw); `state.left` is the milliseconds left while a game runs (the page counts it down, `.duel-clock`). `finish` gives `duelPoints` (7 → 1 by the guess it took, `FIRST_BONUS` 3 to the first finder) as each seat's `gained` and adds it to its `points` (the bar shows points; best of three still counts matches). In the video's place the Duel's root carries `data-fill` (GFIT1: laid out at the box itself) and my tickets share the full height (rows ≤ 64 px, cells 26–58 px) and three to six others are one-line strips; GL1 (owner, 27 Nov 2026): in a wide box at least 440 px tall (not an upright tablet's short one) and not watching, `.duel-main` is `display: contents`, my tickets stand alone on the left (their frame hugs the rows, which grow with a big box up to 92 px) and the score line, the others' marks (three to six: strips three a row), the referee, the buttons and the letters are one group in the right column (≤ 620 px), vertically centred; the result card covers that column under the score line; games-sweep `duelOver` (Lab `duel.win`) shoots the end; below the wide layout (a sideways tablet) and on a phone `.duel-main` centres the tickets and marks in its height; the lobby's settings after the word language are selects (two a row under 520 px). Lab `duel.timeup` ends the time at once (lab server only). the word lists moved to `packages/shared/src/games/words/` (the server
   unpacks them with `decodeWords`). Phases `wait` (both press Ready; a seated player picks EN / TR, which resets Ready)
   → `play` → `over` ("Play again" = ready; both = the next game). The table's first game is the day's word (`daily` =
   day number, `answerFor` on the server's UTC day), every next one a practice word (secure random, never the day's).
@@ -2136,7 +2206,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **DG2 layout (21 Nov 2026):** Draw's own styles are `games/draw.css` (its chunk), scoped to `.dg-page` (Draw's page
   only; Quiz shares the `draw-*` classes and keeps room.css / lobby.css). A computer (the video's place and the free
   window): `.draw-left` is a grid `tools | top, bar, canvas`; the canvas sits in `.draw-canvas-cell`, a size container
-  (`dgcanvas`), as the biggest 4 : 3 that fits (`min(100cqw, 100cqh * 4 / 3)`); the drawer's tools are a 104 px column
+  (`dgcanvas`), as the biggest 4 : 3 that fits (`min(100cqw, 100cqh * 4 / 3)`), at the cell's top (GL1: right under the word and time bar, level with the tools; the height left over goes below); the drawer's tools are a 104 px column
   beside it (icons only, 4 × 5 colours of 24 px); a running game carries `data-fill` (GFIT1: laid out at the video's
   place itself) and the side column is `var(--game-side)` (players compact, two columns from five players without
   avatars / badges; the chat takes the rest at 15 px). The lobby and podium drop `data-fill` (a filled card stood small)
@@ -2800,6 +2870,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `scripts/harness/voice/blocked.mjs` (Playwright's Chromium: the full Chrome binary ignores
   `--force-webrtc-ip-handling-policy`; `POLICY=default` is the control run). Browser research: `browser-support.md`.
 - **Video chat (0.9.63, peer-to-peer only, on the site):** 📷 in voice → `P2pVoice.setCam` (320×240, 15 fps,
+  **Card ALT3 (27 Nov 2026): the in-place overlay is gone, and with it the film page's own voice and cameras (`offscreen.ts`, `mic.html`, `ui/voice-ext.ts` / `ExtVoice`, `shellDeviceCheck`, the `offscreen` permission, `{type:'voice'}` / `caps` voice): the film tab's layer mirrors the room tab's one voice connection (see "The film tab's overlay"). The film-page parts below are history.** 
   ≤280 kbit/s; the video channel is always created with the connection, turning the camera on/off only does
   `replaceTrack`, no renegotiation; old versions' audio-only offers have no video). Member `voice.cam` (no version
   bump), `{t:'voice', on, mic, cam}`; no video on the Cloudflare path. Site: tiles (`#voice-cams`, my own preview
@@ -3164,6 +3235,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   router, rooms are real pages); invite links open in the installed app where the OS hands over in-scope links
   (Android WebAPK), otherwise in the browser.
 - **"Back to the room" notice:** in the shell, "🏠 Odaya dön" → `{t:'home'}` → the server sends `{t:'home', by}` to
+  **Removed in card ALT3:** the tab model never leaves the film for the room, so nobody sends `home` any more (the server still relays it; the site ignores it).
   everyone except the sender (once per 30 s per person, `homeLimit`); people on the film get a "join them?" card over
   the video (`askHome`, 20 s; at most once a minute from the same person).
 - **Keyboard:** 1–8 that page's emojis/custom emojis, Enter message, P pin, the push-to-talk key (V unless changed,
@@ -3465,7 +3537,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     counted from the in-memory pages), their messages stay. Client (`ui/chat.ts`): "Show earlier messages" on top and
     scrolling to the top ask for the next page, which is prepended with the reader's place kept; up to 1200 chat lines
     stay loaded and room-activity lines have their own cap of 150 (they used to share one 120-line cap, which pushed
-    chat out in a busy room). Test Lab `chat.history` (loaded, activity lines, older page) and lab-only `chat.fill`
+    chat out in a busy room). The "Show / Hide activity" pill (`#chat-events`) floats in the panel's top-right corner;
+    while it shows, the list's scroll area starts below it (`margin-top`, `room.css`, QA26), so no message scrolls under
+    it. Test Lab `chat.history` (loaded, activity lines, older page) and lab-only `chat.fill`
     (250 numbered messages, `{t:'lab', op:'chat-fill'}`); e2e `chat-history.mjs`; harness `scripts/harness/chat-history`
     (CI `site`).
   - **Delete a chat message for everyone (card MSG1):** `{t:'chat-delete', id}` (optional new types, no protocol
@@ -3589,8 +3663,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Theme tokens
   (THEME1, Design's `docs/internal/design/themes-2.md`):** `--field-border` (inputs, selects, the switch's off edge;
   `--muted` 62 % into `--surface`, ≥ 3:1) and `--hero-scrim` (`--bg` at 88 % on the six scene themes, `none` on plain
-  ones) are worked out in `styles.css` from each theme's own colours; my chat bubble and primary buttons use
-  `--accent-btn` (Gece `#6a4cf2`, white text ≥ 4.5:1). **The home follows the theme (card NP1, owner's 3A):**
+  ones) are worked out in `styles.css` from each theme's own colours, so is `--rail-ink` (card THEME9: the rail's glass,
+  `--bg` 62 % into black; Matinee's warm umber `#2e251d`; the games hall's "What's new" box is `--accent`, not `--warn`;
+  Ocean's home light is aqua); my chat bubble, the chat's ➤ and primary buttons use
+  `--accent-btn` (Gece `#6a4cf2`, white text ≥ 4.5:1); their hover darkens it on Night and Matinee (white ink) and
+  turns to the theme's own `--accent-hover` on the dark-ink themes (THEME9, `docs/internal/design/themes-gaps.md`). **The home follows the theme (card NP1, owner's 3A):**
   `home.css` `html.in-home` sets `--hm-accent` / `--hm-accent-fill` / `--hm-accent-ink` to `--accent` /
   `--accent-btn` / `--on-accent` (slogan, pill, "Create room", the step numbers, the help link, the art's progress bars
   and chat bubble); Night (`gece`, or no theme) keeps the brand gold; its soft text is `--hm-soft` (from `--text` and
@@ -3608,13 +3685,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fullscreen stays black; on a phone only a bottom frame line (the video is edge to edge) and in cinema mode no mat. All
   these rules are scoped `:root[data-theme='matinee']:not(.shell-film)` so they never paint over the film page's hole
   (embed harness with `THEME=matinee`). The empty room's words on the screen get a dark palette of their own
-  (`.player-wrap > .empty`; the dimmed `.alone` sync test at 70 % there, AA), the games hall inside the rail takes `--text` back (the rail's
+  (`.player-wrap > .empty`, and "Join in?" `.frame-join` since THEME9; a `.dialog`'s and a `.dialog-backdrop`'s dim is warm umber there, not the image viewer's; the dimmed `.alone` sync test at 70 % there, AA), the games hall inside the rail takes `--text` back (the rail's
   text is white), and the hall's "New" badge keeps the bright amber. Ocean Liner (`gemi`) is gone (scene, mascot,
-  i18n). Sunset's sun glow sits at 82 % (it was behind "How it works"). Test Lab `themes.next`, `themes.<id>` (this page
+  i18n). **In the room the scene is soft light (card THEME9):** `room.css` blurs and dims `body::before` under
+  `html.in-room:not(.shell)` (its landmarks showed as sharp slivers in the gaps between the cards); the home keeps it sharp. Sunset's sun glow sits at 82 % (it was behind "How it works"). Test Lab `themes.next`, `themes.<id>` (this page
   only, `applyTheme(id, { remember: false })`) and a status line (`registerThemeLab`). Harness
   `scripts/harness/contrast/run.cjs` (CI, `site` job): every theme's text against the real pixels behind it (WCAG AA,
   4.5:1 or 3:1 for large text; the worst 15 % of the background counts; one run per line of a wrapped text) on home and
-  the room at 1366 and 1920, help, join, settings and the games hall at 1366, and the plain themes on a Pixel 7;
+  the room at 1366 and 1920, help, join, settings, the games hall, the Queue and People tabs, the Invite window and a
+  Classics table (a room of its own with `?debug=1`, lab `games.open.classics`; card THEME9) at 1366, and the plain themes on a Pixel 7;
   `REPORT_ONLY=1` for audits. **Font (card FONT1, Design's
   `docs/internal/design/fonts.md`):** `fonts.ts` (`FONTS` device / sidelit (Bricolage + Figtree) / poster (Fraunces +
   Manrope) / polished (Bricolage + Plus Jakarta Sans) / readable / rounded / easy, `DEFAULT_FONT` sidelit (the id is kept after the Seatlit rename, card NAME4: it is a saved setting; only its label says Seatlit; card NP1,
@@ -3715,7 +3794,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   theater's class changes and `fullscreenchange`). Touch screens without a mouse have no edge and no button. Test Lab
   `rail.pin` (saved choice, fixed now, edge mode, resting). Harnesses `yt-room` (fresh = fixed, the button on the rail,
   nothing in ⋯, pinned yet resting in YouTube fullscreen), `rail-speed`; `one-rail`, `embed` start with `opt:railAuto`
-  = '1' for their edge checks. "Hide the controls" (`opt:railOff`, `#rail-show`) is gone and no longer read. Since 0.9.93.9 (card 2,
+  = '1' for their edge checks. **Card GL1 (owner, 27 Nov 2026):** a game in my frame (`frameOwner.current() === 'game'`:
+  a table in the video's place, big mode, its fullscreen, a phone's Games tab) holds the rail out whatever the saved
+  choice (`gameInFrame` in `pinWanted`, re-checked on `frameOwner.onChange`): waiting for the edge, the rail came and went
+  while a player typed on Five Frames' letter keys (inside the edge's 72 px, and each open or close moved the game under
+  the mouse). Meanwhile `#rail-pin` is disabled with the label `rail.game`; the choice applies again when the video comes
+  back. `rail.pin` also writes `game`; harness `frame-owner` (1b: edge mode, mouse at the table's bottom-right corner and
+  away, the rail neither comes nor goes; back to the edge with the video). "Hide the controls" (`opt:railOff`, `#rail-show`) is gone and no longer read. Since 0.9.93.9 (card 2,
   "one rail everywhere") every docked theater is `side-rail`: video files and the sync test use the same column, the
   empty room gets it too (`rail-bare`, always out, 📌 / ⛶ dimmed) and the film page has no toolbar either: its rail is
   a column beside the film, the hole being `#player` left of it (`reportLayout`). **Card 2b (0.9.93.17, owner's B):** the

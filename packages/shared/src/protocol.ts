@@ -633,6 +633,8 @@ export type ErrorCode =
   | 'not_joined'
   | 'version'
   | 'room_full'
+  /** LOAD1: the room has places, but too many connections are saying hello at once; the page tries again in ~2 s. */
+  | 'join_busy'
   /** QUOTA1a: this address already has `ROOM_IP_CONNECTIONS` connections in the room. */
   | 'room_ip_full'
   /** QUOTA1a: this connection sent far more than a person would; it is closed (the page reconnects). */

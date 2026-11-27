@@ -15,6 +15,10 @@ interface Count {
   rows: number;
   /** Time awake, ms: each request keeps the object up until `IDLE_MS` after it. */
   awakeMs: number;
+  /** LOAD1: storage rows read (each key asked for with `get`, each row a `list` returned). */
+  read: number;
+  /** LOAD1: alarms set (`setAlarm`; Cloudflare bills each as a row written). */
+  alarms: number;
 }
 
 const counts = new Map<string, Count>();
@@ -23,7 +27,7 @@ const awakeUntil = new Map<string, number>();
 
 function count(kind: string): Count {
   let c = counts.get(kind);
-  if (!c) counts.set(kind, (c = { requests: 0, messages: 0, rows: 0, awakeMs: 0 }));
+  if (!c) counts.set(kind, (c = { requests: 0, messages: 0, rows: 0, awakeMs: 0, read: 0, alarms: 0 }));
   return c;
 }
 
@@ -61,6 +65,9 @@ export function meterObject(object: Metered, ctx: DurableObjectState, env: { SWM
   const storage = ctx.storage as unknown as Record<string, (...args: unknown[]) => unknown>;
   const put = storage.put!.bind(ctx.storage);
   const del = storage.delete!.bind(ctx.storage);
+  const get = storage.get!.bind(ctx.storage);
+  const list = storage.list!.bind(ctx.storage);
+  const setAlarm = storage.setAlarm!.bind(ctx.storage);
   const rows = (keyOrEntries: unknown) =>
     Array.isArray(keyOrEntries) ? keyOrEntries.length : typeof keyOrEntries === 'object' && keyOrEntries ? Object.keys(keyOrEntries).length : 1;
   try {
@@ -72,18 +79,40 @@ export function meterObject(object: Metered, ctx: DurableObjectState, env: { SWM
       count(kind).rows += rows(args[0]);
       return del(...args);
     };
+    storage.get = (...args: unknown[]) => {
+      count(kind).read += Array.isArray(args[0]) ? args[0].length : 1;
+      return get(...args);
+    };
+    storage.list = async (...args: unknown[]) => {
+      const out = (await list(...args)) as Map<string, unknown>;
+      count(kind).read += out.size;
+      return out;
+    };
+    storage.setAlarm = (...args: unknown[]) => {
+      count(kind).alarms++;
+      return setAlarm(...args);
+    };
   } catch {
     // A runtime whose storage can't be wrapped: requests and awake time are still counted.
   }
 }
 
+/** LOAD1: Worker requests (every `/api/*` request the Worker's `fetch` answers), by route. */
+const worker = new Map<string, number>();
+
+/** Counts one Worker request (lab only; the caller checks the variable). */
+export function meterWorker(route: string): void {
+  worker.set(route, (worker.get(route) ?? 0) + 1);
+}
+
 /** The counters so far (`?reset=1` starts them again). */
-export function meterRead(reset: boolean): Record<string, Count> {
-  const out = Object.fromEntries(counts);
-  const copy = JSON.parse(JSON.stringify(out)) as Record<string, Count>;
+export function meterRead(reset: boolean): Record<string, Count | Record<string, number>> {
+  const out = { ...Object.fromEntries(counts), worker: Object.fromEntries(worker) };
+  const copy = JSON.parse(JSON.stringify(out)) as Record<string, Count | Record<string, number>>;
   if (reset) {
     counts.clear();
     awakeUntil.clear();
+    worker.clear();
   }
   return copy;
 }

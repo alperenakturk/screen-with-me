@@ -1,0 +1,1 @@
+- Queue: the ✕ that ends a running feed now looks like the Pause and Steer buttons beside it.

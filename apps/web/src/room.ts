@@ -58,7 +58,6 @@ import {
   extensionSupportsShell,
   extKind,
   hasExtension,
-  isAltShell,
   isShell,
   load,
   onExtensionMessage,
@@ -156,24 +155,11 @@ async function loadTv(): Promise<void> {
 const openShortcuts = () => void loadChunk(() => import('./ui/shortcuts.ts')).then((m) => m?.openShortcuts());
 
 /**
- * Card SZ: the film page's voice relay (`ExtVoice`, voice in the extension's offscreen page) is only needed in the
- * shell, so it is a lazy chunk there, loaded before the room starts like the TV's modules. `null` if it failed to load.
- */
-let extVoiceModule: typeof import('./ui/voice-ext.ts') | null | undefined;
-
-/**
  * Odaya giriş iki adımlıdır: önce isim, sonra avatar. İkisi de tarayıcıda
  * saklanır ve bir dahakine hazır gelir. "Odaya gir" tıklaması aynı zamanda
  * tarayıcının sesli oynatma izni için gereken etkileşimdir.
  */
 export function renderRoom(app: HTMLElement, roomId: string, waited = false): void {
-  if (isShell && extVoiceModule === undefined) {
-    void loadChunk(() => import('./ui/voice-ext.ts')).then((m) => {
-      extVoiceModule = m;
-      renderRoom(app, roomId, waited);
-    });
-    return;
-  }
   // Card BUD2: a phone starts fetching its phone-room chunk while the name form is up, so the phone layout is there
   // when the room opens (startPhoneRoom below then finds the module already loaded).
   if (!isShell && isPhoneLayout()) void loadChunk(() => import('./ui/phone-room.ts'));
@@ -786,7 +772,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           <div class="settings-sec" data-sec="room" hidden>
             <p class="settings-room"><b id="settings-room-name"></b> <span id="settings-room-count" class="muted"></span></p>
             <p id="room-host-line" class="muted small" data-i18n="settings.youAreHost" hidden></p>
-            <p id="save-status" class="small"></p>
+            <p id="save-status" class="small muted"></p>
             <form id="save-form" class="set-inline">
               <input id="save-name" maxlength="40" autocomplete="off" data-i18n-placeholder="roomNamePlaceholder" />
               <button class="btn" id="save-submit"></button>
@@ -917,6 +903,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let settingsKnown = false;
   let savedEntry: string | null = null;
   let status: ConnectionStatus = 'connecting';
+  /** QA26: this page has been connected at least once (a later drop is "connection lost", not "network blocks it"). */
+  let everOpen = false;
   let errorText: (() => string) | null = null;
   let roomState: PlaybackState | null = null;
   // PWA1: screen wake lock while the video plays; `pwa.state` in the Test Lab reports it with the installed-app checks.
@@ -982,7 +970,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     tvRoom?.title(roomTitleName.textContent);
   }
   addEventListener('langchange', drawRoomTitle);
-  const amHost = () => myId !== null && myId === hostId;
+  const amHost = () => {
+    if (myId === null || hostId === null) return false;
+    if (myId === hostId) return true;
+    // Tab-model review: my other connection (the room tab, or the film tab's layer) holds the host's place. The
+    // server counts the same browser as the host (`isHost`: same key), so the host's buttons show here too. Only by
+    // the server's person key (never name + avatar), and never on a TV.
+    const me = members.find((m) => m.id === myId);
+    const host = members.find((m) => m.id === hostId);
+    return !!me?.pk && !me.tv && me.pk === host?.pk;
+  };
   const queue = createQueuePanel(app, send, {
     play: () => amHost() || !roomSettings.hostOnly,
     edit: () => amHost() || !roomSettings.lockQueue,
@@ -1126,7 +1123,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (tabChosen) return;
     tabChosen = true;
     const remembered = sessionLoad(`tab:${roomId}`);
-    tabs.show(isTabId(remembered) && !(isShell && remembered === 'queue') ? remembered : 'chat');
+    tabs.show(isTabId(remembered) && true ? remembered : 'chat');
   }
   // ⚙️ Settings (top right, next to the profile picture) opens the centered dialog.
   // Card SIMP1: the categories always show beside the open one; Room and About fill in their facts when shown.
@@ -1242,7 +1239,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       showSeatCams(cams);
       phoneRoom?.setCams(cams);
     },
-    isHost: () => myId !== null && myId === hostId,
+    isHost: amHost,
     kick: (member) => {
       void kickDialog(member.name).then((yes) => yes && send({ t: 'kick', id: member.id }));
     },
@@ -1258,7 +1255,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       return owner === 'game' || owner === 'stream' || (owner === 'video' && !!current) || !!document.querySelector('#game-stage:not([hidden])');
     },
     ...safety,
-  }, extVoiceModule?.ExtVoice ?? null, isAltShell);
+  }, isShell);
   // Settings → Sound & camera (card SIMP1): the devices window and "check before joining voice" (`opt:voiceCheck`, the
   // same key as the check window's own box). Nothing here opens the microphone before "Join voice" is pressed.
   $('#settings-devices').addEventListener('click', () => {
@@ -1399,7 +1396,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const reactions = createReactions(
     app,
     send,
-    () => myId !== null && myId === hostId,
+    amHost,
     () => roomSettings.noReactions !== true,
     () => (roomSettings.reactionGap ?? 0) * 1000,
   );
@@ -1590,12 +1587,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     onMessage: handleMessage,
     onStatus: (next) => {
       status = next;
+      if (next === 'open') everOpen = true;
       renderStatus();
     },
     // Birkaç denemede hiç bağlanılamazsa (bazı mobil hatlar/okul ağları oda bağlantısını geçirmiyor) ne olduğunu ve
-    // ne yapılabileceğini söyle; bağlanınca kalkar.
+    // ne yapılabileceğini söyle; bağlanınca kalkar. QA26: once this page was connected, a drop is not the network
+    // blocking us: the card says the connection was lost and is coming back (a phone has no top bar to say it).
     onFailures: (count) => {
       netHint.hidden = count < 2;
+      if (!netHint.hidden) {
+        netHintTitle.textContent = `📶 ${t(everOpen ? 'netHint.lostTitle' : 'netHint.title')}`;
+        netHintText.textContent = t(everOpen ? 'netHint.lostText' : 'netHint.text');
+      }
     },
     // Networks where WebSockets never open (phone hotspots): the room runs over the HTTP fallback (0.9.92). Nothing
     // changes for the person; the page only notes it (tests, `/connection`).
@@ -1606,11 +1609,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   });
   const retryButton = el('button', { type: 'button', class: 'btn small-btn primary' }, `⟳ ${t('netHint.retry')}`);
   retryButton.addEventListener('click', () => connection.reconnect());
+  const netHintTitle = el('b', {}, `📶 ${t('netHint.title')}`);
+  const netHintText = el('span', {}, t('netHint.text'));
   const netHint = el(
     'div',
     { class: 'net-hint card', role: 'alert' },
-    el('b', {}, `📶 ${t('netHint.title')}`),
-    el('span', {}, t('netHint.text')),
+    netHintTitle,
+    netHintText,
     // 0.9.92.8 (owner): try again right here, or run the connection test, which links back to this room.
     el(
       'div',
@@ -1690,11 +1695,21 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (fresh) playSound('roomJoin');
   }
 
+  /** LOAD1: `join_busy` answers in a row; the page tries again by itself this many times, ~2 s apart (+ jitter). */
+  let joinBusyTries = 0;
+  const JOIN_BUSY_TRIES = 5;
+  const JOIN_BUSY_MS = 2000;
+  const JOIN_BUSY_JITTER_MS = 1000;
+
   function handleMessage(message: ServerMessage): void {
     debugTap('in', message);
     switch (message.t) {
       case 'welcome':
         myId = message.you;
+        if (joinBusyTries > 0) {
+          joinBusyTries = 0;
+          showError(null);
+        }
         playIntro();
         firstJoined();
         // R12: let in (or no door at all): the waiting card goes.
@@ -1901,7 +1916,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (amHost()) void recapChunk().then((m) => m?.askToast(message.name, () => send({ t: 'recap-show' })));
         break;
       case 'home':
-        if (isShell && film !== null) askHome(message.by);
+        // Card ALT3: "I went back to the room" came from the old in-place overlay; the tab model never leaves the film.
         break;
       case 'tipjar':
         // Side games 2 (pick 5): the room's shared tip jar; Snack Bar reads it through `soloContext`.
@@ -2047,6 +2062,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (message.code === 'others_watching') {
           // Kim hâlâ filmde, onu söyle: herkes çubuktaki 🏠 ile dönünce yeni video açılabilir.
           showError(() => t('error.others_watching', { names: watchingNames() }));
+          break;
+        }
+        if (message.code === 'join_busy') {
+          // LOAD1: a big group opened the link at the same moment; the room has places. Try again by ourselves in
+          // ~2 s (with jitter, so the group spreads out), a few times, then ask for a reload.
+          connection.close();
+          const again = joinBusyTries < JOIN_BUSY_TRIES;
+          showError(() => t(again ? 'error.join_busy' : 'error.join_busy_end'));
+          if (again) {
+            joinBusyTries++;
+            setTimeout(() => connection.connect(), JOIN_BUSY_MS + Math.random() * JOIN_BUSY_JITTER_MS);
+          }
           break;
         }
         if (message.code === 'private_gone') chat.privateGone();
@@ -2309,7 +2336,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         // Card ALT1: the film's window / tab is open: it follows the room to this film page by itself.
         if (altFilmFor !== state.item.id) {
           altFilmFor = state.item.id;
-          postToExtension({ type: 'go', roomId, url: media.url, name: altRoomName() });
+          postToExtension({ type: 'go', roomId, url: media.url });
         }
         startFilm(state.item);
       } else showExternal(state.item, media.url, lastBy !== null && lastBy.id === myId);
@@ -2429,7 +2456,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let altFilmOpen = false;
   let altFilmFor: string | null = null;
   let altClosedFor: string | null = null;
-  const altRoomName = (): string => (roomSettings.saved && roomSettings.name ? roomSettings.name : friendlyRoomName(roomId, lang()));
   /** Kabukta: film sekmesinin adresi. */
   let shellPage: string | null = null;
   /**
@@ -2538,7 +2564,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         el(
           'div',
           { class: 'alt-film', role: 'status' },
-          el('p', {}, t(extKind() === 'tab' ? 'altFilmTab' : 'altFilmWindow')),
+          el('p', {}, t('altFilmTab')),
           el('h2', {}, itemTitle(item)),
           el('div', { class: 'alt-film-buttons' }, show, close),
         ),
@@ -2551,12 +2577,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Film çerçevesindeki motor sunucu saatini sitenin ölçümünden alır.
   setInterval(() => film?.setClock(clock.now() - Date.now(), clock.synced), 2000);
 
-  /** Kabuktan sitedeki odaya dön (katman kalkar). Filmdeyken diğerlerine de haber gider: onlara "sen de dön" sorulur. */
+  /** Cards ALT2 / ALT3: "🏠 Show room" on the film page: the room's own tab comes up (nothing navigates). */
   function returnToRoom(): void {
-    // Card ALT2: in the Alt extensions' film window the room is still open in its own tab: that tab comes up.
-    if (isAltShell) return postToExtension({ type: 'room-show' });
-    if (film !== null) send({ t: 'home' });
-    postToExtension({ type: 'navigate', url: `${location.origin}/r/${roomId}#back` });
+    postToExtension({ type: 'room-show' });
   }
 
   /**
@@ -2589,26 +2612,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     $('.player-wrap').append(card);
     clearTimeout(tabNoteTimer);
     tabNoteTimer = window.setTimeout(() => card.remove(), tipShown ? 8000 : 14_000);
-  }
-
-  /** Biri filmden odaya döndü: videonun üstünde küçük kart (pencere değil, film durmaz). 20 sn sonra kendisi kalkar. */
-  let homeAskTimer = 0;
-  const homeAsked = new Map<string, number>();
-  function askHome(by: Member): void {
-    // Aynı kişinin haberi dakikada bir (sunucu da sınırlar; ikinci sekmeden gelirse yine tek kart).
-    const last = homeAsked.get(by.id) ?? 0;
-    if (Date.now() - last < 60_000) return;
-    homeAsked.set(by.id, Date.now());
-    document.getElementById('home-ask')?.remove();
-    const yes = el('button', { type: 'button', class: 'btn small-btn primary' }, `🏠 ${t('homeAskYes')}`);
-    const no = el('button', { type: 'button', class: 'btn small-btn' }, t('homeAskNo'));
-    const card = el('div', { id: 'home-ask', class: 'home-ask', role: 'status' }, el('span', {}, t('homeAsk', { name: withAvatar(by) })), yes, no);
-    yes.addEventListener('click', returnToRoom);
-    no.addEventListener('click', () => card.remove());
-    $('.player-wrap').append(card);
-    playSound('homeCall');
-    clearTimeout(homeAskTimer);
-    homeAskTimer = window.setTimeout(() => card.remove(), 20_000);
   }
 
   // ---- Kabuk yerleşimi: katmanın hâli ve videonun deliği eklentiye bildirilir ----
@@ -2773,19 +2776,27 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const cantFollow = isShell && shellOk && shellCompat < EXT_COMPAT && wentFor === item.id;
     // …and before going: an extension older than the site's (in the overlay: one without a version) is told to update.
     const old = shellOk && !cantFollow && (isShell ? shellCompat < EXT_COMPAT : extensionIsOld());
+    // Card ALT3: an extension from before the tab model (it would take this tab to the film, which the site no longer
+    // drives) is told to update, with the way to do it; "Go to the film" waits for that.
+    // (By kind, not by contract number: a tab build from before EXT_COMPAT 2 still opens the film in its own tab.)
+    const inPlace = !isShell && shellOk && extKind() !== 'tab';
     // EXT9-1b: a store install can't be updated on demand: say Chrome updates it by itself.
     const store = isShell ? shellStore : document.documentElement.dataset.swmStore === '1';
     note.hidden = shellOk && !cantFollow && !old;
     note.textContent = !shellOk ? t('extensionOutdated') : cantFollow ? t(store ? 'extensionFollowStore' : 'extensionFollow') : old ? t(store ? 'extensionOldStore' : 'extensionOld') : '';
+    if (inPlace) {
+      note.hidden = false;
+      note.replaceChildren(`${t('extensionOldTab')} `, el('a', { href: '/extension.html' }, t('extensionOldTabLink')));
+    }
     const go = $<HTMLButtonElement>('#external-go');
     // Film sayfası (reklam yönlendirmesiyle) başka bir siteye gitti: oda hâlâ aynı filmde.
     const strayed = isShell && pageStrayed;
     $('#external-label').hidden = strayed || !ext;
     $('#external-stray').hidden = !strayed;
-    go.hidden = !shellOk;
+    go.hidden = !shellOk || inPlace;
     go.disabled = false;
     go.textContent = t(strayed ? 'strayBack' : altFilm() && altClosedFor === item.id ? 'altOpenAgain' : 'externalGoJoin');
-    go.onclick = () => {
+    const send = () => {
       go.disabled = true;
       go.textContent = t('externalGoing');
       // Sekme film sayfasına gider; eklenti orada odanın görünümünü videonun etrafına kurar.
@@ -2796,7 +2807,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       else {
         // Card ALT1: the Alt extensions open the film in a separate window / tab (the room's name goes to its bar).
         if (altFilm()) altFilmFor = item.id;
-        postToExtension({ type: 'go', roomId, url, ...(altFilm() ? { name: altRoomName() } : {}) });
+        postToExtension({ type: 'go', roomId, url });
         // An extension that was updated/reloaded while this tab was open leaves a dead bridge behind that never
         // answers; without this the button would stay on "Taking you to the film…" forever.
         if (goTimer !== null) clearTimeout(goTimer);
@@ -2806,9 +2817,19 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         }, 4000);
       }
     };
+    // Card ALT3: the Alt extensions ask before they open the film's window / tab (never a redirect without asking);
+    // "Don't ask again" is kept per room.
+    go.onclick = () => {
+      if (isShell || !altFilm()) return send();
+      go.disabled = true;
+      void askAltOpen().then((yes) => {
+        go.disabled = false;
+        if (yes) send();
+      });
+    };
     // Kendim açtıysam beklemeden gideriz; başkası açtıysa herkes "Filme git" ile kendisi gider.
     // Card ALT1: not when I just closed the film's window / tab myself (it would open again at once).
-    if (auto && shellOk && !(altFilm() && altClosedFor === item.id)) go.click();
+    if (auto && shellOk && !inPlace && !(altFilm() && altClosedFor === item.id)) go.click();
   }
 
   let goTimer: ReturnType<typeof setTimeout> | null = null;
@@ -2918,6 +2939,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       },
     ],
   }));
+  // Card ALT3: the "open the film?" question and the Test Lab's `ext.firstSteps` (a small chunk; fails closed: no
+  // question, no film window).
+  const firstSteps = () => loadChunk(() => import('./ui/first-steps.ts'));
+  if (hasExtension()) void firstSteps().then((m) => m?.registerFirstSteps(roomId));
+  const askAltOpen = (): Promise<boolean> => firstSteps().then((m) => (m ? m.askAltOpen(roomId) : false));
   // 🐞 Test Lab (card ALT1): which extension is here (overlay / Alt 1 window / Alt 2 tab) and whether the film's own
   // window / tab is open.
   debugHooks.register('ext-kind', () => ({
@@ -2973,7 +2999,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       altFilmChanged(message.open === true);
     } else if (message.type === 'voice-cmd' && altFilm() && ALT_VOICE_COMMANDS.includes(message.cmd)) {
       altVoiceCommand(message.cmd);
-    } else if (message.type === 'voice-state' && isAltShell) {
+    } else if (message.type === 'voice-state' && isShell) {
       // Card ALT2: the overlay in the film's window shows my voice as the room tab has it.
       const state = cleanAltVoice(message.voice);
       if (state) voice.mirror(state);
@@ -2998,13 +3024,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     } else if (message.type === 'video' && isShell) {
       videoFound = message.found;
     } else if (message.type === 'caps' && isShell) {
-      voice.caps(message.voice === true, message.cam === true);
       shellExtVersion = typeof message.version === 'string' ? message.version : null;
       shellCompat = typeof message.compat === 'number' ? message.compat : 0;
       shellStore = message.store === true;
       if (externalShown && !externalEl.hidden) showExternal(externalShown.item, externalShown.url, false);
-    } else if (message.type === 'voice' && isShell) {
-      voice.extMessage(message.msg);
     } else if (message.type === 'tab-closed' && isShell) {
       showTabClosed(message.url);
     } else if (message.type === 'picked' && isShell) {
@@ -3014,6 +3037,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       fullscreen.syncShell(message.on);
     }
   });
+  // Tab-model review: a reloaded room tab asks whether its film tab is open (the first answer came before we listened).
+  if (altFilm()) postToExtension({ type: 'film-ask' });
   if (isShell) {
     postToExtension({ type: 'shell-ready' });
     // Yerleşim değişince (pencere, tam ekran, kartlar) deliği yeniden bildir.
@@ -3090,19 +3115,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Yüzen kamera penceresi sürüklenirken/boyutlanırken (cam-float.ts) adacık hemen yer değiştirsin.
     addEventListener('swm-layout', reportLayout);
     setInterval(reportLayout, 1000);
-    // Odaya dön: önce sorulur; evet → sekme sitedeki odaya gider (katman kalkar, site kendi sayfasında devam eder).
-    const goHome = async () => {
-      if (isAltShell) return returnToRoom();
-      const yes = await confirmDialog({ icon: '🏠', title: t('shellBackTitle'), text: t('shellBackText'), yes: t('shellBackYes'), no: t('shellBackNo') });
-      if (yes) returnToRoom();
-    };
+    // 🏠 Show room: the room's own tab comes up (cards ALT2 / ALT3; no question: nothing is left).
+    const goHome = () => returnToRoom();
     // Sol üstteki logo da odaya dönüş (ana sayfaya değil).
     document.querySelector('.brand')?.addEventListener('click', (event) => {
       event.preventDefault();
-      void goHome();
+      goHome();
     });
-    // Sıra burada yok (sıradakini seçmek için odaya dönülür): açık kalmışsa sohbete geç.
-    if (tabs.active === 'queue') tabs.show('chat');
     // Sitenin pencereleri (avatar, tema, özet, onay) açılınca da bildirilsin: videonun arkasında kalmasınlar.
     new MutationObserver(() => reportLayout()).observe(document.body, { childList: true });
     // Windows that stay in the page and only lose `hidden` (⚙️ settings, the person menu…) too, at once: otherwise the
@@ -3115,7 +3134,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const toolLabel = (button: HTMLElement, icon: string, text: string) =>
       button.replaceChildren(el('span', { 'aria-hidden': 'true' }, icon), el('span', { class: 'shell-tool-text' }, text));
     const homeButton = el('button', { type: 'button', class: 'nav-link shell-home' });
-    const homeText = () => t(isAltShell ? 'altShowRoom' : 'shellBack');
+    const homeText = () => t('altShowRoom');
     toolLabel(homeButton, '🏠', homeText());
     homeButton.title = homeText();
     homeButton.addEventListener('click', goHome);
@@ -4301,7 +4320,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     getDuration: () => current?.player.getDuration() ?? 0,
     onSeek: (seconds) => current?.player.seek(seconds),
     myId: () => myId,
-    isHost: () => myId !== null && myId === hostId,
+    isHost: amHost,
     send,
   });
   $('#pin-btn').addEventListener('click', () => pins.open());
@@ -4724,13 +4743,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       extDialog.querySelector<HTMLElement>('a[href="/extension.html"]')!.hidden = !installable;
       $('#ext-add').classList.toggle('primary', !installable);
       extDialog.showModal();
-      return;
-    }
-    // Şimdi açılan film sayfası: sekme o siteye gidecek, önce sor.
-    if (media.kind === 'page' && mode === 'load') {
-      void confirmDialog({ icon: '🎬', title: t('goFilmTitle'), text: t('goFilmText'), yes: t('goFilmYes') }).then((yes) => {
-        if (yes) add();
-      });
       return;
     }
     add();
@@ -5320,7 +5332,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     send({ t: 'settings', feedHostOnly: (event.target as HTMLInputElement).checked });
   });
   $('#opt-clear-stickers').addEventListener('click', () => {
-    void confirmDialog({ icon: '🖼️', title: t('settings.clearStickers'), text: t('settings.clearStickers.confirm'), yes: t('settings.clearStickers.btn'), danger: true }).then((yes) => {
+    void confirmDialog({ icon: '🖼️', title: t('settings.clearStickers'), text: t('settings.clearStickers.confirm'), yes: t('settings.clearStickers.btn'), danger: true, destructive: true }).then((yes) => {
       if (yes) send({ t: 'sticker-clear' });
     });
   });
@@ -5339,7 +5351,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     send({ t: 'settings', saved: true, name });
   });
   $('#save-off').addEventListener('click', () => {
-    void confirmDialog({ icon: '🗑️', title: t('saveOffTitle'), text: t('saveOffConfirm'), yes: t('saveOffYes'), danger: true }).then((yes) => yes && send({ t: 'settings', saved: false }));
+    void confirmDialog({ icon: '🗑️', title: t('saveOffTitle'), text: t('saveOffConfirm'), yes: t('saveOffYes'), danger: true, destructive: true }).then((yes) => yes && send({ t: 'settings', saved: false }));
   });
   $<HTMLInputElement>('#opt-autonext').addEventListener('change', (event) => {
     send({ t: 'settings', autoNext: (event.target as HTMLInputElement).checked });

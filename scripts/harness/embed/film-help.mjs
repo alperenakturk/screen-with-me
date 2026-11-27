@@ -47,13 +47,15 @@ const riley = (m) => ws.send(JSON.stringify(m));
 await a.evaluate(`(() => { const i = document.getElementById('media-input'); i.value = '${FILM}/two'; i.form.querySelector('button[value=load]').click(); return 1; })()`);
 await until(() => a.evaluate(`!!document.querySelector('.confirm-dialog')`));
 await a.evaluate(`document.querySelector('.confirm-dialog .btn.primary')?.click(); 1`);
+// Card ALT3: the film opens in its own tab (the room stays in this one): the checks below act on the film's tab.
+check(await a.useTab('/two'), 'the film opens in its own tab');
 const focusOf = `(() => { const f = document.querySelector('[data-swm-focus]'); return f ? (f.querySelector('video') ?? f).id : null; })()`;
 const auto = await until(async () => (await a.evaluate(`location.pathname === '/two' && ${focusOf}`)) || null, 20000);
 check(auto === 'big', 'the automatic pick took the big "ad" video (the wrong picture in the film\'s place)', String(auto));
 
 const helpBox = `(() => { const h = document.getElementById('film-help'); if (!h || h.hidden) return null; const r = h.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, text: h.textContent }; })()`;
 const box = await until(() => a.evalFrame('shell=1', helpBox), 6000);
-check(!!box && /Not the film|Film bu değil/.test(box.text), '"Not the film?" shows over the film with 🎯 Pick video and 👁 Show page', JSON.stringify(box));
+check(!!box && /Is this your film|Film bu mu/.test(box.text), '"Is this your film?" (first step 2) shows over the film with 🎯 Pick video and 👁 Show page', JSON.stringify(box));
 // It is an island of the overlay: the clip path keeps it (a rectangle at its place), so it is seen and clickable.
 const island = box && (await a.evaluate(`(() => { const c = getComputedStyle(${SHELL}).clipPath; return [...c.matchAll(/M\\s*(-?[\\d.]+)[\\s,]+(-?[\\d.]+)/g)].map((m) => [+m[1], +m[2]]); })()`));
 check(!!island && island.some(([x, y]) => Math.abs(x - box.x) <= 2 && Math.abs(y - box.y) <= 2), 'the card is an island of the overlay (visible through the hole)', JSON.stringify({ box, island }));
@@ -72,9 +74,8 @@ const gone = await until(async () => !(await a.evalFrame('shell=1', helpBox)), 4
 check(!!gone, 'after picking, the card is gone');
 
 // A next film: the card comes back; ✕ closes it for this film and it stays closed.
+// The film's tab follows the room to the next film by itself (card ALT1).
 riley({ t: 'load', media: { kind: 'page', url: `${FILM}/film` } });
-const card2 = await until(() => a.evalFrame('shell=1', `!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`));
-if (card2) await a.evalFrame('shell=1', `document.getElementById('external-go').click()`);
 await until(async () => (await a.evaluate(`location.pathname === '/film' && !!document.querySelector('[data-swm-focus]')`)) || null, 20000);
 check(!!(await until(() => a.evalFrame('shell=1', helpBox), 6000)), 'the next film shows the card again');
 await a.evalFrame('shell=1', `document.querySelector('#film-help .film-help-close').click(); 1`);
