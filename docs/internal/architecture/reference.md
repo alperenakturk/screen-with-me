@@ -1164,7 +1164,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `RoomConnection` `FLOOD_FIRST_MS` / `FLOOD_MAX_MS`, no reconnect storm), a game sends `rate` and closes it the same way (`closeAsGone`, the leave runs once).
     `ROOM_IP_CONNECTIONS` 12 connections per IP hash per room (carrier NAT and families; CI's local server is unpaced and
     skips it, no live e2e file holds more than 12 in a room): the 13th gets `room_ip_full` (`error.room_ip_full`, the
-    page stops reconnecting). A socket refused during its upgrade (also `room_full`) is marked `refused` and closed on its
+    page stops reconnecting). LOAD1 join burst: when only the line of connections still saying hello is full (`MAX_UNJOINED` 30, security L5)
+    but the room has places, the answer is `join_busy` (close 4013), not `room_full`; the page says "Lots of people are
+    joining right now, one moment…" and connects again after 2–3 s, up to 5 times (`JOIN_BUSY_TRIES`), then asks for a
+    reload; refused sockets no longer count in that line (e2e `join-burst.mjs`: 45 at once, all get in). A socket refused during its upgrade (also `room_full`) is marked `refused` and closed on its
     first message (a close made during the upgrade never reaches the page and blocks a later one) or by the unjoined sweep.
     Image budgets `UPLOAD_IP_BYTES` 10 MB / `UPLOAD_DAY_BYTES` 150 MB per UTC day and `UPLOAD_WINDOW_BYTES` 3 GB over 30
     days (`upload-budget.ts`; the window bounds what the account's rooms can hold, well under Free's 5 GB; answer `store`).
