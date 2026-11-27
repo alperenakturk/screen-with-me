@@ -1084,14 +1084,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `SWM_LAB_SERVER`: requests, WebSocket messages, rows written, awake time per object kind). On 9 Nov 2026, per minute
     for room + table: quiet 65 → 11 requests, 174 → 33 s awake; busy 129 → 83 requests, 118 → 106 s awake (reactions
     every 8 s keep a busy room awake by nature), rows unchanged (13.7).
-    LOAD1: `saveWaits` writes the waits snapshot only when it changed (`savedWaits`; every leave and every `ready` used
-    to write it), and a connection that never joined (refused at a full room, a knocker, no hello) sends nobody a member
-    list or the bans when it closes. e2e `quota.mjs` part 8 checks both with the lab meter.
   - **Test Lab** (🎬 tab): "Send too much at once" (`limits.flood`), "Open 12 more connections to this room"
     (`limits.crowd`), "Chat images run out now" (`limits.ageImages`, local lab server: `{t:'lab', op:'age-images'}`).
     Tests: e2e `quota.mjs` (keepalive answers, flood, the per-address cap against a paced server, image expiry on a lab
     server), `ghost.mjs` (players sending only the keepalive stay online), unit `keepalive.test.ts`,
     `connection.test.ts`, `upload-budget.test.ts`.
+  - **Writes only on change (LOAD1):** `saveWaits` writes the waits snapshot only when it changed (`savedWaits`; every leave and every `ready` used
+    to write it), and a connection that never joined (refused at a full room, a knocker, no hello) sends nobody a member
+    list or the bans when it closes. e2e `quota.mjs` part 8 checks both with the lab meter.
   - **The HTTP fallback (QUOTA2, 0.9.97.95; CF-2):** one address holds at most `FALLBACK_SESSIONS_PER_IP` (12) fallback
     sessions across every room and table. `FallbackGate` (`fallback-gate.ts`, binding `FBGATE`, migration `v13`) is one
     small object per IP hash (no single gate for everyone): the Worker takes a lease on `open` (`takeFallbackLease`,
