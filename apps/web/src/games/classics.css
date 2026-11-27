@@ -558,6 +558,11 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   #game-stage.fill.stage [data-board='backgammon'] .xox-player { gap: 6px; }
   #game-stage.fill.stage [data-board='backgammon'] .xox-name { flex: 1 0 auto; }
   #game-stage.fill.stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: block; white-space: nowrap; font-size: 13px; letter-spacing: 0; }
+  /* GL1 (first look: "0/15 home · P…" on every computer): the home / pips line wraps onto a second line beside the
+     name instead of losing its words; a short box (an upright tablet's) keeps the "…". */
+  @container game (min-height: 440px) {
+    #game-stage.fill.stage [data-board='backgammon'] .mt-taken { white-space: normal; line-height: 1.15; min-width: min-content; }
+  }
   #game-stage.fill.stage[data-place='stage'] .xox-page.mt[data-board='four'] > .mt-table {
     grid-template-columns: min((100cqh - 38px) * 7 / 6, 100cqw - 24px - var(--game-side) - var(--game-gap)) var(--game-side);
   }

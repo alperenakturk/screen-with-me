@@ -1,0 +1,1 @@
+- Session recap: on small phones (360 px) the recap controls fit the screen again (Pause and ✕ were cut off at the edges).

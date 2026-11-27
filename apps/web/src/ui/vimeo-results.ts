@@ -55,13 +55,13 @@ async function ask(query: string): Promise<VimeoAnswer> {
 }
 
 function row(result: VimeoResult, pick: Pick): HTMLElement {
-  const meta = [result.user, result.duration ? formatDuration(result.duration) : ''].filter(Boolean).join(' · ');
+  const meta = result.user ?? '';
   const thumb = result.thumb
     ? el('img', { class: 'search-thumb', src: result.thumb, alt: '', loading: 'lazy' })
     : el('span', { class: 'search-thumb', 'aria-hidden': 'true' }, '🎞️');
   if (thumb instanceof HTMLImageElement) thumb.addEventListener('error', () => (thumb.style.visibility = 'hidden'), { once: true });
   const media: Media = { kind: 'vimeo', id: result.id };
-  return resultRow(thumb, result.title, meta, () => pick(media, result.title, 'load'), () => pick(media, result.title, 'enqueue'));
+  return resultRow(thumb, result.title, meta, () => pick(media, result.title, 'load'), () => pick(media, result.title, 'enqueue'), result.duration ? formatDuration(result.duration) : '');
 }
 
 /**

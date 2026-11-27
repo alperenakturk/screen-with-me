@@ -60,6 +60,8 @@ const GAMES = {
   // ⚔️ Five Frames Duel: waiting alone, then racing with Sam (a socket from this script) on the board and the tray.
   duel: { table: 'duel' },
   duelPlay: { table: 'duel', race: true },
+  // GL1: the Duel just won (Test Lab `duel.win`): my solved board, the result line and the next-game buttons.
+  duelOver: { table: 'duel', race: true, win: true },
   // GMP b: the Duel with six players (me and five from this script), the others' boards in a grid / chips.
   duelSix: { table: 'duel', race: true, extra: 4 },
   // GMP b: Sea Battle with six players (me and five from this script); I aim at the sea chips.
@@ -556,6 +558,18 @@ async function windowPasses(page, label, g, phone) {
           // Two letters typed on my board, and Sam's first row of marks.
           await page.evaluate(() => ['a', 'b'].forEach((k) => document.querySelector(`#game-stage .ff-key[data-key="${k}"]`)?.click()));
           await wait(2000);
+          if (g.win) {
+            await page.evaluate(() => ['Backspace', 'Backspace'].forEach(() => document.querySelector('#game-stage .ff-key.back')?.click()));
+            await run('duel.win');
+            const over = await page
+              .waitForFunction(() => document.querySelector('#game-stage .duel')?.dataset.phase !== 'play', null, { timeout: 10000, polling: 200 })
+              .then(() => true, () => false);
+            check(over, `${label}: the word is found, the game ends`);
+            // The result card has popped in (its animation done) before the shot and the checks.
+            await page
+              .waitForFunction(() => { const c = document.querySelector('#game-stage .gr-card'); return !!c && c.getAnimations().every((a) => a.playState !== 'running'); }, null, { timeout: 5000, polling: 200 })
+              .catch(() => {});
+          }
         }
         if (g.busy) {
           for (let i = 0; i < 3; i++) await run('friends.add');

@@ -1,0 +1,1 @@
+- Five Frames Duel in the video's place: your board stands on the left at full height, and the score, the other players' marks, the status line and the letter keys sit together in the right column, centred, instead of leaving a big empty area above the keys.

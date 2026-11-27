@@ -670,7 +670,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   row's `.search-main` button plays now (`'load'`, the list closes and the box empties; on a phone the Search tab goes
   back to the Room tab, `phone-room.ts`), and `.search-queue` "＋ Queue" / "＋ Sıraya" queues (`'enqueue'`; `room.ts`
   `addMedia(..., fromList)` keeps the box's words and the list open; the button reads "✓ Added" for 2 s). Arrow keys
-  still move between rows' `.search-main`; Tab reaches the queue button. The list's styles are `ui/search-list.css`, loaded with the tiny `ui/search-list.ts` chunk on the first
+  still move between rows' `.search-main`; Tab reaches the queue button. `resultRow`'s last argument `tail` (the length,
+  "LIVE") sits in `.search-meta-tail`, which never shrinks: a long channel name takes the ellipsis (QA26; `sources`
+  harness checks it). The list's styles are `ui/search-list.css`, loaded with the tiny `ui/search-list.ts` chunk on the first
   search (room CSS budget); context rules (film page, Shorts view, phone tab) stay in `room.css`. Test Lab
   `search.results` (each row's title, play name, queue label and sizes). The Shorts bar's "＋ Add" search
   (`shorts-search.ts`) is a queue-only list and keeps one tap = queue.
@@ -776,6 +778,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   add it to the CSP). `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
   refuses to run in any frame except the extension overlay (`isShell`). `Permissions-Policy` names only features
   Chromium knows (QA4 dropped `bluetooth`, which logged "Unrecognized feature" on every page; `a11y/run.cjs` checks).
+  **`connect-src` on the room page is not an exfiltration barrier (SEC6-2, review 6 R6-2, accepted risk):** since SRC3
+  (HLS / web radio streams from any host) `/r/*` allows `connect-src 'self' https:` (and so `wss:` to any host). The
+  room page holds the host key (`hostKey`), the browser id (`cid`) and the live chat, so an XSS there would have a
+  two-way channel out; the only guard is §7's "never `innerHTML` with user data" + `cleanText`. Other pages keep
+  `'self'`. If HLS / radio ever move to a lazy page of their own (an iframe on a separate path), `/r/*` can go back to
+  `'self'`; later reviews should not count on the room's CSP to stop data leaving.
 - **Shell (room overlay, `packages/shared/src/shell.ts`):** when a `page` opens in the room, the site sends
   `{source:'screenwithme-site', type:'go', roomId, url}` → site-bridge → background `site-go` (records the tab in
   `shells`, `storage.session`) → the tab goes to the film page. The person who opened it goes there directly; others
@@ -1150,7 +1158,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - **Free keepalive** (`packages/shared/src/keepalive.ts`, `apps/server/src/keepalive.ts`): pages send the exact text
     `KEEPALIVE` (`{"t":"hb"}`); every object answers it through `ctx.setWebSocketAutoResponse` (`startKeepalive`), so it
     neither wakes nor bills the object and a room where people only watch can hibernate. The room page sends it every
-    10 s (`ROOM_KEEPALIVE_MS`) and a real `{t:'ping', c}` (a `ServerClock` sample) every 6th tick plus the burst after
+    10 s (`ROOM_KEEPALIVE_MS`) and a real `{t:'ping', c}` (a `ServerClock` sample) every 30th tick (5 min, `ROOM_CLOCK_EVERY`; LOAD1: each one wakes the room for ~10 s of billed duration; `ServerClock` drops samples older than `SAMPLE_MAX_AGE_MS` 12 min) plus the burst after
     opening; game pages every 15 s (`GAME_KEEPALIVE_MS`) and a real ping every 4th tick (their clock offset). Any answer
     counts as "heard" for `RoomConnection`'s 15 s silence check; the answer never reaches `onMessage`. Liveness checks read
     `heardAt` = max(`seen`, `getWebSocketAutoResponseTimestamp`): the room's 150 s stale check and the games' `GHOST_MS`
@@ -1494,7 +1502,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   pages; the Shorts feed button's "on" label uses `--text` (the accent tint was 4.28 : 1); in the Shorts view `#player`
   (the scrolling wheel catcher) gets `tabindex="0"`, `role="region"` and the name "Shorts view" (axe
   `scrollable-region-focusable`), removed outside it; the recap show's `.rc-btn` controls are 44 px on touch
-  (`is-touch` without `has-mouse`; `recap/run.cjs` checks it). Harness `scripts/harness/a11y/run.cjs` (axe
+  (`is-touch` without `has-mouse`; `recap/run.cjs` checks it); on a stage ≤ 400 px wide (a 360 px phone) the "2 / 2"
+  count hides and "▶ Back to the video" shrinks with an ellipsis so the row fits (QA26, `recap/run.cjs` checks it). Harness `scripts/harness/a11y/run.cjs` (axe
   WCAG 2.1 A + AA, every visible button ≥ 24 × 24 px on each page it opens (QA4: the top bar's TR / EN were 23 px;
   `.lang button` has `min-height: 24px`), + a keyboard tour) runs in CI; locally `npm i --no-save axe-core@4.10.2` once.
 - **Tablets (card T, 0.9.96.10, owner's pick B, `docs/internal/design/tablet.md`):** `device.ts` `isTabletUpright()`
@@ -2084,7 +2093,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   small boats, `aria-pressed`) instead of the ships-left pips. Lab `sea.theme` (next theme); `seaBattle.state` adds
   `theme`, `shipsDrawn`. Sea harness: five drawn ships in Navy, Pirates redraws and is remembered.
   GFIT1: the root carries `data-fill`; in the video's place the side column is `var(--game-side)` and, in battle, the
-  sea in play takes two thirds of the width (the full height), the other sea one third (swapped while `.following`).
+  sea in play takes two thirds of the width (the full height), the other sea one third (swapped while `.following`). GL1 (owner, 27 Nov 2026): in battle (not watching or following, a box at least 440 px tall) `.sea-seas` is `display: contents`: the sea I aim at takes the full height on the left (its column as wide as the square, both columns centred) and the side column is one vertically centred group: the bar, my sea (`--game-side` wide), Stub's line and the buttons. Nobody watching, its "👁 0" pill hides there. A small sea (≤ 300 px, its own size container) has slimmer marks and face; "My sea" ends with "…" instead of running over them. Backgammon's seat line ("0/15 home · Pips 167") wraps at word breaks in a box at least 440 px tall (was cut with "…").
   **FW2 levels:** `packages/shared/src/games/five-frames.ts` `LEVELS` (`easy` / `medium` default / `hard` / `mixed`),
   `levelWords(words, bands, level)` (bands 1 / 1–2 / 2–3 / all; missing bands = all), `levelAnswer` (each level its own
   salt, Medium 0), `categoryAnswer(…, level, bands)`; the word modules carry `BANDS` (one digit per answer) and
@@ -2117,7 +2126,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the word and every guess live only there; each connection's `view` carries my own words, everyone's marks (`score`),
   `solved` / `out`; the word (`answer`) and all words only once the game is over. Rules and protocol in
   `packages/shared/src/games/duel.ts` (`duelGuess` = the solo game's `guess` checks, `duelOutcome`: the first to solve
-  wins, both used up = draw; `practiceWord`; FW2 `duelPlace`: a solver's place in the finishing order, sent as `place` on their seat so the page never counts solvers); FW2 time and points: the lobby's `settings` carries `time` (`DUEL_TIMES` 0 / 60 / 120 / 180 / 300 s, 180 by default); `start` sets `endsAt`, `scheduleAlarm` includes it and `alarm` (or a guess that comes after it, answered `error` `time`) calls `timeUp` → `duelTimeUp` (every board not done gets `timeUp`, the first solver wins, else a draw); `state.left` is the milliseconds left while a game runs (the page counts it down, `.duel-clock`). `finish` gives `duelPoints` (7 → 1 by the guess it took, `FIRST_BONUS` 3 to the first finder) as each seat's `gained` and adds it to its `points` (the bar shows points; best of three still counts matches). In the video's place the Duel's root carries `data-fill` (GFIT1: laid out at the box itself) and my tickets share the full height (rows ≤ 64 px, cells 26–58 px) and three to six others are one-line strips; the lobby's settings after the word language are selects (two a row under 520 px). Lab `duel.timeup` ends the time at once (lab server only). the word lists moved to `packages/shared/src/games/words/` (the server
+  wins, both used up = draw; `practiceWord`; FW2 `duelPlace`: a solver's place in the finishing order, sent as `place` on their seat so the page never counts solvers); FW2 time and points: the lobby's `settings` carries `time` (`DUEL_TIMES` 0 / 60 / 120 / 180 / 300 s, 180 by default); `start` sets `endsAt`, `scheduleAlarm` includes it and `alarm` (or a guess that comes after it, answered `error` `time`) calls `timeUp` → `duelTimeUp` (every board not done gets `timeUp`, the first solver wins, else a draw); `state.left` is the milliseconds left while a game runs (the page counts it down, `.duel-clock`). `finish` gives `duelPoints` (7 → 1 by the guess it took, `FIRST_BONUS` 3 to the first finder) as each seat's `gained` and adds it to its `points` (the bar shows points; best of three still counts matches). In the video's place the Duel's root carries `data-fill` (GFIT1: laid out at the box itself) and my tickets share the full height (rows ≤ 64 px, cells 26–58 px) and three to six others are one-line strips; GL1 (owner, 27 Nov 2026): in a wide box at least 440 px tall (not an upright tablet's short one) and not watching, `.duel-main` is `display: contents`, my tickets stand alone on the left (their frame hugs the rows, which grow with a big box up to 92 px) and the score line, the others' marks (three to six: strips three a row), the referee, the buttons and the letters are one group in the right column (≤ 620 px), vertically centred; the result card covers that column under the score line; games-sweep `duelOver` (Lab `duel.win`) shoots the end; below the wide layout (a sideways tablet) and on a phone `.duel-main` centres the tickets and marks in its height; the lobby's settings after the word language are selects (two a row under 520 px). Lab `duel.timeup` ends the time at once (lab server only). the word lists moved to `packages/shared/src/games/words/` (the server
   unpacks them with `decodeWords`). Phases `wait` (both press Ready; a seated player picks EN / TR, which resets Ready)
   → `play` → `over` ("Play again" = ready; both = the next game). The table's first game is the day's word (`daily` =
   day number, `answerFor` on the server's UTC day), every next one a practice word (secure random, never the day's).
@@ -3639,7 +3648,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (embed harness with `THEME=matinee`). The empty room's words on the screen get a dark palette of their own
   (`.player-wrap > .empty`, and "Join in?" `.frame-join` since THEME9; a `.dialog`'s dim is warm umber there; the dimmed `.alone` sync test at 70 % there, AA), the games hall inside the rail takes `--text` back (the rail's
   text is white), and the hall's "New" badge keeps the bright amber. Ocean Liner (`gemi`) is gone (scene, mascot,
-  i18n). Sunset's sun glow sits at 82 % (it was behind "How it works"). Test Lab `themes.next`, `themes.<id>` (this page
+  i18n). **In the room the scene is soft light (card THEME9):** `room.css` blurs and dims `body::before` under
+  `html.in-room:not(.shell)` (its landmarks showed as sharp slivers in the gaps between the cards); the home keeps it sharp. Sunset's sun glow sits at 82 % (it was behind "How it works"). Test Lab `themes.next`, `themes.<id>` (this page
   only, `applyTheme(id, { remember: false })`) and a status line (`registerThemeLab`). Harness
   `scripts/harness/contrast/run.cjs` (CI, `site` job): every theme's text against the real pixels behind it (WCAG AA,
   4.5:1 or 3:1 for large text; the worst 15 % of the background counts; one run per line of a wrapped text) on home and

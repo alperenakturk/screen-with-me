@@ -120,6 +120,24 @@ span.search-thumb {
   white-space: nowrap;
 }
 
+/* QA26: the duration stays whole; the channel before it takes the ellipsis. */
+.search-meta.has-tail {
+  display: flex;
+  min-width: 0;
+}
+
+.search-meta-lead {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-meta-tail {
+  flex: none;
+  white-space: pre;
+}
+
 .search-queue {
   flex: none;
   white-space: nowrap;
