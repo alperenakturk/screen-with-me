@@ -1186,6 +1186,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `SWM_LAB_SERVER`: requests, WebSocket messages, rows written, awake time per object kind). On 9 Nov 2026, per minute
     for room + table: quiet 65 → 11 requests, 174 → 33 s awake; busy 129 → 83 requests, 118 → 106 s awake (reactions
     every 8 s keep a busy room awake by nature), rows unchanged (13.7).
+    **Load test (LOAD1):** `scripts/load/run.mjs` (local only, refuses any non-localhost address): `costs` = what each
+    action costs (meter read around it in a 4-person room), `scale NxM [s]` = many rooms of the page's own
+    `RoomConnection` with evening traffic (`--quiet`, `--fallback <share>`, `--voice <share>`, `--storm`), printing
+    latency, errors, the meter per minute and per room-hour and the local `workerd` CPU. The meter also counts Worker
+    requests by route (`meterWorker`, in the Worker's `fetch`), rows read (`get` keys, `list` rows) and alarms set.
+    Results and the Free / Paid capacity: `docs/internal/research/load-test.md`.
   - **Test Lab** (🎬 tab): "Send too much at once" (`limits.flood`), "Open 12 more connections to this room"
     (`limits.crowd`), "Chat images run out now" (`limits.ageImages`, local lab server: `{t:'lab', op:'age-images'}`).
     Tests: e2e `quota.mjs` (keepalive answers, flood, the per-address cap against a paced server, image expiry on a lab
