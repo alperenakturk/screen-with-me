@@ -93,16 +93,16 @@ ok(wd3.you === wd.you, 'Bağlantısı tamamen kopmuş Dan de aynı kimlikle dön
 // member list without Sam and no other acting host (no "left / is host / joined" lines in their chat).
 c.drain();
 b.ws.close();
-await sleep(1500);
+await sleep(1500); // wait-ok: a reload's gap before the same browser comes back
 const b2 = client({ name: 'Sam', cid: 'handSam1234', prev: wb.you });
 const wb2 = await b2.wait((m) => m.t === 'welcome', 'welcome b2');
 ok(wb2.you === wb.you && wb2.hostId === wb.you, 'Sam reloaded: same member id, still the host');
-await sleep(500);
+await sleep(500); // wait-ok: nothing may arrive: proving Max sees no member change
 ok(!c.peek((m) => m.t === 'members' && (m.hostId !== wb.you || !m.members.some((x) => x.id === wb.you))), 'Max saw Sam neither leave nor lose the host role during the reload');
 // A real leave: the seat is held 10 s (nobody else is host meanwhile), then everyone sees Sam leave.
 c.drain();
 b2.ws.close();
-await sleep(3000);
+await sleep(3000); // wait-ok: nothing may arrive: the seat is still held 3 s after leaving
 ok(!c.peek((m) => m.t === 'members' && !m.members.some((x) => x.id === wb.you)), 'Sam still seated 3 s after leaving');
 const gone = await c.wait((m) => m.t === 'members' && !m.members.some((x) => x.id === wb.you), 'Sam leaves after the grace');
 ok(gone.hostId !== wb.you, 'after the grace Sam is gone and someone else acts as host');

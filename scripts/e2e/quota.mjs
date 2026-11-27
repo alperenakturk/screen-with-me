@@ -203,8 +203,10 @@ if (local && process.env.LAB_SERVER === '1') {
   await robin.wait((m) => m.t === 'pong', 'pong after ready');
   ok((await rows()) === 0, 'a "ready" that changes nothing writes no row');
   robin.ws.close();
-  await alex.wait((m) => m.t === 'members' && !m.members.some((x) => x.name === 'Robin'), 'Robin gone');
-  ok((await rows()) === 0, 'a person leaving while nobody is waited for writes no row');
+  await alex.wait((m) => m.t === 'members' && !m.members.some((x) => x.name === 'Robin'), 'Robin gone', 15000);
+  // Card QA27a: the leave holds the seat 10 s (one 'seats' row) and lets it go (one more); nothing else is written.
+  const leaveRows = await rows();
+  ok(leaveRows <= 2, `a person leaving while nobody is waited for writes only the held seat (${leaveRows} rows)`);
 } else {
   console.log('    (storage rows are checked on a local lab server)');
 }

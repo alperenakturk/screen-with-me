@@ -137,7 +137,7 @@ for (const c of [a2, b3, a4]) c.ws.close();
   ok(gw.hostId === hw.you, 'Grace room: Alex is the host');
   host.ws.close();
   // Card QA27a: the host's seat is held 10 s (a reload comes back in that time); only then the guest acts as host.
-  await sleep(2000);
+  await sleep(2000); // wait-ok: nothing may arrive: no acting host while the seat is held
   ok(!guest.inbox.some((m) => m.t === 'members' && m.hostId === gw.you), 'Grace room: the host\'s seat is held, the guest is not acting host yet');
   await guest.wait((m) => m.t === 'members' && m.hostId === gw.you, 'guest acts as host');
   guest.inbox.length = 0;
