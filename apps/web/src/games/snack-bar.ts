@@ -1294,6 +1294,8 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     draw();
   }, 1000);
 
+  /** The counter picture's height the stands are counted with (its CSS floor outside a short window). */
+  const SCENE_FLOOR = 64;
   /** Rows that fit the window (SB3): never a scrollbar; the rest is the "+N more" line. */
   function fitRows(): void {
     // The window scales the game down when it overflows (stage.ts `refit`, `--fit`), which makes the game's own box
@@ -1321,7 +1323,9 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
       if (!(child instanceof HTMLElement) || child === more || cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed') continue;
       blocks++;
       if (child === list) continue;
-      others += child.offsetHeight;
+      // GL1: the counter picture counts at least at its usual 64 px floor; the lower floor of a short window (48 px,
+      // snack-bar.css) is spare room for a head that wraps on wider fonts, never room for another stand.
+      others += child === sceneBox ? Math.max(child.offsetHeight, SCENE_FLOOR) : child.offsetHeight;
     }
     others += (parseFloat(bs.rowGap) || 0) * blocks;
     // 0.9.97.134: a very short window (a sideways tablet's free window, under 420 px), or a head on two lines (the

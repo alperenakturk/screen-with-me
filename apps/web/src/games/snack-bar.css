@@ -407,3 +407,11 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
   #game-stage .sb { gap: 5px; }
   #game-stage .sb .sb-badges-open, #game-stage .sb-prestige { padding-inline: 8px; }
 }
+
+/* GL1 (CI's games-more on #790, laptop/tr/snackBusy): in the side game's free window (its design ≈ 294 × 425) the
+   busiest Turkish bar ended 5 px taller than its column on CI's fonts, already at its fewest stands (two), with the
+   counter picture at its 64 px floor. In a window that short the picture may give up height down to 48 px, so the
+   column has room to spare; it only shrinks that far when nothing else can. */
+@container game (max-height: 460px) {
+  #game-stage .sb-scene-box { min-height: 48px; }
+}
