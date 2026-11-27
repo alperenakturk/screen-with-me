@@ -186,8 +186,9 @@ Each line names its section in `docs/internal/architecture/reference.md` ("ref: 
   its sockets with `GameSocket` (`scripts/e2e/game-socket.mjs`). ref: HTTP fallback; archive 0.9.97.82.
 - **CSP:** a new third-party script, image, media or frame host goes into `apps/web/public/_headers`; no inline scripts;
   `main.ts` refuses to run in any frame except the extension overlay. ref: Security.
-- **Extension:** does nothing outside a room; never runs on our site (`exclude_matches`, `ancestorOrigins`); no UI
-  of its own (only the overlay iframe and the "Start watching" card); never redirects anyone without asking; no own
+- **Extension (tab model, 27 Nov):** does nothing outside a room; never runs on our site (`exclude_matches`,
+  `ancestorOrigins`); the film opens in its own tab only after asking (once per room); no UI
+  of its own (only the overlay iframe and the "Start watching" card); voice in the room tab; no own
   ad-block list, `window.open` wrapper or ad skipping; no film re-broadcasting (`tabCapture`). ref: Extension rules,
   Shell, Resilience to ads, Streaming.
 - **The frame belongs to one thing per person** (owner, 23 Nov 2026, SLOT1 + CAM8; replaces GW2/GW3): a game or stream
@@ -230,11 +231,11 @@ apps/server       Cloudflare Worker + Durable Objects (src/room.ts: one object p
 apps/web          Website (Vite, plain TS/HTML/CSS). src/room.ts room page (+ room.css); src/ui/* panels
                   (chat, queue, people, settings, tabs, fullscreen, reactions, toasts); themes.ts;
                   i18n.ts (English) + i18n-tr.ts (Turkish, a lazy chunk)
-apps/extension    Manifest V3 extension (esbuild, build.mjs). Has NO UI or room connection of its own: it opens the
-                  website itself as an overlay (shell) on top of the film page. background.ts (shelled tabs + message
-                  relay), content.ts (in every frame: find video, engine, overlay and fitting into the hole),
-                  shell.ts/shell.html (overlay page: contains our site ?shell=1), focus.ts (fit the video into the
-                  hole), store.ts (site settings), site-bridge.ts (only on our site), popup.ts (info + one button)
+apps/extension    Manifest V3 extension (esbuild, build.mjs). Has NO UI or room connection of its own. The room
+                  stays in its tab; the film opens in a new tab, our site as an overlay (shell) on it. background.ts
+                  (shelled tabs + relay), content.ts (every frame: find video, engine, overlay, hole fitting),
+                  shell.ts/shell.html (overlay page: our site ?shell=1), focus.ts (video into the hole), store.ts
+                  (site settings), site-bridge.ts (only on our site), popup.ts (info + one button)
 scripts/e2e       End-to-end tests (fake users against a real server) · scripts/harness: browser test pages
 ```
 
@@ -317,11 +318,11 @@ first attempt" for every release): `docs/internal/ROADMAP.md` "Milestone gates t
 - DRM services (Netflix, Prime Video, Disney+…) are not supported; the 1.x goal: everyone uses their own subscription,
   we command the site's own player, DRM is never bypassed (`VIZYON.md` "Büyük servisler"). A fullscreen `<video>`
   element hides the extension overlay (a fullscreen player container is fine).
-- The extension is not in the store yet (unpacked install, `apps/web/public/extension.html`; the old `eklenti.html`
-  redirects); account opened (screenwithme.app@gmail.com, non-trader), package ready (`docs/internal/web-store.md`,
-  `npm run store`); **submitted ~25 Nov 2026** (STORE2).
-- Bans are at the limit of an account-free design (another browser / incognito tab gets around them).
-- Firefox / Safari: the site works, the extension does not (no `offscreen`, the shell needs a `chrome-extension://`
+- Not in the store yet (unpacked install, `apps/web/public/extension.html`; the old `eklenti.html`
+  redirects); account (screenwithme.app@gmail.com, non-trader), package (`docs/internal/web-store.md`,
+  `npm run store`); **not submitted** (no rush); first new screenshots + `web-store.md` re-read.
+- Bans are at the limit of an account-free design (a new browser or incognito gets past).
+- Firefox / Safari: the site works, the extension does not (the shell needs a `chrome-extension://`
   parent); after 1.0, `docs/internal/browser-support.md`.
-- Income only through donations, after 1.0 and the first real users (no PayPal / Stripe in Turkey; `VIZYON.md` "Bağış /
-  destek"). Growth and ideas: `docs/internal/BUYUME.md`, `docs/internal/gelecek-fikirler.md`.
+- Income: donations only, after 1.0 and first users (`VIZYON.md` "Bağış / destek"). Growth and ideas:
+  `docs/internal/BUYUME.md`, `docs/internal/gelecek-fikirler.md`.

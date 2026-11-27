@@ -196,6 +196,11 @@ with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `a
 - **Screenshot on failure for the feed harness:** `scripts/harness/feed/run.cjs` failed once on main (the friend's
   `#feed-row-pause` never visible) and CI kept no picture (B2, 16 Nov).
 - **Old game layout points (16 Nov):** tablet: an empty band above the game; Draw & Guess rounds "1 / 2 / 3" vs "1 tur".
+- **Quiz conquest mode (basic, owner parked 27 Nov):** map regions taken by questions, attack neighbours, a capital.
+  Open choices: map (own island recommended), pawn vs neighbour rule, round style (everyone picks a target + one shared
+  question recommended), catch-up rules, ending (N rounds + early win recommended), inside Quiz (recommended) vs a table.
+- **Later (27 Nov night):** S2 one connection per person (tab model, only if rooms grow); games-sweep `iphoneSide` /
+  `smallSide` sizes still assume sideways phone games; theme art placement for Design (themes-gaps.md "Left").
 - **Later ideas (21 Nov):** an extension shortcut to toggle the mic from any tab (`chrome.commands`, toggle only,
   needs a store update); a noise-suppression switch; Sea Battle's pirate sails and paper boat redrawn.
 - **Game leftovers (21 Nov):** Test Lab 🤖 friends can share the player's name (`lab-table-friend.ts`); room.css's
