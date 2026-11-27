@@ -566,6 +566,7 @@ const en = {
   changeTheme: 'Change theme',
   autoNext: 'Play the next video automatically',
   videoEnded: 'Video ended',
+  endUpNext: 'Up next:',
   'error.recap_empty': 'Not much has happened yet for a recap. Watch a bit, then check again.',
   'error.recap_shown': 'This session\'s recap was already shown to everyone. The next session gets a new one.',
   'error.recap_not_ready': 'The host can show the recap after 2 hours of watching together.',

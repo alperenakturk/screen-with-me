@@ -22,6 +22,11 @@
   line-height: 1.35;
 }
 
+.end-upnext {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 .end-title {
   min-width: 0;
   display: -webkit-box;

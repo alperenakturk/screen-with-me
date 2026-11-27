@@ -15,7 +15,8 @@ export function closeNextCard(): void {
 }
 
 /**
- * The video ended and "play the next one automatically" is off: "Video ended", its title and "▶ Start next".
+ * The video ended and "play the next one automatically" is off: "Video ended", "Up next:" + the next video's title (card
+ * QA27b; it used to show the ended one's) and "▶ Start next".
  *
  * Card EC1 (owner, 15 Nov 2026): a centered dialog over the room view, the same kind as Settings (`.dialog-backdrop`,
  * a light dim, focus on "▶ Start next"; Esc, Close or a click outside close it; it closes itself after a minute). The
@@ -51,7 +52,7 @@ function shortsCard(container: HTMLElement, title: string, url: string | null, s
     'div',
     { class: 'end-card next-card', role: 'dialog', 'aria-label': t('videoEnded') },
     el('h3', {}, t('videoEnded')),
-    el('p', { class: 'end-name' }, url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', title: t('endOpenLink') }, title) : title),
+    el('p', { class: 'end-name' }, el('span', { class: 'end-upnext' }, t('endUpNext')), ' ', url ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', title: t('endOpenLink') }, title) : title),
     el('div', { class: 'end-actions' }, next, close),
   );
   const timer = setTimeout(() => done(), AUTO_CLOSE_MS);

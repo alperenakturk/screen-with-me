@@ -10,7 +10,8 @@ export function openDialog(title: string, url: string | null, startNext: () => v
   const next = el('button', { type: 'button', class: 'btn primary end-next' }, t('startNext'));
   const close = el('button', { type: 'button', class: 'btn end-close' }, t('close'));
   const heading = el('p', { class: 'end-kicker muted small', id: 'end-dialog-title' }, t('videoEnded'));
-  const name = el('span', { class: 'end-title' }, title);
+  // Card QA27b: the title is the next video's, so it says so ("Up next: …").
+  const name = el('span', { class: 'end-title' }, el('span', { class: 'end-upnext' }, t('endUpNext')), ' ', title);
   const link = url ? el('a', { class: 'end-link', href: url, target: '_blank', rel: 'noopener noreferrer', title: t('endOpenLink'), 'aria-label': t('endOpenLink') }, '↗') : null;
   const dialog = el(
     'div',

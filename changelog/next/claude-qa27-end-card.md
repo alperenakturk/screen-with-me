@@ -1,0 +1,1 @@
+- The "Video ended" card now shows the next video's title with an "Up next:" label, so it is clear what "Play next" starts.

@@ -31,7 +31,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'endcard.show': {
     title: { en: 'Show the "Video ended" card', tr: '"Video bitti" kartını göster' },
-    help: { en: 'Opens the card people see when a video ends and the next one does not start by itself (a sample title; "Start next" only closes it). Run it again to read what is showing.', tr: 'Bir video bitince ve sıradaki kendiliğinden başlamayınca görünen kartı açar (örnek başlık; "Sıradakini başlat" yalnızca kapatır). Yeniden çalıştırınca açık olanı yazar.', },
+    help: { en: 'Opens the card people see when a video ends and the next one does not start by itself (a sample title; "Start next" only closes it). Run it again to read what is showing.', tr: 'Bir video bitince ve sıradaki kendiliğinden başlamayınca görünen kartı açar (örnek başlık; "Başlat" yalnızca kapatır). Yeniden çalıştırınca açık olanı yazar.', },
   },
   'phoneRoom.state': {
     title: { en: 'Phone room: what shows now', tr: 'Telefon odası: şu an ne görünüyor' },

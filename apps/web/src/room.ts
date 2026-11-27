@@ -1481,8 +1481,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       const loop = roomSettings.loop === true && isShortItem(item);
       // RC2 (owner): the recap never offers itself; the end-of-queue nudge is gone.
       if (roomSettings.autoNext !== false || loop) send({ t: 'next', from: itemId, end: true });
-      else if (item && item.id === itemId && queue.length > 0) {
-        showNextCard($('.player-wrap'), itemTitle(item), mediaUrl(item.media), () => send({ t: 'next', from: itemId }));
+      else if (item && item.id === itemId && queue.first) {
+        showNextCard($('.player-wrap'), itemTitle(queue.first), mediaUrl(queue.first.media), () => send({ t: 'next', from: itemId }));
       }
     },
   });
@@ -2540,7 +2540,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (message.t === 'ready') filmAd = message.ad ?? (message.ready ? false : filmAd);
         // Otomatik devam kapalıysa film bitince sıradakine geçilmez: "Sıradakini başlat" kartı.
         if (message.t === 'next' && roomSettings.autoNext === false) {
-          if (queue.length > 0) showNextCard($('.player-wrap'), itemTitle(item), mediaUrl(item.media), () => send(message));
+          const upNext = queue.first;
+          if (upNext) showNextCard($('.player-wrap'), itemTitle(upNext), mediaUrl(upNext.media), () => send(message));
           return;
         }
         send(message);
