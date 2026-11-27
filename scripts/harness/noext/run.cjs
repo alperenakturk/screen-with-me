@@ -85,7 +85,10 @@ const lab = async (page) => JSON.parse((await page.evaluate(async () => (await w
     window: !!document.getElementById("ext-window"),
     buttons: [...document.querySelectorAll("#ext-dialog .dialog-actions > *")].map((b) => b.textContent.trim()),
     text: document.querySelector("#ext-dialog p").textContent,
+    rows: new Set([...document.querySelectorAll("#ext-dialog .dialog-actions > *")].map((b) => Math.round(b.getBoundingClientRect().top))).size,
   }));
+  // QA26 (27 Nov sweep): on a computer the three buttons share one row ("Cancel" used to drop alone to a second line).
+  check(dialog.rows === 1, "computer: the dialog's three buttons are on one row", dialog.rows);
   check(!dialog.window && dialog.buttons.length === 3 && /extension/.test(dialog.buttons[0]), "the dialog: 🧩 Get the extension, Add anyway, Cancel (no 🪟)", dialog);
   check(!/window|by hand/.test(dialog.text), "the dialog's text promises no window or hand sync", dialog.text);
   await alex.page.click("#ext-add");

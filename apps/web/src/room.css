@@ -673,9 +673,10 @@ html:not(.shell) .shell-only {
   accent-color: var(--accent);
 }
 
-/* Eklenti gerekiyor penceresi */
+/* Eklenti gerekiyor penceresi. QA26: 480 px so its three buttons (🧩 Get the extension · Add anyway · Cancel) stay on
+   one row on a computer; at 440 "Cancel" dropped alone to a second line. */
 .dialog {
-  max-width: 440px;
+  max-width: 480px;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
