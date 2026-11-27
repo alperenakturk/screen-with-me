@@ -841,7 +841,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   room's own tab going to the film, "🏠 Back to the room" and its question, the `home` notice, the overlay's
   offscreen voice and cameras, the `offscreen` permission). `config.ts` `EXT_KIND` = `'tab'`. The site bridge writes
   `data-swm-kind` (`tab`; absent = an older extension = overlay; an old Alt 1 install's `window` counts as `tab`;
-  `storage.ts` `extKind()`). `EXT_COMPAT` 2 = the tab model: an older in-place extension gets "Your Seatlit extension
+  `storage.ts` `extKind()`). The film tab opens with `#swm-cover` (`withCover`; content.ts covers the page before
+  its scripts run and removes the mark), so the film site never shows before the layer (tab-model review F1).
+  SEC7-1: a cross-site hop while arriving is followed only before the first commit (`landed === null`, an HTTP
+  redirect); a scripted one after a commit is `strayed` (film-server `/slowhop`). SEC7-2: `content.ts` `guardShell`
+  puts the overlay iframe's fixed styles back at once when the film page changes them (opacity, transform, `hidden`
+  …; values compared as the browser reads them back; at most 20 restores a second). SEC7-4: the room tab's
+  `autoDiscardable` is set back to `true` when its film tab closes; `go` no longer carries the room's name. Review:
+  `docs/internal/research/tab-model-review.md`. `EXT_COMPAT` 2 = the tab model: an older in-place extension gets "Your Seatlit extension
   is out of date: the film now opens in its own tab. Update it" (link to `extension.html`) in the film card, and
   "Go to the film" (also the automatic one) waits (`room.ts` `inPlace`). Every shell page is the film tab's layer
   (`main.ts` adds `alt-shell`; `alt=1` is still sent). The room never leaves its own

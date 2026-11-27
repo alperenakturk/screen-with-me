@@ -128,6 +128,7 @@ for (const kind of KINDS) {
   await b.evaluate(`document.getElementById('external-go').click(); 1`);
   await until(() => b.evaluate(`!!document.querySelector('.confirm-dialog')`), 5000);
   await b.evaluate(`document.querySelector('.confirm-dialog [data-confirm=yes]').click(); 1`);
+  const openedAt = Date.now();
   const firstSteps = await b.evaluate(`window.__swmLab ? window.__swmLab.run('ext.firstSteps').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e) : 'no lab'`);
   check(/"asked":2/.test(String(firstSteps)) && /"answer":"open"/.test(String(firstSteps)), 'Test Lab ext.firstSteps: asked twice, the last answer was "open"', String(firstSteps).slice(0, 200));
   const filmInfo = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.startsWith(`${FILM}/film`)));
@@ -143,6 +144,10 @@ for (const kind of KINDS) {
   const filmWin = (await b.browser('Browser.getWindowForTarget', { targetId: filmInfo.targetId })).result?.windowId;
   check(roomWin !== undefined && roomWin === filmWin, 'the film is a tab in the room window', `${roomWin} / ${filmWin}`);
   const film = await b.attach(filmInfo.targetId);
+  // ALT3 review: the film tab opens covered (`#swm-cover`, removed before the page's scripts run): no flash of the film
+  // site before the room's layer.
+  const nav = await until(() => film.evaluate(`(() => { const n = performance.getEntriesByType('navigation')[0]; return n ? n.name + ' | ' + location.hash : ''; })()`), 5000);
+  check(/#swm-cover \| $/.test(String(nav)), 'the film tab opened covered (#swm-cover), and the mark is gone from the address', String(nav));
   const filmCard = await until(() => b.evaluate(`!!document.getElementById('alt-film-show') && document.getElementById('external').hidden`));
   check(!!filmCard, 'the room says the film plays in its own window / tab ("Show the film" / "Close the film")');
   check(!!(await until(() => film.evaluate(`!!document.querySelector('iframe[src^="chrome-extension://"]')`))), "the film page has today's overlay (shell.html)");
@@ -151,6 +156,9 @@ for (const kind of KINDS) {
   const o = ov?.page;
   const oe = (expr) => (o ? o.evaluate(expr) : null);
   check(!!(await until(() => oe(`document.documentElement.dataset.swmJoined === '1' && !!document.getElementById('chat-input') && !!document.getElementById('voice-card')`), 15000)), 'the overlay is the full room layer (chat, voice card…)');
+  // Tab-model review (ALT3): numbers only, no check (they vary by machine).
+  const heap = async (ev) => Math.round(((await ev(`performance.memory?.usedJSHeapSize ?? 0`)) || 0) / 1e6);
+  console.log(`  ⏱ "Open the film" → room layer joined on the film page: ${Date.now() - openedAt} ms · JS heap: room tab ${await heap((e) => b.evaluate(e))} MB, film layer ${await heap(oe)} MB`);
   // ALT3: the room's side panel (chat, queue, people) is there, the games are not (the room tab keeps them).
   const side = await until(() => oe(`(() => { const vis = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0); const s = document.querySelector('.side'); return s && s.getClientRects().length > 0 && vis(".tab[data-tab='chat']") && vis(".tab[data-tab='queue']") && vis(".tab[data-tab='people']") ? { games: vis('#dock-game, #game-btn, .chat-game-join, #shorts-game'), scroll: document.scrollingElement.scrollHeight > innerHeight + 1 } : null; })()`), 8000);
   check(!!side && !side.games && !side.scroll, 'the film layer has the side panel (chat, queue, people), no games entry and no page scrolling', JSON.stringify(side));
@@ -280,6 +288,23 @@ for (const kind of KINDS) {
     const s2 = ov3 ? await until(async () => { const g = await ov3.evaluate(guide); return g?.step === '2' ? g : null; }, 15000) : null;
     check(!!s2 && /is this your film|film bu mu/i.test(s2.text) && s2.pick, 'first steps: (2) once a video is found, "Is this your film?" with 🎯 Pick video right there', JSON.stringify(s2));
     if (lp) writeFileSync(`${OUT}-${kind}-step2.png`, Buffer.from((await lp.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
+    // SEC7-2: the film page hides the overlay (opacity 0, a transform): it is back before the next frame.
+    const hidden = lp
+      ? await lp.evaluate(`new Promise((done) => { const f = document.querySelector('iframe[data-swm-shell]'); if (!f) return done('no overlay'); f.style.setProperty('opacity', '0', 'important'); f.style.transform = 'translateX(-200vw)'; f.hidden = true; requestAnimationFrame(() => { const c = getComputedStyle(f); done(c.opacity + ' ' + c.transform + ' ' + c.display); }); })`)
+      : null;
+    check(hidden === '1 none block', 'SEC7-2: the film page hides the overlay (opacity 0, moved, hidden): it is back at once', String(hidden));
+    // SEC7-1: a film page whose script hops to another site while a slow image keeps it loading: not followed
+    // silently; the overlay says the page took you somewhere else ("Back to the film").
+    sam.send({ t: 'load', media: { kind: 'page', url: `${FILM}/slowhop` } });
+    const hopTab = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.startsWith('http://127.0.0.2:5299/ad')), 20000);
+    check(!!hopTab, 'SEC7-1: the slow page hopped to the ad site by itself');
+    const stray = hopTab
+      ? await until(async () => {
+          const found = await overlayOf(b, room);
+          return found && (await found.page.evaluate(`!document.getElementById('external-stray').hidden && !document.getElementById('external').hidden`));
+        }, 10000)
+      : null;
+    check(!!stray, 'SEC7-1: the overlay stays and says the page took you to another site (not followed silently)');
   }
   await b.shot('end');
   sam.close();

@@ -1,0 +1,3 @@
+- The film's tab now opens behind a cover until your room is over it, so the film site no longer flashes up first.
+- Safer film pages: a page that tries to hide the room's layer gets it back at once, and a page that jumps to another site by itself while it is still loading shows "This page took you to another site" instead of being followed.
+- When you close the film's tab, your room's tab goes back to normal memory saving.

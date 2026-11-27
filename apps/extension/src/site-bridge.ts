@@ -71,7 +71,6 @@ addEventListener('message', (event: MessageEvent) => {
     entries?: StoreEntries;
     roomId?: unknown;
     url?: unknown;
-    name?: unknown;
     request?: { type?: unknown };
     voice?: unknown;
   } | null;
@@ -86,7 +85,6 @@ addEventListener('message', (event: MessageEvent) => {
     case 'go': {
       if (typeof data.roomId !== 'string' || typeof data.url !== 'string') return;
       const message: SiteGoMessage = { type: 'site-go', roomId: data.roomId, url: data.url };
-      if (typeof data.name === 'string') message.name = data.name.slice(0, 60);
       // After the extension is updated/reloaded this script keeps running but is cut off from it:
       // sendMessage then throws synchronously. Always answer, so the site can ask for a page reload.
       try {

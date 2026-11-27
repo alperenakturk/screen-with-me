@@ -2295,7 +2295,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         // Card ALT1: the film's window / tab is open: it follows the room to this film page by itself.
         if (altFilmFor !== state.item.id) {
           altFilmFor = state.item.id;
-          postToExtension({ type: 'go', roomId, url: media.url, name: altRoomName() });
+          postToExtension({ type: 'go', roomId, url: media.url });
         }
         startFilm(state.item);
       } else showExternal(state.item, media.url, lastBy !== null && lastBy.id === myId);
@@ -2415,7 +2415,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let altFilmOpen = false;
   let altFilmFor: string | null = null;
   let altClosedFor: string | null = null;
-  const altRoomName = (): string => (roomSettings.saved && roomSettings.name ? roomSettings.name : friendlyRoomName(roomId, lang()));
   /** Kabukta: film sekmesinin adresi. */
   let shellPage: string | null = null;
   /**
@@ -2766,7 +2765,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       else {
         // Card ALT1: the Alt extensions open the film in a separate window / tab (the room's name goes to its bar).
         if (altFilm()) altFilmFor = item.id;
-        postToExtension({ type: 'go', roomId, url, ...(altFilm() ? { name: altRoomName() } : {}) });
+        postToExtension({ type: 'go', roomId, url });
         // An extension that was updated/reloaded while this tab was open leaves a dead bridge behind that never
         // answers; without this the button would stay on "Taking you to the film…" forever.
         if (goTimer !== null) clearTimeout(goTimer);
