@@ -1109,8 +1109,9 @@ await a.evaluate(`(() => {
 await until(() => riley.members.some((m) => m.name === 'Sam Yeni'), 5000);
 await a.sleep(800);
 // The film's tab follows the room to the next film by itself; its layer reloads with the new name.
-riley.send({ t: 'load', media: { kind: 'page', url: `${FILM}/film?again=1` } });
-check(await a.useTab('again=1'), 'film sekmesi odanın yeni filmine kendisi gitti');
+// (Another address: a film tab already on the same page is left as it is, so a room tab's reload never restarts it.)
+riley.send({ t: 'load', media: { kind: 'page', url: 'http://127.0.0.3:5299/film?again=1' } });
+check(await a.useTab('127.0.0.3:5299/film?again=1'), 'film sekmesi odanın yeni filmine kendisi gitti');
 const renamedShell = await until(
   () => a.evalFrame('shell=1', `document.querySelector('#people-count') ? 1 : 0`),
   15000,
