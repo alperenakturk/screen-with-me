@@ -2738,7 +2738,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const old = shellOk && !cantFollow && (isShell ? shellCompat < EXT_COMPAT : extensionIsOld());
     // Card ALT3: an extension from before the tab model (it would take this tab to the film, which the site no longer
     // drives) is told to update, with the way to do it; "Go to the film" waits for that.
-    const inPlace = !isShell && shellOk && (extKind() !== 'tab' || extensionCompat() < EXT_COMPAT);
+    // (By kind, not by contract number: a tab build from before EXT_COMPAT 2 still opens the film in its own tab.)
+    const inPlace = !isShell && shellOk && extKind() !== 'tab';
     // EXT9-1b: a store install can't be updated on demand: say Chrome updates it by itself.
     const store = isShell ? shellStore : document.documentElement.dataset.swmStore === '1';
     note.hidden = shellOk && !cantFollow && !old;

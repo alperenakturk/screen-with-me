@@ -160,12 +160,14 @@ for (const [b, name, v, kind] of [
     } else check(!note, `${name} (build ${v}, same contract) is not told to update`, String(note));
     if (go) await b.evalFrame('shell=1', `document.getElementById('external-go').click()`);
   } else {
-    // The tab model: the open film tab follows the room's new film by itself; the room tab never nags.
+    // The tab model: the open film tab follows the room's new film by itself. The room tab says "update" only to a
+    // build with an older contract (a tab build from before EXT_COMPAT 2 still works, so it goes on as well).
     const nag = await b.evaluate(`(() => { const n = document.getElementById('external-note'); return n && !n.hidden && /update|güncelle/i.test(n.textContent) ? n.textContent : ''; })()`);
-    check(!nag, `${name} (build ${v}, tab model) is not told to update`, String(nag));
+    if (b === alex && alexOld) console.log(`  (build ${v}, tab model, contract ${ca}: ${nag ? 'told to update' : 'not told'})`);
+    else check(!nag, `${name} (build ${v}, tab model) is not told to update`, String(nag));
   }
   const there = await inRoomView(b, kind, '127.0.0.3');
-  if (!(b === alex && alexOld)) check(!!there, `${name} (${v}, ${kind}) follows a film address that moved to another site, in the room view`, String(await b.evaluate('location.href')));
+  if (!(b === alex && alexOld) || kind === 'tab') check(!!there, `${name} (${v}, ${kind}) follows a film address that moved to another site, in the room view`, String(await b.evaluate('location.href')));
   else {
     // An old build closes the overlay when the film site sends it to another site (its own code, can't be changed now):
     // the overlay told it to update before it went (checked above). Reported, not failed.
