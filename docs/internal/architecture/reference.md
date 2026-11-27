@@ -3644,7 +3644,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fullscreen stays black; on a phone only a bottom frame line (the video is edge to edge) and in cinema mode no mat. All
   these rules are scoped `:root[data-theme='matinee']:not(.shell-film)` so they never paint over the film page's hole
   (embed harness with `THEME=matinee`). The empty room's words on the screen get a dark palette of their own
-  (`.player-wrap > .empty`, and "Join in?" `.frame-join` since THEME9; a `.dialog`'s dim is warm umber there; the dimmed `.alone` sync test at 70 % there, AA), the games hall inside the rail takes `--text` back (the rail's
+  (`.player-wrap > .empty`, and "Join in?" `.frame-join` since THEME9; a `.dialog`'s and a `.dialog-backdrop`'s dim is warm umber there, not the image viewer's; the dimmed `.alone` sync test at 70 % there, AA), the games hall inside the rail takes `--text` back (the rail's
   text is white), and the hall's "New" badge keeps the bright amber. Ocean Liner (`gemi`) is gone (scene, mascot,
   i18n). **In the room the scene is soft light (card THEME9):** `room.css` blurs and dims `body::before` under
   `html.in-room:not(.shell)` (its landmarks showed as sharp slivers in the gaps between the cards); the home keeps it sharp. Sunset's sun glow sits at 82 % (it was behind "How it works"). Test Lab `themes.next`, `themes.<id>` (this page

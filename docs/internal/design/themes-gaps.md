@@ -35,7 +35,7 @@ Nothing theme-specific. The chat's empty-state line is small but passes AA (left
 |---|---|
 | The rail is a near-black slab inside the paper theme, most visible with a game table in the video's place | fixed: `--rail-ink` `#2e251d` (#770) |
 | "Next ⏭" in the video card's head is faint | left: it is the disabled state (no next item), exempt from AA |
-| The dim behind dialogs is a muddy grey on the paper | fixed for `.dialog`: warm umber (#779); the end card's own overlay is left |
+| The dim behind dialogs is a muddy grey on the paper | fixed: warm umber for `.dialog` (#779) and the shared `.dialog-backdrop` (end card, settings; not the image viewer) |
 | "The room is watching X. Join in?" was dark ink on the umber screen, unreadable | fixed: the screen's light palette (#779) |
 
 ## Ocean (`okyanus`)
