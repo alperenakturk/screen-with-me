@@ -591,6 +591,36 @@
   padding-right: 34px;
 }
 
+/* Card ALT3: the first step's number (1 = start the video, 2 = is this your film?). */
+.film-help-step {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #fff;
+  color: #12142a;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* Card ALT3: "Don't ask again for this room" under the "open the film?" question (Alt 1 / Alt 2). */
+.alt-noask {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.alt-noask input {
+  width: 18px;
+  height: 18px;
+}
+
 .film-help-close {
   position: absolute;
   right: 6px;
@@ -3080,7 +3110,7 @@ html.shell-film:has(.theater.fake-fs) :is(body > .topbar, .side, .stage > :not(.
 html.shell #media-form,
 html.shell #search-results,
 html.shell #media-done,
-html.shell .tab[data-tab='queue'] {
+html.shell:not(.alt-shell) .tab[data-tab='queue'] {
   display: none !important;
 }
 
@@ -12201,4 +12231,10 @@ html:has(#game-stage.roomier:not([hidden])) .room .side .tabs {
 html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-list,
 html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-events {
   visibility: hidden;
+}
+
+/* Card ALT3: the Alt 1 / Alt 2 film window's layer has the room's side panel but no games (hall, tables, side games):
+   the room tab keeps them. */
+html.alt-shell :is(#dock-game, #game-btn, .game-menu-wrap, .chat-game-join, #shorts-game, #ph-games-open) {
+  display: none !important;
 }

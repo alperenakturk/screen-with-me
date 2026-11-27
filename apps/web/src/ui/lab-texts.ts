@@ -81,6 +81,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Extension: film window voice (Alt 1 / 2)', tr: 'Eklenti: film penceresinde ses (Alt 1 / 2)' },
     help: { en: 'My voice here, what the film window shows, its last voice button.', tr: 'Buradaki sesim, film penceresinin gösterdiği, oradaki son ses düğmesi.' },
   },
+  'ext.firstSteps': {
+    title: { en: 'Extension: first steps (ask, guide, no games)', tr: 'Eklenti: ilk adımlar (soru, rehber, oyunsuz)' },
+    help: { en: 'Writes how often "Open the film?" was asked here and the last answer, "don\'t ask again", the film page guide\'s step (1 start the video, 2 is this your film?) and whether a games entry shows.', tr: '"Filmi aç?" sorusunun burada kaç kez sorulduğunu ve son cevabı, "bir daha sorma"yı, film sayfası rehberinin adımını (1 videoyu başlat, 2 film bu mu?) ve bir oyun girişinin görünüp görünmediğini yazar.' },
+  },
   'pwa.state': {
     title: { en: 'Home-screen app: installed, screen on, sharing', tr: 'Ana ekran uygulaması: kurulu mu, ekran açık mı, paylaşım' },
     help: { en: 'Writes whether this runs as the installed app, the screen wake lock and the share target into the log.', tr: 'Bunun kurulu uygulama olarak çalışıp çalışmadığını, ekran kilidini ve paylaşım hedefini kayda yazar.' },
