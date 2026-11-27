@@ -1183,6 +1183,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Tests: e2e `quota.mjs` (keepalive answers, flood, the per-address cap against a paced server, image expiry on a lab
     server), `ghost.mjs` (players sending only the keepalive stay online), unit `keepalive.test.ts`,
     `connection.test.ts`, `upload-budget.test.ts`.
+  - **Writes only on change (LOAD1):** `saveWaits` writes the waits snapshot only when it changed (`savedWaits`; every leave and every `ready` used
+    to write it), and a connection that never joined (refused at a full room, a knocker, no hello) sends nobody a member
+    list or the bans when it closes. e2e `quota.mjs` part 8 checks both with the lab meter.
   - **The HTTP fallback (QUOTA2, 0.9.97.95; CF-2):** one address holds at most `FALLBACK_SESSIONS_PER_IP` (12) fallback
     sessions across every room and table. `FallbackGate` (`fallback-gate.ts`, binding `FBGATE`, migration `v13`) is one
     small object per IP hash (no single gate for everyone): the Worker takes a lease on `open` (`takeFallbackLease`,

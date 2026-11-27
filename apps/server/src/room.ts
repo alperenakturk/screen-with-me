@@ -338,6 +338,8 @@ export class Room extends DurableObject<Env> {
   private settings: RoomSettings = { waitForAll: true };
   /** "Herkes hazır": kim takıldı, oda bekliyor mu (depoya da yazılır; bkz. saveWaits). */
   private readonly waits = new WaitTracker();
+  /** LOAD1: the waits snapshot as last written (`saveWaits` writes only a change). */
+  private savedWaits: string | null = null;
   private waitTimer: ReturnType<typeof setTimeout> | null = null;
   /** Oda ne zamandan beri boş (24 saat sonra silinir). */
   private emptySince: number | null = null;
@@ -438,6 +440,7 @@ export class Room extends DurableObject<Env> {
       for (const [key, ban] of Object.entries(bans)) if (typeof ban === 'object') this.bans[key] = ban;
       this.settings = (await ctx.storage.get<RoomSettings>('settings')) ?? { waitForAll: true };
       this.waits.restore(await ctx.storage.get<WaitSnapshot>('waits'));
+      this.savedWaits = JSON.stringify(this.waits.snapshot());
       this.emptySince = (await ctx.storage.get<number>('emptySince')) ?? null;
       const pins = await ctx.storage.get<typeof this.pins>('pins');
       if (pins && Array.isArray(pins.list)) this.pins = pins;
@@ -1264,6 +1267,7 @@ export class Room extends DurableObject<Env> {
       this.recaps = [];
       this.filmRate = null;
       this.waits.restore({ notReady: [], cooldownUntil: [], waitingFor: [], waitingSince: null });
+      this.savedWaits = JSON.stringify(this.waits.snapshot());
       this.emptySince = null;
       this.tables = [];
       // In-memory records the next write would otherwise put back (security review 2, L8).
@@ -1725,7 +1729,13 @@ export class Room extends DurableObject<Env> {
 
   /** Bekleme durumunu depoya yazar (nesne uyuyup uyanınca kaldığı yerden devam). */
   private async saveWaits(): Promise<void> {
-    await this.ctx.storage.put('waits', this.waits.snapshot());
+    // LOAD1: every leave and every "ready" came here and wrote a row, mostly the same snapshot again (a full room's
+    // refused reconnects alone wrote thousands a minute). Only a change is written now.
+    const snapshot = this.waits.snapshot();
+    const text = JSON.stringify(snapshot);
+    if (text === this.savedWaits) return;
+    await this.ctx.storage.put('waits', snapshot);
+    this.savedWaits = text;
   }
 
   private async setEmptySince(at: number | null): Promise<void> {
@@ -2691,13 +2701,16 @@ export class Room extends DurableObject<Env> {
         await this.setHostGone(Date.now());
       }
     }
-    this.broadcast(this.membersMessage(leaving), leaving);
+    // LOAD1: a connection that never joined (refused at a full room, a knocker, one that never said hello) changes
+    // neither the member list nor the bans; a full room's refused reconnects used to send everyone both, each time.
+    const member = !attachment || attachment.name !== null;
+    if (member) this.broadcast(this.membersMessage(leaving), leaving);
     // R12: a knocker gave up, or the host left (those waiting learn nobody can answer now).
     if (attachment?.knock || (attachment?.name && this.knockers(leaving).length)) this.sendKnocks(leaving);
     if (attachment?.name && this.settings.knock) await this.admit24h(keyOf(attachment));
     if (attachment?.table) await this.markEmptyTables(leaving);
     // Yönetici çıktıysa geçici yönetici listeyi alsın.
-    this.sendBans(leaving);
+    if (member) this.sendBans(leaving);
     // Beklenen kişi çıktıysa oda beklemeyi bıraksın.
     if (this.waits.waitingSince !== null) await this.evaluateWait();
     await this.saveWaits();
