@@ -3,7 +3,8 @@
 // today's overlay over it (ALT2: the same room layer as the normal extension, with "🏠 Show room" instead of "Back to
 // the room"); play, pause and seek follow both ways; the overlay is the same browser id as the room tab; its voice card
 // drives the room tab's ONE voice connection and follows it; the picker works; closing the film's window / tab keeps
-// the room and voice and brings "Open the film again" back to the room.
+// the room and voice and brings "Open the film again" back to the room. Card ALT3: "Go to the film" asks first (Cancel
+// opens nothing), the film layer has the side panel without games, and the film page's first steps go 1 → 2.
 //
 //   npm run dev  ·  FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs
 //   node scripts/harness/embed/alt.mjs [window|tab|both] [site] [server-ws]
@@ -83,8 +84,12 @@ async function fakeUser(room, name) {
 for (const kind of KINDS) {
   console.log(`\n— Alt ${kind === 'window' ? '1 (film window)' : '2 (film tab)'} —`);
   const ext = buildAlt(kind);
+  // ALT_SIZE=1366x768 (QA1 first-look shots at a given window size).
+  const [width, height] = (process.env.ALT_SIZE ?? '1280x860').split('x').map(Number);
   const b = await launch({
     ext,
+    width,
+    height,
     out: `${OUT}-${kind}`,
     args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
   });
@@ -110,7 +115,22 @@ for (const kind of KINDS) {
   const card = await until(() => b.evaluate(`!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`));
   check(!!card, 'the room shows "Go to the film"');
   const roomTarget = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.includes(`/r/${room}`));
+  // ALT3: "Go to the film" asks first; Cancel opens nothing.
+  const filmPages = async () => (await b.browser('Target.getTargets')).result.targetInfos.filter((t) => t.type === 'page' && t.url.startsWith(FILM)).length;
   await b.evaluate(`document.getElementById('external-go').click(); 1`);
+  const ask = await until(() => b.evaluate(`document.querySelector('.confirm-dialog h3')?.textContent || ''`), 5000);
+  check(new RegExp(kind === 'tab' ? 'new tab' : 'new window', 'i').test(String(ask)) && !!(await b.evaluate(`!!document.querySelector('.confirm-dialog .alt-noask input')`)), `"Go to the film" first asks ("${ask}", with "Don't ask again in this room")`);
+  await b.sleep(1200);
+  check((await filmPages()) === 0, 'nothing opens while the question is up');
+  await b.shot('ask');
+  await b.evaluate(`document.querySelector('.confirm-dialog [data-confirm=no]').click(); 1`);
+  await b.sleep(1500);
+  check((await filmPages()) === 0 && !(await b.evaluate(`!!document.querySelector('.confirm-dialog')`)), 'Cancel opens nothing');
+  await b.evaluate(`document.getElementById('external-go').click(); 1`);
+  await until(() => b.evaluate(`!!document.querySelector('.confirm-dialog')`), 5000);
+  await b.evaluate(`document.querySelector('.confirm-dialog [data-confirm=yes]').click(); 1`);
+  const firstSteps = await b.evaluate(`window.__swmLab ? window.__swmLab.run('ext.firstSteps').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e) : 'no lab'`);
+  check(/"asked":2/.test(String(firstSteps)) && /"answer":"open"/.test(String(firstSteps)), 'Test Lab ext.firstSteps: asked twice, the last answer was "open"', String(firstSteps).slice(0, 200));
   const filmInfo = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.startsWith(`${FILM}/film`)));
   check(!!filmInfo, `the film opens in its own ${kind}`);
   if (!filmInfo) {
@@ -133,6 +153,9 @@ for (const kind of KINDS) {
   const o = ov?.page;
   const oe = (expr) => (o ? o.evaluate(expr) : null);
   check(!!(await until(() => oe(`document.documentElement.dataset.swmJoined === '1' && !!document.getElementById('chat-input') && !!document.getElementById('voice-card')`), 15000)), 'the overlay is the full room layer (chat, voice card…)');
+  // ALT3: the room's side panel (chat, queue, people) is there, the games are not (the room tab keeps them).
+  const side = await until(() => oe(`(() => { const vis = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0); const s = document.querySelector('.side'); return s && s.getClientRects().length > 0 && vis(".tab[data-tab='chat']") && vis(".tab[data-tab='queue']") && vis(".tab[data-tab='people']") ? { games: vis('#dock-game, #game-btn, .chat-game-join, #shorts-game'), scroll: document.scrollingElement.scrollHeight > innerHeight + 1 } : null; })()`), 8000);
+  check(!!side && !side.games && !side.scroll, 'the film layer has the side panel (chat, queue, people), no games entry and no page scrolling', JSON.stringify(side));
   const home = await until(() => oe(`document.querySelector('.shell-home')?.textContent || ''`));
   check(/show room|odayı göster/i.test(String(home)) && !/back to|odaya dön/i.test(String(home)), 'its 🏠 is "Show room", not "Back to the room"', String(home));
   const cids = [await b.evaluate(`localStorage.getItem('cid')`), await oe(`localStorage.getItem('cid')`)];
@@ -236,8 +259,30 @@ for (const kind of KINDS) {
   check(!!again, 'closing the film\'s window / tab: the room shows "Open the film again"', String(await b.evaluate(`document.getElementById('external-go')?.textContent`)));
   check(String(await b.evaluate(`document.documentElement.dataset.swmJoined`)) === '1' && !!(await rv.inVoice()), 'closing the film keeps me in the room and in voice');
   await b.evaluate(`document.getElementById('external-go').click(); 1`);
+  // It asks again ("Don't ask again" ticked this time: the next time opens at once).
+  await until(() => b.evaluate(`!!document.querySelector('.confirm-dialog')`), 5000);
+  await b.evaluate(`document.querySelector('.confirm-dialog .alt-noask input').click(); document.querySelector('.confirm-dialog [data-confirm=yes]').click(); 1`);
   const reopened = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.startsWith(`${FILM}/film`)));
   check(!!reopened, '"Open the film again" opens it again');
+  // ALT3 first steps on the film page: a page whose player loads only after "play" → step 1 "Start the video", then,
+  // once the video is there, step 2 "Is this your film?" with 🎯 Pick video.
+  if (reopened) {
+    sam.send({ t: 'load', media: { kind: 'page', url: `${FILM}/late` } });
+    const late = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.startsWith(`${FILM}/late`)), 15000);
+    const lp = late ? await b.attach(late.targetId) : null;
+    const ov3 = await until(async () => {
+      const found = await overlayOf(b, room);
+      return found && (await found.page.evaluate(`!!document.getElementById('film-help')`)) ? found.page : null;
+    }, 15000);
+    const guide = `(() => { const h = document.getElementById('film-help'); return h && !h.hidden ? { step: h.dataset.step, text: h.textContent, pick: !h.querySelector('.btn.primary').hidden } : null; })()`;
+    const s1 = ov3 ? await until(async () => { const g = await ov3.evaluate(guide); return g?.step === '1' ? g : null; }, 10000) : null;
+    check(!!s1 && /start the video|videoyu başlat/i.test(s1.text) && !s1.pick, 'first steps: (1) "Start the video" while no video is found', JSON.stringify(s1));
+    if (ov3) writeFileSync(`${OUT}-${kind}-step1.png`, Buffer.from((await lp.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
+    await lp?.evaluate(`document.getElementById('go').click(); 1`);
+    const s2 = ov3 ? await until(async () => { const g = await ov3.evaluate(guide); return g?.step === '2' ? g : null; }, 15000) : null;
+    check(!!s2 && /is this your film|film bu mu/i.test(s2.text) && s2.pick, 'first steps: (2) once a video is found, "Is this your film?" with 🎯 Pick video right there', JSON.stringify(s2));
+    if (lp) writeFileSync(`${OUT}-${kind}-step2.png`, Buffer.from((await lp.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
+  }
   await b.shot('end');
   sam.close();
   b.close();

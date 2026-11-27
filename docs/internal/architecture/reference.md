@@ -876,9 +876,22 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `film-close` / `room-show` and hears `film` open / closed (the overlay plays the film). Closing the film's window /
   tab ends that shell (`film` closed → "Open the film again") and touches neither the room nor voice. Test Lab
   `ext.altLayer` (my voice, what was sent to the overlay, the last voice command from it and whether it worked).
+  **Card ALT3:** (1) **ask before opening:** in the room tab "Go to the film" / "Open the film again" (and the automatic
+  go after I added the film) first shows `confirmDialog` "The film opens in a new tab / window · Your room stays here,
+  with the chat and voice. OK?" [Cancel] [🎬 Open the film] (focus on Open) with "Don't ask again in this room" (saved
+  as `altNoAsk:<room>` = `1`, then it opens at once); Cancel sends nothing. The overlay's own "Go to the film?" question
+  (`goFilmTitle`, "this tab goes to that site") is skipped with the Alt builds (it would ask twice and say the wrong
+  thing). (2) The film page's first steps guide (see "Not the film?" below). (3) **Side panel without games:** the film
+  layer is the overlay's room page with `html.alt-shell` (`main.ts`): it shows the room's side panel as the room does
+  (chat, queue: the `.tab[data-tab='queue']` the plain overlay hides, people; the rail's side-panel button opens and
+  closes it, settings, pins, voice) but hides every way into the games (`#dock-game`, `#game-btn`, `.game-menu-wrap`,
+  `.chat-game-join`, `#shorts-game`, `#ph-games-open`; the room tab keeps them). The link box stays hidden as in the
+  overlay (new films are added in the room tab). Test Lab `ext.firstSteps` (room tab or film layer): `ask` (times asked,
+  last answer), `noAsk`, `guide` (shown, step) and `games` (a games entry is visible).
   Harness `alt.mjs`: the overlay is our room page with `alt=1`, the full layer, "Show room", the same `cid`, voice
   join / mute / deafen / leave mirrored both ways, no offscreen page, the picker, play / pause both ways, closing keeps
-  room + voice.
+  room + voice; ALT3: the question before opening (Cancel opens nothing; "Don't ask again" on the reopen), the side
+  panel with chat / queue / people and no games entry, no page scrolling, first steps 1 → 2 on `/late`.
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
   same `<video>` changes we don't attach until the duration is known (at most 3 s); once it is long (the film) we
@@ -933,6 +946,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   An ad may be in its place." + 🎯 Pick video (`setPeek('pick')`) + 👁 Show page (`setPeek('page')`) + ✕. Any of them
   (or the top bar's 🎯 / 👁) keeps it away for that film (`helpClosedFor`). It replaced the one-time `peekHint` bubble.
   No extension change. Test Lab `ext.filmHelp`; harness `scripts/harness/embed/film-help.mjs`.
+  **First steps (card ALT3, every build):** the card is now a two-step guide with a round step number
+  (`.film-help-step`, `data-step`): step 1 while no video is found (`videoFound` false), from the film's start:
+  "Start the video: press play on the film page's player." + 👁 Show page + ✕ (no 🎯: nothing to pick yet); step 2
+  once a video is found, for `FILM_HELP_MS` from that moment: "Is this your film? If it's an ad or the wrong video, pick
+  it yourself." + 🎯 Pick video + 👁 Show page + ✕ (the old "Not the film?" text and its 10 s wait are gone). ✕ / 🎯 / 👁
+  still close it for that film. Harnesses: `film-help.mjs` (step 2 over the wrong video), `alt.mjs` (film-server `/late`:
+  1 → 2). Test Lab `ext.firstSteps` (below) and `ext.filmHelp` (`step`).
 - **Rate lock in the extension:** the engine in the film frame uses `lockRate: true`; the rate only changes from our
   speed menu; changes by other speed extensions are not spread to the room and are reverted (with a stubbornness
   limit). Off on the site.
