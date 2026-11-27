@@ -1,7 +1,7 @@
 import './styles.css';
 import './phone.css';
 import { markDevice } from './device.ts';
-import { isShell, syncStore } from './storage.ts';
+import { isAltShell, isShell, syncStore } from './storage.ts';
 import { keepFloatingInFullscreen } from './ui/fs-layer.ts';
 import { HANDOFF_PREFIX, onAlias } from './site.ts';
 import { loadLang, t } from './i18n.ts';
@@ -12,6 +12,8 @@ keepFloatingInFullscreen();
 // Film sayfasının üstündeki oda katmanında (kabuk) sitenin bazı parçaları (eklenti linki, ana sayfa
 // logosu, alt bilgi) gizlenir; sınıf en başta konur ki ilk karede görünmesin.
 if (isShell) document.documentElement.classList.add('shell');
+// Card ALT3: the Alt 1 / Alt 2 film window's layer (no games there: the room tab keeps them).
+if (isAltShell) document.documentElement.classList.add('alt-shell');
 
 // Yeni sürüm yüklenince eski parça dosyaları (oda, oyunlar…) sunucudan silinir. Eski sayfa (açık kalmış sekme,
 // önbellekteki sayfa) bir parçayı bulamazsa oda hiç açılmıyordu: sayfa bir kez kendiliğinden yenilenir (döngü olmasın
