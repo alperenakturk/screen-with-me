@@ -1084,6 +1084,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `SWM_LAB_SERVER`: requests, WebSocket messages, rows written, awake time per object kind). On 9 Nov 2026, per minute
     for room + table: quiet 65 → 11 requests, 174 → 33 s awake; busy 129 → 83 requests, 118 → 106 s awake (reactions
     every 8 s keep a busy room awake by nature), rows unchanged (13.7).
+    LOAD1: `saveWaits` writes the waits snapshot only when it changed (`savedWaits`; every leave and every `ready` used
+    to write it), and a connection that never joined (refused at a full room, a knocker, no hello) sends nobody a member
+    list or the bans when it closes. e2e `quota.mjs` part 8 checks both with the lab meter.
   - **Test Lab** (🎬 tab): "Send too much at once" (`limits.flood`), "Open 12 more connections to this room"
     (`limits.crowd`), "Chat images run out now" (`limits.ageImages`, local lab server: `{t:'lab', op:'age-images'}`).
     Tests: e2e `quota.mjs` (keepalive answers, flood, the per-address cap against a paced server, image expiry on a lab
