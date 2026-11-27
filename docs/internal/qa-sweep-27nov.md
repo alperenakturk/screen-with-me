@@ -31,6 +31,7 @@ shots (the site was rebuilt while the shots ran).
 | Q27-6 | bug | recap show · sideways phone (touch) | The filmstrip's scene buttons were squeezed to ~16 px (< 24 px target); the "2 / 2" count stands in | #771 |
 | Q27-7 | bug | connection card · everyone, phone most | A connection that worked and dropped (server restart, Wi-Fi blip) showed "this network may be blocking the room… set your DNS to 1.1.1.1"; now "Connection lost · Reconnecting…" | #775 |
 | Q27-9 | polish | Queue · running feed row | The "✕" that ends a feed had no visible border on the tinted row (a bare glyph beside Pause / Steer) | #780 |
+| Q27-13 | ux | kick dialog · phone | "…(People tab → Removed)": a phone has no People tab; on a phone it now says "(tap the faces → People → Removed)" (QA-S9) | #789 |
 | SEC6-4 / SEC6-2 | docs | privacy.html, reference.md | (Planner, from security review 6) the retention table now lists Vimeo 24 h and radio 1 h caches (EN + TR, dated Changes line); reference.md notes `connect-src https:` on `/r/*` is not an exfiltration barrier | #782 |
 | Q27-8 | bug | Turkish texts | Recap heading "Özetle" (imperative) → "Kısaca"; "3.5 / 5" → "3,5 / 5" (and the star buttons' names, the camera status seconds); "Adın, resmin ve teman" → "avatarın" (QA-T3, T9, T12 of 25 Nov) | #776 |
 
@@ -41,13 +42,15 @@ shots (the site was rebuilt while the shots ran).
 | Q27-10 | ux | room activity · everyone | A host's reload writes four lines: "Alex left", "Riley is now the host", "Alex joined", "Alex is now the host" (a guest's reload: left + joined). On a phone activity shows by default, so a flaky connection fills the chat. A reload gets a new member id (`newId` per connection), so the client cannot pair the two safely. | Needs a rule (server: a short grace that keeps a reloading person's seat and host; or the client holds "left" a few seconds): a card |
 | Q27-11 | ux | end card · all sizes | "Video ended" then a title then "Play next": unclear whether the title ended or plays next; TR "▶ Sıradakini / başlat" wraps on a phone | Copy: Planner's pick ("Up next: …") |
 | Q27-12 | ux | kick dialog · all | "Remove" (bans the person) is the normal purple main button, not a danger style | Design choice |
-| Q27-13 | ux | kick dialog · phone | "…(People tab → Removed)": a phone has no People tab (tap the faces → People sheet) (QA-S9, still open) | Copy by device |
 | Q27-15 | polish | home · laptop | "Games in the room: XOX, Draw & Guess, quiz": EN readers know "Tic-tac-toe"; "quiz" lower-case | Copy |
 | Q27-16 | polish | search chips, sources | "Shorts feed" is 📱 in the results chips but ♾ in the sources grid and the Queue; dropdown "Web" vs tile "Search the web" | Copy / icon pick |
 | Q27-17 | polish | Queue | Phone heading "UP NEXT", computer tab "Queue" (glossary: queue) | Copy |
 | Q27-18 | polish | recap summary · sideways and 360 px phone | The "Seatlit · Session recap" badge sits over the sign's top-left bulbs | Recap art |
 | Q27-19 | polish | voice card | "Leave voice" is an icon only on a computer, "🚪 Leave voice" on a phone; the phone card has no deafen / 🔊 settings | Design / phone scope (§6) |
 | Q27-20 | polish | Turkish wording | "Hareketleri gizle / göster" for room activity ("hareket" reads as body movement; "Oda olaylarını…"?); home intro mixes "izle" with "birbirinizi gör"; "🏠 Odada" rules chip is vague; key cap "Space" (→ "Boşluk"); TR queue toggle "…sıradakine otomatik / geç" leaves "geç" alone on a tablet | Copy (Planner); not changed tonight |
+| Q27-22 | polish | door card · laptop | The host's "Sam wants to join · Let in · Refuse" card sits over the toolbar's right end ("Şimdi aç" cut) and the top of the Together card until answered | Transient card; position pick |
+| Q27-23 | polish | search box · 1024 px, TR | The placeholder "YouTube'da ara ya da bir link yapıştır" is cut mid-word ("…bir link ya") | Shorter TR placeholder at narrow widths (copy) |
+| Q27-24 | ci | e2e `voice-rejoin` | "Sam rejoins, a flash join first: both cameras move again" failed twice tonight on unrelated PRs (#762, #766), passed on re-run (CI7 flake in `ci-flakes.md`) | Not ours; noted for the CI owner |
 | Q27-21 | harness | `shots.cjs` | `settings-view` / `settings-rules` on a phone show the top of the Me sheet, not the section (QA-S6 / S27); `camera-*` screens show nothing on phones | Harness follow-up |
 
 ## Checked and fine
@@ -59,6 +62,12 @@ shots (the site was rebuilt while the shots ran).
 - Kick: the guest sees "You were removed · Home"; after a reload still removed.
 - No page-wide sideways scroll on any phone tab (Room, Search, Games, Me) at iPhone 13 and 360 px, EN and TR; no
   clipped text found by the scan; every button ≥ 24 px in the room and on the join card (laptop + phone).
+- Long names (31-letter one-word name, 32-character name with spaces) and a long unbroken chat line with a URL:
+  truncated with an ellipsis in faces, People list and the phone People sheet, wrapped in the chat bubble; no page-wide
+  scroll on a laptop, an upright tablet or a 360 px phone.
+- Door ("Ask before letting people in"), laptop host + phone guest and the reverse: the guest's waiting card, the
+  host's card, "Let in" works.
+- 1280 × 720 and 1024 × 640 laptops, EN + TR: the room page fits (no page scroll).
 - A real server restart (10 s down) with an EN laptop and a TR iPhone in the room: both show the drop, both come back
   by themselves, chat flows again (only the card's wording was wrong, Q27-7).
 - Search results at 1280 × 720, 1366 × 768, 1920 × 1080: the list overlays, the page does not grow (QA-S15 of 25 Nov
