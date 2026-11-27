@@ -968,7 +968,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     tvRoom?.title(roomTitleName.textContent);
   }
   addEventListener('langchange', drawRoomTitle);
-  const amHost = () => myId !== null && myId === hostId;
+  const amHost = () => {
+    if (myId === null || hostId === null) return false;
+    if (myId === hostId) return true;
+    // Tab-model review: my other connection (the room tab, or the film tab's layer) holds the host's place. The
+    // server counts the same browser as the host (`isHost`: same key), so the host's buttons show here too. Only by
+    // the server's person key (never name + avatar), and never on a TV.
+    const me = members.find((m) => m.id === myId);
+    const host = members.find((m) => m.id === hostId);
+    return !!me?.pk && !me.tv && me.pk === host?.pk;
+  };
   const queue = createQueuePanel(app, send, {
     play: () => amHost() || !roomSettings.hostOnly,
     edit: () => amHost() || !roomSettings.lockQueue,
@@ -1228,7 +1237,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       showSeatCams(cams);
       phoneRoom?.setCams(cams);
     },
-    isHost: () => myId !== null && myId === hostId,
+    isHost: amHost,
     kick: (member) => {
       void kickDialog(member.name).then((yes) => yes && send({ t: 'kick', id: member.id }));
     },
@@ -1385,7 +1394,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const reactions = createReactions(
     app,
     send,
-    () => myId !== null && myId === hostId,
+    amHost,
     () => roomSettings.noReactions !== true,
     () => (roomSettings.reactionGap ?? 0) * 1000,
   );
@@ -4279,7 +4288,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     getDuration: () => current?.player.getDuration() ?? 0,
     onSeek: (seconds) => current?.player.seek(seconds),
     myId: () => myId,
-    isHost: () => myId !== null && myId === hostId,
+    isHost: amHost,
     send,
   });
   $('#pin-btn').addEventListener('click', () => pins.open());

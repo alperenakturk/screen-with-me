@@ -28,7 +28,9 @@ export function createPeoplePanel(root: HTMLElement, send: (message: ClientMessa
   let bans: BanEntry[] = [];
 
   function render(): void {
-    const iAmHost = myId !== null && myId === hostId;
+    // Tab-model review: my other connection (room tab / film tab's layer) as the host counts too (same person key).
+    const me = members.find((m) => m.id === myId);
+    const iAmHost = myId !== null && (myId === hostId || (!!me?.pk && !me.tv && me.pk === members.find((m) => m.id === hostId)?.pk));
     list.replaceChildren(
       ...members.map((member) => {
         const isMe = member.id === myId;
