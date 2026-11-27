@@ -12202,3 +12202,11 @@ html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-list,
 html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-events {
   visibility: hidden;
 }
+
+/* QA26 (27 Nov sweep): "Show / Hide activity" floats over the chat's top-right corner. The list's scroll area starts
+   below it, so a scrolled message's text never runs under the pill (it did on a phone, and over my own right-aligned
+   bubbles on a computer). Same place at the top of the list as before (34 px). */
+html :is(.room, .ph-sheet) .chat-panel > .chat-events:not([hidden]) ~ .chat-list {
+  margin-top: 34px;
+  padding-top: 4px;
+}

@@ -3465,7 +3465,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     counted from the in-memory pages), their messages stay. Client (`ui/chat.ts`): "Show earlier messages" on top and
     scrolling to the top ask for the next page, which is prepended with the reader's place kept; up to 1200 chat lines
     stay loaded and room-activity lines have their own cap of 150 (they used to share one 120-line cap, which pushed
-    chat out in a busy room). Test Lab `chat.history` (loaded, activity lines, older page) and lab-only `chat.fill`
+    chat out in a busy room). The "Show / Hide activity" pill (`#chat-events`) floats in the panel's top-right corner;
+    while it shows, the list's scroll area starts below it (`margin-top`, `room.css`, QA26), so no message scrolls under
+    it. Test Lab `chat.history` (loaded, activity lines, older page) and lab-only `chat.fill`
     (250 numbered messages, `{t:'lab', op:'chat-fill'}`); e2e `chat-history.mjs`; harness `scripts/harness/chat-history`
     (CI `site`).
   - **Delete a chat message for everyone (card MSG1):** `{t:'chat-delete', id}` (optional new types, no protocol
