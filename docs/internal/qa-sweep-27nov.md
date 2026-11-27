@@ -76,3 +76,21 @@ shots (the site was rebuilt while the shots ran).
 - Search results at 1280 × 720, 1366 × 768, 1920 × 1080: the list overlays, the page does not grow (QA-S15 of 25 Nov
   is fixed).
 - A sideways phone outside the video shows "Turn your phone upright" (by design, PH4).
+
+## Hand tests for the owner (after the deploy)
+
+1. Phone, a room with a video: send a few long chat lines until the chat scrolls; scroll up a little. No message text
+   runs under the "Hide activity" pill (Q27-1).
+2. Phone, Search tab: search a few words. Each result's length ("30:32") is whole; a long channel name ends in "…" (Q27-3).
+3. Computer: paste a film-page link (not YouTube). "This link is a web page": three buttons on one row (Q27-4).
+4. Computer, a room you host, second browser joins: People → ✕ next to them. "Remove" is red in your theme (try Night and
+   Matinee); on a phone host the text says "tap the faces → People → Removed" (Q27-12, Q27-13). Chat ⋯ "Delete for
+   everyone" and ⚙️ Me "Reset" are red too; "Make host" stays the theme colour.
+5. Computer, in a room: turn Wi-Fi off for ~20 s. The card says "📶 Connection lost · Reconnecting…", not "this network
+   may be blocking… DNS 1.1.1.1"; Wi-Fi on: it goes away by itself (Q27-7). Same on a phone (the only sign there).
+6. Turkish: Rate the film (film page, as host): a half star reads "3,5 / 5"; the recap's summary scene says "KISACA";
+   ⚙️ Ben → Profil reads "Adın, avatarın ve teman" (Q27-8).
+7. Computer, Shorts view, not in voice: 🎙 Voice and 📷 Camera look like the other rail buttons, only ♾ Feed is lit (Q27-25).
+8. Phone held sideways during a recap show: "2 / 2" instead of tiny 1 / 2 buttons; a small (360 px) phone: Pause and ✕
+   both fully on screen (Q27-2, Q27-6).
+
