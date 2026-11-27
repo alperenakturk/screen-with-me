@@ -311,3 +311,7 @@ html.phone .duel[data-phase='play'] .duel-bar .duel-tag { display: none; }
 @container game (max-aspect-ratio: 16 / 10) {
   html:not(.phone) #game-stage .ff.duel:not(.watching) .duel-main { align-items: center; }
 }
+
+/* GL1 (first look, iPhone 13): the tickets and the other's strip stood at the top with a band of ≈ 250 px above the
+   referee's line and the letters; they now sit in the middle of that height (a small phone has none to spare). */
+html.phone #game-stage .ff.duel:not(.watching) .duel-main { justify-content: center; }
