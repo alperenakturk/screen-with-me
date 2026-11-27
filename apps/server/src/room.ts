@@ -392,9 +392,13 @@ export class Room extends DurableObject<Env> {
    * Security L2: signals per person (browser) and per pair of people, so a reconnect (a new member id) no longer
    * resets the flood limit and one person cannot hammer one other person. A real call needs an offer, an answer and
    * some ICE candidates per pair; a camera on/off or a reconnect adds a few more.
+   * Card CI11: a pair refills 6 a second (was 2). One connection is an offer plus 4-7 candidates; a few quick leave /
+   * join rounds (each a new connection, a flash join two or three) emptied the old budget, the next offer was dropped
+   * without a word and that camera stayed dark until the 15 s watchdog (CI's voice-rejoin, ~1 in 5 runs). Still half
+   * the person's own rate; the burst stays 40.
    */
   private readonly personSignalLimit = new RateLimiter(120, 12);
-  private readonly pairSignalLimit = new RateLimiter(40, 2);
+  private readonly pairSignalLimit = new RateLimiter(40, 6);
   /** TV pairing attempts per person: a wrong code costs one (6-digit codes can't be guessed this way). */
   private readonly tvLinkLimit = new RateLimiter(5, 5 / 60);
   private readonly tvLimit = new RateLimiter(20, 4);

@@ -57,7 +57,8 @@ b.inbox.length = 0;
 for (let i = 0; i < 100; i++) a2.send({ t: 'signal', to: wb.you, data: candidate });
 await sleep(1000);
 const second = b.inbox.filter((m) => m.t === 'signal').length;
-ok(second <= 10, `A reconnect does not refill the signal budget (${second} arrived)`);
+// A refill (6 a second per pair, CI11) gives back ~2-3 s worth by now; a reset budget would let all 40 through.
+ok(second <= 25, `A reconnect does not refill the signal budget (${second} arrived)`);
 
 // L5 again: a new arrival once the silent socket is over 15 s old closes it. Timed from when it opened (plus a margin), not
 // from a fixed sleep: on a busy runner the steps above take a different time each run (PR #282's flake).

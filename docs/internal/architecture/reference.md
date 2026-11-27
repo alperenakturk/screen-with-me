@@ -1126,7 +1126,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   answered is still `new` `STUCK_AFTER_MS` (5 s) after it was made: the offerer had dropped it and had none, so only
   the watchdog rebuilt it); (4) a link not `connected` within `CONNECT_TIMEOUT_MS`
   (15 s) is handled like a failed one (`lostPeer`, the usual backoff); (5) after the other side's DTLS goodbye the
-  room's voice list is checked again 1.5 s later (they may already be back in voice). Tests: `voice-p2p.test.ts` (a
+  room's voice list is checked again 1.5 s later (they may already be back in voice); (6) card CI11: the room relays
+  signals within a per-pair budget (`pairSignalLimit` in `apps/server/src/room.ts`, burst 40, refill 6 a second, was 2;
+  per person 120 + 12/s, security L2): a few quick rejoins (an offer + 4-7 candidates each) emptied the old one and the
+  next offer was dropped silently, so the camera waited for the watchdog. Tests: `voice-p2p.test.ts` (a
   fake room that relays only between people in voice; each case fails on the old code), harness `voice-rejoin` (two
   Chromiums, both cameras on, 20 rounds: plain, the CI order with the rail's 📷 refused first, and a flash join → leave
   → join; both pictures move again within 10 s, ~1.2 s here; the old code failed 4 of 20 at "new/new"; `checks` job),
