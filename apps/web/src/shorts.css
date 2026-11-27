@@ -662,3 +662,10 @@ html.ph-shorts:not(.sideways) .yt-notices-shorts {
     min-width: 40px;
   }
 }
+
+/* QA26 (27 Nov sweep, QA-S16): beside the Shorts rail's other buttons the voice and camera buttons' lighter round-button
+   grey read as "on" while not in voice; they wear the rail's button look. Red "off" and the "on" tint stay. */
+html:not(.ph-shorts) .room.shorts .shorts-bar .shorts-voice .cam-ctl:not(.off, .on) {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
