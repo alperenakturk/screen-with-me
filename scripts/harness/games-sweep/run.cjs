@@ -565,7 +565,10 @@ async function windowPasses(page, label, g, phone) {
               .waitForFunction(() => document.querySelector('#game-stage .duel')?.dataset.phase !== 'play', null, { timeout: 10000, polling: 200 })
               .then(() => true, () => false);
             check(over, `${label}: the word is found, the game ends`);
-            await wait(2500);
+            // The result card has popped in (its animation done) before the shot and the checks.
+            await page
+              .waitForFunction(() => { const c = document.querySelector('#game-stage .gr-card'); return !!c && c.getAnimations().every((a) => a.playState !== 'running'); }, null, { timeout: 5000, polling: 200 })
+              .catch(() => {});
           }
         }
         if (g.busy) {
