@@ -305,6 +305,12 @@ for (const kind of KINDS) {
         }, 10000)
       : null;
     check(!!stray, 'SEC7-1: the overlay stays and says the page took you to another site (not followed silently)');
+    // A reloaded room tab finds its film tab again ("Show the film"), and the film tab still follows the room.
+    await b.evaluate('location.reload(); 1').catch(() => {});
+    check(!!(await until(() => b.evaluate(`!!document.getElementById('alt-film-show')`), 15000)), 'after a room tab reload the room knows its film tab is open');
+    sam.send({ t: 'load', media: { kind: 'page', url: `http://127.0.0.3:5299/film?after=reload` } });
+    const followed = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.some((t) => t.type === 'page' && t.url.includes('after=reload')), 15000);
+    check(!!followed, 'after a room tab reload the film tab still follows the room to a new film');
   }
   await b.shot('end');
   sam.close();

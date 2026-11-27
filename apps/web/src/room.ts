@@ -2996,6 +2996,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       fullscreen.syncShell(message.on);
     }
   });
+  // Tab-model review: a reloaded room tab asks whether its film tab is open (the first answer came before we listened).
+  if (altFilm()) postToExtension({ type: 'film-ask' });
   if (isShell) {
     postToExtension({ type: 'shell-ready' });
     // Yerleşim değişince (pencere, tam ekran, kartlar) deliği yeniden bildir.

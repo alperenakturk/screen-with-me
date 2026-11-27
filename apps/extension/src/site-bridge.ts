@@ -29,6 +29,8 @@ function toSite(message: ExtToSite | { type: 'going'; ok: boolean }): void {
 // review: the room page's film state and clock were still sent here and dropped by the background; no longer sent.)
 let altPort: chrome.runtime.Port | null = null;
 const altLast: { voice?: ShellPortMessage } = {};
+/** The film tab's last open / closed state, said again when the room page asks (`film-ask`). */
+let lastFilm: ExtToSite | null = null;
 
 function altConnect(): void {
   if (altPort) return;
@@ -38,7 +40,10 @@ function altConnect(): void {
     return;
   }
   altPort.onMessage.addListener((message: ShellPortReply) => {
-    if (message.type === 'film') toSite(message);
+    if (message.type === 'film') {
+      lastFilm = message;
+      toSite(message);
+    }
     // Card ALT2: a voice button in the film window: the room's voice (here) does it.
     else if (message.type === 'voice-cmd' && ALT_VOICE_COMMANDS.includes(message.cmd)) toSite({ type: 'voice-cmd', cmd: message.cmd });
   });
@@ -94,6 +99,10 @@ addEventListener('message', (event: MessageEvent) => {
       }
       break;
     }
+    case 'film-ask':
+      if (lastFilm) toSite(lastFilm);
+      else altConnect();
+      break;
     case 'film-show':
     case 'film-close':
     case 'room-show':
