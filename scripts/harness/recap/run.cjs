@@ -119,6 +119,29 @@ const stageBox = (page) =>
     const sign = sa.stage?.sign;
     check(sign && sign.bulbs >= 40 && sign.chasing && sign.lines.length === 3, `${label}: the scene is a marquee sign with chasing bulbs and three lines`, sign);
     if (sa.stage?.kind === 'time') check(/now showing/i.test(sign?.lines[0] ?? '') && /movie night/i.test(sign?.lines[1] ?? ''), `${label}: the first sign reads "Now showing: our movie night"`, sign?.lines);
+    // QA26 (27 Nov sweep): on a sideways phone (a short touch screen whose stage is just over 520 px, where the strip shows and gets squeezed) no squeezed scene buttons (< 24 px).
+    if (!short) {
+      const was = a.viewportSize();
+      await a.evaluate(() => {
+        document.documentElement.classList.add('is-touch');
+        document.documentElement.classList.remove('has-mouse');
+      });
+      await a.setViewportSize({ width: 1000, height: 390 });
+      await a.waitForTimeout(400);
+      const frames = await a.evaluate(() => [...document.querySelectorAll('.rc-stage .rc-frame')].filter((f) => f.getClientRects().length).map((f) => f.getBoundingClientRect()).map((r) => `${Math.round(r.width)}×${Math.round(r.height)}`).concat(`stage ${Math.round(document.querySelector('.rc-stage').getBoundingClientRect().width)}`));
+      const outside = await a.evaluate(() => {
+        const stage = document.querySelector('.rc-stage').getBoundingClientRect();
+        return [...document.querySelectorAll('.rc-stage .rc-btn, .rc-stage .rc-frame')].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect()).filter((r) => r.left < stage.left - 1 || r.right > stage.right + 1).length;
+      });
+      check(outside === 0, `${label}: touch, the same short screen: no control of the show runs past the stage`, outside);
+      check(frames.slice(0, -1).every((f) => Number(f.split('×')[0]) >= 23.5 && Number(f.split('×')[1]) >= 23.5), `${label}: touch, a short 1000 × 390 screen (stage just over 520 px): no scene button under 24 px (the "2 / 2" count stands in)`, frames);
+      await a.evaluate(() => {
+        document.documentElement.classList.remove('is-touch');
+        document.documentElement.classList.add('has-mouse');
+      });
+      await a.setViewportSize(was);
+      await a.waitForTimeout(400);
+    }
     for (const [who, page] of [['host', a], ['guest', s]]) {
       const box = await stageBox(page);
       check(box?.inside && box.playerHidden && !box.scrolls, `${label}: ${who}: the stage is in the video's place, the player hidden (not covered), nothing scrolls`, box);
