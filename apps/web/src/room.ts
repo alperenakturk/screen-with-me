@@ -786,7 +786,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           <div class="settings-sec" data-sec="room" hidden>
             <p class="settings-room"><b id="settings-room-name"></b> <span id="settings-room-count" class="muted"></span></p>
             <p id="room-host-line" class="muted small" data-i18n="settings.youAreHost" hidden></p>
-            <p id="save-status" class="small"></p>
+            <p id="save-status" class="small muted"></p>
             <form id="save-form" class="set-inline">
               <input id="save-name" maxlength="40" autocomplete="off" data-i18n-placeholder="roomNamePlaceholder" />
               <button class="btn" id="save-submit"></button>
