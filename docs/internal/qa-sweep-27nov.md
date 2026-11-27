@@ -1,0 +1,65 @@
+# QA sweep, 27 Nov 2026 (night UI bug hunt, card QA26)
+
+Role: 🔨 Developer, lane A. A night pass over the site and the room page on a local build of `main` (`1183525` and
+later), looking for bugs a person would see; each real bug fixed in a small PR. Out of scope tonight (other sessions):
+the extension and the film-page overlay side panel (ALT3), game layouts and the rail's auto-hide (GL1), themes
+(THEME), server load code (LOAD).
+
+**How:** `npm run build` + `wrangler dev` with the lab flags, the film server with an 11-min test video;
+`scripts/shots.cjs` (EN: 33 screens × laptop, desktop, upright tablet, iPhone 13, 360 px Android, sideways iPhone;
+TR: 20 screens × laptop, tablet, iPhone 13, 360 px) reviewed by fresh subagents with only the pictures; own Playwright
+walks with 2–3 people (EN laptop + EN iPhone + TR 1920): join, play a file, chat, queue three links, reactions,
+kick, reload a guest, take a guest offline 8 s and back, reload the host; every top-bar dialog opened and closed with
+the keyboard (focus goes in and comes back), each phone tab visited on an iPhone 13 and a 360 px phone with a scan
+for clipped text, buttons off screen, page-wide scroll and targets under 24 px.
+
+Severity: **bug** (broken or against a §6 / §7 rule) · **ux** · **polish**. Setup artifacts were dropped: empty
+YouTube thumbnails and a black YouTube player (YouTube blocked here, CI4 stand-in), the Test Lab camera window over
+the empty frame (`camera-grid` / `camera-5` force the window; real cameras go into an empty frame since CAM8, as
+answered in #756), no camera window on phones (phones use the camera row), a "Seatlit was updated" note in a few
+shots (the site was rebuilt while the shots ran).
+
+## Fixed tonight
+
+| Id | Sev | Where | What was wrong | PR |
+|---|---|---|---|---|
+| Q27-1 | bug | chat · phone (and computer) | Once the chat scrolls, message text ran under the floating "Show / Hide activity" pill | #762 |
+| Q27-2 | bug | recap show · 360 px phone, host | The touch-sized control row was wider than the screen: Pause and ✕ cut at both edges | #764 |
+| Q27-3 | bug | search results · 360 px phone | The meta line's ellipsis ate the video's length ("Harbour Films · 30:…") | #766 |
+| Q27-4 | polish | "This link is a web page" dialog · laptop, desktop | "Cancel" dropped alone to a second row | #767 |
+| Q27-5 | polish | ⚙️ Room | "This is a one-time room…" was full white; every other helper line is muted | #769 |
+| Q27-6 | bug | recap show · sideways phone (touch) | The filmstrip's scene buttons were squeezed to ~16 px (< 24 px target); the "2 / 2" count stands in | #771 |
+| Q27-7 | bug | connection card · everyone, phone most | A connection that worked and dropped (server restart, Wi-Fi blip) showed "this network may be blocking the room… set your DNS to 1.1.1.1"; now "Connection lost · Reconnecting…" | #775 |
+| Q27-9 | polish | Queue · running feed row | The "✕" that ends a feed had no visible border on the tinted row (a bare glyph beside Pause / Steer) | #780 |
+| Q27-8 | bug | Turkish texts | Recap heading "Özetle" (imperative) → "Kısaca"; "3.5 / 5" → "3,5 / 5" (and the star buttons' names, the camera status seconds); "Adın, resmin ve teman" → "avatarın" (QA-T3, T9, T12 of 25 Nov) | #776 |
+
+## Found, left open (with reason)
+
+| Id | Sev | Where | What | Why left |
+|---|---|---|---|---|
+| Q27-10 | ux | room activity · everyone | A host's reload writes four lines: "Alex left", "Riley is now the host", "Alex joined", "Alex is now the host" (a guest's reload: left + joined). On a phone activity shows by default, so a flaky connection fills the chat. A reload gets a new member id (`newId` per connection), so the client cannot pair the two safely. | Needs a rule (server: a short grace that keeps a reloading person's seat and host; or the client holds "left" a few seconds): a card |
+| Q27-11 | ux | end card · all sizes | "Video ended" then a title then "Play next": unclear whether the title ended or plays next; TR "▶ Sıradakini / başlat" wraps on a phone | Copy: Planner's pick ("Up next: …") |
+| Q27-12 | ux | kick dialog · all | "Remove" (bans the person) is the normal purple main button, not a danger style | Design choice |
+| Q27-13 | ux | kick dialog · phone | "…(People tab → Removed)": a phone has no People tab (tap the faces → People sheet) (QA-S9, still open) | Copy by device |
+| Q27-15 | polish | home · laptop | "Games in the room: XOX, Draw & Guess, quiz": EN readers know "Tic-tac-toe"; "quiz" lower-case | Copy |
+| Q27-16 | polish | search chips, sources | "Shorts feed" is 📱 in the results chips but ♾ in the sources grid and the Queue; dropdown "Web" vs tile "Search the web" | Copy / icon pick |
+| Q27-17 | polish | Queue | Phone heading "UP NEXT", computer tab "Queue" (glossary: queue) | Copy |
+| Q27-18 | polish | recap summary · sideways and 360 px phone | The "Seatlit · Session recap" badge sits over the sign's top-left bulbs | Recap art |
+| Q27-19 | polish | voice card | "Leave voice" is an icon only on a computer, "🚪 Leave voice" on a phone; the phone card has no deafen / 🔊 settings | Design / phone scope (§6) |
+| Q27-20 | polish | Turkish wording | "Hareketleri gizle / göster" for room activity ("hareket" reads as body movement; "Oda olaylarını…"?); home intro mixes "izle" with "birbirinizi gör"; "🏠 Odada" rules chip is vague; key cap "Space" (→ "Boşluk"); TR queue toggle "…sıradakine otomatik / geç" leaves "geç" alone on a tablet | Copy (Planner); not changed tonight |
+| Q27-21 | harness | `shots.cjs` | `settings-view` / `settings-rules` on a phone show the top of the Me sheet, not the section (QA-S6 / S27); `camera-*` screens show nothing on phones | Harness follow-up |
+
+## Checked and fine
+
+- Keyboard: Invite, ⋯ More and ⚙️ Settings take the focus inside on open (Copy / first item / Close) and give it back
+  to their button on Escape (EN laptop, TR tablet).
+- Reload and reconnect: a reloaded guest comes back into the room with the chat and the playing video, no join card;
+  8 s offline and back: no stuck "reconnecting", no page error, no console error in any walk.
+- Kick: the guest sees "You were removed · Home"; after a reload still removed.
+- No page-wide sideways scroll on any phone tab (Room, Search, Games, Me) at iPhone 13 and 360 px, EN and TR; no
+  clipped text found by the scan; every button ≥ 24 px in the room and on the join card (laptop + phone).
+- A real server restart (10 s down) with an EN laptop and a TR iPhone in the room: both show the drop, both come back
+  by themselves, chat flows again (only the card's wording was wrong, Q27-7).
+- Search results at 1280 × 720, 1366 × 768, 1920 × 1080: the list overlays, the page does not grow (QA-S15 of 25 Nov
+  is fixed).
+- A sideways phone outside the video shows "Turn your phone upright" (by design, PH4).
