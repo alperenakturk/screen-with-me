@@ -87,6 +87,27 @@ const check = (ok, label, extra = '') => {
     };
   });
   check(!!asked && /Remove Sam from the room\?/.test(asked.title) && /Sam leaves the room right away/.test(asked.text), 'UX7: kick asks in our own dialog and names the person', JSON.stringify(asked));
+  // QA26 (27 Nov sweep, THEME9's find): "Remove" wears the theme's --danger colour (not the accent), readable at 4.5:1 or
+  // more in every theme.
+  const danger = await host.evaluate(() => {
+    const yes = document.querySelector('.confirm-dialog [data-confirm="yes"]');
+    const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const lum = ([r, g, b]) => [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const out = [];
+    const before = document.documentElement.dataset.theme;
+    for (const theme of ['gece', 'matinee', 'okyanus', 'gunbatimi', 'neon', 'lokum', 'binbirgece', 'sinema', 'acikhava', 'tren']) {
+      document.documentElement.dataset.theme = theme;
+      const s = getComputedStyle(yes);
+      const danger = getComputedStyle(document.documentElement).getPropertyValue('--danger').trim();
+      const [a, b] = [lum(rgb(s.backgroundColor)), lum(rgb(s.color))];
+      const ratio = Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
+      out.push({ theme, ratio, red: yes.classList.contains('danger') && !!danger });
+    }
+    if (before) document.documentElement.dataset.theme = before;
+    else delete document.documentElement.dataset.theme;
+    return out;
+  });
+  check(danger.every((d) => d.red && d.ratio >= 4.5), 'QA26: "Remove" is the danger colour, readable (≥ 4.5 : 1) in every theme', JSON.stringify(danger));
   check(!!asked && asked.centred && asked.focus && asked.tall >= 24, 'UX7: the dialog is centred, its Cancel is focused (UI6e: a destructive question opens on Cancel), buttons ≥ 24 px', JSON.stringify(asked));
   await host.keyboard.press('Tab');
   await host.keyboard.press('Tab');

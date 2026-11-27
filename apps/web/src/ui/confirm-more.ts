@@ -42,5 +42,5 @@ export function copyTextDialog(title: string, text: string): Promise<void> {
 
 /** "Remove Alex from the room?" in our own dialog, naming the person and what happens. */
 export function kickDialog(name: string): Promise<boolean> {
-  return confirmDialog({ icon: '🚪', title: tx('kickTitle', name), text: tx('kickText', name), yes: tx('kickYes'), danger: true });
+  return confirmDialog({ icon: '🚪', title: tx('kickTitle', name), text: tx('kickText', name), yes: tx('kickYes'), danger: true, destructive: true });
 }

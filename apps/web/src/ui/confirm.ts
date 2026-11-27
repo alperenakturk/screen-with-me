@@ -19,6 +19,8 @@ export interface ConfirmOptions {
    * button doesn't answer, and a held key (auto-repeat) presses nothing, so keys mashed in a game never confirm it.
    */
   danger?: boolean;
+  /** QA26: yes removes someone or something for good: the button wears the theme's `--danger` colour, not the accent. */
+  destructive?: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface ConfirmOptions {
  */
 export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => {
-    const yes = el('button', { type: 'button', class: 'btn primary', 'data-confirm': 'yes' }, options.yes);
+    const yes = el('button', { type: 'button', class: options.destructive ? 'btn danger' : 'btn primary', 'data-confirm': 'yes' }, options.yes);
     const no = options.no === false ? null : el('button', { type: 'button', class: 'btn', 'data-confirm': 'no' }, options.no ?? t('cancel'));
     const dialog = el(
       'div',

@@ -1,0 +1,1 @@
+- The "Remove from the room?" button is now red in every theme, so it no longer looks like a safe main button.
