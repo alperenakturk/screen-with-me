@@ -24,11 +24,11 @@ function toSite(message: ExtToSite | { type: 'going'; ok: boolean }): void {
 }
 
 // ---- Cards ALT1 / ALT3: the room tab talks to the film's tab ----
-// The room page plays the film like the overlay does (players/shell.ts): its state and clock go to the film's frames
-// through the background, the film's engine messages and status come back here. Reconnects if Chrome stops the
-// background; the last state and clock are sent again.
+// Since ALT2 the film tab's own layer plays the film; this port only carries the film tab's open / closed state,
+// "show / close" and voice. Reconnects if Chrome stops the background; the last voice state is sent again. (Tab-model
+// review: the room page's film state and clock were still sent here and dropped by the background; no longer sent.)
 let altPort: chrome.runtime.Port | null = null;
-const altLast: { state?: ShellPortMessage; clock?: ShellPortMessage; voice?: ShellPortMessage } = {};
+const altLast: { voice?: ShellPortMessage } = {};
 
 function altConnect(): void {
   if (altPort) return;
@@ -38,7 +38,7 @@ function altConnect(): void {
     return;
   }
   altPort.onMessage.addListener((message: ShellPortReply) => {
-    if (message.type === 'reply' || message.type === 'video' || message.type === 'film') toSite(message);
+    if (message.type === 'film') toSite(message);
     // Card ALT2: a voice button in the film window: the room's voice (here) does it.
     else if (message.type === 'voice-cmd' && ALT_VOICE_COMMANDS.includes(message.cmd)) toSite({ type: 'voice-cmd', cmd: message.cmd });
   });
@@ -46,12 +46,10 @@ function altConnect(): void {
     altPort = null;
     setTimeout(altConnect, 500);
   });
-  for (const message of [{ type: 'hello' } as ShellPortMessage, altLast.state, altLast.clock, altLast.voice]) if (message) altPort.postMessage(message);
+  for (const message of [{ type: 'hello' } as ShellPortMessage, altLast.voice]) if (message) altPort.postMessage(message);
 }
 
 function altSend(message: ShellPortMessage): void {
-  if (message.type === 'embed' && message.request.type === 'state') altLast.state = message;
-  if (message.type === 'embed' && message.request.type === 'clock') altLast.clock = message;
   if (message.type === 'alt-voice') altLast.voice = message;
   altConnect();
   try {
@@ -71,7 +69,6 @@ addEventListener('message', (event: MessageEvent) => {
     entries?: StoreEntries;
     roomId?: unknown;
     url?: unknown;
-    request?: { type?: unknown };
     voice?: unknown;
   } | null;
   if (data?.source !== SITE_SOURCE) return;
@@ -97,11 +94,6 @@ addEventListener('message', (event: MessageEvent) => {
       }
       break;
     }
-    case 'embed':
-      if (typeof data.request?.type === 'string' && ['state', 'clock', 'control', 'detach'].includes(data.request.type)) {
-        altSend({ type: 'embed', request: data.request as never });
-      }
-      break;
     case 'film-show':
     case 'film-close':
     case 'room-show':

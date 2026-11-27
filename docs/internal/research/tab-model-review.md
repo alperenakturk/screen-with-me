@@ -27,6 +27,7 @@ JS heap **≈ 14 MB** in the room tab and **≈ 14 MB** in the film layer.
 | F4 | The room tab's video area only says "The film is playing in its own tab". | A big empty frame in the tab you come back to. | **Question Q2.** |
 | F5 | "Open the film?" is asked on every film unless "Don't ask again in this room" is ticked. | One extra click per film. | **Question Q3.** |
 | F6 | A person on the tab model is two room connections (room tab + film layer); the site counts people, not connections (`onePerPerson`). | Every room message reaches that person twice; the server's per-room connection budget fills twice as fast. | Kept for now; see P1. |
+| F6b | The room tab still sent the film's state and clock to the extension on every change; the background dropped them (since ALT2 the film tab's layer plays the film). | Useless messages through the service worker. | **Fixed** (site bridge no longer forwards them). |
 | F7 | `film-tab.mjs` "film → room: pause" failed in about 2 of 8 local runs: play at 120 s then an immediate pause on the film page; the room stayed playing. | A real race (a pause right after a play is lost) and a flaky CI check. | Finding; next card (S1). |
 
 ## 3. What should go, what should stay
