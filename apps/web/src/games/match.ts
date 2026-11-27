@@ -377,7 +377,7 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
   const running = () => !!state?.started && state.game.winner === null;
   shelfButton.addEventListener('click', async () => {
     if (running()) {
-      const yes = await confirmDialog({ icon: '🎲', title: tc('endAsk'), text: tc('endAskText'), yes: tc('endYes'), danger: true });
+      const yes = await confirmDialog({ icon: '🎲', title: tc('endAsk'), text: tc('endAskText'), yes: tc('endYes'), danger: true, destructive: true });
       if (!yes) return;
       endOnPick = true;
     }

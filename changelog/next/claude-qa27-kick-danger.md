@@ -1,1 +1,1 @@
-- The "Remove from the room?" button is now red in every theme, so it no longer looks like a safe main button.
+- Questions that remove or end something for good (remove someone, delete a message for everyone, close a table, stop saving the room, reset this browser) now have a red confirm button.

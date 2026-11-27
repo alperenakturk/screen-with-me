@@ -101,7 +101,7 @@ const check = (ok, label, extra = '') => {
       const danger = getComputedStyle(document.documentElement).getPropertyValue('--danger').trim();
       const [a, b] = [lum(rgb(s.backgroundColor)), lum(rgb(s.color))];
       const ratio = Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
-      out.push({ theme, ratio, red: yes.classList.contains('danger') && !!danger });
+      out.push({ theme, ratio, red: yes.classList.contains('danger') && !!danger && s.backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--danger').trim().replace(/^#(..)(..)(..)$/, (_, r, g, b) => `rgb(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)})`) });
     }
     if (before) document.documentElement.dataset.theme = before;
     else delete document.documentElement.dataset.theme;
