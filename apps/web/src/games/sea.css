@@ -177,6 +177,16 @@
    ("Benim denizim" had wrapped in a narrowed head). */
 html.phone .sea-bot-label { flex-basis: auto; }
 .sea-head :is(b, small, span) { white-space: nowrap; }
+/* GL1 (first look, upright tablet): in a small sea's narrow head "My sea" ran over the ships-left marks; it now gives
+   way with "…" like the name under it. */
+.sea-name b { overflow: hidden; text-overflow: ellipsis; }
+/* A small sea (≤ 300 px, the one beside the big sea in a short box): slimmer marks and face, so the words keep room. */
+@container (max-width: 300px) {
+  .sea-head { gap: 6px; padding-inline: 6px; }
+  .sea-head .sea-avatar { width: 24px; height: 24px; }
+  .sea-left { gap: 2px; }
+  .sea-left i { width: 5px; height: 12px; }
+}
 
 /* PH2 (0.9.97.130): Sea Battle in a phone's Games tab (about 360 × 450): the bar is one row (the score, Stub's label in
    two lines beside its levels; 👁 only when someone watches), so the sea gets the height. Its cells keep their own rule
