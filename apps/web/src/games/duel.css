@@ -275,3 +275,33 @@ html.phone .duel-select { min-height: 44px; font-size: 15px; }
 html.phone .duel.many:not(.watching)[data-phase='play'] .duel-clock-ref:not([hidden]) { display: inline; flex: none; }
 /* FW2: on a phone the race's bar holds the score and the time; the day's tag waits for the end (the score was cut). */
 html.phone .duel[data-phase='play'] .duel-bar .duel-tag { display: none; }
+
+/* Card GL1 (owner, 27 Nov 2026: "a big void right of the other's board and above the keys"): in the video's place my
+   tickets stand on the left at the full height, and everything else is one group in the right column, centred up and
+   down: the score line, the other's marks, the referee's line, the buttons and the letters. The two columns sit together in the middle
+   of the box (the letters no longer stretch across all the width left over). A watcher keeps the layout above, and so
+   does a short box (an upright tablet's ≈ 714 × 349: the column would be taller than the box). */
+@container game (min-aspect-ratio: 16 / 10) and (min-height: 440px) {
+  #game-stage .ff.duel:not(.watching):not(:has(.duel-lobby:not([hidden]))) {
+    grid-template-columns: minmax(0, max-content) minmax(280px, 620px);
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto auto minmax(0, 1fr);
+    grid-template-areas: 'board .' 'board bar' 'board side' 'board ref' 'board actions' 'board tray' 'board .';
+    justify-content: center; column-gap: 28px; row-gap: 10px;
+  }
+  #game-stage .ff.duel[data-lang='tr']:not(.watching):not(:has(.duel-lobby:not([hidden]))) { grid-template-columns: minmax(0, max-content) minmax(312px, 620px); }
+  #game-stage .ff.duel:not(.watching) .duel-main { display: contents; }
+  /* The tickets' frame hugs its rows (no empty band inside it at the top and bottom); short of room the rows shrink. */
+  #game-stage .ff.duel:not(.watching) .duel-board { grid-area: board; align-self: center; max-height: 100%; }
+  /* A big box (1920, big mode): the tickets grow with its height (they stopped at 64 px rows and left empty bands). */
+  #game-stage .ff.duel:not(.watching) .duel-board .ff-row { flex-basis: 11.5cqh; max-height: 92px; }
+  #game-stage .ff.duel:not(.watching) .duel-board .ff-cells { grid-template-columns: repeat(5, minmax(26px, 11cqh)); }
+  #game-stage .ff.duel:not(.watching) .duel-board .ff-cell { font-size: clamp(22px, 5cqh, 44px); }
+  #game-stage .ff.duel:not(.watching) .duel-side { grid-area: side; justify-self: center; }
+  /* The result card (games/result.ts, inside .duel-main) stands over the right column under the score line: my solved
+     tickets and the language buttons stay in view. */
+  #game-stage .ff.duel:not(.watching) .duel-main > .gr-layer { grid-column: 2; grid-row: 3 / -1; }
+  /* Three to six players: the others' one-line strips three a row above the referee, so the column stays short. */
+  #game-stage .ff.duel.many:not(.watching) .duel-side:not([data-count='0']):not([data-count='1']) { display: grid; grid-template-columns: repeat(3, auto); gap: 6px; }
+  #game-stage .ff.duel.many:not(.watching) .duel-side[data-count='2'] { grid-template-columns: repeat(2, auto); }
+  #game-stage .ff.duel.many:not(.watching) .duel-side[data-count='4'] { grid-template-columns: repeat(2, auto); }
+}
