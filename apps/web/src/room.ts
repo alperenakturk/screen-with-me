@@ -1000,9 +1000,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     chat.render();
     people.render();
   });
+  /** Card QA27a: the member-change lines written so far (Test Lab `members.lines`). */
+  const memberLines = { joined: 0, left: 0, host: 0 };
   // Card CH1: the chat kept until the room is deleted, in the Test Lab (and a lab-only fill to try it).
   debugHooks.register('chat-history', () => ({
     commands: [
+      {
+        // Card QA27a: how many "joined / left / host changed" lines this page wrote (another person's reload: none).
+        id: 'members.lines',
+        tab: 'status',
+        run: () => JSON.stringify(memberLines),
+      },
       {
         id: 'chat.history',
         tab: 'status',
@@ -4868,13 +4876,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       membersSounds(next);
       const before = new Set(members.map((m) => m.id));
       const after = new Set(next.map((m) => m.id));
-      for (const m of next) if (!before.has(m.id) && m.id !== myId) addActivity(() => t('joined', { name: withAvatar(m) }));
+      for (const m of next) if (!before.has(m.id) && m.id !== myId) memberLines.joined++, addActivity(() => t('joined', { name: withAvatar(m) }));
       // Atılan kişi için ayrıca "ayrıldı" yazma ("çıkardı" satırı zaten var).
-      for (const m of members) if (!after.has(m.id) && !kickedIds.has(m.id)) addActivity(() => t('left', { name: withAvatar(m) }));
-      if (nextHost !== hostId && nextHost === myId) addActivity(() => t('youAreHostNow'));
+      for (const m of members) if (!after.has(m.id) && !kickedIds.has(m.id)) memberLines.left++, addActivity(() => t('left', { name: withAvatar(m) }));
+      if (nextHost !== hostId && nextHost === myId) memberLines.host++, addActivity(() => t('youAreHostNow'));
       else if (nextHost !== hostId && hostId !== null && nextHost) {
         const host = next.find((m) => m.id === nextHost);
-        if (host) addActivity(() => t('hostChanged', { name: withAvatar(host) }));
+        if (host) memberLines.host++, addActivity(() => t('hostChanged', { name: withAvatar(host) }));
       }
       // Voice join / leave go into the room activity like play / pause (owner's feedback, 0.9.88). Someone who leaves
       // the room while in voice only gets the "left" line.

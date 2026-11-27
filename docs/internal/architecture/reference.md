@@ -1061,6 +1061,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Host handover:** when the host's last connection leaves, `hostGoneAt` is written; if they return within 20 s
   (`HOST_GRACE_MS`) they stay host (page reload); otherwise on the next join hosting moves permanently to the oldest
   person in the room (`settleHost`); the old host cannot take it back.
+- **Held seats on reload (card QA27a):** when a person's last connection closes with 1000 / 1001 / 1005 / 1006 (a
+  reload or a dropped network; never a kick 4003, a ban or a TV), `holdSeat` keeps them in `seats` (storage key
+  `seats`, by browser key) for `SEAT_GRACE_MS` (10 s). `seated()` = joined people + held seats feeds `membersMessage`
+  and `hostId`, so the others' member list does not change and nobody else becomes acting host (`isHost` is false for
+  everyone while the host's seat is held). The same browser coming back (`takeSeat` in `join`) takes the seat; with
+  the same member id (`prev`) it keeps its old `joinedAt`, so the others see nothing (no "left / is host / joined"
+  lines). A seat nobody took is let go by the alarm (`releaseSeats`: members, bans, knocks sent) and the normal lines
+  follow. Voice, a stream, a table and an ad break are not held. e2e: `handover.mjs` (end).
 - **Sleep resilience (DO):** the "everyone ready" state (`WaitTracker.snapshot`) and `emptySince` are written to
   storage; a single alarm covers both the 12 s wait and the 24 h room deletion (`scheduleAlarm`). Never rely on
   in-memory `setTimeout`.
