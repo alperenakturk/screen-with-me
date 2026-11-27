@@ -115,6 +115,13 @@ function person(roomId, i, { fallback = false } = {}) {
           // As the room page does (`apps/web/src/room.ts`): a full room is not knocked on again and again.
           me.conn.close();
         }
+        // As the room page does: a join burst's "one moment" (`join_busy`) is tried again after 2–3 s, up to 5 times.
+        if (m.code === 'join_busy') {
+          me.conn.close();
+          me.busyTries = (me.busyTries ?? 0) + 1;
+          if (me.busyTries <= 5) setTimeout(() => me.conn.connect(), 2000 + Math.random() * 1000);
+          else welcome.resolve(false);
+        }
       }
       // Latency: the first person to see an action's echo closes it.
       const key =

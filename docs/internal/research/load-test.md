@@ -74,6 +74,7 @@ Server CPU per DO request: 0.4–0.7 ms (3 ms with fallback polls), far under Wo
 | 20 × 4, busy, 25 % on the HTTP fallback | 80 / 80 | **1 903** | 601 | **1 670** | 474 | 5 % | 8 / 24 ms | none |
 | 50 × 4, busy, reconnect storm | 200 / 200, all back | 365 | 1 106 | 120 | 472 | 3 % | 11 / 19 ms | none |
 | 1 × 100 (cap is 50) | **31–33** | — | — | — | — | 9 % | 4 / 5 ms | `room_full` for 67–69 |
+| 1 × 50 burst, after the join-burst fix (#785) | **50 / 50 in 3.2 s** | — | — | — | — | — | 4 / 6 ms | `join_busy` 17 (all got in on a retry) |
 
 Join cost per person: 1 Worker request, ~5 DO requests (≈ 1.2 billed), ~3 rows written, ~8 rows read.
 
@@ -134,9 +135,10 @@ The 5 $ includes ≈ 860 busy or ≈ 10 000 quiet room-hours a month. Example: *
    the time. Now every 5 minutes (`ROOM_CLOCK_EVERY` 6 → 30), and the clock drops samples older than 12 minutes so a
    computer clock that jumps (sleep, an NTP step) is not judged by an old sample. Quiet room of 6: 125 → 38 GB-s per
    room-hour (8-minute run; a 3-minute run, which still holds the pings sent right after joining, gave 74).
-3. **Question for the Planner:** a burst of more than 30 people joining one room within the same second is refused
-   with "The room is full" although it holds 50: only `MAX_UNJOINED` (30) connections may wait for their hello at once
-   (security L5). Only a big group clicking one link at the same moment hits it.
+3. **Fixed (PR #785, Planner's choice): a join burst heard "The room is full".** More than 30 people opening one
+   room's link in the same second were refused although it holds 50: only `MAX_UNJOINED` (30) connections may wait for
+   their hello at once (security L5, kept). Now they get `join_busy` ("one moment…") and the page connects again after
+   2–3 s; refused sockets no longer hold a place in that line. 50 at once: all in within 3.2 s.
 4. **Noted, not changed:** a room wakes from hibernation by reading ~33 keys (rows read; 5 M a day is far away). A chat
    line writes 2 rows (page + owner tag). The stats save is already debounced (≤ 1 row / 30 s). One HTTP-fallback person
    in a busy room of 4 makes the room cost ~9× the DO requests (1 903 vs 212 billed per room-hour) and is the main user
