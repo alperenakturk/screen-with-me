@@ -31,6 +31,7 @@ shots (the site was rebuilt while the shots ran).
 | Q27-6 | bug | recap show · sideways phone (touch) | The filmstrip's scene buttons were squeezed to ~16 px (< 24 px target); the "2 / 2" count stands in | #771 |
 | Q27-7 | bug | connection card · everyone, phone most | A connection that worked and dropped (server restart, Wi-Fi blip) showed "this network may be blocking the room… set your DNS to 1.1.1.1"; now "Connection lost · Reconnecting…" | #775 |
 | Q27-9 | polish | Queue · running feed row | The "✕" that ends a feed had no visible border on the tinted row (a bare glyph beside Pause / Steer) | #780 |
+| SEC6-4 / SEC6-2 | docs | privacy.html, reference.md | (Planner, from security review 6) the retention table now lists Vimeo 24 h and radio 1 h caches (EN + TR, dated Changes line); reference.md notes `connect-src https:` on `/r/*` is not an exfiltration barrier | #782 |
 | Q27-8 | bug | Turkish texts | Recap heading "Özetle" (imperative) → "Kısaca"; "3.5 / 5" → "3,5 / 5" (and the star buttons' names, the camera status seconds); "Adın, resmin ve teman" → "avatarın" (QA-T3, T9, T12 of 25 Nov) | #776 |
 
 ## Found, left open (with reason)
