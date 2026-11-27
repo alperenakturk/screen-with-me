@@ -785,7 +785,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       const pic = (c: { label: string; state: string; ms: number }, l: 'en' | 'tr') => {
         const stuck = c.ms > 1500;
         const mark = c.state === 'playing' && !stuck ? '🟢' : stuck ? '🔴' : '🟡';
-        const gap = stuck ? (l === 'en' ? ` (no new frame for ${(c.ms / 1000).toFixed(1)} s)` : ` (${(c.ms / 1000).toFixed(1)} sn yeni kare yok)`) : '';
+        const gap = stuck ? (l === 'en' ? ` (no new frame for ${(c.ms / 1000).toFixed(1)} s)` : ` (${(c.ms / 1000).toFixed(1).replace('.', ',')} sn yeni kare yok)`) : '';
         return `${mark} ${c.label}: ${c.state}${gap}`;
       };
       rows.push([{ en: 'Camera pictures', tr: 'Kamera görüntüleri' }, cams.length ? { en: cams.map((c) => pic(c, 'en')).join(', '), tr: cams.map((c) => pic(c, 'tr')).join(', ') } : { en: 'none', tr: 'yok' }]);

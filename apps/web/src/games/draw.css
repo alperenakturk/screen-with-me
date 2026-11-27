@@ -125,3 +125,8 @@
   font-size: 0.9em;
 }
 .draw-pick-theme { margin: -4px 0 8px; }
+
+/* Card GL1 (owner, 27 Nov 2026: "a big gap under the header row"): the canvas stands right under the word and the time
+   bar, its top level with the drawer's tools (it sat in the middle of what was left, with a band above it and the tools
+   higher up). What height is left goes below it. */
+#game-stage:not(.in-tab) .dg-page.draw-page:not(.draw-lobby) .draw-canvas-cell { align-items: start; }

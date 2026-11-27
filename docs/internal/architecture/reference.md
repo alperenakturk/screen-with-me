@@ -777,6 +777,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   add it to the CSP). `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
   refuses to run in any frame except the extension overlay (`isShell`). `Permissions-Policy` names only features
   Chromium knows (QA4 dropped `bluetooth`, which logged "Unrecognized feature" on every page; `a11y/run.cjs` checks).
+  **`connect-src` on the room page is not an exfiltration barrier (SEC6-2, review 6 R6-2, accepted risk):** since SRC3
+  (HLS / web radio streams from any host) `/r/*` allows `connect-src 'self' https:` (and so `wss:` to any host). The
+  room page holds the host key (`hostKey`), the browser id (`cid`) and the live chat, so an XSS there would have a
+  two-way channel out; the only guard is §7's "never `innerHTML` with user data" + `cleanText`. Other pages keep
+  `'self'`. If HLS / radio ever move to a lazy page of their own (an iframe on a separate path), `/r/*` can go back to
+  `'self'`; later reviews should not count on the room's CSP to stop data leaving.
 - **Shell (room overlay, `packages/shared/src/shell.ts`):** when a `page` opens in the room, the site sends
   `{source:'screenwithme-site', type:'go', roomId, url}` → site-bridge → background `site-go` (records the tab in
   `shells`, `storage.session`) → the tab goes to the film page. The person who opened it goes there directly; others
@@ -1165,7 +1171,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - **Free keepalive** (`packages/shared/src/keepalive.ts`, `apps/server/src/keepalive.ts`): pages send the exact text
     `KEEPALIVE` (`{"t":"hb"}`); every object answers it through `ctx.setWebSocketAutoResponse` (`startKeepalive`), so it
     neither wakes nor bills the object and a room where people only watch can hibernate. The room page sends it every
-    10 s (`ROOM_KEEPALIVE_MS`) and a real `{t:'ping', c}` (a `ServerClock` sample) every 6th tick plus the burst after
+    10 s (`ROOM_KEEPALIVE_MS`) and a real `{t:'ping', c}` (a `ServerClock` sample) every 30th tick (5 min, `ROOM_CLOCK_EVERY`; LOAD1: each one wakes the room for ~10 s of billed duration; `ServerClock` drops samples older than `SAMPLE_MAX_AGE_MS` 12 min) plus the burst after
     opening; game pages every 15 s (`GAME_KEEPALIVE_MS`) and a real ping every 4th tick (their clock offset). Any answer
     counts as "heard" for `RoomConnection`'s 15 s silence check; the answer never reaches `onMessage`. Liveness checks read
     `heardAt` = max(`seen`, `getWebSocketAutoResponseTimestamp`): the room's 150 s stale check and the games' `GHOST_MS`
@@ -2178,7 +2184,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **DG2 layout (21 Nov 2026):** Draw's own styles are `games/draw.css` (its chunk), scoped to `.dg-page` (Draw's page
   only; Quiz shares the `draw-*` classes and keeps room.css / lobby.css). A computer (the video's place and the free
   window): `.draw-left` is a grid `tools | top, bar, canvas`; the canvas sits in `.draw-canvas-cell`, a size container
-  (`dgcanvas`), as the biggest 4 : 3 that fits (`min(100cqw, 100cqh * 4 / 3)`); the drawer's tools are a 104 px column
+  (`dgcanvas`), as the biggest 4 : 3 that fits (`min(100cqw, 100cqh * 4 / 3)`), at the cell's top (GL1: right under the word and time bar, level with the tools; the height left over goes below); the drawer's tools are a 104 px column
   beside it (icons only, 4 × 5 colours of 24 px); a running game carries `data-fill` (GFIT1: laid out at the video's
   place itself) and the side column is `var(--game-side)` (players compact, two columns from five players without
   avatars / badges; the chat takes the rest at 15 px). The lobby and podium drop `data-fill` (a filled card stood small)
@@ -3653,7 +3659,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fullscreen stays black; on a phone only a bottom frame line (the video is edge to edge) and in cinema mode no mat. All
   these rules are scoped `:root[data-theme='matinee']:not(.shell-film)` so they never paint over the film page's hole
   (embed harness with `THEME=matinee`). The empty room's words on the screen get a dark palette of their own
-  (`.player-wrap > .empty`; the dimmed `.alone` sync test at 70 % there, AA), the games hall inside the rail takes `--text` back (the rail's
+  (`.player-wrap > .empty`, and "Join in?" `.frame-join` since THEME9; a `.dialog`'s dim is warm umber there; the dimmed `.alone` sync test at 70 % there, AA), the games hall inside the rail takes `--text` back (the rail's
   text is white), and the hall's "New" badge keeps the bright amber. Ocean Liner (`gemi`) is gone (scene, mascot,
   i18n). Sunset's sun glow sits at 82 % (it was behind "How it works"). Test Lab `themes.next`, `themes.<id>` (this page
   only, `applyTheme(id, { remember: false })`) and a status line (`registerThemeLab`). Harness

@@ -673,9 +673,10 @@ html:not(.shell) .shell-only {
   accent-color: var(--accent);
 }
 
-/* Eklenti gerekiyor penceresi */
+/* Eklenti gerekiyor penceresi. QA26: 480 px so its three buttons (🧩 Get the extension · Add anyway · Cancel) stay on
+   one row on a computer; at 440 "Cancel" dropped alone to a second line. */
 .dialog {
-  max-width: 440px;
+  max-width: 480px;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
@@ -685,6 +686,11 @@ html:not(.shell) .shell-only {
 
 .dialog::backdrop {
   background: rgb(0 0 0 / 0.6);
+}
+
+/* THEME9: Matinee's dim is warm umber (black at 60 % turned the paper a muddy grey). */
+:root[data-theme='matinee'] .dialog::backdrop {
+  background: rgb(46 32 20 / 0.55);
 }
 
 .dialog h3 {
@@ -9949,7 +9955,8 @@ html:not(.phone) .theater.side-rail.dock-mode .dock-group + .dock-group {
   display: inline-block;
   min-width: 26px;
   padding: 3px 7px;
-  border: 1px solid var(--border);
+  /* THEME9: the keycap's edge carries a little of the theme's accent (it was the same slate in every theme). */
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
   border-bottom-width: 2px;
   border-radius: 7px;
   background: var(--surface-2);
@@ -11892,7 +11899,8 @@ html.ph-game .game-stage .xox-page:not(.draw-page) {
   box-shadow: none;
 }
 /* The empty room's words on the screen: a dark palette of their own (was card NP1's block, now on the umber). */
-:root[data-theme='matinee']:not(.shell-film) .player-wrap > .empty {
+/* THEME9: "Join in?" (.frame-join) sits on the same dark screen; its words were Matinee's ink on umber, unreadable. */
+:root[data-theme='matinee']:not(.shell-film) .player-wrap > :is(.empty, .frame-join) {
   --text: #f1e8d8;
   --muted: #cbbfa9;
   --surface: #2e271f;
