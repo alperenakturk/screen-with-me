@@ -76,6 +76,15 @@ const lab = async (page, id) => (await page.evaluate(async (c) => (await window.
       if (!/tablet/.test(name)) check(tidy.labels >= 8, `${name}: the rail's buttons show their names`, tidy.labels);
       check(!tidy.overlaps, `${name}: no rail button overlaps another, ▲▼ or the video`);
       check(await page.evaluate(() => document.querySelector('#shorts-feed')?.getAttribute('aria-pressed') === 'true'), `${name}: ♾ is marked on while the feed runs`);
+      // QA26 (27 Nov sweep, QA-S16): not in voice, 🎙 and 📷 look like the rail's other buttons, not "on".
+      const look = await page.evaluate(() => {
+        const bg = (s) => {
+          const e = document.querySelector(s);
+          return e && e.getClientRects().length ? getComputedStyle(e).backgroundColor : null;
+        };
+        return { mic: bg('#shorts-mic'), cam: bg('#shorts-cam'), add: bg('#shorts-add') };
+      });
+      check(!look.mic || (look.mic === look.add && look.cam === look.add), `${name}: not in voice, the rail's voice and camera buttons look like its other buttons`, JSON.stringify(look));
     } else {
       check(tidy.phone?.feedOn, `${name}: ♾ Feed is in the bar, marked on`, tidy.phone);
       const caps = tidy.phone?.captions ?? [];
