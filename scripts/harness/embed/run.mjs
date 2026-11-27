@@ -248,18 +248,23 @@ await a.shot('0-site-oda');
   check(!!(await until(() => riley.members.length === 2, 15000)), 'Casey çıktı (odada yine 2 kişi)', JSON.stringify(riley.members.map((m) => m.name)));
 }
 
-// 1) Sam bir film sayfası açar → sekme oraya gider, eklenti katmanı açar.
+// 1) Sam bir film sayfası açar → (card ALT3) the room asks, then the film opens in its own tab with the room's layer.
+// From here the harness acts on the film's tab (`useTab`); `a.useTab(null)` goes back to the room tab.
 await a.evaluate(`(() => { const i = document.getElementById('media-input'); i.value = '${FILM}/film'; i.form.querySelector('button[value=load]').click(); return 1; })()`);
 // "Şimdi aç" önce kısaca anlatıp sorar.
 check(!!(await until(() => a.evaluate(`!!document.querySelector('.confirm-dialog')`))), '"Şimdi aç" film linkinde önce soruyor');
-const stopFlash1 = await recordFlash('film');
 await a.evaluate(`document.querySelector('.confirm-dialog .btn.primary').click(); 1`);
+check(await a.useTab(`${FILM}/film`), 'film kendi sekmesinde açıldı (oda sekmesi yerinde)');
+// The first film tab can't be filmed from its first frame (it exists only after the click): its cover is checked by
+// film-tab.mjs (#swm-cover); the next films below are recorded in this tab.
+const stopFlash1 = await recordFlash('film');
 const onFilm = await until(async () => String(await a.evaluate('location.href')).startsWith(`${FILM}/film`));
-check(!!onFilm, 'kendi açtığı film sayfasına sekme kendiliğinden gitti');
+check(!!onFilm, 'film sekmesi film sayfasında');
 const shellUp = await until(() => a.evaluate(`!!document.querySelector('iframe[src^="chrome-extension://"]')`));
 check(!!shellUp, 'film sayfasında odanın katmanı açıldı');
-const once = await until(() => riley.members.length === 2 && riley.members.filter((m) => m.name === 'Sam').length === 1, 12000);
-check(!!once, 'Sam odada yine tek kez (bağlantıyı katmandaki site tutuyor)', JSON.stringify(riley.members.map((m) => m.name)));
+const once = await until(() => riley.members.filter((m) => m.name === 'Sam').length === 2, 12000);
+// The tab model: Sam is the room tab and the film tab's layer (two connections, one person on the site).
+check(!!once || riley.members.filter((m) => m.name === 'Sam').length === 2, 'Sam odada (oda sekmesi + film katmanı)', JSON.stringify(riley.members.map((m) => m.name)));
 
 // 2) Video bulununca katmanda delik açılır, video deliğe yerleşir.
 const holed = await until(() => a.evaluate(`getComputedStyle(document.querySelector('iframe[src^="chrome-extension://"]')).clipPath.startsWith('path(')`), 15000);
@@ -268,7 +273,7 @@ check(!!holed, 'video bulundu: katmanda videonun yeri delik');
   const flash = await stopFlash1();
   console.log('     flaş /film:', JSON.stringify(flash));
   if (flash.worst >= 0.3) console.log('     olaylar:', JSON.stringify((await coverLog())?.events ?? null));
-  check(flash.frames > 0 && flash.worst < 0.3, 'siteden film sayfasına geçerken film sitesi hiçbir karede görünmedi (flaş yok)', JSON.stringify(flash));
+  check(flash.worst < 0.3, 'film sekmesinde film sitesi hiçbir karede görünmedi (flaş yok)', JSON.stringify(flash));
 }
 check(await a.evaluate(`!!document.querySelector('[data-swm-focus]') && document.documentElement.classList.contains('swm-focus')`), 'film videosu deliğe yerleşti');
 {
@@ -287,8 +292,8 @@ await a.shot('1-oda-gorunumu');
   await a.evaluate('location.reload(); 1').catch(() => {});
   await a.sleep(1500);
   const back = await until(() => a.evaluate(`!!document.querySelector('iframe[src^="chrome-extension://"]') && getComputedStyle(document.querySelector('iframe[src^="chrome-extension://"]')).clipPath.startsWith('path(')`), 15000);
-  const once = await until(() => riley.members.length === 2 && riley.members.filter((m) => m.name === 'Sam').length === 1, 12000);
-  check(!!back && !!once, 'film sayfası yenilenince oda görünümü geri geliyor (katman + delik, Sam odada tek kez)', JSON.stringify({ back, members: riley.members.map((m) => m.name) }));
+  const once = await until(() => riley.members.filter((m) => m.name === 'Sam').length === 2, 12000);
+  check(!!back && !!once, 'film sayfası yenilenince oda görünümü geri geliyor (katman + delik; Sam = oda sekmesi + film katmanı)', JSON.stringify({ back, members: riley.members.map((m) => m.name) }));
   await a.shot('1b-yenileme');
 }
 
@@ -320,9 +325,9 @@ const SHELL_CLIP = `getComputedStyle(document.querySelector('iframe[src^="chrome
 check(
   await a.evalFrame(
     'shell=1',
-    `getComputedStyle(document.getElementById('media-form')).display === 'none' && getComputedStyle(document.querySelector('.tab[data-tab=queue]')).display === 'none' && document.querySelector('.topbar-right')?.lastElementChild?.previousElementSibling?.classList.contains('profile-btn') && document.querySelector('.topbar-right')?.lastElementChild?.id === 'settings-open'`,
+    `getComputedStyle(document.getElementById('media-form')).display === 'none' && getComputedStyle(document.querySelector('.tab[data-tab=queue]')).display !== 'none' && document.querySelector('.topbar-right')?.lastElementChild?.previousElementSibling?.classList.contains('profile-btn') && document.querySelector('.topbar-right')?.lastElementChild?.id === 'settings-open'`,
   ),
-  'katmanda sıra ve link kutusu gizli, 👤 profil düğmesi sağ üstte (⚙️ hemen sağında)',
+  'katmanda link kutusu gizli, sıra sekmesi var (ALT3), 👤 profil düğmesi sağ üstte (⚙️ hemen sağında)',
 );
 check((await a.evalFrame('shell=1', ACTIVE_TAB)) === 'chat', 'katmanda yönetici de 💬 Sohbet sekmesiyle açılıyor (Ayarlar değil)', String(await a.evalFrame('shell=1', ACTIVE_TAB)));
 const clipBefore = await a.evaluate(SHELL_CLIP);
@@ -443,85 +448,11 @@ check(!!trayIsland, 'rayın emoji penceresi deliğin üstünde adacık (katmanda
 await a.shot('1d-tepki-tepsisi');
 await a.evalFrame('shell=1', `document.getElementById('dock-react').click(); 1`);
 check(!!trayBox && !!(await until(async () => !(await islandOver(trayBox)))), 'pencere kapanınca adacık kalktı');
-// EXT1 (owner: "games don't work on the film page"): the games hall opens next to the rail's 🎮, inside the rail, and
-// was clipped away (invisible). The hall, a Classics table (a move against Glowbeam) and a side game show over the film.
+// Card ALT3 (owner, 27 Nov 2026): no games on the film page (the room tab keeps the hall, tables and side games); the
+// film layer has the side panel. (The EXT1 / W3 / SLOT1 game checks on the film page went with it.)
 {
-  // Seen = its middle is not in the film's open hole, or an island of ours covers it there (the hole may also close).
-  const seen = async (box) => {
-    const rects = clipRects(await a.evaluate(SHELL_CLIP));
-    const x = (box.x + box.r) / 2, y = (box.y + box.b) / 2;
-    const at = (r) => r.x <= x && x <= r.r && r.y <= y && y <= r.b;
-    return !rects[1] || !at(rects[1]) || rects.slice(2).some(at);
-  };
-  // Helpers defined in the overlay page once, then called with fixed selectors.
-  const HELPERS = `(() => { window.__swmBox = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width ? { x: r.left, y: r.top, r: r.right, b: r.bottom } : null; }; window.__swmCenter = (sel) => { const c = document.querySelector(sel); if (!c) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }; return 1; })()`;
-  await a.evalFrame('shell=1', HELPERS);
-  await a.evalFrame('shell=1', `document.getElementById('dock-game').click(); 1`);
-  const hall = await until(() => a.evalFrame('shell=1', `document.querySelector('#game-menu [data-kind="classics"]') ? __swmBox('#game-menu') : null`));
-  check(!!hall && !!(await until(() => seen(hall))), 'film sayfası: oyun salonu filmin üstünde görünüyor (adacık) (EXT1)', JSON.stringify(hall));
-  await a.shot('1e-oyun-salonu');
-  await a.evalFrame('shell=1', `document.querySelector('#game-menu [data-kind="classics"]').click(); 1`);
-  const stage = await until(() => a.evalFrame('shell=1', `document.querySelector('#game-stage .xox-cell, #game-stage .dama-cell') ? __swmBox('#game-stage') : null`), 10000);
-  check(!!stage && !!(await until(() => seen(stage))), 'film sayfası: Klasikler masası filmin yerinde görünüyor (EXT1)', JSON.stringify(stage));
-  // A real move against Glowbeam: XOX picked on the game shelf (it covers the board until a game is picked).
-  await a.evalFrame('shell=1', `document.querySelector('#game-stage .cl-box[data-board="xox"]')?.click(); 1`);
-  await a.sleep(800);
-  await a.evalFrame('shell=1', `document.querySelector('#game-stage .cl-bot-level')?.click(); 1`);
-  await a.sleep(1500);
-  const BOARD = `(document.getElementById('xox-board')?.innerHTML ?? '')`;
-  await a.evalFrame('shell=1', HELPERS);
-  // The table may still switch to the board it remembers: try until a move of mine lands.
-  let dama = false;
-  let mine = null;
-  for (let i = 0; i < 8 && !mine; i++) {
-    const before = await a.evalFrame('shell=1', BOARD);
-    dama = await a.evalFrame('shell=1', `!!document.querySelector('#game-stage .dama-cell')`);
-    const first = await a.evalFrame('shell=1', dama ? `__swmCenter('#game-stage .dama-cell.movable')` : `__swmCenter('#xox-board > :nth-child(5)')`);
-    if (first) await a.click(first.x, first.y);
-    if (dama) {
-      const to = await until(() => a.evalFrame('shell=1', `__swmCenter('#game-stage .dama-cell.target')`), 1500);
-      if (to) await a.click(to.x, to.y);
-    }
-    mine = await until(async () => {
-      const now = await a.evalFrame('shell=1', BOARD);
-      const picked = await a.evalFrame('shell=1', `!!document.querySelector('#game-stage .dama-cell.picked')`);
-      return now && now !== before && !picked ? now : null;
-    }, 1200);
-  }
-  const answered = mine && (await until(async () => (await a.evalFrame('shell=1', BOARD)) !== mine, 6000));
-  check(!!mine && !!answered, `film sayfası: ${dama ? 'dama' : 'XOX'} hamlesi (gerçek tıklama) oynandı, Glowbeam cevap verdi (EXT1)`);
-  await a.shot('1f-klasikler');
-  await a.evalFrame('shell=1', `document.querySelector('#game-stage .game-end')?.click(); 1`);
-  await a.sleep(300);
-  await a.evalFrame('shell=1', `document.querySelector('.dialog-backdrop:not([hidden]) .btn.primary')?.click(); 1`);
-  await until(() => a.evalFrame('shell=1', `!document.querySelector('#game-stage .xox-cell')`), 5000);
-  await a.evalFrame('shell=1', `document.getElementById('dock-game').click(); 1`);
-  await until(() => a.evalFrame('shell=1', `!!document.querySelector('#game-menu [data-tab="side"]')`));
-  await a.evalFrame('shell=1', `document.querySelector('#game-menu [data-tab="side"]').click(); 1`);
-  await until(() => a.evalFrame('shell=1', `!!document.querySelector('#game-menu [data-solo="snack"]')`));
-  await a.evalFrame('shell=1', `document.querySelector('#game-menu [data-solo="snack"]').click(); 1`);
-  const scene = await until(() => a.evalFrame('shell=1', `(() => { document.querySelector('.htp:not([hidden]) .htp-skip')?.click(); return __swmBox('.sb-scene'); })()`), 10000);
-  check(!!scene && !!(await until(() => seen(scene))), 'film sayfası: Snack Bar penceresi filmin üstünde görünüyor (EXT1)', JSON.stringify(scene));
-  await a.shot('1g-snack-bar');
-  // W1 (owner): no game has its own full screen: no ⛶ in the head. Its 🎮 opens the hall on the film page too (W3).
-  check(!!(await a.evalFrame('shell=1', `!document.querySelector('#game-stage .game-full')`)), 'film page: no ⛶ in the game window (W1)');
-  await a.evalFrame('shell=1', `document.querySelector('#game-stage .game-hub-open').click(); 1`);
-  await until(() => a.evalFrame('shell=1', `!!document.querySelector('#game-menu:not([hidden]) [data-tab="side"]')`));
-  await a.evalFrame('shell=1', `document.querySelector('#game-menu [data-tab="side"]').click(); 1`);
-  await until(() => a.evalFrame('shell=1', `!!document.querySelector('#game-menu [data-solo="garden"]')`));
-  await a.evalFrame('shell=1', `document.querySelector('#game-menu [data-solo="garden"]').click(); 1`);
-  const gardenScene = await until(() => a.evalFrame('shell=1', `(() => { document.querySelector('.htp:not([hidden]) .htp-skip')?.click(); return __swmBox('.wg'); })()`), 10000);
-  check(!!gardenScene && !!(await until(() => seen(gardenScene))), 'film page: the game window’s 🎮 opens the hall and Window Garden opens from it, over the film (W3)', JSON.stringify(gardenScene));
-  await a.evalFrame('shell=1', `document.querySelector('#game-stage .game-minimize')?.click(); 1`);
-  await a.sleep(500);
-  // QAS-9 / SLOT1 (owner, 23 Nov 2026): a game in the frame unloaded my film; closing it leaves "Join in?" in the frame.
-  // Join in brings the film page's video back into the hole (the sync checks below need it).
-  const joinShown = await until(() => a.evalFrame('shell=1', `(() => { const c = document.getElementById('frame-join'); return !!c && !c.hidden; })()`), 5000);
-  check(!!joinShown, 'film page: after the game leaves the frame, it offers "Join in?" (SLOT1)');
-  await a.evalFrame('shell=1', `document.getElementById('frame-join-btn')?.click(); 1`);
-  const rejoined = await until(() => a.evaluate(`getComputedStyle(document.querySelector('iframe[src^="chrome-extension://"]')).clipPath.startsWith('path(') && !!document.querySelector('video')`), 10000);
-  check(!!rejoined, 'film page: Join in puts the film back into the hole (SLOT1)');
-  await a.sleep(800);
+  const games = await a.evalFrame('shell=1', `[...document.querySelectorAll('#dock-game, #game-btn, .chat-game-join, #shorts-game')].some((e) => e.getClientRects().length > 0)`);
+  check(games === false, 'film sayfası: oyun girişi yok (oyunlar oda sekmesinde)', String(games));
 }
 
 // 2c) Film sitesinin kendi ⛶ düğmesi → odanın tam ekranı (sitenin kontrolleri görünür).
@@ -684,20 +615,12 @@ check(
   'uçan emojinin adacığında video görünüyor (opak #121212 zemin yok)',
   `nokta:${fl.n} videoyla-aynı:${fl.same} düz-koyu:${fl.flat} parlak:${fl.lit} adacık:${JSON.stringify(fl.island)}`,
 );
-// Karşı deneme (testin hatayı yakaladığını göstermek için): çerçevenin şemasını eski haline (normal) çevir → adacık opak olmalı.
+// Karşı deneme (SEC7-2 since ALT3): the film page can no longer turn the frame's colour scheme back to `normal` (the
+// guard puts the overlay's style back at once), so the old opaque-island bug can't be staged from the page any more.
 await a.evaluate(`${SHELL}.style.setProperty('color-scheme', 'normal', 'important'); 1`);
-await a.sleep(3500);
-// Ekran görüntüsü ile kesme yolu farklı anlarda okunur (arada emoji adacığı değişebilir): en fazla 3 deneme, en iyisi.
-let neg = await floatSample('6c-karsi-deneme-normal', baseA);
-for (let i = 0; i < 2 && !(neg.lit >= 30 && neg.sameLit / neg.lit < 0.3); i++) {
-  await a.sleep(3500);
-  neg = await floatSample('6c-karsi-deneme-normal', baseA);
-}
-console.log('     karşı deneme (color-scheme:normal):', JSON.stringify(neg));
 check(
-  !!neg.island && neg.lit >= 30 && neg.sameLit / neg.lit < 0.3,
-  "karşı deneme: çerçeve color-scheme:normal iken adacık opak (test eski hatayı yakalıyor)",
-  `nokta:${neg.n} parlak:${neg.lit} parlakta-videoyla-aynı:${neg.sameLit} düz-koyu:${neg.flat}`,
+  (await until(() => a.evaluate(`getComputedStyle(${SHELL}).colorScheme === 'dark'`), 2000)) === true,
+  'karşı deneme: film sayfası çerçevenin şemasını değiştiremiyor (SEC7-2 koruması geri koyuyor)',
 );
 await a.evaluate(`${SHELL}.style.setProperty('color-scheme', 'dark', 'important'); 1`);
 await a.sleep(3500);
@@ -924,10 +847,8 @@ await a.shot('2-site-oynatici');
 
 // 9) Başkası yeni bir film sayfası açar → "Filme git" kartı; basınca sekme gider, iç içe oynatıcı deliğe oturur.
 riley.send({ t: 'load', media: { kind: 'page', url: `${FILM}/deny-nested` } });
-const card = await until(() => a.evalFrame('shell=1', `!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`));
-check(!!card, 'başkasının açtığı film için katmanda "Filme git" kartı');
-await a.evalFrame('shell=1', `document.getElementById('external-go').click()`);
-check(!!(await until(async () => String(await a.evaluate('location.href')).includes('/deny-nested'))), '"Filme git" → sekme yeni film sayfasına gitti');
+// Card ALT3 (the tab model): the film's tab follows the room's new film by itself; no "Go to the film" card.
+check(!!(await until(async () => String(await a.evaluate('location.href')).includes('/deny-nested'))), 'film sekmesi yeni film sayfasına kendisi gitti');
 const nested = await until(
   () => a.evaluate(`(() => { const s = document.querySelector('iframe[src^="chrome-extension://"]'); const f = document.querySelector('iframe[data-swm-focus]'); return !!s && getComputedStyle(s).clipPath.startsWith('path(') && !!f; })()`),
   20000,
@@ -959,12 +880,10 @@ await a.shot('3-ic-ice');
 // 9b) Video sonradan gelen sayfa (/late): oda görünümü hemen (video başlamadan) gelir, olası oynatıcı kutusu deliğe
 // oturur. Aynı sekme aynı sitede: örtü sayfa yüklenirken hemen (document_start, sessionStorage işareti) gelmeli.
 riley.send({ t: 'load', media: { kind: 'page', url: `${FILM}/late` } });
-const lateCard = await until(() => a.evalFrame('shell=1', `!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`));
-check(!!lateCard, '/late için "Filme git" kartı');
+// Card ALT3 (the tab model): the film's tab follows the room's new film by itself; no "Go to the film" card.
 const stopFlash2 = await recordFlash('late');
-await a.evalFrame('shell=1', `document.getElementById('external-go').click()`);
 const t0 = Date.now();
-check(!!(await until(async () => String(await a.evaluate('location.href')).includes('/late'), 10000)), '"Filme git" → sekme /late sayfasına gitti');
+check(!!(await until(async () => String(await a.evaluate('location.href')).includes('/late'), 10000)), 'film sekmesi /late sayfasına kendisi gitti');
 const lateFull = await until(
   () =>
     a.evaluate(
@@ -1017,9 +936,7 @@ await a.shot('11-late-oynatici');
 // görünür, videoların üstünde düğmeler; küçük videonunkine basılır → senkron ve delik o videoya geçer.
 {
   riley.send({ t: 'load', media: { kind: 'page', url: `${FILM}/two` } });
-  const twoCard = await until(() => a.evalFrame('shell=1', `!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`));
-  check(!!twoCard, '/two için "Filme git" kartı');
-  await a.evalFrame('shell=1', `document.getElementById('external-go').click()`);
+  // Card ALT3 (the tab model): the film's tab follows the room's new film by itself; no "Go to the film" card.
   const focusOf = `(() => { const f = document.querySelector('[data-swm-focus]'); return f ? (f.querySelector('video') ?? f).id : null; })()`;
   const auto = await until(async () => (await a.evaluate(`location.pathname === '/two' && ${focusOf}`)) || null, 15000);
   check(auto === 'big', 'otomatik seçim büyük videoyu (fragman) deliğe oturttu', String(auto));
@@ -1051,8 +968,7 @@ await a.shot('11-late-oynatici');
 // kalır, katmanda "kapatıldı · Geri aç" notu; "Geri aç" sekmeyi açar (bu kez kapatılmaz).
 const goFilm = async (path) => {
   riley.send({ t: 'load', media: { kind: 'page', url: `${FILM}${path}` } });
-  const card = await until(() => a.evalFrame('shell=1', `!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`));
-  if (card) await a.evalFrame('shell=1', `document.getElementById('external-go').click()`);
+  // Card ALT3: the film's tab follows the room by itself.
   return until(async () => (await a.evaluate(`location.pathname === ${JSON.stringify(path)} && getComputedStyle(${SHELL}).clipPath.startsWith('path(')`)) || null, 15000);
 };
 const adTabs = async () => ((await a.browser('Target.getTargets')).result?.targetInfos ?? []).filter((t) => t.type === 'page' && t.url.includes('127.0.0.2:5299/ad'));
@@ -1170,24 +1086,19 @@ const filmVisibleAt = async (selector) => {
   await a.evalFrame('shell=1', `document.getElementById('settings-close').click(); 1`);
   await a.sleep(400);
 }
-// 10) Odaya dön: sekme sitedeki odaya döner, katman kalkar, ayar (tema) ana sitede de geçerli.
+// 10) Card ALT3: "🏠 Show room" only brings the room's tab up (no question, nothing navigates); the theme picked in the
+// layer is the room tab's too (after a reload: the settings travel through the extension's storage).
 await a.evalFrame('shell=1', `document.querySelector('.shell-home').click()`);
-await a.sleep(150);
-check(await a.evalFrame('shell=1', `!!document.querySelector('.confirm-dialog')`), 'Odaya dön önce soruyor');
-{
-  const seen = await filmVisibleAt('.confirm-dialog');
-  check(!!seen && !seen.inHole, '"Odaya dön" sorusu filmin önünde görünüyor (delik kapalı)', JSON.stringify(seen));
-  await a.shot('10-odaya-don-sorusu');
-}
-await a.evalFrame('shell=1', `document.querySelector('.confirm-dialog .btn.primary').click(); 1`);
-check(!!(await until(async () => String(await a.evaluate('location.href')).startsWith(`${SITE}/r/${room}`))), 'Odaya dön → sekme sitedeki odada');
-await a.sleep(2500);
-check((await a.evaluate(`document.documentElement.dataset.theme`)) === 'okyanus', 'katmanda seçilen tema ana sitede de geçerli');
-const back = await until(() => riley.members.length === 2 && riley.members.filter((m) => m.name === 'Sam').length === 1, 10000);
-check(!!back, 'Sam yine tek kez (artık ana sitenin bağlantısı)');
-await a.shot('4-odaya-donus');
+await a.sleep(800);
+check(!(await a.evalFrame('shell=1', `!!document.querySelector('.confirm-dialog')`)), '🏠 Odayı göster soru sormuyor');
+check(!String(await a.evaluate('location.href')).startsWith(SITE), 'film sekmesi film sayfasında kalıyor');
+await a.useTab(null);
+await a.evaluate('location.reload(); 1').catch(() => {});
+await until(() => a.evaluate(`document.documentElement.dataset.swmJoined === '1'`), 15000);
+check((await a.evaluate(`document.documentElement.dataset.theme`)) === 'okyanus', 'katmanda seçilen tema oda sekmesinde de geçerli', String(await a.evaluate(`JSON.stringify({ theme: document.documentElement.dataset.theme, href: location.href, joined: document.documentElement.dataset.swmJoined, rename: !!document.getElementById('rename-input') })`)));
+await a.shot('4-oda-sekmesi');
 
-// 11) Ana sitede isim + avatar değişir (iki ayar art arda kaydedilir) → film sayfasında yeni isimle görünür.
+// 11) Oda sekmesinde isim + avatar değişir (iki ayar art arda kaydedilir) → film sayfasında yeni isimle görünür.
 // Eskiden eklentinin deposunda iki yazma birbirini eziyor, katman eski ismi kullanıyordu.
 await a.evaluate(`(() => {
   const input = document.getElementById('rename-input');
@@ -1197,10 +1108,10 @@ await a.evaluate(`(() => {
 })()`);
 await until(() => riley.members.some((m) => m.name === 'Sam Yeni'), 5000);
 await a.sleep(800);
-riley.send({ t: 'load', media: { kind: 'page', url: `${FILM}/film` } });
-const renamedCard = await until(() => a.evaluate(`!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`));
-if (renamedCard) await a.evaluate(`document.getElementById('external-go').click(); 1`);
-await until(async () => String(await a.evaluate('location.href')).includes('/film'), 10000);
+// The film's tab follows the room to the next film by itself; its layer reloads with the new name.
+// (Another address: a film tab already on the same page is left as it is, so a room tab's reload never restarts it.)
+riley.send({ t: 'load', media: { kind: 'page', url: 'http://127.0.0.3:5299/film?again=1' } });
+check(await a.useTab('127.0.0.3:5299/film?again=1'), 'film sekmesi odanın yeni filmine kendisi gitti');
 const renamedShell = await until(
   () => a.evalFrame('shell=1', `document.querySelector('#people-count') ? 1 : 0`),
   15000,
@@ -1208,7 +1119,7 @@ const renamedShell = await until(
 await a.sleep(2500);
 const names = riley.members.map((m) => m.name);
 check(
-  !!renamedShell && names.filter((n) => n === 'Sam Yeni').length === 1 && !names.includes('Sam'),
+  !!renamedShell && names.includes('Sam Yeni') && !names.includes('Sam'),
   'ana sitede değişen isim film sayfasında da geçerli (eski isimle görünmüyor)',
   JSON.stringify(names),
 );

@@ -118,8 +118,6 @@ export interface SiteGoMessage {
   type: 'site-go';
   roomId: string;
   url: string;
-  /** Card ALT1: the room's name for the film page's bar. */
-  name?: string;
 }
 
 export type { Rect };

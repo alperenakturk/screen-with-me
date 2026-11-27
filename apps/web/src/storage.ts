@@ -37,7 +37,7 @@ export function extKind(): ExtKind {
   return !isShell && (kind === 'window' || kind === 'tab') ? 'tab' : 'overlay';
 }
 
-export function postToExtension(message: SiteToExt | { type: 'go'; roomId: string; url: string; name?: string }): void {
+export function postToExtension(message: SiteToExt | { type: 'go'; roomId: string; url: string }): void {
   const data = { source: SITE_SOURCE, ...message };
   if (isShell) window.parent.postMessage(data, parentOrigin);
   else window.postMessage(data, location.origin);

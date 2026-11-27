@@ -74,20 +74,16 @@ interface Shell {
   target: string | null;
   arrivingUntil: number;
   /**
-   * Card STORE3 / SEC6-1 (R6-1): the page we arrived at finished loading (0 = not yet). From then on a hop to another
-   * site is no longer "arriving" (a film site that moved redirects before it loads), and inside the arrival window a
-   * hop without a click is the page's own scripted redirect (an ad): the strayed note, not a silent follow.
+   * Where `target` landed (path compared, so the film site's own query / fragment changes keep it). SEC7-1: null until
+   * the first commit; after it, inside the arrival window a hop to another site without a click is the page's own
+   * scripted redirect (an ad): the strayed note, not a silent follow.
    */
-  loadedAt: number;
-  /** Where `target` landed (path compared, so the film site's own query / fragment changes keep it). */
   landed: string | null;
   /**
-   * Card ALT1 (Alt 1 / Alt 2 builds): the room's own tab on our site (its site bridge is `bridges.get(roomTab)`);
-   * this shell's tab is the film's separate window / tab. Card ALT2: the film's window has today's overlay
-   * (`port` = its shell.html, as in the normal extension). `room` = the room's name.
+   * Cards ALT1 / ALT3: the room's own tab on our site (its site bridge is `bridges.get(roomTab)`); this shell's tab is
+   * the film's own tab, with the room's layer (`port` = its shell.html).
    */
   roomTab: number | null;
-  room: string;
 }
 
 /** Card EXT9-1: how long after we send a tab to an address its redirects still count as arriving there. */
@@ -120,10 +116,8 @@ function newShell(tabId: number, roomId: string, site: string): Shell {
     strayed: false,
     target: null,
     arrivingUntil: 0,
-    loadedAt: 0,
     landed: null,
     roomTab: null,
-    room: '',
   };
 }
 
@@ -142,7 +136,6 @@ function samePathOf(a: string, b: string): boolean {
 function sendTo(shell: Shell, url: string): void {
   shell.target = url;
   shell.landed = null;
-  shell.loadedAt = 0;
   shell.arrivingUntil = Date.now() + ARRIVE_MS;
 }
 
@@ -158,14 +151,14 @@ function siteOf(url: string): string {
 // ---- Kalıcılık ----
 
 async function persist(): Promise<void> {
-  const saved = [...shells.values()].map(({ tabId, roomId, site, target, landed, roomTab, room }) => ({ tabId, roomId, site, target, landed, roomTab, room }));
+  const saved = [...shells.values()].map(({ tabId, roomId, site, target, landed, roomTab }) => ({ tabId, roomId, site, target, landed, roomTab }));
   await chrome.storage.session.set({ [SESSIONS_KEY]: saved });
 }
 
 async function restore(): Promise<void> {
   const { [SESSIONS_KEY]: saved } = await chrome.storage.session.get(SESSIONS_KEY);
   if (!Array.isArray(saved)) return;
-  for (const entry of saved as { tabId?: unknown; roomId?: unknown; site?: unknown; target?: unknown; landed?: unknown; roomTab?: unknown; room?: unknown }[]) {
+  for (const entry of saved as { tabId?: unknown; roomId?: unknown; site?: unknown; target?: unknown; landed?: unknown; roomTab?: unknown }[]) {
     if (typeof entry.tabId !== 'number' || typeof entry.roomId !== 'string') continue;
     const tab = await chrome.tabs.get(entry.tabId).catch(() => null);
     if (!tab) continue;
@@ -173,7 +166,6 @@ async function restore(): Promise<void> {
     if (typeof entry.target === 'string') shell.target = entry.target;
     if (typeof entry.landed === 'string') shell.landed = entry.landed;
     if (typeof entry.roomTab === 'number') shell.roomTab = entry.roomTab;
-    if (typeof entry.room === 'string') shell.room = entry.room;
     shells.set(entry.tabId, shell);
   }
   if (shells.size !== saved.length) await persist();
@@ -202,8 +194,12 @@ function probe(tabId: number): void {
 function endShell(tabId: number): void {
   const ended = shells.get(tabId);
   if (!shells.delete(tabId)) return;
-  // Card ALT1: the room tab hears that the film's window / tab is gone ("Open the film again").
-  if (ended?.roomTab != null) post(bridges.get(ended.roomTab), { type: 'film', open: false });
+  // Card ALT1: the room tab hears that the film's tab is gone ("Open the film again").
+  if (ended?.roomTab != null) {
+    post(bridges.get(ended.roomTab), { type: 'film', open: false });
+    // SEC7-4: the room tab may be discarded again (Memory Saver) once it has no film tab.
+    if (!shellOfRoom(ended.roomTab)) void chrome.tabs.update(ended.roomTab, { autoDiscardable: true }).catch(() => {});
+  }
   // Sesli sohbet bu sekmedeyse biter (sitedeki odaya dönüldüyse site kendi sesini açar).
   // Film sayfasındaki çerçeveler uyusun (video aramayı, senkronu bıraksın, katman kalksın).
   for (const frame of frames.get(tabId)?.values() ?? []) post(frame.port, { type: 'idle' });
@@ -533,7 +529,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   }
   if ((url.protocol !== 'https:' && url.protocol !== 'http:') || isSiteOrigin(url.origin)) return;
   // Cards ALT1 / ALT3: the film opens in a new tab beside the room's tab (the room asked first).
-  void altGo(tabId, go.roomId, url.href, typeof go.name === 'string' ? go.name.slice(0, 60) : '').then((ok) => sendResponse({ ok }));
+  void altGo(tabId, go.roomId, url.href).then((ok) => sendResponse({ ok }));
   return true;
 });
 
@@ -563,7 +559,10 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
   // that moved), is that address. The overlay follows it to the new site.
   // A click on the film page ends arriving: what follows a click is the page's own doing (an ad redirect, a link).
   const arriving = Date.now() < shell.arrivingUntil;
-  if (info.url && /^https?:/.test(info.url) && arriving && !shell.loadedAt && shell.lastClick < shell.arrivingUntil - ARRIVE_MS) {
+  // SEC7-1 (review 7 R7-1): only before the first commit. An HTTP redirect (a film site that really moved) never commits
+  // the old page, so the first address we hear is already the new one; a script or meta-refresh redirect always comes
+  // after a commit (even while a slow resource keeps the page loading) and is the page's own doing.
+  if (info.url && /^https?:/.test(info.url) && arriving && shell.landed === null && shell.lastClick < shell.arrivingUntil - ARRIVE_MS) {
     shell.landed = info.url;
     if (siteOf(info.url) !== shell.site) {
       shell.site = siteOf(info.url);
@@ -571,17 +570,12 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
     }
     shell.strayed = false;
     void pushPage(shell);
-    if (info.status === 'complete') {
-      shell.loadedAt = Date.now();
-      probe(tabId);
-    }
+    if (info.status === 'complete') probe(tabId);
     return;
   }
-  // Card STORE3 / SEC6-1 (R6-1): arriving ends when the page we arrived at has finished loading.
-  if (info.status === 'complete' && arriving && shell.landed && !shell.loadedAt) shell.loadedAt = Date.now();
   if (info.url && /^https?:/.test(info.url) && shell.site && siteOf(info.url) !== shell.site) {
     // R6-1: right after arriving, a hop the person didn't click is the film page's own scripted redirect.
-    const redirected = (shell.layout.mode === 'full' && Date.now() - shell.lastClick < REDIRECT_MS) || (arriving && shell.loadedAt > 0);
+    const redirected = (shell.layout.mode === 'full' && Date.now() - shell.lastClick < REDIRECT_MS) || (arriving && shell.landed !== null);
     if (!redirected && !shell.strayed) {
       endShell(tabId);
       return;
@@ -619,7 +613,22 @@ function shellOfRoom(roomTab: number): Shell | undefined {
   return undefined;
 }
 
-async function altGo(roomTab: number, roomId: string, url: string, room: string): Promise<boolean> {
+/**
+ * Lets the content script cover the film page synchronously at document_start (content.ts `COVER_HASH`), so the film
+ * site never shows for a frame before the room's layer (the in-place overlay did this; ALT3 review: the tab model
+ * lost it). Skipped when the address already has a fragment (sites that route with it).
+ */
+function withCover(url: string): string {
+  try {
+    const next = new URL(url);
+    if (!next.hash) next.hash = 'swm-cover';
+    return next.href;
+  } catch {
+    return url;
+  }
+}
+
+async function altGo(roomTab: number, roomId: string, url: string): Promise<boolean> {
   await ready;
   // The room tab must stay alive in the background (Alt 2 especially): Chrome's Memory Saver may not discard it.
   void chrome.tabs.update(roomTab, { autoDiscardable: false }).catch(() => {});
@@ -627,7 +636,6 @@ async function altGo(roomTab: number, roomId: string, url: string, room: string)
   if (old && (await chrome.tabs.get(old.tabId).catch(() => null))) {
     // The film's window / tab is already open: it goes to the room's new film page and comes to the front.
     old.roomId = roomId;
-    old.room = room;
     old.site = siteOf(url);
     old.activeFrame = null;
     old.activated = false;
@@ -640,7 +648,7 @@ async function altGo(roomTab: number, roomId: string, url: string, room: string)
       probe(old.tabId);
       return true;
     }
-    await chrome.tabs.update(old.tabId, { url, active: true }).catch(() => {});
+    await chrome.tabs.update(old.tabId, { url: withCover(url), active: true }).catch(() => {});
     await focusTab(old.tabId);
     return true;
   }
@@ -648,13 +656,12 @@ async function altGo(roomTab: number, roomId: string, url: string, room: string)
   const roomTabInfo = await chrome.tabs.get(roomTab).catch(() => null);
   if (!roomTabInfo) return false;
   const tab = await chrome.tabs
-    .create({ url, windowId: roomTabInfo.windowId, index: roomTabInfo.index + 1, openerTabId: roomTab, active: true })
+    .create({ url: withCover(url), windowId: roomTabInfo.windowId, index: roomTabInfo.index + 1, openerTabId: roomTab, active: true })
     .catch(() => null);
   const filmTab = tab?.id;
   if (filmTab === undefined) return false;
   const shell = newShell(filmTab, roomId, siteOf(url));
   shell.roomTab = roomTab;
-  shell.room = room;
   sendTo(shell, url);
   shells.set(filmTab, shell);
   await persist();

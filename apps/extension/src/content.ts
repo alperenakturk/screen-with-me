@@ -460,8 +460,20 @@ function openShell(roomId: string): void {
   shell.src = chrome.runtime.getURL('shell.html');
   shell.allow = 'autoplay; clipboard-write';
   shell.setAttribute('aria-label', 'Seatlit');
-  // Sayfanın CSS'i katmanı bozmasın: her şey satır içi ve !important.
-  shell.style.cssText = [
+  shell.style.cssText = SHELL_STYLE;
+  // <html>'e eklenir: odak modunda <body> gizlenir.
+  document.documentElement.append(shell);
+  guardShell(shell);
+  // Bazı siteler sayfaya eklenen yabancı öğeleri siler: katman kaybolursa geri koy.
+  reattachTimer ??= setInterval(() => {
+    if (shell && !shell.isConnected) document.documentElement.append(shell);
+  }, 2000);
+  applyLayout();
+}
+let reattachTimer: ReturnType<typeof setInterval> | null = null;
+
+// Sayfanın CSS'i katmanı bozmasın: her şey satır içi ve !important.
+const SHELL_STYLE = [
     'position:fixed',
     'top:0',
     'left:0',
@@ -478,20 +490,56 @@ function openShell(roomId: string): void {
     'display:block',
     'visibility:visible',
     'opacity:1',
+    // SEC7-2: what a page's stylesheet could otherwise use to hide or move the overlay (inline !important wins).
+    'pointer-events:auto',
+    'transform:none',
+    'filter:none',
+    'mix-blend-mode:normal',
+    'mask:none',
   ]
     .map((rule) => `${rule} !important`)
     .join(';');
-  // <html>'e eklenir: odak modunda <body> gizlenir.
-  document.documentElement.append(shell);
-  // Bazı siteler sayfaya eklenen yabancı öğeleri siler: katman kaybolursa geri koy.
-  reattachTimer ??= setInterval(() => {
-    if (shell && !shell.isConnected) document.documentElement.append(shell);
-  }, 2000);
-  applyLayout();
+/**
+ * The fixed parts of `SHELL_STYLE` as the browser reads them back (`top:0` reads `0px`), so a check never mistakes our
+ * own style for a change; `height` follows the layout and is left out.
+ */
+let shellFixed: [string, string][] | null = null;
+function fixedStyle(): [string, string][] {
+  if (shellFixed) return shellFixed;
+  const probe = document.createElement('div').style;
+  probe.cssText = SHELL_STYLE;
+  shellFixed = [...probe].filter((name) => name !== 'height').map((name) => [name, probe.getPropertyValue(name)] as [string, string]);
+  return shellFixed;
 }
-let reattachTimer: ReturnType<typeof setInterval> | null = null;
+let shellGuard: MutationObserver | null = null;
+/** SEC7-2: restores in the last second (a page fighting back every frame must not spin us forever). */
+let guardBurst = { at: 0, n: 0 };
+/**
+ * SEC7-2 (review 7 R7-2): the film page's scripts can reach the overlay's iframe and hide it (opacity 0, a transform,
+ * pointer tricks) while a decoy under it takes the person's clicks into the room (Join voice, play / pause). Any
+ * change to its attributes that leaves a fixed rule changed puts the style back at once (before the next paint).
+ */
+function guardShell(frame: HTMLIFrameElement): void {
+  shellGuard?.disconnect();
+  shellGuard = new MutationObserver(() => {
+    if (frame !== shell) return;
+    const s = frame.style;
+    const changed = frame.hasAttribute('hidden') || fixedStyle().some(([name, value]) => s.getPropertyValue(name) !== value || s.getPropertyPriority(name) !== 'important');
+    if (!changed) return;
+    const now = Date.now();
+    guardBurst = now - guardBurst.at < 1000 ? { at: guardBurst.at, n: guardBurst.n + 1 } : { at: now, n: 1 };
+    // A page that undoes us again and again: stop answering for this second (its own loop, not ours).
+    if (guardBurst.n > 20) return;
+    frame.removeAttribute('hidden');
+    s.cssText = SHELL_STYLE;
+    applyLayout();
+  });
+  shellGuard.observe(frame, { attributes: true });
+}
 
 function removeShell(): void {
+  shellGuard?.disconnect();
+  shellGuard = null;
   shell?.remove();
   holeOpen = false;
   shell = null;
@@ -572,7 +620,8 @@ function applyLayout(): void {
     } else {
       holeOpen = false;
       s.setProperty('height', l?.mode === 'bar' ? `${l.height}px` : '100vh', 'important');
-      s.removeProperty('clip-path');
+      // SEC7-2: `none` held inline (a page's stylesheet could otherwise clip the overlay away).
+      s.setProperty('clip-path', 'none', 'important');
     }
   }
   if (l?.mode !== 'full') {

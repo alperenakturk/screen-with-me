@@ -55,10 +55,14 @@ export type SiteToExt =
   | { type: 'open-ok' }
   /** Kapatılan reklam sekmesini geri aç. */
   | { type: 'reopen'; url: string }
-  /** Film sayfasında sesli sohbet: eklentinin görünmeyen sayfası (offscreen) mikrofonu ve bağlantıları tutar. */
-  /** Card ALT1 (Alt 1 / Alt 2 extensions only): bring the film's own window / tab to the front, or close it. */
+  /** Card ALT1: bring the film's own tab to the front, or close it. */
   | { type: 'film-show' }
   | { type: 'film-close' }
+  /**
+   * Tab-model review: the room page is listening now: the site bridge says again whether the film's tab is open (its
+   * first answer came at document_start, before the page listened, so a reloaded room tab lost it).
+   */
+  | { type: 'film-ask' }
   /** Card ALT2: my voice as the room tab has it now, for the film window's overlay (sent when it changes). */
   | { type: 'voice-state'; voice: AltVoice }
   /** Card ALT2: bring the room's own tab / window to the front ("🏠 Show room"; a join that needs a question). */
