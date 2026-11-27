@@ -2538,7 +2538,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         el(
           'div',
           { class: 'alt-film', role: 'status' },
-          el('p', {}, t(extKind() === 'tab' ? 'altFilmTab' : 'altFilmWindow')),
+          el('p', {}, t('altFilmTab')),
           el('h2', {}, itemTitle(item)),
           el('div', { class: 'alt-film-buttons' }, show, close),
         ),
@@ -2932,7 +2932,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // question, no film window).
   const firstSteps = () => loadChunk(() => import('./ui/first-steps.ts'));
   if (hasExtension()) void firstSteps().then((m) => m?.registerFirstSteps(roomId));
-  const askAltOpen = (): Promise<boolean> => firstSteps().then((m) => (m ? m.askAltOpen(roomId, extKind() === 'tab') : false));
+  const askAltOpen = (): Promise<boolean> => firstSteps().then((m) => (m ? m.askAltOpen(roomId) : false));
   // 🐞 Test Lab (card ALT1): which extension is here (overlay / Alt 1 window / Alt 2 tab) and whether the film's own
   // window / tab is open.
   debugHooks.register('ext-kind', () => ({

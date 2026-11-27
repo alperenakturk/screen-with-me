@@ -835,26 +835,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `content.ts` gets the per-session address from `chrome.runtime.getURL`, and the background accepts the shell port
   by path (`isShellPage`: `chrome-extension:` + `/shell.html`), since the dynamic host is not the extension id. On the main site,
   "Şimdi aç" + a film link first asks with a short explanation. Test: `scripts/harness/embed/run.mjs`.
-- **Alternative extensions (card ALT1, experimental, never for the store):** two more builds of `apps/extension`
-  (`node build.mjs --alt window|tab` → `dist-alt-<kind>/` and `apps/web/public/seatlit-alt-<kind>.zip`; `npm run
-  build` makes both). Names "Seatlit Alt 1 — film window" / "Seatlit Alt 2 — film tab", icons with a 1 / 2 badge
-  (`static-alt/<kind>/`), so they install beside the normal one (people turn the others off while testing). The build
-  flag is `__ALT__` (`config.ts` `ALT`, `EXT_KIND`). The site bridge writes `data-swm-kind` (`overlay` / `window` /
-  `tab`; absent = an older extension = overlay; `storage.ts` `extKind()`). In the Alt builds the room never leaves its
-  own tab: "Go to the film" still sends `go` (+ `name`, the room's name), and the background (`altGo`) opens the film
-  in a new window beside the room's window (Alt 1: the room's window takes the left half, the film's the right half;
-  bounds Chrome refuses → normal size) or in a new tab right after the room's tab (Alt 2), marks the room tab
-  `autoDiscardable: false`, and records a `shells` entry for the film tab with `roomTab` and `room`. The room tab's
-  site bridge connects a `swm-bridge` port (our site's top frame only). ALT1 let it take shell.html's place (no
-  overlay, only a small bar on the film page); since card ALT2 the film's window has today's overlay, which drives
-  the film, and the bridge carries only the film window's open / closed state, "show / close" and voice (below). The room's frame shows "The film is playing in its own window / tab" with "🎬 Show the film" /
-  "✕ Close the film" (`film-show` / `film-close`). Closing the film's window / tab → `{type:'film', open:false}` →
-  the room shows the film card with "🎬 Open the film again" (never reopened by itself). While the film's window /
-  tab is open, a new film page in the room sends it there by itself; the room tab's reload finds it again (`hello`
-  → `film` open, same page not reloaded). Test Lab: `ext.kind` (kind, version, film open, playing). Harness:
-  `scripts/harness/embed/alt.mjs [window|tab|both] [site] [ws]` (CI job `e2e`). Downloads: `extension.html`
-  "Try the new ways (experimental)" (EN + TR). The old side panel probe (`tools/panel-probe`, `/probe/`) is gone.
-- **The film window's overlay (card ALT2, Alt 1 / Alt 2 only):** owner: "the same as the current extension, just
+- **The tab model (cards ALT1 / ALT2 / ALT3; the one extension since ALT3, owner 27 Nov 2026):** `node build.mjs`
+  builds it (`dist/`, `apps/web/public/screenwithme-extension.zip`, `npm run store`); the experimental "Alt 1 — film
+  window" build, its zip, `static-alt/` icons and the `--alt` flag are gone, and the old in-place overlay (the room's
+  own tab going to the film) has no build any more (its code paths are removed next). The build flag is `__ALT__` =
+  `'tab'` (`config.ts` `ALT`, `EXT_KIND`). The site bridge writes `data-swm-kind` (`tab`; absent = an older extension =
+  overlay; an old Alt 1 install's `window` counts as `tab`; `storage.ts` `extKind()`). The room never leaves its own
+  tab: "Go to the film" asks first (ALT3, below), then sends `go` (+ `name`, the room's name), and the background
+  (`altGo`) opens the film in a new tab right after the room's tab, marks the room tab `autoDiscardable: false`, and
+  records a `shells` entry for the film tab with `roomTab` and `room`. The room tab's site bridge connects a
+  `swm-bridge` port (our site's top frame only). The film's tab has today's overlay, which drives the film, and the
+  bridge carries only the film tab's open / closed state, "show / close" and voice (below). The room's frame shows "The
+  film is playing in its own tab" with "🎬 Show the film" / "✕ Close the film" (`film-show` / `film-close`). Closing
+  the film's tab → `{type:'film', open:false}` → the room shows the film card with "🎬 Open the film again" (never
+  reopened by itself). While the film's tab is open, a new film page in the room sends it there by itself; the room
+  tab's reload finds it again (`hello` → `film` open, same page not reloaded). Test Lab: `ext.kind` (kind, version,
+  film open, playing). Harnesses: `scripts/harness/embed/film-tab.mjs [site] [ws]` (CI job `e2e`, "The film in its own
+  tab"); `mixed.mjs` (CI, the previous release's build beside this one) knows both kinds (`kindOf`: the overlay's tab
+  goes to the film, the tab model's film is a tab of its own, which follows a moved film by itself; a tab-model person
+  is two connections, the room tab and the film layer). `extension.html` (EN + TR) and `docs/internal/web-store.md`
+  describe the tab model; the store screenshots still show the in-place layout.
+- **The film tab's overlay (card ALT2):** owner: "the same as the current extension, just
   opened in another window; the new-tab one the same way". The film's window / tab gets today's overlay exactly as
   the normal extension does it (cover, shell.html + our site `?shell=1`, hole layout, fullscreen guard, rail, chat,
   reactions, people, 👁 / 🎯 picker, "Not the film?"); `shell.port` is that shell.html again and it drives the film.
@@ -877,7 +878,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   tab ends that shell (`film` closed → "Open the film again") and touches neither the room nor voice. Test Lab
   `ext.altLayer` (my voice, what was sent to the overlay, the last voice command from it and whether it worked).
   **Card ALT3:** (1) **ask before opening:** in the room tab "Go to the film" / "Open the film again" (and the automatic
-  go after I added the film) first shows `confirmDialog` "The film opens in a new tab / window · Your room stays here,
+  go after I added the film) first shows `confirmDialog` "The film opens in a new tab · Your room stays here,
   with the chat and voice. OK?" [Cancel] [🎬 Open the film] (focus on Open) with "Don't ask again in this room" (saved
   as `altNoAsk:<room>` = `1`, then it opens at once); Cancel sends nothing. The overlay's own "Go to the film?" question
   (`goFilmTitle`, "this tab goes to that site") is skipped with the Alt builds (it would ask twice and say the wrong
@@ -888,7 +889,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `.chat-game-join`, `#shorts-game`, `#ph-games-open`; the room tab keeps them). The link box stays hidden as in the
   overlay (new films are added in the room tab). Test Lab `ext.firstSteps` (room tab or film layer): `ask` (times asked,
   last answer), `noAsk`, `guide` (shown, step) and `games` (a games entry is visible).
-  Harness `alt.mjs`: the overlay is our room page with `alt=1`, the full layer, "Show room", the same `cid`, voice
+  Harness `film-tab.mjs`: the overlay is our room page with `alt=1`, the full layer, "Show room", the same `cid`, voice
   join / mute / deafen / leave mirrored both ways, no offscreen page, the picker, play / pause both ways, closing keeps
   room + voice; ALT3: the question before opening (Cancel opens nothing; "Don't ask again" on the reopen), the side
   panel with chat / queue / people and no games entry, no page scrolling, first steps 1 → 2 on `/late`.
@@ -951,7 +952,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   "Start the video: press play on the film page's player." + 👁 Show page + ✕ (no 🎯: nothing to pick yet); step 2
   once a video is found, for `FILM_HELP_MS` from that moment: "Is this your film? If it's an ad or the wrong video, pick
   it yourself." + 🎯 Pick video + 👁 Show page + ✕ (the old "Not the film?" text and its 10 s wait are gone). ✕ / 🎯 / 👁
-  still close it for that film. Harnesses: `film-help.mjs` (step 2 over the wrong video), `alt.mjs` (film-server `/late`:
+  still close it for that film. Harnesses: `film-help.mjs` (step 2 over the wrong video), `film-tab.mjs` (film-server `/late`:
   1 → 2). Test Lab `ext.firstSteps` (below) and `ext.filmHelp` (`step`).
 - **Rate lock in the extension:** the engine in the film frame uses `lockRate: true`; the rate only changes from our
   speed menu; changes by other speed extensions are not spread to the room and are reverted (with a stubbornness

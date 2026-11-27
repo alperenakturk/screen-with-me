@@ -709,7 +709,6 @@ const en = {
     'The film opens on its own site, and the extension brings the room (chat, emojis, controls) around the video.',
   externalGoJoin: 'Go to the film and watch together',
   // Card ALT1: the experimental Alt 1 / Alt 2 extensions (the film in its own window / tab).
-  altFilmWindow: 'The film is playing in its own window, beside this one.',
   altFilmTab: 'The film is playing in its own tab, next to this one.',
   altShowFilm: '🎬 Show the film',
   /** Card ALT2: the top bar's 🏠 in the Alt extensions' film window (brings the room's own tab up, changes nothing). */
@@ -717,7 +716,6 @@ const en = {
   altCloseFilm: '✕ Close the film',
   filmStepStart: "Start the video: press play on the film page's player.",
   altAskTitleTab: 'The film opens in a new tab',
-  altAskTitleWindow: 'The film opens in a new window',
   altAskText: 'Your room stays here, with the chat and voice. OK?',
   altAskOpen: '🎬 Open the film',
   altAskNoMore: "Don't ask again in this room",
