@@ -1,0 +1,2 @@
+- Themes: buttons with dark text now light up on hover instead of going darker, and the chat's send button matches your chat bubble.
+- Moonlit Nights: red warnings are easier to read.
