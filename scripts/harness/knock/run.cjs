@@ -3,7 +3,7 @@
 // Needs the built site on wrangler dev:
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787)
 //   NODE_PATH=$(npm root -g) node scripts/harness/knock/run.cjs [http://localhost:8787]
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const SITE = process.argv[2] || 'http://localhost:8787';
 let fails = 0;
 const check = (ok, label, extra = '') => {
@@ -151,6 +151,33 @@ const check = (ok, label, extra = '') => {
   }));
   check(refused.kicked && !refused.waiting, 'BH5: refused at the door: the refusal screen alone, the waiting card goes', JSON.stringify(refused));
   check(!refused.tips && !refused.intro && !refused.joined && !refused.last, 'BH5: refused: no intro, no tips, no "last room"', JSON.stringify(refused));
+  // QA26 (27 Nov sweep): on a phone the kick question points to the People sheet (tap the faces), not a People tab
+  // the phone does not have.
+  {
+    const phoneRoom = `knp${Math.random().toString(36).slice(2, 8)}`;
+    const onPhone = async (name) => {
+      const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+      await ctx.addInitScript(() => {
+        localStorage.setItem('tipsSeen', '1');
+        localStorage.setItem('lang', 'en');
+        localStorage.setItem('opt:autoInvite', '0');
+      });
+      const page = await ctx.newPage();
+      await page.goto(`${SITE}/r/${phoneRoom}`);
+      await page.fill('#name', name);
+      await page.click('#name-form button.primary');
+      await page.waitForSelector('.room');
+      return page;
+    };
+    const phoneHost = await onPhone('Alex');
+    await phoneHost.waitForSelector('.room-title-dot[data-status="open"]', { state: 'attached', timeout: 15000 }).catch(() => {});
+    await onPhone('Sam');
+    await phoneHost.waitForFunction(() => document.querySelectorAll('.people-list .kick, .kick').length > 0, null, { timeout: 10000 }).catch(() => {});
+    await phoneHost.evaluate(() => document.querySelector('.people-list .kick, .kick')?.click());
+    await phoneHost.waitForSelector('.confirm-dialog', { timeout: 4000 }).catch(() => {});
+    const text = await phoneHost.evaluate(() => document.querySelector('.confirm-dialog')?.textContent ?? '');
+    check(/tap the faces/.test(text) && !/People tab/.test(text), 'QA26: on a phone the kick question points to the faces → People sheet, not a People tab', text);
+  }
   await browser.close();
   console.log(fails ? `\n✗ ${fails} failed` : '\n✓ Ask before letting people in');
   process.exit(fails ? 1 : 0);
