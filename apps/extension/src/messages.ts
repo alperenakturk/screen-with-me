@@ -9,7 +9,7 @@
 
 import type { EmbedControl, EmbedReply, EmbedRequest, EmbedStatus } from '@swm/shared/embed';
 import type { ClientMessage, PlaybackState } from '@swm/shared/protocol';
-import type { AltVoice, AltVoiceCommand, Rect, ShellLayout, VoiceDown, VoiceUp } from '@swm/shared/shell';
+import type { AltVoice, AltVoiceCommand, Rect, ShellLayout } from '@swm/shared/shell';
 
 /** Çerçevelerin "bir sekmede oda var mı" diye baktığı yer (chrome.storage.session): kabuklu sekmeler. */
 export const SESSIONS_KEY = 'sessions';
@@ -18,24 +18,8 @@ export const SESSIONS_KEY = 'sessions';
 export const PORT_NAME = 'swm';
 /** shell.html ⇄ arka plan. */
 export const SHELL_PORT_NAME = 'swm-shell';
-/** Card ALT1: our site's room tab (site-bridge) ⇄ background, in the Alt 1 / Alt 2 builds only. */
+/** Cards ALT1 / ALT3: our site's room tab (site-bridge) ⇄ background. */
 export const BRIDGE_PORT_NAME = 'swm-bridge';
-/** Ses sayfası (offscreen) ⇄ arka plan. */
-export const VOICE_PORT_NAME = 'swm-voice';
-/** İzin sayfası (mic.html) → arka plan: mikrofon izni verildi mi. */
-export const MIC_RESULT = 'swm-mic-result';
-
-/** Arka plan → ses sayfası. */
-export type OffscreenIn =
-  | { type: 'voice'; tabId: number; roomId: string; msg: VoiceUp }
-  /** İzin sekmesinin sonucu. */
-  | { type: 'permission'; granted: boolean }
-  /** Bu sekmenin odası bitti: ses de biter. */
-  | { type: 'end'; tabId: number };
-
-/** Ses sayfası → arka plan. */
-export type OffscreenOut = { tabId: number; msg: VoiceDown } | { type: 'need-permission'; cam?: boolean };
-
 /** Çerçeve → arka plan */
 export type FrameMessage =
   /** `size` tanı içindir: en iyi videonun ekrandaki boyutu. */
@@ -100,7 +84,6 @@ export type ShellPortMessage =
   | { type: 'open-ok' }
   /** Kapatılan reklam sekmesini geri aç ("Geri aç"). */
   | { type: 'reopen'; url: string }
-  | { type: 'voice'; msg: VoiceUp }
   /** Card ALT1 (from the room tab's bridge): show / close the film's window or tab. */
   | { type: 'film-show' }
   | { type: 'film-close' }
@@ -123,7 +106,6 @@ export type ShellPortReply =
   | { type: 'hole' }
   | { type: 'picked' }
   | { type: 'tab-closed'; url: string }
-  | { type: 'voice'; msg: VoiceDown }
   /** Card ALT1 (to the room tab's bridge): the film's window / tab is open or was closed. */
   | { type: 'film'; open: boolean }
   /** Card ALT2 (to the room tab's bridge): a voice button was pressed in the film window. */

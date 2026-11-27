@@ -17,12 +17,6 @@ import { EXT_SOURCE, SITE_SOURCE, type ExtKind, type ExtToSite, type SiteToExt, 
  */
 const parentOrigin = location.ancestorOrigins?.[0] ?? '';
 export const isShell = window.parent !== window && new URLSearchParams(location.search).has('shell') && parentOrigin.startsWith('chrome-extension://');
-/**
- * Card ALT2: the overlay in the film's own window / tab of the Alt 1 / Alt 2 extensions (`alt=1`): the room also stays
- * open in its own tab, which owns my voice; here "🏠 Show room" brings that tab up instead of "Back to the room".
- */
-export const isAltShell = isShell && new URLSearchParams(location.search).get('alt') === '1';
-
 /** Eklenti kurulu mu (ana sitede site-bridge sayfa açılırken yazar; kabukta zaten eklentinin içindeyiz)? */
 export function hasExtension(): boolean {
   return isShell || document.documentElement.dataset.swmExtension !== undefined;

@@ -6,7 +6,6 @@
 // Bu dosya üç tarafın (site, shell.html, arka plan) ortak mesajlarını içerir.
 
 import { cleanPttCode, type EmbedReply, type EmbedRequest } from './embed.ts';
-import type { Member, RtcRequest, RtcResult, Signal, VoiceMode } from './protocol.ts';
 
 /** Ekrandaki bir dikdörtgen (CSS pikseli, görünür alana göre). */
 export interface Rect {
@@ -57,7 +56,6 @@ export type SiteToExt =
   /** Kapatılan reklam sekmesini geri aç. */
   | { type: 'reopen'; url: string }
   /** Film sayfasında sesli sohbet: eklentinin görünmeyen sayfası (offscreen) mikrofonu ve bağlantıları tutar. */
-  | { type: 'voice'; msg: VoiceUp }
   /** Card ALT1 (Alt 1 / Alt 2 extensions only): bring the film's own window / tab to the front, or close it. */
   | { type: 'film-show' }
   | { type: 'film-close' }
@@ -129,79 +127,7 @@ export type ExtToSite =
   /** Card ALT2 (Alt 1 / Alt 2 only): a voice button was pressed in the film window's overlay. */
   | { type: 'voice-cmd'; cmd: AltVoiceCommand }
   /** Card ALT2 (to the film window's overlay): my voice as the room tab has it. */
-  | { type: 'voice-state'; voice: AltVoice }
-  | { type: 'voice'; msg: VoiceDown };
-
-/**
- * Site → eklentinin ses sayfası (offscreen). Film sayfasındaki katmanda mikrofon izni film sitesinin adına sorulurdu;
- * ses bu yüzden eklentide çalışır, oda bağlantısı yine sitede kalır (bağlantı mesajlarını site taşır).
- */
-export type VoiceUp =
-  /** Bu sitenin (yeni bağlantının) haberi: ses sayfası durumunu söyler. */
-  | { op: 'hello' }
-  /** `quiet`: kendiliğinden yeniden katılma (izin yoksa izin sekmesi açılmaz, sessizce vazgeçilir). */
-  | { op: 'join'; mode: VoiceMode; myId: string; members: Member[]; quiet?: boolean; mic?: boolean }
-  /** Seste iken site yeniden bağlandı (yeni üye kimliği): bağlantılar baştan kurulur, mikrofon kalır. */
-  | { op: 'reset'; myId: string; members: Member[] }
-  | { op: 'leave' }
-  | { op: 'mic'; on: boolean }
-  /** My volume for each person (0–1, 0 = muted for me; Discord-like, 0.9.85). Old extensions ignore it. */
-  | { op: 'volume'; volumes: Record<string, number> }
-  | { op: 'members'; myId: string | null; members: Member[] }
-  | { op: 'signal'; from: string; data: Signal }
-  | { op: 'rtc-result'; id: number; result: RtcResult }
-  /** Kameramı aç/kapa (izin yoksa izin sekmesi kamerayı da sorar). */
-  /**
-   * CAM5: `quiet` = turn it back on after a page switch only if the camera is already allowed (no permission tab
-   * opens by itself); old extensions ignore it.
-   */
-  | { op: 'cam'; on: boolean; quiet?: boolean }
-  /** Görüntü köprüsünün cevabı / ağ adayı (ses sayfası ⇄ katmandaki site, aynı bilgisayarda). */
-  | { op: 'loop'; data: Signal }
-  /**
-   * The devices I chose (0.9.91.14), by their names: device ids differ per site, so the extension finds the one with
-   * that name; '' = the default one. Sent with every join and when I change them. Old extensions ignore it.
-   */
-  | { op: 'pick'; devices: DevicePicks }
-  /** Which microphones / cameras / speakers there are (the extension has the permission that shows their names). */
-  | { op: 'devices' };
-
-/** Chosen devices by name ('' = the default one). */
-export interface DevicePicks {
-  mic: string;
-  cam: string;
-  speaker: string;
-}
-
-export interface DeviceInfo {
-  kind: 'audioinput' | 'videoinput' | 'audiooutput';
-  label: string;
-}
-
-/** Eklentinin ses sayfası → site. */
-export type VoiceDown =
-  | { op: 'state'; active: boolean; mic: boolean; cam?: boolean }
-  /** Odaya "seste miyim / mikrofonum" bildir (site kendi bağlantısından yollar). */
-  | { op: 'announce'; on: boolean; mic?: boolean; cam?: boolean }
-  | { op: 'signal'; to: string; data: Signal }
-  | { op: 'rpc'; id: number; request: RtcRequest }
-  /** Dinlenenlerin ses seviyesi (0–1) ve kendi mikrofonumun seviyesi. */
-  | { op: 'levels'; levels: [string, number][]; me: number }
-  | { op: 'failed'; memberId: string }
-  /** The browser forbids direct connections (no network address gathered, `ice-watch.ts`; 0.9.91.17). */
-  | { op: 'blocked' }
-  /** Katılamadı: `denied` mikrofon izni verilmedi. */
-  | { op: 'error'; code: 'denied' | 'failed' }
-  /** Kamera açılamadı. */
-  | { op: 'cam-error' }
-  /**
-   * Görüntü köprüsü: kameralar ses sayfasının bağlantılarına gelir; katmandaki site onları bu yerel bağlantıyla alır.
-   * Teklifle birlikte hangi kanalın (mid) kimin kamerası olduğu (`me`: kendi önizlemem). `data` yoksa: hiç kamera yok,
-   * köprü kapandı.
-   */
-  | { op: 'loop'; data?: Signal; cams?: [string, string][] }
-  /** Answer to `devices`. */
-  | { op: 'devices'; list: DeviceInfo[] };
+  | { type: 'voice-state'; voice: AltVoice };
 
 /** Site ⇄ site-bridge / shell.html mesajlarındaki kaynak etiketleri. */
 export const SITE_SOURCE = 'screenwithme-site';
@@ -215,10 +141,11 @@ export const SHELL_VERSION = '1';
  * doesn't do (a message, a field, a behaviour the room relies on), never per release: the site says "update the
  * extension" only when the installed one's number is lower (a store user can't update on demand, so a release-number
  * check would nag them after every deploy). Extensions before it send none (= 0). 1: follows a film that moved (EXT9-1).
+ * 2: the tab model (ALT3): the film opens in its own tab; the site no longer drives an in-place overlay.
  * CI runs the site against the previous release's extension (`scripts/harness/embed/mixed.mjs`), so a contract change
  * that forgets this number fails there.
  */
-export const EXT_COMPAT = 1;
+export const EXT_COMPAT = 2;
 
 /** Delikli katmanın kırpma yolu: tüm ekran, içinde delik, deliğin içinde adacıklar (evenodd). */
 export function holePath(width: number, height: number, hole: Rect, islands: Rect[]): string {

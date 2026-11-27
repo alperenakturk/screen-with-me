@@ -114,11 +114,22 @@ const answerYes = async (b) => {
 const ka = await kindOf(alex);
 
 // 1) Alex (older build) opens the film page in the room and lands in the room view around the video.
+// Card ALT3: an in-place build older than the tab model (contract 2) is told to update instead, with the way to do it,
+// and stays in the room (the site no longer takes the room's tab to the film). Alex is then out of the film steps.
 await alex.evaluate(`(() => { const i = document.getElementById('media-input'); i.value = '${FILM}/film'; i.form.querySelector('button[value=load]').click(); return 1; })()`);
-await answerYes(alex);
-const alexIn = await inRoomView(alex, ka, '/film');
-check(!!alexIn, `Alex (${va}, ${ka}) watches the film page in the room view`, String(await alex.evaluate('location.href')));
-if (!alexIn) await alex.shot('step1');
+const alexOut = ka === 'overlay' && alexOld;
+if (alexOut) {
+  const told = await until(() => alex.evaluate(`(() => { const n = document.getElementById('external-note'); const go = document.getElementById('external-go'); return !n.hidden && /update|güncelle/i.test(n.textContent) && !!n.querySelector('a[href="/extension.html"]') && go.hidden ? n.textContent : ''; })()`));
+  check(!!told, `Alex (${va}, in-place, contract ${ca}) is told to update, with a link, and "Go to the film" waits`, String(told));
+  await alex.sleep(1500);
+  check(String(await alex.evaluate('location.href')).includes(`/r/${room}`), 'Alex stays in the room (his tab is not taken to the film)');
+  await alex.shot('old-note');
+} else {
+  await answerYes(alex);
+  const alexIn = await inRoomView(alex, ka, '/film');
+  check(!!alexIn, `Alex (${va}, ${ka}) watches the film page in the room view`, String(await alex.evaluate('location.href')));
+  if (!alexIn) await alex.shot('step1');
+}
 
 // 2) Sam (this build) comes into the room on the site and follows with "Go to the film".
 check(!!(await enter(sam)), 'Sam is in the room on the site');
@@ -127,16 +138,16 @@ const card = await until(() => sam.evaluate(`!document.getElementById('external'
 check(!!card, `Sam (${vs}, ${ks}) sees "Go to the film"`);
 await sam.evaluate(`document.getElementById('external-go').click(); 1`);
 await answerYes(sam);
-check(!!(await inRoomView(sam, ks, '/film')), `Sam (${vs}, ${ks}) follows Alex (${va}, ${ka}) into the room view on the same film`);
+check(!!(await inRoomView(sam, ks, '/film')), `Sam (${vs}, ${ks}) goes into the room view on the room's film`);
 // The tab model is two connections of one person (the room tab and the film tab's layer; the site shows one person).
-const both = await until(() => [['Alex', ka], ['Sam', ks]].every(([n, k]) => riley.members.filter((m) => m.name === n).length === (k === 'tab' ? 2 : 1)));
+const both = await until(() => [['Alex', alexOut ? 'room' : ka], ['Sam', ks]].every(([n, k]) => riley.members.filter((m) => m.name === n).length === (k === 'tab' ? 2 : 1)));
 check(!!both, 'Alex and Sam are each in the room once (the tab model: room tab + film tab)', JSON.stringify(riley.members.map((m) => m.name)));
 // 3) The room moves to a film address that redirects to another site (a film site's new address). Both follow it.
 const before = riley.state?.item?.id;
 riley.send({ t: 'load', media: { kind: 'page', url: `${FILM}/hop` } });
 await until(() => riley.state?.item && riley.state.item.id !== before);
 for (const [b, name, v, kind] of [
-  [alex, 'Alex', va, ka],
+  ...(alexOut ? [] : [[alex, 'Alex', va, ka]]),
   [sam, 'Sam', vs, ks],
 ]) {
   if (kind === 'overlay') {
@@ -149,12 +160,14 @@ for (const [b, name, v, kind] of [
     } else check(!note, `${name} (build ${v}, same contract) is not told to update`, String(note));
     if (go) await b.evalFrame('shell=1', `document.getElementById('external-go').click()`);
   } else {
-    // The tab model: the open film tab follows the room's new film by itself; the room tab never nags.
+    // The tab model: the open film tab follows the room's new film by itself. The room tab says "update" only to a
+    // build with an older contract (a tab build from before EXT_COMPAT 2 still works, so it goes on as well).
     const nag = await b.evaluate(`(() => { const n = document.getElementById('external-note'); return n && !n.hidden && /update|güncelle/i.test(n.textContent) ? n.textContent : ''; })()`);
-    check(!nag, `${name} (build ${v}, tab model) is not told to update`, String(nag));
+    if (b === alex && alexOld) console.log(`  (build ${v}, tab model, contract ${ca}: ${nag ? 'told to update' : 'not told'})`);
+    else check(!nag, `${name} (build ${v}, tab model) is not told to update`, String(nag));
   }
   const there = await inRoomView(b, kind, '127.0.0.3');
-  if (!(b === alex && alexOld)) check(!!there, `${name} (${v}, ${kind}) follows a film address that moved to another site, in the room view`, String(await b.evaluate('location.href')));
+  if (!(b === alex && alexOld) || kind === 'tab') check(!!there, `${name} (${v}, ${kind}) follows a film address that moved to another site, in the room view`, String(await b.evaluate('location.href')));
   else {
     // An old build closes the overlay when the film site sends it to another site (its own code, can't be changed now):
     // the overlay told it to update before it went (checked above). Reported, not failed.

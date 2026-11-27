@@ -1,6 +1,5 @@
 import { CAM_CONSTRAINTS } from '@swm/shared/voice-p2p';
 import { load, save } from '../storage.ts';
-import type { DevicePicks } from '@swm/shared/shell';
 import type { I18nKey } from '../i18n.ts';
 import { isPhone } from '../device.ts';
 
@@ -46,10 +45,6 @@ export function rememberDeviceNames(): void {
     .catch(() => {});
 }
 
-/** My chosen devices by name ('' = the default one). */
-export function devicePicks(): DevicePicks {
-  return { mic: load(MIC_NAME) ?? '', cam: load(CAM_NAME) ?? '', speaker: load(SPEAKER_NAME) ?? '' };
-}
 export const chosenName = (s: HTMLSelectElement) => (s.value ? (s.selectedOptions[0]?.textContent ?? '') : '');
 export const AUDIO: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 

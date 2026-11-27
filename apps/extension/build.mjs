@@ -6,7 +6,7 @@
 //   node build.mjs --dev  → yerel geliştirme sunucusuna (localhost:5173) bağlanır
 //
 // Since card ALT3 (owner, 27 Nov 2026) the one extension is the tab model: the room stays in its own tab and the film
-// opens in a new tab beside it (`__ALT__` = 'tab'; the experimental Alt 1 "film window" build is gone).
+// opens in a new tab beside it (the experimental Alt 1 "film window" build and the in-place overlay are gone).
 
 import { build } from 'esbuild';
 import { zipSync } from 'fflate';
@@ -19,7 +19,6 @@ const site = readSiteConfig();
 const SITE_URL = dev ? 'http://localhost:5173' : site.origin;
 const SITE_ALIASES = dev ? [] : site.aliases;
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-const ALT = 'tab';
 const OUT = 'dist';
 
 rmSync(OUT, { recursive: true, force: true });
@@ -31,12 +30,12 @@ const common = {
   target: 'chrome110',
   minify: !dev,
   sourcemap: dev ? 'inline' : false,
-  define: { __SITE_URL__: JSON.stringify(SITE_URL), __SITE_ALIASES__: JSON.stringify(SITE_ALIASES), __ALT__: JSON.stringify(ALT) },
+  define: { __SITE_URL__: JSON.stringify(SITE_URL), __SITE_ALIASES__: JSON.stringify(SITE_ALIASES) },
   logLevel: 'info',
 };
 // Arka plan ES modülü olarak yüklenir; sayfalara eklenen betikler ise klasik
 // betik olmak zorunda, onlar kendi içine kapalı (iife) paketlenir.
-await build({ ...common, entryPoints: ['src/background.ts', 'src/popup.ts', 'src/shell.ts', 'src/offscreen.ts', 'src/mic.ts'], format: 'esm' });
+await build({ ...common, entryPoints: ['src/background.ts', 'src/popup.ts', 'src/shell.ts'], format: 'esm' });
 await build({ ...common, entryPoints: ['src/content.ts', 'src/site-bridge.ts', 'src/fullscreen-guard.ts'], format: 'iife' });
 
 const siteMatches = dev
@@ -56,10 +55,10 @@ const manifest = {
   homepage_url: `${site.origin}/extension.html`,
   // Simgeler: node scripts/make-icons.mjs ile üretilir (static/ içinde).
   icons: { 16: 'icon16.png', 32: 'icon32.png', 48: 'icon48.png', 128: 'icon128.png' },
-  // offscreen: film sayfasındaki sesli sohbet görünmeyen bir eklenti sayfasında çalışır (izin eklentinin adına).
+  // Card ALT3: no `offscreen` any more: voice and cameras run in the room's own tab (the film tab's layer mirrors it).
   // scripting (0.9.91.20): right after a fresh install the site bridge goes into the open tabs of our site, so the
   // room the person came from sees the extension without a reload (no new warning: host access is already asked).
-  permissions: ['storage', 'offscreen', 'scripting'],
+  permissions: ['storage', 'scripting'],
   host_permissions: ['<all_urls>'],
   // Film sayfasının üstüne açılan oda katmanı (kabuk): içinde sitenin oda sayfası çalışır.
   // use_dynamic_url (card STORE3 / SEC6-3): a page can't probe chrome-extension://<id>/shell.html to learn the

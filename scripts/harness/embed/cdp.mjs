@@ -151,7 +151,9 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
   const target = await send('Target.createTarget', { url: 'about:blank' });
   if (!target.result) throw new Error(`Chrome did not open a tab: ${JSON.stringify(target.error)}`);
   const attached = await send('Target.attachToTarget', { targetId: target.result.targetId, flatten: true });
-  const sid = attached.result.sessionId;
+  /** The page the helpers below act on: the first tab, or (card ALT3) the film's own tab after `useTab`. */
+  let sid = attached.result.sessionId;
+  const roomSid = sid;
   const cdp = (method, params) => send(method, params, sid);
   await cdp('Page.enable');
   // The site starts in English (0.9.92.3); these harnesses check Turkish texts, so a fresh browser picks Turkish.
@@ -232,6 +234,31 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
   };
   /** Tarayıcının kendisine (sayfaya değil) komut: ör. Target.getTargets ile açık sekmeler. */
   const browser = (method, params = {}) => send(method, params);
+  /**
+   * Card ALT3 (the tab model: the film opens in a tab of its own): points evaluate / evalFrame / click / shot … at the
+   * first page tab whose address has `urlPart` (waits up to `ms`), or back at the first tab with `useTab(null)`.
+   * Returns false if no such tab came up.
+   */
+  const useTab = async (urlPart, ms = 20000) => {
+    if (urlPart === null) {
+      sid = roomSid;
+      return true;
+    }
+    for (let t = 0; t < ms; t += 250) {
+      const info = (await send('Target.getTargets')).result?.targetInfos.find((x) => x.type === 'page' && x.url.includes(urlPart));
+      if (info) {
+        const s = (await send('Target.attachToTarget', { targetId: info.targetId, flatten: true })).result?.sessionId;
+        if (!s) return false;
+        await send('Page.enable', {}, s);
+        await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, s);
+        await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, s);
+        sid = s;
+        return true;
+      }
+      await sleep(250);
+    }
+    return false;
+  };
   /** Başka bir hedefe (ör. eklentinin açtığı sekme, offscreen belge) bağlanıp içinde betik çalıştırır. */
   const attach = async (targetId) => {
     const s = (await send('Target.attachToTarget', { targetId, flatten: true })).result?.sessionId;
@@ -241,5 +268,5 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
       cdp: (method, params = {}) => send(method, params, s),
     };
   };
-  return { loaded, cdp, browser, attach, evaluate, evalFrame, shot, pixels, openTab, onEvent, mouse, click, press, type, navigate, center, sleep, close: () => chrome.kill() };
+  return { loaded, cdp, browser, attach, useTab, evaluate, evalFrame, shot, pixels, openTab, onEvent, mouse, click, press, type, navigate, center, sleep, close: () => chrome.kill() };
 }

@@ -11,20 +11,16 @@
 import { cleanPttCode, isForwardedKey, isRelayable, type EmbedReply } from '@swm/shared/embed';
 import { ROOM_ID_PATTERN, type PlaybackState } from '@swm/shared/protocol';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, cleanLayout, type AltVoice, type ShellLayout } from '@swm/shared/shell';
-import { ALT, isSiteOrigin, sitePatterns } from './config.ts';
+import { isSiteOrigin, sitePatterns } from './config.ts';
 import { readValue } from './store.ts';
 import {
   BRIDGE_PORT_NAME,
-  MIC_RESULT,
   PORT_NAME,
   PROBE,
   SESSIONS_KEY,
   SHELL_PORT_NAME,
-  VOICE_PORT_NAME,
   type BackgroundMessage,
   type FrameMessage,
-  type OffscreenIn,
-  type OffscreenOut,
   type ShellPortMessage,
   type ShellPortReply,
   type SiteGoMessage,
@@ -207,9 +203,8 @@ function endShell(tabId: number): void {
   const ended = shells.get(tabId);
   if (!shells.delete(tabId)) return;
   // Card ALT1: the room tab hears that the film's window / tab is gone ("Open the film again").
-  if (ALT && ended?.roomTab != null) post(bridges.get(ended.roomTab), { type: 'film', open: false });
+  if (ended?.roomTab != null) post(bridges.get(ended.roomTab), { type: 'film', open: false });
   // Sesli sohbet bu sekmedeyse biter (sitedeki odaya dönüldüyse site kendi sesini açar).
-  toVoice({ type: 'end', tabId });
   // Film sayfasındaki çerçeveler uyusun (video aramayı, senkronu bıraksın, katman kalksın).
   for (const frame of frames.get(tabId)?.values() ?? []) post(frame.port, { type: 'idle' });
   void persist();
@@ -395,7 +390,7 @@ async function handleShell(shell: Shell, port: chrome.runtime.Port, message: She
       pushVideo(shell);
       await pushPage(shell);
       // Card ALT2: the overlay in the film window shows my voice as the room tab has it.
-      const voice = ALT && shell.roomTab !== null ? roomVoice.get(shell.roomTab) : undefined;
+      const voice = shell.roomTab !== null ? roomVoice.get(shell.roomTab) : undefined;
       if (voice) post(port, { type: 'voice-state', voice });
       break;
     }
@@ -454,17 +449,14 @@ async function handleShell(shell: Shell, port: chrome.runtime.Port, message: She
       break;
     case 'room-show':
       // Card ALT2: the overlay's "🏠 Show room" (Alt builds): the room's own tab / window comes up, nothing changes.
-      if (ALT && shell.roomTab !== null) await focusTab(shell.roomTab);
+      if (shell.roomTab !== null) await focusTab(shell.roomTab);
       break;
     case 'voice-cmd':
       // Card ALT2: a voice button in the film window's overlay: the room tab's one voice connection does it.
-      if (ALT && shell.roomTab !== null && ALT_VOICE_COMMANDS.includes(message.cmd)) post(bridges.get(shell.roomTab), { type: 'voice-cmd', cmd: message.cmd });
+      if (shell.roomTab !== null && ALT_VOICE_COMMANDS.includes(message.cmd)) post(bridges.get(shell.roomTab), { type: 'voice-cmd', cmd: message.cmd });
       break;
     case 'open-ok':
       shell.allowTabsUntil = Date.now() + 3000;
-      break;
-    case 'voice':
-      toVoice({ type: 'voice', tabId: shell.tabId, roomId: shell.roomId, msg: message.msg });
       break;
     case 'reopen': {
       if (!shell.closed.includes(message.url)) break;
@@ -524,128 +516,6 @@ chrome.runtime.onConnect.addListener((port) => {
   });
 });
 
-// ---- Sesli sohbet (film sayfasındaki katmanda) ----
-// Ses eklentinin görünmeyen sayfasında (offscreen.html) çalışır: izin eklentinin adına, film sayfası değişse de kopmaz.
-// Arka plan site (shell.html üzerinden) ile o sayfa arasında mesaj taşır; ilk seferde izin sekmesini (mic.html) açar.
-
-const OFFSCREEN_PAGE = chrome.runtime.getURL('offscreen.html');
-const MIC_PAGE = chrome.runtime.getURL('mic.html');
-let voicePort: chrome.runtime.Port | null = null;
-/** Ses sayfası açılırken gelen mesajlar (bağlanınca sırayla gider). */
-const voiceQueue: OffscreenIn[] = [];
-let creatingOffscreen: Promise<void> | null = null;
-/** Açık izin sekmesi ve izni isteyen film sekmesi. */
-let micTab: { id: number; filmTab: number | null; windowId: number | null } | null = null;
-
-function toVoice(message: OffscreenIn): void {
-  if (voicePort) {
-    post(voicePort, message as never);
-    return;
-  }
-  // Oda bitti ama ses sayfası hiç açılmamış: açmaya gerek yok.
-  if (message.type === 'end') return;
-  voiceQueue.push(message);
-  void ensureOffscreen();
-}
-
-async function ensureOffscreen(): Promise<void> {
-  creatingOffscreen ??= (async () => {
-    const exists = await chrome.offscreen.hasDocument().catch(() => false);
-    if (!exists) {
-      await chrome.offscreen
-        .createDocument({
-          url: 'offscreen.html',
-          reasons: [chrome.offscreen.Reason.USER_MEDIA],
-          justification: 'Voice chat in the watch room while the video plays on another site',
-        })
-        .catch(() => {});
-    }
-  })().finally(() => {
-    creatingOffscreen = null;
-  });
-  return creatingOffscreen;
-}
-
-chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== VOICE_PORT_NAME) return;
-  if (!port.sender?.url?.startsWith(OFFSCREEN_PAGE)) {
-    port.disconnect();
-    return;
-  }
-  voicePort = port;
-  for (const message of voiceQueue.splice(0)) post(port, message as never);
-  port.onMessage.addListener((message: OffscreenOut) => {
-    if ('type' in message) {
-      void openMicPage(message.cam === true);
-      return;
-    }
-    const shell = shells.get(message.tabId);
-    post(shell?.port, { type: 'voice', msg: message.msg });
-  });
-  port.onDisconnect.addListener(() => {
-    if (voicePort === port) voicePort = null;
-  });
-});
-
-/**
- * İlk sefer: mikrofon (ya da kamera) izni (offscreen izin isteyemez). The permission must belong to the extension:
- * asked from the overlay on the film page, Chrome would ask on behalf of the film site (again on every site) and the
- * offscreen page could not use it. Since 0.9.91.5 (owner: "don't send me to another page") it is a small window in
- * the middle of the film's window instead of a new tab; it asks at once and closes itself when allowed. Only once
- * per browser: Chrome remembers the extension's permission.
- */
-async function openMicPage(cam: boolean): Promise<void> {
-  const [active] = await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => [] as chrome.tabs.Tab[]);
-  if (micTab) {
-    if (micTab.windowId !== null) await chrome.windows.update(micTab.windowId, { focused: true }).catch(() => {});
-    else await chrome.tabs.update(micTab.id, { active: true }).catch(() => {});
-    return;
-  }
-  const url = cam ? `${MIC_PAGE}?cam=1` : MIC_PAGE;
-  const base = active?.windowId !== undefined ? await chrome.windows.get(active.windowId).catch(() => null) : null;
-  // Wide: Chrome's question opens at the top left, our explanation sits on the right (they used to overlap).
-  const width = 820;
-  const height = 470;
-  const place =
-    base?.left !== undefined && base.top !== undefined && base.width && base.height
-      ? { left: Math.round(base.left + (base.width - width) / 2), top: Math.round(base.top + (base.height - height) / 3) }
-      : {};
-  const win = await chrome.windows.create({ url, type: 'popup', width, height, focused: true, ...place }).catch(() => null);
-  const tabId = win?.tabs?.[0]?.id;
-  if (win?.id !== undefined && tabId !== undefined) {
-    micTab = { id: tabId, filmTab: active?.id ?? null, windowId: win.id };
-    return;
-  }
-  // No popup windows (rare): a tab next to the film, as before.
-  const tab = await chrome.tabs.create({ url, ...(active?.id !== undefined ? { openerTabId: active.id } : {}) }).catch(() => null);
-  if (tab?.id !== undefined) micTab = { id: tab.id, filmTab: active?.id ?? null, windowId: null };
-}
-
-function micDone(granted: boolean): void {
-  const done = micTab;
-  micTab = null;
-  toVoice({ type: 'permission', granted });
-  if (!done) return;
-  if (granted) {
-    if (done.windowId !== null) void chrome.windows.remove(done.windowId).catch(() => {});
-    else void chrome.tabs.remove(done.id).catch(() => {});
-  }
-  if (done.filmTab !== null) {
-    void chrome.tabs.update(done.filmTab, { active: true }).catch(() => {});
-    void chrome.tabs.get(done.filmTab).then((tab) => chrome.windows.update(tab.windowId, { focused: true })).catch(() => {});
-  }
-}
-
-chrome.runtime.onMessage.addListener((message: unknown, sender) => {
-  if ((message as { type?: unknown } | null)?.type !== MIC_RESULT || !sender.url?.startsWith(MIC_PAGE)) return;
-  micDone((message as { granted?: unknown }).granted === true);
-});
-
-chrome.tabs.onRemoved.addListener((tabId) => {
-  // İzin verilmeden kapatıldı.
-  if (micTab?.id === tabId) micDone(false);
-});
-
 // ---- Ana site ----
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
@@ -662,24 +532,8 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     return;
   }
   if ((url.protocol !== 'https:' && url.protocol !== 'http:') || isSiteOrigin(url.origin)) return;
-  const roomId = go.roomId;
-  if (ALT) {
-    void altGo(tabId, roomId, url.href, typeof go.name === 'string' ? go.name.slice(0, 60) : '').then((ok) => sendResponse({ ok }));
-    return true;
-  }
-  void (async () => {
-    await ready;
-    const shell = newShell(tabId, roomId, siteOf(url.href));
-    sendTo(shell, url.href);
-    shells.set(tabId, shell);
-    // Çerçeveler bağlanmadan önce "oda var" yazılmış olsun.
-    await persist();
-    sendResponse({ ok: true });
-    // Lets the content script cover the page synchronously at document_start (see content.ts COVER_HASH).
-    // Skipped when the address already has a fragment (sites that route with it).
-    if (!url.hash) url.hash = 'swm-cover';
-    await chrome.tabs.update(tabId, { url: url.href }).catch(() => {});
-  })();
+  // Cards ALT1 / ALT3: the film opens in a new tab beside the room's tab (the room asked first).
+  void altGo(tabId, go.roomId, url.href, typeof go.name === 'string' ? go.name.slice(0, 60) : '').then((ok) => sendResponse({ ok }));
   return true;
 });
 
@@ -745,12 +599,10 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   endShell(tabId);
   frames.delete(tabId);
   opened.delete(tabId);
-  // Card ALT1: the room tab was closed: its film window / tab stays open as a plain page (the bar goes).
-  if (ALT) {
-    bridges.delete(tabId);
-    roomVoice.delete(tabId);
-    for (const shell of [...shells.values()]) if (shell.roomTab === tabId) endShell(shell.tabId);
-  }
+  // Card ALT1: the room tab was closed: its film tab stays open as a plain page (the layer goes).
+  bridges.delete(tabId);
+  roomVoice.delete(tabId);
+  for (const shell of [...shells.values()]) if (shell.roomTab === tabId) endShell(shell.tabId);
 });
 
 // ---- Cards ALT1 / ALT3: the film in its own tab (the tab model, the one build since ALT3) ----
@@ -824,7 +676,7 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== BRIDGE_PORT_NAME) return;
   const roomTab = port.sender?.tab?.id;
   // Only our site's own page (top frame), and only in the Alt builds.
-  if (!ALT || roomTab === undefined || !isSiteOrigin(port.sender?.origin) || port.sender?.frameId !== 0) {
+  if (roomTab === undefined || !isSiteOrigin(port.sender?.origin) || port.sender?.frameId !== 0) {
     port.disconnect();
     return;
   }
