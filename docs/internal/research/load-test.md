@@ -144,6 +144,17 @@ The 5 $ includes ≈ 860 busy or ≈ 10 000 quiet room-hours a month. Example: *
    in a busy room of 4 makes the room cost ~9× the DO requests (1 903 vs 212 billed per room-hour) and is the main user
    of Worker requests (idle polls are off by default,
    `reference.md` "The HTTP fallback"); a busy room's awake time is inherent to people talking.
+5. **Game tables (measured, not changed: Game Studio's code).** An idle Classics table with 2 players costs per minute
+   2 WebSocket messages (each page's real ping, `GAME_CLOCK_EVERY` 4 × 15 s = once a minute) and ~1 alarm (the ghost
+   check: due 90 s after the last time each socket was heard, and the free keepalive keeps moving that, so it fires and
+   finds nothing), ≈ 20 s awake a minute ≈ 150 GB-s per idle table-hour. A table being played is awake anyway. Possible
+   saving (proposal for Game Studio): the room's 5-minute clock ping for game pages too where the ping only samples the
+   clock (Classics, Sea Battle), and a ghost check that looks every ~3 min instead of re-arming at 90 s.
+6. **HTTP fallback polling (measured, not changed).** Idle: a held poll every 20 s (`HOLD_MS`) + the clock ping = ~4
+   Worker and ~3–6 billed DO requests a minute. Idle polls (`FALLBACK_IDLE_*`) stay off: an object is billed ~10 s after
+   each request, so only a wait over ~10 s saves anything, at the cost of late news for the hotspot user.
+7. **Alarm cadence (measured).** A quiet room sets no alarm. A busy room's stats save re-arms one every 30 s while
+   dirty (≤ 120 a room-hour, while the room is awake anyway). A table's ghost check: see 5.
 
 ## What would raise the Free capacity further (not done; bigger changes)
 
