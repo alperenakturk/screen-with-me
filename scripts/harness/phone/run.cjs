@@ -103,7 +103,7 @@ const sheetName = (page) => page.evaluate(() => {
     // Search a video → the Search tab: the link box, then "Up next" (the queue).
     await page.getByRole('button', { name: /Video ara/ }).click();
     await page.waitForTimeout(300);
-    check((await tab(page, 'Ara').getAttribute('aria-selected')) === 'true' && (await page.getByRole('combobox').or(page.locator('#media-input')).first().isVisible()) && (await page.getByText('Sırada', { exact: false }).first().isVisible()), 'phone: "Video ara" opens the Search tab with the link box and Up next');
+    check((await tab(page, 'Ara').getAttribute('aria-selected')) === 'true' && (await page.getByRole('combobox').or(page.locator('#media-input')).first().isVisible()) && (await page.getByText(/^Sıra( \(\d+\))?$/).first().isVisible()), 'phone: "Video ara" opens the Search tab with the link box and Up next');
     const searchBox = await rect(page, '#media-input');
     check(!!searchBox && searchBox.w >= vw - 40, 'phone: the search box takes the full width', JSON.stringify(searchBox));
     // "Play now" plays and goes back to the Room tab; the link box goes home. "Video ara" also opens the "What are we

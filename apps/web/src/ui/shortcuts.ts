@@ -28,7 +28,7 @@ export function openShortcuts(): void {
     'dl',
     { class: 'shortcuts-list' },
     ...ROWS.flatMap(([keys, what]) => [
-      el('dt', {}, ...keys.map((key) => (key === '–' || key === '/' ? ` ${key} ` : el('kbd', {}, key === '{ptt}' ? pttLabel() : key)))),
+      el('dt', {}, ...keys.map((key) => (key === '–' || key === '/' ? ` ${key} ` : el('kbd', {}, key === '{ptt}' ? pttLabel() : key === 'Space' ? t('keys.space') : key)))),
       el('dd', {}, t(what)),
     ]),
   );

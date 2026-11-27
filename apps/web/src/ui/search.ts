@@ -44,7 +44,7 @@ export function createSearch(
     const head = el('div', { class: 'search-head' }, el('span', { class: 'muted small' }, text));
     if (feed && lastQuery) {
       const query = lastQuery;
-      const start = el('button', { type: 'button', class: 'btn small-btn search-feed', title: t('feed.fromSearch') }, `📱 ${t('feed.short')}`);
+      const start = el('button', { type: 'button', class: 'btn small-btn search-feed', title: t('feed.fromSearch') }, `♾ ${t('feed.short')}`);
       start.addEventListener('click', () => {
         close();
         input.value = '';

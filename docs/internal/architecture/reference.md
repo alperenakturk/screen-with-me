@@ -1428,7 +1428,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   😀; while the box has text ➤ replaces 🎙 📷 (`:has(#chat-input:placeholder-shown)`, CSS only). 😀 opens the tray
   sheet, which gets a `.ph-tray-image` row "🖼 Send an image" (re-added by a MutationObserver when the tray redraws).
   The empty room shows `.ph-empty-actions` 🔍 Search a video (→ Search tab) and 🔗 Invite; the steps and the sync test
-  are hidden. **Search:** borrows `#media-form`, `#media-done` and the queue panel under "Up next"; "Play now" goes back
+  are hidden. **Search:** borrows `#media-form`, `#media-done` and the queue panel under "Queue" ("Sıra", card QA27c); "Play now" goes back
   to the Room tab. **Games:** a hidden `#ph-games-open` trigger (passed to `createGameStage`'s `extraButtons`) opens the
   hall inside the panel; a waiting table puts a dot on the tab. **PH2 (0.9.97.130): games play inside the Games tab.**
   In `ph-room` (not the Shorts view) `stage.ts` `place()` moves `#game-stage` into `.ph-panel[data-ph-panel="games"]`
@@ -3922,7 +3922,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   browser with two names keep their names over reloads (the shared `localStorage` copy is only the default for a new tab).
   BH7: never in the film page's overlay (`isShell`): its session storage is its own partition kept for the whole tab, so it
   held the name of the last film-page visit after a rename on the main site; the overlay reads the shared record only.
-- **Room actions in chat:** always written but hidden by default; voice join / leave are room actions too (0.9.88); "Hareketleri göster (N)" at the top right of the
+- **Room actions in chat:** always written but hidden by default; voice join / leave are room actions too (0.9.88); "Show room activity (N)" / "Oda olaylarını göster (N)" (card QA27c) at the top right of the
   chat (`localStorage` `opt:chatEvents`). The old setting was removed. The button shows only once there is a room
   action to show or hide (QA4: a phone, where they are shown by default, said "Hide activity" over an empty chat;
   `phone/run.cjs` checks).
