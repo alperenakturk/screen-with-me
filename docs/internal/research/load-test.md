@@ -55,8 +55,8 @@ Billed DO requests = HTTP + alarms 1 : 1, incoming WebSocket messages 20 : 1. Ev
 | open a Classics table | 0 | 0.05 | 1 (+1 table) | 33 | |
 | a player opens the table socket | 1 | 1.1 | 1.5 | 0.5 | + 1 alarm |
 | game move | 0 | 0.05 | 1 | 0 | |
-| **one HTTP-fallback person, idle, per minute** | **14** | **18.6** | 2 | — | every poll is a Worker + DO request |
-| one WebSocket person, idle, per minute | 0 | ~0 | 0 | — | the keepalive is answered without waking the room |
+| **one HTTP-fallback person, idle, per minute** | **~4** | **~3–6** | 0 | — | a held poll every 20 s + the clock ping's send; every poll is a Worker + DO request. In a busy room each message ends a held poll, so it is ~1 per message the room sends |
+| one WebSocket person, idle, per minute | 0 | 0.05 (the clock ping) | 0 | — | the keepalive is answered without waking the room |
 
 Server CPU per DO request: 0.4–0.7 ms (3 ms with fallback polls), far under Workers' 10 ms CPU limit per request.
 
@@ -88,7 +88,7 @@ Latency spikes (p99 up to 2.6 s in 20 × 20) come from the test machine: one Nod
 | DO requests | 100 000 | 212 (2 313 for a room of 20) | 470 (43) | 43 | 2 300 |
 | Rows written | 100 000 | 600 (1 775 for 20) | 166 (56) | 40 | 2 500 |
 | Rows read | 5 000 000 | ~2 000 (wakes) | 2 500 | ~2 000 | 2 500 |
-| Worker requests | 100 000 | ~1 per connection, + ~840 per fallback person-hour | thousands; **60** if every room has one fallback person | same | |
+| Worker requests | 100 000 | ~1 per connection; ~1 700 per room-hour with one fallback person in a busy room (≈ 240 idle) | thousands; **60** if every busy room has one fallback person | same | |
 
 **Which limit runs out first: Durable Object duration**, in every mix we ran. A busy room keeps its object awake
 all evening (each reaction or chat line wakes it for ~10 s, and four people send one every few seconds). A big busy room
@@ -138,8 +138,9 @@ The 5 $ includes ≈ 860 busy or ≈ 10 000 quiet room-hours a month. Example: *
    with "The room is full" although it holds 50: only `MAX_UNJOINED` (30) connections may wait for their hello at once
    (security L5). Only a big group clicking one link at the same moment hits it.
 4. **Noted, not changed:** a room wakes from hibernation by reading ~33 keys (rows read; 5 M a day is far away). A chat
-   line writes 2 rows (page + owner tag). The stats save is already debounced (≤ 1 row / 30 s). An HTTP-fallback person
-   costs ~9× a WebSocket person in DO requests and is the main user of Worker requests (idle polls are off by default,
+   line writes 2 rows (page + owner tag). The stats save is already debounced (≤ 1 row / 30 s). One HTTP-fallback person
+   in a busy room of 4 makes the room cost ~9× the DO requests (1 903 vs 212 billed per room-hour) and is the main user
+   of Worker requests (idle polls are off by default,
    `reference.md` "The HTTP fallback"); a busy room's awake time is inherent to people talking.
 
 ## What would raise the Free capacity further (not done; bigger changes)

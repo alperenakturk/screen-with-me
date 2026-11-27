@@ -261,10 +261,6 @@ async function costs() {
   await measure('rename', 3, async (i) => send(b, { t: 'rename', name: `Sam${i}` }));
   await measure('pin', 3, async (i) => send(b, { t: 'pin', note: `pin ${i}` }));
   await measure('person leaves', 3, async (i) => room.people[room.people.length - 1 - i].conn.close());
-  await measure('person reconnects (drop + back)', 3, async () => {
-    b.conn.labDrop(0);
-    await sleep(4000);
-  }, 1500);
   // A game table: open one, two players connect and play a few moves.
   let gameId = null;
   await measure('open a Classics table', 1, async () => {
@@ -296,11 +292,12 @@ async function costs() {
   // HTTP fallback: one person on polls, idle for 30 s (what the polls alone cost).
   const fb = person(room.roomId, 40, { fallback: true });
   await fb.welcome;
-  await measure('fallback person idle, per 30 s', 1, () => sleep(30_000), 300);
-  await measure('websocket person idle (4 in room), per 30 s', 1, () => sleep(30_000), 300);
+  await sleep(20_000); // past the pings and the first poll that follow an open: the steady state
+  await measure('fallback person idle, per 60 s (+ the room\'s WebSocket people)', 1, () => sleep(60_000), 300);
+  fb.conn.close();
+  await measure('only WebSocket people idle, per 60 s', 1, () => sleep(60_000), 300);
   for (const s of sockets) s.close();
   for (const r of rooms) for (const p of r.people) p.conn.close();
-  fb.conn.close();
 }
 
 // ---------------------------------------------------------------- scale
