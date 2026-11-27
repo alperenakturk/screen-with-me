@@ -154,7 +154,12 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
   /** The page the helpers below act on: the first tab, or (card ALT3) the film's own tab after `useTab`. */
   let sid = attached.result.sessionId;
   const roomSid = sid;
-  const cdp = (method, params) => send(method, params, sid);
+  /** Scripts a harness added for every new document (`Page.addScriptToEvaluateOnNewDocument`): `useTab` adds them too. */
+  const initScripts = [];
+  const cdp = (method, params) => {
+    if (method === 'Page.addScriptToEvaluateOnNewDocument' && params?.source) initScripts.push(params.source);
+    return send(method, params, sid);
+  };
   await cdp('Page.enable');
   // The site starts in English (0.9.92.3); these harnesses check Turkish texts, so a fresh browser picks Turkish.
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "try { if (!localStorage.getItem('lang')) localStorage.setItem('lang', 'tr'); } catch (e) {}" });
@@ -252,6 +257,8 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
         await send('Page.enable', {}, s);
         await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, s);
         await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, s);
+        // (From the film tab's next page on: its first page loaded before we could attach.)
+        for (const source of initScripts) await send('Page.addScriptToEvaluateOnNewDocument', { source }, s);
         sid = s;
         return true;
       }

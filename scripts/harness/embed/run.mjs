@@ -292,8 +292,8 @@ await a.shot('1-oda-gorunumu');
   await a.evaluate('location.reload(); 1').catch(() => {});
   await a.sleep(1500);
   const back = await until(() => a.evaluate(`!!document.querySelector('iframe[src^="chrome-extension://"]') && getComputedStyle(document.querySelector('iframe[src^="chrome-extension://"]')).clipPath.startsWith('path(')`), 15000);
-  const once = await until(() => riley.members.length === 2 && riley.members.filter((m) => m.name === 'Sam').length === 1, 12000);
-  check(!!back && !!once, 'film sayfası yenilenince oda görünümü geri geliyor (katman + delik, Sam odada tek kez)', JSON.stringify({ back, members: riley.members.map((m) => m.name) }));
+  const once = await until(() => riley.members.filter((m) => m.name === 'Sam').length === 2, 12000);
+  check(!!back && !!once, 'film sayfası yenilenince oda görünümü geri geliyor (katman + delik; Sam = oda sekmesi + film katmanı)', JSON.stringify({ back, members: riley.members.map((m) => m.name) }));
   await a.shot('1b-yenileme');
 }
 
@@ -325,9 +325,9 @@ const SHELL_CLIP = `getComputedStyle(document.querySelector('iframe[src^="chrome
 check(
   await a.evalFrame(
     'shell=1',
-    `getComputedStyle(document.getElementById('media-form')).display === 'none' && getComputedStyle(document.querySelector('.tab[data-tab=queue]')).display === 'none' && document.querySelector('.topbar-right')?.lastElementChild?.previousElementSibling?.classList.contains('profile-btn') && document.querySelector('.topbar-right')?.lastElementChild?.id === 'settings-open'`,
+    `getComputedStyle(document.getElementById('media-form')).display === 'none' && getComputedStyle(document.querySelector('.tab[data-tab=queue]')).display !== 'none' && document.querySelector('.topbar-right')?.lastElementChild?.previousElementSibling?.classList.contains('profile-btn') && document.querySelector('.topbar-right')?.lastElementChild?.id === 'settings-open'`,
   ),
-  'katmanda sıra ve link kutusu gizli, 👤 profil düğmesi sağ üstte (⚙️ hemen sağında)',
+  'katmanda link kutusu gizli, sıra sekmesi var (ALT3), 👤 profil düğmesi sağ üstte (⚙️ hemen sağında)',
 );
 check((await a.evalFrame('shell=1', ACTIVE_TAB)) === 'chat', 'katmanda yönetici de 💬 Sohbet sekmesiyle açılıyor (Ayarlar değil)', String(await a.evalFrame('shell=1', ACTIVE_TAB)));
 const clipBefore = await a.evaluate(SHELL_CLIP);
@@ -615,20 +615,12 @@ check(
   'uçan emojinin adacığında video görünüyor (opak #121212 zemin yok)',
   `nokta:${fl.n} videoyla-aynı:${fl.same} düz-koyu:${fl.flat} parlak:${fl.lit} adacık:${JSON.stringify(fl.island)}`,
 );
-// Karşı deneme (testin hatayı yakaladığını göstermek için): çerçevenin şemasını eski haline (normal) çevir → adacık opak olmalı.
+// Karşı deneme (SEC7-2 since ALT3): the film page can no longer turn the frame's colour scheme back to `normal` (the
+// guard puts the overlay's style back at once), so the old opaque-island bug can't be staged from the page any more.
 await a.evaluate(`${SHELL}.style.setProperty('color-scheme', 'normal', 'important'); 1`);
-await a.sleep(3500);
-// Ekran görüntüsü ile kesme yolu farklı anlarda okunur (arada emoji adacığı değişebilir): en fazla 3 deneme, en iyisi.
-let neg = await floatSample('6c-karsi-deneme-normal', baseA);
-for (let i = 0; i < 2 && !(neg.lit >= 30 && neg.sameLit / neg.lit < 0.3); i++) {
-  await a.sleep(3500);
-  neg = await floatSample('6c-karsi-deneme-normal', baseA);
-}
-console.log('     karşı deneme (color-scheme:normal):', JSON.stringify(neg));
 check(
-  !!neg.island && neg.lit >= 30 && neg.sameLit / neg.lit < 0.3,
-  "karşı deneme: çerçeve color-scheme:normal iken adacık opak (test eski hatayı yakalıyor)",
-  `nokta:${neg.n} parlak:${neg.lit} parlakta-videoyla-aynı:${neg.sameLit} düz-koyu:${neg.flat}`,
+  (await until(() => a.evaluate(`getComputedStyle(${SHELL}).colorScheme === 'dark'`), 2000)) === true,
+  'karşı deneme: film sayfası çerçevenin şemasını değiştiremiyor (SEC7-2 koruması geri koyuyor)',
 );
 await a.evaluate(`${SHELL}.style.setProperty('color-scheme', 'dark', 'important'); 1`);
 await a.sleep(3500);
@@ -1103,7 +1095,7 @@ check(!String(await a.evaluate('location.href')).startsWith(SITE), 'film sekmesi
 await a.useTab(null);
 await a.evaluate('location.reload(); 1').catch(() => {});
 await until(() => a.evaluate(`document.documentElement.dataset.swmJoined === '1'`), 15000);
-check((await a.evaluate(`document.documentElement.dataset.theme`)) === 'okyanus', 'katmanda seçilen tema oda sekmesinde de geçerli');
+check((await a.evaluate(`document.documentElement.dataset.theme`)) === 'okyanus', 'katmanda seçilen tema oda sekmesinde de geçerli', String(await a.evaluate(`JSON.stringify({ theme: document.documentElement.dataset.theme, href: location.href, joined: document.documentElement.dataset.swmJoined, rename: !!document.getElementById('rename-input') })`)));
 await a.shot('4-oda-sekmesi');
 
 // 11) Oda sekmesinde isim + avatar değişir (iki ayar art arda kaydedilir) → film sayfasında yeni isimle görünür.
@@ -1118,7 +1110,7 @@ await until(() => riley.members.some((m) => m.name === 'Sam Yeni'), 5000);
 await a.sleep(800);
 // The film's tab follows the room to the next film by itself; its layer reloads with the new name.
 riley.send({ t: 'load', media: { kind: 'page', url: `${FILM}/film?again=1` } });
-await a.useTab('again=1');
+check(await a.useTab('again=1'), 'film sekmesi odanın yeni filmine kendisi gitti');
 const renamedShell = await until(
   () => a.evalFrame('shell=1', `document.querySelector('#people-count') ? 1 : 0`),
   15000,
