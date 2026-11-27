@@ -30,7 +30,7 @@ JS heap **≈ 14 MB** in the room tab and **≈ 14 MB** in the film layer.
 | F6b | The room tab still sent the film's state and clock to the extension on every change; the background dropped them (since ALT2 the film tab's layer plays the film). | Useless messages through the service worker. | **Fixed** (site bridge no longer forwards them). |
 | F6c | A reloaded room tab lost "the film's tab is open": the site bridge's answer came at document_start, before the room page listened, so the room stopped sending the film tab to new films. | After a reload of the room tab, friends' next film didn't reach your film tab. | **Fixed** (`film-ask`: the room page asks when it listens; the bridge repeats the last state; harness check). |
 | F6d | The host's buttons followed one connection: after the room tab reloaded, it became the host and the film tab's layer lost ⭐ Rate the film, kick and the other host buttons (the server still accepted them from either: `isHost` is by browser key). | The host lost host controls on the film page. | **Fixed** (site `amHost` and the people list count my other connection by the server's person key `pk`; never by name, never on a TV). |
-| F7 | `film-tab.mjs` "film → room: pause" failed in about 2 of 8 local runs: play at 120 s then an immediate pause on the film page; the room stayed playing. | A real race (a pause right after a play is lost) and a flaky CI check. | Finding; next card (S1). |
+| F7 | `film-tab.mjs` "film → room: pause" failed in about 2 of 8 local runs: play at 120 s then an immediate pause on the film page; the room stayed playing. | A real race (a pause right after a play is lost) and a flaky CI check. | **Fixed** (S1 below: `LOCAL_HOLD_MS`; `sync-engine.test.ts` scenario). |
 
 ## 3. What should go, what should stay
 
@@ -92,13 +92,8 @@ sent with `go` (SEC7-4).
 
 ## 7. Next cards (proposed)
 
-- **S1 · A pause right after a play is lost (F7).** Repro: `film-tab.mjs` step 3 (play at 120 s, then pause at once
-  from the film page). Look at the film engine's expected-event window after a local play and add a
-  `sync-engine.test.ts` scenario. Done when: 20 runs of that step in a row pause the room. Likely cause (read, not
-  proven): setting `currentTime` then `play()` sends a seek and a play; the film layer's engine hears the room's echo
-  of the seek (still paused) through the longer extension path after Sam's direct socket already shows "playing".
-  `receive` takes that older state over the newer local play (`state.paused` true again), so the pause that follows
-  is dropped (`case 'pause': if (state.paused …) break`), and the play echo then plays the film again. A fix would
-  keep a local change until the room's state is at least as new as it (an ack by `updatedAt` / `by`), which touches
-  the engine's core rules, so it is its own card with its own scenario.
+- **S1 · A pause right after a play is lost (F7): done in this PR.** Proven with a `sync-engine.test.ts` scenario
+  (seek, play, the seek's late echo still paused, then pause: no pause was sent). The engine's `receive` now keeps my
+  latest change for `LOCAL_HOLD_MS` (2 s) against a room state older than it (same item); the echo of the change itself
+  or anything newer is applied as before.
 - **S2 · One connection per person (P1)**, only if rooms grow (see section 4).

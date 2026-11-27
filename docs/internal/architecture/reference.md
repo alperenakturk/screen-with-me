@@ -168,6 +168,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   position = `position + (serverTime − updatedAt) × rate`. Clients estimate server time with `ServerClock` (in the
   extension the background sends `offset` → `OffsetClock`).
 - **Sync engine (`sync-engine.ts`):**
+  **Tab-model review S1:** for `LOCAL_HOLD_MS` (2 s) after a change of mine, `receive` ignores a room state of the same item older than that change (`updatedAt` < my `at`): a late echo of my earlier seek no longer makes the engine think the room is paused and drop the pause I press just after a play. Test: `sync-engine.test.ts` "tab-model review S1".
   - Every command to the player goes through `command()`; expected events are counted. Within the window (1 s) only
     **expected** events are swallowed; every unexpected event comes from the user.
   - `enforce()` only commands what is really different (an unchanged message opens no window).

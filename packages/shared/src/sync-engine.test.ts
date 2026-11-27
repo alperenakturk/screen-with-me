@@ -1282,3 +1282,30 @@ describe('Twitch (card SRC4)', () => {
     expect(sent.map((m) => m.t)).toEqual(['pause']);
   });
 });
+
+describe('tab-model review S1: a pause right after my play is not lost to the echo of my earlier seek', () => {
+  it('seek, play, the seek\'s echo (still paused) arrives, then I pause: the pause is sent', async () => {
+    engine.receive(state({ paused: true, position: 50, updatedAt: Date.now() }));
+    engine.attach(player);
+    player.time = 50;
+    await run(3000);
+    // On the film page: currentTime = 120, then play (the engine sees the jump on its tick, then the play).
+    player.time = 120;
+    await run(700);
+    const seek = sent.find((m) => m.t === 'seek') as { position: number; at: number } | undefined;
+    expect(seek).toBeDefined();
+    player.paused = false;
+    player.emit('play');
+    await run(100);
+    expect(sent.some((m) => m.t === 'play')).toBe(true);
+    // The room's echo of the seek (it was still paused then) comes through the slower extension path now.
+    engine.receive(state({ paused: true, position: seek!.position, updatedAt: seek!.at }));
+    await run(100);
+    // I pause at once.
+    const before = sent.length;
+    player.paused = true;
+    player.emit('pause');
+    await run(300);
+    expect(sent.slice(before).some((m) => m.t === 'pause')).toBe(true);
+  });
+});

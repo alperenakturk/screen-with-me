@@ -35,6 +35,12 @@ export const STALL_REPORT_MS = 1500;
 /** Kullanıcının ileri/geri sarması: beklenen ilerlemeden bu kadar fazla sıçrama. */
 export const SEEK_DETECT_SECONDS = 0.75;
 /**
+ * Tab-model review S1: for this long after a change of mine, a room state older than that change (the echo of an
+ * earlier one, say my seek before my play, arriving late through the extension's longer path) is not taken over it.
+ * Short, so a room state that only looks older (another person's clock) is never held back for long.
+ */
+export const LOCAL_HOLD_MS = 2000;
+/**
  * Card VS1: until a new player shows its first moving frame, a room clock at most this far ahead of where the player
  * stands is not chased with a seek. The room's clock runs from the moment the video was started, so a player that is
  * still loading is always a little behind; seeking it ahead threw its loading away and made it load again (a black
@@ -140,6 +146,9 @@ export class SyncEngine {
   /** Last measured gap to the room (s, + = ahead) and how many drift jumps so far: the TV's sync status line. */
   private drift: number | null = null;
   private jumps = 0;
+  /** S1: my latest change (`at`, server time as sent) and when it was made (wall time). */
+  private localAt = 0;
+  private localWall = -Infinity;
   private readonly wallNow: () => number;
   /** Fires when a "3-2-1" countdown's start comes (see `current`). */
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
@@ -224,6 +233,18 @@ export class SyncEngine {
 
   /** Sunucudan yeni oda durumu geldiğinde çağrılır. */
   receive(state: PlaybackState): void {
+    // S1 (tab-model review): an echo older than my latest change, right after it, would undo that change (a pause
+    // pressed just after a play was lost: the late echo of the seek before the play made the engine think the room was
+    // paused, so the pause was not sent). Keep my change; the echo of the change itself (or anything newer) follows.
+    if (
+      this.state !== null &&
+      state.item !== null &&
+      this.state.item?.id === state.item.id &&
+      state.updatedAt < this.localAt &&
+      this.wallNow() - this.localWall < LOCAL_HOLD_MS
+    ) {
+      return;
+    }
     // Card VS2 follow-up (CI5, 23 Nov 2026): I jumped in the player a moment ago and the next tick has not reported it
     // yet, but a room state (say the echo of my own play) arrives first. Applying it would seek me back and the jump
     // would be lost for everyone. The jump is newer than that state: take the state, then send the jump on top of it.
@@ -702,6 +723,8 @@ export class SyncEngine {
     const at = this.options.clock.now();
     const next: PlaybackState = { ...state, ...patch, updatedAt: at };
     this.state = next;
+    this.localAt = at;
+    this.localWall = this.wallNow();
     if (action === 'rate') {
       this.options.send({ t: 'rate', rate: next.rate, position: next.position, at });
     } else {
