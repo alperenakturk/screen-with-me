@@ -4208,11 +4208,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `opt:railAuto`). Test Lab `rail.speed` (speed, ready / ± values for this media, picker open, ⋯ height, rail fixed or
   not). Harness `scripts/harness/rail-speed` (CI games-more).
 - **Queue:** `settings.autoNext` (on by default); when off, the next item does not start when the video ends and the
-  end card shows "▶ Sıradakini başlat" (in the extension `RoomInfo.autoNext`). Voting note in the queue panel.
+  end card shows "Sıradaki: <title>" and "▶ Başlat" (EN "Up next:", "▶ Play next") (in the extension `RoomInfo.autoNext`). Voting note in the queue panel.
 - **"Video ended" card (card EC1):** `ui/end-card.ts` `showNextCard` (from the engine's `onEnded` and the film page's
   `next`, only when autoNext is off and the queue has more). Outside the Shorts view it is a centered page dialog: a
   shared `.dialog-backdrop.end-backdrop` on `body` (`fs-layer.ts` lifts it into fullscreen; on the film page it closes
-  the hole like every dialog) with `.end-dialog` ("Video ended" small, the title as plain text clamped to 2 lines, the
+  the hole like every dialog) with `.end-dialog` ("Video ended" small, then "Up next:" (`endUpNext`, muted) + the **next** item's title (`queue.first`, card QA27b; it used to show the ended one) as plain text clamped to 2 lines, the
   link only as a 24 px ↗ `.end-link`, Close + ▶ Play next side by side; on a phone a 1fr 1fr grid of 44 px buttons).
   Focus starts on Play next; Esc, a click outside, Close or Play next close it, and it closes itself after 60 s or when
   the item changes (`closeNextCard` in `applyState`). The dialog (`openDialog`) and its styles
