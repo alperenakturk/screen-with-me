@@ -6674,7 +6674,8 @@ html.in-room .topbar-right > .lang {
   height: 32px;
   border: 0;
   border-radius: 9px;
-  background: var(--accent);
+  /* THEME9: the button shade, like my chat bubble (Night's white arrow on #8b6cff was 3.7:1). */
+  background: var(--accent-btn, var(--accent));
   color: var(--on-accent);
   font-size: 14px;
   cursor: pointer;
@@ -6683,6 +6684,10 @@ html.in-room .topbar-right > .lang {
 }
 
 .chat-send:hover {
+  background: color-mix(in srgb, var(--accent-btn, var(--accent)) 86%, #000);
+}
+
+:root:is([data-theme='okyanus'], [data-theme='gunbatimi'], [data-theme='neon'], [data-theme='lokum'], [data-theme='binbirgece'], [data-theme='sinema'], [data-theme='acikhava'], [data-theme='tren']) .chat-send:hover {
   background: var(--accent-hover);
 }
 

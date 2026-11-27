@@ -3589,8 +3589,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Theme tokens
   (THEME1, Design's `docs/internal/design/themes-2.md`):** `--field-border` (inputs, selects, the switch's off edge;
   `--muted` 62 % into `--surface`, ≥ 3:1) and `--hero-scrim` (`--bg` at 88 % on the six scene themes, `none` on plain
-  ones) are worked out in `styles.css` from each theme's own colours; my chat bubble and primary buttons use
-  `--accent-btn` (Gece `#6a4cf2`, white text ≥ 4.5:1). **The home follows the theme (card NP1, owner's 3A):**
+  ones) are worked out in `styles.css` from each theme's own colours; my chat bubble, the chat's ➤ and primary buttons use
+  `--accent-btn` (Gece `#6a4cf2`, white text ≥ 4.5:1); their hover darkens it on Night and Matinee (white ink) and
+  turns to the theme's own `--accent-hover` on the dark-ink themes (THEME9, `docs/internal/design/themes-gaps.md`). **The home follows the theme (card NP1, owner's 3A):**
   `home.css` `html.in-home` sets `--hm-accent` / `--hm-accent-fill` / `--hm-accent-ink` to `--accent` /
   `--accent-btn` / `--on-accent` (slogan, pill, "Create room", the step numbers, the help link, the art's progress bars
   and chat bubble); Night (`gece`, or no theme) keeps the brand gold; its soft text is `--hm-soft` (from `--text` and
@@ -3614,7 +3615,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   only, `applyTheme(id, { remember: false })`) and a status line (`registerThemeLab`). Harness
   `scripts/harness/contrast/run.cjs` (CI, `site` job): every theme's text against the real pixels behind it (WCAG AA,
   4.5:1 or 3:1 for large text; the worst 15 % of the background counts; one run per line of a wrapped text) on home and
-  the room at 1366 and 1920, help, join, settings and the games hall at 1366, and the plain themes on a Pixel 7;
+  the room at 1366 and 1920, help, join, settings, the games hall, the Queue and People tabs, the Invite window and a
+  Classics table (a room of its own with `?debug=1`, lab `games.open.classics`; card THEME9) at 1366, and the plain themes on a Pixel 7;
   `REPORT_ONLY=1` for audits. **Font (card FONT1, Design's
   `docs/internal/design/fonts.md`):** `fonts.ts` (`FONTS` device / sidelit (Bricolage + Figtree) / poster (Fraunces +
   Manrope) / polished (Bricolage + Plus Jakarta Sans) / readable / rounded / easy, `DEFAULT_FONT` sidelit (the id is kept after the Seatlit rename, card NAME4: it is a saved setting; only its label says Seatlit; card NP1,
