@@ -9,6 +9,7 @@ import { setIcon } from './icons.ts';
 import { isTyping } from './reactions.ts';
 import { debugHooks } from '../debug-lab.ts';
 import { isTabbing } from './keys.ts';
+import { frameOwner } from './frame-owner.ts';
 
 /** Tam ekrandaki hızlı mesaj kutusu kısa mesajlar içindir. */
 export const QUICK_CHAT_MAX = 120;
@@ -446,7 +447,13 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
    * player by itself). Touch screens keep it faint as before.
    */
   const railAuto = () => load('opt:railAuto') === '1';
-  const pinWanted = () => !railAuto() && !(isActive() && theater.classList.contains('yt-rail'));
+  /**
+   * Card GL1 (owner, 27 Nov 2026): a game in my frame (the video's place, big mode, its fullscreen) holds the rail out.
+   * Waiting for the edge, the rail came and went while a player typed on Five Frames' letter keys at the bottom right
+   * (they sit inside the edge's 72 px, and each open or close moved the game under the mouse). Videos keep their rule.
+   */
+  const gameInFrame = () => frameOwner.current() === 'game';
+  const pinWanted = () => gameInFrame() || (!railAuto() && !(isActive() && theater.classList.contains('yt-rail')));
   let railPin = pinWanted();
   // Card 2b (owner's B, 3 Nov 2026): the film page too. There the gutter beside the film is part of our overlay, so
   // the site sees the mouse reach it; the film narrows while the rail is out and widens again when it goes.
@@ -546,9 +553,12 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
   const railPinButton = q<HTMLButtonElement>('#rail-pin');
   function renderPin(): void {
     const auto = railAuto();
+    // GL1: while a game holds the rail out the button can't hide it; it says so and waits (my choice is kept).
+    const held = gameInFrame();
+    railPinButton.disabled = held;
     railPinButton.setAttribute('aria-pressed', String(!auto));
     setIcon(railPinButton, auto ? 'rail-keep' : 'rail-hide');
-    const text = t(auto ? 'rail.keep' : 'rail.hide');
+    const text = t(held ? 'rail.game' : auto ? 'rail.keep' : 'rail.hide');
     railPinButton.title = text;
     railPinButton.setAttribute('aria-label', text);
     const next = pinWanted();
@@ -571,6 +581,7 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
   // Entering or leaving fullscreen, or a YouTube video coming or going, can change the rule (fullscreen YouTube waits).
   new MutationObserver(renderPin).observe(theater, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('fullscreenchange', renderPin);
+  frameOwner.onChange(renderPin);
   // Card RAIL2: Test Lab `rail.pin` (title in ui/lab-texts.ts).
   debugHooks.register('rail-pin', () => ({
     commands: [
@@ -578,7 +589,7 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
         id: 'rail.pin',
         tab: 'video',
         run: () => {
-          const text = JSON.stringify({ saved: load('opt:railAuto') ?? 'unset (fixed)', fixed: railPin, edgeMode: edgeMode(), resting: theater.classList.contains('dock-idle') });
+          const text = JSON.stringify({ saved: load('opt:railAuto') ?? 'unset (fixed)', fixed: railPin, edgeMode: edgeMode(), resting: theater.classList.contains('dock-idle'), game: gameInFrame() });
           return { en: text, tr: text };
         },
       },

@@ -591,6 +591,36 @@
   padding-right: 34px;
 }
 
+/* Card ALT3: the first step's number (1 = start the video, 2 = is this your film?). */
+.film-help-step {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #fff;
+  color: #12142a;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* Card ALT3: "Don't ask again for this room" under the "open the film?" question (Alt 1 / Alt 2). */
+.alt-noask {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.alt-noask input {
+  width: 18px;
+  height: 18px;
+}
+
 .film-help-close {
   position: absolute;
   right: 6px;
@@ -643,9 +673,10 @@ html:not(.shell) .shell-only {
   accent-color: var(--accent);
 }
 
-/* Eklenti gerekiyor penceresi */
+/* Eklenti gerekiyor penceresi. QA26: 480 px so its three buttons (🧩 Get the extension · Add anyway · Cancel) stay on
+   one row on a computer; at 440 "Cancel" dropped alone to a second line. */
 .dialog {
-  max-width: 440px;
+  max-width: 480px;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border);
@@ -655,6 +686,11 @@ html:not(.shell) .shell-only {
 
 .dialog::backdrop {
   background: rgb(0 0 0 / 0.6);
+}
+
+/* THEME9: Matinee's dim is warm umber (black at 60 % turned the paper a muddy grey). */
+:root[data-theme='matinee'] .dialog::backdrop {
+  background: rgb(46 32 20 / 0.55);
 }
 
 .dialog h3 {
@@ -3080,7 +3116,7 @@ html.shell-film:has(.theater.fake-fs) :is(body > .topbar, .side, .stage > :not(.
 html.shell #media-form,
 html.shell #search-results,
 html.shell #media-done,
-html.shell .tab[data-tab='queue'] {
+html.shell:not(.alt-shell) .tab[data-tab='queue'] {
   display: none !important;
 }
 
@@ -6674,7 +6710,8 @@ html.in-room .topbar-right > .lang {
   height: 32px;
   border: 0;
   border-radius: 9px;
-  background: var(--accent);
+  /* THEME9: the button shade, like my chat bubble (Night's white arrow on #8b6cff was 3.7:1). */
+  background: var(--accent-btn, var(--accent));
   color: var(--on-accent);
   font-size: 14px;
   cursor: pointer;
@@ -6683,6 +6720,10 @@ html.in-room .topbar-right > .lang {
 }
 
 .chat-send:hover {
+  background: color-mix(in srgb, var(--accent-btn, var(--accent)) 86%, #000);
+}
+
+:root:is([data-theme='okyanus'], [data-theme='gunbatimi'], [data-theme='neon'], [data-theme='lokum'], [data-theme='binbirgece'], [data-theme='sinema'], [data-theme='acikhava'], [data-theme='tren']) .chat-send:hover {
   background: var(--accent-hover);
 }
 
@@ -9914,7 +9955,8 @@ html:not(.phone) .theater.side-rail.dock-mode .dock-group + .dock-group {
   display: inline-block;
   min-width: 26px;
   padding: 3px 7px;
-  border: 1px solid var(--border);
+  /* THEME9: the keycap's edge carries a little of the theme's accent (it was the same slate in every theme). */
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
   border-bottom-width: 2px;
   border-radius: 7px;
   background: var(--surface-2);
@@ -11857,7 +11899,8 @@ html.ph-game .game-stage .xox-page:not(.draw-page) {
   box-shadow: none;
 }
 /* The empty room's words on the screen: a dark palette of their own (was card NP1's block, now on the umber). */
-:root[data-theme='matinee']:not(.shell-film) .player-wrap > .empty {
+/* THEME9: "Join in?" (.frame-join) sits on the same dark screen; its words were Matinee's ink on umber, unreadable. */
+:root[data-theme='matinee']:not(.shell-film) .player-wrap > :is(.empty, .frame-join) {
   --text: #f1e8d8;
   --muted: #cbbfa9;
   --surface: #2e271f;
@@ -12201,6 +12244,12 @@ html:has(#game-stage.roomier:not([hidden])) .room .side .tabs {
 html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-list,
 html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-events {
   visibility: hidden;
+}
+
+/* Card ALT3: the Alt 1 / Alt 2 film window's layer has the room's side panel but no games (hall, tables, side games):
+   the room tab keeps them. */
+html.alt-shell :is(#dock-game, #game-btn, .game-menu-wrap, .chat-game-join, #shorts-game, #ph-games-open) {
+  display: none !important;
 }
 
 /* QA26 (27 Nov sweep): "Show / Hide activity" floats over the chat's top-right corner. The list's scroll area starts

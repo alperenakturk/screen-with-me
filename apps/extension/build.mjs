@@ -4,8 +4,9 @@
 //
 //   node build.mjs        → yayındaki siteye bağlanır
 //   node build.mjs --dev  → yerel geliştirme sunucusuna (localhost:5173) bağlanır
-//   node build.mjs --alt window|tab  → card ALT1's experimental builds (film in a separate window / tab), into
-//                                       dist-alt-<kind>/ and ../web/public/seatlit-alt-<kind>.zip; never for the store
+//
+// Since card ALT3 (owner, 27 Nov 2026) the one extension is the tab model: the room stays in its own tab and the film
+// opens in a new tab beside it (`__ALT__` = 'tab'; the experimental Alt 1 "film window" build is gone).
 
 import { build } from 'esbuild';
 import { zipSync } from 'fflate';
@@ -18,11 +19,8 @@ const site = readSiteConfig();
 const SITE_URL = dev ? 'http://localhost:5173' : site.origin;
 const SITE_ALIASES = dev ? [] : site.aliases;
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-const altAt = process.argv.indexOf('--alt');
-const ALT = altAt > 0 ? process.argv[altAt + 1] : '';
-if (ALT !== '' && ALT !== 'window' && ALT !== 'tab') throw new Error('--alt window|tab');
-const OUT = ALT ? `dist-alt-${ALT}` : 'dist';
-const ALT_NAMES = { window: 'Seatlit Alt 1 — film window', tab: 'Seatlit Alt 2 — film tab' };
+const ALT = 'tab';
+const OUT = 'dist';
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
@@ -48,12 +46,11 @@ const siteMatches = dev
 const manifest = {
   manifest_version: 3,
   // Mağazadaki başlık ve özet buradan gelir (özet en fazla 132 karakter).
-  name: ALT ? `${ALT_NAMES[ALT]}${dev ? ' (dev)' : ''}` : dev ? 'Seatlit (dev)' : 'Seatlit – Watch Videos Together in Sync',
-  short_name: ALT ? `Seatlit Alt ${ALT === 'window' ? 1 : 2}` : 'Seatlit',
+  name: dev ? 'Seatlit (dev)' : 'Seatlit – Watch Videos Together in Sync',
+  short_name: 'Seatlit',
   version: pkg.version,
-  description: ALT
-    ? `Experimental (not for the store): the room stays in its own tab, the film opens in a separate ${ALT}. Turn off the other Seatlit extensions while testing.`
-    : "A watch party for any site: everyone's video stays in sync, with chat, emoji reactions and voice. Free, no account needed.",
+  description:
+    "A watch party for any site: everyone's video stays in sync, with chat, emoji reactions and voice. Free, no account needed.",
   // WebSocket trafiğinin service worker'ı açık tutması Chrome 116'dan beri var.
   minimum_chrome_version: '116',
   homepage_url: `${site.origin}/extension.html`,
@@ -71,7 +68,7 @@ const manifest = {
   background: { service_worker: 'background.js', type: 'module' },
   action: {
     default_popup: 'popup.html',
-    default_title: ALT ? ALT_NAMES[ALT] : 'Seatlit',
+    default_title: 'Seatlit',
     default_icon: { 16: 'icon16.png', 32: 'icon32.png' },
   },
   content_scripts: [
@@ -94,8 +91,6 @@ const manifest = {
 };
 writeFileSync(`${OUT}/manifest.json`, JSON.stringify(manifest, null, 2));
 cpSync('static', OUT, { recursive: true });
-// Card ALT1: the Alt builds have their own icons (a "1" / "2" badge), so they look different beside the normal one.
-if (ALT) cpSync(`static-alt/${ALT}`, OUT, { recursive: true });
 console.log(`\n✓ ${OUT}/ hazır (${dev ? 'geliştirme' : 'yayın'}: ${SITE_URL})`);
 
 // Yayın sürümü, arkadaşların siteden indirebilmesi için zip'lenip sitenin
@@ -106,11 +101,6 @@ if (!dev) {
   for (const name of readdirSync(OUT, { recursive: true })) {
     const path = String(name).replace(/\\/g, '/');
     if (statSync(`${OUT}/${path}`).isFile()) files[path] = readFileSync(`${OUT}/${path}`);
-  }
-  if (ALT) {
-    writeFileSync(`../web/public/seatlit-alt-${ALT}.zip`, zipSync(files, { level: 9 }));
-    console.log(`✓ ../web/public/seatlit-alt-${ALT}.zip yazıldı`);
-    process.exit(0);
   }
   writeFileSync('../web/public/screenwithme-extension.zip', zipSync(files, { level: 9 }));
   writeFileSync('../web/public/extension-version.json', JSON.stringify({ version: pkg.version }));

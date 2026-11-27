@@ -786,7 +786,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           <div class="settings-sec" data-sec="room" hidden>
             <p class="settings-room"><b id="settings-room-name"></b> <span id="settings-room-count" class="muted"></span></p>
             <p id="room-host-line" class="muted small" data-i18n="settings.youAreHost" hidden></p>
-            <p id="save-status" class="small"></p>
+            <p id="save-status" class="small muted"></p>
             <form id="save-form" class="set-inline">
               <input id="save-name" maxlength="40" autocomplete="off" data-i18n-placeholder="roomNamePlaceholder" />
               <button class="btn" id="save-submit"></button>
@@ -917,6 +917,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let settingsKnown = false;
   let savedEntry: string | null = null;
   let status: ConnectionStatus = 'connecting';
+  /** QA26: this page has been connected at least once (a later drop is "connection lost", not "network blocks it"). */
+  let everOpen = false;
   let errorText: (() => string) | null = null;
   let roomState: PlaybackState | null = null;
   // PWA1: screen wake lock while the video plays; `pwa.state` in the Test Lab reports it with the installed-app checks.
@@ -1126,7 +1128,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (tabChosen) return;
     tabChosen = true;
     const remembered = sessionLoad(`tab:${roomId}`);
-    tabs.show(isTabId(remembered) && !(isShell && remembered === 'queue') ? remembered : 'chat');
+    tabs.show(isTabId(remembered) && !(isShell && !isAltShell && remembered === 'queue') ? remembered : 'chat');
   }
   // ⚙️ Settings (top right, next to the profile picture) opens the centered dialog.
   // Card SIMP1: the categories always show beside the open one; Room and About fill in their facts when shown.
@@ -1590,12 +1592,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     onMessage: handleMessage,
     onStatus: (next) => {
       status = next;
+      if (next === 'open') everOpen = true;
       renderStatus();
     },
     // Birkaç denemede hiç bağlanılamazsa (bazı mobil hatlar/okul ağları oda bağlantısını geçirmiyor) ne olduğunu ve
-    // ne yapılabileceğini söyle; bağlanınca kalkar.
+    // ne yapılabileceğini söyle; bağlanınca kalkar. QA26: once this page was connected, a drop is not the network
+    // blocking us: the card says the connection was lost and is coming back (a phone has no top bar to say it).
     onFailures: (count) => {
       netHint.hidden = count < 2;
+      if (!netHint.hidden) {
+        netHintTitle.textContent = `📶 ${t(everOpen ? 'netHint.lostTitle' : 'netHint.title')}`;
+        netHintText.textContent = t(everOpen ? 'netHint.lostText' : 'netHint.text');
+      }
     },
     // Networks where WebSockets never open (phone hotspots): the room runs over the HTTP fallback (0.9.92). Nothing
     // changes for the person; the page only notes it (tests, `/connection`).
@@ -1606,11 +1614,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   });
   const retryButton = el('button', { type: 'button', class: 'btn small-btn primary' }, `⟳ ${t('netHint.retry')}`);
   retryButton.addEventListener('click', () => connection.reconnect());
+  const netHintTitle = el('b', {}, `📶 ${t('netHint.title')}`);
+  const netHintText = el('span', {}, t('netHint.text'));
   const netHint = el(
     'div',
     { class: 'net-hint card', role: 'alert' },
-    el('b', {}, `📶 ${t('netHint.title')}`),
-    el('span', {}, t('netHint.text')),
+    netHintTitle,
+    netHintText,
     // 0.9.92.8 (owner): try again right here, or run the connection test, which links back to this room.
     el(
       'div',
@@ -2538,7 +2548,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         el(
           'div',
           { class: 'alt-film', role: 'status' },
-          el('p', {}, t(extKind() === 'tab' ? 'altFilmTab' : 'altFilmWindow')),
+          el('p', {}, t('altFilmTab')),
           el('h2', {}, itemTitle(item)),
           el('div', { class: 'alt-film-buttons' }, show, close),
         ),
@@ -2785,7 +2795,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     go.hidden = !shellOk;
     go.disabled = false;
     go.textContent = t(strayed ? 'strayBack' : altFilm() && altClosedFor === item.id ? 'altOpenAgain' : 'externalGoJoin');
-    go.onclick = () => {
+    const send = () => {
       go.disabled = true;
       go.textContent = t('externalGoing');
       // Sekme film sayfasına gider; eklenti orada odanın görünümünü videonun etrafına kurar.
@@ -2805,6 +2815,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           if (go.disabled) extensionStale();
         }, 4000);
       }
+    };
+    // Card ALT3: the Alt extensions ask before they open the film's window / tab (never a redirect without asking);
+    // "Don't ask again" is kept per room.
+    go.onclick = () => {
+      if (isShell || !altFilm()) return send();
+      go.disabled = true;
+      void askAltOpen().then((yes) => {
+        go.disabled = false;
+        if (yes) send();
+      });
     };
     // Kendim açtıysam beklemeden gideriz; başkası açtıysa herkes "Filme git" ile kendisi gider.
     // Card ALT1: not when I just closed the film's window / tab myself (it would open again at once).
@@ -2918,6 +2938,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       },
     ],
   }));
+  // Card ALT3: the "open the film?" question and the Test Lab's `ext.firstSteps` (a small chunk; fails closed: no
+  // question, no film window).
+  const firstSteps = () => loadChunk(() => import('./ui/first-steps.ts'));
+  if (hasExtension()) void firstSteps().then((m) => m?.registerFirstSteps(roomId));
+  const askAltOpen = (): Promise<boolean> => firstSteps().then((m) => (m ? m.askAltOpen(roomId) : false));
   // 🐞 Test Lab (card ALT1): which extension is here (overlay / Alt 1 window / Alt 2 tab) and whether the film's own
   // window / tab is open.
   debugHooks.register('ext-kind', () => ({
@@ -4727,7 +4752,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       return;
     }
     // Şimdi açılan film sayfası: sekme o siteye gidecek, önce sor.
-    if (media.kind === 'page' && mode === 'load') {
+    // (Card ALT3: not with the Alt extensions, which ask on their own before the film's window / tab opens.)
+    if (media.kind === 'page' && mode === 'load' && !altFilm()) {
       void confirmDialog({ icon: '🎬', title: t('goFilmTitle'), text: t('goFilmText'), yes: t('goFilmYes') }).then((yes) => {
         if (yes) add();
       });

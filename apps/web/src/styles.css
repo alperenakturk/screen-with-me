@@ -185,7 +185,7 @@
   --accent: #e0a84a;
   --accent-hover: #f0bd66;
   --on-accent: #1e1206;
-  --danger: #d8442e;
+  --danger: #f0664d; /* THEME9: was #d8442e, 4.1:1 on the see-through card; now ≥ 4.5:1 */
   --ok: #2fa6b0;
   --radius: 8px;
   /* Sahne yüklenene kadar aynı gökyüzü renkleri */
@@ -722,9 +722,11 @@ main {
   background: color-mix(in srgb, var(--accent-btn, var(--accent)) 86%, #000);
 }
 
-/* Neon's buttons carry dark ink: the hover gets lighter (NEON2). */
-:root[data-theme='neon'] .btn.primary:hover {
-  background: color-mix(in srgb, var(--accent) 80%, #fff);
+/* Dark ink on a light accent (NEON2, THEME9: every theme but Night and Matinee): the hover gets lighter (the theme's own
+   --accent-hover), so the ink keeps its contrast; darkening took Ocean's 8.1:1 down to 6.0:1 and looked like a press. */
+:root:is([data-theme='okyanus'], [data-theme='gunbatimi'], [data-theme='neon'], [data-theme='lokum'], [data-theme='binbirgece'], [data-theme='sinema'], [data-theme='acikhava'], [data-theme='tren']) .btn.primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 input,

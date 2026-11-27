@@ -1,0 +1,1 @@
+- The "This link is a web page" dialog keeps its three buttons on one row on a computer.

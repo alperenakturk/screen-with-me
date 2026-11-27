@@ -31,7 +31,7 @@ Create a room on the Seatlit website and share the link. Paste the link of a pag
 HOW IT WORKS
 1. Create a room on the website (no account needed) and share the invite link.
 2. Paste the link of the page with the video; friends get a "Go to the film" button.
-3. The page opens with your room around the video. Press play and you're watching together.
+3. The page opens in a new tab with your room around the video; your room stays in its own tab. Press play and you're watching together.
 There are no settings to learn: the extension icon only shows whether the tab is in a room, with one button back to the room.
 
 WHY SEATLIT
@@ -48,7 +48,7 @@ WHY SEATLIT
 
 PRIVATE BY DESIGN
 • No account. We show no ads and use no third-party analytics or tracking
-• Does nothing outside the tab you joined a room with
+• Does nothing outside the film tab your room opened
 • Videos play in each person's own browser; our server only relays small sync messages and the room's chat
 • Voice chat is direct between the people in voice; the privacy policy explains that they can see each other's IP address
 • English and Turkish; privacy policy: https://screen-with-me.swm-server.workers.dev/privacy.html
@@ -92,7 +92,7 @@ site's real `styles.css`, so keep its markup in step with `room.ts` when the sit
 **Single purpose description:**
 
 ```
-Seatlit has a single purpose: watch parties. It keeps one HTML5 video, in the tab where the user joined a room, playing in sync (play, pause, seek position, playback speed) for everyone in that room. Reactions, short chat messages and voice chat with the people in the room are part of that shared-watching experience.
+Seatlit has a single purpose: watch parties. It keeps one HTML5 video, in the film tab the user's room opened, playing in sync (play, pause, seek position, playback speed) for everyone in that room. Reactions, short chat messages and voice chat with the people in the room are part of that shared-watching experience.
 ```
 
 **Permission justifications:**
@@ -109,7 +109,7 @@ Voice and video chat while watching: on the film page the microphone and camera 
 
 `scripting` (since 0.9.91.20):
 ```
-Two uses, both with files already in the package, never remote code: (1) right after the extension is installed, the extension's own small bridge script (site-bridge.js) is injected into Seatlit website tabs that were open before the install, so a room page that was waiting for the extension notices it at once instead of asking the user to reload; (2) only in the tab the user joined a room with, the packaged fullscreen helper (fullscreen-guard.js) is injected into that tab's frames so the film site's own fullscreen button opens the room's fullscreen (video plus the room's chat and controls) instead of the bare video. No other tab or site ever gets it.
+Two uses, both with files already in the package, never remote code: (1) right after the extension is installed, the extension's own small bridge script (site-bridge.js) is injected into Seatlit website tabs that were open before the install, so a room page that was waiting for the extension notices it at once instead of asking the user to reload; (2) only in the film tab the user's room opened, the packaged fullscreen helper (fullscreen-guard.js) is injected into that tab's frames so the film site's own fullscreen button opens the room's fullscreen (video plus the room's chat and controls) instead of the bare video. No other tab or site ever gets it.
 ```
 
 Short version (card 8, 0.9.93.16; the same two lines are on the extension page, the "Go to the film" card and in the
@@ -172,12 +172,15 @@ How the extension is built: the room layer you will see over the video page is o
 
 No login needed. Allow autoplay or click "Start watching" if the page asks.
 1. Open https://screen-with-me.swm-server.workers.dev, press "Create room", enter a nickname and pick an avatar.
-2. Paste https://plyr.io/ (an open-source video player demo), https://videojs.com/ or https://www.jwplayer.com/developers/web-player-demos into the link box and press "Play now". The tab goes to that page.
+2. Paste https://plyr.io/ (an open-source video player demo), https://videojs.com/ or https://www.jwplayer.com/developers/web-player-demos into the link box and press "Play now", then "Open the film". The page opens in a new tab; the room stays in its own tab.
 3. The website's room opens over the page right away (chat, reactions, pins, speed, fullscreen); once the video is found, it sits in the room's player area.
-4. Open the invite link in a second window (the same profile works) and press "Go to the film and watch together".
+4. Open the invite link in a second window (the same profile works) and press "Go to the film and watch together", then "Open the film".
 5. Play, pause or seek in one window: the other follows within about 1 second.
 Tabs that have not joined a room are not affected.
 ```
+Card ALT3 (27 Nov 2026): the extension is now the tab model (the film opens in its own tab); the texts above were
+updated where they described the room taking over the same tab. The screenshots (`store/src/`) still show the older
+in-place layout: renew them before the next submission.
 Card STORE3 / STORE4 (S-8): on submission day the owner opens the three demo pages once in Chrome with the extension and
 checks that a video is found (the container can't reach them).
 
