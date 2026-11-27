@@ -444,7 +444,8 @@ html.is-touch:not(.has-mouse) .rc-btn {
 /* QA26 (27 Nov sweep): on a 360 px phone the touch-sized row (44 px buttons) was wider than the screen, so Pause and
    ✕ were cut at both edges. There the "2 / 2" count goes and "▶ Back to the video" gives way first. */
 @container (max-width: 400px) {
-  .rc-step {
+  .rc-step,
+  html.is-touch:not(.has-mouse) .rc-step {
     display: none;
   }
 

@@ -127,7 +127,7 @@ const stageBox = (page) =>
         document.documentElement.classList.remove('has-mouse');
       });
       await a.setViewportSize({ width: 1000, height: 390 });
-      await a.waitForTimeout(400);
+      await a.waitForFunction(() => innerWidth === 1000 && getComputedStyle(document.querySelector('.rc-strip')).display === 'none', null, { timeout: 5000 }).catch(() => {});
       const frames = await a.evaluate(() => [...document.querySelectorAll('.rc-stage .rc-frame')].filter((f) => f.getClientRects().length).map((f) => f.getBoundingClientRect()).map((r) => `${Math.round(r.width)}×${Math.round(r.height)}`).concat(`stage ${Math.round(document.querySelector('.rc-stage').getBoundingClientRect().width)}`));
       const outside = await a.evaluate(() => {
         const stage = document.querySelector('.rc-stage').getBoundingClientRect();
@@ -140,7 +140,7 @@ const stageBox = (page) =>
         document.documentElement.classList.add('has-mouse');
       });
       await a.setViewportSize(was);
-      await a.waitForTimeout(400);
+      await a.waitForFunction((w) => innerWidth === w, was.width, { timeout: 5000 }).catch(() => {});
     }
     for (const [who, page] of [['host', a], ['guest', s]]) {
       const box = await stageBox(page);
