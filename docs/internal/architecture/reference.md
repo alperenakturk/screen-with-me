@@ -3645,7 +3645,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (embed harness with `THEME=matinee`). The empty room's words on the screen get a dark palette of their own
   (`.player-wrap > .empty`, and "Join in?" `.frame-join` since THEME9; a `.dialog`'s dim is warm umber there; the dimmed `.alone` sync test at 70 % there, AA), the games hall inside the rail takes `--text` back (the rail's
   text is white), and the hall's "New" badge keeps the bright amber. Ocean Liner (`gemi`) is gone (scene, mascot,
-  i18n). Sunset's sun glow sits at 82 % (it was behind "How it works"). Test Lab `themes.next`, `themes.<id>` (this page
+  i18n). **In the room the scene is soft light (card THEME9):** `room.css` blurs and dims `body::before` under
+  `html.in-room:not(.shell)` (its landmarks showed as sharp slivers in the gaps between the cards); the home keeps it sharp. Sunset's sun glow sits at 82 % (it was behind "How it works"). Test Lab `themes.next`, `themes.<id>` (this page
   only, `applyTheme(id, { remember: false })`) and a status line (`registerThemeLab`). Harness
   `scripts/harness/contrast/run.cjs` (CI, `site` job): every theme's text against the real pixels behind it (WCAG AA,
   4.5:1 or 3:1 for large text; the worst 15 % of the background counts; one run per line of a wrapped text) on home and

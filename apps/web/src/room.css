@@ -12251,3 +12251,12 @@ html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-events {
 html.alt-shell :is(#dock-game, #game-btn, .game-menu-wrap, .chat-game-join, #shorts-game, #ph-games-open) {
   display: none !important;
 }
+
+/* THEME9: in the room the scene shows only in the gaps between the cards, where its landmarks (a moon, a clock tower, a
+   kandil) were cut into slivers that looked like drawing errors. There it becomes soft light in the theme's colours:
+   blurred and dimmed (one still layer, drawn once; the home page keeps the sharp scene). The edge grows past the
+   screen so the blur does not fade it. */
+html.in-room:not(.shell) body::before {
+  inset: -32px;
+  filter: blur(14px) brightness(0.62) saturate(1.15);
+}
