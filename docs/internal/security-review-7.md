@@ -185,3 +185,19 @@ extension is detected (`data-swm-extension` already present on the page before i
   unused room `name` / `shell.room`. Done when: `ext.kind` shows the room tab's `autoDiscardable` back to `true` after
   the film window is closed in `scripts/harness/embed/alt.mjs`.
 - **SEC6-2, SEC6-4 (still open from review 6):** unchanged; see review 6 §5.
+
+## 6. Addendum, 01:45 UTC: ALT3 (#759) and the tab model as the one build (#763)
+
+Read at `main` `b67b09c`. #763 makes the tab model the only extension build (`__ALT__ = 'tab'`, Alt 1 "film window"
+and the Alt zips removed). So the bridge and voice-mirror paths of §1 are now in the **store build**; their checks
+(site origin + top frame for the bridge, own iframe + `SITE_ORIGIN` for the shell, `event.source === window` on the
+room page, command allow-lists, `cleanAltVoice`) are unchanged and still hold. Permissions unchanged (`storage`,
+`offscreen`, `scripting`, `<all_urls>`); `extension.html`'s new "What data does it use?" text matches the code.
+- **R7-3 closed** (no Alt zips, one build; an old Alt 1 install is treated as the tab model).
+- **R7-2 and R7-4 now apply to the store build** (a hidden overlay click can join voice in the room tab; the room
+  tab's `autoDiscardable: false` and the unused room name). Severity unchanged (Low / Nit).
+- ALT3's question before the film tab opens keeps §7's "never redirects anyone without asking"; with "Don't ask again"
+  (`altNoAsk:<room>`) an item I add myself opens the film tab at once, which the person chose.
+- Info for the Planner: the package submitted to the store (~25 Nov, STORE2) is the overlay model; the next upload
+  changes what the extension does (it opens a tab), so `docs/internal/web-store.md`'s listing and permission
+  justification texts need a re-read before that upload.
