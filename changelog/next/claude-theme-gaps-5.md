@@ -1,0 +1,1 @@
+- Matinee: the "Video ended" and settings windows dim the page in the same warm tone as other dialogs.

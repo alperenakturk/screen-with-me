@@ -878,6 +878,12 @@ html.phone .topbar .nav-link[href='/extension.html'] {
   backdrop-filter: blur(3px);
 }
 
+/* THEME9: Matinee's dim is warm umber like its `.dialog::backdrop` (black at 60 % turned the paper a muddy grey). The
+   image viewer keeps black: a picture is looked at on black. */
+:root[data-theme='matinee'] .dialog-backdrop:not(.image-viewer) {
+  background: rgb(46 32 20 / 0.55);
+}
+
 /* LAYOUT1 (Planner's E): on big screens a dialog grows a little, so a 440 px card is not a toast on a 2560 px screen.
    Not the settings page (it sizes itself to the window) or the image viewer (the image fills the screen). */
 @media (min-width: 2200px) and (min-height: 1100px) {
