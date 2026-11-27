@@ -50,6 +50,8 @@ Two sessions never edit the same lines; the Planner splits work by files.
   sent to the Planner; the owner submits.
 - Owner's pick: "Hemen gönder" (Planner chat, 21 Nov 2026). Moved by the owner (23 Nov 2026): submit after Wednesday 26 Nov,
   the Edge / Brave hand test first; if the product name changes before, the listing texts and the zip follow (NAME3).
+  Owner (26–27 Nov 2026): not submitted, no rush; the extension became the tab model (ALT3), so new screenshots, the
+  listing and permission justifications in `web-store.md` are redone first.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across

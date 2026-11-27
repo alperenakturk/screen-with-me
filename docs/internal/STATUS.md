@@ -6,9 +6,12 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
-- [ ] Planner: Fri 27 Nov reminders (scheduled): the Seatlit domain purchase decision (then the handles), NX3 b
-  (Dailymotion) / c (creator hosts), the owner's KeePass folder rename to Seatlit (then `CLAUDE.md` §5's folder name).
-- [ ] Planner: store submission (STORE2) after Wed 26 Nov, the Edge / Brave hand test (D 36) first.
+- [ ] Planner: Sat 28 Nov 12:30 Istanbul (scheduled): ask the owner about the Seatlit domain (+ handles), NX3 b
+  (Dailymotion) / c (creator hosts), a Cloudflare card for the TURN relay; remind the KeePass folder rename to Seatlit
+  (then `CLAUDE.md` §1 / §5's folder name).
+- [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
+  screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
+- [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
 - [ ] Planner: put each finished card's hand tests on the owner's board in batches (🌙 group first); 0.9.98 after the
   evening set.
 - [ ] Planner: CI flakes watch (CI8 #725 rebalanced the jobs): frame-owner "Sam: closing the table leaves Join in?" (needs a diagnostics line), game-windows
@@ -21,7 +24,6 @@ One handoff per lane or role; each session updates only its own lines and delete
 - [ ] Planner: leftover branches for the owner to delete together: `claude/cam9b-cameras-beside-game`,
   `five-frames-categories` (+ `claude/src4-twitch-kick-sync`, `claude/nx3-no-extension-sync`,
   `claude/ci8-rebalance-e2e` if still there); tag `v0.9.97.113` (8ce4385) still missing.
-- [ ] Planner handoff 8 (`planner-handoff.md`, a fresh Planner, re-bind the daily check) after the store submission.
 - [ ] B2: YTQ1 day-of work once the own domain is live: shots + screencast on the live domain, the usage table from the
   owner's JSON, `node scripts/check-yt-audit.mjs https://<own domain>` (pack: `docs/internal/youtube-audit/`; the
   Seatlit domain once bought).
@@ -49,8 +51,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   the movable window; a click hides a friend's camera (👁 1), a click on their face in the Together card brings it back.
 - [ ] 7. [CAM5, 0.9.97.211] Mouse over a camera window's edges and corners without clicking: it never resizes or moves
   by itself; dragging shows no thin line; another tab during a call: the small picture-in-picture shows everyone.
-- [ ] 8. [CAM5, 0.9.97.211, extension] Camera on, go to the film page: the friend still sees you; 🏠 Back to the room:
-  the camera is still on; no new camera permission prompt.
 - [ ] 9. [VC2, 0.9.97.215] Two computers in voice with cameras: leave and rejoin voice 5 times: the friend's camera is
   back within ~2 s each time, never stuck "connecting".
 - [ ] 10. [VC2, 0.9.97.215] Two people, cameras in the video's place or fullscreen: the friend is sharper than before;
@@ -65,11 +65,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   the host's ✨ starts the same scene for all three; a friend on the film page with 👁 Show the page sees it too; a
   late joiner or a reload lands on the same scene; "▶ Back to the video" ends it for all; untouched, it ends a minute
   after the last scene.
-- [ ] 14. [EXT9, 0.9.97.214, extension] A film page whose old address redirects: "Go to the film": the room view stays
-  and the film sits in it, the card does not keep coming back; a friend with an old extension sees "Your extension is
-  out of date…".
-- [ ] 15. [EXT9, 0.9.97.211, extension] A film page where an ad video gets picked: "Not the film?" in the corner;
-  🎯 Pick the video → the card goes; 👁 Show page opens the page; ✕ hides it for that film.
 - [ ] 16. [EXT9, 0.9.97.214, extension] One on the film page, one in the room: People shows "🎬 Film page" / "🏠 In
   the room", a small 🎬 on the face, and the film card names who keeps watching.
 - [ ] 17. [QZ7, 0.9.97.217] Phone, Quiz with a friend: a long question and four answers whole and readable, nothing
@@ -81,8 +76,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 **New since the board's evening set** (the Planner adds them to the board)
 - [ ] 19. [CAM6, 0.9.97.219] Two browsers, a video file playing: one opens the cameras bar and presses 🖼: its video
   stops, the other keeps playing; ▶ Join returns in sync; cameras out of the frame: "Join in" is not under the window.
-- [ ] 20. [HW1, 0.9.97.220] On a slow connection paste a film page link and click "🪟 Watch in a window" at once: the
-  film window still opens.
 - [ ] 21. [CAM7, 0.9.97.222] In voice with cameras and a few friends: your picture stays clear, never a tiny
   blurry box; a weak link shows "📶 Bağlantın zayıf" on your own tile, a friend's "📶 zayıf bağlantı", and they freeze
   instead of going blurry.
@@ -125,7 +118,49 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   channel paused with Twitch's own button pauses the friend, play resumes at live; a Kick past-broadcast link: the
   dialog says Kick works only with live channels.
 
-**D. Before the store submission (STORE2, ~25 Nov)** (the Planner reminds the owner first)
+**🆕 New since 24 Nov (tab model and the 27 Nov night; on the board's 🆕 group, first)**
+- [ ] 40. [ALT3, 0.9.97.246–.248, extension] "Go to the film" asks once ("opens in a new tab, your room stays here"),
+  then the film opens in a new tab behind a cover; its side panel has chat, queue and people, no 🎮; "🏠 Show room"
+  goes back; a friend with an old extension sees "Your extension is out of date" with a link.
+- [ ] 41. [ALT3, extension] The film tab's first steps: "1 · Start the video", then "2 · Is this your film?" with Pick
+  video beside it.
+- [ ] 42. [ALT3, extension] One voice: join in the room tab, switch to the film tab, the friend still hears you and the
+  film tab's voice buttons mirror the room's; closing the film tab keeps room + voice ("🎬 Open the film again"); 10 min
+  on the film tab, the room is still connected.
+- [ ] 43. [ALT3, extension] A pause right after play on the film tab reaches the friend; reload the room tab, then the
+  next film: the film tab still follows; the host keeps the host's buttons on the film page.
+- [ ] 44. [ALT4, 0.9.97.251, extension] In voice with cameras, go to the film: friends' cameras float in a small window
+  over every tab; "📷 Put faces on top" in the film tab's top bar (or the room) reopens it; the room tab says where the
+  cameras are; cameras off closes the window.
+- [ ] 45. [ALT4, extension] The "opens in a new tab" question comes once per room: the second film opens at once, a new
+  room asks again.
+- [ ] 46. [STORE3, 0.9.97.238, extension] The film's own ⛶ on the film tab gives the room's fullscreen; an unrelated
+  tab keeps the browser's own fullscreen.
+- [ ] 47. [QA27a, 0.9.97.250] Host reloads the room with a second browser in: no "left / is now the host / joined"
+  lines; still host after the reload.
+- [ ] 48. [QA27b, 0.9.97.250] "Video ended" shows "Up next:" with the next title; "Play next" starts it.
+- [ ] 49. [NX5, 0.9.97.239] Chrome without the extension, a film-page link: 🧩 Get the extension / Add anyway / Cancel
+  on one row; Add anyway gives a card with one "🧩 Get the extension"; on a phone the card says it needs a computer,
+  with a small "Open the site".
+- [ ] 50. [SRCPICK, 0.9.97.239] The search box shows "▶ YouTube ▾"; pick Radio and search; a reload goes back to
+  YouTube; works with the keyboard only; the phone's "▶ ▾" list and placeholder are not cut.
+- [ ] 51. [CAM10, 0.9.97.243] Two people: the friend big, you in the corner; 3–5 people: equal boxes, five = 3 + 2
+  centred; ⛶ fullscreen the same.
+- [ ] 52. [GL1, 0.9.97.249] A game in the video's place: the rail stays open, never slides; Five Frames Duel: your board
+  left full height, score and keys right; Sea Battle: the target sea left, your fleet beside; Draw & Guess: the canvas
+  right under the word; Quiz on a phone fills the screen, a thin players' strip.
+- [ ] 53. [THEME9, 0.9.97.249] Matinee: "Join in?" readable, the rail warm brown, dialogs dim warm; illustrated themes
+  blur into a glow inside the room; Ocean hover aqua; Moonlit Nights red readable.
+- [ ] 54. [QA26, 0.9.97.249] Remove / Delete for everyone / Reset are red (Night and Matinee), Make host stays the
+  theme colour; Wi-Fi off ~20 s: "📶 Connection lost · Reconnecting…", gone by itself; Shorts view not in voice: only
+  ♾ lit. The rest of QA26's eight: `qa-sweep-27nov.md` "Hand tests for the owner".
+- [ ] 55. [QA25, 0.9.97.238] Laptop Snack Bar / Five Frames never cover the chat box or Join voice; upright iPad the
+  same for the tabs; the camera button looks pressed while on; phone in voice: "🚪 Leave voice" under the video;
+  sideways iPad Tic-tac-toe: bigger "↩ Leave" / "⏹ End".
+- [ ] 56. [CI11, 0.9.97.248] Leave and join voice a few times quickly with cameras on: the friend's camera never stays
+  dark (with 9).
+
+**D. Before the store submission (STORE2, not rushed)** (the Planner reminds the owner first)
 - [ ] 36. The extension in Edge, Brave and Opera: install unpacked, room + YouTube sync, voice, camera, tab share, the
   film page and voice there, fullscreen, sounds; Brave Shields + "Disable non-proxied UDP" shows the "blocks direct
   connections" note; Edge "Strict" tracking prevention; Opera's ad blocker, VPN and GX limits; write down each version.
@@ -159,6 +194,19 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Draw & Guess themes:** one theme or Mixed for now; several themes at once is not built (DG4).
 - **AP1 pill wording by device:** "🔊 Click for sound" with a mouse, "🔊 Tap for sound" on touch.
 
+## Owner's decisions (24–27 Nov 2026)
+- **Extension = the tab model** (27 Nov): the room stays in its tab; "Go to the film" asks once per room, then opens
+  the film in a new tab with our overlay + side panel (no games there); one voice, owned by the room tab; faces float
+  in a Document Picture-in-Picture window opened from the room tab; the room tab's empty frame keeps its text plus a
+  line saying where the cameras are. The window mode (NX5), Alt 1 / Alt 2 builds and the old in-place overlay are
+  deleted; `EXT_COMPAT` 2 tells old installs to update; the offscreen permission is gone. Review:
+  `research/tab-model-review.md`. Later, only if rooms grow: S2 one connection per person.
+- **Store:** not submitted, no rush (26–27 Nov); new screenshots and the Edge / Brave test first.
+- **NX3:** b (Dailymotion) chosen on 26 Nov → the hand-sync window mode went (NX5); b vs c details on Sat 28 Nov.
+- **Quiz conquest mode:** parked (27 Nov), rules not chosen (Ideas below).
+- **Planner calls (technical, 27 Nov):** `MAX_UNJOINED` stays 30 (a join burst gets "busy" + retry); the ghost alarm
+  stays 90 s; Last Heart's phone gap stays (Stub's spot); "📷 Put faces on top" stays in the film tab's top bar.
+
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 - [ ] Cloudflare (22 Nov, `playbooks/cloudflare.md`): confirm 2FA and the members list; usage notifications at 50 / 80 %
   (Workers requests + Durable Objects) and the error-rate alert; open one invocation log so Claude can compare its
@@ -170,8 +218,9 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   `docs/internal/design/github/social-preview.png`; Fri 27 Nov: the KeePass folder → Seatlit.
 
 ## Pending decisions (owner's)
-- **Domain:** buy the Seatlit domain or not, Fri 27 Nov 2026 (`custom-domain.md`); then the handles and the move.
-- **NX3 b / c**, Fri 27 Nov 2026: b Dailymotion or c creator hosts for film sync without the extension
+- **Domain:** buy seatlit.com (+ .app) or not, moved by the owner to **Sat 28 Nov 2026** (`custom-domain.md`); then the
+  handles and the move.
+- **NX3 b / c**, Sat 28 Nov 2026: b Dailymotion or c creator hosts for film sync without the extension
   (`research/no-extension-sync.md`).
 - **Open: VPN / TURN timing** (asked 23 Nov 2026; the Planner asks again at every reply): a after the store, a
   fallback-only relay with a budget brake (needs a card on Cloudflare; recommended) / b after 1.0 / c never.
@@ -179,7 +228,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   stays peer-to-peer. With a card: Worker secrets `REALTIME_APP_ID` + `REALTIME_APP_SECRET`, the code switches to SFU
   by itself (`ses-goruntu.md`), a budget brake is mandatory, and the same card could hide IP addresses in voice,
   camera and streams (ROADMAP Phase 2).
-- **Chrome Web Store submission:** after Wed 26 Nov 2026, before 1.0 (owner, 21 + 23 Nov; card STORE2). **Trademark filing, donations, legal entity:** `ROADMAP.md` §4.
+- **Chrome Web Store submission:** not submitted, no rush (owner, 26–27 Nov; card STORE2). **Trademark filing, donations, legal entity:** `ROADMAP.md` §4.
 - **Film page intro** (play the room intro on the film page or not; Planner recommends not): decided right before the store
   submission, not now (owner, 17 Nov 2026).
 - **After 1.0:** a Firefox extension (L), a TURN relay (Phase 2). Not planned: a Safari extension, Opera's own store.
@@ -213,6 +262,11 @@ with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `a
 - **Room bots like Discord bots** (owner, 23 Nov 2026): after 1.0 (ROADMAP Phase 2).
 - **Adult-site policy for the extension** (owner's question, 23 Nov 2026): block such sites or not; open, the owner
   decides.
+- **Leftovers (24–27 Nov):** QA27: the door card sits over "Şimdi aç" on a laptop; the TR shortcuts card wraps a
+  single word. QZ8 polish: the result card shows the lobby at its edges, a lose line after a big loss, sideways-tablet
+  space under the answers. Pixel 7 Duel's revealed-letters mini grid is 0 px; games-sweep `iphoneSide` / `smallSide`
+  sizes stale. CI watch: phone-sideways note flake, game-proportions wide 2560 lobby, Five Frames compact card, sea
+  corner tap, "Voice leave and rejoin" round 15 (camera reconnect).
 - **AP1 leftovers (23 Nov):** a file video's own mute button sits next to our sound pill; the phone room has no play /
   pause / progress over a file video; a tablet's empty chat box is a large empty area.
 

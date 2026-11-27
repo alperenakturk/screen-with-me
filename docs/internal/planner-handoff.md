@@ -29,7 +29,10 @@ auto-merge on; if CI stays red, re-run once or open a tiny games session) and ol
 - Planner decisions made without the owner (technical): MAX_UNJOINED stays 30 (busy + retry instead); ghost alarm
   stays 90 s; Last Heart phone gap kept (Stub's spot); "Put faces on top" stays in the film tab's top bar.
 
-**Your first job: the docs batch** from `docs/internal/planner-batch-queue.md` (then delete that file):
+**Done 27 Nov by handoff-8's Planner (session_015Fyri4QVJdmsjMmWS6WQZx):** the docs batch below (queue file archived
+verbatim in `archive/status-history.md`, then deleted), the board (🆕 group), both scheduled tasks re-bound.
+
+**Was: the docs batch** from `docs/internal/planner-batch-queue.md` (then delete that file):
 move done cards + their hand tests to `archive/cards-done.md` / STATUS "Owner's hand tests"; add the open hand tests to
 the owner's board (Artifact NWZG7GLH4JzAnZt1rNgrJo; local copy is gone, re-read it with `Artifact read`; keep it ≤ ~25
 open items: drop obsolete ones like the window-mode, Alt 1/Alt 2 and in-place overlay tests); record the decisions above
