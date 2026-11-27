@@ -16,7 +16,7 @@ function client(hello, where = room) {
   ws.addEventListener('close', (e) => (closed = e.code));
   ws.addEventListener('open', () => ws.send(JSON.stringify({ t: 'hello', v: 3, ...hello })));
   const wait = async (pred, label) => {
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 150; i++) {
       const idx = inbox.findIndex(pred);
       if (idx >= 0) return inbox.splice(idx, 1)[0];
       await new Promise((r) => setTimeout(r, 100));
@@ -136,6 +136,9 @@ for (const c of [a2, b3, a4]) c.ws.close();
   const gw = await guest.wait((m) => m.t === 'welcome', 'grace guest welcome');
   ok(gw.hostId === hw.you, 'Grace room: Alex is the host');
   host.ws.close();
+  // Card QA27a: the host's seat is held 10 s (a reload comes back in that time); only then the guest acts as host.
+  await sleep(2000); // wait-ok: nothing may arrive: no acting host while the seat is held
+  ok(!guest.inbox.some((m) => m.t === 'members' && m.hostId === gw.you), 'Grace room: the host\'s seat is held, the guest is not acting host yet');
   await guest.wait((m) => m.t === 'members' && m.hostId === gw.you, 'guest acts as host');
   guest.inbox.length = 0;
   guest.send({ t: 'make-host', id: gw.you });

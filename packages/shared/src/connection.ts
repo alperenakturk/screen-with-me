@@ -53,6 +53,9 @@ export const FLOOD_FIRST_MS = 10_000;
 export const FLOOD_WINDOW_MS = 120_000;
 export const FLOOD_MAX_MS = 120_000;
 
+/** Card QA27a: a connection closed with this code left for good (no held seat on the server). */
+export const LEFT_CLOSE_CODE = 4100;
+
 /**
  * Sunucuyla WebSocket bağlantısı. Bağlantı koparsa kendiliğinden, giderek
  * artan aralıklarla yeniden bağlanır; yeniden bağlanınca sunucu odanın güncel
@@ -157,14 +160,18 @@ export class RoomConnection {
     this.open('connecting');
   }
 
-  close(): void {
+  /**
+   * `code`: 1000 for a page that goes away (a reload may come back: the server holds the seat 10 s, card QA27a);
+   * `LEFT_CLOSE_CODE` for a real leave (the TV remote's Leave, a Test Lab friend leaving), which the server lets go at once.
+   */
+  close(code = 1000): void {
     // A reload (or a quick trip to the film page) comes back as the same member: its hello carries `prev` and the
     // server drops this connection if it is still there. A WebSocket closes with the page by itself; an HTTP fallback
     // session's last request may not get out of a closing tab.
     if (this.memberId && this.options.handover !== false) giveHandover(this.options.roomId, this.memberId);
     this.stopped = true;
     this.clearTimers();
-    this.ws?.close(1000);
+    this.ws?.close(code);
     this.ws = null;
     this.options.onStatus?.('closed');
   }

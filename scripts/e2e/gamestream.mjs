@@ -65,7 +65,8 @@ for (const kind of ['xox', 'draw', 'quiz', 'poker']) {
 // streamer says "live" again, the viewer asks to watch again (what the page does, LiveP2p.resume / sync).
 const samId = samWelcome.you;
 sam.ws.close();
-await alex.wait((m) => m.t === 'members' && !m.members.some((x) => x.id === samId), 'sam gone');
+// Card QA27a: Sam's seat is held for the reload, without the stream.
+await alex.wait((m) => m.t === 'members' && !m.members.some((x) => x.id === samId && x.live), 'sam no longer live');
 const back = client({ name: 'Sam', cid: 'gstSam0000001', prev: samId });
 const backWelcome = await back.wait((m) => m.t === 'welcome', 'welcome back');
 ok(backWelcome.you === samId, 'Sam gets the same member id back');

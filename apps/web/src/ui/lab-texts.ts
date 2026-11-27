@@ -17,6 +17,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Chat: add 250 numbered messages (lab server)', tr: 'Sohbet: 250 numaralı mesaj ekle (test sunucusu)' },
     help: { en: 'The room keeps 250 "Lab message N" lines at once (only on a local lab server), to check that a long chat stays after a reload and pages back in on scroll-up.', tr: 'Oda bir seferde 250 "Lab message N" satırı saklar (yalnızca yerel test sunucusunda); uzun bir sohbetin yenilemeden sonra kaldığını ve yukarı kaydırınca geri geldiğini denemek için.', },
   },
+  'members.lines': {
+    title: { en: 'Room activity: joined / left / host lines so far', tr: 'Oda olayları: şimdiye kadarki girdi / çıktı / yönetici satırları' },
+    help: { en: 'Writes how many "joined", "left" and "host changed" lines this tab has written. Someone reloading the room page adds none.', tr: 'Bu sekmenin kaç "katıldı", "ayrıldı" ve "yönetici değişti" satırı yazdığını kayda yazar. Oda sayfasını yenileyen biri satır eklemez.' },
+  },
   'chat.history': {
     title: { en: 'Chat: how much is loaded and whether older pages are offered', tr: 'Sohbet: ne kadarı yüklü ve eski sayfalar sunuluyor mu' },
     help: { en: 'Writes how many chat messages and room-activity lines this tab holds and the older page the room offers (null: everything is here) into the log.', tr: 'Bu sekmede kaç sohbet mesajı ve oda hareketi satırı olduğunu ve odanın sunduğu eski sayfayı (null: hepsi burada) kayda yazar.', },

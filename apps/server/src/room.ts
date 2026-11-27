@@ -122,6 +122,13 @@ interface HistoryEntry {
  * kişiye geçer (geri gelse de geri almaz). Sayfa yenilemek bu süreden kısa sürer.
  */
 const HOST_GRACE_MS = 20_000;
+/**
+ * Card QA27a: a person whose last connection closes the way a reload does keeps their seat (and the host role) this
+ * long; the same browser coming back takes it back silently, so a reload writes no "left / is host / joined" lines.
+ */
+const SEAT_GRACE_MS = 10_000;
+/** Close codes that may be a reload or a dropped network (never a kick, a ban or a server refusal). */
+const SEAT_HOLD_CODES = new Set([1000, 1001, 1005, 1006]);
 /** Yasaklı listesi en fazla bu kadar kişi tutar (en eskisi düşer). */
 const MAX_BANS = 200;
 /** Oda adına yapılan hareketler (otomatik bekleme) bu "kişi" adına duyurulur. */
@@ -338,6 +345,8 @@ export class Room extends DurableObject<Env> {
   private lead: { itemId: string; primed: Set<string> } | null = null;
   /** Yönetici ne zamandan beri odada yok (varsa). */
   private hostGoneAt: number | null = null;
+  /** Card QA27a: seats held for people who just left (by keyOf), until `until`; kept in storage ('seats'). */
+  private seats: Record<string, { member: Joined; until: number }> = {};
   /** Atılanlar: kişi anahtarı (keyOf) → yasak. */
   private bans: Record<string, Ban> = {};
   private settings: RoomSettings = { waitForAll: true };
@@ -466,6 +475,7 @@ export class Room extends DurableObject<Env> {
       this.feedMemory = readMemory(await ctx.storage.get('feedMemory'), Date.now());
       this.tvTokens = (await ctx.storage.get<Record<string, TvToken>>('tvTokens')) ?? {};
       this.memberIds = (await ctx.storage.get<Record<string, { cid: string; at: number }>>('memberIds')) ?? {};
+      this.seats = (await ctx.storage.get<typeof this.seats>('seats')) ?? {};
       this.admitted = (await ctx.storage.get<Record<string, number>>('admitted')) ?? {};
       this.roomId = (await ctx.storage.get<string>('roomId')) ?? null;
       const tables = await ctx.storage.get<Table[]>('tables');
@@ -1238,7 +1248,7 @@ export class Room extends DurableObject<Env> {
     } catch {
       // Zaten kapanmış olabilir.
     }
-    await this.onLeave(ws);
+    await this.onLeave(ws, SEAT_HOLD_CODES.has(code));
   }
 
   override async webSocketError(ws: WebSocket): Promise<void> {
@@ -1253,6 +1263,7 @@ export class Room extends DurableObject<Env> {
   override async alarm(): Promise<void> {
     const now = Date.now();
     await this.polls.sweepDue(now);
+    await this.releaseSeats(now);
     if (this.statsDirty && now - this.statsSavedAt >= STATS_SAVE_MS) await this.saveStats(true);
     // Empty but never marked empty: the object restarted while only HTTP fallback connections (kept in memory) were
     // in (or an old version's alarm). Start counting now instead of deleting a room people were just in.
@@ -1288,6 +1299,7 @@ export class Room extends DurableObject<Env> {
       // In-memory records the next write would otherwise put back (security review 2, L8).
       this.tvTokens = {};
       this.memberIds = {};
+      this.seats = {};
       this.counted = null;
       this.personSalt = null;
       this.admitted = {};
@@ -1524,6 +1536,7 @@ export class Room extends DurableObject<Env> {
     if (this.statsDirty) times.push(this.statsSavedAt + STATS_SAVE_MS);
     if (this.filmRate) times.push(this.filmRate.pub.at + RATE_MAX_AGE_MS + 50);
     if (this.recapShow) times.push(recapShowEnd(this.recapShow) + 50);
+    for (const seat of Object.values(this.seats)) times.push(seat.until + 50);
     if (times.length) await this.ctx.storage.setAlarm(Math.min(...times));
     else await this.ctx.storage.deleteAlarm();
   }
@@ -1831,6 +1844,7 @@ export class Room extends DurableObject<Env> {
       }
     }
     await this.rememberMemberId(attachment);
+    await this.takeSeat(ws, attachment);
     // Yeni gelen, aslında kopmuş birini odada görmesin.
     await this.pruneStale(Date.now());
     await this.settleHost(ws, attachment);
@@ -2690,8 +2704,60 @@ export class Room extends DurableObject<Env> {
     if (message.image || this.chatImages.size) await this.pruneChatImages();
   }
 
-  private async onLeave(leaving: WebSocket): Promise<void> {
+  /**
+   * Card QA27a: the same browser is back within SEAT_GRACE_MS. With the same member id (the tab's handover) it keeps
+   * its old place in the room (joinedAt), so the member list others get is unchanged and their chat shows nothing.
+   */
+  private async takeSeat(ws: WebSocket, attachment: Attachment): Promise<void> {
+    const key = keyOf(attachment);
+    const seat = this.seats[key];
+    if (!seat) return;
+    delete this.seats[key];
+    await this.ctx.storage.put('seats', this.seats);
+    if (seat.member.id === attachment.id && seat.member.joinedAt !== undefined) {
+      attachment.joinedAt = seat.member.joinedAt;
+      ws.serializeAttachment(attachment);
+    }
+  }
+
+  /** Card QA27a: holds the seat of someone whose last connection just closed like a reload (see SEAT_GRACE_MS). */
+  private async holdSeat(leaving: WebSocket, attachment: Attachment): Promise<void> {
+    const key = keyOf(attachment);
+    if (!attachment.name || attachment.tv || !attachment.cid || this.bans[key]) return;
+    if (this.joined(leaving).some((a) => keyOf(a) === key)) return;
+    // What only lives with a connection (voice, a stream, a table, an ad break) is not held.
+    const { voice: _v, live: _l, watching: _w, table: _t, ad: _a, ...rest } = attachment;
+    this.seats[key] = { member: { ...rest, name: attachment.name }, until: Date.now() + SEAT_GRACE_MS };
+    await this.ctx.storage.put('seats', this.seats);
+    await this.scheduleAlarm();
+  }
+
+  /** Card QA27a: seats nobody came back for are let go; everyone then sees the normal leave (and host) change. */
+  private async releaseSeats(now: number): Promise<void> {
+    let released = false;
+    for (const [key, seat] of Object.entries(this.seats)) {
+      if (seat.until > now) continue;
+      delete this.seats[key];
+      released = true;
+    }
+    if (!released) return;
+    await this.ctx.storage.put('seats', this.seats);
+    this.broadcast(this.membersMessage());
+    this.sendBans();
+    if (this.settings.knock || this.knockers().length) this.sendKnocks();
+  }
+
+  /** Joined people plus the seats held for those reloading (not counted twice). */
+  private seated(except?: WebSocket): Joined[] {
+    const people = this.joined(except);
+    const here = new Set(people.map((a) => keyOf(a)));
+    for (const [key, seat] of Object.entries(this.seats)) if (!here.has(key)) people.push(seat.member);
+    return people;
+  }
+
+  private async onLeave(leaving: WebSocket, hold = false): Promise<void> {
     const attachment = leaving.deserializeAttachment() as Attachment | null;
+    if (hold && attachment) await this.holdSeat(leaving, attachment);
     if (attachment) {
       for (const limiter of [this.commandLimit, this.chatLimit, this.chatOlderLimit, this.chatDeleteLimit, this.rtcLimit, this.signalLimit, this.tvLimit]) limiter.forget(attachment.id);
       // Kişi başı tutulanlar: aynı tarayıcının başka bağlantısı kalmadıysa unutulur.
@@ -2757,7 +2823,8 @@ export class Room extends DurableObject<Env> {
 
   /** Şu anki yöneticinin üye ID'si: asıl yönetici odadaysa o, değilse odadaki en eski kişi. */
   private hostId(except?: WebSocket): string | null {
-    const people = this.joined(except);
+    // Card QA27a: a held seat counts, so nobody else becomes acting host while the host reloads.
+    const people = this.seated(except);
     // Yönetici birden çok sekmeyle bağlıysa ilk bağlanan sekme 👑 gösterilir (yetki hepsinde: isHost).
     let host: Joined | null = null;
     for (const a of people) if (keyOf(a) === this.hostKey && (!host || (a.joinedAt ?? 0) < (host.joinedAt ?? 0))) host = a;
@@ -2779,7 +2846,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private membersMessage(except?: WebSocket): Extract<ServerMessage, { t: 'members' }> {
-    return { t: 'members', members: this.joined(except).map(memberOf), hostId: this.hostId(except) };
+    return { t: 'members', members: this.seated(except).map(memberOf), hostId: this.hostId(except) };
   }
 
   private broadcast(message: ServerMessage, except?: WebSocket): void {

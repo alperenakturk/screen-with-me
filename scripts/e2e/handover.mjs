@@ -29,14 +29,16 @@ function client(hello) {
   };
   open();
   const wait = async (pred, label) => {
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 150; i++) {
       const idx = inbox.findIndex(pred);
       if (idx >= 0) return inbox.splice(idx, 1)[0];
       await new Promise((r) => setTimeout(r, 100));
     }
     throw new Error('timeout ' + label);
   };
-  return { get ws() { return handle.ws; }, wait };
+  const drain = () => inbox.splice(0).length;
+  const peek = (pred) => inbox.some(pred);
+  return { get ws() { return handle.ws; }, wait, drain, peek };
 }
 const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('ok  ' + m); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -87,5 +89,23 @@ const d3 = client({ name: 'Dan', cid: 'handDan12345', prev: wd2.you });
 const wd3 = await d3.wait((m) => m.t === 'welcome', 'welcome d3');
 ok(wd3.you === wd.you, 'Bağlantısı tamamen kopmuş Dan de aynı kimlikle döndü');
 
-for (const x of [a3, b, c, d, d2, d3, e]) x.ws.close();
+// Card QA27a: the host (now Sam) reloads: the same browser and member id come back within 10 s, so the others get no
+// member list without Sam and no other acting host (no "left / is host / joined" lines in their chat).
+c.drain();
+b.ws.close();
+await sleep(1500); // wait-ok: a reload's gap before the same browser comes back
+const b2 = client({ name: 'Sam', cid: 'handSam1234', prev: wb.you });
+const wb2 = await b2.wait((m) => m.t === 'welcome', 'welcome b2');
+ok(wb2.you === wb.you && wb2.hostId === wb.you, 'Sam reloaded: same member id, still the host');
+await sleep(500); // wait-ok: nothing may arrive: proving Max sees no member change
+ok(!c.peek((m) => m.t === 'members' && (m.hostId !== wb.you || !m.members.some((x) => x.id === wb.you))), 'Max saw Sam neither leave nor lose the host role during the reload');
+// A real leave: the seat is held 10 s (nobody else is host meanwhile), then everyone sees Sam leave.
+c.drain();
+b2.ws.close();
+await sleep(3000); // wait-ok: nothing may arrive: the seat is still held 3 s after leaving
+ok(!c.peek((m) => m.t === 'members' && !m.members.some((x) => x.id === wb.you)), 'Sam still seated 3 s after leaving');
+const gone = await c.wait((m) => m.t === 'members' && !m.members.some((x) => x.id === wb.you), 'Sam leaves after the grace');
+ok(gone.hostId !== wb.you, 'after the grace Sam is gone and someone else acts as host');
+
+for (const x of [a3, c, d, d2, d3, e]) x.ws.close();
 setTimeout(() => process.exit(0), 100);

@@ -110,11 +110,12 @@ h2.send({ t: 'make-host', id: sam2Id });
 const newHost = await g2.wait((m) => m.t === 'knocks' && m.list.some((k) => k.name === 'Ray'), 'new host gets the cards');
 const oldHost = await h2.wait((m) => m.t === 'knocks', 'old host list');
 ok(!!newHost && oldHost.list.length === 0, '"Make host" while someone waits: the new host gets the card, the old host\'s list empties');
-// b) The host (now Sam) leaves while Alex is still in: Alex acts as host and sees the waiting person.
+// b) The host (now Sam) leaves while Alex is still in: after the held seat (card QA27a, 10 s) Alex acts as host and
+//    sees the waiting person.
 g2.inbox.length = 0;
 h2.inbox.length = 0;
 g2.ws.close();
-const acting = await h2.wait((m) => m.t === 'knocks' && m.list.some((k) => k.name === 'Ray'), 'acting host sees ray', 6000);
+const acting = await h2.wait((m) => m.t === 'knocks' && m.list.some((k) => k.name === 'Ray'), 'acting host sees ray', 16000);
 const told = await ray2.wait((m) => m.t === 'knock-wait' && m.hostHere === true, 'ray told someone can answer', 6000);
 ok(!!acting && !!told, 'With the host away, the person acting as host (the oldest still in) sees the card and the newcomer is told someone can answer');
 h2.send({ t: 'knock-answer', id: acting.list.find((k) => k.name === 'Ray').id, allow: true });
