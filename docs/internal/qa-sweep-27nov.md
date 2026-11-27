@@ -21,6 +21,8 @@ shots (the site was rebuilt while the shots ran).
 
 ## Fixed tonight
 
+All PRs below are merged (13 fix PRs, plus the SEC6 docs PR #782); each has a harness check in CI.
+
 | Id | Sev | Where | What was wrong | PR |
 |---|---|---|---|---|
 | Q27-1 | bug | chat · phone (and computer) | Once the chat scrolls, message text ran under the floating "Show / Hide activity" pill | #762 |
