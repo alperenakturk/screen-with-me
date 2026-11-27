@@ -133,3 +133,10 @@
 .quiz-page .quiz-main > .rf { top: 4px; left: 8px; right: auto; bottom: auto; flex-direction: row-reverse; align-items: center; }
 .quiz-page .quiz-main > .rf .rf-glow { width: 32px; height: 32px; }
 .quiz-page .quiz-main > .rf .rf-say { border-radius: 4px 12px 12px 12px; white-space: nowrap; }
+
+/* Card GL1 (owner, 27 Nov 2026: "big empty spaces"): in a phone's Games tab with a few players the players' panel under
+   the card stood ≈ 200 px tall around one row of chips. The card now takes the height that is left (its question and
+   answers in its middle) and the players' panel is as tall as its chips; a full table still shrinks it, and it scrolls. */
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-main { flex: 1 0 auto; }
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-body { justify-content: safe center; }
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .draw-side { flex: 0 1 auto; }

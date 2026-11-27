@@ -1,0 +1,2 @@
+- Quiz on a phone: the question and answers fill the screen, centred, and the players' strip under them is only as tall as its names.
+- Last Heart on a phone: the table's middle fills the screen, so your cards and buttons sit at the bottom, under your thumb.
