@@ -1151,6 +1151,20 @@ html.phone .topbar .nav-link[href='/extension.html'] {
   margin-top: 6px;
 }
 
+/* QA26: a yes that removes someone (kick) is red in every theme, not the accent. The page colour on --danger keeps
+   4.5:1 or more in every theme (dark themes: light red with dark text; Matinee: dark red with light text). */
+/* `:root:root` outranks the themes' `.btn.primary:hover` rules, so hover stays red too. */
+:root:root .confirm-actions .btn.primary.danger,
+:root:root .confirm-actions .btn.primary.danger:hover {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--bg);
+}
+
+:root:root .confirm-actions .btn.primary.danger:hover {
+  filter: brightness(1.08);
+}
+
 @media (max-width: 560px) {
 
   /* Telefonda üst çubuk sığsın (davet düğmesi de eklendi) */

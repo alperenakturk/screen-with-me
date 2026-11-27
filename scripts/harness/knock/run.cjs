@@ -3,7 +3,7 @@
 // Needs the built site on wrangler dev:
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787)
 //   NODE_PATH=$(npm root -g) node scripts/harness/knock/run.cjs [http://localhost:8787]
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const SITE = process.argv[2] || 'http://localhost:8787';
 let fails = 0;
 const check = (ok, label, extra = '') => {
@@ -87,6 +87,27 @@ const check = (ok, label, extra = '') => {
     };
   });
   check(!!asked && /Remove Sam from the room\?/.test(asked.title) && /Sam leaves the room right away/.test(asked.text), 'UX7: kick asks in our own dialog and names the person', JSON.stringify(asked));
+  // QA26 (27 Nov sweep, THEME9's find): "Remove" wears the theme's --danger colour (not the accent), readable at 4.5:1 or
+  // more in every theme.
+  const danger = await host.evaluate(() => {
+    const yes = document.querySelector('.confirm-dialog [data-confirm="yes"]');
+    const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const lum = ([r, g, b]) => [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const out = [];
+    const before = document.documentElement.dataset.theme;
+    for (const theme of ['gece', 'matinee', 'okyanus', 'gunbatimi', 'neon', 'lokum', 'binbirgece', 'sinema', 'acikhava', 'tren']) {
+      document.documentElement.dataset.theme = theme;
+      const s = getComputedStyle(yes);
+      const danger = getComputedStyle(document.documentElement).getPropertyValue('--danger').trim();
+      const [a, b] = [lum(rgb(s.backgroundColor)), lum(rgb(s.color))];
+      const ratio = Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
+      out.push({ theme, ratio, red: yes.classList.contains('danger') && !!danger && s.backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--danger').trim().replace(/^#(..)(..)(..)$/, (_, r, g, b) => `rgb(${parseInt(r, 16)}, ${parseInt(g, 16)}, ${parseInt(b, 16)})`) });
+    }
+    if (before) document.documentElement.dataset.theme = before;
+    else delete document.documentElement.dataset.theme;
+    return out;
+  });
+  check(danger.every((d) => d.red && d.ratio >= 4.5), 'QA26: "Remove" is the danger colour, readable (≥ 4.5 : 1) in every theme', JSON.stringify(danger));
   check(!!asked && asked.centred && asked.focus && asked.tall >= 24, 'UX7: the dialog is centred, its Cancel is focused (UI6e: a destructive question opens on Cancel), buttons ≥ 24 px', JSON.stringify(asked));
   await host.keyboard.press('Tab');
   await host.keyboard.press('Tab');
@@ -130,6 +151,33 @@ const check = (ok, label, extra = '') => {
   }));
   check(refused.kicked && !refused.waiting, 'BH5: refused at the door: the refusal screen alone, the waiting card goes', JSON.stringify(refused));
   check(!refused.tips && !refused.intro && !refused.joined && !refused.last, 'BH5: refused: no intro, no tips, no "last room"', JSON.stringify(refused));
+  // QA26 (27 Nov sweep): on a phone the kick question points to the People sheet (tap the faces), not a People tab
+  // the phone does not have.
+  {
+    const phoneRoom = `knp${Math.random().toString(36).slice(2, 8)}`;
+    const onPhone = async (name) => {
+      const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+      await ctx.addInitScript(() => {
+        localStorage.setItem('tipsSeen', '1');
+        localStorage.setItem('lang', 'en');
+        localStorage.setItem('opt:autoInvite', '0');
+      });
+      const page = await ctx.newPage();
+      await page.goto(`${SITE}/r/${phoneRoom}`);
+      await page.fill('#name', name);
+      await page.click('#name-form button.primary');
+      await page.waitForSelector('.room');
+      return page;
+    };
+    const phoneHost = await onPhone('Alex');
+    await phoneHost.waitForSelector('.room-title-dot[data-status="open"]', { state: 'attached', timeout: 15000 }).catch(() => {});
+    await onPhone('Sam');
+    await phoneHost.waitForFunction(() => document.querySelectorAll('.people-list .kick, .kick').length > 0, null, { timeout: 10000 }).catch(() => {});
+    await phoneHost.evaluate(() => document.querySelector('.people-list .kick, .kick')?.click());
+    await phoneHost.waitForSelector('.confirm-dialog', { timeout: 4000 }).catch(() => {});
+    const text = await phoneHost.evaluate(() => document.querySelector('.confirm-dialog')?.textContent ?? '');
+    check(/tap the faces/.test(text) && !/People tab/.test(text), 'QA26: on a phone the kick question points to the faces → People sheet, not a People tab', text);
+  }
   await browser.close();
   console.log(fails ? `\n✗ ${fails} failed` : '\n✓ Ask before letting people in');
   process.exit(fails ? 1 : 0);

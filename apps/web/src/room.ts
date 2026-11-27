@@ -5346,7 +5346,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     send({ t: 'settings', feedHostOnly: (event.target as HTMLInputElement).checked });
   });
   $('#opt-clear-stickers').addEventListener('click', () => {
-    void confirmDialog({ icon: '🖼️', title: t('settings.clearStickers'), text: t('settings.clearStickers.confirm'), yes: t('settings.clearStickers.btn'), danger: true }).then((yes) => {
+    void confirmDialog({ icon: '🖼️', title: t('settings.clearStickers'), text: t('settings.clearStickers.confirm'), yes: t('settings.clearStickers.btn'), danger: true, destructive: true }).then((yes) => {
       if (yes) send({ t: 'sticker-clear' });
     });
   });
@@ -5365,7 +5365,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     send({ t: 'settings', saved: true, name });
   });
   $('#save-off').addEventListener('click', () => {
-    void confirmDialog({ icon: '🗑️', title: t('saveOffTitle'), text: t('saveOffConfirm'), yes: t('saveOffYes'), danger: true }).then((yes) => yes && send({ t: 'settings', saved: false }));
+    void confirmDialog({ icon: '🗑️', title: t('saveOffTitle'), text: t('saveOffConfirm'), yes: t('saveOffYes'), danger: true, destructive: true }).then((yes) => yes && send({ t: 'settings', saved: false }));
   });
   $<HTMLInputElement>('#opt-autonext').addEventListener('change', (event) => {
     send({ t: 'settings', autoNext: (event.target as HTMLInputElement).checked });
