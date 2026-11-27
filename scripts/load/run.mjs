@@ -6,6 +6,7 @@
 //   node --experimental-transform-types scripts/load/run.mjs costs                 # what each action costs
 //   node --experimental-transform-types scripts/load/run.mjs scale 50x4 [seconds]  # N rooms × M people
 //   node --experimental-transform-types scripts/load/run.mjs scale 1x100 60 --fallback 0.1 --storm
+//   node --experimental-transform-types scripts/load/run.mjs scale 20x4 300 --rate 0.25   # a calmer evening
 //
 // Every person is a real `RoomConnection` (the page's own client: hello, keepalive, pings, reconnects). `costs` runs each
 // action alone in a quiet room and reads the lab meter (`/api/lab/meter`, `apps/server/src/meter.ts`) around it, so the
@@ -160,12 +161,14 @@ const TRAFFIC = { chatEveryS: 90, reactEveryS: 20, playbackEveryS: 120, queueEve
 let position = 0;
 /** `--quiet`: everyone only watches (no chat, reactions, playback or queue after the start). */
 const QUIET = Boolean(flag('quiet', false));
+/** `--rate <factor>`: chat and reactions this many times as often as `TRAFFIC` (0.25 = a calmer evening). */
+const RATE = Number(flag('rate', 1));
 function tick(room, dtS) {
   if (QUIET) return;
   const live = room.people.filter((p) => p.id && p.open);
   if (!live.length) return;
   const pick = () => live[Math.floor(Math.random() * live.length)];
-  const chance = (everyS) => Math.random() < (dtS * live.length) / everyS;
+  const chance = (everyS) => Math.random() < (dtS * live.length * RATE) / everyS;
   if (chance(TRAFFIC.chatEveryS)) {
     const text = `line ${rid()}`;
     send(pick(), { t: 'chat', text }, `chat:${text}`, 'chat');

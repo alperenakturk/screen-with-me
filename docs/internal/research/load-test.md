@@ -67,8 +67,10 @@ Server CPU per DO request: 0.4–0.7 ms (3 ms with fallback polls), far under Wo
 | 50 × 4, busy, 120 s | 200 / 200 in 0.9 s | 226 | 559 | 0 | 466 | 2 % of a core | 11 / 18 ms | none |
 | 200 × 4, busy, 120 s | 800 / 800 in 3.6 s | 212 | 600 | 0 | 465 | 8 % | 32 / 49 ms | none |
 | 20 × 20, busy, 120 s | 400 / 400 in 1.6 s | 2 313 | 1 775 | 0 | 484 | 10 % | 38 / 101 ms | `voice_full` (only 8 in voice) |
+| 20 × 4, calm (¼ the chat / reactions: a line every 6 min, a reaction every 80 s per person), 300 s, new clock | 80 / 80 | 75 | 274 | 0 | **282** | ~0 % | — | none |
+| 20 × 4, very calm (1/10: a line every 15 min, a reaction every 3 min), 300 s, new clock | 80 / 80 | 54 | 207 | 0 | **193** | ~0 % | — | none |
 | 20 × 4, quiet (only watching) | 80 / 80 | 56 | 40 | 0 | 125 | ~0 % | — | none |
-| 20 × 6, quiet, before → after the clock fix (3 min → 8 min run) | 120 / 120 | 56 → 68 | 40 → 105 | 0 | **125 → 38** | ~0 % | — | none |
+| 20 × 6, quiet, before → after the clock fix (3 min → 8 min run) | 120 / 120 | 56 → 31–68 | 28–105 (the joins' own writes: member ids, admitted) | 0 | **125 → 38** | ~0 % | — | none |
 | 20 × 4, busy, 25 % on the HTTP fallback | 80 / 80 | **1 903** | 601 | **1 670** | 474 | 5 % | 8 / 24 ms | none |
 | 50 × 4, busy, reconnect storm | 200 / 200, all back | 365 | 1 106 | 120 | 472 | 3 % | 11 / 19 ms | none |
 | 1 × 100 (cap is 50) | **31–33** | — | — | — | — | 9 % | 4 / 5 ms | `room_full` for 67–69 |
@@ -96,7 +98,8 @@ own objects and add their own awake time while being played (another ~450 GB-s p
 
 **Rooms per evening (2 h) on the Free plan:**
 - all busy (chat + reactions all evening): **≈ 14 room evenings ≈ 55 people**;
-- mixed (awake ~60 % of the time): **≈ 23 room evenings ≈ 90 people**;
+- calm (¼ the busy chat and reactions, measured 282 GB-s per room-hour): **≈ 23 room evenings ≈ 90 people**;
+- very calm (1/10, measured 193 GB-s): **≈ 33 room evenings ≈ 130 people**;
 - all quiet (people mostly just watch): **≈ 170 room evenings ≈ 700 people** (after the clock fix; ≈ 50 before).
 
 When the daily duration runs out, Cloudflare refuses Durable Object work until 00:00 UTC: **every room and game stops**
