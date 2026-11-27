@@ -670,7 +670,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   row's `.search-main` button plays now (`'load'`, the list closes and the box empties; on a phone the Search tab goes
   back to the Room tab, `phone-room.ts`), and `.search-queue` "＋ Queue" / "＋ Sıraya" queues (`'enqueue'`; `room.ts`
   `addMedia(..., fromList)` keeps the box's words and the list open; the button reads "✓ Added" for 2 s). Arrow keys
-  still move between rows' `.search-main`; Tab reaches the queue button. The list's styles are `ui/search-list.css`, loaded with the tiny `ui/search-list.ts` chunk on the first
+  still move between rows' `.search-main`; Tab reaches the queue button. `resultRow`'s last argument `tail` (the length,
+  "LIVE") sits in `.search-meta-tail`, which never shrinks: a long channel name takes the ellipsis (QA26; `sources`
+  harness checks it). The list's styles are `ui/search-list.css`, loaded with the tiny `ui/search-list.ts` chunk on the first
   search (room CSS budget); context rules (film page, Shorts view, phone tab) stay in `room.css`. Test Lab
   `search.results` (each row's title, play name, queue label and sizes). The Shorts bar's "＋ Add" search
   (`shorts-search.ts`) is a queue-only list and keeps one tap = queue.

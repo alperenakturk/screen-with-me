@@ -17,7 +17,7 @@ const check = (ok, label, extra = '') => {
 };
 const TIKTOK_LINK = 'https://www.tiktok.com/@scout2015/video/6718335390845095173';
 const VIMEO_ITEMS = [
-  { id: '76979871', title: 'A short film about light', user: 'Studio North', duration: 182, thumb: null },
+  { id: '76979871', title: 'A short film about light', user: 'Studio North Collective of Independent Filmmakers', duration: 182, thumb: null },
   { id: '22439234', title: 'Mountains at dawn', user: 'Alex', duration: 3725, thumb: null },
 ];
 
@@ -156,6 +156,14 @@ const VIMEO_ITEMS = [
     const rows = await page.evaluate(() => [...document.querySelectorAll('#search-results .search-row .search-title')].map((n) => n.textContent));
     await page.screenshot({ path: `${OUT}/sources-${label}-${lang}-vimeo.png` });
     check(rows.length === 2 && rows[0] === VIMEO_ITEMS[0].title, `${label}: Vimeo results show`, JSON.stringify(rows));
+    // QA26 (27 Nov sweep): a long channel name takes the ellipsis; the length beside it always shows whole.
+    const tails = await page.evaluate(() =>
+      [...document.querySelectorAll('#search-results .search-meta')].map((m) => {
+        const tail = m.querySelector('.search-meta-tail');
+        return tail ? { text: tail.textContent, whole: tail.scrollWidth <= tail.clientWidth + 1 && tail.getBoundingClientRect().right <= m.getBoundingClientRect().right + 1 } : null;
+      }),
+    );
+    check(tails.length === 2 && tails[0]?.text === '3:02' && tails.every((x) => x?.whole), `${label}: a result's length shows whole beside a long channel name`, JSON.stringify(tails));
     check(searched?.method === 'POST' && /q=light\+film/.test(searched.body ?? '') && !/light/.test(searched.url), `${label}: the words go in the POST body, never in the address`, JSON.stringify(searched));
     // Card SR2: each row has a clear "＋ Queue" beside it; the Test Lab lists both.
     const offer = JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('search.results')).text)).replace(/^[^{]*/, ''));

@@ -7,12 +7,17 @@ import { t } from '../i18n.ts';
  * several can be queued. Arrow keys move between the rows' `.search-main` buttons (search.ts); Tab reaches the
  * queue button.
  */
-export function resultRow(thumb: HTMLElement, title: string, meta: string, play: () => void, queue: () => void): HTMLLIElement {
+export function resultRow(thumb: HTMLElement, title: string, meta: string, play: () => void, queue: () => void, tail = ''): HTMLLIElement {
+  // QA26 (27 Nov sweep): `tail` (a duration, "LIVE") never shrinks; on a narrow phone the channel gives way instead
+  // ("Harbour Films · 30:…" lost the length).
+  const metaLine = tail
+    ? el('span', { class: 'muted small search-meta has-tail' }, el('span', { class: 'search-meta-lead' }, meta ? `${meta} · ` : ''), el('span', { class: 'search-meta-tail' }, tail))
+    : el('span', { class: 'muted small search-meta' }, meta);
   const main = el(
     'button',
     { type: 'button', class: 'search-main', title: t('result.play') },
     thumb,
-    el('span', { class: 'search-text' }, el('span', { class: 'search-title' }, title), el('span', { class: 'muted small search-meta' }, meta)),
+    el('span', { class: 'search-text' }, el('span', { class: 'search-title' }, title), metaLine),
   );
   main.addEventListener('click', play);
   const add = el(
