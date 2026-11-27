@@ -3542,3 +3542,77 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - What: the "Shorts start time" and "Camera quality per people count" harnesses moved out of the `e2e` job (it had
   passed its 20 minutes twice) so the jobs stay about equal and under the timeout.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/725 (v0.9.97.231).
+
+## Cards done 24–27 Nov 2026 (routed by the Planner straight to sessions without a board card; written here by the docs batch of 27 Nov)
+
+### PH5. Phone simplification: games full screen, fixed cameras (owner, 24 Nov 2026; lane A)
+- What: On a phone a game from 🎮 fills the screen; cameras whole in a fixed row; Five Frames uses the phone keyboard; broken phone-only features removed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/729, https://github.com/alperenakturk/screen-with-me/pull/730 (0.9.97.233).
+
+### STORE3. Store readiness: fullscreen guard in room tabs only (audit 25 Nov 2026; lane B)
+- What: The fullscreen helper runs only in the room's tab (`use_dynamic_url`), listing text refreshed, R6-1 fixed, embed harness.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/734, https://github.com/alperenakturk/screen-with-me/pull/735 (0.9.97.238).
+
+### QA25. QA sweep fixes of 25 Nov (Planner, 25 Nov 2026; lane A)
+- What: Accessibility, game windows never cover the chat box / tabs, phone Leave voice, camera button pressed state, TR labels, photo captions (`qa-sweep-25nov.md`).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/736, https://github.com/alperenakturk/screen-with-me/pull/737, https://github.com/alperenakturk/screen-with-me/pull/738, https://github.com/alperenakturk/screen-with-me/pull/739, https://github.com/alperenakturk/screen-with-me/pull/740, https://github.com/alperenakturk/screen-with-me/pull/741, https://github.com/alperenakturk/screen-with-me/pull/742, https://github.com/alperenakturk/screen-with-me/pull/743 (0.9.97.238).
+
+### NX5. Remove the hand-sync window mode (owner, 26 Nov 2026; lane A)
+- What: NX3 answer b: "Watch in a window" is gone; a film-page link without the extension shows one card with 🧩 Get the extension.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/747 (0.9.97.239).
+
+### SRCPICK. A source picker in the search box (owner, 26 Nov 2026; lane A)
+- What: "▶ YouTube ▾" at the search box's left edge picks YouTube, Vimeo, radio or the web; resets on reload.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/750 (0.9.97.239).
+
+### CI10. Three CI flakes (CI5 tracker, 26 Nov 2026; lane B ops)
+- What: Video-start slow buffer and two more flakes fixed; four green main runs.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/751, https://github.com/alperenakturk/screen-with-me/pull/752, https://github.com/alperenakturk/screen-with-me/pull/753, https://github.com/alperenakturk/screen-with-me/pull/754, https://github.com/alperenakturk/screen-with-me/pull/755 (main green).
+
+### CAM10. Camera tiles like Meet (owner, 26 Nov 2026; Camera / lane A)
+- What: Three or more people: equal tiles, a short last row centred; two people: the friend fills, you in the corner.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/756 (0.9.97.243).
+
+### ALT1. Two alternative extensions to try: film window, film tab (owner, 26 Nov 2026; lane B)
+- What: Downloadable Alt 1 (window) and Alt 2 (tab) builds on extension.html; the panel probe (PNL0) removed. Superseded by ALT3 (tab model only).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/757 (0.9.97.244).
+
+### ALT2. Our full layer in the film window / tab (owner, 26 Nov 2026; lane B)
+- What: The overlay in the Alt builds, "🏠 Show room", one voice owned by the room tab, the same `cid`. Superseded by ALT3.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/758 (0.9.97.245).
+
+### ALT3. The tab model becomes the extension (owner, 27 Nov 2026; lane B)
+- What: Confirm before opening the film tab, first steps on the film page, side panel without games; in-place mode and Alt builds deleted, `EXT_COMPAT` 2, offscreen permission gone; review `research/tab-model-review.md` (cover, SEC7-1/2/4, pause after play, reloaded room tab refinds the film tab).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/759, https://github.com/alperenakturk/screen-with-me/pull/763, https://github.com/alperenakturk/screen-with-me/pull/777, https://github.com/alperenakturk/screen-with-me/pull/787 (0.9.97.247).
+
+### ALT4. Faces on top while the film plays in its tab (owner, 27 Nov 2026; lane B)
+- What: Document Picture-in-Picture cameras opened from the room tab, "📷 Put faces on top" in the film tab's top bar, the room tab's note, ask once per room (`altNoAsk:<room>`); Test Lab `ext.facesPip`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/801 (0.9.97.251).
+
+### GL1. Game layouts; the rail held while a game owns the frame (owner, 27 Nov 2026; Game Studio)
+- What: Duel, Sea Battle, Backgammon, Draw & Guess and Quiz phone layouts; Snack Bar TR overflow.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/760, https://github.com/alperenakturk/screen-with-me/pull/765, https://github.com/alperenakturk/screen-with-me/pull/772, https://github.com/alperenakturk/screen-with-me/pull/778, https://github.com/alperenakturk/screen-with-me/pull/792, https://github.com/alperenakturk/screen-with-me/pull/797 (0.9.97.249 (+ #797 Snack Bar, auto-merge)).
+
+### QA26. Night QA sweep, 13 fixes (Planner, 27 Nov 2026; lane A)
+- What: Destructive confirms red, connection-lost wording, privacy retention lines (SEC6-2 / SEC6-4), recap on small phones and more; doc `qa-sweep-27nov.md`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/762, https://github.com/alperenakturk/screen-with-me/pull/764, https://github.com/alperenakturk/screen-with-me/pull/766, https://github.com/alperenakturk/screen-with-me/pull/767, https://github.com/alperenakturk/screen-with-me/pull/769, https://github.com/alperenakturk/screen-with-me/pull/771, https://github.com/alperenakturk/screen-with-me/pull/775, https://github.com/alperenakturk/screen-with-me/pull/776, https://github.com/alperenakturk/screen-with-me/pull/780, https://github.com/alperenakturk/screen-with-me/pull/782, https://github.com/alperenakturk/screen-with-me/pull/789, https://github.com/alperenakturk/screen-with-me/pull/790, https://github.com/alperenakturk/screen-with-me/pull/791, https://github.com/alperenakturk/screen-with-me/pull/796 (0.9.97.249).
+
+### QA27. Host reload hold, "Up next", copy pass (QA26 follow-up, 27 Nov 2026; lane A)
+- What: Seat and host held 10 s on reload (`SEAT_GRACE_MS`, `LEFT_CLOSE_CODE` 4100), the end card's "Up next:", one copy pass + TR placeholder.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/799, https://github.com/alperenakturk/screen-with-me/pull/800, https://github.com/alperenakturk/screen-with-me/pull/802 (0.9.97.251).
+
+### THEME9. Every theme AA, scenes blurred in the room (owner, 27 Nov 2026; Design / lane A)
+- What: Hover and contrast fixed in all themes, rail ink per theme, Matinee Join-in, scene blur in the room; `themes-gaps.md`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/768, https://github.com/alperenakturk/screen-with-me/pull/770, https://github.com/alperenakturk/screen-with-me/pull/773, https://github.com/alperenakturk/screen-with-me/pull/779, https://github.com/alperenakturk/screen-with-me/pull/786, https://github.com/alperenakturk/screen-with-me/pull/788 (0.9.97.249).
+
+### LOAD1. Load test and cheaper quiet rooms (Planner, 27 Nov 2026; lane B ops)
+- What: `research/load-test.md` + `costs.md`; clock ping 5 min, fewer writes, quiet tables sleep, a join burst gets `join_busy` + retry (`join-burst.mjs`).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/774, https://github.com/alperenakturk/screen-with-me/pull/781, https://github.com/alperenakturk/screen-with-me/pull/783, https://github.com/alperenakturk/screen-with-me/pull/785, https://github.com/alperenakturk/screen-with-me/pull/793, https://github.com/alperenakturk/screen-with-me/pull/794 (0.9.97.249).
+
+### CI11. Voice rejoin left a camera dark (CI flake, 27 Nov 2026; Camera / lane B ops)
+- What: A real bug: the pair-signal limit (L2) refilled 2/s and starved a quick rejoin; now 6/s, burst 40. Next Security pass checks it.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/795 (0.9.97.248).
+
+### SEC7. Security review 7 (Planner, 27 Nov 2026; Security)
+- What: No high or medium findings; SEC7-1/2/4 fixed in ALT3, SEC7-3 moot; `security-review-7.md`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/761, https://github.com/alperenakturk/screen-with-me/pull/784 (docs).
