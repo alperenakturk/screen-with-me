@@ -1110,6 +1110,7 @@ export const tr: Record<I18nKey, string> = {
   'dock.exit': 'Tam ekrandan çık · Esc',
   'dock.realFull': 'Tam ekran (adres çubuğu olmadan)',
   'dock.more': 'Diğer: hız, eşitle, sıradaki, panel',
+  'rail.game': 'Çerçevede oyun var: kontroller açık kalır',
   'rail.hide': 'Kontrolleri gizle: fare sağ kenara gelince açılır',
   'rail.keep': 'Kontrolleri hep açık tut',
   'rail.needVideo': 'Önce bir video ekle',

@@ -3715,7 +3715,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   theater's class changes and `fullscreenchange`). Touch screens without a mouse have no edge and no button. Test Lab
   `rail.pin` (saved choice, fixed now, edge mode, resting). Harnesses `yt-room` (fresh = fixed, the button on the rail,
   nothing in ⋯, pinned yet resting in YouTube fullscreen), `rail-speed`; `one-rail`, `embed` start with `opt:railAuto`
-  = '1' for their edge checks. "Hide the controls" (`opt:railOff`, `#rail-show`) is gone and no longer read. Since 0.9.93.9 (card 2,
+  = '1' for their edge checks. **Card GL1 (owner, 27 Nov 2026):** a game in my frame (`frameOwner.current() === 'game'`:
+  a table in the video's place, big mode, its fullscreen, a phone's Games tab) holds the rail out whatever the saved
+  choice (`gameInFrame` in `pinWanted`, re-checked on `frameOwner.onChange`): waiting for the edge, the rail came and went
+  while a player typed on Five Frames' letter keys (inside the edge's 72 px, and each open or close moved the game under
+  the mouse). Meanwhile `#rail-pin` is disabled with the label `rail.game`; the choice applies again when the video comes
+  back. `rail.pin` also writes `game`; harness `frame-owner` (1b: edge mode, mouse at the table's bottom-right corner and
+  away, the rail neither comes nor goes; back to the edge with the video). "Hide the controls" (`opt:railOff`, `#rail-show`) is gone and no longer read. Since 0.9.93.9 (card 2,
   "one rail everywhere") every docked theater is `side-rail`: video files and the sync test use the same column, the
   empty room gets it too (`rail-bare`, always out, 📌 / ⛶ dimmed) and the film page has no toolbar either: its rail is
   a column beside the film, the hole being `#player` left of it (`reportLayout`). **Card 2b (0.9.93.17, owner's B):** the

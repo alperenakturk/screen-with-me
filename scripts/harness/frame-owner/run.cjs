@@ -147,6 +147,41 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   const samState = await sam.page.evaluate(() => ({ t: document.querySelector('#player video')?.currentTime ?? -1, paused: document.querySelector('#player video')?.paused }));
   check(samState.paused === false && (await frame(sam.page)).owner === 'video', 'Sam: the video keeps playing (the room is not paused)', samState);
 
+  // 1b. Card GL1: Alex's rail waits for the edge (its hide button); a table in the frame holds it out anyway. The mouse
+  // at the frame's bottom-right corner (where Five Frames' letter keys are) and then away: it neither comes nor goes.
+  const railPin = async (page) => JSON.parse((await lab(page, 'rail.pin')).replace(/^\S+\s/, ''));
+  await alex.page.evaluate(() => {
+    localStorage.setItem('opt:railAuto', '1');
+    dispatchEvent(new Event('swm-railpin'));
+  });
+  const railBox = () =>
+    alex.page.evaluate(() => {
+      const box = (e) => {
+        const r = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        return { l: r.left, r: r.right, t: r.top, b: r.bottom, shown: s.visibility !== 'hidden' && Number(s.opacity) > 0.5 };
+      };
+      return { dock: box(document.getElementById('fs-dock')), stage: box(document.getElementById('game-stage')), resting: document.getElementById('theater').classList.contains('dock-idle') };
+    });
+  const g0 = await railPin(alex.page);
+  const s0 = await railBox();
+  await alex.page.mouse.move(s0.stage.r - 30, s0.stage.b - 40, { steps: 6 });
+  // wait-ok: the edge would open the rail within HIDE_MS / OPEN_MS (≤ 450 ms); the check is that nothing moved.
+  await wait(600);
+  const s1 = await railBox();
+  await alex.page.mouse.move(s0.stage.l + 200, s0.stage.t + 200, { steps: 6 });
+  // wait-ok: an edge rail rests IDLE_MS after the mouse leaves; held out, it stays.
+  await wait(3200);
+  const s2 = await railBox();
+  const still = (a, b) => Math.abs(a.l - b.l) < 1 && Math.abs(a.r - b.r) < 1;
+  check(
+    g0.game && g0.fixed && [s0, s1, s2].every((s) => s.dock.shown && !s.resting && s.stage.r <= s.dock.l + 1) && still(s0.dock, s1.dock) && still(s0.dock, s2.dock) && still(s0.stage, s2.stage),
+    'GL1: a table in the frame holds the rail out (no coming and going at the edge), beside the table',
+    { g0, s0, s1, s2 },
+  );
+  const pinTitle = await alex.page.evaluate(() => ({ disabled: document.getElementById('rail-pin').disabled, title: document.getElementById('rail-pin').title }));
+  check(pinTitle.disabled && /game/.test(pinTitle.title), 'GL1: the rail\'s hide button says a game keeps it open', pinTitle);
+
   // 2. Alex's table to the 🪟 frame: "Join in?" shows; Join loads and syncs the room's video.
   await toFrame(alex.page);
   await until(async () => (await frame(alex.page)).owner === 'none', 5000);
@@ -191,6 +226,13 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
     samples: await (async () => { const out = []; for (let i = 0; i < 3; i++) { out.push(await times()); await wait(1000); } return out; })(),
   });
   check((await frame(alex.page)).owner === 'video', 'Alex: the frame is the video again (the table stays in its 🪟 frame)');
+  // GL1: with the video back the rail waits for the edge again (the saved choice); then back to the default.
+  const g3 = await railPin(alex.page);
+  check(!g3.game && !g3.fixed && g3.edgeMode, 'GL1: the video back in the frame → the rail waits for the edge again', g3);
+  await alex.page.evaluate(() => {
+    localStorage.removeItem('opt:railAuto');
+    dispatchEvent(new Event('swm-railpin'));
+  });
 
   // 3. Mixed: Sam's table in the place, Alex's in the 🪟 frame.
   await lab(sam.page, 'games.open.classics');

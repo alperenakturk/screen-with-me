@@ -111,7 +111,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'rail.pin': {
     title: { en: 'Rail: fixed or waiting for the edge', tr: 'Ray: sabit mi, kenarı mı bekliyor' },
-    help: { en: 'Writes the saved choice of the rail\'s hide button, whether the rail is fixed now (fullscreen YouTube always waits for the edge) and whether it rests into the log.', tr: 'Rayın gizle düğmesinde kayıtlı seçimi, rayın şu an sabit olup olmadığını (tam ekran YouTube hep kenarı bekler) ve dinlenip dinlenmediğini kayda yazar.' },
+    help: { en: 'Writes the saved choice of the rail\'s hide button, whether the rail is fixed now (fullscreen YouTube always waits for the edge; a game in the frame always holds it out), whether it rests and whether a game holds the frame into the log.', tr: 'Rayın gizle düğmesinde kayıtlı seçimi, rayın şu an sabit olup olmadığını (tam ekran YouTube hep kenarı bekler; çerçevedeki oyun onu hep açık tutar), dinlenip dinlenmediğini ve çerçevede oyun olup olmadığını kayda yazar.' },
   },
   'keys.map': {
     title: { en: 'Keys: who gets each key now', tr: 'Tuşlar: şu an hangi tuş kime gider' },

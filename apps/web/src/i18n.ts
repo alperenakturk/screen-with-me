@@ -1112,6 +1112,7 @@ const en = {
   'dock.exit': 'Exit fullscreen · Esc',
   'dock.realFull': 'Fullscreen (no address bar)',
   'dock.more': 'More: speed, sync, next, panel',
+  'rail.game': 'A game is in the frame: the controls stay open',
   'rail.hide': 'Hide the controls: they open when the mouse reaches the right edge',
   'rail.keep': 'Keep the controls open',
   'rail.needVideo': 'Add a video first',
