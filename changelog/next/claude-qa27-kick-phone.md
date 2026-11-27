@@ -1,0 +1,1 @@
+- On a phone, the "Remove from the room?" question now says where to lift the ban there (tap the faces → People → Removed).
