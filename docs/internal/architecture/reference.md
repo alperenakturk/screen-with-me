@@ -2136,7 +2136,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **DG2 layout (21 Nov 2026):** Draw's own styles are `games/draw.css` (its chunk), scoped to `.dg-page` (Draw's page
   only; Quiz shares the `draw-*` classes and keeps room.css / lobby.css). A computer (the video's place and the free
   window): `.draw-left` is a grid `tools | top, bar, canvas`; the canvas sits in `.draw-canvas-cell`, a size container
-  (`dgcanvas`), as the biggest 4 : 3 that fits (`min(100cqw, 100cqh * 4 / 3)`); the drawer's tools are a 104 px column
+  (`dgcanvas`), as the biggest 4 : 3 that fits (`min(100cqw, 100cqh * 4 / 3)`), at the cell's top (GL1: right under the word and time bar, level with the tools; the height left over goes below); the drawer's tools are a 104 px column
   beside it (icons only, 4 × 5 colours of 24 px); a running game carries `data-fill` (GFIT1: laid out at the video's
   place itself) and the side column is `var(--game-side)` (players compact, two columns from five players without
   avatars / badges; the chat takes the rest at 15 px). The lobby and podium drop `data-fill` (a filled card stood small)

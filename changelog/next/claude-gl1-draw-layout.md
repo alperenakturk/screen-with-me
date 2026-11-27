@@ -1,0 +1,1 @@
+- Draw & Guess on a computer: the canvas sits right under the word and the timer, level with the drawing tools, instead of floating with a gap above it.
