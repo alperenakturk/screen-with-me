@@ -52,7 +52,8 @@ shots (the site was rebuilt while the shots ran).
 | Q27-22 | polish | door card · laptop | The host's "Sam wants to join · Let in · Refuse" card sits over the toolbar's right end ("Şimdi aç" cut) and the top of the Together card until answered | Transient card; position pick |
 | Q27-23 | polish | search box · 1024 px, TR | The placeholder "YouTube'da ara ya da bir link yapıştır" is cut mid-word ("…bir link ya") | Shorter TR placeholder at narrow widths (copy) |
 | Q27-26 | ci | contrast job | `laptop · neon · table: no command games.open.classics` on #771 (recap CSS only); re-run | Not ours; possible Test Lab readiness race in `contrast/run.cjs` |
-| Q27-24 | ci | e2e `voice-rejoin` | "Sam rejoins, a flash join first: both cameras move again" failed twice tonight on unrelated PRs (#762, #766), passed on re-run (CI7 flake in `ci-flakes.md`) | Not ours; noted for the CI owner |
+| Q27-27 | ci / games | games-more · `laptop/tr/snackBusy` | "every text whole (no …)" failed on #790 (Shorts CSS only): Snack Bar's `.sb` box 294 × 406 in 294 × 401 in Turkish ("7,41 Mr+603 Mn/sn") — 5 px too tall, maybe a recent games change or a flake | Games are off limits tonight (GL1); reported to the Planner, job re-run |
+| Q27-24 | ci | e2e `voice-rejoin` | "Sam rejoins, a flash join first: both cameras move again" failed three times tonight on unrelated PRs (#762, #766, #790), passed on re-run (CI7 flake in `ci-flakes.md`) | Not ours; noted for the CI owner |
 | Q27-21 | harness | `shots.cjs` | `settings-view` / `settings-rules` on a phone show the top of the Me sheet, not the section (QA-S6 / S27); `camera-*` screens show nothing on phones | Harness follow-up |
 
 ## Checked and fine
