@@ -261,7 +261,8 @@ const STILL = `*, *::before, *::after { animation-play-state: paused !important;
             await tablePage.fill('#name', 'Robin');
             await tablePage.click('#name-form button.primary');
             await tablePage.waitForSelector('.room', { timeout: 15000 });
-            await tablePage.waitForFunction(() => !!window.__swmLab && !document.querySelector('.swm-intro'), null, { timeout: 20000 });
+            // The games' lab commands register when the games code loads, after the lab itself: wait for this one.
+            await tablePage.waitForFunction(() => !document.querySelector('.swm-intro') && (window.__swmLab?.list() ?? []).some((c) => c.id === 'games.open.classics'), null, { timeout: 30000 });
             await tablePage.evaluate(() => window.__swmLab.run('games.open.classics'));
             await tablePage.evaluate(() => document.querySelector('.debug-fab[aria-expanded="true"]')?.click());
             await tablePage.waitForSelector('html[data-frame="game"]', { timeout: 10000 }).catch(() => {});
