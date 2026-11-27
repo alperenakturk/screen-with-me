@@ -1,1 +1,2 @@
 - Sea Battle in the video's place: the sea you aim at fills the height on the left, and the score, your own fleet and the status line sit together beside it, centred, instead of leaving an empty band under both seas.
+- Backgammon in the video's place: the "checkers home · pips" line under each player wraps instead of being cut off.

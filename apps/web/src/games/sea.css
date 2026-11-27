@@ -398,4 +398,6 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
   #game-stage .sea[data-phase='play']:not(.watching, .following) .sea-seas { display: contents; }
   #game-stage .sea[data-phase='play']:not(.watching, .following) .sea-theirs { grid-area: seas; justify-content: center; }
   #game-stage .sea[data-phase='play']:not(.watching, .following) .sea-mine { grid-area: mine; }
+  /* Nobody watching: no "👁 0" pill on a line of its own over my sea (it opens the watchers' list, empty then). */
+  #game-stage .sea[data-phase='play']:not(.watching, .following) .sea-watch-open[data-n='0'] { display: none; }
 }
