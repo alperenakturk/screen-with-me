@@ -1,0 +1,1 @@
+- Quiz on a phone: the question and answers fill the screen, centred, and the players' strip under them is only as tall as its names.
