@@ -33,6 +33,7 @@ shots (the site was rebuilt while the shots ran).
 | Q27-9 | polish | Queue · running feed row | The "✕" that ends a feed had no visible border on the tinted row (a bare glyph beside Pause / Steer) | #780 |
 | Q27-13 | ux | kick dialog · phone | "…(People tab → Removed)": a phone has no People tab; on a phone it now says "(tap the faces → People → Removed)" (QA-S9) | #789 |
 | Q27-25 | ux | Shorts view rail · computer | 🎙 Voice and 📷 Camera looked "on" (lighter grey) while not in voice (QA-S16) | #790 |
+| Q27-12 | ux | kick dialog · all themes | "Remove" (bans the person) wore the accent colour, so it looked safe (also found by THEME9); now `--danger`, ≥ 4.5 : 1 in all ten themes | #791 |
 | SEC6-4 / SEC6-2 | docs | privacy.html, reference.md | (Planner, from security review 6) the retention table now lists Vimeo 24 h and radio 1 h caches (EN + TR, dated Changes line); reference.md notes `connect-src https:` on `/r/*` is not an exfiltration barrier | #782 |
 | Q27-8 | bug | Turkish texts | Recap heading "Özetle" (imperative) → "Kısaca"; "3.5 / 5" → "3,5 / 5" (and the star buttons' names, the camera status seconds); "Adın, resmin ve teman" → "avatarın" (QA-T3, T9, T12 of 25 Nov) | #776 |
 
@@ -42,7 +43,6 @@ shots (the site was rebuilt while the shots ran).
 |---|---|---|---|---|
 | Q27-10 | ux | room activity · everyone | A host's reload writes four lines: "Alex left", "Riley is now the host", "Alex joined", "Alex is now the host" (a guest's reload: left + joined). On a phone activity shows by default, so a flaky connection fills the chat. A reload gets a new member id (`newId` per connection), so the client cannot pair the two safely. | Needs a rule (server: a short grace that keeps a reloading person's seat and host; or the client holds "left" a few seconds): a card |
 | Q27-11 | ux | end card · all sizes | "Video ended" then a title then "Play next": unclear whether the title ended or plays next; TR "▶ Sıradakini / başlat" wraps on a phone | Copy: Planner's pick ("Up next: …") |
-| Q27-12 | ux | kick dialog · all | "Remove" (bans the person) is the normal purple main button, not a danger style | Design choice |
 | Q27-15 | polish | home · laptop | "Games in the room: XOX, Draw & Guess, quiz": EN readers know "Tic-tac-toe"; "quiz" lower-case | Copy |
 | Q27-16 | polish | search chips, sources | "Shorts feed" is 📱 in the results chips but ♾ in the sources grid and the Queue; dropdown "Web" vs tile "Search the web" | Copy / icon pick |
 | Q27-17 | polish | Queue | Phone heading "UP NEXT", computer tab "Queue" (glossary: queue) | Copy |
