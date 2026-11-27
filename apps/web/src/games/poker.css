@@ -1303,3 +1303,5 @@
    ≈ 150 px empty under them. The middle (the flask and the shared cards) now takes the height that is left, its
    contents in its middle, so my seat and buttons sit at the bottom, under the thumb. */
 #game-stage.in-tab .pk-middle { flex: 1 0 auto; align-content: center; }
+/* A tall phone: the shared cards grow with the tab's height (40 px wide at least, 60 at most). */
+#game-stage.in-tab .pk-board { grid-template-columns: repeat(5, minmax(0, clamp(40px, 10cqh, 60px))); }

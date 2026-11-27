@@ -1826,7 +1826,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the Snack Bar's head wrapping to two lines in a wider font; `.sb-head` is `flex: none`, so nothing lies over its ?). **LH3:** the same compact table also takes a very short, wide
   video place (an upright tablet, ≈ 714 × 349; container query `or` branch), with tighter opponent rows and the pot's
   feed down to its newest line there; in a phone's Games tab the five shared cards use the pot box's width (≤ 40 px) and
-  the feed shows its newest line; GL1: the middle (`.pk-middle`) takes the height left there, so my seat and buttons sit at the bottom. games-sweep size `tabup` (820 × 1180), CI: game-proportions `upright`, games-sweep
+  the feed shows its newest line; GL1: the middle (`.pk-middle`) takes the height left there, so my seat and buttons sit at the bottom, and the shared cards grow with its height (40–60 px). games-sweep size `tabup` (820 × 1180), CI: game-proportions `upright`, games-sweep
   `tabup` Last Heart row. **XO1:** a Classics table still waiting for an opponent in a not-wide video place (a sideways
   tablet) puts its note and "Just watch" on one row (`classics.css`, as the phone's Games tab), so the board keeps the
   height (tic-tac-toe was 256 px); CI's tabland games-sweep row includes xox. **BG1:** in a very short, wide video place
@@ -2371,7 +2371,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   runs, `.draw-main` is a column, the card (`.quiz-main`) keeps its full height and the players (`.draw-side`) take
   what is left, at least one row; the list (`#quiz-players.quiz-players`) is compact chips two to a row (four players in
   two short rows) and scrolls only at a full table (a list that grows); a closest-guess reveal whose table lists
-  the players' guesses hides it. GL1 (27 Nov 2026): with a few players the card takes the height left (`.quiz-main` `flex: 1 0 auto`, `.quiz-body` centres the question and answers) and the players' panel is as tall as its chips (`flex: 0 1 auto`), shrinking and scrolling at a full table. In a tab under 540 px: question
+  the players' guesses hides it. GL1 (27 Nov 2026): with a few players the card takes the height left (`.quiz-main` `flex: 1 0 auto`, `.quiz-body` centres the question and answers) and the players' panel is as tall as its chips (`flex: 0 1 auto`), shrinking and scrolling at a full table; the answers grow with the tab's height (44–72 px). In a tab under 540 px: question
   16 px, answers 15 px (28 px letters), 4 px gaps, so the reveal's line under the answers still leaves a row of players.
   The lobby after a game gets a smaller winner's face and 4 px gaps there. These selectors carry `.quiz-page.draw-page` (one class more than
   lobby.css's tab rules, which load after quiz.css). The quiz page also carries `data-phase` and `data-kind` (`4`, `2`,

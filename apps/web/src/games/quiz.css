@@ -140,3 +140,6 @@
 #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-main { flex: 1 0 auto; }
 #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-body { justify-content: safe center; }
 #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .draw-side { flex: 0 1 auto; }
+/* A tall phone (Pixel 7): the answers grow with the tab's height (44 px at least, 72 at most), so the card is not
+   hollow around them. */
+#game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 9cqh, 72px); }
