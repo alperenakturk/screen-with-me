@@ -1468,7 +1468,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   pages; the Shorts feed button's "on" label uses `--text` (the accent tint was 4.28 : 1); in the Shorts view `#player`
   (the scrolling wheel catcher) gets `tabindex="0"`, `role="region"` and the name "Shorts view" (axe
   `scrollable-region-focusable`), removed outside it; the recap show's `.rc-btn` controls are 44 px on touch
-  (`is-touch` without `has-mouse`; `recap/run.cjs` checks it). Harness `scripts/harness/a11y/run.cjs` (axe
+  (`is-touch` without `has-mouse`; `recap/run.cjs` checks it); on a stage ≤ 400 px wide (a 360 px phone) the "2 / 2"
+  count hides and "▶ Back to the video" shrinks with an ellipsis so the row fits (QA26, `recap/run.cjs` checks it). Harness `scripts/harness/a11y/run.cjs` (axe
   WCAG 2.1 A + AA, every visible button ≥ 24 × 24 px on each page it opens (QA4: the top bar's TR / EN were 23 px;
   `.lang button` has `min-height: 24px`), + a keyboard tour) runs in CI; locally `npm i --no-save axe-core@4.10.2` once.
 - **Tablets (card T, 0.9.96.10, owner's pick B, `docs/internal/design/tablet.md`):** `device.ts` `isTabletUpright()`
