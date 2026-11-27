@@ -84,17 +84,23 @@ export interface AltVoice {
   /** Push-to-talk is on (the mic button is held to talk). */
   ptt: boolean;
   talking: boolean;
+  /** Card ALT4: how many friends' cameras I see (0 = no "Faces on top" in the film tab); optional, older senders. */
+  faces?: number;
+  /** Card ALT4: the floating camera window (picture-in-picture) is open. */
+  facesOpen?: boolean;
 }
 
-export type AltVoiceCommand = 'join' | 'leave' | 'mic' | 'deaf' | 'talk-on' | 'talk-off';
-export const ALT_VOICE_COMMANDS: readonly AltVoiceCommand[] = ['join', 'leave', 'mic', 'deaf', 'talk-on', 'talk-off'];
+/** `faces` (card ALT4): open the floating camera window; the room tab comes up to take the click it needs. */
+export type AltVoiceCommand = 'join' | 'leave' | 'mic' | 'deaf' | 'talk-on' | 'talk-off' | 'faces';
+export const ALT_VOICE_COMMANDS: readonly AltVoiceCommand[] = ['join', 'leave', 'mic', 'deaf', 'talk-on', 'talk-off', 'faces'];
 
 /** A clean copy of an `AltVoice` from another context, or null. */
 export function cleanAltVoice(x: unknown): AltVoice | null {
   if (!x || typeof x !== 'object') return null;
   const v = x as Record<string, unknown>;
   const b = (key: string) => v[key] === true;
-  return { available: b('available'), active: b('active'), mic: b('mic'), deaf: b('deaf'), ptt: b('ptt'), talking: b('talking') };
+  const faces = typeof v.faces === 'number' && Number.isFinite(v.faces) ? Math.min(99, Math.max(0, Math.floor(v.faces))) : 0;
+  return { available: b('available'), active: b('active'), mic: b('mic'), deaf: b('deaf'), ptt: b('ptt'), talking: b('talking'), faces, facesOpen: b('facesOpen') };
 }
 
 /** Card ALT1: which extension is installed (`data-swm-kind`; absent = an older one = the overlay). */

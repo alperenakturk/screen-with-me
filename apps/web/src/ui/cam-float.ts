@@ -187,17 +187,30 @@ export function createCamWindow(opts: {
   // CAM5 bug c: the all-cameras picture-in-picture window, a lazy chunk (`cam-pip.ts`) loaded on first use.
   let pipNow: CamPip | null = null;
   const pipSupported = 'documentPictureInPicture' in window;
+  /** Card ALT4: told when the window opens or closes, or the friends' cameras change (room note, film tab button). */
+  let pipListener: () => void = () => {};
   const pip = {
     supported: pipSupported,
     async open(): Promise<boolean> {
+      // The lazy chunk must not cost the click its user activation: it is preloaded (`warm`) while cameras are on.
       const mod = pipNow ? null : await loadChunk(() => import('./cam-pip.ts'));
-      if (mod) pipNow ??= mod.camPip(() => tilesNow());
+      if (mod) pipNow ??= mod.camPip(() => tilesNow(), () => pipListener());
       return (await pipNow?.open()) ?? false;
+    },
+    /** Load the chunk ahead, so a click opens the window at once. */
+    warm(): void {
+      if (pipSupported) void loadChunk(() => import('./cam-pip.ts')).then((mod) => (pipNow ??= mod?.camPip(() => tilesNow(), () => pipListener()) ?? null));
     },
     refresh: () => pipNow?.refresh(),
     isOpen: () => pipNow?.isOpen() ?? false,
     count: () => pipNow?.count() ?? 0,
+    layout: () => pipNow?.layout() ?? 'none',
     close: () => pipNow?.close(),
+    /** Card ALT4: the friends' cameras I see now (my own tile not counted). */
+    friends: () => tilesNow().filter((tile) => !tile.classList.contains('mine')).length,
+    onChange(listener: () => void): void {
+      pipListener = listener;
+    },
   };
   /** Chrome 120+ opens it by itself when I switch tabs during a call (automatic picture-in-picture for video calls). */
   let pipAuto = false;
@@ -976,6 +989,10 @@ export function createCamWindow(opts: {
       box.hidden = count === 0 && hiddenCount === 0;
       // Chrome opens the all-cameras window by itself when I switch tabs during a call (bug c).
       autoPip(count > 0);
+      // Card ALT4: the floating window closes when no friend's camera is left (voice or cameras ended).
+      if (pip.friends() > 0) pip.warm();
+      else if (pip.isOpen()) pip.close();
+      pipListener();
       if (box.hidden && inFrame) {
         // No camera left: the frame goes back to the video.
         setFrame(false);

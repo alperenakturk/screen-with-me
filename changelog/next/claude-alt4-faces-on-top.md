@@ -1,0 +1,3 @@
+- While the film plays in its own tab, your friends' cameras can float on top of every tab in a small window ("📷 Put faces on top"). It opens when you go to the film, or with the button in the room or on the film page, and closes by itself when the cameras go off.
+- The room's tab now says where the cameras are while the film plays in its own tab ("📷 Cameras are on, in the floating window").
+- "The film opens in a new tab. OK?" is asked only for the first film in each room; later films open at once.

@@ -1,12 +1,12 @@
 import { debugHooks } from '../debug-lab.ts';
-import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import { confirmDialog } from './confirm.ts';
 
 /**
- * Card ALT3 (the tab model): before "Go to the film" opens the film's own tab, the room asks
- * (never a redirect without asking). "Don't ask again in this room" is kept as `altNoAsk:<room>`.
+ * Card ALT3 (the tab model): before "Go to the film" opens the film's own tab, the room asks (never a redirect without
+ * asking). Card ALT4 (owner, 27 Nov 2026): only for the first film in each room in this browser: a "yes" is kept as
+ * `altNoAsk:<room>` (the key ALT3's "Don't ask again" box used) and later films open at once.
  */
 let asked = 0;
 let answer: 'open' | 'cancel' | null = null;
@@ -15,11 +15,9 @@ export async function askAltOpen(roomId: string): Promise<boolean> {
   if (load(`altNoAsk:${roomId}`) === '1') return true;
   asked++;
   answer = null;
-  const box = el('input', { type: 'checkbox', id: 'alt-noask' }) as HTMLInputElement;
-  const extra = el('label', { class: 'alt-noask', for: 'alt-noask' }, box, ' ', t('altAskNoMore'));
-  const yes = await confirmDialog({ icon: '🎬', title: t('altAskTitleTab'), text: t('altAskText'), yes: t('altAskOpen'), extra });
+  const yes = await confirmDialog({ icon: '🎬', title: t('altAskTitleTab'), text: t('altAskText'), yes: t('altAskOpen') });
   answer = yes ? 'open' : 'cancel';
-  if (yes && box.checked) save(`altNoAsk:${roomId}`, '1');
+  if (yes) save(`altNoAsk:${roomId}`, '1');
   return yes;
 }
 
@@ -27,8 +25,41 @@ export async function askAltOpen(roomId: string): Promise<boolean> {
 const gamesShown = (): boolean =>
   [...document.querySelectorAll<HTMLElement>('#dock-game, #game-btn, .chat-game-join, #shorts-game')].some((e) => e.getClientRects().length > 0);
 
-/** 🐞 Test Lab: the question (room tab), the film page's first steps guide (1 / 2) and whether a games entry shows. */
-export function registerFirstSteps(roomId: string): void {
+/** Card ALT4: what the room tab's floating camera window hook reads (the room's voice and its "Faces on top"). */
+export interface FacesLab {
+  faces: { supported: boolean; friends(): number; isOpen(): boolean; count(): number; layout(): string };
+  open(): Promise<boolean>;
+  asked(): boolean;
+}
+
+/**
+ * 🐞 Test Lab: the question (room tab), the film page's first steps guide (1 / 2) and whether a games entry shows;
+ * card ALT4's `ext.facesPip` (room tab): the floating camera window (friends' cameras, open or not, its tiles and
+ * layout, the room tab's note). `open` opens it (the Test Lab's own click is the user activation Chrome asks for).
+ */
+export function registerFirstSteps(roomId: string, lab: FacesLab): void {
+  debugHooks.register('ext-faces-pip', () => ({
+    commands: [
+      {
+        id: 'ext.facesPip',
+        tab: 'status',
+        run: async (arg?: string) => {
+          if (arg?.trim() === 'open') await lab.open();
+          const line = document.getElementById('alt-cams');
+          const { faces } = lab;
+          return JSON.stringify({
+            supported: faces.supported,
+            friends: faces.friends(),
+            open: faces.isOpen(),
+            tiles: faces.count(),
+            layout: faces.layout(),
+            asked: lab.asked(),
+            note: line ? { shown: !line.hidden, text: line.querySelector('.alt-cams-text')?.textContent ?? '', button: !line.querySelector<HTMLElement>('#alt-cams-open')?.hidden } : null,
+          });
+        },
+      },
+    ],
+  }));
   debugHooks.register('ext-first-steps', () => ({
     commands: [
       {

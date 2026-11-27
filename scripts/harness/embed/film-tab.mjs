@@ -1,5 +1,5 @@
 // Cards ALT1 / ALT2 / ALT3: the tab model (the one extension since ALT3), in a real Chromium. The room stays in its own
-// tab on the site; "Go to the film" asks first (Cancel opens nothing), then opens the film in a new tab beside it with
+// tab on the site; "Go to the film" asks first, once per room (Cancel opens nothing), then opens the film in a new tab beside it with
 // the room layer over it ("🏠 Show room" instead of "Back to the room", the side panel without games); play, pause
 // and seek follow both ways; the overlay is the same browser id as the room tab; its voice card drives the room tab's
 // ONE voice connection and follows it; the picker works; the film page's first steps go 1 → 2; closing the film's tab
@@ -80,6 +80,79 @@ async function fakeUser(room, name) {
   };
 }
 
+/**
+ * Card ALT4: the floating camera window. Jo (a second browser profile with Chromium's fake camera) turns a camera on;
+ * the room tab says where the cameras are, the film tab offers "📷 Faces on top", which brings the room tab up with its
+ * button ready; its click opens the picture-in-picture window with Jo's camera; Jo's camera off closes it.
+ */
+async function facesCheck(b, room, film, oe) {
+  const pipLab = (arg = '') => b.evaluate(`window.__swmLab.run('ext.facesPip'${arg ? `, ${JSON.stringify(arg)}` : ''}).then((r) => { const t = String(r?.text ?? r); return JSON.parse(t.slice(t.indexOf('{'))); }, (e) => ({ error: String(e) }))`);
+  const none = await pipLab();
+  check(none.note && !none.note.shown && none.friends === 0, 'ALT4: no friend camera → no camera line in the room tab', JSON.stringify(none));
+  check(!(await oe(`!!document.getElementById('shell-faces') && !document.getElementById('shell-faces').hidden`)), 'ALT4: no friend camera → no "Faces on top" in the film tab');
+  // Jo: a separate profile (another person), the site only, the fake camera.
+  const ctx = (await b.browser('Target.createBrowserContext', { disposeOnDetach: true })).result?.browserContextId;
+  const joId = (await b.browser('Target.createTarget', { url: 'about:blank', browserContextId: ctx, background: true })).result?.targetId;
+  const jo = await b.attach(joId);
+  await b.browser('Browser.grantPermissions', { origin: new URL(SITE).origin, permissions: ['audioCapture', 'videoCapture'], browserContextId: ctx });
+  await jo.cdp('Page.enable');
+  await jo.cdp('Page.navigate', { url: `${SITE}/` });
+  await until(() => jo.evaluate(`document.readyState === 'complete'`));
+  await jo.evaluate(`localStorage.setItem('name', 'Jo'); localStorage.setItem('lang', 'en'); localStorage.setItem('tipsSeen', '1'); 1`);
+  await jo.cdp('Page.navigate', { url: `${SITE}/r/${room}` });
+  await until(() => jo.evaluate(`document.documentElement.dataset.swmJoined === '1' || !!document.querySelector('#name-form:not([hidden]) #name')`));
+  await jo.evaluate(`(() => { const f = document.getElementById('name-form'); if (f && f.offsetParent && document.documentElement.dataset.swmJoined !== '1') f.requestSubmit(); return 1; })()`);
+  await until(() => jo.evaluate(`document.documentElement.dataset.swmJoined === '1' && !document.getElementById('voice-join').hidden`));
+  // (The first join shows the IP notice: Jo accepts it.)
+  await jo.evaluate(`(async () => { document.getElementById('voice-join').click(); for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 150)); const d = document.querySelector('.confirm-dialog'); if (d) { d.querySelector('.btn.primary').click(); break; } } return 1; })()`);
+  await until(() => jo.evaluate(`!document.getElementById('voice-on').hidden && !document.getElementById('voice-cam').hidden`));
+  await jo.evaluate(`document.getElementById('voice-cam').click(); 1`);
+  const seen = await until(async () => {
+    const r = await pipLab();
+    return r.friends >= 1 && r.note?.shown ? r : null;
+  }, 20000);
+  check(!!seen && seen.note.button && /cameras are on/i.test(seen.note.text), 'ALT4: Jo turns a camera on → the room tab says the cameras are on, with "Faces on top"', JSON.stringify(seen ?? (await pipLab())));
+  check(!!(await until(() => oe(`!document.getElementById('shell-faces').hidden`))), 'ALT4: the film tab shows "📷 Faces on top"');
+  await b.shot('faces-note');
+  if (process.env.FILM_TAB_SIZE) writeFileSync(`${OUT}-film-faces.png`, Buffer.from((await film.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
+  // The film tab's button: the room tab comes up, its button ready (Chrome opens the window only on a click there).
+  await oe(`document.getElementById('shell-faces').click(); 1`);
+  const asked = await until(async () => ((await pipLab()).asked ? 1 : null), 5000);
+  check(!!asked, 'ALT4: "Faces on top" in the film tab → the room tab is asked (its button ready)');
+  await b.evaluate(`document.getElementById('alt-cams-open').click(); 1`);
+  const open = await until(async () => {
+    const r = await pipLab();
+    return r.open && r.tiles >= 1 ? r : null;
+  }, 8000);
+  check(!!open && open.layout === 'grid', 'ALT4: its click opens the floating window with Jo\'s camera', JSON.stringify(open ?? (await pipLab())));
+  const after = await pipLab();
+  check(/floating window/i.test(after.note?.text ?? '') && !after.note.button, 'ALT4: the room note says the cameras are in the floating window', JSON.stringify(after.note));
+  check(!!(await until(() => oe(`document.getElementById('shell-faces').hidden`))), 'ALT4: the film tab hides "Faces on top" while the window is open');
+  // QA1 first look: the floating window itself. Its target can't be shot headless, so its page is copied (the
+  // videos frozen as pictures) and shown at its own size.
+  if (process.env.FILM_TAB_SIZE) {
+    const copy = await b.evaluate(`(() => { const w = documentPictureInPicture.window; if (!w) return null; const d = w.document.cloneNode(true); const live = [...w.document.querySelectorAll('video')]; d.querySelectorAll('video').forEach((v, i) => { const c = document.createElement('canvas'); const s = [...document.querySelectorAll('.cam-tile video')].find((x) => x.srcObject === live[i].srcObject) ?? live[i]; c.width = s.videoWidth || 320; c.height = s.videoHeight || 240; c.getContext('2d').drawImage(s, 0, 0, c.width, c.height); const img = d.createElement('img'); img.src = c.toDataURL(); img.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block'; v.replaceWith(img); }); return { html: d.documentElement.outerHTML, w: w.innerWidth, h: w.innerHeight }; })()`);
+    if (copy) {
+      const tab = await b.openTab('about:blank');
+      await tab.evaluate(`document.open(); document.write(${JSON.stringify('<!doctype html>' + copy.html)}); document.close(); 1`);
+      const png = await tab.capture();
+      writeFileSync(`${OUT}-pip-page.png`, png);
+      console.log(`  📸 ${OUT}-pip-page.png (the floating window is ${copy.w}×${copy.h}: top-left of this shot)`);
+      await tab.close();
+    }
+  }
+  await b.shot('faces-open');
+  // Jo's camera off: the window closes and the note goes.
+  await jo.evaluate(`document.getElementById('voice-cam').click(); 1`);
+  const closed = await until(async () => {
+    const r = await pipLab();
+    return !r.open && r.friends === 0 && !r.note?.shown ? r : null;
+  }, 15000);
+  check(!!closed, 'ALT4: no friend camera left → the floating window closes and the note goes', JSON.stringify(closed ?? (await pipLab())));
+  await b.browser('Target.closeTarget', { targetId: joId });
+  await b.browser('Target.disposeBrowserContext', { browserContextId: ctx }).catch(() => {});
+}
+
 for (const kind of KINDS) {
   console.log('\n— The film in its own tab —');
   const ext = buildExt();
@@ -118,7 +191,7 @@ for (const kind of KINDS) {
   const filmPages = async () => (await b.browser('Target.getTargets')).result.targetInfos.filter((t) => t.type === 'page' && t.url.startsWith(FILM)).length;
   await b.evaluate(`document.getElementById('external-go').click(); 1`);
   const ask = await until(() => b.evaluate(`document.querySelector('.confirm-dialog h3')?.textContent || ''`), 5000);
-  check(/new tab/i.test(String(ask)) && !!(await b.evaluate(`!!document.querySelector('.confirm-dialog .alt-noask input')`)), `"Go to the film" first asks ("${ask}", with "Don't ask again in this room")`);
+  check(/new tab/i.test(String(ask)) && !(await b.evaluate(`!!document.querySelector('.confirm-dialog .alt-noask')`)), `"Go to the film" first asks ("${ask}"; ALT4: no "Don't ask again" box, it asks once per room)`);
   await b.sleep(1200);
   check((await filmPages()) === 0, 'nothing opens while the question is up');
   await b.shot('ask');
@@ -212,6 +285,7 @@ for (const kind of KINDS) {
   check(!!(await until(rv.inVoice)), 'and joins once more (stays in voice for the close test)');
   const lab = await b.evaluate(`window.__swmLab ? window.__swmLab.run('ext.altLayer').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e) : 'no lab'`);
   check(/"active":true/.test(String(lab)) && /"lastCommand":\{"cmd":"join"/.test(String(lab)), 'Test Lab ext.altLayer: in voice, last command from the film window = join', String(lab).slice(0, 300));
+  await facesCheck(b, room, film, oe);
   const targets = (await b.browser('Target.getTargets')).result.targetInfos;
   check(!targets.some((t) => /offscreen/.test(t.url)), 'no second voice connection (no offscreen voice page)', targets.map((t) => t.url).join(' '));
   writeFileSync(`${OUT}-${kind}-film-overlay.png`, Buffer.from((await film.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
@@ -265,11 +339,11 @@ for (const kind of KINDS) {
   check(!!again, 'closing the film\'s window / tab: the room shows "Open the film again"', String(await b.evaluate(`document.getElementById('external-go')?.textContent`)));
   check(String(await b.evaluate(`document.documentElement.dataset.swmJoined`)) === '1' && !!(await rv.inVoice()), 'closing the film keeps me in the room and in voice');
   await b.evaluate(`document.getElementById('external-go').click(); 1`);
-  // It asks again ("Don't ask again" ticked this time: the next time opens at once).
-  await until(() => b.evaluate(`!!document.querySelector('.confirm-dialog')`), 5000);
-  await b.evaluate(`document.querySelector('.confirm-dialog .alt-noask input').click(); document.querySelector('.confirm-dialog [data-confirm=yes]').click(); 1`);
+  // ALT4: asked once per room: the second film opens at once.
   const reopened = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.startsWith(`${FILM}/film`)));
   check(!!reopened, '"Open the film again" opens it again');
+  const asked = await b.evaluate(`window.__swmLab.run('ext.firstSteps').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e)`);
+  check(/"asked":2/.test(String(asked)) && !(await b.evaluate(`!!document.querySelector('.confirm-dialog')`)), 'ALT4: the second time no question (asked once per room)', String(asked).slice(0, 200));
   // ALT3 first steps on the film page: a page whose player loads only after "play" → step 1 "Start the video", then,
   // once the video is there, step 2 "Is this your film?" with 🎯 Pick video.
   if (reopened) {

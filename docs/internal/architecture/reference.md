@@ -902,8 +902,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `ext.altLayer` (my voice, what was sent to the overlay, the last voice command from it and whether it worked).
   **Card ALT3:** (1) **ask before opening:** in the room tab "Go to the film" / "Open the film again" (and the automatic
   go after I added the film) first shows `confirmDialog` "The film opens in a new tab · Your room stays here,
-  with the chat and voice. OK?" [Cancel] [🎬 Open the film] (focus on Open) with "Don't ask again in this room" (saved
-  as `altNoAsk:<room>` = `1`, then it opens at once); Cancel sends nothing. The overlay's own "Go to the film?" question
+  with the chat and voice. OK?" [Cancel] [🎬 Open the film] (focus on Open). **Card ALT4:** it asks only for the first
+  film in each room in this browser: a "yes" saves `altNoAsk:<room>` = `1` and later films open at once (ALT3's "Don't
+  ask again" box is gone); Cancel sends nothing and asks again next time. The overlay's own "Go to the film?" question
   (`goFilmTitle`, "this tab goes to that site") is skipped with the Alt builds (it would ask twice and say the wrong
   thing). (2) The film page's first steps guide (see "Not the film?" below). (3) **Side panel without games:** the film
   layer is the overlay's room page with `html.alt-shell` (`main.ts`): it shows the room's side panel as the room does
@@ -914,8 +915,30 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   last answer), `noAsk`, `guide` (shown, step) and `games` (a games entry is visible).
   Harness `film-tab.mjs`: the overlay is our room page with `alt=1`, the full layer, "Show room", the same `cid`, voice
   join / mute / deafen / leave mirrored both ways, no offscreen page, the picker, play / pause both ways, closing keeps
-  room + voice; ALT3: the question before opening (Cancel opens nothing; "Don't ask again" on the reopen), the side
+  room + voice; ALT3: the question before opening (Cancel opens nothing; ALT4: no question on the reopen), the side
   panel with chat / queue / people and no games entry, no page scrolling, first steps 1 → 2 on `/late`.
+  **Card ALT4: the floating camera window (faces on top).** While the film plays in its own tab, the friends' cameras
+  can float over every tab in a Document Picture-in-Picture window (`ui/cam-pip.ts`, CAM5's all-cameras window). Only
+  the room tab has the cameras (one voice connection) and Chrome's `documentPictureInPicture.requestWindow` needs a
+  user activation **in that tab** (a click in the film tab does not count), so it opens on a room-tab click: "Go to
+  the film" (or the question's 🎬 Open, before `go`), "🎬 Show the film", or the note's "📷 Put faces on top"
+  (`#alt-cams-open`); Chrome's own automatic picture-in-picture on a tab switch during a call (`enterpictureinpicture`,
+  CAM5) still works too. The `cam-pip.ts` chunk is preloaded (`pip.warm()`) while a friend's camera is on so the click
+  opens it at once. Tiles: one friend fills the window; me + one friend: the friend fills it and my picture sits small
+  in the bottom-right corner (`.pip-tile.corner`, like CAM10 in the frame); 3+: equal `camFill` tiles. It closes by
+  itself when no friend's camera is left (`cam-float.ts` `update`; voice left, cameras off) and with the room page.
+  Room tab note: under "The film is playing in its own tab" a line `#alt-cams` "📷 Cameras are on." + [📷 Put faces on top]
+  while it is closed, "📷 Cameras are on, in the floating window." while it is open, nothing with no friend camera.
+  Film tab: "📷 Put faces on top" (`#shell-faces`, top bar beside 🏠) shows while `AltVoice.faces` > 0 and not
+  `facesOpen` (two optional fields the room tab adds to its `voice-state`); it sends `voice-cmd` `faces` (new in
+  `ALT_VOICE_COMMANDS`); the room tab answers with `room-show` and marks its button (primary, focused, the hint
+  "Press to put your friends' cameras over the film:"); after that click the film tab comes back (`film-show`). An
+  older extension drops `faces` (the button then does nothing; the room tab's own button still works). Test Lab
+  `ext.facesPip` (room tab; `open` opens it): `supported`, `friends`, `open`, `tiles`, `layout` (`corner` / `grid`),
+  `asked`, `note` (shown, text, button). Harness `film-tab.mjs` `facesCheck`: Jo (a second browser context, fake
+  camera) turns a camera on → note + film-tab button; the film tab's button → the room tab is asked; its click opens
+  the window with Jo's camera; note and button follow; Jo's camera off closes it (`FILM_TAB_SIZE` also saves
+  `-film-faces.png` and `-pip-page.png`, a copy of the window's page, for QA1).
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
   same `<video>` changes we don't attach until the duration is known (at most 3 s); once it is long (the film) we
