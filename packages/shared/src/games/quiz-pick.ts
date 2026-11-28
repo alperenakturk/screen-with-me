@@ -137,16 +137,21 @@ function order(choices: QuizQuestion[], guesses: QuizQuestion[], slots: Readonly
   // A short search for an order that breaks no rule, closest to the ramp first (a few thousand steps at most).
   let steps = 0;
   const out: QuizQuestion[] = [];
+  // `soft`: the clash a place may still carry (first none; then two plain `other` ones in a row may meet).
+  let soft = 0;
   const search = (left: QuizQuestion[]): boolean => {
     if (!left.length) return true;
     // Questions alike in level, style and topic are interchangeable here: trying one of them is enough.
     const tried = new Set<string>();
-    for (const q of byRamp(pool(left, out.length), out.length)) {
+    const ranked = byRamp(pool(left, out.length), out.length);
+    // In the soft search, places without a clash still come first.
+    if (soft) ranked.sort((a, b) => (clash(out, a) ? 1 : 0) - (clash(out, b) ? 1 : 0));
+    for (const q of ranked) {
       const like = `${q.level}${style.get(q)}${q.cat}`;
       if (tried.has(like)) continue;
       tried.add(like);
       if (++steps > 4000) return false;
-      if (clash(out, q)) continue;
+      if (clash(out, q) > soft) continue;
       out.push(q);
       if (search(left.filter((x) => x !== q))) return true;
       out.pop();
@@ -154,7 +159,12 @@ function order(choices: QuizQuestion[], guesses: QuizQuestion[], slots: Readonly
     return false;
   };
   if (search(all)) return out;
-  // None found (a topic with too little variety): each place takes the question that clashes least.
+  // None found: allow two plain `other` ones in a row (a fresh search), and only then break a rule.
+  soft = 10;
+  steps = 0;
+  out.length = 0;
+  if (search(all)) return out;
+  // Still none (a topic with too little variety): each place takes the question that clashes least.
   out.length = 0;
   let left = [...all];
   while (left.length) {

@@ -91,7 +91,7 @@ describe('Quiz', () => {
     // QZ6: Mixed still warms up (the first third no harder than the last); QZ10: never three easy or three hard in a row
     // (medium, the bulk, may run).
     for (let run = 0; run < 50; run++) {
-      const mixed = pickQuestions('tr', 15, Math.random, 'history').map((q) => q.level);
+      const mixed = pickQuestions('tr', 15, seeded(500 + run), 'history').map((q) => q.level);
       const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
       expect(avg(mixed.slice(0, 5))).toBeLessThanOrEqual(avg(mixed.slice(10)));
       expect(mixed.some((l, i) => i >= 2 && l !== 2 && l === mixed[i - 1] && l === mixed[i - 2]), mixed.join()).toBe(false);
