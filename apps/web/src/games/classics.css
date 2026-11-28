@@ -551,10 +551,10 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   #game-stage.fill .mt .cl-picker-grid { max-width: none; flex-wrap: nowrap; }
   #game-stage.fill .mt .cl-picker-grid > .cl-card { flex: 1 1 0; }
   /* GL3 (owner, 28 Nov 2026: GL2's option b): on a big screen (1920 and up) one row of six left a band above and below
-     the small cards; two rows of three bigger cards fill the place. The stage lays the game out at about 1000 × 610 there
-     and scales it up (stage.ts `refit`), so the box's own size can't tell 1920 from 1366: the screen's size does. The
-     row's width follows the box's height, so the two rows always fit. 1366 / 1440 keep the one row (it reads better). */
-  @media (min-width: 1700px) and (min-height: 900px) {
+     the small cards; two rows of three bigger cards fill the place. First look: 1366 and a sideways tablet had the same
+     bands, so every box at least 480 px tall gets the two rows. The row's width follows the box's height, so the two
+     rows always fit. */
+  @container game (min-height: 480px) {
     #game-stage.fill:not(.in-tab) .mt .cl-picker-grid {
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
       width: min(100%, (100cqh - 130px) * 1.45);

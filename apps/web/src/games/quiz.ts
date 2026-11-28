@@ -175,7 +175,7 @@ const TEXT = {
     'secondTitle': 'Joker: cevabın yanlışsa bir kez daha dene, yarım puan (oyunda bir kez)',
     'doubleName': 'Çift puan',
     'secondName': 'İkinci şans',
-    'jokersHead': 'Jokerler · her biri oyunda bir kez',
+    'jokersHead': 'Jokerler · oyunda birer kez',
     'fiftyLine': 'İki yanlış cevabı siler',
     'doubleLine': 'Doğruysa iki kat puan, yanlışsa 0',
     'doubleNow': 'Şimdi bas: bu cevap iki kat',

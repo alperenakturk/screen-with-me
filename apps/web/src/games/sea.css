@@ -432,8 +432,9 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
   #game-stage .sea[data-phase='place']:not(.watching, .many) {
     --dock-w: calc(var(--game-side) + 36px);
     grid-template-columns: min(100cqh - 68px, 100cqw - 24px - var(--dock-w) - var(--game-gap, 18px)) var(--dock-w);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
-    grid-template-areas: 'seas score' 'seas bar' 'seas ref' 'seas themes' 'seas .' 'seas actions';
+    /* First look: the panel's blocks stand together in the card's middle (no dead band above Shuffle / Turn). */
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto auto minmax(0, 1fr);
+    grid-template-areas: 'seas .' 'seas score' 'seas bar' 'seas ref' 'seas themes' 'seas actions' 'seas .';
     justify-content: center; row-gap: 14px;
   }
   #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-dock-bg {
@@ -487,7 +488,7 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
 
   /* Shuffle and Turn side by side, Ready the full width under them, at the panel's foot. */
   #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions {
-    grid-area: actions; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px;
+    grid-area: actions; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 16px 16px;
   }
   #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions .btn { min-height: 44px; justify-content: center; }
   #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions .sea-ready-btn { grid-column: 1 / -1; min-height: 48px; font-size: 16px; font-weight: 700; }

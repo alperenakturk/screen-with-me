@@ -1936,8 +1936,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `#quiz-joker-panel` under the players; in fill mode on a computer the side column is two cards (the players' box hugs
   its rows, the jokers sit at its foot) and the top bar's small jokers hide; a phone's tab and a box ≤ 440 px tall keep
   the small ones. Lab `quiz.jokers`; the sweep checks it on computer sizes. **Classics picker:** two rows of three
-  bigger cards on a screen ≥ 1700 × 900 (`@media`: the stage lays the picker out at ≈ 1000 × 610 and scales it, so the
-  box's size can't tell 1920 from 1366); 1366 / 1440 keep the one row.
+  bigger cards when it fills the video's place in a box ≥ 480 px tall (1366 and up, a sideways tablet; first look: one
+  row of six left bands at 1366 too), the row's width following the height (`(100cqh - 130px) * 1.45`).
   **Sea Battle placing panel:** two seats, me seated, placing, in a game box ≥ 5 : 4 and ≥ 440 px tall: the side column
   is one card (`.sea-dock-bg` spans the column's rows behind them): `.sea-scoreboard` (me | – | the other seat: face,
   name or "Free seat", wins), the bar with "Play vs bot" as one 44 px button (the bar's "0 – 0" and an empty 👁 hide),
