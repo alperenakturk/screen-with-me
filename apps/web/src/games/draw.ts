@@ -44,7 +44,7 @@ import draw2Art from './art/tutorial/draw-2-draw.svg?raw';
 import draw3Art from './art/tutorial/draw-3-guess.svg?raw';
 import { tableHowTo } from './how-to-play.ts';
 import { resultCard, resultStub, showPointsResult } from './result.ts';
-import { langChoices, lobbyPlayers, lobbySplit, podium, settingsPanel } from './ui.ts';
+import { capRows, langChoices, lobbyPlayers, lobbySplit, podium, settingsPanel } from './ui.ts';
 import { DRAW_CATEGORIES } from '@swm/shared/games/draw-themes';
 import { drawGuessPoints, drawerCredit, drawerPoints } from '@swm/shared/games/scoring';
 import type { DrawTopic } from '@swm/shared/games/draw';
@@ -479,20 +479,22 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
     if (!state) return;
     const s = state;
     const drawerName = nameOf(s.drawer);
-    // Oyuncular: puana göre.
+    // The players by score. GL3: at most a few rows (the side column also holds the guesses and the box), then "…" and
+    // my own row with my place (ui.ts `capRows`): 4 in a phone's tab, 6 in a short box, 8 (a full table) otherwise.
+    const inTab = !!app.closest('#game-stage.in-tab');
+    const listMax = inTab ? 4 : app.clientHeight < 600 ? 6 : 8;
     players.replaceChildren(
-      ...[...s.players]
-        .sort((a, b) => b.score - a.score)
-        .map((p) =>
+      ...capRows([...s.players].sort((a, b) => b.score - a.score), (p) => p.id === me, listMax, (p, place, cut) =>
           el(
             'li',
-            { class: `draw-player${p.online ? '' : ' away'}${p.id === s.drawer ? ' drawer' : ''}${p.guessed ? ' guessed' : ''}` },
+            { class: `draw-player${p.online ? '' : ' away'}${p.id === s.drawer ? ' drawer' : ''}${p.guessed ? ' guessed' : ''}${p.id === me ? ' me' : ''}` },
+            cut ? el('b', { class: 'game-cap-place' }, `${place}.`) : null,
             avatarNode(p.avatar, 'draw-avatar'),
             el('span', { class: 'draw-pname' }, p.id === me ? `${p.name} (${t('games.you')})` : p.name),
             el('span', { class: 'draw-badge', 'aria-hidden': 'true' }, p.id === s.drawer && s.phase !== 'lobby' ? '✏️' : p.guessed ? '✅' : ''),
             el('b', { class: 'draw-score' }, String(p.score)),
           ),
-        ),
+      ),
     );
     // DG4: in a game, the turn and under it the theme (and the target score, when the game ends at one).
     const head = $('#draw-round');

@@ -8,6 +8,7 @@ import type { Avatar } from '@swm/shared/protocol';
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 import { podium } from './ui.ts';
+import { t } from '../i18n.ts';
 import { setStubPose, stubArt } from './stub.ts';
 
 export type Outcome = 'win' | 'lose' | 'draw' | 'over';
@@ -169,8 +170,20 @@ export function showPointsResult(
     outcome,
     title: outcome === 'win' ? rt('youWon') : outcome === 'draw' ? rt('tie') : winner ? rt('wonBy', winner) : rt('over'),
     line: outcome === 'lose' ? (close || !lines.loseBig ? lines.lose : lines.loseBig) : lines[outcome === 'win' ? 'win' : outcome === 'draw' ? 'draw' : 'over'],
-    extra: podium(players),
+    extra: withMyPlace(podium(players), players, me),
     actions: [again],
     see: rt('seeScores'),
   });
+}
+
+/**
+ * GL3 (the capped list on the result card): the podium shows the top three; when I placed lower, "…" and my own row
+ * with my place follow under it ("…  7. Robin (you) · 120"), so I always see where I ended.
+ */
+function withMyPlace(podiumEl: HTMLElement, players: readonly { id: string; name: string; score: number; label?: string }[], me: string | null): HTMLElement {
+  const mine = players.find((p) => p.id === me);
+  if (!mine) return podiumEl;
+  const place = 1 + players.filter((p) => p.score > mine.score).length;
+  if (place <= 3) return podiumEl;
+  return el('div', { class: 'gr-podium-box' }, podiumEl, el('p', { class: 'gr-myplace' }, el('span', { class: 'gr-myplace-gap', 'aria-hidden': 'true' }, '…'), el('span', {}, el('b', {}, `${place}.`), ` ${mine.name} (${t('games.you')}) · ${mine.label ?? mine.score}`)));
 }

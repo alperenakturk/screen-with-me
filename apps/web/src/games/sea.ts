@@ -18,6 +18,7 @@ import {
 } from '@swm/shared/games/sea';
 import type { Avatar } from '@swm/shared/protocol';
 import { el } from '../dom.ts';
+import { capRows } from './ui.ts';
 import { lang } from '../i18n.ts';
 import { clientId, load, save } from '../storage.ts';
 import { DEFAULT_SEA_THEME, SEA_THEMES, shipSvg, type SeaTheme } from './sea-ships.ts';
@@ -852,7 +853,8 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
     return el(
       'ol',
       { class: 'sea-places', 'aria-label': tx('places') },
-      ...order.map(({ p, i, rank }) => el('li', { class: i === s.seat ? 'me' : '' }, el('b', { class: 'sea-place' }, placeName(rank)), avatarNode(p!.avatar, 'sea-avatar small'), el('span', { class: 'sea-place-name' }, p!.name), el('span', { class: 'sea-place-left' }, rank === 1 ? tx('afloat', { n: p!.left }) : `✕ ${tx('outTag')}`))),
+      // GL3: the shared cap (ui.ts `capRows`): 5 places, then "…" and mine (no change with today's 6 seats).
+      ...capRows(order, (x) => x.i === s.seat, 5, ({ p, i, rank }) => el('li', { class: i === s.seat ? 'me' : '' }, el('b', { class: 'sea-place' }, placeName(rank)), avatarNode(p!.avatar, 'sea-avatar small'), el('span', { class: 'sea-place-name' }, p!.name), el('span', { class: 'sea-place-left' }, rank === 1 ? tx('afloat', { n: p!.left }) : `✕ ${tx('outTag')}`))),
     );
   }
 

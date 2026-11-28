@@ -269,3 +269,8 @@
 .quiz-gr.many .quiz-gr-answer { padding-block: 3px; margin-bottom: 2px; }
 .quiz-gr.many .quiz-gr-answer b { font-size: 24px; }
 #game-stage .quiz-page:not(.draw-lobby) .quiz-question:has(~ .quiz-gr.many) { font-size: clamp(16px, 4.5cqh, 22px); margin-block: 2px; }
+
+/* GL3: the "…" row of a capped players' list (ui.ts `capRows`) and my place on my own row under it. */
+.game-cap-gap { list-style: none; display: flex; justify-content: center; align-items: center; min-height: 18px; padding: 0; font-size: 18px; line-height: 1; letter-spacing: 2px; color: var(--muted); background: none; border: 0; }
+#game-stage.in-tab .draw-players > .game-cap-gap { grid-column: 1 / -1; }
+.game-cap-place { flex: none; min-width: 2ch; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--muted); }

@@ -74,6 +74,8 @@ const GAMES = {
   // QZ7: the bank's longest questions of the page's language (Test Lab `quiz.long`): each question and its reveal, the
   // longest question, the longest answers, the longest two-answer one and the longest number question, then the podium.
   quizLong: { table: 'quiz', start: true, long: true },
+  // GL3: 15 players in the Quiz list, me 15th (Test Lab `quiz.crowd`): the top rows, "…", then "15." and my row.
+  quizCrowd: { table: 'quiz', start: true, crowd: true },
   drawPlay: { table: 'draw', start: true, pick: true },
   pokerPlay: { table: 'poker', start: true },
   // LH2: Last Heart with six players (me and five 🤖 friends, Test Lab `poker.compact`), the busiest table.
@@ -465,6 +467,11 @@ async function windowPasses(page, label, g, phone) {
           }
           await wait(1500);
         }
+        if (g.crowd) {
+          await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'quiz.crowd'), null, { timeout: 15000 }).catch(() => {});
+          const crowd = await run('quiz.crowd').catch((e) => ({ text: String(e) }));
+          check(/…/.test(crowd.text || '') && /15\./.test(crowd.text || ''), `${label}: GL3: the capped list ends with "…" and "15." (quiz.crowd)`, crowd.text);
+        }
         if (g.six) {
           await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'poker.compact'), null, { timeout: 15000 }).catch(() => {});
           await run('poker.compact').catch(() => null);
@@ -625,6 +632,11 @@ async function windowPasses(page, label, g, phone) {
         if (!phone && g.table === 'quiz' && g.start) {
           const lab = await run('quiz.fill').catch((e) => ({ text: String(e) }));
           check(/Quiz fills/.test(lab.text || ''), `${label}: Quiz fills the video's place (quiz.fill)`, lab.text);
+        }
+        // GL3: on a computer the jokers are the big buttons in the side column (Test Lab `quiz.jokers`).
+        if (!phone && g.table === 'quiz' && g.start && !g.long && /^(laptop|desktop|wide|qhd)$/.test(size)) {
+          const lab = await run('quiz.jokers').catch((e) => ({ text: String(e) }));
+          check(/side column/.test(lab.text || ''), `${label}: GL3: the jokers are big buttons in the side column (quiz.jokers)`, lab.text);
         }
         // QZ7: every longest question, in its question phase and its reveal, then the podium (ended with `quiz.skip`).
         if (g.long) {

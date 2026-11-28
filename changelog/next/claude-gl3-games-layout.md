@@ -1,0 +1,3 @@
+- Classics: on a big screen the "Pick a game" cards are bigger, in two rows of three.
+- Quiz: the score box ends after the last player, and on a computer the three jokers are big buttons under it, each with a short line on what it does.
+- Quiz, Draw & Guess and the result cards: a long player list shows the top players, then "…" and your own row with your place, so the list never overflows.
