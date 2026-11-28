@@ -1,0 +1,2 @@
+- Quiz: games are now mostly medium questions, with about one in five easy and one in five hard (in a tournament over the whole game, finale included).
+- Quiz: questions come in more different kinds: the same kind of question (population of, how high, who wrote, capital of, in which year …) never comes twice in a row, and at most twice in a game of up to 20 questions; a tournament round and the finale ask a different kind each time.

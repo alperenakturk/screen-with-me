@@ -2381,6 +2381,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   no three levels in a row, the winner orders), e2e `quiz.mjs` (no `lv`, a hard right answer ≤ 200) and
   `quiz-tournament.mjs` (default `points`, only the host sets trophies; finale 200 / 0 / 0, an exact tie 200 / 150, a
   three-way distance tie 200 / 150 / 100; +900 / +300 / +200). Sources for more questions: `docs/internal/research/quiz-sources.md`.
+  **QZ10 style families and the medium-heavy mix (28 Nov 2026, owner: three "population of …" in one game):**
+  `questionStyle` (`quiz-questions.ts`, `QUIZ_STYLES`) tags every question, option and closest guess alike, from `k`
+  or the English (else Turkish) text: odd, first, born, founded (founded / discovered / invented / built …), year,
+  population, height, length, area, distance, capital, maker (who wrote / painted / invented …), who, country, place,
+  count, meaning, how, most (the largest / longest …) and `other` (plain what / which, about half the bank). Nothing is
+  stored: ids and the bank are unchanged. `pickQuestions(…, before)` takes the ids this game already asked (the server's
+  `Saved.played`, reset at `start`, grown by `choose`), so a tournament's rounds and finale count as one game. Caps:
+  a named style at most `styleCap(total)` times in the game (1 up to 5 questions, 2 up to 20, then a tenth) and
+  `styleCap(count)` in one pick (a round of three: three different styles; the finale: five different guess styles);
+  `other` at most half a pick. Guesses are drawn first, then option questions, sharing the style and topic tallies.
+  Levels in Mixed: `levelPlan(count, beforeLevels)` gives `[easy, medium, hard]` so the whole game comes to
+  `QUIZ_MIX` (round(20 %) easy, round(20 %) hard, the rest medium; 10 → 2 / 6 / 2); guesses take medium first. `order`
+  (was `balance`) lays out choices and guesses together, the guesses on their fixed places, with the previous round's
+  last question as the start: no named style twice in a row (two `other` only when nothing else fits), in Mixed no
+  topic twice in a row, no three easy or three hard in a row (medium may run), closest to the easy → hard ramp. Test
+  Lab `quiz.plan` (local lab server: `{t:'lab', op:'plan'}` → `{t:'plan', lines}`, `questionPlan`): one line per
+  question so far, "n. level · style · kind · topic". Tests: `quiz.test.ts` QZ10 (600 seeded classic games and 120
+  whole tournaments: no style repeat, caps, exact level counts, no topic repeat; the style reader).
   **GC2b Turkish terms (23 Nov 2026, owner: "klasik dörtlü bağlama" read like the instrument):** questions stay
   Turkish; a term that is ambiguous or best known by its English name gets the English in parentheses ("Dört Taş
   (Connect 4)", "Tarayıcı (scanner)", "yeşil perde (green screen)"); a gloss on a term the question asks for goes on

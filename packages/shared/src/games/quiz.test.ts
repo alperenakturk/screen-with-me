@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { doubledAfter, QUIZ_DOUBLE_GRACE_MS, QUIZ_LEVELS, levelDifficulty, QUIZ_PROTOCOL_VERSION, QUIZ_QUESTIONS, SEEN_CHARS, decodeSeen, encodeSeen, fiftyFifty, parseQuizMessage, roundWinners, tournamentOrder, QUIZ_OFFER, QUIZ_FINALE_QUESTIONS, QUIZ_GUESS_POINTS, guessPoints, parseGuess, quizGuessCount, quizAnswerMs, QUIZ_ROUND_QUESTIONS } from './quiz.ts';
 import { QUIZ_BANK, QUIZ_CATEGORIES, guessValue, isRetired } from './quiz-questions.ts';
-import { longestQuestions, pickQuestions, quizOffer, quizPool } from './quiz-pick.ts';
-import { questionShape, type QuizEntry } from './quiz-questions.ts';
+import { QUIZ_MIX, levelPlan, longestQuestions, pickQuestions, questionPlan, quizOffer, quizPool, styleCap } from './quiz-pick.ts';
+import { QUIZ_STYLES, questionShape, questionStyle, type QuizEntry } from './quiz-questions.ts';
+import type { QuizQuestion } from './quiz.ts';
+import { seeded } from './five-frames.ts';
 import { QUIZ_BANK_7 } from './quiz-questions-7.ts';
 import { QUIZ_BANK_8 } from './quiz-questions-8.ts';
 import { QUIZ_TRIM } from './quiz-trim.ts';
@@ -86,12 +88,13 @@ describe('Quiz', () => {
       expect(qs).toHaveLength(15);
       expect(qs.every((q) => q.level === levelDifficulty(level) && QUIZ_BANK[q.id]!.d === q.level)).toBe(true);
     }
-    // QZ6: Mixed still warms up (the first third no harder than the last) but never three of one level in a row.
+    // QZ6: Mixed still warms up (the first third no harder than the last); QZ10: never three easy or three hard in a row
+    // (medium, the bulk, may run).
     for (let run = 0; run < 50; run++) {
       const mixed = pickQuestions('tr', 15, Math.random, 'history').map((q) => q.level);
       const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
       expect(avg(mixed.slice(0, 5))).toBeLessThanOrEqual(avg(mixed.slice(10)));
-      expect(mixed.some((l, i) => i >= 2 && l === mixed[i - 1] && l === mixed[i - 2]), mixed.join()).toBe(false);
+      expect(mixed.some((l, i) => i >= 2 && l !== 2 && l === mixed[i - 1] && l === mixed[i - 2]), mixed.join()).toBe(false);
     }
     // A level too small for the game tops up from the topic's other levels.
     const oddHard = pickQuestions('en', 15, Math.random, 'general', [], (e) => e.k === 'odd', 'hard');
@@ -368,31 +371,103 @@ describe('Quiz tournament and jokers (QZ2)', () => {
 });
 
 describe('Quiz balance (QZ6)', () => {
-  it('never asks the same shape twice in a row, in Mixed never the same topic, and caps each shape', () => {
+  // QZ10 (owner, 28 Nov 2026): the style family (`questionStyle`) replaces the shape in the picker.
+  const styleOfQ = (q: { id: number }) => questionStyle(QUIZ_BANK[q.id]!);
+  const checkGame = (qs: { id: number; level: number; cat: string }[], label: string, topics: boolean) => {
+    const styles = qs.map(styleOfQ);
+    let otherPairs = 0;
+    for (let i = 1; i < qs.length; i++) {
+      if (styles[i] === 'other') otherPairs += styles[i - 1] === 'other' ? 1 : 0;
+      else expect(styles[i], `${label}: ${styles.join(',')}`).not.toBe(styles[i - 1]);
+      if (topics) expect(qs[i]!.cat, `${label}: ${qs.map((q) => q.cat).join(',')}`).not.toBe(qs[i - 1]!.cat);
+    }
+    for (const style of QUIZ_STYLES)
+      if (style !== 'other') expect(styles.filter((x) => x === style).length, `${label}: ${style} in ${styles.join(',')}`).toBeLessThanOrEqual(styleCap(qs.length));
+    // Mixed: a fifth easy and a fifth hard (rounded over the whole game), the rest medium.
+    const n = qs.length;
+    expect(qs.filter((q) => q.level === 1).length, `${label} easy`).toBe(Math.round(n * QUIZ_MIX.easy));
+    expect(qs.filter((q) => q.level === 3).length, `${label} hard`).toBe(Math.round(n * QUIZ_MIX.hard));
+    return otherPairs;
+  };
+
+  it('QZ10: Classic Mixed games: no style twice in a row, each style capped, no topic twice in a row, ~20/60/20 levels', () => {
+    let otherPairs = 0;
+    let pairs = 0;
     for (const lang of ['en', 'tr'] as const)
-      for (let run = 0; run < 200; run++) {
+      for (let run = 0; run < 300; run++) {
         const count = ([5, 10, 15] as const)[run % 3]!;
-        const qs = pickQuestions(lang, count, Math.random, 'mix', [], undefined, 'mix', quizGuessCount(count));
-        const shapes = qs.map((q) => questionShape(QUIZ_BANK[q.id]!));
-        for (let i = 1; i < qs.length; i++) {
-          // The plain "what …?" / "which …?" questions (half the bank) may follow each other on different topics.
-          if (shapes[i] !== 'what' && shapes[i] !== 'which') expect(shapes[i], `${lang} ${shapes.join(',')}`).not.toBe(shapes[i - 1]);
-          expect(qs[i]!.cat, `${lang} ${qs.map((q) => q.cat).join(',')}`).not.toBe(qs[i - 1]!.cat);
-        }
-        for (const shape of ['year', 'capital', 'who', 'number', 'where', 'odd', 'first'])
-          expect(shapes.filter((x) => x === shape).length, `${shape} in ${shapes.join(',')}`).toBeLessThanOrEqual(Math.ceil((count - quizGuessCount(count)) / 4));
+        const qs = pickQuestions(lang, count, seeded(run + 1), 'mix', [], undefined, 'mix', quizGuessCount(count));
+        expect(qs).toHaveLength(count);
+        expect(qs.filter((q) => q.guess)).toHaveLength(quizGuessCount(count));
+        otherPairs += checkGame(qs, `${lang} #${run}`, true);
+        pairs += count - 1;
       }
+    // The plain `other` questions (half the bank) may meet, but seldom.
+    expect(otherPairs / pairs).toBeLessThan(0.2);
   });
 
-  it('in one topic, the same shape back to back is rare (only when the topic has nothing else left)', () => {
-    let pairs = 0;
-    let repeats = 0;
-    for (const topic of QUIZ_CATEGORIES)
-      for (let run = 0; run < 20; run++) {
-        const shapes = pickQuestions('en', 10, Math.random, topic).map((q) => questionShape(QUIZ_BANK[q.id]!));
-        for (let i = 1; i < shapes.length; i++, pairs++) if (shapes[i] === shapes[i - 1] && shapes[i] !== 'what' && shapes[i] !== 'which') repeats++;
+  it('QZ10: whole tournaments (rounds of three in picked topics, then the guess finale) keep the rules over the game', () => {
+    for (const lang of ['en', 'tr'] as const)
+      for (let run = 0; run < 60; run++) {
+        const random = seeded(1000 + run);
+        const rounds = (2 + (run % 7)) * (1 + (run % 2));
+        const played: QuizQuestion[] = [];
+        for (let r = 0; r < rounds; r++) {
+          const topic = quizOffer(lang, random)[0]!;
+          const round = pickQuestions(lang, QUIZ_ROUND_QUESTIONS, random, topic, [], undefined, 'mix', 0, played.map((q) => q.id));
+          const named = round.map(styleOfQ).filter((x) => x !== 'other');
+          expect(new Set(named).size, `${lang} #${run} round ${r}: ${named.join(',')}`).toBe(named.length);
+          played.push(...round);
+        }
+        const finale = pickQuestions(lang, QUIZ_FINALE_QUESTIONS, random, 'mix', [], undefined, 'mix', QUIZ_FINALE_QUESTIONS, played.map((q) => q.id));
+        expect(finale.every((q) => q.guess)).toBe(true);
+        // The finale's five guesses are five different styles (population, height, area, length, year, count …).
+        expect(new Set(finale.map(styleOfQ)).size, `${lang} #${run} finale ${finale.map(styleOfQ).join(',')}`).toBe(QUIZ_FINALE_QUESTIONS);
+        played.push(...finale);
+        expect(new Set(played.map((q) => q.id)).size, 'no question twice in a game').toBe(played.length);
+        checkGame(played, `${lang} tournament #${run}`, false);
       }
-    expect(repeats / pairs).toBeLessThan(0.02);
+  }, 60_000);
+
+  it('QZ10: the level plan follows the game so far, and a chosen level still asks only it', () => {
+    expect(levelPlan(10)).toEqual([2, 6, 2]);
+    expect(levelPlan(5)).toEqual([1, 3, 1]);
+    expect(levelPlan(15)).toEqual([3, 9, 3]);
+    expect(levelPlan(3)).toEqual([1, 1, 1]);
+    expect(levelPlan(3, [1, 2, 3])).toEqual([0, 3, 0]);
+    expect(levelPlan(3, [1, 2, 3, 2, 2, 2])).toEqual([1, 1, 1]);
+    for (const level of ['easy', 'hard'] as const) expect(pickQuestions('en', 10, seeded(7), 'mix', [], undefined, level, 2).every((q) => q.level === levelDifficulty(level))).toBe(true);
+  });
+
+  it('QZ10: reads the style of a question, and the lab plan lists it', () => {
+    const e = (q: string, k?: QuizEntry['k'], n?: number): QuizEntry => ({ c: 'general', en: { q, o: ['a', 'b', 'c', 'd'] }, ...(k ? { k } : {}), ...(n !== undefined ? { n } : {}) });
+    expect(questionStyle(e('About how many million people lived in Chile in 2023?', 'guess', 20))).toBe('population');
+    expect(questionStyle(e('How many people live in Tokyo?'))).toBe('population');
+    expect(questionStyle(e('How high is Mount Kenya, in metres?', 'guess', 5199))).toBe('height');
+    expect(questionStyle(e('About how long is the Danube, in kilometres?', 'guess', 2850))).toBe('length');
+    expect(questionStyle(e('About how big is Jordan, in square kilometres?', 'guess', 89342))).toBe('area');
+    expect(questionStyle(e('In which year was Frédéric Chopin born?'))).toBe('born');
+    expect(questionStyle(e('In which year was the Turkish Language Association founded?'))).toBe('founded');
+    expect(questionStyle(e('In which year did the Berlin Wall fall?'))).toBe('year');
+    expect(questionStyle(e('In which year did the first website go online?', 'guess', 1991))).toBe('year');
+    expect(questionStyle(e('What is the capital of Peru?'))).toBe('capital');
+    expect(questionStyle(e('Who wrote Don Quixote?'))).toBe('maker');
+    expect(questionStyle(e('Who was the first person in space?'))).toBe('who');
+    expect(questionStyle(e('In which country is Machu Picchu?'))).toBe('country');
+    expect(questionStyle(e('The Atomium is in which city?'))).toBe('place');
+    expect(questionStyle(e('How many legs does a spider have?'))).toBe('count');
+    expect(questionStyle(e('How old was Mozart when he died?', 'guess', 35))).toBe('count');
+    expect(questionStyle(e('Which is the largest ocean?'))).toBe('most');
+    expect(questionStyle(e('Water is made of which elements?'))).toBe('other');
+    expect(questionStyle(e('Odd one out?', 'odd'))).toBe('odd');
+    expect(questionStyle({ c: 'world', tr: { q: 'Türkiye’nin nüfusu yaklaşık kaç milyon?', o: ['85', '60', '70', '100'] } })).toBe('population');
+    expect(questionStyle({ c: 'world', tr: { q: 'Japonya’nın başkenti neresidir?', o: ['Tokyo', 'Kyoto', 'Osaka', 'Nara'] } })).toBe('capital');
+    // Every live question has a style, and every style but the rare ones is asked.
+    const live = QUIZ_BANK.filter((x) => !isRetired(x));
+    for (const style of ['population', 'height', 'length', 'area', 'year', 'capital', 'maker', 'country', 'count', 'most'] as const) expect(live.filter((x) => questionStyle(x) === style).length, style).toBeGreaterThan(30);
+    const plan = questionPlan(pickQuestions('en', 10, seeded(3), 'mix', [], undefined, 'mix', 2).map((q) => q.id));
+    expect(plan).toHaveLength(10);
+    expect(plan[0]).toMatch(/^1\. (easy|medium|hard) · [a-z]+ · (choice|guess) · [a-z]+$/);
   });
 
   it('reads the shape of a question', () => {
