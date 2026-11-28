@@ -65,7 +65,7 @@ const brief = (r) => (r.shown < 0 ? 'the game never showed' : r.jumps.slice(0, 6
         const page = await ctx.newPage();
         // Live, Five Frames' word list (a chunk of its own) comes a moment after the game: hold it back 1.5 s here too.
         await page.route(/games\/words\/(en|tr)|\/assets\/(en|tr)-[\w-]+\.js/, async (route) => {
-          await wait(1500);
+          await wait(1500); // wait-ok: the point: the word list arrives late, as on the live site
           await route.continue().catch(() => {});
         });
         if (process.env.CPU) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) });
@@ -73,7 +73,8 @@ const brief = (r) => (r.shown < 0 ? 'the game never showed' : r.jumps.slice(0, 6
         const room = 'st' + Math.random().toString(36).slice(2, 8);
         await page.goto(`${SITE}/r/${room}?debug=1#back`);
         await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'games.openSteady'), null, { timeout: 20000 });
-        await wait(2500);
+        // The room has welcomed me (my name in the people list): a game can open.
+        await page.waitForFunction(() => document.querySelectorAll('.person-name').length > 0, null, { timeout: 20000 });
         const lab = (id, arg) => page.evaluate(([id, arg]) => window.__swmLab.run(id, arg).then((l) => l.text.replace(/^[^{]*/, '')), [id, arg]);
         const opened = JSON.parse(await lab('games.openSteady', game));
         check(opened.steady, `${label}: opens steady (shown after ${opened.shown} ms, ${opened.frames} frames)`, brief(opened));
@@ -87,8 +88,7 @@ const brief = (r) => (r.shown < 0 ? 'the game never showed' : r.jumps.slice(0, 6
             sam.send(JSON.stringify({ t: 'hello', v: 1, name: 'Sam', cid: 's'.repeat(32) }));
             sam.send(JSON.stringify({ t: 'ready', on: true }));
           });
-          await page.waitForFunction(() => !!document.querySelector('#game-stage .duel-ready.primary'), null, { timeout: 15000 }).catch(() => {});
-          await wait(500);
+          await page.waitForFunction(() => !!document.querySelector('#game-stage .duel-ready.primary:not(:disabled)'), null, { timeout: 15000 }).catch(() => {});
           const race = await page.evaluate(
             (source) =>
               new Promise((done) => {
@@ -105,7 +105,6 @@ const brief = (r) => (r.shown < 0 ? 'the game never showed' : r.jumps.slice(0, 6
         await page.goto(`${SITE}/r/${room}?debug=1&steady=1#back`);
         if (!tables) {
           await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'games.openSteady'), null, { timeout: 20000 });
-          await wait(1000);
           // The side game is not reopened by a reload: open it again and watch with the Test Lab.
           const again = JSON.parse(await lab('games.openSteady', game));
           check(again.steady, `${label}: opens steady again after a reload`, brief(again));
@@ -118,7 +117,7 @@ const brief = (r) => (r.shown < 0 ? 'the game never showed' : r.jumps.slice(0, 6
           // The table in the 🪟 frame (a free window), reloaded: a reload keeps the mode.
           await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'games.frame'), null, { timeout: 20000 });
           await lab('games.frame', 'frame');
-          await wait(800);
+          await page.waitForFunction(() => document.querySelector('#game-stage')?.classList.contains('float'), null, { timeout: 10000 }).catch(() => {});
           await page.goto(`${SITE}/r/${room}?debug=1&steady=1#back`);
           const framed = await steadyOf(page);
           const view = await page.evaluate(() => document.querySelector('#game-stage')?.classList.contains('float'));
