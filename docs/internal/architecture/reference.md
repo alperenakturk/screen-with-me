@@ -1909,6 +1909,19 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Only the phone's Games tab changes the room on purpose (PH2: the video becomes a strip). Lab `games.layoutStable`
   (arg: a game kind, default `word`: opens it, minimizes it, writes the video's and side panel's boxes before / during /
   after and `stable`); harness `games-layout` (CI `games`: every game at 1366 with a file and YouTube, 1920, phone).
+  **GL2 (owner, 28 Nov 2026): a game's first painted layout is its final one** (Five Frames "shrank, jumped around,
+  then came back once I typed"). Causes found: Five Frames drew a different layout until its word list chunk came (no
+  keys, a "Loading the words…" line; ≈ 1.5 s live), and every table drew an empty skeleton until its first `state`
+  (the Duel's six opponent grids, a lobby without its head …). Now Five Frames draws the tickets, legend and keys while
+  the list loads (`aria-busy` on the board, the loading words in its label); `stage.ts` marks a table's page
+  `data-pending` when it mounts (hidden, "…" in its place, `stage.css`) and the table calls `tableDrawn(app)`
+  (`answered.ts`) after rendering its first state; a table that has not answered in 4 s shows anyway. Snack Bar and
+  Window Garden let go of their one-tab lock on `pagehide` (a reload saw its own last tab as "another tab" for 4 s).
+  `games/steady.ts` `watchSteady(ms, tol, when)` measures the game's blocks (three levels, layout boxes × the window's
+  scale, so designed fade / slide entrances do not count) after every painted frame and reports each move, resize,
+  appearance or disappearance; Lab `games.openSteady` (arg: a game kind, default `word`) opens the game and watches 3 s;
+  harness `game-steady` (CI `game-windows`, laptop + phone in Turkish) opens every game, reloads it (the file injected
+  before the page loads), runs the Duel's race start and its 🪟 frame reload, with the word list held back 1.5 s.
   **A table's frame never starts unreadable beside YouTube** (Planner, 16 Nov 2026: no frame with text under 11 px):
   without a spot of mine, a frame that would get less than `READ_ZOOM` (0.85) of the table's size in the strip beside
   the player opens under the player when the screen has room for it there (`below`), else in the video's place

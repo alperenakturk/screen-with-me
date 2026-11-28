@@ -36,6 +36,7 @@ import { addGameKeys } from '../ui/keys.ts';
 import { resultCard } from './result.ts';
 import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
+import { tableDrawn } from './answered.ts';
 import { GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, TABLE_CLOCK_EVERY, keepaliveTicks } from '@swm/shared/keepalive';
 
 type State = Extract<SeaServerMessage, { t: 'state' }>;
@@ -1115,6 +1116,7 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
         for (const seat of gone) showSank(seat);
         sounds(prev, m);
         render();
+        tableDrawn(app);
       } else if (m.t === 'aim') {
         // SB2: only the shooter of this turn; a late one from the turn before is dropped.
         if (!state || state.phase !== 'play' || m.by !== state.turn || m.by === state.seat) return;

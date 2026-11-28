@@ -44,6 +44,7 @@ import { setGameLive } from './live.ts';
 import { LOCAL_ONLY, labServerHere } from './lab-server.ts';
 import { debugHooks } from '../debug-lab.ts';
 import { watchLink } from './link-watch.ts';
+import { tableDrawn } from './answered.ts';
 import { referee } from './referee.ts';
 import { lang } from '../i18n.ts';
 import quiz1Art from './art/tutorial/quiz-1-answer.svg?raw';
@@ -754,6 +755,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
         state = m;
         if (typeof m.qid === 'number') rememberSeen(m.qid);
         render();
+        tableDrawn(app);
       } else if (m.t === 'plan') {
         planWait?.(m.lines);
         planWait = null;

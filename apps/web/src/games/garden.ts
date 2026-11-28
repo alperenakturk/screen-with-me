@@ -933,7 +933,12 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
     draw();
   }, 1000);
 
-  const onHide = () => persist();
+  // GL2: leaving the page lets go of the tab too, or a reload saw its own last tab as "another tab" for 4 s (the note
+  // showed, then went). A page restored from the back-forward cache takes it again on its next tick.
+  const onHide = () => {
+    persist();
+    if (!blocked) save(LOCK_KEY, '');
+  };
   addEventListener('pagehide', onHide);
   const onLang = () => draw();
   addEventListener('langchange', onLang);

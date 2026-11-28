@@ -1364,7 +1364,12 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
   // GW5: a stand that grows a line (a longer price, the day's tag, a locked stand's note) re-counts the stands too: the
   // window's size no longer changes with the game, so only the list's own size tells.
   fit.observe(list);
-  const onHide = () => persist();
+  // GL2: leaving the page lets go of the tab too, or a reload saw its own last tab as "another tab" for 4 s (the note
+  // showed, then went). A page restored from the back-forward cache takes it again on its next tick.
+  const onHide = () => {
+    persist();
+    if (!blocked) save(LOCK_KEY, '');
+  };
   addEventListener('pagehide', onHide);
   const onLang = () => draw();
   addEventListener('langchange', onLang);
