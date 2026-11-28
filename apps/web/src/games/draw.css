@@ -82,6 +82,8 @@
 /* GL2 (positioning pass): the send button is an arrow, as in the room's chat ("Send" in its title and label): the guess
    box beside it gets that width, so "Only guessers see this…" is no longer cut in the narrow column. */
 #game-stage .dg-page .draw-form .draw-send { flex: none; min-width: 44px; padding-inline: 0; font-size: 17px; }
+/* The hint a little smaller than what is typed (still ≥ 13 px), so it reads whole in the 264 px column. */
+#game-stage .dg-page .draw-form input::placeholder { font-size: 14px; }
 /* The revealed word is a word, not the "_ _ a _" hint: the page's own font, like the drawer's. */
 #game-stage .dg-page .draw-hint.revealed { font-family: inherit; letter-spacing: 0; }
 
