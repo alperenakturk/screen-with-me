@@ -1909,6 +1909,19 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Only the phone's Games tab changes the room on purpose (PH2: the video becomes a strip). Lab `games.layoutStable`
   (arg: a game kind, default `word`: opens it, minimizes it, writes the video's and side panel's boxes before / during /
   after and `stable`); harness `games-layout` (CI `games`: every game at 1366 with a file and YouTube, 1920, phone).
+  **GL2 (owner, 28 Nov 2026): a game's first painted layout is its final one** (Five Frames "shrank, jumped around,
+  then came back once I typed"). Causes found: Five Frames drew a different layout until its word list chunk came (no
+  keys, a "Loading the words…" line; ≈ 1.5 s live), and every table drew an empty skeleton until its first `state`
+  (the Duel's six opponent grids, a lobby without its head …). Now Five Frames draws the tickets, legend and keys while
+  the list loads (`aria-busy` on the board, the loading words in its label); `stage.ts` marks a table's page
+  `data-pending` when it mounts (hidden, "…" in its place, `stage.css`) and the table calls `tableDrawn(app)`
+  (`answered.ts`) after rendering its first state; a table that has not answered in 4 s shows anyway. Snack Bar and
+  Window Garden let go of their one-tab lock on `pagehide` (a reload saw its own last tab as "another tab" for 4 s).
+  `games/steady.ts` `watchSteady(ms, tol, when)` measures the game's blocks (three levels, layout boxes × the window's
+  scale, so designed fade / slide entrances do not count) after every painted frame and reports each move, resize,
+  appearance or disappearance; Lab `games.openSteady` (arg: a game kind, default `word`) opens the game and watches 3 s;
+  harness `game-steady` (CI `game-windows`, laptop + phone in Turkish) opens every game, reloads it (the file injected
+  before the page loads), runs the Duel's race start and its 🪟 frame reload, with the word list held back 1.5 s.
   **A table's frame never starts unreadable beside YouTube** (Planner, 16 Nov 2026: no frame with text under 11 px):
   without a spot of mine, a frame that would get less than `READ_ZOOM` (0.85) of the table's size in the strip beside
   the player opens under the player when the screen has room for it there (`below`), else in the video's place
@@ -2187,6 +2200,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   day 25 on (a later trim needs a second trim day). Test `five-frames.test.ts` "Five Frames answer trim (GC1)" (a
   fingerprint of days 1–24 from before the change; 400 days from 25 without a retired word; categories keep ≥ 21).
   Lab `fiveFrames.day` (arg 3 = 25 Nov) shows a day after the trim. Review: `docs/internal/design/games/five-frames-word-trim.md`.
+  **QZ10 everyday words (28 Nov 2026, owner: Normal gave absurd words):** `words/uncommon.ts` (`UNCOMMON[lang]`,
+  `COMMON_FROM_DAY` 30) names band 1–2 answers that are real but not everyday (EN 330, TR 252; read word by word).
+  From day 30, Easy and Medium (the default, so the daily word) walk only `playableWords` (level words minus retired
+  minus uncommon) as a fresh walk (`COMMON_SALT`); days 1–29 and Hard / Mixed are unchanged; the words stay allowed
+  guesses and Hard answers. The Duel's practice words use `playableWords`; Lab `fiveFrames.level` counts them. Frozen
+  from day 30 like `retired.ts`. Test "Five Frames everyday words (QZ10)": fingerprint of days 1–29, 400 days at Easy /
+  Medium without an uncommon word, Hard / Mixed equal to the old walk.
   **⚔️ Five Frames Duel (card FFDUEL, `docs/internal/design/games/five-frames-duel.md`):** room kind `duel`, its own
   object `Duel` (`apps/server/src/duel.ts`, binding `DUELS`, migration `v14`, `/api/duel/:id/ws`) on the Sea pattern:
   the word and every guess live only there; each connection's `view` carries my own words, everyone's marks (`score`),
@@ -2381,6 +2401,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   no three levels in a row, the winner orders), e2e `quiz.mjs` (no `lv`, a hard right answer ≤ 200) and
   `quiz-tournament.mjs` (default `points`, only the host sets trophies; finale 200 / 0 / 0, an exact tie 200 / 150, a
   three-way distance tie 200 / 150 / 100; +900 / +300 / +200). Sources for more questions: `docs/internal/research/quiz-sources.md`.
+  **QZ10 style families and the medium-heavy mix (28 Nov 2026, owner: three "population of …" in one game):**
+  `questionStyle` (`quiz-questions.ts`, `QUIZ_STYLES`) tags every question, option and closest guess alike, from `k`
+  or the English (else Turkish) text: odd, first, born, founded (founded / discovered / invented / built …), year,
+  population, height, length, area, distance, capital, maker (who wrote / painted / invented …), who, country, place,
+  count, meaning, how, most (the largest / longest …) and `other` (plain what / which, about half the bank).
+  `styleFamily` groups near-repeats (owner: "when was A born / B born / C born / D discovered" back to back): born,
+  founded and year are `when`, maker and who `person`, capital, country and place `where`; the caps and "not twice in
+  a row" below count families. Nothing is stored: ids and the bank are unchanged. `pickQuestions(…, before)` takes the ids this game already asked (the server's
+  `Saved.played`, reset at `start`, grown by `choose`), so a tournament's rounds and finale count as one game. Caps:
+  a named style at most `styleCap(total)` times in the game (1 up to 5 questions, 2 up to 20, then a tenth) and
+  `styleCap(count)` in one pick (a round of three: three different styles; the finale: five different guess styles);
+  `other` at most half a pick. Guesses are drawn first, then option questions, sharing the style and topic tallies.
+  Levels in Mixed: `levelPlan(count, beforeLevels)` gives `[easy, medium, hard]` so the whole game comes to
+  `QUIZ_MIX` (round(20 %) easy, round(20 %) hard, the rest medium; 10 → 2 / 6 / 2); guesses take medium first. `order`
+  (was `balance`) lays out choices and guesses together, the guesses on their fixed places, with the previous round's
+  last question as the start: no named style twice in a row (two `other` only when nothing else fits), in Mixed no
+  topic twice in a row, no three easy or three hard in a row (medium may run), closest to the easy → hard ramp. Test
+  Lab `quiz.plan` (local lab server: `{t:'lab', op:'plan'}` → `{t:'plan', lines}`, `questionPlan`): one line per
+  question so far, "n. level · style · kind · topic". Tests: `quiz.test.ts` QZ10 (600 seeded classic games and 120
+  whole tournaments: no family repeat, caps, level counts (exact in Classic, ±1 in a long tournament), no topic repeat;
+  the style reader). The caps give way only when nothing else fits (about 1 tournament in 400 goes one over).
   **GC2b Turkish terms (23 Nov 2026, owner: "klasik dörtlü bağlama" read like the instrument):** questions stay
   Turkish; a term that is ambiguous or best known by its English name gets the English in parentheses ("Dört Taş
   (Connect 4)", "Tarayıcı (scanner)", "yeşil perde (green screen)"); a gloss on a term the question asks for goes on

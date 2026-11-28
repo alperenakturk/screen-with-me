@@ -23,6 +23,10 @@ html:not(.phone) .theater.side-rail.dock-mode .player-wrap:has(> #game-stage.sta
    `FILL_BASE`). A game lays out its board / play area in what is left: `grid-template-columns: minmax(0, 1fr)
    var(--game-side)` (or the side first). The players, chat and menus fit that width; the board takes the rest. */
 #game-stage .game-fit { --game-side: 264px; --game-gap: 16px; }
+/* GL2: a table's page until it has drawn its first state (answered.ts `tableDrawn`): hidden, so the first layout on
+   screen is the final one; the "…" of the loading code stays in its place. */
+#game-stage .game-fit > [data-pending] { visibility: hidden; }
+#game-stage .game-fit:has(> [data-pending])::before { content: '…'; position: absolute; inset: 1em 0 auto; text-align: center; color: var(--muted); }
 @container game (max-width: 720px) {
   #game-stage .game-fit > * { --game-side: 248px; --game-gap: 12px; }
 }

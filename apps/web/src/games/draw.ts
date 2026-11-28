@@ -50,6 +50,7 @@ import { drawGuessPoints, drawerCredit, drawerPoints } from '@swm/shared/games/s
 import type { DrawTopic } from '@swm/shared/games/draw';
 import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
+import { tableDrawn } from './answered.ts';
 import { GAME_CLOCK_EVERY, GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, keepaliveTicks } from '@swm/shared/keepalive';
 
 type State = Extract<DrawServerMessage, { t: 'state' }>;
@@ -695,6 +696,7 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
           state = m;
           restorePicks(m);
           render();
+          tableDrawn(app);
           break;
         case 'choices':
           choices = m.words;

@@ -38,7 +38,7 @@ import {
   type QuizTopic,
 } from '@swm/shared/games/quiz';
 import { quizPoints } from '@swm/shared/games/scoring';
-import { longestQuestions, pickQuestions, quizOffer } from '@swm/shared/games/quiz-pick';
+import { longestQuestions, pickQuestions, questionPlan, quizOffer } from '@swm/shared/games/quiz-pick';
 import type { Avatar } from '@swm/shared/protocol';
 import { RateLimiter } from './rate-limit.ts';
 import { GHOST_MS, closeAsGone, closeGhosts, nextGhostCheck, touch, wasGhost } from './ghost.ts';
@@ -91,6 +91,9 @@ interface Saved {
   level?: QuizLevel;
   /** Recently asked bank ids (a rematch asks new ones). */
   recent: number[];
+  /** QZ10: the bank ids this game asked so far, in order (a tournament's earlier rounds count for the style caps, the
+   * level mix and "no style twice in a row"; absent in tables saved before QZ10). */
+  played?: number[];
   /** Keys that used their 50:50 this game, and what it hid (re-sent after a reconnect). */
   jokers: string[];
   fifty: Record<string, { n: number; hide: number[]; hint?: string }>;
@@ -337,6 +340,7 @@ export class Quiz extends DurableObject<Env> {
         // Test Lab (DL3b): the current phase ends now, on a local lab server only (`lab.ts`).
         this.lab ||= await labRemembered(this.ctx.storage, this.env);
         if (!this.lab) return this.sendTo(ws, { t: 'error', code: 'lab_off' });
+        if (message.op === 'plan') return this.sendTo(ws, { t: 'plan', lines: questionPlan(d.played ?? []) });
         if (message.op === 'guess' || message.op === 'finale' || message.op === 'long') {
           if (message.op === 'guess') this.data.labGuess = true;
           else if (message.op === 'long') this.data.labLong = true;
@@ -377,6 +381,7 @@ export class Quiz extends DurableObject<Env> {
         d.wins = {};
         d.roundWin = [];
         d.roundPts = {};
+        d.played = [];
         if (d.mode === 'tournament') {
           // QZ2: every player picks a round's category in turn, once or twice round the table; QZ5: then the finale.
           d.pickers = this.onlineKeys();
@@ -501,7 +506,8 @@ export class Quiz extends DurableObject<Env> {
   private choose(count: number, topic: QuizTopic, guesses = 0): QuizQuestion[] {
     const d = this.data;
     const seen = this.onlineKeys().flatMap((k) => d.people[k]?.seen ?? []);
-    const questions = pickQuestions(d.lang, count, Math.random, topic, [...new Set([...d.recent, ...seen])], undefined, d.level ?? 'mix', guesses);
+    const questions = pickQuestions(d.lang, count, Math.random, topic, [...new Set([...d.recent, ...seen])], undefined, d.level ?? 'mix', guesses, d.played ?? []);
+    d.played = [...(d.played ?? []), ...questions.map((q) => q.id)];
     d.recent = [...questions.map((q) => q.id), ...d.recent.filter((id) => !questions.some((q) => q.id === id))].slice(0, QUIZ_RECENT);
     return questions;
   }

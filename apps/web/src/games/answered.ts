@@ -11,3 +11,12 @@ export function noteAnswered(game: string, yes: boolean): void {
   if (yes) answered.add(game);
   else answered.delete(game);
 }
+
+/**
+ * GL2 (owner, 28 Nov 2026: Five Frames "shrinks, jumps around, then returns to normal"): a table's page stays hidden
+ * (`data-pending`, set by stage.ts when it mounts) until it has drawn its first state, so its first painted layout is
+ * its final one instead of an empty skeleton that rebuilds a moment later. Each table calls this after that render.
+ */
+export function tableDrawn(app: HTMLElement): void {
+  app.firstElementChild?.removeAttribute('data-pending');
+}

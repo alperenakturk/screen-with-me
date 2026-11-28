@@ -8,6 +8,7 @@ import { SOLO_KINDS, type SoloKind, type SoloRoom } from '@swm/shared/games/cata
 import { debugHooks, type LabCommand, type LabText } from '../debug-lab.ts';
 import { LOCAL_ONLY, labServerHere } from './lab-server.ts';
 import { tableAnswered } from './answered.ts';
+import { watchSteady } from './steady.ts';
 import { load, save } from '../storage.ts';
 
 /** Side games: how fast their clock runs, and whether they act as if the room's film played. */
@@ -227,6 +228,27 @@ export function registerGamesLab(
         tab: 'games',
         where: IN_ROOM,
         run: async (arg?: string) => JSON.stringify(await layoutStable(arg?.trim() || 'word', openTable, openSolo)),
+      },
+      {
+        // GL2 (owner, 28 Nov 2026): a game's first painted layout is its final one (Five Frames shrank and jumped).
+        id: 'games.openSteady',
+        title: { en: 'Games: the game does not jump while it opens', tr: 'Oyunlar: oyun açılırken zıplamaz' },
+        help: {
+          en: 'Opens a game (a name such as "word", "duel", "sea"; Five Frames when empty; with nothing to open if it is already open) and watches its first 3 seconds frame by frame. Writes when it first showed and every part that moved, resized, came or went after that (none = steady).',
+          tr: 'Bir oyun açar (word, duel, sea gibi bir ad; boşsa Beş Kare; zaten açıksa yeniden açmaz) ve ilk 3 saniyesini kare kare izler. İlk ne zaman göründüğünü ve sonra yer değiştiren, boyu değişen, gelip giden her parçayı yazar (hiç yoksa sabit).',
+        },
+        tab: 'games',
+        where: IN_ROOM,
+        run: async (arg?: string) => {
+          const kind = arg?.trim() || 'word';
+          const watch = watchSteady();
+          if (!document.querySelector('#game-stage:not([hidden]) .game-fit > :not(.game-stage-loading)')) {
+            if ((SOLO_KINDS as readonly string[]).includes(kind)) void openSolo(kind as SoloKind);
+            else if ((ROOM_GAME_KINDS as readonly string[]).includes(kind)) openTable(kind as RoomGameKind);
+            else return { en: `no game "${kind}"`, tr: `"${kind}" adında oyun yok` };
+          }
+          return JSON.stringify({ kind, ...(await watch) });
+        },
       },
       {
         // Card GT1: the open game's "How to play" cards, the same as its ❓ (the first-time cards stay off in tests).

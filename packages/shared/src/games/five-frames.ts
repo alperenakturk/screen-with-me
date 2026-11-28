@@ -5,6 +5,7 @@
 // modules; these rules take them as arguments (GC1: except the small retired-answers list).
 
 import { RETIRED, RETIRED_FROM_DAY } from './words/retired.ts';
+import { COMMON_FROM_DAY, UNCOMMON } from './words/uncommon.ts';
 
 export const FRAMES_KEY = 'fiveFrames';
 export const FRAMES_VERSION = 1;
@@ -167,8 +168,36 @@ export function levelWords(words: readonly string[], bands: string | undefined, 
   return out.length ? out : [...words];
 }
 
-/** The answer of a day at a level (the same for everyone at that level). */
+/** QZ10 (owner, 28 Nov 2026): Easy and Medium (the default and the daily word) give only everyday words. */
+export const everydayLevel = (level: Level): boolean => level === 'easy' || level === 'medium';
+const uncommonSets = new Map<Lang, Set<string>>();
+/** The answers that are real but not everyday words (`./words/uncommon.ts`): never Easy or Medium from `COMMON_FROM_DAY`. */
+export function uncommonWords(lang: Lang): ReadonlySet<string> {
+  let set = uncommonSets.get(lang);
+  if (!set) uncommonSets.set(lang, (set = new Set(UNCOMMON[lang].split(' ').filter(Boolean))));
+  return set;
+}
+/** A walk from the everyday day on gets its own shuffle too. */
+const COMMON_SALT = 47_111;
+
+/** The answers a level plays today and on (no retired words; at Easy and Medium no uncommon ones): practice words. */
+export function playableWords(answers: readonly string[], bands: string | undefined, lang: Lang, level: Level): string[] {
+  const retired = retiredWords(lang, 'daily');
+  const uncommon = everydayLevel(level) ? uncommonWords(lang) : new Set<string>();
+  const out = levelWords(answers, bands, level).filter((w) => !retired.has(w) && !uncommon.has(w));
+  return out.length ? out : levelWords(answers, bands, level);
+}
+
+/**
+ * The answer of a day at a level (the same for everyone at that level). QZ10: from `COMMON_FROM_DAY` (30 Nov 2026) on,
+ * Easy and Medium walk their everyday words only (`playableWords`), a fresh walk from that day; every earlier day
+ * keeps its word, and Hard and Mixed are unchanged.
+ */
 export function levelAnswer(day: number, answers: readonly string[], bands: string | undefined, lang: Lang, level: Level): string {
+  if (everydayLevel(level) && day >= COMMON_FROM_DAY) {
+    const words = playableWords(answers, bands, lang, level);
+    if (words.length) return walk(day - COMMON_FROM_DAY + 1, words, lang, levelSalt(level) + COMMON_SALT);
+  }
   return answerFor(day, levelWords(answers, bands, level), lang, levelSalt(level), retiredWords(lang, 'daily'));
 }
 

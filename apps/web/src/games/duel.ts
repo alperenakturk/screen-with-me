@@ -27,6 +27,7 @@ import { tableHowTo } from './how-to-play.ts';
 import { resultCard } from './result.ts';
 import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
+import { tableDrawn } from './answered.ts';
 import { GAME_CLOCK_EVERY, GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, keepaliveTicks } from '@swm/shared/keepalive';
 
 type State = Extract<DuelServerMessage, { t: 'state' }>;
@@ -789,6 +790,7 @@ export function mountDuel(app: HTMLElement, gameId: string, name: string, avatar
         }
         sounds(prev, m);
         render();
+        tableDrawn(app);
         // BUG6: the race starts (or I came back to a running one): the keyboard goes straight to the word.
         if (m.phase === 'play' && prev?.phase !== 'play' && m.seat >= 0) grabKeys(board);
       } else if (m.t === 'reveal') {
