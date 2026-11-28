@@ -1695,6 +1695,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Card ROOM1 R1: an anchor with no box (a hidden button) puts the bubble at the top centre of the video's place
   (`homeSpot`), never at 8,8 over the logo and the room head; the games' notes (`hint` in `room.ts`, e.g. "Alex closed
   the table", `hub.closedBy`) anchor on `gamesAnchor()`, the games button that shows (the rail's 🎮 on a computer).
+  A button in an upright rail (`#fs-dock` a narrow column) gets its bubble on its left, level with it (`railSpot`), so
+  it never covers the rail button above it or runs past the screen edge.
 - **Player errors (`#player-error`, `showError`):** an embed (YouTube, Vimeo, TikTok, SoundCloud, Twitch) that fails
   says `playerError` ("its owner may have turned off playback on other sites"); our own `<video>` / `<audio>` (`html5`
   files and HLS, `radio`) says `playerErrorFile` (broken link or a format this browser can't play), card ROOM1 R2. Test:

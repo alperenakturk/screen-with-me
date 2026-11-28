@@ -392,6 +392,8 @@
 .chat-game-text {
   min-width: 0;
   overflow-wrap: anywhere;
+  /* Card ROOM1 first look: no lone "table" on the second line. */
+  text-wrap: pretty;
 }
 
 /* First look: the time never sticks to the name. Card ROOM1 R3: it sits in the line (a muted lead, not a line of its

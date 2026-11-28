@@ -59,6 +59,20 @@ function shortsSpot(anchor: HTMLElement, bubble: HTMLElement): { left: number; t
   return { left: p.left - 12 - bubble.offsetWidth, top: p.bottom - bubble.offsetHeight };
 }
 
+/**
+ * Card ROOM1 first look: a button in the rail beside the video (a narrow column of icons) gets its note on its left,
+ * level with it, so the note never covers the rail button above it or runs past the screen's edge.
+ */
+function railSpot(anchor: HTMLElement, bubble: HTMLElement): { left: number; top: number } | null {
+  const rail = anchor.closest('#fs-dock')?.getBoundingClientRect();
+  // Only an upright column (a rail laid out as a row keeps the note above its button).
+  if (!rail || rail.width > 120 || rail.height < rail.width) return null;
+  const r = anchor.getBoundingClientRect();
+  const w = bubble.offsetWidth;
+  if (r.left - w - 10 < 8) return null;
+  return { left: r.left - w - 10, top: Math.max(8, r.top + r.height / 2 - bubble.offsetHeight / 2) };
+}
+
 function homeSpot(bubble: HTMLElement): { left: number; top: number } {
   const w = bubble.offsetWidth;
   const p = document.querySelector('.player-wrap')?.getBoundingClientRect();
@@ -79,7 +93,7 @@ export function flashHint(anchor: HTMLElement, text: string, ms = 2800, below = 
   // Centered on the button and kept on screen; below it when there is no room above (or when asked).
   // Card ROOM1 R1: a button that is not on screen (no box) never puts its note in the top left corner over the logo
   // and the room head: the note sits at the top centre of the video's place instead (else of the window).
-  const spot = shortsSpot(anchor, bubble) ?? (r.width || r.height ? null : homeSpot(bubble));
+  const spot = shortsSpot(anchor, bubble) ?? (r.width || r.height ? railSpot(anchor, bubble) : homeSpot(bubble));
   const left = spot?.left ?? Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
   const above = r.top - bubble.offsetHeight - 8;
   const top = spot?.top ?? (above > 8 && !below ? above : r.bottom + 8);
