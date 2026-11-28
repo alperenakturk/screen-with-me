@@ -592,7 +592,8 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
     }
     if (kind === 'backgammon') {
       const bg = state.game as BackgammonState;
-      return el('span', { class: 'mt-taken' }, `${tc('offCount', { n: bg.off[mark] })} · ${tc('pips')} ${pips(bg, mark)}`);
+      // GL2: a no-break space before the dot, so a wrapped line never starts with "·".
+      return el('span', { class: 'mt-taken' }, `${tc('offCount', { n: bg.off[mark] })}\u00a0· ${tc('pips')} ${pips(bg, mark)}`);
     }
     return '';
   }

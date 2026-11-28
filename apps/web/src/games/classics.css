@@ -558,10 +558,26 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   #game-stage.fill.stage [data-board='backgammon'] .xox-player { gap: 6px; }
   #game-stage.fill.stage [data-board='backgammon'] .xox-name { flex: 1 0 auto; }
   #game-stage.fill.stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: block; white-space: nowrap; font-size: 13px; letter-spacing: 0; }
-  /* GL1 (first look: "0/15 home · P…" on every computer): the home / pips line wraps onto a second line beside the
-     name instead of losing its words; a short box (an upright tablet's) keeps the "…". */
+  /* GL2 (positioning pass, 1440 – 2560): a seat with a count (reversi's discs, chess's and dama's captures,
+     backgammon's home / pips) has two lines in the narrow column: the name on top, the count under it, the piece, the
+     avatar and the wins beside both. The count beside the name cut "Robin (you)" to "Robin (yo…" (reversi) and broke
+     "0/15 toplandı · Kalan yol 167" into four squeezed lines (backgammon, GL1's wrap; under the name it takes at most
+     two); a short box (an upright tablet's) keeps one line with the "…". */
   @container game (min-height: 440px) {
-    #game-stage.fill.stage [data-board='backgammon'] .mt-taken { white-space: normal; line-height: 1.15; min-width: min-content; }
+    #game-stage.fill.stage .mt .xox-player:has(> .mt-taken) {
+      display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 1px;
+    }
+    #game-stage.fill.stage .mt .xox-player:has(> .mt-taken) > * { grid-row: 1 / span 2; }
+    #game-stage.fill.stage .mt .xox-player:has(> .mt-taken) > :nth-child(1) { grid-column: 1; }
+    #game-stage.fill.stage .mt .xox-player:has(> .mt-taken) > :nth-child(2) { grid-column: 2; }
+    #game-stage.fill.stage .mt .xox-player:has(> .mt-taken) > .xox-name { grid-row: 1; grid-column: 3; align-self: end; min-width: 0; }
+    #game-stage.fill.stage .mt .xox-player:has(> .mt-taken) > .mt-taken {
+      grid-row: 2; grid-column: 3; align-self: start; justify-self: start; max-width: 100%; min-width: 0; overflow: hidden;
+      text-overflow: ellipsis; white-space: normal; text-wrap: balance; font-size: 13px; line-height: 1.2; letter-spacing: 0;
+    }
+    #game-stage.fill.stage .mt .xox-player:has(> .mt-taken) > .mt-wins { grid-column: 4; }
+    /* Nothing taken yet (chess before a capture): the name has both lines. */
+    #game-stage.fill.stage .mt .xox-player:has(> .mt-taken:empty) > .xox-name { grid-row: 1 / span 2; align-self: center; }
   }
   #game-stage.fill.stage[data-place='stage'] .xox-page.mt[data-board='four'] > .mt-table {
     grid-template-columns: min((100cqh - 38px) * 7 / 6, 100cqw - 24px - var(--game-side) - var(--game-gap)) var(--game-side);

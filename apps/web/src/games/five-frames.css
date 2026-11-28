@@ -138,6 +138,13 @@
 html.phone .ff-row { height: 44px; }
 html.phone .ff-cells { grid-template-columns: repeat(5, 38px); }
 html.phone .ff-key { min-height: 44px; }
+/* GL2 (positioning pass, Galaxy S5): the legend's three marks were wider than a 360 px phone's game (the first swatch
+   cut at the edge). It keeps its one line (GPH1: two were too tall in the Games tab) with tighter spaces and swatches. */
+@container game (max-width: 380px) {
+  html.phone #game-stage .ff:not(.duel) .ff-legend { gap: 8px; }
+  html.phone #game-stage .ff:not(.duel) .ff-legend-item { gap: 3px; }
+  html.phone #game-stage .ff:not(.duel) .ff-cell.ff-swatch { width: 18px; height: 18px; }
+}
 /* FW1: the category select is a control too: 44 px to hit on a phone (the games sweep checks it). */
 html.phone .ff-cat { min-height: 44px; font-size: 15px; }
 /* Card PROP: in the video's place (a wide, short box, the game laid out at its catalog `wide` size) the same side by
@@ -288,6 +295,8 @@ html:not(.phone) .ff-head button.htp-open:not(.htp-head) { width: 24px; height: 
    the game by ≈ 0.98, so the legend's 13 px read as 12.8 px. The legend's words are 14 px in the window (they wrap
    to two lines there anyway); the swatches keep their size. */
 html:not(.phone) #game-stage .ff:not(.duel) .ff-legend-item { font-size: 14px; }
+/* GL2 (games sweep `tabup/word`, CI fonts): the same ≈ 0.985 scale took the row numbers and the streak to 12.8 px. */
+html:not(.phone) #game-stage .ff:not(.duel) :is(.ff-stub, .ff-streak) { font-size: 14px; }
 /* PH5d: the phone's own keyboard. A see-through text box over the board (touch screens only): a tap focuses it and
    the system keyboard opens; 16 px text so the page never zooms on focus. */
 .ff-board:has(.ff-sys-input) { position: relative; }
