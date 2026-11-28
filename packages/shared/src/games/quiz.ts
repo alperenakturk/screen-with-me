@@ -179,7 +179,7 @@ export interface QuizPlayer {
   online: boolean;
 }
 
-export const QUIZ_LAB_OPS = ['skip', 'guess', 'finale', 'long'] as const;
+export const QUIZ_LAB_OPS = ['skip', 'guess', 'finale', 'long', 'plan'] as const;
 export type QuizLabOp = (typeof QUIZ_LAB_OPS)[number];
 
 export type QuizClientMessage =
@@ -197,7 +197,8 @@ export type QuizClientMessage =
   | { t: 'pick'; cat: QuizCategory }
   /** Test Lab (DL3b): end the current phase now; `guess` (QZ5): the next classic game asks only closest-guess questions;
    * `finale` (QZ5): the next tournament goes straight to its finale; `long` (QZ7): the next classic game asks the bank's
-   * longest questions of its language (`longestQuestions`). Only a local lab server acts on it. */
+   * longest questions of its language (`longestQuestions`); `plan` (QZ10): the server answers with `plan`. Only a local
+   * lab server acts on it. */
   | { t: 'lab'; op: QuizLabOp }
   | { t: 'ping' };
 
@@ -251,6 +252,9 @@ export type QuizServerMessage =
   /** Only to a player with Second chance whose first answer on question `n` was wrong: try once more. */
   | { t: 'again'; n: number; wrong?: number }
   | { t: 'error'; code: QuizErrorCode }
+  /** Test Lab (QZ10, local lab server only): this game's questions so far, one line each (number, level, style, kind,
+   * topic; `questionPlan`), the current round's included. */
+  | { t: 'plan'; lines: string[] }
   | { t: 'pong'; now: number };
 
 export type QuizErrorCode = 'version' | 'bad' | 'full' | 'rate' | 'too_few' | 'not_host' | 'lab_off';
