@@ -495,11 +495,26 @@ export function mountFiveFrames(root: HTMLElement): () => void {
     legendLabels[1]!.textContent = t('legendNear');
     legendLabels[2]!.textContent = t('legendMiss');
     if (!list) {
-      message.textContent = t('loading');
+      // GL2 (owner, 28 Nov 2026: the game "shrinks, jumps around, then returns to normal once I start typing"): while
+      // the word list loads, the layout is already the final one (the tickets, the legend, the keys); only the letters
+      // wait. A "Loading the words…" line and no keys made everything move a moment later. Screen readers still hear it.
+      const tries = game().guesses.length;
+      rows.forEach(({ row, cells }, i) => {
+        row.className = `ff-row${i < tries ? ' done' : i === tries ? ' current' : ' future'}`;
+        cells.forEach((cell) => {
+          cell.className = 'ff-cell';
+          cell.textContent = '';
+        });
+      });
+      board.setAttribute('aria-busy', 'true');
+      board.setAttribute('aria-label', `${t('loading')} ${board.getAttribute('aria-label') ?? ''}`);
+      message.textContent = '';
       share.hidden = true;
-      tray.replaceChildren();
+      legend.hidden = tries > 0;
+      drawTray();
       return;
     }
+    board.removeAttribute('aria-busy');
     const g = game();
     const done = finished(g, answer);
     rows.forEach(({ row, cells }, i) => {
@@ -556,6 +571,9 @@ export function mountFiveFrames(root: HTMLElement): () => void {
   async function start(): Promise<void> {
     list = null;
     draw();
+    // GL2 (QA1 first look): the board takes the keys (and shows its gold focus frame) at once, not when the word list
+    // has come; letters typed before it are dropped (`press` waits for the list).
+    grabKeys(board);
     const want = wordLang;
     const loaded = await wordList(want);
     if (stopped || want !== wordLang) return;

@@ -42,6 +42,7 @@ import { tableHowTo, type HowToPlay } from './how-to-play.ts';
 import { resultCard } from './result.ts';
 import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
+import { tableDrawn } from './answered.ts';
 import { GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, TABLE_CLOCK_EVERY, keepaliveTicks } from '@swm/shared/keepalive';
 
 const MARKS: readonly [Mark, Mark] = ['X', 'O'];
@@ -919,6 +920,7 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
         else if ((message.started && !state.started) || (message.chosen && !state.chosen) || message.kind !== state.kind) shelfOpen = false;
         state = message;
         render();
+        tableDrawn(app);
       } else if (message.t === 'react') float(message.from, message.emoji);
       else if (message.t === 'error' && message.code === 'in_progress') status.textContent = t('classics.busy');
       else if (message.t === 'error' && (message.code === 'version' || message.code === 'full' || message.code === 'kind')) {

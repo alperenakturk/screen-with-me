@@ -732,6 +732,11 @@ jobs:
       - name: Game proportions
         run: SIZES=laptop,desktop,tablet,upright node scripts/harness/game-proportions/run.cjs http://localhost:8787
 
+      # GL2: every table and side game shows its final layout from its first frame (opened, reloaded, the Duel's race
+      # and its 🪟 frame); Five Frames' word list held back 1.5 s as on the live site. Turkish (the longer words).
+      - name: Games open without a jump
+        run: SIZES=laptop,phone LANGS=tr node scripts/harness/game-steady/run.cjs http://localhost:8787
+
       # Card CI3: the state matrix runs here, after the proportions (one runner instead of two; ≈ 11 min together).
       - name: Game windows in every state
         run: |

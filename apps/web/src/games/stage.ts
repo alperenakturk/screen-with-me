@@ -1548,6 +1548,11 @@ export function createGameStage(opts: StageOptions) {
     else if (table.kind === 'sea') stop = (await import('./sea.ts')).mountSea(body, table.id, name, avatar);
     else if (table.kind === 'duel') stop = (await import('./duel.ts')).mountDuel(body, table.id, name, avatar);
     else stop = (await import('./match.ts')).mountMatch(body, table.kind, table.id, name, avatar);
+    // GL2: hidden until the table has drawn its first state (answered.ts `tableDrawn`); one that has not answered in 4 s
+    // shows anyway, with its own "reconnecting" line.
+    const page = body.firstElementChild;
+    page?.setAttribute('data-pending', '');
+    setTimeout(() => page?.removeAttribute('data-pending'), 4000);
     queueFit();
     markOpened(table.kind);
     // Switched or closed while loading: close at once.

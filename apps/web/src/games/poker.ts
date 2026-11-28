@@ -36,6 +36,7 @@ import { avatarNode } from '../ui/avatar.ts';
 import { lobbyPlayers, lobbySplit, settingsPanel } from './ui.ts';
 import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
+import { tableDrawn } from './answered.ts';
 import { GAME_CLOCK_EVERY, GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, keepaliveTicks } from '@swm/shared/keepalive';
 import { tableHowTo } from './how-to-play.ts';
 import { resultCard, resultStub, showPointsResult } from './result.ts';
@@ -965,6 +966,7 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
           if (state?.toAct !== m.toAct) raiseTo = 0;
           state = m;
           render();
+          tableDrawn(app);
           break;
         case 'cards':
           mine = { hand: hid(m.game, m.hand), cards: m.cards };

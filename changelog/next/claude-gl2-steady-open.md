@@ -1,0 +1,3 @@
+- Five Frames no longer shrinks and jumps while it opens: the tickets, the legend and the letter keys are in place from the first moment, even while the word list is still loading.
+- Every table (Five Frames Duel, Sea Battle, Quiz, Draw & Guess, Last Heart, Classics) now appears in its final layout instead of an empty outline that rebuilt itself a moment later.
+- Reloading the page with Snack Bar or Window Garden open no longer shows "playing in another tab" for a few seconds.
