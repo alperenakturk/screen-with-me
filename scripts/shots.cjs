@@ -28,6 +28,8 @@ const LANGS = flag('langs', 'en').split(',');
 const SIZES = {
   laptop: { viewport: { width: 1366, height: 768 } },
   desktop: { viewport: { width: 1920, height: 1080 } },
+  // Card ROOM1 R4: a very big monitor (the room's side panel scales up there).
+  wide: { viewport: { width: 2560, height: 1440 } },
   tablet: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   phone: devices['iPhone 13'],
   'tablet-land': { viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
@@ -118,6 +120,28 @@ const SCREENS = {
   // Card CAM8: cameras that come on while a video plays open in a free window beside the video (not over it or the rail).
   'camera-arrive': { what: 'Card CAM8: a video plays, then 2 drawn cameras come on: they open in their own window beside the video (over the side panel or below it), never over the picture or the rail; the video keeps playing', room: true, video: true, sizes: ['laptop', 'desktop', 'tablet'], lab: 'cam.arrive', after: () => wait(800), keepLab: false },
   'frame-game': { what: 'A table (Classics) in the video\'s place: on a computer my video is unloaded under it (others keep watching) and its head has ⤢ Bigger (mouse only) and 🪟 Frame; on a phone (PH5b) the table takes the whole screen: no video, no tabs, 💬 and 🎙 in its head', room: true, video: true, lab: 'games.open.classics', after: () => wait(1500), keepLab: false },
+  // Card ROOM1 R1 / R3: my table closed: its note sits at the games button (never over the logo), and the chat's
+  // "opened a table" card (greyed, "The table closed" under its line) with the room's activity shown.
+  'table-closed': {
+    what: 'A table I opened and then closed (⏹ Close table): the "<name> closed the table" note beside the games button, and in the chat the greyed table card and the activity lines',
+    room: true,
+    video: true,
+    lab: 'games.open.classics',
+    after: async (p) => {
+      await wait(1500);
+      await p.evaluate(() => localStorage.setItem('opt:chatEvents', '1'));
+      await p.evaluate(() => document.querySelector('.debug-fab[aria-expanded="true"]')?.click());
+      await p.evaluate(() => [...document.querySelectorAll('#game-stage button')].find((b) => /Close table|Masayı kapat/.test(b.getAttribute('aria-label') || b.title || ''))?.click());
+      await wait(500);
+      await p.evaluate(() => document.querySelector('.dialog-backdrop .btn.danger, .dialog-backdrop button.danger')?.click());
+      await p.evaluate(() => {
+        const b = document.getElementById('chat-events');
+        if (b && b.getAttribute('aria-pressed') !== 'true' && !b.hidden) b.click();
+      });
+      await wait(600);
+    },
+    keepLab: false,
+  },
   // Card AP1: the browser refused to play with sound, so the video runs muted and offers it in one tap. The Test Lab's
   // pretend rule stands in for the browser (`player.autoplay refuse-sound`, which takes an argument, hence `after`).
   'sound-pill': {

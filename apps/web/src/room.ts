@@ -1388,7 +1388,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     amHost,
     members: () => members,
     activity: (text) => addActivity(text),
-    hint: (text) => flashHint($('#game-btn'), text),
+    // Card ROOM1 R1: at the games button that shows (a hidden #game-btn has no box: its note landed on the logo).
+    hint: (text) => flashHint(gamesAnchor(), text),
     room: soloContext,
     // 0.9.97.114: a table in a phone's Games tab pauses the playing video, as a press of ⏸ would (SLOT1: on a computer
     // or tablet the video's place unloads my video instead, games/stage.ts `syncPlaced`).
@@ -2353,7 +2354,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     const slot = el('div', { class: 'slot' });
     playerEl.append(slot);
-    const onError = () => showError(() => t('playerError'));
+    // Card ROOM1 R2: "its owner may have turned off playback on other sites" is an embed's reason (YouTube, Vimeo …);
+    // a file of our own <video> / <audio> (html5, radio) fails for its own reasons and says so.
+    const errorKey = media.kind === 'html5' || media.kind === 'radio' ? 'playerErrorFile' : 'playerError';
+    const onError = () => showError(() => t(errorKey));
     let player: PlayerAdapter;
     const itemId0 = state.item.id;
     try {

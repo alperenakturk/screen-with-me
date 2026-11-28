@@ -394,11 +394,13 @@
   overflow-wrap: anywhere;
 }
 
-/* First look: the time on its own small line, so the name never sticks to it. */
+/* First look: the time never sticks to the name. Card ROOM1 R3: it sits in the line (a muted lead, not a line of its
+   own), so at 1366 the card reads in one or two lines, not three. */
 .chat-game-text time {
-  display: block;
   color: var(--muted);
   font-size: 12px;
+  margin-right: 6px;
+  white-space: nowrap;
 }
 
 .chat-game-state {
@@ -412,6 +414,23 @@
 .chat-game.closed {
   background: transparent;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 40%, transparent);
+}
+
+/* Card ROOM1 R3: a closed card has no Join, so "The table closed" goes under the line instead of taking a third column
+   that squeezed the line to three rows in the 300 px panel. */
+.chat-game.closed {
+  grid-template-columns: 48px minmax(0, 1fr);
+  row-gap: 2px;
+}
+
+.chat-game.closed .chat-game-cover {
+  grid-row: 1 / span 2;
+  width: 48px;
+}
+
+.chat-game.closed .chat-game-state {
+  grid-column: 2;
+  white-space: normal;
 }
 
 .chat-game.closed :is(.chat-game-cover, .chat-game-text) {
@@ -9429,6 +9448,29 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-more,
     grid-template-columns: minmax(0, max(var(--stage-w), 560px)) var(--side-w);
     justify-content: center;
     gap: 16px;
+  }
+
+  /* Card ROOM1 R4: on a very big screen the side panel's words (chat, times, activity) stayed 11–13 px beside a table
+     drawn 2000 px wide. The panel grows (wider column) and its content is zoomed, as the dialogs are (LAYOUT1), so the
+     text, buttons and cards scale together and keep their proportions; its inner width stays ≈ 330 CSS px. */
+  @media (min-width: 2200px) and (min-height: 1100px) {
+    html.in-room:not(.shell, .shorts-view, .tv-mode, .phone) .room {
+      --side-w: 400px;
+    }
+
+    html.in-room:not(.shell, .shorts-view, .tv-mode, .phone) .room > .side {
+      zoom: 1.2;
+    }
+  }
+
+  @media (min-width: 2500px) and (min-height: 1300px) {
+    html.in-room:not(.shell, .shorts-view, .tv-mode, .phone) .room {
+      --side-w: 460px;
+    }
+
+    html.in-room:not(.shell, .shorts-view, .tv-mode, .phone) .room > .side {
+      zoom: 1.38;
+    }
   }
 
   /* Side panel hidden (⇥): the video's card alone, as big as the height allows. */

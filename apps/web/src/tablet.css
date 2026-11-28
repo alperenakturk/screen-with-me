@@ -53,6 +53,19 @@ html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .theater:not(:fullscr
   gap: 6px;
 }
 
+/* Card ROOM1 R5: a table in the video's place is not a 16:9 picture: it takes the frame's full width and up to 62 % of
+   the height (the chat below keeps about a third, enough for its box and a few lines), instead of a short 16:9 box
+   over a mostly empty chat. */
+html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .theater:not(:fullscreen, .fake-fs):has(> .player-wrap #game-stage.stage:not([hidden])) {
+  width: 100%;
+}
+
+html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .theater:not(:fullscreen, .fake-fs) > .player-wrap:has(#game-stage.stage:not([hidden])) {
+  aspect-ratio: auto;
+  height: calc(62dvh - 150px);
+  min-height: min(56.25vw, 52dvh);
+}
+
 /* ---- Under the video: chat | Together + Queue / People ---- */
 html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .room > .side {
   position: static;
