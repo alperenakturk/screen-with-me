@@ -17,7 +17,7 @@ direct video files) + **browser extension** (any HTML5 video on any site, iframe
   N1 Glowbeam: `docs/internal/design/logo-sidelit.md`. **Kept on purpose** (nothing a user saved may break): the live
   address `screen-with-me.swm-server.workers.dev`, the repo name, storage keys, message `source` strings
   (`screenwithme-site` …), `swm` prefixes, the protocol, the extension id, the publisher e-mail, old session titles
-  ("ScreenWithMe · 🧭 Planner", "ScreenWithMe · 🎨 Design"), the font id `sidelit`, the KeePass folder `Sidelit`.
+  ("ScreenWithMe · 🧭 Planner", "ScreenWithMe · 🎨 Design"), the font id `sidelit`.
   Anywhere else the product is **Seatlit** (`node scripts/check-name.mjs` in CI).
 
 ## 2. Map: where things live
@@ -122,7 +122,7 @@ Rules for all:
   legal commitments, the product name, slogans.
 - Move in safe steps; test every change, ship it, commit it.
 - **Secrets go into the owner's KeePass (owner, 7 Nov 2026):** the owner keeps every password, token and secret in
-  KeePass, in a folder per project (`Sidelit`). Whenever a step asks him to create or save a secret, give him every
+  KeePass, in a folder per project (`Seatlit`; renamed from Sidelit on 28 Nov). Whenever a step asks him to create or save a secret, give him every
   KeePass field at that moment, one per line (owner, 17 Nov): Title (`Where – What for`, e.g.
   `GitHub – LAB_CODE (test panel code)`), User name, Password (where to copy it from), URL, Notes (what for, where
   stored, expiry), and the generator's characters (letters + digits only when it goes into an address).

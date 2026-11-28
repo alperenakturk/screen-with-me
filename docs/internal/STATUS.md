@@ -6,9 +6,10 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
-- [ ] Planner: Sat 28 Nov 12:30 Istanbul (scheduled): ask the owner about the Seatlit domain (+ handles), NX3 b
-  (Dailymotion) / c (creator hosts), a Cloudflare card for the TURN relay; remind the KeePass folder rename to Seatlit
-  (then `CLAUDE.md` §1 / §5's folder name).
+- [ ] Planner: Sat 28 Nov 20:30 Istanbul (scheduled): the owner answers the Seatlit domain (+ handles) and the
+  Cloudflare card for the TURN relay. NX3: Dailymotion needs a paid Player ID (research 28 Nov); owner to pick c
+  (creator hosts) or check his own Dailymotion Studio.
+- [ ] Planner: GL3 (Game Studio session, 28 Nov) builds the owner's GL2 picks; relay its report and hand tests.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -207,6 +208,13 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Planner calls (technical, 27 Nov):** `MAX_UNJOINED` stays 30 (a join burst gets "busy" + retry); the ghost alarm
   stays 90 s; Last Heart's phone gap stays (Stub's spot); "📷 Put faces on top" stays in the film tab's top bar.
 
+## Owner's decisions (28 Nov 2026)
+- **GL2 picks → card GL3:** Sea Battle lobby: a cleaner right panel (ship tray in the empty right area, a nicer score
+  and "Play vs bot"); Classics picker: two rows of three big cards at 1920+; Quiz: the score box ends after the last
+  name, the jokers go big into the bottom-right space with a short explanation, and every growing player list shows the
+  top N then "…" and your own rank. **General rule: no big empty spaces in the UI.**
+- **KeePass folder renamed to Seatlit** (done by the owner; `CLAUDE.md` §1 / §5 updated).
+
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 - [ ] Cloudflare (22 Nov, `playbooks/cloudflare.md`): confirm 2FA and the members list; usage notifications at 50 / 80 %
   (Workers requests + Durable Objects) and the error-rate alert; open one invocation log so Claude can compare its
@@ -215,7 +223,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - [ ] The private feedback repository: Watch → Custom → Issues, so an `outage` issue reaches your phone. [0.9.97.92]
 - [ ] Before the store: the Microsoft Partner Center account for Edge Add-ons (`web-store.md`).
 - [ ] Seatlit by hand (NAME4): the GitHub About description; upload the social preview
-  `docs/internal/design/github/social-preview.png`; Fri 27 Nov: the KeePass folder → Seatlit.
+  `docs/internal/design/github/social-preview.png`.
 
 ## Pending decisions (owner's)
 - **Domain:** buy seatlit.com (+ .app) or not, moved by the owner to **Sat 28 Nov 2026** (`custom-domain.md`); then the
