@@ -79,6 +79,9 @@
 #game-stage:not(.in-tab) .dg-page.draw-page:not(.draw-lobby) .draw-form { flex: none; gap: 6px; flex-wrap: nowrap; }
 #game-stage:not(.in-tab) .dg-page.draw-page:not(.draw-lobby) .draw-form .btn { flex: none; padding-inline: 12px; }
 #game-stage .dg-page .draw-form input { text-overflow: ellipsis; }
+/* GL2 (positioning pass): the send button is an arrow, as in the room's chat ("Send" in its title and label): the guess
+   box beside it gets that width, so "Only guessers see this…" is no longer cut in the narrow column. */
+#game-stage .dg-page .draw-form .draw-send { flex: none; min-width: 44px; padding-inline: 0; font-size: 17px; }
 /* The revealed word is a word, not the "_ _ a _" hint: the page's own font, like the drawer's. */
 #game-stage .dg-page .draw-hint.revealed { font-family: inherit; letter-spacing: 0; }
 

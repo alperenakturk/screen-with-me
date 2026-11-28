@@ -138,7 +138,7 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
           <div id="draw-feed" class="draw-feed" aria-live="polite"></div>
           <form id="draw-form" class="row draw-form">
             <input id="draw-input" maxlength="40" autocomplete="off" />
-            <button class="btn primary" data-i18n="draw.send"></button>
+            <button class="btn primary draw-send" data-i18n-title="draw.send">➤</button>
           </form>
         </aside>
       </div>
