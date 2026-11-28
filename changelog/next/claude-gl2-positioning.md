@@ -1,3 +1,4 @@
 - Classics boards (Reversi, Chess, Dama, Backgammon): in the side column your count sits under your name, so names are no longer cut ("Robin (yo…") and Backgammon's home / pips line no longer breaks into four squeezed lines.
 - Draw & Guess: the guess box has an arrow send button, like the room chat, so its hint is no longer cut off.
 - Five Frames: on an upright tablet the row numbers and the streak are no longer drawn below the readable size.
+- On a small phone Five Frames' colour legend fits the screen again, and at the end of a Five Frames Duel the score is shown whole.
