@@ -14,7 +14,18 @@ happened never changes. The Quiz part of the card is in `quiz-content-trim.md`.
   there; funda still leaves the daily word).
 - Turkish came out low (2 %): the Turkish list is lemmas picked by hand, so it had little to take out; I did not pad it.
 
-## Result
+## QZ10: everyday words for Normal (28 Nov 2026)
+
+Owner: Normal (Medium, the default and the daily word) gave absurd words. Medium drew bands 1–2, and band 2 held words
+such as edict, friar, gable, waive (EN) or helak, lütuf, sikke, telef (TR). Two reviewers read every band 1 and 2
+answer with one brief: would a typical adult know it readily and find it fair? I then took a few soft Turkish calls
+back out (konak, kiler, mecaz, sıfat, terim, senet) and added a few after reading a 200-day sample (EN evade, imply,
+repel; TR malum, şayet, ebedi, temin, dekan).
+
+- **EN:** 330 flagged (band 1: 13 of 845, band 2: about 45 %). **TR:** 252 (band 1: about 3 %, band 2: about 31 %).
+- The list is `words/uncommon.ts`. From **day 30 (30 Nov 2026)** on, Easy and Medium never give these words; Hard
+  and Mixed still do, and every word stays an allowed guess. Days 1–29 keep their words (fingerprint test).
+
 
 - **EN:** 140 of 2036 daily answers (6.9 %): crude 12, obscure 48, odd 80; categories 7 (cities 7).
 - **TR:** 41 of 2056 daily answers (2.0 %): obscure 25, odd 16; categories 11 (cities 9, clothes 1, nature 1).

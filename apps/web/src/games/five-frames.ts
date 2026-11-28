@@ -9,7 +9,7 @@
 
 import './five-frames.css';
 import {
-  ALPHABET, CATEGORY_IDS, DEFAULT_LEVEL, FRAMES_KEY, LEVELS, MAX_TRIES, WORD_LENGTH, categoryAnswer, levelAnswer, levelWords, dayNumber, decodeCategories, decodeWords, finished,
+  ALPHABET, CATEGORY_IDS, DEFAULT_LEVEL, FRAMES_KEY, LEVELS, MAX_TRIES, WORD_LENGTH, categoryAnswer, levelAnswer, levelWords, playableWords, dayNumber, decodeCategories, decodeWords, finished,
   isCategory, liveStreak, guess, letters, loadFrames, normalize, record, saveFrames, score, shareLine, solved, today, todayIn, trayMarks, upper,
   type Category, type FramesSave, type Lang, type Level, type Mark,
 } from '@swm/shared/games/five-frames';
@@ -635,7 +635,7 @@ export function mountFiveFrames(root: HTMLElement): () => void {
         run: (arg) => {
           const asked = String(arg ?? '').trim();
           setLevel(LEVELS.find((l) => l === asked) ?? LEVELS[(LEVELS.indexOf(level) + 1) % LEVELS.length]!);
-          const words = mode === 'daily' ? levelWords(list!.answers, list!.bands, level) : levelWords(list!.cats[mode], list!.catBands[mode], level);
+          const words = mode === 'daily' ? playableWords(list!.answers, list!.bands, wordLang, level) : levelWords(list!.cats[mode], list!.catBands[mode], level);
           return `${wordLang} ${mode} ${level}: ${words.length} words, today ${answer}`;
         },
         undo: () => setLevel(DEFAULT_LEVEL),
