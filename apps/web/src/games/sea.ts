@@ -48,6 +48,7 @@ const TEXT = {
     mySea: 'My sea',
     seaOf: "{name}'s sea",
     waiting: 'Waiting for a second player…',
+    waitingShort: 'Free seat',
     placeHint: 'Place your fleet: drag a ship onto the sea, tap it (or R) to turn it. Then Ready.',
     placeWait: 'Ready. Waiting for {name}…',
     otherPlacing: '{name} is placing their fleet',
@@ -117,6 +118,8 @@ const TEXT = {
     aimsAt: '{name} aims at {target}’s sea',
     aimsAtMe: '{name} aims at you!',
     themes: 'Ships',
+    shipStyle: 'Ship style',
+    you: 'You',
     themeNavy: 'Navy',
     themePirate: 'Pirates',
     themeToys: 'Bath toys',
@@ -132,6 +135,7 @@ const TEXT = {
     mySea: 'Benim denizim',
     seaOf: '{name} denizi',
     waiting: 'İkinci oyuncu bekleniyor…',
+    waitingShort: 'Boş koltuk',
     placeHint: 'Filonu yerleştir: gemiyi denize sürükle, döndürmek için ona dokun (ya da R). Sonra Hazır.',
     placeWait: 'Hazırsın. {name} bekleniyor…',
     otherPlacing: '{name} filosunu yerleştiriyor',
@@ -201,6 +205,8 @@ const TEXT = {
     aimsAt: '{name}, {target} denizine nişan alıyor',
     aimsAtMe: '{name} sana nişan alıyor!',
     themes: 'Gemiler',
+    shipStyle: 'Gemi tarzı',
+    you: 'Sen',
     themeNavy: 'Donanma',
     themePirate: 'Korsanlar',
     themeToys: 'Banyo oyuncakları',
@@ -347,7 +353,14 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
   const referee = stubArt('referee', 'sea-ref-mascot');
   const status = el('p', { class: 'sea-status', role: 'status', 'aria-live': 'polite' });
   const actions = el('div', { class: 'sea-actions' });
-  root.append(bar, switcher, seas, el('div', { class: 'sea-ref' }, referee, status), actions);
+  // GL3 (owner, 28 Nov 2026: "the score and Play vs bot look amateur; put the ship picking in the empty area on the
+  // right"): while I place my fleet in the video's place, the side column is one panel (`.sea-dock-bg` behind it): a
+  // scoreboard with both names, the opponent's line (Play vs bot / Stub / waiting), the ship styles, and Shuffle / Turn
+  // / Ready at its foot. sea.css shows these only in that layout; elsewhere the bar's "0 – 0" and the head's boats stay.
+  const dockBg = el('div', { class: 'sea-dock-bg', 'aria-hidden': 'true' });
+  const scoreBoard = el('div', { class: 'sea-scoreboard' });
+  const sideThemes = el('div', { class: 'sea-side-themes' });
+  root.append(dockBg, scoreBoard, bar, switcher, seas, el('div', { class: 'sea-ref' }, referee, status), sideThemes, actions);
 
   // ---- Helpers ----
   const mySeat = () => state?.seat ?? -1;
@@ -800,7 +813,8 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
     // SB2: while I place my fleet the ships-left pips give way to the theme picker.
     const picker = head === mine.head && placing() ? themePicker() : null;
     // While placing only my sea shows, so its small label says what the picker beside it is ("Ships").
-    head.replaceChildren(who, el('span', { class: 'sea-name' }, el('b', {}, picker ? tx('themes') : label), p ? el('small', {}, p.name) : el('small', {}, tx('waiting'))), ready, picker ?? (out || left));
+    // GL3: with the picker the label says "Ships"; where the side panel holds the picker (sea.css), "My sea" again.
+    head.replaceChildren(who, el('span', { class: 'sea-name' }, picker ? el('b', {}, el('span', { class: 'sea-lbl-themes' }, tx('themes')), el('span', { class: 'sea-lbl-sea' }, label)) : el('b', {}, label), p ? el('small', {}, p.name) : el('small', {}, tx('waiting'))), ready, picker ?? (out || left));
     head.classList.toggle('out', !!p?.out);
     head.classList.toggle('just-out', justOut.has(seat) && !!p && p.left === 0);
     if (head === theirs.head) head.append(wholeSea);
@@ -917,6 +931,19 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
       score.textContent = `${a?.wins ?? 0} – ${b?.wins ?? 0}`; // QA2 (14): the same "0 – 0" as the Classics
       score.setAttribute('aria-label', `${a?.name ?? '?'} ${a?.wins ?? 0}, ${b?.name ?? '?'} ${b?.wins ?? 0}`);
     }
+    // GL3: the side panel's scoreboard: me (or seat 1) on the left, the other seat on the right, the wins under each.
+    scoreBoard.hidden = many();
+    if (!many()) {
+      const me0 = mySeat() === 1 ? 1 : 0;
+      const side = (i: number) => {
+        const p = s.players[i];
+        const face = p?.bot ? stubArt('opponent', 'sea-avatar sea-bot-avatar') : p ? avatarNode(p.avatar, 'sea-avatar') : el('span', { class: 'sea-avatar vacant', 'aria-hidden': 'true' }, '?');
+        return el('div', { class: `sea-sb-side${p ? '' : ' free'}` }, face, el('span', { class: 'sea-sb-name' }, i === mySeat() ? tx('you') : p ? (p.bot ? tx('botName') : p.name) : tx('waitingShort')), el('b', { class: 'sea-sb-wins' }, String(p?.wins ?? 0)));
+      };
+      scoreBoard.replaceChildren(side(me0), el('span', { class: 'sea-sb-dash', 'aria-hidden': 'true' }, '–'), side(1 - me0));
+      scoreBoard.setAttribute('aria-label', score.getAttribute('aria-label') ?? '');
+    }
+    sideThemes.replaceChildren(...(placing() ? [el('b', { class: 'sea-side-label' }, tx('shipStyle')), themePicker()] : []));
     // Stub: offered to a seated player while the other seat is free (or Stub's), not mid-battle; two seats only.
     const me = mySeat();
     const opp = me >= 0 && !many() ? s.players[1 - me] : null;

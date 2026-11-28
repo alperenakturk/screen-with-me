@@ -1,3 +1,4 @@
 - Classics: on a big screen the "Pick a game" cards are bigger, in two rows of three.
 - Quiz: the score box ends after the last player, and on a computer the three jokers are big buttons under it, each with a short line on what it does.
 - Quiz, Draw & Guess and the result cards: a long player list shows the top players, then "…" and your own row with your place, so the list never overflows.
+- Sea Battle: while you place your ships on a computer or tablet, the right side is one tidy panel: a scoreboard with both names, a big Play vs bot button, the ship styles and Shuffle / Turn / Ready.

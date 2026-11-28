@@ -1938,6 +1938,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the small ones. Lab `quiz.jokers`; the sweep checks it on computer sizes. **Classics picker:** two rows of three
   bigger cards on a screen ≥ 1700 × 900 (`@media`: the stage lays the picker out at ≈ 1000 × 610 and scales it, so the
   box's size can't tell 1920 from 1366); 1366 / 1440 keep the one row.
+  **Sea Battle placing panel:** two seats, me seated, placing, in a game box ≥ 5 : 4 and ≥ 440 px tall: the side column
+  is one card (`.sea-dock-bg` spans the column's rows behind them): `.sea-scoreboard` (me | – | the other seat: face,
+  name or "Free seat", wins), the bar with "Play vs bot" as one 44 px button (the bar's "0 – 0" and an empty 👁 hide),
+  Stub's waiting line, `.sea-side-themes` ("Ship style": the five theme tiles; the head's boats hide and its label says
+  "My sea" again via `.sea-lbl-sea`), and Shuffle | Turn over a full-width Ready (the theme's main button colour) at
+  its foot. Phones, short boxes, three or more and watchers keep the old layout.
   **A table's frame never starts unreadable beside YouTube** (Planner, 16 Nov 2026: no frame with text under 11 px):
   without a spot of mine, a frame that would get less than `READ_ZOOM` (0.85) of the table's size in the strip beside
   the player opens under the player when the screen has room for it there (`below`), else in the video's place
