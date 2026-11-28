@@ -233,6 +233,8 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
   let myPick: { n: number; pick: number } | null = null;
   /** Options my 50:50 hid on question `n`. */
   let fifty: { n: number; hide: number[] } | null = null;
+  /** Test Lab `quiz.plan` (QZ10): waiting for the server's plan lines. */
+  let planWait: ((lines: string[]) => void) | null = null;
   /** QZ2 jokers: the question I played one on (one per question) and which; my Second chance's wrong first try. */
   let myJoker: { n: number; kind: QuizJoker } | null = null;
   let retry: { n: number; wrong?: number } | null = null;
@@ -752,6 +754,9 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
         state = m;
         if (typeof m.qid === 'number') rememberSeen(m.qid);
         render();
+      } else if (m.t === 'plan') {
+        planWait?.(m.lines);
+        planWait = null;
       } else if (m.t === 'error' && (m.code === 'version' || m.code === 'full')) {
         stopped = true;
         body.replaceChildren(el('p', { class: 'quiz-note' }, t(m.code === 'version' ? 'games.version' : 'games.full')));
@@ -807,6 +812,18 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
           return document.querySelector('#game-stage .gr-line')?.textContent ?? '';
         },
       },
+      // QZ10 (card hook): this game's questions so far (a tournament: every round's, the current one included), one
+      // line each: level, style family, kind and topic. Check: no style twice in a row, no style more than twice in a
+      // game of up to 20 (once in 5), about 20 % easy, 60 % medium, 20 % hard.
+      { id: 'quiz.plan', title: { en: 'Quiz: show this game’s levels and styles', tr: 'Bilgi yarışması: bu oyunun seviyelerini ve soru türlerini göster' }, help: { en: 'Local lab server only: lists this game’s questions so far (in a tournament every round’s) with their level, style (population, capital, who made it …), kind and topic. No style should come twice in a row, none more than twice in a game of up to 20 questions, and Mixed is about 20 % easy, 60 % medium, 20 % hard.', tr: 'Sadece yerel test sunucusunda: bu oyunun şimdiye kadarki sorularını (turnuvada her turunkini) seviyesi, türü (nüfus, başkent, kim yaptı …), çeşidi ve konusuyla listeler. Hiçbir tür art arda iki kez gelmemeli, 20 soruya kadar bir oyunda ikiden fazla gelmemeli; Karışık seviye yaklaşık %20 kolay, %60 orta, %20 zor olmalı.' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.phase !== 'lobby') || { en: 'only once a game has started', tr: 'sadece bir oyun başladıktan sonra' }, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () =>
+        new Promise<string>((done, fail) => {
+          const timer = window.setTimeout(() => fail(new Error('No plan from the server')), 5000);
+          planWait = (lines) => {
+            window.clearTimeout(timer);
+            done(lines.join('\n') || 'No questions yet');
+          };
+          send({ t: 'lab', op: 'plan' });
+        }) },
       { id: 'quiz.referee', title: { en: 'Quiz: Stub reacts', tr: 'Bilgi yarışması: Stub tepki versin' }, help: { en: 'Stub says one of his reveal lines in the corner of the table.', tr: 'Stub masanın köşesinde cevap anındaki sözlerinden birini söyler.' }, tab: 'games', where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => ref.say(tx('refAll'), 'cheer') },
       { id: 'quiz.skip', title: { en: 'Quiz: end this phase now', tr: 'Bilgi yarışması: bu aşamayı hemen bitir' }, help: { en: 'Local lab server only: the question / round / reveal ends at once.', tr: 'Sadece yerel test sunucusunda: soru / tur / cevap ekranı hemen biter.' }, tab: 'games', available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.phase !== 'lobby' && state.phase !== 'over') || { en: 'only while a game is going: start one first', tr: 'sadece oyun sürerken: önce bir oyun başlat' }, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => send({ t: 'lab', op: 'skip' }) },
       // QZ2 (card hook): a one-lap tournament starts now (the host, two or more at the table: a 🤖 friend will do).

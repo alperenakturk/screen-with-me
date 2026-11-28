@@ -90,6 +90,56 @@ export function questionShape(entry: QuizEntry): QuizShape {
   return 'what';
 }
 
+/**
+ * QZ10 (owner, 28 Nov 2026): the question's style family, finer than its shape and the same for option and
+ * closest-guess questions, so a game never asks two of one style back to back and few of each ("population of …" three
+ * times in one game was too many). Years split into born / founded or discovered / other years; numbers into
+ * population, height, length, area, distance and other counts; people into who made something and other people;
+ * "the largest / longest / most …" is `most`. `other` holds the plain "what" / "which" questions that share no pattern. Read from the entry's kind, else from its
+ * English (or Turkish) text.
+ */
+export const QUIZ_STYLES = ['odd', 'first', 'born', 'founded', 'year', 'population', 'height', 'length', 'area', 'distance', 'capital', 'maker', 'who', 'country', 'place', 'count', 'meaning', 'how', 'most', 'other'] as const;
+export type QuizStyle = (typeof QUIZ_STYLES)[number];
+/**
+ * QZ10 (owner: "When was A born? When was B born? When was C born? When was D discovered?" back to back): styles of one
+ * family count as near-repeats: years (born, founded, year), people (maker, who) and places (capital, country,
+ * place). Every other style is its own family.
+ */
+export function styleFamily(style: QuizStyle): string {
+  if (style === 'born' || style === 'founded' || style === 'year') return 'when';
+  if (style === 'maker' || style === 'who') return 'person';
+  if (style === 'capital' || style === 'country' || style === 'place') return 'where';
+  return style;
+}
+export function questionStyle(entry: QuizEntry): QuizStyle {
+  if (entry.k === 'odd' || entry.k === 'first') return entry.k;
+  const en = entry.en?.q.toLocaleLowerCase('en') ?? '';
+  const trq = entry.tr?.q.toLocaleLowerCase('tr') ?? '';
+  // A Turkish word stem at a word's start (`\b` does not see "ç", "ş" … as letters).
+  const tr = (stems: string) => new RegExp(`(^|[^\\p{L}])(${stems})`, 'u').test(trq);
+  const has = (re: RegExp, stems: string) => (en ? re.test(en) : tr(stems));
+  const shape = questionShape(entry);
+  if (has(/\bpopulation\b|\bpeople (live|lived|living)\b|\binhabitants\b|\bmillion people\b/, 'nüfus|kişi yaşa|milyon kişi')) return 'population';
+  if (has(/\bsquare (kilomet|met|mile)|\bhow big is\b|\barea of\b|\bin area\b/, 'yüzölçüm|kilometrekare|metrekare|ne kadar büyük')) return 'area';
+  if (has(/\bhow (high|tall)\b|\bheight\b|\belevation\b|\btallest\b.*\bmetres\b/, 'yükseklik|ne kadar yüksek|boyu kaç|kaç metre yüksek')) return 'height';
+  if (has(/\bhow far\b|\bdistance\b/, 'uzaklı|mesafe|ne kadar uzak')) return 'distance';
+  if (has(/\bhow long is\b|\blength\b|\blong is the\b/, 'uzunluğ|ne kadar uzun')) return 'length';
+  if (has(/\bborn\b/, 'doğdu|doğmuş|doğum')) return 'born';
+  const year = shape === 'year' || (shape === 'guess' && has(/\b(what|which) (year|century)\b|\bin what year\b|\bwhen (was|did|were)\b/, 'yıl|yüzyıl|hangi yıl'));
+  if (year)
+    return has(/\b(founded|established|discovered|invented|built|opened|first (flew|landed|published|performed|appeared|held|launched)|launched|introduced|signed|completed)\b/, 'kurul|keşf|icat|inşa|açıl|ilk kez|imzala|tamamlan|yapıl') ? 'founded' : 'year';
+  if (shape === 'capital') return 'capital';
+  if (has(/\bwho (wrote|painted|invented|composed|discovered|built|designed|made|sculpted|directed|founded|created|developed)\b|\b(written|painted|invented|composed|discovered|designed|created) by\b/, 'kim yazdı|kim besteledi|kim icat|kim keşfetti|kim buldu|kim çizdi|kim yaptı|yazarı kim|bestecisi|mucidi|yazdığı|bestelediği')) return 'maker';
+  if (shape === 'who') return 'who';
+  if (has(/\b(which|what|in which|in what) country\b|\bcountry (is|was|has)\b/, 'hangi ülke')) return 'country';
+  if (shape === 'where') return 'place';
+  if (shape === 'number' || guessValue(entry) !== null) return 'count';
+  if (shape === 'meaning') return 'meaning';
+  if (shape === 'how') return 'how';
+  if (has(/\b(largest|biggest|longest|highest|smallest|fastest|tallest|deepest|oldest|hottest|coldest|heaviest|lightest|closest|nearest|most|least)\b/, 'en büyük|en uzun|en yüksek|en küçük|en hızlı|en derin|en eski|en sıcak|en soğuk|en ağır|en hafif|en yakın|en çok|en az|en kalabalık')) return 'most';
+  return 'other';
+}
+
 /** QZ5 (owner, 21 Nov 2026): true / false statements and typed (word) answers are no longer asked; their ids stay so
  * browsers' seen lists keep meaning the same questions. A typed number became a closest guess (`guessValue`). GC1
  * (owner, 22 Nov 2026): neither are the questions the content trim took out (`trimmed`, from `quiz-trim.ts`). */
