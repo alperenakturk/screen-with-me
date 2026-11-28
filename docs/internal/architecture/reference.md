@@ -2187,6 +2187,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   day 25 on (a later trim needs a second trim day). Test `five-frames.test.ts` "Five Frames answer trim (GC1)" (a
   fingerprint of days 1–24 from before the change; 400 days from 25 without a retired word; categories keep ≥ 21).
   Lab `fiveFrames.day` (arg 3 = 25 Nov) shows a day after the trim. Review: `docs/internal/design/games/five-frames-word-trim.md`.
+  **QZ10 everyday words (28 Nov 2026, owner: Normal gave absurd words):** `words/uncommon.ts` (`UNCOMMON[lang]`,
+  `COMMON_FROM_DAY` 30) names band 1–2 answers that are real but not everyday (EN 330, TR 252; read word by word).
+  From day 30, Easy and Medium (the default, so the daily word) walk only `playableWords` (level words minus retired
+  minus uncommon) as a fresh walk (`COMMON_SALT`); days 1–29 and Hard / Mixed are unchanged; the words stay allowed
+  guesses and Hard answers. The Duel's practice words use `playableWords`; Lab `fiveFrames.level` counts them. Frozen
+  from day 30 like `retired.ts`. Test "Five Frames everyday words (QZ10)": fingerprint of days 1–29, 400 days at Easy /
+  Medium without an uncommon word, Hard / Mixed equal to the old walk.
   **⚔️ Five Frames Duel (card FFDUEL, `docs/internal/design/games/five-frames-duel.md`):** room kind `duel`, its own
   object `Duel` (`apps/server/src/duel.ts`, binding `DUELS`, migration `v14`, `/api/duel/:id/ws`) on the Sea pattern:
   the word and every guess live only there; each connection's `view` carries my own words, everyone's marks (`score`),

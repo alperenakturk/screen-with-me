@@ -336,3 +336,54 @@ describe('Five Frames answer trim (GC1)', async () => {
     }
   });
 });
+
+describe('Five Frames everyday words (QZ10)', async () => {
+  const hash = (text: string) => {
+    let h = 0x811c9dc5;
+    for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0)!, 0x01000193) >>> 0;
+    return h.toString(16);
+  };
+  const { answerFor, decodeWords, levelSalt, levelWords, playableWords, retiredWords, uncommonWords } = await import('./five-frames.ts');
+  const { COMMON_FROM_DAY } = await import('./words/uncommon.ts');
+  const lists = { en: await import('./words/en.ts'), tr: await import('./words/tr.ts') };
+
+  it('never changes a day before it: days 1–29 give the words they gave before QZ10', () => {
+    expect(COMMON_FROM_DAY).toBe(30);
+    const before = { en: '8cecd447', tr: 'be194800' };
+    for (const lang of ['en', 'tr'] as const) {
+      const m = lists[lang];
+      const { answers } = decodeWords(m.WORDS, m.ANSWERS);
+      const cats = decodeCategories(m.CATEGORIES);
+      const out: string[] = [];
+      for (let d = 1; d < COMMON_FROM_DAY; d++) {
+        for (const lv of LEVELS) out.push(levelAnswer(d, answers, m.BANDS, lang, lv));
+        for (const c of CATEGORY_IDS) for (const lv of LEVELS) out.push(categoryAnswer(d, cats[c], lang, c, lv, (m.CATEGORY_BANDS as Record<string, string>)[c]));
+      }
+      expect(hash(out.join(' ')), lang).toBe(before[lang]);
+    }
+  });
+
+  it('from then on, Easy and Medium (the daily word) give only everyday words; Hard and Mixed are unchanged', () => {
+    for (const lang of ['en', 'tr'] as const) {
+      const m = lists[lang];
+      const { allowed, answers } = decodeWords(m.WORDS, m.ANSWERS);
+      const uncommon = uncommonWords(lang);
+      // Every uncommon word is a real answer and stays an allowed guess; Medium keeps a long round of words.
+      for (const w of uncommon) expect(answers.includes(w) && allowed.has(w), `${lang} ${w}`).toBe(true);
+      expect(playableWords(answers, m.BANDS, lang, 'medium').length, lang).toBeGreaterThan(1100);
+      expect(playableWords(answers, m.BANDS, lang, 'easy').length, lang).toBeGreaterThan(780);
+      const seen = new Set<string>();
+      for (let d = COMMON_FROM_DAY; d < COMMON_FROM_DAY + 400; d++) {
+        for (const lv of ['easy', 'medium'] as const) {
+          const w = levelAnswer(d, answers, m.BANDS, lang, lv);
+          expect(uncommon.has(w) || retiredWords(lang, 'daily').has(w), `${lang} day ${d} ${lv} ${w}`).toBe(false);
+          if (lv === 'medium') seen.add(w);
+        }
+        for (const lv of ['hard', 'mixed'] as const)
+          expect(levelAnswer(d, answers, m.BANDS, lang, lv)).toBe(answerFor(d, levelWords(answers, m.BANDS, lv), lang, levelSalt(lv), retiredWords(lang, 'daily')));
+      }
+      // One word a day, no repeat within the walk's round.
+      expect(seen.size, lang).toBe(400);
+    }
+  });
+});
