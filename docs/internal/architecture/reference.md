@@ -2404,7 +2404,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `QUIZ_MIX` (round(20 %) easy, round(20 %) hard, the rest medium; 10 → 2 / 6 / 2); guesses take medium first. `order`
   (was `balance`) lays out choices and guesses together, the guesses on their fixed places, with the previous round's
   last question as the start: no named style twice in a row (two `other` only when nothing else fits), in Mixed no
-  topic twice in a row, no three easy or three hard in a row (medium may run), closest to the easy → hard ramp. Test
+  topic twice in a row, no three easy or three hard in a row (medium may run), closest to the easy → hard ramp; a
+  search that finds no clean order tries again letting two `other` ones meet, before the least-clash greedy order. Test
   Lab `quiz.plan` (local lab server: `{t:'lab', op:'plan'}` → `{t:'plan', lines}`, `questionPlan`): one line per
   question so far, "n. level · style · kind · topic". Tests: `quiz.test.ts` QZ10 (600 seeded classic games and 120
   whole tournaments: no family repeat, caps, level counts (exact in Classic, ±1 in a long tournament), no topic repeat;
