@@ -100,6 +100,17 @@ export function questionShape(entry: QuizEntry): QuizShape {
  */
 export const QUIZ_STYLES = ['odd', 'first', 'born', 'founded', 'year', 'population', 'height', 'length', 'area', 'distance', 'capital', 'maker', 'who', 'country', 'place', 'count', 'meaning', 'how', 'most', 'other'] as const;
 export type QuizStyle = (typeof QUIZ_STYLES)[number];
+/**
+ * QZ10 (owner: "When was A born? When was B born? When was C born? When was D discovered?" back to back): styles of one
+ * family count as near-repeats: years (born, founded, year), people (maker, who) and places (capital, country,
+ * place). Every other style is its own family.
+ */
+export function styleFamily(style: QuizStyle): string {
+  if (style === 'born' || style === 'founded' || style === 'year') return 'when';
+  if (style === 'maker' || style === 'who') return 'person';
+  if (style === 'capital' || style === 'country' || style === 'place') return 'where';
+  return style;
+}
 export function questionStyle(entry: QuizEntry): QuizStyle {
   if (entry.k === 'odd' || entry.k === 'first') return entry.k;
   const en = entry.en?.q.toLocaleLowerCase('en') ?? '';

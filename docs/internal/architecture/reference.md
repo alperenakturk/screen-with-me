@@ -2385,8 +2385,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `questionStyle` (`quiz-questions.ts`, `QUIZ_STYLES`) tags every question, option and closest guess alike, from `k`
   or the English (else Turkish) text: odd, first, born, founded (founded / discovered / invented / built …), year,
   population, height, length, area, distance, capital, maker (who wrote / painted / invented …), who, country, place,
-  count, meaning, how, most (the largest / longest …) and `other` (plain what / which, about half the bank). Nothing is
-  stored: ids and the bank are unchanged. `pickQuestions(…, before)` takes the ids this game already asked (the server's
+  count, meaning, how, most (the largest / longest …) and `other` (plain what / which, about half the bank).
+  `styleFamily` groups near-repeats (owner: "when was A born / B born / C born / D discovered" back to back): born,
+  founded and year are `when`, maker and who `person`, capital, country and place `where`; the caps and "not twice in
+  a row" below count families. Nothing is stored: ids and the bank are unchanged. `pickQuestions(…, before)` takes the ids this game already asked (the server's
   `Saved.played`, reset at `start`, grown by `choose`), so a tournament's rounds and finale count as one game. Caps:
   a named style at most `styleCap(total)` times in the game (1 up to 5 questions, 2 up to 20, then a tenth) and
   `styleCap(count)` in one pick (a round of three: three different styles; the finale: five different guess styles);
@@ -2398,7 +2400,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   topic twice in a row, no three easy or three hard in a row (medium may run), closest to the easy → hard ramp. Test
   Lab `quiz.plan` (local lab server: `{t:'lab', op:'plan'}` → `{t:'plan', lines}`, `questionPlan`): one line per
   question so far, "n. level · style · kind · topic". Tests: `quiz.test.ts` QZ10 (600 seeded classic games and 120
-  whole tournaments: no style repeat, caps, exact level counts, no topic repeat; the style reader).
+  whole tournaments: no family repeat, caps, level counts (exact in Classic, ±1 in a long tournament), no topic repeat;
+  the style reader). The caps give way only when nothing else fits (about 1 tournament in 400 goes one over).
   **GC2b Turkish terms (23 Nov 2026, owner: "klasik dörtlü bağlama" read like the instrument):** questions stay
   Turkish; a term that is ambiguous or best known by its English name gets the English in parentheses ("Dört Taş
   (Connect 4)", "Tarayıcı (scanner)", "yeşil perde (green screen)"); a gloss on a term the question asks for goes on

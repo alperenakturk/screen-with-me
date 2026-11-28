@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { doubledAfter, QUIZ_DOUBLE_GRACE_MS, QUIZ_LEVELS, levelDifficulty, QUIZ_PROTOCOL_VERSION, QUIZ_QUESTIONS, SEEN_CHARS, decodeSeen, encodeSeen, fiftyFifty, parseQuizMessage, roundWinners, tournamentOrder, QUIZ_OFFER, QUIZ_FINALE_QUESTIONS, QUIZ_GUESS_POINTS, guessPoints, parseGuess, quizGuessCount, quizAnswerMs, QUIZ_ROUND_QUESTIONS } from './quiz.ts';
 import { QUIZ_BANK, QUIZ_CATEGORIES, guessValue, isRetired } from './quiz-questions.ts';
 import { QUIZ_MIX, levelPlan, longestQuestions, pickQuestions, questionPlan, quizOffer, quizPool, styleCap } from './quiz-pick.ts';
-import { QUIZ_STYLES, questionShape, questionStyle, type QuizEntry } from './quiz-questions.ts';
+import { QUIZ_STYLES, questionShape, questionStyle, styleFamily, type QuizEntry } from './quiz-questions.ts';
 import type { QuizQuestion } from './quiz.ts';
 import { seeded } from './five-frames.ts';
 import { QUIZ_BANK_7 } from './quiz-questions-7.ts';
@@ -372,8 +372,9 @@ describe('Quiz tournament and jokers (QZ2)', () => {
 
 describe('Quiz balance (QZ6)', () => {
   // QZ10 (owner, 28 Nov 2026): the style family (`questionStyle`) replaces the shape in the picker.
-  const styleOfQ = (q: { id: number }) => questionStyle(QUIZ_BANK[q.id]!);
-  const checkGame = (qs: { id: number; level: number; cat: string }[], label: string, topics: boolean) => {
+  // Caps and "not twice in a row" count the family: born / founded / year are one (the owner's four "when was …?").
+  const styleOfQ = (q: { id: number }) => styleFamily(questionStyle(QUIZ_BANK[q.id]!));
+  const checkGame = (qs: { id: number; level: number; cat: string }[], label: string, topics: boolean, slack = 0) => {
     const styles = qs.map(styleOfQ);
     let otherPairs = 0;
     for (let i = 1; i < qs.length; i++) {
@@ -381,12 +382,13 @@ describe('Quiz balance (QZ6)', () => {
       else expect(styles[i], `${label}: ${styles.join(',')}`).not.toBe(styles[i - 1]);
       if (topics) expect(qs[i]!.cat, `${label}: ${qs.map((q) => q.cat).join(',')}`).not.toBe(qs[i - 1]!.cat);
     }
-    for (const style of QUIZ_STYLES)
+    for (const style of new Set(QUIZ_STYLES.map(styleFamily)))
       if (style !== 'other') expect(styles.filter((x) => x === style).length, `${label}: ${style} in ${styles.join(',')}`).toBeLessThanOrEqual(styleCap(qs.length));
-    // Mixed: a fifth easy and a fifth hard (rounded over the whole game), the rest medium.
+    // Mixed: a fifth easy and a fifth hard (rounded over the whole game), the rest medium (a long tournament, whose
+    // rounds keep their topic, may miss by one when a round's topic has no fitting question of a level).
     const n = qs.length;
-    expect(qs.filter((q) => q.level === 1).length, `${label} easy`).toBe(Math.round(n * QUIZ_MIX.easy));
-    expect(qs.filter((q) => q.level === 3).length, `${label} hard`).toBe(Math.round(n * QUIZ_MIX.hard));
+    expect(Math.abs(qs.filter((q) => q.level === 1).length - Math.round(n * QUIZ_MIX.easy)), `${label} easy`).toBeLessThanOrEqual(slack);
+    expect(Math.abs(qs.filter((q) => q.level === 3).length - Math.round(n * QUIZ_MIX.hard)), `${label} hard`).toBeLessThanOrEqual(slack);
     return otherPairs;
   };
 
@@ -421,11 +423,11 @@ describe('Quiz balance (QZ6)', () => {
         }
         const finale = pickQuestions(lang, QUIZ_FINALE_QUESTIONS, random, 'mix', [], undefined, 'mix', QUIZ_FINALE_QUESTIONS, played.map((q) => q.id));
         expect(finale.every((q) => q.guess)).toBe(true);
-        // The finale's five guesses are five different styles (population, height, area, length, year, count …).
+        // The finale's five guesses are five different families (population, height, area, length, when, count …).
         expect(new Set(finale.map(styleOfQ)).size, `${lang} #${run} finale ${finale.map(styleOfQ).join(',')}`).toBe(QUIZ_FINALE_QUESTIONS);
         played.push(...finale);
         expect(new Set(played.map((q) => q.id)).size, 'no question twice in a game').toBe(played.length);
-        checkGame(played, `${lang} tournament #${run}`, false);
+        checkGame(played, `${lang} tournament #${run}`, false, 1);
       }
   }, 60_000);
 
@@ -460,6 +462,8 @@ describe('Quiz balance (QZ6)', () => {
     expect(questionStyle(e('Which is the largest ocean?'))).toBe('most');
     expect(questionStyle(e('Water is made of which elements?'))).toBe('other');
     expect(questionStyle(e('Odd one out?', 'odd'))).toBe('odd');
+    expect(['born', 'founded', 'year'].map((x) => styleFamily(x as never))).toEqual(['when', 'when', 'when']);
+    expect(styleFamily('population')).toBe('population');
     expect(questionStyle({ c: 'world', tr: { q: 'Türkiye’nin nüfusu yaklaşık kaç milyon?', o: ['85', '60', '70', '100'] } })).toBe('population');
     expect(questionStyle({ c: 'world', tr: { q: 'Japonya’nın başkenti neresidir?', o: ['Tokyo', 'Kyoto', 'Osaka', 'Nara'] } })).toBe('capital');
     // Every live question has a style, and every style but the rare ones is asked.

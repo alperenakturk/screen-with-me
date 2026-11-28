@@ -1,7 +1,7 @@
 // Quiz question picking (QZ4: apart from `quiz.ts`, which the browser loads, so only the server and the tests load the
 // whole bank; the browser gets a question's level as the state's `lv`).
 
-import { QUIZ_BANK, QUIZ_CATEGORIES, guessValue, isRetired, questionStyle, type QuizCategory, type QuizEntry, type QuizStyle } from './quiz-questions.ts';
+import { QUIZ_BANK, QUIZ_CATEGORIES, guessValue, isRetired, questionStyle, styleFamily, type QuizCategory, type QuizEntry } from './quiz-questions.ts';
 import { QUIZ_OFFER, QUIZ_QUESTIONS, QUIZ_ROUND_QUESTIONS, levelDifficulty, type QuizLang, type QuizLevel, type QuizQuestion, type QuizTopic } from './quiz.ts';
 
 /** QZ5: four-option questions (`choice`) or closest-guess questions (`guess`). True / false and typed words are retired. */
@@ -25,7 +25,9 @@ export function quizPool(lang: QuizLang, topic: QuizTopic = 'mix', only?: (entry
 export const styleCap = (total: number): number => (total <= 5 ? 1 : total <= 20 ? 2 : Math.ceil(total / 10));
 /** QZ10: in Mixed, a game is mostly medium: a fifth easy and a fifth hard (rounded, over the whole game). */
 export const QUIZ_MIX = { easy: 0.2, hard: 0.2 } as const;
-const styleOf = (id: number): QuizStyle => questionStyle(QUIZ_BANK[id]!);
+const styleOf = (id: number) => questionStyle(QUIZ_BANK[id]!);
+/** QZ10: the caps and "not twice in a row" count a style's family (`styleFamily`: born / founded / year are one). */
+const familyOf = (id: number): string => styleFamily(styleOf(id));
 const levelOf = (id: number): 1 | 2 | 3 => QUIZ_BANK[id]!.d ?? 2;
 
 /** QZ10: how many easy, medium and hard questions this pick asks (`[easy, medium, hard]`), so the game so far
@@ -42,16 +44,16 @@ export function levelPlan(count: number, before: readonly (1 | 2 | 3)[] = []): [
  * at `cap`) and in this pick (`pick`, capped at `pickCap`: a tournament round or the finale has its own variety), and
  * each topic in this pick. */
 interface Tally {
-  game: Map<QuizStyle, number>;
-  pick: Map<QuizStyle, number>;
+  game: Map<string, number>;
+  pick: Map<string, number>;
   cats: Map<string, number>;
   cap: number;
   pickCap: number;
 }
 const bump = <K>(map: Map<K, number>, key: K) => map.set(key, (map.get(key) ?? 0) + 1);
 function take(tally: Tally, id: number): void {
-  bump(tally.game, styleOf(id));
-  bump(tally.pick, styleOf(id));
+  bump(tally.game, familyOf(id));
+  bump(tally.pick, familyOf(id));
   bump(tally.cats, QUIZ_BANK[id]!.c);
 }
 
@@ -72,7 +74,7 @@ function drawIds(lang: QuizLang, count: number, total: number, random: () => num
     let got = 0;
     while (got < n && from.length) {
       const id = from.splice(Math.floor(random() * from.length), 1)[0]!;
-      const style = styleOf(id);
+      const style = familyOf(id);
       // QZ10: no style above its caps while the pool has others to give (the plain `other` ones up to half the pick,
       // so they can stand apart).
       const full = style === 'other' ? (tally.pick.get(style) ?? 0) >= Math.ceil(total / 2) : (tally.game.get(style) ?? 0) >= tally.cap || (tally.pick.get(style) ?? 0) >= tally.pickCap;
@@ -92,9 +94,16 @@ function drawIds(lang: QuizLang, count: number, total: number, random: () => num
     const taken2 = new Set([...out, ...skipped]);
     draw(pool.filter((id) => !taken2.has(id)), count - out.length);
   } else draw(pool, count);
-  // Only when nothing else is left: a skipped one after all (its style over the cap).
+  // Only when nothing else is left: a skipped one after all. First one that only broke the topic cap, then one still
+  // new to this pick (over the game's cap), so a round or the finale stays varied.
+  const cost = (id: number) => {
+    const f = familyOf(id);
+    if (f === 'other') return 0;
+    return (tally.pick.get(f) ?? 0) >= tally.pickCap ? 2 : (tally.game.get(f) ?? 0) >= tally.cap ? 1 : 0;
+  };
   while (out.length < count && skipped.length) {
-    const id = skipped.shift()!;
+    const at = skipped.reduce((best, id, i) => (cost(id) < cost(skipped[best]!) ? i : best), 0);
+    const id = skipped.splice(at, 1)[0]!;
     out.push(id);
     take(tally, id);
   }
@@ -111,8 +120,8 @@ function drawIds(lang: QuizLang, count: number, total: number, random: () => num
 function order(choices: QuizQuestion[], guesses: QuizQuestion[], slots: ReadonlySet<number>, last?: QuizQuestion): QuizQuestion[] {
   const all = [...choices, ...guesses];
   const n = all.length;
-  const style = new Map(all.map((q) => [q, styleOf(q.id)]));
-  if (last) style.set(last, styleOf(last.id));
+  const style = new Map(all.map((q) => [q, familyOf(q.id)]));
+  if (last) style.set(last, familyOf(last.id));
   const topics = new Set(all.map((q) => q.cat)).size > 1;
   const want = (at: number) => (n > 1 ? 1 + (2 * at) / (n - 1) : 2);
   // How much `q` after `out` breaks the rules (0: not at all).
@@ -195,7 +204,7 @@ export function pickQuestions(
   const avoided = new Set([...avoid, ...before]);
   const g = Math.max(0, Math.min(count, guesses));
   const tally: Tally = { game: new Map(), pick: new Map(), cats: new Map(), cap: styleCap(before.length + count), pickCap: styleCap(count) };
-  for (const id of before) if (QUIZ_BANK[id]) bump(tally.game, styleOf(id));
+  for (const id of before) if (QUIZ_BANK[id]) bump(tally.game, familyOf(id));
   // QZ10: the level mix of this pick; the guesses take medium first, then easy and hard in turn.
   const plan = level === 'mix' ? levelPlan(count, before.filter((id) => QUIZ_BANK[id]).map(levelOf)) : null;
   let guessLevels: number[] | null = null;
