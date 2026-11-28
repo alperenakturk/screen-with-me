@@ -1944,6 +1944,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Stub's waiting line, `.sea-side-themes` ("Ship style": the five theme tiles; the head's boats hide and its label says
   "My sea" again via `.sea-lbl-sea`), and Shuffle | Turn over a full-width Ready (the theme's main button colour) at
   its foot. Phones, short boxes, three or more and watchers keep the old layout.
+  **Last Heart's side column** (fill) stretches the table's height and stands its group in the middle
+  (`justify-content: safe center`, the feed right under the moves), no band under it at 1920.
   **A table's frame never starts unreadable beside YouTube** (Planner, 16 Nov 2026: no frame with text under 11 px):
   without a spot of mine, a frame that would get less than `READ_ZOOM` (0.85) of the table's size in the strip beside
   the player opens under the player when the screen has room for it there (`below`), else in the video's place

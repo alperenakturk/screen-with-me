@@ -1298,3 +1298,9 @@
 #game-stage.fill .pk[data-fill] .pk-middle { min-height: 0; }
 /* Games sweep: no text under 13 px at the table's own size (the small print was 12 px in places). */
 #game-stage.fill .pk[data-fill] :is(.pk-life, .pk-seat-status, .pk-info, .pk-feed p, .pk-moves-label, .pk-move small, .pk-move-name, .pk-quick .game-chip, .pk-seat-bet, .pk-street) { font-size: 13px; }
+
+/* GL3 (owner, 28 Nov 2026: "no big empty spaces"): at 1920 and up the side column (the turn, my buttons, the special
+   moves, the feed) stood at the top and left a third of the table's height empty under it; it now stands in the
+   middle of the table's height (`safe`: a column taller than the box still starts at its top). */
+#game-stage.fill .pk[data-fill] .pk-side { align-self: stretch; justify-content: safe center; }
+#game-stage.fill .pk[data-fill] .pk-side > .pk-feed { margin-top: 4px; }
