@@ -377,7 +377,7 @@ const en = {
   'draw.whoGuessed': 'Guessed it: {names}',
   'draw.nobody': 'Nobody guessed it.',
   'draw.chat': 'Write a message…',
-  'draw.secretChat': 'Only people who guessed see this…',
+  'draw.secretChat': 'Only guessers see this…',
   'draw.guessHere': 'Type your guess…',
   'draw.isDrawing': '✏️ {name} is drawing',
   'draw.correct': '✅ {name} guessed it! +{points}',

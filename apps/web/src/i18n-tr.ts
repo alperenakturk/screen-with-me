@@ -379,7 +379,7 @@ export const tr: Record<I18nKey, string> = {
   'draw.whoGuessed': 'Bilenler: {names}',
   'draw.nobody': 'Kimse bilemedi.',
   'draw.chat': 'Mesaj yaz…',
-  'draw.secretChat': 'Bunu sadece bilenler görür…',
+  'draw.secretChat': 'Sadece bilenler görür…',
   'draw.guessHere': 'Tahminini yaz…',
   'draw.isDrawing': '✏️ {name} çiziyor',
   'draw.correct': '✅ {name} bildi! +{points}',
