@@ -138,6 +138,13 @@
 html.phone .ff-row { height: 44px; }
 html.phone .ff-cells { grid-template-columns: repeat(5, 38px); }
 html.phone .ff-key { min-height: 44px; }
+/* GL2 (positioning pass, Galaxy S5): the legend's three marks were wider than a 360 px phone's game (the first swatch
+   cut at the edge). It keeps its one line (GPH1: two were too tall in the Games tab) with tighter spaces and swatches. */
+@container game (max-width: 380px) {
+  html.phone #game-stage .ff:not(.duel) .ff-legend { gap: 8px; }
+  html.phone #game-stage .ff:not(.duel) .ff-legend-item { gap: 3px; }
+  html.phone #game-stage .ff:not(.duel) .ff-cell.ff-swatch { width: 18px; height: 18px; }
+}
 /* FW1: the category select is a control too: 44 px to hit on a phone (the games sweep checks it). */
 html.phone .ff-cat { min-height: 44px; font-size: 15px; }
 /* Card PROP: in the video's place (a wide, short box, the game laid out at its catalog `wide` size) the same side by

@@ -275,6 +275,10 @@ html.phone .duel-select { min-height: 44px; font-size: 15px; }
 html.phone .duel.many:not(.watching)[data-phase='play'] .duel-clock-ref:not([hidden]) { display: inline; flex: none; }
 /* FW2: on a phone the race's bar holds the score and the time; the day's tag waits for the end (the score was cut). */
 html.phone .duel[data-phase='play'] .duel-bar .duel-tag { display: none; }
+/* GL2 (positioning pass, Pixel 7 / Galaxy S5): at the end the day's tag squeezed the score to "Rob…" (or out): the score
+   has the bar's first line, the tag and the language buttons the second, as for a watcher. */
+html.phone .duel[data-phase='over'] .duel-bar { flex-wrap: wrap; row-gap: 2px; }
+html.phone .duel[data-phase='over'] .duel-score:not(:empty) { flex-basis: 100%; }
 
 /* Card GL1 (owner, 27 Nov 2026: "a big void right of the other's board and above the keys"): in the video's place my
    tickets stand on the left at the full height, and everything else is one group in the right column, centred up and
