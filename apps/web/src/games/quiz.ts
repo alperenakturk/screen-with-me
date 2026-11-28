@@ -52,7 +52,7 @@ import quiz2Art from './art/tutorial/quiz-2-reveal.svg?raw';
 import quiz3Art from './art/tutorial/quiz-3-podium.svg?raw';
 import { tableHowTo } from './how-to-play.ts';
 import { resultCard, resultStub, showPointsResult } from './result.ts';
-import { langChoices, lobbyPlayers, podium, settingsPanel } from './ui.ts';
+import { capRows, langChoices, lobbyPlayers, podium, settingsPanel } from './ui.ts';
 import { silence } from './silent.ts';
 import { hasMouse } from '../device.ts';
 import { GAME_CLOCK_EVERY, GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, keepaliveTicks } from '@swm/shared/keepalive';
@@ -107,6 +107,14 @@ const TEXT = {
     'second': '↺ Second chance',
     'doubleTitle': 'Joker: press it after you answer, until the answer shows: right = double points, wrong = 0. Pressed before answering, it costs the first-answer bonus. Once a game.',
     'secondTitle': 'Joker: if your answer is wrong, try once more for half points (once per game)',
+    'doubleName': 'Double',
+    'secondName': 'Second chance',
+    'jokersHead': 'Jokers · once a game each',
+    'fiftyLine': 'Removes two wrong answers',
+    'doubleLine': 'Right: double points. Wrong: 0',
+    'doubleNow': 'Press now: double this answer',
+    'secondLine': 'Wrong? One more try, half points',
+    'jokerUsedShort': 'Used',
     'doubleBy': '×2 {name} plays Double',
     'secondBy': '↺ {name} takes a Second chance',
     'tryAgain': 'Not quite! One more try, for half points',
@@ -165,6 +173,14 @@ const TEXT = {
     'second': '↺ İkinci şans',
     'doubleTitle': 'Joker: cevapladıktan sonra, cevap görünene kadar bas: doğruysa iki kat puan, yanlışsa 0. Cevaplamadan basarsan ilk bilen bonusunu kaybedersin. Oyunda bir kez.',
     'secondTitle': 'Joker: cevabın yanlışsa bir kez daha dene, yarım puan (oyunda bir kez)',
+    'doubleName': 'Çift puan',
+    'secondName': 'İkinci şans',
+    'jokersHead': 'Jokerler · oyunda birer kez',
+    'fiftyLine': 'İki yanlış cevabı siler',
+    'doubleLine': 'Doğruysa iki kat puan, yanlışsa 0',
+    'doubleNow': 'Şimdi bas: bu cevap iki kat',
+    'secondLine': 'Yanlışsa bir hak daha, yarım puan',
+    'jokerUsedShort': 'Kullanıldı',
     'doubleBy': '×2 {name} Çift puan oynadı',
     'secondBy': '↺ {name} İkinci şans aldı',
     'tryAgain': 'Olmadı! Bir hakkın daha var, yarım puan',
@@ -220,6 +236,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
         </section>
         <aside class="card draw-side">
           <ul id="quiz-players" class="draw-players quiz-players"></ul>
+          <section id="quiz-joker-panel" class="quiz-joker-panel"></section>
         </aside>
       </div>
       <div id="quiz-flash" hidden></div>
@@ -245,6 +262,23 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
   /** The jokers in the top bar: always the same three small buttons in the same place (hidden off a question, the
    * space kept), an icon each with the full name for screen readers and as a tooltip. */
   const jokerRow = $('#quiz-jokers');
+  const jokerPanel = $('#quiz-joker-panel');
+  jokerPanel.append(el('h4', { class: 'qj-head' }, tx('jokersHead')));
+  /** Test Lab `games.crowd` (GL3): a made-up crowd of 15 in the players' list, me 15th (until the table's next state). */
+  let labCrowd: State['players'] | null = null;
+  /** GL3: how many rows the players' list shows before "…" and my own row: a phone's tab has room for two rows of chips;
+   * on a computer, as many as the side column holds above the jokers (at most 10: the owner's pick), at least 3. */
+  const listMax = (): number => {
+    if (app.closest('#game-stage.in-tab')) return 4;
+    const side = app.querySelector<HTMLElement>('.draw-side');
+    const list = app.querySelector<HTMLElement>('#quiz-players');
+    const rowH = (list?.querySelector<HTMLElement>('li.draw-player')?.offsetHeight ?? 34) + 4;
+    if (!side || !list || side.clientHeight === 0) return 6;
+    const panel = jokerPanel.offsetHeight ? jokerPanel.offsetHeight + 16 : 0;
+    // Room for the rows, the "…" and my own row (two more), and the list's padding.
+    const rows = Math.floor((side.clientHeight - panel - 24) / rowH) - 2;
+    return Math.max(3, Math.min(10, rows));
+  };
   const JOKER_ICON: Record<QuizJoker, string> = { fifty: '½', double: '×2', second: '↺' };
   const jokerButtons = (['fifty', 'double', 'second'] as const).map((kind) => {
     const b = el('button', { type: 'button', class: `quiz-joker joker-${kind}` }) as HTMLButtonElement;
@@ -256,7 +290,14 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
       render();
     });
     jokerRow.append(b);
-    return { kind, b };
+    // GL3 (owner: "the jokers into the empty area at the bottom right, big, with a short explanation"): on a computer
+    // the same joker is a big button in the side column under the players (quiz.css shows one of the two sets).
+    const name = el('b', { class: 'qj-name' });
+    const line = el('span', { class: 'qj-line' });
+    const big = el('button', { type: 'button', class: `quiz-joker quiz-joker-big joker-${kind}` }, el('span', { class: 'qj-icon', 'aria-hidden': 'true' }, JOKER_ICON[kind]), el('span', { class: 'qj-text' }, name, line)) as HTMLButtonElement;
+    big.addEventListener('click', () => b.click());
+    jokerPanel.append(big);
+    return { kind, b, big, name, line };
   });
   /** The previous state (sounds play on changes only: joining mid-game is quiet). */
   let lastKey = '';
@@ -435,12 +476,13 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
     primed = true;
     if (s.phase === 'lobby' || s.phase === 'over' || s.phase === 'pick') retry = null;
     if (s.phase === 'lobby' || s.phase === 'over') ref.hide();
+    // GL3: at most `listMax()` rows; below them "…" and my own row with my place.
     $('#quiz-players').replaceChildren(
-      ...(s.rounds ? tournamentOrder(s.players, s.win) : [...s.players].sort((a, b) => b.score - a.score))
-        .map((p) =>
+      ...capRows(labCrowd ?? (s.rounds ? tournamentOrder(s.players, s.win) : [...s.players].sort((a, b) => b.score - a.score)), (p) => p.id === me, listMax(), (p, place, cut) =>
           el(
             'li',
-            { class: `draw-player${p.online ? '' : ' away'}${s.phase === 'question' && p.answered ? ' guessed' : ''}` },
+            { class: `draw-player${p.online ? '' : ' away'}${s.phase === 'question' && p.answered ? ' guessed' : ''}${p.id === me ? ' me' : ''}` },
+            cut ? el('b', { class: 'game-cap-place' }, `${place}.`) : null,
             avatarNode(p.avatar, 'draw-avatar'),
             el('span', { class: 'draw-pname' }, p.id === me ? `${p.name} (${t('games.you')})` : p.name),
             el('span', { class: 'draw-badge', 'aria-hidden': 'true' }, s.phase === 'question' && p.answered ? '✅' : s.phase === 'reveal' && p.gained ? `+${p.gained}` : ''),
@@ -451,7 +493,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
             s.rounds ? el('span', { class: 'quiz-wins', title: tq('wins', { n: p.wins ?? 0 }) }, `🏆${p.wins ?? 0}`) : null,
             el('b', { class: 'draw-score' }, String(p.score)),
           ),
-        ),
+      ),
     );
     app.firstElementChild!.classList.toggle('draw-lobby', s.phase === 'lobby' || s.phase === 'over');
     // QZ7: the phase and the question's kind for the harnesses (games sweep `quizLong`).
@@ -479,7 +521,7 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
     const asking = s.phase === 'question' && !!mine && !s.guess;
     jokerRow.classList.toggle('off', !asking);
     const usedKinds = new Set<QuizJoker>(mine?.jokers ?? (mine?.joker ? ['fifty'] : []));
-    for (const { kind, b } of jokerButtons) {
+    for (const { kind, b, big, name, line } of jokerButtons) {
       const label = kind === 'fifty' ? `½ ${t('quiz.joker')}` : tq(kind === 'double' ? 'double' : 'second');
       if (b.textContent !== JOKER_ICON[kind]) b.textContent = JOKER_ICON[kind];
       b.setAttribute('aria-label', label);
@@ -490,7 +532,17 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
       b.classList.toggle('ready', kind === 'double' && !b.disabled && !!answeredNow);
       b.setAttribute('aria-pressed', String(onThis && myJoker?.kind === kind));
       b.title = `${label}: ` + (usedKinds.has(kind) && !(onThis && myJoker?.kind === kind) ? t('quiz.jokerUsed') : (kind === 'fifty' ? t('quiz.jokerTitle') : tq(kind === 'double' ? 'doubleTitle' : 'secondTitle')));
+      // The big twin (GL3): the same state, its name and a short line (or "Used" / "Now: double this answer").
+      const used = usedKinds.has(kind) && !(onThis && myJoker?.kind === kind);
+      big.disabled = b.disabled;
+      big.classList.toggle('ready', b.classList.contains('ready'));
+      big.classList.toggle('used', used);
+      big.setAttribute('aria-pressed', b.getAttribute('aria-pressed')!);
+      big.title = b.title;
+      name.textContent = kind === 'fifty' ? t('quiz.joker') : tx(kind === 'double' ? 'doubleName' : 'secondName');
+      line.textContent = used ? tx('jokerUsedShort') : b.classList.contains('ready') ? tx('doubleNow') : tx(kind === 'fifty' ? 'fiftyLine' : kind === 'double' ? 'doubleLine' : 'secondLine');
     }
+    jokerPanel.classList.toggle('off', !asking);
 
     // QZ6: a tournament ranks by the host's rule (points, a tie to round wins; or trophies, a tie to points): the
     // podium shows both (the score only orders it).
@@ -812,6 +864,42 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
           const self = me ?? 'me';
           showPointsResult(result, `quiz:lab:${Date.now()}`, [{ id: self, name, avatar, score: mine ?? 0 }, { id: 'lab-sam', name: 'Sam', score: theirs ?? 0 }], self, self, endLines(), () => result.hide());
           return document.querySelector('#game-stage .gr-line')?.textContent ?? '';
+        },
+      },
+      // GL3 (card hooks): the capped players' list and the big jokers.
+      {
+        id: 'quiz.crowd',
+        title: { en: 'Quiz: 15 players in the list, me 15th', tr: 'Bilgi yarışması: listede 15 oyuncu, ben 15.' },
+        help: { en: 'Fills the players\u2019 list with 14 made-up players ahead of me (only on this screen; run again to put it away). The list shows its top rows (10 on a tall computer screen, 6 on a short one, 4 on a phone), then "…", then my own row with my place: "15.".', tr: 'Oyuncu listesini benden önde 14 uydurma oyuncuyla doldurur (sadece bu ekranda; geri almak için yeniden çalıştır). Liste en üst satırlarını (uzun bir bilgisayar ekranında 10, kısada 6, telefonda 4), sonra "…", sonra benim satırımı sıramla gösterir: "15.".' },
+        tab: 'games',
+        where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' },
+        available: () => !!state || { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' },
+        run: () => {
+          if (labCrowd) labCrowd = null;
+          else {
+            const names = ['Alex', 'Sam', 'Jordan', 'Riley', 'Casey', 'Morgan', 'Taylor', 'Jamie', 'Avery', 'Quinn', 'Rowan', 'Skyler', 'Parker', 'Drew'];
+            const mine = state!.players.find((p) => p.id === me);
+            labCrowd = [
+              ...names.map((n, i) => ({ id: `lab-${i}`, name: n, score: 1400 - i * 90, answered: i % 3 === 0, streak: 0, joker: false, online: true })),
+              { id: me ?? 'me', name, avatar, score: Math.min(mine?.score ?? 0, 100), answered: false, streak: 0, joker: false, online: true },
+            ];
+          }
+          render();
+          const rows = [...app.querySelectorAll('#quiz-players > li')].map((li) => li.textContent?.trim() ?? '');
+          return labCrowd ? `${rows.length} rows: ${rows.join(' | ')}` : 'crowd off';
+        },
+      },
+      {
+        id: 'quiz.jokers',
+        title: { en: 'Quiz: what the joker panel shows', tr: 'Bilgi yarışması: joker paneli ne gösteriyor' },
+        help: { en: 'The three jokers as this screen shows them: in the side column as big buttons with a line each (a computer), or as small buttons in the top bar (a phone); for each: on / off, used, and its line.', tr: 'Üç joker bu ekranda nasıl görünüyor: yan sütunda açıklamalı büyük düğmeler (bilgisayar) ya da üst çubukta küçük düğmeler (telefon); her biri için: açık / kapalı, kullanıldı mı ve satırı.' },
+        tab: 'games',
+        where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' },
+        available: () => !!state || { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' },
+        run: () => {
+          const panel = jokerPanel.getBoundingClientRect();
+          const where = panel.width > 0 && getComputedStyle(jokerPanel).display !== 'none' ? 'side column (big)' : 'top bar (small)';
+          return `${where}: ` + jokerButtons.map(({ kind, big, line }) => `${kind} ${big.disabled ? 'off' : 'on'}${big.classList.contains('used') ? ' used' : ''} "${line.textContent}"`).join(' · ');
         },
       },
       // QZ10 (card hook): this game's questions so far (a tournament: every round's, the current one included), one

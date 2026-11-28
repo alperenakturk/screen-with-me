@@ -143,3 +143,51 @@
 /* A tall phone (Pixel 7): the answers grow with the tab's height (44 px at least, 72 at most), so the card is not
    hollow around them. */
 #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 9cqh, 72px); }
+
+/* ---- GL3 (owner, 28 Nov 2026) ----
+   The players' box ends after its last name (it stood the box's whole height around two rows), and the empty area under
+   it holds the three jokers as big buttons, each with its name and a short line (the small top-bar jokers stay on a
+   phone and in a free window that is not filling the video's place). */
+.quiz-page .quiz-joker-panel { display: none; }
+#game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .quiz-jokers { display: none; }
+#game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .draw-side {
+  display: flex; flex-direction: column; gap: var(--game-gap); padding: 0; background: none; border: 0; box-shadow: none;
+}
+#game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .quiz-players,
+#game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .quiz-joker-panel {
+  box-sizing: border-box; margin: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+}
+#game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .quiz-joker-panel {
+  display: flex; flex-direction: column; gap: 8px; margin-top: auto;
+}
+.quiz-page .quiz-joker-panel.off .quiz-joker-big:not(.used) { opacity: 0.75; }
+.quiz-page .qj-head { margin: 0 2px 2px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.quiz-page .quiz-joker-big {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; min-height: 64px;
+  padding: 8px 12px 8px 8px; border-radius: 14px; text-align: left; font-weight: 600;
+}
+.quiz-page .quiz-joker-big .qj-icon {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-size: 19px; font-weight: 800;
+  background: color-mix(in srgb, var(--warn) 30%, transparent); box-shadow: inset 0 0 0 2px var(--warn);
+}
+.quiz-page .quiz-joker-big .qj-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.quiz-page .quiz-joker-big .qj-name { font-size: 16px; }
+.quiz-page .quiz-joker-big .qj-line { font-size: 14px; line-height: 1.3; font-weight: 500; color: color-mix(in srgb, var(--text) 78%, transparent); text-wrap: pretty; }
+.quiz-page .quiz-joker-big:disabled .qj-icon { background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--border); }
+.quiz-page .quiz-joker-big.used .qj-name { text-decoration: line-through; }
+.quiz-page .quiz-joker-big[aria-pressed='true'] { background: color-mix(in srgb, var(--warn) 40%, transparent); box-shadow: 0 0 0 2px var(--warn); color: var(--text); }
+@media (hover: hover) { .quiz-page .quiz-joker-big:not(:disabled):hover { background: color-mix(in srgb, var(--warn) 32%, transparent); } }
+/* A short box (1366 × 768): slimmer jokers, the line still there. */
+@container game (max-height: 600px) {
+  #game-stage.fill .quiz-page .quiz-joker-big { min-height: 52px; padding-block: 5px; }
+  #game-stage.fill .quiz-page .quiz-joker-big .qj-icon { width: 36px; height: 36px; font-size: 16px; }
+  #game-stage.fill .quiz-page .quiz-joker-big { grid-template-columns: 36px minmax(0, 1fr); }
+  #game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .quiz-joker-panel { gap: 5px; padding: 8px; }
+}
+/* A box too low for them (an upright tablet's ≈ 714 × 349): the small jokers in the top bar again. */
+@container game (max-height: 440px) {
+  #game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .quiz-joker-panel { display: none; }
+  #game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .quiz-jokers { display: inline-flex; }
+}
+/* My own row in the list (GL3: the row after "…" carries my place). */
+.quiz-page .draw-player.me .draw-pname { font-weight: 700; }

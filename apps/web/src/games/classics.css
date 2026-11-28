@@ -550,6 +550,17 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   #game-stage.fill .mt .bg-board { width: calc(min(100cqh * 1.45, 100cqw) - 4px); }
   #game-stage.fill .mt .cl-picker-grid { max-width: none; flex-wrap: nowrap; }
   #game-stage.fill .mt .cl-picker-grid > .cl-card { flex: 1 1 0; }
+  /* GL3 (owner, 28 Nov 2026: GL2's option b): on a big screen (1920 and up) one row of six left a band above and below
+     the small cards; two rows of three bigger cards fill the place. First look: 1366 and a sideways tablet had the same
+     bands, so every box at least 480 px tall gets the two rows. The row's width follows the box's height, so the two
+     rows always fit. */
+  @container game (min-height: 480px) {
+    #game-stage.fill:not(.in-tab) .mt .cl-picker-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+      width: min(100%, (100cqh - 130px) * 1.45);
+    }
+    #game-stage.fill:not(.in-tab) .mt .cl-card-art svg { max-height: none; }
+  }
   #game-stage.fill.stage[data-place='stage'] .xox-page.mt[data-board='backgammon'] > .mt-table {
     grid-template-columns: min((100cqh - 24px) * 1.45, 100cqw - 24px - var(--game-side) - var(--game-gap)) var(--game-side);
   }

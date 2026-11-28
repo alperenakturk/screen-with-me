@@ -11,6 +11,7 @@ import { DUEL_MAX_SEATS, DUEL_PROTOCOL_VERSION, DUEL_TIMES, type DuelClientMessa
 import { ALPHABET, LEVELS, MAX_TRIES, WORD_LENGTH, letters, normalize, upper, type Lang, type Level, type Mark } from '@swm/shared/games/five-frames';
 import type { Avatar } from '@swm/shared/protocol';
 import { el } from '../dom.ts';
+import { capRows } from './ui.ts';
 import { lang as pageLang } from '../i18n.ts';
 import { clientId } from '../storage.ts';
 import { avatarNode } from '../ui/avatar.ts';
@@ -645,7 +646,8 @@ export function mountDuel(app: HTMLElement, gameId: string, name: string, avatar
     return el(
       'ol',
       { class: 'duel-places', 'aria-label': tx('places') },
-      ...order.map((i) => {
+      // GL3: the shared cap (ui.ts `capRows`): 5 places, then "…" and mine (no change with today's 6 seats).
+      ...capRows(order, (i) => i === s.seat, 5, (i) => {
         const p = s.players[i]!;
         const face = avatarNode(p.avatar, p.name);
         face.classList.add('duel-avatar');

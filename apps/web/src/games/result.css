@@ -55,3 +55,6 @@ html.phone #game-stage .gr-card .btn { min-height: 48px; height: auto; min-width
 #game-stage.in-tab .gr-card { padding: 10px 12px; gap: 6px; }
 #game-stage.in-tab .gr-mascot { width: 48px; height: 48px; }
 #game-stage.in-tab .gr-card .btn { min-height: 44px; }
+/* GL3: under the podium, my own place when I ended below the top three. */
+.gr-extra .gr-myplace { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 4px 0 0; font-size: 15px; }
+.gr-extra .gr-myplace-gap { font-size: 18px; line-height: 1; letter-spacing: 2px; color: var(--muted); }

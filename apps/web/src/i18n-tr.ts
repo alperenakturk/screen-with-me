@@ -445,6 +445,7 @@ export const tr: Record<I18nKey, string> = {
   'games.watchers': 'İzleyenler',
   'games.noWatchers': 'Henüz izleyen yok',
   'games.offline': 'bağlı değil',
+  'games.more': '{n} oyuncu daha',
   'games.you': 'sen',
   'games.watching': 'İzliyorsun. Koltuk boşalınca "Oyuncu ol"a basıp oynayabilirsin.',
   'games.score': 'Skor',

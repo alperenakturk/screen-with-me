@@ -107,8 +107,12 @@ export function podium(players: readonly { name: string; avatar?: Avatar; score:
  * A lobby's players (CL2): a row of faces inside the lobby card, so the lobby needs no players column beside it. The
  * host wears a 👑; an empty chair shows while fewer than two are here.
  */
-export function lobbyPlayers(players: readonly { id: string; name: string; avatar?: Avatar; online?: boolean }[], me: string | null, host?: string | null): HTMLElement {
-  const here = players.filter((p) => p.online !== false);
+export function lobbyPlayers(players: readonly { id: string; name: string; avatar?: Avatar; online?: boolean }[], me: string | null, host?: string | null, max = 6): HTMLElement {
+  const all = players.filter((p) => p.online !== false);
+  // GL3: at most `max` faces (the host and I always among them), then a "+3" chip for the rest (its title names them).
+  const keep = all.length > max + 1 ? [...all.filter((p) => p.id === host || p.id === me), ...all.filter((p) => p.id !== host && p.id !== me)].slice(0, max) : all;
+  const here = all.filter((p) => keep.includes(p));
+  const rest = all.filter((p) => !keep.includes(p));
   return el(
     'ul',
     { class: 'lobby-players' },
@@ -120,6 +124,25 @@ export function lobbyPlayers(players: readonly { id: string; name: string; avata
         el('span', { class: 'lobby-name' }, `${p.id === host ? '👑 ' : ''}${p.name}${p.id === me ? ` (${t('games.you')})` : ''}`),
       ),
     ),
+    ...(rest.length ? [el('li', { class: 'lobby-player lobby-more', title: rest.map((p) => p.name).join(', '), 'aria-label': t('games.more', { n: rest.length }) }, el('span', { class: 'lobby-avatar lobby-empty', 'aria-hidden': 'true' }, `+${rest.length}`))] : []),
     ...(here.length < 2 ? [el('li', { class: 'lobby-player lobby-free' }, el('span', { class: 'lobby-avatar lobby-empty', 'aria-hidden': 'true' }, '?'), el('span', { class: 'lobby-name muted' }, t('games.seatEmpty')))] : []),
   );
+}
+
+/**
+ * GL3 (owner, 28 Nov 2026: "a player list that never breaks with many players"): a ranked list shows at most `max` rows;
+ * when I am below them, a "…" row and then my own row with my place follow (top 10, then "15. You"). A list only one
+ * row longer than `max` shows whole (hiding one row behind "…" saves nothing). `row` draws one player at its place
+ * (1-based); the "…" row is an `li.game-cap-gap` saying how many are hidden. Every growing list of the games uses it,
+ * each with its own `max` (games/*.ts `capRows` callers; reference "Capped player lists").
+ */
+export function capRows<T>(ranked: readonly T[], isMe: (p: T) => boolean, max: number, row: (p: T, place: number, cut: boolean) => HTMLElement): HTMLElement[] {
+  if (ranked.length <= max + 1) return ranked.map((p, i) => row(p, i + 1, false));
+  const mine = ranked.findIndex(isMe);
+  const below = mine >= max;
+  const top = ranked.slice(0, max).map((p, i) => row(p, i + 1, false));
+  const hidden = ranked.length - max - (below ? 1 : 0);
+  const more = t('games.more', { n: hidden });
+  const gap = el('li', { class: 'game-cap-gap', title: more, 'aria-label': more }, '…');
+  return below ? [...top, gap, row(ranked[mine]!, mine + 1, true)] : [...top, gap];
 }

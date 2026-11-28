@@ -411,3 +411,89 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
   /* Nobody watching: no "👁 0" pill on a line of its own over my sea (it opens the watchers' list, empty then). */
   #game-stage .sea[data-phase='play']:not(.watching, .following) .sea-watch-open[data-n='0'] { display: none; }
 }
+
+/* ---- GL3 (owner, 28 Nov 2026): placing my fleet in the video's place, the side column is one panel ----
+   "The Play vs bot button and the 0 – 0 look amateur; move the ship picking into the empty area on the right." Two
+   seats, me seated: a card the board's height (`.sea-dock-bg`, behind the column's blocks) holds a scoreboard with both
+   names, the opponent's line (Play vs bot / Stub / the waiting line with Stub the referee), the ship styles as five
+   tiles, and Shuffle / Turn / Ready at its foot. Everywhere else (a phone, a short or narrow box, three or more, a
+   watcher, the battle) these stay hidden and the bar's "0 – 0" and the head's boats show as before. */
+.sea-dock-bg, .sea-scoreboard, .sea-side-themes, .sea-lbl-sea { display: none; }
+/* From 5 : 4 (a sideways tablet's box too, ≈ 1.5 : 1: the board beside the panel is bigger than one under a bar). */
+@container game (min-aspect-ratio: 5 / 4) and (min-height: 440px) {
+  #game-stage .sea[data-phase='place']:not(.watching, .many) { display: grid; column-gap: var(--game-gap, 18px); }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-bar { grid-area: bar; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-switch { display: none; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-seas { grid-area: seas; height: 100%; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-ref { grid-area: ref; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-status { text-align: left; }
+  /* A box wider than the panel lets the board be: the board stands in the middle of the panel's height. */
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-mine { justify-content: center; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) {
+    --dock-w: calc(var(--game-side) + 36px);
+    grid-template-columns: min(100cqh - 68px, 100cqw - 24px - var(--dock-w) - var(--game-gap, 18px)) var(--dock-w);
+    /* First look: the panel's blocks stand together in the card's middle (no dead band above Shuffle / Turn). */
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto auto minmax(0, 1fr);
+    grid-template-areas: 'seas .' 'seas score' 'seas bar' 'seas ref' 'seas themes' 'seas actions' 'seas .';
+    justify-content: center; row-gap: 14px;
+  }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-dock-bg {
+    display: block; grid-column: 2; grid-row: 1 / -1; border: 1px solid var(--border); border-radius: 18px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, var(--sb-gold) 8%), var(--surface));
+    box-shadow: 0 12px 30px rgb(0 0 0 / 0.28);
+  }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) > :is(.sea-scoreboard, .sea-bar, .sea-ref, .sea-side-themes, .sea-actions) { margin-inline: 16px; }
+  /* The board and its head: "My sea · Robin" (the boats moved to the panel). */
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-head .sea-themes { display: none; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-head :is(.sea-name, .sea-avatar) { display: revert; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-head .sea-name { display: flex; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-lbl-themes { display: none; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-lbl-sea { display: inline; }
+
+  /* The scoreboard: me | – | the other seat, a face, the name and the wins under each. */
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-scoreboard:not([hidden]) {
+    grid-area: score; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+    margin-top: 16px; padding: 12px 8px; border-radius: 14px; background: var(--surface-2);
+  }
+  #game-stage .sea .sea-sb-side { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  #game-stage .sea .sea-sb-side .sea-avatar { width: 40px; height: 40px; }
+  #game-stage .sea .sea-sb-side .sea-avatar.vacant { display: grid; place-items: center; color: var(--muted); font-weight: 700; }
+  #game-stage .sea .sea-sb-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--muted); }
+  #game-stage .sea .sea-sb-wins { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+  #game-stage .sea .sea-sb-side.free .sea-sb-wins { color: var(--muted); }
+  #game-stage .sea .sea-sb-dash { font-size: 24px; font-weight: 700; color: var(--muted); align-self: end; padding: 0 6px 2px; }
+
+  /* The opponent's line: Play vs bot as one full-width button (Stub's face in it); "Stub ✕" once he sits. */
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-bar { flex-wrap: nowrap; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-score { display: none; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-gap { display: none; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-bot { flex: 1 1 auto; flex-wrap: nowrap; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-bot .sea-bot-level {
+    flex: 1 1 auto; justify-content: center; min-height: 44px; font-size: 15px; font-weight: 700; border-radius: 12px;
+    border-color: color-mix(in srgb, var(--sb-gold) 55%, var(--border)); background: color-mix(in srgb, var(--sb-gold) 12%, transparent);
+  }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-bot .sea-bot-icon { width: 26px; height: 26px; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-bot .sea-bot-label { flex: 1 1 auto; font-size: 15px; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-bot .sea-bot-leave { min-height: 36px; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-watch-open[data-n='0'] { display: none; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-ref { justify-content: flex-start; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-ref-mascot { width: 36px; height: 36px; }
+
+  /* The ship styles: a label and five tiles. */
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-side-themes:not(:empty) { grid-area: themes; display: flex; flex-direction: column; gap: 8px; }
+  #game-stage .sea .sea-side-label { font-size: 14px; color: var(--muted); }
+  #game-stage .sea .sea-side-themes .sea-themes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; }
+  #game-stage .sea .sea-side-themes .sea-theme { width: auto; height: 48px; border-radius: 12px; display: grid; place-items: center; }
+  #game-stage .sea .sea-side-themes .sea-theme-art { width: 40px; height: 20px; }
+
+  /* Shuffle and Turn side by side, Ready the full width under them, at the panel's foot. */
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions {
+    grid-area: actions; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 16px 16px;
+  }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions .btn { min-height: 44px; justify-content: center; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions .sea-ready-btn { grid-column: 1 / -1; min-height: 48px; font-size: 16px; font-weight: 700; }
+  /* Ready is the step that matters: the theme's main button colour (as .btn.primary); "Not ready" stays plain. */
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions .sea-ready-btn:not(.ghost) {
+    background: var(--accent-btn, var(--accent)); border-color: var(--accent-btn, var(--accent)); color: var(--on-accent); box-shadow: var(--glow);
+  }
+}

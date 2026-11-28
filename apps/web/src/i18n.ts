@@ -443,6 +443,7 @@ const en = {
   'games.watchers': 'Watching',
   'games.noWatchers': 'Nobody is watching yet',
   'games.offline': 'offline',
+  'games.more': '{n} more players',
   'games.you': 'you',
   'games.watching': 'You are watching. When a seat is free, press "Play" to join.',
   'games.score': 'Score',

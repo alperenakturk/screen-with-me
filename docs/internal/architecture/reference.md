@@ -1922,6 +1922,30 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   appearance or disappearance; Lab `games.openSteady` (arg: a game kind, default `word`) opens the game and watches 3 s;
   harness `game-steady` (CI `game-windows`, laptop + phone in Turkish) opens every game, reloads it (the file injected
   before the page loads), runs the Duel's race start and its 🪟 frame reload, with the word list held back 1.5 s.
+  **GL3 (owner, 28 Nov 2026: "no big empty spaces"; capped player lists):** **Capped player lists:** `ui.ts`
+  `capRows(ranked, isMe, max, row)` shows a ranked list's top `max` rows, then an `li.game-cap-gap` "…" (its label
+  "{n} more players", `games.more`) and, when I am below, my own row with my place (`.game-cap-place` "15."); a list only
+  one row longer than `max` shows whole. Used by Quiz's side list (`listMax`: 4 in a phone's tab; on a computer as many as
+  the side column holds above the jokers, 3 to 10), Draw & Guess's (4 tab / 6 short box / 8), the Duel's and Sea
+  Battle's result places (5; today's 6 seats never cut), and the points result card (`result.ts` `withMyPlace`: "…" and
+  "7. Robin (you) · 120" under the podium when I placed below the top three). `lobbyPlayers(…, max = 6)` shows at most 6
+  faces (host and me first) and a "+2" chip naming the rest. Last Heart's seats and the Duel / Sea opponent boards are a
+  table, not a list (6 seats at most), and are not capped. Lab `quiz.crowd` (14 made-up players ahead of me, toggles);
+  games sweep `quizCrowd`. **Quiz jokers in the side column:** each joker has a big twin (`.quiz-joker-big`: icon, name,
+  a short line: "Removes two wrong answers", "Press now: double this answer" once answered, "Used") in
+  `#quiz-joker-panel` under the players; in fill mode on a computer the side column is two cards (the players' box hugs
+  its rows, the jokers sit at its foot) and the top bar's small jokers hide; a phone's tab and a box ≤ 440 px tall keep
+  the small ones. Lab `quiz.jokers`; the sweep checks it on computer sizes. **Classics picker:** two rows of three
+  bigger cards when it fills the video's place in a box ≥ 480 px tall (1366 and up, a sideways tablet; first look: one
+  row of six left bands at 1366 too), the row's width following the height (`(100cqh - 130px) * 1.45`).
+  **Sea Battle placing panel:** two seats, me seated, placing, in a game box ≥ 5 : 4 and ≥ 440 px tall: the side column
+  is one card (`.sea-dock-bg` spans the column's rows behind them): `.sea-scoreboard` (me | – | the other seat: face,
+  name or "Free seat", wins), the bar with "Play vs bot" as one 44 px button (the bar's "0 – 0" and an empty 👁 hide),
+  Stub's waiting line, `.sea-side-themes` ("Ship style": the five theme tiles; the head's boats hide and its label says
+  "My sea" again via `.sea-lbl-sea`), and Shuffle | Turn over a full-width Ready (the theme's main button colour) at
+  its foot. Phones, short boxes, three or more and watchers keep the old layout.
+  **Last Heart's side column** (fill) stretches the table's height and stands its group in the middle
+  (`justify-content: safe center`, the feed right under the moves), no band under it at 1920.
   **A table's frame never starts unreadable beside YouTube** (Planner, 16 Nov 2026: no frame with text under 11 px):
   without a spot of mine, a frame that would get less than `READ_ZOOM` (0.85) of the table's size in the strip beside
   the player opens under the player when the screen has room for it there (`below`), else in the video's place
