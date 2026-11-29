@@ -412,6 +412,28 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
   #game-stage .sea[data-phase='play']:not(.watching, .following) .sea-watch-open[data-n='0'] { display: none; }
 }
 
+/* GL4 (owner: "no big empty spaces"): a sideways tablet's video place (≈ 740 × 600, 1.2 : 1) showed both seas side by
+   side with an empty band under my smaller sea and the status line alone at the foot. The battle there takes the GL1
+   layout above too: their sea at the full height on the left, the bar, my sea, Stub's line and the buttons in the column. */
+@container game (min-aspect-ratio: 6 / 5) and (max-aspect-ratio: 16 / 10) and (min-height: 440px) {
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) {
+    display: grid; gap: 10px var(--game-gap, 18px);
+    grid-template-rows: minmax(0, 1fr) auto min(var(--game-side) + 46px, 52cqh) auto auto minmax(0, 1fr);
+    grid-template-areas: 'seas .' 'seas bar' 'seas mine' 'seas ref' 'seas actions' 'seas .';
+    grid-template-columns: min(100cqh - 68px, 100cqw - 24px - var(--game-side) - var(--game-gap, 18px)) var(--game-side);
+    justify-content: center;
+  }
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-bar { grid-area: bar; }
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-switch { display: none; }
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-seas { display: contents; }
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-theirs { grid-area: seas; justify-content: center; }
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-mine { grid-area: mine; }
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-ref { grid-area: ref; justify-content: flex-start; }
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-status { text-align: left; }
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-actions { grid-area: actions; justify-content: flex-start; }
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-watch-open[data-n='0'] { display: none; }
+}
+
 /* ---- GL3 (owner, 28 Nov 2026): placing my fleet in the video's place, the side column is one panel ----
    "The Play vs bot button and the 0 – 0 look amateur; move the ship picking into the empty area on the right." Two
    seats, me seated: a card the board's height (`.sea-dock-bg`, behind the column's blocks) holds a scoreboard with both

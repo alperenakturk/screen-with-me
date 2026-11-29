@@ -791,7 +791,8 @@ export function mountPoker(app: HTMLElement, gameId: string, name: string, avata
       });
       // PH2: on a phone's Games tab the amounts (quick chips + slider) open above the buttons from ± (poker.css);
       // elsewhere `.pk-amounts` is `display: contents` and ± is hidden, so nothing changes there.
-      const amountsToggle = el('button', { type: 'button', class: 'btn pk-amount-open', 'aria-label': t('poker.raiseTo'), 'aria-expanded': String(amountsOpen) }, '±');
+      // GL4: a word beside ± where the button is wide (a tablet's side column); the tab's narrow ± keeps the glyph + tooltip.
+      const amountsToggle = el('button', { type: 'button', class: 'btn pk-amount-open', 'aria-label': t('poker.raiseTo'), title: t('poker.raiseTo'), 'aria-expanded': String(amountsOpen) }, el('span', { 'aria-hidden': 'true' }, '±'), el('span', { class: 'pk-amount-word', 'aria-hidden': 'true' }, ` ${t('poker.amount')}`));
       amountsToggle.addEventListener('click', () => {
         amountsOpen = !amountsOpen;
         row.classList.toggle('amounts-open', amountsOpen);

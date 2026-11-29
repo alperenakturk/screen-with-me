@@ -1135,6 +1135,10 @@ export function createGameStage(opts: StageOptions) {
     // QZ8: the name beside the words also counts as too tight when it would need a row of its own (Turkish "Bilgi
     // yarışması" on a sideways tablet: the head took two rows and the game lost their height): icons only then.
     const tightNow = () => head.scrollWidth > head.clientWidth + 1 || name.scrollWidth > name.clientWidth + 1 || name.getBoundingClientRect().right > title.getBoundingClientRect().right + 1;
+    // GL4: "· started by Robin" gives way first (it is shortened or dropped below), so the buttons' words are measured
+    // without it: a Turkish head lost its words to the opener's name while the English one kept them.
+    const byNode = titleText.querySelector<HTMLElement>('.game-stage-title-by');
+    if (byNode) byNode.style.display = 'none';
     const tight = tightNow();
     if ((isPhoneLayout() && !isSideways()) || tight) stage.classList.remove('head-labels');
     // QA-G7 (25 Nov sweep): a touch tablet has no hover for the tooltips, and ↩ (leave) and ⏹ (close the table) look
@@ -1144,6 +1148,7 @@ export function createGameStage(opts: StageOptions) {
       stage.classList.add('head-short');
       if (tightNow()) stage.classList.remove('head-short');
     }
+    if (byNode) byNode.style.display = '';
     // QZ8: "· started by Robin" cut beside the words (Turkish at 1366: "· Robin a…") says just "· Robin"; when even that
     // is cut it goes (the tooltip has it all) and the buttons keep their words (QA2; GN2's first look: a Turkish Quiz
     // head lost its words to the opener's name). Widths are measured on a canvas, so the text changes only when it must
@@ -1964,7 +1969,7 @@ export function createGameStage(opts: StageOptions) {
       }
       const opened = change.opened ? tables.find((x) => x.id === change.opened) : undefined;
       if (opened && announce) {
-        opts.activity(() => t('hub.opened', { name: opened.by.name, game: titleOf(opened.kind) }));
+        // GL4: no activity line here: the chat's GN1 game line already says who opened which table.
         if (opened.by.id === meId() && wanted === opened.kind) {
           wanted = null;
           void open(opened);

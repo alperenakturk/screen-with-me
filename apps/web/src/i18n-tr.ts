@@ -272,6 +272,7 @@ export const tr: Record<I18nKey, string> = {
   'poker.call': 'Gör ({n})',
   'poker.raise': 'Yükselt: {n}',
   'poker.raiseTo': 'Yükselteceğin miktar',
+  'poker.amount': 'Miktar',
   'poker.allIn': 'Hepsini koy',
   'poker.min': 'En az',
   'poker.halfPot': '½ orta',

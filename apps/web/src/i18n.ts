@@ -270,6 +270,7 @@ const en = {
   'poker.call': 'Call ({n})',
   'poker.raise': 'Raise to {n}',
   'poker.raiseTo': 'Raise to',
+  'poker.amount': 'Amount',
   'poker.allIn': 'All in',
   'poker.min': 'Min',
   'poker.halfPot': '½ pot',

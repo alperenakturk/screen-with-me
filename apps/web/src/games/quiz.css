@@ -143,6 +143,12 @@
 /* A tall phone (Pixel 7): the answers grow with the tab's height (44 px at least, 72 at most), so the card is not
    hollow around them. */
 #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 9cqh, 72px); }
+/* GL4 (owner: "no big empty spaces"): on a tall phone (iPhone 13) the card still stood hollow above the question and under
+   the answers: the answers grow further with the tab's height and the question is a size larger. */
+@container game (min-height: 560px) {
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 12cqh, 88px); }
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-question { font-size: 21px; }
+}
 
 /* ---- GL3 (owner, 28 Nov 2026) ----
    The players' box ends after its last name (it stood the box's whole height around two rows), and the empty area under
@@ -158,8 +164,9 @@
   box-sizing: border-box; margin: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
 }
 #game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .quiz-joker-panel {
-  display: flex; flex-direction: column; gap: 8px; margin-top: auto;
+  display: flex; flex-direction: column; gap: 8px;
 }
+/* GL4 (owner's pick B, 29 Nov 2026): the jokers sit right under the score box, not pinned to the bottom. */
 .quiz-page .quiz-joker-panel.off .quiz-joker-big:not(.used) { opacity: 0.75; }
 .quiz-page .qj-head { margin: 0 2px 2px; font-size: 14px; font-weight: 700; color: var(--muted); }
 .quiz-page .quiz-joker-big {

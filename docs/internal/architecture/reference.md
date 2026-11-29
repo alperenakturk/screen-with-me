@@ -1937,7 +1937,20 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   its rows, the jokers sit at its foot) and the top bar's small jokers hide; a phone's tab and a box ≤ 440 px tall keep
   the small ones. Lab `quiz.jokers`; the sweep checks it on computer sizes. **Classics picker:** two rows of three
   bigger cards when it fills the video's place in a box ≥ 480 px tall (1366 and up, a sideways tablet; first look: one
-  row of six left bands at 1366 too), the row's width following the height (`(100cqh - 130px) * 1.45`).
+  row of six left bands at 1366 too), the row's width following the height (`(100cqh - 130px) * 1.45`). **GL4 (owner, 29 Nov 2026: pick B and "no big empty spaces"):**
+  the big Quiz jokers sit right under the players' box (no `margin-top: auto`); a phone's tab ≥ 560 px tall grows the
+  answers (`clamp(44px, 12cqh, 88px)`) and the question (21 px). The Classics picker in a phone's tab is title + a
+  2 × 3 grid taking the height left (`grid-auto-rows: 1fr`, pictures `(100cqh - 110px) / 3 - 46px`, 64–150 px); in a box
+  ≥ 700 px wide the grid is 680 px and "2 players · or against Stub" keeps one line. Last Heart: a tab ≥ 580 px tall
+  (≤ 3 : 4) lets the pot box take the height left with bigger own cards and buttons (not with 3+ rivals); in fill mode
+  ± shows "± Amount" (`poker.amount`) where it is a wide button, a rival's "Put in 4" may wrap instead of "…", and a box
+  ≥ 560 px tall grows the side column's buttons and moves. Sea Battle's battle uses the GL1 column layout from 6 : 5 (a
+  sideways tablet's ≈ 740 × 600) too. Draw & Guess: a box ≥ 760 px tall and ≥ 4 : 3 puts the drawer's tools in one bar
+  under the canvas (the canvas takes the full width; no band under it at 1920 / 2560). The Duel's waiting card is
+  1000 px wide with more air in a box ≥ 700 px tall (game-proportions `wide`: 24 % → 35 %). The table head measures its
+  buttons' words with "· started by …" hidden (`fitHeadLabels`: that part gives way first), so a Turkish head keeps its
+  words where they fit. "X opened a table" is the chat's GN1 game line only (`setTables` no longer adds an activity line;
+  `game-chat` harness checks a phone with activity shown says it once).
   **Sea Battle placing panel:** two seats, me seated, placing, in a game box ≥ 5 : 4 and ≥ 440 px tall: the side column
   is one card (`.sea-dock-bg` spans the column's rows behind them): `.sea-scoreboard` (me | – | the other seat: face,
   name or "Free seat", wins), the bar with "Play vs bot" as one 44 px button (the bar's "0 – 0" and an empty 👁 hide),
