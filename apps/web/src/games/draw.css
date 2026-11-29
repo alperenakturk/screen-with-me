@@ -136,20 +136,23 @@
    higher up). What height is left goes below it. */
 #game-stage:not(.in-tab) .dg-page.draw-page:not(.draw-lobby) .draw-canvas-cell { align-items: start; }
 
-/* GL4 (owner: "no big empty spaces"): at 1920 and up the drawer's canvas was as wide as the room beside the tools'
-   column allowed, and a band ≈ 160 px tall stayed under it. On a tall box the tools are one bar under the canvas instead
-   (✏️ 🧽 🪣 · the 20 colours in two rows · the sizes · ↶ ↷ 🗑), and the canvas takes the full width and the height. A
-   lower box (1366 × 768) keeps the column: there the bar would cost the canvas more height than the column costs width. */
-@container game (min-height: 760px) and (min-aspect-ratio: 4 / 3) {
+/* GL4 (owner: "no big empty spaces"): in the video's place (1366, 1920, 2560: a wide box) the drawer's canvas was as wide
+   as the room beside the tools' column allowed, and a band stayed under it (≈ 160 px at 1920). There the tools are one
+   low bar under the canvas instead (✏️ 🧽 🪣 over ↶ ↷ 🗑 · the 20 colours in two rows · the sizes), and the canvas takes
+   the full width and the height left (a bigger canvas at every one of those sizes). A sideways tablet's squarer box and
+   an upright tablet's very low one keep the column. */
+@container game (min-aspect-ratio: 3 / 2) and (min-height: 480px) {
   #game-stage:not(.in-tab) .dg-page.draw-page:not(.draw-lobby) .draw-left {
     grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: 'top' 'bar' 'canvas' 'tools';
   }
   #game-stage:not(.in-tab) .dg-page.draw-page:not(.draw-lobby) .draw-tools:not([hidden]) {
-    align-self: start; justify-self: center; width: auto; margin: 4px 0 0;
-    flex-direction: row; align-items: center; justify-content: center; gap: 18px;
+    align-self: start; justify-self: center; width: auto; margin: 2px 0 0;
+    display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto; column-gap: 18px; row-gap: 4px; align-items: center;
   }
-  #game-stage:not(.in-tab) .dg-page .draw-tools .draw-tool-pick { display: flex; gap: 6px; }
-  #game-stage:not(.in-tab) .dg-page .draw-tools .draw-colors { grid-template-columns: repeat(10, 24px); }
-  #game-stage:not(.in-tab) .dg-page .draw-tools .draw-sizes { flex-wrap: nowrap; }
+  #game-stage:not(.in-tab) .dg-page .draw-tools .draw-tool-pick { display: flex; gap: 4px; }
+  #game-stage:not(.in-tab) .dg-page .draw-tools .draw-tool-pick:first-child { grid-area: 1 / 1; }
+  #game-stage:not(.in-tab) .dg-page .draw-tools .draw-tool-pick:last-child { grid-area: 2 / 1; }
+  #game-stage:not(.in-tab) .dg-page .draw-tools .draw-colors { grid-area: 1 / 2 / 3 / 3; grid-template-columns: repeat(10, 24px); }
+  #game-stage:not(.in-tab) .dg-page .draw-tools .draw-sizes { grid-area: 1 / 3 / 3 / 4; display: flex; flex-wrap: wrap; width: 104px; }
 }

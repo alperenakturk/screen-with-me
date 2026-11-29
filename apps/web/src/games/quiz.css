@@ -198,3 +198,9 @@
 }
 /* My own row in the list (GL3: the row after "…" carries my place). */
 .quiz-page .draw-player.me .draw-pname { font-weight: 700; }
+
+/* GL4 (game-proportions at 2560: the lobby card covered 27 % of the box): a tall, wide video place gives the Quiz's
+   waiting card more width, as the Duel's. */
+@container game (min-aspect-ratio: 16 / 10) and (min-height: 700px) {
+  #game-stage.game-stage .draw-page.draw-lobby.quiz-page .quiz-main { flex-basis: 1000px; width: min(100%, 1000px); max-width: 1000px; }
+}
