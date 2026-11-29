@@ -255,9 +255,8 @@ node scripts/check-docs.mjs [--against origin/main]  # CLAUDE.md ≤ 30 KB (CI);
 node scripts/theme-art.mjs   # scene + mascot SVGs of illustrated themes (apps/web/public/themes/)
 node scripts/avatars.mjs     # drawn avatars (apps/web/public/avatars + apps/extension/static/avatars)
 ```
-Store form texts: `docs/internal/web-store.md`. Screenshots are taken from `store/src/shots.html` (the script opens it
-from a local server); the room part is `store/src/room.html`, fixed content using the site's real `styles.css` +
-`room.ts` markup. If the room page or popup changes, update that copy too.
+Store texts: `docs/internal/web-store.md`; screenshots from `store/src/shots.html` (room part `store/src/room.html`,
+the real `styles.css` + `room.ts` markup): when the room page or popup changes, update that copy too.
 Windows: `git commit -F <file>`, UTF-8 without BOM.
 
 ## 9. Release checklist
@@ -286,17 +285,18 @@ first attempt" for every release): `docs/internal/ROADMAP.md` "Milestone gates t
 
 ## 10. Cloud sessions, licence, known limits
 **Cloud sessions (Claude Code on the web):**
-- The owner works from claude.ai/code cloud sessions (account since 28 Oct 2026; older sessions and memory are gone,
-  so everything must be in this file and `docs/internal/`). The container is temporary: commit + push every piece of
-  work on a `claude/...` branch; it reaches `main` via PR (CI runs there, a merge deploys).
-- **Opening the PR and merging it once CI is green is Claude's job** (owner, Oct 2026), unless the Planner said it
-  merges: wait for the checks, merge if green, check the deploy run is green, report. The owner only updates the
-  extension in his own Chrome.
+- The owner works from claude.ai/code cloud sessions; everything must be in this file and `docs/internal/`. The
+  container is temporary: commit + push all work on a `claude/...` branch; it reaches `main` via PR (a merge deploys).
+- **Opening the PR and merging it once CI is green is Claude's job** (owner, Oct 2026): wait for the checks, merge,
+  check the deploy run, report. The owner only updates the extension in his own Chrome.
 - No `wrangler login` in the cloud (deploys go through Actions); install, typecheck, tests, build, `wrangler dev` + e2e
   work. Tested sequence: `docs/internal/cloud-testing.md`.
-- A restricted network may block `www.youtube.com` (the title test in `room.mjs` hangs; allow it under Network access →
-  Allowed domains). `*.googlevideo.com` stays blocked and headless Chromium can't decode YouTube's H.264: real YouTube
-  playback is the owner's check.
+- A restricted network may block `www.youtube.com` (`room.mjs` title test hangs; allow it in Network access);
+  `*.googlevideo.com` stays blocked, so real YouTube playback is the owner's check.
+- **Local sessions (owner, 29 Nov 2026):** the cloud Planner stays the hub; the owner sometimes runs a local Claude
+  Code session for skills and Claude in Chrome. It reads this file and
+  `planner-handoff.md`, does that job, ships changes by PR, edits no Planner file, and ends with an English report the
+  owner pastes to the Planner.
 - Real Chromium + extension tests work in the cloud: `CHROME=/opt/pw-browsers/chromium` with
   `scripts/harness/embed/run.mjs` (as root `cdp.mjs` adds `--no-sandbox`); without internet use
   `FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs` (ffmpeg `testsrc2` can generate one; make it longer
