@@ -7,6 +7,26 @@
 
 import type { Member, RtcRequest, RtcResult } from './protocol.ts';
 
+/**
+ * Card VC5: is `other` one of my own connections (another tab or browser of mine, the film tab, a reloaded tab whose
+ * old seat is still held)? The server's person key (browser + name) or, without one, the same name and avatar (the
+ * rule the room page has always used to mute "my other tab"). Voice never links two connections of one person: each
+ * would play the other's microphone and the person hears themselves (sharp clicks and keys stand out).
+ */
+export function sameVoicePerson(me: Pick<Member, 'id' | 'name' | 'avatar' | 'pk'> | undefined, other: Pick<Member, 'id' | 'name' | 'avatar' | 'pk'>): boolean {
+  if (!me) return false;
+  if (me.id === other.id) return true;
+  if (me.pk && other.pk && me.pk === other.pk) return true;
+  return me.name === other.name && (me.avatar ?? '') === (other.avatar ?? '');
+}
+
+/** Card VC5: the people in voice I link with: everyone in voice except me and my own other connections. */
+export function voicePartners(members: readonly Member[], myId: string | null): Member[] {
+  if (!myId) return [];
+  const me = members.find((m) => m.id === myId);
+  return members.filter((m) => m.voice && m.id !== myId && !sameVoicePerson(me, m));
+}
+
 /** Sesli sohbetin ortak yüzü: site hangi taşıma yolu (eşler arası / Cloudflare) kullanılırsa kullanılsın aynı kartı çizer. */
 export interface Voice {
   readonly active: boolean;
@@ -126,7 +146,7 @@ export class VoiceClient implements Voice {
   sync(members: Member[], myId: string | null): void {
     if (!this.joined || !this.pc) return;
     const live = new Map<string, string>();
-    for (const member of members) if (member.id !== myId && member.voice?.track) live.set(member.id, member.voice.track);
+    for (const member of voicePartners(members, myId)) if (member.voice?.track) live.set(member.id, member.voice.track);
     for (const [memberId, info] of this.pulled) {
       // Gitti ya da yeniden katılıp yeni akış açtı: eskisini bırak.
       if (live.get(memberId) !== info.track) this.drop(memberId);

@@ -1,6 +1,6 @@
 import { CAM_MAX, CAM_RECOMMENDED, VOICE_MAX, VOICE_MAX_P2P, VOICE_RECOMMENDED, personOf, type ClientMessage, type Member, type RtcRequest, type RtcResult, type ServerMessage, type Signal, type VoiceMode } from '@swm/shared/protocol';
 import type { AltVoice, AltVoiceCommand } from '@swm/shared/shell';
-import { VoiceClient, type Voice } from '@swm/shared/voice';
+import { VoiceClient, sameVoicePerson, voicePartners, type Voice } from '@swm/shared/voice';
 import { LevelMeter } from '@swm/shared/level-meter';
 import { SpeechDetector } from '@swm/shared/speech-detector';
 import { P2pVoice } from '@swm/shared/voice-p2p';
@@ -518,7 +518,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         tab: 'status',
         where: { en: 'in voice with someone', tr: 'biriyle sesteyken' },
         available: () =>
-          p2p && client === p2p && client.active && members.some((m) => m.voice && m.id !== myId()) ? true : { en: 'join voice with someone first', tr: 'önce biriyle sese katıl' },
+          p2p && client === p2p && client.active && voicePartners(members, myId()).length ? true : { en: 'join voice with someone first', tr: 'önce biriyle sese katıl' },
         // The loop lives in a lazy chunk (the room's JS budget).
         run: async (arg?: string) => {
           const lab = await loadChunk(() => import('./voice-lab.ts'));
@@ -533,7 +533,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
               render();
             },
             camKept: (on: boolean) => rememberCam(on),
-            others: () => members.filter((m) => m.voice && m.id !== myId()).map((m) => m.id),
+            others: () => voicePartners(members, myId()).map((m) => m.id),
             fail: labFail,
           });
         },
@@ -763,6 +763,21 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
           if (want === 'on' || want === 'off') setDeaf(want === 'on');
           const others = members.filter((m) => m.voice?.deaf && m.id !== myId()).map((m) => m.name);
           const text = JSON.stringify({ deaf, inVoice: client.active, mic: client.active && client.micEnabled, voices: audios.size, voicesMuted: audios.size > 0 && [...audios.values()].every((a) => a.muted), deafened: others });
+          return { en: text, tr: text };
+        },
+      },
+      {
+        // Card VC5: am I linked to (or playing) one of my own other connections (another tab, the film tab, a reloaded
+        // tab's held seat)? `ok: true` means none: I never hear myself. Open the room in two tabs, join voice in both.
+        id: 'voice.selfTwoTabs',
+        tab: 'status',
+        run: () => {
+          const me = members.find((m) => m.id === myId());
+          const mine = members.filter((m) => m.id !== me?.id && sameVoicePerson(me, m)).map((m) => m.id);
+          const myInVoice = members.filter((m) => m.voice && mine.includes(m.id)).length;
+          const linked = (p2p?.peerStates() ?? []).filter((p) => mine.includes(p.id)).length;
+          const playing = [...audios].filter(([id, a]) => mine.includes(id) && !a.muted).length;
+          const text = JSON.stringify({ ok: linked === 0 && playing === 0, myOtherConnections: mine.length, myOtherInVoice: myInVoice, linkedToMe: linked, playingMe: playing, partners: voicePartners(members, myId()).length });
           return { en: text, tr: text };
         },
       },
@@ -1644,13 +1659,13 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   function isMyOtherTab(memberId: string): boolean {
     const me = members.find((m) => m.id === myId());
     const other = members.find((m) => m.id === memberId);
-    return !!me && !!other && other.id !== me.id && personOf(other) === personOf(me);
+    return !!me && !!other && other.id !== me.id && sameVoicePerson(me, other);
   }
 
   /** Is the same person (same name and avatar, another connection) already in voice? */
   function myOtherTabInVoice(): boolean {
     const me = members.find((m) => m.id === myId());
-    return !!me && members.some((m) => m.voice && m.id !== me.id && personOf(m) === personOf(me));
+    return !!me && members.some((m) => m.voice && m.id !== me.id && sameVoicePerson(me, m));
   }
 
   // Who is speaking: the level of everyone I hear and, since card SH1 (3), my own microphone too (the ring on my own

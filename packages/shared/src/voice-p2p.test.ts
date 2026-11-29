@@ -73,6 +73,7 @@ class FakePc {
       for (const pc of [this, peer]) {
         pc.connectionState = 'connected';
         pc.onconnectionstatechange?.();
+        pc.ontrack?.({ track: { kind: 'audio' } });
         pc.ontrack?.({ track: { kind: 'video' } });
       }
     });
@@ -100,9 +101,14 @@ class Room {
   delay = 5;
   /** Remote cameras each person has now (`from` → whether a picture is there). */
   readonly videos = new Map<string, Set<string>>();
+  /** VC5: a connection's person (name; the server's person key `pk` when set). Default: every id is its own person. */
+  readonly who = new Map<string, { name: string; pk?: string }>();
+  /** Remote voices each connection plays now (`from` ids). */
+  readonly heard = new Map<string, Set<string>>();
 
   add(id: string): P2pVoice {
     this.videos.set(id, new Set());
+    this.heard.set(id, new Set());
     const voice = new P2pVoice({
       getMic: async () => micStream(),
       signal: (to: string, data: Signal) => {
@@ -116,7 +122,10 @@ class Room {
         else this.voice.delete(id);
         this.list();
       },
-      onRemote: () => {},
+      onRemote: (from: string, stream: MediaStream | null) => {
+        if (stream) this.heard.get(id)!.add(from);
+        else this.heard.get(id)!.delete(from);
+      },
       onRemoteVideo: (from: string, stream: MediaStream | null) => {
         if (stream) this.videos.get(id)!.add(from);
         else this.videos.get(id)!.delete(from);
@@ -128,7 +137,7 @@ class Room {
 
   list(): void {
     if (this.quiet) return;
-    const members: Member[] = [...this.people.keys()].map((id) => ({ id, name: id, ...(this.voice.has(id) ? { voice: { mic: true } } : {}) }) as Member);
+    const members: Member[] = [...this.people.keys()].map((id) => ({ id, name: id, ...this.who.get(id), ...(this.voice.has(id) ? { voice: { mic: true } } : {}) }) as Member);
     setTimeout(() => {
       for (const [id, voice] of this.people) voice.sync(members, id);
     }, this.delay);
@@ -287,3 +296,92 @@ describe('P2pVoice: leave and rejoin (card VC2)', () => {
   });
 });
 
+
+describe('P2pVoice: never links two connections of one person (card VC5)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('RTCPeerConnection', FakePc);
+    vi.stubGlobal('MediaStream', class {
+      constructor(readonly tracks: unknown[]) {}
+    });
+    pcs.clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const ids = (voice: P2pVoice) => voice.peerStates().map((p) => p.id).sort();
+
+  it('Alex in voice from two tabs: the tabs never link or play each other, both hear Sam, Sam hears both', async () => {
+    const room = new Room();
+    room.who.set('a', { name: 'Alex', pk: 'p1' });
+    room.who.set('b', { name: 'Alex', pk: 'p1' });
+    room.who.set('c', { name: 'Sam', pk: 'p2' });
+    const tab1 = room.add('a');
+    const tab2 = room.add('b');
+    const sam = room.add('c');
+    room.list();
+    await tab1.join();
+    await tab2.join();
+    await sam.join();
+    await settle(ASK_AFTER_MS + 500);
+    expect(ids(tab1)).toEqual(['c']);
+    expect(ids(tab2)).toEqual(['c']);
+    expect(ids(sam)).toEqual(['a', 'b']);
+    expect([...room.heard.get('a')!]).toEqual(['c']);
+    expect([...room.heard.get('b')!]).toEqual(['c']);
+    expect([...room.heard.get('c')!].sort()).toEqual(['a', 'b']);
+  });
+
+  it('same name and avatar without a person key (an older server) counts as the same person too', async () => {
+    const room = new Room();
+    room.who.set('a', { name: 'Alex' });
+    room.who.set('b', { name: 'Alex' });
+    const tab1 = room.add('a');
+    const tab2 = room.add('b');
+    room.list();
+    await tab1.join();
+    await tab2.join();
+    await settle(ASK_AFTER_MS * 3);
+    expect(ids(tab1)).toEqual([]);
+    expect(ids(tab2)).toEqual([]);
+  });
+
+  it("a reload: the old tab's seat is still held in voice while the new one joins: no link between them", async () => {
+    const room = new Room();
+    room.who.set('a', { name: 'Alex', pk: 'p1' });
+    room.who.set('c', { name: 'Sam', pk: 'p2' });
+    room.who.set('d', { name: 'Alex', pk: 'p1' });
+    const old = room.add('a');
+    const sam = room.add('c');
+    room.list();
+    await old.join();
+    await sam.join();
+    await settle(100);
+    // The reloaded tab arrives while the old seat is still listed in voice (seat grace).
+    const fresh = room.add('d');
+    room.list();
+    await fresh.join();
+    await settle(ASK_AFTER_MS + 500);
+    expect(ids(fresh)).toEqual(['c']);
+    expect(ids(old)).toEqual(['c']);
+    expect(room.heard.get('d')!.has('a')).toBe(false);
+  });
+
+  it("an offer or ask from my own other connection (an older version still calls) is ignored", async () => {
+    const room = new Room();
+    room.who.set('a', { name: 'Alex', pk: 'p1' });
+    room.who.set('b', { name: 'Alex', pk: 'p1' });
+    const tab1 = room.add('a');
+    const tab2 = room.add('b');
+    room.list();
+    await tab1.join();
+    await tab2.join();
+    await settle(50);
+    await tab2.receive('a', { ask: true });
+    await tab2.receive('a', { sdp: { type: 'offer', sdp: 'offer:0:0' } });
+    await settle(50);
+    expect(ids(tab2)).toEqual([]);
+  });
+});

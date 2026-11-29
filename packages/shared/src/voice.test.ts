@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Member, RtcRequest, RtcResult } from './protocol.ts';
-import { VoiceClient } from './voice.ts';
+import { AVATARS, type Member, type RtcRequest, type RtcResult } from './protocol.ts';
+import { VoiceClient, sameVoicePerson, voicePartners } from './voice.ts';
 
 // Gerçek WebRTC yok: sahte bağlantı, sadece pazarlık adımlarını kaydeder.
 class FakePc {
@@ -101,5 +101,26 @@ describe('VoiceClient', () => {
     expect(FakePc.last.closed).toBe(true);
     expect(announced.at(-1)).toEqual([false, undefined]);
     expect(client.active).toBe(false);
+  });
+});
+
+describe('voicePartners (card VC5)', () => {
+  const m = (id: string, name: string, extra: Partial<Member> = {}): Member => ({ id, name, voice: { mic: true }, ...extra }) as Member;
+  it('leaves out me and my own other connections (same person key, or same name and avatar)', () => {
+    const members = [
+      m('a', 'Alex', { pk: 'p1', avatar: AVATARS[0] }),
+      m('b', 'Alex', { pk: 'p1', avatar: AVATARS[1] }),
+      m('c', 'Sam', { pk: 'p2' }),
+      m('d', 'Alex', { avatar: AVATARS[0] }),
+      m('e', 'Alex', { pk: 'p3', avatar: AVATARS[2] }),
+    ];
+    expect(voicePartners(members, 'a').map((x) => x.id)).toEqual(['c', 'e']);
+    expect(voicePartners(members, null)).toEqual([]);
+  });
+  it('people out of voice are no partners', () => {
+    expect(voicePartners([m('a', 'Alex'), { id: 'c', name: 'Sam' } as Member], 'a')).toEqual([]);
+  });
+  it('sameVoicePerson: unknown me is nobody', () => {
+    expect(sameVoicePerson(undefined, m('a', 'Alex'))).toBe(false);
   });
 });
