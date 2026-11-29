@@ -1719,7 +1719,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   choice (the track is disabled before anyone hears it); site reconnect keeps mic and camera, a page reload uses
   `voiceMic:<room>`; it used to come back with the microphone **on** (friends' "random mic"). A silent rejoin is
   skipped when another tab of mine (same name + avatar) is already in voice; my other tab's audio is muted and its
-  camera never shown as someone else; if a person appears twice only their newest connection gets a tile. Lost
+  camera never shown as someone else. **One person is never linked to themselves (card VC5):** `voicePartners` /
+  `sameVoicePerson` (`packages/shared/src/voice.ts`) leave out my own other connections (another tab or browser, the
+  film tab, a reloaded tab's seat held by `SEAT_GRACE_MS`): same server person key `pk` (browser + name), or same name
+  + avatar; P2P `sync()` makes no link to them (an existing one closes after the leave grace), `receive()` ignores
+  their offers and asks (an older version still calls), the SFU `VoiceClient` pulls no track of theirs and the camera
+  step counts only partners. Before, only the site muted "my other tab" by name + avatar, so a tab with another avatar
+  (same `pk`) played my own microphone back (the owner heard his clicks and keys). Test Lab `voice.selfTwoTabs`
+  (`ok`, `linkedToMe`, `playingMe`); unit tests in `voice-p2p.test.ts` / `voice.test.ts`; if a person appears twice only their newest connection gets a tile. Lost
   peer connections (`failed`, or `disconnected` > 5 s) are closed and the offerer calls again after 2 / 5 / 10 s;
   only then "couldn't connect" is shown. ExtVoice does not leave on `pagehide`; the background sends `end` when the tab closes / goes
   back to the room. Being in voice is remembered with `voice:<room>`: moving between site and film rejoins silently if

@@ -6,7 +6,7 @@
 // Kim teklif yapar: üye kimliği küçük olan. Böylece iki taraf aynı anda teklif yapıp birbirini kilitlemez.
 
 import type { Member, Signal } from './protocol.ts';
-import type { Voice } from './voice.ts';
+import { sameVoicePerson, voicePartners, type Voice } from './voice.ts';
 import { watchIceBlocked } from './ice-watch.ts';
 import { CAM_CAPTURE, CAM_LEVELS, camGroupLevel, camLevelFor, camNeedsReopen, type LinkState } from './cam-quality.ts';
 
@@ -302,7 +302,7 @@ export class P2pVoice implements Voice {
   /** VC2: the room's camera step from the last voice list (how many get a copy, how many cameras are on). */
   private groupLevel(): number {
     const inVoice = this.members.filter((m) => m.voice);
-    return camGroupLevel(inVoice.filter((m) => m.id !== this.myId).length, inVoice.filter((m) => m.voice?.cam).length);
+    return camGroupLevel(voicePartners(this.members, this.myId).length, inVoice.filter((m) => m.voice?.cam).length);
   }
 
   private lastGroup = -1;
@@ -490,7 +490,8 @@ export class P2pVoice implements Voice {
       this.lastGroup = group;
       if (this.cam) for (const peer of this.peers.values()) void this.tune(peer.pc);
     }
-    const inVoice = new Set(members.filter((m) => m.voice && m.id !== myId).map((m) => m.id));
+    // VC5: never my own other connections (another tab, the film tab, a reloaded tab's held seat): I would hear myself.
+    const inVoice = new Set(voicePartners(members, myId).map((m) => m.id));
     for (const memberId of [...this.peers.keys()]) {
       if (inVoice.has(memberId)) {
         const wasAway = this.away.has(memberId);
@@ -587,6 +588,9 @@ export class P2pVoice implements Voice {
   /** Sunucudan gelen bağlantı mesajı. */
   async receive(from: string, data: Signal): Promise<void> {
     if (!this.joined) return;
+    // VC5: an offer or ask from my own other connection (an older version still calls it): never linked.
+    const sender = this.members.find((m) => m.id === from);
+    if (sender && sameVoicePerson(this.members.find((m) => m.id === this.myId), sender)) return;
     if ('ask' in data) {
       this.asked(from);
       return;
