@@ -347,7 +347,7 @@ async function brokenFile(browser) {
     const alex = await person(browser, room, 'Alex', 'wizard');
     await alex.evaluate((l) => localStorage.setItem('lang', l), lang);
     await alex.reload();
-    await alex.waitForTimeout(1200);
+    await until(() => alex.evaluate(() => document.querySelector('.status')?.dataset.status === 'open' && !!document.getElementById('media-input')), 15000);
     await alex.route('https://files.example.com/**', (r) => r.fulfill({ status: 404, body: '' }));
     await paste(alex, 'https://files.example.com/missing.webm');
     const text = await until(() => alex.evaluate(() => {
