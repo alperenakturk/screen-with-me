@@ -1583,8 +1583,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   buttons; the upright Shorts bar is icons only on one row. "Fullscreen when turned sideways" (`opt:rotateFs`) is
   opt-in ('1') since sideways is the computer layout. Test: `scripts/harness/tablet/run.cjs` (iPad + Android tablet).
   **Card ROOM1 R5 (28 Nov 2026):** a table in the video's place (`.player-wrap:has(#game-stage.stage:not([hidden]))`)
-  drops the 16:9 box upright: the theater takes the full width and the frame `calc(62dvh - 150px)` tall (at least
-  `min(56.25vw, 52dvh)`), so the chat below keeps about a third of the height instead of a mostly empty half.
+  drops the 16:9 box upright: the theater takes the full width and the frame `calc(72dvh - 150px)` tall (≈ 700 px at
+  820 × 1180; at least `min(56.25vw, 52dvh)`), so the chat below keeps its box and a few lines instead of a mostly empty
+  half. Not lower: Quiz's lobby / podium card fits a box under 380 px or ≥ ≈ 655 px; between, its settings fell under
+  13 px (games sweep `quizLong tabup`).
 - **TV version (owner chose A + C, 30 Oct 2026; 0.9.91.4, 0.9.91.5, 0.9.91.14, `docs/internal/tv-design.md`):** the TV
   shows the room, the paired phone is its remote. **Hidden since 0.9.91.14** (owner: slow on his TV's browser; the
   real version comes after 1.0 with Google Cast, ROADMAP Phase 2): the TV button and `/tv`, `/tv/<code>`, `/tv-test`
