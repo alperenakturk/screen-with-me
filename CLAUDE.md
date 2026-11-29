@@ -293,10 +293,9 @@ first attempt" for every release): `docs/internal/ROADMAP.md` "Milestone gates t
   work. Tested sequence: `docs/internal/cloud-testing.md`.
 - A restricted network may block `www.youtube.com` (`room.mjs` title test hangs; allow it in Network access);
   `*.googlevideo.com` stays blocked, so real YouTube playback is the owner's check.
-- **Local sessions (owner, 29 Nov 2026):** the cloud Planner stays the hub; the owner sometimes runs a local Claude
-  Code session for skills and Claude in Chrome. It reads this file and
-  `planner-handoff.md`, does that job, ships changes by PR, edits no Planner file, and ends with an English report the
-  owner pastes to the Planner.
+- **Local sessions (owner, 29 Nov 2026):** the cloud Planner stays the hub; a local Claude Code session (skills,
+  Claude in Chrome) does hand tests and chores, edits no Planner file and writes its report to `docs/internal/inbox/`
+  by PR; the Planner reads it, moves what matters, deletes it.
 - Real Chromium + extension tests work in the cloud: `CHROME=/opt/pw-browsers/chromium` with
   `scripts/harness/embed/run.mjs` (as root `cdp.mjs` adds `--no-sandbox`); without internet use
   `FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs` (ffmpeg `testsrc2` can generate one; make it longer
