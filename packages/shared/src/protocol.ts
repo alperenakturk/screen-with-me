@@ -726,7 +726,7 @@ export type ServerMessage =
   | { t: 'queue'; queue: QueueItem[]; change: QueueChange | null }
   /** Video beklemeden yayınlanır; başlığı sonradan bulununca bu mesaj gelir. */
   | { t: 'title'; itemId: string; title: string }
-  | { t: 'members'; members: Member[]; hostId: string | null }
+  | { t: 'members'; members: Member[]; hostId: string | null; /** Card HOST1: a saved room's owner is away (`hostId` only acts for them). */ ownerAway?: true }
   /** QA4: the room's host key moved to (true) or away from (false) this browser ("Make host", the host gone for good). */
   | { t: 'owner'; value: boolean }
   /** Sesli sohbet bağlantı işinin cevabı (`id` isteğinki). */

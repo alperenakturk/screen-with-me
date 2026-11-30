@@ -1085,7 +1085,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   after a confirm (`askMakeHost`). Only the real host (`hostKey`) may, not a guest acting as host during the reload grace (M2). Test: e2e `host.mjs`.
 - **Host handover:** when the host's last connection leaves, `hostGoneAt` is written; if they return within 20 s
   (`HOST_GRACE_MS`) they stay host (page reload); otherwise on the next join hosting moves permanently to the oldest
-  person in the room (`settleHost`); the old host cannot take it back.
+  person in the room (`settleHost`); the old host cannot take it back. **Card HOST1 (owner, 30 Nov 2026): not in a saved
+  room.** There `settleHost` never moves the host key: while the owner is away the oldest person acts as host
+  (`hostId`; playback, room rules, kicks and the knock cards, as QA4's acting host; never save, rename, "Make host" or
+  the 👑), and the owner's browser is host again the moment it is back, however long it was away. The members message
+  carries the optional `ownerAway: true` while a saved room's owner is away (no protocol bump); Test Lab `room.owner`
+  shows it. One-time rooms hand the room on for good as before. E2E `scripts/e2e/host.mjs` "HOST1" (a saved and a
+  one-time room side by side, one 21 s wait).
 - **Held seats on reload (card QA27a):** when a person's last connection closes with 1000 / 1001 / 1005 / 1006 (a
   reload or a dropped network; never a kick 4003, a ban, a TV or `LEFT_CLOSE_CODE` 4100 = a real leave: the TV remote's Leave, a Test Lab friend leaving), `holdSeat` keeps them in `seats` (storage key
   `seats`, by browser key) for `SEAT_GRACE_MS` (10 s). `seated()` = joined people + held seats feeds `membersMessage`

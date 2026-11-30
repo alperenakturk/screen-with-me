@@ -183,7 +183,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'room.owner': {
     title: { en: 'Room owner: real host or acting host', tr: 'Odanın sahibi: gerçek yönetici mi, geçici mi' },
-    help: { en: 'Writes into the log whether this browser is the room\'s real host (owner: saves, renames, 👑 "your room" on the home page) or only acts as host while the host is away, and this room\'s row in the home page\'s saved list (mine = 👑). A guest acting as host must show owner false and no 👑.', tr: 'Bu tarayıcının odanın gerçek yöneticisi mi (sahip: kaydeder, adını değiştirir, ana sayfada 👑 "senin odan") yoksa yönetici yokken geçici yönetici mi olduğunu ve bu odanın ana sayfadaki kayıtlı oda satırını (mine = 👑) kayda yazar. Geçici yönetici olan bir misafirde owner false olmalı ve 👑 olmamalı.' },
+    help: { en: 'Writes into the log whether this browser is the room\'s real host (owner: saves, renames, 👑 "your room" on the home page) or only acts as host while the host is away, and this room\'s row in the home page\'s saved list (mine = 👑). A guest acting as host must show owner false and no 👑. ownerAway: a saved room\'s owner is away (the acting host only stands in until they are back).', tr: 'Bu tarayıcının odanın gerçek yöneticisi mi (sahip: kaydeder, adını değiştirir, ana sayfada 👑 "senin odan") yoksa yönetici yokken geçici yönetici mi olduğunu ve bu odanın ana sayfadaki kayıtlı oda satırını (mine = 👑) kayda yazar. Geçici yönetici olan bir misafirde owner false olmalı ve 👑 olmamalı. ownerAway: kayıtlı odanın sahibi yok (geçici yönetici yalnızca o dönene kadar yerine bakar).' },
   },
   'tips.show': {
     title: { en: 'First-visit tips: show them again', tr: 'İlk ziyaret ipuçları: yeniden göster' },
