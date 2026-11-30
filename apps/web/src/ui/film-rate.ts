@@ -460,6 +460,23 @@ function cloud(words: { w: string; n: number }[]): HTMLElement {
   })));
 }
 
+/** FR2: a film is at least this long (40 min); shorter videos are clips, music or episodes. */
+const FILM_MIN_S = 40 * 60;
+
+/**
+ * FR2 (room.ts calls it every 5 s and when the player ends, for the host with a video file, a film page or Vimeo):
+ * offers the poll once per film (`rate:offer:<room>:<item>`) when the film reached its end (≤ 2 s left) or is paused
+ * in the last 3 % (the credits); never while the film itself still plays.
+ */
+export function filmEnded(key: string, player: { getTime(): number; getDuration(): number }, paused: boolean, ended: boolean, offer: () => void): void {
+  const duration = player.getDuration();
+  if (!Number.isFinite(duration) || duration < FILM_MIN_S || sessionLoad(`rate:offer:${key}`) === '1') return;
+  const at = player.getTime();
+  if (!(ended || at >= duration - 2 || (paused && at >= duration * 0.97))) return;
+  sessionSave(`rate:offer:${key}`, '1');
+  offer();
+}
+
 // ---- FR2: the end-of-film offer (the host only; room.ts decides when a long film has ended) ----
 
 let offerCard: HTMLElement | null = null;
@@ -489,10 +506,20 @@ export function closeOffer(): void {
 }
 
 /** Test Lab `rate.offer.state`: is the offer on screen. */
-export const offerShown = (): boolean => !!offerCard?.isConnected;
+const offerShown = (): boolean => !!offerCard?.isConnected;
+
+/** room.ts's Test Lab commands: `film.rate` / `rate.filmEnded` (the host only), `rate.fill`, `film.rate.state`. */
+export function labRun(id: string, lab: { host: boolean; start: () => void; offer: () => void; button: boolean }): string {
+  if (id === 'film.rate.state') return JSON.stringify({ button: lab.button, offer: offerShown(), ...rateState() });
+  if (id === 'rate.fill') return labFill();
+  if (!lab.host) return 'not host';
+  if (id === 'film.rate') lab.start();
+  else lab.offer();
+  return id === 'film.rate' ? 'asked' : 'offered';
+}
 
 /** Test Lab `rate.fill`: answers every question of the open poll (4 stars, the first person, "yes", "Lab") and sends. */
-export function labFill(): string {
+function labFill(): string {
   if (!poll || view !== 'ask') return 'no questions open';
   const first = poll.people[0]?.id;
   answer = { stars: 4, again: 'yes', word: 'Lab' };

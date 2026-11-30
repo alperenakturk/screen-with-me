@@ -61,7 +61,9 @@ const assets = join(dist, 'assets');
 // removal (its voice relay, "Back to the room", the home question): −1.0 kB, 162.1 kB; 164 → 163.
 // Card ALT4 (the floating camera window while the film plays in its own tab: the room tab's note, "Put faces on top"
 // in both tabs, the open-on-click hooks; its lab hook is the lazy `ui/first-steps.ts`): 163.3 kB; 163 → 164.
-const BUDGET = { js: 164, css: 38, entryCss: 12 };
+// Card FR2 (the end-of-film rating offer: its check and Test Lab hooks run in the lazy `ui/film-rate.ts`) and THEME10
+// together with it on main: 164.2 kB; 164 → 165.
+const BUDGET = { js: 165, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
