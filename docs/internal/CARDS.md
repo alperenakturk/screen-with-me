@@ -94,6 +94,15 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: harness for (1)–(3), `sync-engine.test.ts` for (4) if needed; owner's hand tests.
 - Owner's pick: none needed.
 
+### HOST1. A saved room's owner never loses it (owner, 30 Nov 2026; lane A, with QA5)
+- Why: `settleHost` hands the host key for good to the oldest person when the host is away > 20 s and someone
+  joins, in saved rooms too, so an owner can lose their own saved room by leaving while friends stay (found in QA4).
+- Done when: in a saved room the host key never moves for good; the oldest person is acting host only while the owner
+  is away (playback and room rules, never save / rename / 👑); the owner's browser is host again on return; one-time
+  rooms unchanged; optional protocol fields only; Test Lab hook; reference "Host" section updated.
+- Tests: `host.mjs` e2e and server unit tests; owner's hand test.
+- Owner's pick: decided 30 Nov (keep the owner in saved rooms).
+
 ## Proposed
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
 - Why: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
