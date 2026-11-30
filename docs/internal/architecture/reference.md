@@ -2835,7 +2835,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - What's new: each `\n` in a GAME_NEWS note is one bullet (a phone shows two).
   - ART-S: `art/stub/small.svg` and the garden scene's Matinee variables (garden.css).
   - ART-C: the 11 covers in
-    `art/covers/` read `var(--alc-…)`, set only in Matinee (end of gallery.css). Checks: snack-bar (sign clear,
+    `art/covers/` read `var(--alc-…)` (no theme sets them since THEME10: the covers keep their own art). Checks: snack-bar (sign clear,
     cinema line, sideways stands), table-how (hall title, bullets), five-frames, side-games-polish (scale 1 since
     .121).
   - QA3 (0.9.97.126):
@@ -3841,15 +3841,19 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   default, Drive-In (`DEFAULT_THEME = 'acikhava'`, card UI4; a phone shows Night for it as for any scene theme), and
   turns a removed one (`REMOVED_THEMES`: uzay, siber, opera, gemi) or anything unknown into Night (`FALLBACK_THEME`);
   a saved choice is never overwritten; Test Lab `theme.default`, home harness checks; unit test `themes.test.ts`); swatches
-  and pictures in `themes.ts`. **Matinee** (`matinee`, Design's `docs/internal/design/themes-2/ready/themes.css`) is the
-  only light theme (`color-scheme: light`, its own `--field-border` / `--danger` / `--ok` / `--warn`). **MATINEE2** (owner:
-  "too bright", "the black video's place is a harsh jump"; Design's `themes-2/matinee2/`): calmer paper (no near-white
-  surface) and a framed screen: the `.theater` card is a mat (`--mat`), `.player-wrap` a 2 px `--bezel` frame with soft
-  rings and a warm umber screen (`--screen` / `--screen-lit`, an inset vignette under the video), `#player` transparent;
-  fullscreen stays black; on a phone only a bottom frame line (the video is edge to edge) and in cinema mode no mat. All
-  these rules are scoped `:root[data-theme='matinee']:not(.shell-film)` so they never paint over the film page's hole
-  (embed harness with `THEME=matinee`). The empty room's words on the screen get a dark palette of their own
-  (`.player-wrap > .empty`, and "Join in?" `.frame-join` since THEME9; a `.dialog`'s and a `.dialog-backdrop`'s dim is warm umber there, not the image viewer's; the dimmed `.alone` sync test at 70 % there, AA), the games hall inside the rail takes `--text` back (the rail's
+  and pictures in `themes.ts`. **Balcony** (`matinee`: the id is kept so saved picks work; card THEME10, owner's pick 30 Nov 2026,
+  Design's `docs/internal/design/theme10.md` direction C; replaced Matinee / MATINEE2) is the only light theme
+  (`color-scheme: light`, its own `--field-border` / `--danger` / `--ok` / `--warn`): a two-tone. The talk around the film
+  is daylight (`#e7e3db` page, `#f5f2ec` cards, ink `#1c1a24`, violet `#4a3fb0`); the top bar (styles.css) and the
+  film's card `.theater` (room.css, scoped `:root[data-theme='matinee']:not(.shell-film)` so it never paints over the
+  film page's hole) take Night's own tokens, so the screen, the rail, "Join in?", games in the frame and their end cards
+  keep their night art. Inside `.theater` ART-L's `--al*` recolour is unset and the side games' daylight rules
+  (five-frames / garden / snack-bar / how-to-play.css) skip it with `:not(.theater *)`; in a free window, the games tab
+  or on a phone they stay daylight. The dim (`.dialog-backdrop`, `.dialog::backdrop`) is the logo's night at 50 %, not
+  the image viewer's. ART-C's cover recolour (`--alc-*`) is gone: the covers keep their own art. **The tables' end card
+  carries its own ink in every theme** (`.gr-card` sets `--text` / `--muted` / `--surface*` / `--border`, result.css),
+  so its podium never reads the page's dark ink (Test Lab `theme.endcard` logs the podium's contrast). The games hall
+  inside the rail takes `--text` back (the rail's
   text is white), and the hall's "New" badge keeps the bright amber. Ocean Liner (`gemi`) is gone (scene, mascot,
   i18n). **In the room the scene is soft light (card THEME9):** `room.css` blurs and dims `body::before` under
   `html.in-room:not(.shell)` (its landmarks showed as sharp slivers in the gaps between the cards); the home keeps it sharp. Sunset's sun glow sits at 82 % (it was behind "How it works"). Test Lab `themes.next`, `themes.<id>` (this page
@@ -3857,7 +3861,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `scripts/harness/contrast/run.cjs` (CI, `site` job): every theme's text against the real pixels behind it (WCAG AA,
   4.5:1 or 3:1 for large text; the worst 15 % of the background counts; one run per line of a wrapped text) on home and
   the room at 1366 and 1920, help, join, settings, the games hall, the Queue and People tabs, the Invite window and a
-  Classics table (a room of its own with `?debug=1`, lab `games.open.classics`; card THEME9) at 1366, and the plain themes on a Pixel 7;
+  Classics table (a room of its own with `?debug=1`, lab `games.open.classics`; card THEME9) at 1366, the tables' end card
+  (`endcard`: `quiz.result` over a Quiz lobby, only the card rated; card THEME10) at 1366, 1920 and phone, and the plain themes on a Pixel 7;
   `REPORT_ONLY=1` for audits. **Font (card FONT1, Design's
   `docs/internal/design/fonts.md`):** `fonts.ts` (`FONTS` device / sidelit (Bricolage + Figtree) / poster (Fraunces +
   Manrope) / polished (Bricolage + Plus Jakarta Sans) / readable / rounded / easy, `DEFAULT_FONT` sidelit (the id is kept after the Seatlit rename, card NAME4: it is a saved setting; only its label says Seatlit; card NP1,

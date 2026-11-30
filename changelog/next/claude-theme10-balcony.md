@@ -1,0 +1,2 @@
+- New light theme, Balcony, replaces Matinee (your saved pick moves over by itself): calm daylight panels around the film, while the top bar, the film's frame and the games stay in the logo's night.
+- The tables' end card is readable in every theme: podium names and scores were dark on dark in the light theme.

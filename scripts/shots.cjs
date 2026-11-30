@@ -37,7 +37,7 @@ const SIZES = {
   // Card PH5a: a small Android phone (360 px wide).
   'phone-small': devices['Galaxy S5'],
 };
-// Themes by id (themes.ts): gece = Night (the shots' usual one; a new visitor gets acikhava = Drive-In, card UI4), matinee = Matinee, sinema / lokum … = scene themes.
+// Themes by id (themes.ts): gece = Night (the shots' usual one; a new visitor gets acikhava = Drive-In, card UI4), matinee = Balcony (THEME10), sinema / lokum … = scene themes.
 const THEMES = flag('themes', 'gece').split(',');
 const sizeNames = flag('sizes', 'laptop,desktop,tablet,phone').split(',');
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();

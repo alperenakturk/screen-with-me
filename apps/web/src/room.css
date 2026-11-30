@@ -693,9 +693,9 @@ html:not(.shell) .shell-only {
   background: rgb(0 0 0 / 0.6);
 }
 
-/* THEME9: Matinee's dim is warm umber (black at 60 % turned the paper a muddy grey). */
+/* THEME10: Balcony's dim is the logo's night at half (black at 60 % turned the paper a muddy grey). */
 :root[data-theme='matinee'] .dialog::backdrop {
-  background: rgb(46 32 20 / 0.55);
+  background: rgb(15 19 38 / 0.5);
 }
 
 .dialog h3 {
@@ -11917,67 +11917,35 @@ html.ph-game .game-stage .xox-page:not(.draw-page) {
   align-content: center;
 }
 
-/* MATINEE2 (Design, 10 Nov 2026; replaces card NP1's block): Matinee's video's place is a framed screen on a mat, not a
-   black slab on light paper (docs/internal/design/themes-2/matinee2/README.md). */
+/* THEME10 Balcony (replaces MATINEE2's block; docs/internal/design/theme10.md): the film's card sits in the logo's
+   night and takes Night's own tokens, so the screen, the rail, the games, their end cards and the "Join in?" screen keep
+   the night art and ink they were drawn for. */
 /* Never in the extension overlay (html.shell-film): there the video's place is the hole the film page shows through and
    must stay transparent (room.css `html.shell-film .player-wrap`); these rules would outrank it, hence :not(.shell-film). */
-/* The card around the video becomes a mat, a step darker than the paper, so the eye goes paper → mat → frame → screen
-   instead of paper → black. */
+:root[data-theme='matinee']:not(.shell-film) .theater {
+  --bg: #0b0d1f; --surface: #151a2e; --surface-2: #1e2440; --border: #2a3152; --text: #eceefa; --muted: #a3a9c9;
+  --field-border: #6c7397; --accent: #a58cff; --accent-hover: #b6a1ff; --accent-btn: #6a50e0; --on-accent: #ffffff;
+  --warn: #f5b94a; --ok: #3ccf8e; --danger: #ff7b7b; --chrome-text: #c9cde6;
+  color: var(--text);
+}
 :root[data-theme='matinee']:not(.shell-film, .cinema-on) .theater:not(:fullscreen, .fake-fs) {
-  background: var(--mat);
-  border-color: color-mix(in srgb, var(--bezel) 22%, var(--mat));
-  box-shadow: inset 0 1px 0 rgb(255 250 240 / 0.5);
+  background: linear-gradient(#171c3a, #10142c);
+  border-color: #2a3152;
+  box-shadow: 0 12px 32px -20px rgb(11 13 31 / 0.7);
 }
-/* The screen: a warm umber, lit a little in the middle, a dark frame line and a soft shadow under it. The inner
-   vignette sits under the video (an inset shadow paints below children), so it only shows on the empty screen and in the
-   letterbox, never over a film. */
 :root[data-theme='matinee']:not(.shell-film) .player-wrap {
-  background: radial-gradient(ellipse 70% 75% at 50% 42%, var(--screen-lit), var(--screen) 80%);
-  border: 2px solid var(--bezel);
-  /* Two soft rings bridge the mat and the frame, then a low shadow; inside, a gentle vignette. */
-  box-shadow:
-    0 0 0 4px rgb(74 61 48 / 0.16),
-    0 0 0 9px rgb(74 61 48 / 0.07),
-    0 14px 30px -14px rgb(58 40 22 / 0.55),
-    inset 0 0 60px rgb(10 6 2 / 0.4);
-}
-/* #player paints its own #000 over the frame (room.css .player): let the screen tone through. */
-:root[data-theme='matinee']:not(.shell-film) .player-wrap > .player {
-  background: transparent;
-}
-/* A film playing: the letterbox is the screen tone (near-black, warm), the picture's own blacks stay black. */
-:root[data-theme='matinee']:not(.shell-film) .player-wrap.filming,
-:root[data-theme='matinee']:not(.shell-film) .player-wrap:has(video, iframe) {
-  background: var(--screen);
-}
-/* Fullscreen keeps true black: nothing light around it there. */
-:root[data-theme='matinee']:not(.shell-film) .theater:is(:fullscreen, .fake-fs) .player-wrap {
-  background: #000;
   border: 0;
   box-shadow: none;
 }
-/* The empty room's words on the screen: a dark palette of their own (was card NP1's block, now on the umber). */
-/* THEME9: "Join in?" (.frame-join) sits on the same dark screen; its words were Matinee's ink on umber, unreadable. */
-:root[data-theme='matinee']:not(.shell-film) .player-wrap > :is(.empty, .frame-join) {
-  --text: #f1e8d8;
-  --muted: #cbbfa9;
-  --surface: #2e271f;
-  --surface-2: #3a3128;
-  --border: #54483a;
-  --field-border: #8f8170;
-  color: var(--text);
-}
-/* A phone (first-look review): the video runs edge to edge, so no mat, side frame or drop shadow (that read as a grey
-   smudge under it); one dark frame line closes the screen against the paper. Cinema mode keeps its own dark page. */
-:root[data-theme='matinee'].phone:not(.shell-film) .player-wrap {
-  border-width: 0 0 2px;
-}
-:root[data-theme='matinee']:is(.phone, .cinema-on):not(.shell-film) .player-wrap {
-  box-shadow: inset 0 0 60px rgb(10 6 2 / 0.4);
-}
-/* "Run a sync test" alone in the room is dimmed (.alone, 50 %); on the lit umber that fell under AA (4.2): a lighter dim. */
-:root[data-theme='matinee']:not(.shell-film) .player-wrap > .empty .alone {
-  opacity: 0.7;
+/* A game in the film's card draws its own night art: ART-L's daylight recolour of the tutorial pictures and Window
+   Garden's sill (how-to-play.css) is unset here, and the side games' daylight rules skip `.theater` (:not(.theater *)). */
+:root[data-theme='matinee']:not(.shell-film) .theater {
+  --al-22174f: initial; --al-120d2c: initial; --al-2a2257: initial; --al-1a2150: initial; --al-120e27: initial;
+  --al-2a2350: initial; --al-3a2d78: initial; --al-3a3458: initial; --al-24212e: initial; --al-16122c: initial;
+  --al-1a1622: initial; --al-1d2353: initial; --al-8f84d8: initial; --al-3a2e57: initial; --al-a79fc4: initial; 
+  --alt-fff3d6: initial; --alt-fff8ea: initial; --alt-cfc8ea: initial; --alt-a79fc4: initial; --alt-ffc65a: initial;
+  --alt-3ee08f: initial; --alg-fff3d6: initial; --alg-fff4d6: initial; --alg-fffaf0: initial; --alg-cfc8ea: initial;
+  --alg-c9cbe0: initial; --alk-fff3d6: initial; --als-2a2257: initial; --als-1a2150: initial;
 }
 
 /* Neon (card NEON2, Night City): the room's cards are glass under signs, a thin cyan edge (no fill change). */

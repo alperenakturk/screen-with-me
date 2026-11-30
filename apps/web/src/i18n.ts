@@ -543,7 +543,7 @@ const en = {
   'theme.binbirgece': 'Arabian Nights',
   'theme.sinema': 'Picture Palace',
   'theme.acikhava': 'Drive-In',
-  'theme.matinee': 'Matinee',
+  'theme.matinee': 'Balcony',
   'theme.tren': 'Night Express',
   pickAvatar: 'Pick an avatar',
   myRoom: 'My room',

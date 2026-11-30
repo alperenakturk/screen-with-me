@@ -4,17 +4,18 @@ import { debugHooks, type LabCommand } from './debug-lab.ts';
 import { el } from './dom.ts';
 import { t, type I18nKey } from './i18n.ts';
 import { load, save } from './storage.ts';
+import { loadChunk } from './ui/lazy.ts';
 
 export type { ThemeId };
 
 /**
  * Colours and pictures come from styles.css's [data-theme] blocks; the ids (and the fallback for a removed theme:
- * 'uzay', 'siber', 'opera', 'gemi' become Night) live in @swm/shared/themes. Matinee (card NP1) is the only light
+ * 'uzay', 'siber', 'opera', 'gemi' become Night) live in @swm/shared/themes. Balcony (`matinee`, THEME10) is the only light
  * theme; Neon (NEON2) and the ones after it have a drawn scene, every theme a costumed mascot (public/themes/*.svg).
  */
 const SWATCHES: Record<ThemeId, readonly [string, string]> = {
   gece: ['#141936', '#8b6cff'],
-  matinee: ['#f4ede1', '#b03f1c'],
+  matinee: ['#e7e3db', '#4a3fb0'],
   okyanus: ['#0b2a45', '#2ec5e8'],
   gunbatimi: ['#3a1530', '#ff7a4d'],
   neon: ['#0a0618', '#ff2bd6'],
@@ -284,6 +285,19 @@ export function registerThemeLab(): void {
         tab: 'status',
         run: () => JSON.stringify({ default: DEFAULT_THEME, saved: load('theme'), resolved: currentTheme(), shown: shownTheme() }),
       },
+      {
+        // Card THEME10: the tables' end card is night-gold in every theme and carries its own ink (the podium was dark on
+        // dark in the light theme). Open one first, e.g. a Quiz table + quiz.result.
+        id: 'theme.endcard',
+        title: { en: 'Theme: the end card’s ink', tr: 'Tema: bitiş kartının yazı rengi' },
+        help: {
+          en: 'With a table’s end card open (e.g. quiz.result), writes into the log the contrast of its podium names, scores and lines against the card. Each must be 4.5 or more in every theme.',
+          tr: 'Bir masanın bitiş kartı açıkken (ör. quiz.result) podyumdaki adların, puanların ve satırların karta karşı kontrastını kayda yazar. Her temada her biri 4,5 ya da üstü olmalı.',
+        },
+        tab: 'status',
+        // The measuring code is its own chunk: the room page's JS budget has no room for lab-only code.
+        run: async () => `${shownTheme()} · ${(await loadChunk(() => import('./ui/endcard-ink.ts')))?.endcardInk() ?? 'not loaded'}`,
+      },
     ],
     status: () => [[{ en: 'Theme shown', tr: 'Gösterilen tema' }, LAB_NAMES[shownTheme()]]],
   }));
@@ -292,7 +306,7 @@ export function registerThemeLab(): void {
 /** The lab's theme names in both languages (the UI names live in i18n.ts / i18n-tr.ts). */
 const LAB_NAMES: Record<ThemeId, { en: string; tr: string }> = {
   gece: { en: 'Night', tr: 'Gece' },
-  matinee: { en: 'Matinee', tr: 'Matine' },
+  matinee: { en: 'Balcony', tr: 'Balkon' },
   okyanus: { en: 'Ocean', tr: 'Okyanus' },
   gunbatimi: { en: 'Sunset', tr: 'Gün batımı' },
   neon: { en: 'Neon', tr: 'Neon' },

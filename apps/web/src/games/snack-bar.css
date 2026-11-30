@@ -324,8 +324,8 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
 
 /* Card (b) after QA2: Snack Bar's body in Matinee takes the room's tokens, like Window Garden; the counter scene keeps its
    drawn place colours. Dark themes keep the game's own night colours above. */
-:root[data-theme='matinee'] .sb,
-:root[data-theme='matinee'] .sb[data-place] {
+:root[data-theme='matinee'] .sb:not(.theater *),
+:root[data-theme='matinee'] .sb[data-place]:not(.theater *) {
   --sb-night: var(--surface-2);
   --sb-panel: var(--surface);
   --sb-line: var(--border);
@@ -333,18 +333,18 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
   --sb-gold: var(--accent);
   --sb-ink: var(--on-accent);
   --sb-muted: var(--muted);
-  --sb-fill: rgb(38 32 26 / 0.06);
+  --sb-fill: rgb(28 26 36 / 0.06);
   box-shadow: inset 0 0 0 1px var(--border);
 }
 :root[data-theme='matinee'] .sb :is(.sb-pill:not(.on, .sb-together), .sb-row, .sb-bar, .sb-modes, .sb-upgrades-open, .sb-up, .sb-decor-item, .sb-badge,
-  .sb-badge-glyph, .sb-panel-close) { background: var(--sb-fill); }
-:root[data-theme='matinee'] .sb :is(.sb-price, .sb-up-buy, .sb-decor-buy):disabled { background: var(--surface-2); color: var(--muted); }
-:root[data-theme='matinee'] .sb :is(.sb-rest, .sb-elsewhere, .sb-panel) { background: rgb(241 234 221 / 0.96); box-shadow: 0 0 0 1px var(--border); }
-:root[data-theme='matinee'] .sb .sb-row.special,
-:root[data-theme='matinee'] .sb .sb-up.sb-season,
-:root[data-theme='matinee'] .sb .sb-upgrades-open.ready { background: rgb(154 53 23 / 0.08); box-shadow: inset 0 0 0 1px var(--accent); }
-:root[data-theme='matinee'] .sb :is(.sb-prestige, .sb-badges-open) { border-color: var(--border); }
-:root[data-theme='matinee'] .sb .sb-badge.got .sb-badge-glyph { color: #26201a; }
+  .sb-badge-glyph, .sb-panel-close):not(.theater *) { background: var(--sb-fill); }
+:root[data-theme='matinee'] .sb :is(.sb-price, .sb-up-buy, .sb-decor-buy):disabled:not(.theater *) { background: var(--surface-2); color: var(--muted); }
+:root[data-theme='matinee'] .sb :is(.sb-rest, .sb-elsewhere, .sb-panel):not(.theater *) { background: rgb(245 242 236 / 0.96); box-shadow: 0 0 0 1px var(--border); }
+:root[data-theme='matinee'] .sb .sb-row.special:not(.theater *),
+:root[data-theme='matinee'] .sb .sb-up.sb-season:not(.theater *),
+:root[data-theme='matinee'] .sb .sb-upgrades-open.ready:not(.theater *) { background: rgb(74 63 176 / 0.08); box-shadow: inset 0 0 0 1px var(--accent); }
+:root[data-theme='matinee'] .sb :is(.sb-prestige, .sb-badges-open):not(.theater *) { border-color: var(--border); }
+:root[data-theme='matinee'] .sb .sb-badge.got .sb-badge-glyph:not(.theater *) { color: #1c1a24; }
 
 /* PH2 (0.9.97.130): Snack Bar in a phone's Games tab: ×1 / ×10 / Max each a full 44 px target (they shared 122 px). */
 #game-stage.in-tab .sb .sb-mode { min-width: 44px; }
@@ -387,7 +387,7 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
 .sb-scene-pills .sb-pill { pointer-events: auto; padding: 2px 7px; line-height: 1.3; }
 .sb-scene-pills .sb-pill:not(.on, .sb-together) { background: rgba(20, 16, 43, 0.86); color: var(--sb-cream); box-shadow: 0 0 0 1px var(--sb-line); }
 .sb-scene-pills .sb-pill[hidden] { display: none; }
-:root[data-theme='matinee'] .sb .sb-scene-pills .sb-pill:not(.on, .sb-together) { background: rgb(241 234 221 / 0.94); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
+:root[data-theme='matinee'] .sb .sb-scene-pills .sb-pill:not(.on, .sb-together):not(.theater *) { background: rgb(245 242 236 / 0.94); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
 /* GW5: the 📋 menu mark on the stand's picture (bottom right), not in the name's line. */
 .sb-icon-box { position: relative; width: 32px; height: 32px; display: block; }
 .sb-icon-box > .sb-icon { width: 100%; height: 100%; }
