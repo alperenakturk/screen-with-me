@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: QA5 + HOST1 (lane A, opened 30 Nov); the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
+- [ ] Planner: QA5 + HOST1 + CAM11 (lane A, opened 30 Nov); the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -207,6 +207,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Saved rooms keep their owner (HOST1):** the host key never moves for good in a saved room; acting host only.
 - **Name:** the owner asks friends and decides another day; leaning to Movimigo (name-ideas reports in the inbox);
   the domain waits.
+- **Own camera mirrored (CAM11):** like Meet / Zoom, my own front-camera preview is a mirror; others see me unmirrored.
 - **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
   extension is enough; closed, not a 1.0 item.
 

@@ -103,6 +103,15 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: `host.mjs` e2e and server unit tests; owner's hand test.
 - Owner's pick: decided 30 Nov (keep the owner in saved rooms).
 
+### CAM11. My own camera preview mirrored like Meet / Zoom (owner, 30 Nov 2026; lane A, with QA5; replaces UX7's rule)
+- Why: the owner wants his own picture to move the way he moves (Meet / Zoom). UX7 (22 Nov) showed one's own
+  camera unmirrored, which feels wrong to everyone.
+- Done when: my own preview from the front (user-facing) camera, and a laptop webcam, is mirrored everywhere my tile
+  shows; the rear camera is not; what others see is never mirrored (text readable); the group photo PNG unmirrored;
+  `cam-phone` harness updated; Test Lab hook; reference updated.
+- Tests: harness `cam-phone`; owner's hand test on a phone and a laptop.
+- Owner's pick: decided 30 Nov.
+
 ## Proposed
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
 - Why: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
