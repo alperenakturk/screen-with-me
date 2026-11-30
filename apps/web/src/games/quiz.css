@@ -130,8 +130,12 @@
 /* ---- QZ8: Stub the referee in the card's top left, over "Question 3/10" (no control there; the jokers and the timer
    stay free on the right), so he covers no player's chip and no button of the result card (first look, QZ7). ---- */
 .quiz-page .quiz-main { position: relative; }
-.quiz-page .quiz-main > .rf { top: 4px; left: 8px; right: auto; bottom: auto; flex-direction: row-reverse; align-items: center; }
+/* GL6 (owner's hand tests round 4: the bubble hid behind the card's top-left corner): far enough in that Stub's hop
+   (`rf-cheer`, 6 px up) and his art above its box stay inside the card's rounded corner, which clips. */
+.quiz-page .quiz-main > .rf { top: 14px; left: 12px; right: auto; bottom: auto; flex-direction: row-reverse; align-items: center; }
 .quiz-page .quiz-main > .rf .rf-glow { width: 32px; height: 32px; }
+/* GL6: while Stub speaks, "Question 3/10" under him waits (its letters showed around his bubble). */
+.quiz-page .quiz-main:has(> .rf:not([hidden])) #quiz-n { visibility: hidden; }
 .quiz-page .quiz-main > .rf .rf-say { border-radius: 4px 12px 12px 12px; white-space: nowrap; }
 
 /* Card GL1 (owner, 27 Nov 2026: "big empty spaces"): in a phone's Games tab with a few players the players' panel under
@@ -198,7 +202,9 @@
   #game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .quiz-jokers { display: inline-flex; }
 }
 /* My own row in the list (GL3: the row after "…" carries my place). */
-.quiz-page .draw-player.me .draw-pname { font-weight: 700; }
+.quiz-page .draw-player.me .draw-pname, .quiz-page .quiz-you { font-weight: 700; }
+/* GL6: "(you)" after my name keeps its width; only the name itself is cut with "…". */
+.quiz-page .quiz-you { flex: none; margin-inline-start: -0.2em; white-space: nowrap; }
 
 /* GL4 (game-proportions at 2560: the lobby card covered 27 % of the box): a tall, wide video place gives the Quiz's
    waiting card more width, as the Duel's. */
@@ -212,3 +218,6 @@
 @container quizbody (max-width: 400px) {
   .quiz-page .quiz-options:not(.quiz-pick) { grid-template-columns: minmax(0, 1fr); }
 }
+/* GL6: my row's name only takes its own width, so "(you)" stands right after it and the free space goes after both. */
+#game-stage .quiz-page .quiz-players .draw-player.me:has(.quiz-you) > .draw-pname { flex: 0 1 auto; }
+#game-stage .quiz-page .quiz-players .draw-player.me:has(.quiz-you) > .quiz-you { margin-inline-end: auto; }

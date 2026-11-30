@@ -1842,8 +1842,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fullscreen"; it replaced GW2's ⛶ real full screen):** a table on a computer or tablet plays **in the video's place**
   (mode `stage`: `#game-stage` inside `.player-wrap`, scaled to that box by `refit` from its own or wide shape; the
   side panel, chat, voice and the top bar stay usable beside it; on a computer the rail comes out beside the table as beside the video: hidden at rest, out at the right edge, always on a touch screen, the table making room meanwhile; `games/stage.css`, the window's own lazy stylesheet. Five Frames Duel for 3–6 puts the others' marks in two narrow columns there, so its letters keep 24 px) or in its **🪟 frame** (the free window), switched any
-  time with the head's `.game-mode` button (▣ / 🪟, words "In the video's place" / "Frame"; `setTableMode`) or a bare
-  Esc (place → frame); **GFIT1 (owner, 21 Nov 2026): every table opens in the video's place**, even after the frame was
+  time with the head's `.game-mode` button (▣ / 🪟, words "In the video's place" / "Frame"; `setTableMode`), **and only
+  with it: GL6 (owner's hand tests round 4, 30 Nov 2026) took out the bare Esc (place → frame)**, which also fired after
+  a click on an answer (focus on the page body) and with ⚙️ Settings open over the table (Esc closed Settings and popped
+  the table out). Esc now only closes what is open over the table (each dialog, menu and the hall listens for it). Lab
+  `games.escKeeps` presses Esc on the body, a game button and the game and writes where the table was before and after
+  each; harness `scripts/harness/games-esc` (CI `games`: 1920 EN + win1000 TR, after an answer, on the body, over
+  Settings, then the head's button out and back); **GFIT1 (owner, 21 Nov 2026): every table opens in the video's place**, even after the frame was
   used (`open` saves `gameMode` = `place` on a fresh open; a reload back to my table, `resume`, keeps the mode it had).
   **Filling the video's place (GFIT1):** a game whose root (the element it mounts into `.game-fit`) carries `data-fill`,
   set in the game's own file, is laid out at the box itself instead of its design shape (`refit`'s `fills()` branch):
@@ -1975,8 +1980,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   sets its own light tokens (`.gr-card` `--text`, `--muted`, `--surface(-2)`, `--border`), so a light theme's dark ink
   never lands on it (Matinee's podium), and over a points game's lobby its layer is solid. Quiz answers stand in one
   column when `.quiz-body` (a `quizbody` inline-size container) is ≤ 400 px, so no answer breaks inside a word (sweep
-  size `win1000`). A bare Esc pops a table out of the video's place only when the game itself does not have the focus
-  (a key pressed while playing is the game's). Five Frames' flash lines ("Five letters, please", "Not in the word list")
+  size `win1000`). Esc never moves a table out of the video's place (GL6; GL4 had only kept it while the game had the
+  focus). **GL6 (owner's hand tests round 4, 30 Nov 2026):** while the result card is up, the lobby behind it is
+  not drawn (`.draw-page:has(> .gr-layer:not([hidden])) .lobby-card`; at 1000 × 680 the lobby was taller than the page
+  and its "2 players ready" showed past the layer); the Quiz players' strip puts "(you)" in its own `.quiz-you` span that
+  never shrinks (only the name gets "…"); Stub's bubble in the Quiz card sits 14 / 12 px in from the card's clipped
+  corner and hides "Question 3/10" under it while he speaks; the Duel's "Duel of the day #N · Level" tag has a line of
+  its own under the score on a phone during the race (it was hidden); a phone's Classics buttons under the board keep
+  to 44 px (a 48 px phone button made the row 8 px taller than Stub's line, so the board moved after "Play vs bot");
+  Four in a Row in a phone's Games tab gets a board row of the board's own height, the players, board and the row under
+  it centred together (no bands inside); Sea Battle's placing in a 6 : 5 or wider box 400–440 px tall (a 1000 × 680
+  window) puts my sea at the full height on the left and the bar, Stub's line and Shuffle / Turn / Ready in a 168 px
+  column (board 243 → 338 px). Five Frames' flash lines ("Five letters, please", "Not in the word list")
   lie over the result row (`.ff-result.flashing`), so the keys never move. A free window we place (home or a remembered
   spot) on a computer never covers the side panel's Together card (`clearOfTogether`: moved below it, else shrunk in
   its shape there, a table never under its `minSize`; tablets keep card GT's room);

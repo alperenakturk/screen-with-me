@@ -520,3 +520,34 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
     background: var(--accent-btn, var(--accent)); border-color: var(--accent-btn, var(--accent)); color: var(--on-accent); box-shadow: var(--glow);
   }
 }
+
+/* GL6 (GL5's first look: "Sea Battle's placing board at a 1000 px window is 243 px"): a 1000 × 680 window's video place
+   (≈ 542 × 428 inside) is too short for the GL3 panel (it starts at 440 px), so placing stood in one column and the
+   board got what the bar, Stub's line and the buttons left over. From 400 px tall, placing takes the battle's GL5 layout:
+   my sea at the full height on the left (its ship styles stay in its head), the bar, Stub's line and the buttons in the
+   column beside it. */
+@container game (min-aspect-ratio: 6 / 5) and (min-height: 400px) and (max-height: 439.98px) {
+  #game-stage .sea[data-phase='place']:not(.watching, .many) {
+    display: grid; gap: 10px var(--game-gap, 18px);
+    grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+    grid-template-areas: 'seas .' 'seas bar' 'seas ref' 'seas actions' 'seas .';
+    /* A narrower column than the battle's (it holds only short lines and three buttons), so the board gets the room. */
+    --place-side: min(var(--game-side, 200px), 168px);
+    grid-template-columns: min(100cqh - 24px, 100cqw - 24px - var(--place-side) - var(--game-gap, 18px)) var(--place-side);
+    justify-content: center;
+  }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-bar { grid-area: bar; flex-wrap: wrap; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-watch-open[data-n='0'] { display: none; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-switch { display: none; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-seas { grid-area: seas; height: 100%; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-mine { justify-content: center; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-ref { grid-area: ref; justify-content: flex-start; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-status { text-align: left; }
+  /* As in the GL3 panel: Shuffle and Turn side by side, Ready (the theme's main colour) the full width under them. */
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions { grid-area: actions; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions .btn { min-height: 40px; justify-content: center; padding-inline: 6px; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions .sea-ready-btn { grid-column: 1 / -1; min-height: 44px; font-weight: 700; }
+  #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-actions .sea-ready-btn:not(.ghost) {
+    background: var(--accent-btn, var(--accent)); border-color: var(--accent-btn, var(--accent)); color: var(--on-accent);
+  }
+}

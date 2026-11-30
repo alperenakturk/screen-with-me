@@ -8,6 +8,10 @@
    keeps its lighter layer ("See the board" is about that board). */
 /* GL4 (owner's hand test, 30 Nov: "▶ New game" and "2 ready" still showed through it in Matinee, a light theme): solid. */
 .draw-page > .gr-layer { background: rgb(9 7 24); }
+/* GL6 (owner's hand tests round 4, 1000 × 680): the lobby under the card is taller than the page there, so its last line
+   ("2 players ready") and its top showed past the layer's edges: while the card is up, the lobby behind it is not drawn
+   ("Settings & scores" hides the card and shows it again). */
+.draw-page:has(> .gr-layer:not([hidden])) .lobby-card { visibility: hidden; }
 .gr-layer[hidden] { display: none; }
 .gr-card {
   display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: min(92%, 340px); padding: 14px 18px 12px;
