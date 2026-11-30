@@ -205,3 +205,10 @@
 @container game (min-aspect-ratio: 16 / 10) and (min-height: 700px) {
   #game-stage.game-stage .draw-page.draw-lobby.quiz-page .quiz-main { flex-basis: 1000px; width: min(100%, 1000px); max-width: 1000px; }
 }
+
+/* GL4 (owner's hand test, 30 Nov: in an 800 × 600 window the answers broke inside words, "Saplarınd|an"): when the card
+   is too narrow for two answers side by side with a whole word each, the answers stand in one column. */
+.quiz-page .quiz-body { container: quizbody / inline-size; }
+@container quizbody (max-width: 400px) {
+  .quiz-page .quiz-options:not(.quiz-pick) { grid-template-columns: minmax(0, 1fr); }
+}

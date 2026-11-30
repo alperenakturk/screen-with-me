@@ -103,6 +103,14 @@
 .ff-message { flex: 1; margin: 0; font-size: 15px; font-weight: 700; color: var(--ff-cream); line-height: 1.25; }
 .ff-message:empty { display: none; }
 .ff-message.flash { color: var(--ff-gold); }
+/* GL4: a flash ("Five letters, please", "Not in the word list") lies over the result row instead of replacing it, so
+   the board and the keys under it never move while it comes and goes. */
+.ff-result.flashing { position: relative; }
+.ff-result.flashing > .ff-legend { visibility: hidden; }
+.ff-result.flashing > .ff-message {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .ff-share { display: inline-grid; flex: none; min-height: 36px; padding: 4px 12px; border-radius: 8px; border: 0; background: var(--ff-gold); color: var(--ff-ink); font-weight: 800; font-size: 15px; white-space: nowrap; }
 /* FF2: both labels in one cell: the button keeps the longer label's width in both states. */
 .ff-share > span { grid-area: 1 / 1; text-align: center; }

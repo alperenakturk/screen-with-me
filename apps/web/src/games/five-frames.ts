@@ -292,7 +292,9 @@ export function mountFiveFrames(root: HTMLElement): () => void {
   function say(text: string, ms = 2200): void {
     message.textContent = text;
     message.classList.add('flash');
-    legend.hidden = true;
+    // GL4 (owner's hand test, 30 Nov: the keys jumped ≈ 37 px when "Five letters, please" came and went, and taps hit
+    // the wrong key): a flash is laid over the result row (five-frames.css `.flashing`), which keeps its height.
+    result.classList.add('flashing');
     clearTimeout(messageTimer);
     if (ms) messageTimer = setTimeout(() => draw(), ms);
   }
@@ -555,7 +557,8 @@ export function mountFiveFrames(root: HTMLElement): () => void {
       message.textContent = '';
       share.hidden = true;
     }
-    legend.hidden = legend.hidden || !!message.textContent;
+    result.classList.toggle('flashing', message.classList.contains('flash') && !!message.textContent);
+    legend.hidden = legend.hidden || (!!message.textContent && !result.classList.contains('flashing'));
     drawTray();
   }
 

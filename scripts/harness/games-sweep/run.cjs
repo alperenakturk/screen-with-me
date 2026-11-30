@@ -26,6 +26,8 @@ const SIZES = {
   // GL2: a 1440 laptop and a 2560 monitor (run when named: SIZES=wide,qhd).
   wide: { viewport: { width: 1440, height: 900 } },
   qhd: { viewport: { width: 2560, height: 1440 } },
+  // GL4: a small browser window (the owner's hand test: Quiz answers broke inside words at 800 × 600).
+  win800: { viewport: { width: 800, height: 600 } },
   iphone: devices['iPhone 13'],
   pixel: devices['Pixel 7'],
   // PH2: the smallest phone the Games tab is built for, 360 × 640 (the game gets about 360 × 254 under the video).
@@ -327,7 +329,7 @@ async function windowPasses(page, label, g, phone) {
 (async () => {
   const browser = await chromium.launch();
   // GPH1: the sideways phones run only when named (SIZES=iphoneSide,smallSide): open, see STATUS.
-  for (const size of pick('SIZES', Object.keys(SIZES).filter((k) => !k.endsWith('Side') && k !== 'wide' && k !== 'qhd'))) {
+  for (const size of pick('SIZES', Object.keys(SIZES).filter((k) => !k.endsWith('Side') && k !== 'wide' && k !== 'qhd' && k !== 'win800'))) {
     for (const lang of pick('LANGS', ['en', 'tr'])) {
       const ctx = await browser.newContext({ ...SIZES[size] });
       await ctx.addInitScript((lang) => {

@@ -503,6 +503,9 @@ export function createGameStage(opts: StageOptions) {
     // Esc closes the games hall or a dialog first (they listen for it too).
     if (event.key !== 'Escape' || mode !== 'stage' || !current || narrow.matches || stage.hidden || event.defaultPrevented) return;
     if (!menu.hidden || document.querySelector('dialog[open], .confirm-dialog:not([hidden]), #game-stage .htp:not([hidden])')) return;
+    // GL4 (owner's hand test, 30 Nov: mashing keys while playing left the Quiz popped out): a key pressed while the
+    // game itself has the focus is the game's (its answers, letters, moves), never "out of the video's place".
+    if (event.target instanceof Node && frame.contains(event.target)) return;
     setTableMode('frame');
     // Heard first (capture), before the hall or a dialog closes itself on the same key.
   }, true);
@@ -884,6 +887,7 @@ export function createGameStage(opts: StageOptions) {
       stage.style.top = `${home.top}px`;
       stage.style.width = `${home.width}px`;
       stage.style.height = `${home.height}px`;
+      clearOfTogether();
       return;
     }
     zoom ??= floatZoom();
@@ -902,6 +906,31 @@ export function createGameStage(opts: StageOptions) {
     stage.style.top = `${Math.round(at.top)}px`;
     stage.style.width = `${width}px`;
     stage.style.height = `${height}px`;
+    clearOfTogether();
+  }
+  /**
+   * GL4 (owner's hand test, 30 Nov: Five Frames opened over "Join voice" at 1568 × 703): a free window we place (its
+   * home, or a spot remembered from another screen size) never covers the side panel's Together card (voice, share).
+   * It moves down below the card, made smaller in its own shape when it would then run off the screen. A drag during
+   * the visit still goes anywhere (GW2): this runs when the window is placed, not while it is dragged.
+   */
+  function clearOfTogether(): void {
+    if (inFullscreen() || isPhoneLayout()) return;
+    const card = document.getElementById('together')?.getBoundingClientRect();
+    if (!card || card.width < 1 || card.height < 1) return;
+    const box = stage.getBoundingClientRect();
+    if (box.right <= card.left || box.left >= card.right || box.bottom <= card.top || box.top >= card.bottom) return;
+    const top = Math.round(card.bottom + EDGE / 2);
+    const room = innerHeight - EDGE / 2 - top;
+    if (box.height <= room) {
+      stage.style.top = `${top}px`;
+      return;
+    }
+    const width = Math.round((box.width * room) / box.height);
+    stage.style.left = `${Math.round(box.right - width)}px`;
+    stage.style.top = `${top}px`;
+    stage.style.width = `${width}px`;
+    stage.style.height = `${Math.round(room)}px`;
   }
   /** The spot of the window as it stands now (after it settled beside a YouTube player): what a drop remembers. */
   function spotNow(): { x: number; y: number } {
