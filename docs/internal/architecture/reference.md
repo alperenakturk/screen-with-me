@@ -3239,8 +3239,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   voice.ts `renderCams` decides it again on every render (a front ⇄ rear switch follows) and sets `html.cam-mirror`;
   room.css flips `.cam-tile.mine video`, `.seat-cam.mine`, `.face-cam.mine`, `.person-cam.mine`; the check window's
   preview gets `.voice-check-video.mirror` from its own track; the call window (CAM12) flips my tile (`.pip-tile.mirror`).
-  Only CSS on my screen: what the others get is never mirrored, and the group photo PNG (a canvas `drawImage` of the
-  picture as sent) neither. Settings → Sound & camera → "Mirror my video" (`#opt-cammirror`, `opt:camMirror`, default
+  Only on my screen: what the others get is never mirrored; the group photo's live preview flips my face too
+  (`FaceSource.mirror`, recap-photo.ts `liveSource`, drawn flipped in `drawFrame`) but the PNG (`shoot`:
+  `createImageBitmap` of the picture as sent) never is. Settings → Sound & camera → "Mirror my video" (`#opt-cammirror`, `opt:camMirror`, default
   on, per browser; a change fires `swm-cammirror`). `html[data-swm-cam-facing]` stays for the lab and the harness.
   Test Lab `voice.myCamTransform` (`facing`, `mirror`, each of my pictures' transform). Harness `cam-phone` part 4
   (webcam and phone front camera mirrored, the setting off / on, rear not, others never). The phone's faces strip

@@ -645,7 +645,7 @@ export async function buildLayers(design: PhotoDesign, faces: PhotoFace[], words
   return { design, spots, base, top, avBg: AV_BG[design] };
 }
 
-export type FaceSource = { kind: 'video'; el: HTMLVideoElement } | { kind: 'bitmap'; bmp: ImageBitmap } | { kind: 'avatar'; img: HTMLImageElement | null; letter: string };
+export type FaceSource = { kind: 'video'; el: HTMLVideoElement; /** CAM11: my own front camera in the live preview (never in the PNG). */ mirror?: boolean } | { kind: 'bitmap'; bmp: ImageBitmap } | { kind: 'avatar'; img: HTMLImageElement | null; letter: string };
 
 /** One frame: base, every face in its clip, top. `faceOf(i)` is spot i's picture. */
 export function drawFrame(ctx: Ctx, layers: Layers, faceOf: (i: number) => FaceSource): void {
@@ -669,6 +669,11 @@ export function drawFrame(ctx: Ctx, layers: Layers, faceOf: (i: number) => FaceS
       const img = src.kind === 'video' ? src.el : src.bmp;
       const sw = src.kind === 'video' ? src.el.videoWidth : src.bmp.width;
       const sh = src.kind === 'video' ? src.el.videoHeight : src.bmp.height;
+      if (src.kind === 'video' && src.mirror) {
+        // Flipped about the face box's middle (the clip above stays where it is).
+        ctx.translate(2 * f.x + f.w, 0);
+        ctx.scale(-1, 1);
+      }
       coverDraw(ctx, img, sw, sh, f.x, f.y, f.w, f.h);
     }
     ctx.restore();
