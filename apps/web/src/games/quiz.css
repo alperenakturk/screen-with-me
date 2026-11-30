@@ -143,6 +143,13 @@
 /* A tall phone (Pixel 7): the answers grow with the tab's height (44 px at least, 72 at most), so the card is not
    hollow around them. */
 #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 9cqh, 72px); }
+/* GL4 (owner: "no big empty spaces"): on a tall phone (iPhone 13) the card still stood hollow above the question and under
+   the answers: the answers grow further with the tab's height (not so far that the bank's longest
+   question and answers need the card scaled down: games sweep `quizLong`; from 650 px, so the smallest phone's 640 px
+   tab keeps the answers above). */
+@container game (min-height: 650px) {
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 10.5cqh, 80px); }
+}
 
 /* ---- GL3 (owner, 28 Nov 2026) ----
    The players' box ends after its last name (it stood the box's whole height around two rows), and the empty area under
@@ -158,8 +165,9 @@
   box-sizing: border-box; margin: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
 }
 #game-stage.fill:not(.in-tab) .quiz-page[data-fill]:not(.draw-lobby) .quiz-joker-panel {
-  display: flex; flex-direction: column; gap: 8px; margin-top: auto;
+  display: flex; flex-direction: column; gap: 8px;
 }
+/* GL4 (owner's pick B, 29 Nov 2026): the jokers sit right under the score box, not pinned to the bottom. */
 .quiz-page .quiz-joker-panel.off .quiz-joker-big:not(.used) { opacity: 0.75; }
 .quiz-page .qj-head { margin: 0 2px 2px; font-size: 14px; font-weight: 700; color: var(--muted); }
 .quiz-page .quiz-joker-big {
@@ -191,3 +199,9 @@
 }
 /* My own row in the list (GL3: the row after "…" carries my place). */
 .quiz-page .draw-player.me .draw-pname { font-weight: 700; }
+
+/* GL4 (game-proportions at 2560: the lobby card covered 27 % of the box): a tall, wide video place gives the Quiz's
+   waiting card more width, as the Duel's. */
+@container game (min-aspect-ratio: 16 / 10) and (min-height: 700px) {
+  #game-stage.game-stage .draw-page.draw-lobby.quiz-page .quiz-main { flex-basis: 1000px; width: min(100%, 1000px); max-width: 1000px; }
+}

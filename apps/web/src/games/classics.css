@@ -297,6 +297,10 @@
 #game-stage .mt .cl-card-name { font-size: 15px; }
 #game-stage .mt .cl-card-line { font-size: 13px; line-height: 1.25; color: var(--muted); text-wrap: pretty; }
 #game-stage .mt .cl-card-players { font-size: 13px; color: var(--accent-2, var(--accent)); }
+/* GL4: "2 players · or against Stub" (it wrapped mid-phrase at 1366 and on a Turkish tablet): the cards take a little
+   more width where the box has it, and the line breaks only after "·" (match.ts `cl-nowrap` parts). */
+@container game (min-width: 700px) { #game-stage .mt .cl-picker-grid { max-width: 680px; } }
+#game-stage .mt .cl-card-players .cl-nowrap { white-space: nowrap; }
 #game-stage .mt .cl-card::before, #game-stage .mt .cl-card::after { content: none; }
 @container game (max-width: 440px) {
   #game-stage .mt .cl-picker-grid > .cl-card { flex-basis: calc((100% - 10px) / 2); }
@@ -489,6 +493,12 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
 #game-stage.in-tab .mt .cl-picker-grid > .cl-card { flex-basis: calc((100% - 8px) / 2); }
 #game-stage.in-tab .mt .cl-card-line { display: none; }
 #game-stage.in-tab .mt .cl-card-art svg { max-height: 64px; }
+/* GL4 (owner: "no big empty spaces"): a tall phone's tab left ≈ 20 % empty above "Pick a game" and as much under the
+   cards. The cards now share the height left under the title (3 equal rows), and their pictures grow with it. */
+#game-stage.in-tab .mt .cl-picker:not([hidden]) { justify-content: flex-start; }
+#game-stage.in-tab .mt .cl-picker-grid { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; align-content: stretch; }
+#game-stage.in-tab .mt .cl-picker-grid > .cl-card { justify-content: center; }
+#game-stage.in-tab .mt .cl-card-art svg { max-height: clamp(64px, (100cqh - 110px) / 3 - 46px, 150px); }
 /* PH2: a point that can't be played lets a tap through to the board, which snaps a near miss to a legal point
    (match.ts `SNAP_PX`) and ignores the rest. */
 .bg-board .bg-point:disabled { pointer-events: none; }

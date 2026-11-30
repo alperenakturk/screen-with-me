@@ -75,6 +75,9 @@ const check = (ok, label, extra = '') => {
     return r ? { w: Math.round(r.width), r: Math.round(r.right), vw: innerWidth } : null;
   });
   check(phone && phone.r <= phone.vw, 'Lee (phone): the line fits the screen', JSON.stringify(phone));
+  // GL4: a phone shows the room's activity, and "opened a table" is said once (the game line, no activity line too).
+  const said = await lee.evaluate(() => [...document.querySelectorAll('#chat-list li')].filter((li) => /opened a Sea Battle table/.test(li.textContent)).length);
+  check(said === 1, 'Lee (phone, activity shown): "opened a table" is said once', String(said));
   if (process.env.SHOTS) await lee.screenshot({ path: `${process.env.SHOTS}/game-chat-phone.png` });
 
   // Sam joins from the chat line.
