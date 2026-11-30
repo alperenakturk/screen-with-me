@@ -992,6 +992,8 @@
    a step bigger. A full table (3+ opponents) keeps its sizes. */
 @container game (min-height: 580px) and (max-aspect-ratio: 3 / 4) {
   #game-stage.in-tab .pk:not(:has(.pk-lobby, .pk-howto, .pk-seat:nth-child(3))) .pk-middle { flex: 1 1 auto; align-content: center; }
+  /* Stub the referee's corner (bottom right, a showdown line) stays free under the moves: CI's game-result harness. */
+  #game-stage.in-tab .pk:not(:has(.pk-lobby, .pk-howto, .pk-seat:nth-child(3))) { padding-bottom: 58px; }
   #game-stage.in-tab .pk:not(:has(.pk-seat:nth-child(3))) .pk-me .pk-card.big { width: 60px; }
   #game-stage.in-tab .pk:not(:has(.pk-seat:nth-child(3))) :is(.pk-actions > .btn, .pk-raise-box .pk-raise) { min-height: 52px; }
   #game-stage.in-tab .pk:not(:has(.pk-seat:nth-child(3))) .pk-move { min-height: 56px; }
