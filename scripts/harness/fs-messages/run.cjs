@@ -70,6 +70,8 @@ async function run(browser, mode, link, kind) {
   await a.press('#media-input', 'Enter');
   await a.waitForFunction(() => !!document.querySelector('#player iframe, #player video'), null, { timeout: 20000 });
   await sam.page.waitForFunction(() => !!document.querySelector('#player iframe, #player video'), null, { timeout: 20000 });
+  // First look: the pictures wait for the start countdown to end (it dims the screen).
+  if (process.env.SHOTS) await a.waitForTimeout(6000); // wait-ok: only for SHOTS pictures
   await a.evaluate(() => document.getElementById('fullscreen')?.click());
   if (mode === 'real') await a.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 8000 });
   else await a.waitForFunction(() => getComputedStyle(document.getElementById('theater')).position === 'fixed', null, { timeout: 8000 });
@@ -101,6 +103,7 @@ async function run(browser, mode, link, kind) {
     return { display: getComputedStyle(toasts).display, toasts: [...toasts.children].map((e) => e.textContent), cls: document.getElementById('theater').className };
   });
   // First look (QA1): SHOTS=<dir> keeps a picture of each case.
+  if (process.env.SHOTS) await a.waitForTimeout(400); // wait-ok: the message's fade-in, only for SHOTS pictures
   if (process.env.SHOTS) await a.screenshot({ path: `${process.env.SHOTS}/fs-message-${kind.replace(/\s+/g, '-')}-${mode}.png` });
   check(!!seen, `Sam's message shows on Alex's ${mode} fullscreen screen (${kind})`, JSON.stringify({ seen, ...state }));
   if (mode !== 'cover') {

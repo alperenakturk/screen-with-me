@@ -60,10 +60,14 @@ const react = (page) => page.evaluate(() => document.querySelector('.reaction-ba
   if (await a.evaluate(() => document.getElementById('game-stage').classList.contains('float'))) await a.evaluate(() => document.querySelector('#game-stage .game-mode')?.click());
   const inFrame = await until(async () => (await place(a)).tableInFrame, 6000);
   check(inFrame, "the table sits in Alex's video's place");
+  if (process.env.SHOTS) await a.waitForTimeout(6000); // wait-ok: the start countdown ends first, only for SHOTS pictures
   for (let i = 0; i < 4; i++) await react(sam.page);
   await until(async () => (await place(a)).last?.table === true, 5000);
   // First look (QA1): SHOTS=<dir> keeps a picture of the emojis rising beside the table.
-  if (process.env.SHOTS) await a.screenshot({ path: `${process.env.SHOTS}/reaction-beside-table.png` });
+  if (process.env.SHOTS) {
+    await a.waitForTimeout(500); // wait-ok: the emojis are mid-flight, only for SHOTS pictures
+    await a.screenshot({ path: `${process.env.SHOTS}/reaction-beside-table.png` });
+  }
   let over = false;
   for (let i = 0; i < 8; i++) {
     const s = await place(a);
