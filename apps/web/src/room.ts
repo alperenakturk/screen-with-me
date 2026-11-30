@@ -854,6 +854,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               <label class="set-row sound-volume-row"><span class="set-text"><b data-i18n="settings.soundVolume"></b><span data-i18n="settings.soundVolume.d"></span></span><input type="range" min="0" max="100" step="5" id="opt-soundvolume" data-i18n-title="settings.soundVolume" /><output id="opt-soundvolume-val" class="sound-volume-val"></output></label>
               <label class="set-row shell-only"><span class="set-text"><b data-i18n="settings.duck"></b><span data-i18n="settings.duck.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-duck" /></label>
               <div class="set-row"><span class="set-text"><b data-i18n="settings.devices"></b><span data-i18n="settings.devices.d"></span></span><button type="button" class="btn small-btn" id="settings-devices">🎛 <span data-i18n="settings.devices.btn"></span></button></div>
+              <label class="set-row" id="settings-cammirror-row"><span class="set-text"><b data-i18n="settings.camMirror"></b><span data-i18n="settings.camMirror.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-cammirror" /></label>
               <label class="set-row" id="settings-callpip-row"><span class="set-text"><b data-i18n="settings.callPip"></b><span data-i18n="settings.callPip.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-callpip" /></label>
               <label class="set-row" id="settings-voiceask-row"><span class="set-text"><b data-i18n="settings.voiceAsk"></b><span data-i18n="settings.voiceAsk.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-voiceask" /></label>
             </div>
@@ -1318,14 +1319,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // The film page has no pre-join check (the extension's offscreen page holds the microphone).
     $('#settings-voiceask-row').hidden = isShell;
     ask.addEventListener('change', () => save('opt:voiceCheck', ask.checked ? '' : 'skip'));
-    // Card CAM12: "Open the call window when I switch tabs" (default on; Chrome / Edge, the room tab only).
-    const callPip = $<HTMLInputElement>('#opt-callpip');
+    // Card CAM11: "Mirror my video" (my own front camera / webcam picture as a mirror) and card CAM12: "Open the call
+    // window when I switch tabs" (Chrome / Edge, the room tab only): on unless turned off in this browser.
     $('#settings-callpip-row').hidden = isShell || !('documentPictureInPicture' in window);
-    callPip.checked = load('opt:callPip') !== '0';
-    callPip.addEventListener('change', () => {
-      save('opt:callPip', callPip.checked ? '1' : '0');
-      dispatchEvent(new Event('swm-callpip'));
-    });
+    for (const [id, key] of [['cammirror', 'camMirror'], ['callpip', 'callPip']]) {
+      const box = $<HTMLInputElement>(`#opt-${id}`);
+      box.checked = load(`opt:${key}`) !== '0';
+      box.addEventListener('change', () => {
+        save(`opt:${key}`, box.checked ? '1' : '0');
+        dispatchEvent(new Event(`swm-${id}`));
+      });
+    }
   }
   /** Hand the host role to someone (0.9.93.2): asked first, it can't be taken back. */
   async function askMakeHost(member: Member): Promise<void> {
@@ -2322,8 +2326,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, start: !emptyEl.hidden, cams: !!document.querySelector('#voice-cams.in-frame:not([hidden])'), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none', item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
       { id: 'frame.close', tab: 'video', run: () => frameOwner.closeVideo() },
       { id: 'frame.join', tab: 'video', run: () => frameOwner.join() },
-      // CAM13: as if a video started now (after `cam.frame N`): the cameras leave the frame for their free window.
-      { id: 'frame.videoStarts', tab: 'video', run: () => JSON.stringify({ moved: camsLeaveFrame(), owner: frameOwner.current(), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none' }) },
+      // CAM13: as if a video started now (after `cam.frame N`): the cameras leave the frame for their free window
+      // (true = they moved; `frame.state` tells where they are).
+      { id: 'frame.videoStarts', tab: 'video', run: () => String(camsLeaveFrame()) },
     ],
   }));
 

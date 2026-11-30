@@ -3952,7 +3952,13 @@ html.shorts-view .footer {
   display: block;
 }
 
-/* Card UX7 (owner, 22 Nov 2026): my own camera is never a mirror, front or rear: I see it exactly as the others do. */
+/* Card CAM11 (owner, 30 Nov 2026; replaces UX7's "never a mirror"): my own picture from a front camera or a laptop
+   webcam is a mirror on my screen, like Meet / Zoom (voice.ts sets `html.cam-mirror` per track, ui/cam-mirror.ts);
+   a rear camera is not. What the others get and the group photo are never mirrored (this is only CSS on my screen). */
+html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .person-cam.mine),
+.voice-check-video.mirror {
+  transform: scaleX(-1);
+}
 
 /* CAM1: a camera picture with no new frame ("waiting for the picture…") or one being switched ("camera changing…"). */
 [data-cam-note]::after {

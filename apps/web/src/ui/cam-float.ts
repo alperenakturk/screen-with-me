@@ -32,10 +32,10 @@ const PLAYER_BAR = 72;
 const ROW_MAX_SHARE = 0.5;
 /** CAM4: a fresh window's width for 1, 2, 3 … cameras (share of the page's width; fullscreen a bit more). */
 const DEFAULT_SHARE = [0.2, 0.3, 0.36, 0.3, 0.36, 0.36, 0.4, 0.4];
-const MIN_WIDTH = 140;
-const MIN_HEIGHT = 110;
+export const MIN_WIDTH = 140;
+export const MIN_HEIGHT = 110;
 /** A window may grow to at most this share of its container (it must not cover the whole video). */
-const MAX_SHARE = 0.7;
+export const MAX_SHARE = 0.7;
 const MIN_TILE_H = 72;
 /** Space between tiles (CAM4: 4 px, like Meet's thin gaps). */
 const TILE_GAP = 4;
@@ -1062,154 +1062,19 @@ export function createCamWindow(opts: {
     /** The all-cameras picture-in-picture window (Test Lab). */
     pip,
     /**
-     * Test Lab `camera.grid` (CAM3): `n` drawn cameras join the real ones (0 takes them away); `withMe` makes the first
-     * one "me" (CAM5: my corner in the frame). Returns the rows and each tile's size.
+     * Card CAM11 (the room's JS budget): the Test Lab's camera-window commands live in the lazy `ui/cam-float-lab.ts`;
+     * this kit is what they reach inside the window.
      */
-    labGrid(n: number, again: () => void, withMe = false, frame = false): { rows: number[]; tiles: string[]; layout: string } {
-      labAgain = again;
-      labTiles.splice(0).forEach((tile) => tile.remove());
-      for (let i = 1; i <= n; i++) {
-        const me = withMe && i === 1;
-        const tile = el('div', { class: me ? 'cam-tile lab mine' : 'cam-tile lab', 'data-person': `lab|${i}` }, el('span', { class: 'cam-name' }, me ? `Lab (${t('voice.me')})` : `Lab ${i}`));
-        tile.style.background = `linear-gradient(160deg, hsl(${(i * 47) % 360} 55% 42%), hsl(${(i * 47 + 40) % 360} 50% 22%))`;
-        labTiles.push(tile);
-      }
-      again();
-      // Cameras that arrive go into the frame when no video plays; the window commands want them in the window.
-      setFrame(frame);
-      apply();
-      return { rows: rowsNow, tiles: tilesNow().map((tile) => `${tile.offsetWidth}×${tile.offsetHeight}`), layout: inFrame ? 'frame' : 'window' };
-    },
-    /**
-     * Test Lab `cam.arrive` (CAM8): `n` drawn cameras come on with none before, as when someone turns a camera on (no
-     * forced place): into the frame when it is empty, else a free window beside the video. Resolves after the move with
-     * where they went and whether the window covers the video or its rail.
-     */
-    async labArrive(n: number, again: () => void): Promise<{ at: 'frame' | 'free'; window: string; covers: boolean }> {
-      labAgain = again;
-      labTiles.splice(0).forEach((tile) => tile.remove());
-      setFrame(false);
-      again();
-      for (let i = 1; i <= n; i++) {
-        const tile = el('div', { class: 'cam-tile lab', 'data-person': `lab|${i}` }, el('span', { class: 'cam-name' }, `Lab ${i}`));
-        tile.style.background = `linear-gradient(160deg, hsl(${(i * 47) % 360} 55% 42%), hsl(${(i * 47 + 40) % 360} 50% 22%))`;
-        labTiles.push(tile);
-      }
-      again();
-      for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
-      const b = box.getBoundingClientRect();
-      const v = wrap.getBoundingClientRect();
-      const d = theater.querySelector<HTMLElement>('#fs-dock')?.getBoundingClientRect();
-      const hits = (r: DOMRect | undefined) => !!r && r.width > 0 && r.height > 0 && b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom;
-      return { at: inFrame ? 'frame' : 'free', window: `${Math.round(b.width)}×${Math.round(b.height)} at ${Math.round(b.left)},${Math.round(b.top)}`, covers: !inFrame && (hits(v) || hits(d)) };
-    },
-    /**
-     * Test Lab `cam.layout` (CAM4): `n` drawn cameras as a grid, a strip or with the first one pinned, the window
-     * optionally pulled to `size` (as if from its corner, then hugging its cameras); returns how much of the window is
-     * camera.
-     */
-    labLayout(
-      n: number,
-      how: 'grid' | 'strip' | 'pin',
-      size: { w: number; h: number } | null,
-      again: () => void,
-    ): { fill: number; rows: number[]; window: string; layout: string } {
-      if (folded) setFolded(false);
-      if (strip !== (how === 'strip')) setStrip(how === 'strip');
-      this.labGrid(n, again);
-      if (how === 'pin' && labTiles[0]) tileTool(labTiles[0], 'pin');
-      if (size) {
-        const c = container();
-        box.classList.add('sized');
-        box.style.width = `${Math.round(Math.min(Math.max(size.w, MIN_WIDTH), c.w * MAX_SHARE))}px`;
-        box.style.height = `${Math.round(Math.min(Math.max(size.h, MIN_HEIGHT), c.h * MAX_SHARE))}px`;
-        layoutGrid();
-        hug({ right: false, bottom: false });
-        remember();
-        apply();
-      }
-      return { ...this.labFill(), layout: strip ? 'strip' : how === 'pin' ? 'pin' : 'grid' };
-    },
-    /**
-     * Test Lab `cam.frame` (CAM5): `n` drawn cameras (the first one me) in the frame; reports the frame, how much of
-     * it is camera, the rows and my corner.
-     */
-    labFrame(n: number, again: () => void): { inFrame: boolean; fill: number; rows: number[]; frame: string; corner: string } {
-      this.labGrid(n, again, true, true);
-      return { inFrame, ...this.labFill(), frame: `${grid.clientWidth}×${grid.clientHeight}`, corner: cornerNow ? `${cornerNow.offsetWidth}×${cornerNow.offsetHeight}` : '-' };
-    },
-    /**
-     * Card CAM10 (Test Lab `camera.grid`, `cam.layout`, harness): are the tiles (my corner tile aside) one size (± 2 px),
-     * is every row centred (± 2 px) and does no tile overlap another? `corner`: my picture is in the frame's corner.
-     */
-    labTiles(): { equal: boolean; centred: boolean; overlap: boolean; corner: boolean } {
-      const boxes = tilesNow()
-        .filter((tile) => tile !== cornerNow)
-        .map((tile) => ({ x: tile.offsetLeft, y: tile.offsetTop, w: tile.offsetWidth, h: tile.offsetHeight }));
-      const first = boxes[0];
-      const equal = !!first && boxes.every((b) => Math.abs(b.w - first.w) <= 2 && Math.abs(b.h - first.h) <= 2);
-      const mids: number[] = [];
-      for (const top of [...new Set(boxes.map((b) => Math.round(b.y)))]) {
-        const row = boxes.filter((b) => Math.abs(b.y - top) <= 2);
-        mids.push((Math.min(...row.map((b) => b.x)) + Math.max(...row.map((b) => b.x + b.w))) / 2);
-      }
-      const centred = mids.every((m) => Math.abs(m - mids[0]!) <= 2);
-      const overlap = boxes.some((a, i) => boxes.some((b, j) => j > i && a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1));
-      return { equal, centred, overlap, corner: !!cornerNow };
-    },
-    /** How much of the window (or the frame) is camera right now (Test Lab, harness); my corner tile not counted twice. */
-    labFill(): { fill: number; rows: number[]; window: string } {
-      const area = tilesNow()
-        .filter((tile) => tile !== cornerNow)
-        .reduce((sum, tile) => sum + tile.offsetWidth * tile.offsetHeight, 0);
-      const w = inFrame ? grid.clientWidth : box.offsetWidth;
-      const h = inFrame ? grid.clientHeight : box.offsetHeight;
-      const fill = w * h ? area / (w * h) : 0;
-      return { fill: Math.round(fill * 1000) / 1000, rows: rowsNow, window: `${box.offsetWidth}×${box.offsetHeight}` };
-    },
-    /**
-     * Test Lab `cam.tileMenu` (CAM9c + CAM9d): each shown tile's ⋯ lies inside its own tile, is not covered (by my corner
-     * tile, a neighbour's control) and no two tiles' controls overlap; then opens the first other camera's menu and
-     * returns its items (it stays open, like a click).
-     */
-    labTileMenu(): { tiles: number; bad: string[]; items: string[] } {
-      const bad: string[] = [];
-      const shown = tilesNow();
-      const rects = shown.map((tile) => tileMore(tile)?.getBoundingClientRect());
-      shown.forEach((tile, i) => {
-        const r = rects[i];
-        const name = tile.querySelector('.cam-name')?.textContent ?? `#${i + 1}`;
-        if (!r || !r.width) return bad.push(`${name}: no ⋮`);
-        const tr = tile.getBoundingClientRect();
-        if (r.left < tr.left || r.right > tr.right || r.top < tr.top || r.bottom > tr.bottom) bad.push(`${name}: ⋮ outside its tile`);
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        // Only the cameras count (the Test Lab's own drawer may lie over them while this runs).
-        if (hit && box.contains(hit) && !tileMore(tile)?.contains(hit)) bad.push(`${name}: ⋮ covered`);
-        rects.forEach((o, j) => {
-          if (j > i && o && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom) bad.push(`${name}: ⋮ overlaps another tile's`);
-        });
-      });
-      const target = shown.find((tile) => !tile.classList.contains('mine')) ?? shown[0];
-      if (target) {
-        closeTileMenu();
-        openTileMenu(target);
-      }
-      return { tiles: shown.length, bad, items: [...tileMenu.querySelectorAll('.cam-menu-item')].map((b) => b.textContent ?? '') };
-    },
-    /**
-     * Test Lab `cam.filmFrame` (CAM9f): 🖼 pressed as on the film page: the cameras stay in their window and the notice
-     * shows. Returns the notice and whether they stayed out of the frame.
-     */
-    labFilmFrame(): { notice: string; stayedOut: boolean; button: boolean } {
-      if (inFrame) setFrame(false);
-      filmTry = true;
-      labels();
-      const button = !frameButton.hidden;
-      frameButton.click();
-      filmTry = false;
-      labels();
-      return { notice: notice.hidden ? '' : (notice.textContent ?? ''), stayedOut: !inFrame, button };
-    },
+    lab: () =>
+      loadChunk(() => import('./cam-float-lab.ts')).then((mod) =>
+        mod?.camFloatLab({
+          box, grid, wrap, theater, frameButton, notice, tileMenu, labTiles, tilesNow, setFrame, apply, layoutGrid, hug, remember, container, setFolded,
+          setStrip, tileTool, tileMore, closeTileMenu, openTileMenu, labels,
+          now: () => ({ inFrame, folded, strip, rowsNow, cornerNow }),
+          again: (fn: () => void) => (labAgain = fn),
+          filmTry: (on: boolean) => (filmTry = on),
+        }),
+      ),
     /** Test Lab: fold the window to its title strip. */
     fold: () => setFolded(true),
     /** Is the window folded to its title strip (Test Lab)? */

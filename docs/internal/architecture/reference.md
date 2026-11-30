@@ -368,7 +368,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`warmNextShort`) so the cued player shows it at once.
   **0.9.90.9 (owner's idea):** in the Shorts view there are no camera tiles (`html.shorts-view .voice-cams` hidden);
   a person's camera fills their seat's avatar circle (`seats.setCams`, fed by voice's `onCams` with the cameras on
-  screen, hidden ones and "hide myself" left out; videos kept between redraws, mine never mirrored (card UX7), green ring); the bottom
+  screen, hidden ones and "hide myself" left out; videos kept between redraws, mine a mirror for a front camera (card CAM11), green ring); the bottom
   bar has only 🎙 / 📷 (`#shorts-voice`; not in voice yet, 🎙 joins); seats are bigger there (80 px, 52 px on phones).
   **0.9.91.7 (owner):** the Shorts bar's emojis are the room's "😀 Tepki" tray (`.tray-bar`: custom emojis, the three
   recent) and "＋ Ekle" (`#shorts-add`) queues links (one or many, same paths as the link box; words point to the ♾
@@ -3138,7 +3138,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ≤280 kbit/s; the video channel is always created with the connection, turning the camera on/off only does
   `replaceTrack`, no renegotiation; old versions' audio-only offers have no video). Member `voice.cam` (no version
   bump), `{t:'voice', on, mic, cam}`; no video on the Cloudflare path. Site: tiles (`#voice-cams`, my own preview
-  never mirrored, card UX7); **0.9.81 free windows** (`ui/cam-float.ts`, user's request): the same tile set lives in the card
+  a mirror for a front camera or a webcam, card CAM11); **0.9.81 free windows** (`ui/cam-float.ts`, user's request): the same tile set lives in the card
   ("⧉ Serbest bırak"), in a floating window on the page (drag anywhere, resize from the bottom-right corner, "−"
   minimizes, "⤓" puts it back in the card, double-click resets position; `localStorage` `opt:camFloat`,
   `camFloat:spot` as a ratio) or automatically inside `.player-wrap` in fullscreen (separate spot `camFloat:fsSpot`).
@@ -3231,9 +3231,20 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   place (`switchCam`, `replaceTrack`, no renegotiation). Test Lab `voice.camHide [s]` (the track ends, the page "shows"
   after s s); harness `cam-phone` part 6. `ui/cam-watch.ts` watches every camera picture (tiles,
   the phone's row and sheet): replays a paused one, on `unmute` and `visibilitychange` at once, "Waiting for the
-  picture…" (`data-cam-note`, CSS `::after`) after 2 s without a frame, a fresh `srcObject` after 5 s. No camera
-  picture is a mirror, my own preview included, front or rear camera (card UX7, owner 22 Nov 2026: I see myself as
-  the others see me; `html[data-swm-cam-facing]` from the track's `facingMode` stays for the lab and the harness). The phone's faces strip
+  picture…" (`data-cam-note`, CSS `::after`) after 2 s without a frame, a fresh `srcObject` after 5 s. **Card CAM11
+  (owner, 30 Nov 2026; replaces UX7's "never a mirror"):** my own preview from a front camera or a laptop webcam is a
+  mirror on my screen, like Meet / Zoom, whatever the phone's camera app does; a rear camera is not. `mirrorMine(track,
+  chosenName)` (`ui/cam-mirror.ts`): `getSettings().facingMode` (`environment` → no, `user` → yes), else the track's
+  label or the camera picker's choice (`opt:camName`) with "back / rear / environment / world / arka" → no, else yes.
+  voice.ts `renderCams` decides it again on every render (a front ⇄ rear switch follows) and sets `html.cam-mirror`;
+  room.css flips `.cam-tile.mine video`, `.seat-cam.mine`, `.face-cam.mine`, `.person-cam.mine`; the check window's
+  preview gets `.voice-check-video.mirror` from its own track; the call window (CAM12) flips my tile (`.pip-tile.mirror`).
+  Only on my screen: what the others get is never mirrored; the group photo's live preview flips my face too
+  (`FaceSource.mirror`, recap-photo.ts `liveSource`, drawn flipped in `drawFrame`) but the PNG (`shoot`:
+  `createImageBitmap` of the picture as sent) never is. Settings → Sound & camera → "Mirror my video" (`#opt-cammirror`, `opt:camMirror`, default
+  on, per browser; a change fires `swm-cammirror`). `html[data-swm-cam-facing]` stays for the lab and the harness.
+  Test Lab `voice.myCamTransform` (`facing`, `mirror`, each of my pictures' transform). Harness `cam-phone` part 4
+  (webcam and phone front camera mirrored, the setting off / on, rear not, others never). The phone's faces strip
   has 🔄 `#strip-flip` (camera on, 2+ cameras; also "Switch camera" in my person menu) cycling the device's cameras.
   Test Lab: `voice.switchCam`, `voice.camPause` (🎬), "My camera" / "Camera pictures" (📊). Harness
   `scripts/harness/cam-phone/run.cjs` (computer + iPhone 13, in CI).
@@ -3413,7 +3424,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the camera (`permissions.query`), on the film page with `{op:'cam', on, quiet: true}` (optional field: the extension's
   offscreen page then never opens the permission tab, `cam-error` instead; old extensions ignore it). Test Lab
   `cam.frame [1–8|off]` (🎬: drawn cameras, the first one me, in the frame; answers frame size, % camera, rows, my corner)
-  and `cam.pip` (🎬: opens the pop-out and checks it shows every camera); `camera.grid` / `cam.layout` put the drawn
+  and `cam.pip` (🎬: opens the pop-out and checks it shows every camera); card CAM11 (the room's JS budget): the camera
+  window's lab methods and the `camera.grid` / `cam.layout` / `cam.arrive` / `cam.frame` command bodies live in the lazy
+  `ui/cam-float-lab.ts` (`camWindow.lab()` hands it a kit of the window's insides; `run(name, …)` is each command); `camera.grid` / `cam.layout` put the drawn
   cameras in the window. Harnesses: `cam-grid` (`cam5()`: 2 / 4 / 6 in the frame, the bar's four buttons, ⤢, ⋯ + Esc,
   out and in, bug a with a pull whose button-up is lost, the pop-out), `cam-laptop` (part 5 with real cameras: the frame
   by default, friend big and me in the corner, click to hide and the face to bring back, bug c, bug d after a reload;
@@ -4052,7 +4065,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `frameOwner.join()`: the cameras' `onLost` puts them in their free window and the video loads here (no "Join in?").
   Games and streams keep their claim (only the cameras move). They go back into the frame only by 🖼 / ⛶ by hand;
   CAM8's arrival rule does not bring them back since the frame is then busy. Lab `frame.videoStarts` runs the same
-  step and answers `{ moved, owner, camsAt }`; harness `frame-owner` step 5b (Alex's cameras in the frame → Sam starts
+  step and answers whether they moved (`frame.state` tells where); harness `frame-owner` step 5b (Alex's cameras in the frame → Sam starts
   a YouTube video → Alex's cameras free, the YouTube player loads, they stay out; the bar's frame button ≥ 32 px with
   its name).
   Lab: `frame.state` (owner, player loaded, prompt shown, `start`: the start view shows, `cams`: the camera stage is in my frame, `camsAt`:

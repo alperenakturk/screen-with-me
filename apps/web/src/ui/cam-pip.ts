@@ -1,5 +1,5 @@
 import { camFill } from '@swm/shared/cam-grid';
-import { t } from '../i18n.ts';
+import { lang, t } from '../i18n.ts';
 import { avatarNode } from './avatar.ts';
 import { icon, type IconName } from './icons.ts';
 
@@ -36,6 +36,8 @@ export interface CallPerson {
   stream: MediaStream | null;
   /** A Test Lab drawn camera's colours (no stream). */
   paint?: string;
+  /** CAM11: my own picture shown as a mirror (a front camera or a webcam). */
+  mirror?: boolean;
 }
 
 /** The bar's buttons: my mic and camera act in place, the places go back to the room tab first. */
@@ -59,6 +61,7 @@ html, body { margin: 0; height: 100%; background: #202124; color: #e8eaed; overf
 .pip-tile { position: absolute; overflow: hidden; border-radius: 10px; background: #3c4043; cursor: pointer;
   display: grid; place-items: center; transition: box-shadow 0.12s; }
 .pip-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.pip-tile.mirror video { transform: scaleX(-1); }
 .pip-face { display: grid; place-items: center; border-radius: 50%; background: #5f6368; overflow: hidden;
   font-size: var(--face-font, 32px); line-height: 1; transition: box-shadow 0.12s; }
 .pip-face img { width: 100%; height: 100%; display: block; }
@@ -86,6 +89,13 @@ html, body { margin: 0; height: 100%; background: #202124; color: #e8eaed; overf
 .pip-btn[hidden], .pip-sep[hidden] { display: none; }
 @media (max-width: 300px) { .pip-btn.back span { display: none; } .pip-btn.back { width: 40px; padding: 0; justify-content: center; } }
 `;
+
+/** CAM12: the window's own texts (this lazy chunk keeps them out of the room's first load). */
+const TEXT = {
+  en: { back: 'Back to the room', backShort: 'Room', fullscreen: 'Full screen in the room', micOff: 'Microphone off' },
+  tr: { back: 'Odaya dön', backShort: 'Oda', fullscreen: 'Odada tam ekran', micOff: 'Mikrofon kapalı' },
+};
+const tx = (key: keyof (typeof TEXT)['en']) => TEXT[lang() === 'tr' ? 'tr' : 'en'][key];
 
 /** Like Meet (and CAM10 in the frame): with two people the friend fills the window and I sit small in a corner. */
 const SELF_SHARE = 0.3;
@@ -190,12 +200,12 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
     setButton('cam', cam.on ? 'cam' : 'cam-off', t(cam.on ? 'voice.camOff' : 'voice.camOn'), cam.shown, !cam.on);
     setButton('frame', 'place-stage', t('cam.inFrame'), place === 'free');
     setButton('free', 'place-float', t('cam.outFrame'), place === 'frame');
-    setButton('fs', 'fs-enter', t('pip.fullscreen'));
+    setButton('fs', 'fs-enter', tx('fullscreen'));
     const backButton = buttons.get('back');
     if (backButton) {
-      backButton.title = t('pip.back');
-      backButton.setAttribute('aria-label', t('pip.back'));
-      backButton.querySelector('span')!.textContent = `↩ ${t('pip.backShort')}`;
+      backButton.title = tx('back');
+      backButton.setAttribute('aria-label', tx('back'));
+      backButton.querySelector('span')!.textContent = `↩ ${tx('backShort')}`;
     }
   }
 
@@ -220,7 +230,7 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
       if (!box) {
         box = doc.createElement('div');
         box.className = 'pip-tile';
-        box.title = t('pip.back');
+        box.title = tx('back');
         const name = doc.createElement('span');
         name.className = 'pip-name';
         box.append(name);
@@ -256,13 +266,14 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
       if (!person.mic && !mute) {
         mute = doc.createElement('span');
         mute.className = 'pip-mute';
-        mute.setAttribute('aria-label', t('pip.micOff'));
+        mute.setAttribute('aria-label', tx('micOff'));
         mute.append(icon('mic-off'));
         box.append(mute);
       } else if (person.mic) mute?.remove();
       box.classList.toggle('speaking', person.speaking);
       box.classList.toggle('cam', !showFace);
       box.classList.toggle('mine', person.me);
+      box.classList.toggle('mirror', !!person.mirror && !!person.stream);
       box.classList.remove('corner');
       boxes.push(box);
     }
