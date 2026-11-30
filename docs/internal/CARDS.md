@@ -82,19 +82,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: the self-check list ticked with shots; QUOTA3 counters show daily use.
 - Owner's pick: "important and urgent" (Planner chat, 15 Nov 2026).
 
-### QA3. Room leftovers from the 30 Nov local hand tests (Planner, 30 Nov 2026; lane A)
-- Why: (1) in a YouTube room's ⛶ fullscreen (Chrome "In-window" mode too) a friend's chat messages never show on the
-  fullscreen screen, only in the side chat outside it (board t98-2 step 3; shot
-  `docs/internal/design/games/qa-30nov/2026-11-30-r3-yt-fullscreen-no-friend-message.jpg`); (2) flying room
-  reactions cross the Quiz answers, and the owner read one as another player's pick; reactions should avoid a game in
-  the video's place; (3) entering a saved room shows the auto name ("Jolly Couch") in the tab title for a moment
-  before the room's own name.
-- Done when: friend messages show in YouTube fullscreen (all three Chrome fullscreen choices) and in file-video
-  fullscreen; reactions over a table keep clear of its play area; the saved room's tab title is its own name from the
-  first paint; Test Lab hooks for (1) and (2); first look.
-- Tests: harness for (1) and (3); owner's hand test t98-2.
-- Owner's pick: none needed.
-
 ### QA4. Room leftovers from local hand tests round 4 (Planner, 30 Nov 2026; lane A, after QA3)
 - Why: (1) the film rating says "🎯 Tam isabet!" when the room's guesses tie 1–1 (FR2); (2) the first-visit "Invite
   your friends here… 1/3" tip comes back after Next / ✕ and sits over "Join voice"; (3) a file link that cannot play
