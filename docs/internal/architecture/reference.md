@@ -1941,9 +1941,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the big Quiz jokers sit right under the players' box (no `margin-top: auto`); a phone's tab ≥ 560 px tall grows the
   answers (`clamp(44px, 10.5cqh, 80px)`; the bank's longest question still fits unscaled, sweep `quizLong`). The Classics picker in a phone's tab is title + a
   2 × 3 grid taking the height left (`grid-auto-rows: 1fr`, pictures `(100cqh - 110px) / 3 - 46px`, 64–150 px); in a box
-  ≥ 700 px wide the grid is 680 px and "2 players · or against Stub" keeps one line. Last Heart: a tab ≥ 580 px tall
+  ≥ 700 px wide the grid is 680 px, and "2 players · or against Stub" breaks only after "·" (`.cl-nowrap` parts). Last Heart: a tab ≥ 580 px tall
   (≤ 3 : 4) lets the pot box take the height left with bigger own cards and buttons (not with 3+ rivals); in fill mode
-  ± shows "± Amount" (`poker.amount`) where it is a wide button, a rival's "Put in 4" may wrap instead of "…", and a box
+  ± shows "± Amount" (`poker.amount`) where it is a wide button, a rival's name runs over its cards and "Put in 4" under them (`'top top' 'life cards' 'status status'`), and a box
   ≥ 560 px tall grows the side column's buttons and moves. Sea Battle's battle uses the GL1 column layout from 6 : 5 (a
   sideways tablet's ≈ 740 × 600) too. Draw & Guess: a box ≥ 760 px tall and ≥ 4 : 3 puts the drawer's tools in one bar
   under the canvas (the canvas takes the full width; no band under it at 1920 / 2560). The Duel's waiting card is

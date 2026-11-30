@@ -297,12 +297,10 @@
 #game-stage .mt .cl-card-name { font-size: 15px; }
 #game-stage .mt .cl-card-line { font-size: 13px; line-height: 1.25; color: var(--muted); text-wrap: pretty; }
 #game-stage .mt .cl-card-players { font-size: 13px; color: var(--accent-2, var(--accent)); }
-/* GL4: "2 players · or against Stub" on one line (it wrapped at 1366 and on a Turkish tablet): the cards take a little
-   more width where the box has it. */
-@container game (min-width: 700px) {
-  #game-stage .mt .cl-picker-grid { max-width: 680px; }
-  #game-stage .mt .cl-card-players { white-space: nowrap; }
-}
+/* GL4: "2 players · or against Stub" (it wrapped mid-phrase at 1366 and on a Turkish tablet): the cards take a little
+   more width where the box has it, and the line breaks only after "·" (match.ts `cl-nowrap` parts). */
+@container game (min-width: 700px) { #game-stage .mt .cl-picker-grid { max-width: 680px; } }
+#game-stage .mt .cl-card-players .cl-nowrap { white-space: nowrap; }
 #game-stage .mt .cl-card::before, #game-stage .mt .cl-card::after { content: none; }
 @container game (max-width: 440px) {
   #game-stage .mt .cl-picker-grid > .cl-card { flex-basis: calc((100% - 10px) / 2); }

@@ -616,7 +616,8 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
             art,
             el('b', { class: 'cl-card-name' }, boardTitle(box.kind)),
             el('span', { class: 'cl-card-line' }, tc(`${box.kind}Line` as 'xoxLine')),
-            el('span', { class: 'cl-card-players' }, tc('players')),
+            // GL4: the line breaks only after "·" ("2 players ·" / "or against Stub"), never inside a part (first look).
+            el('span', { class: 'cl-card-players' }, ...tc('players').split(' · ').flatMap((part, i, all) => [el('span', { class: 'cl-nowrap' }, i < all.length - 1 ? `${part} ·` : part), i < all.length - 1 ? ' ' : ''])),
           );
           button.disabled = seat === -1;
           button.title = boardText(box.kind);

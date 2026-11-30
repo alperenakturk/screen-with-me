@@ -1321,8 +1321,9 @@
   #game-stage.fill .pk[data-fill] .pk-actions > .pk-amount-open { display: flex; align-items: center; justify-content: center; gap: 4px; }
   #game-stage.fill .pk[data-fill] .pk-amount-word { display: inline; font-size: 15px; font-weight: 600; }
 }
-/* A rival's "Put in 4" line keeps its words (it was cut to "4 koy…" in a tablet's seat): it runs under the cards too. */
-#game-stage.fill .pk[data-fill] .pk-seat { grid-template-areas: 'top cards' 'life cards' 'status status'; }
+/* A rival's name and "Put in 4" line keep their words (first look: "Al…", "4 koy…" in the seats): the name runs over the
+   cards and the line under them, each across the seat's width. */
+#game-stage.fill .pk[data-fill] .pk-seat { grid-template-areas: 'top top' 'life cards' 'status status'; }
 #game-stage.fill .pk[data-fill] .pk-seat .pk-seat-status { overflow: visible; text-overflow: clip; }
 /* A tall table (a sideways tablet's ≈ 740 × 600, 1920 and up): the side column's buttons and moves grow, so the column
    fills more of the table's height instead of standing small in its middle. */
