@@ -32,6 +32,9 @@ function visible(element: Element | null): element is HTMLElement {
 
 /** QA4: one run per tab (a second call while the tips run does nothing). */
 let running = false;
+/** Ends the running tips (Test Lab `tips.show`'s undo). */
+let stop: (() => void) | null = null;
+export const labStopTips = (): void => stop?.();
 /** Test Lab `tips.state` (QA4): the bubble on screen, its step and whether it covers a button kept clear. */
 export function tipsState(): { seen: boolean; running: boolean; text: string | null; step: string | null; covers: string[] } {
   const bubble = document.querySelector<HTMLElement>('.first-tip');
@@ -71,6 +74,7 @@ export function showFirstTips(): void {
   const finish = () => {
     if (load(KEY) !== '1') save(KEY, '1');
     running = false;
+    stop = null;
     bubble?.remove();
     bubble = null;
     removeEventListener('resize', place);
@@ -159,6 +163,7 @@ export function showFirstTips(): void {
     if (!document.activeElement?.matches('input, textarea, [contenteditable]')) next.focus({ preventScroll: true });
   }
 
+  stop = finish;
   addEventListener('resize', place);
   addEventListener('storage', onStorage);
   document.addEventListener('keydown', onKey);

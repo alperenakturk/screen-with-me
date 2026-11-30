@@ -1711,7 +1711,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const tipsChunk = () => loadChunk(() => import('./ui/first-tips.ts'));
   debugHooks.register('first-tips', () => ({
     commands: [
-      { id: 'tips.show', tab: 'screen' as const, run: async () => ((await tipsChunk())?.labShowTips() ?? 'no chunk') },
+      { id: 'tips.show', tab: 'screen' as const, run: async () => ((await tipsChunk())?.labShowTips() ?? 'no chunk'), undo: async () => (await tipsChunk())?.labStopTips() },
       { id: 'tips.state', tab: 'status' as const, run: async () => JSON.stringify((await tipsChunk())?.tipsState() ?? null) },
     ],
   }));
@@ -5368,7 +5368,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     commands: [{ id: 'room.owner', tab: 'status' as const, run: () => JSON.stringify({ owner, actingHost: amHost(), saved: roomSettings.saved === true, row: savedRooms().find((r) => r.id === roomId) ?? null }) }],
   }));
   debugHooks.register('film-rate', () => ({
-    commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'rate.tie', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rateLab(id) })),
+    commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'rate.tie', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rateLab(id), ...(id === 'rate.tie' ? { undo: async () => (await rateChunk())?.labUndoTie() } : {}) })),
   }));
   const recapChunk = () => loadChunk(() => import('./ui/recap.ts'));
   /** Seconds watched together, with the time since the server's last word while the room plays with two or more. */

@@ -537,10 +537,22 @@ function labTie(): string {
     scores: [{ ...s, stars: 5 }, { ...a, stars: 3 }],
   };
   ctx ??= { myId: () => null, host: () => false, send: () => {}, showNow: () => {}, closeAll: () => {}, toChat: () => {} };
+  // The room's real poll and window come back on Undo.
+  if (!poll?.id.startsWith('lab-tie-')) tieSaved = { poll, view };
   poll = { id: `lab-tie-${Date.now()}`, by: 'Alex', at: Date.now(), people: [a, s], answered: 2, waiting: 2, results };
   render('results');
   const verdicts = [...document.querySelectorAll('.fr-hit, .fr-miss, .fr-split')].map((n) => n.className.replace('fr-', ''));
   return JSON.stringify({ verdicts, spotOn: document.querySelectorAll('.fr-hit').length });
+}
+
+/** Undo of Test Lab `rate.tie`: closes the made-up results card (a real poll is left alone). */
+let tieSaved: { poll: FilmRate | null; view: 'ask' | 'wait' | 'results' | null } | null = null;
+export function labUndoTie(): void {
+  if (!tieSaved || !poll?.id.startsWith('lab-tie-')) return;
+  close();
+  ({ poll } = tieSaved);
+  if (tieSaved.view && poll) render(tieSaved.view);
+  tieSaved = null;
 }
 
 /** Test Lab `rate.fill`: answers every question of the open poll (4 stars, the first person, "yes", "Lab") and sends. */

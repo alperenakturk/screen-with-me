@@ -1136,7 +1136,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   them seen while the waiting tip still came back); `show()` stops once `tipsSeen` is set and a `storage` event ends
   them in every tab of the browser. A bubble avoids the main buttons (`KEEP_CLEAR`: Invite, the link box, Join voice,
   ⋯): centred under its button first, then slid so the arrow is near one end (≥ 10 px), then above. Test Lab
-  `tips.show` (forget and start again), `tips.state` (seen, running, the bubble's text and step, what it covers);
+  `tips.show` (forget and start again; Undo ends them), `tips.state` (seen, running, the bubble's text and step, what it covers);
   harness `qa4`.
   LAB3: on a phone held sideways (`html.phone.sideways`) a tip waits hidden (and the first one waits to start) until the
   phone is upright again, so it never covers "Watch fullscreen"; the sideways empty room's box takes the column's full
@@ -3677,7 +3677,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the server. Results card: the average and bars, then the reveal per pick ("Guess: Sam (2)" vs `actualPicks` "Really:
   Alex ★4.5", 🎯 / 🙈; needs two scores; `guessVerdict`: when the most votes are shared, e.g. a 1–1 tie, it says
   "🤝 The room was split: no single guess" `.fr-split`, never 🎯, card QA4; unit test `film-rate.test.ts`, Test Lab
-  `rate.tie` shows a tied results card in this tab), who picks next, again, everyone's score as chips, the words as a cloud
+  `rate.tie` shows a tied results card in this tab; its Undo brings the room's real poll and window back, so the lab
+  sweep is not left behind a poll window), who picks next, again, everyone's score as chips, the words as a cloud
   (bigger = typed more); the histogram hides under 640 px of height so it fits. **End-of-film offer:** room.ts
   `checkFilmEnd` (every 5 s and from the player's `onEnded`) offers the host `offerRate` (a calm `.fr-offer` card at
   the bottom, no backdrop: "The film is over — rate it together?" No thanks / ⭐ Rate it → `rate-start`) once per item
