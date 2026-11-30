@@ -96,7 +96,15 @@
     `chrome-extension://` frame, and Claude in Chrome refuses every screenshot, click and script there ("Cannot access a
     chrome-extension:// URL of different extension"). Extension tests stay hand tests for the owner, or run in the
     cloud harness (`scripts/harness/embed/run.mjs`).
-  - set1b note confirmed: in this new room too, focus right after "Odaya gir" was on `.invite-copy`.
+  - Retry (owner asked): same room, "Filme git ve birlikte izle": no question this time (tab6 / 45 first half PASS),
+    but again the room's own tab (same Chrome tab id) went to plyr.io within 1 s, and Back in that tab brought the
+    room page back. So the room tab itself was navigated; no film tab opened beside it. The page reported extension
+    0.9.97.257, kind "tab", compat 2. `background.ts` `altGo` only ever opens the film with `chrome.tabs.create`
+    (index + 1, `openerTabId`) and the site has no same-tab fallback, so the cause may be Claude in Chrome's own tab
+    group / window (the tab is driven from an automation group) rather than the product. Owner to try once by hand in
+    a normal window: if the room tab turns into the film there too, it is a real ALT3 bug.
+  - set1b note withdrawn: right after "Odaya gir" in an empty room the invite dialog opens by itself (setting "Odada
+    yalnızken davet penceresini aç", on by default), so focus on its "Kopyala" button is by design.
 - Owner must:
   - Run the extension tab-model tests (40–46, 16) by hand; a local Claude in Chrome session cannot drive pages under
     our overlay.
