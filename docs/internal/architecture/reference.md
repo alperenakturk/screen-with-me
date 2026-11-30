@@ -1938,7 +1938,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the small ones. Lab `quiz.jokers`; the sweep checks it on computer sizes. **Classics picker:** two rows of three
   bigger cards when it fills the video's place in a box ≥ 480 px tall (1366 and up, a sideways tablet; first look: one
   row of six left bands at 1366 too), the row's width following the height (`(100cqh - 130px) * 1.45`). **GL4 (owner, 29 Nov 2026: pick B and "no big empty spaces"):**
-  the big Quiz jokers sit right under the players' box (no `margin-top: auto`); a phone's tab ≥ 560 px tall grows the
+  the big Quiz jokers sit right under the players' box (no `margin-top: auto`); a phone's tab ≥ 650 px tall grows the
   answers (`clamp(44px, 10.5cqh, 80px)`; the bank's longest question still fits unscaled, sweep `quizLong`). The Classics picker in a phone's tab is title + a
   2 × 3 grid taking the height left (`grid-auto-rows: 1fr`, pictures `(100cqh - 110px) / 3 - 46px`, 64–150 px); in a box
   ≥ 700 px wide the grid is 680 px, and "2 players · or against Stub" breaks only after "·" (`.cl-nowrap` parts). Last Heart: a tab ≥ 580 px tall

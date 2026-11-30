@@ -145,8 +145,9 @@
 #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 9cqh, 72px); }
 /* GL4 (owner: "no big empty spaces"): on a tall phone (iPhone 13) the card still stood hollow above the question and under
    the answers: the answers grow further with the tab's height (not so far that the bank's longest
-   question and answers need the card scaled down: games sweep `quizLong`). */
-@container game (min-height: 560px) {
+   question and answers need the card scaled down: games sweep `quizLong`; from 650 px, so the smallest phone's 640 px
+   tab keeps the answers above). */
+@container game (min-height: 650px) {
   #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 10.5cqh, 80px); }
 }
 
