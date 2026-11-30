@@ -11,6 +11,7 @@ import { load, postToExtension, save } from '../storage.ts';
 import { whereMark } from './presence.ts';
 import { avatarNode } from './avatar.ts';
 import { createCamWindow } from './cam-float.ts';
+import { mirrorMine } from './cam-mirror.ts';
 import type { CallPerson } from './cam-pip.ts';
 import { camFrame } from './cam-frame.ts';
 import { flashHint } from './hint.ts';
@@ -259,6 +260,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       fullscreen: () => root.querySelector<HTMLButtonElement>('#dock-full')?.click(),
     },
   });
+  // CAM11: Settings → "Mirror my video" changed.
+  addEventListener('swm-cammirror', () => renderCams());
   /** CAM12: who is speaking now (the glow loop below), for the call window. */
   let speakNow = new Map<string, { on: boolean; level: number }>();
   /** CAM12: one tile per person in voice for the call window: others first, me last; a shown camera or the avatar. */
@@ -272,7 +275,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       if (!m.voice || (m.id !== me && self && personOf(m) === personOf(self)) || seen.has(personOf(m))) continue;
       seen.add(personOf(m));
       const stream = tiles.get(m.id)?.querySelector('video')?.srcObject;
-      out.push({ key: m.id, name: m.name, me: m.id === me, avatar: m.avatar, speaking: speakNow.get(m.id)?.on ?? false, mic: m.id === me ? client.micEnabled : !!m.voice.mic, stream: stream instanceof MediaStream ? stream : null });
+      out.push({ key: m.id, name: m.name, me: m.id === me, mirror: m.id === me && document.documentElement.classList.contains('cam-mirror'), avatar: m.avatar, speaking: speakNow.get(m.id)?.on ?? false, mic: m.id === me ? client.micEnabled : !!m.voice.mic, stream: stream instanceof MediaStream ? stream : null });
     }
     return out.sort((a, b) => Number(a.me) - Number(b.me));
   }
@@ -1176,8 +1179,11 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
 
   function renderCams(): void {
     const me = myId();
-    // Which camera I send (front / rear), for the Test Lab and the harness; my own picture is never a mirror (card UX7).
+    // Which camera I send (front / rear), for the Test Lab and the harness.
     document.documentElement.dataset.swmCamFacing = (client.camEnabled && p2p?.camFacing) || '';
+    // CAM11: my own picture is a mirror for a front camera or a webcam (like Meet), decided again on every render (so
+    // a switch between front and rear follows); `html.cam-mirror` flips my tiles on screen only (room.css).
+    document.documentElement.classList.toggle('cam-mirror', !!client.camEnabled && mirrorMine(client.camera?.getVideoTracks()[0], load(CAM_NAME)));
     // Who is switching cameras (me: my own client knows first; the others: the room says so).
     markSwitching([...members.filter((m) => m.id !== me && m.voice?.switching).map((m) => m.id), ...(p2p?.camSwitching && me ? [me] : [])]);
     if (!!client.camEnabled !== camWasOn) {

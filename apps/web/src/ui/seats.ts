@@ -26,7 +26,7 @@ export function createSeats(left: HTMLElement, right: HTMLElement) {
   let more: HTMLElement | null = null;
   /**
    * Cameras in the seats (0.9.90.9, owner's idea): in the Shorts view a person's camera shows inside their avatar
-   * circle instead of tiles. The video elements are kept between redraws (no flicker); mine is never a mirror (card UX7).
+   * circle instead of tiles. The video elements are kept between redraws (no flicker); mine is a mirror for a front camera on my screen (card CAM11, `html.cam-mirror`).
    */
   let cams = new Map<string, MediaStream>();
   const camVideos = new Map<string, HTMLVideoElement>();

@@ -36,6 +36,8 @@ export interface CallPerson {
   stream: MediaStream | null;
   /** A Test Lab drawn camera's colours (no stream). */
   paint?: string;
+  /** CAM11: my own picture shown as a mirror (a front camera or a webcam). */
+  mirror?: boolean;
 }
 
 /** The bar's buttons: my mic and camera act in place, the places go back to the room tab first. */
@@ -59,6 +61,7 @@ html, body { margin: 0; height: 100%; background: #202124; color: #e8eaed; overf
 .pip-tile { position: absolute; overflow: hidden; border-radius: 10px; background: #3c4043; cursor: pointer;
   display: grid; place-items: center; transition: box-shadow 0.12s; }
 .pip-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.pip-tile.mirror video { transform: scaleX(-1); }
 .pip-face { display: grid; place-items: center; border-radius: 50%; background: #5f6368; overflow: hidden;
   font-size: var(--face-font, 32px); line-height: 1; transition: box-shadow 0.12s; }
 .pip-face img { width: 100%; height: 100%; display: block; }
@@ -263,6 +266,7 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
       box.classList.toggle('speaking', person.speaking);
       box.classList.toggle('cam', !showFace);
       box.classList.toggle('mine', person.me);
+      box.classList.toggle('mirror', !!person.mirror && !!person.stream);
       box.classList.remove('corner');
       boxes.push(box);
     }

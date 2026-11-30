@@ -1,3 +1,4 @@
+import { mirrorMine } from './cam-mirror.ts';
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
@@ -144,6 +145,8 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
     }
     if (closed) return stop(cam);
     preview.srcObject = cam;
+    // CAM11: a front camera or a webcam previews as a mirror (like Meet), a rear one not.
+    preview.classList.toggle('mirror', mirrorMine(cam.getVideoTracks()[0], camSel.s.value ? chosenName(camSel.s) : null));
     void preview.play().catch(() => {});
   }
 
@@ -164,10 +167,11 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
     fill(speakerSel.s, 'audiooutput', before.speaker);
   }
 
-  /** CAM1: my live camera in the preview, never a mirror (card UX7), as the others see it. */
+  /** CAM1: my live camera in the preview (CAM11: a mirror for a front camera or a webcam, like my tile). */
   function showLive(): void {
     const stream = opts.live?.stream() ?? null;
     preview.srcObject = stream;
+    preview.classList.toggle('mirror', mirrorMine(stream?.getVideoTracks()[0]));
     void preview.play().catch(() => {});
   }
   micSel.s.addEventListener('change', () => void startMic());
