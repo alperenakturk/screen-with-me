@@ -12,7 +12,7 @@ import type { QueueItem } from '@swm/shared/protocol';
 import { channelParam, parseChannelInput, POOL_KINDS, POOL_REGIONS, type PoolKind, type PoolRegionChoice, isPoolRegionChoice } from '@swm/shared/youtube-search';
 import { el } from '../dom.ts';
 import { lang, t } from '../i18n.ts';
-import type { RoomFeed } from './shorts-feed.ts';
+import type { LazyFeed as RoomFeed } from './feed-lazy.ts';
 import { ytLogo } from './yt-logo.ts';
 
 export const loaded = true;

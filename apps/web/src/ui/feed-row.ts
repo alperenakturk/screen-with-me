@@ -2,7 +2,7 @@ import type { FeedKind } from '@swm/shared/feed';
 import { debugHooks } from '../debug-lab.ts';
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
-import type { RoomFeed } from './shorts-feed.ts';
+import type { LazyFeed as RoomFeed } from './feed-lazy.ts';
 
 /**
  * Card SH2: the room's feed as a row at the top of the Queue ("Up next"), for everyone: what it follows, ⏸ / ▶, 🧭

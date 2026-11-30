@@ -1,6 +1,5 @@
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
-import { debugHooks } from '../debug-lab.ts';
 import { loadChunk } from './lazy.ts';
 
 const AUTO_CLOSE_MS = 60_000;
@@ -70,17 +69,10 @@ function shortsCard(container: HTMLElement, title: string, url: string | null, s
   shown = { kind: 'shorts', title, close: done };
 }
 
-debugHooks.register('endCard', () => ({
-  commands: [
-    {
-      id: 'endcard.show',
-      tab: 'video',
-      run: () => {
-        if (shown) return JSON.stringify({ open: shown.kind, title: shown.title, focus: document.activeElement?.className ?? null });
-        const wrap = document.querySelector<HTMLElement>('.player-wrap') ?? document.body;
-        showNextCard(wrap, 'A walk through the old harbour at night, filmed in one long take from the pier to the lighthouse', 'https://example.com/video', () => {});
-        return JSON.stringify({ opening: true });
-      },
-    },
-  ],
-}));
+/** Test Lab `endcard.show` (registered by room.ts, which loads this chunk on the command's first run). */
+export function labShow(): string {
+  if (shown) return JSON.stringify({ open: shown.kind, title: shown.title, focus: document.activeElement?.className ?? null });
+  const wrap = document.querySelector<HTMLElement>('.player-wrap') ?? document.body;
+  showNextCard(wrap, 'A walk through the old harbour at night, filmed in one long take from the pier to the lighthouse', 'https://example.com/video', () => {});
+  return JSON.stringify({ opening: true });
+}

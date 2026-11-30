@@ -83,10 +83,9 @@ import { addRoomKey, plainKey, releaseReadyBox, setKeyInfo } from './ui/keys.ts'
 import { createPeoplePanel } from './ui/people.ts';
 import { createReactions, isTyping } from './ui/reactions.ts';
 import { createSeats } from './ui/seats.ts';
-import { createShortsFeed } from './ui/shorts-feed.ts';
+import { createLazyFeed } from './ui/feed-lazy.ts';
 import { createFeedRow } from './ui/feed-row.ts';
 import { createPins } from './ui/pins.ts';
-import { closeNextCard, showNextCard } from './ui/end-card.ts';
 import { confirmDialog, copyTextDialog, kickDialog } from './ui/confirm.ts';
 import { openExternalLink } from './ui/links.ts';
 import { createSearch } from './ui/search.ts';
@@ -162,6 +161,21 @@ const openShortcuts = () => void loadChunk(() => import('./ui/shortcuts.ts')).th
  */
 /** Card QA3 (3): a saved room's name the name form already heard from the room (`/info`), for the room's first paint. */
 const joinInfoName = new Map<string, string>();
+
+// Card QA5 (JS1's first step): the "Video ended" card (ui/end-card.ts) is a lazy chunk. A newer card, or the room moving
+// on, cancels one whose chunk is still loading (`endCardSeq`).
+let endCardSeq = 0;
+let endCardMod: typeof import('./ui/end-card.ts') | null = null;
+const endCard = () => loadChunk(() => import('./ui/end-card.ts')).then((m) => (endCardMod ??= m));
+function showNextCard(container: HTMLElement, title: string, url: string | null, startNext: () => void): void {
+  const mine = ++endCardSeq;
+  void endCard().then((m) => mine === endCardSeq && m?.showNextCard(container, title, url, startNext));
+}
+function closeNextCard(): void {
+  endCardSeq++;
+  endCardMod?.closeNextCard();
+}
+debugHooks.register('endCard', () => ({ commands: [{ id: 'endcard.show', tab: 'video', run: async () => (await endCard())?.labShow() ?? 'no chunk' }] }));
 
 export function renderRoom(app: HTMLElement, roomId: string, waited = false): void {
   // Card BUD2: a phone starts fetching its phone-room chunk while the name form is up, so the phone layout is there
@@ -1602,6 +1616,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               : { en: `playing at ${at} s ×${roomState.rate}`, tr: `${at}. sn'de oynuyor ×${roomState.rate}` },
         ],
         [{ en: 'Connections in the room', tr: 'Odadaki bağlantılar' }, String(members.length)],
+        // QA5 (4): my own seeks the player took late (SoundCloud), never sent to the room as "X seeked to …".
+        [{ en: 'My seeks the player took late (not sent)', tr: 'Oynatıcının geç uyguladığı sarmalarım (gönderilmedi)' }, String(engine.syncStats().lateSeeks)],
         [{ en: 'Host', tr: 'Yönetici' }, myId && hostId === myId ? { en: 'me', tr: 'ben' } : hostId ? { en: 'someone else', tr: 'başka biri' } : '—'],
       ];
     },
@@ -1822,6 +1838,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       case 'state': {
         lastBy = message.by;
+        startedHere = message.action === 'load' && message.by.id === myId;
         void applyState(message.state);
         showCountdown(message.state);
         pins.reset(message.state.item?.id ?? null);
@@ -2298,6 +2315,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const next = queue.items[0];
     return next && next.media.kind === 'youtube' && isShortItem(next) ? next.media.id : null;
   }
+  /** QA5 (3): the state being applied is a video I started myself (the server's `state` says `load` by me). */
+  let startedHere = false;
+  /** QA5 (2): the item an offer is on its way for; the room moving on (`movedOn`) cancels one whose chunk still loads. */
+  let rateOfferFor: string | null = null;
+  /**
+   * The room moved on to another item (or none). Card EC1: a "Video ended" dialog left open closes (someone else started
+   * the next one). Card FR2 + QA5 (2): so does the end-of-film rating offer, also for someone whose frame is away (a
+   * co-host on "Join in?" kept the old offer two items later).
+   */
+  function movedOn(): void {
+    closeNextCard();
+    rateOfferFor = null;
+    document.querySelector('.fr-offer')?.remove();
+  }
   async function applyState(state: PlaybackState): Promise<void> {
     const before = roomState?.item ?? null;
     roomState = state;
@@ -2311,11 +2342,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // SLOT1: with nothing to watch, a closed video comes back by itself (the next video plays for me); a game, camera
     // or stream in my frame keeps it. While away the room's state is kept, the player stays unloaded.
     if (away && !state.item && frameOwner.current() === 'none') frameOwner.join();
+    // Card QA5 (3): a video I just started myself ("Start now" on a link) is never offered to me as "The room is
+    // watching … join in?": an empty frame (a table closed, the video closed) takes it at once. A game, camera or stream
+    // in my frame keeps it.
+    const mine = startedHere;
+    startedHere = false;
+    if (away && mine && state.item && itemId !== currentItemId && frameOwner.current() === 'none') {
+      frameOwner.join();
+      return;
+    }
     renderFrame();
     if (away) {
       if (itemId !== currentItemId) {
         currentItemId = itemId;
-        closeNextCard();
+        movedOn();
         renderShorts();
       }
       renderFrame();
@@ -2331,10 +2371,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     currentItemId = itemId;
     // Card SET1b: a video started: an empty search box gives the focus up, so Space and the arrows work at once.
     if (itemId) releaseReadyBox();
-    // Card EC1: a "Video ended" dialog left open closes once the room moves on (someone else started the next one).
-    closeNextCard();
-    // Card FR2: so does the end-of-film rating offer (it sits in the frame, where the next video now plays).
-    document.querySelector('.fr-offer')?.remove();
+    movedOn();
     renderShorts();
     if (state.item && isShortItem(state.item)) {
       // Shorts'tan Shorts'a: yeni video aşağıdan (daha önce oynayansa yukarıdan) kayarak gelir.
@@ -3414,7 +3451,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const roomEl = $('.room');
   // ---- The room's feeds (0.9.91 ♾ Shorts; card SH2: ▶ videos, shared on the room object, steerable from the Queue). ----
   const feedButton = $<HTMLButtonElement>('#shorts-feed');
-  const feed = createShortsFeed({
+  const feed = createLazyFeed({
     queueItems: () => queue.items,
     current: () => roomState?.item ?? null,
     myId: () => myId,
@@ -5384,7 +5421,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (player) void rateChunk().then((m) => m?.filmEnded(`${roomId}:${item.id}`, player, ended || roomState?.paused === true, ended, offerFilmRate));
   }
   function offerFilmRate(): void {
-    void rateChunk().then((m) => m?.offerRate(() => send({ t: 'rate-start' })));
+    const id = (rateOfferFor = roomState?.item?.id ?? null);
+    void rateChunk().then((m) => id === rateOfferFor && m?.offerRate(() => send({ t: 'rate-start' })));
   }
   setInterval(() => checkFilmEnd(), 5000);
   // Test Lab `film.rate`, `rate.filmEnded`, `rate.fill`, `rate.tie`, `film.rate.state`: run in the chunk (`labRun`).

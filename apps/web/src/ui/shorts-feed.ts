@@ -2,7 +2,6 @@ import type { FeedIn, FeedInfo, FeedKind, FeedSource } from '@swm/shared/feed';
 import { freshIds } from '@swm/shared/feed';
 import type { ClientMessage, Media, QueueItem } from '@swm/shared/protocol';
 import { feedSearchParams, parseSearchAnswer, POOL_RESULTS, wordsRequest } from '@swm/shared/youtube-search';
-import { debugHooks } from '../debug-lab.ts';
 import { lang, t } from '../i18n.ts';
 
 /**
@@ -85,23 +84,6 @@ export function createShortsFeed(opts: FeedOptions) {
   function stop(note?: string): void {
     if (info) send(null);
     if (note) opts.note(note);
-  }
-
-  function path(source: FeedSource, kind: FeedKind): string {
-    const videos = kind === 'videos';
-    switch (source.kind) {
-      case 'pool':
-        return videos ? `/api/youtube/chart?kind=${source.pool}&region=${source.region ?? 'auto'}` : `/api/youtube/pool?kind=${source.pool}&region=${source.region ?? 'auto'}`;
-      case 'like':
-        return `/api/youtube/like?id=${source.id}${videos ? '&videos=1' : ''}`;
-      case 'channel':
-        return `/api/youtube/channel?c=${encodeURIComponent(source.c)}${videos ? '&videos=1' : ''}${source.order === 'popular' ? '&order=popular' : ''}`;
-      case 'chanOf':
-        return `/api/youtube/channel?of=${source.id}${videos ? '&videos=1' : ''}${source.order === 'popular' ? '&order=popular' : ''}`;
-      case 'topic':
-        // Card FC1: words + country + kind chip in one query.
-        return `/api/youtube/search?${videos ? 'long=1' : 'short=1'}${source.region && source.region !== 'world' ? `&region=${source.region}` : ''}${source.pool ? `&cat=${source.pool}` : ''}`;
-    }
   }
 
   /** Called whenever the room's queue, video or people change. */
@@ -197,33 +179,6 @@ export function createShortsFeed(opts: FeedOptions) {
     opts.note(t(info?.kind === kind ? 'feed.steered' : 'feed.started', { topic: clean }));
   }
 
-  // Card FC1: Test Lab `feed.region`: the running feed's request and the YouTube selection it stands for (country,
-  // its language, kind chip, words, order), so a "Japan gives Indian videos" report can be checked at a glance.
-  debugHooks.register('feedRegion', () => ({
-    commands: [
-      {
-        id: 'feed.region',
-        tab: 'status',
-        run: () => {
-          const feed = info;
-          if (!feed) return JSON.stringify({ feed: null });
-          const s = feed.source;
-          const region = s.kind === 'topic' || s.kind === 'pool' ? (s.region ?? (s.kind === 'pool' ? 'auto' : 'world')) : null;
-          const pageLang = lang() === 'en' ? 'en' : 'tr';
-          const youtube =
-            region === null || region === 'auto'
-              ? null
-              : s.kind === 'topic'
-                ? feedSearchParams({ shape: feed.kind === 'shorts' ? 'shorts' : 'videos', words: s.q, region, pageLang, pool: s.pool ?? null })
-                : s.kind === 'pool' && feed.kind === 'shorts'
-                  ? feedSearchParams({ shape: 'shorts', region, pageLang, pool: s.pool })
-                  : { chart: 'mostPopular', regionCode: region };
-          return JSON.stringify({ kind: feed.kind, source: s, path: path(s, feed.kind), youtube, note: region === 'auto' ? "auto: the server uses the connection's country" : undefined });
-        },
-      },
-    ],
-  }));
-
   return {
     get info(): FeedInfo | null {
       return info;
@@ -271,6 +226,45 @@ export function createShortsFeed(opts: FeedOptions) {
 }
 
 export type RoomFeed = ReturnType<typeof createShortsFeed>;
+
+/**
+ * Card FC1: Test Lab `feed.region`: the running feed's request and the YouTube selection it stands for (country, its
+ * language, kind chip, words, order), so a "Japan gives Indian videos" report can be checked at a glance. Registered by
+ * the room's feed (`feed-lazy.ts`), which loads this chunk on the command's first run.
+ */
+export function feedRegion(feed: FeedInfo | null): string {
+  if (!feed) return JSON.stringify({ feed: null });
+  const s = feed.source;
+  const region = s.kind === 'topic' || s.kind === 'pool' ? (s.region ?? (s.kind === 'pool' ? 'auto' : 'world')) : null;
+  const pageLang = lang() === 'en' ? 'en' : 'tr';
+  const youtube =
+    region === null || region === 'auto'
+      ? null
+      : s.kind === 'topic'
+        ? feedSearchParams({ shape: feed.kind === 'shorts' ? 'shorts' : 'videos', words: s.q, region, pageLang, pool: s.pool ?? null })
+        : s.kind === 'pool' && feed.kind === 'shorts'
+          ? feedSearchParams({ shape: 'shorts', region, pageLang, pool: s.pool })
+          : { chart: 'mostPopular', regionCode: region };
+  return JSON.stringify({ kind: feed.kind, source: s, path: path(s, feed.kind), youtube, note: region === 'auto' ? "auto: the server uses the connection's country" : undefined });
+}
+
+function path(source: FeedSource, kind: FeedKind): string {
+  const videos = kind === 'videos';
+  switch (source.kind) {
+    case 'pool':
+      return videos ? `/api/youtube/chart?kind=${source.pool}&region=${source.region ?? 'auto'}` : `/api/youtube/pool?kind=${source.pool}&region=${source.region ?? 'auto'}`;
+    case 'like':
+      return `/api/youtube/like?id=${source.id}${videos ? '&videos=1' : ''}`;
+    case 'channel':
+      return `/api/youtube/channel?c=${encodeURIComponent(source.c)}${videos ? '&videos=1' : ''}${source.order === 'popular' ? '&order=popular' : ''}`;
+    case 'chanOf':
+      return `/api/youtube/channel?of=${source.id}${videos ? '&videos=1' : ''}${source.order === 'popular' ? '&order=popular' : ''}`;
+    case 'topic':
+      // Card FC1: words + country + kind chip in one query.
+      return `/api/youtube/search?${videos ? 'long=1' : 'short=1'}${source.region && source.region !== 'world' ? `&region=${source.region}` : ''}${source.pool ? `&cat=${source.pool}` : ''}`;
+  }
+}
+
 
 function shuffle<T>(list: T[]): void {
   for (let i = list.length - 1; i > 0; i--) {

@@ -14,6 +14,11 @@ Reusable guides from this work: `docs/internal/playbooks/` (AI team) and `docs/i
 
 - **Room JS budget (22 Nov 2026):** raised from 145 kB by KB1, NX2 and SRC3 the same day (hard stop 147.5 kB). After
   the store review: make link parsing (`media.ts` kinds + `cleanMedia`) a lazy chunk and bring the budget back down.
+- **Room JS, card QA5 (30 Nov 2026, JS1's first step):** at 165.0 / 165 kB the feed runner (`ui/shorts-feed.ts`, the
+  room keeps `ui/feed-lazy.ts`) and the "Video ended" card (`ui/end-card.ts`) became lazy chunks: −2.1 kB, 162.9 kB;
+  163.2 kB with QA5's fixes; the budget stays 165. Measuring: `vite build --sourcemap`, then sum the mapped bytes per
+  source file (and per top-level block of `room.ts`): Test Lab hook bodies in `room.ts` (recap, shorts-tidy,
+  browser-data, autoplay: ≈ 7 kB minified) are the next candidates.
 
 ## Goals
 1. **Safer:** no anonymous person can take the whole site down by using up the free Cloudflare quotas.
