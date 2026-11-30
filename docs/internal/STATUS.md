@@ -206,6 +206,11 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
   extension is enough; closed, not a 1.0 item.
 
+## Local hand-test round 5 (30 Nov 2026, live 0.9.97.263, processed by the Planner)
+- PASS 5 (q2, neon2, qa4-phone, avatar129, radio) removed; 15 PARTIALs trimmed on the board. qa3 works ("In window",
+  file video, reactions, saved title). gl4d / gc2a still failed on .263: fixed in GL6 (#846, .264) after the round.
+  Findings → card QA5 (lane A). Owner question: the Balcony Snack Bar on a phone opens light, not in a night look.
+
 ## Local hand-test round 4 (30 Nov 2026, processed by the Planner)
 - PASS 14 (gl4a–c, gl4e, gl4p, gl5p, qz9, gc2b, qz2b, ui6b, qa4, gw4, fw2-solo, lh4-phone) removed from the board;
   fr2 works end to end with a file video (the film-page part stays the owner's). FAIL: Esc after a Quiz answer still
