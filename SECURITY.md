@@ -40,5 +40,6 @@ Only the live site (https://screen-with-me.swm-server.workers.dev) and the lates
 
 In scope: the website, the server's API and WebSocket endpoints, the browser extension.
 
-Out of scope: third-party services we embed or link to (YouTube, Vimeo, TikTok, Apple Podcasts, Cloudflare itself),
+Out of scope: third-party services we embed or link to (YouTube, Vimeo, TikTok, SoundCloud, Twitch, Kick,
+Radio Browser, Cloudflare itself),
 denial of service by sheer volume, and reports that need a compromised device or browser.

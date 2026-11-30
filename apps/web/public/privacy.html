@@ -54,7 +54,7 @@
       <!-- ===================== ENGLISH ===================== -->
       <div data-lang-block="en">
         <h1>Privacy policy</h1>
-        <p class="muted">Last updated: 30 November 2026 · <a href="#changes">Changes</a></p>
+        <p class="muted">Last updated: 1 December 2026 · <a href="#changes">Changes</a></p>
 
         <div class="card">
           <b>In short:</b> no accounts, no ads, no tracking, no cookies of ours. Videos play in your own browser; our
@@ -109,8 +109,10 @@
             <a href="#voice">Voice</a>) and game tables. While you wait at the door of a room with "Ask before letting
             people in", the host sees your name and avatar.</li>
           <li><b>Browser ID:</b> a random code your browser creates on its first visit. It is not an account and is
-            never shown to other people. The room uses it to tell people apart: so the host keeps the host role after a
-            reload; so a person the host removed can't come back until the host allows it; to take a vote back; to let
+            never shown to other people (the others' screens tell people apart by a scrambled code made from it with a
+            random key of that room, which can't be turned back into the ID or matched across rooms). The room uses it
+            to tell people apart: so the host keeps the host role after a reload, and in a saved room keeps the room for
+            as long as it is saved (while the host is away, the person there longest only stands in); so a person the host removed can't come back until the host allows it; to take a vote back; to let
             you remove your own pins and custom emojis; to count the session recap per person; to keep your seat and
             score in a game; to give you the same place in the room when your connection drops and comes back (kept 24
             hours); to remember for 24 hours that the host let your browser in; and to link a TV to you.</li>
@@ -143,14 +145,18 @@
             everyone in the room sees each person's stars with their name (the question says so); for the other answers
             they only see the totals, the names of the people picked and the words typed, never who picked whom or who
             typed which word. The answers are deleted when the host closes the poll and at the latest an hour after it
-            started. No film title is sent.</li>
+            started. No film title is sent. The results card also says whether the room's guess about who liked the film
+            most and least was right, worked out from the stars everyone already sees. When a long film ends, the host's
+            screen may offer to start the rating; nothing is sent until the host starts it.</li>
           <li><b>Technical data:</b> your IP address reaches Cloudflare, who runs our server, as with every website. To
             stop abuse (for example opening rooms in a loop or filling our storage with images) our server counts new
             connections, uploads and searches per address, but never with the address itself: it uses a short code made
             from it with a secret random key that changes every day (HMAC-SHA-256); the old key is thrown away, so after
             the day nobody, not even we, can tell which address a code belonged to. The code is kept in memory with
             your connection; only for image uploads our server keeps, until the end of the day, how many bytes each code
-            uploaded across all rooms (at most 10 MB of images per address and 150 MB for everyone a day). Room
+            uploaded across all rooms (at most 10 MB of images per address and 150 MB for everyone a day), and, when your
+            network blocks the room's live connection and the room falls back to ordinary requests, how many such backup
+            sessions each code has open (a random session number with an end time, at most 30 minutes). Room
             information requests and connection tests are limited too (at most 60 a minute per address). Our server's own technical logs (time, the address requested, the answer's
             status, errors) are kept at most 7 days; search words travel inside requests, never in their address, so
             they never appear in these logs.</li>
@@ -213,7 +219,8 @@
           through in memory and keeps nothing; the code stops working after 10 minutes or once used.</p>
         <p>The 🐞 test panel (only for our testers: it opens with a code we keep; a browser that had the code keeps a pass
           for it for 30 days) works only in your browser; its fake friends are ordinary
-          room connections from your own tab, and "This is a bug" only copies a report to your clipboard.</p>
+          room connections from your own tab. It keeps the page's last 20 errors and the last steps of "Go to the film"
+          only for the open tab, and "This is a bug" only copies a report to your clipboard.</p>
 
         <h2 id="extension">Browser extension</h2>
         <ul>
@@ -231,6 +238,9 @@
           <li>Permissions: "access all sites" (to find videos on any site, inside frames too), "storage" (the settings
             above) and
             "scripting" (right after you install it, it tells an open Seatlit tab that the extension is there).</li>
+          <li>While your browser is open, the extension remembers which tab is the film tab of which room (the room code,
+            the film site's address and the tab numbers), so it keeps working after Chrome pauses it; this is erased when
+            the browser closes and is never sent anywhere.</li>
         </ul>
 
         <h2 id="voice">Voice, camera and streams</h2>
@@ -248,6 +258,14 @@
             up these connections your browser asks Cloudflare's STUN server for your public address.</li>
           <li>Screen sharing captures only what you pick in the browser's own window; your camera is added to the
             corner only if you tick "Show my camera in the corner too".</li>
+          <li><b>Call window</b> (Chrome and Edge): while you are in voice and switch to another tab, your browser can
+            show a small window on top with the people in the call (their cameras, or their avatars while they talk).
+            It is made in your own browser from what the room tab already shows; nothing new is sent or stored. Turn it
+            off in Settings → Sound &amp; camera.</li>
+          <li><b>Keeping cameras working:</b> your browser measures its own connections to the others (lost packets,
+            speed) to choose the camera quality and to notice a frozen picture; then it asks that person's browser,
+            through our server, to send the picture again. These measurements stay in your browser and are never sent to
+            us.</li>
           <li><b>Group photo:</b> at the end of a session recap the room can take a group photo. Each browser makes its
             own copy from the cameras it already shows (and the avatars); the picture is never sent to or stored on our
             server, and it is gone when the recap closes unless someone saves their copy. Anyone in the room can save
@@ -389,7 +407,7 @@
           <tr><td>Your place in a room after a dropped connection; "let in" record</td><td>24 hours</td></tr>
           <tr><td>TV link token</td><td>12 hours after its last use</td></tr>
           <tr><td>Games played together</td><td>24 hours after the last player leaves</td></tr>
-          <tr><td>Daily changing IP code; per-code upload count</td><td>in memory with the connection; byte counts until the end of the day</td></tr>
+          <tr><td>Daily changing IP code; per-code upload count</td><td>in memory with the connection; byte counts until the end of the day; backup sessions at most 30 minutes</td></tr>
           <tr><td>Our server's technical logs</td><td>at most 7 days</td></tr>
           <tr><td>Cached answers of YouTube, Vimeo and web radio searches / TikTok short links</td><td>24 hours / 24 hours / 1 hour / a week (by words or link, never by person)</td></tr>
           <tr><td>YouTube API usage numbers</td><td>90 days</td></tr>
@@ -429,6 +447,12 @@
         <h2 id="changes">Changes to this policy</h2>
         <p>When this policy changes we update the date at the top and list the change here.</p>
         <ul>
+          <li><b>1 December 2026:</b> checked against the code again: a saved room stays its host's while it is saved
+            (the browser ID's uses); the call window and camera repair in voice; the backup connection's session count
+            per daily IP code; the extension's film-tab note until the browser closes; the test panel's error list; the
+            rating's end-of-film offer and guess result. Nothing new is sent to us beyond the backup session count
+            (<a href="#data">What we use and why</a>, <a href="#extension">The extension</a>, <a href="#voice">Voice,
+            camera and streams</a>, <a href="#retention">How long we keep it</a>).</li>
           <li><b>30 November 2026:</b> "Rate the film": two new questions (who should pick the next film, one word you
             type), and the results card shows each person's stars with their name (<a href="#data">What we use and
             why</a>).</li>
@@ -494,7 +518,7 @@
       <!-- ===================== TÜRKÇE ===================== -->
       <div data-lang-block="tr" hidden>
         <h1>Gizlilik politikası</h1>
-        <p class="muted">Son güncelleme: 30 Kasım 2026 · <a href="#changes-tr">Değişiklikler</a></p>
+        <p class="muted">Son güncelleme: 1 Aralık 2026 · <a href="#changes-tr">Değişiklikler</a></p>
 
         <div class="card">
           <b>Kısaca:</b> Hesap yok, reklam yok, takip yok, bizim çerezimiz yok. Videolar senin tarayıcında oynar;
@@ -549,8 +573,10 @@
             ve oyun masaları. "İçeri almadan önce sor" açık bir odanın kapısında beklerken yönetici adını ve avatarını
             görür.</li>
           <li><b>Tarayıcı kimliği:</b> tarayıcının ilk ziyarette oluşturduğu rastgele bir kod. Hesap değildir ve başka
-            kişilere hiç gösterilmez. Oda kişileri ayırt etmek için kullanır: yönetici sayfayı yenileyince yöneticiliğini
-            kaybetmesin; yöneticinin çıkardığı biri yönetici izin verene kadar geri gelemesin; verdiğin oyu geri alabil;
+            kişilere hiç gösterilmez (diğerlerinin ekranı kişileri, ondan o odanın rastgele bir anahtarıyla üretilmiş
+            karıştırılmış bir kodla ayırır; bu kod kimliğe geri çevrilemez, odalar arasında eşleştirilemez). Oda kişileri
+            ayırt etmek için kullanır: yönetici sayfayı yenileyince yöneticiliğini kaybetmesin, kayıtlı bir odada da oda
+            kayıtlı kaldıkça onun kalsın (yönetici yokken en uzun süredir odada olan kişi yalnızca vekillik eder); yöneticinin çıkardığı biri yönetici izin verene kadar geri gelemesin; verdiğin oyu geri alabil;
             kendi pinlerini ve özel emojilerini kaldırabil; oturum özeti kişi kişi sayılsın; oyunda yerin ve puanın
             korunsun; bağlantın koparıp geri geldiğinde odada aynı yeri al (24 saat tutulur); yöneticinin tarayıcını içeri
             aldığı 24 saat hatırlansın; bir TV sana bağlansın.</li>
@@ -585,14 +611,19 @@
             kimliğin ve odadaki adınla sunucumuzda tutulur. Sonuç kartında odadaki herkes her kişinin yıldızlarını adıyla
             görür (soru bunu söyler); diğer cevaplarda yalnızca toplamları, seçilen kişilerin adlarını ve yazılan
             kelimeleri görür, kimin kimi seçtiğini ya da hangi kelimeyi kimin yazdığını asla. Cevaplar yönetici anketi
-            kapatınca, en geç başladıktan bir saat sonra silinir. Film adı gönderilmez.</li>
+            kapatınca, en geç başladıktan bir saat sonra silinir. Film adı gönderilmez. Sonuç kartı ayrıca odanın filmi en
+            çok ve en az kimin beğendiği tahmininin doğru olup olmadığını, herkesin zaten gördüğü yıldızlardan hesaplayarak
+            söyler. Uzun bir film bitince yöneticinin ekranı puanlamayı başlatmayı önerebilir; yönetici başlatana kadar
+            hiçbir şey gönderilmez.</li>
           <li><b>Teknik bilgiler:</b> her web sitesinde olduğu gibi IP adresin, sunucumuzu çalıştıran Cloudflare'e ulaşır.
             Kötüye kullanımı durdurmak için (ör. döngüyle oda açmak ya da depolamamızı resimlerle doldurmak) sunucumuz
             yeni bağlantıları, yüklemeleri ve aramaları adrese göre sayar, ama adresin kendisiyle hiç değil: her gün
             değişen gizli ve rastgele bir anahtarla adresten üretilmiş kısa bir kodu kullanır (HMAC-SHA-256); eski
             anahtar atılır, böylece gün bitince hiç kimse, biz de dahil, bir kodun hangi adrese ait olduğunu bulamaz. Kod
             bağlantınla birlikte bellekte tutulur; yalnızca resim yüklemeleri için sunucumuz gün bitene kadar her kodun
-            tüm odalarda kaç bayt yüklediğini tutar (günde adres başına en fazla 10 MB, herkes için toplam 150 MB resim).
+            tüm odalarda kaç bayt yüklediğini tutar (günde adres başına en fazla 10 MB, herkes için toplam 150 MB resim); ağın
+            odanın canlı bağlantısını engelleyip oda sıradan isteklerle çalıştığında da her kodun kaç yedek oturumu açık
+            olduğunu tutar (bitiş saatiyle rastgele bir oturum numarası, en fazla 30 dakika).
             Oda bilgisi istekleri ve bağlantı testleri de sınırlıdır (adres başına dakikada en fazla 60). Sunucumuzun kendi teknik kayıtları (zaman, istenen adres, cevabın
             durumu, hatalar) en fazla 7 gün tutulur; arama kelimeleri isteğin adresinde değil içinde gider, bu yüzden bu
             kayıtlarda hiç görünmez.</li>
@@ -653,7 +684,8 @@
           ve hiçbir şey saklamaz; kod 10 dakika sonra ya da bir kez kullanılınca geçersiz olur.</p>
         <p>🐞 test paneli (yalnızca test edenlerimiz için: bizde duran bir kodla açılır; kodu girmiş bir tarayıcı 30 gün
           geçerli bir izin tutar) sadece tarayıcında çalışır; sahte arkadaşları kendi
-          sekmenden açılan sıradan oda bağlantılarıdır ve "Bu bir hata" sadece bir raporu panoya kopyalar.</p>
+          sekmenden açılan sıradan oda bağlantılarıdır. Sayfanın son 20 hatasını ve "Filme git"in son adımlarını yalnızca
+          açık sekme için tutar; "Bu bir hata" sadece bir raporu panoya kopyalar.</p>
 
         <h2 id="extension-tr">Tarayıcı eklentisi</h2>
         <ul>
@@ -670,6 +702,9 @@
           <li>İzinler: "tüm sitelere erişim" (her sitede, çerçevelerin içinde de videoları bulmak için), "depolama"
             (yukarıdaki ayarlar) ve
             "scripting" (kurduğun anda açık bir Seatlit sekmesine eklentinin geldiğini söyler).</li>
+          <li>Tarayıcın açık kaldıkça eklenti, Chrome onu duraklattıktan sonra da çalışabilsin diye hangi sekmenin hangi
+            odanın film sekmesi olduğunu hatırlar (oda kodu, film sitesinin adresi ve sekme numaraları); bu, tarayıcı
+            kapanınca silinir ve hiçbir yere gönderilmez.</li>
         </ul>
 
         <h2 id="voice-tr">Ses, kamera ve yayın</h2>
@@ -687,6 +722,13 @@
             tarayıcın genel adresini Cloudflare'in STUN sunucusuna sorar.</li>
           <li>Ekran paylaşımı sadece tarayıcının kendi penceresinde seçtiğini yakalar; kameran köşeye sadece "Kameram da
             köşede görünsün"ü işaretlersen eklenir.</li>
+          <li><b>Görüşme penceresi</b> (Chrome ve Edge): seste iken başka bir sekmeye geçtiğinde tarayıcın görüşmedeki
+            kişileri (kameralarını ya da konuşurken avatarlarını) gösteren küçük bir pencereyi üstte açabilir. Oda
+            sekmesinin zaten gösterdiklerinden kendi tarayıcında yapılır; yeni hiçbir şey gönderilmez ya da saklanmaz.
+            Ayarlar → Ses ve kamera'dan kapatabilirsin.</li>
+          <li><b>Kameraların çalışır kalması:</b> tarayıcın kamera kalitesini seçmek ve donan bir görüntüyü fark etmek için
+            diğerleriyle kendi bağlantılarını ölçer (kaybolan paketler, hız); görüntü donunca sunucumuz üzerinden o kişinin
+            tarayıcısından görüntüyü yeniden göndermesini ister. Bu ölçümler tarayıcında kalır, bize hiç gönderilmez.</li>
           <li><b>Grup fotoğrafı:</b> bir oturum özetinin sonunda oda bir grup fotoğrafı çekebilir. Her tarayıcı kendi
             kopyasını zaten gösterdiği kameralardan (ve avatarlardan) kendisi yapar; fotoğraf sunucumuza hiç gönderilmez,
             orada saklanmaz ve biri kendi kopyasını kaydetmedikçe özet kapanınca yok olur. Odadaki herkes kendi kopyasını
@@ -823,7 +865,7 @@
           <tr><td>Bağlantı kopunca odadaki yerin; "içeri alındı" kaydı</td><td>24 saat</td></tr>
           <tr><td>TV bağlantı anahtarı</td><td>son kullanımdan sonra 12 saat</td></tr>
           <tr><td>Birlikte oynanan oyunlar</td><td>son oyuncu çıktıktan 24 saat sonra</td></tr>
-          <tr><td>Her gün değişen IP kodu; kod başına yükleme sayısı</td><td>bağlantıyla birlikte bellekte; bayt sayıları gün sonuna kadar</td></tr>
+          <tr><td>Her gün değişen IP kodu; kod başına yükleme sayısı</td><td>bağlantıyla birlikte bellekte; bayt sayıları gün sonuna kadar; yedek oturumlar en fazla 30 dakika</td></tr>
           <tr><td>Sunucumuzun teknik kayıtları</td><td>en fazla 7 gün</td></tr>
           <tr><td>Önbellekteki YouTube, Vimeo ve web radyosu arama cevapları / TikTok kısa linkleri</td><td>24 saat / 24 saat / 1 saat / bir hafta (kelimeye ya da linke göre, kişiye göre hiç değil)</td></tr>
           <tr><td>YouTube API kullanım sayıları</td><td>90 gün</td></tr>
@@ -863,6 +905,12 @@
         <h2 id="changes-tr">Bu politikadaki değişiklikler</h2>
         <p>Bu politika değişince en üstteki tarihi güncelleriz ve değişikliği buraya yazarız.</p>
         <ul>
+          <li><b>1 Aralık 2026:</b> kodla yeniden karşılaştırıldı: kayıtlı bir oda kayıtlı kaldıkça yöneticisinin kalır
+            (tarayıcı kimliğinin kullanımları); seste görüşme penceresi ve kamera onarımı; her gün değişen IP kodu başına
+            yedek bağlantı oturumu sayısı; eklentinin tarayıcı kapanana kadar tuttuğu film sekmesi notu; test panelinin hata
+            listesi; puanlamanın film sonu önerisi ve tahmin sonucu. Yedek oturum sayısı dışında bize yeni hiçbir şey
+            gönderilmez (<a href="#data-tr">Neleri, neden kullanıyoruz</a>, <a href="#extension-tr">Tarayıcı eklentisi</a>,
+            <a href="#voice-tr">Ses, kamera ve yayın</a>, <a href="#retention-tr">Ne kadar tutuyoruz</a>).</li>
           <li><b>30 Kasım 2026:</b> "Filmi puanla": iki yeni soru (sıradaki filmi kim seçsin, yazdığın tek kelime) ve
             sonuç kartı her kişinin yıldızlarını adıyla gösterir (<a href="#data-tr">Neleri, neden kullanıyoruz</a>).</li>
           <li><b>27 Kasım 2026:</b> eklenti filmi kendi sekmesinde açar, odan ise ses ve kameraların çalıştığı kendi
