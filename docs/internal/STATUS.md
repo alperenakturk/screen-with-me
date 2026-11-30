@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: QA3 (lane A) and GL5 + FF5 (Game Studio) sessions opened 30 Nov; relay their reports and hand tests.
+- [ ] Planner: QA3 (lane A, opened 30 Nov): relay its report and hand tests. GL5 + FF5 done (#835).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -285,6 +285,9 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 ## Ideas waiting for the owner's pick
 Claude's and the sessions' ideas that came up mid-task (`CLAUDE.md` §4: never built without a card). The full list
 with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `archive/status-history.md`.
+- **Games leftovers (GL5 first look, 30 Nov):** Four in a Row on a phone has big holes and bands around the board; Sea
+  Battle's placing panel at 1366 ends right under Ready; its placing board at a 1000 px window is 243 px (sweep line
+  260). Next Game Studio group.
 - **The room at 2560 (THEME10 first look, 30 Nov):** the UI does not scale up on very wide screens; a later look.
 - **Invite with the film time:** the invite window also offers "invite with the film time" when one is set (agreed for
   0.9.95, not built yet).
