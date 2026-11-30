@@ -1,5 +1,5 @@
 import { avatarText } from '@swm/shared/protocol';
-import { RATE_AGAIN, RATE_WORDS, topWord, type FilmRate, type RateAgain, type RateAnswer, type RatePerson, type RateResults, type RateWord } from '@swm/shared/film-rate';
+import { actualPicks, cleanRateWord, RATE_AGAIN, RATE_WORD_MAX, type FilmRate, type RateAgain, type RateAnswer, type RatePerson, type RatePick, type RateResults, type RateScore } from '@swm/shared/film-rate';
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 import { sessionLoad, sessionSave } from '../storage.ts';
@@ -10,6 +10,9 @@ import './film-rate.css';
  * same five questions one after another in a small ticket-like window (the film page's hole closes while it is open,
  * like every dialog of ours), then the results card for all, which invites "why?" in the chat. The answers go to the
  * server once, after the last question; the results carry only counts and the names of the people picked.
+ * Card FR2 (owner, 30 Nov 2026): more fun questions (who liked it most / least, who picks the next film, one typed
+ * word), everyone's own score and a reveal of the guesses against the real scores; and the host is offered the
+ * poll by itself when a long film ends (`offerRate`, room.ts decides when).
  */
 
 /** This chunk's own words (EN + TR; `check-game-text.mjs` checks the keys match). */
@@ -18,25 +21,21 @@ const TEXT = {
     title: 'Rate the film',
     startedBy: '{name} asks: how was the film?',
     step: 'Question {n} of {all}',
-    stars: 'How many stars?',
-    starsHint: 'Half stars too: press the left half of a star.',
+    stars: 'Your score',
+    starsHint: 'Half stars too: press the left half of a star. Everyone sees the scores at the end.',
     starLabel: '{n} stars',
-    most: 'Who liked it most?',
-    least: 'Who liked it least?',
+    most: 'Who liked the film most?',
+    least: 'Who liked it least, do you think?',
     again: 'Would you watch it again?',
-    word: 'One word for it',
+    next: 'Who should pick the next film?',
+    word: 'Describe the film in one word',
+    wordHint: 'e.g. gripping',
     yes: '👍 Yes',
     maybe: '🤔 Maybe',
     no: '👎 No',
-    fun: '😄 Fun',
-    moving: '🥹 Moving',
-    gripping: '😱 Gripping',
-    clever: '🧠 Clever',
-    cozy: '☕ Cozy',
-    meh: '😐 Meh',
     me: '(you)',
     back: '‹ Back',
-    next: 'Next ›',
+    forward: 'Next ›',
     skip: 'Skip',
     send: 'Send ✓',
     later: 'Not now',
@@ -49,13 +48,22 @@ const TEXT = {
     votes1: 'from 1 person',
     votesN: 'from {n} people',
     noVotes: 'Nobody answered this time.',
-    likedMost: 'Who liked it most',
-    likedLeast: 'Who liked it least',
+    likedMost: 'Liked it most',
+    likedLeast: 'Liked it least',
+    guess: 'Guess: {names}',
+    really: 'Really: {names}',
+    right: '🎯 Spot on!',
+    wrong: '🙈 Wrong guess!',
+    picksNext: 'Picks the next film',
     againShort: 'Watch it again?',
     resultsBy: 'How the room rated it',
     histLow: '½ ★',
     histHigh: '5 ★',
+    scores: "Everyone's score",
     inOneWord: 'In one word',
+    offer: 'The film is over — rate it together?',
+    offerStart: '⭐ Rate it',
+    offerNo: 'No thanks',
     why: 'Why? Tell each other in the chat 💬',
     toChat: '💬 To the chat',
   },
@@ -63,25 +71,21 @@ const TEXT = {
     title: 'Filmi puanla',
     startedBy: '{name} soruyor: film nasıldı?',
     step: 'Soru {n} / {all}',
-    stars: 'Kaç yıldız?',
-    starsHint: 'Yarım yıldız da olur: yıldızın sol yarısına bas.',
+    stars: 'Senin puanın',
+    starsHint: 'Yarım yıldız da olur: yıldızın sol yarısına bas. Sonda herkes puanları görür.',
     starLabel: '{n} yıldız',
-    most: 'En çok kim beğendi?',
-    least: 'En az kim beğendi?',
+    most: 'Filmi en çok kim beğendi?',
+    least: 'Sence en az kim beğendi?',
     again: 'Yine izler miydin?',
-    word: 'Tek kelimeyle',
+    next: 'Sıradaki filmi kim seçsin?',
+    word: 'Filmi tek kelimeyle anlat',
+    wordHint: 'ör. sürükleyici',
     yes: '👍 Evet',
     maybe: '🤔 Belki',
     no: '👎 Hayır',
-    fun: '😄 Eğlenceli',
-    moving: '🥹 Duygusal',
-    gripping: '😱 Sürükleyici',
-    clever: '🧠 Zekice',
-    cozy: '☕ Sıcacık',
-    meh: '😐 İdare eder',
     me: '(sen)',
     back: '‹ Geri',
-    next: 'İleri ›',
+    forward: 'İleri ›',
     skip: 'Geç',
     send: 'Gönder ✓',
     later: 'Şimdi değil',
@@ -94,13 +98,22 @@ const TEXT = {
     votes1: '1 kişiden',
     votesN: '{n} kişiden',
     noVotes: 'Bu sefer kimse cevaplamadı.',
-    likedMost: 'En çok kim beğendi',
-    likedLeast: 'En az kim beğendi',
+    likedMost: 'En çok beğenen',
+    likedLeast: 'En az beğenen',
+    guess: 'Tahmin: {names}',
+    really: 'Aslında: {names}',
+    right: '🎯 Tam isabet!',
+    wrong: '🙈 Tahmin tutmadı!',
+    picksNext: 'Sıradaki filmi seçen',
     againShort: 'Yine izler miydiniz?',
     resultsBy: 'Herkesin cevabı bir arada',
     histLow: '½ ★',
     histHigh: '5 ★',
+    scores: 'Herkesin puanı',
     inOneWord: 'Tek kelimeyle',
+    offer: 'Film bitti — birlikte puanlayalım mı?',
+    offerStart: '⭐ Puanla',
+    offerNo: 'Gerek yok',
     why: 'Neden? Sohbette anlatın 💬',
     toChat: '💬 Sohbete',
   },
@@ -120,7 +133,7 @@ export interface RateContext {
   toChat: () => void;
 }
 
-const STEPS = ['stars', 'most', 'least', 'again', 'word'] as const;
+const STEPS = ['stars', 'most', 'least', 'again', 'next', 'word'] as const;
 type Step = (typeof STEPS)[number];
 
 let poll: FilmRate | null = null;
@@ -142,6 +155,7 @@ export function showRate(next: FilmRate | null, context: RateContext): void {
     close();
     return;
   }
+  closeOffer();
   if (poll?.id !== next.id) {
     step = 0;
     answer = {};
@@ -238,8 +252,8 @@ function askBody(): HTMLElement[] {
     step = Math.max(0, Math.min(STEPS.length - 1, step + delta));
     render('ask');
   };
-  const chosen = name === 'stars' ? answer.stars !== undefined : answer[name] !== undefined;
-  const nextBtn = button(last ? tx('send') : tx('next'), 'btn primary fr-next', () => go(1));
+  const chosen = answer[name] !== undefined;
+  const nextBtn = button(last ? tx('send') : tx('forward'), 'btn primary fr-next', () => go(1));
   nextBtn.disabled = name === 'stars' && !chosen;
   const nav = el(
     'div',
@@ -249,10 +263,13 @@ function askBody(): HTMLElement[] {
     name !== 'stars' && !chosen ? button(tx('skip'), 'btn fr-skip', () => go(1)) : nextBtn,
   );
   if (name === 'stars') body.append(stars(nextBtn), el('p', { class: 'fr-hint' }, tx('starsHint')));
-  else if (name === 'most' || name === 'least') body.append(choices(poll!.people.map((p) => [p.id, personText(p)] as const), name, () => go(1)));
+  else if (name === 'most' || name === 'least' || name === 'next') body.append(choices(poll!.people.map((p) => [p.id, personText(p)] as const), name, () => go(1)));
   else if (name === 'again') body.append(choices(RATE_AGAIN.map((a) => [a, tx(a)] as const), name, () => go(1)));
-  // The last question waits for "Send ✓" (a choice only marks it).
-  else body.append(choices(RATE_WORDS.map((w) => [w, tx(w)] as const), name, () => render('ask')));
+  // FR2: the last question is typed; it waits for "Send ✓" (or Enter). An empty box is a skip.
+  else {
+    nav.replaceChild(nextBtn, nav.lastChild!);
+    body.append(wordBox(() => go(1)));
+  }
   return [dots, question, body, nav];
 }
 
@@ -292,14 +309,33 @@ function stars(nextBtn: HTMLButtonElement): HTMLElement {
   return el('div', { class: 'fr-star-row' }, row, value);
 }
 
-function choices(items: readonly (readonly [string, string])[], name: 'most' | 'least' | 'again' | 'word', next: () => void): HTMLElement {
-  const box = el('div', { class: `fr-choices fr-${name}`, role: 'group', 'aria-labelledby': 'fr-q' });
+/** FR2: "Describe the film in one word": a short text box (the server cleans it again). */
+function wordBox(send: () => void): HTMLElement {
+  const input = el('input', { type: 'text', class: 'fr-word fr-focus', maxlength: String(RATE_WORD_MAX), placeholder: tx('wordHint'), 'aria-labelledby': 'fr-q', autocomplete: 'off', enterkeyhint: 'send' }) as HTMLInputElement;
+  input.value = answer.word ?? '';
+  input.addEventListener('input', () => {
+    const word = cleanRateWord(input.value);
+    if (word) answer.word = word;
+    else delete answer.word;
+  });
+  input.addEventListener('keydown', (event) => {
+    // Enter sends; the room's own keys (Space, arrows) never see what is typed here.
+    event.stopPropagation();
+    if (event.key !== 'Enter' || event.isComposing) return;
+    // The next view focuses a button: without this the same Enter would press it.
+    event.preventDefault();
+    send();
+  });
+  return input;
+}
+
+function choices(items: readonly (readonly [string, string])[], name: 'most' | 'least' | 'next' | 'again', next: () => void): HTMLElement {
+  const box = el('div', { class: `fr-choices fr-${name === 'next' ? 'nextpick' : name}`, role: 'group', 'aria-labelledby': 'fr-q' });
   for (const [id, text] of items) {
     const on = answer[name] === id;
     box.append(
       button(text, `fr-chip${on ? ' on fr-focus' : ''}`, () => {
         if (name === 'again') answer.again = id as RateAgain;
-        else if (name === 'word') answer.word = id as RateWord;
         else answer[name] = id;
         next();
       }, { 'aria-pressed': String(on) }),
@@ -313,6 +349,7 @@ function submit(): void {
   const out: { t: 'rate-answer'; id: string } & RateAnswer = { t: 'rate-answer', id: poll.id, stars: answer.stars };
   if (answer.most) out.most = answer.most;
   if (answer.least) out.least = answer.least;
+  if (answer.next) out.next = answer.next;
   if (answer.again) out.again = answer.again;
   if (answer.word) out.word = answer.word;
   ctx.send(out);
@@ -355,16 +392,17 @@ function resultsBody(r: RateResults): HTMLElement[] {
         el('div', { class: 'fr-ticks' }, el('span', {}, tx('histLow')), el('span', {}, tx('histHigh'))),
       ),
     );
-    const pick = (label: Key, list: RateResults['most']): HTMLElement | '' =>
-      list.length ? el('div', { class: 'fr-row' }, el('span', { class: 'fr-label' }, tx(label)), el('span', { class: 'fr-pick' }, list.slice(0, 2).map((p) => `${p.avatar ? `${avatarText(p.avatar)} ` : ''}${p.name} (${p.n})`).join(' · '))) : '';
     const againTotal = r.again.yes + r.again.maybe + r.again.no;
-    const word = topWord(r);
+    // Results from before FR2 carry a record of fixed words instead of the typed ones: not shown.
+    const words = Array.isArray(r.words) ? r.words : [];
     body.append(
       ...[
-        pick('likedMost', r.most),
-        pick('likedLeast', r.least),
-        againTotal ? el('div', { class: 'fr-row' }, el('span', { class: 'fr-label' }, tx('againShort')), el('span', { class: 'fr-pick' }, `👍 ${r.again.yes} · 🤔 ${r.again.maybe} · 👎 ${r.again.no}`)) : '',
-        word ? el('div', { class: 'fr-row' }, el('span', { class: 'fr-label' }, tx('inOneWord')), el('span', { class: 'fr-pick' }, tx(word))) : '',
+        reveal('likedMost', r.most, actualPicks(r, 'most')),
+        reveal('likedLeast', r.least, actualPicks(r, 'least')),
+        r.next?.length ? row('picksNext', names(r.next.slice(0, 2))) : '',
+        againTotal ? row('againShort', `👍 ${r.again.yes} · 🤔 ${r.again.maybe} · 👎 ${r.again.no}`) : '',
+        r.scores?.length ? scoreChips(r.scores) : '',
+        words.length ? cloud(words) : '',
       ].filter((n) => n !== ''),
       el('p', { class: 'fr-why' }, tx('why')),
     );
@@ -379,4 +417,75 @@ function resultsBody(r: RateResults): HTMLElement[] {
     }),
   );
   return [body, nav];
+}
+
+const who = (p: { name: string; avatar?: string }) => `${p.avatar ? `${avatarText(p.avatar)} ` : ''}${p.name}`;
+const names = (list: RatePick[]) => list.map((p) => `${who(p)} (${p.n})`).join(' · ');
+const starsText = (n: number) => `★${num(n, n % 1 ? 1 : 0)}`;
+
+function row(label: Key, value: string | HTMLElement): HTMLElement {
+  return el('div', { class: 'fr-row' }, el('span', { class: 'fr-label' }, tx(label)), typeof value === 'string' ? el('span', { class: 'fr-pick' }, value) : value);
+}
+
+/** FR2: the room's guess (most votes) against who really gave the highest / lowest score. */
+function reveal(label: 'likedMost' | 'likedLeast', guessed: RatePick[], real: RateScore[]): HTMLElement | '' {
+  if (!guessed.length && !real.length) return '';
+  const lines = el('span', { class: 'fr-pick fr-reveal' });
+  if (guessed.length) lines.append(el('span', {}, tx('guess', { names: names(guessed.slice(0, 2)) })));
+  if (real.length) lines.append(el('span', { class: 'fr-real' }, tx('really', { names: real.slice(0, 3).map((s) => `${who(s)} ${starsText(s.stars)}`).join(' · ') })));
+  if (guessed.length && real.length) {
+    const top = guessed.filter((g) => g.n === guessed[0]!.n);
+    const hit = top.some((g) => real.some((s) => s.id === g.id));
+    lines.append(el('span', { class: hit ? 'fr-hit' : 'fr-miss' }, tx(hit ? 'right' : 'wrong')));
+  }
+  return row(label, lines);
+}
+
+/** FR2: everyone's own score, as small chips. */
+function scoreChips(scores: RateScore[]): HTMLElement {
+  return el('div', { class: 'fr-block' }, el('span', { class: 'fr-label' }, tx('scores')), el('div', { class: 'fr-tags' }, ...scores.map((s) => el('span', { class: 'fr-tag' }, `${who(s)} `, el('b', {}, starsText(s.stars))))));
+}
+
+/** FR2: the typed words as a small cloud (more typed = bigger). */
+function cloud(words: { w: string; n: number }[]): HTMLElement {
+  const peak = Math.max(...words.map((w) => w.n));
+  return el('div', { class: 'fr-block' }, el('span', { class: 'fr-label' }, tx('inOneWord')), el('div', { class: 'fr-tags fr-cloud' }, ...words.map((w) => {
+    const tag = el('span', { class: 'fr-word-tag' }, w.n > 1 ? `${w.w} ×${w.n}` : w.w);
+    tag.style.fontSize = `${14 + Math.round((w.n / peak) * 8)}px`;
+    return tag;
+  })));
+}
+
+// ---- FR2: the end-of-film offer (the host only; room.ts decides when a long film has ended) ----
+
+let offerCard: HTMLElement | null = null;
+
+/** Shows "The film is over — rate it together?" (a calm card, not a dialog: nothing stops or covers the room). */
+export function offerRate(start: () => void): void {
+  closeOffer();
+  const no = button(tx('offerNo'), 'btn', closeOffer);
+  const yes = button(tx('offerStart'), 'btn primary', () => {
+    closeOffer();
+    start();
+  });
+  offerCard = el('div', { class: 'fr-offer', role: 'status' }, el('span', { class: 'fr-ticket', 'aria-hidden': 'true' }, '🎟️'), el('p', {}, tx('offer')), el('div', { class: 'fr-offer-actions' }, no, yes));
+  document.body.append(offerCard);
+}
+
+export function closeOffer(): void {
+  offerCard?.remove();
+  offerCard = null;
+}
+
+/** Test Lab `rate.offer.state`: is the offer on screen. */
+export const offerShown = (): boolean => !!offerCard?.isConnected;
+
+/** Test Lab `rate.fill`: answers every question of the open poll (4 stars, the first person, "yes", "Lab") and sends. */
+export function labFill(): string {
+  if (!poll || view !== 'ask') return 'no questions open';
+  const first = poll.people[0]?.id;
+  answer = { stars: 4, again: 'yes', word: 'Lab' };
+  if (first) answer.most = answer.least = answer.next = first;
+  submit();
+  return 'sent';
 }

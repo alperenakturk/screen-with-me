@@ -51,7 +51,7 @@ import {
 import { readMemory, rememberPlayed, sameFeed, type FeedInfo, type FeedMemoryEntries } from '@swm/shared/feed';
 import { applyRoomAction, freshItem, freshRoom, initialRoom, setItemTitle, TITLE_MAX_AGE_MS, type RoomAction, type RoomData } from '@swm/shared/room-logic';
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
-import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateAnswer, type RatePerson } from '@swm/shared/film-rate';
+import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateEntry, type RatePerson } from '@swm/shared/film-rate';
 import { nextTake, PHOTO_AFTER_POSTER_MS, PHOTO_POSE_GAP_MS, type PhotoPose, type RecapPhoto } from '@swm/shared/recap-photo';
 import { chooseFacts, freshRecaps, RECAP_ASK_GAP_MS, RECAP_COUNTDOWN_MS, RECAP_SCENE_MS, RECAP_READY_MS, RECAP_MAX_AGE_MS, recapShowEnd, RECAPS_KEEP, RECAPS_KEEP_SAVED, SESSION_GAP_MS, StatsTracker, type Recap, type RecapShow, type StatsData } from '@swm/shared/recap';
 import { PollHub, readCapped } from './fallback.ts';
@@ -316,7 +316,7 @@ export class Room extends DurableObject<Env> {
   /** Card RC1: the recap showing for everyone now, and whether the video was playing when it started (resumes after). */
   private recapShow: (RecapShow & { resume: boolean }) | null = null;
   /** Card FR1: the film poll; `answers` and `expect` are browser keys and never leave the server. */
-  private filmRate: { pub: FilmRate; answers: Record<string, RateAnswer>; expect: string[] } | null = null;
+  private filmRate: { pub: FilmRate; answers: Record<string, RateEntry>; expect: string[] } | null = null;
   /** Card RC1: last "ask the host" per person key (in memory only, never stored). */
   private recapAsks = new Map<string, number>();
   /**
@@ -975,7 +975,8 @@ export class Room extends DurableObject<Env> {
         const key = keyOf(attachment);
         if (poll.answers[key]) return;
         const { t: _t, id: _id, ...answer } = message;
-        poll.answers[key] = answer;
+        // FR2: who answered, for "everyone's score" on the results card (the stars question says it is shown).
+        poll.answers[key] = { ...answer, by: me.avatar ? { id: me.id, name: me.name, avatar: me.avatar } : { id: me.id, name: me.name } };
         if (!poll.expect.includes(key)) poll.expect.push(key);
         poll.pub.answered = Object.keys(poll.answers).length;
         poll.pub.waiting = poll.expect.length;

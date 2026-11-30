@@ -3608,6 +3608,25 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `film.rate` (start it anywhere, host only) / `film.rate.state`; unit `film-rate.test.ts`; e2e
   `scripts/e2e/film-rate.mjs`; harness `scripts/harness/film-rate/run.cjs` (CI `site`); the embed harness clicks ⭐ on
   the film page; shots `rate-ask`, `rate-results`.
+  **Card FR2 (30 Nov 2026):** six questions: "Your score" (the hint says everyone sees the scores), "Who liked the film
+  most?", "Who liked it least, do you think?", "Would you watch it again?", "Who should pick the next film?" (`next`, a
+  person id) and "Describe the film in one word" (`word` is now typed: an `input.fr-word`, Enter or "Send ✓"; the
+  server cleans it with `cleanRateWord` = `cleanText` at `RATE_WORD_MAX` 24, a non-string or > 200 chars is
+  `bad_message`, an empty one is dropped). The server stores each answer with `by` (`RateEntry`: the answerer's id,
+  name, avatar; never the browser key) and `tallyRate` adds `next` picks, `scores` (each answerer's stars with their
+  name, highest first) and `words` as a cloud (`{w, n}[]`, case-insensitive, first spelling, at most `RATE_CLOUD_MAX`
+  20; until FR2 a record of fixed words, which the client ignores). Who picked whom and who typed which word stay on
+  the server. Results card: the average and bars, then the reveal per pick ("Guess: Sam (2)" vs `actualPicks` "Really:
+  Alex ★4.5", 🎯 / 🙈; needs two scores), who picks next, again, everyone's score as chips, the words as a cloud
+  (bigger = typed more); the histogram hides under 640 px of height so it fits. **End-of-film offer:** room.ts
+  `checkFilmEnd` (every 5 s and from the player's `onEnded`) offers the host `offerRate` (a calm `.fr-offer` card at
+  the bottom, no backdrop: "The film is over — rate it together?" No thanks / ⭐ Rate it → `rate-start`) once per item
+  (`rate:offer:<room>:<item>` in sessionStorage) when the item is a video file, a film page (in the shell, through the
+  extension) or Vimeo (never YouTube, TikTok, SoundCloud, radio, streams), at least 40 minutes long (`RATE_FILM_MIN_S`),
+  no poll is running, and the player reached the end (≤ 2 s left, or `onEnded`) or the room is paused in the last 3 %
+  (credits). A poll starting closes it. Test Lab `rate.filmEnded` (fakes the end for the host), `rate.fill` (answers
+  the open questions and sends), `film.rate.state` adds `offer`; shots `rate-word`, `rate-offer`; privacy.html
+  (both languages, 30 Nov) says the scores show with names.
 - **Film page without the extension (card NX5, 26 Nov 2026, owner's decision; replaces NX2 "Watch in a window" and
   its HW1 / QAS-11 follow-ups, all removed):** a film page (`media.kind === 'page'`) for someone without the extension.
   A page can't read or control another site's video, so there is no hand sync any more: the card says one thing.

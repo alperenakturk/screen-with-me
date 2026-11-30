@@ -1488,6 +1488,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // (İstatistikler video sonunda değil, ayarlardaki oturum özetinde.)
       const item = roomState?.item;
       const loop = roomSettings.loop === true && isShortItem(item);
+      // Card FR2: a long film just ended: the host is offered "rate it together?" (before the room moves on).
+      checkFilmEnd(true);
       // RC2 (owner): the recap never offers itself; the end-of-queue nudge is gone.
       if (roomSettings.autoNext !== false || loop) send({ t: 'next', from: itemId, end: true });
       else if (item && item.id === itemId && queue.first) {
@@ -5253,6 +5255,37 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     );
   }
   $('#dock-rate').addEventListener('click', () => send({ t: 'rate-start' }));
+  // Card FR2: when a long film ends, the host is offered the poll by itself: a calm card, once per film. A film = a
+  // video file, a film page (on the film page, through the extension) or Vimeo, at least 40 minutes long; never
+  // YouTube (clips, music, Shorts), TikTok, SoundCloud, radio or live streams. "Ended" = the player reached the end,
+  // or it was stopped (paused) in the last 3 % (the credits): never while the film itself still plays.
+  const RATE_FILM_MIN_S = 40 * 60;
+  const RATE_CREDITS = 0.97;
+  function filmPlayer(): { getTime(): number; getDuration(): number } | null {
+    const item = roomState?.item;
+    if (!item) return null;
+    if (isShell) return film;
+    if (item.media.kind !== 'html5' && item.media.kind !== 'vimeo') return null;
+    return current?.player ?? null;
+  }
+  function checkFilmEnd(ended = false): void {
+    const item = roomState?.item;
+    if (!item || !amHost() || !['html5', 'page', 'vimeo'].includes(item.media.kind)) return;
+    if (filmRate && !filmRate.results) return;
+    const offered = `rate:offer:${roomId}:${item.id}`;
+    if (sessionLoad(offered) === '1') return;
+    const player = filmPlayer();
+    const duration = player?.getDuration() ?? 0;
+    if (!player || !Number.isFinite(duration) || duration < RATE_FILM_MIN_S) return;
+    const at = player.getTime();
+    if (!(ended || at >= duration - 2 || (roomState?.paused === true && at >= duration * RATE_CREDITS))) return;
+    sessionSave(offered, '1');
+    offerFilmRate();
+  }
+  function offerFilmRate(): void {
+    void rateChunk().then((m) => m?.offerRate(() => send({ t: 'rate-start' })));
+  }
+  setInterval(() => checkFilmEnd(), 5000);
   debugHooks.register('film-rate', () => ({
     commands: [
       {
@@ -5265,9 +5298,28 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         },
       },
       {
+        id: 'rate.filmEnded',
+        tab: 'screen',
+        // FR2: fakes "a long film just ended" for the host: the offer card shows (no film needed).
+        run: () => {
+          if (!amHost()) return 'not host';
+          offerFilmRate();
+          return 'offered';
+        },
+      },
+      {
+        id: 'rate.fill',
+        tab: 'screen',
+        // FR2: answers the open questions (4 stars, the first person, yes, "Lab") and sends them.
+        run: async () => (await rateChunk())?.labFill() ?? 'no chunk',
+      },
+      {
         id: 'film.rate.state',
         tab: 'status',
-        run: async () => JSON.stringify({ button: !$('#dock-rate').hidden, ...((await rateChunk())?.rateState() ?? {}) }),
+        run: async () => {
+          const m = await rateChunk();
+          return JSON.stringify({ button: !$('#dock-rate').hidden, offer: m?.offerShown() ?? false, ...(m?.rateState() ?? {}) });
+        },
       },
     ],
   }));
