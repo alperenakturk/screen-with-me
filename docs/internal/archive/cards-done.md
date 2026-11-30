@@ -3706,3 +3706,41 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: unit for (1); harness for (2)–(4); owner's hand tests named in the report.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/848 (0.9.97.265). (4) was a real leak: an acting host (oldest guest while the host is away) got 👑 and could unsave or rename a saved room; now `welcome.owner` / `{t:'owner'}` and settings saved / name need the real host key; Test Lab `room.owner`, `rate.tie`, `tips.show`. Room JS 165.0 / 165 kB.
+
+### EXT-FIX. The film tab broke for the owner (owner, 30 Nov 2026; lane B)
+- What: not reproduced with one current extension; only an old in-place build beside the current one gave all three symptoms. Shipped: a two-extensions guard on the site, an extension guard (a room tab is never sent to a film address), Test Lab `ext.follow` trail, e2e `two-ext.mjs`. The owner's case stays open until his trail line.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/855 (0.9.97.267).
+
+### QA5. Room leftovers from local hand tests round 5 (Planner, 30 Nov 2026; lane A, after QA4)
+- Why: (1) friend messages shown in fullscreen (QA3) use Times New Roman, not the site font (`.chat-text` in the
+  fullscreen bubble; shot `docs/internal/design/games/qa-30nov/r5-fullscreen-message-serif-font-1920.jpg`); (2) a
+  co-host kept the old "The film is over — rate it together?" offer under its "Join in?" prompt after the room moved on
+  two items; (3) after closing a table and pressing "Start now" on a new link, the host's own screen still asked "The
+  room is watching … Join in?" for the item it had just started; (4) SoundCloud: a "Sam seeked to 0:07" chat line
+  appeared although Sam did nothing (an echo of the embed's own seek?).
+- Done when: each fixed with a Test Lab hook or harness step; (4) gets a sync-engine scenario if it is an engine
+  echo; first look.
+- Tests: harness for (1)–(3), `sync-engine.test.ts` for (4) if needed; owner's hand tests.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/854 (0.9.97.266). Lazy move: feed runner and "Video ended" card, room JS 163.2 kB; SoundCloud late-seek echo fixed in the sync engine (3 scenarios).
+
+### HOST1. A saved room's owner never loses it (owner, 30 Nov 2026; lane A, with QA5)
+- Why: `settleHost` hands the host key for good to the oldest person when the host is away > 20 s and someone
+  joins, in saved rooms too, so an owner can lose their own saved room by leaving while friends stay (found in QA4).
+- Done when: in a saved room the host key never moves for good; the oldest person is acting host only while the owner
+  is away (playback and room rules, never save / rename / 👑); the owner's browser is host again on return; one-time
+  rooms unchanged; optional protocol fields only; Test Lab hook; reference "Host" section updated.
+- Tests: `host.mjs` e2e and server unit tests; owner's hand test.
+- Owner's pick: decided 30 Nov (keep the owner in saved rooms).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/856 (0.9.97.267). Optional `ownerAway`; `host.mjs` covers both room kinds.
+
+### CAM13. Cameras leave the frame when a video starts; bigger camera place buttons (owner, 30 Nov 2026; Camera UI session)
+- Why: when cameras are in the video's frame and someone starts a video, people must hunt for tiny "frame / free"
+  buttons to get the video back.
+- Done when: a video starting (by anyone) while my cameras are in the frame moves them to the free place by itself
+  (the frame belongs to the video, SLOT1); they go back into the frame only when I put them there again; the
+  frame / free / ⛶ buttons over the cameras are bigger and labelled on hover (44 px on touch); Test Lab hook; first
+  look at 1366 / 1920 / phone.
+- Tests: harness (cameras in frame → friend starts a YouTube video → cameras free); owner's hand test.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/858 (0.9.97.267). Test Lab `frame.videoStarts`.

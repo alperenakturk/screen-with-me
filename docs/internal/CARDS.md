@@ -82,27 +82,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: the self-check list ticked with shots; QUOTA3 counters show daily use.
 - Owner's pick: "important and urgent" (Planner chat, 15 Nov 2026).
 
-### QA5. Room leftovers from local hand tests round 5 (Planner, 30 Nov 2026; lane A, after QA4)
-- Why: (1) friend messages shown in fullscreen (QA3) use Times New Roman, not the site font (`.chat-text` in the
-  fullscreen bubble; shot `docs/internal/design/games/qa-30nov/r5-fullscreen-message-serif-font-1920.jpg`); (2) a
-  co-host kept the old "The film is over — rate it together?" offer under its "Join in?" prompt after the room moved on
-  two items; (3) after closing a table and pressing "Start now" on a new link, the host's own screen still asked "The
-  room is watching … Join in?" for the item it had just started; (4) SoundCloud: a "Sam seeked to 0:07" chat line
-  appeared although Sam did nothing (an echo of the embed's own seek?).
-- Done when: each fixed with a Test Lab hook or harness step; (4) gets a sync-engine scenario if it is an engine
-  echo; first look.
-- Tests: harness for (1)–(3), `sync-engine.test.ts` for (4) if needed; owner's hand tests.
-- Owner's pick: none needed.
-
-### HOST1. A saved room's owner never loses it (owner, 30 Nov 2026; lane A, with QA5)
-- Why: `settleHost` hands the host key for good to the oldest person when the host is away > 20 s and someone
-  joins, in saved rooms too, so an owner can lose their own saved room by leaving while friends stay (found in QA4).
-- Done when: in a saved room the host key never moves for good; the oldest person is acting host only while the owner
-  is away (playback and room rules, never save / rename / 👑); the owner's browser is host again on return; one-time
-  rooms unchanged; optional protocol fields only; Test Lab hook; reference "Host" section updated.
-- Tests: `host.mjs` e2e and server unit tests; owner's hand test.
-- Owner's pick: decided 30 Nov (keep the owner in saved rooms).
-
 ### CAM11. My own camera preview mirrored like Meet / Zoom (owner, 30 Nov 2026; lane A, with QA5; replaces UX7's rule)
 - Moved 30 Nov: built by the camera UI session with CAM12 / CAM13, not with QA5.
 - Why: the owner wants his own picture to move the way he moves (Meet / Zoom). UX7 (22 Nov) showed one's own
@@ -137,16 +116,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
   the site's address in the window's title bar and we cannot hide it (a custom domain makes it read better).
 - Tests: harness for opening on tab switch (frame and free, voice only), toggles, return to room; first look.
 - Owner's pick: none needed (follow Meet).
-
-### CAM13. Cameras leave the frame when a video starts; bigger camera place buttons (owner, 30 Nov 2026; Camera UI session)
-- Why: when cameras are in the video's frame and someone starts a video, people must hunt for tiny "frame / free"
-  buttons to get the video back.
-- Done when: a video starting (by anyone) while my cameras are in the frame moves them to the free place by itself
-  (the frame belongs to the video, SLOT1); they go back into the frame only when I put them there again; the
-  frame / free / ⛶ buttons over the cameras are bigger and labelled on hover (44 px on touch); Test Lab hook; first
-  look at 1366 / 1920 / phone.
-- Tests: harness (cameras in frame → friend starts a YouTube video → cameras free); owner's hand test.
-- Owner's pick: none needed.
 
 ## Proposed
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
