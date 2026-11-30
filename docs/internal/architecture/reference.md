@@ -868,7 +868,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   hides "Go to the film", skips the automatic one and `send()` refuses to post `go`. Test Lab `ext.follow` → `many`,
   `kind` (the bridge's `data-swm-kind`) and `trail`: the last 12 steps "Go to the film" took here with times (click,
   asked: open / cancel, go sent / navigate / held, going ok / failed, no answer in 4 s, film tab open / closed), so a
-  hand test can report which path it took (`film-tab.mjs` checks the trail).
+  hand test can report which path it took (`film-tab.mjs` checks the trail). The background never sends a room tab (one whose site
+  bridge is connected, `isRoomTab`) to a film address: `navigate` and `altGo`'s reuse of an open film tab skip it (a
+  stale `shells` entry then gets a new tab instead). A film site's own script can't move the room tab: the film tab is
+  opened by the background (`chrome.tabs.create`), so it has no `window.opener` to the room.
   Harness `scripts/harness/embed/two-ext.mjs` (the v0.9.97.245 in-place build + this one, both load orders; e2e job
   "Two extensions on at once"). Every shell page is the film tab's layer
   (`main.ts` adds `alt-shell`; `alt=1` is still sent). The room never leaves its own
