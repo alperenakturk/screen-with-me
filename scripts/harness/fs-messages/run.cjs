@@ -5,7 +5,8 @@
 //          matches, the video is stretched over the tab (the owner's 30 Nov shot)
 //   cover  an add-on that only stretches the video over the tab and says nothing (no fullscreenElement)
 // Each with a YouTube video, and the real one with a video file too. Alex goes fullscreen, Sam writes in the side chat.
-// The Test Lab's `fullscreen.state` answers in each.
+// The Test Lab's `fullscreen.state` answers in each. Card QA5 (1): the add-on stand-ins also reset the stretched
+// element's font, as the owner's in-window add-on did; the bubble keeps the site's font.
 //
 //   npm run dev (or wrangler dev), scripts/ci-test-video.sh, then:
 //   node scripts/harness/fs-messages/run.cjs [site=http://localhost:5173] [video=http://localhost:5300/video.webm]
@@ -30,7 +31,8 @@ function addOn(mode) {
   Element.prototype.requestFullscreen = function () {
     lent = this;
     this.dataset.addonStyle = this.getAttribute('style') ?? '';
-    this.style.cssText += ';position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;margin:0!important';
+    this.style.cssText += ';position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;margin:0!important;font-family:initial!important';
+    // QA5 (1): such an add-on's own styles can reset the element's font (Times New Roman in the owner's 30 Nov shot).
     if (mode === 'lent') document.dispatchEvent(new Event('fullscreenchange'));
     return Promise.resolve();
   };
@@ -102,6 +104,12 @@ async function run(browser, mode, link, kind) {
     const toasts = document.getElementById('toasts');
     return { display: getComputedStyle(toasts).display, toasts: [...toasts.children].map((e) => e.textContent), cls: document.getElementById('theater').className };
   });
+  // Card QA5 (1): the bubble uses the site's font (the owner's 30 Nov shot showed Times New Roman), the same as the page.
+  const font = await a.evaluate(() => {
+    const toast = document.querySelector('#toasts .toast');
+    return { toast: toast ? getComputedStyle(toast).fontFamily : null, page: getComputedStyle(document.body).fontFamily };
+  });
+  check(!!font.toast && font.toast === font.page && !/times|serif$/i.test(font.toast.replace(/sans-serif/gi, '')), `the message bubble uses the site's font (${mode}, ${kind})`, JSON.stringify(font));
   // First look (QA1): SHOTS=<dir> keeps a picture of each case.
   if (process.env.SHOTS) await a.waitForTimeout(400); // wait-ok: the message's fade-in, only for SHOTS pictures
   if (process.env.SHOTS) await a.screenshot({ path: `${process.env.SHOTS}/fs-message-${kind.replace(/\s+/g, '-')}-${mode}.png` });
@@ -113,7 +121,7 @@ async function run(browser, mode, link, kind) {
       if (lab === 'none') await a.waitForTimeout(200); // wait-ok: the Test Lab mounts after the room
     }
     const s = (() => { try { return JSON.parse(lab); } catch { return {}; } })();
-    check(s.active && s.messagesShown && s.lent === (mode === 'lent'), `Test Lab fullscreen.state: active, messages shown, lent = ${mode === 'lent'}`, String(lab));
+    check(s.active && s.messagesShown && s.siteFont === true && s.lent === (mode === 'lent'), `Test Lab fullscreen.state: active, messages shown in the site's font, lent = ${mode === 'lent'}`, String(lab));
   }
   await alex.ctx.close();
   await sam.ctx.close();

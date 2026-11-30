@@ -35,6 +35,11 @@ export const STALL_REPORT_MS = 1500;
 /** Kullanıcının ileri/geri sarması: beklenen ilerlemeden bu kadar fazla sıçrama. */
 export const SEEK_DETECT_SECONDS = 0.75;
 /**
+ * Card QA5 (4): for this long after our own seek, a jump that lands on its target (or back on where the player was
+ * before it) is the player taking that seek late, not the person seeking (SoundCloud's widget: "Sam seeked to 0:07").
+ */
+export const LATE_SEEK_MS = 5000;
+/**
  * Tab-model review S1: for this long after a change of mine, a room state older than that change (the echo of an
  * earlier one, say my seek before my play, arriving late through the extension's longer path) is not taken over it.
  * Short, so a room state that only looks older (another person's clock) is never held back for long.
@@ -124,6 +129,8 @@ export class SyncEngine {
   private programmaticUntil = 0;
   /** Biz sardıktan sonra oynatıcının bildirdiği zaman bir süre güvenilmez. */
   private seekSettleUntil = 0;
+  /** QA5 (4): our last seek: where the player was, where it was sent, when (`LATE_SEEK_MS`). */
+  private ownSeek: { from: number; to: number; wall: number } | null = null;
   /** Verdiğimiz komutlar yüzünden beklenen olaylar. */
   private expected: Record<PlayerEvent, number> = { play: 0, pause: 0, ratechange: 0 };
   private lastSample: { wall: number; time: number; playing: boolean } | null = null;
@@ -146,6 +153,8 @@ export class SyncEngine {
   /** Last measured gap to the room (s, + = ahead) and how many drift jumps so far: the TV's sync status line. */
   private drift: number | null = null;
   private jumps = 0;
+  /** QA5 (4): jumps taken for our own seek landing late (Test Lab). */
+  private lateSeeks = 0;
   /** S1: my latest change (`at`, server time as sent) and when it was made (wall time). */
   private localAt = 0;
   private localWall = -Infinity;
@@ -228,7 +237,18 @@ export class SyncEngine {
     const elapsed = (wall - last.wall) / 1000;
     const advance = last.playing ? elapsed * player.getRate() : 0;
     // Video takılırsa zaman ilerlemez; bu sarma sayılmasın diye `advance` kadar pay bırakılır.
-    return Math.abs(time - (last.time + advance)) > advance + SEEK_DETECT_SECONDS;
+    if (Math.abs(time - (last.time + advance)) <= advance + SEEK_DETECT_SECONDS) return false;
+    // QA5 (4): our own seek, taken late: the player lands on its target (or reports where it was before it once more).
+    const own = this.ownSeek;
+    if (own !== null && wall - own.wall < LATE_SEEK_MS) {
+      const since = ((wall - own.wall) / 1000) * player.getRate();
+      const near = (base: number) => time >= base - SEEK_DETECT_SECONDS && time <= base + since + SEEK_DETECT_SECONDS;
+      if (near(own.to) || near(own.from)) {
+        this.lateSeeks++;
+        return false;
+      }
+    }
+    return true;
   }
 
   /** Sunucudan yeni oda durumu geldiğinde çağrılır. */
@@ -664,8 +684,8 @@ export class SyncEngine {
   }
 
   /** Gap to the room (seconds, null before the first measurement) and drift jumps since start. */
-  syncStats(): { drift: number | null; jumps: number } {
-    return { drift: this.drift, jumps: this.jumps };
+  syncStats(): { drift: number | null; jumps: number; lateSeeks: number } {
+    return { drift: this.drift, jumps: this.jumps, lateSeeks: this.lateSeeks };
   }
 
   /**
@@ -734,6 +754,7 @@ export class SyncEngine {
 
   private seekTo(seconds: number): void {
     this.command('seek');
+    if (this.player) this.ownSeek = { from: this.player.getTime(), to: seconds, wall: this.wallNow() };
     this.player?.seek(seconds);
     this.lastSample = null;
   }

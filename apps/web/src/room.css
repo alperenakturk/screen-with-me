@@ -1977,6 +1977,13 @@ html.phone .external.noext .external-box {
   text-align: left;
 }
 
+/* Card QA5 (1): the site's font set again inside the theater (the messages, the fullscreen chat box, the rail): a
+   browser add-on's "in-window fullscreen" styles the stretched element itself with its own font (Times New Roman in the
+   owner's shot); the custom property still inherits through it. */
+.theater > * {
+  font-family: var(--font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+}
+
 .toast {
   background: rgb(0 0 0 / 0.7);
   border: 1px solid rgb(255 255 255 / 0.12);
