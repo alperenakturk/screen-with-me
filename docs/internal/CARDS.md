@@ -93,6 +93,18 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: unit for (1); harness for (2)–(4); owner's hand tests named in the report.
 - Owner's pick: none needed.
 
+### QA5. Room leftovers from local hand tests round 5 (Planner, 30 Nov 2026; lane A, after QA4)
+- Why: (1) friend messages shown in fullscreen (QA3) use Times New Roman, not the site font (`.chat-text` in the
+  fullscreen bubble; shot `docs/internal/design/games/qa-30nov/r5-fullscreen-message-serif-font-1920.jpg`); (2) a
+  co-host kept the old "The film is over — rate it together?" offer under its "Join in?" prompt after the room moved on
+  two items; (3) after closing a table and pressing "Start now" on a new link, the host's own screen still asked "The
+  room is watching … Join in?" for the item it had just started; (4) SoundCloud: a "Sam seeked to 0:07" chat line
+  appeared although Sam did nothing (an echo of the embed's own seek?).
+- Done when: each fixed with a Test Lab hook or harness step; (4) gets a sync-engine scenario if it is an engine
+  echo; first look.
+- Tests: harness for (1)–(3), `sync-engine.test.ts` for (4) if needed; owner's hand tests.
+- Owner's pick: none needed.
+
 ## Proposed
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
 - Why: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
