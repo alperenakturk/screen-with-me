@@ -83,7 +83,8 @@ async function fakeUser(room, name) {
 /**
  * Card ALT4: the floating camera window. Jo (a second browser profile with Chromium's fake camera) turns a camera on;
  * the room tab says where the cameras are, the film tab offers "📷 Faces on top", which brings the room tab up with its
- * button ready; its click opens the picture-in-picture window with Jo's camera; Jo's camera off closes it.
+ * button ready; its click opens the picture-in-picture window with Jo's camera; Jo's camera off removes the note
+ * (CAM12: the call window stays while I am in voice).
  */
 async function facesCheck(b, room, film, oe) {
   const pipLab = (arg = '') => b.evaluate(`window.__swmLab.run('ext.facesPip'${arg ? `, ${JSON.stringify(arg)}` : ''}).then((r) => { const t = String(r?.text ?? r); return JSON.parse(t.slice(t.indexOf('{'))); }, (e) => ({ error: String(e) }))`);
@@ -124,7 +125,8 @@ async function facesCheck(b, room, film, oe) {
     const r = await pipLab();
     return r.open && r.tiles >= 1 ? r : null;
   }, 8000);
-  check(!!open && open.layout === 'grid', 'ALT4: its click opens the floating window with Jo\'s camera', JSON.stringify(open ?? (await pipLab())));
+  // CAM12: the call window has a tile for everyone in voice (me too): Jo big, me in the corner.
+  check(!!open && open.tiles >= 2 && open.layout === 'corner', 'ALT4 + CAM12: its click opens the call window with Jo\'s camera and my own tile', JSON.stringify(open ?? (await pipLab())));
   const after = await pipLab();
   check(/floating window/i.test(after.note?.text ?? '') && !after.note.button, 'ALT4: the room note says the cameras are in the floating window', JSON.stringify(after.note));
   check(!!(await until(() => oe(`document.getElementById('shell-faces').hidden`))), 'ALT4: the film tab hides "Faces on top" while the window is open');
@@ -142,13 +144,14 @@ async function facesCheck(b, room, film, oe) {
     }
   }
   await b.shot('faces-open');
-  // Jo's camera off: the window closes and the note goes.
+  // Jo's camera off: the note goes; CAM12: the call window stays while I am in voice (Jo shows as an avatar).
   await jo.evaluate(`document.getElementById('voice-cam').click(); 1`);
   const closed = await until(async () => {
     const r = await pipLab();
-    return !r.open && r.friends === 0 && !r.note?.shown ? r : null;
+    return r.open && r.friends === 0 && !r.note?.shown ? r : null;
   }, 15000);
-  check(!!closed, 'ALT4: no friend camera left → the floating window closes and the note goes', JSON.stringify(closed ?? (await pipLab())));
+  check(!!closed, 'ALT4 + CAM12: no friend camera left → the note goes, the call window stays (in voice)', JSON.stringify(closed ?? (await pipLab())));
+  await b.evaluate(`documentPictureInPicture.window?.close(); 1`);
   await b.browser('Target.closeTarget', { targetId: joId });
   await b.browser('Target.disposeBrowserContext', { browserContextId: ctx }).catch(() => {});
 }

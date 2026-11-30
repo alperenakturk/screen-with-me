@@ -955,6 +955,26 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   camera) turns a camera on → note + film-tab button; the film tab's button → the room tab is asked; its click opens
   the window with Jo's camera; note and button follow; Jo's camera off closes it (`FILM_TAB_SIZE` also saves
   `-film-faces.png` and `-pip-page.png`, a copy of the window's page, for QA1).
+  **Card CAM12 (owner, 30 Nov 2026): the call window, like Meet** (design note `docs/internal/design/cam-pip-meet.md`).
+  `ui/cam-pip.ts` (lazy) is now a call window, not a cameras-only one: a tile for everyone in voice (`callPeople()` in
+  voice.ts: one per person, others first, me last; a shown camera tile's stream, else the avatar via `avatarNode` with
+  an absolute picture address, the speaking glow from the speaking loop's `speakNow` — redrawn only when who speaks
+  changes —, a crossed mic `.pip-mute` when muted), Test Lab drawn cameras too (`pipPeople` in cam-float.ts), two
+  people = me in the corner, else `camFill` above a 56 px bar. Bar (`CallControls`, cam-float.ts `pipControls`): 🎙
+  (presses `#voice-mic`) and 📷 (`opts.camera.press`) in place; with cameras on and a frame here, "frame" or "free
+  window" (whichever moves them) and ⛶ (`camsFullscreen()`, or the rail's `#dock-full` with no camera), and "↩ Room":
+  these and a click on a tile run the action in the room tab, then `window.focus()` (that uses up the click's activation,
+  so the action goes first), and close the window 0.4 s later once the room tab shows. It opens by itself on a tab
+  switch: `syncCall()` (cam-float.ts, run from `update` and voice.ts `render` via `callChanged`) sets the
+  `enterpictureinpicture` handler while I am in voice (`opts.call.active`: the room tab only, never the film tab's
+  overlay) and Settings → Sound & camera → "Open the call window when I switch tabs" (`#opt-callpip`, `opt:callPip`,
+  default on, hidden without Document Picture-in-Picture or on the film page; a change fires `swm-callpip`) allows it;
+  it keeps the chunk warm while in voice and closes the window when I leave voice (ALT4 closed it with the last friend
+  camera). Texts `pip.*`, `settings.callPip*`. Test Lab `cam.call [open|mic|cam|frame|free|fs|back]` (`auto`,
+  `setting`, `inCall`, `open`, tiles / cams / faces / me / speaking, the bar's shown buttons). Harness `cam-call`
+  (`site` job: armed in voice, a "tab switch" — the page's handler run on a real click — opens it with two avatars and
+  my tile, mic and camera in place, free / frame / full screen act in the room tab, a tile goes back, the setting, leaving
+  voice closes it); `film-tab.mjs` `facesCheck` now expects my tile (corner) and the window to stay after Jo's camera goes.
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
   same `<video>` changes we don't attach until the duration is known (at most 3 s); once it is long (the film) we

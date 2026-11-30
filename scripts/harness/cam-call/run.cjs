@@ -1,0 +1,211 @@
+// Card CAM12 (owner, 30 Nov 2026): the Meet-like call window. Two computers in voice (Alex, Sam), real fake media.
+//  1. In voice with no camera, Chrome's automatic picture-in-picture is armed (the `enterpictureinpicture` handler is
+//     set); "switching tabs" (the handler run on a click, as Chrome does) opens the call window with a tile for each
+//     person: avatars (no camera), my own tile too; the bar has mic, camera, full screen and "back to the room".
+//  2. The window's 🎙 mutes me in place (the room's own mic button follows) and unmutes again.
+//  3. The window's 📷 turns my camera on in place: my tile shows my picture; with the cameras in the frame (an empty
+//     room) the bar offers "free window"; pressing it puts the cameras in their free window in the room tab; "frame"
+//     puts them back; "full screen" makes the room tab full screen with the cameras; a click on a tile goes back.
+//  4. Settings → "Open the call window when I switch tabs" off disarms it; on arms it again.
+//  5. Leaving voice closes the window and disarms it.
+//
+//   built site on wrangler dev:  node scripts/harness/cam-call/run.cjs http://localhost:8787
+const { chromium } = require('playwright');
+
+const SITE = process.argv[2] || 'http://localhost:8787';
+let fails = 0;
+const check = (ok, label, extra) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${!ok && extra !== undefined ? ` → ${typeof extra === 'string' ? extra : JSON.stringify(extra)}` : ''}`);
+  if (!ok) fails++;
+};
+const until = async (fn, ms = 15000) => {
+  for (let i = 0; i < ms / 200; i++) {
+    const v = await fn().catch(() => null);
+    if (v) return v;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return null;
+};
+
+async function person(browser, room, name) {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, permissions: ['microphone', 'camera'] });
+  await ctx.addInitScript(() => {
+    if (!sessionStorage.getItem('lab:seeded')) {
+      sessionStorage.setItem('lab:seeded', '1');
+      Object.assign(localStorage, { lang: 'en', tipsSeen: '1', avatar: 'wizard', 'opt:autoInvite': '0', 'opt:ipNotice:voice': '1', 'opt:voiceCheck': 'skip' });
+    }
+    // Chrome's automatic picture-in-picture runs the page's `enterpictureinpicture` handler when the tab is hidden
+    // during a call; headless Chrome never hides a tab, so the test keeps the handler and runs it on a click.
+    const set = navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
+    window.__pipHandler = null;
+    navigator.mediaSession.setActionHandler = (action, handler) => {
+      if (action === 'enterpictureinpicture') window.__pipHandler = handler;
+      try {
+        set(action, handler);
+      } catch {}
+    };
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${SITE}/?debug=1`);
+  await page.waitForFunction(() => sessionStorage.getItem('swm:debug') === '1', null, { timeout: 10000 });
+  await page.goto(`${SITE}/r/${room}`);
+  await page.fill('#name', name);
+  await page.click('#name-form button.primary');
+  await page.waitForSelector('.room');
+  await page.waitForFunction(() => document.documentElement.dataset.swmTransport === 'ws', null, { timeout: 15000 });
+  // A test-only button whose click (a real user activation) runs what Chrome runs on a tab switch.
+  await page.evaluate(() => {
+    const b = document.createElement('button');
+    b.id = 'test-tab-switch';
+    b.textContent = 'tab switch';
+    b.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;width:20px;height:20px;opacity:0.01';
+    b.addEventListener('click', () => window.__pipHandler?.());
+    // And one that presses a call-window button inside a real click (full screen needs it).
+    const p = document.createElement('button');
+    p.id = 'test-press';
+    p.style.cssText = 'position:fixed;left:24px;top:0;z-index:99999;width:20px;height:20px;opacity:0.01';
+    p.addEventListener('click', () => void window.__swmLab.run('cam.call', p.dataset.arg));
+    document.body.append(b, p);
+  });
+  return { page, ctx, errors };
+}
+
+const call = async (page, arg) => {
+  const r = await page.evaluate((a) => window.__swmLab.run('cam.call', a), arg);
+  const text = r?.text ?? '';
+  try {
+    return JSON.parse(text.replace(/^[^{]*/, ''));
+  } catch {
+    return { error: text };
+  }
+};
+/** `back` closes the window 0.4 s after the room shows: wait for that, then open it again with a "tab switch". */
+const reopen = async (page) => {
+  await until(async () => !(await call(page)).open, 1500);
+  if (!(await call(page)).open) await page.click('#test-tab-switch');
+  await until(async () => (await call(page)).open, 4000);
+};
+const join = async (page) => {
+  await page.evaluate(() => document.getElementById('voice-join').click());
+  return until(() => page.evaluate(() => !document.getElementById('voice-on').hidden));
+};
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const room = `call${Math.random().toString(36).slice(2, 7)}`;
+  const alex = await person(browser, room, 'Alex');
+  const sam = await person(browser, room, 'Sam');
+  const supported = await alex.page.evaluate(() => 'documentPictureInPicture' in window);
+  if (!supported) {
+    console.log('skip: this Chromium has no Document Picture-in-Picture');
+    await browser.close();
+    return;
+  }
+  const before = await call(alex.page);
+  check(before.auto === false && before.inCall === false, '1. not in voice: no call window on a tab switch', before);
+  await join(alex.page);
+  await join(sam.page);
+  const armed = await until(async () => {
+    const s = await call(alex.page);
+    return s.auto && s.inCall ? s : null;
+  });
+  check(!!armed, '1. in voice (no camera): the call window is armed for a tab switch', await call(alex.page));
+
+  // 1. The "tab switch": Chrome runs the handler, the window opens with everyone.
+  await alex.page.click('#test-tab-switch');
+  const open = await until(async () => {
+    const s = await call(alex.page);
+    return s.open && s.tiles === 2 ? s : null;
+  });
+  check(!!open, '1. a tab switch opens the call window with a tile for each person', await call(alex.page));
+  const s1 = await call(alex.page);
+  check(s1.faces === 2 && s1.cams === 0 && s1.me, '1. cameras off: both show their avatar, my own tile is there', s1);
+  check(['mic', 'cam', 'fs', 'back'].every((b) => s1.buttons?.includes(b)) && !s1.buttons?.includes('frame') && !s1.buttons?.includes('free'), '1. the bar: mic, camera, full screen, back (no place buttons with no camera)', s1.buttons);
+  const pipLook = await alex.page.evaluate(() => {
+    const w = window.documentPictureInPicture?.window;
+    if (!w) return null;
+    const bar = w.document.querySelector('.pip-bar')?.getBoundingClientRect();
+    const tiles = [...w.document.querySelectorAll('.pip-tile')].map((t) => t.getBoundingClientRect());
+    return { w: w.innerWidth, h: w.innerHeight, bar: bar && Math.round(bar.height), overlap: tiles.some((t) => bar && t.bottom > bar.top + 1), img: !!w.document.querySelector('.pip-face img')?.naturalWidth };
+  });
+  check(!!pipLook && pipLook.bar >= 40 && !pipLook.overlap, '1. the tiles sit above the bar, nothing under it', pipLook);
+  check(!!pipLook?.img, '1. the drawn avatar picture loads inside the window', pipLook);
+
+  // 2. Mic in place.
+  await call(alex.page, 'mic');
+  const muted = await until(() => alex.page.evaluate(() => document.getElementById('voice-mic').classList.contains('muted-mic')), 4000);
+  check(!!muted, '2. the window\'s mic button mutes me (the room\'s mic follows)');
+  await call(alex.page, 'mic');
+  check(!!(await until(() => alex.page.evaluate(() => !document.getElementById('voice-mic').classList.contains('muted-mic')), 4000)), '2. and unmutes me again');
+
+  // 3. Camera in place, then the place buttons.
+  await call(alex.page, 'cam');
+  const camOn = await until(async () => {
+    const s = await call(alex.page);
+    return s.cams >= 1 ? s : null;
+  });
+  check(!!camOn, '3. the window\'s camera button turns my camera on; my tile shows my picture', await call(alex.page));
+  const placed = await until(async () => {
+    const s = await call(alex.page);
+    return s.buttons?.includes('free') ? s : null;
+  });
+  const at = () => alex.page.evaluate(() => (document.querySelector('#voice-cams.in-frame') ? 'frame' : document.querySelector('#voice-cams:not([hidden])') ? 'free' : 'none'));
+  check(!!placed && (await at()) === 'frame', '3. cameras in the frame (empty room): the window offers "free window"', { placed, at: await at() });
+  await call(alex.page, 'free');
+  check((await until(async () => ((await at()) === 'free' ? 'free' : null), 4000)) === 'free', '3. "free window" in the call window puts the cameras in their free window in the room tab', await at());
+  // `back` closes the window once the room tab shows; open it again for the next press.
+  await reopen(alex.page);
+  const s3 = await call(alex.page);
+  check(s3.buttons?.includes('frame'), '3. with the cameras free, the window offers "frame"', s3.buttons);
+  await call(alex.page, 'frame');
+  check((await until(async () => ((await at()) === 'frame' ? 'frame' : null), 4000)) === 'frame', '3. "frame" puts them back in the frame', await at());
+  // Full screen from the window: the room tab goes full screen with the cameras.
+  await reopen(alex.page);
+  await alex.page.evaluate(() => (document.getElementById('test-press').dataset.arg = 'fs'));
+  await alex.page.click('#test-press');
+  const fs = await until(() => alex.page.evaluate(() => document.fullscreenElement?.id ?? null), 4000);
+  check(fs === 'theater' && (await at()) === 'frame', '3. "full screen" in the window: the room tab goes full screen with the cameras', { fs, at: await at() });
+  await alex.page.evaluate(() => document.exitFullscreen?.().catch(() => {}));
+  await until(() => alex.page.evaluate(() => !document.fullscreenElement), 3000);
+  // A click on a tile goes back to the room (the window closes once the room shows).
+  await reopen(alex.page);
+  await alex.page.evaluate(() => window.documentPictureInPicture.window?.document.querySelector('.pip-tile')?.click());
+  check(!!(await until(async () => ((await call(alex.page)).open ? null : 1), 3000)), '3. a click on a tile goes back to the room');
+  await reopen(alex.page);
+  await call(alex.page, 'cam');
+  check(!!(await until(async () => ((await call(alex.page)).cams === 0 ? 1 : null), 6000)), '3. camera off again in place: my tile is my avatar again', await call(alex.page));
+
+  // 4. The setting.
+  await alex.page.evaluate(() => {
+    const box = document.getElementById('opt-callpip');
+    box.checked = false;
+    box.dispatchEvent(new Event('change'));
+  });
+  const off = await call(alex.page);
+  check(off.auto === false && off.setting === false, '4. setting off: no window on a tab switch', off);
+  await alex.page.evaluate(() => {
+    const box = document.getElementById('opt-callpip');
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+  });
+  check((await call(alex.page)).auto === true, '4. setting on again: armed');
+
+  // 5. Leaving voice closes it.
+  await reopen(alex.page);
+  await alex.page.evaluate(() => document.getElementById('voice-leave').click());
+  const left = await until(async () => {
+    const s = await call(alex.page);
+    return !s.open && !s.auto ? s : null;
+  });
+  check(!!left, '5. leaving voice closes the call window and disarms it', await call(alex.page));
+
+  for (const p of [alex, sam]) check(!p.errors.length, 'no page errors', p.errors.slice(0, 3));
+  await browser.close();
+  console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The call window follows the call');
+  process.exit(fails ? 1 : 0);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

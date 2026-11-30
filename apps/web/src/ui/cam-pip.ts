@@ -1,11 +1,20 @@
 import { camFill } from '@swm/shared/cam-grid';
+import { t } from '../i18n.ts';
+import { avatarNode } from './avatar.ts';
+import { icon, type IconName } from './icons.ts';
 
 /**
- * CAM5 bug c (owner, 23 Nov 2026: "when I switch tabs the floating camera view shows only one person"): Chrome's own
- * picture-in-picture takes one `<video>`. Like Meet, the cameras get a Document Picture-in-Picture window with every
- * camera in a grid: opened by Chrome itself when I switch to another tab during a call (`enterpictureinpicture`, the
- * automatic picture-in-picture for video calls) or by "Pop out the cameras" in the ⋯ menu. The tiles' own videos have
- * `disablePictureInPicture`, so the browser never offers its one-person window.
+ * The call window (card CAM12, owner 30 Nov 2026: "like Google Meet"; it grew from CAM5 bug c and ALT4's "faces on
+ * top"). A Document Picture-in-Picture window that floats over every tab while I am in voice: a tile for everyone in
+ * voice (their camera, or their avatar with the speaking glow when the camera is off), my own tile too, and a bar with
+ * my mic and camera (they work in place: voice stays in the room tab) and the cameras' places (frame / free window /
+ * full screen), which bring the room tab to the front and act there. A click on a tile also goes back to the room.
+ *
+ * Chrome opens it by itself when I switch to another tab during a call (`enterpictureinpicture`, the automatic
+ * picture-in-picture for video calls, set up by `cam-float.ts` while I am in voice and the setting allows it), or by
+ * "Pop out" in the cameras' ⋯ menu / ALT4's room-tab buttons. Chrome draws the site's address in the window's title bar
+ * and a page cannot hide it (design note `docs/internal/design/cam-pip-meet.md`). The tiles' own videos in the room
+ * have `disablePictureInPicture`, so the browser never offers its one-person window.
  */
 interface PipApi {
   requestWindow(options?: { width?: number; height?: number }): Promise<Window>;
@@ -13,21 +22,76 @@ interface PipApi {
 }
 export const pipApi = (): PipApi | null => (window as unknown as { documentPictureInPicture?: PipApi }).documentPictureInPicture ?? null;
 
+/** One person in the call window. */
+export interface CallPerson {
+  /** Stable per person (member id, or a Test Lab drawn camera's key). */
+  key: string;
+  name: string;
+  me: boolean;
+  avatar?: string;
+  speaking: boolean;
+  /** Their microphone is on. */
+  mic: boolean;
+  /** Their camera picture, or null (the avatar shows). */
+  stream: MediaStream | null;
+  /** A Test Lab drawn camera's colours (no stream). */
+  paint?: string;
+}
+
+/** The bar's buttons: my mic and camera act in place, the places go back to the room tab first. */
+export interface CallControls {
+  mic(): { shown: boolean; on: boolean };
+  pressMic(): void;
+  cam(): { shown: boolean; on: boolean };
+  pressCam(): void;
+  /** Where the cameras are in the room tab, or null when there is no camera / no frame there. */
+  place(): 'frame' | 'free' | null;
+  toFrame(): void;
+  toFree(): void;
+  /** Full screen in the room tab (the cameras when any are on, else the video). */
+  fullscreen(): void;
+}
+
 const CSS = `
-html, body { margin: 0; height: 100%; background: #0b0d18; overflow: hidden; font: 13px system-ui, sans-serif; }
-.pip-grid { position: absolute; inset: 4px; }
-.pip-tile { position: absolute; overflow: hidden; border-radius: 8px; background: #000; }
-.pip-tile video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
-.pip-name { position: absolute; left: 6px; bottom: 5px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; padding: 1px 6px; border-radius: 6px; background: rgb(0 0 0 / 0.55); color: #fff; }
-.pip-tile.speaking { box-shadow: inset 0 0 0 2px #3ddc84; }
-.pip-tile.corner { z-index: 1; box-shadow: 0 2px 10px rgb(0 0 0 / 0.6); }
-.pip-tile.corner.speaking { box-shadow: inset 0 0 0 2px #3ddc84, 0 2px 10px rgb(0 0 0 / 0.6); }
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: #202124; color: #e8eaed; overflow: hidden; font: 13px system-ui, sans-serif; }
+.pip-grid { position: absolute; left: 6px; right: 6px; top: 6px; }
+.pip-tile { position: absolute; overflow: hidden; border-radius: 10px; background: #3c4043; cursor: pointer;
+  display: grid; place-items: center; transition: box-shadow 0.12s; }
+.pip-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.pip-face { display: grid; place-items: center; border-radius: 50%; background: #5f6368; overflow: hidden;
+  font-size: var(--face-font, 32px); line-height: 1; transition: box-shadow 0.12s; }
+.pip-face img { width: 100%; height: 100%; display: block; }
+.pip-tile.speaking .pip-face { box-shadow: 0 0 0 4px #8ab4f8, 0 0 22px 6px rgb(138 180 248 / 0.55); }
+.pip-tile.speaking.cam { box-shadow: inset 0 0 0 3px #8ab4f8; }
+.pip-name { position: absolute; left: 8px; bottom: 6px; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; padding: 2px 7px; border-radius: 6px; background: rgb(0 0 0 / 0.5); color: #fff; font-weight: 500; }
+.pip-mute { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: rgb(32 33 36 / 0.75);
+  display: grid; place-items: center; color: #fff; }
+.pip-mute svg { width: 14px; height: 14px; }
+.pip-tile.corner { z-index: 1; box-shadow: 0 2px 12px rgb(0 0 0 / 0.6); }
+.pip-tile.corner.speaking.cam { box-shadow: inset 0 0 0 3px #8ab4f8, 0 2px 12px rgb(0 0 0 / 0.6); }
+.pip-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pip-sep { width: 1px; height: 24px; background: #5f6368; margin: 0 2px; }
+.pip-btn { width: 40px; height: 40px; border: 0; border-radius: 50%; background: #3c4043; color: #e8eaed; display: grid; place-items: center;
+  cursor: pointer; padding: 0; }
+.pip-btn:hover { background: #4a4e51; }
+.pip-btn:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }
+.pip-btn.off { background: #ea4335; color: #fff; }
+.pip-btn.off:hover { background: #d93025; }
+.pip-btn.back { width: auto; padding: 0 14px; border-radius: 20px; background: #8ab4f8; color: #202124; font: inherit; font-weight: 600;
+  display: inline-flex; gap: 6px; align-items: center; }
+.pip-btn.back:hover { background: #aecbfa; }
+.pip-btn svg { width: 20px; height: 20px; }
+.pip-btn[hidden], .pip-sep[hidden] { display: none; }
+@media (max-width: 300px) { .pip-btn.back span { display: none; } .pip-btn.back { width: 40px; padding: 0; justify-content: center; } }
 `;
 
-/** Card ALT4 (like CAM10 in the frame): with two cameras the friend fills the window and mine sits small in a corner. */
+/** Like Meet (and CAM10 in the frame): with two people the friend fills the window and I sit small in a corner. */
 const SELF_SHARE = 0.3;
 const SELF_MARGIN = 6;
+const BAR_H = 56;
+const GAP = 6;
 
 export interface CamPip {
   /** Is the picture-in-picture window possible in this browser? */
@@ -35,45 +99,136 @@ export interface CamPip {
   /** Open it (needs a click, or Chrome's own automatic call). */
   open(): Promise<boolean>;
   close(): void;
-  /** The tiles changed (people, speaking rings): redraw the window if it is open. */
+  /** The people, their pictures or the bar changed: redraw the window if it is open. */
   refresh(): void;
   isOpen(): boolean;
-  /** How many cameras the window shows (Test Lab, harness). */
+  /** How many tiles the window shows (Test Lab, harness). */
   count(): number;
   /** The tiles' layout now (Test Lab, harness): `corner` = mine small over the friend. */
   layout(): 'corner' | 'grid' | 'none';
+  /** Test Lab / harness: what the window shows and the bar's buttons (`click` presses one by its name). */
+  lab(click?: string): { tiles: number; cams: number; faces: number; me: boolean; speaking: number; buttons: string[] };
 }
 
 /** `changed` (card ALT4): the window opened or closed (the room tab's note and the film tab's button follow). */
-export function camPip(source: () => HTMLElement[], changed: () => void = () => {}): CamPip {
+export function camPip(people: () => CallPerson[], controls: CallControls, changed: () => void = () => {}): CamPip {
   let win: Window | null = null;
   let grid: HTMLElement | null = null;
+  let bar: HTMLElement | null = null;
   const made = new Map<string, HTMLElement>();
+  const buttons = new Map<string, HTMLButtonElement>();
   let layoutNow: 'corner' | 'grid' | 'none' = 'none';
 
-  const keyOf = (tile: HTMLElement) => tile.dataset.person ?? tile.dataset.voiceId ?? '';
+  /** Back to the room tab (Chrome lets the window bring its opener to the front on a click), then `then` there. */
+  function back(then?: () => void): void {
+    // The action first: bringing the tab up uses up the click's user activation, which full screen needs.
+    then?.();
+    window.focus();
+    // The window's job is done once the room shows (Chrome also closes its own automatic one then).
+    setTimeout(() => {
+      if (document.visibilityState === 'visible' && document.hasFocus()) win?.close();
+    }, 400);
+  }
+
+  function button(doc: Document, name: string, run: () => void, extra = ''): HTMLButtonElement {
+    const b = doc.createElement('button');
+    b.type = 'button';
+    b.className = `pip-btn ${extra}`.trim();
+    b.dataset.name = name;
+    b.addEventListener('click', run);
+    buttons.set(name, b);
+    return b;
+  }
+  function setButton(name: string, ico: IconName, label: string, shown = true, off = false): void {
+    const b = buttons.get(name);
+    if (!b) return;
+    b.hidden = !shown;
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.classList.toggle('off', off);
+    const old = b.querySelector('svg');
+    if (!old?.classList.contains(`ico-${ico}`)) {
+      const next = icon(ico);
+      if (old) old.replaceWith(next);
+      else b.prepend(next);
+    }
+  }
+
+  function makeBar(doc: Document): HTMLElement {
+    const box = doc.createElement('div');
+    box.className = 'pip-bar';
+    const sep = doc.createElement('span');
+    sep.className = 'pip-sep';
+    sep.dataset.name = 'sep';
+    const backButton = button(doc, 'back', () => back(), 'back');
+    const backText = doc.createElement('span');
+    backButton.append(backText);
+    box.append(
+      button(doc, 'mic', () => {
+        controls.pressMic();
+        draw();
+      }),
+      button(doc, 'cam', () => {
+        controls.pressCam();
+        draw();
+      }),
+      sep,
+      button(doc, 'frame', () => back(controls.toFrame)),
+      button(doc, 'free', () => back(controls.toFree)),
+      button(doc, 'fs', () => back(controls.fullscreen)),
+      backButton,
+    );
+    return box;
+  }
+
+  function drawBar(): void {
+    if (!bar) return;
+    const mic = controls.mic();
+    const cam = controls.cam();
+    const place = controls.place();
+    setButton('mic', mic.on ? 'mic' : 'mic-off', t(mic.on ? 'voice.mute' : 'voice.unmute'), mic.shown, !mic.on);
+    setButton('cam', cam.on ? 'cam' : 'cam-off', t(cam.on ? 'voice.camOff' : 'voice.camOn'), cam.shown, !cam.on);
+    setButton('frame', 'place-stage', t('cam.inFrame'), place === 'free');
+    setButton('free', 'place-float', t('cam.outFrame'), place === 'frame');
+    setButton('fs', 'fs-enter', t('pip.fullscreen'));
+    const backButton = buttons.get('back');
+    if (backButton) {
+      backButton.title = t('pip.back');
+      backButton.setAttribute('aria-label', t('pip.back'));
+      backButton.querySelector('span')!.textContent = `↩ ${t('pip.backShort')}`;
+    }
+  }
+
+  function face(doc: Document, person: CallPerson): HTMLElement {
+    const node = avatarNode(person.avatar, 'pip-face');
+    // A drawn avatar's picture: an absolute address (the window's blank page has no address of its own).
+    const img = node.querySelector('img');
+    if (img) img.src = new URL(img.getAttribute('src') ?? '', location.href).href;
+    return doc.adoptNode(node);
+  }
 
   function draw(): void {
     if (!win || !grid) return;
     const doc = win.document;
-    const tiles = source();
+    drawBar();
+    const list = people();
     const keep = new Set<string>();
     const boxes: HTMLElement[] = [];
-    for (const tile of tiles) {
-      const key = keyOf(tile);
-      keep.add(key);
-      let box = made.get(key);
+    for (const person of list) {
+      keep.add(person.key);
+      let box = made.get(person.key);
       if (!box) {
         box = doc.createElement('div');
         box.className = 'pip-tile';
+        box.title = t('pip.back');
         const name = doc.createElement('span');
         name.className = 'pip-name';
         box.append(name);
-        made.set(key, box);
+        box.addEventListener('click', () => back());
+        made.set(person.key, box);
       }
-      const stream = tile.querySelector('video')?.srcObject ?? null;
       let video = box.querySelector('video');
-      if (stream instanceof MediaStream) {
+      if (person.stream) {
         if (!video) {
           video = doc.createElement('video');
           video.muted = true;
@@ -81,18 +236,33 @@ export function camPip(source: () => HTMLElement[], changed: () => void = () => 
           video.playsInline = true;
           box.prepend(video);
         }
-        if (video.srcObject !== stream) {
-          video.srcObject = stream;
+        if (video.srcObject !== person.stream) {
+          video.srcObject = person.stream;
           void video.play().catch(() => {});
         }
-      } else {
-        // A Test Lab drawn camera: its colours.
-        video?.remove();
-        box.style.background = tile.style.background;
-      }
-      box.querySelector('.pip-name')!.textContent = tile.querySelector('.cam-name')?.textContent ?? '';
-      box.classList.toggle('speaking', tile.classList.contains('speaking'));
-      box.classList.toggle('mine', tile.classList.contains('mine'));
+      } else video?.remove();
+      box.style.background = person.paint ?? '';
+      // No camera (and not a drawn one): the avatar in the middle, glowing while they speak.
+      const showFace = !person.stream && !person.paint;
+      let faceBox = box.querySelector<HTMLElement>('.pip-face');
+      if (showFace && (!faceBox || faceBox.dataset.avatar !== (person.avatar ?? ''))) {
+        faceBox?.remove();
+        faceBox = face(doc, person);
+        faceBox.dataset.avatar = person.avatar ?? '';
+        box.prepend(faceBox);
+      } else if (!showFace) faceBox?.remove();
+      box.querySelector('.pip-name')!.textContent = person.me ? `${person.name} (${t('voice.me')})` : person.name;
+      let mute = box.querySelector<HTMLElement>('.pip-mute');
+      if (!person.mic && !mute) {
+        mute = doc.createElement('span');
+        mute.className = 'pip-mute';
+        mute.setAttribute('aria-label', t('pip.micOff'));
+        mute.append(icon('mic-off'));
+        box.append(mute);
+      } else if (person.mic) mute?.remove();
+      box.classList.toggle('speaking', person.speaking);
+      box.classList.toggle('cam', !showFace);
+      box.classList.toggle('mine', person.me);
       box.classList.remove('corner');
       boxes.push(box);
     }
@@ -106,22 +276,30 @@ export function camPip(source: () => HTMLElement[], changed: () => void = () => 
       box.style.top = `${Math.round(b.y)}px`;
       box.style.width = `${Math.round(b.w)}px`;
       box.style.height = `${Math.round(b.h)}px`;
+      const f = box.querySelector<HTMLElement>('.pip-face');
+      if (f) {
+        const size = Math.round(Math.max(36, Math.min(120, Math.min(b.w, b.h) * 0.45)));
+        f.style.width = f.style.height = `${size}px`;
+        f.style.setProperty('--face-font', `${Math.round(size * 0.6)}px`);
+      }
     };
-    const width = Math.max(1, win.innerWidth - 8);
-    const height = Math.max(1, win.innerHeight - 8);
+    const width = Math.max(1, win.innerWidth - 2 * GAP);
+    const height = Math.max(1, win.innerHeight - BAR_H - GAP);
+    grid.style.height = `${height}px`;
     const mine = boxes.length === 2 ? boxes.find((box) => box.classList.contains('mine')) : undefined;
     const big = mine ? boxes.filter((box) => box !== mine) : boxes;
-    const fill = camFill(big.length, width, height, { gap: 4, ratio: 4 / 3, minRatio: 1, maxRatio: 16 / 9 });
+    const fill = camFill(big.length, width, height, { gap: GAP, ratio: 4 / 3, minRatio: 1, maxRatio: 16 / 9 });
     big.forEach((box, i) => {
       const b = fill.boxes[i];
       if (b) put(box, b);
     });
     if (mine) {
-      // Like Meet: the friend fills the window, my own picture small in the bottom-right corner, over them.
-      const w = Math.round(Math.max(64, width * SELF_SHARE));
+      // Like Meet: the friend fills the window, my own tile small in the bottom-right corner of theirs, over them.
+      const f = fill.boxes[0] ?? { x: 0, y: 0, w: width, h: height };
+      const w = Math.round(Math.max(72, f.w * SELF_SHARE));
       const h = Math.round((w * 3) / 4);
       mine.classList.add('corner');
-      put(mine, { x: width - w - SELF_MARGIN, y: height - h - SELF_MARGIN, w, h });
+      put(mine, { x: f.x + f.w - w - SELF_MARGIN, y: f.y + f.h - h - SELF_MARGIN, w, h });
     }
     layoutNow = !boxes.length ? 'none' : mine ? 'corner' : 'grid';
     grid.replaceChildren(...big, ...(mine ? [mine] : []));
@@ -131,11 +309,11 @@ export function camPip(source: () => HTMLElement[], changed: () => void = () => 
     const api = pipApi();
     if (!api) return false;
     if (win) return true;
-    const n = Math.max(1, source().length);
+    const n = Math.max(1, people().length);
     let w: Window;
     try {
-      // Wide enough for two side by side; Chrome keeps the size the person last gave it.
-      w = await api.requestWindow({ width: n > 1 ? 480 : 320, height: n > 2 ? 360 : 240 });
+      // Wide enough for two side by side and the bar; Chrome keeps the size the person last gave it.
+      w = await api.requestWindow({ width: n > 1 ? 480 : 360, height: n > 2 ? 400 : 320 });
     } catch {
       return false;
     }
@@ -148,13 +326,16 @@ export function camPip(source: () => HTMLElement[], changed: () => void = () => 
     doc.head.append(style);
     grid = doc.createElement('div');
     grid.className = 'pip-grid';
-    doc.body.append(grid);
+    bar = makeBar(doc);
+    doc.body.append(grid, bar);
     w.addEventListener('resize', draw);
     w.addEventListener('pagehide', () => {
       if (win !== w) return;
       win = null;
       grid = null;
+      bar = null;
       made.clear();
+      buttons.clear();
       layoutNow = 'none';
       changed();
     });
@@ -173,5 +354,17 @@ export function camPip(source: () => HTMLElement[], changed: () => void = () => 
     isOpen: () => !!win,
     count: () => made.size,
     layout: () => layoutNow,
+    lab(click) {
+      if (click) buttons.get(click)?.click();
+      const tiles = [...made.values()];
+      return {
+        tiles: tiles.length,
+        cams: tiles.filter((tile) => tile.classList.contains('cam')).length,
+        faces: tiles.filter((tile) => !!tile.querySelector('.pip-face')).length,
+        me: tiles.some((tile) => tile.classList.contains('mine')),
+        speaking: tiles.filter((tile) => tile.classList.contains('speaking')).length,
+        buttons: [...buttons.values()].filter((b) => !b.hidden).map((b) => b.dataset.name ?? ''),
+      };
+    },
   };
 }

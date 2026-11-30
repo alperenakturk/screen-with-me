@@ -11,6 +11,7 @@ import { load, postToExtension, save } from '../storage.ts';
 import { whereMark } from './presence.ts';
 import { avatarNode } from './avatar.ts';
 import { createCamWindow } from './cam-float.ts';
+import type { CallPerson } from './cam-pip.ts';
 import { camFrame } from './cam-frame.ts';
 import { flashHint } from './hint.ts';
 import { CAM_KEY, CAM_NAME, applySpeaker, camErrorKey, openCam, openMic, rememberDeviceNames } from './voice-devices.ts';
@@ -248,7 +249,33 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     frameBusy: () => room.frameBusy?.() ?? false,
     // CAM6: out of the frame, the window keeps clear of "Join in" (room.ts's `#frame-join-btn`).
     avoid: () => document.getElementById('frame-join-btn'),
+    // CAM12: the call window (everyone in voice, my mic in place; full screen presses the rail's ⛶ in this tab).
+    call: {
+      // The room tab only: the film tab's overlay is a frame (no window of its own) and mirrors this tab's voice.
+      active: () => !isShell && !remote && clientReady && client.active,
+      people: () => callPeople(),
+      mic: () => ({ shown: clientReady && client.active, on: clientReady && client.active && client.micEnabled }),
+      pressMic: () => micButton.click(),
+      fullscreen: () => root.querySelector<HTMLButtonElement>('#dock-full')?.click(),
+    },
   });
+  /** CAM12: who is speaking now (the glow loop below), for the call window. */
+  let speakNow = new Map<string, { on: boolean; level: number }>();
+  /** CAM12: one tile per person in voice for the call window: others first, me last; a shown camera or the avatar. */
+  function callPeople(): CallPerson[] {
+    if (!clientReady || !client.active) return [];
+    const me = myId();
+    const self = members.find((m) => m.id === me);
+    const seen = new Set<string>();
+    const out: CallPerson[] = [];
+    for (const m of [...members].reverse()) {
+      if (!m.voice || (m.id !== me && self && personOf(m) === personOf(self)) || seen.has(personOf(m))) continue;
+      seen.add(personOf(m));
+      const stream = tiles.get(m.id)?.querySelector('video')?.srcObject;
+      out.push({ key: m.id, name: m.name, me: m.id === me, avatar: m.avatar, speaking: speakNow.get(m.id)?.on ?? false, mic: m.id === me ? client.micEnabled : !!m.voice.mic, stream: stream instanceof MediaStream ? stream : null });
+    }
+    return out.sort((a, b) => Number(a.me) - Number(b.me));
+  }
   /** CAM5: hide one camera for me (my own: my preview only; the others still see me). */
   function hideCam(tileEl: HTMLElement): void {
     const key = tileEl.dataset.person;
@@ -715,6 +742,22 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         },
       },
       {
+        // CAM12: the call window: `cam.call` (state), `open` (needs a click: the window), or a bar button by name
+        // (`mic`, `cam`, `frame`, `free`, `fs`, `back`) pressed in the open window.
+        id: 'cam.call',
+        tab: 'video',
+        available: () => (camWindow.pip.supported ? true : { en: 'a browser with Document Picture-in-Picture (Chrome, Edge)', tr: 'Document Picture-in-Picture olan bir tarayıcı (Chrome, Edge)' }),
+        run: async (arg?: string) => {
+          const word = arg?.trim().toLowerCase() ?? '';
+          if (word === 'open' && !(await camWindow.pip.open())) throw labFail({ en: 'the browser did not open the window (it needs a click)', tr: 'tarayıcı pencereyi açmadı (bir tıklama ister)' });
+          const pressed = word && word !== 'open' ? camWindow.pip.lab(word) : null;
+          if (word && word !== 'open' && !pressed) throw labFail({ en: 'the call window is not open (cam.call open)', tr: 'arama penceresi açık değil (cam.call open)' });
+          await new Promise((r) => setTimeout(r, 50));
+          const out = JSON.stringify({ auto: camWindow.pip.auto(), setting: load('opt:callPip') !== '0', inCall: clientReady && client.active, open: camWindow.pip.isOpen(), ...(camWindow.pip.lab() ?? {}) });
+          return { en: out, tr: out };
+        },
+      },
+      {
         id: 'voice.switchCam',
         tab: 'video',
         where: CAM_ON,
@@ -957,6 +1000,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     micButton.title = micLabel;
     micButton.setAttribute('aria-label', micLabel);
     micButton.classList.toggle('muted-mic', !client.micEnabled);
+    camWindow.callChanged();
     const inVoice = members.filter((m) => m.voice);
     // "Birlikte" kartında odadaki herkes (seste olanlar önde, yeşil halkayla; konuşanın çevresi parlar). Aynı kişinin
     // iki sekmesi (site + film) tek görünür; en fazla PEOPLE_SHOWN, fazlası "+N".
@@ -1733,6 +1777,10 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     for (const face of root.querySelectorAll<HTMLElement>('#voice-people [data-voice-id], .cam-tile[data-voice-id]')) {
       face.classList.toggle('speaking', speak.get(face.dataset.voiceId!)?.on ?? false);
     }
+    // CAM12: the call window's glow follows (redrawn only when who speaks changed).
+    const was = [...speakNow].filter(([, v]) => v.on).map(([id]) => id).join();
+    speakNow = speak;
+    if ([...speak].filter(([, v]) => v.on).map(([id]) => id).join() !== was) camWindow.pip.refresh();
     speakListener?.(speak);
   }, 100);
 
