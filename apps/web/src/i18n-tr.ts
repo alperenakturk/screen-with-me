@@ -784,6 +784,7 @@ export const tr: Record<I18nKey, string> = {
   'voice.camNone': 'Kamera bulunamadı. Takılı ve açık olduğuna bak (bazı dizüstülerde kamera tuşu ya da kayan bir kapak olur), sonra kamera düğmesine yeniden bas.',
   'voice.switchCam': 'Kamerayı değiştir',
   'voice.camChanging': 'Kamera değişiyor…',
+  'voice.camRepairing': 'Kamera yeniden bağlanıyor…',
   'voice.camWaiting': 'Görüntü bekleniyor…',
   'voice.mute': 'Sessize al',
   'voice.deafen': 'Sesleri kapat (kimseyi duyma)',

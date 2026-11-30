@@ -357,6 +357,14 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'My camera freezes for the others for 6 s', tr: 'Kameram diğerlerinde 6 sn donsun' },
     help: { en: 'My picture stops reaching the others, as when a phone stalls: their tile must say "waiting for the picture…" and come back by itself. A number sets the seconds (1–30).', tr: 'Görüntüm diğerlerine gitmez, telefon takılınca olduğu gibi: onların ekranında "görüntü bekleniyor…" yazmalı ve kendiliğinden geri gelmeli. Bir sayı yazarsan saniye olur (1–30).' },
   },
+  'voice.camFreeze': {
+    title: { en: 'My camera freezes for the others until healed', tr: 'Kameram diğerlerinde onarılana kadar donsun' },
+    help: { en: 'My picture stops for every friend the way a weak link froze it before (it does not come back by itself on my side): within about 20 s their tile must say "reconnecting the camera…" and the picture must come back without anyone leaving voice. Turning my camera off and on must also bring it back.', tr: 'Görüntüm, eskiden zayıf bağlantıda olduğu gibi bütün arkadaşlarda durur (benim tarafımda kendiliğinden geri gelmez): yaklaşık 20 sn içinde onların ekranında "kamera yeniden bağlanıyor…" yazmalı ve kimse sesten çıkmadan görüntü geri gelmeli. Kameramı kapatıp açmak da geri getirmeli.' },
+  },
+  'voice.heal': {
+    title: { en: 'Voice: camera repair (on / off)', tr: 'Ses: kamera onarımı (on / off)' },
+    help: { en: 'With "off" or "on" turns this tab\'s automatic camera repair off or on (to test the camera off / on heal alone); then writes each friend\'s repair step (0 none, 1 new network path, 2 video restarted, 3 connection made again), how many repairs ran without help and whether my picture to them is paused into the log.', tr: '"off" ya da "on" ile bu sekmenin kendiliğinden kamera onarımını kapatır ya da açar (kamerayı kapatıp açarak onarmayı tek başına denemek için); sonra her arkadaşın onarım adımını (0 yok, 1 yeni ağ yolu, 2 görüntü yeniden başladı, 3 bağlantı yeniden kuruldu), kaç onarımın işe yaramadığını ve ona giden görüntümün duraklatılıp duraklatılmadığını kayda yazar.' },
+  },
   'voice.switchCam': {
     title: { en: 'Switch to my next camera', tr: 'Sıradaki kamerama geç' },
     help: { en: 'My camera changes to the next one on this device without leaving voice (on a phone: front, back, wide); the others see "camera changing…".', tr: 'Kameram sesten çıkmadan bu cihazdaki sıradakine geçer (telefonda: ön, arka, geniş); diğerleri "kamera değişiyor…" görür.' },

@@ -65,6 +65,9 @@ const assets = join(dist, 'assets');
 // together with it on main: 164.2 kB; 164 → 165.
 // Card QA5 (30 Nov 2026, JS1's first step): the feed runner (ui/shorts-feed.ts behind ui/feed-lazy.ts) and the "Video
 // ended" card (ui/end-card.ts) became lazy chunks: 165.0 → 162.9 kB; QA5's four fixes on top: 163.2 kB. Budget stays 165.
+// Card VC6 (30 Nov 2026: a frozen camera heals by itself: the ICE restart / heal / in-place renegotiation in
+// `voice-p2p.ts`, the "reconnecting the camera…" note, two Test Lab hooks; the ladder's rules ride in the lazy
+// `cam-links.ts`): +1.3 kB, 164.5 kB. Budget stays 165.
 const BUDGET = { js: 165, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;

@@ -67,6 +67,14 @@ export interface LinkState {
    * a picture under the floor. Three calm looks start it again.
    */
   paused?: boolean;
+  /** VC6: pauses in a row (each waits longer before the video is tried again; a step back up clears it). */
+  pauses?: number;
+  /** VC6: looks spent in this pause. */
+  looks?: number;
+  /** VC6: the next weak look is not judged (the first look after a pause still carries the pause's stats). */
+  grace?: number;
+  /** 🐞 Test Lab (VC6 `voice.camFreeze`): my own looks keep this pause (only a heal or camera off / on ends it). */
+  labHold?: boolean;
 }
 
 /**

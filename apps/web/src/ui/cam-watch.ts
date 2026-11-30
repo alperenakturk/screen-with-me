@@ -96,8 +96,15 @@ export function markSwitching(ids: Iterable<string>): void {
   switchingIds.clear();
   for (const id of ids) switchingIds.add(id);
 }
-/** "Camera changing…" for that person's picture while they switch, otherwise null (the frame check decides). */
-export const switchNote = (memberId: string): string | null => (switchingIds.has(memberId) ? t('voice.camChanging') : null);
+/** VC6: whose camera picture the voice connection is repairing now (member ids; "reconnecting the camera…"). */
+const repairingIds = new Set<string>();
+export function markRepairing(memberId: string, on: boolean): void {
+  if (on) repairingIds.add(memberId);
+  else repairingIds.delete(memberId);
+}
+/** "Camera changing…" while that person switches, "Reconnecting the camera…" while VC6 repairs it, else null. */
+export const switchNote = (memberId: string): string | null =>
+  switchingIds.has(memberId) ? t('voice.camChanging') : repairingIds.has(memberId) ? t('voice.camRepairing') : null;
 
 /** Watch a camera picture (`host` gets the note; `note` may force one, e.g. "camera changing…"). */
 export function watchCamVideo(video: HTMLVideoElement, host: HTMLElement, label: string, note: () => string | null = () => null): void {
