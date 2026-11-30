@@ -101,8 +101,10 @@
     room page back. So the room tab itself was navigated; no film tab opened beside it. The page reported extension
     0.9.97.257, kind "tab", compat 2. `background.ts` `altGo` only ever opens the film with `chrome.tabs.create`
     (index + 1, `openerTabId`) and the site has no same-tab fallback, so the cause may be Claude in Chrome's own tab
-    group / window (the tab is driven from an automation group) rather than the product. Owner to try once by hand in
-    a normal window: if the room tab turns into the film there too, it is a real ALT3 bug.
+    group / window (the tab is driven from an automation group) rather than the product.
+  - tab1 / 40 room-tab part PASS (owner, by hand, normal Chrome window): "the room stays, the film opens in a new tab,
+    no problem". So the same-tab navigation above happens only under Claude in Chrome's automation group: not a
+    product bug, nothing to fix.
   - set1b note withdrawn: right after "Odaya gir" in an empty room the invite dialog opens by itself (setting "Odada
     yalnızken davet penceresini aç", on by default), so focus on its "Kopyala" button is by design.
 - Owner must:
