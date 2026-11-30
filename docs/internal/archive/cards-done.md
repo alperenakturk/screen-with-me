@@ -3664,3 +3664,33 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: games sweep sizes; owner's hand tests room1t, qa25t on a real iPad.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/835 (0.9.97.262). A touch iPad profile does not do what the mouse emulation did (no change); the Duel got its own word of the day (`design/games/five-frames-duel.md`); `games.fit` hook.
+
+### QA3. Room leftovers from the 30 Nov local hand tests (Planner, 30 Nov 2026; lane A)
+- Why: (1) in a YouTube room's ⛶ fullscreen (Chrome "In-window" mode too) a friend's chat messages never show on the
+  fullscreen screen, only in the side chat outside it (board t98-2 step 3; shot
+  `docs/internal/design/games/qa-30nov/2026-11-30-r3-yt-fullscreen-no-friend-message.jpg`); (2) flying room
+  reactions cross the Quiz answers, and the owner read one as another player's pick; reactions should avoid a game in
+  the video's place; (3) entering a saved room shows the auto name ("Jolly Couch") in the tab title for a moment
+  before the room's own name.
+- Done when: friend messages show in YouTube fullscreen (all three Chrome fullscreen choices) and in file-video
+  fullscreen; reactions over a table keep clear of its play area; the saved room's tab title is its own name from the
+  first paint; Test Lab hooks for (1) and (2); first look.
+- Tests: harness for (1) and (3); owner's hand test t98-2.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/834 (0.9.97.263). A Chrome add-on's "lent" fullscreen now gets our fullscreen look (`.lent-fs`); Test Lab `fullscreen.state`, `reactions.place`, `room.tabTitle`.
+
+### GL6. Games: Esc still pops a table out, and small round-4 leftovers (local hand tests round 4, 30 Nov 2026; Game Studio)
+- Why: GL4's Esc fix is not enough on live 0.9.97.262: with a Quiz table in the video's place, click an answer and
+  press Esc (focus on the page body too) and the table jumps out into a free window; with ⚙️ Settings open over a
+  table, Esc closes Settings AND pops the table out (shots `docs/internal/design/games/qa-30nov/r4-quiz-esc-pops-table-1920.jpg`,
+  `r4-settings-esc-pops-table-1000.jpg`). Small: the Duel's "Duel of the day #N · Medium" label is hidden on a phone;
+  Stub's speech bubble ("A tricky one!", "Everyone got it!") hides behind the question card's corner; "Sam (you)" is cut
+  to "Sam (…" in the phone Quiz strip; the chess board moves up 8 px once after "Play vs bot" on a phone; at a 1000×680
+  window the Quiz end card still shows the lobby's "2 players ready" line faintly. Parked from GL5: Four in a Row on a
+  phone has big holes and bands; Sea Battle's placing panel at 1366 ends right under Ready, and its placing board at
+  1000 px is 243 px.
+- Done when: Esc never moves a table out of the video's place (only the ⧉ button does), Settings' Esc closes only
+  Settings; the rest fixed; Test Lab hook for the Esc case; games sweep; first look.
+- Tests: a games harness that presses Esc after an answer and with Settings open; owner's hand test gl4d.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/846 (0.9.97.264). Root cause: a capture-phase Esc listener in `games/stage.ts` (GW3) removed; only the head's ▣ / 🪟 moves a table; Test Lab `games.escKeeps`, harness `scripts/harness/games-esc`.

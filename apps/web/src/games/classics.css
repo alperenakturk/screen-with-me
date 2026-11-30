@@ -630,3 +630,19 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
 /* The 👁 button gets its text with the table's first state: until then it is empty, a 22 px stub the games sweep
    flagged as a too-small target (CI, 22 Nov 2026). It shows once it has its words. */
 #game-stage .mt .mt-watch-open:empty { display: none; }
+/* GL6 (owner's hand tests round 4: the chess board moved up 8 px once after "Play vs bot" on a phone): before the game
+   the row under the board holds "Just watch" (44 px + 4 px margin, but 52 where a phone's buttons grow to 48 px); in the
+   game Stub's 44 px line takes its place. The buttons keep to 44 px here (the game-control minimum), so the board between
+   the rows never moves when one replaces the other. */
+#game-stage.in-tab .mt .xox-actions > .btn { min-height: 44px; max-height: 44px; }
+/* GL6 (GL5's first look: "Four in a Row on a phone has big holes and bands around the board"): its board is wider than
+   tall, so on a tall phone the board's row stood ≈ 120 px empty above and below it, apart from the players and the
+   buttons. The row is now the board's own height (its width × 6 / 7, plus the stand) and the players, the board and the
+   row under it stay together in the middle of the tab. */
+#game-stage.in-tab .xox-page.mt[data-board='four'] > .mt-table {
+  grid-template-rows: auto minmax(0, calc((100cqw - 16px) / 1.06 * 6 / 7 + 20px)) auto auto auto;
+  align-content: center;
+}
+#game-stage.in-tab .xox-page.mt[data-board='four'] > .mt-table:has(.cl-ref-mascot.wait) {
+  grid-template-rows: auto minmax(0, calc((100cqw - 16px) / 1.06 * 6 / 7 + 20px)) auto auto;
+}

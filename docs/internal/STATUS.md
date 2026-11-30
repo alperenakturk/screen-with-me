@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: QA3 (lane A, opened 30 Nov): relay its report and hand tests; then QA4 (lane A) and GL6 (Game Studio).
+- [ ] Planner: QA4 (lane A, opened 30 Nov): relay its report and hand tests. QA3 (#834) and GL6 (#846) done.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -22,7 +22,7 @@ One handoff per lane or role; each session updates only its own lines and delete
   Cloud owner to-do lines.
 - [ ] Planner: JS1 (room JS back toward 145 kB; 161 kB since CAM9) after the store review.
 - [ ] Planner: leftover branches for the owner to delete together: `claude/cam9b-cameras-beside-game`,
-  `five-frames-categories` (+ `claude/src4-twitch-kick-sync`, `claude/nx3-no-extension-sync`,
+  `five-frames-categories`, `claude/qa3-ci-baseline` (+ `claude/src4-twitch-kick-sync`, `claude/nx3-no-extension-sync`,
   `claude/ci8-rebalance-e2e` if still there); tag `v0.9.97.113` (8ce4385) still missing.
 - [ ] B2: YTQ1 day-of work once the own domain is live: shots + screencast on the live domain, the usage table from the
   owner's JSON, `node scripts/check-yt-audit.mjs https://<own domain>` (pack: `docs/internal/youtube-audit/`; the
@@ -206,6 +206,11 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
   extension is enough; closed, not a 1.0 item.
 
+## Local hand-test round 5 (30 Nov 2026, live 0.9.97.263, processed by the Planner)
+- PASS 5 (q2, neon2, qa4-phone, avatar129, radio) removed; 15 PARTIALs trimmed on the board. qa3 works ("In window",
+  file video, reactions, saved title). gl4d / gc2a still failed on .263: fixed in GL6 (#846, .264) after the round.
+  Findings → card QA5 (lane A). Owner question: the Balcony Snack Bar on a phone opens light, not in a night look.
+
 ## Local hand-test round 4 (30 Nov 2026, processed by the Planner)
 - PASS 14 (gl4a–c, gl4e, gl4p, gl5p, qz9, gc2b, qz2b, ui6b, qa4, gw4, fw2-solo, lh4-phone) removed from the board;
   fr2 works end to end with a file video (the film-page part stays the owner's). FAIL: Esc after a Quiz answer still
@@ -243,6 +248,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 ## Ideas waiting for the owner's pick
 Claude's and the sessions' ideas that came up mid-task (`CLAUDE.md` §4: never built without a card). The full list
 with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `archive/status-history.md`.
+- **Games, tall phones (GL6 first look, 30 Nov):** Quiz, Duel and chess leave empty bands above and below on a tall
+  phone; Sea Battle on an upright tablet shows Ready not in the primary colour. Next Game Studio group.
 - **The room at 2560 (THEME10 first look, 30 Nov):** the UI does not scale up on very wide screens; a later look.
 - **Invite with the film time:** the invite window also offers "invite with the film time" when one is set (agreed for
   0.9.95, not built yet).

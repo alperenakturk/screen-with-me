@@ -273,8 +273,10 @@ html.phone .duel-select { min-height: 44px; font-size: 15px; }
 #game-stage .duel-lobby.lobby-card .duel-pick .game-setting-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .duel-clock-ref { display: none; }
 html.phone .duel.many:not(.watching)[data-phase='play'] .duel-clock-ref:not([hidden]) { display: inline; flex: none; }
-/* FW2: on a phone the race's bar holds the score and the time; the day's tag waits for the end (the score was cut). */
-html.phone .duel[data-phase='play'] .duel-bar .duel-tag { display: none; }
+/* FW2: on a phone the race's bar holds the score and the time (the tag beside them cut the score). GL6 (owner's hand
+   tests round 4: "Duel of the day #N · Medium" was hidden on a phone): the tag has a line of its own under them. */
+html.phone .duel[data-phase='play'] .duel-bar { flex-wrap: wrap; row-gap: 2px; }
+html.phone .duel[data-phase='play'] .duel-bar .duel-tag:not(:empty) { order: 9; flex-basis: 100%; }
 /* GL2 (positioning pass, Pixel 7 / Galaxy S5): at the end the day's tag squeezed the score to "Rob…" (or out): the score
    has the bar's first line, the tag and the language buttons the second, as for a watcher. */
 html.phone .duel[data-phase='over'] .duel-bar { flex-wrap: wrap; row-gap: 2px; }

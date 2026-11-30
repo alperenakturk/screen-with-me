@@ -485,6 +485,30 @@ export function registerWindowLab(w: WindowLab): () => void {
         run: () => w.lastExit() || 'nothing yet: no game has left my screen in this tab',
       },
       {
+        // GL6 (owner's hand tests round 4): Esc never moves a table out of the video's place; only the head's button does.
+        id: 'games.escKeeps',
+        title: { en: 'Table: Esc keeps it in the video’s place', tr: 'Masa: Esc onu videonun yerinde tutar' },
+        help: {
+          en: 'With my table in the video’s place, presses Esc three ways (on the page body, on the game’s first button, on the game itself) and writes where the table was before and after each. Every "after" must still be "stage" (the video’s place).',
+          tr: 'Masam videonun yerindeyken Esc’e üç yoldan basar (sayfanın gövdesinde, oyunun ilk düğmesinde, oyunun kendisinde) ve her birinden önce ve sonra masanın nerede olduğunu yazar. Her "sonra" yine "stage" (videonun yeri) olmalı.',
+        },
+        tab: 'games',
+        available: () => (w.table() && w.place() === 'stage' ? true : { en: 'no table open in the video’s place', tr: 'videonun yerinde açık masa yok' }),
+        run: () => {
+          const game = document.querySelector<HTMLElement>('#game-stage .game-fit');
+          const button = game?.querySelector<HTMLElement>('button:not(:disabled)') ?? null;
+          const targets: [string, HTMLElement | null][] = [['body', document.body], ['button', button], ['game', game]];
+          const steps = targets.map(([name, el]) => {
+            const before = w.place();
+            (document.activeElement as HTMLElement | null)?.blur?.();
+            if (el && el !== document.body) el.focus?.();
+            (el ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            return { on: name, before, after: w.place() };
+          });
+          return JSON.stringify({ kept: steps.every((s) => s.after === 'stage'), steps });
+        },
+      },
+      {
         id: 'gameWindow.reset',
         title: { en: 'Game window: back to its home beside the video', tr: 'Oyun penceresi: videonun yanındaki yerine' },
         help: { en: 'The same as a double click on the free window’s head: the open game’s window forgets where I put it and goes back to the column right of the video (never over the video).', tr: 'Serbest pencerenin başlığına çift tıklamakla aynı: açık oyunun penceresi koyduğum yeri unutur, videonun sağındaki sütuna döner (videonun üstüne hiç çıkmaz).' },

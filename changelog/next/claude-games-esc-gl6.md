@@ -1,0 +1,5 @@
+- Pressing Esc no longer moves a game table out of the video's place, also after clicking an answer or while ⚙️ Settings is open over the table (Esc now closes only Settings). Only the table's own ▣ / 🪟 button moves it.
+- Quiz: the end card no longer shows the lobby's "2 players ready" line behind it in a small window, "(you)" after your name stays readable in the phone's player strip, and Stub's speech bubble no longer hides behind the question card's corner.
+- Five Frames Duel: on a phone, "Duel of the day #N · Medium" now shows under the score during the race.
+- Classics on a phone: the chess board no longer jumps up after "Play vs bot"; Four in a Row keeps the players, the board and the buttons together without empty bands between them.
+- Sea Battle: in a smaller browser window the board you place your ships on is much bigger, with the buttons beside it.
