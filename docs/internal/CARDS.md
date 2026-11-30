@@ -103,7 +103,8 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: `host.mjs` e2e and server unit tests; owner's hand test.
 - Owner's pick: decided 30 Nov (keep the owner in saved rooms).
 
-### CAM11. My own camera preview mirrored like Meet / Zoom (owner, 30 Nov 2026; Camera UI session; replaces UX7's rule)
+### CAM11. My own camera preview mirrored like Meet / Zoom (owner, 30 Nov 2026; lane A, with QA5; replaces UX7's rule)
+- Moved 30 Nov: built by the camera UI session with CAM12 / CAM13, not with QA5.
 - Why: the owner wants his own picture to move the way he moves (Meet / Zoom). UX7 (22 Nov) showed one's own
   camera unmirrored, which feels wrong to everyone.
 - Done when: my own preview from the front (user-facing) camera, and a laptop webcam, is mirrored everywhere my tile
