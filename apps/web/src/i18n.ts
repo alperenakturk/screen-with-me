@@ -1370,6 +1370,8 @@ const en = {
   soundClick: '🔊 Click for sound',
   soundClickTitle: 'Your browser started the video without sound. Click to hear it.',
   playerError: "This video can't be played here (its owner may have turned off playback on other sites).",
+  // Card ROOM1 R2: a direct video / audio file (or a stream) that fails says why in its own words, never the embed's.
+  playerErrorFile: "This file can't be played: the link may be broken, or this browser can't play its format.",
   'error.room_full': 'The room is full.',
   'error.version': 'The site was updated. Please reload the page.',
   'error.bad_message': 'That request was rejected.',

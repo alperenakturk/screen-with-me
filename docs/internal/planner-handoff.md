@@ -4,53 +4,44 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
-## State on 27 Nov 2026, ~15:50 UTC (handoff 8; previous Planner session_015Fyri5kTriLMfFZE1iQiQP)
+## State on 29 Nov 2026, ~23:30 UTC (handoff 9; Planner session_015Fyri4QVJdmsjMmWS6WQZx, cloud)
 
-**Speak Turkish to the owner, always.** Plain, no flattery (CLAUDE.md §5). Ask with AskUserQuestion (clickable,
-recommended first). An unanswered question stays open: re-ask every reply. Keep sessions cheap (a COST RULE line in
-every brief: lean, few subagents, stop after the report). Never hand off or stop a session mid-task.
+**Speak Turkish to the owner, always.** Plain, no flattery (CLAUDE.md §5). Ask with clickable choices (recommended
+first); the cloud worker restarted twice mid-question on 28 Nov, so also write the questions as plain text with short
+answer codes ("1a 2b"). An unanswered question stays open: re-ask every reply. COST RULE line in every brief.
 
-**Live:** v0.9.97.251. No building session is running. Open PRs: only #797 (Snack Bar short-window fix, GL1,
-auto-merge on; if CI stays red, re-run once or open a tiny games session) and old Dependabot PRs.
+**The owner may move the Planner to a local Claude Code session on his computer** (29 Nov). Everything needed is in
+this repo; nothing lives only in chat. A local Planner may lack the cloud tools (`send_message`, `create_session`,
+`list_sessions`, scheduled tasks): then it tells the owner which step needs the cloud and continues the rest.
 
-**Big changes 24–27 Nov (details in `planner-batch-queue.md`):**
-- **Extension = tab model** (owner 27 Nov): the room stays in its tab; "Go to the film" asks once per room, then
-  opens the film in a new tab with our overlay + side panel (no games there); one voice, owned by the room tab;
-  floating camera window (Document PiP) from the room tab; old in-place mode and Alt builds deleted (EXT_COMPAT 2 shows
-  "update your extension" to old installs); offscreen permission gone. CLAUDE.md §7/§8/§10 updated (#798).
-  Review: `research/tab-model-review.md`. Proposed later: S2 one connection per person.
-- **Store: not submitted** (owner: no rush). Before submitting: new screenshots, re-read `web-store.md` (listing and
-  permission justifications for the tab model), Brave / Edge hand test.
-- Night 27 Nov: QA26 (13 UI fixes), GL1 (game layouts, rail held while a game owns the frame), THEME9 (all themes AA,
-  scene blur in room), LOAD1 (load test: `research/load-test.md`, costs.md; quiet rooms/tables now sleep; join burst
-  `join_busy` + retry), Security review 7 (+ addendum, no high/medium), CI11 (pair signal refill 2→6/s: real voice
-  rejoin bug; next Security pass: one-line check of that L2 change), QA27 (seat + host held 10 s on reload; "Up next";
-  copy pass), ALT3/ALT4 (tab model).
-- Planner decisions made without the owner (technical): MAX_UNJOINED stays 30 (busy + retry instead); ghost alarm
-  stays 90 s; Last Heart phone gap kept (Stub's spot); "Put faces on top" stays in the film tab's top bar.
+**Live:** v0.9.97.254+ (GL3 #811). Open PRs: #813 ROOM1 (room polish R1–R5; was blocked by an expired GitHub sign-in,
+told to push on 29 Nov), #814 VC5 (own voice heard back: voice linked two connections of one person; fix = never link
+voice between connections of the same person, `voicePartners` / `sameVoicePerson`; auto-merge). Old Dependabot PRs.
 
-**Done 27 Nov by handoff-8's Planner (session_015Fyri4QVJdmsjMmWS6WQZx):** the docs batch below (queue file archived
-verbatim in `archive/status-history.md`, then deleted), the board (🆕 group), both scheduled tasks re-bound.
+**Cloud sessions running (they report to the cloud Planner session above):**
+- ROOM1 lane A session_015Fyri2w4Wuz9cveFW2HAQ5 (#813). Owner hand tests: close-table note beside 🎮 not over the logo;
+  broken file link says "This file can't be played…"; table cards 1–2 lines; 2560 chat readable; upright iPad game taller.
+- VC5 lane A session_015Fyri5eAMYyRzR22FETfRV (#814). Owner hand test: same room in two tabs, both in voice, tap the
+  desk: no own clicks heard; a friend is still heard.
+- GL4 Game Studio session_015Fyri6hSKiLkQrUK8Z4na3: owner's pick **B** (Quiz jokers right under the score box on big
+  screens) + games-owned empty-space leftovers (phone bands, Draw canvas band, tablet side columns, Last Heart labels,
+  picker card wrap, TR table head icon-only, duplicate "opened a table" line, 2560 duel/stage).
+Archive each after its final report. Archived today: GL2, GL3, QZ10 (QZ10 still idle: archive it).
 
-**Was: the docs batch** from `docs/internal/planner-batch-queue.md` (then delete that file):
-move done cards + their hand tests to `archive/cards-done.md` / STATUS "Owner's hand tests"; add the open hand tests to
-the owner's board (Artifact NWZG7GLH4JzAnZt1rNgrJo; local copy is gone, re-read it with `Artifact read`; keep it ≤ ~25
-open items: drop obsolete ones like the window-mode, Alt 1/Alt 2 and in-place overlay tests); record the decisions above
-in STATUS / ROADMAP Focus. STATUS limit 30 KB, CLAUDE.md is at 30.69 of 30.72 KB (any new rule must replace text).
+**Done 28 Nov:** QZ10 (#805 #806 #808: Quiz difficulty 20/60/20, style families never twice in a row, Five Frames
+everyday words from day 30), GL2 (#807 #809: no jump on open, positioning pass), GL3 (#811 #812: owner's picks),
+docs #810 (KeePass folder → Seatlit, GL2 picks). Hand tests for all are on the board's 🆕 group.
 
-**Open with the owner:**
-- Saturday 28 Nov 12:30 Istanbul (trigger `trig_01MtvYUmtKatPRoDi1iQ4SV9`, bound to the OLD Planner: re-create it
-  bound to yourself with the same prompt via `get_trigger`, delete the old one): buy seatlit.com (+ .app) and handles?
-  NX3 b (Dailymotion) / c (creator hosts)? Cloudflare card for the TURN relay? KeePass folder Sidelit → Seatlit
-  (then update CLAUDE.md §1/§5).
-- Hand tests waiting: the night's 8 (tab model, Five Frames rail, Matinee, reconnect text, red kick) + ALT4 (floating
-  cameras, ask once) + QA27 (reload, Up next). He is at school / internship on weekdays; don't push.
-- Parked by the owner: Quiz conquest mode (STATUS ideas, rules not chosen).
-- Leftover branches he may delete by hand: five-frames-categories, claude/cam9b-cameras-beside-game, claude/nx4-hand-card.
+**Open with the owner (re-ask):** buy seatlit.com (+ .app?) and handles; a Cloudflare card for the TURN relay (budget
+brake, 1,000 GB free); NX3: Dailymotion needs a Player ID free accounts seem unable to create (owner to check his own
+Dailymotion Studio → Players) else c (creator hosts). Owner rule 28 Nov: **no big empty spaces in the UI.**
+Ideas from ROOM1 for his pick later: scale the room head / link row on 2560 like the side panel.
 
-**Owner's planner:** `alperenakturk/zihnimin-kivrimlari` (attach it; follow its CLAUDE.md: pull first, run
-`python3 -I .araclar/plan_senkron.py`, commit + push; tasks in `05 Günlük Sistem/Görevler.md`; calendar in sync).
-Never copy his personal data into this repo.
+**Board:** https://claude.ai/artifact/NWZG7GLH4JzAnZt1rNgrJo (Decisions tab supports pictures: `pics` per decision,
+images as data URIs in `IMGS`). Rebuild it from `Artifact read`, never from memory.
 
-**Scheduled (bound to the old Planner, re-create bound to yourself, then delete the old):** "Daily context check"
-`trig_01MBAFgXk1F5ceAiVUfBvcHJ` (18:41 Istanbul) and the Saturday trigger above.
+**Scheduled (bound to the cloud Planner):** daily context check `trig_01Kjet6oQCZKdh5ALfohDPH2` (18:41 Istanbul).
+Old disabled one `trig_01MBAFgXk1F5ceAiVUfBvcHJ` may be deleted by hand. Lineage note: the cloud Planner is session
+depth 7 of 8, so at most one more cloud Planner can be opened from it.
+
+**Owner's planner:** `alperenakturk/zihnimin-kivrimlari` (follow its CLAUDE.md; tasks in `05 Günlük Sistem/Görevler.md`).

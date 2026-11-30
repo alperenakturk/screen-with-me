@@ -53,6 +53,20 @@ html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .theater:not(:fullscr
   gap: 6px;
 }
 
+/* Card ROOM1 R5: a table in the video's place is not a 16:9 picture: it takes the frame's full width and 72dvh − 150 px
+   (≈ 700 px on an 820 × 1180 tablet; the chat below keeps its box and a few lines), instead of a short 16:9 box over a
+   mostly empty chat. Not lower: Quiz's lobby / podium card (quiz.css) is tuned for a box under 380 px or one ≥ ≈ 655 px;
+   in between its settings fell under 13 px (games sweep `quizLong tabup`). */
+html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .theater:not(:fullscreen, .fake-fs):has(> .player-wrap #game-stage.stage:not([hidden])) {
+  width: 100%;
+}
+
+html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .theater:not(:fullscreen, .fake-fs) > .player-wrap:has(#game-stage.stage:not([hidden])) {
+  aspect-ratio: auto;
+  height: calc(72dvh - 150px);
+  min-height: min(56.25vw, 52dvh);
+}
+
 /* ---- Under the video: chat | Together + Queue / People ---- */
 html.tablet-up.in-room:not(.shorts-view, .shell, .tv-mode) .room > .side {
   position: static;

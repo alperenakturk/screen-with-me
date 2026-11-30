@@ -117,6 +117,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Voice: 🎧 deafen (on / off)', tr: 'Ses: 🎧 sesleri kapat (on / off)' },
     help: { en: 'With "on" or "off" deafens or undeafens me; then writes whether I am deafened, in voice, my mic, whether every voice is silent here and who else is deafened into the log.', tr: '"on" ya da "off" ile benim için sesleri kapatır ya da açar; sonra seslerimin kapalı olup olmadığını, seste olup olmadığımı, mikrofonumu, buradaki bütün seslerin kısık olup olmadığını ve başka kimin seslerini kapattığını kayda yazar.' },
   },
+  'voice.selfTwoTabs': {
+    title: { en: 'Voice: never hear myself (two tabs)', tr: 'Ses: kendimi asla duymam (iki sekme)' },
+    help: { en: 'Open the room in two tabs and join voice in both. Writes my other connections in the room, which of them are in voice, and whether this tab is linked to or plays any of them into the log ("ok": true = I never hear myself).', tr: 'Odayı iki sekmede aç, ikisinde de sese katıl. Odadaki diğer bağlantılarımı, hangilerinin seste olduğunu ve bu sekmenin onlardan birine bağlı olup olmadığını ya da sesini çalıp çalmadığını kayda yazar ("ok": true = kendimi asla duymam).' },
+  },
   'rail.pin': {
     title: { en: 'Rail: fixed or waiting for the edge', tr: 'Ray: sabit mi, kenarı mı bekliyor' },
     help: { en: 'Writes the saved choice of the rail\'s hide button, whether the rail is fixed now (fullscreen YouTube always waits for the edge; a game in the frame always holds it out), whether it rests and whether a game holds the frame into the log.', tr: 'Rayın gizle düğmesinde kayıtlı seçimi, rayın şu an sabit olup olmadığını (tam ekran YouTube hep kenarı bekler; çerçevedeki oyun onu hep açık tutar), dinlenip dinlenmediğini ve çerçevede oyun olup olmadığını kayda yazar.' },

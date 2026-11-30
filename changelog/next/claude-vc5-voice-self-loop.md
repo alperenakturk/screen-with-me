@@ -1,0 +1,1 @@
+- Voice: when you are in a room from two tabs, two browsers or a reloaded tab, your own connections are never linked to each other, so you no longer hear your own microphone (clicks, keys) back in your headphones.

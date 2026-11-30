@@ -215,6 +215,20 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   top N then "…" and your own rank. **General rule: no big empty spaces in the UI.**
 - **KeePass folder renamed to Seatlit** (done by the owner; `CLAUDE.md` §1 / §5 updated).
 
+## Local hand-test round (30 Nov 2026, local session, report processed by the Planner)
+- PASS: Classics picker 2×3, Quiz short score box + big jokers, Sea placing panel, Five Frames open without a jump,
+  Reversi seat name, host reload (47), "Up next" (48), no-extension card (49), source picker (50), red kick (54, Neon),
+  game switch question (25), no Podcast (31), seek sync (1, partial), tab model room tab stays (40, by the owner).
+- FAIL → card GL4 (Game Studio): Quiz end card podium unreadable in Matinee and the lobby shows under the card (26);
+  Five Frames free window covers Join voice (55); Five Frames keyboard jumps when its message line appears; Quiz
+  answers break mid-word at 800 px; another player's Quiz pick shows before the reveal; mashing keys popped a table out.
+  Shots: `docs/internal/design/games/qa-30nov/`.
+- Planner calls: Settings → Font lists "device font" first, Seatlit second: fine (34 passes). Extension tests stay the
+  owner's (Claude in Chrome cannot drive pages under our `chrome-extension://` overlay).
+- Dailymotion (NX3): the owner's free account has no Players section, so no Player ID; b is out unless a paid account.
+- Repo: a stray `http:/localhost:5300/video.webm/` folder broke Windows checkouts; removed and ignored.
+- Owner's computer: `gh auth login` needed (its GitHub CLI token is invalid).
+
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 - [ ] Cloudflare (22 Nov, `playbooks/cloudflare.md`): confirm 2FA and the members list; usage notifications at 50 / 80 %
   (Workers requests + Durable Objects) and the error-rate alert; open one invocation log so Claude can compare its
