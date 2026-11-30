@@ -876,7 +876,7 @@ export function createGameStage(opts: StageOptions) {
       const beside = home.top < theater.getBoundingClientRect().bottom;
       // GL5: a column narrower than the game's smallest readable width (an upright 768 tablet's, ≈ 296 px) keeps its whole
       // height: the game lays out at its own size there (`refit`'s `snug`), so the height is room, not a band.
-      const snug = home.width < frameDesign(kind)[0] - 1;
+      const snug = home.width < frameDesign(kind)[0] * 0.98;
       if (snug) {
         // (as it is)
       } else if (home.height > tall) {
@@ -1233,7 +1233,9 @@ export function createGameStage(opts: StageOptions) {
     // GL5 (a 1000 × 680 window, an upright 768 tablet: a side game's home squeezed under its smallest readable size, its
     // text at 12 px): a window smaller than its design lays the game out at its own size instead (its layout reflows to
     // the box, like the video's place), shrunk only if something still would not fit.
-    const snug = !!win && win < 0.995;
+    // (Side games only, whose design is their smallest readable size: a table's frame may be dragged down to its
+    // `minSize` and stays scaled, GW5; 0.98 leaves the rounding of a window at exactly its smallest size alone.)
+    const snug = !!win && win < 0.98 && isSoloKind(kind);
     if (snug) win = 0;
     if (stage.classList.contains('snug') !== snug) stage.classList.toggle('snug', snug);
     head.style.zoom = win ? String(win) : '';

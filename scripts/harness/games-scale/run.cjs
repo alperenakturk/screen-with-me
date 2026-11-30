@@ -120,7 +120,22 @@ const sameBoxes = (base, other, skip) => {
       await wait(800);
       // GW5 acceptance: a side game at its home spot (under Together, maybe a little smaller than its design) shows the
       // same as at any other size.
-      const home = SOLO.has(game) ? await page.evaluate(boxes) : null;
+      // GL5 / FF5: a home narrower than the game's design (a 1366 laptop's 300 px side panel: it no longer reaches over
+      // toward the video) lays the game out at its own size (`snug`): it is checked for that instead (inside the side
+      // panel, text ≥ 13 px), not against the scaled smallest size.
+      const snugHome = SOLO.has(game) && (await page.evaluate(() => document.getElementById('game-stage').classList.contains('snug')));
+      if (snugHome) {
+        const h = await page.evaluate(() => {
+          const s = document.getElementById('game-stage').getBoundingClientRect();
+          const p = document.querySelector('.room .side').getBoundingClientRect();
+          return { left: Math.round(s.left), panel: Math.round(p.left) };
+        });
+        const fitText = (await lab('games.fit')).text;
+        const fit = JSON.parse(fitText.slice(fitText.indexOf('{')));
+        check(h.left >= h.panel - 1, `${size} · ${game}: a snug home stays inside the side panel (FF5)`, h);
+        check(fit.smallestText >= 12.8, `${size} · ${game}: a snug home keeps its text ≥ 13 px (GL5)`, fit);
+      }
+      const home = SOLO.has(game) && !snugHome ? await page.evaluate(boxes) : null;
       if (!SOLO.has(game)) await lab('games.frame', 'frame');
       await page.waitForFunction(() => window.__swmLab.list().some((c) => c.id === 'games.scaleCheck' && c.available === true), null, { timeout: 6000 }).catch(() => {});
       const rows = [];
@@ -198,7 +213,19 @@ const sameBoxes = (base, other, skip) => {
         await wait(700);
         const after = await page.evaluate(() => { const b = document.getElementById('game-stage').getBoundingClientRect(); return { w: b.width, h: b.height }; });
         check(after.w > corner.w + 20 && Math.abs(after.w / after.h - corner.w / corner.h) < 0.02, `${size} · ${game}: dragging the corner sideways grows the window in its own shape`, { before: [corner.w, corner.h], after: [after.w, after.h] });
-        const d = sameBoxes(first, await page.evaluate(boxes), skip);
+        // GL5: a snug home (and so its smallest spot) lays out at its own size; a dragged window is scaled: the drag is
+        // checked against a second, longer drag of the corner instead.
+        let base = first;
+        if (snugHome) {
+          base = await page.evaluate(boxes);
+          const g = await page.evaluate(() => { const r = document.querySelector('#game-stage .game-resize').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+          await page.mouse.move(g.x, g.y);
+          await page.mouse.down();
+          await page.mouse.move(g.x + 60, g.y + 10, { steps: 8 });
+          await page.mouse.up();
+          await wait(700);
+        }
+        const d = sameBoxes(base, await page.evaluate(boxes), skip);
         check(d.n === 0, `${size} · ${game}: after a corner drag nothing moves, appears or disappears`, d);
       }
       // (Text ≥ 13 px and 24 px targets at the smallest size: games-sweep's smallest-window pass.)
