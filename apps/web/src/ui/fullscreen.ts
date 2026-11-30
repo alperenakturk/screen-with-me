@@ -806,6 +806,8 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
             lent: theater.classList.contains('lent-fs'),
             own: fake,
             messagesShown: getComputedStyle(theater.querySelector('#toasts')!).display !== 'none',
+            // QA5 (1): the messages' font is the page's (an add-on's in-window fullscreen once gave them Times New Roman).
+            siteFont: getComputedStyle(theater.querySelector('#toasts')!).fontFamily === getComputedStyle(document.body).fontFamily,
           }),
       },
     ],

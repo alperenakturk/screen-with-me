@@ -63,6 +63,8 @@ const assets = join(dist, 'assets');
 // in both tabs, the open-on-click hooks; its lab hook is the lazy `ui/first-steps.ts`): 163.3 kB; 163 → 164.
 // Card FR2 (the end-of-film rating offer: its check and Test Lab hooks run in the lazy `ui/film-rate.ts`) and THEME10
 // together with it on main: 164.2 kB; 164 → 165.
+// Card QA5 (30 Nov 2026, JS1's first step): the feed runner (ui/shorts-feed.ts behind ui/feed-lazy.ts) and the "Video
+// ended" card (ui/end-card.ts) became lazy chunks: 165.0 → 162.9 kB; QA5's four fixes on top: 163.2 kB. Budget stays 165.
 const BUDGET = { js: 165, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
