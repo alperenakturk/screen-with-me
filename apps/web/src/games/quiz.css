@@ -144,10 +144,10 @@
    hollow around them. */
 #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 9cqh, 72px); }
 /* GL4 (owner: "no big empty spaces"): on a tall phone (iPhone 13) the card still stood hollow above the question and under
-   the answers: the answers grow further with the tab's height and the question is a size larger. */
+   the answers: the answers grow further with the tab's height (not so far that the bank's longest
+   question and answers need the card scaled down: games sweep `quizLong`). */
 @container game (min-height: 560px) {
-  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 12cqh, 88px); }
-  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-question { font-size: 21px; }
+  #game-stage.in-tab .quiz-page.draw-page:not(.draw-lobby) .quiz-option { min-height: clamp(44px, 10.5cqh, 80px); }
 }
 
 /* ---- GL3 (owner, 28 Nov 2026) ----
