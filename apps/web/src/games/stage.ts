@@ -874,7 +874,12 @@ export function createGameStage(opts: StageOptions) {
       const [dw, dh] = sizeOf(kind).size;
       const tall = Math.round((home.width * dh) / dw);
       const beside = home.top < theater.getBoundingClientRect().bottom;
-      if (home.height > tall) {
+      // GL5: a column narrower than the game's smallest readable width (an upright 768 tablet's, ≈ 296 px) keeps its whole
+      // height: the game lays out at its own size there (`refit`'s `snug`), so the height is room, not a band.
+      const snug = home.width < frameDesign(kind)[0] - 1;
+      if (snug) {
+        // (as it is)
+      } else if (home.height > tall) {
         // (Under the video, an upright tablet's column beside the chat, it stays at the column's top.)
         if (beside) home.top += home.height - tall;
         home.height = tall;
@@ -882,6 +887,15 @@ export function createGameStage(opts: StageOptions) {
         const width = Math.round((home.height * dw) / dh);
         home.left += home.width - width;
         home.width = width;
+      }
+      // FF5 (lane A's first look at 1366: the window stuck out ≈ 20 px past the side panel toward the video, its smallest
+      // readable width being 320 against a 300 px panel): on a computer it keeps inside the panel; the game lays out at
+      // that width (`refit`'s `snug`) instead.
+      const panel = document.querySelector<HTMLElement>('.room .side')?.getBoundingClientRect();
+      if (!isTablet() && beside && panel && panel.width > 1 && home.left < panel.left - 1 && home.left + home.width > panel.left + 1) {
+        const cut = Math.round(panel.left - home.left);
+        home.left += cut;
+        home.width -= cut;
       }
       stage.style.left = `${home.left}px`;
       stage.style.top = `${home.top}px`;
@@ -1215,7 +1229,13 @@ export function createGameStage(opts: StageOptions) {
     // GW5 (owner, 17 Nov 2026: "every game looks the same at any size, only bigger or smaller"): a free window lays out
     // once at its design size (`frameDesign`) and the whole of it, head included, is scaled to the window, so nothing
     // wraps, collapses to icons or leaves empty bands as it is resized.
-    const win = !narrow.matches && mode === 'float' ? stage.offsetWidth / frameDesign(kind)[0] : 0;
+    let win = !narrow.matches && mode === 'float' ? stage.offsetWidth / frameDesign(kind)[0] : 0;
+    // GL5 (a 1000 × 680 window, an upright 768 tablet: a side game's home squeezed under its smallest readable size, its
+    // text at 12 px): a window smaller than its design lays the game out at its own size instead (its layout reflows to
+    // the box, like the video's place), shrunk only if something still would not fit.
+    const snug = !!win && win < 0.995;
+    if (snug) win = 0;
+    if (stage.classList.contains('snug') !== snug) stage.classList.toggle('snug', snug);
     head.style.zoom = win ? String(win) : '';
     fitHeadLabels();
     const W = frame.clientWidth;
@@ -1444,7 +1464,12 @@ export function createGameStage(opts: StageOptions) {
     if (menu.hidden || isPhoneLayout()) return;
     const r = menu.getBoundingClientRect();
     const dx = r.left < EDGE ? EDGE - r.left : r.right > innerWidth - EDGE ? innerWidth - EDGE - r.right : 0;
-    const dy = r.top < EDGE ? EDGE - r.top : r.bottom > innerHeight - EDGE ? innerHeight - EDGE - r.bottom : 0;
+    let dy = r.top < EDGE ? EDGE - r.top : r.bottom > innerHeight - EDGE ? innerHeight - EDGE - r.bottom : 0;
+    // GL5 (THEME10's first look: on an upright tablet the hall opened from the rail hung down over the chat and Join
+    // voice): on a tablet it moves up to stay inside the video's card when it fits there.
+    const card = theater.getBoundingClientRect();
+    // (Taller than the card, an iPad mini's: it starts at the card's top, so it covers as little below as it can.)
+    if (isTablet() && r.top < card.bottom && r.bottom + dy > card.bottom) dy = Math.max(card.bottom - EDGE / 2 - r.bottom, card.top - r.top);
     if (dx || dy) menu.style.translate = `${Math.round(dx)}px ${Math.round(dy)}px`;
   }
 
@@ -1926,6 +1951,17 @@ export function createGameStage(opts: StageOptions) {
     },
     lastOpen: () => lastOpen,
     lastExit: () => lastExit,
+    fit: () => {
+      const box = stage.getBoundingClientRect();
+      const fit = Number(stage.style.getPropertyValue('--fit')) || 1;
+      let smallest = Infinity;
+      for (const node of body.querySelectorAll<HTMLElement>('*')) {
+        if (!node.offsetWidth || node.closest('[aria-hidden="true"], svg, [hidden]')) continue;
+        if (![...node.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim())) continue;
+        smallest = Math.min(smallest, parseFloat(getComputedStyle(node).fontSize) * fit);
+      }
+      return { kind: shownKind(), place: mode, fit: Math.round(fit * 1000) / 1000, snug: stage.classList.contains('snug'), box: [Math.round(box.width), Math.round(box.height)], smallestText: Number.isFinite(smallest) ? Math.round(smallest * 10) / 10 : null };
+    },
     scaleTo: (arg) => {
       // GW5: the free window at its smallest, a middle or its largest size (the screen allows), then what it looks like.
       const kind = shownKind();

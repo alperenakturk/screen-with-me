@@ -1182,7 +1182,11 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
       row.node.classList.toggle('special', open && special === stand.id);
       row.name.textContent = t(`stand.${stand.id}`);
       const tags = special === stand.id ? t('special') : '';
-      row.tag.textContent = tags;
+      // GL5: the whole words and a short "⭐ ×2" (an upright tablet's narrow window shows the short one, snack-bar.css).
+      if (row.tag.dataset.text !== tags) {
+        row.tag.dataset.text = tags;
+        row.tag.replaceChildren(...(tags ? [el('span', { class: 'sb-tag-long' }, tags), el('span', { class: 'sb-tag-short' }, '⭐ ×2')] : []));
+      }
       row.tag.hidden = !tags;
       row.tag.title = tags ? t('specialTitle') : '';
       const onMenu = level >= MENU_LEVEL;

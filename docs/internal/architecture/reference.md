@@ -1981,6 +1981,28 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   spot) on a computer never covers the side panel's Together card (`clearOfTogether`: moved below it, else shrunk in
   its shape there, a table never under its `minSize`; tablets keep card GT's room);
   a drag during the visit still goes anywhere.
+  **GL5 (small windows and tablets, 30 Nov 2026):** a free window smaller than its design (`refit`: window / design
+  < 0.995) is `snug`: the game lays out at its own size in the window (no `zoom` on the head, `--fit` 1 unless something
+  still overflows) instead of being scaled to 12 px text; `.game-fit` keeps 4 px of padding there (stage.css) and Five
+  Frames has `snug` rules (keys touching with a transparent 1 px edge, so eleven Turkish keys stay ≥ 24 px; slimmer rows
+  in a window ≤ 430 px tall). The side games' catalog `fit` is 280 wide (Snack Bar 280 × 380), so a ≈ 284 px column
+  (a 1000 × 680 window, an upright 768 tablet) lays them out at scale 1. `placeFloat`'s home keeps a snug window's whole
+  height (the shape rule is for scaled windows), and on a computer a home reaching left of the side panel is cut back
+  to the panel (FF5: it stuck out ≈ 20 px toward the video at 1366); the game is then snug. Short boxes (≤ 560 px tall
+  and narrower than 16 : 10) give the Quiz, Draw & Guess, Last Heart (lobby.css) and Duel (duel.css) lobby cards the
+  phone's compact shape; a tall phone tab (≥ 590 px) gives them the computer's (badge above the title, roomier rows).
+  Draw & Guess: a box narrower than 3 : 2 and ≥ 480 px tall (a sideways tablet) puts the tools in a bar under the canvas
+  (two colour rows beside ✏️ 🧽 🪣 / ↶ ↷ 🗑, sizes under them); a box ≤ 600 px wide has a 200 px players' column; the
+  hint never shrinks under 13 px (`HINT_MIN`); a ≥ 900 px wide box shows the whole theme (`.draw-theme` 18em). The hall
+  (`keepHubOnScreen`) on a tablet moves up inside the video's card (at most to its top); in a phone's Games tab its
+  head shows only the count (at the tabs' row end), What's new is one line and the covers are 16 : 6, so both rows of
+  tables show on an iPhone 13. Snack Bar's day tag is "⭐ ×2" on an upright tablet (`.sb-tag-short`). Five Frames' own
+  title is hidden everywhere (the window's head names it); the daily word is "🎟️ Daily word" / "🎟️ Günün kelimesi"
+  (the only Turkish name), "🎟️ #30" in a small phone's head row (`dailyLabel`, a box ≤ 480 px tall). The Duel's word of
+  the day is its own (`duelAnswer`, never a solo word of today or tomorrow, `soloWordsNear`; tag "Duel of the day #N" /
+  "Günün düellosu #N"; design: `design/games/five-frames-duel.md`). Test Lab `games.fit`: the open game's scale, box,
+  `snug` and smallest text. A narrow window with a mouse (820 × 1180) is the phone layout (`narrow`); a touch iPad at
+  that size keeps the tablet layout (checked: the table in the video's place, the side game beside the chat).
   **Sea Battle placing panel:** two seats, me seated, placing, in a game box ≥ 5 : 4 and ≥ 440 px tall: the side column
   is one card (`.sea-dock-bg` spans the column's rows behind them): `.sea-scoreboard` (me | – | the other seat: face,
   name or "Free seat", wins), the bar with "Play vs bot" as one 44 px button (the bar's "0 – 0" and an empty 👁 hide),

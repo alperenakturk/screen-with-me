@@ -243,6 +243,8 @@ function measure({ mayScroll, minTarget, whole }) {
     if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
+    // GL5: the Test Lab's own 🐞 button (only with ?debug=1, never a player's) may stand over a game's corner.
+    if (hit.closest('.debug-fab')) continue;
     covered.push(`${name(el)} under ${name(hit)}`);
   }
   // 0.9.97.134: a game marked `whole` shows every text whole: nothing clipped into "…" or under its own box's edge.

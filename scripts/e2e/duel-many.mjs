@@ -4,13 +4,14 @@
 // ends when every board is done; the places follow the finishing order (and everyone who didn't find it shares the
 // place after the last solver); six used-up boards are a draw with everyone first.
 import { GameSocket } from './game-socket.mjs';
-import { decodeWords, levelAnswer, levelWords } from '../../packages/shared/src/games/five-frames.ts';
+import { decodeWords, duelAnswer, levelWords } from '../../packages/shared/src/games/five-frames.ts';
 import * as EN from '../../packages/shared/src/games/words/en.ts';
 
 const base = process.argv[2] ?? 'ws://localhost:8787';
 const { allowed, answers } = decodeWords(EN.WORDS, EN.ANSWERS);
 /** FW2: the day's word at a level (a new table plays Medium). */
-const dayWord = (day, level = 'medium') => levelAnswer(day, answers, EN.BANDS, 'en', level);
+// GL5: the Duel's own word of the day (never the solo game's).
+const dayWord = (day, level = 'medium') => duelAnswer(day, answers, EN.BANDS, 'en', level);
 const words = [...allowed];
 const NAMES = ['Alex', 'Sam', 'Robin', 'Kim', 'Lee', 'Max', 'Ari'];
 

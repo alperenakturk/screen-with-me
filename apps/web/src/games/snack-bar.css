@@ -236,6 +236,11 @@ html.phone .sb-scene-box { flex-basis: 108px; }
 html.tablet-up .sb .sb-name-line { flex-wrap: nowrap; }
 html.tablet-up .sb .sb-name-line .sb-name { flex: 0 0 auto; max-width: 100%; }
 html.tablet-up .sb .sb-tag { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* GL5 (games sweep, upright tablets: "⭐ ×2 to…"): there the tag is the short "⭐ ×2" (the row's gold edge and the tag's
+   title say the rest), so it shows whole. */
+.sb-tag-short { display: none; }
+html.tablet-up .sb .sb-tag-long { display: none; }
+html.tablet-up .sb .sb-tag-short { display: inline; }
 .sb-tag[hidden] { display: none; }
 .sb-row.special { box-shadow: inset 0 0 0 1px rgba(255, 198, 90, 0.5); background: rgba(255, 198, 90, 0.08); }
 .sb-icon.small { width: 26px; height: 26px; }

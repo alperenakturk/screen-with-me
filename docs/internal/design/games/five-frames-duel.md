@@ -5,9 +5,9 @@ language the table picks (English or Turkish). It is the solo Five Frames turned
 
 ## Rules (Game Studio's calls)
 
-- **The word:** the table's first game is the **day's word** (the same as the solo game; "Word of the day #N"). Every
-  rematch is a **practice word**, picked at random by the server, never the day's word. Reason: the day's word should
-  be shared once, and a rematch on the same word would be pointless.
+- **The word:** the table's first game is the **Duel's word of the day** ("Duel of the day #N"; until GL5 it was the
+  solo game's word, see below). Every rematch is a **practice word**, picked at random by the server, never the day's
+  word. Reason: the day's word should be shared once, and a rematch on the same word would be pointless.
 - **Guesses:** the solo game's checks: five letters of the language, a word from the list, no repeat, seven tries.
   A refused word costs nothing.
 - **Winning:** the **first to solve wins at once**; the other board stops. If one runs out of tries, the other plays
@@ -60,3 +60,16 @@ One message per guess (plus Ready / language), far under the per-connection limi
   shows the table's points; the places list at the end shows each game's points.
 - **My board big:** in the video's place my tickets take the full height; one other player is a small 7 × 5 grid,
   three to six others a column of one-line strips (name, tries, a column of five squares per guess).
+
+## The Duel's word of the day (GL5, 30 Nov 2026, Game Studio's call)
+
+- **The question (GL5):** the Duel's first game used the solo game's word of the day, so a friend who played the Duel
+  learned today's solo word (and one who had solved it alone won the Duel at the first guess).
+- **Decision:** the Duel has **its own word of the day**: the same at every Duel table that day, language and level
+  (so friends can still compare "Duel of the day #N"), walked from the level's playable words with its own shuffle
+  (`duelAnswer`, `packages/shared/src/games/five-frames.ts`), and **never** a word the solo game plays today or tomorrow
+  at any level (`soloWordsNear`). Practice words skip those words too. The tag says "Duel of the day #N" /
+  "Günün düellosu #N", so the solo game's "Daily word" / "Günün kelimesi" stays the one name for the solo word.
+- **Not taken:** practice words only (the first game would lose its "#N" that friends share); the solo word with a
+  warning (spoils it anyway); hiding the Duel until the solo word is solved (a table is for friends who may not play solo).
+- Tests: `five-frames.test.ts` "GL5: the Duel's word of the day" (60 days, both languages, every level).

@@ -387,3 +387,22 @@ describe('Five Frames everyday words (QZ10)', async () => {
     }
   });
 });
+
+describe("GL5: the Duel's word of the day", () => {
+  it('is never a solo word of today or tomorrow (any level), is a playable word, and is the same for everyone', async () => {
+    const { decodeWords, duelAnswer, playableWords, soloWordsNear } = await import('./five-frames.ts');
+    for (const lang of ['en', 'tr'] as const) {
+      const m = lang === 'en' ? await import('./words/en.ts') : await import('./words/tr.ts');
+      const { answers } = decodeWords(m.WORDS, m.ANSWERS);
+      for (let day = 30; day < 90; day++) {
+        const solo = soloWordsNear(day, answers, m.BANDS, lang);
+        for (const level of LEVELS) {
+          const word = duelAnswer(day, answers, m.BANDS, lang, level);
+          expect(solo.has(word), `${lang} ${level} day ${day}`).toBe(false);
+          expect(playableWords(answers, m.BANDS, lang, level)).toContain(word);
+          expect(duelAnswer(day, answers, m.BANDS, lang, level)).toBe(word);
+        }
+      }
+    }
+  });
+});
