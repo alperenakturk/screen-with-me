@@ -3319,7 +3319,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   click outside closes it); `＋` shows only while minimized. **Card CAM13:** the bar's buttons are 34 px (icons 20 px), 44 px on a touch screen
   without a mouse; 🖼 and ⛶ are pills with a name (`.cam-btn-label`: `cam.placeFrame` "Frame" / `cam.placeFree` "Free
   window" / `cam.placeFs` "Full screen" / `cam.placeFsExit` "Exit") that opens beside the icon on hover or keyboard
-  focus and always shows on touch (room.css, end of file). **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
+  focus and always shows on touch while in the frame (the free window keeps icons only; room.css, end of file). **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
   own ⋮, `.cam-tile-more`, the tile's only control, at its bottom left beside the name — the old bottom-right 📌 / ⤢ lay
   under my corner tile in the frame) opens that camera's menu (`.cam-tile-menu`, `role="menu"`, `menu-keys.ts`: ↑ ↓,
   Esc gives the focus back to the ⋮): 📌 pin (two cameras or more, not a strip), ⤢ me big (mine, in the frame), 🔇 mute

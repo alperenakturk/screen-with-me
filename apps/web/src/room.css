@@ -12364,7 +12364,7 @@ html.in-room:not(.shell) body::before {
 .cam-btn-label {
   max-width: 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   transition: max-width 0.15s;
@@ -12386,12 +12386,13 @@ html.is-touch:not(.has-mouse) .cam-bar .cam-btn {
   min-width: 44px;
 }
 
-html.is-touch:not(.has-mouse) .cam-bar :is(.cam-frame-btn, .cam-fs-btn) {
+/* The names show on touch in the frame; the small free window keeps icons only so its bar does not crowd the faces. */
+html.is-touch:not(.has-mouse) .voice-cams.in-frame .cam-bar :is(.cam-frame-btn, .cam-fs-btn) {
   width: auto;
   gap: 6px;
   padding: 0 10px;
 }
 
-html.is-touch:not(.has-mouse) .cam-bar :is(.cam-frame-btn, .cam-fs-btn) .cam-btn-label {
+html.is-touch:not(.has-mouse) .voice-cams.in-frame .cam-bar :is(.cam-frame-btn, .cam-fs-btn) .cam-btn-label {
   max-width: 10em;
 }
