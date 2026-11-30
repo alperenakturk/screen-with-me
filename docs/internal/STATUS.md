@@ -214,6 +214,9 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   top N then "…" and your own rank. **General rule: no big empty spaces in the UI.**
 - **KeePass folder renamed to Seatlit** (done by the owner; `CLAUDE.md` §1 / §5 updated).
 
+## Owner's decisions (30 Nov 2026)
+- **FR2:** the end-of-film rating offer stays off for YouTube (films and file / film-page videos only).
+
 ## Local hand-test rounds 2 + 3 (30 Nov 2026, local session, reports processed by the Planner)
 - PASS (board items removed): tab6, gl2a, gl3c, qz10a, gc2c, ui6e, msg1, gn1, src4c, nx5p, gl1, theme9, q3; privacy
   and terms content present (the owner's own read and a lawyer remain). About 25 PARTIALs trimmed on the board.
@@ -271,8 +274,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 ## Ideas waiting for the owner's pick
 Claude's and the sessions' ideas that came up mid-task (`CLAUDE.md` §4: never built without a card). The full list
 with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `archive/status-history.md`.
-- **Film rating after long YouTube films too (FR2, 30 Nov):** the end-of-film offer skips YouTube on purpose (long
-  YouTube videos are often music mixes); a one-line change if the owner wants it.
 - **The room at 2560 (THEME10 first look, 30 Nov):** the UI does not scale up on very wide screens; a later look.
 - **Invite with the film time:** the invite window also offers "invite with the film time" when one is set (agreed for
   0.9.95, not built yet).
