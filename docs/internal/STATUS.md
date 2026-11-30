@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: QA3 (lane A, opened 30 Nov): relay its report and hand tests. GL5 + FF5 done (#835).
+- [ ] Planner: QA3 (lane A, opened 30 Nov): relay its report and hand tests; then QA4 (lane A) and GL6 (Game Studio).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -172,28 +172,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
-## Owner's decisions (23 Nov 2026)
-- **Scope: a soft freeze.** Only the cards on the board and fixes; new ideas go to "Ideas waiting for the owner's pick".
-- **0.9.98:** one evening of the hand tests above (🌙 group, ~18 on the board), then the bump. A closed beta comes later
-  (the Planner proposes how).
-- **Store submission:** after Wednesday 26 Nov, the Edge / Brave test (D 36) first (card STORE2).
-- **Name: Seatlit** (owner, 23 Nov 2026 evening, after NAME3; built in NAME4). Sidelit is dropped (sidelit.com is a
-  photographer's adult-flagged site, sidelit.app another company's app; `research/domain-name.md`, `research/name-2.md`). Kept: the repo name, the workers.dev address,
-  storage keys. The domain purchase is decided **Fri 27 Nov**; the owner renames his KeePass folder to Seatlit the same day.
-- **FILM1 / TMDB film details:** after 1.0 (ROADMAP Phase 2).
-- **Podcast source removed** (UI6d, store text #726). **Five Frames:** no place names (GC2c). **Draw & Guess:** a guess
-  in the other game language counts (GC2e).
-- **NX3 (no-extension film sync):** a (keep as is) for now; b (Dailymotion) or c (creator hosts) decided **Fri 27 Nov**.
-- **Cloudflare:** a paid plan is acceptable if it is needed.
-- **Playback start countdown** stays 3 s. **A camera is never below 480×360** (CAM7).
-- **Open questions stay open** until the owner answers (`CLAUDE.md` §4); the Planner asks again at every reply.
-- **Game switch:** picking another table while mine is open asks first (GN2).
-- **Branch `five-frames-categories`:** the owner deletes it himself, together with the next branch he deletes.
-- **Cameras:** they open in a free window beside the video when the frame holds a video, game or stream; straight
-  into the frame only when it is empty (CAM8).
-- **Draw & Guess themes:** one theme or Mixed for now; several themes at once is not built (DG4).
-- **AP1 pill wording by device:** "🔊 Click for sound" with a mouse, "🔊 Tap for sound" on touch.
-
 ## Owner's decisions (24–27 Nov 2026)
 - **Extension = the tab model** (27 Nov): the room stays in its tab; "Go to the film" asks once per room, then opens
   the film in a new tab with our overlay + side panel (no games there); one voice, owned by the room tab; faces float
@@ -228,30 +206,11 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
   extension is enough; closed, not a 1.0 item.
 
-## Local hand-test rounds 2 + 3 (30 Nov 2026, local session, reports processed by the Planner)
-- PASS (board items removed): tab6, gl2a, gl3c, qz10a, gc2c, ui6e, msg1, gn1, src4c, nx5p, gl1, theme9, q3; privacy
-  and terms content present (the owner's own read and a lawyer remain). About 25 PARTIALs trimmed on the board.
-- FAIL already fixed by GL4 #827: Five Frames free window over "Join voice" / Together card at 1366 (qa25w, tg1); Quiz
-  end card with the lobby showing (qz9). New FAIL → card QA3 (lane A): friend messages missing in YouTube
-  fullscreen (t98-2). Portrait-tablet emulation (qa25t, room1t) and other game leftovers → card GL5; a real iPad
-  check stays the owner's.
-- Stay the owner's (tools cannot): extension film-tab overlay, mic / camera / screen, network switching, real phone /
-  tablet, the muted autoplay start (ap1, fresh profile), file-video volume in fullscreen (ui6a), rail edge mode with a
-  real mouse (rail2), Test Lab code items.
-
-## Local hand-test round (30 Nov 2026, local session, report processed by the Planner)
-- PASS: Classics picker 2×3, Quiz short score box + big jokers, Sea placing panel, Five Frames open without a jump,
-  Reversi seat name, host reload (47), "Up next" (48), no-extension card (49), source picker (50), red kick (54, Neon),
-  game switch question (25), no Podcast (31), seek sync (1, partial), tab model room tab stays (40, by the owner).
-- FAIL → card GL4 (Game Studio): Quiz end card podium unreadable in Matinee and the lobby shows under the card (26);
-  Five Frames free window covers Join voice (55); Five Frames keyboard jumps when its message line appears; Quiz
-  answers break mid-word at 800 px; another player's Quiz pick shows before the reveal; mashing keys popped a table out.
-  Shots: `docs/internal/design/games/qa-30nov/`.
-- Planner calls: Settings → Font lists "device font" first, Seatlit second: fine (34 passes). Extension tests stay the
-  owner's (Claude in Chrome cannot drive pages under our `chrome-extension://` overlay).
-- Dailymotion (NX3): the owner's free account has no Players section, so no Player ID; b is out unless a paid account.
-- Repo: a stray `http:/localhost:5300/video.webm/` folder broke Windows checkouts; removed and ignored.
-- Owner's computer: `gh auth login` needed (its GitHub CLI token is invalid).
+## Local hand-test round 4 (30 Nov 2026, processed by the Planner)
+- PASS 14 (gl4a–c, gl4e, gl4p, gl5p, qz9, gc2b, qz2b, ui6b, qa4, gw4, fw2-solo, lh4-phone) removed from the board;
+  fr2 works end to end with a file video (the film-page part stays the owner's). FAIL: Esc after a Quiz answer still
+  pops the table out (gl4d, gc2a) → GL6; Snack Bar / Five Frames over the chat on a portrait tablet only with mouse
+  emulation (gl5t; a touch profile did not, real iPad decides). Findings → QA4 (lane A) and GL6.
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 - [ ] Cloudflare (22 Nov, `playbooks/cloudflare.md`): confirm 2FA and the members list; usage notifications at 50 / 80 %
@@ -264,10 +223,9 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   `docs/internal/design/github/social-preview.png`.
 
 ## Pending decisions (owner's)
-- **Domain:** buy seatlit.com (+ .app) or not, moved by the owner to **Sat 28 Nov 2026** (`custom-domain.md`); then the
+- **Domain:** buy seatlit.com (+ .app) after the local name-ideas report (NAME-a, 30 Nov; `custom-domain.md`); then the
   handles and the move.
-- **NX3 b / c**, Sat 28 Nov 2026: b Dailymotion or c creator hosts for film sync without the extension
-  (`research/no-extension-sync.md`).
+- **NX3:** closed 30 Nov (none).
 - **Open: VPN / TURN timing** (asked 23 Nov 2026; the Planner asks again at every reply): a after the store, a
   fallback-only relay with a budget brake (needs a card on Cloudflare; recommended) / b after 1.0 / c never.
 - **Cloudflare Realtime card:** Cloudflare asks for a card even for the free quota and has no spending cap, so voice
@@ -285,9 +243,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 ## Ideas waiting for the owner's pick
 Claude's and the sessions' ideas that came up mid-task (`CLAUDE.md` §4: never built without a card). The full list
 with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `archive/status-history.md`.
-- **Games leftovers (GL5 first look, 30 Nov):** Four in a Row on a phone has big holes and bands around the board; Sea
-  Battle's placing panel at 1366 ends right under Ready; its placing board at a 1000 px window is 243 px (sweep line
-  260). Next Game Studio group.
 - **The room at 2560 (THEME10 first look, 30 Nov):** the UI does not scale up on very wide screens; a later look.
 - **Invite with the film time:** the invite window also offers "invite with the film time" when one is set (agreed for
   0.9.95, not built yet).

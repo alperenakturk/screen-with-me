@@ -2273,3 +2273,50 @@ Flake: video-start "slow buffer first frame" 3× → CI card. Branch claude/nx4-
 - 05:53 UTC: v0.9.97.249 LIVE (all night work through #792). #798 merged. #797 still open. New PRs: #799 #800 #802 (QA27), #801 (ALT4).
 - ALT4 DONE #801 (v0.9.97.251): faces PiP from room tab, "📷 Put faces on top" in film tab top bar (Planner keeps A: top bar), room note, ask once per room (altNoAsk:<room>). Lab ext.facesPip. Hand tests F1–F6. Room JS 164 kB budget.
 - QA27 DONE #799 (seat+host hold 10 s, SEAT_GRACE_MS, LEFT_CLOSE_CODE 4100; acting host handover now after 10 s), #800 (Up next), #802 (copy pass + TR placeholder). Left: door card over 'Şimdi aç' laptop; TR shortcuts card single-word wrap. Hand tests R1–R4. Both sessions archived. Fri NX3/Cloudflare/domain → Sat 28 Nov 12:30 trigger trig_01MtvYUmtKatPRoDi1iQ4SV9.
+
+## Owner's decisions (23 Nov 2026)
+- **Scope: a soft freeze.** Only the cards on the board and fixes; new ideas go to "Ideas waiting for the owner's pick".
+- **0.9.98:** one evening of the hand tests above (🌙 group, ~18 on the board), then the bump. A closed beta comes later
+  (the Planner proposes how).
+- **Store submission:** after Wednesday 26 Nov, the Edge / Brave test (D 36) first (card STORE2).
+- **Name: Seatlit** (owner, 23 Nov 2026 evening, after NAME3; built in NAME4). Sidelit is dropped (sidelit.com is a
+  photographer's adult-flagged site, sidelit.app another company's app; `research/domain-name.md`, `research/name-2.md`). Kept: the repo name, the workers.dev address,
+  storage keys. The domain purchase is decided **Fri 27 Nov**; the owner renames his KeePass folder to Seatlit the same day.
+- **FILM1 / TMDB film details:** after 1.0 (ROADMAP Phase 2).
+- **Podcast source removed** (UI6d, store text #726). **Five Frames:** no place names (GC2c). **Draw & Guess:** a guess
+  in the other game language counts (GC2e).
+- **NX3 (no-extension film sync):** a (keep as is) for now; b (Dailymotion) or c (creator hosts) decided **Fri 27 Nov**.
+- **Cloudflare:** a paid plan is acceptable if it is needed.
+- **Playback start countdown** stays 3 s. **A camera is never below 480×360** (CAM7).
+- **Open questions stay open** until the owner answers (`CLAUDE.md` §4); the Planner asks again at every reply.
+- **Game switch:** picking another table while mine is open asks first (GN2).
+- **Branch `five-frames-categories`:** the owner deletes it himself, together with the next branch he deletes.
+- **Cameras:** they open in a free window beside the video when the frame holds a video, game or stream; straight
+  into the frame only when it is empty (CAM8).
+- **Draw & Guess themes:** one theme or Mixed for now; several themes at once is not built (DG4).
+- **AP1 pill wording by device:** "🔊 Click for sound" with a mouse, "🔊 Tap for sound" on touch.
+
+## Local hand-test rounds 2 + 3 (30 Nov 2026, local session, reports processed by the Planner)
+- PASS (board items removed): tab6, gl2a, gl3c, qz10a, gc2c, ui6e, msg1, gn1, src4c, nx5p, gl1, theme9, q3; privacy
+  and terms content present (the owner's own read and a lawyer remain). About 25 PARTIALs trimmed on the board.
+- FAIL already fixed by GL4 #827: Five Frames free window over "Join voice" / Together card at 1366 (qa25w, tg1); Quiz
+  end card with the lobby showing (qz9). New FAIL → card QA3 (lane A): friend messages missing in YouTube
+  fullscreen (t98-2). Portrait-tablet emulation (qa25t, room1t) and other game leftovers → card GL5; a real iPad
+  check stays the owner's.
+- Stay the owner's (tools cannot): extension film-tab overlay, mic / camera / screen, network switching, real phone /
+  tablet, the muted autoplay start (ap1, fresh profile), file-video volume in fullscreen (ui6a), rail edge mode with a
+  real mouse (rail2), Test Lab code items.
+
+## Local hand-test round (30 Nov 2026, local session, report processed by the Planner)
+- PASS: Classics picker 2×3, Quiz short score box + big jokers, Sea placing panel, Five Frames open without a jump,
+  Reversi seat name, host reload (47), "Up next" (48), no-extension card (49), source picker (50), red kick (54, Neon),
+  game switch question (25), no Podcast (31), seek sync (1, partial), tab model room tab stays (40, by the owner).
+- FAIL → card GL4 (Game Studio): Quiz end card podium unreadable in Matinee and the lobby shows under the card (26);
+  Five Frames free window covers Join voice (55); Five Frames keyboard jumps when its message line appears; Quiz
+  answers break mid-word at 800 px; another player's Quiz pick shows before the reveal; mashing keys popped a table out.
+  Shots: `docs/internal/design/games/qa-30nov/`.
+- Planner calls: Settings → Font lists "device font" first, Seatlit second: fine (34 passes). Extension tests stay the
+  owner's (Claude in Chrome cannot drive pages under our `chrome-extension://` overlay).
+- Dailymotion (NX3): the owner's free account has no Players section, so no Player ID; b is out unless a paid account.
+- Repo: a stray `http:/localhost:5300/video.webm/` folder broke Windows checkouts; removed and ignored.
+- Owner's computer: `gh auth login` needed (its GitHub CLI token is invalid).

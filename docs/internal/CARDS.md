@@ -95,6 +95,17 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: harness for (1) and (3); owner's hand test t98-2.
 - Owner's pick: none needed.
 
+### QA4. Room leftovers from local hand tests round 4 (Planner, 30 Nov 2026; lane A, after QA3)
+- Why: (1) the film rating says "🎯 Tam isabet!" when the room's guesses tie 1–1 (FR2); (2) the first-visit "Invite
+  your friends here… 1/3" tip comes back after Next / ✕ and sits over "Join voice"; (3) a file link that cannot play
+  (media error 4) shows its red message in the chat column while the player stays black, instead of on the player;
+  (4) a guest (another browser, "Sam") saw the host's saved room "Test Night" as "your room" (👑) on the home page:
+  check what decides 👑 and fix it if a guest can get it (no host power must leak); (5) room chrome text at 10–12 px
+  at 1366 / 1920 ("Show room activity", the chat placeholder; GL5 first look).
+- Done when: each fixed or explained in the PR; Test Lab hooks for (1), (2), (4); harness for (4); first look.
+- Tests: unit for (1); harness for (2)–(4); owner's hand tests named in the report.
+- Owner's pick: none needed.
+
 ## Proposed
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
 - Why: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
