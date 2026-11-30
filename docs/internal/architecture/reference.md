@@ -3316,7 +3316,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   rail's; red while off), in / out of the frame (`.cam-frame-btn`, icons `place-stage` / `place-float`), ⛶
   (`.cam-fs-btn`) and ⋯ (`.cam-more` → `.cam-menu`, `role="menu"`: strip / grid, Minimize, back to the default place
   and size — window only; Show me big / in the corner — frame only; Pop out the cameras; show the hidden ones; Esc or a
-  click outside closes it); `＋` shows only while minimized. **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
+  click outside closes it); `＋` shows only while minimized. **Card CAM13:** the bar's buttons are 34 px (icons 20 px), 44 px on a touch screen
+  without a mouse; 🖼 and ⛶ are pills with a name (`.cam-btn-label`: `cam.placeFrame` "Frame" / `cam.placeFree` "Free
+  window" / `cam.placeFs` "Full screen" / `cam.placeFsExit` "Exit") that opens beside the icon on hover or keyboard
+  focus and always shows on touch (room.css, end of file). **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
   own ⋮, `.cam-tile-more`, the tile's only control, at its bottom left beside the name — the old bottom-right 📌 / ⤢ lay
   under my corner tile in the frame) opens that camera's menu (`.cam-tile-menu`, `role="menu"`, `menu-keys.ts`: ↑ ↓,
   Esc gives the focus back to the ⋮): 📌 pin (two cameras or more, not a strip), ⤢ me big (mine, in the frame), 🔇 mute
@@ -3972,8 +3975,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the Shorts view or on a phone / the film page (`canFrame`); `onLost` puts them back in their window; 🖼 again or the
   last camera leaving releases the frame, and the window, back as a free frame, moves off "Join in" (`avoid` →
   `keepClear`, above the button or below it)). `html[data-frame]` carries the owner for CSS and tests.
+  **Card CAM13 (owner, 30 Nov 2026): a video starting takes the frame back from the cameras.** In `applyState`
+  (room.ts), a new item, or the room's paused item played, while my owner is `camera` runs `camsLeaveFrame()` →
+  `frameOwner.join()`: the cameras' `onLost` puts them in their free window and the video loads here (no "Join in?").
+  Games and streams keep their claim (only the cameras move). They go back into the frame only by 🖼 / ⛶ by hand;
+  CAM8's arrival rule does not bring them back since the frame is then busy. Lab `frame.videoStarts` runs the same
+  step and answers `{ moved, owner, camsAt }`; harness `frame-owner` step 5b (Alex's cameras in the frame → Sam starts
+  a YouTube video → Alex's cameras free, the YouTube player loads, they stay out; the bar's frame button ≥ 32 px with
+  its name).
   Lab: `frame.state` (owner, player loaded, prompt shown, `start`: the start view shows, `cams`: the camera stage is in my frame, `camsAt`:
-  `frame` / `free` / `none`, item), `frame.close`, `frame.join`; `cam.frame [n|off]` puts drawn cameras into / out of
+  `frame` / `free` / `none`, item), `frame.close`, `frame.join`, `frame.videoStarts` (CAM13, below); `cam.frame [n|off]` puts drawn cameras into / out of
   the frame; `cam.arrive [n|off]` (CAM8) has drawn cameras come on with no forced place and reports where they went and
   whether the window covers the video or the rail. Harness
   `frame-owner` (two people: Alex's table in the place unloads Alex's video while Sam keeps playing, 🪟 → Join in →
