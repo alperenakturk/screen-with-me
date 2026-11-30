@@ -2242,14 +2242,20 @@ export class Room extends DurableObject<Env> {
   }
 
   /**
-   * Biri katılırken yöneticiliği netleştirir: yönetici süresinde döndüyse yönetici
-   * kalır; HOST_GRACE_MS'den uzun yoksa yöneticilik kalıcı olarak odadaki en eski
-   * kişiye (katılan hariç) geçer.
+   * Settles the host when someone joins: a host back within HOST_GRACE_MS stays host; one away longer loses the room
+   * for good to the oldest person here (not the one joining), except in a saved room (card HOST1).
    */
   private async settleHost(ws: WebSocket, joining: Attachment): Promise<void> {
     if (this.hostKey === null || this.hostGoneAt === null) return;
     const returned = keyOf(joining) === this.hostKey;
     if (Date.now() - this.hostGoneAt < HOST_GRACE_MS) {
+      if (returned) await this.setHostGone(null);
+      return;
+    }
+    // Card HOST1 (owner, 30 Nov 2026): a saved room's owner never loses it. The host key stays; while the owner is
+    // away the oldest person acts as host (`hostId`: playback and room rules, never save / rename / 👑), and the
+    // owner's browser is host again the moment it is back. One-time rooms hand the key on for good, as before.
+    if (this.settings.saved) {
       if (returned) await this.setHostGone(null);
       return;
     }
@@ -2866,7 +2872,10 @@ export class Room extends DurableObject<Env> {
   }
 
   private membersMessage(except?: WebSocket): Extract<ServerMessage, { t: 'members' }> {
-    return { t: 'members', members: this.seated(except).map(memberOf), hostId: this.hostId(except) };
+    const seated = this.seated(except);
+    // Card HOST1: in a saved room, say when the owner is away (the host shown only acts for them until they are back).
+    const ownerAway = this.settings.saved === true && this.hostKey !== null && seated.length > 0 && !seated.some((a) => keyOf(a) === this.hostKey);
+    return { t: 'members', members: seated.map(memberOf), hostId: this.hostId(except), ...(ownerAway ? { ownerAway: true as const } : {}) };
   }
 
   private broadcast(message: ServerMessage, except?: WebSocket): void {

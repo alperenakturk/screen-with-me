@@ -166,6 +166,61 @@ describe('applying remote state', () => {
   });
 });
 
+// Card QA5 (4): SoundCloud's widget takes our own seek late. Its position stays where it was (or it reports the old
+// position once more) for over a second, then lands on our target: the jump after the engine's settle window was taken
+// for the person's own seek ("Sam seeked to 0:07" in the chat, with nobody touching anything).
+describe('a player that takes our own seek late (SoundCloud)', () => {
+  /** Lands a seek `lateMs` after it was asked for; until then its time runs on from where it was. */
+  class LateSeekPlayer extends FakePlayer {
+    lateMs = 1600;
+    override seek = (seconds: number) => {
+      const at = Date.now();
+      setTimeout(() => {
+        this.time = seconds + (this.paused ? 0 : (Date.now() - at) / 1000);
+      }, this.lateMs);
+    };
+  }
+
+  it('a late landing at our own target is not sent as my seek', async () => {
+    const late = new LateSeekPlayer();
+    player = late;
+    engine.receive(state({ position: 7 }));
+    engine.attach(late);
+    await run(5000);
+    expect(late.time).toBeGreaterThan(11);
+    expect(sent.filter((m) => m.t === 'seek')).toEqual([]);
+    expect(engine.syncStats().lateSeeks).toBeGreaterThan(0);
+  });
+
+  it('the old position reported once more after our seek is not sent either', async () => {
+    engine.receive(state());
+    engine.attach(player);
+    await run(2000);
+    // The room jumps to 1:00 (someone else's seek): my player goes there at once, then reports the old place again
+    // (a stale progress message), then the new one.
+    const old = player.time;
+    engine.receive(state({ position: 60 }));
+    await run(1200);
+    const there = player.time;
+    player.time = old + 1.2;
+    await run(600);
+    player.time = there + 0.6;
+    await run(2000);
+    expect(sent.filter((m) => m.t === 'seek')).toEqual([]);
+  });
+
+  it("the person's own seek a while later is still sent", async () => {
+    const late = new LateSeekPlayer();
+    player = late;
+    engine.receive(state({ position: 7 }));
+    engine.attach(late);
+    await run(8000);
+    late.time = 200;
+    await run(600);
+    expect(sent.filter((m) => m.t === 'seek')).toHaveLength(1);
+  });
+});
+
 describe('local user actions', () => {
   beforeEach(async () => {
     engine.receive(state());

@@ -464,6 +464,10 @@ jobs:
       # host, room chrome text ≥ 13 px.
       - name: Room leftovers (QA4)
         run: node scripts/harness/qa4/run.cjs http://localhost:8787
+      # Card QA5: the end-of-film offer goes when the room moves on (also on "Join in?"), and "Start now" from an empty
+      # frame plays for the one who started it (the fullscreen font is in fs-messages, the late seek in the unit tests).
+      - name: Room leftovers (QA5)
+        run: node scripts/harness/qa5/run.cjs http://localhost:8787 http://localhost:5300/video.webm
       # Card NX5: a film page without the extension: one card, one button (or "needs a computer" + Open the site).
       - name: Film page without the extension
         run: node scripts/harness/noext/run.cjs http://localhost:8787
