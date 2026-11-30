@@ -68,7 +68,10 @@ const assets = join(dist, 'assets');
 // Card VC6 (30 Nov 2026: a frozen camera heals by itself: the ICE restart / heal / in-place renegotiation in
 // `voice-p2p.ts`, the "reconnecting the camera…" note, two Test Lab hooks; the ladder's rules ride in the lazy
 // `cam-links.ts`): +1.3 kB, 164.5 kB. Budget stays 165.
-const BUDGET = { js: 165, css: 38, entryCss: 12 };
+// Cards VC6 (a frozen camera heals itself) and CAM12 (the call window: its switch, the room-side hooks; the window
+// itself is the lazy ui/cam-pip.ts) each fit alone and met on main at 165.8 kB (30 Nov 2026); 165 → 166. JS1 (Test Lab
+// hooks into lazy chunks) is the way back down.
+const BUDGET = { js: 166, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
