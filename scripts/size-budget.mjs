@@ -71,9 +71,10 @@ const assets = join(dist, 'assets');
 // Cards VC6 (a frozen camera heals itself) and CAM12 (the call window: its switch, the room-side hooks; the window
 // itself is the lazy ui/cam-pip.ts) each fit alone and met on main at 165.8 kB (30 Nov 2026); 165 → 166. JS1 (Test Lab
 // hooks into lazy chunks) is the way back down.
-// Card CAM11 (my own front camera / webcam mirrored; the decision runs on every camera render, so it is in the room
-// chunk): 166.0 kB after moving the call window's own texts into its lazy chunk; 166 → 167.
-const BUDGET = { js: 167, css: 38, entryCss: 12 };
+// Card CAM11 (the Planner's ask: net smaller): the camera window's Test Lab commands (`camera.grid`, `cam.layout`,
+// `cam.arrive`, `cam.frame` and the window's lab methods) moved into the lazy ui/cam-float-lab.ts and the call window's
+// own texts into ui/cam-pip.ts; with the mirror itself 164.2 kB (30 Nov 2026); 166 → 165.
+const BUDGET = { js: 165, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

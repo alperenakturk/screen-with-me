@@ -3424,7 +3424,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the camera (`permissions.query`), on the film page with `{op:'cam', on, quiet: true}` (optional field: the extension's
   offscreen page then never opens the permission tab, `cam-error` instead; old extensions ignore it). Test Lab
   `cam.frame [1–8|off]` (🎬: drawn cameras, the first one me, in the frame; answers frame size, % camera, rows, my corner)
-  and `cam.pip` (🎬: opens the pop-out and checks it shows every camera); `camera.grid` / `cam.layout` put the drawn
+  and `cam.pip` (🎬: opens the pop-out and checks it shows every camera); card CAM11 (the room's JS budget): the camera
+  window's lab methods and the `camera.grid` / `cam.layout` / `cam.arrive` / `cam.frame` command bodies live in the lazy
+  `ui/cam-float-lab.ts` (`camWindow.lab()` hands it a kit of the window's insides; `run(name, …)` is each command); `camera.grid` / `cam.layout` put the drawn
   cameras in the window. Harnesses: `cam-grid` (`cam5()`: 2 / 4 / 6 in the frame, the bar's four buttons, ⤢, ⋯ + Esc,
   out and in, bug a with a pull whose button-up is lost, the pop-out), `cam-laptop` (part 5 with real cameras: the frame
   by default, friend big and me in the corner, click to hide and the face to bring back, bug c, bug d after a reload;
