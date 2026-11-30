@@ -3694,3 +3694,15 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: a games harness that presses Esc after an answer and with Settings open; owner's hand test gl4d.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/846 (0.9.97.264). Root cause: a capture-phase Esc listener in `games/stage.ts` (GW3) removed; only the head's ▣ / 🪟 moves a table; Test Lab `games.escKeeps`, harness `scripts/harness/games-esc`.
+
+### QA4. Room leftovers from local hand tests round 4 (Planner, 30 Nov 2026; lane A, after QA3)
+- Why: (1) the film rating says "🎯 Tam isabet!" when the room's guesses tie 1–1 (FR2); (2) the first-visit "Invite
+  your friends here… 1/3" tip comes back after Next / ✕ and sits over "Join voice"; (3) a file link that cannot play
+  (media error 4) shows its red message in the chat column while the player stays black, instead of on the player;
+  (4) a guest (another browser, "Sam") saw the host's saved room "Test Night" as "your room" (👑) on the home page:
+  check what decides 👑 and fix it if a guest can get it (no host power must leak); (5) room chrome text at 10–12 px
+  at 1366 / 1920 ("Show room activity", the chat placeholder; GL5 first look).
+- Done when: each fixed or explained in the PR; Test Lab hooks for (1), (2), (4); harness for (4); first look.
+- Tests: unit for (1); harness for (2)–(4); owner's hand tests named in the report.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/848 (0.9.97.265). (4) was a real leak: an acting host (oldest guest while the host is away) got 👑 and could unsave or rename a saved room; now `welcome.owner` / `{t:'owner'}` and settings saved / name need the real host key; Test Lab `room.owner`, `rate.tie`, `tips.show`. Room JS 165.0 / 165 kB.

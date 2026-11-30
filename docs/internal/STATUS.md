@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: QA4 (lane A, opened 30 Nov): relay its report and hand tests. QA3 (#834) and GL6 (#846) done.
+- [ ] Planner: QA5 (lane A) next; the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -248,6 +248,10 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 ## Ideas waiting for the owner's pick
 Claude's and the sessions' ideas that came up mid-task (`CLAUDE.md` §4: never built without a card). The full list
 with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `archive/status-history.md`.
+- **Room first-look leftovers (QA4, 30 Nov):** Leave voice is icon-only on computers (easy to mix up with Share);
+  Settings > Room says "Give it a name to keep it" while a generated name shows; the phone empty room's mascot sits
+  alone in a corner; room activity shown by default on the phone but hidden on the computer; "4 watching" on home has
+  low contrast over the yellow glow; the tie card lists Liked most / least names in opposite order.
 - **Games, tall phones (GL6 first look, 30 Nov):** Quiz, Duel and chess leave empty bands above and below on a tall
   phone; Sea Battle on an upright tablet shows Ready not in the primary colour. Next Game Studio group.
 - **The room at 2560 (THEME10 first look, 30 Nov):** the UI does not scale up on very wide screens; a later look.
