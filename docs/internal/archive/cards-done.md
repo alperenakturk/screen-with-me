@@ -3664,3 +3664,17 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: games sweep sizes; owner's hand tests room1t, qa25t on a real iPad.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/835 (0.9.97.262). A touch iPad profile does not do what the mouse emulation did (no change); the Duel got its own word of the day (`design/games/five-frames-duel.md`); `games.fit` hook.
+
+### QA3. Room leftovers from the 30 Nov local hand tests (Planner, 30 Nov 2026; lane A)
+- Why: (1) in a YouTube room's ⛶ fullscreen (Chrome "In-window" mode too) a friend's chat messages never show on the
+  fullscreen screen, only in the side chat outside it (board t98-2 step 3; shot
+  `docs/internal/design/games/qa-30nov/2026-11-30-r3-yt-fullscreen-no-friend-message.jpg`); (2) flying room
+  reactions cross the Quiz answers, and the owner read one as another player's pick; reactions should avoid a game in
+  the video's place; (3) entering a saved room shows the auto name ("Jolly Couch") in the tab title for a moment
+  before the room's own name.
+- Done when: friend messages show in YouTube fullscreen (all three Chrome fullscreen choices) and in file-video
+  fullscreen; reactions over a table keep clear of its play area; the saved room's tab title is its own name from the
+  first paint; Test Lab hooks for (1) and (2); first look.
+- Tests: harness for (1) and (3); owner's hand test t98-2.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/834 (0.9.97.263). A Chrome add-on's "lent" fullscreen now gets our fullscreen look (`.lent-fs`); Test Lab `fullscreen.state`, `reactions.place`, `room.tabTitle`.
