@@ -3678,3 +3678,19 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: harness for (1) and (3); owner's hand test t98-2.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/834 (0.9.97.263). A Chrome add-on's "lent" fullscreen now gets our fullscreen look (`.lent-fs`); Test Lab `fullscreen.state`, `reactions.place`, `room.tabTitle`.
+
+### GL6. Games: Esc still pops a table out, and small round-4 leftovers (local hand tests round 4, 30 Nov 2026; Game Studio)
+- Why: GL4's Esc fix is not enough on live 0.9.97.262: with a Quiz table in the video's place, click an answer and
+  press Esc (focus on the page body too) and the table jumps out into a free window; with ⚙️ Settings open over a
+  table, Esc closes Settings AND pops the table out (shots `docs/internal/design/games/qa-30nov/r4-quiz-esc-pops-table-1920.jpg`,
+  `r4-settings-esc-pops-table-1000.jpg`). Small: the Duel's "Duel of the day #N · Medium" label is hidden on a phone;
+  Stub's speech bubble ("A tricky one!", "Everyone got it!") hides behind the question card's corner; "Sam (you)" is cut
+  to "Sam (…" in the phone Quiz strip; the chess board moves up 8 px once after "Play vs bot" on a phone; at a 1000×680
+  window the Quiz end card still shows the lobby's "2 players ready" line faintly. Parked from GL5: Four in a Row on a
+  phone has big holes and bands; Sea Battle's placing panel at 1366 ends right under Ready, and its placing board at
+  1000 px is 243 px.
+- Done when: Esc never moves a table out of the video's place (only the ⧉ button does), Settings' Esc closes only
+  Settings; the rest fixed; Test Lab hook for the Esc case; games sweep; first look.
+- Tests: a games harness that presses Esc after an answer and with Settings open; owner's hand test gl4d.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/846 (0.9.97.264). Root cause: a capture-phase Esc listener in `games/stage.ts` (GW3) removed; only the head's ▣ / 🪟 moves a table; Test Lab `games.escKeeps`, harness `scripts/harness/games-esc`.
