@@ -460,6 +460,10 @@ jobs:
       # Card FR1: "Rate the film": two people answer through the real UI and see the same results.
       - name: Rate the film
         run: node scripts/harness/film-rate/run.cjs http://localhost:8787
+      # Card QA4: a tied film-rate guess, the first-visit tips, "can't be played" on the player, 👑 only for the real
+      # host, room chrome text ≥ 13 px.
+      - name: Room leftovers (QA4)
+        run: node scripts/harness/qa4/run.cjs http://localhost:8787
       # Card NX5: a film page without the extension: one card, one button (or "needs a computer" + Open the site).
       - name: Film page without the extension
         run: node scripts/harness/noext/run.cjs http://localhost:8787

@@ -691,6 +691,11 @@ export type ServerMessage =
       members: Member[];
       /** Oda yöneticisinin üye ID'si. */
       hostId: string | null;
+      /**
+       * QA4: this browser holds the room's host key (the real host; never true for a guest who only acts as host while
+       * the host is away). Only the owner saves, renames or unsaves the room and sees it as 👑 "theirs" on the home page.
+       */
+      owner?: boolean;
       chat: ChatMessage[];
       /** Card CH1: older chat is kept; ask for this page with `chat-older` (absent: `chat` is everything). */
       chatMore?: number;
@@ -722,6 +727,8 @@ export type ServerMessage =
   /** Video beklemeden yayınlanır; başlığı sonradan bulununca bu mesaj gelir. */
   | { t: 'title'; itemId: string; title: string }
   | { t: 'members'; members: Member[]; hostId: string | null }
+  /** QA4: the room's host key moved to (true) or away from (false) this browser ("Make host", the host gone for good). */
+  | { t: 'owner'; value: boolean }
   /** Sesli sohbet bağlantı işinin cevabı (`id` isteğinki). */
   | ({ t: 'rtc'; id: number } & RtcResult)
   /** Eşler arası seste bir üyeden gelen bağlantı mesajı. */

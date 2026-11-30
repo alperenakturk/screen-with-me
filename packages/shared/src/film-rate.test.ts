@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actualPicks, cleanRateAnswer, isStars, RATE_WORD_MAX, tallyRate } from './film-rate.ts';
+import { actualPicks, cleanRateAnswer, guessVerdict, isStars, RATE_WORD_MAX, tallyRate } from './film-rate.ts';
 import { parseClientMessage } from './protocol.ts';
 
 const people = [
@@ -69,5 +69,19 @@ describe('film rate (FR1, FR2)', () => {
     expect(actualPicks(tallyRate([{ stars: 3, by: people[0] }], people), 'most')).toEqual([]);
     expect(tallyRate([], people).words).toEqual([]);
     expect(tallyRate([], people).stars).toBe(0);
+  });
+
+  it('QA4: a tied guess is neither spot on nor wrong', () => {
+    const real = [{ id: 's', name: 'Sam', stars: 5 }];
+    const pick = (id: string, n: number) => ({ id, name: id, n });
+    // 1–1: Alex guessed Sam, Sam guessed Alex; Sam really gave the highest score.
+    expect(guessVerdict([pick('s', 1), pick('a', 1)], real)).toBe('split');
+    expect(guessVerdict([pick('a', 1), pick('s', 1)], real)).toBe('split');
+    expect(guessVerdict([pick('s', 2), pick('a', 1)], real)).toBe('right');
+    expect(guessVerdict([pick('a', 2), pick('s', 1)], real)).toBe('wrong');
+    // Two people share the real top score: the single guess is right if it names either.
+    expect(guessVerdict([pick('a', 1)], [...real, { id: 'a', name: 'Alex', stars: 5 }])).toBe('right');
+    expect(guessVerdict([], real)).toBeNull();
+    expect(guessVerdict([pick('s', 1)], [])).toBeNull();
   });
 });

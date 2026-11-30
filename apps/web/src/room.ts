@@ -923,6 +923,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     return roomSettings.saved && roomSettings.name ? roomSettings.name : friendlyRoomName(roomId, lang());
   }
   let savedEntry: string | null = null;
+  /** QA4: this browser holds the room's host key (welcome `owner`, then `owner` messages); an acting host does not. */
+  let owner = false;
   let status: ConnectionStatus = 'connecting';
   /** QA26: this page has been connected at least once (a later drop is "connection lost", not "network blocks it"). */
   let everOpen = false;
@@ -1703,8 +1705,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     document.documentElement.dataset.swmJoined = '1';
     dispatchEvent(new Event('swm-joined'));
     // First time in any room: three short tips (invite, add a video, join voice). Not on the film page or a TV.
-    if (!resumed && !isShell && !tv) void introOver.then(() => import('./ui/first-tips.ts')).then(({ showFirstTips }) => showFirstTips());
+    if (!resumed && !isShell && !tv) void introOver.then(tipsChunk).then((m) => m?.showFirstTips());
   };
+  // QA4: Test Lab `tips.show` (forget "seen" and run the three tips again) and `tips.state`.
+  const tipsChunk = () => loadChunk(() => import('./ui/first-tips.ts'));
+  debugHooks.register('first-tips', () => ({
+    commands: [
+      { id: 'tips.show', tab: 'screen' as const, run: async () => ((await tipsChunk())?.labShowTips() ?? 'no chunk') },
+      { id: 'tips.state', tab: 'status' as const, run: async () => JSON.stringify((await tipsChunk())?.tipsState() ?? null) },
+    ],
+  }));
 
   /** R12: one card per person waiting at the door (host only): who it is, Let in / Refuse. */
   function drawKnocks(list: KnockEntry[]): void {
@@ -1740,6 +1750,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     switch (message.t) {
       case 'welcome':
         myId = message.you;
+        owner = message.owner === true;
         if (joinBusyTries > 0) {
           joinBusyTries = 0;
           showError(null);
@@ -1789,7 +1800,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         // Ana sayfada "kaydedilen oda" seçilerek kurulduysa: ilk giren (yönetici) adıyla kaydeder.
         {
           const wanted = sessionLoad(`create:${roomId}`);
-          if (wanted && message.hostId === message.you && !roomSettings.saved) send({ t: 'settings', saved: true, name: wanted });
+          if (wanted && message.owner === true && !roomSettings.saved) send({ t: 'settings', saved: true, name: wanted });
           if (wanted) sessionSave(`create:${roomId}`, '');
           // Ana sayfada link yapıştırılarak kurulduysa: oda boşken o video açılır (link kutusunun yolundan geçer:
           // sayfa linkinde eklenti sorusu vb. aynen çalışsın).
@@ -1892,6 +1903,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'feed-played':
         feed.played(message.ids);
         return;
+      case 'owner':
+        owner = message.value;
+        renderWaiting();
+        break;
       case 'settings': {
         // "Film time" reached: the server clears the plan when the time comes (a host clearing it early is quiet).
         const planned = roomSettings.startsAt;
@@ -2393,7 +2408,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card ROOM1 R2: "its owner may have turned off playback on other sites" is an embed's reason (YouTube, Vimeo …);
     // a file of our own <video> / <audio> (html5, radio) fails for its own reasons and says so.
     const errorKey = media.kind === 'html5' || media.kind === 'radio' ? 'playerErrorFile' : 'playerError';
-    const onError = () => showError(() => t(errorKey));
+    // QA4: a player that can't play says so on the player itself (it stays black there).
+    const onError = () => showError(() => t(errorKey), true);
     let player: PlayerAdapter;
     const itemId0 = state.item.id;
     try {
@@ -3630,7 +3646,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 player: () => current?.player ?? null,
                 token: () => mediaToken,
                 youtube: youtubeChunk,
-                onError: (player) => current?.player === player && showError(() => t('playerError')),
+                onError: (player) => current?.player === player && showError(() => t('playerError'), true),
               }) ?? null;
             // The Short playing as the view opens gets its spare too.
             spareMod?.afterStart();
@@ -4321,8 +4337,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const errInChat = !isShell && !isPhoneLayout() && innerWidth > 860 && !roomEl.classList.contains('side-hidden') && !fullscreen.isActive() && !shortsOn;
     // In the Shorts view on a computer the "can't be played" card shares the bottom left corner with the notes.
     const errInShorts = shortsView && !html.classList.contains('ph-shorts');
+    // QA4: a failed player's line sits on that player (a card over its black picture: no room scroll).
+    const errOnPlayer = playerErrorEl.classList.contains('on-player') && !playerErrorEl.hidden;
     if (errInShorts && playerErrorEl.parentElement !== noticeShorts) noticeShorts.append(playerErrorEl);
     else if (errInShorts) return;
+    else if (errOnPlayer && playerErrorEl.parentElement !== wrap) wrap.append(playerErrorEl);
+    else if (errOnPlayer) return;
     else if (errInChat && playerErrorEl.parentElement !== noticeChat) noticeChat.append(playerErrorEl);
     else if (!errInChat && playerErrorEl.parentElement !== errHome) errHome.insertBefore(playerErrorEl, errNext);
   }
@@ -4334,6 +4354,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   watchNotices.observe($('#theater'), { attributes: true, attributeFilter: ['class'] });
   watchNotices.observe(roomEl, { attributes: true, attributeFilter: ['class'] });
   watchNotices.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  // QA4: the error line moves on the player when a player fails, and back when it clears.
+  watchNotices.observe(playerErrorEl, { attributes: true, attributeFilter: ['class', 'hidden'] });
   document.addEventListener('fullscreenchange', placeNotices);
 
 
@@ -5181,8 +5203,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const saved = roomSettings.saved === true;
     const name = roomSettings.name ?? '';
     $('#save-status').textContent = saved ? t('savedStatus', { name: name || roomId }) : t('notSavedStatus');
-    $('#save-form').hidden = !host;
-    $('#save-off').hidden = !host || !saved;
+    // QA4: saving, naming and 👑 "your room" are the real host's (`owner`), not a guest's acting for an away host.
+    $('#save-form').hidden = !owner;
+    $('#save-off').hidden = !owner || !saved;
     $('#save-submit').textContent = saved ? t('rename') : t('saveRoom');
     const input = $<HTMLInputElement>('#save-name');
     if (document.activeElement !== input) input.value = name;
@@ -5196,10 +5219,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // "kayıtlı değil" sanılıp liste siliniyordu; bağlantı hiç kurulmazsa oda listeden kayboluyordu) ve sadece değişince
     // (her kişi değişiminde depoya yazıp eklentiye yolluyordu).
     if (!settingsKnown) return;
-    const entry = saved ? `${name}|${host}` : '';
+    const entry = saved ? `${name}|${owner}` : '';
     if (entry === savedEntry) return;
     savedEntry = entry;
-    if (saved) rememberSaved({ id: roomId, name: name || roomId, at: Date.now(), mine: host });
+    if (saved) rememberSaved({ id: roomId, name: name || roomId, at: Date.now(), mine: owner });
     else forgetSaved(roomId);
   }
 
@@ -5338,10 +5361,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     void rateChunk().then((m) => m?.offerRate(() => send({ t: 'rate-start' })));
   }
   setInterval(() => checkFilmEnd(), 5000);
-  // Test Lab `film.rate`, `rate.filmEnded`, `rate.fill`, `film.rate.state`: run in the chunk (`labRun`).
+  // Test Lab `film.rate`, `rate.filmEnded`, `rate.fill`, `rate.tie`, `film.rate.state`: run in the chunk (`labRun`).
   const rateLab = (id: string) => async () => (await rateChunk())?.labRun(id, { host: amHost(), start: () => send({ t: 'rate-start' }), offer: offerFilmRate, button: !$('#dock-rate').hidden }) ?? 'no chunk';
+  // QA4: Test Lab `room.owner`: the real host (host key) against the acting host, and this room's saved-list row.
+  debugHooks.register('room-owner', () => ({
+    commands: [{ id: 'room.owner', tab: 'status' as const, run: () => JSON.stringify({ owner, actingHost: amHost(), saved: roomSettings.saved === true, row: savedRooms().find((r) => r.id === roomId) ?? null }) }],
+  }));
   debugHooks.register('film-rate', () => ({
-    commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rateLab(id) })),
+    commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'rate.tie', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rateLab(id) })),
   }));
   const recapChunk = () => loadChunk(() => import('./ui/recap.ts'));
   /** Seconds watched together, with the time since the server's last word while the room plays with two or more. */
@@ -5609,10 +5636,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   reconnectEl.onclick = reconnectNow;
   roomTitleDot.addEventListener('click', reconnectNow);
 
-  function showError(text: (() => string) | null): void {
+  /** `onPlayer` (QA4): the player itself failed, so the line shows on the player (not in the chat column). */
+  function showError(text: (() => string) | null, onPlayer = playerErrorEl.classList.contains('on-player') && text !== null && text === errorText): void {
     errorText = text;
     playerErrorEl.hidden = text === null;
     playerErrorEl.textContent = text?.() ?? '';
+    playerErrorEl.classList.toggle('on-player', text !== null && onPlayer);
   }
 
   function renderLabels(): void {

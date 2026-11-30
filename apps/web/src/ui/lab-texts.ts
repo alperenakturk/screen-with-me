@@ -177,6 +177,22 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Rate the film: answer for me', tr: 'Filmi puanla: benim yerime cevapla' },
     help: { en: 'Answers the open questions for this tab (4 stars, the first person for every pick, "yes", the word "Lab") and sends them.', tr: 'Bu sekme için açık soruları cevaplar (4 yıldız, her seçimde ilk kişi, "evet", "Lab" kelimesi) ve gönderir.' },
   },
+  'rate.tie': {
+    title: { en: 'Rate the film: a 1–1 tied guess', tr: 'Filmi puanla: 1–1 berabere tahmin' },
+    help: { en: 'Shows this tab a results card where the room\'s guesses tie 1–1 (Alex and Sam one vote each; Sam really liked it most). The line under the guess must say the room was split, never "🎯 Spot on!". Writes the lines it shows into the log. Undo: Close.', tr: 'Bu sekmeye odanın tahminlerinin 1–1 berabere kaldığı bir sonuç kartı gösterir (Alex ve Sam birer oy; en çok Sam beğendi). Tahminin altındaki satır odanın bölündüğünü söylemeli, asla "🎯 Tam isabet!" değil. Gösterdiği satırları kayda yazar. Geri al: Kapat.' },
+  },
+  'room.owner': {
+    title: { en: 'Room owner: real host or acting host', tr: 'Odanın sahibi: gerçek yönetici mi, geçici mi' },
+    help: { en: 'Writes into the log whether this browser is the room\'s real host (owner: saves, renames, 👑 "your room" on the home page) or only acts as host while the host is away, and this room\'s row in the home page\'s saved list (mine = 👑). A guest acting as host must show owner false and no 👑.', tr: 'Bu tarayıcının odanın gerçek yöneticisi mi (sahip: kaydeder, adını değiştirir, ana sayfada 👑 "senin odan") yoksa yönetici yokken geçici yönetici mi olduğunu ve bu odanın ana sayfadaki kayıtlı oda satırını (mine = 👑) kayda yazar. Geçici yönetici olan bir misafirde owner false olmalı ve 👑 olmamalı.' },
+  },
+  'tips.show': {
+    title: { en: 'First-visit tips: show them again', tr: 'İlk ziyaret ipuçları: yeniden göster' },
+    help: { en: 'Forgets that this browser saw the three first-visit tips (Invite, add a video, Join voice) and starts them again. Next / ✕ must end them for good, in every tab of this browser, and no bubble may sit on "Join voice" or another main button.', tr: 'Bu tarayıcının üç ilk ziyaret ipucunu (Davet, video ekle, Sese katıl) gördüğünü unutur ve yeniden başlatır. Sonraki / ✕ onları bu tarayıcının her sekmesinde kalıcı olarak bitirmeli ve hiçbir balon "Sese katıl"ın ya da başka bir ana düğmenin üstüne gelmemeli.' },
+  },
+  'tips.state': {
+    title: { en: 'First-visit tips: state', tr: 'İlk ziyaret ipuçları: durum' },
+    help: { en: 'Writes into the log whether this browser saw the tips, whether they run now, the bubble on screen (text, 1/3 …) and which main buttons it covers (none is right).', tr: 'Bu tarayıcının ipuçlarını görüp görmediğini, şu an çalışıp çalışmadıklarını, ekrandaki balonu (metin, 1/3 …) ve hangi ana düğmelerin üstünde durduğunu kayda yazar (hiçbiri doğrudur).' },
+  },
   'film.rate.state': {
     title: { en: 'Rate the film: state', tr: 'Filmi puanla: durum' },
     help: { en: 'Writes the poll into the log: whether ⭐ shows on the rail, whether the end-of-film offer shows, the poll, which window is open (questions, waiting, results), the question, how many answered and the results.', tr: 'Anketi kayda yazar: rayda ⭐ görünüyor mu, film sonu önerisi görünüyor mu, anket, hangi pencere açık (sorular, bekleme, sonuçlar), hangi soru, kaç kişi cevapladı ve sonuçlar.' },

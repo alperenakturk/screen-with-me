@@ -30,21 +30,62 @@ function visible(element: Element | null): element is HTMLElement {
   return r.width > 0 && r.height > 0 && getComputedStyle(element).visibility !== 'hidden';
 }
 
+/** QA4: one run per tab (a second call while the tips run does nothing). */
+let running = false;
+/** Test Lab `tips.state` (QA4): the bubble on screen, its step and whether it covers a button kept clear. */
+export function tipsState(): { seen: boolean; running: boolean; text: string | null; step: string | null; covers: string[] } {
+  const bubble = document.querySelector<HTMLElement>('.first-tip');
+  return {
+    seen: load(KEY) === '1',
+    running,
+    text: bubble?.querySelector('p')?.textContent ?? null,
+    step: bubble?.querySelector('.first-tip-row span')?.textContent ?? null,
+    covers: bubble ? KEEP_CLEAR.filter((sel) => overlaps(bubble.getBoundingClientRect(), document.querySelector(sel))) : [],
+  };
+}
+
+/** Test Lab `tips.show`: forgets that this browser saw the tips and starts them again (on a computer). */
+export function labShowTips(): string {
+  if (isPhoneLayout()) return 'phone: no tips';
+  if (running) return 'already running';
+  save(KEY, '');
+  showFirstTips();
+  return 'started (the first bubble shows in about 2 s)';
+}
+
+/** QA4: buttons a tip never sits on (besides the other tips' own anchors): the room's main actions. */
+const KEEP_CLEAR = ['#invite-btn', '#media-input', '#voice-join', '#room-more'];
+const overlaps = (r: DOMRect | { left: number; right: number; top: number; bottom: number }, element: Element | null): boolean => {
+  if (!visible(element)) return false;
+  const o = element.getBoundingClientRect();
+  return r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top;
+};
+
 export function showFirstTips(): void {
-  if (load(KEY) === '1' || isPhoneLayout()) return;
+  if (load(KEY) === '1' || isPhoneLayout() || running) return;
+  running = true;
   let step = 0;
   let bubble: HTMLElement | null = null;
   const shown = () => TIPS.filter((tip) => tip.anchors.some((sel) => visible(document.querySelector(sel))));
 
   const finish = () => {
-    save(KEY, '1');
+    if (load(KEY) !== '1') save(KEY, '1');
+    running = false;
     bubble?.remove();
     bubble = null;
     removeEventListener('resize', place);
+    removeEventListener('storage', onStorage);
     document.removeEventListener('keydown', onKey);
   };
+  // QA4: Next / ✕ in another tab of this browser (the same room open twice) ends them here too; before, this tab's
+  // "1/3" stayed and seemed to come back.
+  const onStorage = () => {
+    if (load(KEY) === '1') finish();
+  };
+  // QA4: Esc ends the tips only while a bubble shows; the Esc that closes the invite window before them used to mark
+  // them seen, and the waiting tip then came back anyway.
   const onKey = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') finish();
+    if (event.key === 'Escape' && bubble) finish();
   };
 
   let anchor: HTMLElement | null = null;
@@ -57,16 +98,35 @@ export function showFirstTips(): void {
     if (sideways) return;
     const r = anchor.getBoundingClientRect();
     const b = bubble.getBoundingClientRect();
-    const below = r.bottom + 12 + b.height < innerHeight;
-    bubble.classList.toggle('above', !below);
-    const top = below ? r.bottom + 12 : r.top - 12 - b.height;
-    const left = Math.min(Math.max(8, r.left + r.width / 2 - b.width / 2), innerWidth - b.width - 8);
-    bubble.style.top = `${Math.round(top)}px`;
-    bubble.style.left = `${Math.round(left)}px`;
-    bubble.style.setProperty('--arrow-x', `${Math.round(r.left + r.width / 2 - left)}px`);
+    const fitsBelow = r.bottom + 12 + b.height < innerHeight;
+    const mid = r.left + r.width / 2;
+    const clampX = (x: number) => Math.min(Math.max(8, x), innerWidth - b.width - 8);
+    // QA4: centred under its button first; if that sits on another main button ("Join voice" under Invite at 1366),
+    // the bubble slides so its arrow is at one end, then tries the other side. The arrow keeps 10 px from the ends.
+    const lefts = [clampX(mid - b.width / 2), clampX(mid - b.width + 26), clampX(mid - 26), clampX(mid - b.width + 10), clampX(mid - 10)];
+    const tops = fitsBelow ? [r.bottom + 12, r.top - 12 - b.height] : [r.top - 12 - b.height];
+    const clear = (left: number, top: number) => {
+      const box = { left, right: left + b.width, top, bottom: top + b.height };
+      return top >= 0 && !KEEP_CLEAR.some((sel) => document.querySelector(sel) !== anchor && overlaps(box, document.querySelector(sel)));
+    };
+    let pick = { left: lefts[0]!, top: tops[0]! };
+    search: for (const top of tops) {
+      for (const left of lefts) {
+        if (mid - left < 10 || mid - left > b.width - 10) continue;
+        if (clear(left, top)) {
+          pick = { left, top };
+          break search;
+        }
+      }
+    }
+    bubble.classList.toggle('above', pick.top < r.top);
+    bubble.style.top = `${Math.round(pick.top)}px`;
+    bubble.style.left = `${Math.round(pick.left)}px`;
+    bubble.style.setProperty('--arrow-x', `${Math.round(mid - pick.left)}px`);
   }
 
   function show(): void {
+    if (load(KEY) === '1') return finish();
     // A window is open (the invite window opens by itself in an empty room): the tips wait until it closes.
     const waiting = document.documentElement.classList.contains('invite-pending') || document.querySelector('.dialog-backdrop:not([hidden])');
     if (step === 0 && !bubble && waiting) return void setTimeout(show, 700);
@@ -100,6 +160,7 @@ export function showFirstTips(): void {
   }
 
   addEventListener('resize', place);
+  addEventListener('storage', onStorage);
   document.addEventListener('keydown', onKey);
   // After the room has drawn itself (and the intro animation has had its moment).
   setTimeout(show, 1600);

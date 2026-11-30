@@ -379,7 +379,8 @@
 }
 
 .fr-hit,
-.fr-miss {
+.fr-miss,
+.fr-split {
   font-size: 13px;
 }
 

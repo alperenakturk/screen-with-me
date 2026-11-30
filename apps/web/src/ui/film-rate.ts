@@ -1,5 +1,5 @@
 import { avatarText } from '@swm/shared/protocol';
-import { actualPicks, cleanRateWord, RATE_AGAIN, RATE_WORD_MAX, type FilmRate, type RateAgain, type RateAnswer, type RatePerson, type RatePick, type RateResults, type RateScore } from '@swm/shared/film-rate';
+import { actualPicks, cleanRateWord, guessVerdict, RATE_AGAIN, RATE_WORD_MAX, type FilmRate, type RateAgain, type RateAnswer, type RatePerson, type RatePick, type RateResults, type RateScore } from '@swm/shared/film-rate';
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 import { sessionLoad, sessionSave } from '../storage.ts';
@@ -56,6 +56,7 @@ const TEXT = {
     really: 'Really: {names}',
     right: '🎯 Spot on!',
     wrong: '🙈 Wrong guess!',
+    split: '🤝 The room was split: no single guess',
     picksNext: 'Picks the next film',
     againShort: 'Watch it again?',
     resultsBy: 'How the room rated it',
@@ -107,6 +108,7 @@ const TEXT = {
     voteN: '{n} oy',
     really: 'Aslında: {names}',
     right: '🎯 Tam isabet!',
+    split: '🤝 Oda ikiye bölündü: tek bir tahmin yok',
     wrong: '🙈 Tahmin tutmadı!',
     picksNext: 'Sıradaki filmi seçen',
     againShort: 'Yine izler miydiniz?',
@@ -437,11 +439,9 @@ function reveal(label: 'likedMost' | 'likedLeast', guessed: RatePick[], real: Ra
   const lines = el('span', { class: 'fr-pick fr-reveal' });
   if (guessed.length) lines.append(el('span', {}, tx('guess', { names: names(guessed.slice(0, 2)) })));
   if (real.length) lines.append(el('span', { class: 'fr-real' }, tx('really', { names: real.slice(0, 3).map((s) => `${who(s)} ${starsText(s.stars)}`).join(' · ') })));
-  if (guessed.length && real.length) {
-    const top = guessed.filter((g) => g.n === guessed[0]!.n);
-    const hit = top.some((g) => real.some((s) => s.id === g.id));
-    lines.append(el('span', { class: hit ? 'fr-hit' : 'fr-miss' }, tx(hit ? 'right' : 'wrong')));
-  }
+  // QA4: a tie (1–1) is no single guess, so it is neither spot on nor wrong.
+  const verdict = guessVerdict(guessed, real);
+  if (verdict) lines.append(el('span', { class: `fr-${verdict === 'right' ? 'hit' : verdict === 'wrong' ? 'miss' : 'split'}` }, tx(verdict)));
   return row(label, lines);
 }
 
@@ -512,10 +512,35 @@ const offerShown = (): boolean => !!offerCard?.isConnected;
 export function labRun(id: string, lab: { host: boolean; start: () => void; offer: () => void; button: boolean }): string {
   if (id === 'film.rate.state') return JSON.stringify({ button: lab.button, offer: offerShown(), ...rateState() });
   if (id === 'rate.fill') return labFill();
+  if (id === 'rate.tie') return labTie();
   if (!lab.host) return 'not host';
   if (id === 'film.rate') lab.start();
   else lab.offer();
   return id === 'film.rate' ? 'asked' : 'offered';
+}
+
+/**
+ * Test Lab `rate.tie` (QA4): shows this tab a results card where the room's guesses tie 1–1 (Alex and Sam one vote
+ * each, Sam really gave the highest score) and writes the verdict line it shows: "split", never "Spot on!".
+ */
+function labTie(): string {
+  const a = { id: 'lab-alex', name: 'Alex' };
+  const s = { id: 'lab-sam', name: 'Sam' };
+  const results: RateResults = {
+    votes: 2,
+    stars: 4,
+    hist: [0, 0, 0, 0, 0, 1, 0, 0, 0, 1],
+    most: [{ ...s, n: 1 }, { ...a, n: 1 }],
+    least: [{ ...a, n: 1 }, { ...s, n: 1 }],
+    again: { yes: 2, maybe: 0, no: 0 },
+    words: [],
+    scores: [{ ...s, stars: 5 }, { ...a, stars: 3 }],
+  };
+  ctx ??= { myId: () => null, host: () => false, send: () => {}, showNow: () => {}, closeAll: () => {}, toChat: () => {} };
+  poll = { id: `lab-tie-${Date.now()}`, by: 'Alex', at: Date.now(), people: [a, s], answered: 2, waiting: 2, results };
+  render('results');
+  const verdicts = [...document.querySelectorAll('.fr-hit, .fr-miss, .fr-split')].map((n) => n.className.replace('fr-', ''));
+  return JSON.stringify({ verdicts, spotOn: document.querySelectorAll('.fr-hit').length });
 }
 
 /** Test Lab `rate.fill`: answers every question of the open poll (4 stars, the first person, "yes", "Lab") and sends. */

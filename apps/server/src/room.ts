@@ -1169,6 +1169,13 @@ export class Room extends DurableObject<Env> {
           this.sendTo(ws, { t: 'error', code: 'not_host' });
           return;
         }
+        // QA4 (security): saving, naming and unsaving the room belong to its real host (the host key), like "Make
+        // host" (M2). A guest acting as host while the host is away keeps the rules, but could otherwise unsave the
+        // host's saved room (wiping where its videos were left) or rename it.
+        if ((message.saved !== undefined || message.name !== undefined) && keyOf(attachment) !== this.hostKey) {
+          this.sendTo(ws, { t: 'error', code: 'not_host' });
+          return;
+        }
         const next: RoomSettings = { ...this.settings };
         if (message.waitForAll !== undefined) next.waitForAll = message.waitForAll;
         if (message.hostOnly !== undefined) next.hostOnly = message.hostOnly;
@@ -1866,6 +1873,7 @@ export class Room extends DurableObject<Env> {
       queue: this.room.queue,
       members,
       hostId,
+      ...(keyOf(attachment) === this.hostKey ? { owner: true } : {}),
       ...((): { chat: ChatMessage[]; chatMore?: number } => {
         const { messages, more } = this.chatStore.welcome();
         return more === undefined ? { chat: messages } : { chat: messages, chatMore: more };
@@ -2247,12 +2255,24 @@ export class Room extends DurableObject<Env> {
     }
     let oldest: Joined | null = null;
     for (const a of this.joined(ws)) if (!oldest || (a.joinedAt ?? 0) < (oldest.joinedAt ?? 0)) oldest = a;
-    if (oldest) {
-      this.hostKey = keyOf(oldest);
-      await this.ctx.storage.put('host', this.hostKey);
-    }
+    if (oldest) await this.moveHostKey(keyOf(oldest));
     // Odada kimse yoksa ve dönen asıl yöneticiyse yönetici kalır.
     if (oldest || returned) await this.setHostGone(null);
+  }
+
+  /** QA4: the host key moves for good; the old and the new owner's connections learn it (`owner`: 👑, save, rename). */
+  private async moveHostKey(key: string): Promise<void> {
+    const old = this.hostKey;
+    if (key === old) return;
+    this.hostKey = key;
+    await this.ctx.storage.put('host', key);
+    for (const ws of this.openSockets()) {
+      const a = ws.deserializeAttachment() as Attachment | null;
+      if (!a?.name) continue;
+      const k = keyOf(a);
+      if (k === key) this.sendTo(ws, { t: 'owner', value: true });
+      else if (k === old) this.sendTo(ws, { t: 'owner', value: false });
+    }
   }
 
   private async setHostGone(at: number | null): Promise<void> {
@@ -2272,8 +2292,7 @@ export class Room extends DurableObject<Env> {
     if (!this.isHost(ws) || !me || keyOf(me) !== this.hostKey) return this.sendTo(ws, { t: 'error', code: 'not_host' });
     const target = this.joined().find((a) => a.id === targetId);
     if (!target || target.tv || keyOf(target) === this.hostKey) return;
-    this.hostKey = keyOf(target);
-    await this.ctx.storage.put('host', this.hostKey);
+    await this.moveHostKey(keyOf(target));
     await this.setHostGone(null);
     this.broadcast(this.membersMessage());
     // BH4: the new host gets the list of people removed (else they could not let anyone back in until a reload).
