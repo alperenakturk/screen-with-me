@@ -345,6 +345,7 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   const c13 = await frame(alex.page);
   check(c13.owner === 'video' && c13.camsAt === 'free' && !c13.prompt, 'CAM13: Sam starts a video → Alex\'s cameras move to the free window, the video takes the frame', c13);
   check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player iframe')), 10000), 'CAM13: the new YouTube video loads for Alex');
+  // wait-ok: a check that nothing happens for a while (the cameras stay out of the frame).
   await new Promise((r) => setTimeout(r, 1500));
   check((await frame(alex.page)).camsAt === 'free', 'CAM13: the cameras stay in the free window');
   // The bar's place buttons: bigger (≥ 32 px) and named on hover.
