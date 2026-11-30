@@ -1,0 +1,3 @@
+- In fullscreen, a friend's chat message now shows over the video even when a browser add-on gives its own "In-window" or "Windowed" fullscreen, with YouTube and with video files.
+- Emoji reactions no longer fly over a game table in the video's place; they rise beside it, so they are never mistaken for a player's answer.
+- Entering a saved room, the browser tab shows the room's own name straight away instead of a generated name first.

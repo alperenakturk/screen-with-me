@@ -92,7 +92,7 @@ import { createSearch } from './ui/search.ts';
 import { createSources } from './ui/sources.ts';
 import type { FilmRate } from '@swm/shared/film-rate';
 import { RECAP_READY_MS, type Recap, type RecapShow, type RecapStatus } from '@swm/shared/recap';
-import { forgetSaved, rememberSaved } from './saved-rooms.ts';
+import { forgetSaved, rememberSaved, savedRooms } from './saved-rooms.ts';
 import { createSettingsPanel } from './ui/settings.ts';
 import { createTabs, isTabId } from './ui/tabs.ts';
 import { createSettingsDialog, type SettingsSection } from './ui/settings-dialog.ts';
@@ -159,6 +159,9 @@ const openShortcuts = () => void loadChunk(() => import('./ui/shortcuts.ts')).th
  * saklanır ve bir dahakine hazır gelir. "Odaya gir" tıklaması aynı zamanda
  * tarayıcının sesli oynatma izni için gereken etkileşimdir.
  */
+/** Card QA3 (3): a saved room's name the name form already heard from the room (`/info`), for the room's first paint. */
+const joinInfoName = new Map<string, string>();
+
 export function renderRoom(app: HTMLElement, roomId: string, waited = false): void {
   // Card BUD2: a phone starts fetching its phone-room chunk while the name form is up, so the phone layout is there
   // when the room opens (startPhoneRoom below then finds the module already loaded).
@@ -256,7 +259,12 @@ export function renderRoom(app: HTMLElement, roomId: string, waited = false): vo
     .then((r) => (r.ok ? (r.json() as Promise<{ saved: boolean; name: string | null; people?: string[]; count?: number; playing?: string | null }>) : null))
     .then((answer) => {
       if (!answer) return;
-      if (answer.saved && answer.name) roomName = answer.name;
+      if (answer.saved && answer.name) {
+        roomName = answer.name;
+        joinInfoName.set(roomId, answer.name);
+        // Card QA3 (3): the tab says the saved room's own name while the name form is up too.
+        document.title = `${answer.name} · Seatlit`;
+      }
       info = answer;
       renderCode();
     })
@@ -901,6 +909,19 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let roomSettings: RoomSettings = { waitForAll: true };
   /** Sunucunun ayarları geldi mi (welcome) ve kaydedilen odalar listesine en son ne yazıldı. */
   let settingsKnown = false;
+  /**
+   * Card QA3 (3): the room's name as far as it is known. Until the room's settings come, a saved room this browser
+   * has in its list shows that name (the auto name "Jolly Couch" flashed in the tab title before); a room not in the
+   * list shows no name yet (`null`), never a guess that may be wrong.
+   */
+  const listedName = (() => {
+    const row = savedRooms().find((r) => r.id === roomId);
+    return row && row.name !== roomId ? row.name : (joinInfoName.get(roomId) ?? null);
+  })();
+  function roomNameNow(): string | null {
+    if (!settingsKnown) return listedName;
+    return roomSettings.saved && roomSettings.name ? roomSettings.name : friendlyRoomName(roomId, lang());
+  }
   let savedEntry: string | null = null;
   let status: ConnectionStatus = 'connecting';
   /** QA26: this page has been connected at least once (a later drop is "connection lost", not "network blocks it"). */
@@ -957,7 +978,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   function drawRoomTitle(): void {
     // An unsaved room shows its friendly name (0.9.93.2; the same for everyone, worked out from the id).
-    roomTitleName.textContent = roomSettings.saved && roomSettings.name ? roomSettings.name : friendlyRoomName(roomId, lang());
+    roomTitleName.textContent = roomNameNow() ?? friendlyRoomName(roomId, lang());
     // People, not connections: the same person's site tab + film tab count once; two people with the same name and
     // avatar count twice (R11: the server's person key).
     const people = new Set(members.map(personOf)).size;
@@ -1000,6 +1021,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     chat.render();
     people.render();
   });
+  /** Card QA3 (2): where the newest reaction went (Test Lab `reactions.place`). */
+  let lastReaction: { beside: boolean; table: boolean } | null = null;
   /** Card QA27a: the member-change lines written so far (Test Lab `members.lines`). */
   const memberLines = { joined: 0, left: 0, host: 0 };
   // Card CH1: the chat kept until the room is deleted, in the Test Lab (and a lab-only fill to try it).
@@ -1961,8 +1984,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         }
         // YouTube (card 2a, owner's D): nothing of ours over the player by itself, so the emoji rises from the sender's
         // face beside the video (or the rail's 😀). Video files and film pages keep emojis over the video.
-        else if ($('#theater').classList.contains('yt-rail') && !isShell) reactions.showFrom(reactionAnchor(message.by), message.by, message.emoji, message.sticker);
-        else reactions.show(message.by, message.emoji, message.sticker);
+        // Card QA3 (2): a table in the video's place is the same: an emoji flying over the Quiz answers read as another
+        // player's pick, so it rises beside the table too.
+        else if (($('#theater').classList.contains('yt-rail') || tableInFrame()) && !isShell) {
+          reactions.showFrom(reactionAnchor(message.by), message.by, message.emoji, message.sticker);
+          lastReaction = { beside: true, table: tableInFrame() };
+        } else {
+          reactions.show(message.by, message.emoji, message.sticker);
+          lastReaction = { beside: false, table: tableInFrame() };
+        }
         break;
       }
       case 'chat-image':
@@ -2193,6 +2223,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     document.documentElement.dataset.frame = owner;
   }
   frameOwner.onChange((owner) => {
+    // Card QA3 (2): emojis still flying over the video's place would cross a table taking it.
+    if (owner === 'game') for (const float of document.querySelectorAll('.player-wrap .reactions-layer > .r-float')) float.remove();
     const nowAway = owner !== 'video';
     if (nowAway !== away) {
       away = nowAway;
@@ -4199,6 +4231,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       const h = Math.min(g.bottom, c.bottom) - Math.max(g.top, c.top);
       covered = c.width > 0 && c.height > 0 && w > c.width * 0.5 && h > c.height * 0.5;
     }
+    // Card QA3 (1): the video's place itself stretched over the chat (a browser add-on's "in-window fullscreen" sizes
+    // the theater to the whole tab) hides it too. The theater's own box only: a game window inside it is the check above.
+    if (!covered && list && !shortsOn && !roomEl.classList.contains('side-hidden') && !roomEl.classList.contains('cinema') && !document.documentElement.classList.contains('phone')) {
+      const c = list.getBoundingClientRect();
+      const t = $('#theater').getBoundingClientRect();
+      const x = c.left + c.width / 2;
+      const y = c.top + c.height / 2;
+      covered = c.width > 0 && c.height > 0 && x > t.left && x < t.right && y > t.top && y < t.bottom;
+    }
     roomEl.classList.toggle('game-over-chat', covered);
     return covered;
   }
@@ -4300,6 +4341,27 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    * Where a YouTube emoji rises from (card 2a): the sender's face when the faces are on screen; in fullscreen or with
    * the side panel hidden, the rail's 😀 (the rail shows for a moment); otherwise the faces row itself.
    */
+  /** A game in the video's place (a table there; not a free window over the page). */
+  function tableInFrame(): boolean {
+    return !!document.querySelector('#game-stage:not([hidden]):not(.float)');
+  }
+  debugHooks.register('reaction-place', () => ({
+    commands: [
+      {
+        id: 'reactions.place',
+        tab: 'games',
+        run: () => {
+          // Any emoji still flying over the video's place while a table is there would cross its play area.
+          const stage = document.getElementById('game-stage')?.getBoundingClientRect();
+          const over = tableInFrame() && !!stage && [...document.querySelectorAll('.r-float')].some((f) => {
+            const r = f.getBoundingClientRect();
+            return r.width > 0 && r.left < stage.right && r.right > stage.left && r.top < stage.bottom && r.bottom > stage.top;
+          });
+          return JSON.stringify({ last: lastReaction, tableInFrame: tableInFrame(), overTable: over });
+        },
+      },
+    ],
+  }));
   function reactionAnchor(by: Member): HTMLElement {
     const visible = (node: HTMLElement | null) => (node && node.getBoundingClientRect().width > 0 ? node : null);
     if (fullscreen.isActive() || roomEl.classList.contains('cinema')) {
@@ -4618,11 +4680,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    * Messages that came while this tab was in the background show in its title, "(3) …" (0.9.93.1), so a friend's
    * message is noticed from another tab; back on the tab the count goes.
    */
-  let baseTitle = document.title;
   let hiddenUnread = 0;
   function drawTabTitle(): void {
+    const name = roomNameNow();
+    const baseTitle = name ? `${name} · Seatlit` : 'Seatlit';
     document.title = hiddenUnread ? `(${hiddenUnread}) ${baseTitle}` : baseTitle;
   }
+  drawTabTitle();
+  addEventListener('langchange', drawTabTitle);
+  // Card QA3 (3): the tab's title, where its name came from (the saved list before the room answered, or the room).
+  debugHooks.register('tab-title', () => ({
+    commands: [{ id: 'room.tabTitle', tab: 'status', run: () => JSON.stringify({ title: document.title, roomAnswered: settingsKnown, listedName }) }],
+  }));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || !hiddenUnread) return;
     hiddenUnread = 0;
@@ -5122,7 +5191,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     input.placeholder = t('roomNameExample');
     $('#room-host-line').hidden = !host;
     drawRoomTitle();
-    baseTitle = `${saved && name ? name : friendlyRoomName(roomId, lang())} · Seatlit`;
     drawTabTitle();
     // Ana sayfadaki "Kaydedilen odalar" listesi: sadece sunucudan ayarlar geldikten sonra (önce varsayılan ayarla
     // "kayıtlı değil" sanılıp liste siliniyordu; bağlantı hiç kurulmazsa oda listeden kayboluyordu) ve sadece değişince

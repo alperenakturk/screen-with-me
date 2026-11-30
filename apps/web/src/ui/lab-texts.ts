@@ -25,6 +25,18 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Chat: how much is loaded and whether older pages are offered', tr: 'Sohbet: ne kadarı yüklü ve eski sayfalar sunuluyor mu' },
     help: { en: 'Writes how many chat messages and room-activity lines this tab holds and the older page the room offers (null: everything is here) into the log.', tr: 'Bu sekmede kaç sohbet mesajı ve oda hareketi satırı olduğunu ve odanın sunduğu eski sayfayı (null: hepsi burada) kayda yazar.', },
   },
+  'fullscreen.state': {
+    title: { en: 'Fullscreen: whose it is and whether messages show', tr: 'Tam ekran: kimin tam ekranı ve mesajlar görünüyor mu' },
+    help: { en: "Writes whether the room is in fullscreen, whether it is the browser's own, one a browser add-on lent (\"In-window\") or the room's own, and whether friends' messages can show over the video, into the log.", tr: 'Odanın tam ekranda olup olmadığını; tarayıcının kendi tam ekranı mı, bir tarayıcı eklentisinin ("In-window") verdiği mi yoksa odanın kendi tam ekranı mı olduğunu ve arkadaşların mesajlarının videonun üstünde görünüp görünemeyeceğini kayda yazar.' },
+  },
+  'reactions.place': {
+    title: { en: 'Reactions: where the newest one went (beside a table, never over it)', tr: 'Tepkiler: en yenisi nereye gitti (masanın yanına, asla üstüne değil)' },
+    help: { en: "Writes whether the newest reaction rose beside the video's place or over it, whether a table is in the video's place and whether any emoji is flying over it now, into the log.", tr: 'En yeni tepkinin videonun yerinin yanından mı yoksa üstünden mi yükseldiğini, videonun yerinde masa olup olmadığını ve şu an üstünden uçan bir emoji olup olmadığını kayda yazar.' },
+  },
+  'room.tabTitle': {
+    title: { en: "Room: the tab's title and where its name came from", tr: 'Oda: sekmenin başlığı ve adın nereden geldiği' },
+    help: { en: "Writes the tab's title, whether the room has answered yet and the saved room's name this browser knew before it did, into the log.", tr: 'Sekmenin başlığını, odanın cevap verip vermediğini ve bu tarayıcının odadan önce bildiği kayıtlı oda adını kayda yazar.' },
+  },
   'chat.delete': {
     title: { en: 'Chat: delete my newest message for everyone', tr: 'Sohbet: en yeni mesajımı herkesten sil' },
     help: { en: 'Deletes your newest message without asking (as "🗑 Delete for everyone" does) and writes which one and how many lines read "deleted" here into the log.', tr: 'En yeni mesajını sormadan siler ("🗑 Herkesten sil" gibi) ve hangisini sildiğini ve burada kaç satırın "sildi" dediğini kayda yazar.' },

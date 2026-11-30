@@ -419,6 +419,16 @@ jobs:
       - name: Home page
         run: node scripts/harness/home/run.cjs http://localhost:8787
 
+      # Card QA3: a friend's message shows in every fullscreen (the browser's, an add-on's "In-window" one, a video
+      # stretched over the tab; YouTube and a video file), reactions rise beside a table in the video's place, and a saved
+      # room's tab title is its own name from the first paint.
+      - name: Room leftovers (fullscreen messages, reactions by a table, saved room title)
+        run: |
+          bash scripts/ci-test-video.sh
+          node scripts/harness/fs-messages/run.cjs http://localhost:8787 http://localhost:5300/video.webm
+          node scripts/harness/reaction-table/run.cjs http://localhost:8787 http://localhost:5300/video.webm
+          node scripts/harness/saved-title/run.cjs http://localhost:8787
+
 
       # Card SRC1: the ⠿ Sources picker (YouTube, Vimeo, search the web) on a computer (EN) and a phone (TR); Vimeo's
       # answers are stubbed in the browser, and without the secret the real route says "not available yet".
@@ -580,7 +590,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' && (github.event_name != 'push' || needs.changes.outputs.proven != 'true') && needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # ~19–20 min on a normal runner (30 Nov 2026: cancelled at 20 min on main and on PRs with every step green).
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

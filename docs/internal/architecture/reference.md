@@ -1328,7 +1328,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   in fullscreen they covered YouTube's own bar). Since 0.9.97.132 (`dodgeGame`, GS QA1 finding 3) they never cover an
   open game window (`#game-stage` as a free window up to 85 % of the video's width): they go to its left when they fit,
   else below it, else above it (inline `!important`, since cinema's strip is placed with !important rules; `place()`
-  clears it). Since 0.9.97.133 (B2 on .132) a game window covering the side panel's chat (a side game's free window lines up over it, and opening one leaves cinema mode) also brings the messages as toasts: `room.ts` `gameCoversChat()` (computer, `#game-stage` over more than half of `#chat-list` both ways) sets `.room.game-over-chat`, which shows `.toasts` outside cinema / fullscreen, and counts the message as seen (no chat sound). Harness `scripts/harness/toast-game` (CI `games-more`) uses a real Snack Bar window: cinema toast, then Snack Bar open (cinema left, chat covered) → a toast clear of it, then ✕ → no toast. In the shell the dock and its open window are islands
+  clears it). Since 0.9.97.133 (B2 on .132) a game window covering the side panel's chat (a side game's free window lines up over it, and opening one leaves cinema mode) also brings the messages as toasts: `room.ts` `gameCoversChat()` (computer, `#game-stage` over more than half of `#chat-list` both ways) sets `.room.game-over-chat`, which shows `.toasts` outside cinema / fullscreen, and counts the message as seen (no chat sound). Harness `scripts/harness/toast-game` (CI `games-more`) uses a real Snack Bar window: cinema toast, then Snack Bar open (cinema left, chat covered) → a toast clear of it, then ✕ → no toast. **Card QA3 (1), 30 Nov 2026:** a friend's message never showed when a Chrome add-on offering "Windowed / In-window / Fullscreen" answered ⛶ with its own fullscreen: `document.fullscreenElement` is the theater but `:fullscreen` never matches, so the room's fullscreen CSS (`.fs-only`, the toasts) never came. `fullscreen.ts` `markLent()` (on `fullscreenchange`) gives such a *lent* fullscreen `.lent-fs` + `.fake-fs` (our own fullscreen look, as on an iPhone). An add-on that stretches the theater over the tab without saying so is caught by `gameCoversChat()` too: the middle of the visible `#chat-list` lies inside `#theater`'s own box (computer, not cinema / side-hidden / Shorts) → `.game-over-chat`, toasts. The theater's own box only, never `elementFromPoint`: a side game's free window over the chat (inside `#theater` in the DOM) counted as covering, and the Together card's compact switch then changed the window's height (Snack Bar's "opens steady again after a reload" failed on CI). Test Lab `fullscreen.state` (`active`, `real`, `lent`, `own`, `messagesShown`). Harness `scripts/harness/fs-messages` (CI `site`, step "Room leftovers"): two people, Sam writes in the side chat while Alex is in the browser's, a lent and a covering fullscreen, YouTube and a video file. In the shell the dock and its open window are islands
   (`reportLayout`); our catcher is never an island there (the film player takes the clicks). The camera pill has no 🎙 / 📷 / 🖥️
   any more (0.9.91.7: they are on the dock; the dock's and the Shorts bar's 📷 also shows outside voice and joins with
   the camera on, `joinWithCam`) and automatic camera tiles start left of the dock. **Our own bar** (`#fs-controls` + `#fs-catcher`, the 0.9.90.1 "one remote") is only for players
@@ -4010,7 +4010,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the countdown is a note; `#rail-edge` sits in a 14 px gutter beside the resting player; fullscreen on a computer had a
   column `#fs-side` for notes, cameras and messages (cards 2a / 6d / R3) until card R15 (0.9.97.26, owner: "never open a
   menu on the side"): since then YouTube fullscreen is like other players: messages over the video at the top right,
-  left of the rail, notes on the video, cameras floating over it.) The room's notes and cards (`#waiting-banner`, `#sync-badge`, `#game-invite`, `.end-card`) move out of
+  left of the rail, notes on the video, cameras floating over it.) **Card QA3 (2), 30 Nov 2026:** a table in the video's place
+  (`#game-stage:not(.float)`, `room.ts` `tableInFrame()`) gets the same rule for any player: emojis rise beside it from
+  the sender's face / the rail's 😀 (`reactions.showFrom`), never over the play area (an emoji crossing Quiz's answers
+  read as another player's pick); emojis still flying over the video are removed when a table takes the frame
+  (`frameOwner.onChange` → 'game'). A table in a free window keeps its own `.reactions-layer`. Test Lab
+  `reactions.place` (`last.beside`, `tableInFrame`, `overTable`); harness `scripts/harness/reaction-table`. The room's notes and cards (`#waiting-banner`, `#sync-badge`, `#game-invite`, `.end-card`) move out of
   `.player-wrap` into `.yt-notices` above the chat's message box (`.yt-notices-top` above the video with the side
   panel hidden; `placeNotices`, MutationObservers); fullscreen, video files and film pages keep them on the video.
   "Who paused" (`#action-notice`) is hidden with YouTube outside fullscreen (it is in the chat's activity). Test:
@@ -4035,7 +4040,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   link" still copies at once. Automated browsers (`navigator.webdriver`) only get the automatic window with
   `opt:autoInvite` = '1' (the harnesses would be covered). **0.9.93.2 (owner's picks):** rooms without a saved name
   show a friendly name worked out from the id (`room-id.ts` `friendlyRoomName`, 32 × 32 English words, the same for
-  everyone; top bar, tab title, join card, saved-name placeholder); "Continue where you left off" on the home page
+  everyone; top bar, tab title, join card, saved-name placeholder; card QA3 (3), 30 Nov 2026: a saved room's tab title
+  is its own name from the first paint: until the room's settings come, `roomNameNow()` takes the name from this
+  browser's saved list or the name form's `/info` answer (`joinInfoName`), else the tab says just "Seatlit", never
+  the auto name; Test Lab `room.tabTitle`, harness `scripts/harness/saved-title`); "Continue where you left off" on the home page
   (`home.ts` `renderContinue`; since 0.9.93.12 one thin line above the title, cut with an ellipsis, card 5: `lastRoom` = {id, saved name, at} written on `welcome` and `pagehide` (not on a TV);
   shown for 24 h, or longer while the room is saved; name / who is inside / what plays from `/api/rooms/:id/info`; ✕
   forgets it); the keyboard shortcuts card (`ui/shortcuts.ts`, `?` outside a text box, ⋯ and the profile menu's ⌨️,
