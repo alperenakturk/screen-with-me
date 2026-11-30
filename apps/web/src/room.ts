@@ -4231,14 +4231,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       const h = Math.min(g.bottom, c.bottom) - Math.max(g.top, c.top);
       covered = c.width > 0 && c.height > 0 && w > c.width * 0.5 && h > c.height * 0.5;
     }
-    // Card QA3 (1): anything else lying over the chat (a browser add-on's "in-window fullscreen" stretching the video
-    // over the whole tab) hides it too: the middle of the visible chat is not the chat's own.
+    // Card QA3 (1): the video's place itself stretched over the chat (a browser add-on's "in-window fullscreen" sizes
+    // the theater to the whole tab) hides it too. The theater's own box only: a game window inside it is the check above.
     if (!covered && list && !shortsOn && !roomEl.classList.contains('side-hidden') && !roomEl.classList.contains('cinema') && !document.documentElement.classList.contains('phone')) {
       const c = list.getBoundingClientRect();
-      const x = Math.max(0, Math.min(innerWidth - 1, c.left + c.width / 2));
-      const y = Math.max(0, Math.min(innerHeight - 1, c.top + c.height / 2));
-      const top = c.width > 0 && c.height > 0 ? document.elementFromPoint(x, y) : null;
-      covered = !!top && !top.closest('.side') && !!top.closest('#theater');
+      const t = $('#theater').getBoundingClientRect();
+      const x = c.left + c.width / 2;
+      const y = c.top + c.height / 2;
+      covered = c.width > 0 && c.height > 0 && x > t.left && x < t.right && y > t.top && y < t.bottom;
     }
     roomEl.classList.toggle('game-over-chat', covered);
     return covered;
