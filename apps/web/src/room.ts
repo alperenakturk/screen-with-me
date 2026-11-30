@@ -2258,6 +2258,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     $('.room').classList.toggle('frame-away', away);
     document.documentElement.dataset.frame = owner;
   }
+  /** CAM13: my cameras hold my frame and a video starts: they go to their free window, the video comes back. */
+  function camsLeaveFrame(): boolean {
+    if (frameOwner.current() !== 'camera') return false;
+    frameOwner.join();
+    return true;
+  }
   frameOwner.onChange((owner) => {
     // Card QA3 (2): emojis still flying over the video's place would cross a table taking it.
     if (owner === 'game') for (const float of document.querySelectorAll('.player-wrap .reactions-layer > .r-float')) float.remove();
@@ -2307,6 +2313,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, start: !emptyEl.hidden, cams: !!document.querySelector('#voice-cams.in-frame:not([hidden])'), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none', item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
       { id: 'frame.close', tab: 'video', run: () => frameOwner.closeVideo() },
       { id: 'frame.join', tab: 'video', run: () => frameOwner.join() },
+      // CAM13: as if a video started now (after `cam.frame N`): the cameras leave the frame for their free window.
+      { id: 'frame.videoStarts', tab: 'video', run: () => JSON.stringify({ moved: camsLeaveFrame(), owner: frameOwner.current(), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none' }) },
     ],
   }));
 
@@ -2334,6 +2342,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   async function applyState(state: PlaybackState): Promise<void> {
     const before = roomState?.item ?? null;
+    const was = roomState;
     roomState = state;
     // PWA1: the screen stays on while the room's video plays (not on the film page: the film site's own tab plays).
     if (!isShell) wakeLock.set(!away && !!state.item && !state.paused);
@@ -2354,6 +2363,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       frameOwner.join();
       return;
     }
+    // Card CAM13 (owner, 30 Nov 2026): the frame belongs to the video (SLOT1). A video starting (a new one, or the
+    // room's paused one played) while my cameras hold my frame moves them to their free window by themselves and the
+    // video loads here; they go back only by my own 🖼. `join()` runs their onLost and applies this state again.
+    if (was && state.item && (state.item.id !== before?.id || (was.paused && !state.paused)) && camsLeaveFrame()) return;
     renderFrame();
     if (away) {
       if (itemId !== currentItemId) {
