@@ -7,7 +7,7 @@
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
-  for the TURN relay, NX3 (c creator hosts, or none; Dailymotion needs a paid Player ID).
+  for the TURN relay (NX3 closed 30 Nov: none).
 - [ ] Planner: QA3 (lane A) and GL5 + FF5 (Game Studio) sessions opened 30 Nov; relay their reports and hand tests.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
@@ -216,6 +216,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 
 ## Owner's decisions (30 Nov 2026)
 - **FR2:** the end-of-film rating offer stays off for YouTube (films and file / film-page videos only).
+- **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
+  extension is enough; closed, not a 1.0 item.
 
 ## Local hand-test rounds 2 + 3 (30 Nov 2026, local session, reports processed by the Planner)
 - PASS (board items removed): tab6, gl2a, gl3c, qz10a, gc2c, ui6e, msg1, gn1, src4c, nx5p, gl1, theme9, q3; privacy
