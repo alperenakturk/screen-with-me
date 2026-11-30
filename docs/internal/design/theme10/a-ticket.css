@@ -1,0 +1,48 @@
+/* THEME10 direction A, "Ticket Stub": a warm cinema matinee. Deeper sand page, clear ivory cards, charcoal ink, a
+   cinema red for actions and the logo's gold for highlights. The screen is a clean near-black with a gold hairline (no
+   brown mat), the rail a warm charcoal. */
+:root[data-theme='matinee'] {
+  color-scheme: light;
+  --bg: #e2d6c3;
+  --surface: #f6f0e6;
+  --surface-2: #e9dfd0;
+  --border: #c7b59a;
+  --field-border: #7a6852;
+  --text: #211a14;
+  --muted: #5a4d40;
+  --accent: #a3202b;
+  --accent-hover: #b8303a;
+  --accent-btn: #a3202b;
+  --on-accent: #ffffff;
+  --danger: #a3202b;
+  --ok: #1d6b45;
+  --warn: #7e5700;
+  --gold: #c9962e;
+  --mat: #e2d6c3;
+  --bezel: #c9962e;
+  --screen: #15110e;
+  --screen-lit: #2b231d;
+  --rail-ink: #241c17;
+  --chrome-text: #3d332a;
+  --art: radial-gradient(ellipse 80% 50% at 50% -10%, rgb(255 236 200 / 0.55), transparent 70%),
+    radial-gradient(1px 1px at 20px 30px, rgb(90 64 34 / 0.12) 99%, transparent),
+    linear-gradient(#e6dbc9, #ddd0bb);
+  --art-size: 100% 100%, 97px 103px, 100% 100%;
+}
+:root[data-theme='matinee']:not(.shell-film, .cinema-on) .theater:not(:fullscreen, .fake-fs) {
+  background: var(--surface); border-color: var(--border); box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 10px 30px -18px rgb(60 40 20 / 0.45);
+}
+:root[data-theme='matinee']:not(.shell-film) .player-wrap {
+  border: 1px solid var(--gold); border-radius: 10px;
+  box-shadow: 0 0 0 4px rgb(201 150 46 / 0.12), 0 16px 34px -18px rgb(40 24 10 / 0.7);
+}
+:root[data-theme='matinee'] .gr-layer, :root[data-theme='matinee'] .dialog-backdrop:not(.image-viewer) { background: rgb(40 26 16 / 0.5); }
+:root[data-theme='matinee'] .draw-page > .gr-layer { background: rgb(40 26 16 / 0.62); }
+/* The end card as a ticket: ivory, a gold edge, red title on a win. */
+:root[data-theme='matinee'] .gr-card {
+  background: linear-gradient(180deg, #fbf6ec, #f1e7d6); color: #211a14;
+  box-shadow: 0 0 0 2px #c9962e, 0 18px 40px rgb(40 24 10 / 0.35);
+  --text: #211a14; --muted: #5a4d40; --surface-2: #e9dfd0; --surface: #f6f0e6; --border: #c7b59a; --chrome-text: #3d332a;
+}
+:root[data-theme='matinee'] .gr-line { color: #5a4d40; }
+:root[data-theme='matinee'] .gr-layer[data-outcome='win'] .gr-title { color: #a3202b; }

@@ -1,0 +1,43 @@
+/* THEME10 direction C, "Balcony": a gentle two-tone. The talk around the film is daylight (warm grey-white panels,
+   dark ink); the film itself, its rail, the games and the top bar sit in the logo's night, so the screen never jumps
+   from paper to black and the games keep the night art they were drawn for. Violet buttons, gold highlights. */
+:root[data-theme='matinee'] {
+  color-scheme: light;
+  --bg: #e7e3db;
+  --surface: #f5f2ec;
+  --surface-2: #e8e3da;
+  --border: #c9c1b3;
+  --field-border: #736a5d;
+  --text: #1c1a24;
+  --muted: #4f4a57;
+  --accent: #4a3fb0;
+  --accent-hover: #5a4fc4;
+  --accent-btn: #4a3fb0;
+  --on-accent: #ffffff;
+  --danger: #b0261c;
+  --ok: #1a6a47;
+  --warn: #7c5600;
+  --mat: #151a2e;
+  --bezel: #151a2e;
+  --screen: #0b0d1f;
+  --screen-lit: #1a2040;
+  --rail-ink: #0f1326;
+  --chrome-text: #34303d;
+  --art: radial-gradient(1px 1px at 30px 40px, rgb(60 50 40 / 0.09) 99%, transparent),
+    linear-gradient(#ebe7df, #e2ddd3);
+  --art-size: 113px 107px, 100% 100%;
+}
+/* The night parts: the top bar and the video's card take Night's own tokens. */
+:root[data-theme='matinee'] .topbar,
+:root[data-theme='matinee']:not(.shell-film) .theater {
+  --bg: #0b0d1f; --surface: #151a2e; --surface-2: #1e2440; --border: #2a3152; --text: #eceefa; --muted: #a3a9c9;
+  --field-border: #6c7397; --accent: #a58cff; --accent-hover: #b6a1ff; --accent-btn: #6a50e0; --on-accent: #ffffff;
+  --warn: #f5b94a; --ok: #3ccf8e; --danger: #ff7b7b; --chrome-text: #c9cde6;
+  color: var(--text);
+}
+:root[data-theme='matinee'] .topbar { background: linear-gradient(#151a3a, #0f1330); border-bottom: 1px solid #f5b94a33; }
+:root[data-theme='matinee']:not(.shell-film, .cinema-on) .theater:not(:fullscreen, .fake-fs) {
+  background: linear-gradient(#171c3a, #10142c); border-color: #2a3152; box-shadow: 0 12px 32px -20px rgb(11 13 31 / 0.7);
+}
+:root[data-theme='matinee']:not(.shell-film) .player-wrap { border: 0; box-shadow: none; }
+:root[data-theme='matinee'] .gr-layer, :root[data-theme='matinee'] .dialog-backdrop:not(.image-viewer) { background: rgb(15 19 38 / 0.5); }
