@@ -1,3 +1,0 @@
-- Alternative extensions 1 and 2: "Go to the film" now asks first ("The film opens in a new tab / window. Your room stays here.") with Cancel and "Don't ask again in this room".
-- The film's window / tab now shows the room's side panel with the queue too (chat, queue, people), without the games: those stay in the room's tab.
-- On the film page, a short guide shows the first steps: "1 · Start the video" until the video is there, then "2 · Is this your film?" with "Pick video" right beside it, in case an ad or the wrong video was picked.

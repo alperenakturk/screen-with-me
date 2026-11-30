@@ -1,2 +1,0 @@
-- Two experimental extensions to try on the extension page: "Alternative extension 1" opens the film in its own window beside the room, "Alternative extension 2" in its own tab next to the room. The room stays in its tab, so voice, cameras, chat and games are never interrupted, and play, pause and seek stay in sync both ways. The normal extension does not change.
-- The old side panel test download is gone.

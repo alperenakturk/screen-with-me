@@ -1,5 +1,0 @@
-- Quiz: on a big screen the three jokers sit right under the score box.
-- Fewer empty areas in the games: on a phone the Classics game cards, Quiz's answers and Last Heart's table use the whole height; on a tablet Sea Battle's battle and Last Heart's buttons fill the side column; on a big screen Draw & Guess's tools sit under a bigger canvas and the Five Frames Duel's waiting card is larger.
-- Last Heart: the "±" button says "Amount" where it has room, and a player's "Put in" line is no longer cut short.
-- The game window's head keeps its button words in Turkish too when they fit.
-- "X opened a table" now shows once in the chat, also while room activity is shown.

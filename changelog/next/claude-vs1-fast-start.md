@@ -1,2 +1,0 @@
-- A video starts faster: alone it starts the moment it has loaded, right from 0:00, and the "3-2-1" with friends is now used to load the video, so everyone starts together without a pause.
-- No more silent black screen while a video loads: "⏳ Loading the video…" shows beside the player, and a video that does not start is tried again by itself before you are asked to reload.

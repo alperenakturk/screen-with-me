@@ -1,1 +1,0 @@
-- Snack Bar: with a wider system font the header's ? no longer slips under the counter picture; the game window grows to fit instead.

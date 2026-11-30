@@ -1,1 +1,0 @@
-- Settings → Room: the "one-time room" line is now a quiet helper line like the others.

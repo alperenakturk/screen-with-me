@@ -1,1 +1,0 @@
-- On a phone, a camera that went dark after switching to another app or pulling down the notification shade now comes back by itself when you return, like the voice already did.

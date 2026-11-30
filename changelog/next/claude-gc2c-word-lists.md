@@ -1,1 +1,0 @@
-- Five Frames accepts many more real Turkish words as guesses (about 1,500 more, such as "zübük", "küvöz", "reddi", "evden", "gelip") and a few new English ones ("vlogs", "merch"). The daily words don't change.

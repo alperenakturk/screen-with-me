@@ -1,2 +1,0 @@
-- Twitch: past broadcasts play in sync, clips start together for everyone, and live channels open for everyone.
-- Kick live channels open for everyone too, right on the site.

@@ -1,1 +1,0 @@
-- Questions that can't be undone (delete a message for everyone, remove someone from the room, hand over the host role, clear the room's emoji, stop saving a room, reset this browser's data) now open on Cancel, and a held or repeated Enter no longer confirms them.

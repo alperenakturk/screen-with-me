@@ -1,1 +1,0 @@
-- A video link pasted the moment a room opens is no longer lost: it plays as soon as the room's live connection is up.

@@ -1,1 +1,0 @@
-- With a game open, turning a camera on no longer fills the video's place with cameras: they open in their own window beside the game, and 🖼 still moves them in.

@@ -1,2 +1,0 @@
-- Phone, Shorts: ↩ Room is now right in the bottom bar, so getting back to the room view is one tap; the ⋯ menu is shorter (no Games or Room view rows).
-- Phone: the side chat panel in sideways fullscreen and the camera size buttons are gone; 💬 in sideways fullscreen opens the quick chat box.

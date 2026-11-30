@@ -1,1 +1,0 @@
-- Chat: a scrolled message no longer slides under the "Show / Hide activity" button (it covered message text on phones).

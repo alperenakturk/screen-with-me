@@ -1,1 +1,0 @@
-- Quiz: hundreds of new questions about capitals, cities, currencies, official languages, populations, country sizes, chemical elements, mountains and rivers, in English and Turkish, built from Wikidata's open facts and checked by hand.

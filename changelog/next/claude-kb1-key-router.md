@@ -1,2 +1,0 @@
-- Keyboard shortcuts work without clicking first: Space plays or pauses the video everywhere (room view, fullscreen, the Shorts view, with a side game or the chat open), ← / → move it 5 s, ↑ / ↓ change the Short and T opens cinema mode, also right after a click on a YouTube video.
-- An open game gets the keys it uses straight away, with no click on it: type into Five Frames and the Duel wherever the focus is, turn a Sea Battle ship with R, page the "How to play" cards with the arrows. Space and the arrows stay the video's.

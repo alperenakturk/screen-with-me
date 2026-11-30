@@ -1,1 +1,0 @@
-- Leaving and joining voice a few times in a row no longer leaves a friend's camera dark for up to 15 seconds.

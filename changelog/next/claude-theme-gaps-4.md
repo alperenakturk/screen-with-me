@@ -1,1 +1,0 @@
-- Matinee: "Join in?" over the closed video is readable again, and dialogs dim the page in a warm tone; keyboard keys in the shortcuts card carry the theme's colour.

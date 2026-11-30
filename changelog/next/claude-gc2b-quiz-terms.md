@@ -1,1 +1,0 @@
-- Quiz in Turkish: game, tech and film terms that read two ways now show their English name too, e.g. "Dört Taş (Connect 4)" and "Tarayıcı (scanner)"; two mistranslated answers are fixed.

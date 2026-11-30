@@ -1,5 +1,0 @@
-- A video file that can't be played now says why in its own words (a broken link or a format your browser can't play), instead of a YouTube-style message about the video's owner.
-- "Alex closed the table" now appears beside the games button instead of over the Seatlit logo.
-- Table cards in the chat read in one or two lines on a laptop; "The table closed" sits under the line.
-- On very big screens (2560 px and up) the chat, its times and the room's activity grow with the screen.
-- On an upright tablet a game in the video's place is taller, so the screen is not left half empty under it.
