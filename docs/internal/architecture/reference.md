@@ -1425,7 +1425,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fullscreen (4B):** on a phone in landscape the dock is a slim column (52 px + safe area) beside the video, never on it
   (`.player` / `.fs-catcher` end at its edge, so the player's own bar stays free), always visible, only 💬 😀 🎙 📷 and
   exit (🖥️ only while someone streams: `data-idle` on `#dock-live`); its windows open left of it (`overflow: visible`).
-  **Step 3 (0.9.92.5; replaced on phones by PH2 below):** games (10A): on a phone `games/stage.ts` always uses `full` (also held sideways wider than 860 px: `narrow` counts `isPhoneLayout()`, LAYOUT1); a free window (computers, tablets) starts at `min(width / 1366, height / 768)` of the game's size, at least 1 and at most its largest size, until resized (`floatZoom`, LAYOUT1 B2); dialogs (`.dialog-backdrop > *`, not settings or the image viewer) get `zoom` 1.2 from 2200 × 1100 and 1.35 from 2500 × 1300 (`styles.css`, LAYOUT1 E) and sets `html.ph-game` (not in
+  **Step 3 (0.9.92.5; replaced on phones by PH2 below):** games (10A): on a phone `games/stage.ts` always uses `full` (also held sideways wider than 860 px: `narrow` counts `isPhoneLayout()`, LAYOUT1); a free window (computers, tablets) starts at `min(width / 1366, height / 768)` of the game's size, at least 1 and at most its largest size, until resized (`floatZoom`, LAYOUT1 B2); dialogs (`.dialog-backdrop > *`, not settings or the image viewer) get `zoom` 1.2 from 2200 × 1100 and 1.35 from 2500 × 1300 (`styles.css`, LAYOUT1 E; card ROOM1 R4: the room's side panel `.room > .side` likewise gets `zoom` 1.2 with a 400 px column from 2200 × 1100 and 1.38 with 460 px from 2500 × 1300, `room.css`, so its chat text is ≈ 16 px at 2560) and sets `html.ph-game` (not in
   the Shorts view); phone.css shrinks the theater itself (CSS only, the player is never reloaded) to a 92×52 preview
   at the left of the game's head; `::after` over it catches the tap, `phone-room.ts` turns it into the head's
   `.game-minimize`; the strip's `#strip-voice` moves into the head while `ph-game` (only 🎙 shows there) and back
@@ -1582,6 +1582,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `tablet-up`). On every touch screen without a mouse (not phones) the side rail stays at full opacity with 44 px
   buttons; the upright Shorts bar is icons only on one row. "Fullscreen when turned sideways" (`opt:rotateFs`) is
   opt-in ('1') since sideways is the computer layout. Test: `scripts/harness/tablet/run.cjs` (iPad + Android tablet).
+  **Card ROOM1 R5 (28 Nov 2026):** a table in the video's place (`.player-wrap:has(#game-stage.stage:not([hidden]))`)
+  drops the 16:9 box upright: the theater takes the full width and the frame `calc(72dvh - 150px)` tall (≈ 700 px at
+  820 × 1180; at least `min(56.25vw, 52dvh)`), so the chat below keeps its box and a few lines instead of a mostly empty
+  half. Not lower: Quiz's lobby / podium card fits a box under 380 px or ≥ ≈ 655 px; between, its settings fell under
+  13 px (games sweep `quizLong tabup`).
 - **TV version (owner chose A + C, 30 Oct 2026; 0.9.91.4, 0.9.91.5, 0.9.91.14, `docs/internal/tv-design.md`):** the TV
   shows the room, the paired phone is its remote. **Hidden since 0.9.91.14** (owner: slow on his TV's browser; the
   real version comes after 1.0 with Google Cast, ROADMAP Phase 2): the TV button and `/tv`, `/tv/<code>`, `/tv-test`
@@ -1689,6 +1694,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   "Emojiler videonun üstünde uçuşsun" (`opt:reactions`). In the shell each flying emoji's path is an island.
 - **Hint bubbles (`ui/hint.ts` `flashHint`, 0.9.87):** close by themselves, on any click elsewhere, Esc or scroll;
   pressing the same button again closes it (the IP "Neden?" bubble is 7 s).
+  Card ROOM1 R1: an anchor with no box (a hidden button) puts the bubble at the top centre of the video's place
+  (`homeSpot`), never at 8,8 over the logo and the room head; the games' notes (`hint` in `room.ts`, e.g. "Alex closed
+  the table", `hub.closedBy`) anchor on `gamesAnchor()`, the games button that shows (the rail's 🎮 on a computer).
+  A button in an upright rail (`#fs-dock` a narrow column) gets its bubble on its left, level with it (`railSpot`), so
+  it never covers the rail button above it or runs past the screen edge.
+- **Player errors (`#player-error`, `showError`):** an embed (YouTube, Vimeo, TikTok, SoundCloud, Twitch) that fails
+  says `playerError` ("its owner may have turned off playback on other sites"); our own `<video>` / `<audio>` (`html5`
+  files and HLS, `radio`) says `playerErrorFile` (broken link or a format this browser can't play), card ROOM1 R2. Test:
+  `scripts/harness/players/run.cjs` `brokenFile` (a 404 `.webm`, EN + TR: the file's words, no "owner", no iframe).
 - **No sync when alone:** on the site "Herkesi bana eşitle" and the sync test are dimmed; pressing shows a "you are
   alone" bubble (`isAlone`, `ui/hint.ts` `flashHint`); on the server there is no "everyone ready" wait when fewer than
   2 distinct cids are present.
@@ -3686,7 +3700,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `coverOf`, loaded lazily with the hall's chunk; 🎮 until then), "Alex opened a Sea Battle table" (`hub.opened`) and
     Join (`hub.join`, `games.join(id)` → stage `join`, the same open as the invite card; not on the opener's own line).
     Every `tables` / `welcome` calls `gameTables(ids)`: a line whose table is gone redraws greyed with "The table
-    closed" and no Join. One line per table id. Tables have no seat limit (others watch), so there is no "full" state.
+    closed" and no Join. One line per table id. Card ROOM1 R3: the time is a muted lead in the line (not its own row);
+    a closed card drops its third column (48 px cover, "The table closed" under the line), so at 1366 it reads in two
+    lines. Tables have no seat limit (others watch), so there is no "full" state.
     Test Lab `chat.gameInvite` (JSON of the lines). Harness `scripts/harness/game-chat` (CI `games-more`: open, the line on a
     computer and a phone, Join from it, greyed on close).
   - **⚙️ Settings dialog** (`ui/settings-dialog.ts`, `#settings-dialog`): not a tab; a centered dialog with its

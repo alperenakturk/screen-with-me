@@ -1364,6 +1364,7 @@ export const tr: Record<I18nKey, string> = {
   soundClick: '🔊 Ses için tıkla',
   soundClickTitle: 'Tarayıcın videoyu sessiz başlattı. Sesi açmak için tıkla.',
   playerError: 'Bu video burada oynatılamıyor (sahibi başka sitelerde oynatılmasını kapatmış olabilir).',
+  playerErrorFile: 'Bu dosya oynatılamıyor: link bozuk olabilir ya da bu tarayıcı biçimini açamıyor.',
   'error.room_full': 'Oda dolu.',
   'error.version': 'Site güncellendi, sayfayı yenile.',
   'error.bad_message': 'Bu istek kabul edilmedi.',

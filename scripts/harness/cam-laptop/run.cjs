@@ -65,7 +65,9 @@ const note = (page, anchor) =>
     const a = document.querySelector(anchor)?.getBoundingClientRect();
     if (!b || !a) return null;
     const r = b.getBoundingClientRect();
-    const near = Math.abs(r.left + r.width / 2 - (a.left + a.width / 2)) < Math.max(260, r.width) && (Math.abs(r.bottom - a.top) < 60 || Math.abs(r.top - a.bottom) < 60);
+    // Above or below the button, or (card ROOM1: a button in the upright rail) beside it on its left, level with it.
+    const beside = Math.abs(r.right - a.left) < 30 && r.top < a.bottom && r.bottom > a.top;
+    const near = beside || (Math.abs(r.left + r.width / 2 - (a.left + a.width / 2)) < Math.max(260, r.width) && (Math.abs(r.bottom - a.top) < 60 || Math.abs(r.top - a.bottom) < 60));
     return { text: b.textContent, near, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
   }, anchor);
 

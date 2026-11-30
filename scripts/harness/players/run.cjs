@@ -339,12 +339,35 @@ async function radio(browser) {
   await sam.context().close();
 }
 
+// Card ROOM1 R2: a direct video file that can't be played (here a 404) says so in a file's words, never the embed's
+// "its owner may have turned off playback on other sites" (YouTube's reason); in Turkish too.
+async function brokenFile(browser) {
+  for (const lang of ['en', 'tr']) {
+    const room = 'bf' + Math.random().toString(36).slice(2, 8);
+    const alex = await person(browser, room, 'Alex', 'wizard');
+    await alex.evaluate((l) => localStorage.setItem('lang', l), lang);
+    await alex.reload();
+    await until(() => alex.evaluate(() => document.querySelector('.status')?.dataset.status === 'open' && !!document.getElementById('media-input')), 15000);
+    await alex.route('https://files.example.com/**', (r) => r.fulfill({ status: 404, body: '' }));
+    await paste(alex, 'https://files.example.com/missing.webm');
+    const text = await until(() => alex.evaluate(() => {
+      const e = document.getElementById('player-error');
+      return e && !e.hidden && e.textContent ? e.textContent : null;
+    }), 15000);
+    const fileWords = lang === 'en' ? /file can't be played/ : /dosya oynatılamıyor/;
+    check(!!text && fileWords.test(text) && !/owner|sahibi/.test(text), `Broken file (${lang}): the error names the file, not an embed's owner`, String(text));
+    check(!(await alex.evaluate(() => !!document.querySelector('#player iframe'))), `Broken file (${lang}): no embed player (YouTube or other) is opened`);
+    await alex.context().close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   await soundcloud(browser);
   await twitch(browser);
   await hls(browser);
   await radio(browser);
+  await brokenFile(browser);
   await browser.close();
   console.log(failed ? `\n✗ ${failed} checks failed` : '\n✓ Players harness passed');
   process.exit(failed ? 1 : 0);
