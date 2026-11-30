@@ -291,11 +291,11 @@ const STILL = `*, *::before, *::after { animation-play-state: paused !important;
             await lab('games.open.quiz');
             // The card over the lobby: no game is started, so no next question can put it away.
             await endPage.waitForSelector('#game-stage .quiz-page', { timeout: 15000 });
-            await wait(800);
             await ready('quiz.result');
             await lab('quiz.result', '1240-980');
             await endPage.waitForSelector('.gr-layer:not([hidden]) .game-podium', { timeout: 10000 });
-            await wait(1500); // the card's pop
+            // The card's pop has ended.
+            await endPage.waitForFunction(() => document.querySelector('.gr-card')?.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000 });
             // Only the card is rated: the round behind its layer is dimmed on purpose and not meant to be read.
             await endPage.addStyleTag({ content: '.draw-page > :not(.gr-layer) { visibility: hidden !important; }' });
             const main = page;
