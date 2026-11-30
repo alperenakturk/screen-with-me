@@ -71,7 +71,7 @@ const frames = (page, who) =>
 /** Does `who`'s picture on `page` move (new frames within 1.5 s)? */
 const moving = async (page, who) => {
   const a = await frames(page, who);
-  await sleep(1500);
+  await sleep(1500);  // wait-ok: a measuring window: frames counted over 1.5 s
   const b = await frames(page, who);
   return a >= 0 && b > a;
 };
@@ -90,7 +90,7 @@ const inVoice = (page) => page.evaluate(() => !document.getElementById('voice-on
 
   // 1. The ladder heals a frozen picture by itself. (A new link's first 15 s are not judged: wait them out, as a
   // real call is long past them.)
-  await sleep(15000);
+  await sleep(15000);  // wait-ok: the app's own 15 s link warm-up (nothing on the page to wait for)
   {
     const r = await lab(alex.page, 'voice.camFreeze');
     check(r && r.dir !== 'error', '1: voice.camFreeze ran', r);
@@ -114,15 +114,14 @@ const inVoice = (page) => page.evaluate(() => !document.getElementById('voice-on
   // 2. Without the ladder the picture stays frozen (the old bug); camera off → on heals it.
   {
     await lab(sam.page, 'voice.heal', 'off');
-    await sleep(3000);
+    await sleep(3000);  // wait-ok: part 1's last heal look settles before the next freeze
     await lab(alex.page, 'voice.camFreeze');
     const frozen = await until(async () => !(await moving(sam.page, alexId)), 10000);
     check(!!frozen, '2: Alex\'s picture stops for Sam');
-    await sleep(15000);
+    await sleep(15000);  // wait-ok: checks that nothing happens for 15 s (the picture stays frozen)
     check(!(await moving(sam.page, alexId)), '2: without the repair it stays frozen 15 s later (the bug VC6 fixes)');
     await alex.page.evaluate(() => document.getElementById('voice-cam').click());
     await until(() => alex.page.evaluate(() => !document.querySelector('.cam-tile.mine video')), 5000);
-    await sleep(1000);
     await alex.page.evaluate(() => document.getElementById('voice-cam').click());
     const t0 = Date.now();
     const back = await until(() => moving(sam.page, alexId), 20000);
