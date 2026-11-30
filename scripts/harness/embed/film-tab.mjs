@@ -213,6 +213,12 @@ for (const kind of KINDS) {
     continue;
   }
   check(String(await b.evaluate('location.href')).includes(`/r/${room}`), 'the room tab stays on the room');
+  // Card EXT-FIX: Test Lab ext.follow shows the path "Go to the film" took (for a hand test's report).
+  const follow = String(await until(async () => {
+    const r = await b.evaluate(`window.__swmLab.run('ext.follow').then((r) => r?.text ?? String(r))`);
+    return /going ok/.test(String(r)) && /film tab open/.test(String(r)) ? r : null;
+  }, 8000));
+  check(/asked: cancel.*asked: open.*go sent.*going ok/.test(follow) && /"kind":"tab"/.test(follow) && /"many":false/.test(follow), 'Test Lab ext.follow: kind tab, one extension, trail asked → go sent → going ok → film tab open', follow.slice(0, 400));
   const roomWin = (await b.browser('Browser.getWindowForTarget', { targetId: roomTarget?.targetId })).result?.windowId;
   const filmWin = (await b.browser('Browser.getWindowForTarget', { targetId: filmInfo.targetId })).result?.windowId;
   check(roomWin !== undefined && roomWin === filmWin, 'the film is a tab in the room window', `${roomWin} / ${filmWin}`);

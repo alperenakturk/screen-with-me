@@ -891,6 +891,8 @@ const en = {
   extUpdateStore: 'This version of Seatlit needs a newer extension. Chrome updates it by itself within a few hours.',
   extensionOldTab: 'Your Seatlit extension is out of date: the film now opens in its own tab.',
   extensionOldTabLink: 'Update it',
+  extensionMany: 'Two Seatlit extensions are on. Remove the old one in chrome://extensions, then reload.',
+  extensionManyLink: 'How',
   extensionOld: 'Your extension is out of date. It may lose the room if the film site sends you on to a new address: update it from the Extension page.',
   extensionStale: 'Couldn’t reach the extension. This happens right after it was updated: just reload this page.',
   reloadPage: 'Reload the page',
