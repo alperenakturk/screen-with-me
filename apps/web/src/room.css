@@ -3945,7 +3945,14 @@ html.shorts-view .footer {
   display: block;
 }
 
-/* Card UX7 (owner, 22 Nov 2026): my own camera is never a mirror, front or rear: I see it exactly as the others do. */
+/* Card CAM11 (owner, 30 Nov 2026; replaces UX7's "never a mirror"): like Meet / Zoom, my own picture from the front
+   camera (a laptop webcam too) is a mirror wherever my tile shows: the side panel, the frame, the free window and
+   fullscreen (all `.cam-tile`), the Shorts seats, the phone room's row and sheet, the voice check. The rear camera is
+   not, and the others' tiles never are; what they receive is the camera's own picture (ui/self-mirror.ts). */
+html[data-swm-self-mirror='1'] :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .person-cam.mine),
+.voice-check-video.self-mirror {
+  transform: scaleX(-1);
+}
 
 /* CAM1: a camera picture with no new frame ("waiting for the picture…") or one being switched ("camera changing…"). */
 [data-cam-note]::after {

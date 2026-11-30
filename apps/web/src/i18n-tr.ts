@@ -1248,6 +1248,8 @@ export const tr: Record<I18nKey, string> = {
   'settings.profile.btn': 'Profili aç',
   'settings.move.d': 'Adını, avatarını ve odalarını telefona ya da başka bir bilgisayara götür',
   'settings.move.btn': 'Taşı',
+  'settings.camMirror': 'Videomu ayna gibi göster',
+  'settings.camMirror.d': 'Kendi görüntün senin gibi hareket eder (ön kamera); diğerleri onu hep düz görür',
   'settings.devices': 'Mikrofon ve kamera',
   'settings.devices.d': 'Hangilerini kullanacağını seç ve dene',
   'settings.devices.btn': 'Seç',

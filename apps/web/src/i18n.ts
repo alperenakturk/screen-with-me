@@ -1251,6 +1251,8 @@ const en = {
   'settings.profile.btn': 'Open profile',
   'settings.move.d': 'Take your name, avatar and rooms to a phone or another computer',
   'settings.move.btn': 'Move',
+  'settings.camMirror': 'Mirror my video',
+  'settings.camMirror.d': 'Your own picture moves the way you do (front camera); the others always see it the right way round',
   'settings.devices': 'Microphone and camera',
   'settings.devices.d': 'Choose which ones to use and try them',
   'settings.devices.btn': 'Choose',

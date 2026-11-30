@@ -154,6 +154,11 @@ export class P2pVoice implements Voice {
     return this.mic;
   }
 
+  /** CAM11: my camera's video track (my own preview mirrors from it), null while off. */
+  get camTrack(): MediaStreamTrack | null {
+    return this.cam?.getVideoTracks()[0] ?? null;
+  }
+
   /** CAM1: which way my camera looks ('user' = the front / selfie camera, 'environment' = the rear one, null = unknown). */
   get camFacing(): string | null {
     const track = this.cam?.getVideoTracks()[0];

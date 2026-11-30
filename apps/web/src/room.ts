@@ -110,6 +110,7 @@ import { icon } from './ui/icons.ts';
 import type { createTvRemote } from './ui/tv-remote.ts';
 import type { createPhoneRoom } from './ui/phone-room.ts';
 import { loadChunk } from './ui/lazy.ts';
+import { mirrorSetting, setMirrorSetting } from './ui/self-mirror.ts';
 import { createWakeLock } from './ui/wake-lock.ts';
 import { frameOwner } from './ui/frame-owner.ts';
 import { createBlocks } from './ui/blocks.ts';
@@ -838,6 +839,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               <label class="set-row"><span class="set-text"><b data-i18n="settings.sounds"></b><span data-i18n="settings.sounds.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-sounds" /></label>
               <label class="set-row sound-volume-row"><span class="set-text"><b data-i18n="settings.soundVolume"></b><span data-i18n="settings.soundVolume.d"></span></span><input type="range" min="0" max="100" step="5" id="opt-soundvolume" data-i18n-title="settings.soundVolume" /><output id="opt-soundvolume-val" class="sound-volume-val"></output></label>
               <label class="set-row shell-only"><span class="set-text"><b data-i18n="settings.duck"></b><span data-i18n="settings.duck.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-duck" /></label>
+              <label class="set-row"><span class="set-text"><b data-i18n="settings.camMirror"></b><span data-i18n="settings.camMirror.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-cammirror" /></label>
               <div class="set-row"><span class="set-text"><b data-i18n="settings.devices"></b><span data-i18n="settings.devices.d"></span></span><button type="button" class="btn small-btn" id="settings-devices">🎛 <span data-i18n="settings.devices.btn"></span></button></div>
               <label class="set-row" id="settings-voiceask-row"><span class="set-text"><b data-i18n="settings.voiceAsk"></b><span data-i18n="settings.voiceAsk.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-voiceask" /></label>
             </div>
@@ -1300,6 +1302,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // The film page has no pre-join check (the extension's offscreen page holds the microphone).
     $('#settings-voiceask-row').hidden = isShell;
     ask.addEventListener('change', () => save('opt:voiceCheck', ask.checked ? '' : 'skip'));
+    // Card CAM11: "Mirror my video" (on by default, this browser): only my own preview, never what the others see.
+    const mirror = $<HTMLInputElement>('#opt-cammirror');
+    mirror.checked = mirrorSetting();
+    mirror.addEventListener('change', () => setMirrorSetting(mirror.checked));
   }
   /** Hand the host role to someone (0.9.93.2): asked first, it can't be taken back. */
   async function askMakeHost(member: Member): Promise<void> {

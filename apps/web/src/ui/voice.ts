@@ -1,3 +1,4 @@
+import { applySelfMirror } from './self-mirror.ts';
 import { CAM_MAX, CAM_RECOMMENDED, VOICE_MAX, VOICE_MAX_P2P, VOICE_RECOMMENDED, personOf, type ClientMessage, type Member, type RtcRequest, type RtcResult, type ServerMessage, type Signal, type VoiceMode } from '@swm/shared/protocol';
 import type { AltVoice, AltVoiceCommand } from '@swm/shared/shell';
 import { VoiceClient, sameVoicePerson, voicePartners, type Voice } from '@swm/shared/voice';
@@ -1103,8 +1104,10 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
 
   function renderCams(): void {
     const me = myId();
-    // Which camera I send (front / rear), for the Test Lab and the harness; my own picture is never a mirror (card UX7).
+    // Which camera I send (front / rear), for the Test Lab and the harness. Card CAM11: my own picture from the front
+    // camera is a mirror (like Meet / Zoom; the others get it as the camera sees), decided again on every switch.
     document.documentElement.dataset.swmCamFacing = (client.camEnabled && p2p?.camFacing) || '';
+    applySelfMirror(client.camEnabled ? p2p?.camTrack : null);
     // Who is switching cameras (me: my own client knows first; the others: the room says so).
     markSwitching([...members.filter((m) => m.id !== me && m.voice?.switching).map((m) => m.id), ...(p2p?.camSwitching && me ? [me] : [])]);
     if (!!client.camEnabled !== camWasOn) {

@@ -367,7 +367,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`warmNextShort`) so the cued player shows it at once.
   **0.9.90.9 (owner's idea):** in the Shorts view there are no camera tiles (`html.shorts-view .voice-cams` hidden);
   a person's camera fills their seat's avatar circle (`seats.setCams`, fed by voice's `onCams` with the cameras on
-  screen, hidden ones and "hide myself" left out; videos kept between redraws, mine never mirrored (card UX7), green ring); the bottom
+  screen, hidden ones and "hide myself" left out; videos kept between redraws, mine a mirror from the front camera (card CAM11), green ring); the bottom
   bar has only 🎙 / 📷 (`#shorts-voice`; not in voice yet, 🎙 joins); seats are bigger there (80 px, 52 px on phones).
   **0.9.91.7 (owner):** the Shorts bar's emojis are the room's "😀 Tepki" tray (`.tray-bar`: custom emojis, the three
   recent) and "＋ Ekle" (`#shorts-add`) queues links (one or many, same paths as the link box; words point to the ♾
@@ -3064,7 +3064,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ≤280 kbit/s; the video channel is always created with the connection, turning the camera on/off only does
   `replaceTrack`, no renegotiation; old versions' audio-only offers have no video). Member `voice.cam` (no version
   bump), `{t:'voice', on, mic, cam}`; no video on the Cloudflare path. Site: tiles (`#voice-cams`, my own preview
-  never mirrored, card UX7); **0.9.81 free windows** (`ui/cam-float.ts`, user's request): the same tile set lives in the card
+  a mirror from the front camera, card CAM11); **0.9.81 free windows** (`ui/cam-float.ts`, user's request): the same tile set lives in the card
   ("⧉ Serbest bırak"), in a floating window on the page (drag anywhere, resize from the bottom-right corner, "−"
   minimizes, "⤓" puts it back in the card, double-click resets position; `localStorage` `opt:camFloat`,
   `camFloat:spot` as a ratio) or automatically inside `.player-wrap` in fullscreen (separate spot `camFloat:fsSpot`).
@@ -3157,9 +3157,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   place (`switchCam`, `replaceTrack`, no renegotiation). Test Lab `voice.camHide [s]` (the track ends, the page "shows"
   after s s); harness `cam-phone` part 6. `ui/cam-watch.ts` watches every camera picture (tiles,
   the phone's row and sheet): replays a paused one, on `unmute` and `visibilitychange` at once, "Waiting for the
-  picture…" (`data-cam-note`, CSS `::after`) after 2 s without a frame, a fresh `srcObject` after 5 s. No camera
-  picture is a mirror, my own preview included, front or rear camera (card UX7, owner 22 Nov 2026: I see myself as
-  the others see me; `html[data-swm-cam-facing]` from the track's `facingMode` stays for the lab and the harness). The phone's faces strip
+  picture…" (`data-cam-note`, CSS `::after`) after 2 s without a frame, a fresh `srcObject` after 5 s. **Mirror
+  (card CAM11, owner 30 Nov 2026, replaces UX7's "no picture is a mirror"):** like Meet / Zoom, my own preview from the
+  front camera is a mirror; the rear camera's is not; the others' pictures never are, and what they receive is the
+  camera's own picture (text readable). `ui/self-mirror.ts` decides per track, whatever the phone's camera app does:
+  `getSettings().facingMode`, else the device's name (`back` / `rear` / `environment`), else front (a laptop webcam);
+  `voice.ts` `renderCams` calls `applySelfMirror(p2p.camTrack)` on every render and camera switch, which sets
+  `html[data-swm-self-mirror='1']`; `room.css` flips `.cam-tile.mine video` (side panel, frame, free window,
+  fullscreen), `.seat-cam.mine`, `.face-cam.mine`, `.person-cam.mine`, and the voice check's preview has its own
+  `.self-mirror`. The group photo (RC3) mirrors my face in its live preview only (`FaceSource.mirror`), never in the
+  taken PNG; the Document PiP window shows tiles as they are. "Mirror my video" `#opt-cammirror` (Settings → Sound &
+  camera, `opt:camMirror`, default on, this browser) turns it off. `html[data-swm-cam-facing]` stays for the lab and the
+  harness. Test Lab `cam.mirror` (setting, facing, my pictures' and the others' transforms; `on` / `off`). The phone's faces strip
   has 🔄 `#strip-flip` (camera on, 2+ cameras; also "Switch camera" in my person menu) cycling the device's cameras.
   Test Lab: `voice.switchCam`, `voice.camPause` (🎬), "My camera" / "Camera pictures" (📊). Harness
   `scripts/harness/cam-phone/run.cjs` (computer + iPhone 13, in CI).

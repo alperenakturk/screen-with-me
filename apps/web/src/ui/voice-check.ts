@@ -1,3 +1,4 @@
+import { mirrorFor } from './self-mirror.ts';
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
@@ -44,6 +45,8 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
   const before = { mic: load(MIC_KEY) ?? '', cam: load(CAM_KEY) ?? '', speaker: load(SPEAKER_KEY) ?? '' };
   const preview = el('video', { class: 'voice-check-video', autoplay: '', playsinline: '', 'aria-hidden': 'true' }) as HTMLVideoElement;
   preview.muted = true;
+  /** CAM11: my preview from the front camera is a mirror (like Meet / Zoom); the rear one and what others see are not. */
+  const mirrorPreview = () => preview.classList.toggle('self-mirror', mirrorFor((preview.srcObject as MediaStream | null)?.getVideoTracks()[0]));
   const camOff = el('div', { class: 'voice-check-off' }, `📷 ${t('voiceCheck.camOff')}`);
   const level = el('i');
   const meter = el('span', { class: 'voice-check-level', 'aria-hidden': 'true' }, level);
@@ -144,6 +147,7 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
     }
     if (closed) return stop(cam);
     preview.srcObject = cam;
+    mirrorPreview();
     void preview.play().catch(() => {});
   }
 
@@ -164,10 +168,11 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
     fill(speakerSel.s, 'audiooutput', before.speaker);
   }
 
-  /** CAM1: my live camera in the preview, never a mirror (card UX7), as the others see it. */
+  /** CAM1: my live camera in the preview (a mirror from the front camera, card CAM11). */
   function showLive(): void {
     const stream = opts.live?.stream() ?? null;
     preview.srcObject = stream;
+    mirrorPreview();
     void preview.play().catch(() => {});
   }
   micSel.s.addEventListener('change', () => void startMic());
