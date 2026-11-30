@@ -28,7 +28,8 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   and Classics opens as a whole-screen stage over "Join voice" (shot
   `docs/internal/design/games/qa-30nov/2026-11-30-r3-snackbar-tablet-portrait-covers-chat.jpg`; check whether a
   real touch iPad does the same before changing it). Open design call: the Duel uses the daily word, so a friend who
-  plays it learns today's solo word (decide, note it in the game's design file).
+  plays it learns today's solo word (decide, note it in the game's design file). THEME10's first look adds: the games
+  hall popover covers the chat on a tablet, and on a phone the hall's second row sits under the tab bar.
 - Done when: games sweep at win1000, tabup768, a sideways tablet and a phone shows no text under 13 px and no big
   bands; one Turkish name for the daily word; Test Lab hooks named in the PR; first look.
 - Tests: games sweep sizes; owner's hand tests room1t, qa25t on a real iPad.

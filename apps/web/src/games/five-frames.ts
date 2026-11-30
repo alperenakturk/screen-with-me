@@ -62,7 +62,6 @@ const TEXT = {
     played: '{won}/{played} won · best run {best}',
     catTitle: 'Which word: the daily word, or a word from a category (the category is your hint)',
     catDaily: '🎟️ Daily word',
-    catDailyShort: '🎟️ Daily',
     levelTitle: 'How hard the words are. Easy: everyday words. Medium: everyday and known words, no odd ones. Hard: known and rare words. Mixed: all of them. Each level has its own word of the day.',
     level_easy: 'Easy',
     level_medium: 'Medium',
@@ -116,7 +115,6 @@ const TEXT = {
     played: '{won}/{played} kazandın · en uzun seri {best}',
     catTitle: 'Hangi kelime: günün kelimesi ya da bir kategoriden kelime (kategori senin ipucun)',
     catDaily: '🎟️ Günün kelimesi',
-    catDailyShort: '🎟️ Günlük',
     levelTitle: 'Kelimeler ne kadar zor. Kolay: günlük kelimeler. Orta: günlük ve bilinen kelimeler, tuhafları yok. Zor: bilinen ve nadir kelimeler. Karışık: hepsi. Her seviyenin kendi günlük kelimesi var.',
     level_easy: 'Kolay',
     level_medium: 'Orta',
@@ -466,6 +464,21 @@ export function mountFiveFrames(root: HTMLElement): () => void {
     );
   }
 
+  /**
+   * FF5 (QA4 sweep; GL5: one Turkish name, "Günün kelimesi", never "Günlük" beside it): the daily word's name in full,
+   * except on a small phone (a game box ≤ 480 px tall, five-frames.css puts the picker in the head's row with ≈ 90 px):
+   * there "🎟️ #30", the ticket and its day, the same in both languages (the open list and the label say the full name).
+   */
+  function dailyLabel(): void {
+    const fit = box.closest<HTMLElement>('.game-fit');
+    const cramped = isPhoneLayout() && !!fit && fit.clientHeight > 0 && fit.clientHeight <= 480;
+    const text = cramped ? `🎟️ #${day}` : t('catDaily');
+    const option = catOptions[0]!;
+    if (option.textContent !== text) option.textContent = text;
+  }
+  const dailyWatch = new ResizeObserver(() => dailyLabel());
+  dailyWatch.observe(box);
+
   function draw(): void {
     title.textContent = t('title');
     dayLabel.textContent = t('day', { n: day });
@@ -476,10 +489,8 @@ export function mountFiveFrames(root: HTMLElement): () => void {
     streak.dataset.n = String(run);
     catPick.title = t('catTitle');
     catPick.setAttribute('aria-label', mode === 'daily' ? t('catTitle') : t('hint', { cat: catLabel() }));
-    // FF5 (QA4 sweep): a phone's head row has ≈ 90 px for the picker, which cut "Daily word" to "Dail…": the short word
-    // there (a category keeps its emoji in view when its name gives way).
-    const daily = isPhoneLayout() ? t('catDailyShort') : t('catDaily');
-    catOptions.forEach((o) => (o.textContent = o.value === 'daily' ? daily : t(o.value as Category)));
+    dailyLabel();
+    catOptions.forEach((o) => o.value !== 'daily' && (o.textContent = t(o.value as Category)));
     catPick.value = mode;
     levelPick.title = t('levelTitle');
     levelPick.setAttribute('aria-label', t('levelTitle'));
@@ -770,6 +781,7 @@ export function mountFiveFrames(root: HTMLElement): () => void {
     clearFlip();
     removeEventListener('storage', onStorage);
     removeEventListener('langchange', onLang);
+    dailyWatch.disconnect();
     root.replaceChildren();
   };
 }

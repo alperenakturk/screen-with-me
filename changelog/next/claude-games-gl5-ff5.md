@@ -1,0 +1,6 @@
+- Games: in a small browser window or on an upright tablet the games keep readable text: lobbies, Draw & Guess, Five Frames, Snack Bar and Window Garden lay out to fit instead of shrinking.
+- Draw & Guess: a bigger canvas on a sideways tablet, the tools in a bar under it, and the whole theme in the header on big screens.
+- Five Frames: on a laptop its window stays inside the side panel, the title shows once on phones, and the daily word has one Turkish name, "Günün kelimesi".
+- Five Frames Duel: the first game of the day has its own word, so playing the Duel never tells you today's Five Frames word.
+- Games hall: on a tablet it stays over the video instead of covering the chat, and on a phone both rows of tables show above the tab bar.
+- Quiz and Last Heart: tidier lobbies on phones (no empty bands, the Turkish deck choice no longer wraps lopsided).

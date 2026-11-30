@@ -35,7 +35,7 @@ type State = Extract<DuelServerMessage, { t: 'state' }>;
 
 const TEXT = {
   en: {
-    daily: 'Word of the day #{n}',
+    daily: 'Duel of the day #{n}',
     lobbyTitle: 'Five Frames Duel',
     lobbyRules: 'One word for 2 to 6 players, seven tries each. You see their marks, never their letters; first to find it wins.',
     lobbyLang: 'Word language',
@@ -138,7 +138,7 @@ const TEXT = {
     points: '{n} pts',
   },
   tr: {
-    daily: 'Günün kelimesi #{n}',
+    daily: 'Günün düellosu #{n}',
     lobbyTitle: 'Beş Kare Düellosu',
     lobbyRules: '2–6 kişiye aynı kelime, herkese yedi hak. İşaretleri görürsün, harfleri asla; önce bulan kazanır.',
     lobbyLang: 'Kelime dili',

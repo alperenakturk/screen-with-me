@@ -330,3 +330,14 @@ html.phone #game-stage .ff.duel:not(.watching) .duel-main { justify-content: cen
   #game-stage .duel-lobby :is(.lobby-intro, .lobby-setup) { gap: 16px; }
   #game-stage .duel-lobby .game-settings { padding: 16px 18px; row-gap: 12px; }
 }
+
+/* GL5 (a 1000 × 680 window with the side panel: the video's place ≈ 566 × 460; an upright 768 tablet's ≈ 662 × 530): the
+   waiting card stood taller than the box and the stage shrank it (its labels at 10–12 px). In a short box that is not
+   wide enough for the two halves side by side it takes the compact shape: the badge beside the title, tighter rows. */
+@container game (max-height: 560px) and (max-aspect-ratio: 16 / 10) {
+  html:not(.phone) #game-stage .duel-lobby { padding: 10px 14px 12px; gap: 6px; }
+  html:not(.phone) #game-stage .duel-lobby h3 { flex-direction: row; justify-content: center; gap: 10px; font-size: 21px; }
+  html:not(.phone) #game-stage .duel-lobby h3::before { width: 36px; height: 36px; flex: none; }
+  html:not(.phone) #game-stage .duel-lobby :is(.lobby-intro, .lobby-setup) { gap: 6px; }
+  html:not(.phone) #game-stage .duel-lobby .game-settings { padding: 6px 10px; row-gap: 4px; }
+}

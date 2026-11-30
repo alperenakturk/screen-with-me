@@ -3616,3 +3616,28 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 ### SEC7. Security review 7 (Planner, 27 Nov 2026; Security)
 - What: No high or medium findings; SEC7-1/2/4 fixed in ALT3, SEC7-3 moot; `security-review-7.md`.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/761, https://github.com/alperenakturk/screen-with-me/pull/784 (docs).
+
+### GL3. Games layout from the owner's GL2 picks (owner, 28 Nov 2026; Game Studio)
+- What: Classics picker rows, Quiz short score box + jokers, capped player lists with own rank, Sea Battle placing panel; joker shots A/B/C for the owner.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/811, https://github.com/alperenakturk/screen-with-me/pull/812.
+
+### ROOM1. Room polish from the games first look (Planner, 28 Nov 2026; lane A)
+- What: table-closed bubble beside the rail 🎮, broken-file message, compact table cards in chat, 2560 chat size, portrait iPad game height.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/813 (0.9.97.258).
+
+### VC5. Own clicks heard back in voice (owner, 29 Nov 2026; lane A)
+- What: two connections of one person (`sameVoicePerson` / `voicePartners` in `voice.ts`) never voice-link or play each other's audio; Test Lab `voice.selfTwoTabs`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/814 (0.9.97.257).
+
+### GL4. Joker pick B and the owner's 30 Nov game hand tests (owner, 29–30 Nov 2026; Game Studio)
+- What: Quiz jokers under the score box, empty-space fixes across games, readable end card over a solid layer, side games never over the Together card, Five Frames keys steady, one-column Quiz answers ≤ 400 px, Esc keeps a table in place; sweep sizes win1000 / tabup768.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/819 (0.9.97.259/260), https://github.com/alperenakturk/screen-with-me/pull/827 (0.9.97.261).
+
+### FR2. Rate the film at its end, better questions (owner, 30 Nov 2026; lane A)
+- What: the host gets "The film is over — rate it together?" once per film (films ≥ 40 min, never YouTube / Shorts / live); six questions (score, liked most / least, watch again, who picks next, one word); results with the room's guess vs. reality; privacy page dated 30 Nov; Test Lab rate.filmEnded, rate.fill; room JS budget 165 kB.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/826, https://github.com/alperenakturk/screen-with-me/pull/830 (0.9.97.261).
+
+### THEME10. Balcony replaces Matinee (owner, 30 Nov 2026; Design + lane A)
+- What: owner picked direction C (`design/theme10.md`); daylight panels with a night top bar and film frame, saved `matinee` picks carry over, `.gr-card` keeps its own ink in every theme; contrast harness `endcard`, Test Lab `theme.endcard`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/824 (design), https://github.com/alperenakturk/screen-with-me/pull/828 (0.9.97.261).
+

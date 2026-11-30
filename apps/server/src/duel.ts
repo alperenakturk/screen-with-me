@@ -29,7 +29,7 @@ import {
   type DuelServerMessage,
   type DuelTime,
 } from '@swm/shared/games/duel';
-import { DEFAULT_LEVEL, dayNumber, decodeWords, levelAnswer, normalize, playableWords, score, type Lang, type Level } from '@swm/shared/games/five-frames';
+import { DEFAULT_LEVEL, dayNumber, decodeWords, duelAnswer, normalize, playableWords, score, soloWordsNear, type Lang, type Level } from '@swm/shared/games/five-frames';
 import * as EN from '@swm/shared/games/words/en';
 import * as TR from '@swm/shared/games/words/tr';
 import { GHOST_MS, closeAsGone, closeGhosts, nextGhostCheck, noteClose, touch, wasGhost } from './ghost.ts';
@@ -279,16 +279,19 @@ export class Duel extends DurableObject<Env> {
     return this.data.seats.findIndex((s) => s?.key === key);
   }
 
-  /** Both seated players are ready: new boards and the word (the table's first game the day's word, then practice). */
+  /** Both seated players are ready: new boards and the word (the table's first game the Duel's word of the day, then practice). */
   private start(): void {
     const d = this.data;
     const list = wordList(d.lang);
     const day = dayNumber();
-    // FW2: the level's word of the day (the same as the solo game's at that level), practice words from the level.
-    const todays = levelAnswer(day, list.answers, list.bands, d.lang, d.level);
+    // FW2: the level's word of the day, practice words from the level. GL5: the Duel's own word of the day, never the
+    // solo game's (today's or tomorrow's, any level), and no practice word is one of those either.
+    const todays = duelAnswer(day, list.answers, list.bands, d.lang, d.level);
     if (d.dailyDone) {
       // GC1: practice words skip the retired answers too; QZ10: at Easy and Medium the uncommon ones as well.
-      d.answer = practiceWord(playableWords(list.answers, list.bands, d.lang, d.level), todays, secureRandom);
+      const solo = soloWordsNear(day, list.answers, list.bands, d.lang);
+      const words = playableWords(list.answers, list.bands, d.lang, d.level).filter((w) => !solo.has(w));
+      d.answer = practiceWord(words.length ? words : playableWords(list.answers, list.bands, d.lang, d.level), todays, secureRandom);
       d.daily = null;
     } else {
       d.answer = todays;

@@ -232,8 +232,9 @@ html.phone .ff-cat { min-height: 44px; font-size: 15px; }
   html:not(.phone) #game-stage .ff:not(.duel) .ff-tray { margin-top: 0; }
 }
 
-/* QA2 (14): on a computer or tablet the game window's head already says "Five Frames" (a phone's head does not). */
-html:not(.phone) #game-stage .ff:not(.duel) .ff-title { display: none; }
+/* QA2 (14): the game window's head already says "Five Frames". GL5 (local hand test, 30 Nov: a phone showed it twice):
+   a phone's head says it too now, so the game's own title is gone everywhere. */
+#game-stage .ff:not(.duel) .ff-title { display: none; }
 
 /* Card (b) after QA2: Five Frames (and the Duel, which shares `.ff`) in Matinee take the room's tokens, like Window Garden;
    the ticket marks stay told apart by line and sign. Dark themes keep the game's own night colours above. */
@@ -313,3 +314,27 @@ html:not(.phone) #game-stage .ff:not(.duel) :is(.ff-stub, .ff-streak) { font-siz
   font-size: 16px; color: transparent; caret-color: transparent; background: transparent; cursor: text;
 }
 .ff-board:has(.ff-sys-input:focus-visible) { box-shadow: 0 0 0 2px rgba(255, 198, 90, 0.8); }
+
+/* GL5 (a 1000 × 680 window, an upright 768 tablet: a ≈ 284 × 390 window, `snug`): the game lays out at its own size
+   there instead of being scaled to 12 px text. Slimmer tickets, 26 px keys, and the keys touch: each keeps a transparent
+   1 px edge as its gap, so the Turkish row of eleven stays ≥ 24 px to hit. */
+#game-stage.snug .ff:not(.duel) { padding-inline: 4px; }
+/* (The seven tickets share the height the rest leaves, like the phone tab's: the picker row never gets squeezed under
+   the board when the window is a little shorter, first look at 1366 with a video playing.) */
+#game-stage.snug .ff:not(.duel) > :not(.ff-board) { flex: none; }
+#game-stage.snug .ff:not(.duel) .ff-board { flex: 1 1 0; min-height: 0; }
+#game-stage.snug .ff:not(.duel) .ff-row { flex: 1 1 0; min-height: 0; height: auto; max-height: 40px; }
+#game-stage.snug .ff:not(.duel) .ff-tray { column-gap: 0; }
+#game-stage.snug .ff:not(.duel) .ff-key { border: 1px solid transparent; background-clip: padding-box; }
+@container game (max-height: 430px) {
+  #game-stage.snug .ff:not(.duel) { padding-block: 5px; gap: 3px; }
+  #game-stage.snug .ff:not(.duel) .ff-board { gap: 2px; padding-block: 1px; }
+  #game-stage.snug .ff:not(.duel) .ff-row { height: 24px; }
+  #game-stage.snug .ff:not(.duel) .ff-cells { grid-template-columns: repeat(5, 24px); gap: 5px; padding-block: 1px; }
+  #game-stage.snug .ff:not(.duel) .ff-cell { font-size: 15px; }
+  #game-stage.snug .ff:not(.duel) .ff-tray { row-gap: 1px; }
+  #game-stage.snug .ff:not(.duel) .ff-key { min-height: 27px; }
+  #game-stage.snug .ff:not(.duel) .ff-head { min-height: 24px; }
+  #game-stage.snug .ff:not(.duel) .ff-lang { min-height: 24px; padding-block: 1px; }
+  #game-stage.snug .ff:not(.duel) .ff-result { min-height: 24px; }
+}

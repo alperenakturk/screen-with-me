@@ -6,10 +6,9 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
-- [ ] Planner: Sat 28 Nov 20:30 Istanbul (scheduled): the owner answers the Seatlit domain (+ handles) and the
-  Cloudflare card for the TURN relay. NX3: Dailymotion needs a paid Player ID (research 28 Nov); owner to pick c
-  (creator hosts) or check his own Dailymotion Studio.
-- [ ] Planner: GL3 (Game Studio session, 28 Nov) builds the owner's GL2 picks; relay its report and hand tests.
+- [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
+  for the TURN relay (NX3 closed 30 Nov: none).
+- [ ] Planner: QA3 (lane A) and GL5 + FF5 (Game Studio) sessions opened 30 Nov; relay their reports and hand tests.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -215,6 +214,20 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   top N then "…" and your own rank. **General rule: no big empty spaces in the UI.**
 - **KeePass folder renamed to Seatlit** (done by the owner; `CLAUDE.md` §1 / §5 updated).
 
+## Owner's decisions (30 Nov 2026)
+- **FR2:** the end-of-film rating offer stays off for YouTube (films and file / film-page videos only).
+- **NAME-a (30 Nov):** keep the name Seatlit with a plain sub-line ("Seatlit · watch together") wherever the name
+  alone does not say what it does (store, link previews). Blind name tests (3 fresh assistants): warm and easy, but
+  "seat" reads as ticket booking; Turkish readers think of the SEAT car brand and may say "se-at-lit". A local
+  session researches alternatives that meet the same rules (report `docs/internal/inbox/<date>-name-ideas.md`);
+  the domain is bought after that report.
+- **Money (30 Nov):** running costs stay ≈ 0 $ until the store and real users; the main cost is the owner's AI plan
+  (a development cost). Income order: GitHub Sponsors after the store and regular users, a supporter pack (cosmetic
+  extras, never limiting the free product) from ≈ 1 000 monthly users; the TURN card waits for that. Tax (GVK 20/B,
+  a financial advisor) and payment platforms usable from Turkey: research later, when the owner opens it.
+- **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
+  extension is enough; closed, not a 1.0 item.
+
 ## Local hand-test rounds 2 + 3 (30 Nov 2026, local session, reports processed by the Planner)
 - PASS (board items removed): tab6, gl2a, gl3c, qz10a, gc2c, ui6e, msg1, gn1, src4c, nx5p, gl1, theme9, q3; privacy
   and terms content present (the owner's own read and a lawyer remain). About 25 PARTIALs trimmed on the board.
@@ -272,6 +285,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 ## Ideas waiting for the owner's pick
 Claude's and the sessions' ideas that came up mid-task (`CLAUDE.md` §4: never built without a card). The full list
 with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `archive/status-history.md`.
+- **The room at 2560 (THEME10 first look, 30 Nov):** the UI does not scale up on very wide screens; a later look.
 - **Invite with the film time:** the invite window also offers "invite with the film time" when one is set (agreed for
   0.9.95, not built yet).
 - **A TV can keep the host role:** fix with the TV work above (Google Cast step).
