@@ -1,4 +1,0 @@
-- Quiz: the end card reads clearly in every theme (Matinee's podium names and scores were dark on dark), and nothing of the lobby shows behind it.
-- Quiz: in a small window the answers stand in one column instead of breaking a word in two.
-- Games: pressing Esc while you play no longer pops the table out of the video's place.
-- Five Frames: the keyboard no longer jumps when "Five letters, please" or "Not in the word list" appears, and the window never opens over the Join voice card.

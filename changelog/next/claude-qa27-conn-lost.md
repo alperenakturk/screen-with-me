@@ -1,1 +1,0 @@
-- When a working room connection drops, the card now says "Connection lost · Reconnecting…" instead of blaming your network or suggesting a DNS change.

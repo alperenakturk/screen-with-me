@@ -1,1 +1,0 @@
-- On the film page, the cameras' 🖼 now says plainly that cameras can go in the video's place only in the room view, instead of being missing.

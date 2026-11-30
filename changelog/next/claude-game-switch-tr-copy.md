@@ -1,1 +1,0 @@
-- Turkish: the question when you switch games now reads "… masası açalım mı?" (open a … table).

@@ -1,1 +1,0 @@
-- "Watch in a window" now opens the film window even when you click it right away on a slow connection.

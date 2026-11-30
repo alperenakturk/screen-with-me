@@ -1,2 +1,0 @@
-- The extension now works one way: "Go to the film" opens the film in a new tab beside your room, and the room (voice, cameras, chat, games) stays in its own tab. "🏠 Show room" on the film page takes you back to it.
-- The experimental "film in a separate window" download is gone.

@@ -1,1 +1,0 @@
-- Themes: the controls beside the video take each theme's own night colour (warm brown on Matinee instead of a black strip), the games hall's "What's new" box follows the theme, and Ocean's home light is aqua.

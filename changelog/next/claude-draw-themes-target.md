@@ -1,3 +1,0 @@
-- Draw & Guess: pick a word theme in the lobby (13 themes, including a new easy "Kids" one), each with 150+ words in English and in Turkish; the theme shows in the table's head and when you choose your word.
-- Draw & Guess: choose how the game ends: after the rounds as before, or "first to 500 / 1000 / 1500 / 2000 points"; the result card says how it ended.
-- Draw & Guess: the table's opener's picks (theme, rounds, how it ends) are remembered for their next table.

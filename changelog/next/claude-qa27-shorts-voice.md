@@ -1,1 +1,0 @@
-- Shorts view on a computer: Voice and Camera in the side rail no longer look switched on when you are not in voice.

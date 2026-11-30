@@ -1,1 +1,0 @@
-- When a game or the cameras leave the video's place and nothing is playing, the room's start screen (invite, search a video) comes back instead of an empty dark frame.

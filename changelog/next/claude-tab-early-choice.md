@@ -1,1 +1,0 @@
-- On a slow connection, a tab you pick (Queue, People) right as you enter a room stays open instead of jumping back to Chat.

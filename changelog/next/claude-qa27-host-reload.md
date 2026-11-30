@@ -1,1 +1,0 @@
-- Reloading the room page no longer fills the chat with "left / is now the host / joined" lines: your seat (and the host role) is kept for 10 seconds while the page comes back.

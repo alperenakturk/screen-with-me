@@ -1,3 +1,0 @@
-- Camera video never drops below 480×360 now, even in a big call or on a weak connection — it lowers smoothness instead of getting blocky.
-- A friend on a very weak connection freezes on their last frame for you instead of turning into a tiny blurry picture.
-- A small "📶 Your connection is weak" note shows on your own camera when your link struggles, and "📶 weak connection" on a friend's camera when theirs does.

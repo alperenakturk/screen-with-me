@@ -1,1 +1,0 @@
-- After leaving and joining voice again very quickly, a friend's camera that got stuck connecting now comes back within a few seconds instead of about 15.

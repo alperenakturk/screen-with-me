@@ -1,2 +1,0 @@
-- Sea Battle: two new ship themes, Vikings and Snack boats.
-- Sea Battle: playing alone, one "Play vs bot" button seats the bot; the Easy / Medium choice is gone.

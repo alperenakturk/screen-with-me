@@ -1,2 +1,0 @@
-- The old way of watching a film page in the room's own tab is gone: the film always opens in its own tab now, and "🏠 Show room" brings your room back. An extension from before this change asks you to update it, with a link.
-- The extension asks for one permission less: voice and cameras always run in your room's tab, never on the film page.

@@ -1,1 +1,0 @@
-- The group photo's captions (the Lantern night ribbon, the Scrapbook date, the Premiere ticket) now shrink to fit instead of being cut off, in English and Turkish.

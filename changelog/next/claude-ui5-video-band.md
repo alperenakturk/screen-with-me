@@ -1,1 +1,0 @@
-- On a computer the room now ends a small empty band above the bottom of the window, so the video looks centred (most visible on larger screens).

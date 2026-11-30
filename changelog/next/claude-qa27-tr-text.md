@@ -1,1 +1,0 @@
-- Turkish: the recap heading reads "Kısaca", star ratings use a decimal comma ("3,5 / 5"), and the profile line says "avatarın".

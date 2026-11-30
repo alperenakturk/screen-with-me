@@ -1,4 +1,0 @@
-- Quiz: every question is worth the same points, whatever its level; questions no longer show difficulty stars (you still pick a level in the lobby).
-- Quiz: in number questions only the closest guess scores (200). Equally close guesses are ranked by who answered first: 200, 150, 100, then 50 each.
-- Quiz: questions are mixed better, so you no longer get "what year …" right after "what year …", and easy questions don't all come first. New "where is …", "how does … work", "what is …" and "which one …" questions in English and Turkish.
-- Quiz tournament: the host picks how the winner is decided, by points (the default) or by trophies (most rounds won).

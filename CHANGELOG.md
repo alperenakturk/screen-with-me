@@ -16,6 +16,920 @@ downloaded), and many new games: the Classics table (tic-tac-toe, Four in a Row,
 Reversi) with Glowbeam as a referee and opponent, Sea Battle, a bigger quiz and Draw & Guess with topics, and the side
 games' tip jar, cuttings and badges.
 
+### 0.9.97.267 — 30 Nov
+
+- When your cameras fill the video's place and anyone starts a video, the cameras move to their own window by
+  themselves and the video plays. They go back only when you put them there again.
+- The camera bar's buttons are bigger; the "Frame" / "Free window" and "Full screen" buttons show their name when you
+  point at them (always in the frame on touch screens, with bigger targets).
+- With two Seatlit extensions on in the same browser (an old one left on beside the new one), "Go to the film" no longer takes the room's own tab to the film: the room says to remove the old extension first.
+- The extension never sends the room's own tab to the film: "Go to the film" always opens the film in a new tab.
+- A saved room stays yours: if you are away for a while, the person who has been there longest only stands in for you
+  (play, pause, room rules), and the room is yours again the moment you come back. One-time rooms work as before.
+
+### 0.9.97.266 — 30 Nov
+
+- Friends' messages in fullscreen keep Seatlit's font, also when a browser add-on's "in-window" fullscreen changes it.
+- The "The film is over — rate it together?" offer closes as soon as the room moves on to another video, also for
+  someone who closed the video for themselves.
+- A video you start yourself with "Start now" plays for you at once, even after a table or the video was closed,
+  instead of asking you "The room is watching … Join in?".
+- SoundCloud: the chat no longer says that a friend jumped in the track when their player only caught up with the room.
+- The room page loads a little less code at the start: the video feeds and the "Video ended" card load when needed.
+
+### 0.9.97.265 — 30 Nov
+
+- "Rate the film" no longer says "🎯 Spot on!" when the room's guesses tie 1–1: it says the room was split.
+- The first-visit tips no longer come back after you close them (also in a second tab of the same room), and the
+  "Invite" tip no longer covers "Join voice".
+- A video file that can't play now says so on the player itself instead of in the chat column.
+- A saved room shows 👑 on the home page only for its real host, not for a guest who looked after the room while the
+  host was away; only the real host can rename or unsave it.
+- Easier-to-read small text in the room: "Show room activity", names under the faces, counts and the chat's hint.
+- Settings › Me names your avatar the same way in both of its lines.
+
+### 0.9.97.264 — 30 Nov
+
+- Pressing Esc no longer moves a game table out of the video's place, also after clicking an answer or while ⚙️ Settings is open over the table (Esc now closes only Settings). Only the table's own ▣ / 🪟 button moves it.
+- Quiz: the end card no longer shows the lobby's "2 players ready" line behind it in a small window, "(you)" after your name stays readable in the phone's player strip, and Stub's speech bubble no longer hides behind the question card's corner.
+- Five Frames Duel: on a phone, "Duel of the day #N · Medium" now shows under the score during the race.
+- Classics on a phone: the chess board no longer jumps up after "Play vs bot"; Four in a Row keeps the players, the board and the buttons together without empty bands between them.
+- Sea Battle: in a smaller browser window the board you place your ships on is much bigger, with the buttons beside it.
+
+### 0.9.97.263 — 30 Nov
+
+- In fullscreen, a friend's chat message now shows over the video even when a browser add-on gives its own "In-window" or "Windowed" fullscreen, with YouTube and with video files.
+- Emoji reactions no longer fly over a game table in the video's place; they rise beside it, so they are never mistaken for a player's answer.
+- Entering a saved room, the browser tab shows the room's own name straight away instead of a generated name first.
+
+### 0.9.97.262 — 30 Nov
+
+- Games: in a small browser window or on an upright tablet the games keep readable text: lobbies, Draw & Guess, Five Frames, Snack Bar and Window Garden lay out to fit instead of shrinking.
+- Draw & Guess: a bigger canvas on a sideways tablet, the tools in a bar under it, and the whole theme in the header on big screens.
+- Five Frames: on a laptop its window stays inside the side panel, the title shows once on phones, and the daily word has one Turkish name, "Günün kelimesi".
+- Five Frames Duel: the first game of the day has its own word, so playing the Duel never tells you today's Five Frames word.
+- Games hall: on a tablet it stays over the video instead of covering the chat, and on a phone both rows of tables show above the tab bar.
+- Quiz and Last Heart: tidier lobbies on phones (no empty bands, the Turkish deck choice no longer wraps lopsided).
+
+### 0.9.97.261 — 30 Nov
+
+- When a long film ends (40 minutes or more, not YouTube), the host gets a calm "The film is over — rate it together?" card; one click starts the rating.
+- "Rate the film" asks more fun questions: who liked the film most, who liked it least, who should pick the next film, and a word you type to describe the film.
+- The results card now shows everyone's score, reveals whether the room guessed right about who liked it most and least, and shows the words as a small word cloud.
+- Quiz: the end card reads clearly in every theme (Matinee's podium names and scores were dark on dark), and nothing of the lobby shows behind it.
+- Quiz: in a small window the answers stand in one column instead of breaking a word in two.
+- Games: pressing Esc while you play no longer pops the table out of the video's place.
+- Five Frames: the keyboard no longer jumps when "Five letters, please" or "Not in the word list" appears, and the window never opens over the Join voice card.
+- New light theme, Balcony, replaces Matinee (your saved pick moves over by itself): calm daylight panels around the film, while the top bar, the film's frame and the games stay in the logo's night.
+- The tables' end card is readable in every theme: podium names and scores were dark on dark in the light theme.
+
+### 0.9.97.260 — 30 Nov
+
+- Quiz: on a big screen the three jokers sit right under the score box.
+- Fewer empty areas in the games: on a phone the Classics game cards, Quiz's answers and Last Heart's table use the whole height; on a tablet Sea Battle's battle and Last Heart's buttons fill the side column; on a big screen Draw & Guess's tools sit under a bigger canvas and the Five Frames Duel's waiting card is larger.
+- Last Heart: the "±" button says "Amount" where it has room, and a player's "Put in" line is no longer cut short.
+- The game window's head keeps its button words in Turkish too when they fit.
+- "X opened a table" now shows once in the chat, also while room activity is shown.
+
+### 0.9.97.258 — 30 Nov
+
+- A video file that can't be played now says why in its own words (a broken link or a format your browser can't play), instead of a YouTube-style message about the video's owner.
+- "Alex closed the table" now appears beside the games button instead of over the Seatlit logo.
+- Table cards in the chat read in one or two lines on a laptop; "The table closed" sits under the line.
+- On very big screens (2560 px and up) the chat, its times and the room's activity grow with the screen.
+- On an upright tablet a game in the video's place is taller, so the screen is not left half empty under it.
+
+### 0.9.97.257 — 29 Nov
+
+- Voice: when you are in a room from two tabs, two browsers or a reloaded tab, your own connections are never linked to each other, so you no longer hear your own microphone (clicks, keys) back in your headphones.
+
+### 0.9.97.256 — 28 Nov
+
+- Classics: on a computer or tablet the "Pick a game" cards are bigger, in two rows of three.
+- Quiz: the score box ends after the last player, and on a computer the three jokers are big buttons under it, each with a short line on what it does.
+- Quiz, Draw & Guess and the result cards: a long player list shows the top players, then "…" and your own row with your place, so the list never overflows.
+- Sea Battle: while you place your ships on a computer or tablet, the right side is one tidy panel: a scoreboard with both names, a big Play vs bot button, the ship styles and Shuffle / Turn / Ready.
+- Last Heart: on a big screen your buttons and special moves stand in the middle of the table's height, not at the top with an empty area under them.
+
+### 0.9.97.254 — 28 Nov
+
+- Classics boards (Reversi, Chess, Dama, Backgammon): in the side column your count sits under your name, so names are no longer cut ("Robin (yo…") and Backgammon's home / pips line no longer breaks into four squeezed lines.
+- Draw & Guess: the guess box has an arrow send button, like the room chat, so its hint is no longer cut off.
+- Five Frames: on an upright tablet the row numbers and the streak are no longer drawn below the readable size.
+- On a small phone Five Frames' colour legend fits the screen again, and at the end of a Five Frames Duel the score is shown whole.
+
+### 0.9.97.253 — 28 Nov
+
+- Five Frames no longer shrinks and jumps while it opens: the tickets, the legend and the letter keys are in place from the first moment, even while the word list is still loading.
+- Every table (Five Frames Duel, Sea Battle, Quiz, Draw & Guess, Last Heart, Classics) now appears in its final layout instead of an empty outline that rebuilt itself a moment later.
+- Reloading the page with Snack Bar or Window Garden open no longer shows "playing in another tab" for a few seconds.
+
+### 0.9.97.252 — 28 Nov
+
+- Snack Bar in its small window: the busiest bar no longer runs a few pixels past the bottom in Turkish; the counter picture gives up a little height instead.
+- Five Frames: from 30 November, Normal (the daily word) and Easy give only everyday words. Rarer words such as "edict" or "lütuf" now come only in Hard and Mixed, and they are still accepted as guesses. Past days keep their words.
+- Quiz: games are now mostly medium questions, with about one in five easy and one in five hard (in a tournament over the whole game, finale included).
+- Quiz: questions come in more different kinds: the same kind of question (population of, how high, who wrote, capital of, in which year …) never comes twice in a row (nor do near-repeats such as "when was … born" after "when was … founded"), and at most twice in a game of up to 20 questions; a tournament round and the finale ask a different kind each time.
+
+### 0.9.97.251 — 27 Nov
+
+- While the film plays in its own tab, your friends' cameras can float on top of every tab in a small window ("📷 Put faces on top"). It opens when you go to the film, or with the button in the room or on the film page, and closes by itself when the cameras go off.
+- The room's tab now says where the cameras are while the film plays in its own tab ("📷 Cameras are on, in the floating window").
+- "The film opens in a new tab. OK?" is asked only for the first film in each room; later films open at once.
+- Clearer wording: "Tic-tac-toe" on the home page, "Show / Hide room activity" in the chat, "Queue" for the queue everywhere, and the Shorts feed always shows ♾.
+- Turkish: "Oda olaylarını göster / gizle", the space key reads "Boşluk", the home intro speaks to everyone ("izleyin … görün"), and a shorter search placeholder that fits narrow laptops.
+- Reloading the room page no longer fills the chat with "left / is now the host / joined" lines: your seat (and the host role) is kept for 10 seconds while the page comes back.
+
+### 0.9.97.250 — 27 Nov
+
+- The "Video ended" card now shows the next video's title with an "Up next:" label, so it is clear what "Play next" starts.
+
+### 0.9.97.249 — 27 Nov
+
+- Leaving and joining voice a few times in a row no longer leaves a friend's camera dark for up to 15 seconds.
+- Quiz on a phone: the question and answers fill the screen, centred, and the players' strip under them is only as tall as its names.
+- Game tables of Classics and Sea Battle let the server rest more between moves, so more games fit into a day on the free plan.
+- Chat: a scrolled message no longer slides under the "Show / Hide activity" button (it covered message text on phones).
+- Shorts view on a computer: Voice and Camera in the side rail no longer look switched on when you are not in voice.
+
+### 0.9.97.248 — 27 Nov
+
+- Draw & Guess on a computer: the canvas sits right under the word and the timer, level with the drawing tools, instead of floating with a gap above it.
+- Five Frames Duel in the video's place: your board stands on the left at full height, and the score, the other players' marks, the status line and the letter keys sit together in the right column, centred, instead of leaving a big empty area above the keys.
+- While a game is in the video's place (or big mode), the controls beside it stay open and no longer slide in and out when the mouse comes near the right edge, so typing on Five Frames' letter keys is calm again. Videos keep the controls you chose.
+- Sea Battle in the video's place: the sea you aim at fills the height on the left, and the score, your own fleet and the status line sit together beside it, centred, instead of leaving an empty band under both seas.
+- Backgammon in the video's place: the "checkers home · pips" line under each player wraps instead of being cut off.
+- Rooms where people mostly just watch now let the server rest more, so more rooms fit into a day on the free plan.
+- When a big group opens the same room link at the same moment, nobody is told the room is full any more: a few see "one moment…" and get in a couple of seconds later by themselves.
+- When a working room connection drops, the card now says "Connection lost · Reconnecting…" instead of blaming your network or suggesting a DNS change.
+- Queue: the ✕ that ends a running feed now looks like the Pause and Steer buttons beside it.
+- The "This link is a web page" dialog keeps its three buttons on one row on a computer.
+- Questions that remove or end something for good (remove someone, delete a message for everyone, close a table, stop saving the room, reset this browser) now have a red confirm button.
+- On a phone, the "Remove from the room?" question now says where to lift the ban there (tap the faces → People → Removed).
+- Settings → Room: the "one-time room" line is now a quiet helper line like the others.
+- Session recap: on small phones (360 px) the recap controls fit the screen again (Pause and ✕ were cut off at the edges).
+- Session recap on a phone held sideways: the tiny scene buttons give way to a clear "2 / 2" count.
+- Search results: on narrow phones a video's length now always shows in full; a long channel name gets shortened instead.
+- Turkish: the recap heading reads "Kısaca", star ratings use a decimal comma ("3,5 / 5"), and the profile line says "avatarın".
+- The old way of watching a film page in the room's own tab is gone: the film always opens in its own tab now, and "🏠 Show room" brings your room back. An extension from before this change asks you to update it, with a link.
+- The extension asks for one permission less: voice and cameras always run in your room's tab, never on the film page.
+- The film's tab now opens behind a cover until your room is over it, so the film site no longer flashes up first.
+- Safer film pages: a page that tries to hide the room's layer gets it back at once, and a page that jumps to another site by itself while it is still loading shows "This page took you to another site" instead of being followed.
+- When you close the film's tab, your room's tab goes back to normal memory saving.
+- A pause pressed right after you start the film on the film page is no longer lost.
+- After you reload the room's tab, your film's tab still follows the room to the next film, and the host keeps the host's buttons on the film page.
+- Themes: the controls beside the video take each theme's own night colour (warm brown on Matinee instead of a black strip), the games hall's "What's new" box follows the theme, and Ocean's home light is aqua.
+- Illustrated themes: inside a room the scene turns into a soft glow behind the cards instead of showing cut-off pieces between them.
+- Matinee: "Join in?" over the closed video is readable again, and dialogs dim the page in a warm tone; keyboard keys in the shortcuts card carry the theme's colour.
+- Matinee: the "Video ended" and settings windows dim the page in the same warm tone as other dialogs.
+- Themes: buttons with dark text now light up on hover instead of going darker, and the chat's send button matches your chat bubble.
+- Moonlit Nights: red warnings are easier to read.
+
+### 0.9.97.247 — 27 Nov
+
+- The extension now works one way: "Go to the film" opens the film in a new tab beside your room, and the room (voice, cameras, chat, games) stays in its own tab. "🏠 Show room" on the film page takes you back to it.
+- The experimental "film in a separate window" download is gone.
+
+### 0.9.97.246 — 27 Nov
+
+- Alternative extensions 1 and 2: "Go to the film" now asks first ("The film opens in a new tab / window. Your room stays here.") with Cancel and "Don't ask again in this room".
+- The film's window / tab now shows the room's side panel with the queue too (chat, queue, people), without the games: those stay in the room's tab.
+- On the film page, a short guide shows the first steps: "1 · Start the video" until the video is there, then "2 · Is this your film?" with "Pick video" right beside it, in case an ad or the wrong video was picked.
+
+### 0.9.97.245 — 26 Nov
+
+- Alternative extensions 1 and 2: the film's own window / tab now has the same room layer as the normal extension (chat, emoji reactions, people, the rail, "Show page", "Pick video"), with "🏠 Show room" in place of "Back to the room": it brings the room's window up and changes nothing.
+- It is the same voice as in the room: joining, muting, deafening or leaving in either place shows in both at once, and closing the film keeps you in the room and in voice.
+- People and the people count show people, not connections: the same person in the room and on the film counts once.
+
+### 0.9.97.244 — 26 Nov
+
+- Two experimental extensions to try on the extension page: "Alternative extension 1" opens the film in its own window beside the room, "Alternative extension 2" in its own tab next to the room. The room stays in its tab, so voice, cameras, chat and games are never interrupted, and play, pause and seek stay in sync both ways. The normal extension does not change.
+- The old side panel test download is gone.
+
+### 0.9.97.243 — 26 Nov
+
+- Cameras now tile like Meet and Zoom: with three or more people every picture, yours included, is the same size, and a shorter last row sits in the middle (five people = three on top, two below). With two people your friend still fills the frame and you stay small in the corner.
+
+### 0.9.97.239 — 25 Nov
+
+- A film page on another site, without the extension, now shows one clear card: the site, one line and 🧩 Get the extension. On a phone, Firefox or Safari, where the extension can't be installed, the card says it needs a computer and offers a small "Open the site" link.
+- "Watch in a window" (starting a film page together by hand) is gone: the link dialog now offers 🧩 Get the extension, Add anyway and Cancel, and the server no longer keeps "ready" ticks for film pages.
+- The room's search box now shows where it searches, right at its left edge ("▶ YouTube ▾"). Open it to search Vimeo, radio stations or the web instead; pasting a link from any site works too. The pick lasts until you reload, then it's YouTube again. It works with the keyboard and screen readers.
+
+### 0.9.97.238 — 25 Nov
+
+- Turkish: the Shorts bar's way back reads "Odaya dön" (it was cut to "Oda görün…").
+- The extension's fullscreen helper now runs only in the tab you watch with your room; every other page keeps the browser's own fullscreen untouched, and websites can no longer detect that Seatlit is installed.
+- If a film page sends you to another site by itself right after it opens, the room view no longer follows it: you see "This page took you to another site · Back to the film" instead.
+
+### 0.9.97.237 — 25 Nov
+
+- The extension page's Download button has stronger contrast, and the Shorts feed button's label is easier to read when it's on.
+- In the Shorts view the keyboard's Tab reaches the Shorts list, and the session recap's buttons are bigger on touch screens.
+- The camera button on the video's side bar (and the phone's strip) now looks pressed while your camera is on.
+- On a touch tablet the game table's top buttons are bigger (44 px), and Leave / End keep a short word so they can be told apart.
+- Five Frames Duel's "Normal mode" choice no longer reads "Normal mo…" on an upright tablet.
+- Window Garden's water line is no longer cut mid-word; the full line is in its tooltip (and the Turkish line has its verb back).
+- Snack Bar, Window Garden and Five Frames no longer cover the chat's message box on a laptop or the Chat / Queue / People tabs and Join voice on a tablet: the game window fits in the space between them.
+- Watch in a window: the "Loading the video…" note no longer shows (it covered "Show the film window" on phones), and your own presses read "You started it together" / "You paused everyone".
+- Watch in a window: once you are ready, the remote says "You're ready" instead of asking you to press Ready again.
+- On a phone in voice, the strip under the video now shows "🚪 Leave voice" (before, leaving was hidden in your face's menu).
+- On a small phone the group photo's "get ready" no longer pushes the chat's message box under the bottom tabs.
+
+### 0.9.97.236 — 25 Nov
+
+- The group photo's captions (the Lantern night ribbon, the Scrapbook date, the Premiere ticket) now shrink to fit instead of being cut off, in English and Turkish.
+
+### 0.9.97.235 — 25 Nov
+
+- Snack Bar: with a wider system font the header's ? no longer slips under the counter picture; the game window grows to fit instead.
+
+### 0.9.97.233 — 24 Nov
+
+- Phone, Shorts: ↩ Room is now right in the bottom bar, so getting back to the room view is one tap; the ⋯ menu is shorter (no Games or Room view rows).
+- Phone: the side chat panel in sideways fullscreen and the camera size buttons are gone; 💬 in sideways fullscreen opens the quick chat box.
+- On a phone, a game now takes the whole screen: your video stops while you play (the others keep watching), and when you close the game the room asks "The room is watching … — join in?". Chat (💬) and voice (🎙) sit in the game's top bar.
+- Phone cameras no longer show cut in half: the camera row stays put and shows up to three whole, bigger pictures, with a "+2" button for the rest. While you play, the cameras sit at the top of the game.
+- On a phone with nothing playing, the cameras of the people in voice fill the video's place in big tiles; they step back into the row when a video or game starts.
+- Five Frames on a phone: you can type with your phone's own keyboard too (tap the word), Turkish letters included; the on-screen letters still work.
+
+### 0.9.97.232 — 23 Nov
+
+- Draw & Guess: a right guess in the other language now counts too — type "kedi" when the word is "cat", or "cat" when it is "kedi".
+- Draw & Guess: a long word's "_ _ _" hint stays on one line, so the drawing area keeps its size.
+- Snack Bar's "new cinema" restart and a game's "reset what you learned" question now also open on "Cancel".
+
+### 0.9.97.231 — 23 Nov
+
+- Questions that can't be undone (delete a message for everyone, remove someone from the room, hand over the host role, clear the room's emoji, stop saving a room, reset this browser's data) now open on Cancel, and a held or repeated Enter no longer confirms them.
+
+### 0.9.97.230 — 23 Nov
+
+- With a game open, turning a camera on no longer fills the video's place with cameras: they open in their own window beside the game, and 🖼 still moves them in.
+- A click on a camera no longer hides it at once: it opens that camera's own small menu (📌 pin, 🔇 mute for me, 🙈 hide for me), also reachable with the keyboard.
+- Each camera now has one ⋮ button beside its name, so two cameras' buttons never sit on top of each other in the video's place.
+- On a phone, a camera that went dark after switching to another app or pulling down the notification shade now comes back by itself when you return, like the voice already did.
+- On the film page, the cameras' 🖼 now says plainly that cameras can go in the video's place only in the room view, instead of being missing.
+- New name: the product changed from Sidelit to Seatlit. The address, your rooms, your settings and the extension stay
+  the same; only the name changes (site, extension, home-screen app, store page, saved photos and files).
+- Twitch live channels now pause and play together for everyone, also when someone uses Twitch's own pause button.
+- A Twitch past broadcast that someone jumps in while it is paused now lands once, without a second jump.
+- A Kick past broadcast or clip now says why it opens on Kick's own page: Kick lets other sites show only its live channels.
+- When a game or the cameras leave the video's place and nothing is playing, the room's start screen (invite, search a video) comes back instead of an empty dark frame.
+- On a phone, the back button now closes a question (such as "Close it and open …?" in the games) instead of leaving the room; every such question keeps its Cancel / Keep playing button.
+
+### 0.9.97.229 — 23 Nov
+
+- With the cameras in the video's place, the control column beside the video works again: its emoji, ⋯ and games windows open above the cameras instead of behind them.
+- Quiz in Turkish: game, tech and film terms that read two ways now show their English name too, e.g. "Dört Taş (Connect 4)" and "Tarayıcı (scanner)"; two mistranslated answers are fixed.
+- Five Frames accepts many more real Turkish words as guesses (about 1,500 more, such as "zübük", "küvöz", "reddi", "evden", "gelip") and a few new English ones ("vlogs", "merch"). The daily words don't change.
+- Draw & Guess: the English and Turkish word lists now name the same things (about 2,600 words, 185+ per theme), so friends playing in different languages get matching words.
+- Volume sliders now look empty at 0 % and full at 100 %: the coloured fill always ends at the knob.
+- "What are we watching?" no longer has a Podcasts tile, and search results no longer have a 🎧 Podcasts button. Episodes already in a queue still play.
+
+### 0.9.97.228 — 23 Nov
+
+- Pressing keys at random during a game no longer takes you out of it: "Leave table" and "Close table" now ask with "Cancel" selected, so a stray Enter or a held key keeps you playing.
+
+### 0.9.97.227 — 23 Nov
+
+- After leaving and joining voice again very quickly, a friend's camera that got stuck connecting now comes back within a few seconds instead of about 15.
+
+### 0.9.97.226 — 23 Nov
+
+- Turkish: the question when you switch games now reads "… masası açalım mı?" (open a … table).
+
+### 0.9.97.225 — 23 Nov
+
+- The "sound is off" button now says "Click for sound" on a computer with a mouse and "Tap for sound" on a touch
+  screen.
+- Turning your camera on while a video or a game is in the video's place no longer takes it over: the cameras open in their own window beside the video, and your video keeps playing. In an empty room they still fill the video's place, and the 🖼 button still puts them there by hand.
+- Draw & Guess: pick a word theme in the lobby (13 themes, including a new easy "Kids" one), each with 150+ words in English and in Turkish; the theme shows in the table's head and when you choose your word.
+- Draw & Guess: choose how the game ends: after the rounds as before, or "first to 500 / 1000 / 1500 / 2000 points"; the result card says how it ended.
+- Draw & Guess: the table's opener's picks (theme, rounds, how it ends) are remembered for their next table.
+
+### 0.9.97.224 — 23 Nov
+
+- Quiz's end card: a big loss no longer says "So close"; the line now fits the score.
+- The end card of Quiz and Draw & Guess covers the lobby behind it, so it no longer looks like two screens on top of each other.
+- With two players, the podium now stands in the middle.
+- Quiz on a sideways tablet: the answers get more width and fill the card, with no empty space under them.
+
+### 0.9.97.223 — 23 Nov
+
+- A video the browser won't start with sound no longer stops you behind a "Start watching" card: it plays muted, in
+  step with the room, and a small "🔊 Tap for sound" button over the video turns the sound on with one tap.
+- Any click or key in the room now counts: joining, a button, a chat line or a key brings the sound back, so there is
+  nothing extra to press.
+- The card only shows for a browser that refuses to start the video even muted.
+- Picking another game in the games hall while your own table is open now asks first: "Close it and open …?" Keep playing changes nothing; Close and open ends your table for everyone and opens the new game.
+
+### 0.9.97.222 — 23 Nov
+
+- Camera video never drops below 480×360 now, even in a big call or on a weak connection — it lowers smoothness instead of getting blocky.
+- A friend on a very weak connection freezes on their last frame for you instead of turning into a tiny blurry picture.
+- A small "📶 Your connection is weak" note shows on your own camera when your link struggles, and "📶 weak connection" on a friend's camera when theirs does.
+
+### 0.9.97.221 — 23 Nov
+
+- Quiz on a computer or tablet: the longest questions and answers now fit the card at a readable size, instead of the whole game shrinking.
+- Quiz: Stub's little comment now sits in the card's top corner, so it never covers a player or the result card's buttons.
+- Quiz and Draw & Guess: players with the same score share a step on the podium.
+- Quiz: a tie now says "It's a tie! Play again to settle it."
+- The game window's title no longer cuts who started the table: it shortens to their name, or the buttons switch to icons.
+
+### 0.9.97.220 — 23 Nov
+
+- "Watch in a window" now opens the film window even when you click it right away on a slow connection.
+
+### 0.9.97.219 — 23 Nov
+
+- Putting the cameras in the video's place now stops the video for you only; everyone else keeps watching, and "Join in" brings you back in sync.
+- When the cameras leave the video's place, their window no longer covers the "Join in" button.
+
+### 0.9.97.218 — 23 Nov
+
+- The video's place is now yours: a game, a stream you watch (and soon the camera stage) opens there and your video stops on your screen only, while your friends keep watching. When you leave it, “The room is watching … Join in?” brings you back in sync with one click.
+- “Close the video” (⋯ in the rail) stops the video on your screen only; Join in brings it back.
+- Streams you watch open in the video's place first; “Pop out” puts them in a window you can drag anywhere.
+- A table in the video's place has a “Bigger” button: the side panel steps aside and the game grows, the chat stays in the rail.
+- Opening a table no longer pauses the video for everyone.
+
+### 0.9.97.217 — 23 Nov
+
+- Quiz on a small phone: the longest questions and answers now fit at full size, with readable text, full-size answer buttons and the players still in sight.
+- Sea Battle no longer shows an empty little button in its bar while the table is still loading.
+
+### 0.9.97.216 — 23 Nov
+
+- On a slow computer, a video that plays choppily at first is no longer restarted from the beginning after a few
+  seconds; it keeps its place and catches up with the room.
+- If the room turns down one of your play, pause or seek actions because you sent too many at once, your video now
+  goes back in step with everyone instead of staying behind.
+- Jumping to another moment right after pressing play or pause now always reaches everyone; before, the room's
+  answer to the play could pull you back to where you were.
+
+### 0.9.97.215 — 23 Nov
+
+- Cameras are sharper when only a few people are in voice: with two people your friend sees you at 640×480 instead of 320×240, stepping down automatically as more people or cameras join, and for a friend whose connection struggles.
+- Leaving voice and joining again quickly no longer leaves a friend's camera and voice missing: the connection is rebuilt within a second or two.
+
+### 0.9.97.214 — 23 Nov
+
+- People now shows plainly who is on the film page (🎬 Film page) and who is in the room (🏠 In the room) while someone watches a film on its own site, and the faces at the top get a small 🎬. The film card's "Still watching the film" line now names them too.
+- Group photo at the end of the session recap: after the poster, everyone gets 10 seconds to pick a design for their own copy (Premiere, Lantern night or Scrapbook) and how they appear (📷 Camera, 🙂 Avatar or 🚫 Not me), then a 3 · 2 · 1 for the whole room and a soft click.
+- Save your copy as a 1920 × 1080 picture, redraw the same moment in another design, or take one more (up to 3). Each browser makes its own copy; nothing is uploaded.
+
+### 0.9.97.213 — 23 Nov
+
+- A video link pasted the moment a room opens is no longer lost: it plays as soon as the room's live connection is up.
+- Quiz: currency questions no longer give their answer away. "What is the currency of Rwanda?" now offers four units (Franc · Cedi · Dirham · Pound) instead of one name that repeats the country, and the currency questions taken out for this are back.
+- Quiz: chemical symbol questions offer wrong elements that start like the symbol too (C: Carbon · Chlorine · Cobalt · Copper); the few where only one element could fit, and official-language questions whose answer repeats the country's name, are no longer asked.
+
+### 0.9.97.212 — 23 Nov
+
+- The site now asks you to update the extension only when this version of Sidelit really needs a newer one, and a Web Store install is told that Chrome updates it by itself.
+- Film page: when a film site has moved to a new address and sends you on to it, the room view now follows the film there instead of closing or asking you to "Go to the film" again and again.
+- Film page: an extension too old to follow a moved film now says plainly that it needs an update.
+- Shorts switch faster on a computer: the next Short is already prepared in the background while the current one
+  plays, so moving to it skips one of YouTube's loading steps (about a third faster when alone in our tests).
+- Alone in a room, a Short now starts the moment its video is ready instead of sometimes waiting a little longer.
+- A YouTube video you add starts loading YouTube's player a moment sooner.
+
+### 0.9.97.211 — 23 Nov
+
+- Cameras now work like a video call, in three ways: in the video's place (your friends big, you small in the corner), full screen, or in a small window you can move. When cameras come on and nothing is playing, they take the video's place by themselves.
+- The camera bar shows only four buttons: your camera, put the cameras in the video's place or take them out, full screen, and ⋯ for everything else (one row or a grid, minimize, back to the default place, show me big, pop out).
+- Click someone's camera to hide it for you; the 👁 button or a click on their face brings it back. Pin stays on each camera.
+- Switching to another tab during a call now shows every camera in the small window that stays on top, not just one.
+- Your camera stays on when you go to the film page and back, or reopen the room, like a normal call.
+- Fixed: a friend's camera window could grow, shrink or move by itself when the mouse passed near its edges.
+- Fixed: a thin dark line could show inside a camera while the window was moved.
+- Film page: when an ad (a banner video) shows in the film's place, a small "Not the film?" card over the film now offers 🎯 Pick video and 👁 Show page right there, for the first seconds of every film.
+- The session recap now reaches everyone in the room when the host shows it, also people on the film page who were looking at the page itself ("Show the page"), people who join during it and computers whose clock is off.
+- Only the host shows the recap of the current session, to everyone at once. Everyone else's ✨ button now reads "🙋 Ask the host"; earlier recaps in your Profile still replay just for you.
+- A recap show no longer stays on screen forever when the host is gone: it closes for everyone a minute after its last scene.
+- A game open over the video steps aside while the recap plays, and comes back after it.
+
+### 0.9.97.210 — 23 Nov
+
+- Draw & Guess: drawing well now pays. The drawer scores for every player who guesses the word (more for fast
+  guesses) plus a bonus when everyone gets it, so a good drawing is the best round you can have. The results show the
+  drawer's points on a line of their own, and "How to play" explains the new scoring.
+- In a room where a video is already loaded or queued, the cursor no longer jumps into the search box when you join, so Space, the arrow keys and T work right away. An empty room still opens with the search box ready.
+- When the search box has the cursor and someone starts a video, the cursor leaves the empty box so the keyboard shortcuts work without a click.
+
+### 0.9.97.209 — 23 Nov
+
+- On a computer, the video's box now takes the shape of the video: a 4:3 or upright video gets a narrower box, centred,
+  with no bars beside it (also in cinema mode). Widescreen videos look as before.
+- "Start watching" now says plainly why it is there: "Your browser didn't let the video start by itself."
+
+### 0.9.97.208 — 22 Nov
+
+- Removing someone from the room now asks in Sidelit's own window, which names the person and says what happens
+  (Enter removes, Esc keeps them), instead of the browser's plain "… says:" box. The other questions and notices
+  (unsaving a room, a picture that can't be sent, copying the invite link by hand) use the same window.
+- Your own camera is no longer shown as a mirror image: you see yourself exactly as your friends see you, with the
+  front or the rear camera.
+- Last Heart: a new game right after one that ended on its first hand deals cards again (they were missing, and the last game's cards showed).
+- Last Heart: the part of a bet nobody could match goes back to its owner instead of reading as a split pot; a shield now pays when you lose such a hand.
+- Last Heart: the winner stays the winner when someone new sits down after the game, and the end podium lists only who played.
+- Last Heart: a big blind all-in for less still leaves the full big blind to call, and a short all-in no longer lets players who already acted raise again.
+- Last Heart: a disqualify refused for too few players says why.
+- Quiz: a number question's result is now a small table: the right answer big on top, then each player's guess, how far off it was and the points, closest first.
+
+### 0.9.97.207 — 22 Nov
+
+- Classics: playing alone, one "Play vs bot" button seats the bot; the Easy / Medium choice is gone.
+- Five Frames: from 25 November the word of the day no longer picks obscure or odd words (bare past forms, abbreviations, archaic or crude words); earlier days keep their words, and those words can still be typed as guesses.
+- Window Garden: the pot's card now shows, in plain words, when the next stage comes, when the plant blooms and how long its water lasts (a dry plant grows 4× slower), with a growth bar and a water bar.
+- Window Garden: the how-to-play page and the Water button explain what watering does.
+- Videos narrower than the player (such as a 4:3 Vimeo video) now have dark side bars instead of white ones, in every
+  player that comes from another site (Vimeo, SoundCloud, Twitch, TikTok).
+- A TikTok video that is slow to start no longer asks you to press "Start watching".
+- Quiz: a new Psychology topic with about 200 questions in English and Turkish: famous studies, the brain, sleep, memory, learning, personality and everyday effects.
+- Quiz: about 770 questions nobody could know, silly ones, near-duplicates and over-used kinds (city, river and mountain lists) no longer come up; hard questions stay.
+- Sea Battle: two new ship themes, Vikings and Snack boats.
+- Sea Battle: playing alone, one "Play vs bot" button seats the bot; the Easy / Medium choice is gone.
+- Every room now opens with YouTube search ready: the search source you pick (⠿) is no longer remembered, and on a computer the search box is ready to type in. On a phone no keyboard pops up.
+- Settings → About has "Reset this browser's Sidelit data": after a confirm it deletes everything Sidelit keeps in this browser (name, avatar, saved rooms, settings, game progress, and the extension's copy), then reloads fresh.
+
+### 0.9.97.206 — 22 Nov
+
+- Five Frames: three new categories, Body, Clothes and Plants, in English and Turkish.
+- Five Frames: a few hundred more everyday English words count as guesses.
+- Quiz: hundreds of new questions about capitals, cities, currencies, official languages, populations, country sizes, chemical elements, mountains and rivers, in English and Turkish, built from Wikidata's open facts and checked by hand.
+- Vimeo videos start like YouTube ones: a video that is slow to begin no longer shows "Your browser blocked autoplay"
+  with "Loading the video…" over it; the prompt now shows only when the browser really refuses to play.
+- One click on "Start watching" now clears the prompt for good, and pressing play in Vimeo's own bar takes it away too.
+
+### 0.9.97.205 — 22 Nov
+
+- Quiz: every question is worth the same points, whatever its level; questions no longer show difficulty stars (you still pick a level in the lobby).
+- Quiz: in number questions only the closest guess scores (200). Equally close guesses are ranked by who answered first: 200, 150, 100, then 50 each.
+- Quiz: questions are mixed better, so you no longer get "what year …" right after "what year …", and easy questions don't all come first. New "where is …", "how does … work", "what is …" and "which one …" questions in English and Turkish.
+- Quiz tournament: the host picks how the winner is decided, by points (the default) or by trophies (most rounds won).
+
+### 0.9.97.204 — 22 Nov
+
+- Tic-tac-toe and Four in a Row on an upright tablet: "Easy / Medium" for playing against Stub are no longer hidden
+  under the empty player's card.
+- Tic-tac-toe and Four in a Row on a phone: the game uses the whole Games tab, so its buttons are big enough to tap.
+- Snack Bar, Window Garden and Five Frames on a computer: the window now sits in the chat's area under the Chat /
+  Queue / People tabs, so they stay in reach, and leaves more of the chat in view on big screens.
+- Five Frames on a phone: the word picker reads "Daily" instead of a cut-off "Dail…".
+- Games in the video's place: the header keeps the game's name while "Video paused" shows beside it, and no note floats
+  over the room on a tablet.
+- Draw & Guess: Ctrl+Z / Ctrl+Y in the chat box undo your typing again instead of your drawing.
+- Quiz on a small phone: the "at least 2 players" line no longer sits on the card's bottom edge.
+
+### 0.9.97.203 — 22 Nov
+
+- On an upright tablet, four or more cameras sit in a near-square grid instead of one tall column over the search bar.
+- On a slow connection, a tab you pick (Queue, People) right as you enter a room stays open instead of jumping back to Chat.
+
+### 0.9.97.202 — 22 Nov
+
+- The TR / EN language buttons at the top are a little taller, so they are easier to hit.
+- On a phone, an empty room's chat no longer shows a "Hide activity" button with nothing to hide.
+
+### 0.9.97.201 — 22 Nov
+
+- Watch in a window: when the room moves on to another film page, "Open the film" opens that film in a window of its own instead of bringing back the old one.
+- No extension? A film page link can now be watched in a window: "🪟 Watch in a window" opens the film beside the room, and everyone starts together by hand with ✅ Ready, ▶ Start together (a shared 3-2-1) and ⏸ Pause everyone (with "we're at 1:02:15").
+- On Chrome and Edge, a small 📌 floating remote stays on top of the film window with the same buttons.
+- The privacy policy says what "Watch in a window" keeps: who pressed ✅ Ready, until another video comes on.
+- When you delete your own chat message, the line now says "You deleted a message".
+- The room-name box in Settings shows a plain example ("e.g. Friday film club") instead of the room's own name, so it no longer looks as if the name were already set.
+- Pages no longer log a browser warning about an unknown permission setting.
+
+### 0.9.97.200 — 22 Nov
+
+- The camera window is now almost all camera: the pictures fill it edge to edge (a thin frame, the title strip shows
+  over the pictures only while the pointer is on the window), with 1 to 6 cameras.
+- After you resize the camera window it fits itself to the cameras, so no empty background is left; pulling a side
+  keeps its shape, a corner gives any shape.
+- Each camera has its own 📌 (show it big, for you only) and 🙈 (hide yourself, or hide that camera for you) when you
+  point at it; "👁" brings hidden cameras, yourself included, back.
+- New ▭ button: all cameras in one small row, to keep more of the film in view; ⊞ goes back.
+- Keyboard shortcuts work without clicking first: Space plays or pauses the video everywhere (room view, fullscreen, the Shorts view, with a side game or the chat open), ← / → move it 5 s, ↑ / ↓ change the Short and T opens cinema mode, also right after a click on a YouTube video.
+- An open game gets the keys it uses straight away, with no click on it: type into Five Frames and the Duel wherever the focus is, turn a Sea Battle ship with R, page the "How to play" cards with the arrows. Space and the arrows stay the video's.
+- Shorts scroll like Reels on a computer: one turn of the mouse wheel or one trackpad flick moves to the next Short, also with the pointer on the video, and everyone in the room moves with you.
+- Moving between Shorts slides: the old one goes up while the new one comes in from below (back slides the other way; off when your system asks for less motion).
+- Web radio: press 📻 Radio on the search results, pick a station, and everyone listens to it live together.
+- Radio stations in the queue now show where their stream comes from.
+- On a computer the room now ends a small empty band above the bottom of the window, so the video looks centred (most visible on larger screens).
+- A video starts faster: alone it starts the moment it has loaded, right from 0:00, and the "3-2-1" with friends is now used to load the video, so everyone starts together without a pause.
+- No more silent black screen while a video loads: "⏳ Loading the video…" shows beside the player, and a video that does not start is tried again by itself before you are asked to reload.
+
+### 0.9.97.199 — 22 Nov
+
+- The Neon theme is new: a city at night with hot magenta and electric cyan lights and a skyline along the bottom of the page (no skyline on a phone), lit card edges in the room, and Stub's headphones now sit properly on his head.
+- HLS stream links (.m3u8) play right on the site, in sync, in every browser.
+- Twitch: past broadcasts play in sync, clips start together for everyone, and live channels open for everyone.
+- Kick live channels open for everyone too, right on the site.
+
+### 0.9.97.198 — 22 Nov
+
+- Audio file links (.mp3, .m4a, .flac, .wav, .opus …) now play right on the site, with a music card in place of the picture: no extension needed.
+- SoundCloud track links play right on the site in SoundCloud's own player, in sync for everyone.
+
+### 0.9.97.195 — 21 Nov
+
+- Quiz in the video's place now fills it: the question and its answers grow with the space, and the players stand in a narrow column beside them.
+- Quiz: the topic stays on one line, used jokers are easier to read, and a tournament's 🏆 round wins are bigger.
+- Five Frames: the colour legend reads a little bigger in its window on a tablet.
+
+### 0.9.97.194 — 21 Nov
+
+- The Together card is cleaner: no title and no voice counter, Leave and Share are icons (their names show on hover),
+  and everything fits in one row.
+- A new 🔊 sound settings button holds push-to-talk and its key, the talk window, how loud your friends' voices play,
+  and the microphone, camera and speaker choice.
+
+### 0.9.97.193 — 21 Nov
+
+- Last Heart has a new round table: in the video's place the game fills the whole space, the rivals sit along the top of a dark wine table with their bets in front of them, the five shared cards are far bigger, and the buttons sit in a narrow column beside it.
+
+### 0.9.97.192 — 21 Nov
+
+- Push-to-talk works with any key you choose: press the key button next to "Push to talk" and then the key you want.
+  The room's own shortcuts and key combinations are refused, and Esc cancels.
+- The chosen key also works on the film page with the browser extension.
+- A new "🪟 Talk window" keeps a small hold-to-talk button on top of your other tabs and windows, so you can talk to
+  your friends while another tab is in front (Chrome, Edge, Brave and Opera on a computer).
+
+### 0.9.97.191 — 21 Nov
+
+- Last Heart: a special move made out of turn no longer restarts the clock of the player whose turn it is.
+- Last Heart: the hand's result says how much the winner took from the middle, and every seat shows its change in life (+4, −12).
+- Last Heart: only the winning cards glow gold at the showdown; a losing hand gets a quiet outline.
+- Last Heart: the table's feed shows each new street with its cards, repeated moves, and what a time-out did.
+- Last Heart: dragging the raise slider is no longer interrupted when another player moves; life bars and the pot now ease to their new level.
+- Last Heart: card ranks stay readable on small cards (phones), and the result is said once instead of twice.
+- Last Heart: cards are dealt from the middle of the table, life flies into the flask with every bet, and the pot flies to the winner at the showdown (all of it off under "reduce motion").
+- Last Heart: new sounds for the deal, a bet, a fold, a new street and every special move.
+- New on the film page: the host can press ⭐ Rate the film. Everyone answers a few quick questions (half stars, who liked it most and least, would you watch it again, one word for it), then sees the results together, ready to talk about why in the chat.
+- The session recap now plays on a theatre marquee sign: chasing lights round a gold frame and each moment of the night lettered on the board, starting with "Now showing: our movie night". The lights stay still if you prefer less motion.
+- The recap's music is softer, slower and warmer, with a gentle piano note on each chord.
+- Sea Battle: ships are drawn now. Pick your fleet's look while placing: Navy, Pirates or Bath toys (a rubber duck
+  included); your pick is remembered.
+
+### 0.9.97.190 — 21 Nov
+
+- Voice now takes up to 8 people and 6 cameras at once (it was 6 and 4).
+- When a room goes past 4 cameras or 6 people in voice, the chat says once that slow connections may stutter, and
+  what we recommend.
+
+### 0.9.97.189 — 21 Nov
+
+- Five Frames: pick how hard the words are: Easy, Medium (the usual), Hard or Mixed. It works for the word of the day, the categories and the Duel; each level has its own word of the day, and odd or rare words now come only in Hard and Mixed.
+- Five Frames: more cities in the "Cities" category (Amman, Busan, Haifa, Ibiza and more).
+- Five Frames: the "?" now says which words count: no names of people or places, abbreviations, slang or rude words, and answers are never plurals.
+
+### 0.9.97.188 — 21 Nov
+
+- The camera window starts as one framed window for everyone again (the free layout is still one press away).
+- The camera window resizes from any edge or corner, and free camera tiles do too while keeping the camera's shape.
+- Cameras sit in a real grid: every tile the same size, rows that never hold more cameras lower down (5 = 3 + 2), and
+  the layout that gives each face the biggest picture for the window's shape.
+- Draw & Guess: the results after each drawing no longer shrink the game to a corner of the screen; the word and
+  everyone's points now fit on the canvas, with up to eight players.
+- Draw & Guess: a much bigger canvas in the video's place, the drawing tools in a slim column beside it, a narrow
+  players list and a chat that is easy to read.
+- Draw & Guess on a phone: players are small cells, so the canvas keeps its size as scores grow.
+- Draw & Guess: a long two-word hint no longer makes the game smaller on a phone.
+
+### 0.9.97.187 — 21 Nov
+
+- The emoji picker has new Hand signs pages (👍 👏 🙌 👋 🤞 🫶 ✌️ 👌 🤙 🤘 👊 🙏 🤟 💪 ✋ 👐) with a skin tone
+  choice that your browser remembers.
+- Five Frames Duel: pick a time limit for each game in the lobby (none, 1, 2, 3 or 5 minutes; 3 to start with). When the time runs out, everyone who hasn't found the word is out.
+- Five Frames Duel: points! Finding the word gives 7 points on the first guess down to 1 on the seventh, and 3 more to whoever finds it first. The bar keeps the table's points.
+- Five Frames Duel in the video's place: your own board is big; the others are smaller (with three or more, one line each).
+- Classics in the video's place: the board is now as big as the space allows, with the score, players and buttons in a narrow column beside it.
+- On a phone, the "opened a table" card over the video now shortens a long line with "…" instead of cutting it off.
+- Quiz: no more true / false statements; the good ones came back as four-option questions.
+- Quiz: typed answers are gone. Instead, every game has 1–3 "closest guess" questions (a year, a height, a sum…): type a number, and the closest guess wins 200 points, the next 100, the third 50. No jokers on these.
+- Quiz: a tournament now ends with a five-question closest-guess finale (200 / 100 / 50; with two players 200 / 0, with three 200 / 100 / 0). The finale counts as a round.
+- Quiz: three new topics: Film & TV, Games and Travel, plus about 420 rewritten questions and 400 number guesses across every topic.
+- Sea Battle with three or more players: while someone else shoots you see whose sea they aim at and their pointer
+  moving live; when they aim at you, your own sea is the big one and it says so.
+
+### 0.9.97.186 — 21 Nov
+
+- The controls beside the video now stay put by default. A small button at the bottom of them hides them until the
+  mouse reaches the video's right edge; press it again to keep them open. Your choice is remembered. In YouTube
+  fullscreen they still wait for the right edge.
+- The session recap's music no longer starts loud: it fades in softly at a low level that follows your sound volume.
+- The ✨ recap button now appears only after 2 hours watched together, and the recap no longer pops up reminders by
+  itself. Anyone in the room can start it with one press, once per session.
+- Sea Battle: drag a ship straight onto your sea; a glowing outline shows where it will land (the nearest spot where it
+  fits), R turns it while you drag, and a tap on a picked ship turns it.
+- Sea Battle: a ship that sinks wobbles under, and when a whole fleet goes down a short explosion shouts "ALEX SANK!"
+  before the result.
+
+### 0.9.97.185 — 21 Nov
+
+- Five Frames Duel with three or more: whoever finds the word first keeps "1st" while the others are still racing (two players could both read "2nd").
+- Every table now opens in the video's place, even if you used the 🪟 frame last time; the frame is one click away in its head.
+- When someone opens a game table, the chat now shows it with the game's cover and a Join button, so a newcomer
+  can't miss it. The button goes grey once the table closes.
+
+### 0.9.97.183 — 20 Nov
+
+- Quiz on a phone: the question number, the topic and the jokers no longer overlap; on a tall phone the question and
+  answers are bigger.
+- Five Frames on a small phone: the word picker sits beside the streak and languages, so the guess rows are taller.
+- On a computer, Snack Bar's "closed" note and Window Garden's "resting" note no longer cover the picture in a game
+  window, and Five Frames' "?" matches its language buttons.
+
+### 0.9.97.182 — 20 Nov
+
+- Classics on a phone: the board no longer jumps when a game starts, your name shows whole in your seat, tic-tac-toe has
+  real grid lines, and Four in a Row's stand keeps clear of the screen's edges.
+- Sea Battle on a phone: mid-battle only Stub's level in play stays, and "Their sea" no longer shows twice.
+- Last Heart on a tall phone: bigger shared cards and hand; "Bedava çekil" (Turkish) fits on one line.
+
+### 0.9.97.181 — 20 Nov
+
+- On a phone, Last Heart with six players shows every opponent, and whose turn it is never hides off screen.
+- On a phone, Snack Bar's "closed until the film plays" and Window Garden's "resting" notes no longer cover the picture, and the garden's plant strip fits the screen.
+- On a wider phone, the boards keep a small margin from the screen's edges.
+
+### 0.9.97.180 — 20 Nov
+
+- Five Frames: only real, everyday words count now, in English and Turkish: rare dictionary-only words are no longer accepted as guesses, and a few odd answers are gone (so today's word may differ from yesterday's list).
+- Five Frames: new categories beside the daily word: Countries, Cities, Animals, Food & drink, Jobs, Nature and At home. Pick one above the board; the category stays in view as your hint, each has its own word of the day, and the copied result names it.
+- Five Frames: the letter boxes sit in the middle of each ticket again, without the stray line after the row number.
+
+### 0.9.97.179 — 20 Nov
+
+- On a phone, a game in the Games tab of a room with no video yet: the small strip above it now shows the Search and
+  Invite buttons whole instead of cutting them off.
+
+### 0.9.97.178 — 20 Nov
+
+- On a phone, the site is used upright. Turned sideways it keeps only the video: the video itself, ⛶ Watch fullscreen,
+  💬 and 🎙 beside it. Anywhere else (games, search, settings, windows, the home page) a calm note asks you to turn the
+  phone upright; where the browser allows it, the screen simply stays upright instead.
+- A game in the phone's Games tab no longer shrinks into a small column when the phone is turned; the note covers it
+  and the game is waiting as it was when you turn the phone back.
+
+### 0.9.97.177 — 20 Nov
+
+- Quiz: play ×2 after you answer, until the answer shows: a right answer scores double, a wrong one stays at 0. Pressed
+  before answering it still works, but without the first-answer bonus.
+- Quiz and Draw & Guess: a player whose connection drops for up to a minute keeps the game going; a quiz table that
+  lost its line quietly reconnects to the same seat.
+
+### 0.9.97.176 — 19 Nov
+
+- With a side game open beside the chat, the Together card gets shorter, so "Join voice" and "Share" stay visible and
+  work (on a laptop Five Frames used to cover them).
+
+### 0.9.97.175 — 19 Nov
+
+- Quiz has about three times as many questions, in English and Turkish, with four new topics: Music, Myths and
+  tales, Inventions, Puzzles and riddles.
+- New kinds of Quiz questions: which came first, odd one out and guess the year, next to true / false and typed answers.
+- The Quiz host can pick a level in the lobby: Mixed (the default), Easy, Medium or Hard.
+
+### 0.9.97.174 — 19 Nov
+
+- Five Frames Duel on a phone: the other player's board no longer lies over your letter keys; on smaller phones it shows as one line with their name and guesses, and your rows fit the screen.
+
+### 0.9.97.173 — 19 Nov
+
+- Turning your camera on always shows your camera window, even if you had made it small with "−" before.
+- When the browser or the computer refuses the camera, a message next to the camera button now says why and how to
+  allow it.
+- Leaving voice and joining again: your friends hear and see you again within a second (it could take ~11 s).
+
+### 0.9.97.172 — 19 Nov
+
+- Games: players are no longer thrown out of a table at random. A table stays open when everyone's connection comes back after an update or a phone wake, a game page notices a dead connection within seconds and quietly takes its seat back, and Draw & Guess now waits a full minute for a player whose phone locked before going back to the lobby.
+
+### 0.9.97.171 — 17 Nov
+
+- On a tablet held upright, backgammon's players and scores fit beside the board, every text readable.
+
+### 0.9.97.170 — 17 Nov
+
+- On a tablet held sideways, the Classics boards are bigger while the table waits for an opponent.
+
+### 0.9.97.169 — 17 Nov
+
+- Last Heart fits a tablet held upright too: the table under the video keeps every text readable.
+- On a phone, Last Heart's pot shows the latest move in full and the shared cards are bigger.
+
+### 0.9.97.168 — 17 Nov
+
+- Last Heart fits a tablet held sideways: in the video's place it gets a compact table, so every text stays readable.
+- Last Heart with five or six players no longer shrinks to a tiny table on a computer: the other players show as
+  compact rows.
+
+### 0.9.97.167 — 17 Nov
+
+- Every game window now looks the same at any size, only bigger or smaller: resizing it no longer wraps lines, turns
+  buttons into icons or leaves empty bands, and it keeps the game's shape while you drag its corner.
+- A side game opens at the foot of the side panel, so "Together" and Join voice stay in view above it.
+- On a tablet held sideways, the games in the video's place keep their text at a readable size.
+- Snack Bar keeps its coins on one line and shows three stands even when the room is busy: the film and the
+  together bonus now sit on the counter's picture.
+
+### 0.9.97.166 — 17 Nov
+
+- In the Shorts view, ⋯ More beside the Short now opens the room's menu (Invite, film time, save the room, recap, rules, settings) on every screen size.
+- The feed no longer shows as a strip above the video or the Short: it lives in the Queue's feed row and the feed window.
+- New visitors start in the Drive-In theme; a theme you already picked stays.
+- "What are we watching?" sits in the middle of its space, and a "Subscription services · Coming" row says what is planned.
+
+### 0.9.97.165 — 17 Nov
+
+- The games hall now offers Sea Battle and the Five Frames Duel for 2–6 players (they already seated six; the label and
+  the descriptions still said 2).
+- Session recap, redesigned: after 30 minutes of watching together a ✨ appears beside the video. The host shows the
+  recap to everyone in the video's place (the video pauses and comes back after); guests can ask the host to show it.
+- The recap is a show of scenes, each with its own background (night sky, emoji rain, chat bubbles, film reel, front
+  row, popcorn) and a soft tune of our own; a filmstrip lets you jump, "Close for me" leaves it just for you.
+- It can be shown once per session; a new session starts after a break of 4 hours or more. A finished session's
+  recap stays in the room's list, and if nobody showed it, the next visit offers it once.
+- Fixed "1 people" and similar plurals; the recap is called "Session recap" (it was "Today's recap").
+
+### 0.9.97.164 — 17 Nov
+
+- Shorts view: on screens up to 860 px tall (a tablet held sideways, many laptops) the buttons beside the Short no
+  longer run into ▲ ▼.
+
+### 0.9.97.163 — 17 Nov
+
+- Feeds: choosing a country now really gives that country's videos (a Japan feed brings Japanese Shorts), for Shorts
+  feeds, video feeds and "same topic, another country".
+- Feeds: your words, a kind (Popular, Music …) and a country combine: "Popular + Japan + hay" plays the most watched
+  Japanese Shorts about hay. A video link or a channel plays as it is, and the window says why the kind and country
+  don't apply then.
+
+### 0.9.97.162 — 17 Nov
+
+- Opening, playing or closing a game no longer moves or shrinks the video and the side panel: the room stays exactly as
+  it was, and the game opens over it.
+- "Video paused for the game" now shows for a moment in the game window's title line, so it never covers the game.
+
+### 0.9.97.161 — 17 Nov
+
+- Shorts view: the buttons beside the Short are in three named groups (Talk, Watch, Room) and show their names when the
+  screen is wide enough; ▲ ▼ say how many videos are left ("12 left").
+- Shorts view: a running feed shows its pill above the Short for everyone, and notes such as "the feed stopped" appear
+  under the Short instead of over the buttons.
+- Phones: the Shorts bar now has ♾ Feed (lit while a feed runs) and short names under its buttons.
+
+### 0.9.97.160 — 17 Nov
+
+- Starting a feed is clearer: the feed window now opens on the right side (from the bottom on a phone) so the video stays visible, asks three short questions (what to watch, where it comes from, which country), says what will play, and starts only when you press "▶ Start feed".
+- While a feed runs, everyone sees it above the video: what it plays, how many videos are left and who started it, with pause and stop.
+- New room rule: "Only the host can start a feed". Everyone can still pause it.
+- When someone stops a feed, the chat says who stopped it.
+- "What are we watching?": ⠿ beside the link box, and "🔍 Search a video" in an empty room, now open a big picker with category chips (All, Videos, Shorts, Music, From a link) and a large tile for every way to bring a video: YouTube, the Shorts and video feeds, TikTok, Vimeo, podcasts, YouTube Music, a pasted link, a web search, any film page with the extension and the games hall.
+- The picker never covers a YouTube video: while one plays it opens in the side panel's place. On a phone it slides up from the bottom.
+- Podcasts can now be the search source: typed words search podcasts directly.
+
+### 0.9.97.159 — 17 Nov
+
+- Games never go full screen any more: a table's big mode now fills the video's place, so chat, voice and the controls beside the video stay usable. 🪟 still turns it into a frame you can move anywhere, and Esc does the same.
+- In the Shorts view a game is a small frame beside the Short and never covers "Room view"; going back to the room view puts the game back where it was, without reconnecting.
+
+### 0.9.97.158 — 16 Nov
+
+- YouTube Music: paste a playlist or album link (Share → Copy link) and its songs go into the queue, in order.
+
+### 0.9.97.157 — 16 Nov
+
+- Chat: delete a message for everyone. Open ⋯ on your message (on a phone, press and hold it) and pick "🗑 Delete for everyone"; everyone sees a short "Alex deleted a message" line in its place. The room's host can delete anyone's message. Private messages can be deleted by their sender.
+
+### 0.9.97.156 — 16 Nov
+
+- When voice can't get through (often a VPN or a strict school or work network), the room now says so after about
+  10 seconds: "Your voice isn't reaching the others", with an ⓘ on the person it can't reach. It goes away by itself
+  once voice connects. The help page has a short "Voice and VPNs" entry.
+
+### 0.9.97.155 — 16 Nov
+
+- In the Shorts view on a computer, 💬 now opens the room's chat as a panel beside the video: read the conversation,
+  write, add emoji or a picture, and close it with ✕. It never covers the video, remembers whether you left it open,
+  and while it is closed 💬 shows how many new messages came in.
+- In voice, a new 🎧 button beside the microphone deafens you: you hear nobody's voice and no stream, your
+  microphone goes off, and the others see a crossed 🎧 on your face. Press it again (or 🎙) to hear everyone again.
+  The film's own sound stays as it is, and the room remembers your choice after a reload.
+- YouTube's own volume slider can be dragged again: a click on it no longer stops the drag halfway.
+
+### 0.9.97.153 — 16 Nov
+
+- Dragging a game's free window by its head keeps following the mouse when the browser drops the drag for a moment
+  (for example when another window opens).
+- When a video ends and the next one doesn't start by itself, "Video ended" now opens in the middle of the screen
+  instead of in the chat: the video's name, a small ↗ to its page, and **▶ Play next** or **Close**. Esc or a click
+  outside closes it too, and it goes away by itself when someone starts the next video. Shorts keep their small card
+  beside the video.
+- Sea Battle for 2 to 6 players: on your turn pick whose sea to attack, then fire. A fleet that sinks is out but keeps
+  watching; the last fleet afloat wins, and the result lists every place.
+- Five Frames Duel for 2 to 6 players: everyone races on the same word, the race goes on until every board is done,
+  and the result lists the places in finishing order.
+- More people take a seat with "Take the seat" before a game; phones show six players without scrolling.
+- Every table game has a "❓ How to play" button in its window's top bar (just ❓ when space is short) to see its picture cards again.
+- Clearer How to play cards: Sea Battle explains playing with three or more, the Five Frames Duel explains places for up to six players, Draw & Guess mentions the 80 seconds and the letter hints, and the classic boards say when a game is a draw.
+- In the Shorts view, whoever is talking in voice gets a green ring that glows and grows a little with their voice, on
+  the computer's seats and in the phone's Shorts bar. Your own face shows it too, so you can see your microphone is
+  heard. With "reduce motion" on, only the ring shows.
+- Paste a list that mixes YouTube Shorts and TikTok share links (vm.tiktok.com / vt.tiktok.com): every link joins the queue in the order you pasted it.
+- While a TikTok plays, the ♾ Shorts feed window says TikTok has no public feed and how to add TikToks instead.
+- Rooms open a little faster: the games window now downloads in the background after the room has loaded (or at your first press of 🎮), not with the room itself.
+
+### 0.9.97.151 — 16 Nov
+
+- The Queue now shows the room's feed to everyone, with ⏸ Pause / ▶ Resume, 🧭 Steer and ✕; with no feed running it
+  offers "♾ Shorts feed" and "▶ Video feed".
+- New ▶ video feed: popular now (by country and category), like a video, a channel (newest, random or most viewed) or
+  a topic; new videos come by themselves as the queue runs low.
+- A simpler feed window: steer the running feed without starting over: continue from this channel, the same topic in
+  another country, more like this one, or a new topic.
+- A room remembers the videos it has played, so a new or steered feed doesn't bring them back.
+
+### 0.9.97.150 — 16 Nov
+
+- A Short now starts from its first second for everyone. When someone swipes, the room waits only until everyone's
+  player is ready (on a fast connection, a fraction of a second; never more than 1.5 s), and a friend whose video is
+  slow to load no longer makes the room skip the opening seconds.
+
+### 0.9.97.149 — 16 Nov
+
+- Window Garden keeps still while you play: tapping pots, watering or picking no longer makes the window or the
+  buttons jump.
+- 🎨 in Window Garden now has **window views** (Evening, Sea, Hills, City) and **pot colours** (Clay, Sky, Cream, Sage),
+  both free, and a **compost**: 5 petals become a seed.
+- With two or more thirsty pots the Water button becomes **💧 Water all**.
+- The speed control is simpler: the ⋯ menu beside the video has one "⏩ Speed · 1×" row. It opens the usual speeds
+  (0.5×, 1×, 1.25×, 1.5×, 2×) and − / + for any speed between 0.25× and 3× in small steps. Everyone in the room gets
+  the same speed. On YouTube a custom speed goes to the nearest speed YouTube plays.
+
+### 0.9.97.148 — 16 Nov
+
+- Quiz **Tournament**: the host picks Tournament and 1 or 2 picks each. Each round is 3 questions on a topic that the
+  players choose in turn; the best score in a round wins it, and the most round wins takes the tournament (a tie goes
+  to points). The podium shows round wins and points.
+- Two new **jokers** beside 50:50, each once a game and one per question: **×2 Double** (a right answer scores
+  double) and **↺ Second chance** (a wrong answer may be tried once more, for half points). On a typed question 50:50
+  shows the first letter and the length.
+
+### 0.9.97.147 — 16 Nov
+
+- After an update, a room no longer reloads by itself when a game or panel can't load: a small "Sidelit was updated ·
+  ↻ Refresh" note appears instead, and the page reloads only when you tap it.
+
+### 0.9.97.146 — 16 Nov
+
+- A search result now plays when you tap or click it. Each result has a **＋ Queue** button beside it that adds it to
+  the queue without playing; the list stays open, so you can queue several in a row. The same for YouTube, Vimeo and
+  podcast episodes, on a computer and on a phone's 🔍 Search tab.
+- ⠿ → **♪ TikTok** opens TikTok (a new tab, or the TikTok app on a phone) with your words. Copy a video's link there and
+  come back: a big **📋 Paste and play** button plays it in the room.
+
+### 0.9.97.145 — 16 Nov
+
+- **Games open at once:** the games hall loads every game while you look at it, so Classics, Snack Bar and the others
+  draw as soon as you pick them.
+- **Five Frames on a sideways tablet** keeps its normal text size in the short window above the message box.
+- **On a phone** the "video paused for the game" note shows in the game's title line instead of over the game.
+- Connect Four's column highlight no longer stays behind after a tap on a touch screen.
+- **Tables next to a YouTube video** open in full screen when the space beside the player is too small to read them;
+  a frame you placed yourself still opens where you left it.
+- ⛶ **Full screen or 🪟 frame for every table, any time:** the button in a table's head switches between the two, with
+  or without a video, YouTube too. Full screen pauses the video and gives the whole screen to the game; leaving it (🪟,
+  Esc, ✕ or Leave) plays the video again for everyone. A table opens the way you used last.
+- The frame starts at the right edge at a size you can read, keeps beside a YouTube player, and stays wherever you drag
+  it, over the video too. Side games work the same way.
+
+### 0.9.97.143 — 16 Nov
+
+- 🏠 **The home page:** the Neon theme now really glows: the name, the slogan, the buttons and the three devices are
+  lit like neon tubes on a dark wall, calm and still. In every theme four people watch under the devices, two women and
+  two men, and the line says "4 watching · 2 in voice". A small red-and-gold hot-air balloon drifts across the sunset,
+  at the same spot on the laptop, the tablet and the phone at every moment (it stays still if your device asks for less
+  motion).
+- Quiz: **587 new questions** (about half again as many), all written for Sidelit in English and Turkish and checked
+  one by one, with three new topics: **Languages and words**, **The human body** and **World and cultures**.
+- Some questions are now **typed**: write the answer yourself (20 seconds). Capitals, accents and one small typo don't
+  matter; what others typed shows only when the answer is revealed.
+- Hard questions are worth more (×1.5, medium ×1.2), and a typed answer adds ×1.3.
+
+### 0.9.97.142 — 16 Nov
+
+- Quiz: your answer counts on the first click or tap. Before, an answer pressed just as another player answered
+  sometimes needed a second press.
+- Quiz: the first question of a rematch is fresh; it no longer showed your answer from the last game.
+
 ### 0.9.97.141 — 15 Nov
 
 - A room's chat now keeps its last 1000 messages until the room is deleted (it was only the last 50, so older

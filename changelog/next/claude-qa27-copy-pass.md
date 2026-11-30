@@ -1,2 +1,0 @@
-- Clearer wording: "Tic-tac-toe" on the home page, "Show / Hide room activity" in the chat, "Queue" for the queue everywhere, and the Shorts feed always shows ♾.
-- Turkish: "Oda olaylarını göster / gizle", the space key reads "Boşluk", the home intro speaks to everyone ("izleyin … görün"), and a shorter search placeholder that fits narrow laptops.

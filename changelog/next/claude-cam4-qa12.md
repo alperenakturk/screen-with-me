@@ -1,1 +1,0 @@
-- On an upright tablet, four or more cameras sit in a near-square grid instead of one tall column over the search bar.
