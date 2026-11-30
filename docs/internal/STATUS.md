@@ -216,6 +216,15 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 
 ## Owner's decisions (30 Nov 2026)
 - **FR2:** the end-of-film rating offer stays off for YouTube (films and file / film-page videos only).
+- **NAME-a (30 Nov):** keep the name Seatlit with a plain sub-line ("Seatlit · watch together") wherever the name
+  alone does not say what it does (store, link previews). Blind name tests (3 fresh assistants): warm and easy, but
+  "seat" reads as ticket booking; Turkish readers think of the SEAT car brand and may say "se-at-lit". A local
+  session researches alternatives that meet the same rules (report `docs/internal/inbox/<date>-name-ideas.md`);
+  the domain is bought after that report.
+- **Money (30 Nov):** running costs stay ≈ 0 $ until the store and real users; the main cost is the owner's AI plan
+  (a development cost). Income order: GitHub Sponsors after the store and regular users, a supporter pack (cosmetic
+  extras, never limiting the free product) from ≈ 1 000 monthly users; the TURN card waits for that. Tax (GVK 20/B,
+  a financial advisor) and payment platforms usable from Turkey: research later, when the owner opens it.
 - **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
   extension is enough; closed, not a 1.0 item.
 
