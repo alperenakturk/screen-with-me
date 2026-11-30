@@ -9,12 +9,12 @@ export type { ThemeId };
 
 /**
  * Colours and pictures come from styles.css's [data-theme] blocks; the ids (and the fallback for a removed theme:
- * 'uzay', 'siber', 'opera', 'gemi' become Night) live in @swm/shared/themes. Matinee (card NP1) is the only light
+ * 'uzay', 'siber', 'opera', 'gemi' become Night) live in @swm/shared/themes. Balcony (`matinee`, THEME10) is the only light
  * theme; Neon (NEON2) and the ones after it have a drawn scene, every theme a costumed mascot (public/themes/*.svg).
  */
 const SWATCHES: Record<ThemeId, readonly [string, string]> = {
   gece: ['#141936', '#8b6cff'],
-  matinee: ['#f4ede1', '#b03f1c'],
+  matinee: ['#e7e3db', '#4a3fb0'],
   okyanus: ['#0b2a45', '#2ec5e8'],
   gunbatimi: ['#3a1530', '#ff7a4d'],
   neon: ['#0a0618', '#ff2bd6'],
@@ -284,6 +284,39 @@ export function registerThemeLab(): void {
         tab: 'status',
         run: () => JSON.stringify({ default: DEFAULT_THEME, saved: load('theme'), resolved: currentTheme(), shown: shownTheme() }),
       },
+      {
+        // Card THEME10: the tables' end card is night-gold in every theme and carries its own ink (the podium was dark on
+        // dark in the light theme). Open one first, e.g. a Quiz table + quiz.result.
+        id: 'theme.endcard',
+        title: { en: 'Theme: the end card’s ink', tr: 'Tema: bitiş kartının yazı rengi' },
+        help: {
+          en: 'With a table’s end card open (e.g. quiz.result), writes into the log the contrast of its podium names, scores and lines against the card. Each must be 4.5 or more in every theme.',
+          tr: 'Bir masanın bitiş kartı açıkken (ör. quiz.result) podyumdaki adların, puanların ve satırların karta karşı kontrastını kayda yazar. Her temada her biri 4,5 ya da üstü olmalı.',
+        },
+        tab: 'status',
+        run: () => {
+          const card = document.querySelector<HTMLElement>('.gr-layer:not([hidden]) .gr-card');
+          if (!card) return 'no end card open';
+          const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+          const lum = (c: string) => {
+            const [r = 0, g = 0, b = 0] = rgb(c).map((v) => {
+              const s = v / 255;
+              return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          // The card's gradient runs #2a2160 → #17123a: rate against its lighter top.
+          const back = lum('rgb(42 33 96)');
+          const ratio = (el: Element) => {
+            const l = lum(getComputedStyle(el).color);
+            return Math.round(((Math.max(l, back) + 0.05) / (Math.min(l, back) + 0.05)) * 10) / 10;
+          };
+          const rows = [...card.querySelectorAll('.game-podium li b, .game-podium-score, .gr-line, .gr-title')].map(
+            (el) => `${(el.textContent ?? '').trim().slice(0, 20)}: ${ratio(el)}`,
+          );
+          return `${shownTheme()} · ${rows.join(' · ') || 'no text'}`;
+        },
+      },
     ],
     status: () => [[{ en: 'Theme shown', tr: 'Gösterilen tema' }, LAB_NAMES[shownTheme()]]],
   }));
@@ -292,7 +325,7 @@ export function registerThemeLab(): void {
 /** The lab's theme names in both languages (the UI names live in i18n.ts / i18n-tr.ts). */
 const LAB_NAMES: Record<ThemeId, { en: string; tr: string }> = {
   gece: { en: 'Night', tr: 'Gece' },
-  matinee: { en: 'Matinee', tr: 'Matine' },
+  matinee: { en: 'Balcony', tr: 'Balkon' },
   okyanus: { en: 'Ocean', tr: 'Okyanus' },
   gunbatimi: { en: 'Sunset', tr: 'Gün batımı' },
   neon: { en: 'Neon', tr: 'Neon' },

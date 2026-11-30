@@ -543,7 +543,7 @@ export const tr: Record<I18nKey, string> = {
   'theme.binbirgece': 'Binbir Gece',
   'theme.sinema': 'Sinema Sarayı',
   'theme.acikhava': 'Açık Hava Sineması',
-  'theme.matinee': 'Matine',
+  'theme.matinee': 'Balkon',
   'theme.tren': 'Gece Ekspresi',
   pickAvatar: 'Bir avatar seç',
   myRoom: 'Benim odam',

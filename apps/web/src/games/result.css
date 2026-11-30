@@ -13,6 +13,9 @@
   border-radius: 18px; background: linear-gradient(180deg, #2a2160, #17123a); color: #fff3d6; text-align: center;
   box-shadow: 0 0 0 2px rgb(255 198 90 / 0.55), 0 18px 40px rgb(0 0 0 / 0.5); animation: gr-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
+/* GL4 (owner's hand test, 30 Nov: Matinee's podium names and scores were dark ink on this dark card): the card is
+   night-gold in every theme, so the podium and lines inside it read its own light colours, not the page theme's. */
+.gr-card { --text: #fff3d6; --muted: #cfc8ea; --surface: #241c55; --surface-2: #2f2770; --border: rgb(255 243 214 / 0.18); }
 .gr-mascot { display: block; width: 64px; height: 64px; }
 .gr-mascot > *, .gr-mascot svg { display: block; width: 100%; height: 100%; }
 .gr-layer[data-outcome='win'] .gr-mascot { animation: gr-cheer 0.6s ease-in-out 3; }

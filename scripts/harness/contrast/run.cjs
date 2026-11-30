@@ -10,6 +10,8 @@
 //   THEMES=gece,sinema · PAGES=home,room · DEVICES=laptop narrow the run; REPORT_ONLY=1 never fails (for audits).
 // Card THEME9 added the room's other screens: the Queue and People tabs, the Invite window and a table (Classics, opened
 // with the Test Lab in a room of its own) on a computer.
+// Card THEME10 added the tables' end card (`endcard`: `quiz.result` over a Quiz table's lobby): the
+// card is night-gold in every theme and must carry its own ink (the podium was dark on dark in the light theme).
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -23,7 +25,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ALL_THEMES = ['gece', 'matinee', 'okyanus', 'gunbatimi', 'neon', 'lokum', 'binbirgece', 'sinema', 'acikhava', 'tren'];
 const PLAIN = ['gece', 'matinee', 'okyanus', 'gunbatimi', 'neon'];
 const THEMES = pick('THEMES', ALL_THEMES);
-const PAGES = pick('PAGES', ['home', 'help', 'join', 'room', 'queue', 'people', 'invite', 'settings', 'games', 'table']);
+const PAGES = pick('PAGES', ['home', 'help', 'join', 'room', 'queue', 'people', 'invite', 'settings', 'games', 'table', 'endcard']);
 const DEVICES = {
   laptop: { viewport: { width: 1366, height: 768 } },
   // The scene is cover-scaled from the bottom centre, so a wide screen puts other parts of it behind the home text.
@@ -31,7 +33,7 @@ const DEVICES = {
   phone: devices['Pixel 7'],
 };
 /** Pages per device: the 1920 run is for the home page's scene and the room (card NP1). */
-const DEVICE_PAGES = { desktop: ['home', 'room'], phone: ['home', 'help', 'join', 'room', 'settings', 'games'] };
+const DEVICE_PAGES = { desktop: ['home', 'room', 'endcard'], phone: ['home', 'help', 'join', 'room', 'settings', 'games', 'endcard'] };
 
 /** Visible text runs in the viewport: one entry per element with its own text. */
 function collect() {
@@ -273,6 +275,36 @@ const STILL = `*, *::before, *::after { animation-play-state: paused !important;
             } finally {
               page = main;
               await tablePage.close();
+            }
+          } else if (name === 'endcard') {
+            // A Quiz against the Test Lab's friend in a room of its own, ended at once with a podium (quiz.result).
+            const endPage = await ctx.newPage();
+            const lab = (id, arg) => endPage.evaluate(([i, a]) => window.__swmLab.run(i, a), [id, arg]);
+            const ready = (id) => endPage.waitForFunction((i) => (window.__swmLab?.list() ?? []).some((c) => c.id === i && c.available !== false), id, { timeout: 30000 });
+            await endPage.goto(`${SITE}/r/${room}e?debug=1`);
+            await endPage.waitForSelector('#name-form', { timeout: 15000 });
+            await endPage.fill('#name', 'Robin');
+            await endPage.click('#name-form button.primary');
+            await endPage.waitForSelector('.room', { timeout: 15000 });
+            await endPage.waitForFunction(() => !document.querySelector('.swm-intro'), null, { timeout: 15000 });
+            await ready('games.open.quiz');
+            await lab('games.open.quiz');
+            // The card over the lobby: no game is started, so no next question can put it away.
+            await endPage.waitForSelector('#game-stage .quiz-page', { timeout: 15000 });
+            await wait(800);
+            await ready('quiz.result');
+            await lab('quiz.result', '1240-980');
+            await endPage.waitForSelector('.gr-layer:not([hidden]) .game-podium', { timeout: 10000 });
+            await wait(1500); // the card's pop
+            // Only the card is rated: the round behind its layer is dimmed on purpose and not meant to be read.
+            await endPage.addStyleTag({ content: '.draw-page > :not(.gr-layer) { visibility: hidden !important; }' });
+            const main = page;
+            page = endPage;
+            try {
+              await audit('endcard');
+            } finally {
+              page = main;
+              await endPage.close();
             }
           } else if (name === 'settings') {
             if (!(await page.$('.room'))) continue;
