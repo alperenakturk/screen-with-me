@@ -86,9 +86,20 @@
   Analizler, Ödemeler, Ayarlar (Hesap, Legal, Bir özellik önerin, Theme, Oturumu kapatın); there is no Players section.
   Opening `/partner/<id>/embed/players` directly redirects to Account → Edit profile. So this free account cannot create
   a Player: no Player ID. Nothing was changed in the account.
+- Extension round (same day, after the owner installed the extension in Chrome):
+  - tab1 / 40 PARTIAL: in a new room, "Şimdi aç" with a film-page link (plyr.io demo) asked at once with our own dialog
+    "Film yeni bir sekmede açılacak · Odan sohbet ve seste burada kalır. Tamam mı?" (Vazgeç / 🎬 Filmi aç): PASS.
+    After "Filmi aç" the tab the room was in showed plyr.io, and Claude in Chrome's tab group held no room tab any more.
+    Whether the room stayed in its own tab outside the group, or the room tab itself was navigated to the film, could
+    not be seen. Owner to check once: does the room tab stay open next to the film tab?
+  - Rest of 40–46, 16 SKIPPED: tool limit, not a product bug. The film tab carries our overlay as a
+    `chrome-extension://` frame, and Claude in Chrome refuses every screenshot, click and script there ("Cannot access a
+    chrome-extension:// URL of different extension"). Extension tests stay hand tests for the owner, or run in the
+    cloud harness (`scripts/harness/embed/run.mjs`).
+  - set1b note confirmed: in this new room too, focus right after "Odaya gir" was on `.invite-copy`.
 - Owner must:
-  - Install or update the Seatlit extension in Chrome (from the site's "Eklenti" page) so the tab-model tests (40–46,
-    16) can run; a local session can then drive them.
+  - Run the extension tab-model tests (40–46, 16) by hand; a local Claude in Chrome session cannot drive pages under
+    our overlay.
   - Voice / camera, phone and tablet tests remain his.
   - The GitHub CLI token on this computer is invalid (`gh auth login` needed); this PR was opened from the browser.
   - NX3 decision: Dailymotion b needs a Player ID this free account cannot make → c (creator hosts) or a paid / partner
