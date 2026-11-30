@@ -888,6 +888,8 @@ export const tr: Record<I18nKey, string> = {
   extUpdateStore: 'Seatlit\'in bu sürümü daha yeni bir eklenti istiyor. Chrome onu birkaç saat içinde kendisi güncelleyecek.',
   extensionOldTab: 'Seatlit eklentin eski: film artık kendi sekmesinde açılıyor.',
   extensionOldTabLink: 'Güncelle',
+  extensionMany: 'İki Seatlit eklentisi açık. Eskisini chrome://extensions sayfasından kaldır, sonra yenile.',
+  extensionManyLink: 'Nasıl',
   extensionOld: 'Eklentin eski. Film sitesi seni yeni bir adrese gönderirse odayı kaybedebilir: Eklenti sayfasından güncelle.',
   extensionStale: 'Eklentiyle bağlantı kurulamadı. Eklenti yeni güncellendiyse bu olur: sayfayı yenilemen yeterli.',
   reloadPage: 'Sayfayı yenile',

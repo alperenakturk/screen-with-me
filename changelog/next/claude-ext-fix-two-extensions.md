@@ -1,0 +1,1 @@
+- With two Seatlit extensions on in the same browser (an old one left on beside the new one), "Go to the film" no longer takes the room's own tab to the film: the room says to remove the old extension first.

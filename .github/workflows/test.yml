@@ -248,6 +248,15 @@ jobs:
           CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
             node scripts/harness/embed/film-tab.mjs http://localhost:8787 ws://localhost:8787
 
+      # Card EXT-FIX: an old in-place extension left on beside the tab-model one took the room's own tab to the film
+      # (owner, 30 Nov 2026). The site counts the bridges that answer, holds "Go to the film" back and says to remove
+      # the old one; the room's tab never leaves. v0.9.97.245 = the last in-place build (before ALT3).
+      - name: Two extensions on at once
+        run: |
+          node scripts/harness/embed/prev-extension.mjs /tmp/ext-inplace http://localhost:8787 v0.9.97.245
+          CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
+            node scripts/harness/embed/two-ext.mjs /tmp/ext-inplace/prev /tmp/ext-inplace/now http://localhost:8787 ws://localhost:8787
+
       # Card R12 / BH5 / UX7: "Ask before letting people in", removed and refused people, and the kick question in our
       # own dialog (names the person, Esc keeps them, Enter removes them, Tab stays inside, never a native dialog).
       - name: Door, kick dialog and removed screen
