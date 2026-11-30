@@ -14,7 +14,7 @@ import { createCamWindow } from './cam-float.ts';
 import { camFrame } from './cam-frame.ts';
 import { flashHint } from './hint.ts';
 import { CAM_KEY, CAM_NAME, applySpeaker, camErrorKey, openCam, openMic, rememberDeviceNames } from './voice-devices.ts';
-import { camStates, markSwitching, switchNote, watchCamVideo } from './cam-watch.ts';
+import { camStates, markRepairing, markSwitching, switchNote, watchCamVideo } from './cam-watch.ts';
 import { setIcon } from './icons.ts';
 import { isPhoneLayout } from '../device.ts';
 import { isTyping } from './typing.ts';
@@ -755,6 +755,30 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         },
       },
       {
+        // Card VC6: my copy to every friend freezes the way a weak link froze it before VC6 (paused for good): their
+        // picture of me stops. Their repair ladder (~10–20 s), or my camera off and on, must bring it back.
+        id: 'voice.camFreeze',
+        tab: 'video',
+        where: CAM_ON,
+        available: camReady,
+        run: async () => {
+          if (!(await p2p?.labCamFreeze())) throw labFail({ en: 'my camera is not on', tr: 'kameram açık değil' });
+          return { en: 'my picture is frozen for the others', tr: 'görüntüm diğerlerinde dondu' };
+        },
+      },
+      {
+        // Card VC6: `off` / `on` turns this client's automatic camera repair off or on; with nothing it only reports
+        // each friend's repair step (0 none, 1 ICE restart, 2 video restart, 3 rebuild), rests and my copy's pause.
+        id: 'voice.heal',
+        tab: 'status',
+        run: (arg?: string) => {
+          const want = arg?.trim();
+          if (p2p && (want === 'on' || want === 'off')) p2p.autoHeal = want === 'on';
+          const text = JSON.stringify({ auto: p2p?.autoHeal ?? false, peers: p2p?.repairStates() ?? [] });
+          return { en: text, tr: text };
+        },
+      },
+      {
         // Card VC1: `on` / `off` deafens or undeafens me; with nothing it only reports.
         id: 'voice.deafen',
         tab: 'status',
@@ -877,6 +901,11 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       onFailed: failed,
       onBlocked: blocked,
       onLinkNotice,
+      // VC6: "reconnecting the camera…" over a friend's picture while its connection is repaired.
+      onRepair: (memberId, on) => {
+        markRepairing(memberId, on);
+        renderCams();
+      },
     });
     return p2p;
   };

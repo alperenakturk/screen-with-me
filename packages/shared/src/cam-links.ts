@@ -1,6 +1,8 @@
 // Card VC2 part 2: the parts of the camera quality policy that only run once a camera is on (a lazy chunk for the
 // room's JS budget; `voice-p2p.ts` loads it when my camera comes on): reading a friend's link and stepping it, plus the
 // numbers the Test Lab and the tests read (picture sizes, traffic per people count).
+// VC6: the camera repair ladder's rules ride in this lazy chunk too (only looked at while in voice).
+export { freshRepair, stepRepair } from './cam-repair.ts';
 import { CAM_CAPTURE, CAM_LEVELS, camGroupLevel, camLevelFor, MAX_DROP, type LinkState } from './cam-quality.ts';
 
 /** One look at a friend's link (from `RTCRtpSender.getStats()`); missing values are unknown. */
@@ -24,25 +26,44 @@ export function linkWeak(sample: LinkSample, level: number): boolean {
 }
 
 /**
+ * Card VC6: looks a paused link waits before its video is tried again at the floor step, by how many pauses in a row
+ * it had: 15 s, 30 s, then every 60 s (looks are LINK_CHECK_MS = 5 s apart). A paused link cannot be measured: no video
+ * flows, so the friend's loss report for it is never renewed (a stale `fractionLost` stays above the limit) and the
+ * browser's estimate does not climb on voice alone. Before VC6 such a pause could last for good: the friend's picture
+ * froze on my last frame with "weak connection" over it until someone left and rejoined voice.
+ */
+export function pauseLooks(pauses: number): number {
+  return Math.min(12, 3 * 2 ** Math.max(0, pauses - 1));
+}
+
+/**
  * After a weak look: a step down at once; weak at the last step (CAM7): the video pauses for this friend. After three
- * calm looks in a row: the video starts again, or a step back up.
+ * calm looks in a row: the video starts again, or a step back up. VC6: a pause never lasts for good: after
+ * `pauseLooks` looks the video is tried again at the floor step, and that first look after the try is not judged weak
+ * (the stats still describe the pause).
  */
 export function adaptLink(state: LinkState, sample: LinkSample, group: number): LinkState {
   const level = camLevelFor(group, state.drop);
-  if (linkWeak(sample, level)) {
-    if (level >= CAM_LEVELS.length - 1 || state.drop >= MAX_DROP) return { drop: state.drop, calm: 0, paused: true };
-    return { drop: Math.min(MAX_DROP, state.drop + 1, CAM_LEVELS.length - 1 - group), calm: 0 };
-  }
+  const pauses = state.pauses ?? 0;
+  const weak = linkWeak(sample, level);
   if (state.paused) {
-    const calm = (sample.lost ?? 0) < 0.02 && (sample.available === undefined || sample.available > CAM_LEVELS[level]!.maxBitrate * 1.5);
-    if (!calm) return { drop: state.drop, calm: 0, paused: true };
-    return state.calm + 1 >= 3 ? { drop: state.drop, calm: 0 } : { drop: state.drop, calm: state.calm + 1, paused: true };
+    const looks = (state.looks ?? 0) + 1;
+    const calm = !weak && (sample.lost ?? 0) < 0.02 && (sample.available === undefined || sample.available > CAM_LEVELS[level]!.maxBitrate * 1.5);
+    if (calm && state.calm + 1 >= 3) return { drop: state.drop, calm: 0, ...(pauses ? { pauses } : {}) };
+    if (looks >= pauseLooks(pauses)) return { drop: state.drop, calm: 0, pauses, grace: 1 };
+    return { drop: state.drop, calm: calm ? state.calm + 1 : 0, paused: true, pauses, looks };
+  }
+  if (weak && state.grace) return { drop: state.drop, calm: 0, ...(pauses ? { pauses } : {}) };
+  if (weak) {
+    if (level >= CAM_LEVELS.length - 1 || state.drop >= MAX_DROP) return { drop: state.drop, calm: 0, paused: true, pauses: pauses + 1, looks: 0 };
+    return { drop: Math.min(MAX_DROP, state.drop + 1, CAM_LEVELS.length - 1 - group), calm: 0, ...(pauses ? { pauses } : {}) };
   }
   if (state.drop === 0) return { drop: 0, calm: 0 };
   const up = CAM_LEVELS[camLevelFor(group, state.drop - 1)]!;
   const calm = (sample.lost ?? 0) < 0.02 && (sample.available === undefined || sample.available > up.maxBitrate * 1.5);
-  if (!calm) return { drop: state.drop, calm: 0 };
-  return state.calm + 1 >= 3 ? { drop: state.drop - 1, calm: 0 } : { drop: state.drop, calm: state.calm + 1 };
+  if (!calm) return { drop: state.drop, calm: 0, ...(pauses ? { pauses } : {}) };
+  // A step back up: the link carried the floor again, its earlier pauses are forgiven.
+  return state.calm + 1 >= 3 ? { drop: state.drop - 1, calm: 0 } : { drop: state.drop, calm: state.calm + 1, ...(pauses ? { pauses } : {}) };
 }
 
 /**

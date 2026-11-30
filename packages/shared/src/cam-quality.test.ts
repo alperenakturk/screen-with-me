@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adaptLink, camSize, camTraffic, inboundWeak, stepNotice, type NoticeState } from './cam-links.ts';
+import { adaptLink, pauseLooks, camSize, camTraffic, inboundWeak, stepNotice, type NoticeState } from './cam-links.ts';
 import { CAM_FLOOR, CAM_LEVELS, CAM_MIN_FPS, camGroupLevel, camLevelFor, camNeedsReopen, type LinkState } from './cam-quality.ts';
 
 describe('camera quality per people and cameras (card VC2)', () => {
@@ -68,6 +68,41 @@ describe('camera quality per people and cameras (card VC2)', () => {
     expect(s.drop).toBe(3);
     s = adaptLink(s, { lost: 0, available: 5_000_000 }, 0);
     expect(s.drop).toBe(2);
+  });
+
+  it('VC6: a pause never lasts for good: the video is tried again after 15 s, then 30 s, then every 60 s', () => {
+    const floor = { drop: 4, calm: 0 } as LinkState;
+    // Stale stats while paused (the friend's old loss report): always "weak".
+    const stale = { lost: 0.3, available: 50_000 };
+    let s = adaptLink(floor, stale, 0);
+    expect(s.paused).toBe(true);
+    expect(s.pauses).toBe(1);
+    expect(pauseLooks(1)).toBe(3);
+    for (let i = 0; i < 2; i++) s = adaptLink(s, stale, 0);
+    expect(s.paused).toBe(true);
+    s = adaptLink(s, stale, 0);
+    expect(s.paused).toBeFalsy();
+    expect(s.grace).toBe(1);
+    // The first look after the try still carries the pause's stats: not judged.
+    s = adaptLink(s, stale, 0);
+    expect(s.paused).toBeFalsy();
+    // Really weak again: a second pause, twice as long.
+    s = adaptLink(s, stale, 0);
+    expect(s.paused).toBe(true);
+    expect(s.pauses).toBe(2);
+    for (let i = 0; i < pauseLooks(2) - 1; i++) s = adaptLink(s, stale, 0);
+    expect(s.paused).toBe(true);
+    s = adaptLink(s, stale, 0);
+    expect(s.paused).toBeFalsy();
+    expect(pauseLooks(3)).toBe(12);
+    expect(pauseLooks(9)).toBe(12);
+  });
+
+  it('VC6: a link that carries the floor again and steps up forgets its pauses', () => {
+    let s: LinkState = { drop: 4, calm: 0, pauses: 2 };
+    for (let i = 0; i < 3; i++) s = adaptLink(s, { lost: 0, available: 5_000_000 }, 0);
+    expect(s.drop).toBe(3);
+    expect(s.pauses).toBeUndefined();
   });
 
   it('CAM7: the weak-connection notice comes after one weak look and goes after three calm looks (~15 s)', () => {

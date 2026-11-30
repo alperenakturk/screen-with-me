@@ -8,7 +8,8 @@
 import type { Member, Signal } from './protocol.ts';
 import { sameVoicePerson, voicePartners, type Voice } from './voice.ts';
 import { watchIceBlocked } from './ice-watch.ts';
-import { CAM_CAPTURE, CAM_LEVELS, camGroupLevel, camLevelFor, camNeedsReopen, type LinkState } from './cam-quality.ts';
+import { CAM_CAPTURE, CAM_LEVELS, camGroupLevel, camLevelFor, camNeedsReopen, MAX_DROP, type LinkState } from './cam-quality.ts';
+import { HEAL_DEBOUNCE_MS, ICE_RESTART_AFTER_MS, ICE_RESTART_WAIT_MS, type RepairState } from './cam-repair.ts';
 
 export interface P2pVoiceOptions {
   /** Bir üyeye bağlantı mesajı yolla (sunucu iletir). */
@@ -29,6 +30,8 @@ export interface P2pVoiceOptions {
    * friends whose camera reaches me badly (never set while `me` is: then it is my link, not theirs).
    */
   onLinkNotice?: (me: boolean, weak: string[]) => void;
+  /** VC6: a friend's camera picture is being repaired (true) or the repair ended (false): "reconnecting the camera…". */
+  onRepair?: (memberId: string, on: boolean) => void;
 }
 
 // Cloudflare only: every STUN server learns the IP of each person in voice (security review 1, W3).
@@ -50,7 +53,6 @@ const LINK_CHECK_MS = 5000;
 const LINK_WARMUP_MS = 15000;
 /** Waits before rebuilding a lost connection (then gives up and says so). */
 const RETRY_DELAYS_MS = [2000, 5000, 10000];
-const DISCONNECTED_GRACE_MS = 5000;
 /**
  * Someone who drops out of the voice list (their room connection broke, the server restarted) keeps our direct
  * connection this long: they come back with the same member id and nothing is rebuilt (0.9.91.16, owner: "why does
@@ -107,6 +109,10 @@ interface Peer {
   notice?: import('./cam-links.ts').NoticeState;
   /** CAM7: was my copy to them weak at the last look? */
   outWeak?: boolean;
+  /** VC6: when I last renegotiated this connection for a heal (a heal both sides asked for runs once). */
+  healedAt: number;
+  /** VC6: the ICE trouble timer (restart, then rebuild). */
+  iceTimer: ReturnType<typeof setTimeout> | null;
 }
 
 export class P2pVoice implements Voice {
@@ -125,12 +131,29 @@ export class P2pVoice implements Voice {
   private readonly away = new Map<string, ReturnType<typeof setTimeout>>();
   /** VC2: people I wait an offer from (I answer them): when I ask next and how many asks went out. */
   private readonly asks = new Map<string, { timer: ReturnType<typeof setTimeout>; count: number }>();
+  /**
+   * VC6: the repair ladder for each friend's camera reaching me (`cam-repair.ts`). Kept per member, not per connection,
+   * so a rebuilt connection does not start the ladder over (it rests after its last step instead of looping).
+   */
+  private readonly repairs = new Map<string, RepairState>();
+  /** VC6: friends whose camera picture is being repaired now (shown as "reconnecting the camera…"). */
+  private readonly repairing = new Set<string>();
+  /** 🐞 Test Lab (VC6): the automatic repair can be turned off on this client (`voice.heal off`) to test the others. */
+  autoHeal = true;
 
   constructor(private readonly options: P2pVoiceOptions) {}
 
   /** For the 🐞 Test Lab: each voice connection's state (read only). */
   peerStates(): { id: string; state: RTCPeerConnectionState; ice: RTCIceConnectionState }[] {
     return [...this.peers].map(([id, peer]) => ({ id, state: peer.pc.connectionState, ice: peer.pc.iceConnectionState }));
+  }
+
+  /** 🐞 Test Lab (VC6): each friend's repair step (0 = none), ladders run without help, and my copy's pause. */
+  repairStates(): { id: string; step: number; runs: number; repairing: boolean; paused: boolean }[] {
+    return [...this.peers].map(([id, peer]) => {
+      const r = this.repairs.get(id);
+      return { id, step: r?.step ?? 0, runs: r?.runs ?? 0, repairing: this.repairing.has(id), paused: !!peer.link.paused };
+    });
   }
 
   get active(): boolean {
@@ -186,7 +209,13 @@ export class P2pVoice implements Voice {
       this.cam = null;
     }
     const track = this.cam?.getVideoTracks()[0] ?? null;
+    // VC6: camera on = a fresh start for every friend: their link's pause and steps are forgotten (a pause was the
+    // frozen picture), the new track goes into each connection and the connection is renegotiated (an ICE restart: a
+    // path that went bad is found again), so turning the camera off and on heals a frozen picture.
+    // (`grace`: the new track's first look, while the encoder ramps up, is not judged weak.)
+    if (track) for (const peer of this.peers.values()) peer.link = { drop: 0, calm: 0, grace: 1 };
     for (const peer of this.peers.values()) await this.sendVideo(peer.pc, track);
+    if (track) for (const id of [...this.peers.keys()]) this.heal(id, 1, true);
     this.watchLinks();
     this.options.announce(true, this.micOn, this.camEnabled);
   }
@@ -288,6 +317,21 @@ export class P2pVoice implements Voice {
     return true;
   }
 
+  /**
+   * 🐞 Test Lab (VC6): my copy to every friend pauses the way a weak link paused it before VC6 and stays paused (its
+   * own retry is far off): their picture of me freezes on my last frame. Their repair ladder, or my camera off and on,
+   * must bring it back.
+   */
+  async labCamFreeze(): Promise<boolean> {
+    if (!this.joined || !this.cam) return false;
+    for (const peer of this.peers.values()) {
+      // `labHold`: my own looks leave it paused (a headless link always looks calm; a real weak one read stale stats).
+      peer.link = { drop: MAX_DROP, calm: 0, paused: true, pauses: 9, looks: -1000, labHold: true };
+      await this.tune(peer.pc);
+    }
+    return true;
+  }
+
   private async sendVideo(pc: RTCPeerConnection, track: MediaStreamTrack | null): Promise<void> {
     const transceiver = this.videoOf(pc);
     if (!transceiver) return;
@@ -362,7 +406,7 @@ export class P2pVoice implements Voice {
         const sample = await links.sampleLink(sender);
         if (sample) {
           peer.outWeak = links.linkWeak(sample, camLevelFor(group, peer.link.drop));
-          const next = links.adaptLink(peer.link, sample, group);
+          const next = peer.link.labHold ? peer.link : links.adaptLink(peer.link, sample, group);
           const changed = next.drop !== peer.link.drop || !!next.paused !== !!peer.link.paused;
           peer.link = next;
           if (changed) await this.tune(peer.pc);
@@ -374,6 +418,12 @@ export class P2pVoice implements Voice {
       const camOn = this.members.some((m) => m.id === id && m.voice?.cam);
       if (now && camOn && peer.inbound) peer.notice = links.stepNotice(peer.notice ?? { on: false, calm: 0 }, links.inboundWeak(peer.inbound, now));
       else if (!camOn) peer.notice = undefined;
+      // VC6: their camera is on but no new frame came since the last look: the repair ladder takes a step.
+      if (now && peer.inbound && this.camOnFor(id) && this.autoHeal) this.runRepair(id, now.frames === peer.inbound.frames, links);
+      else if (!this.camOnFor(id) && this.repairs.get(id)?.step) {
+        this.repairs.delete(id);
+        this.setRepairing(id, false);
+      }
       peer.inbound = now ?? undefined;
     }
     // My own link: weak when most of my copies struggle (at least one), judged like a friend's notice.
@@ -464,6 +514,8 @@ export class P2pVoice implements Voice {
     this.away.clear();
     for (const ask of this.asks.values()) clearTimeout(ask.timer);
     this.asks.clear();
+    this.repairs.clear();
+    for (const id of [...this.repairing]) this.setRepairing(id, false);
     this.watchLinks();
     this.meNotice = { on: false, calm: 0 };
     if (this.noticeKey !== 'false|') this.options.onLinkNotice?.(false, []);
@@ -525,6 +577,8 @@ export class P2pVoice implements Voice {
       clearTimeout(this.asks.get(memberId)!.timer);
       this.asks.delete(memberId);
     }
+    for (const memberId of [...this.repairs.keys()]) if (!inVoice.has(memberId)) this.repairs.delete(memberId);
+    for (const memberId of [...this.repairing]) if (!inVoice.has(memberId)) this.setRepairing(memberId, false);
     for (const memberId of inVoice) {
       if (this.peers.has(memberId) || this.retries.has(memberId)) continue;
       if (myId < memberId) void this.call(memberId);
@@ -595,7 +649,24 @@ export class P2pVoice implements Voice {
       this.asked(from);
       return;
     }
+    if ('heal' in data) {
+      const peer = this.peers.get(from);
+      if (!peer || (data.c && peer.c && data.c !== peer.c)) return;
+      this.heal(from, data.heal, false);
+      return;
+    }
     if ('sdp' in data) {
+      const known = this.peers.get(from);
+      if (data.sdp.type === 'offer' && known && data.c && known.c === data.c && known.pc.signalingState === 'stable' && known.pc.connectionState !== 'closed') {
+        // VC6: a renegotiation of the connection we have (an ICE restart for a heal): answered in place, voice and
+        // cameras keep running.
+        await known.pc.setRemoteDescription(data.sdp);
+        await known.pc.setLocalDescription(await known.pc.createAnswer());
+        if (this.peers.get(from) !== known) return;
+        this.options.signal(from, { sdp: { type: 'answer', sdp: known.pc.localDescription!.sdp }, c: data.c });
+        await this.flush(known);
+        return;
+      }
       if (data.sdp.type === 'offer') {
         // Karşı taraf teklif yaptı (kimliği benden küçük): bağlantıyı kur, mikrofonumu ekle, cevapla.
         this.close(from);
@@ -660,7 +731,7 @@ export class P2pVoice implements Voice {
 
   private peer(memberId: string, c: string | null): Peer {
     const pc = new RTCPeerConnection({ iceServers: ICE });
-    const peer: Peer = { pc, pending: [], failed: false, c, created: Date.now(), watchdog: null, link: { drop: 0, calm: 0 }, upAt: 0 };
+    const peer: Peer = { pc, pending: [], failed: false, c, created: Date.now(), watchdog: null, link: { drop: 0, calm: 0 }, upAt: 0, healedAt: 0, iceTimer: null };
     this.peers.set(memberId, peer);
     // VC2: a connection that never comes up (its offer or answer was lost) is rebuilt instead of waiting forever.
     peer.watchdog = setTimeout(() => {
@@ -698,7 +769,6 @@ export class P2pVoice implements Voice {
         }, ASK_CROSSED_MS);
       });
     };
-    let lost: ReturnType<typeof setTimeout> | null = null;
     pc.onconnectionstatechange = () => {
       watchTransport();
       if (this.peers.get(memberId) !== peer) return;
@@ -709,21 +779,119 @@ export class P2pVoice implements Voice {
         if (peer.watchdog) clearTimeout(peer.watchdog);
         peer.watchdog = null;
         this.attempts.delete(memberId);
-        if (lost) clearTimeout(lost);
-        lost = null;
-      } else if (state === 'disconnected' && !lost) {
-        // Often recovers by itself within a few seconds; if not, rebuild it like a failed one.
-        lost = setTimeout(() => {
-          lost = null;
-          if (this.peers.get(memberId) === peer && pc.connectionState !== 'connected') this.lostPeer(memberId, peer);
-        }, DISCONNECTED_GRACE_MS);
-      } else if (state === 'failed') {
-        if (lost) clearTimeout(lost);
-        lost = null;
+        if (peer.iceTimer) clearTimeout(peer.iceTimer);
+        peer.iceTimer = null;
+        if (!this.repairs.get(memberId)?.step) this.setRepairing(memberId, false);
+      } else if ((state === 'disconnected' || state === 'failed') && peer.upAt && !peer.iceTimer) {
+        this.iceTrouble(memberId, peer, state === 'failed' ? 0 : ICE_RESTART_AFTER_MS);
+      } else if (state === 'failed' && !peer.upAt) {
+        // Never came up: rebuilt with the usual backoff (an ICE restart cannot help a first connection).
         this.lostPeer(memberId, peer);
       }
     };
     return peer;
+  }
+
+  /**
+   * VC6: a connection that was up went "disconnected" (often back by itself within a few seconds) or "failed". Before
+   * VC6 it was closed and made again after 5 s, so every hiccup blipped voice and cameras. Now: an ICE restart first
+   * (new network paths, the connection and its tracks stay), and a rebuild only if that has not helped
+   * ICE_RESTART_WAIT_MS later.
+   */
+  private iceTrouble(memberId: string, peer: Peer, after: number): void {
+    if (peer.iceTimer) clearTimeout(peer.iceTimer);
+    peer.iceTimer = setTimeout(() => {
+      peer.iceTimer = null;
+      if (this.peers.get(memberId) !== peer || peer.pc.connectionState === 'connected') return;
+      if (this.camOnFor(memberId)) this.setRepairing(memberId, true);
+      if (this.autoHeal) this.heal(memberId, 1, true);
+      peer.iceTimer = setTimeout(() => {
+        peer.iceTimer = null;
+        if (this.peers.get(memberId) !== peer || peer.pc.connectionState === 'connected') return;
+        this.setRepairing(memberId, false);
+        this.lostPeer(memberId, peer);
+      }, ICE_RESTART_WAIT_MS);
+    }, after);
+  }
+
+  /** Is this friend's camera meant to be on (and not in a camera switch)? */
+  private camOnFor(memberId: string): boolean {
+    const v = this.members.find((m) => m.id === memberId)?.voice;
+    return !!v?.cam && !v.switching;
+  }
+
+  private setRepairing(memberId: string, on: boolean): void {
+    if (this.repairing.has(memberId) === on) return;
+    if (on) this.repairing.add(memberId);
+    else this.repairing.delete(memberId);
+    this.options.onRepair?.(memberId, on);
+  }
+
+  /** Do I make the offers to this friend (the smaller member id calls)? */
+  private offerer(memberId: string): boolean {
+    return !!this.myId && this.myId < memberId;
+  }
+
+  /**
+   * VC6: heal one pair. `ask`: I noticed it (their camera stopped reaching me, or our link dropped) and tell them, so
+   * they reset their copy for me; otherwise they asked me. Each side resets its own copy to the other (`1`: unpaused
+   * and set again; `2`: the video sender restarted: a fresh encoder and a key frame) and the side that makes the offers
+   * renegotiates with an ICE restart; a heal the friend asked for within HEAL_DEBOUNCE_MS of my own renegotiation is
+   * not renegotiated again (both sides noticed the same trouble).
+   */
+  private heal(memberId: string, level: 1 | 2, ask: boolean): void {
+    const peer = this.peers.get(memberId);
+    if (!peer || !this.joined) return;
+    if (ask) this.options.signal(memberId, { heal: level, ...(peer.c ? { c: peer.c } : {}) });
+    void this.resetCopy(peer, level);
+    if (this.offerer(memberId)) void this.renegotiate(memberId, peer, !ask);
+  }
+
+  /** VC6: my copy of the camera to one friend starts over (a pause forgotten; with `2` the sender restarted). */
+  private async resetCopy(peer: Peer, level: 1 | 2): Promise<void> {
+    peer.link = { drop: peer.link.drop, calm: 0, grace: 1 };
+    const track = this.cam?.getVideoTracks()[0];
+    if (!track) return;
+    if (level === 2) await this.videoOf(peer.pc)?.sender.replaceTrack(null).catch(() => {});
+    await this.sendVideo(peer.pc, track);
+  }
+
+  /** VC6: a renegotiation with an ICE restart on the connection we have (the answerer answers it in place). */
+  private async renegotiate(memberId: string, peer: Peer, asked: boolean): Promise<void> {
+    const pc = peer.pc;
+    if (pc.signalingState !== 'stable' || !peer.c || (asked && Date.now() - peer.healedAt < HEAL_DEBOUNCE_MS)) return;
+    peer.healedAt = Date.now();
+    try {
+      pc.restartIce();
+      await pc.setLocalDescription(await pc.createOffer({ iceRestart: true }));
+    } catch {
+      return;
+    }
+    if (this.peers.get(memberId) !== peer || !pc.localDescription) return;
+    this.options.signal(memberId, { sdp: { type: 'offer', sdp: pc.localDescription.sdp }, c: peer.c });
+  }
+
+  /** VC6, the ladder's last step: this pair's connection is made again (voice blips; nobody leaves voice). */
+  private rebuild(memberId: string): void {
+    if (this.offerer(memberId)) {
+      this.close(memberId);
+      clearTimeout(this.retries.get(memberId));
+      this.retries.delete(memberId);
+      void this.call(memberId);
+    } else this.options.signal(memberId, { ask: true });
+  }
+
+  /** VC6: one look at a friend's camera reaching me (`stalled`: on, but no new frame since the last look). */
+  private runRepair(memberId: string, stalled: boolean, links: Pick<typeof import('./cam-links.ts'), 'stepRepair' | 'freshRepair'>): void {
+    const { state, action } = links.stepRepair(this.repairs.get(memberId) ?? links.freshRepair(), stalled, Date.now());
+    this.repairs.set(memberId, state);
+    if (action === 'ice' || action === 'video') {
+      this.setRepairing(memberId, true);
+      this.heal(memberId, action === 'ice' ? 1 : 2, true);
+    } else if (action === 'rebuild') {
+      this.setRepairing(memberId, true);
+      this.rebuild(memberId);
+    } else if (action === 'healed' || action === 'rest') this.setRepairing(memberId, false);
   }
 
   /**

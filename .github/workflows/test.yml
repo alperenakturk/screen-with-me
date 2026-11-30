@@ -797,6 +797,12 @@ jobs:
       - name: Camera quality per people count
         run: node scripts/harness/cam-quality/run.cjs http://localhost:8787
 
+      # Card VC6: a frozen camera heals by itself (Test Lab `voice.camFreeze`, then the receiver's repair ladder), camera
+      # off → on heals it with the repair off, and a 10 s cut of the media path (UDP on the loopback dropped with
+      # `sudo iptables`) ends with both pictures back, nobody leaving voice. ≈ 1.5 min.
+      - name: Frozen camera heals
+        run: node scripts/harness/cam-heal/run.cjs http://localhost:8787
+
       - name: Server log (on failure)
         if: failure()
         run: tail -n 150 wrangler.log || true

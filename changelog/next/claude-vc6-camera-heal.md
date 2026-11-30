@@ -1,0 +1,3 @@
+- A friend's camera that froze on a shaky connection now comes back by itself within seconds ("Reconnecting the camera…" shows meanwhile); nobody has to leave and rejoin voice.
+- Turning your camera off and on now also fixes a picture that froze for your friends.
+- A short network hiccup no longer drops and rebuilds the voice connection: it finds a new path first.

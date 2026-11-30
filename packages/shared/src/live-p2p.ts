@@ -264,6 +264,8 @@ export class LiveP2p {
       }
       return;
     }
+    // VC6: a camera heal is for voice connections only.
+    if (!('candidate' in data)) return;
     const peer = this.peers.get(from);
     if (!peer) return;
     if (peer.pc.remoteDescription) await peer.pc.addIceCandidate(data.candidate).catch(() => {});

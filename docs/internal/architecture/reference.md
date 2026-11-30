@@ -1206,6 +1206,38 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   kbit/s sent against the cap, plus the same as JSON; `cam.weak [me|friend|off]` fakes the chip. Harness `cam-quality`
   (rooms of 2 / 4 / 6 / 8, every friend's step and that no copy is under 480×360; the friend receives > 320 px with two
   people; the `cam.weak` chip on the right tile; prints the measured uploads; `checks` job, `site` is at its time limit).
+- **A frozen camera heals by itself (card VC6, 30 Nov 2026; `cam-repair.ts`, `voice-p2p.ts`, `cam-links.ts`):**
+  **Cause found:** the CAM7 pause could last for good. A paused copy sends no video, so the friend's loss report for it
+  is never renewed (the stale `fractionLost` stays over 8 %) and the browser's estimate does not climb on voice alone:
+  `adaptLink` never saw three calm looks, the friend's picture froze on my last frame with "📶 weak connection" over it,
+  and only a voice rejoin (fresh `LinkState`) ended it; camera off / on kept the paused `LinkState`. Now:
+  (1) **a pause is bounded** (`pauseLooks`: tried again at the floor after 15 s, then 30 s, then every 60 s;
+  `LinkState.pauses` / `looks`; the first look after a try has `grace` and is not judged weak; a step back up forgets the
+  pauses). (2) **The receiver's repair ladder** (`stepRepair`, run on every `checkLinks` look of a warm, connected
+  friend whose `voice.cam` is on and not switching): `framesDecoded` unchanged for `STALL_LOOKS` (2) looks → step 1
+  `ice`: a `{ heal: 1, c }` signal (protocol, optional, no bump; old clients ignore it) makes the friend reset their copy
+  for me (`resetCopy`: pause forgotten, track set again, `tune`), and the side that makes the offers renegotiates in
+  place with `restartIce()` + `createOffer({ iceRestart: true })` (the answerer answers an offer with the same `c` on
+  the connection it has, `stable` only); `STEP_WAIT_MS` (8 s) later still stalled → step 2 `video` (`heal: 2`: the
+  sender `replaceTrack(null)` then the track, a fresh encoder and key frame, plus the renegotiation) → step 3 `rebuild`
+  (offerer: close + `call`; answerer: `{ ask: true }`); still stalled → rest (`REST_MS` 1 min, 2 min, then 5 min; kept
+  per member in `P2pVoice.repairs`, so a rebuilt connection never restarts the ladder: no loop). A new frame at any
+  look = `healed`. A heal the friend asks within `HEAL_DEBOUNCE_MS` (3 s) of my own renegotiation is not renegotiated
+  again (both sides noticed). Signals per step: a heal, an offer, an answer and a few candidates, far under CI11's pair
+  limit. (3) **ICE trouble** on a connection that was up: `disconnected` → `ICE_RESTART_AFTER_MS` (2 s) → the same
+  ICE restart heal, `failed` → at once; not `connected` `ICE_RESTART_WAIT_MS` (10 s) later → `lostPeer` (the old
+  rebuild with backoff). Before VC6 a `disconnected` link was closed after 5 s. (4) **Camera on** (`setCam(true)`):
+  every friend's `LinkState` starts over (`drop` 0, `grace`), the new track goes in and each pair heals at step 1 (the
+  offerer renegotiates; the answerer sends `heal`), so camera off → on fixes a frozen picture. **UI:** while a repair
+  runs, `P2pVoice.onRepair(id, on)` → `cam-watch.ts` `markRepairing` → that friend's picture shows
+  "Reconnecting the camera…" (`voice.camRepairing`, the same `data-cam-note` as "camera changing…"; ends at the next
+  look with a frame). Test Lab: `voice.camFreeze` (🎬: my copy to every friend paused for good, `LinkState.labHold`)
+  and `voice.heal [on|off]` (📋: this tab's ladder on / off, each friend's step, rests and my copy's pause;
+  `repairStates()`). Tests: `cam-repair.test.ts`, `voice-p2p.test.ts` "card VC6", `cam-quality.test.ts` VC6. Harness
+  `cam-heal` (`contrast` job): the ladder heals a frozen picture (~10 s) with the note shown; with the receiver's ladder
+  off the picture stays frozen 15 s (the old bug) and camera off → on heals it; UDP on the loopback dropped for 10 s
+  (`iptables`, `sudo -n` on CI) and both pictures come back, nobody leaving voice. Streams (`live-p2p.ts`) are not
+  covered (they ignore `heal`).
   Since QUOTA1a "last message" means the later of `seen` and the runtime's last free-keepalive answer (`heardAt`, below).
 - **Durable Objects and their migrations** (`apps/server/wrangler.jsonc`; all SQLite-backed, a new class = a new
   migration tag, never an edited one): `v1` `Room` (`ROOMS`), `v2` `Game` (`GAMES`), `v3` `Draw` (`DRAWS`), `v4` `Quiz`

@@ -787,6 +787,7 @@ const en = {
   'voice.camNone': 'No camera found. Check that it is plugged in and switched on (some laptops have a camera key or a sliding cover), then press the camera button again.',
   'voice.switchCam': 'Switch camera',
   'voice.camChanging': 'Camera changing…',
+  'voice.camRepairing': 'Reconnecting the camera…',
   'voice.camWaiting': 'Waiting for the picture…',
   'voice.mute': 'Mute',
   'voice.deafen': 'Deafen (hear no voices)',

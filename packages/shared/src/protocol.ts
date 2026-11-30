@@ -389,7 +389,13 @@ export type Signal =
    * A viewer that starts watching asks the streamer for a fresh offer (BH2): after a reload the viewer keeps its
    * member id, and the streamer still holds the connection to the page that is gone.
    */
-  | { ask: true };
+  | { ask: true }
+  /**
+   * Card VC6: "your camera stopped reaching me": the friend resets their copy of the camera for me (`1`: unpaused and
+   * sent again; `2`: the video sender restarted, a fresh encoder and key frame), and if they make the offers to me they
+   * renegotiate with an ICE restart. Older clients ignore it.
+   */
+  | { heal: 1 | 2; c?: string };
 /** SDP (WebRTC bağlantı tarifi) birkaç KB olabilir: sadece `rtc` mesajları bu kadar büyük olabilir. */
 export const RTC_MESSAGE_MAX = 24_000;
 const SDP_MAX = 20_000;
@@ -1100,6 +1106,7 @@ function isMid(x: unknown): x is string {
 export function cleanSignal(x: unknown): Signal | null {
   if (!isObject(x)) return null;
   if (x.ask === true) return { ask: true };
+  if (x.heal === 1 || x.heal === 2) return isConnId(x.c) ? { heal: x.heal, c: x.c } : { heal: x.heal };
   if (isObject(x.sdp)) {
     const { type, sdp } = x.sdp;
     if (!((type === 'offer' || type === 'answer') && isSdp(sdp))) return null;
