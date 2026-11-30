@@ -5,3 +5,4 @@
 - A saved room shows 👑 on the home page only for its real host, not for a guest who looked after the room while the
   host was away; only the real host can rename or unsave it.
 - Easier-to-read small text in the room: "Show room activity", names under the faces, counts and the chat's hint.
+- Settings › Me names your avatar the same way in both of its lines.

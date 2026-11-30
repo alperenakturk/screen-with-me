@@ -100,7 +100,7 @@ async function answer(page, label, { star, most, again, next, word }) {
     const st = await state(page);
     check(st.view === 'results' && st.results?.votes === 2 && st.results.stars === 4, `${who}: the results card shows 4.0 from 2 people`, st.results);
     const text = await page.textContent('.fr-card');
-    check(/The room's guess: \S* ?Sam \(2 votes\)/.test(text) && /Really: \S* ?Alex ★4\.5/.test(text) && /Wrong guess/.test(text), `${who}: the reveal: the room guessed Sam, really Alex (4.5)`, text);
+    check(/The room's guess: \S* ?Sam \(2\svotes\)/.test(text) && /Really: \S* ?Alex ★4\.5/.test(text) && /Wrong guess/.test(text), `${who}: the reveal: the room guessed Sam, really Alex (4.5)`, text);
     check(/Everyone's score/.test(text) && /Alex ★4\.5/.test(text) && /Sam ★3\.5/.test(text), `${who}: everyone's score shows`, text);
     check(/Fun ×2/.test(text) && /👍 1 · 🤔 1/.test(text) && /Picks the next film/.test(text), `${who}: the word cloud (Fun ×2), again and who picks next`, text);
     const box = await fit(page);
