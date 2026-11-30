@@ -1978,7 +1978,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   size `win1000`). A bare Esc pops a table out of the video's place only when the game itself does not have the focus
   (a key pressed while playing is the game's). Five Frames' flash lines ("Five letters, please", "Not in the word list")
   lie over the result row (`.ff-result.flashing`), so the keys never move. A free window we place (home or a remembered
-  spot) never covers the side panel's Together card (`clearOfTogether`: moved below it, shrunk in its shape if needed);
+  spot) on a computer never covers the side panel's Together card (`clearOfTogether`: moved below it, else shrunk in
+  its shape there, a table never under its `minSize`; tablets keep card GT's room);
   a drag during the visit still goes anywhere.
   **Sea Battle placing panel:** two seats, me seated, placing, in a game box ≥ 5 : 4 and ≥ 440 px tall: the side column
   is one card (`.sea-dock-bg` spans the column's rows behind them): `.sea-scoreboard` (me | – | the other seat: face,
