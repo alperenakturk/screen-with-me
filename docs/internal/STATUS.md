@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: VC6 (voice session) and CAM12 + CAM11 (camera UI session) running; QA6 → FR3 (lane A) and GL7 (Game Studio) opened 1 Dec; QA5, HOST1, CAM13, EXT-FIX done. EXT-FIX open until the owner sends his `ext.follow` trail line from the film site; the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
+- [ ] Planner: VC6 (voice session) and CAM12 + CAM11 (camera UI session) running; QA6 → FR3 (lane A) and GL7 (Game Studio) opened 1 Dec; overnight 1 Dec (owner): STORE4, LEGAL2, SEC8, GH1; QA5, HOST1, CAM13, EXT-FIX done. EXT-FIX open until the owner sends his `ext.follow` trail line from the film site; the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
