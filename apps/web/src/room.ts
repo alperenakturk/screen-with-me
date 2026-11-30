@@ -5257,73 +5257,23 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     );
   }
   $('#dock-rate').addEventListener('click', () => send({ t: 'rate-start' }));
-  // Card FR2: when a long film ends, the host is offered the poll by itself: a calm card, once per film. A film = a
-  // video file, a film page (on the film page, through the extension) or Vimeo, at least 40 minutes long; never
-  // YouTube (clips, music, Shorts), TikTok, SoundCloud, radio or live streams. "Ended" = the player reached the end,
-  // or it was stopped (paused) in the last 3 % (the credits): never while the film itself still plays.
-  const RATE_FILM_MIN_S = 40 * 60;
-  const RATE_CREDITS = 0.97;
-  function filmPlayer(): { getTime(): number; getDuration(): number } | null {
-    const item = roomState?.item;
-    if (!item) return null;
-    if (isShell) return film;
-    if (item.media.kind !== 'html5' && item.media.kind !== 'vimeo') return null;
-    return current?.player ?? null;
-  }
+  // Card FR2: when a long film ends, the host is offered the poll (`filmEnded` in the chunk decides; only a video
+  // file, a film page in the shell or Vimeo loads it).
   function checkFilmEnd(ended = false): void {
     const item = roomState?.item;
-    if (!item || !amHost() || !['html5', 'page', 'vimeo'].includes(item.media.kind)) return;
-    if (filmRate && !filmRate.results) return;
-    const offered = `rate:offer:${roomId}:${item.id}`;
-    if (sessionLoad(offered) === '1') return;
-    const player = filmPlayer();
-    const duration = player?.getDuration() ?? 0;
-    if (!player || !Number.isFinite(duration) || duration < RATE_FILM_MIN_S) return;
-    const at = player.getTime();
-    if (!(ended || at >= duration - 2 || (roomState?.paused === true && at >= duration * RATE_CREDITS))) return;
-    sessionSave(offered, '1');
-    offerFilmRate();
+    const kind = item?.media.kind;
+    if (!item || !amHost() || (filmRate && !filmRate.results) || !(kind === 'page' ? isShell : kind === 'html5' || kind === 'vimeo')) return;
+    const player = isShell ? film : current?.player;
+    if (player) void rateChunk().then((m) => m?.filmEnded(`${roomId}:${item.id}`, player, ended || roomState?.paused === true, ended, offerFilmRate));
   }
   function offerFilmRate(): void {
     void rateChunk().then((m) => m?.offerRate(() => send({ t: 'rate-start' })));
   }
   setInterval(() => checkFilmEnd(), 5000);
+  // Test Lab `film.rate`, `rate.filmEnded`, `rate.fill`, `film.rate.state`: run in the chunk (`labRun`).
+  const rateLab = (id: string) => async () => (await rateChunk())?.labRun(id, { host: amHost(), start: () => send({ t: 'rate-start' }), offer: offerFilmRate, button: !$('#dock-rate').hidden }) ?? 'no chunk';
   debugHooks.register('film-rate', () => ({
-    commands: [
-      {
-        id: 'film.rate',
-        tab: 'screen',
-        run: () => {
-          if (!amHost()) return 'not host';
-          send({ t: 'rate-start' });
-          return 'asked';
-        },
-      },
-      {
-        id: 'rate.filmEnded',
-        tab: 'screen',
-        // FR2: fakes "a long film just ended" for the host: the offer card shows (no film needed).
-        run: () => {
-          if (!amHost()) return 'not host';
-          offerFilmRate();
-          return 'offered';
-        },
-      },
-      {
-        id: 'rate.fill',
-        tab: 'screen',
-        // FR2: answers the open questions (4 stars, the first person, yes, "Lab") and sends them.
-        run: async () => (await rateChunk())?.labFill() ?? 'no chunk',
-      },
-      {
-        id: 'film.rate.state',
-        tab: 'status',
-        run: async () => {
-          const m = await rateChunk();
-          return JSON.stringify({ button: !$('#dock-rate').hidden, offer: m?.offerShown() ?? false, ...(m?.rateState() ?? {}) });
-        },
-      },
-    ],
+    commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rateLab(id) })),
   }));
   const recapChunk = () => loadChunk(() => import('./ui/recap.ts'));
   /** Seconds watched together, with the time since the server's last word while the room plays with two or more. */
