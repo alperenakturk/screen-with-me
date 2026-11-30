@@ -458,7 +458,7 @@ export function createGameStage(opts: StageOptions) {
   /**
    * SLOT1 (owner, 23 Nov 2026; it replaced 0.9.97.114's "pause the room's video for everyone"): my table in the video's
    * place takes my frame (ui/frame-owner.ts): the room's video stops and unloads on my screen only, the others keep
-   * watching. Leaving the place (🪟, Esc, ✕, Leave, close) frees the frame, which then offers "The room is watching X.
+   * watching. Leaving the place (🪟, ✕, Leave, close) frees the frame, which then offers "The room is watching X.
    * Join in?". Something else taking my frame (a stream, the camera stage, Join in) moves my table to its 🪟 frame.
    * Never in the Shorts view (games are free frames there) and never in a phone's Games tab (the video stays on top).
    */
@@ -498,17 +498,10 @@ export function createGameStage(opts: StageOptions) {
     queueFit();
     dispatchEvent(new Event('swm-layout'));
   }
-  // A bare Esc takes my table from the video's place to its frame.
-  addEventListener('keydown', (event) => {
-    // Esc closes the games hall or a dialog first (they listen for it too).
-    if (event.key !== 'Escape' || mode !== 'stage' || !current || narrow.matches || stage.hidden || event.defaultPrevented) return;
-    if (!menu.hidden || document.querySelector('dialog[open], .confirm-dialog:not([hidden]), #game-stage .htp:not([hidden])')) return;
-    // GL4 (owner's hand test, 30 Nov: mashing keys while playing left the Quiz popped out): a key pressed while the
-    // game itself has the focus is the game's (its answers, letters, moves), never "out of the video's place".
-    if (event.target instanceof Node && frame.contains(event.target)) return;
-    setTableMode('frame');
-    // Heard first (capture), before the hall or a dialog closes itself on the same key.
-  }, true);
+  // GL6 (owner's hand tests round 4, 30 Nov 2026): Esc never moves a table out of the video's place. Only the head's
+  // ⧉ / 🪟 button (`modeButton`) does. A bare Esc used to (GW3), and GL4's "not while the game has the focus" was not
+  // enough: after a click on an answer the focus sat on the page body, and Esc meant for ⚙️ Settings popped the table
+  // out too. Esc now only closes what is open over the table (each dialog, menu and the hall listen for it themselves).
 
   /** Below the video (narrow screens): the window starts where the video ends. */
   function placeBelow(): void {

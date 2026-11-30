@@ -567,6 +567,10 @@ jobs:
       - name: Quiz random keys
         run: node scripts/harness/quiz-keys/run.cjs http://localhost:8787
 
+      # GL6: Esc never moves a table out of the video's place (after an answer, on the page body, over ⚙️ Settings).
+      - name: Esc keeps a table in the video's place
+        run: node scripts/harness/games-esc/run.cjs http://localhost:8787
+
       # LH4: Last Heart's round table in the video's place (fills it, stays at its own size after the deal, the side
       # column, the bets as chips, a free window and back), laptop + upright tablet.
       - name: Last Heart round table

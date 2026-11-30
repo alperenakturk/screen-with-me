@@ -484,7 +484,10 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
             { class: `draw-player${p.online ? '' : ' away'}${s.phase === 'question' && p.answered ? ' guessed' : ''}${p.id === me ? ' me' : ''}` },
             cut ? el('b', { class: 'game-cap-place' }, `${place}.`) : null,
             avatarNode(p.avatar, 'draw-avatar'),
-            el('span', { class: 'draw-pname' }, p.id === me ? `${p.name} (${t('games.you')})` : p.name),
+            // GL6 (owner's hand tests round 4: "Sam (you)" cut to "Sam (…" in the phone strip): "(you)" never shrinks,
+            // only the name gets the "…".
+            el('span', { class: 'draw-pname' }, p.name),
+            p.id === me ? el('span', { class: 'quiz-you' }, `(${t('games.you')})`) : null,
             el('span', { class: 'draw-badge', 'aria-hidden': 'true' }, s.phase === 'question' && p.answered ? '✅' : s.phase === 'reveal' && p.gained ? `+${p.gained}` : ''),
             p.streak >= 2 && s.phase !== 'lobby' ? el('span', { class: 'quiz-streak', title: t('quiz.streak', { n: p.streak }) }, `🔥${p.streak}`) : null,
             s.phase !== 'lobby' && s.phase !== 'over' && (p.jokers?.length || p.joker)
