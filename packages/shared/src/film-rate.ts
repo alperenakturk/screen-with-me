@@ -1,13 +1,17 @@
+import { cleanText } from './protocol.ts';
+
 /**
  * Card FR1 (owner, 21 Nov 2026): "Rate the film together". The host starts a short poll from the film page (the
- * extension's rail); everyone answers the same fixed questions one after another; then a results card for all.
- * The server keeps who answered what (by the browser's key, never sent); clients only get counts and the names of
- * the people picked. No film title is part of it.
+ * extension's rail); everyone answers the same questions one after another; then a results card for all.
+ * The server keeps who answered what (by the browser's key, never sent); clients get counts, the names of the people
+ * picked and, since card FR2 (30 Nov 2026), each person's own score (the questions say so) and the words typed
+ * (without names). No film title is part of it.
  */
 
-/** The "one word for it" choices (fixed; the UI translates them). */
-export const RATE_WORDS = ['fun', 'moving', 'gripping', 'clever', 'cozy', 'meh'] as const;
-export type RateWord = (typeof RATE_WORDS)[number];
+/** FR2: "Describe the film in one word" is typed; at most this many characters (after `cleanText`). */
+export const RATE_WORD_MAX = 24;
+/** At most this many different words come back in the results' word cloud. */
+export const RATE_CLOUD_MAX = 20;
 /** "Would you watch it again?" */
 export const RATE_AGAIN = ['yes', 'maybe', 'no'] as const;
 export type RateAgain = (typeof RATE_AGAIN)[number];
@@ -30,7 +34,27 @@ export interface RateAnswer {
   most?: string;
   least?: string;
   again?: RateAgain;
-  word?: RateWord;
+  /** FR2: free text, through `cleanText`, at most `RATE_WORD_MAX` characters. */
+  word?: string;
+  /** FR2: "Who should pick the next film?" (a person id from `people`). */
+  next?: string;
+}
+
+/** The server's copy of one answer: plus who gave it (for "everyone's score"; absent in polls from before FR2). */
+export type RateEntry = RateAnswer & { by?: RatePerson };
+
+/** FR2: one person's own score on the results card. */
+export interface RateScore {
+  id: string;
+  name: string;
+  avatar?: string;
+  stars: number;
+}
+
+/** FR2: one word of the cloud and how many typed it (case does not matter; the first spelling shows). */
+export interface RateCloudWord {
+  w: string;
+  n: number;
 }
 
 export interface RatePick {
@@ -49,8 +73,13 @@ export interface RateResults {
   /** The people picked, most votes first (ties by name). */
   most: RatePick[];
   least: RatePick[];
+  /** FR2: who should pick the next film (absent in results from before FR2). */
+  next?: RatePick[];
   again: Record<RateAgain, number>;
-  words: Record<RateWord, number>;
+  /** FR2: the typed words, most typed first (until FR2 a record of fixed words). */
+  words: RateCloudWord[];
+  /** FR2: each answerer's own score, highest first (absent in results from before FR2). */
+  scores?: RateScore[];
 }
 
 /** What every client sees. */
@@ -84,33 +113,52 @@ export function cleanRateAnswer(m: Record<string, unknown>): RateAnswer | null {
     if (!id(m.least)) return null;
     out.least = m.least as string;
   }
+  if (m.next !== undefined) {
+    if (!id(m.next)) return null;
+    out.next = m.next as string;
+  }
   if (m.again !== undefined) {
     if (!(RATE_AGAIN as readonly unknown[]).includes(m.again)) return null;
     out.again = m.again as RateAgain;
   }
   if (m.word !== undefined) {
-    if (!(RATE_WORDS as readonly unknown[]).includes(m.word)) return null;
-    out.word = m.word as RateWord;
+    if (typeof m.word !== 'string' || m.word.length > 200) return null;
+    const word = cleanRateWord(m.word);
+    if (word) out.word = word;
   }
   return out;
 }
 
+/** FR2: a typed word as everyone will see it (`cleanText`, at most `RATE_WORD_MAX` characters; '' = nothing). */
+export function cleanRateWord(x: string): string {
+  return cleanText(x, RATE_WORD_MAX);
+}
+
 /** Counts the answers; picks that name nobody in `people` are ignored. */
-export function tallyRate(answers: RateAnswer[], people: RatePerson[]): RateResults {
+export function tallyRate(answers: RateEntry[], people: RatePerson[]): RateResults {
   const hist = Array.from({ length: 10 }, () => 0);
   const again = { yes: 0, maybe: 0, no: 0 } as Record<RateAgain, number>;
-  const words = Object.fromEntries(RATE_WORDS.map((w) => [w, 0])) as Record<RateWord, number>;
+  const words = new Map<string, RateCloudWord>();
   const most = new Map<string, number>();
   const least = new Map<string, number>();
+  const next = new Map<string, number>();
   const known = new Map(people.map((p) => [p.id, p]));
+  const scores: RateScore[] = [];
   let sum = 0;
   for (const a of answers) {
     sum += a.stars;
     hist[Math.round(a.stars * 2) - 1]!++;
     if (a.again) again[a.again]++;
-    if (a.word) words[a.word]++;
+    if (a.word) {
+      const key = a.word.toLocaleLowerCase();
+      const w = words.get(key);
+      if (w) w.n++;
+      else words.set(key, { w: a.word, n: 1 });
+    }
     if (a.most && known.has(a.most)) most.set(a.most, (most.get(a.most) ?? 0) + 1);
     if (a.least && known.has(a.least)) least.set(a.least, (least.get(a.least) ?? 0) + 1);
+    if (a.next && known.has(a.next)) next.set(a.next, (next.get(a.next) ?? 0) + 1);
+    if (a.by) scores.push(a.by.avatar ? { id: a.by.id, name: a.by.name, avatar: a.by.avatar, stars: a.stars } : { id: a.by.id, name: a.by.name, stars: a.stars });
   }
   const picks = (m: Map<string, number>): RatePick[] =>
     [...m]
@@ -125,14 +173,17 @@ export function tallyRate(answers: RateAnswer[], people: RatePerson[]): RateResu
     hist,
     most: picks(most),
     least: picks(least),
+    next: picks(next),
     again,
-    words,
+    words: [...words.values()].sort((x, y) => y.n - x.n || x.w.localeCompare(y.w)).slice(0, RATE_CLOUD_MAX),
+    scores: scores.sort((x, y) => y.stars - x.stars || x.name.localeCompare(y.name)),
   };
 }
 
-/** The word most people chose (null: nobody chose one; a tie goes to the first in RATE_WORDS). */
-export function topWord(r: RateResults): RateWord | null {
-  let best: RateWord | null = null;
-  for (const w of RATE_WORDS) if (r.words[w] > 0 && (!best || r.words[w] > r.words[best])) best = w;
-  return best;
+/** FR2: the people who really gave the highest (`'most'`) or lowest score (none when fewer than two scores). */
+export function actualPicks(r: RateResults, which: 'most' | 'least'): RateScore[] {
+  const scores = r.scores ?? [];
+  if (scores.length < 2) return [];
+  const edge = which === 'most' ? Math.max(...scores.map((s) => s.stars)) : Math.min(...scores.map((s) => s.stars));
+  return scores.filter((s) => s.stars === edge);
 }

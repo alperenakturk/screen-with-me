@@ -1,7 +1,9 @@
-// Card FR1: "Rate the film" through the real UI. Alex (host, laptop) starts it with Test Lab `film.rate` (on the film
-// page the rail's ⭐ does it; on the plain site the button stays hidden, checked here). Alex and Sam (a phone) each go
-// through the five questions (half stars, people, again, one word), send, and both see the same results card; the
-// window fits without scrolling, its targets are big enough, nothing errors. "To the chat" closes it and opens the chat.
+// Card FR1 + FR2: "Rate the film" through the real UI. Alex (host, laptop) gets the end-of-film offer (Test Lab
+// `rate.filmEnded` fakes the end; Sam, a guest, never gets it) and starts the poll from it (on the film page the
+// rail's ⭐ does it too; on the plain site the button stays hidden, checked here). Alex and Sam (a phone) each go
+// through the six questions (half stars, people, again, who picks next, one typed word), send, and both see the same
+// results card: everyone's score, the guess-vs-real reveal, the word cloud; the window fits without scrolling, its
+// targets are big enough, nothing errors. "To the chat" closes it and opens the chat.
 //
 //   wrangler dev with the lab flag (CI), then: NODE_PATH=$(npm root -g) node scripts/harness/film-rate/run.cjs [site]
 const { chromium, devices } = require('playwright');
@@ -50,7 +52,7 @@ const fit = (page) =>
   });
 
 /** One person's way through the questions. */
-async function answer(page, label, { star, most, again, word }) {
+async function answer(page, label, { star, most, again, next, word }) {
   await page.waitForSelector('.fr-card.fr-ask', { timeout: 8000 });
   const box = await fit(page);
   check(box?.inside && !box.scrolls && box.small.length === 0, `${label}: the questions fit, no scrolling, targets ≥ 24 px`, box);
@@ -58,14 +60,18 @@ async function answer(page, label, { star, most, again, word }) {
   await page.click(`.fr-half[aria-label="${star} stars"]`);
   check((await page.textContent('.fr-value')) === `${star} / 5`, `${label}: a half star is taken (${star})`, await page.textContent('.fr-value'));
   await page.click('.fr-next');
-  check((await state(page)).step === 'most', `${label}: on to "Who liked it most?"`);
+  check((await state(page)).step === 'most', `${label}: on to "Who liked the film most?"`);
   await page.click(`.fr-most .fr-chip:has-text("${most}")`);
   // "Who liked it least?" is skipped.
   await page.click('.fr-skip');
   await page.click(`.fr-again .fr-chip:has-text("${again}")`);
-  check((await state(page)).step === 'word', `${label}: the last question is the one word`);
-  await page.click(`.fr-word .fr-chip:has-text("${word}")`);
-  await page.click('.fr-next');
+  check((await state(page)).step === 'next', `${label}: then "Who should pick the next film?"`);
+  await page.click(`.fr-nextpick .fr-chip:has-text("${next}")`);
+  check((await state(page)).step === 'word', `${label}: the last question is the one typed word`);
+  const box2 = await fit(page);
+  check(box2?.inside && !box2.scrolls && box2.small.length === 0, `${label}: the word question fits too`, box2);
+  await page.fill('input.fr-word', word);
+  await page.press('input.fr-word', 'Enter');
 }
 
 (async () => {
@@ -77,18 +83,26 @@ async function answer(page, label, { star, most, again, word }) {
   const s = sam.page;
   check((await state(a)).button === false, 'on the plain site the rail has no ⭐ (film page only)');
   check((await lab(s, 'film.rate')) === 'not host', 'a guest cannot start it from the lab either');
-  await lab(a, 'film.rate');
-  await answer(a, 'host', { star: 4.5, most: 'Sam', again: 'Yes', word: 'Fun' });
+  // FR2: the end-of-film offer: the host only, a calm card (no dialog); "Rate it" starts the poll.
+  check((await lab(s, 'rate.filmEnded')) === 'not host', 'a guest is never offered the poll');
+  await lab(a, 'rate.filmEnded');
+  await a.waitForSelector('.fr-offer', { timeout: 8000 });
+  check((await state(a)).offer === true && !(await a.isVisible('.dialog-backdrop')), 'the host gets the calm "The film is over" card, no dialog');
+  await a.click('.fr-offer .btn.primary');
+  await answer(a, 'host', { star: 4.5, most: 'Sam', again: 'Yes', next: 'Sam', word: 'Fun' });
+  check((await state(a)).offer === false, 'the offer card goes once the poll starts');
   await a.waitForSelector('.fr-card.fr-wait');
   check((await a.textContent('.fr-count')).includes('1 of 2'), 'the host waits: 1 of 2 answered', await a.textContent('.fr-count'));
   check(await a.isVisible('.fr-wait .btn.primary'), 'the host can show the results now');
-  await answer(s, 'guest (phone)', { star: 3.5, most: 'Sam', again: 'Maybe', word: 'Fun' });
+  await answer(s, 'guest (phone)', { star: 3.5, most: 'Sam', again: 'Maybe', next: 'Sam', word: 'fun' });
   for (const [who, page] of [['host', a], ['guest', s]]) {
     await page.waitForSelector('.fr-card.fr-results', { timeout: 8000 });
     const st = await state(page);
     check(st.view === 'results' && st.results?.votes === 2 && st.results.stars === 4, `${who}: the results card shows 4.0 from 2 people`, st.results);
     const text = await page.textContent('.fr-card');
-    check(/Sam \(2\)/.test(text) && /Fun/.test(text) && /👍 1 · 🤔 1/.test(text), `${who}: picks, again and the word are on the card`, text);
+    check(/The room's guess: \S* ?Sam \(2 votes\)/.test(text) && /Really: \S* ?Alex ★4\.5/.test(text) && /Wrong guess/.test(text), `${who}: the reveal: the room guessed Sam, really Alex (4.5)`, text);
+    check(/Everyone's score/.test(text) && /Alex ★4\.5/.test(text) && /Sam ★3\.5/.test(text), `${who}: everyone's score shows`, text);
+    check(/Fun ×2/.test(text) && /👍 1 · 🤔 1/.test(text) && /Picks the next film/.test(text), `${who}: the word cloud (Fun ×2), again and who picks next`, text);
     const box = await fit(page);
     check(box?.inside && !box.scrolls && box.small.length === 0, `${who}: the results fit, no scrolling`, box);
   }

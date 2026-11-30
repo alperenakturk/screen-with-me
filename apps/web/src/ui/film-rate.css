@@ -337,3 +337,166 @@
     gap: 4px;
   }
 }
+
+/* FR2: the typed word, the reveal, everyone's score and the word cloud. */
+.fr-word {
+  width: min(100%, 320px);
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 2px solid rgb(255 198 90 / 0.55);
+  border-radius: 12px;
+  background: rgb(255 243 214 / 0.08);
+  color: var(--fr-cream);
+  font: inherit;
+  font-size: 18px;
+  text-align: center;
+}
+
+.fr-word::placeholder {
+  color: rgb(255 243 214 / 0.6);
+}
+
+.fr-word:focus-visible {
+  border-color: var(--fr-gold);
+  outline: 2px solid var(--fr-cream);
+  outline-offset: 2px;
+}
+
+.fr-reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.fr-reveal > span {
+  font-weight: 600;
+}
+
+.fr-reveal .fr-real {
+  font-weight: 800;
+  color: var(--fr-gold);
+}
+
+.fr-hit,
+.fr-miss {
+  font-size: 13px;
+}
+
+.fr-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgb(255 243 214 / 0.12);
+}
+
+.fr-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.fr-tag,
+.fr-word-tag {
+  padding: 3px 10px;
+  border: 1px solid rgb(255 198 90 / 0.45);
+  border-radius: 999px;
+  background: rgb(255 243 214 / 0.08);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.fr-tag b {
+  color: var(--fr-gold);
+}
+
+.fr-cloud {
+  justify-content: center;
+}
+
+.fr-word-tag {
+  border-color: transparent;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The end-of-film offer: a calm card at the bottom, above everything but no backdrop. */
+.fr-offer {
+  --fr-gold: #ffc65a;
+  position: fixed;
+  z-index: 950;
+  left: 50%;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 16px;
+  border: 2px solid var(--fr-gold);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #151542, #07071a);
+  color: #fff3d6;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.45);
+  transform: translateX(-50%);
+  animation: fr-offer-in 0.4s ease-out;
+}
+
+.fr-offer p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.fr-offer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.fr-offer .btn {
+  min-height: 44px;
+}
+
+.fr-offer .btn:focus-visible {
+  outline: 2px solid #fff3d6;
+  outline-offset: 2px;
+}
+
+@keyframes fr-offer-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-offer {
+    animation: none;
+  }
+}
+
+/* In the video's frame (the film has ended there): in its middle. */
+.fr-offer.fr-in-frame {
+  position: absolute;
+  bottom: auto;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 24px);
+  animation: none;
+}
+
+@media (max-width: 560px) {
+  .fr-offer {
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* A short window: the histogram goes, so the results still fit without scrolling. */
+@media (max-height: 640px), (max-width: 420px) {
+  .fr-res .fr-chart {
+    display: none;
+  }
+}

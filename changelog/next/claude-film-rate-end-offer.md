@@ -1,0 +1,3 @@
+- When a long film ends (40 minutes or more, not YouTube), the host gets a calm "The film is over — rate it together?" card; one click starts the rating.
+- "Rate the film" asks more fun questions: who liked the film most, who liked it least, who should pick the next film, and a word you type to describe the film.
+- The results card now shows everyone's score, reveals whether the room guessed right about who liked it most and least, and shows the words as a small word cloud.

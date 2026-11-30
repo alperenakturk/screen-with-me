@@ -151,15 +151,23 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'film.rate': {
     title: { en: 'Rate the film: start the poll', tr: 'Filmi puanla: anketi başlat' },
-    help: { en: 'As the host, starts "⭐ Rate the film" for everyone, also outside the film page (where the rail shows the button only in the extension). Everyone gets the five questions; the results show when all have answered.', tr: 'Yönetici olarak "⭐ Filmi puanla"yı herkes için başlatır, film sayfası dışında da (ray düğmeyi yalnızca eklentide gösterir). Herkese beş soru gelir; herkes cevaplayınca sonuçlar görünür.' },
+    help: { en: 'As the host, starts "⭐ Rate the film" for everyone, also outside the film page (where the rail shows the button only in the extension). Everyone gets the six questions; the results show when all have answered.', tr: 'Yönetici olarak "⭐ Filmi puanla"yı herkes için başlatır, film sayfası dışında da (ray düğmeyi yalnızca eklentide gösterir). Herkese altı soru gelir; herkes cevaplayınca sonuçlar görünür.' },
   },
   'film.noext': {
     title: { en: 'Film page without the extension: the card', tr: 'Eklentisiz film sayfası: kart' },
     help: { en: 'Writes the film page card someone without the extension sees: whether it shows, which line (get the extension, or "needs a computer"), whether the 🧩 button and the "Open the site" link show, and the site\'s name.', tr: 'Eklentisi olmayanın gördüğü film sayfası kartını yazar: görünüyor mu, hangi satır (eklentiyi kur ya da "bilgisayar gerekir"), 🧩 düğmesi ve "Siteyi aç" linki görünüyor mu, sitenin adı.' },
   },
+  'rate.filmEnded': {
+    title: { en: 'Rate the film: fake the film\'s end', tr: 'Filmi puanla: film bitti say' },
+    help: { en: 'As the host, acts as if a long film had just ended: the calm "The film is over — rate it together?" card shows at the bottom (no film needed).', tr: 'Yönetici olarak uzun bir film az önce bitmiş gibi davranır: alttaki sakin "Film bitti — birlikte puanlayalım mı?" kartı görünür (film gerekmez).' },
+  },
+  'rate.fill': {
+    title: { en: 'Rate the film: answer for me', tr: 'Filmi puanla: benim yerime cevapla' },
+    help: { en: 'Answers the open questions for this tab (4 stars, the first person for every pick, "yes", the word "Lab") and sends them.', tr: 'Bu sekme için açık soruları cevaplar (4 yıldız, her seçimde ilk kişi, "evet", "Lab" kelimesi) ve gönderir.' },
+  },
   'film.rate.state': {
     title: { en: 'Rate the film: state', tr: 'Filmi puanla: durum' },
-    help: { en: 'Writes the poll into the log: whether ⭐ shows on the rail, the poll, which window is open (questions, waiting, results), the question, how many answered and the results.', tr: 'Anketi kayda yazar: rayda ⭐ görünüyor mu, anket, hangi pencere açık (sorular, bekleme, sonuçlar), hangi soru, kaç kişi cevapladı ve sonuçlar.' },
+    help: { en: 'Writes the poll into the log: whether ⭐ shows on the rail, whether the end-of-film offer shows, the poll, which window is open (questions, waiting, results), the question, how many answered and the results.', tr: 'Anketi kayda yazar: rayda ⭐ görünüyor mu, film sonu önerisi görünüyor mu, anket, hangi pencere açık (sorular, bekleme, sonuçlar), hangi soru, kaç kişi cevapladı ve sonuçlar.' },
   },
   'recap.button': {
     title: { en: 'Recap: 2 hours together now', tr: 'Özet: şimdi 2 saat birlikte' },

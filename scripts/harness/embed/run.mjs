@@ -1138,7 +1138,7 @@ check(
   await a.shot('fr1-rate-ask');
   if (poll) riley.send({ t: 'rate-answer', id: poll.rate.id, stars: 4 });
   // Three stars (the sixth half; the page may be in Turkish), then skip the four other questions (the last skip sends).
-  await a.evalFrame('shell=1', `(() => { document.querySelectorAll('.fr-half')[5].click(); document.querySelector('.fr-next').click(); for (let i = 0; i < 4; i++) document.querySelector('.fr-skip').click(); return 1; })()`);
+  await a.evalFrame('shell=1', `(() => { document.querySelectorAll('.fr-half')[5].click(); document.querySelector('.fr-next').click(); for (let i = 0; i < 4; i++) document.querySelector('.fr-skip').click(); document.querySelector('.fr-next').click(); return 1; })()`);
   const res = await riley.wait((m) => m.t === 'rate' && m.rate?.results, 6000);
   check(res?.rate.results.votes === 2 && res.rate.results.stars === 3.5, 'FR1: both answered: the results (3.5 from 2) reach everyone', JSON.stringify(res?.rate.results));
   const card = await until(() => a.evalFrame('shell=1', `!!document.querySelector('.fr-card.fr-results')`), 5000);

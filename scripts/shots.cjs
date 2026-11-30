@@ -327,7 +327,7 @@ const SCREENS = {
   // Card FR1: "Rate the film" (Test Lab `film.rate`: on the film page the rail's ⭐ starts it): the first question
   // (half stars, 3.5 chosen), then the results card after the host answered and pressed "Show the results now".
   'rate-ask': {
-    what: 'Card FR1: "Rate the film": the ticket-like window with the first question (five stars, 3.5 chosen, "3.5 / 5"), the step dots, "Not now", "Question 1 of 5" and "Next ›"; the room behind is dimmed',
+    what: 'Card FR1 + FR2: "Rate the film": the ticket-like window with the first question "Your score" (five stars, 3.5 chosen, "3.5 / 5", the hint says everyone sees the scores), the step dots, "Not now", "Question 1 of 6" and "Next ›"; the room behind is dimmed',
     room: true,
     after: async (p) => {
       await p.evaluate(() => window.__swmLab.run('film.rate'));
@@ -337,8 +337,30 @@ const SCREENS = {
       await wait(300);
     },
   },
+  'rate-word': {
+    what: 'Card FR2: the last question "Describe the film in one word": a text box with a hint ("e.g. gripping"), "‹ Back", "Question 6 of 6" and "Send ✓"',
+    room: true,
+    after: async (p) => {
+      await p.evaluate(() => window.__swmLab.run('film.rate'));
+      await p.waitForSelector('.fr-card.fr-ask');
+      await p.locator('.fr-half').nth(7).click();
+      await p.click('.fr-next');
+      for (let i = 0; i < 4; i++) await p.click('.fr-skip');
+      await p.waitForSelector('input.fr-word');
+      await wait(300);
+    },
+  },
+  'rate-offer': {
+    what: 'Card FR2: the end of a long film (faked): a calm card at the bottom for the host, "🎟️ The film is over — rate it together?" with "No thanks" and "⭐ Rate it"; no dimmed backdrop, the room stays usable',
+    room: true,
+    after: async (p) => {
+      await p.evaluate(() => window.__swmLab.run('rate.filmEnded'));
+      await p.waitForSelector('.fr-offer');
+      await wait(600);
+    },
+  },
   'rate-results': {
-    what: 'Card FR1: the results card: the average with stars, "from 1 person", a small bar chart of the stars, liked it most, again (👍 · 🤔 · 👎), in one word, "Why? Tell each other in the chat 💬", "Close for everyone" and "💬 To the chat"',
+    what: 'Card FR1 + FR2: the results card: the average with stars, "from 1 person", a small bar chart of the stars, liked it most (the guess), who picks the next film, again (👍 · 🤔 · 👎), everyone\'s score as chips, the typed word as a cloud, "Why? Tell each other in the chat 💬", "Close for everyone" and "💬 To the chat"',
     room: true,
     after: async (p) => {
       await p.evaluate(() => window.__swmLab.run('film.rate'));
@@ -348,7 +370,8 @@ const SCREENS = {
       await p.click('.fr-most .fr-chip');
       await p.click('.fr-skip');
       await p.click('.fr-again .fr-chip');
-      await p.click('.fr-word .fr-chip');
+      await p.click('.fr-nextpick .fr-chip');
+      await p.fill('input.fr-word', 'Gripping');
       await p.click('.fr-next');
       await p.waitForSelector('.fr-results', { timeout: 8000 });
       await wait(300);
@@ -601,7 +624,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],
   [/^apps\/web\/src\/ui\/recap-photo/, ['photo-ready', ...['premiere', 'lanterns', 'scrapbook'].flatMap((d) => [2, 4, 6, 10].map((n) => `photo-${d}-${n}`))]],
   [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary', 'recap-button']],
-  [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-results']],
+  [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-word', 'rate-results', 'rate-offer']],
   [/^apps\/web\/src\/ui\/(search|sources|source-pick|result-row|vimeo-results|radio)/, ['sources', 'search-source', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
   [/^apps\/web\/src\/ui\/settings|^apps\/web\/src\/ui\/room-more/, ['settings-me', 'settings-view', 'settings-room', 'settings-rules', 'settings-sound', 'settings-about']],
   [/^apps\/web\/src\/ui\/frame-owner/, ['frame-join', 'frame-game']],
