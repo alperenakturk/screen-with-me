@@ -143,8 +143,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 7. **Emoji bar:** "custom emoji pages via ▲▼ (fullscreen and Shorts)" vs Shorts uses the tray since 0.9.91.7.
 8. **Side games gallery:** "Window Garden and Five Frames as 'Soon' until built" (both are built).
 9. **Debug panel:** `ui/debug-panel.ts` (card 12) no longer exists; it is the Test Lab (`ui/test-lab.ts`).
-10. **CI bullet contradicts itself:** "on every push/PR: … `wrangler dev` + `npm run e2e`" then "a push to main runs
-    only typecheck … the PR already ran the local suite" (the second is true, card CI2).
+10. **CI bullet (resolved by card GH1, 30 Nov 2026):** its opening now lists today's jobs; the QA1 timings table
+    (`lab-sweep` as a job) is history from before CI3.
 11. **Message position:** "In the extension's room view messages are in the chat panel" vs the later fullscreen /
     film-page messages (R21 / R25); "Message position (0.9.90.1 …)" describes the `#fs-chat` flow that only applies to
     the sync test now.
@@ -4259,8 +4259,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Since 0.9.97.129 a pick only moves `aria-checked` in place (`renderAvatarPicker`): the grid is not redrawn, so its
   scroll and the focus stay where they were (owner's phone bug; `avatar-picker` harness in CI's `site` job).
 - **Avatar lists have no pages:** with many avatars in a tab the grid scrolls (no ‹ ›; the user didn't want them).
-- **CI (`.github/workflows/test.yml`):** on every push/PR: typecheck, unit tests, build, local server with `wrangler
-  dev` + `npm run e2e`. On push to `main` (or Actions → "Run workflow"), if tests pass, the `deploy` job: build →
+- **CI (`.github/workflows/test.yml`):** **The jobs today (checked 30 Nov 2026, card GH1):** `settle` → `changes` →
+  `checks` (push + PR) and the test jobs `e2e`, `site`, `games`, `games-more`, `game-windows` (+ the state matrix),
+  `contrast` (+ the Test Lab sweep) → `test` (the required check) → on main `deploy` → `live-e2e` (3 shards) → `tag`;
+  the nightly `date-sweep`. Which step runs in which job, with the commands: `docs/internal/cloud-testing.md` "What CI
+  runs". A PR runs `checks` and, when the site / shared code / harnesses / workflows changed (`web`), every test job;
+  a docs-only change none. A push to `main` runs `checks` and runs the test jobs again only when main's code is not
+  byte for byte what a green PR tested (`proven`, CI3 below). On push to `main` (or Actions → "Run workflow"), if
+  tests pass, the `deploy` job: build →
   `wrangler deploy` → `scripts/wait-live.mjs` (waits until `/api/version` answers the deployed version id from the
   Worker and a Durable Object 8 times in a row: objects started on the old code restart later and close every
   connection, which made live e2e files fail on the first attempt, e.g. wait.mjs "timeout waiting d") → e2e against
@@ -4277,8 +4283,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`apps/web/`, `packages/shared/`, `scripts/harness/`, the workflows). Docs-only: the test job and the deploy are
   skipped by their `if` (a skipped job reports success for a required check; never use `paths-ignore`, which leaves a
   required check pending for good). The browser harnesses (a11y, Test Lab) run only when `web` is true. A new push to a
-  PR cancels its older run (`concurrency`, PR runs only); a push to main runs only typecheck, the name check, unit
-  tests, the build and the size budget before the deploy (the PR already ran the local suite on the same code), and
+  PR cancels its older run (`concurrency`, PR runs only); a push to main runs `checks` (typecheck, the name check, unit
+  tests, the build, the size budget …) and, only when its code is not `proven`, the test jobs before the deploy, and
   the full e2e against live after every deploy; CI's local server runs `wrangler dev --var SWM_LOCAL_UNPACED:1` (the
   Worker skips the per-IP connection limit only with that flag and a localhost address; never set it in
   `wrangler.jsonc` or live) and e2e runs with `SWM_E2E_UNPACED=1` (no waits between files: local e2e 463 s → ≈ 205 s);
@@ -4334,7 +4340,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     (`actions/cache/save`; caches are listed across branches by the API, `actions: read`). On main, `proven` is true
     only when that exact cache exists: main's code is byte for byte what a green PR run tested, so main goes straight
     to the deploy. Otherwise (two PRs merged without updating, main moved under a PR) the PR test jobs (`e2e`, `site`,
-    `contrast`, `games`, `games-more`, `game-windows`, `state-matrix`, `lab-sweep`, still only those `web` asks for)
+    `contrast`, `games`, `games-more`, `game-windows`; the state matrix and the Test Lab sweep run inside the last
+    two; still only those `web` asks for)
     run on main first, and `test` must pass before `deploy`. Forced case: `ci-changes.test.mjs` "two PRs, each green
     on its own, merged together".
   - *Merges close together, one deploy.* The first job on a push to main, `settle` (`scripts/ci-settle.mjs`, the
@@ -4472,8 +4479,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   from the corner (in proportion) / double click back home. Three states at a time; ≈ 2.5 min headful under
   `HEADFUL=1 xvfb-run -a`. W's allowed placements are notes, not failures (1366 side panel open ≤ 48 px over the
   video's edge, cinema mode's SPOT_HOME, the tablet keeping clear of the chat). Its findings so far: YouTube + cinema
-  put the head below the screen (W, .114) and the room's intro took the first click on a game (W, .116). In CI as the
-  `state-matrix` job (its own: `game-windows` + it would pass 10 min).
+  put the head below the screen (W, .114) and the room's intro took the first click on a game (W, .116). In CI it
+  was its own `state-matrix` job until CI3; it now runs as the last step of `game-windows` ("Game windows in every
+  state", headful under `xvfb-run`).
   Shared pointer (16 Nov 2026, the "lights up" / "dragging moves" failures now and then): the three headful windows
   share one X pointer, so a window opening, closing or going ⛶ elsewhere sends a page a buttonless pointer move at the
   real cursor and can take its pointer capture. The harness opens and closes windows and drives the real mouse in turn
