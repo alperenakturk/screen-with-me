@@ -103,7 +103,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: `host.mjs` e2e and server unit tests; owner's hand test.
 - Owner's pick: decided 30 Nov (keep the owner in saved rooms).
 
-### CAM11. My own camera preview mirrored like Meet / Zoom (owner, 30 Nov 2026; lane A, with QA5; replaces UX7's rule)
+### CAM11. My own camera preview mirrored like Meet / Zoom (owner, 30 Nov 2026; Camera UI session; replaces UX7's rule)
 - Why: the owner wants his own picture to move the way he moves (Meet / Zoom). UX7 (22 Nov) showed one's own
   camera unmirrored, which feels wrong to everyone.
 - Done when: my own preview from the front (user-facing) camera, and a laptop webcam, is mirrored everywhere my tile
@@ -111,6 +111,41 @@ Two sessions never edit the same lines; the Planner splits work by files.
   `cam-phone` harness updated; Test Lab hook; reference updated.
 - Tests: harness `cam-phone`; owner's hand test on a phone and a laptop.
 - Owner's pick: decided 30 Nov.
+
+### VC6. A frozen camera heals by itself, and camera off / on heals it too (owner, 30 Nov 2026; Voice + camera session)
+- Why: with a shaky link the room says "connection problem", the friend's camera freezes on the other side (not on
+  mine), and only leaving and rejoining voice brings it back. If a rejoin heals it, the link is there: we should heal
+  it ourselves, and turning the camera off and on must heal it too.
+- Done when: a frozen or dead remote video (no new frames for N s, `framesDecoded` stalls, ICE `disconnected` /
+  `failed`) triggers an automatic repair (ICE restart, then renegotiation, then a rebuilt peer connection, with
+  back-off) without anyone leaving voice; camera off → on renegotiates the video and fixes a frozen picture; the UI
+  shows "reconnecting the camera…" briefly instead of a frozen frame; `voice-p2p.ts` / `live-p2p.ts` tests for each
+  step; a harness that blocks the media path for 10 s and checks the picture comes back; Test Lab hook.
+- Tests: unit + harness (two Chromiums, network cut); owner's hand test with a friend on a weak network.
+- Owner's pick: none needed.
+
+### CAM12. Meet-like floating call window when I leave the room tab (owner, 30 Nov 2026; Camera UI session)
+- Why: today the floating window (ALT4 "faces on top", `ui/cam-pip.ts`) shows only when cameras are in the frame, and
+  looks raw (a bare page with the site address). Meet shows a tidy call window whenever you switch tabs.
+- Done when: switching away from the room tab (to the film tab or any tab) opens the floating window whenever I am
+  in voice, whatever the cameras' place (frame or free) and even with no camera on; it looks like Meet: tiles for
+  everyone (avatar with the speaking glow when the camera is off), my own tile, mic and camera toggles that work in
+  place, and buttons for frame / free / fullscreen that bring the room tab to the front (fullscreen goes fullscreen
+  there); clicking a tile also returns to the room; voice keeps working in the room tab; a setting to turn the auto
+  window off (default on); EN + TR; a short design note with shots in `docs/internal/design/` first. Note: Chrome shows
+  the site's address in the window's title bar and we cannot hide it (a custom domain makes it read better).
+- Tests: harness for opening on tab switch (frame and free, voice only), toggles, return to room; first look.
+- Owner's pick: none needed (follow Meet).
+
+### CAM13. Cameras leave the frame when a video starts; bigger camera place buttons (owner, 30 Nov 2026; Camera UI session)
+- Why: when cameras are in the video's frame and someone starts a video, people must hunt for tiny "frame / free"
+  buttons to get the video back.
+- Done when: a video starting (by anyone) while my cameras are in the frame moves them to the free place by itself
+  (the frame belongs to the video, SLOT1); they go back into the frame only when I put them there again; the
+  frame / free / ⛶ buttons over the cameras are bigger and labelled on hover (44 px on touch); Test Lab hook; first
+  look at 1366 / 1920 / phone.
+- Tests: harness (cameras in frame → friend starts a YouTube video → cameras free); owner's hand test.
+- Owner's pick: none needed.
 
 ## Proposed
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
