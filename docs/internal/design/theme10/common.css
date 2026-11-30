@@ -1,0 +1,12 @@
+/* ---- Shared by all three directions (appended to each): the parts every light theme needs whatever its colours ---- */
+/* The games hall covers keep their own night art (ART-C's brown recolour removed): a cover is a picture on the page. */
+:root[data-theme='matinee'] {
+  --alc-1d1740: initial; --alc-08061a: initial; --alc-2a1d4f: initial; --alc-0c0920: initial; --alc-1f3a34: initial;
+  --alc-08130f: initial; --alc-0f1640: initial; --alc-061026: initial; --alc-1a2150: initial; --alc-2a2257: initial;
+  --alc-120e27: initial; --alc-1d2353: initial; --alc-3a2e57: initial;
+}
+/* The tables' end card is night-gold in every theme; its podium names and scores used the page's --text (dark ink on
+   the dark card in a light theme: the owner's Quiz report). The card now carries its own ink. */
+:root[data-theme='matinee'] .gr-card {
+  --text: #fff3d6; --muted: #cfc8ea; --surface-2: #3a3170; --surface: #2a2160; --border: #4a4185; --chrome-text: #e9e2f6;
+}

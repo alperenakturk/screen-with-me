@@ -1,0 +1,45 @@
+/* THEME10 direction B, "Daylight": soft cool daylight. Blue-grey paper, cool white cards one clear step up, ink navy
+   (the logo's own night), an indigo accent; the screen and the rail are the logo's deep navy. */
+:root[data-theme='matinee'] {
+  color-scheme: light;
+  --bg: #dce2eb;
+  --surface: #eff2f7;
+  --surface-2: #e0e6ef;
+  --border: #b8c2d2;
+  --field-border: #66728a;
+  --text: #141a2b;
+  --muted: #465068;
+  --accent: #3b3db8;
+  --accent-hover: #4b4ec9;
+  --accent-btn: #3b3db8;
+  --on-accent: #ffffff;
+  --danger: #b3261e;
+  --ok: #17694a;
+  --warn: #7a5500;
+  --mat: #dce2eb;
+  --bezel: #2a3150;
+  --screen: #0d1122;
+  --screen-lit: #1c2340;
+  --rail-ink: #161b33;
+  --chrome-text: #2c3449;
+  --art: radial-gradient(ellipse 70% 45% at 50% -8%, rgb(255 255 255 / 0.55), transparent 70%),
+    radial-gradient(1px 1px at 40px 60px, rgb(40 60 110 / 0.1) 99%, transparent),
+    linear-gradient(#e3e8f0, #d6dce7);
+  --art-size: 100% 100%, 211px 223px, 100% 100%;
+}
+:root[data-theme='matinee']:not(.shell-film, .cinema-on) .theater:not(:fullscreen, .fake-fs) {
+  background: var(--surface); border-color: var(--border); box-shadow: 0 10px 30px -20px rgb(20 30 60 / 0.45);
+}
+:root[data-theme='matinee']:not(.shell-film) .player-wrap {
+  border: 1px solid #2a3150; border-radius: 10px; box-shadow: 0 16px 34px -18px rgb(13 17 34 / 0.6);
+}
+:root[data-theme='matinee'] .gr-layer, :root[data-theme='matinee'] .dialog-backdrop:not(.image-viewer) { background: rgb(20 26 48 / 0.45); }
+:root[data-theme='matinee'] .draw-page > .gr-layer { background: rgb(20 26 48 / 0.6); }
+/* The end card in daylight: a cool white card, the logo's gold edge, indigo title on a win. */
+:root[data-theme='matinee'] .gr-card {
+  background: linear-gradient(180deg, #f7f9fc, #e8edf5); color: #141a2b;
+  box-shadow: 0 0 0 2px #d9a441, 0 18px 40px rgb(13 17 34 / 0.3);
+  --text: #141a2b; --muted: #465068; --surface-2: #e0e6ef; --surface: #eff2f7; --border: #b8c2d2; --chrome-text: #2c3449;
+}
+:root[data-theme='matinee'] .gr-line { color: #465068; }
+:root[data-theme='matinee'] .gr-layer[data-outcome='win'] .gr-title { color: #3b3db8; }
