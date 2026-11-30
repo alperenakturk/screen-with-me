@@ -117,6 +117,31 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: harness for opening on tab switch (frame and free, voice only), toggles, return to room; first look.
 - Owner's pick: none needed (follow Meet).
 
+### QA6. File-video end card gone and ghost pauses, SoundCloud echo, resume at the end (local hand tests round 6, 1 Dec 2026; lane A)
+- Why: (1) a file video played to its natural end shows no "Video ended" card (queue empty, autoplay on) and the chat
+  gets a pause nobody pressed ("X paused"), on computer and phone, 3 of 3 times; likely a regression of QA5's lazy
+  end card (`ui/end-card.ts`) or its end handling (shots `docs/internal/design/games/qa-30nov/r6-file-end-*.jpg`);
+  (2) SoundCloud still logs seeks and pauses nobody made ("Alperen 0:20 anına sardı", "durdurdu / oynattı") right
+  after a track opens or changes, so QA5's late-seek window is not enough (shot `r6-soundcloud-ghost-pause-seek-1920.jpg`);
+  (3) a saved room resumes a finished film at its very end (1:31:45 of 1:31:44), so it opens on the last frame and the
+  host gets "rate it together?" at once: resume from the start when the saved spot is within the last minute;
+  (4) two tabs of the same person count twice ("liked it most" lists Alperen twice, home says "3 inside" for 2
+  people): count people, not connections (`personOf` like VC5); (5) the private-message placeholder keeps a friend's
+  old name after a rename.
+- Done when: each fixed with a harness or e2e step and a Test Lab hook; sync-engine scenarios for (1) and (2) if they
+  are echoes; first look.
+- Tests: harness for (1)–(5); owner's hand tests ec1, qa5 step 4.
+- Owner's pick: none needed.
+
+### FR3. Film rating results card, design A "verdict tiles" (owner pick, 1 Dec 2026; lane A, after QA6)
+- Why: the owner found the results card cluttered; he picked direction A in `docs/internal/design/fr3-rating-card.md`
+  (shots `docs/internal/design/fr3/shots/a-*`).
+- Done when: the card matches A at 1366 / 1920 / phone with 2, 4 and 8 people, EN + TR, every theme, no scrolling,
+  long names with "…"; the histogram and duplicate chips gone; the "🟰 Same score for everyone" case; build notes in
+  the design doc followed (`guessVerdict` "same", `.fr-same`, an 8-people long-name Test Lab scenario); first look.
+- Tests: film-rate harness and unit tests updated; owner's hand test.
+- Owner's pick: A (1 Dec 2026).
+
 ## Proposed
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
 - Why: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
