@@ -775,11 +775,41 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
       chatInput.blur();
     }
   }
+  /**
+   * Card QA3 (1): a browser add-on can answer our fullscreen request with its own "fullscreen" (Chrome add-ons that
+   * offer "Windowed / In-window / Fullscreen"): the theater is made to cover the window or a small window and
+   * `document.fullscreenElement` says it is fullscreen, but the browser's `:fullscreen` never matches, so the room's
+   * fullscreen look (the messages over the video, no toolbar under it) never came. Such a lent fullscreen gets our own
+   * look (`fake-fs`, as on an iPhone).
+   */
+  const lentFullscreen = () => !shell && !fake && document.fullscreenElement === theater && !theater.matches(':fullscreen');
+  function markLent(): void {
+    theater.classList.toggle('lent-fs', lentFullscreen());
+    theater.classList.toggle('fake-fs', fake || lentFullscreen());
+  }
   document.addEventListener('fullscreenchange', () => {
     if (shell) return;
+    markLent();
     if (!document.fullscreenElement) turnSideways(false);
     onActiveChange();
   });
+  debugHooks.register('fullscreen', () => ({
+    commands: [
+      {
+        // Card QA3: is the room in fullscreen, whose (the browser's, an add-on's lent one, our own) and do messages show.
+        id: 'fullscreen.state',
+        tab: 'screen',
+        run: () =>
+          JSON.stringify({
+            active: isActive(),
+            real: theater.matches(':fullscreen'),
+            lent: theater.classList.contains('lent-fs'),
+            own: fake,
+            messagesShown: getComputedStyle(theater.querySelector('#toasts')!).display !== 'none',
+          }),
+      },
+    ],
+  }));
 
   for (const type of ['mousemove', 'mousedown', 'touchstart'] as const) {
     theater.addEventListener(type, () => isActive() && wake(), { passive: true });
