@@ -294,11 +294,12 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
       if (b) put(box, b);
     });
     if (mine) {
-      // Like Meet: the friend fills the window, my own tile small in the bottom-right corner, over them.
-      const w = Math.round(Math.max(72, width * SELF_SHARE));
+      // Like Meet: the friend fills the window, my own tile small in the bottom-right corner of theirs, over them.
+      const f = fill.boxes[0] ?? { x: 0, y: 0, w: width, h: height };
+      const w = Math.round(Math.max(72, f.w * SELF_SHARE));
       const h = Math.round((w * 3) / 4);
       mine.classList.add('corner');
-      put(mine, { x: width - w - SELF_MARGIN, y: height - h - SELF_MARGIN, w, h });
+      put(mine, { x: f.x + f.w - w - SELF_MARGIN, y: f.y + f.h - h - SELF_MARGIN, w, h });
     }
     layoutNow = !boxes.length ? 'none' : mine ? 'corner' : 'grid';
     grid.replaceChildren(...big, ...(mine ? [mine] : []));
