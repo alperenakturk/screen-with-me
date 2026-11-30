@@ -319,6 +319,11 @@ html:not(.phone) #game-stage .ff:not(.duel) :is(.ff-stub, .ff-streak) { font-siz
    there instead of being scaled to 12 px text. Slimmer tickets, 26 px keys, and the keys touch: each keeps a transparent
    1 px edge as its gap, so the Turkish row of eleven stays ≥ 24 px to hit. */
 #game-stage.snug .ff:not(.duel) { padding-inline: 4px; }
+/* (The seven tickets share the height the rest leaves, like the phone tab's: the picker row never gets squeezed under
+   the board when the window is a little shorter, first look at 1366 with a video playing.) */
+#game-stage.snug .ff:not(.duel) > :not(.ff-board) { flex: none; }
+#game-stage.snug .ff:not(.duel) .ff-board { flex: 1 1 0; min-height: 0; }
+#game-stage.snug .ff:not(.duel) .ff-row { flex: 1 1 0; min-height: 0; height: auto; max-height: 40px; }
 #game-stage.snug .ff:not(.duel) .ff-tray { column-gap: 0; }
 #game-stage.snug .ff:not(.duel) .ff-key { border: 1px solid transparent; background-clip: padding-box; }
 @container game (max-height: 430px) {

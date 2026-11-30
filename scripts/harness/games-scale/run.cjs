@@ -218,12 +218,18 @@ const sameBoxes = (base, other, skip) => {
         let base = first;
         if (snugHome) {
           base = await page.evaluate(boxes);
-          const g = await page.evaluate(() => { const r = document.querySelector('#game-stage .game-resize').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+          const g = await page.evaluate(() => { const r = document.querySelector('#game-stage .game-resize').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: document.getElementById('game-stage').offsetWidth }; });
           await page.mouse.move(g.x, g.y);
           await page.mouse.down();
           await page.mouse.move(g.x + 60, g.y + 10, { steps: 8 });
           await page.mouse.up();
-          await wait(700);
+          // Until the window has grown and its scale settled (the same over three frames).
+          await page.waitForFunction((w0) => {
+            const st = document.getElementById('game-stage');
+            const sig = `${st.offsetWidth}|${st.style.getPropertyValue('--fit')}`;
+            window.__gl5 = window.__gl5?.sig === sig ? { sig, n: window.__gl5.n + 1 } : { sig, n: 0 };
+            return st.offsetWidth > w0 + 20 && window.__gl5.n >= 2;
+          }, g.w, { timeout: 5000, polling: 120 }).catch(() => {});
         }
         const d = sameBoxes(base, await page.evaluate(boxes), skip);
         check(d.n === 0, `${size} · ${game}: after a corner drag nothing moves, appears or disappears`, d);
