@@ -158,4 +158,47 @@ for (const c of [a2, b3, a4]) c.ws.close();
   ok(bw.hostId === bw.you, 'The host comes back within 20 s and is the host again');
   for (const c of [guest, back]) c.ws.close();
 }
+// Card HOST1 (owner, 30 Nov 2026): a saved room's owner never loses it. Away longer than the 20 s grace, someone new
+// joins: in a saved room the oldest guest only acts as host (no 👑, no unsave), the owner is host again on return; a
+// one-time room still hands the room on for good (both rooms run side by side, one wait).
+{
+  const savedRoom = 'keep' + Math.random().toString(36).slice(2, 8);
+  const onceRoom = 'once' + Math.random().toString(36).slice(2, 8);
+  const sHost = client({ name: 'Alex', cid: 'alexKeep1234' }, savedRoom);
+  const sHw = await sHost.wait((m) => m.t === 'welcome', 'keep host welcome');
+  sHost.send({ t: 'settings', saved: true, name: 'Friday films' });
+  await sHost.wait((m) => m.t === 'settings' && m.settings.saved === true, 'keep saved');
+  const sGuest = client({ name: 'Sam', cid: 'samKeep12345' }, savedRoom);
+  const sGw = await sGuest.wait((m) => m.t === 'welcome', 'keep guest welcome');
+  const oHost = client({ name: 'Alex', cid: 'alexOnce1234' }, onceRoom);
+  await oHost.wait((m) => m.t === 'welcome', 'once host welcome');
+  const oGuest = client({ name: 'Sam', cid: 'samOnce12345' }, onceRoom);
+  const oGw = await oGuest.wait((m) => m.t === 'welcome', 'once guest welcome');
+  sHost.ws.close();
+  oHost.ws.close();
+  const acting = await sGuest.wait((m) => m.t === 'members' && m.hostId === sGw.you, 'keep guest acts');
+  ok(acting.ownerAway === true, 'HOST1: the members message says the saved room\'s owner is away');
+  await sleep(21000); // wait-ok: the host's 20 s grace has to pass before someone joins (HOST_GRACE_MS)
+  sGuest.inbox.length = 0;
+  oGuest.inbox.length = 0;
+  const sNew = client({ name: 'Jordan', cid: 'jordanKeep12' }, savedRoom);
+  await sNew.wait((m) => m.t === 'welcome', 'keep newcomer welcome');
+  const oNew = client({ name: 'Jordan', cid: 'jordanOnce12' }, onceRoom);
+  await oNew.wait((m) => m.t === 'welcome', 'once newcomer welcome');
+  ok((await oGuest.wait((m) => m.t === 'owner', 'once owner moves')).value === true, 'HOST1: a one-time room still goes to the oldest guest for good');
+  await sleep(1000); // wait-ok: nothing may arrive: no `owner` for the saved room's guest
+  ok(!sGuest.inbox.some((m) => m.t === 'owner'), 'HOST1: in a saved room the acting guest is never made its owner');
+  sGuest.send({ t: 'settings', name: 'Taken' });
+  ok((await sGuest.wait((m) => m.t === 'error', 'keep rename')).code === 'not_host', 'HOST1: the acting guest still cannot rename the saved room');
+  sGuest.send({ t: 'settings', lockQueue: true });
+  ok((await sGuest.wait((m) => m.t === 'settings', 'keep rules')).settings.lockQueue === true, 'HOST1: the acting guest sets the room\'s rules while the owner is away');
+  const sBack = client({ name: 'Alex', cid: 'alexKeep1234' }, savedRoom);
+  const sBw = await sBack.wait((m) => m.t === 'welcome', 'keep owner back');
+  ok(sBw.hostId === sBw.you && sBw.owner === true, 'HOST1: the owner comes back after 20 s and is host and owner again');
+  ok(sHw.owner === true, 'HOST1: (the owner was the owner from the start)');
+  const after = await sGuest.wait((m) => m.t === 'members' && m.hostId === sBw.you, 'keep host back');
+  ok(after.ownerAway !== true, 'HOST1: ownerAway is gone once the owner is back');
+  for (const c of [sGuest, sNew, sBack, oGuest, oNew]) c.ws.close();
+  ok(oGw.owner !== true, 'HOST1: (the one-time room\'s guest did not own it at first)');
+}
 setTimeout(() => process.exit(0), 100);

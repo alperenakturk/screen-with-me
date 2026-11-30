@@ -925,6 +925,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let savedEntry: string | null = null;
   /** QA4: this browser holds the room's host key (welcome `owner`, then `owner` messages); an acting host does not. */
   let owner = false;
+  /** Card HOST1: the server says this saved room's owner is away (members `ownerAway`). */
+  let ownerAway = false;
   let status: ConnectionStatus = 'connecting';
   /** QA26: this page has been connected at least once (a later drop is "connection lost", not "network blocks it"). */
   let everOpen = false;
@@ -1867,6 +1869,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       }
       case 'members':
+        ownerAway = message.ownerAway === true;
         setMembers(message.members, message.hostId, true);
         games.membersChanged();
         renderRateButton();
@@ -5364,8 +5367,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Test Lab `film.rate`, `rate.filmEnded`, `rate.fill`, `rate.tie`, `film.rate.state`: run in the chunk (`labRun`).
   const rateLab = (id: string) => async () => (await rateChunk())?.labRun(id, { host: amHost(), start: () => send({ t: 'rate-start' }), offer: offerFilmRate, button: !$('#dock-rate').hidden }) ?? 'no chunk';
   // QA4: Test Lab `room.owner`: the real host (host key) against the acting host, and this room's saved-list row.
+  // HOST1: `ownerAway` (a saved room's owner is away: the acting host only stands in for them).
   debugHooks.register('room-owner', () => ({
-    commands: [{ id: 'room.owner', tab: 'status' as const, run: () => JSON.stringify({ owner, actingHost: amHost(), saved: roomSettings.saved === true, row: savedRooms().find((r) => r.id === roomId) ?? null }) }],
+    commands: [{ id: 'room.owner', tab: 'status' as const, run: () => JSON.stringify({ owner, actingHost: amHost(), ownerAway, saved: roomSettings.saved === true, row: savedRooms().find((r) => r.id === roomId) ?? null }) }],
   }));
   debugHooks.register('film-rate', () => ({
     commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'rate.tie', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rateLab(id), ...(id === 'rate.tie' ? { undo: async () => (await rateChunk())?.labUndoTie() } : {}) })),
