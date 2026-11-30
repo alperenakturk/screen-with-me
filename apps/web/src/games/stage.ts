@@ -911,27 +911,39 @@ export function createGameStage(opts: StageOptions) {
   /**
    * GL4 (owner's hand test, 30 Nov: Five Frames opened over "Join voice" at 1568 × 703): a free window we place (its
    * home, or a spot remembered from another screen size) never covers the side panel's Together card (voice, share).
-   * It moves down below the card, made smaller in its own shape when it would then run off the screen. A drag during
-   * the visit still goes anywhere (GW2): this runs when the window is placed, not while it is dragged.
+   * It moves down below the card, else below it made smaller in its own shape (never under its smallest readable
+   * size), else left of it. A drag during the visit still goes anywhere (GW2): this runs when the window is placed,
+   * not while it is dragged.
    */
   function clearOfTogether(): void {
     if (inFullscreen() || isPhoneLayout()) return;
+    const kind = shownKind();
     const card = document.getElementById('together')?.getBoundingClientRect();
-    if (!card || card.width < 1 || card.height < 1) return;
+    if (!kind || !card || card.width < 1 || card.height < 1) return;
     const box = stage.getBoundingClientRect();
     if (box.right <= card.left || box.left >= card.right || box.bottom <= card.top || box.top >= card.bottom) return;
+    // 1. Below the card, at its size.
     const top = Math.round(card.bottom + EDGE / 2);
     const room = innerHeight - EDGE / 2 - top;
     if (box.height <= room) {
       stage.style.top = `${top}px`;
       return;
     }
+    // 2. Below it, smaller in its own shape, but never under the game's smallest readable size.
     const width = Math.round((box.width * room) / box.height);
-    stage.style.left = `${Math.round(box.right - width)}px`;
-    stage.style.top = `${top}px`;
-    stage.style.width = `${width}px`;
-    stage.style.height = `${Math.round(room)}px`;
+    if (width >= sizeOf(kind).minSize[0]) {
+      stage.style.left = `${Math.round(box.right - width)}px`;
+      stage.style.top = `${top}px`;
+      stage.style.width = `${width}px`;
+      stage.style.height = `${Math.round(room)}px`;
+      return;
+    }
+    // 3. Left of the card, at its size; else it stays (a readable game over the card beats an unreadable one beside
+    //    it: games-youtube's remembered Sea Battle frame at 1024 × 640).
+    const left = Math.round(card.left - EDGE / 2 - box.width);
+    if (left >= EDGE / 2) stage.style.left = `${left}px`;
   }
+
   /** The spot of the window as it stands now (after it settled beside a YouTube player): what a drop remembers. */
   function spotNow(): { x: number; y: number } {
     const room = posRoom();
