@@ -853,6 +853,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               <label class="set-row sound-volume-row"><span class="set-text"><b data-i18n="settings.soundVolume"></b><span data-i18n="settings.soundVolume.d"></span></span><input type="range" min="0" max="100" step="5" id="opt-soundvolume" data-i18n-title="settings.soundVolume" /><output id="opt-soundvolume-val" class="sound-volume-val"></output></label>
               <label class="set-row shell-only"><span class="set-text"><b data-i18n="settings.duck"></b><span data-i18n="settings.duck.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-duck" /></label>
               <div class="set-row"><span class="set-text"><b data-i18n="settings.devices"></b><span data-i18n="settings.devices.d"></span></span><button type="button" class="btn small-btn" id="settings-devices">🎛 <span data-i18n="settings.devices.btn"></span></button></div>
+              <label class="set-row" id="settings-callpip-row"><span class="set-text"><b data-i18n="settings.callPip"></b><span data-i18n="settings.callPip.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-callpip" /></label>
               <label class="set-row" id="settings-voiceask-row"><span class="set-text"><b data-i18n="settings.voiceAsk"></b><span data-i18n="settings.voiceAsk.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-voiceask" /></label>
             </div>
           </div>
@@ -1316,6 +1317,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // The film page has no pre-join check (the extension's offscreen page holds the microphone).
     $('#settings-voiceask-row').hidden = isShell;
     ask.addEventListener('change', () => save('opt:voiceCheck', ask.checked ? '' : 'skip'));
+    // Card CAM12: "Open the call window when I switch tabs" (default on; Chrome / Edge, the room tab only).
+    const callPip = $<HTMLInputElement>('#opt-callpip');
+    $('#settings-callpip-row').hidden = isShell || !('documentPictureInPicture' in window);
+    callPip.checked = load('opt:callPip') !== '0';
+    callPip.addEventListener('change', () => {
+      save('opt:callPip', callPip.checked ? '1' : '0');
+      dispatchEvent(new Event('swm-callpip'));
+    });
   }
   /** Hand the host role to someone (0.9.93.2): asked first, it can't be taken back. */
   async function askMakeHost(member: Member): Promise<void> {

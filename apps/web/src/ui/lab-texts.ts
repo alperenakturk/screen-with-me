@@ -345,6 +345,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Pop out every camera', tr: 'Bütün kameraları dışarı al' },
     help: { en: 'The on-top window must show every camera, not one.', tr: 'Üstte kalan pencere tek kamerayı değil hepsini göstermeli.' },
   },
+  'cam.call': {
+    title: { en: 'Call window (like Meet)', tr: 'Arama penceresi (Meet gibi)' },
+    help: { en: 'Writes whether the call window opens by itself on a tab switch and what it shows. "open" opens it; mic, cam, frame, free, fs or back presses that button in it.', tr: 'Arama penceresinin sekme değişince kendiliğinden açılıp açılmayacağını ve ne gösterdiğini yazar. "open" açar; mic, cam, frame, free, fs ya da back içindeki o düğmeye basar.' },
+  },
   'voice.camHide': {
     title: { en: 'My camera survives leaving the page', tr: 'Kameram sayfadan çıkınca kurtulsun' },
     help: { en: 'As when a phone goes to another app or the notification shade: my camera track ends, then after 2 s (or a number of seconds, 1–30) the page shows again and my camera must come back by itself for everyone.', tr: 'Telefon başka uygulamaya ya da bildirim perdesine geçince olduğu gibi: kameramın izi biter, 2 sn (ya da yazdığın saniye, 1–30) sonra sayfa yeniden görünür ve kameram herkes için kendiliğinden geri gelmeli.' },

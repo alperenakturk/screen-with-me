@@ -3,7 +3,7 @@ import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import type { CamFrame } from './cam-frame.ts';
-import type { CamPip } from './cam-pip.ts';
+import type { CallPerson, CallControls, CamPip } from './cam-pip.ts';
 import { loadChunk } from './lazy.ts';
 import { setIcon } from './icons.ts';
 import { menuKeys } from './menu-keys.ts';
@@ -116,6 +116,8 @@ export function createCamWindow(opts: {
   frameBusy?: () => boolean;
   /** CAM6: what the window must not cover when it leaves the frame (the "Join in" button), if it shows. */
   avoid?: () => HTMLElement | null;
+  /** CAM12: the call window's people and my mic (voice.ts); `active` = I am in voice. */
+  call?: { active: () => boolean; people: () => CallPerson[]; mic: () => { shown: boolean; on: boolean }; pressMic: () => void; fullscreen: () => void };
 }) {
   const { box, theater, wrap } = opts;
 
@@ -184,23 +186,44 @@ export function createCamWindow(opts: {
     }, 4000);
     opts.onMove();
   }
-  // CAM5 bug c: the all-cameras picture-in-picture window, a lazy chunk (`cam-pip.ts`) loaded on first use.
+  // CAM5 bug c → CAM12: the call window (Document Picture-in-Picture), a lazy chunk (`cam-pip.ts`) loaded on first use.
   let pipNow: CamPip | null = null;
   const pipSupported = 'documentPictureInPicture' in window;
   /** Card ALT4: told when the window opens or closes, or the friends' cameras change (room note, film tab button). */
   let pipListener: () => void = () => {};
+  const inCall = () => opts.call?.active() ?? false;
+  /** CAM12: everyone in voice (voice.ts), plus the Test Lab's drawn cameras. */
+  const pipPeople = (): CallPerson[] => [
+    ...(opts.call?.people() ?? []),
+    ...tilesNow()
+      .filter((tile) => tile.classList.contains('lab'))
+      .map((tile) => ({ key: tile.dataset.person ?? '', name: tile.querySelector('.cam-name')?.textContent ?? '', me: tile.classList.contains('mine'), speaking: tile.classList.contains('speaking'), mic: true, stream: null, paint: tile.style.background })),
+  ];
+  const pipControls: CallControls = {
+    mic: () => opts.call?.mic() ?? { shown: false, on: false },
+    pressMic: () => opts.call?.pressMic(),
+    cam: () => ({ shown: (opts.camera?.shown() ?? false) && inCall(), on: opts.camera?.on() ?? false }),
+    pressCam: () => opts.camera?.press(),
+    place: () => (count > 0 && frameAllowed() ? (inFrame ? 'frame' : 'free') : null),
+    toFrame: () => setFrame(true),
+    toFree: () => setFrame(false),
+    fullscreen: () => (count > 0 && frameAllowed() ? camsFullscreen() : opts.call?.fullscreen()),
+  };
+  const makePip = (mod: typeof import('./cam-pip.ts') | null) => (pipNow ??= mod?.camPip(pipPeople, pipControls, () => pipListener()) ?? null);
   const pip = {
     supported: pipSupported,
     async open(): Promise<boolean> {
-      // The lazy chunk must not cost the click its user activation: it is preloaded (`warm`) while cameras are on.
-      const mod = pipNow ? null : await loadChunk(() => import('./cam-pip.ts'));
-      if (mod) pipNow ??= mod.camPip(() => tilesNow(), () => pipListener());
+      // The lazy chunk must not cost the click its user activation: it is preloaded (`warm`) while I am in voice.
+      makePip(pipNow ? null : await loadChunk(() => import('./cam-pip.ts')));
       return (await pipNow?.open()) ?? false;
     },
-    /** Load the chunk ahead, so a click opens the window at once. */
+    /** Load the chunk ahead, so a click (or Chrome's automatic call) opens the window at once. */
     warm(): void {
-      if (pipSupported) void loadChunk(() => import('./cam-pip.ts')).then((mod) => (pipNow ??= mod?.camPip(() => tilesNow(), () => pipListener()) ?? null));
+      if (pipSupported && !pipNow) void loadChunk(() => import('./cam-pip.ts')).then(makePip);
     },
+    lab: (click?: string) => pipNow?.lab(click) ?? null,
+    /** CAM12: Chrome opens the window by itself when I switch tabs (in voice, and the setting allows it). */
+    auto: () => pipAuto,
     refresh: () => pipNow?.refresh(),
     isOpen: () => pipNow?.isOpen() ?? false,
     count: () => pipNow?.count() ?? 0,
@@ -212,8 +235,22 @@ export function createCamWindow(opts: {
       pipListener = listener;
     },
   };
-  /** Chrome 120+ opens it by itself when I switch tabs during a call (automatic picture-in-picture for video calls). */
+  /**
+   * Chrome 120+ opens it by itself when I switch tabs during a call (automatic picture-in-picture for video calls).
+   * CAM12 (owner, 30 Nov 2026): whenever I am in voice, cameras or not, unless Settings → "Open the call window when I
+   * switch tabs" (`opt:callPip`) is off.
+   */
   let pipAuto = false;
+  function syncCall(): void {
+    const on = inCall() || count > 0;
+    autoPip(on && load('opt:callPip') !== '0');
+    // Card ALT4 → CAM12: the window lives as long as the call (it closes when I leave voice).
+    if (on) pip.warm();
+    else if (pip.isOpen()) pip.close();
+    pip.refresh();
+    pipListener();
+  }
+  addEventListener('swm-callpip', syncCall);
   function autoPip(on: boolean): void {
     if (on === pipAuto || !pipSupported || !('mediaSession' in navigator)) return;
     pipAuto = on;
@@ -625,14 +662,15 @@ export function createCamWindow(opts: {
     setFrame(!inFrame);
   });
   // ⛶: the cameras fill the screen (in the frame, the room's fullscreen); again: back to the frame.
-  fsButton.addEventListener('click', () => {
+  function camsFullscreen(): void {
     if (inFrame && isFs()) {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
       return;
     }
     setFrame(true);
     if (inFrame && !isFs()) void theater.requestFullscreen?.().catch(() => {});
-  });
+  }
+  fsButton.addEventListener('click', camsFullscreen);
   camButton.addEventListener('click', () => opts.camera?.press());
 
   // ---- ⋯: every other choice in one menu (like Meet / Discord) ----
@@ -987,12 +1025,8 @@ export function createCamWindow(opts: {
       markTiles();
       labels();
       box.hidden = count === 0 && hiddenCount === 0;
-      // Chrome opens the all-cameras window by itself when I switch tabs during a call (bug c).
-      autoPip(count > 0);
-      // Card ALT4: the floating window closes when no friend's camera is left (voice or cameras ended).
-      if (pip.friends() > 0) pip.warm();
-      else if (pip.isOpen()) pip.close();
-      pipListener();
+      // Chrome opens the call window by itself when I switch tabs during a call (bug c, CAM12).
+      syncCall();
       if (box.hidden && inFrame) {
         // No camera left: the frame goes back to the video.
         setFrame(false);
@@ -1014,6 +1048,8 @@ export function createCamWindow(opts: {
     },
     /** My camera or voice changed: the bar's 📷 follows. */
     labels,
+    /** CAM12: I joined or left voice, someone's mic, speaking or avatar changed: the call window follows. */
+    callChanged: syncCall,
     /** CAM5: put the cameras in the frame or take them out (Test Lab, harness). */
     setFrame,
     inFrame: () => inFrame,

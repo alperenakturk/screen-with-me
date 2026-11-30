@@ -402,6 +402,11 @@ jobs:
       - name: Camera grid
         run: node scripts/harness/cam-grid/run.cjs http://localhost:8787
 
+      # Card CAM12: the Meet-like call window (armed in voice, opens on a "tab switch" with a tile per person, mic and
+      # camera in place, frame / free / full screen act in the room tab, the setting, closes when leaving voice).
+      - name: Call window
+        run: node scripts/harness/cam-call/run.cjs http://localhost:8787
+
       # Card TG1: the Together card is compact while a side game's window lies over the side panel (1366 and 1920,
       # three side games, in and out of voice: Join voice and Share clear and working, the full card back after ✕).
       - name: Compact Together card beside a game
