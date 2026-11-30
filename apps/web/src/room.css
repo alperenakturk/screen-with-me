@@ -268,7 +268,7 @@
 }
 
 .tab .count {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -1073,6 +1073,37 @@ html:not(.shell) .shell-only {
   border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--border);
+}
+
+/* QA4: a player that can't play (a broken file link, media error 4) says so on its own black picture, as a card in
+   the middle; it used to sit in the chat column. Light text on a dark card (contrast), not over the controls. */
+html .room .player-wrap > #player-error.on-player {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 6;
+  width: max-content;
+  max-width: min(440px, calc(100% - 32px));
+  margin: 0;
+  padding: 12px 16px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--danger);
+  border-radius: 14px;
+  background: rgb(14 10 24 / 0.92);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+
+html .room .player-wrap > #player-error.on-player::before {
+  content: '⚠️ ';
+}
+
+/* Nothing can start there: the "tap to start" layers and the 3-2-1 would only cover the card (they did on a phone). */
+.player-wrap:has(> #player-error.on-player:not([hidden])) :is(#autoplay, #sound-tap, .countdown) {
+  display: none !important;
 }
 
 .player,
@@ -2806,7 +2837,8 @@ html.phone .feed-qrow :is(.btn, .icon-btn) {
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   color: var(--muted);
   font: inherit;
-  font-size: 11px;
+  /* QA4: 11 px was too small to read at 1366 / 1920. */
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -3739,7 +3771,7 @@ html.shorts-view .footer {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--chrome-text);
 }
 
@@ -11816,9 +11848,16 @@ html.sideways.ph-room .room #chat-invite {
   display: none;
 }
 
-/* LAB3: the narrow sideways column's message box keeps its hint whole ("Say something…" was cut to "Say some"). */
-.sideways #chat-input::placeholder {
+/* LAB3: the narrow sideways column's message box keeps its hint whole ("Say something…" was cut to "Say some").
+   QA4: a phone only; every landscape computer has `html.sideways` too, so the hint was 13 px there. */
+html.sideways.ph-room .room #chat-input::placeholder {
   font-size: 13px;
+}
+
+/* QA4: the hint in the message box reads as text, not the browser's dim grey. */
+#chat-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 /* LAB3: the empty box takes the column's full height (a 16:9 box cut its steps off on an iPhone SE). */
 html.sideways.ph-room .room:not(.has-item) .player-wrap {

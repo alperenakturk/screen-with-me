@@ -187,3 +187,14 @@ export function actualPicks(r: RateResults, which: 'most' | 'least'): RateScore[
   const edge = which === 'most' ? Math.max(...scores.map((s) => s.stars)) : Math.min(...scores.map((s) => s.stars));
   return scores.filter((s) => s.stars === edge);
 }
+
+/**
+ * QA4: the room's guess against who really gave that score. `split`: the most votes are shared (a 1–1 tie), so the
+ * room had no single guess and is neither right nor wrong; null when there is nothing to compare.
+ */
+export function guessVerdict(guessed: RatePick[], real: RateScore[]): 'right' | 'wrong' | 'split' | null {
+  if (!guessed.length || !real.length) return null;
+  const top = guessed.filter((g) => g.n === guessed[0]!.n);
+  if (top.length > 1) return 'split';
+  return real.some((s) => s.id === top[0]!.id) ? 'right' : 'wrong';
+}

@@ -1132,10 +1132,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   are already visible to anyone in the room), the avatar is a button next to the name (`openAvatarDialog`), one
   "Odaya gir". The first time in any room (`localStorage` `tipsSeen`) `ui/first-tips.ts` shows 3 bubbles: 🔗 Davet et
   → the link box (＋ on phones) → 🎙 Sese katıl ("Sonraki" / "Anladım", ✕ / Esc end them; not in the shell / TV).
+  Card QA4: one run per tab; Esc ends them only while a bubble shows (the Esc that closed the invite window used to mark
+  them seen while the waiting tip still came back); `show()` stops once `tipsSeen` is set and a `storage` event ends
+  them in every tab of the browser. A bubble avoids the main buttons (`KEEP_CLEAR`: Invite, the link box, Join voice,
+  ⋯): centred under its button first, then slid so the arrow is near one end (≥ 10 px), then above. Test Lab
+  `tips.show` (forget and start again; Undo ends them), `tips.state` (seen, running, the bubble's text and step, what it covers);
+  harness `qa4`.
   LAB3: on a phone held sideways (`html.phone.sideways`) a tip waits hidden (and the first one waits to start) until the
   phone is upright again, so it never covers "Watch fullscreen"; the sideways empty room's box takes the column's full
   height (`.player-wrap` `aspect-ratio: auto`, `100dvh`) and the right column is `min(53%, 380px)` with a 13 px
-  placeholder, so an iPhone SE fits it and "Say something…" stays whole. Since PH4 the turn note covers a sideways
+  placeholder (only `html.sideways.ph-room`; QA4: the rule had no `.ph-room` and every landscape computer got it too), so an iPhone SE fits it and "Say something…" stays whole. Since PH4 the turn note covers a sideways
   phone's empty room (the layout stays under it). Harness `phone-sideways` (site job).
   Extension install while the "Filme git" card waits: the extension has the `scripting` permission and on
   `onInstalled` (`install`) injects `site-bridge.js` into open site tabs; the site watches `data-swm-extension` and
@@ -1703,6 +1709,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   says `playerError` ("its owner may have turned off playback on other sites"); our own `<video>` / `<audio>` (`html5`
   files and HLS, `radio`) says `playerErrorFile` (broken link or a format this browser can't play), card ROOM1 R2. Test:
   `scripts/harness/players/run.cjs` `brokenFile` (a 404 `.webm`, EN + TR: the file's words, no "owner", no iframe).
+  Card QA4: a failed player's line (`showError(text, true)`, class `.on-player`) is moved into `.player-wrap`
+  (`placeNotices`, which watches the line's class / hidden) as a card in the middle of the black picture (light text on
+  a dark card, danger border, `pointer-events: none`); other errors (server answers, "video stuck") keep their place
+  (above the message box on a computer). The Shorts view keeps its bottom-left corner. Harness `qa4` (1366, 1920).
 - **No sync when alone:** on the site "Herkesi bana eşitle" and the sync test are dimmed; pressing shows a "you are
   alone" bubble (`isAlone`, `ui/hint.ts` `flashHint`); on the server there is no "everyone ready" wait when fewer than
   2 distinct cids are present.
@@ -3502,7 +3512,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   name}`). The list lives in the browser (at most 20); anyone entering a saved room gets it in their list
   automatically (unless they removed it: `savedDismissed`). Each row shows how many people are inside:
   `GET /api/rooms/:id/info`. The host's ✕ also removes the room's saved status: `POST /api/rooms/:id/unsave {cid}`
-  (host cid only). "My room" and recent rooms were removed.
+  (host cid only). **Card QA4 (security):** a row is 👑 "mine" only for the room's real host: `welcome.owner` (this
+  browser's key is `hostKey`) and `{t:'owner', value}` (sent by `moveHostKey` to the old and new owner's connections on
+  "Make host" and `settleHost`), kept in room.ts `owner`; never `amHost()`, which is also true for a guest acting as
+  host while the host is away. The save / rename form (`renderSaved`) and the home page's "create a saved room" follow
+  `owner` too. Test Lab `room.owner` (owner, acting host, this room's row); harness `qa4`, `saved-host`; e2e `host.mjs`. "My room" and recent rooms were removed.
 - **Session recap (`packages/shared/src/recap.ts`, site `ui/recap.ts` + `ui/recap.css`, a lazy chunk):** the server's
   `StatsTracker` counts play time (`statsTick` before the room state changes; not while the room is empty), rate,
   videos, per-person messages/reactions/pins/pauses/seeks and the busiest moment (storage `stats`; people by cid,
@@ -3676,7 +3690,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   name, highest first) and `words` as a cloud (`{w, n}[]`, case-insensitive, first spelling, at most `RATE_CLOUD_MAX`
   20; until FR2 a record of fixed words, which the client ignores). Who picked whom and who typed which word stay on
   the server. Results card: the average and bars, then the reveal per pick ("Guess: Sam (2)" vs `actualPicks` "Really:
-  Alex ★4.5", 🎯 / 🙈; needs two scores), who picks next, again, everyone's score as chips, the words as a cloud
+  Alex ★4.5", 🎯 / 🙈; needs two scores; `guessVerdict`: when the most votes are shared, e.g. a 1–1 tie, it says
+  "🤝 The room was split: no single guess" `.fr-split`, never 🎯, card QA4; unit test `film-rate.test.ts`, Test Lab
+  `rate.tie` shows a tied results card in this tab; its Undo brings the room's real poll and window back, so the lab
+  sweep is not left behind a poll window), who picks next, again, everyone's score as chips, the words as a cloud
   (bigger = typed more); the histogram hides under 640 px of height so it fits. **End-of-film offer:** room.ts
   `checkFilmEnd` (every 5 s and from the player's `onEnded`) offers the host `offerRate` (a calm `.fr-offer` card at
   the bottom, no backdrop: "The film is over — rate it together?" No thanks / ⭐ Rate it → `rate-start`) once per item
@@ -3736,7 +3753,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     counted from the in-memory pages), their messages stay. Client (`ui/chat.ts`): "Show earlier messages" on top and
     scrolling to the top ask for the next page, which is prepended with the reader's place kept; up to 1200 chat lines
     stay loaded and room-activity lines have their own cap of 150 (they used to share one 120-line cap, which pushed
-    chat out in a busy room). The "Show / Hide activity" pill (`#chat-events`) floats in the panel's top-right corner;
+    chat out in a busy room). The "Show / Hide activity" pill (`#chat-events`, 13 px since QA4) floats in the panel's top-right corner;
     while it shows, the list's scroll area starts below it (`margin-top`, `room.css`, QA26), so no message scrolls under
     it. Test Lab `chat.history` (loaded, activity lines, older page) and lab-only `chat.fill`
     (250 numbered messages, `{t:'lab', op:'chat-fill'}`); e2e `chat-history.mjs`; harness `scripts/harness/chat-history`
@@ -4402,7 +4419,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   and image change together.
 - **Video events in the extension:** when the source of the same `<video>` changes (`emptied`) the engine re-attaches
   (so nobody is sent back to the start); when a video shorter than 60 s ends, "next" is not requested (ad/preview).
-- **Save the room (`settings.saved`):** host only; an empty room is kept for 30 days (`emptyTtl`). When the video
+- **Save the room (`settings.saved`):** the real host only (card QA4: `saved` and `name` in `settings` need the
+  sender's key to be `hostKey`, else `not_host`, like "Make host" M2; a guest acting as host keeps the other rules); an empty room is kept for 30 days (`emptyTtl`). When the video
   changes, the old one's position + pins are written to `history` (`titleKey` → record, at most 30), also when the
   last person leaves; when the same video opens again (>15 s) it starts from there and its pins come back, the `state`
   message carries `resumed`. A video skipped with "Next" counts from the start. Turning saving off deletes `history`.

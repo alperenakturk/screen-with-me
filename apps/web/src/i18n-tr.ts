@@ -1246,7 +1246,7 @@ export const tr: Record<I18nKey, string> = {
   'settings.me': 'Sadece seninle ilgili, bu tarayıcıda.',
   'settings.profile.d': 'Adın, avatarın ve teman',
   'settings.profile.btn': 'Profili aç',
-  'settings.move.d': 'Adını, resmini ve odalarını telefona ya da başka bir bilgisayara götür',
+  'settings.move.d': 'Adını, avatarını ve odalarını telefona ya da başka bir bilgisayara götür',
   'settings.move.btn': 'Taşı',
   'settings.devices': 'Mikrofon ve kamera',
   'settings.devices.d': 'Hangilerini kullanacağını seç ve dene',
