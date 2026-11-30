@@ -1954,7 +1954,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   sets its own light tokens (`.gr-card` `--text`, `--muted`, `--surface(-2)`, `--border`), so a light theme's dark ink
   never lands on it (Matinee's podium), and over a points game's lobby its layer is solid. Quiz answers stand in one
   column when `.quiz-body` (a `quizbody` inline-size container) is ≤ 400 px, so no answer breaks inside a word (sweep
-  size `win800`). A bare Esc pops a table out of the video's place only when the game itself does not have the focus
+  size `win1000`). A bare Esc pops a table out of the video's place only when the game itself does not have the focus
   (a key pressed while playing is the game's). Five Frames' flash lines ("Five letters, please", "Not in the word list")
   lie over the result row (`.ff-result.flashing`), so the keys never move. A free window we place (home or a remembered
   spot) never covers the side panel's Together card (`clearOfTogether`: moved below it, shrunk in its shape if needed);

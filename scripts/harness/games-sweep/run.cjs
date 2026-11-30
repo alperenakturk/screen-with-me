@@ -26,8 +26,9 @@ const SIZES = {
   // GL2: a 1440 laptop and a 2560 monitor (run when named: SIZES=wide,qhd).
   wide: { viewport: { width: 1440, height: 900 } },
   qhd: { viewport: { width: 2560, height: 1440 } },
-  // GL4: a small browser window (the owner's hand test: Quiz answers broke inside words at 800 × 600).
-  win800: { viewport: { width: 800, height: 600 } },
+  // GL4: a small browser window with the side panel (the owner's hand test: Quiz answers broke inside words; 800 px is
+  // already the narrow layout here).
+  win1000: { viewport: { width: 1000, height: 680 } },
   iphone: devices['iPhone 13'],
   pixel: devices['Pixel 7'],
   // PH2: the smallest phone the Games tab is built for, 360 × 640 (the game gets about 360 × 254 under the video).
@@ -39,6 +40,8 @@ const SIZES = {
   tabland: { ...devices['iPad Pro 11 landscape'], viewport: { width: 1180, height: 820 } },
   // LH3: an upright tablet (820 × 1180): a table in the video's place gets a very short, wide box (≈ 714 × 349).
   tabup: { ...devices['iPad Pro 11'], viewport: { width: 820, height: 1180 } },
+  // GL4 (ROOM1's note): the smaller upright tablet (an iPad mini, 768 × 1024): its video's place is lower again.
+  tabup768: { ...devices['iPad Pro 11'], viewport: { width: 768, height: 1024 } },
 };
 // A table kind and, for the Classics, the board to put on it.
 const GAMES = {
@@ -329,7 +332,7 @@ async function windowPasses(page, label, g, phone) {
 (async () => {
   const browser = await chromium.launch();
   // GPH1: the sideways phones run only when named (SIZES=iphoneSide,smallSide): open, see STATUS.
-  for (const size of pick('SIZES', Object.keys(SIZES).filter((k) => !k.endsWith('Side') && k !== 'wide' && k !== 'qhd' && k !== 'win800'))) {
+  for (const size of pick('SIZES', Object.keys(SIZES).filter((k) => !k.endsWith('Side') && k !== 'wide' && k !== 'qhd' && k !== 'win1000' && k !== 'tabup768'))) {
     for (const lang of pick('LANGS', ['en', 'tr'])) {
       const ctx = await browser.newContext({ ...SIZES[size] });
       await ctx.addInitScript((lang) => {
