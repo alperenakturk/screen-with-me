@@ -215,6 +215,17 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   top N then "…" and your own rank. **General rule: no big empty spaces in the UI.**
 - **KeePass folder renamed to Seatlit** (done by the owner; `CLAUDE.md` §1 / §5 updated).
 
+## Local hand-test rounds 2 + 3 (30 Nov 2026, local session, reports processed by the Planner)
+- PASS (board items removed): tab6, gl2a, gl3c, qz10a, gc2c, ui6e, msg1, gn1, src4c, nx5p, gl1, theme9, q3; privacy
+  and terms content present (the owner's own read and a lawyer remain). About 25 PARTIALs trimmed on the board.
+- FAIL already fixed by GL4 #827: Five Frames free window over "Join voice" / Together card at 1366 (qa25w, tg1); Quiz
+  end card with the lobby showing (qz9). New FAIL → card QA3 (lane A): friend messages missing in YouTube
+  fullscreen (t98-2). Portrait-tablet emulation (qa25t, room1t) and other game leftovers → card GL5; a real iPad
+  check stays the owner's.
+- Stay the owner's (tools cannot): extension film-tab overlay, mic / camera / screen, network switching, real phone /
+  tablet, the muted autoplay start (ap1, fresh profile), file-video volume in fullscreen (ui6a), rail edge mode with a
+  real mouse (rail2), Test Lab code items.
+
 ## Local hand-test round (30 Nov 2026, local session, report processed by the Planner)
 - PASS: Classics picker 2×3, Quiz short score box + big jokers, Sea placing panel, Five Frames open without a jump,
   Reversi seat name, host reload (47), "Up next" (48), no-extension card (49), source picker (50), red kick (54, Neon),
