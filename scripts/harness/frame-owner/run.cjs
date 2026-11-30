@@ -355,12 +355,14 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
     return b && { w: Math.round(r.width), h: Math.round(r.height), label: b.querySelector('.cam-btn-label')?.textContent ?? '' };
   });
   check(!!btn && btn.h >= 32 && btn.label.length > 0, 'CAM13: the frame button is ≥ 32 px with a name', btn);
-  const viaLab = JSON.parse((await lab(alex.page, 'frame.videoStarts')).replace(/^[^{]*/, ''));
-  check(!viaLab.moved && viaLab.camsAt === 'free', 'CAM13: the Test Lab hook leaves free cameras alone', viaLab);
+  const moved1 = /true/.test(await lab(alex.page, 'frame.videoStarts'));
+  const viaLab = await frame(alex.page);
+  check(!moved1 && viaLab.camsAt === 'free', 'CAM13: the Test Lab hook leaves free cameras alone', viaLab);
   await lab(alex.page, 'cam.frame', '3');
   await until(async () => (await frame(alex.page)).owner === 'camera', 5000);
-  const viaLab2 = JSON.parse((await lab(alex.page, 'frame.videoStarts')).replace(/^[^{]*/, ''));
-  check(viaLab2.moved && viaLab2.owner === 'video', 'CAM13: the Test Lab hook moves cameras in the frame out', viaLab2);
+  const moved2 = /true/.test(await lab(alex.page, 'frame.videoStarts'));
+  const viaLab2 = await frame(alex.page);
+  check(moved2 && viaLab2.owner === 'video', 'CAM13: the Test Lab hook moves cameras in the frame out', viaLab2);
   await lab(alex.page, 'cam.frame', 'off');
 
   // 6. Shorts view (rule 4): a closed video comes back by itself there (no "Join in?"), and a table opened there is a

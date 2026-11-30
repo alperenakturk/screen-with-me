@@ -1319,21 +1319,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // The film page has no pre-join check (the extension's offscreen page holds the microphone).
     $('#settings-voiceask-row').hidden = isShell;
     ask.addEventListener('change', () => save('opt:voiceCheck', ask.checked ? '' : 'skip'));
-    // Card CAM11: "Mirror my video" (default on, this browser): my own front camera / webcam picture as a mirror.
-    const camMirror = $<HTMLInputElement>('#opt-cammirror');
-    camMirror.checked = load('opt:camMirror') !== '0';
-    camMirror.addEventListener('change', () => {
-      save('opt:camMirror', camMirror.checked ? '1' : '0');
-      dispatchEvent(new Event('swm-cammirror'));
-    });
-    // Card CAM12: "Open the call window when I switch tabs" (default on; Chrome / Edge, the room tab only).
-    const callPip = $<HTMLInputElement>('#opt-callpip');
+    // Card CAM11: "Mirror my video" (my own front camera / webcam picture as a mirror) and card CAM12: "Open the call
+    // window when I switch tabs" (Chrome / Edge, the room tab only): on unless turned off in this browser.
     $('#settings-callpip-row').hidden = isShell || !('documentPictureInPicture' in window);
-    callPip.checked = load('opt:callPip') !== '0';
-    callPip.addEventListener('change', () => {
-      save('opt:callPip', callPip.checked ? '1' : '0');
-      dispatchEvent(new Event('swm-callpip'));
-    });
+    for (const [id, key] of [['cammirror', 'camMirror'], ['callpip', 'callPip']]) {
+      const box = $<HTMLInputElement>(`#opt-${id}`);
+      box.checked = load(`opt:${key}`) !== '0';
+      box.addEventListener('change', () => {
+        save(`opt:${key}`, box.checked ? '1' : '0');
+        dispatchEvent(new Event(`swm-${id}`));
+      });
+    }
   }
   /** Hand the host role to someone (0.9.93.2): asked first, it can't be taken back. */
   async function askMakeHost(member: Member): Promise<void> {
@@ -2330,8 +2326,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, start: !emptyEl.hidden, cams: !!document.querySelector('#voice-cams.in-frame:not([hidden])'), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none', item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
       { id: 'frame.close', tab: 'video', run: () => frameOwner.closeVideo() },
       { id: 'frame.join', tab: 'video', run: () => frameOwner.join() },
-      // CAM13: as if a video started now (after `cam.frame N`): the cameras leave the frame for their free window.
-      { id: 'frame.videoStarts', tab: 'video', run: () => JSON.stringify({ moved: camsLeaveFrame(), owner: frameOwner.current(), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none' }) },
+      // CAM13: as if a video started now (after `cam.frame N`): the cameras leave the frame for their free window
+      // (true = they moved; `frame.state` tells where they are).
+      { id: 'frame.videoStarts', tab: 'video', run: () => String(camsLeaveFrame()) },
     ],
   }));
 

@@ -4063,7 +4063,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `frameOwner.join()`: the cameras' `onLost` puts them in their free window and the video loads here (no "Join in?").
   Games and streams keep their claim (only the cameras move). They go back into the frame only by 🖼 / ⛶ by hand;
   CAM8's arrival rule does not bring them back since the frame is then busy. Lab `frame.videoStarts` runs the same
-  step and answers `{ moved, owner, camsAt }`; harness `frame-owner` step 5b (Alex's cameras in the frame → Sam starts
+  step and answers whether they moved (`frame.state` tells where); harness `frame-owner` step 5b (Alex's cameras in the frame → Sam starts
   a YouTube video → Alex's cameras free, the YouTube player loads, they stay out; the bar's frame button ≥ 32 px with
   its name).
   Lab: `frame.state` (owner, player loaded, prompt shown, `start`: the start view shows, `cams`: the camera stage is in my frame, `camsAt`:
