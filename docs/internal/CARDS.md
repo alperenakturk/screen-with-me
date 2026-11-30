@@ -142,6 +142,49 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: film-rate harness and unit tests updated; owner's hand test.
 - Owner's pick: A (1 Dec 2026).
 
+### STORE4. Chrome Web Store package ready, old material removed (owner, 1 Dec 2026; lane B; owner submits)
+- Why: the owner wants the extension ready to submit. STORE2's listing, screenshots and permission notes predate the
+  tab model, CAM12's call window and the 30 Nov fixes.
+- Done when: `docs/internal/web-store.md` and `docs/internal/store-checklist.md` rewritten for today's extension (EN
+  + TR listing, short and long description, category, permission justifications per permission, single purpose, data
+  use answers that match `privacy.html` after LEGAL2); new screenshots (1280×800) and promo tiles from `store/src/`
+  with the current room, film tab and call window; `npm run store` builds the zip from the live version; manifest
+  reviewed (least permissions, no remote code, host permissions justified); old in-place / Alt / window-mode wording
+  removed from the store files and `apps/web/public/extension.html`; a step-by-step Turkish submission list for the
+  owner sent to the Planner. The product name sits in one place so a rename (NAME pick pending) is a one-line change.
+- Tests: `npm run store`, the extension harness, `check-name.mjs`, the store checklist; owner submits.
+- Owner's pick: none needed (submission is the owner's).
+
+### LEGAL2. Privacy, terms and KVKK / GDPR refresh before the store (owner, 1 Dec 2026; Security role writes, lane B builds)
+- Why: many features changed since the last legal pass (film tab, call window, film rating with names, saved rooms
+  30 days, chat 1000 messages, camera mirror, voice healing, Test Lab trail); the store review reads the privacy page.
+- Done when: a KVKK / GDPR review (the `kvkk-gdpr-denetim` skill from alperenakturk/my-awesome-list) of what the
+  code really collects, stores, sends and keeps, written to `docs/internal/security-review-legal-2.md`; `privacy.html`
+  and `terms.html` updated in both languages with a dated "Changes" line, matching the code; `SECURITY.md` and
+  `third-party-notices.txt` checked; the help harness passes (both languages match).
+- Tests: help / privacy harnesses; owner reads the pages (and a lawyer before the store).
+- Owner's pick: none needed.
+
+### SEC8. Security review 8 and a full bug sweep (owner, 1 Dec 2026; Security, read-only)
+- Why: a lot shipped on 28–30 Nov (host ownership, extension guard, call window, voice healing, lazy chunks). The owner
+  asked for a serious review of everything, missing nothing.
+- Done when: `docs/internal/security-review-8.md` covers server (every message validator, rate limits, host / owner
+  rules, saved rooms, storage caps, alarms), client (`innerHTML`, `cleanText`, CSP, frames), extension (permissions,
+  bridge, messages, tab guard), privacy leaks (cid, IP hash, owner) and a bug sweep of the main flows; each finding
+  has severity, steps and a proposed card under "Proposed"; the Planner turns them into fix cards.
+- Tests: none (read-only); proofs with local runs where useful.
+- Owner's pick: none needed.
+
+### GH1. GitHub page, README and test docs rewritten from the current product (owner, 1 Dec 2026; lane B docs)
+- Why: the README, the repo's About text and the test documentation lag behind the product.
+- Done when: `README.md` + `README.tr.md` rewritten together (what Seatlit is, how to use the site and the extension
+  today, screenshots from the live UI, the source-available licence, no "open source", no film or piracy names),
+  the repo description and topics set through the API, `docs/internal/cloud-testing.md` and the testing parts of the
+  reference describe the real CI jobs, harnesses and commands, `CHANGELOG.md` folded from `changelog/next/`, broken
+  links fixed (`check-docs`, `check-name`, `check-domain` pass).
+- Tests: docs checks; owner reads the README.
+- Owner's pick: none needed.
+
 ## Proposed
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
 - Why: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
