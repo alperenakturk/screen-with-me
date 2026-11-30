@@ -4,7 +4,6 @@ import { debugHooks, type LabCommand } from './debug-lab.ts';
 import { el } from './dom.ts';
 import { t, type I18nKey } from './i18n.ts';
 import { load, save } from './storage.ts';
-import { loadChunk } from './ui/lazy.ts';
 
 export type { ThemeId };
 
@@ -284,19 +283,6 @@ export function registerThemeLab(): void {
         },
         tab: 'status',
         run: () => JSON.stringify({ default: DEFAULT_THEME, saved: load('theme'), resolved: currentTheme(), shown: shownTheme() }),
-      },
-      {
-        // Card THEME10: the tables' end card is night-gold in every theme and carries its own ink (the podium was dark on
-        // dark in the light theme). Open one first, e.g. a Quiz table + quiz.result.
-        id: 'theme.endcard',
-        title: { en: 'Theme: the end card’s ink', tr: 'Tema: bitiş kartının yazı rengi' },
-        help: {
-          en: 'With a table’s end card open (e.g. quiz.result), writes into the log the contrast of its podium names, scores and lines against the card. Each must be 4.5 or more in every theme.',
-          tr: 'Bir masanın bitiş kartı açıkken (ör. quiz.result) podyumdaki adların, puanların ve satırların karta karşı kontrastını kayda yazar. Her temada her biri 4,5 ya da üstü olmalı.',
-        },
-        tab: 'status',
-        // The measuring code is its own chunk: the room page's JS budget has no room for lab-only code.
-        run: async () => `${shownTheme()} · ${(await loadChunk(() => import('./ui/endcard-ink.ts')))?.endcardInk() ?? 'not loaded'}`,
       },
     ],
     status: () => [[{ en: 'Theme shown', tr: 'Gösterilen tema' }, LAB_NAMES[shownTheme()]]],

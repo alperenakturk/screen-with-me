@@ -27,6 +27,7 @@ import { LAB_TEXTS } from './lab-texts.ts';
 import { createFriends } from './lab-friends.ts';
 import { createVideoLab } from './lab-video.ts';
 import { createScenarios } from './lab-scenarios.ts';
+import { registerEndcardLab } from './endcard-ink.ts';
 import { createTestRound, ROUND_PREFIX } from './lab-round.ts';
 import { both, errorText, say } from './lab-text.ts';
 import { confirmDialog, kickDialog } from './confirm.ts';
@@ -506,6 +507,7 @@ export function mountDebugPanel(): void {
   const unregisterScenarios = debugHooks.register('scenarios', () => ({ commands: scenarios.commands }));
   // 🧪 Test round (LAB2): one command per test on the owner's board.
   const round = createTestRound(friends);
+  registerEndcardLab();
   const unregisterRound = debugHooks.register('round', () => ({ commands: round.commands }));
 
   // ---- head, tabs, body, foot ----

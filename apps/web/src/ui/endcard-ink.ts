@@ -1,6 +1,25 @@
 // Card THEME10 (Test Lab `theme.endcard`): the contrast of an open end card's podium names, scores and lines against
-// the card's own night-gold. A lazy chunk: only the lab loads it.
-export function endcardInk(): string {
+// the card's own night-gold. Registered by the Test Lab chunk (test-lab.ts), so the room page's JS never carries it.
+import { debugHooks } from '../debug-lab.ts';
+
+export function registerEndcardLab(): void {
+  debugHooks.register('endcardInk', () => ({
+    commands: [
+      {
+        id: 'theme.endcard',
+        title: { en: 'Theme: the end card’s ink', tr: 'Tema: bitiş kartının yazı rengi' },
+        help: {
+          en: 'With a table’s end card open (e.g. a Quiz table + quiz.result), writes into the log the contrast of its podium names, scores and lines against the card. Each must be 4.5 or more in every theme.',
+          tr: 'Bir masanın bitiş kartı açıkken (ör. Bilgi yarışması masası + quiz.result) podyumdaki adların, puanların ve satırların karta karşı kontrastını kayda yazar. Her temada her biri 4,5 ya da üstü olmalı.',
+        },
+        tab: 'status',
+        run: () => `${document.documentElement.dataset.theme ?? 'gece'} · ${endcardInk()}`,
+      },
+    ],
+  }));
+}
+
+function endcardInk(): string {
   const card = document.querySelector<HTMLElement>('.gr-layer:not([hidden]) .gr-card');
   if (!card) return 'no end card open';
   const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
