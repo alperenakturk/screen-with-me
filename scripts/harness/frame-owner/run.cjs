@@ -8,6 +8,7 @@
 //   - "Close the video" (⋯ in the rail → ⏏) unloads Alex's video only; Join brings it back.
 //   - Card CAM8: cameras that come on go into an empty frame; with a video or a table in the frame they open in a free
 //     window beside it (not over the video or the rail) and the video keeps playing.
+//   - Card CAM13: cameras in Alex's frame move to their free window when Sam starts a YouTube video.
 //   - Card CAM6: the camera stage in the frame (`cam.frame`) unloads Alex's video only; Join puts the cameras back in
 //     their window and the video plays at the room's time; taking the cameras out releases the frame ("Join in?",
 //     and the camera window keeps clear of its button).
@@ -332,6 +333,35 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   await leaveTable(alex.page);
   await lab(alex.page, 'frame.join');
   check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player iframe')), 10000), 'Alex: Join in reloads the YouTube player');
+
+  // 5b. Card CAM13: Alex's cameras hold Alex's frame and Sam starts another YouTube video: the cameras go to their free
+  // window by themselves and the new video loads for Alex. They stay out until Alex puts them back.
+  await lab(alex.page, 'cam.frame', '3');
+  await until(async () => (await frame(alex.page)).owner === 'camera', 5000);
+  check((await frame(alex.page)).camsAt === 'frame', 'CAM13: Alex\'s cameras in the frame', await frame(alex.page));
+  await sam.page.fill('#media-input', 'https://www.youtube.com/watch?v=aqz-KE-bpKQ');
+  await sam.page.evaluate(() => (document.querySelector('#media-form button[value="load"]') ?? document.querySelector('#media-form button')).click());
+  await until(async () => (await frame(alex.page)).owner === 'video', 10000);
+  const c13 = await frame(alex.page);
+  check(c13.owner === 'video' && c13.camsAt === 'free' && !c13.prompt, 'CAM13: Sam starts a video → Alex\'s cameras move to the free window, the video takes the frame', c13);
+  check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player iframe')), 10000), 'CAM13: the new YouTube video loads for Alex');
+  // wait-ok: a check that nothing happens for a while (the cameras stay out of the frame).
+  await new Promise((r) => setTimeout(r, 1500));
+  check((await frame(alex.page)).camsAt === 'free', 'CAM13: the cameras stay in the free window');
+  // The bar's place buttons: bigger (≥ 32 px) and named on hover.
+  const btn = await alex.page.evaluate(() => {
+    const b = document.querySelector('#voice-cams .cam-frame-btn');
+    const r = b?.getBoundingClientRect();
+    return b && { w: Math.round(r.width), h: Math.round(r.height), label: b.querySelector('.cam-btn-label')?.textContent ?? '' };
+  });
+  check(!!btn && btn.h >= 32 && btn.label.length > 0, 'CAM13: the frame button is ≥ 32 px with a name', btn);
+  const viaLab = JSON.parse((await lab(alex.page, 'frame.videoStarts')).replace(/^[^{]*/, ''));
+  check(!viaLab.moved && viaLab.camsAt === 'free', 'CAM13: the Test Lab hook leaves free cameras alone', viaLab);
+  await lab(alex.page, 'cam.frame', '3');
+  await until(async () => (await frame(alex.page)).owner === 'camera', 5000);
+  const viaLab2 = JSON.parse((await lab(alex.page, 'frame.videoStarts')).replace(/^[^{]*/, ''));
+  check(viaLab2.moved && viaLab2.owner === 'video', 'CAM13: the Test Lab hook moves cameras in the frame out', viaLab2);
+  await lab(alex.page, 'cam.frame', 'off');
 
   // 6. Shorts view (rule 4): a closed video comes back by itself there (no "Join in?"), and a table opened there is a
   // free frame that never takes the frame: I play and watch at once.

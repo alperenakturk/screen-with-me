@@ -12332,3 +12332,67 @@ html.in-room:not(.shell) body::before {
   inset: -32px;
   filter: blur(14px) brightness(0.62) saturate(1.15);
 }
+
+/* Card CAM13 (owner, 30 Nov 2026: "people can't find the frame / free buttons"): the bar's buttons are bigger, and the
+   place buttons (🖼 frame / free window, ⛶) show their name beside the icon on hover or keyboard focus. Touch screens
+   get 44 px targets with the name always shown on the place buttons. */
+.cam-bar .cam-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+.cam-bar .cam-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cam-bar :is(.cam-frame-btn, .cam-fs-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: auto;
+  min-width: 34px;
+  padding: 0 7px;
+  background: rgb(10 12 24 / 0.82);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
+  transition: background 0.12s, gap 0.12s;
+}
+
+.cam-btn-label {
+  max-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: max-width 0.15s;
+}
+
+.cam-bar :is(.cam-frame-btn, .cam-fs-btn):is(:hover, :focus-visible) {
+  gap: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.cam-bar :is(.cam-frame-btn, .cam-fs-btn):is(:hover, :focus-visible) .cam-btn-label {
+  max-width: 10em;
+}
+
+html.is-touch:not(.has-mouse) .cam-bar .cam-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+}
+
+/* The names show on touch in the frame; the small free window keeps icons only so its bar does not crowd the faces. */
+html.is-touch:not(.has-mouse) .voice-cams.in-frame .cam-bar :is(.cam-frame-btn, .cam-fs-btn) {
+  width: auto;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+html.is-touch:not(.has-mouse) .voice-cams.in-frame .cam-bar :is(.cam-frame-btn, .cam-fs-btn) .cam-btn-label {
+  max-width: 10em;
+}

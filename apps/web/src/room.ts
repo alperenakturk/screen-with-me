@@ -57,6 +57,7 @@ import {
   clientId,
   extensionSupportsShell,
   extKind,
+  extensionsMany,
   hasExtension,
   isShell,
   load,
@@ -2266,6 +2267,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     $('.room').classList.toggle('frame-away', away);
     document.documentElement.dataset.frame = owner;
   }
+  /** CAM13: my cameras hold my frame and a video starts: they go to their free window, the video comes back. */
+  function camsLeaveFrame(): boolean {
+    if (frameOwner.current() !== 'camera') return false;
+    frameOwner.join();
+    return true;
+  }
   frameOwner.onChange((owner) => {
     // Card QA3 (2): emojis still flying over the video's place would cross a table taking it.
     if (owner === 'game') for (const float of document.querySelectorAll('.player-wrap .reactions-layer > .r-float')) float.remove();
@@ -2315,6 +2322,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, start: !emptyEl.hidden, cams: !!document.querySelector('#voice-cams.in-frame:not([hidden])'), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none', item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
       { id: 'frame.close', tab: 'video', run: () => frameOwner.closeVideo() },
       { id: 'frame.join', tab: 'video', run: () => frameOwner.join() },
+      // CAM13: as if a video started now (after `cam.frame N`): the cameras leave the frame for their free window.
+      { id: 'frame.videoStarts', tab: 'video', run: () => JSON.stringify({ moved: camsLeaveFrame(), owner: frameOwner.current(), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none' }) },
     ],
   }));
 
@@ -2342,6 +2351,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   async function applyState(state: PlaybackState): Promise<void> {
     const before = roomState?.item ?? null;
+    const was = roomState;
     roomState = state;
     // PWA1: the screen stays on while the room's video plays (not on the film page: the film site's own tab plays).
     if (!isShell) wakeLock.set(!away && !!state.item && !state.paused);
@@ -2362,6 +2372,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       frameOwner.join();
       return;
     }
+    // Card CAM13 (owner, 30 Nov 2026): the frame belongs to the video (SLOT1). A video starting (a new one, or the
+    // room's paused one played) while my cameras hold my frame moves them to their free window by themselves and the
+    // video loads here; they go back only by my own 🖼. `join()` runs their onLost and applies this state again.
+    if (was && state.item && (state.item.id !== before?.id || (was.paused && !state.paused)) && camsLeaveFrame()) return;
     renderFrame();
     if (away) {
       if (itemId !== currentItemId) {
@@ -2908,7 +2922,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Card EXT9-1: the version check found the extension out of date: the card says so (no hint bubble, the top bar has it).
   new MutationObserver(() => {
     if (externalShown && !externalEl.hidden) showExternal(externalShown.item, externalShown.url, false);
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-swm-ext-old'] });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-swm-ext-old', 'data-swm-ext-many'] });
 
   function showExternal(item: QueueItem, url: string, auto: boolean): void {
     externalShown = { item, url };
@@ -2947,11 +2961,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // drives) is told to update, with the way to do it; "Go to the film" waits for that.
     // (By kind, not by contract number: a tab build from before EXT_COMPAT 2 still opens the film in its own tab.)
     const inPlace = !isShell && shellOk && extKind() !== 'tab';
+    // Card EXT-FIX: two Seatlit extensions answer here (an old in-place one left on): "go" would reach both and the
+    // old one would take this room's tab to the film. Nothing is sent until only one is left.
+    const many = !isShell && extensionsMany();
     // EXT9-1b: a store install can't be updated on demand: say Chrome updates it by itself.
     const store = isShell ? shellStore : document.documentElement.dataset.swmStore === '1';
     note.hidden = shellOk && !cantFollow && !old;
     note.textContent = !shellOk ? t('extensionOutdated') : cantFollow ? t(store ? 'extensionFollowStore' : 'extensionFollow') : old ? t(store ? 'extensionOldStore' : 'extensionOld') : '';
-    if (inPlace) {
+    if (many) {
+      note.hidden = false;
+      note.replaceChildren(`${t('extensionMany')} `, el('a', { href: '/extension.html', target: '_blank', rel: 'noopener' }, t('extensionManyLink')));
+    } else if (inPlace) {
       note.hidden = false;
       note.replaceChildren(`${t('extensionOldTab')} `, el('a', { href: '/extension.html' }, t('extensionOldTabLink')));
     }
@@ -2960,10 +2980,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const strayed = isShell && pageStrayed;
     $('#external-label').hidden = strayed || !ext;
     $('#external-stray').hidden = !strayed;
-    go.hidden = !shellOk || inPlace;
+    go.hidden = !shellOk || inPlace || many;
     go.disabled = false;
     go.textContent = t(strayed ? 'strayBack' : altFilm() && altClosedFor === item.id ? 'altOpenAgain' : 'externalGoJoin');
     const send = () => {
+      if (!isShell && extensionsMany()) return trail('held: two extensions');
+      trail(isShell ? 'navigate' : 'go sent');
       go.disabled = true;
       go.textContent = t('externalGoing');
       // Sekme film sayfasına gider; eklenti orada odanın görünümünü videonun etrafına kurar.
@@ -2980,16 +3002,21 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (goTimer !== null) clearTimeout(goTimer);
         goTimer = setTimeout(() => {
           goTimer = null;
-          if (go.disabled) extensionStale();
+          if (go.disabled) {
+            trail('no answer in 4 s');
+            extensionStale();
+          }
         }, 4000);
       }
     };
     // Card ALT3: the Alt extensions ask before they open the film's window / tab (never a redirect without asking);
     // "Don't ask again" is kept per room.
     go.onclick = () => {
+      trail(`click (${isShell ? 'overlay' : extKind()})`);
       if (isShell || !altFilm()) return send();
       go.disabled = true;
       void askAltOpen().then((yes) => {
+        trail(yes ? 'asked: open' : 'asked: cancel');
         go.disabled = false;
         if (!yes) return;
         // Card ALT4: this click (or the question's) opens the floating camera window first, while Chrome allows it.
@@ -2999,10 +3026,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     };
     // Kendim açtıysam beklemeden gideriz; başkası açtıysa herkes "Filme git" ile kendisi gider.
     // Card ALT1: not when I just closed the film's window / tab myself (it would open again at once).
-    if (auto && shellOk && !inPlace && !(altFilm() && altClosedFor === item.id)) go.click();
+    if (auto && shellOk && !inPlace && !many && !(altFilm() && altClosedFor === item.id)) go.click();
   }
 
   let goTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Card EXT-FIX: the last steps "Go to the film" took here (Test Lab `ext.follow` → `trail`), for a hand test's report. */
+  const goTrail: string[] = [];
+  const trail = (step: string): void => {
+    goTrail.push(`${new Date().toISOString().slice(11, 19)} ${step}`);
+    if (goTrail.length > 12) goTrail.shift();
+  };
   /** Card EXT9-1: the film (item id) this overlay last sent the tab to, and the extension's version (`caps`). */
   let wentFor: string | null = null;
   let shellExtVersion: string | null = null;
@@ -3045,6 +3078,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             extension: isShell ? shellExtVersion : (document.documentElement.dataset.swmExtension ?? null),
             compat: isShell ? shellCompat : extensionCompat(),
             siteCompat: EXT_COMPAT,
+            // Card EXT-FIX: more than one Seatlit extension answered here ("Go to the film" is held back).
+            many: !isShell && extensionsMany(),
+            kind: isShell ? 'overlay' : (document.documentElement.dataset.swmKind ?? null),
+            trail: goTrail,
             store: isShell ? shellStore : document.documentElement.dataset.swmStore === '1',
             wentFor,
             // Card STORE3 / SEC6-3: the overlay's address. With use_dynamic_url it is a per-session host, not the
@@ -3172,9 +3209,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (message.type === 'going') {
       if (goTimer !== null) clearTimeout(goTimer);
       goTimer = null;
+      trail(`going ${message.ok ? 'ok' : 'failed'}`);
       if (!message.ok) extensionStale();
       else if (altFilm()) altFilmChanged(true);
     } else if (message.type === 'film' && altFilm()) {
+      trail(`film tab ${message.open === true ? 'open' : 'closed'}`);
       altFilmChanged(message.open === true);
     } else if (message.type === 'voice-cmd' && altFilm() && ALT_VOICE_COMMANDS.includes(message.cmd)) {
       altVoiceCommand(message.cmd);

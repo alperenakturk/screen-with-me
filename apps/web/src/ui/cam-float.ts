@@ -126,8 +126,12 @@ export function createCamWindow(opts: {
   const foldButton = el('button', { type: 'button', class: 'cam-btn cam-fold' }, '＋');
   const hiddenButton = el('button', { type: 'button', class: 'cam-btn cam-hidden-btn' });
   const camButton = el('button', { type: 'button', class: 'cam-btn cam-mine' });
-  const frameButton = el('button', { type: 'button', class: 'cam-btn cam-frame-btn' });
-  const fsButton = el('button', { type: 'button', class: 'cam-btn cam-fs-btn' });
+  // CAM13 (owner, 30 Nov 2026: "people can't find them"): the place buttons are bigger and show their name beside the
+  // icon on hover / keyboard focus (`.cam-btn-label`).
+  const frameLabel = el('span', { class: 'cam-btn-label', 'aria-hidden': 'true' });
+  const fsLabel = el('span', { class: 'cam-btn-label', 'aria-hidden': 'true' });
+  const frameButton = el('button', { type: 'button', class: 'cam-btn cam-frame-btn' }, frameLabel);
+  const fsButton = el('button', { type: 'button', class: 'cam-btn cam-fs-btn' }, fsLabel);
   const moreButton = el('button', { type: 'button', class: 'cam-btn cam-more', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, '⋯');
   const menu = el('div', { class: 'cam-menu', role: 'menu', hidden: '' });
   /** CAM9f: a short plain notice under the bar (e.g. 🖼 pressed on the film page). */
@@ -284,10 +288,12 @@ export function createCamWindow(opts: {
     setIcon(frameButton, inFrame ? 'place-float' : 'place-stage');
     set(frameButton, t(inFrame ? 'cam.outFrame' : 'cam.inFrame'));
     frameButton.setAttribute('aria-pressed', String(inFrame));
+    frameLabel.textContent = t(inFrame ? 'cam.placeFree' : 'cam.placeFrame');
     fsButton.hidden = !frameAllowed();
     const fsOn = inFrame && isFs();
     setIcon(fsButton, fsOn ? 'fs-exit' : 'fs-enter');
     set(fsButton, t(fsOn ? 'cam.exitFullscreen' : 'cam.fullscreen'));
+    fsLabel.textContent = t(fsOn ? 'cam.placeFsExit' : 'cam.placeFs');
     set(moreButton, t('cam.more'));
     for (const tile of tilesNow()) toolLabels(tile);
   }

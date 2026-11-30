@@ -140,8 +140,36 @@ function rawRemove(key: string): void {
   }
 }
 
+/**
+ * Card EXT-FIX: more than one Seatlit extension answers in this tab (e.g. an old in-place build left on beside the
+ * tab-model one: each site bridge hears "go", and the old one takes this room's own tab to the film). Every bridge
+ * since long before the tab model answers `store-hello` with one `store`, so the startup hello's replies are counted;
+ * a second one marks `<html data-swm-ext-many>` (the site's own attribute, never a bridge's) and the room refuses to
+ * send "go" until only one is left.
+ */
+export function extensionsMany(): boolean {
+  return document.documentElement.dataset.swmExtMany === '1';
+}
+/** How long after the startup hello further `store` replies are counted (a second bridge answers within a few ms). */
+const MANY_WINDOW_MS = 2500;
+
+function countBridges(): void {
+  if (isShell) return;
+  let replies = 0;
+  const off = onExtensionMessage((message) => {
+    if (message.type !== 'store') return;
+    replies++;
+    if (replies > 1) {
+      document.documentElement.dataset.swmExtMany = '1';
+      off();
+    }
+  });
+  setTimeout(off, MANY_WINDOW_MS);
+}
+
 export async function syncStore(): Promise<void> {
   if (!hasExtension()) return;
+  countBridges();
   const remote = await askStore(isShell ? 3000 : 700);
   if (!remote) return;
   // Eski kayıtlar (zamanı bilinmeyen): eklentide varsa onunki geçerli olsun.

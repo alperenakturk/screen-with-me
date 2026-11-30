@@ -273,6 +273,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Join in: load the room\'s video again', tr: 'Katıl: odanın videosunu yeniden yükle' },
     help: { en: 'Loads the room\'s current video in my frame and syncs to it (a game, camera or stream there moves out).', tr: 'Odanın şu anki videosunu çerçevemde yükler ve ona eşitlenir (oradaki oyun, kamera ya da yayın çıkar).' },
   },
+  'frame.videoStarts': {
+    title: { en: 'A video starts: cameras leave the frame', tr: 'Video başlar: kameralar çerçeveden çıkar' },
+    help: { en: 'Acts as if a video started now (CAM13): cameras in my frame move to their free window and the room\'s video loads for me. Put drawn cameras in the frame first with cam.frame 3.', tr: 'Şimdi bir video başlamış gibi davranır (CAM13): çerçevemdeki kameralar serbest pencerelerine geçer, odanın videosu bende yüklenir. Önce cam.frame 3 ile çizili kameraları çerçeveye koy.' },
+  },
   'voice.pttKey': {
     title: { en: 'Push-to-talk key: read or change it', tr: 'Bas-konuş tuşu: oku ya da değiştir' },
     help: { en: 'Writes the push-to-talk key (its code and label) and what the film page is told to pass on (null while push-to-talk is off or I am not in voice). A key code sets it ("KeyB", "Backquote", "ControlRight"); a room shortcut such as "KeyM" is refused; "reset" goes back to V.', tr: 'Bas-konuş tuşunu (kodu ve adı) ve film sayfasına iletmesi söylenen tuşu yazar (bas-konuş kapalıyken ya da seste değilken null). Bir tuş kodu tuşu değiştirir ("KeyB", "Backquote", "ControlRight"); "KeyM" gibi bir oda kısayolu reddedilir; "reset" V\'ye döner.' },

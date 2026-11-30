@@ -433,6 +433,7 @@ async function handleShell(shell: Shell, port: chrome.runtime.Port, message: She
         sendTo(shell, url.href);
       }
       void persist();
+      if (isRoomTab(shell.tabId)) break;
       await chrome.tabs.update(shell.tabId, { url: url.href }).catch(() => {});
       break;
     }
@@ -608,6 +609,14 @@ const bridges = new Map<number, chrome.runtime.Port>();
 /** Card ALT2: room tab → my voice there, as it last told (the film window's overlay shows it, even one opened later). */
 const roomVoice = new Map<number, AltVoice>();
 
+/**
+ * Card EXT-FIX: a tab whose page is our site's room (its site bridge is connected). Our own code never sends such a tab
+ * to a film address: the room must never leave its tab (owner, 30 Nov 2026).
+ */
+function isRoomTab(tabId: number): boolean {
+  return bridges.has(tabId);
+}
+
 function shellOfRoom(roomTab: number): Shell | undefined {
   for (const shell of shells.values()) if (shell.roomTab === roomTab) return shell;
   return undefined;
@@ -648,9 +657,12 @@ async function altGo(roomTab: number, roomId: string, url: string): Promise<bool
       probe(old.tabId);
       return true;
     }
-    await chrome.tabs.update(old.tabId, { url: withCover(url), active: true }).catch(() => {});
-    await focusTab(old.tabId);
-    return true;
+    // Card EXT-FIX: never the room's own tab (a stale entry): the film opens in a new tab instead.
+    if (!isRoomTab(old.tabId)) {
+      await chrome.tabs.update(old.tabId, { url: withCover(url), active: true }).catch(() => {});
+      await focusTab(old.tabId);
+      return true;
+    }
   }
   if (old) endShell(old.tabId);
   const roomTabInfo = await chrome.tabs.get(roomTab).catch(() => null);
