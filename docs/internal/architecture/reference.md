@@ -865,7 +865,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   its old overlay. `storage.ts` `syncStore` counts the `store` replies to the startup `store-hello` for 2.5 s
   (`countBridges`; every bridge answers it, old ones too); a second one sets the site's own `<html data-swm-ext-many>`
   (`extensionsMany()`). The film card then says "Two Seatlit extensions are on … remove the old one" (`extensionMany`),
-  hides "Go to the film", skips the automatic one and `send()` refuses to post `go`. Test Lab `ext.follow` → `many`.
+  hides "Go to the film", skips the automatic one and `send()` refuses to post `go`. Test Lab `ext.follow` → `many`,
+  `kind` (the bridge's `data-swm-kind`) and `trail`: the last 12 steps "Go to the film" took here with times (click,
+  asked: open / cancel, go sent / navigate / held, going ok / failed, no answer in 4 s, film tab open / closed), so a
+  hand test can report which path it took (`film-tab.mjs` checks the trail).
   Harness `scripts/harness/embed/two-ext.mjs` (the v0.9.97.245 in-place build + this one, both load orders; e2e job
   "Two extensions on at once"). Every shell page is the film tab's layer
   (`main.ts` adds `alt-shell`; `alt=1` is still sent). The room never leaves its own

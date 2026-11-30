@@ -2922,7 +2922,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     go.disabled = false;
     go.textContent = t(strayed ? 'strayBack' : altFilm() && altClosedFor === item.id ? 'altOpenAgain' : 'externalGoJoin');
     const send = () => {
-      if (!isShell && extensionsMany()) return;
+      if (!isShell && extensionsMany()) return trail('held: two extensions');
+      trail(isShell ? 'navigate' : 'go sent');
       go.disabled = true;
       go.textContent = t('externalGoing');
       // Sekme film sayfasına gider; eklenti orada odanın görünümünü videonun etrafına kurar.
@@ -2939,16 +2940,21 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (goTimer !== null) clearTimeout(goTimer);
         goTimer = setTimeout(() => {
           goTimer = null;
-          if (go.disabled) extensionStale();
+          if (go.disabled) {
+            trail('no answer in 4 s');
+            extensionStale();
+          }
         }, 4000);
       }
     };
     // Card ALT3: the Alt extensions ask before they open the film's window / tab (never a redirect without asking);
     // "Don't ask again" is kept per room.
     go.onclick = () => {
+      trail(`click (${isShell ? 'overlay' : extKind()})`);
       if (isShell || !altFilm()) return send();
       go.disabled = true;
       void askAltOpen().then((yes) => {
+        trail(yes ? 'asked: open' : 'asked: cancel');
         go.disabled = false;
         if (!yes) return;
         // Card ALT4: this click (or the question's) opens the floating camera window first, while Chrome allows it.
@@ -2962,6 +2968,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
 
   let goTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Card EXT-FIX: the last steps "Go to the film" took here (Test Lab `ext.follow` → `trail`), for a hand test's report. */
+  const goTrail: string[] = [];
+  const trail = (step: string): void => {
+    goTrail.push(`${new Date().toISOString().slice(11, 19)} ${step}`);
+    if (goTrail.length > 12) goTrail.shift();
+  };
   /** Card EXT9-1: the film (item id) this overlay last sent the tab to, and the extension's version (`caps`). */
   let wentFor: string | null = null;
   let shellExtVersion: string | null = null;
@@ -3006,6 +3018,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             siteCompat: EXT_COMPAT,
             // Card EXT-FIX: more than one Seatlit extension answered here ("Go to the film" is held back).
             many: !isShell && extensionsMany(),
+            kind: isShell ? 'overlay' : (document.documentElement.dataset.swmKind ?? null),
+            trail: goTrail,
             store: isShell ? shellStore : document.documentElement.dataset.swmStore === '1',
             wentFor,
             // Card STORE3 / SEC6-3: the overlay's address. With use_dynamic_url it is a per-session host, not the
@@ -3133,9 +3147,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (message.type === 'going') {
       if (goTimer !== null) clearTimeout(goTimer);
       goTimer = null;
+      trail(`going ${message.ok ? 'ok' : 'failed'}`);
       if (!message.ok) extensionStale();
       else if (altFilm()) altFilmChanged(true);
     } else if (message.type === 'film' && altFilm()) {
+      trail(`film tab ${message.open === true ? 'open' : 'closed'}`);
       altFilmChanged(message.open === true);
     } else if (message.type === 'voice-cmd' && altFilm() && ALT_VOICE_COMMANDS.includes(message.cmd)) {
       altVoiceCommand(message.cmd);
