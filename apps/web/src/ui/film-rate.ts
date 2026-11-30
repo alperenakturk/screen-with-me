@@ -50,7 +50,9 @@ const TEXT = {
     noVotes: 'Nobody answered this time.',
     likedMost: 'Liked it most',
     likedLeast: 'Liked it least',
-    guess: 'Guess: {names}',
+    guess: "The room's guess: {names}",
+    vote1: '1 vote',
+    voteN: '{n} votes',
     really: 'Really: {names}',
     right: '🎯 Spot on!',
     wrong: '🙈 Wrong guess!',
@@ -100,7 +102,9 @@ const TEXT = {
     noVotes: 'Bu sefer kimse cevaplamadı.',
     likedMost: 'En çok beğenen',
     likedLeast: 'En az beğenen',
-    guess: 'Tahmin: {names}',
+    guess: 'Odanın tahmini: {names}',
+    vote1: '1 oy',
+    voteN: '{n} oy',
     really: 'Aslında: {names}',
     right: '🎯 Tam isabet!',
     wrong: '🙈 Tahmin tutmadı!',
@@ -420,7 +424,7 @@ function resultsBody(r: RateResults): HTMLElement[] {
 }
 
 const who = (p: { name: string; avatar?: string }) => `${p.avatar ? `${avatarText(p.avatar)} ` : ''}${p.name}`;
-const names = (list: RatePick[]) => list.map((p) => `${who(p)} (${p.n})`).join(' · ');
+const names = (list: RatePick[]) => list.map((p) => `${who(p)} (${p.n === 1 ? tx('vote1') : tx('voteN', { n: p.n })})`).join(' · ');
 const starsText = (n: number) => `★${num(n, n % 1 ? 1 : 0)}`;
 
 function row(label: Key, value: string | HTMLElement): HTMLElement {
@@ -460,7 +464,10 @@ function cloud(words: { w: string; n: number }[]): HTMLElement {
 
 let offerCard: HTMLElement | null = null;
 
-/** Shows "The film is over — rate it together?" (a calm card, not a dialog: nothing stops or covers the room). */
+/**
+ * Shows "The film is over — rate it together?": a calm card, not a dialog, in the middle of the video's frame (the film
+ * has ended there, so it covers no playing video, the chat or the phone's tabs); without a frame, at the bottom.
+ */
 export function offerRate(start: () => void): void {
   closeOffer();
   const no = button(tx('offerNo'), 'btn', closeOffer);
@@ -469,7 +476,11 @@ export function offerRate(start: () => void): void {
     start();
   });
   offerCard = el('div', { class: 'fr-offer', role: 'status' }, el('span', { class: 'fr-ticket', 'aria-hidden': 'true' }, '🎟️'), el('p', {}, tx('offer')), el('div', { class: 'fr-offer-actions' }, no, yes));
-  document.body.append(offerCard);
+  const frame = document.querySelector<HTMLElement>('.player-wrap');
+  if (frame && frame.getBoundingClientRect().width > 0) {
+    offerCard.classList.add('fr-in-frame');
+    frame.append(offerCard);
+  } else document.body.append(offerCard);
 }
 
 export function closeOffer(): void {

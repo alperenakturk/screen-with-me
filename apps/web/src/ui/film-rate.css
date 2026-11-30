@@ -476,6 +476,16 @@
   }
 }
 
+/* In the video's frame (the film has ended there): in its middle. */
+.fr-offer.fr-in-frame {
+  position: absolute;
+  bottom: auto;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 24px);
+  animation: none;
+}
+
 @media (max-width: 560px) {
   .fr-offer {
     flex-wrap: wrap;
@@ -485,7 +495,7 @@
 }
 
 /* A short window: the histogram goes, so the results still fit without scrolling. */
-@media (max-height: 640px) {
+@media (max-height: 640px), (max-width: 420px) {
   .fr-res .fr-chart {
     display: none;
   }

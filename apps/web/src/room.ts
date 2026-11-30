@@ -2285,6 +2285,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (itemId) releaseReadyBox();
     // Card EC1: a "Video ended" dialog left open closes once the room moves on (someone else started the next one).
     closeNextCard();
+    // Card FR2: so does the end-of-film rating offer (it sits in the frame, where the next video now plays).
+    document.querySelector('.fr-offer')?.remove();
     renderShorts();
     if (state.item && isShortItem(state.item)) {
       // Shorts'tan Shorts'a: yeni video aşağıdan (daha önce oynayansa yukarıdan) kayarak gelir.
