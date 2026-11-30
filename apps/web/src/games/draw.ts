@@ -151,7 +151,8 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
   // the canvas row shorter, so the 4 : 3 canvas changed size between drawing and the reveal. The hint keeps one line:
   // its font shrinks until it fits (down to HINT_MIN px); only a hint that still doesn't fit may wrap.
   const hint = $('#draw-hint');
-  const HINT_MIN = 11;
+  // GL5: never under 13 px (the owner's smallest readable text; a 1000 px window showed "dragon nest" at 11 px).
+  const HINT_MIN = 13;
   function fitHint(): void {
     hint.style.removeProperty('font-size');
     hint.classList.remove('wraps');

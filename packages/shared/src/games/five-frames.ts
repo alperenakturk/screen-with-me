@@ -201,6 +201,25 @@ export function levelAnswer(day: number, answers: readonly string[], bands: stri
   return answerFor(day, levelWords(answers, bands, level), lang, levelSalt(level), retiredWords(lang, 'daily'));
 }
 
+/** GL5: the Duel's own shuffle. */
+const DUEL_SALT = 90_917;
+/** GL5: the solo game's words of `day` and the next day, at every level (a Duel word must be none of them). */
+export function soloWordsNear(day: number, answers: readonly string[], bands: string | undefined, lang: Lang): Set<string> {
+  const out = new Set<string>();
+  for (const d of [day, day + 1]) for (const level of LEVELS) out.add(levelAnswer(d, answers, bands, lang, level));
+  return out;
+}
+/**
+ * GL5 (design call, `docs/internal/design/games/five-frames-duel.md` "The Duel's word of the day"): the Duel's word of
+ * the day is its own (the same at every Duel table that day and level), never a word the solo game plays today or
+ * tomorrow at any level, so playing the Duel tells nobody today's solo word (and the solo game spoils no Duel).
+ */
+export function duelAnswer(day: number, answers: readonly string[], bands: string | undefined, lang: Lang, level: Level): string {
+  const solo = soloWordsNear(day, answers, bands, lang);
+  const words = playableWords(answers, bands, lang, level).filter((w) => !solo.has(w));
+  return words.length ? walk(day, words, lang, levelSalt(level) + DUEL_SALT) : levelAnswer(day, answers, bands, lang, level);
+}
+
 // ---- Categories (card FW1): a daily word from one list (countries, cities, …), the category shown as the hint ----
 
 /** The categories, in the order the game lists them (the word modules have one packed list each). */

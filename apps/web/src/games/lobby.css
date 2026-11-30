@@ -274,3 +274,40 @@
 .game-cap-gap { list-style: none; display: flex; justify-content: center; align-items: center; min-height: 18px; padding: 0; font-size: 18px; line-height: 1; letter-spacing: 2px; color: var(--muted); background: none; border: 0; }
 #game-stage.in-tab .draw-players > .game-cap-gap { grid-column: 1 / -1; }
 .game-cap-place { flex: none; min-width: 2ch; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* GL5 (a 1000 × 680 window with the side panel: the video's place ≈ 566 × 460): the Quiz, Draw & Guess and Last Heart
+   lobby cards stood taller than the box, so the stage shrank the whole card (its rules and settings under 13 px). In a
+   short box that is not wide enough for the two halves side by side, the card takes the phone tab's compact shape: the
+   badge beside the title, tighter rows, the same text sizes. */
+@container game (max-height: 560px) and (max-aspect-ratio: 16 / 10) {
+  #game-stage:not(.in-tab) .draw-page.draw-lobby :is(.draw-overlay .lobby-intro, .quiz-intro) > h3,
+  #game-stage:not(.in-tab) .pk-lobby .lobby-intro > h3 { flex-direction: row; justify-content: center; gap: 10px; font-size: 21px; }
+  #game-stage:not(.in-tab) .draw-page.draw-lobby:not(.quiz-page) .draw-overlay .lobby-intro > h3::before,
+  #game-stage:not(.in-tab) .quiz-page.draw-lobby .quiz-intro > h3::before,
+  #game-stage:not(.in-tab) .pk-lobby .lobby-intro > h3::before { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+  #game-stage:not(.in-tab) .lobby-card,
+  #game-stage:not(.in-tab) .lobby-card :is(.lobby-intro, .lobby-setup) { gap: 6px; }
+  #game-stage:not(.in-tab) .draw-page.draw-lobby :is(.draw-rules, .quiz-rules) { margin-top: 0; line-height: 1.3; }
+  #game-stage:not(.in-tab) .lobby-players { margin: 0; }
+  #game-stage:not(.in-tab) .draw-page.draw-lobby :is(.draw-overlay, .quiz-main) { padding: 10px 14px; }
+  #game-stage:not(.in-tab) .lobby-card .game-settings { padding: 6px 10px; row-gap: 4px; }
+  #game-stage:not(.in-tab) .pk-lobby { margin: 0 auto; padding: 10px 14px; }
+}
+
+/* GL5 (local hand test, 30 Nov: the Turkish "Jokersiz" / "Jokerli (2 joker, her karta dönüşür)" wrapped lopsided, a
+   short chip alone on the first line): Last Heart's deck choices share the row, and each fills its line when they wrap. */
+#game-stage .pk-lobby .game-chips > .game-chip { flex: 1 1 auto; }
+
+/* GL5 (local hand test, 30 Nov: a phone's Quiz lobby had ≈ 100 px bands above and below its content inside a card the
+   tab's height): a tall phone's tab (≥ 590 px) gives the lobby card the computer's shape: the badge above the title,
+   roomier rows and spaces, the same text. */
+@container game (min-height: 590px) and (max-aspect-ratio: 3 / 4) {
+  #game-stage.in-tab .draw-page.draw-lobby :is(.draw-overlay .lobby-intro, .quiz-intro) > h3 { flex-direction: column; gap: 8px; font-size: 24px; }
+  #game-stage.in-tab .draw-page.draw-lobby:not(.quiz-page) .draw-overlay .lobby-intro > h3::before,
+  #game-stage.in-tab .quiz-page.draw-lobby .quiz-intro > h3::before { width: 56px; height: 56px; border-radius: 16px; }
+  #game-stage.in-tab .lobby-card { gap: 18px; }
+  #game-stage.in-tab .lobby-card :is(.lobby-intro, .lobby-setup) { gap: 12px; }
+  #game-stage.in-tab .draw-page.draw-lobby :is(.draw-rules, .quiz-rules) { font-size: 14px; line-height: 1.45; }
+  #game-stage.in-tab .lobby-card .game-settings { padding: 10px 12px; row-gap: 10px; }
+  #game-stage.in-tab .draw-page.draw-lobby :is(.draw-overlay, .quiz-main) { padding: 14px 14px 18px; }
+}

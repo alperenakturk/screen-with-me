@@ -460,6 +460,8 @@ export interface WindowLab {
   /** GC2a: why the game last went off my screen ('' none yet). */
   lastExit: () => string;
   scaleTo: (arg?: string) => unknown;
+  /** GL5: how the open game fits its box (scale, box, laid out at its own size, the smallest text on screen). */
+  fit: () => unknown;
   shown: () => boolean;
   hall: () => void;
   moreShown: () => boolean;
@@ -510,6 +512,19 @@ export function registerWindowLab(w: WindowLab): () => void {
         tab: 'games',
         available: () => (w.table() ? true : { en: 'no table open', tr: 'açık masa yok' }),
         run: (arg?: string) => JSON.stringify(w.setMode(arg)),
+      },
+      {
+        // GL5: why a game's text is small: its scale, its box, `snug` (a side game laid out at its own size in a window
+        // smaller than its design) and the smallest text on screen (the owner's rule: never under 13 px).
+        id: 'games.fit',
+        title: { en: 'Game: how it fits its box', tr: 'Oyun: kutusuna nasıl sığıyor' },
+        help: {
+          en: 'Writes the open game’s scale (1 = its own size), its box, whether a side game lays out at its own size in a window smaller than its design (snug), and its smallest text in screen pixels (never under 13).',
+          tr: 'Açık oyunun ölçeğini (1 = kendi boyu), kutusunu, bir yan oyunun tasarımından küçük bir pencerede kendi boyunda dizilip dizilmediğini (snug) ve ekrandaki en küçük yazısını piksel olarak yazar (13’ün altında olmamalı).',
+        },
+        tab: 'games',
+        available: () => (w.shown() ? true : { en: 'no game open', tr: 'açık oyun yok' }),
+        run: () => JSON.stringify(w.fit()),
       },
       {
         // GP1: the open time of the last game I opened from the hall (the card's budget: ≤ 300 ms for Classics and Snack Bar).

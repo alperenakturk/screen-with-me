@@ -53,3 +53,21 @@ html.phone .hub-news-line li:nth-child(n + 3) { display: none; }
 
 /* THEMEG: the chosen tab in the theme's accent (it was the games' gold on every theme). */
 .hub-tab.on { background: var(--accent-btn, var(--accent)); color: var(--on-accent); }
+
+/* GL5 (THEME10's first look: on a phone the hall's second row of tables sat under the tab bar, the Games tab ≈ 330 px
+   under the video): in the Games tab the covers are lower and What's new keeps its first line, so both rows of tables
+   show without scrolling on an iPhone 13 (a smaller phone's tab still scrolls, a list). */
+html.phone .ph-games-wrap .hub-cards .hub-cover { aspect-ratio: 16 / 6; }
+html.phone .ph-games-wrap .hub-news-line li:nth-child(n + 2) { display: none; }
+html.phone .ph-games-wrap .hub-card { gap: 2px; padding: 4px; }
+/* (The Games tab already says "Games": the head's name goes, its "0/4 tables" stands at the end of the tabs' row, and
+   What's new is one line.) */
+html.phone .ph-games-wrap .game-menu.gallery:not([hidden]) { position: relative; }
+html.phone .ph-games-wrap .game-menu.gallery:not([hidden]) { padding-top: 0; padding-bottom: 0; gap: 6px; }
+html.phone .ph-games-wrap .hub-head { position: absolute; top: 12px; right: 12px; margin: 0; }
+html.phone .ph-games-wrap .hub-card .hub-game-text b { overflow-wrap: anywhere; }
+html.phone .ph-games-wrap .hub-head > :not(.hub-count) { display: none; }
+html.phone .ph-games-wrap .hub-news-line { display: flex; align-items: baseline; gap: 6px; }
+html.phone .ph-games-wrap .hub-news-line > b { display: inline; margin: 0; white-space: nowrap; }
+html.phone .ph-games-wrap .hub-news-line > ul { min-width: 0; list-style: none; padding: 0; }
+html.phone .ph-games-wrap .hub-news-line li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

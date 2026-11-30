@@ -95,9 +95,11 @@ export interface SoloRoom {
 export const SOLO_CATALOG: Record<SoloKind, Omit<GameInfo, 'min' | 'max'>> = {
   // Card GP (Design's `side-games-polish.md` §2): each opens at the size its content needs, so its scale (`--fit`) is 1
   // at 1366 × 768 and the text never shrinks below 13 px (the window is the fit + its 55 px head and border); smaller windows scale it down (stage.ts `refit`).
-  snack: { place: 'float', size: [400, 600], fit: [312, 400], minSize: [320, 480], maxSize: [600, 900], wide: [900, 480] },
-  garden: { place: 'float', size: [400, 555], fit: [312, 384], minSize: [320, 444], maxSize: [600, 832], wide: [900, 480] },
-  word: { place: 'float', size: [400, 635], fit: [312, 388], minSize: [320, 508], maxSize: [600, 952], wide: [820, 440] },
+  // GL5: a 1000 px window's and an upright 768 tablet's side column is ≈ 284 px: the games lay out at that width (their
+  // narrow layouts reflow to it) instead of being scaled down from 312 (their text at 12 px).
+  snack: { place: 'float', size: [400, 600], fit: [280, 380], minSize: [320, 480], maxSize: [600, 900], wide: [900, 480] },
+  garden: { place: 'float', size: [400, 555], fit: [280, 384], minSize: [320, 444], maxSize: [600, 832], wide: [900, 480] },
+  word: { place: 'float', size: [400, 635], fit: [280, 388], minSize: [320, 508], maxSize: [600, 952], wide: [820, 440] },
 };
 
 export interface GameNews {
