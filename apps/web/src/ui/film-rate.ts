@@ -1,5 +1,5 @@
 import { avatarText } from '@swm/shared/protocol';
-import { actualPicks, cleanRateWord, guessVerdict, RATE_AGAIN, RATE_WORD_MAX, type FilmRate, type RateAgain, type RateAnswer, type RatePerson, type RatePick, type RateResults, type RateScore } from '@swm/shared/film-rate';
+import { actualPicks, allSameScore, cleanRateWord, guessVerdict, RATE_AGAIN, RATE_WORD_MAX, type FilmRate, type RateAgain, type RateAnswer, type RatePerson, type RatePick, type RateResults, type RateScore } from '@swm/shared/film-rate';
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 import { sessionLoad, sessionSave } from '../storage.ts';
@@ -50,24 +50,21 @@ const TEXT = {
     noVotes: 'Nobody answered this time.',
     likedMost: 'Liked it most',
     likedLeast: 'Liked it least',
-    guess: "The room's guess: {names}",
-    vote1: '1\u00a0vote',
-    voteN: '{n}\u00a0votes',
-    really: 'Really: {names}',
-    right: '🎯 Spot on!',
-    wrong: '🙈 Wrong guess!',
-    split: '🤝 The room was split: no single guess',
+    guess: 'Guess',
+    really: 'Really',
+    right: 'Spot on!',
+    wrong: 'Nope!',
+    split: 'Split',
+    same: 'Same score for everyone',
+    sameHint: 'Nothing to guess this time.',
     picksNext: 'Picks the next film',
     againShort: 'Watch it again?',
     resultsBy: 'How the room rated it',
-    histLow: '½ ★',
-    histHigh: '5 ★',
-    scores: "Everyone's score",
     inOneWord: 'In one word',
     offer: 'The film is over — rate it together?',
     offerStart: '⭐ Rate it',
     offerNo: 'No thanks',
-    why: 'Why? Tell each other in the chat 💬',
+    why: 'Why? Tell each other in the chat',
     toChat: '💬 To the chat',
   },
   tr: {
@@ -103,24 +100,21 @@ const TEXT = {
     noVotes: 'Bu sefer kimse cevaplamadı.',
     likedMost: 'En çok beğenen',
     likedLeast: 'En az beğenen',
-    guess: 'Odanın tahmini: {names}',
-    vote1: '1\u00a0oy',
-    voteN: '{n}\u00a0oy',
-    really: 'Aslında: {names}',
-    right: '🎯 Tam isabet!',
-    split: '🤝 Oda ikiye bölündü: tek bir tahmin yok',
-    wrong: '🙈 Tahmin tutmadı!',
+    guess: 'Tahmin',
+    really: 'Aslında',
+    right: 'Tam isabet!',
+    split: 'Oda bölündü',
+    same: 'Herkes aynı puanı verdi',
+    sameHint: 'Bu sefer tahmin edilecek bir şey yok.',
+    wrong: 'Tutmadı!',
     picksNext: 'Sıradaki filmi seçen',
     againShort: 'Yine izler miydiniz?',
     resultsBy: 'Herkesin cevabı bir arada',
-    histLow: '½ ★',
-    histHigh: '5 ★',
-    scores: 'Herkesin puanı',
     inOneWord: 'Tek kelimeyle',
     offer: 'Film bitti — birlikte puanlayalım mı?',
     offerStart: '⭐ Puanla',
     offerNo: 'Gerek yok',
-    why: 'Neden? Sohbette anlatın 💬',
+    why: 'Neden? Sohbette anlatın',
     toChat: '💬 Sohbete',
   },
 };
@@ -182,9 +176,11 @@ export function showRate(next: FilmRate | null, context: RateContext): void {
 }
 
 /** Test Lab `film.rate.state`. */
-export function rateState(): { poll: string | null; view: string | null; step: Step | null; answered: number; waiting: number; results: RateResults | null } {
+export function rateState(): { poll: string | null; view: string | null; step: Step | null; people: string[]; answered: number; waiting: number; results: RateResults | null } {
   return {
     poll: poll?.id ?? null,
+    // QA6 (4): the people one can pick (one per person, also with two tabs open).
+    people: poll?.people.map((p) => p.name) ?? [],
     view,
     step: view === 'ask' ? STEPS[step]! : null,
     answered: poll?.answered ?? 0,
@@ -380,43 +376,42 @@ function starsShow(v: number): HTMLElement {
   }));
 }
 
+/**
+ * Card FR3 (owner's pick A, "verdict tiles", `docs/internal/design/fr3-rating-card.md`): the big score and stars, then
+ * everyone as a row of seats (face, name, own ★), then two tiles "Liked it most / least" with the verdict (🎯 Spot on! /
+ * 🙈 Nope! / 🤝 Split) over "Guess" and "Really", or one "🟰 Same score for everyone" tile; two small boxes (Watch it
+ * again? · Picks the next film), the one-word cloud. Names never wrap (one line, "…", the full name in `title`); a tie
+ * shows the first name and "+N". The histogram and FR2's score chips are gone (the seats say it better).
+ */
 function resultsBody(r: RateResults): HTMLElement[] {
   const body = el('div', { class: 'fr-body fr-res' });
+  const scores = r.scores ?? [];
   if (!r.votes) body.append(el('p', { class: 'fr-hint' }, tx('noVotes')));
   else {
-    const peak = Math.max(...r.hist, 1);
-    body.append(
-      el('div', { class: 'fr-score' }, el('b', { class: 'fr-avg' }, num(r.stars, 1)), el('div', {}, starsShow(r.stars), el('span', { class: 'fr-by' }, r.votes === 1 ? tx('votes1') : tx('votesN', { n: r.votes })))),
-      el(
-        'div',
-        { class: 'fr-chart', 'aria-hidden': 'true' },
-        el('div', { class: 'fr-hist' }, ...r.hist.map((n) => {
-          const bar = el('i', { class: n ? 'on' : '' });
-          bar.style.height = `${8 + (n / peak) * 92}%`;
-          return bar;
-        })),
-        el('div', { class: 'fr-ticks' }, el('span', {}, tx('histLow')), el('span', {}, tx('histHigh'))),
-      ),
-    );
-    const againTotal = r.again.yes + r.again.maybe + r.again.no;
+    const same = allSameScore(scores);
     // Results from before FR2 carry a record of fixed words instead of the typed ones: not shown.
     const words = Array.isArray(r.words) ? r.words : [];
+    const againTotal = r.again.yes + r.again.maybe + r.again.no;
+    const next = topOf(r.next ?? []);
+    const facts = [
+      againTotal ? fact('againShort', el('span', { class: 'fr-again' }, ...(['yes', 'maybe', 'no'] as const).map((k) => el('span', {}, `${AGAIN_EMOJI[k]} `, el('b', {}, String(r.again[k])))))) : null,
+      next.length ? fact('picksNext', whoList(next)) : null,
+    ].filter((n): n is HTMLElement => n !== null);
     body.append(
-      ...[
-        reveal('likedMost', r.most, actualPicks(r, 'most')),
-        reveal('likedLeast', r.least, actualPicks(r, 'least')),
-        r.next?.length ? row('picksNext', names(r.next.slice(0, 2))) : '',
-        againTotal ? row('againShort', `👍 ${r.again.yes} · 🤔 ${r.again.maybe} · 👎 ${r.again.no}`) : '',
-        r.scores?.length ? scoreChips(r.scores) : '',
-        words.length ? cloud(words) : '',
-      ].filter((n) => n !== ''),
-      el('p', { class: 'fr-why' }, tx('why')),
+      el('div', { class: 'fr-hero' }, el('b', { class: 'fr-avg' }, num(r.stars, 1)), el('div', { class: 'fr-hero-side' }, starsShow(r.stars), el('span', { class: 'fr-by' }, r.votes === 1 ? tx('votes1') : tx('votesN', { n: r.votes })))),
+      ...(scores.length ? [el('div', { class: `fr-seats n${Math.min(scores.length, 8)}${scores.length > 4 ? ' many' : ''}` }, ...scores.map((x) => el('div', { class: 'fr-seat' }, face(x, true), nameOf(x), el('b', { class: 'fr-seat-star' }, starsText(x.stars)))))] : []),
+      same
+        ? el('div', { class: 'fr-tiles one' }, el('div', { class: 'fr-tile v-same' }, verdictLine('same'), el('span', { class: 'fr-line' }, tx('sameHint'))))
+        : tilesOf([tile('likedMost', r.most, actualPicks(r, 'most'), scores), tile('likedLeast', r.least, actualPicks(r, 'least'), scores)]),
+      ...(facts.length ? [el('div', { class: `fr-facts${facts.length === 1 ? ' one' : ''}` }, ...facts)] : []),
+      ...(words.length ? [el('div', { class: 'fr-fact wide' }, el('span', { class: 'fr-label' }, tx('inOneWord')), cloud(words))] : []),
     );
   }
   const nav = el(
     'div',
-    { class: 'fr-nav' },
+    { class: 'fr-nav fr-res-nav' },
     ctx!.host() ? button(tx('closeAll'), 'btn', () => ctx?.closeAll()) : button(tx('close'), 'btn', dismiss),
+    ...(r.votes ? [el('span', { class: 'fr-why' }, tx('why'))] : []),
     button(tx('toChat'), 'btn primary fr-focus', () => {
       dismiss();
       ctx?.toChat();
@@ -425,39 +420,62 @@ function resultsBody(r: RateResults): HTMLElement[] {
   return [body, nav];
 }
 
-const who = (p: { name: string; avatar?: string }) => `${p.avatar ? `${avatarText(p.avatar)} ` : ''}${p.name}`;
-const names = (list: RatePick[]) => list.map((p) => `${who(p)} (${p.n === 1 ? tx('vote1') : tx('voteN', { n: p.n })})`).join(' · ');
+const AGAIN_EMOJI = { yes: '👍', maybe: '🤔', no: '👎' } as const;
+const VERDICT_EMOJI = { right: '🎯', wrong: '🙈', split: '🤝', same: '🟰' } as const;
+type Verdict = keyof typeof VERDICT_EMOJI;
 const starsText = (n: number) => `★${num(n, n % 1 ? 1 : 0)}`;
+/** The picks with the most votes (a tie keeps them all). */
+const topOf = <T extends { n: number }>(list: T[]): T[] => list.filter((p) => p.n === list[0]?.n);
 
-function row(label: Key, value: string | HTMLElement): HTMLElement {
-  return el('div', { class: 'fr-row' }, el('span', { class: 'fr-label' }, tx(label)), typeof value === 'string' ? el('span', { class: 'fr-pick' }, value) : value);
+/** A person's face: their avatar's emoji (🙂 without one). */
+function face(p: { avatar?: string }, big = false): HTMLElement {
+  return el('span', { class: `fr-face${big ? ' big' : ''}`, 'aria-hidden': 'true' }, p.avatar ? avatarText(p.avatar) : '🙂');
+}
+/** A name on one line, cut with "…"; the whole name in `title`. */
+function nameOf(p: { name: string }): HTMLElement {
+  return el('span', { class: 'fr-name', title: p.name }, p.name);
+}
+/** The first person (face + name, and `extra` after it) and "+N" for the others (their names in its `title`). */
+function whoList(list: { name: string; avatar?: string }[], extra?: (p: { name: string; avatar?: string }) => string): HTMLElement {
+  const first = list[0]!;
+  const out = el('span', { class: 'fr-wholist' }, el('span', { class: 'fr-who' }, face(first), nameOf(first), ...(extra ? [el('span', { class: 'fr-dim' }, extra(first))] : [])));
+  if (list.length > 1) out.append(el('span', { class: 'fr-more', title: list.slice(1).map((p) => p.name).join(', ') }, `+${list.length - 1}`));
+  return out;
+}
+function verdictLine(v: Verdict): HTMLElement {
+  return el('div', { class: `fr-verdict fr-${v === 'right' ? 'hit' : v === 'wrong' ? 'miss' : v}` }, el('span', { class: 'fr-vemoji', 'aria-hidden': 'true' }, VERDICT_EMOJI[v]), el('b', {}, tx(v)));
 }
 
-/** FR2: the room's guess (most votes) against who really gave the highest / lowest score. */
-function reveal(label: 'likedMost' | 'likedLeast', guessed: RatePick[], real: RateScore[]): HTMLElement | '' {
-  if (!guessed.length && !real.length) return '';
-  const lines = el('span', { class: 'fr-pick fr-reveal' });
-  if (guessed.length) lines.append(el('span', {}, tx('guess', { names: names(guessed.slice(0, 2)) })));
-  if (real.length) lines.append(el('span', { class: 'fr-real' }, tx('really', { names: real.slice(0, 3).map((s) => `${who(s)} ${starsText(s.stars)}`).join(' · ') })));
-  // QA4: a tie (1–1) is no single guess, so it is neither spot on nor wrong.
-  const verdict = guessVerdict(guessed, real);
-  if (verdict) lines.append(el('span', { class: `fr-${verdict === 'right' ? 'hit' : verdict === 'wrong' ? 'miss' : 'split'}` }, tx(verdict)));
-  return row(label, lines);
+/** FR2 + FR3: the room's guess (most votes) against who really gave the highest / lowest score, as a coloured tile. */
+function tile(label: 'likedMost' | 'likedLeast', guessed: RatePick[], real: RateScore[], scores: RateScore[]): HTMLElement | null {
+  // QA4: a tie (1–1) is no single guess, so it is neither spot on nor wrong. No verdict (one score, or nobody guessed):
+  // no tile (an empty framed box looked broken; first look).
+  const v = guessVerdict(guessed, real, scores);
+  if (!v) return null;
+  const lines: HTMLElement[] = [];
+  if (guessed.length) lines.push(el('span', { class: 'fr-line' }, el('span', { class: 'fr-k' }, tx('guess')), whoList(topOf(guessed))));
+  if (real.length) lines.push(el('span', { class: 'fr-line fr-real' }, el('span', { class: 'fr-k' }, tx('really')), whoList(real, (p) => ` ${starsText((p as RateScore).stars)}`)));
+  return el('div', { class: `fr-tile v-${v}` }, el('span', { class: 'fr-label' }, tx(label)), verdictLine(v), ...lines);
 }
 
-/** FR2: everyone's own score, as small chips. */
-function scoreChips(scores: RateScore[]): HTMLElement {
-  return el('div', { class: 'fr-block' }, el('span', { class: 'fr-label' }, tx('scores')), el('div', { class: 'fr-tags' }, ...scores.map((s) => el('span', { class: 'fr-tag' }, `${who(s)} `, el('b', {}, starsText(s.stars))))));
+/** The verdict tiles that have something to say (none: nothing at all; one: it takes the whole width). */
+function tilesOf(tiles: (HTMLElement | null)[]): HTMLElement | '' {
+  const shown = tiles.filter((t): t is HTMLElement => t !== null);
+  return shown.length ? el('div', { class: `fr-tiles${shown.length === 1 ? ' one' : ''}` }, ...shown) : '';
 }
 
-/** FR2: the typed words as a small cloud (more typed = bigger). */
+function fact(label: Key, value: HTMLElement): HTMLElement {
+  return el('div', { class: 'fr-fact' }, el('span', { class: 'fr-label' }, tx(label)), value);
+}
+
+/** FR2: the typed words as a small cloud (more typed = bigger, "×N" small and gold). */
 function cloud(words: { w: string; n: number }[]): HTMLElement {
   const peak = Math.max(...words.map((w) => w.n));
-  return el('div', { class: 'fr-block' }, el('span', { class: 'fr-label' }, tx('inOneWord')), el('div', { class: 'fr-tags fr-cloud' }, ...words.map((w) => {
-    const tag = el('span', { class: 'fr-word-tag' }, w.n > 1 ? `${w.w} ×${w.n}` : w.w);
+  return el('div', { class: 'fr-cloud' }, ...words.map((w) => {
+    const tag = el('span', { class: 'fr-word-tag' }, w.w, ...(w.n > 1 ? [el('sup', {}, `×${w.n}`)] : []));
     tag.style.fontSize = `${14 + Math.round((w.n / peak) * 8)}px`;
     return tag;
-  })));
+  }));
 }
 
 /** FR2: a film is at least this long (40 min); shorter videos are clips, music or episodes. */
@@ -509,10 +527,11 @@ export function closeOffer(): void {
 const offerShown = (): boolean => !!offerCard?.isConnected;
 
 /** room.ts's Test Lab commands: `film.rate` / `rate.filmEnded` (the host only), `rate.fill`, `film.rate.state`. */
-export function labRun(id: string, lab: { host: boolean; start: () => void; offer: () => void; button: boolean }): string {
+export function labRun(id: string, lab: { host: boolean; start: () => void; offer: () => void; button: boolean }, arg?: string): string {
   if (id === 'film.rate.state') return JSON.stringify({ button: lab.button, offer: offerShown(), ...rateState() });
   if (id === 'rate.fill') return labFill();
   if (id === 'rate.tie') return labTie();
+  if (id === 'rate.demo') return labDemo(arg?.trim() || '4');
   if (!lab.host) return 'not host';
   if (id === 'film.rate') lab.start();
   else lab.offer();
@@ -536,13 +555,57 @@ function labTie(): string {
     words: [],
     scores: [{ ...s, stars: 5 }, { ...a, stars: 3 }],
   };
+  showLab(results, [a, s]);
+  return JSON.stringify({ verdicts: verdictsShown(), spotOn: document.querySelectorAll('.fr-hit').length });
+}
+
+/** A made-up results card in this tab (the room's real poll and window come back on Undo, `labUndoTie`). */
+function showLab(results: RateResults, people: RatePerson[]): void {
   ctx ??= { myId: () => null, host: () => false, send: () => {}, showNow: () => {}, closeAll: () => {}, toChat: () => {} };
-  // The room's real poll and window come back on Undo.
   if (!poll?.id.startsWith('lab-tie-')) tieSaved = { poll, view };
-  poll = { id: `lab-tie-${Date.now()}`, by: 'Alex', at: Date.now(), people: [a, s], answered: 2, waiting: 2, results };
+  poll = { id: `lab-tie-${Date.now()}`, by: 'Alex', at: Date.now(), people, answered: people.length, waiting: people.length, results };
   render('results');
-  const verdicts = [...document.querySelectorAll('.fr-hit, .fr-miss, .fr-split')].map((n) => n.className.replace('fr-', ''));
-  return JSON.stringify({ verdicts, spotOn: document.querySelectorAll('.fr-hit').length });
+}
+const verdictsShown = () => [...document.querySelectorAll('.fr-verdict')].map((n) => [...n.classList].find((c) => c !== 'fr-verdict')!.replace('fr-', ''));
+
+/**
+ * Test Lab `rate.demo` (FR3): a made-up results card with 2, 4 or 8 people (8: long names, two rows of seats) or
+ * "same" (everyone gave the same score), and what it shows: fits without scrolling, verdicts, names that wrap.
+ */
+function labDemo(kind: string): string {
+  // Made-up results (no `tallyRate` here: it would move into the room page's shared chunk, the room's JS budget).
+  const P = (id: string, name: string, avatar: string) => ({ id, name, avatar });
+  const people = [P('a', 'Alex', 'wizard'), P('sw', 'Samantha Wellingtonshire', 'sorceress'), P('s', 'Sam', 'pirate'), P('j', 'Jordan', 'robot'), P('r', 'Riley', 'astronaut'), P('m', 'Morgan', 'chef'), P('c', 'Casey', 'detective'), P('t', 'Taylor-Montgomery Fairweather', 'fairy')];
+  const n = kind === '2' || kind === 'same' ? 2 : kind === '8' ? 8 : 4;
+  const stars = kind === 'same' ? [4, 4] : n === 2 ? [4.5, 3.5] : n === 4 ? [5, 4.5, 3, 2.5] : [5, 4.5, 3, 2.5, 4, 3.5, 5, 1.5];
+  const who = people.slice(0, n);
+  const V = (i: number, votes: number): RatePick => ({ ...people[i]!, n: votes });
+  const scores = who.map((p, i) => ({ ...p, stars: stars[i]! })).sort((x, y) => y.stars - x.stars || x.name.localeCompare(y.name));
+  const avg = Math.round((stars.reduce((a, b) => a + b, 0) / n) * 10) / 10;
+  const results: RateResults = {
+    votes: n,
+    stars: avg,
+    hist: [],
+    most: n === 2 ? [V(0, 2)] : n === 4 ? [V(0, 2), V(2, 2)] : [V(2, 5), V(0, 3)],
+    least: n === 2 ? [V(1, 1), V(0, 1)] : n === 4 ? [V(2, 3), V(3, 1)] : [V(3, 4), V(7, 4)],
+    next: [V(1, n - 1), V(0, 1)],
+    again: n === 2 ? { yes: 1, maybe: 1, no: 0 } : n === 4 ? { yes: 2, maybe: 1, no: 1 } : { yes: 4, maybe: 2, no: 2 },
+    words: n === 8 ? [{ w: 'gripping', n: 3 }, { w: 'long', n: 2 }, { w: 'loud', n: 1 }, { w: 'moving', n: 1 }, { w: 'wow', n: 1 }] : [{ w: 'gripping', n: 2 }, { w: 'long', n: 1 }, { w: 'moving', n: 1 }].slice(0, n === 2 ? 2 : 3),
+    scores,
+  };
+  showLab(results, who);
+  const card = document.querySelector<HTMLElement>('.fr-card');
+  const r = card?.getBoundingClientRect();
+  const wraps = [...document.querySelectorAll<HTMLElement>('.fr-card .fr-name')].filter((x) => x.getClientRects().length > 1 || x.scrollHeight > x.clientHeight + 2).map((x) => x.textContent);
+  return JSON.stringify({
+    people: n,
+    fits: !!card && !!r && r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1,
+    scrolls: !!card && [card, ...card.querySelectorAll<HTMLElement>('.fr-body')].some((x) => x.scrollHeight > x.clientHeight + 2),
+    verdicts: verdictsShown(),
+    seats: document.querySelectorAll('.fr-seat').length,
+    wraps,
+    histogram: !!document.querySelector('.fr-chart, .fr-hist'),
+  });
 }
 
 /** Undo of Test Lab `rate.tie`: closes the made-up results card (a real poll is left alone). */

@@ -79,7 +79,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check the change detection and the workflow guards
-        run: node --test scripts/ci-changes.test.mjs scripts/ci-settle.test.mjs scripts/harness/forced-date.test.cjs scripts/release.test.mjs scripts/keep-assets.test.mjs scripts/ci-workflow.test.mjs scripts/tag-live.test.mjs scripts/e2e/shard.test.mjs scripts/ci-flakes.test.mjs
+        run: node --test scripts/ci-changes.test.mjs scripts/ci-settle.test.mjs scripts/harness/forced-date.test.cjs scripts/release.test.mjs scripts/keep-assets.test.mjs scripts/ci-workflow.test.mjs scripts/tag-live.test.mjs scripts/e2e/shard.test.mjs scripts/ci-flakes.test.mjs scripts/check-voice-privacy.test.mjs
 
       - id: diff
         env:
@@ -142,6 +142,10 @@ jobs:
       - name: The site's address comes from site.config.json only
         run: node scripts/check-domain.mjs
 
+      # Card P-LEGAL-C: privacy.html names the voice mode it describes (p2p) and its text in both languages agrees.
+      - name: Privacy page names its voice mode
+        run: node scripts/check-voice-privacy.mjs
+
       - name: Text check (every string in English and Turkish)
         run: node scripts/check-texts.mjs
 
@@ -149,7 +153,7 @@ jobs:
       - name: Game texts (EN = TR keys)
         run: |
           node --test scripts/check-game-text.test.mjs
-          node scripts/check-game-text.mjs apps/web/src/games apps/web/src/ui/report.ts apps/web/src/ui/vimeo-results.ts apps/web/src/ui/radio.ts apps/web/src/ui/feed-window.ts apps/web/src/ui/sources-pop.ts apps/web/src/ui/recap.ts apps/web/src/ui/recap-photo.ts apps/web/src/ui/film-rate.ts apps/web/src/ui/browser-reset.ts apps/web/src/ui/confirm-more.ts
+          node scripts/check-game-text.mjs apps/web/src/games apps/web/src/ui/report.ts apps/web/src/ui/vimeo-results.ts apps/web/src/ui/radio.ts apps/web/src/ui/feed-window.ts apps/web/src/ui/sources-pop.ts apps/web/src/ui/recap.ts apps/web/src/ui/recap-photo.ts apps/web/src/ui/film-rate.ts apps/web/src/ui/browser-reset.ts apps/web/src/ui/confirm-more.ts apps/web/src/ui/end-card-css.ts
 
       # Card GW3: only videos go fullscreen; no game asks for the browser's full screen.
       - name: No game in full screen
@@ -430,6 +434,25 @@ jobs:
       - name: Call window
         run: node scripts/harness/cam-call/run.cjs http://localhost:8787
 
+      - name: Server log (on failure)
+        if: failure()
+        run: tail -n 150 wrangler.log || true
+
+  # Card CI12: the second half of the site's harnesses (`site` alone reached its 20-minute limit on 1 Dec 2026). Same
+  # condition and preparation as `site`; the two halves are kept about equal (each ~10 min of steps).
+  site-more:
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && (github.event_name != 'push' || needs.changes.outputs.proven != 'true') && needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/prepare
+        with:
+          server: 'true'
+          playwright: 'true'
+
       # Card TG1: the Together card is compact while a side game's window lies over the side panel (1366 and 1920,
       # three side games, in and out of voice: Join voice and Share clear and working, the full card back after ✕).
       - name: Compact Together card beside a game
@@ -496,6 +519,10 @@ jobs:
       # frame plays for the one who started it (the fullscreen font is in fs-messages, the late seek in the unit tests).
       - name: Room leftovers (QA5)
         run: node scripts/harness/qa5/run.cjs http://localhost:8787 http://localhost:5300/video.webm
+      # Card QA6: a video file played to its end with nothing queued ("Video ended" for everyone, nobody "paused"), a
+      # saved room reopening a finished video from the start, two tabs counted once, a private chat after a rename.
+      - name: Room leftovers (QA6)
+        run: node scripts/harness/qa6/run.cjs http://localhost:8787 http://localhost:5300/video.webm
       # Card NX5: a film page without the extension: one card, one button (or "needs a computer" + Open the site).
       - name: Film page without the extension
         run: node scripts/harness/noext/run.cjs http://localhost:8787
@@ -847,7 +874,7 @@ jobs:
   # main, no site change); red when one failed or was cancelled, or the change detection itself failed. `always()`, so
   # a failed job can never make this one "skipped" (which a required check would count as success).
   test:
-    needs: [changes, checks, e2e, site, contrast, games, games-more, game-windows]
+    needs: [changes, checks, e2e, site, site-more, contrast, games, games-more, game-windows]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -857,9 +884,9 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
           CHECKS: ${{ needs.checks.result }}
-          RESULTS: ${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.site.result }} ${{ needs.contrast.result }} ${{ needs.games.result }} ${{ needs.games-more.result }} ${{ needs.game-windows.result }}
+          RESULTS: ${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.site.result }} ${{ needs.site-more.result }} ${{ needs.contrast.result }} ${{ needs.games.result }} ${{ needs.games-more.result }} ${{ needs.game-windows.result }}
         run: |
-          echo "changes: $CHANGES · checks, e2e, site, contrast (+ Test Lab sweep), games, games-more, game-windows (+ state matrix): $RESULTS"
+          echo "changes: $CHANGES · checks, e2e, site, site-more, contrast (+ Test Lab sweep), games, games-more, game-windows (+ state matrix): $RESULTS"
           [ "$CHANGES" = success ] || { echo "::error::The change detection did not succeed."; exit 1; }
           # CI3: code changed, so `checks` must have run; a skip here means a job up the chain skipped them all.
           [ "$CODE" != true ] || [ "$CHECKS" = success ] || { echo "::error::Code changed but checks ended as $CHECKS."; exit 1; }
@@ -1017,6 +1044,9 @@ jobs:
           fi
           # Card R3-3: the main address and every alias answer, og:image and /domain.js name the main address.
           node scripts/check-domain.mjs --live
+          # Card P-LEGAL-C: voice on live (p2p, or Cloudflare Realtime once REALTIME_APP_* are set) is what privacy.html
+          # says; a mismatch fails the deploy before the live e2e and the tag.
+          node scripts/check-voice-privacy.mjs --live "$SITE"
 
       - name: Mark the version deployed
         id: deployed

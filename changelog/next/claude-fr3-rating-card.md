@@ -1,0 +1,1 @@
+- "Rate the film" has a clearer results card: the room's score, everyone's own score in a row of seats, and two big tiles that say whether the room guessed right who liked the film most and least. When everyone gives the same score, one calm "Same score for everyone" tile shows instead. Long names stay on one line, and the card fits on every screen without scrolling.

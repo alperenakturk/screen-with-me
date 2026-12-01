@@ -158,6 +158,8 @@ const SCREENS = {
   },
   // Card EC1: the "Video ended" dialog (autoNext off, a video just ended), opened through the Test Lab over a video file.
   'end-card': { what: 'The "Video ended / ▶ Play next / Close" dialog after a video ended (the next one does not start by itself)', room: true, video: true, lab: 'endcard.show', after: () => wait(600), keepLab: false },
+  // Card QA6 (1): the same dialog when nothing else is queued ("Nothing else in the queue", "↻ Watch again").
+  'end-card-last': { what: 'The "Video ended" dialog when the queue ran out ("Nothing else in the queue", "↻ Watch again" / Close)', room: true, video: true, lab: 'endcard.show last', after: () => wait(600), keepLab: false },
   // Card UI2: the rail's ⋯ with its one "⏩ Speed" row opened into the speed picker (computers: the rail opens at the
   // video's right edge).
   'rail-speed': {
@@ -359,8 +361,13 @@ const SCREENS = {
       await wait(600);
     },
   },
+  // Card FR3: the results card with made-up answers (Test Lab `rate.demo`): 4 people, 8 with long names (two rows of
+  // seats), and everyone giving the same score (one "🟰 Same score for everyone" tile).
+  'rate-demo-4': { what: 'Card FR3 (design A): the results card with 4 people: seats, the two verdict tiles (🤝 Split / 🙈 Nope!), again, picks next, the cloud', room: true, lab: 'rate.demo 4', after: () => wait(500), keepLab: false },
+  'rate-demo-8': { what: 'Card FR3: the results card with 8 people and long names: two rows of four seats, names cut with "…", nothing scrolls', room: true, lab: 'rate.demo 8', after: () => wait(500), keepLab: false },
+  'rate-demo-same': { what: 'Card FR3: everyone gave the same score: one "🟰 Same score for everyone" tile instead of most / least', room: true, lab: 'rate.demo same', after: () => wait(500), keepLab: false },
   'rate-results': {
-    what: 'Card FR1 + FR2: the results card: the average with stars, "from 1 person", a small bar chart of the stars, liked it most (the guess), who picks the next film, again (👍 · 🤔 · 👎), everyone\'s score as chips, the typed word as a cloud, "Why? Tell each other in the chat 💬", "Close for everyone" and "💬 To the chat"',
+    what: 'Card FR3 (design A, "verdict tiles"): the results card for one person: the average with stars, "from 1 person", the seat (face, name, own ★), the "Liked it most / least" tiles, who picks the next film, again (👍 · 🤔 · 👎), the typed word as a cloud, "Why? Tell each other in the chat", "Close for everyone" and "💬 To the chat"',
     room: true,
     after: async (p) => {
       await p.evaluate(() => window.__swmLab.run('film.rate'));
@@ -618,13 +625,13 @@ const SCREEN_FOR = [
   [/^apps\/web\/public\/extension|^apps\/extension\//, ['extension']],
   [/^apps\/web\/src\/(home|app)\.|^apps\/web\/index\.html|^apps\/web\/src\/styles\.css|^apps\/web\/src\/themes/, ['home', 'join', 'room']],
   [/^apps\/web\/src\/ui\/(shortcuts|keys)\./, ['shortcuts', 'room-video']],
-  [/^apps\/web\/src\/ui\/end-card/, ['end-card']],
+  [/^apps\/web\/src\/ui\/end-card/, ['end-card', 'end-card-last']],
   [/^apps\/web\/src\/ui\/cam-float/, ['camera-arrive', 'camera-grid', 'camera-tile-menu']],
   [/^apps\/web\/src\/ui\/(feed-window|feed-row|shorts-feed)/, ['feed-drawer', 'feed-window', 'feed-queue', 'shorts-feed']],
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],
   [/^apps\/web\/src\/ui\/recap-photo/, ['photo-ready', ...['premiere', 'lanterns', 'scrapbook'].flatMap((d) => [2, 4, 6, 10].map((n) => `photo-${d}-${n}`))]],
   [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary', 'recap-button']],
-  [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-word', 'rate-results', 'rate-offer']],
+  [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-word', 'rate-results', 'rate-demo-4', 'rate-demo-8', 'rate-demo-same', 'rate-offer']],
   [/^apps\/web\/src\/ui\/(search|sources|source-pick|result-row|vimeo-results|radio)/, ['sources', 'search-source', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
   [/^apps\/web\/src\/ui\/settings|^apps\/web\/src\/ui\/room-more/, ['settings-me', 'settings-view', 'settings-room', 'settings-rules', 'settings-sound', 'settings-about']],
   [/^apps\/web\/src\/ui\/frame-owner/, ['frame-join', 'frame-game']],
@@ -682,7 +689,9 @@ async function enterRoom(page, s) {
 
 async function lab(page, id) {
   await page.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
-  const r = await page.evaluate((id) => window.__swmLab.run(id).then((l) => ({ dir: l.dir, text: l.text }), (e) => ({ dir: 'error', text: String(e) })), id);
+  // "id arg" runs the command with an argument (e.g. "endcard.show last").
+  const [cmd, ...rest] = id.split(' ');
+  const r = await page.evaluate(([c, a]) => window.__swmLab.run(c, a).then((l) => ({ dir: l.dir, text: l.text }), (e) => ({ dir: 'error', text: String(e) })), [cmd, rest.join(' ') || undefined]);
   if (r.dir !== 'lab') throw new Error(`${id}: ${r.text}`);
   // The lab's own drawer would cover the screen: close it.
   await page.evaluate(() => document.querySelector('.debug-fab[aria-expanded="true"]')?.click());

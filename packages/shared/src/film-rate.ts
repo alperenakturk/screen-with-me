@@ -191,10 +191,18 @@ export function actualPicks(r: RateResults, which: 'most' | 'least'): RateScore[
 /**
  * QA4: the room's guess against who really gave that score. `split`: the most votes are shared (a 1–1 tie), so the
  * room had no single guess and is neither right nor wrong; null when there is nothing to compare.
+ * FR3: `same`: everyone gave the same score (`scores`, two or more), so nobody liked it most or least (FR2 listed
+ * everyone as both); it comes before `split`.
  */
-export function guessVerdict(guessed: RatePick[], real: RateScore[]): 'right' | 'wrong' | 'split' | null {
+export function guessVerdict(guessed: RatePick[], real: RateScore[], scores: RateScore[] = []): 'right' | 'wrong' | 'split' | 'same' | null {
+  if (allSameScore(scores)) return 'same';
   if (!guessed.length || !real.length) return null;
   const top = guessed.filter((g) => g.n === guessed[0]!.n);
   if (top.length > 1) return 'split';
   return real.some((s) => s.id === top[0]!.id) ? 'right' : 'wrong';
+}
+
+/** FR3: two or more scores, all the same (the results card shows one "🟰 Same score for everyone" tile). */
+export function allSameScore(scores: RateScore[]): boolean {
+  return scores.length >= 2 && scores.every((x) => x.stars === scores[0]!.stars);
 }

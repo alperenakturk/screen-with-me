@@ -5,7 +5,7 @@ import { loadChunk } from './lazy.ts';
 const AUTO_CLOSE_MS = 60_000;
 
 /** What is showing now (the Test Lab reads it). */
-let shown: { kind: 'dialog' | 'shorts'; title: string; close: () => void } | null = null;
+let shown: { kind: 'dialog' | 'last' | 'shorts'; title: string; close: () => void } | null = null;
 
 /** The card closes itself when the room moves on (someone else started the next video). */
 export function closeNextCard(): void {
@@ -23,9 +23,12 @@ export function closeNextCard(): void {
  * ended, as a page dialog, never as a layer on the YouTube player. The Shorts view keeps its own small card in its
  * notes corner (card BH12), placed by room.ts `placeNotices` (`.end-card`).
  */
-export function showNextCard(container: HTMLElement, title: string, url: string | null, startNext: () => void): void {
+export function showNextCard(container: HTMLElement, title: string, url: string | null, startNext: () => void, last = false): void {
   closeNextCard();
-  if (document.documentElement.classList.contains('shorts-view')) return shortsCard(container, title, url, startNext);
+  if (document.documentElement.classList.contains('shorts-view')) {
+    if (!last) shortsCard(container, title, url, startNext);
+    return;
+  }
   // The dialog and its styles come with a small chunk (the room page's JS and CSS budget): it opens once that is in.
   // A newer card or the next video in between cancels it (`opening`).
   const mine = ++opening;
@@ -34,8 +37,8 @@ export function showNextCard(container: HTMLElement, title: string, url: string 
     closeNextCard();
     const close = chunk.openDialog(title, url, startNext, () => {
       if (shown?.close === close) shown = null;
-    });
-    shown = { kind: 'dialog', title, close };
+    }, last);
+    shown = { kind: last ? 'last' : 'dialog', title, close };
   });
 }
 
@@ -69,10 +72,12 @@ function shortsCard(container: HTMLElement, title: string, url: string | null, s
   shown = { kind: 'shorts', title, close: done };
 }
 
-/** Test Lab `endcard.show` (registered by room.ts, which loads this chunk on the command's first run). */
-export function labShow(): string {
+/** Test Lab `endcard.show` (registered by room.ts, which loads this chunk on the command's first run); arg "last". */
+export function labShow(arg = ''): string {
   if (shown) return JSON.stringify({ open: shown.kind, title: shown.title, focus: document.activeElement?.className ?? null });
   const wrap = document.querySelector<HTMLElement>('.player-wrap') ?? document.body;
-  showNextCard(wrap, 'A walk through the old harbour at night, filmed in one long take from the pier to the lighthouse', 'https://example.com/video', () => {});
+  // QA6 (1): "last" opens the end-of-queue card ("Nothing else in the queue", "↻ Watch again").
+  const last = arg.trim() === 'last';
+  showNextCard(wrap, 'A walk through the old harbour at night, filmed in one long take from the pier to the lighthouse', last ? null : 'https://example.com/video', () => {}, last);
   return JSON.stringify({ opening: true });
 }

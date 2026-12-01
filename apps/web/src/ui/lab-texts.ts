@@ -2,7 +2,40 @@
 // live here, in the lab's lazy chunk, so the room page doesn't carry them for everyone (the room's JS budget). A
 // command without `title` / `help` gets them from here by its id (ui/test-lab.ts `allCommands`); the command itself
 // (`run`, `available`, `undo`) stays where the feature registers it, so every hook is registered before the lab opens.
-import type { LabText } from '../debug-lab.ts';
+import type { DebugRoom, LabText } from '../debug-lab.ts';
+
+/**
+ * Card DL: the room's own status lines (they used to be a hook in room.ts; moved here with their words for the room's JS
+ * budget, QA6). `{ en, tr }` pairs; 🟢 / 🟡 / 🔴 where a number can be good or bad.
+ */
+export function roomRows(room: DebugRoom | null): [LabText, LabText][] {
+  const f = room?.facts;
+  if (!f) return [];
+  const mark = f.rtt < 150 ? '🟢' : f.rtt < 400 ? '🟡' : '🔴';
+  const s = f.state;
+  const at = s ? s.position.toFixed(1) : '0';
+  return [
+    [
+      { en: "Clock difference (my clock against the server's)", tr: 'Saat farkı (saatimin sunucuyla farkı)' },
+      f.synced
+        ? { en: `${mark} ${Math.round(f.offsetMs)} ms · a message takes ${f.rtt} ms there and back`, tr: `${mark} ${Math.round(f.offsetMs)} ms · bir mesaj ${f.rtt} ms'de gidip geliyor` }
+        : { en: '🟡 not measured yet', tr: '🟡 henüz ölçülmedi' },
+    ],
+    [
+      { en: "The room's video", tr: 'Odanın videosu' },
+      !s?.item
+        ? { en: 'nothing', tr: 'hiçbir şey' }
+        : s.paused
+          ? { en: `paused at ${at} s ×${s.rate}`, tr: `${at}. sn'de durdu ×${s.rate}` }
+          : { en: `playing at ${at} s ×${s.rate}`, tr: `${at}. sn'de oynuyor ×${s.rate}` },
+    ],
+    [{ en: 'Connections in the room', tr: 'Odadaki bağlantılar' }, String(f.connections)],
+    // QA5 (4): my own seeks the player took late (SoundCloud), never sent to the room as "X seeked to …"; QA6 (2): and
+    // its own play / pause while it settled after a track opened.
+    [{ en: 'My seeks the player took late · its own noise (not sent)', tr: 'Oynatıcının geç uyguladığı sarmalarım · kendi olayları (gönderilmedi)' }, `${room?.lateSeeks ?? 0} · ${room?.settleNoise ?? 0}`],
+    [{ en: 'Host', tr: 'Yönetici' }, f.host === 'me' ? { en: 'me', tr: 'ben' } : f.host === 'other' ? { en: 'someone else', tr: 'başka biri' } : '—'],
+  ];
+}
 
 export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: LabText }> = {
   'app.staleChunk': {
@@ -180,6 +213,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   'rate.tie': {
     title: { en: 'Rate the film: a 1–1 tied guess', tr: 'Filmi puanla: 1–1 berabere tahmin' },
     help: { en: 'Shows this tab a results card where the room\'s guesses tie 1–1 (Alex and Sam one vote each; Sam really liked it most). The line under the guess must say the room was split, never "🎯 Spot on!". Writes the lines it shows into the log. Undo: Close.', tr: 'Bu sekmeye odanın tahminlerinin 1–1 berabere kaldığı bir sonuç kartı gösterir (Alex ve Sam birer oy; en çok Sam beğendi). Tahminin altındaki satır odanın bölündüğünü söylemeli, asla "🎯 Tam isabet!" değil. Gösterdiği satırları kayda yazar. Geri al: Kapat.' },
+  },
+  'rate.demo': {
+    title: { en: 'Rate the film: a sample results card (2 / 4 / 8 / same)', tr: 'Filmi puanla: örnek sonuç kartı (2 / 4 / 8 / same)' },
+    help: { en: 'Shows this tab a made-up results card: 4 people by default; type 2, 8 (long names, two rows of seats) or same (everyone gave the same score). Writes whether it fits without scrolling, the verdicts and any name that wraps. Undo: Close.', tr: 'Bu sekmeye uydurma bir sonuç kartı gösterir: varsayılan 4 kişi; 2, 8 (uzun adlar, iki sıra koltuk) ya da same (herkes aynı puanı verdi) yaz. Kaydırmadan sığıp sığmadığını, kararları ve iki satıra taşan adı yazar. Geri al: Kapat.' },
   },
   'room.owner': {
     title: { en: 'Room owner: real host or acting host', tr: 'Odanın sahibi: gerçek yönetici mi, geçici mi' },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actualPicks, cleanRateAnswer, guessVerdict, isStars, RATE_WORD_MAX, tallyRate } from './film-rate.ts';
+import { actualPicks, allSameScore, cleanRateAnswer, guessVerdict, isStars, RATE_WORD_MAX, tallyRate } from './film-rate.ts';
 import { parseClientMessage } from './protocol.ts';
 
 const people = [
@@ -83,5 +83,20 @@ describe('film rate (FR1, FR2)', () => {
     expect(guessVerdict([pick('a', 1)], [...real, { id: 'a', name: 'Alex', stars: 5 }])).toBe('right');
     expect(guessVerdict([], real)).toBeNull();
     expect(guessVerdict([pick('s', 1)], [])).toBeNull();
+  });
+
+  it('FR3: everyone gave the same score: "same", before "split" (nobody liked it most or least)', () => {
+    const pick = (id: string, n: number) => ({ id, name: id, n });
+    const same = [
+      { id: 'a', name: 'Alex', stars: 4 },
+      { id: 's', name: 'Sam', stars: 4 },
+    ];
+    expect(guessVerdict([pick('s', 1), pick('a', 1)], same, same)).toBe('same');
+    expect(guessVerdict([pick('a', 2)], same, same)).toBe('same');
+    expect(guessVerdict([], same, same)).toBe('same');
+    expect(allSameScore(same)).toBe(true);
+    // One person alone is no "same for everyone"; different scores are judged as before.
+    expect(allSameScore([same[0]!])).toBe(false);
+    expect(guessVerdict([pick('s', 2)], [{ id: 's', name: 'Sam', stars: 5 }], [{ id: 's', name: 'Sam', stars: 5 }, { id: 'a', name: 'Alex', stars: 3 }])).toBe('right');
   });
 });

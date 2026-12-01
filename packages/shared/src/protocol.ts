@@ -728,7 +728,7 @@ export type ServerMessage =
       rate?: FilmRate;
     }
   | { t: 'pong'; c: number; s: number }
-  | { t: 'state'; state: PlaybackState; action: PlaybackAction; by: Member; /** Kayıtlı odada video kaldığı yerden açıldıysa o saniye. */ resumed?: number }
+  | { t: 'state'; state: PlaybackState; action: PlaybackAction; by: Member; /** Kayıtlı odada video kaldığı yerden açıldıysa o saniye. */ resumed?: number; /** Card QA6 (1): the video ended with nothing queued: the room stopped by itself (`by` is the system). */ ended?: true }
   | { t: 'queue'; queue: QueueItem[]; change: QueueChange | null }
   /** Video beklemeden yayınlanır; başlığı sonradan bulununca bu mesaj gelir. */
   | { t: 'title'; itemId: string; title: string }
