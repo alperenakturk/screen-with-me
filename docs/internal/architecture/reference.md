@@ -2075,7 +2075,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Four in a Row in a phone's Games tab gets a board row of the board's own height, the players, board and the row under
   it centred together (no bands inside); Sea Battle's placing in a 6 : 5 or wider box 400–440 px tall (a 1000 × 680
   window) puts my sea at the full height on the left and the bar, Stub's line and Shuffle / Turn / Ready in a 168 px
-  column (board 243 → 338 px). Five Frames' flash lines ("Five letters, please", "Not in the word list")
+  column (board 243 → 338 px). **GL7 (local hand tests round 6, 1 Dec 2026):** live still showed a ~194 px placing
+  board at 1000 × 680: with something playing, the room's "Now playing" line takes 42 px off the video's place (≈ 542 ×
+  386 inside), under GL6's 400 px, and the sweep had nothing playing. Sea Battle's placing (GL6) and battle (GL5) column
+  layouts now start at 320 px tall, and the battle keeps both seas there (the ≤ 560 px "one sea at a time" rule hid my
+  sea in the column). Test Lab `sea.layout` measures the box, the board and whether the buttons (placing) or my sea
+  (battle) stand beside it; the games sweep's `seaFilm` / `seaPlayFilm` (a stand-in YouTube film playing, Sam seated
+  from a socket) run it at `win1000` in CI, and every computer `sea` / `seaPlay` page runs it too. The first-time
+  "How to play" cards (`how-to-play.ts`) watch their game (`hidden` / `data-phase` changes) and close while a result
+  card shows (`.gr-layer`) or the game says it is busy (`tableHowTo`'s `busy`; Quiz: any phase but lobby and over);
+  first-time cards closed that way are not marked seen and come back once the game is calm (Test Lab
+  `games.tutorialYields`). A Quiz question that starts closes the room's profile menu (`.profile-pop`, through its own
+  button) unless I am typing in it (`yieldToQuestion`; Test Lab `quiz.yields`). The games hall's chunk loads once the
+  room has settled (`whenIdle` in `stage.ts`), and until it is there the hall shows its title and grey tab / card shapes
+  (`hubPlaceholder`, `.hub-wait`, the Games tab's full width; Test Lab `games.hallPaint`: under 300 ms from the press).
+  Harness `games-gl7`. Five Frames' flash lines ("Five letters, please", "Not in the word list")
   lie over the result row (`.ff-result.flashing`), so the keys never move. A free window we place (home or a remembered
   spot) on a computer never covers the side panel's Together card (`clearOfTogether`: moved below it, else shrunk in
   its shape there, a table never under its `minSize`; tablets keep card GT's room);

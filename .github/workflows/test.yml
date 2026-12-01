@@ -578,6 +578,10 @@ jobs:
           node scripts/harness/game-more/run.cjs http://localhost:8787
           # GP2: the one result card (Classics; Sea's in the sea harness) and Glowbeam the referee's reactions.
           node scripts/harness/game-result/run.cjs http://localhost:8787
+          # GL7: How to play never over a question or a result, a question closes the profile menu, the phone's hall
+          # paints at once; Sea Battle in a 1000 × 680 window with a film playing and two seated (the live state).
+          node scripts/harness/games-gl7/run.cjs http://localhost:8787
+          GAMES=sea,seaPlay,seaFilm,seaPlayFilm,quizPlay SIZES=win1000 GW_LANGS=none LANGS=en node scripts/harness/games-sweep/run.cjs http://localhost:8787
           # BH13-G: two people at a table, a reload and a network drop mid-game (a subset; locally every table).
           OFFLINE_CHUNK=1 BOARDS=dama,backgammon TABLES=sea,duel,poker,quiz node scripts/harness/games-pair/run.cjs http://localhost:8787
 

@@ -54,3 +54,17 @@ html:not(.phone) .theater.side-rail.dock-mode .player-wrap:has(> #game-stage.sta
 /* GL5: a side game's free window squeezed under its smallest readable size (stage.ts `refit`, `snug`: a 1000 px window's
    or an upright 768 tablet's ≈ 284 px column) lays the game out at its own size; the frame's padding gives it 16 px. */
 #game-stage.snug .game-fit { padding: 4px; }
+
+/* GL7: the games hall before its chunk is there (stage.ts `hubPlaceholder`): its title, the two tabs' and six cards'
+   grey shapes in the hall's own grid, softly pulsing, so a phone's Games tab is never an empty sheet. */
+.hub-wait { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: min(400px, 100%); box-sizing: border-box; padding: 4px 2px; }
+html .ph-games-wrap .game-menu.gallery:has(.hub-wait):not([hidden]) { flex: 1 1 auto; width: 100%; box-sizing: border-box; }
+.hub-wait-title { font-size: 16px; }
+.hub-wait-tabs { display: flex; gap: 8px; }
+.hub-wait-tab { width: 34%; height: 36px; border-radius: 999px; }
+.hub-wait-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+html.phone.sideways .hub-wait-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.hub-wait-card { aspect-ratio: 5 / 4; border-radius: 12px; }
+.hub-wait-tab, .hub-wait-card { background: var(--surface-2); animation: hub-wait 1.2s ease-in-out infinite alternate; }
+@keyframes hub-wait { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hub-wait-tab, .hub-wait-card { animation: none; } }
