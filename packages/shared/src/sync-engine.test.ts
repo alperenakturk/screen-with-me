@@ -250,6 +250,17 @@ describe('a player that flaps while it settles (SoundCloud, QA6)', () => {
     expect(engine.syncStats().settleNoise).toBeGreaterThan(0);
   });
 
+  it("the person's own jump far away (to 2:00) while it still settles is sent", async () => {
+    const flappy = new FlappyPlayer();
+    player = flappy;
+    engine.receive(state({ position: 16 }));
+    engine.attach(flappy);
+    await run(2000);
+    flappy.time = 120;
+    await run(600);
+    expect(sent.filter((m) => m.t === 'seek')).toHaveLength(1);
+  });
+
   it("the person's own seek right after the room's pause (not a seek of ours) is sent", async () => {
     const flappy = new FlappyPlayer();
     player = flappy;

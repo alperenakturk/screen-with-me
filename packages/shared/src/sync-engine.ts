@@ -34,6 +34,8 @@ export const PLAY_RETRY_MS = 3000;
 export const STALL_REPORT_MS = 1500;
 /** Kullanıcının ileri/geri sarması: beklenen ilerlemeden bu kadar fazla sıçrama. */
 export const SEEK_DETECT_SECONDS = 0.75;
+/** QA6 (2): while a slow player settles, a jump that lands this close to the room's position is its own noise. */
+export const SETTLE_NEAR_SECONDS = 5;
 /**
  * Card QA5 (4): for this long after our own seek, a jump that lands on its target (or back on where the player was
  * before it) is the player taking that seek late, not the person seeking (SoundCloud's widget: "Sam seeked to 0:07").
@@ -238,7 +240,7 @@ export class SyncEngine {
    * `advance` margin allows.
    */
   private jumpedSince(last: { wall: number; time: number; playing: boolean } | null, player: PlayerAdapter, wall: number, time: number): boolean {
-    if (last === null || wall < this.seekSettleUntil || wall < this.noiseUntil) return false;
+    if (last === null || wall < this.seekSettleUntil) return false;
     const elapsed = (wall - last.wall) / 1000;
     const advance = last.playing ? elapsed * player.getRate() : 0;
     // Video takılırsa zaman ilerlemez; bu sarma sayılmasın diye `advance` kadar pay bırakılır.
@@ -252,6 +254,13 @@ export class SyncEngine {
         this.lateSeeks++;
         return false;
       }
+    }
+    // QA6 (2): a slow player still settling (after it opened, or after our seek) wanders around where the room is (an
+    // old position once more, a late landing): not the person's. A jump far from the room (to 2:00) is still theirs.
+    const state = this.current();
+    if (wall < this.noiseUntil && state !== null && Math.abs(time - expectedPosition(state, this.options.clock.now())) <= SETTLE_NEAR_SECONDS) {
+      this.settleNoise++;
+      return false;
     }
     return true;
   }
