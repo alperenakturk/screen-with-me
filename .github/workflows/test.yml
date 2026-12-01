@@ -261,6 +261,14 @@ jobs:
           CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
             node scripts/harness/embed/two-ext.mjs /tmp/ext-inplace/prev /tmp/ext-inplace/now http://localhost:8787 ws://localhost:8787
 
+      # Security review 8: hostile film pages (film-server `/hostile/<name>`) attack the extension from the film tab:
+      # SEC8-5 fake key / mouse events (push-to-talk, reactions) must never reach the room.
+      - name: Hostile film pages
+        run: |
+          curl -s -o /dev/null http://127.0.0.1:5299/film || (FILM_VIDEO=/tmp/film.webm node scripts/harness/embed/film-server.mjs > film-server-hostile.log 2>&1 &)
+          CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
+            node scripts/harness/embed/hostile.mjs http://localhost:8787 ws://localhost:8787
+
       # Card R12 / BH5 / UX7: "Ask before letting people in", removed and refused people, and the kick question in our
       # own dialog (names the person, Esc keeps them, Enter removes them, Tab stays inside, never a native dialog).
       - name: Door, kick dialog and removed screen

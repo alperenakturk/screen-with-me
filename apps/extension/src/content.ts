@@ -694,7 +694,8 @@ for (const type of ['mousemove', 'mousedown', 'wheel', 'touchstart'] as const) {
   addEventListener(
     type,
     (event) => {
-      if (!port || layout?.mode !== 'full') return;
+      // SEC8-5: only the person's own mouse / touch counts; a film page's fake event never reaches the room.
+      if (!event.isTrusted || !port || layout?.mode !== 'full') return;
       const now = Date.now();
       // Tıklama hep bildirilir: hemen ardından sekme başka siteye giderse arka plan bunu reklam yönlendirmesi sayar.
       const click = type === 'mousedown' || type === 'touchstart';
@@ -729,10 +730,12 @@ const MODIFIER_CODES = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'Contr
 function pttCodeNow(): string | null {
   return layout?.mode === 'full' ? (layout.ptt ?? null) : null;
 }
+// SEC8-5 (review 8 R8-5): only real key presses count. A film page can dispatch its own `keydown` (the push-to-talk key
+// is in the layout every frame gets) and would otherwise open the mic in the room tab or send reactions as the person.
 addEventListener(
   'keydown',
   (event) => {
-    if (!port || layout?.mode !== 'full') return;
+    if (!event.isTrusted || !port || layout?.mode !== 'full') return;
     const ptt = pttCodeNow();
     const isPtt = ptt !== null && event.code === ptt;
     const modified = event.ctrlKey || event.metaKey || event.altKey;
@@ -750,7 +753,7 @@ addEventListener(
   'keyup',
   (event) => {
     const ptt = pttCodeNow();
-    if (!port || ptt === null || event.code !== ptt) return;
+    if (!event.isTrusted || !port || ptt === null || event.code !== ptt) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     send({ type: 'key', key: event.key, code: event.code, ptt: true, up: true });
