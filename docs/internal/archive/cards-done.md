@@ -3969,6 +3969,10 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/875 (0.9.97.273). Test Lab `sea.layout`, `games.tutorialYields`.
 
+### GL8. Flaky game CI steps blocked the deploys (Planner, 1 Dec 2026; Game Studio)
+- What: a real open race in `games/stage.ts` (two overlapping opens while a chunk loaded; the older one mounted last and dropped the table's lab hooks or showed "open in another tab"): every open takes a number, only the newest mounts; games-sweep, `keys` and together-compact harness waits fixed; causes in `docs/internal/ci-flakes.md`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/900 (0.9.97.275).
+
 ### SEC8-4. The overlay talks only to its own room (Security, 1 Dec 2026; lane B + site)
 - Severity: medium (R8-4, R8-7, R8-14; proven in Chromium)
 - Why: a film page can navigate the overlay's inner frame to another room of our site and `shell.ts` hands it the
