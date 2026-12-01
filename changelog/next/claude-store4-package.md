@@ -1,0 +1,3 @@
+- The extension shows its name and store description in English or Turkish, following your browser's language.
+- The extension's button now says "Go to my room" on the film tab (it switches to your room's tab when it is open).
+- The extension page explains what to do when the site says two Seatlit extensions are on, mentions the call window, and says which page details go to your room.

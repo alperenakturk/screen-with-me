@@ -131,6 +131,10 @@ jobs:
       - name: Name check (Seatlit)
         run: node scripts/check-name.mjs
 
+      # Card STORE4: the store listing (store/listing.mjs) keeps the store's limits and its generated texts are current.
+      - name: Store listing
+        run: node scripts/store-listing.mjs --check
+
       # Card PWA1: the home-screen app's manifest (English, icons and screenshots at their sizes, shortcut, share target).
       - name: App manifest
         run: node scripts/check-manifest.mjs
