@@ -255,8 +255,8 @@ node scripts/check-docs.mjs [--against origin/main]  # CLAUDE.md ≤ 30 KB (CI);
 node scripts/theme-art.mjs   # scene + mascot SVGs of illustrated themes (apps/web/public/themes/)
 node scripts/avatars.mjs     # drawn avatars (apps/web/public/avatars + apps/extension/static/avatars)
 ```
-Store texts: `docs/internal/web-store.md`; screenshots from `store/src/shots.html` (room part `store/src/room.html`,
-the real `styles.css` + `room.ts` markup): when the room page or popup changes, update that copy too.
+Store: name + texts in `store/listing.mjs` and `docs/internal/web-store.md`; shots by `scripts/store-capture.mjs`
+(real site + extension) framed by `store/src/shots.html`: when the room page or popup changes, re-capture.
 Windows: `git commit -F <file>`, UTF-8 without BOM.
 
 ## 9. Release checklist
