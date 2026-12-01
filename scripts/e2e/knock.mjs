@@ -39,6 +39,9 @@ const list = await host.wait((m) => m.t === 'knocks' && m.list.length === 1, 'ho
 await sleep(300);
 ok(wait.hostHere === true && !sam.inbox.some((m) => m.t === 'welcome') && list.list[0].name === 'Sam', 'A newcomer waits at the door (no welcome); the host sees them');
 ok(!host.inbox.some((m) => m.t === 'members' && m.members.some((x) => x.name === 'Sam')), 'Someone at the door is not in the room\'s member list');
+// SEC8-8 (review 8, R8-12): with the door on, the room's info shows no names and no title to someone outside.
+const info = await (await fetch(`${base.replace(/^ws/, 'http')}/api/rooms/${room}/info`)).json();
+ok(Array.isArray(info.people) && info.people.length === 0 && info.playing === null && info.online >= 1, 'With the door on, the room info shows no names or title (only the counts)');
 
 // 2) Only the host may answer.
 const insider = client('Bo', 'knockHostAlex01'); // the host's second tab: passes straight in

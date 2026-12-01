@@ -771,7 +771,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   connection sends is acted on, in the room or a game (SEC8-1, see "Kicks and the same browser").
   **Hardening (0.9.86, `docs/internal/security-review-1.md`):** the Worker accepts WebSockets only from its own origin
   and `localhost` (`index.ts` `guardSocket`), at most 60 new connections per IP and minute (rate-limit binding
-  `CONNECT_LIMIT` in `wrangler.jsonc`), and passes the room a short hash of the IP in `X-SWM-Ip` (since 0.9.96.19, security M5: HMAC-SHA-256 with a random key made per UTC day by the `IpKeys` object (binding `IPKEYS`, migration `v10`), `ip-key.ts` `ipKey`, shared `ip-hash.ts`; the old key is overwritten, so yesterday's hashes can't be linked to an address; if the object can't be reached an isolate-local key is used) (set only by
+  `CONNECT_LIMIT` in `wrangler.jsonc`), and passes the room a short hash of the IP in `X-SWM-Ip` (since 0.9.96.19, security M5: HMAC-SHA-256 with a random key made per UTC day by the `IpKeys` object (binding `IPKEYS`, migration `v10`), `ip-key.ts` `ipKey`, shared `ip-hash.ts`; an IPv6 address is keyed by its /64 (`ipPrefix`, SEC8-8, review 8 R8-10: one line has 2^64 addresses), IPv4 whole; the old key is overwritten, so yesterday's hashes can't be linked to an address; if the object can't be reached an isolate-local key is used) (set only by
   the Worker; kept in the connection's attachment, never stored or sent to clients; used for emoji upload limits).
   Security review 4 (0.9.97.49): no request-scoped promise in a global (R4-2: `dailyKeyCache` keeps only the resolved
   key, the object call has a 3 s timeout); `/api/probe`'s plain GET is limited per address and ≤ 200 kB (R4-3); a
@@ -1193,7 +1193,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **First-time path (0.9.91.20, PDF item 1, owner chose "one screen" + "3 tips"):** the join step is one card
   (`room.ts` `renderRoom`): "🍿 Ali seni bekliyor" / "Ali ve 2 kişi…" + "Şu an: <title>" from `GET /api/rooms/:id/info`
   (`count` = people by cid without TVs, `people` = up to 3 names, `playing` = the current item's title or null; names
-  are already visible to anyone in the room), the avatar is a button next to the name (`openAvatarDialog`), one
+  are already visible to anyone in the room; with `settings.knock` on, `people` is `[]` and `playing` null, so the
+  link alone shows nothing behind the door: SEC8-8, review 8 R8-12), the avatar is a button next to the name (`openAvatarDialog`), one
   "Odaya gir". The first time in any room (`localStorage` `tipsSeen`) `ui/first-tips.ts` shows 3 bubbles: 🔗 Davet et
   → the link box (＋ on phones) → 🎙 Sese katıl ("Sonraki" / "Anladım", ✕ / Esc end them; not in the shell / TV).
   Card QA4: one run per tab; Esc ends them only while a bubble shows (the Esc that closed the invite window used to mark

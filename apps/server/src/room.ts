@@ -503,13 +503,16 @@ export class Room extends DurableObject<Env> {
       const people = new Map<string, string>();
       for (const a of this.joined()) if (a.name && !a.tv && !people.has(keyOf(a))) people.set(keyOf(a), a.name);
       const item = this.room.state.item;
+      // SEC8-8 (review 8, R8-12): with "Ask before letting people in" on, the link alone no longer lets anyone see
+      // inside: no names and no title before the door (the counts stay, as on the door's own screen).
+      const door = this.settings.knock === true;
       return Response.json({
         saved: this.settings.saved === true,
         name: this.settings.name ?? null,
         online: this.joined().length,
         count: people.size,
-        people: [...people.values()].slice(0, 3),
-        playing: item ? (item.title ?? null) : null,
+        people: door ? [] : [...people.values()].slice(0, 3),
+        playing: door || !item ? null : (item.title ?? null),
       });
     }
     // Yönetici odayı ana sayfadaki listeden çıkardı: kayıt kalkar (boşsa 24 saat sonra silinir).
