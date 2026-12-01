@@ -27,8 +27,8 @@ function client(name, cid, kind = 'xox') {
     },
   };
 }
-const ok = (c, m) => {
-  if (!c) throw new Error('FAIL: ' + m);
+const ok = (c, m, detail) => {
+  if (!c) throw new Error('FAIL: ' + m + (detail ? ` → ${detail}` : ''));
   console.log('ok  ' + m);
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -171,7 +171,11 @@ const end = alex.state.game;
 const x = discs(end.board, 'X');
 const o = discs(end.board, 'O');
 ok(end.winner === (x > o ? 'X' : x < o ? 'O' : 'draw'), `reversi plays to the end: ${x}–${o}, ${end.winner === 'draw' ? 'a draw' : `${end.winner} wins`}${sawPass ? ' (with a pass)' : ''}`);
-ok(sam.state.game.winner === end.winner && sam.state.score[end.winner === 'draw' ? 'draw' : end.winner] >= 1, 'both players see the result, the score counts it');
+// Sam's copy of the last state can reach the runner a moment after Alex's (two connections): wait for it, and say what
+// each side holds if it never comes (live e2e on 0.9.97.273's batch failed here twice with no dropped connection).
+const winKey = end.winner === 'draw' ? 'draw' : end.winner;
+const samSees = await until(() => sam.state.game.winner === end.winner && sam.state.score[winKey] >= 1, 5000);
+ok(samSees, 'both players see the result, the score counts it', JSON.stringify({ alex: { winner: end.winner, score: alex.state.score, kind: alex.state.kind }, sam: { winner: sam.state?.game?.winner, score: sam.state?.score, kind: sam.state?.kind, discs: sam.state?.game?.board?.filter(Boolean).length }, samClosed: sam.ws.readyState }));
 
 alex.ws.close();
 sam.ws.close();
