@@ -192,7 +192,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   a financial advisor) and payment platforms usable from Turkey: research later, when the owner opens it.
 - **Balcony Snack Bar on a phone:** stays light (no night look), 30 Nov.
 - **Saved rooms keep their owner (HOST1):** the host key never moves for good in a saved room; acting host only.
-- **Name:** the owner asks friends and decides another day; leaning to Movimigo (`research/name-ideas-round1.md`, `name-ideas-international.md`, `name-ideas-migo.md`);
+- **Name:** the owner asks friends and tells the Planner himself when he decides (1 Dec: don't re-ask); leaning to Movimigo (`research/name-ideas-round1.md`, `name-ideas-international.md`, `name-ideas-migo.md`);
   the domain waits.
 - **P-LEGAL-B (1 Dec): no click-to-load gate** for TikTok / Twitch / Kick / SoundCloud players; the privacy page
   discloses them; one question for the lawyer.
