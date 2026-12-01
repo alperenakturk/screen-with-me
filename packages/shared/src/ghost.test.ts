@@ -1,7 +1,7 @@
 // GHOST / GD1: the game objects' dead-connection check (apps/server/src/ghost.ts) is plain functions over the sockets'
 // attachments; tested here with the shared unit tests, which CI runs.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GHOST_CODE, GHOST_MS, closeAsGone, closeGhosts, nextGhostCheck, noteClose, touch, wasGhost } from '../../../apps/server/src/ghost.ts';
+import { GHOST_CODE, GHOST_MS, closeAsGone, closeGhosts, isGone, nextGhostCheck, noteClose, touch, wasGhost } from '../../../apps/server/src/ghost.ts';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -59,6 +59,20 @@ describe('ghost connections', () => {
     expect(ws.sent).toEqual(['{"t":"error","code":"rate"}']);
     expect(ws.closed).toEqual([1008]);
     expect(closeGhosts([ws], GHOST_MS * 10)).toEqual([]);
+  });
+
+  it('SEC8-1: a closing, closed, ghost or flood-closed socket is gone; an open one is not', () => {
+    const open = { ...sock(0), readyState: 1 };
+    expect(isGone(open)).toBe(false);
+    // Closed by the object but its client ignores the Close frame: CLOSING (2) keeps delivering messages.
+    expect(isGone({ ...sock(0), readyState: 2 })).toBe(true);
+    expect(isGone({ ...sock(0), readyState: 3 })).toBe(true);
+    closeAsGone(open, 1008, 'flood');
+    expect(isGone(open)).toBe(true);
+    const silent = { ...sock(0), readyState: 1 };
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    closeGhosts([silent], GHOST_MS * 10);
+    expect(isGone(silent)).toBe(true);
   });
 
   it('GD1: logs abnormal closes with the table kind and code only', () => {

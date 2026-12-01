@@ -459,7 +459,7 @@ function openShell(roomId: string): void {
   // girmesin. shell.html kimliği arka plandan ister (arka plan sekmenin gerçekten odada olduğuna bakar).
   shell.src = chrome.runtime.getURL('shell.html');
   shell.allow = 'autoplay; clipboard-write';
-  shell.setAttribute('aria-label', 'Seatlit');
+  shell.setAttribute('aria-label', chrome.runtime.getManifest().short_name ?? 'Seatlit');
   shell.style.cssText = SHELL_STYLE;
   // <html>'e eklenir: odak modunda <body> gizlenir.
   document.documentElement.append(shell);

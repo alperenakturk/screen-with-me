@@ -10,6 +10,8 @@ const text = document.querySelector<HTMLElement>('#text')!;
 const action = document.querySelector<HTMLButtonElement>('#action')!;
 const action2 = document.querySelector<HTMLButtonElement>('#action2')!;
 document.querySelector('#version')!.textContent = `v${chrome.runtime.getManifest().version}`;
+// Card STORE4: the name comes from the manifest (store/listing.mjs), so a rename is one line.
+document.querySelector('#product')!.textContent = chrome.runtime.getManifest().short_name ?? 'Seatlit';
 
 /** The origin of a tab's address, or null when it has none or it isn't one. */
 function originOfTab(url: string | undefined): string | null {

@@ -1,230 +1,165 @@
-# Chrome Web Store: form guide (for submission day)
+# Chrome Web Store: form guide (card STORE4, 1 Dec 2026)
 
-Developer dashboard: chrome.google.com/webstore/devconsole → **New item** → upload the zip, then fill in the tabs as
-below. The texts for the form fields are in English (the store's main language); the description ends with a short
-Turkish paragraph.
+Everything the Chrome Web Store (and Edge Add-ons) form asks for, for **today's extension**: the tab model (the room
+stays in its own tab, the film opens in a new tab with our room layer over it; ALT3), the call window (CAM12) and the
+two-extensions guard (EXT-FIX). The field-by-field check that this is complete and true is `store-checklist.md`.
 
-**File to upload:** the extension zip of the live release. Either download it from the live site
-(`https://screen-with-me.swm-server.workers.dev/screenwithme-extension.zip`, the same file as the extension page's
-download button; it carries the live release number) or run `npm run store` (`store/screenwithme-<version>.zip`, the
-same bytes for the same commit). Card STORE2 (21 Nov 2026): the live release number is submitted as it is (for
-example `0.9.97.150`); no `1.0.0` is needed for the store.
+Developer dashboard: chrome.google.com/webstore/devconsole → **New item** → upload the zip → fill in the tabs below.
 
-**Title and summary come from the zip** (manifest, `apps/extension/build.mjs`):
-- Title: `Seatlit – Watch Videos Together in Sync`
-- Summary: `A watch party for any site: everyone's video stays in sync, with chat, emoji reactions and voice. Free, no account needed.`
+**One place for the name and the texts:** `store/listing.mjs` (`PRODUCT` + the English and Turkish listing). A rename
+(the NAME pick) is the one `PRODUCT` line: `npm run store` then rebuilds the zip (manifest name, `_locales`, popup),
+the images and the paste-ready texts. `node scripts/store-listing.mjs --check` (CI) keeps the limits (title ≤ 75,
+summary ≤ 132) and the public-text rules (CLAUDE.md §6).
 
-> The repo is public since Nov 2026 but source-available, all rights reserved (card LIC): the texts never say "open
-> source" or name a licence. Whether to open the licence is decided at 1.0.
+## 0. The package
 
----
+- **File to upload:** `store/screenwithme-<version>.zip` from `npm run store`, or the live site's
+  `/screenwithme-extension.zip` (the same bytes for the same commit; it carries the live release number). The store
+  takes the four-part CI number as it is (no `1.0.0` needed).
+- **What is in it** (`apps/extension/build.mjs`): `manifest.json`, `_locales/en` + `_locales/tr` (title and summary),
+  `background.js` (service worker, ES module), `content.js`, `site-bridge.js`, `fullscreen-guard.js`, `shell.html` +
+  `shell.js` (the room layer page), `popup.html` + `popup.js` + `popup.css`, icons 16 / 32 / 48 / 128. No other files.
+- **Title and summary come from the zip** (`_locales/<lang>/messages.json`), so the store shows them per language.
 
-## 1. Store listing
+## 1. Store listing tab
 
-**Description:**
+Paste from `store/listing-en.txt` (English, the main language) and, after **Add a language → Turkish**, from
+`store/listing-tr.txt`. Both files are generated from `store/listing.mjs`; never edit them by hand.
 
-```
-Watch videos together with friends, perfectly in sync.
+| Field | English | Turkish |
+|---|---|---|
+| Title | from the zip (`Seatlit – Watch Videos Together in Sync`) | from the zip (`Seatlit – Videoları Birlikte, Aynı Anda İzle`) |
+| Summary | from the zip (≤ 132 characters) | from the zip (≤ 132 characters) |
+| Description | `store/listing-en.txt` "Description" | `store/listing-tr.txt` "Description" |
+| Category | **Entertainment** (the dashboard may group it under "Lifestyle"; if not offered: Social & Communication) | the same item-wide setting |
+| Language | English (default), Turkish added | |
 
-Create a room on the Seatlit website and share the link. Paste the link of a page with a video into the room: everyone goes to that page, and the extension opens your room around the video (chat, reactions, voice chat, controls). When anyone plays, pauses, seeks or changes the speed, it happens for everyone, and anyone who falls behind quietly catches up.
+**Images** (made by `npm run store` into `store/`):
 
-HOW IT WORKS
-1. Create a room on the website (no account needed) and share the invite link.
-2. Paste the link of the page with the video; friends get a "Go to the film" button.
-3. The page opens in a new tab with your room around the video; your room stays in its own tab. Press play and you're watching together.
-There are no settings to learn: the extension icon only shows whether the tab is in a room, with one button back to the room.
-
-WHY SEATLIT
-• Tight sync: play, pause, seek and speed happen for everyone, measured 30–100 ms apart on popular open-source players
-• Works with standard HTML5 video players, even inside iframes and in players that load late
-• Wrong video picked up (a trailer or a preview)? Choose the right one with one click
-• "Everyone ready": if someone's video is still loading, the room waits for them (up to 12 s)
-• Shared speed: everyone watches at the same speed
-• Emoji reactions and quick chat over the video, also in fullscreen
-• Voice chat while you watch: the microphone is asked for once and only turns on when you join voice
-• The room host can lock the controls and remove people; anyone can block a person for themselves or report them
-• YouTube (with search), Vimeo, TikTok, SoundCloud, Twitch, Kick, web radio and direct video links play right on the website, no extension needed
-• Your room on the Seatlit website also has cameras, chat with pictures and emojis, themes, and classic board and card games to play while you wait
-
-PRIVATE BY DESIGN
-• No account. We show no ads and use no third-party analytics or tracking
-• Does nothing outside the film tab your room opened
-• Videos play in each person's own browser; our server only relays small sync messages and the room's chat
-• Voice chat is direct between the people in voice; the privacy policy explains that they can see each other's IP address
-• English and Turkish; privacy policy: https://screen-with-me.swm-server.workers.dev/privacy.html
-
-NOTES
-• DRM-protected streaming services are not supported.
-• Seatlit does not host or provide any video. Only watch content you have the right to access.
-• Free.
-
-—
-
-Türkçe: Arkadaşlarınla videoyu aynı saniyede izle. Sitede oda kur, linki paylaş, videonun olduğu sayfanın linkini odaya yapıştır: herkes o sayfaya gider ve oda (sohbet, emojiler, sesli sohbet, kontroller) videonun etrafında açılır. Biri durdurduğunda, sardığında ya da hızı değiştirdiğinde herkeste olur. Hesap yok, reklam göstermiyoruz, takip yok; eklenti odaya katıldığın sekmenin dışında hiçbir şey yapmaz.
-```
-
-**Category:** Entertainment (under Lifestyle). If it isn't offered: Social Networking.
-**Language:** English.
-
-**Images** (in the `store/` folder, made by `npm run store`):
 | Field | File | Size |
 |---|---|---|
 | Store icon | `store/icon128.png` | 128×128 |
-| Screenshots | `store/screenshot-1.png` … `-5.png` | 1280×800 |
+| Screenshots (in this order) | `store/screenshot-1.png` … `-5.png` | 1280×800 |
 | Small promo tile | `store/promo-small.png` | 440×280 |
+| Marquee promo tile (optional, only used if the store features the item) | `store/promo-marquee.png` | 1400×560 |
 
-Screenshot order: 1) room view on the film page (sync + emojis + chat), 2) flow: page link into the room → "Go to the
-film" → press play on the film page (thin strip on top), 3) everyone ready + shared speed (people tab),
-4) customisation (theme dialog, avatars), 5) privacy + popup (info only and the "Back to the room" button).
-Source: `store/src/shots.html` (window, popup, titles) + `store/src/room.html` (a copy of the room; it uses the
-site's real `styles.css`, so keep its markup in step with `room.ts` when the site's UI changes).
+Screenshots: 1) the film tab with the room around the video (chat, reactions), 2) the room tab's "Go to the film"
+and the film opening in a new tab beside it, 3) the call window over the film tab (Alex in voice), 4) a game table in
+the room, 5) privacy points + the invite window. Wording kept to what the code does (a fresh first-look review, 1 Dec
+2026): "almost any site" (DRM services don't work), "does nothing until your room opens a film tab" (the content
+script loads everywhere but stays idle; never "never reads"), "the video never passes through our server" (chat
+pictures and custom emojis do). Every screen in them is a real capture of today's site and extension
+(`store/src/captures/`, `scripts/store-capture.mjs`: a real Chromium with the extension, the local server, a generated
+colour-gradient demo video on a local `films.example` page; Alex, Sam, Jo and Mia are made-up people);
+`store/src/shots.html` only draws the browser window and headline around them. To renew them after a UI change:
+`docs/internal/store-checklist.md` §2.
 
 **Extra fields:**
-- Official URL: leave empty (it asks for domain verification).
+- Official URL: leave empty (it needs a verified own domain).
 - Homepage URL: `https://screen-with-me.swm-server.workers.dev/`
-- Support URL: `https://screen-with-me.swm-server.workers.dev/help.html` (Help / FAQ, with the feedback form and the
-  abuse-report e-mail; the terms of use are linked from its footer)
+- Support URL: `https://screen-with-me.swm-server.workers.dev/help.html` (FAQ, feedback form, abuse e-mail; terms
+  linked in its footer)
+- Mature content: No.
 
----
-
-## 2. Privacy
+## 2. Privacy tab
 
 **Single purpose description:**
 
 ```
-Seatlit has a single purpose: watch parties. It keeps one HTML5 video, in the film tab the user's room opened, playing in sync (play, pause, seek position, playback speed) for everyone in that room. Reactions, short chat messages and voice chat with the people in the room are part of that shared-watching experience.
+Seatlit has a single purpose: watch parties. When the user's room (on the Seatlit website) opens a film page in a new tab, the extension keeps that tab's HTML5 video in sync (play, pause, position, speed) for everyone in the room and shows the room (chat, reactions, voice controls) around the video. It does nothing in any other tab.
 ```
 
-**Permission justifications:**
+**Permission justifications** (the manifest asks for exactly these: `storage`, `scripting`, host `<all_urls>`):
 
 `storage`:
 ```
-Stores the website's settings locally in chrome.storage.local, so the room layer on the film page uses the same settings as the website: the nickname and avatar (per room and the default), a random browser ID, language, theme and screen settings, saved rooms and the last room, the user's own custom emoji collection, recent emojis and seen tips, the chosen microphone, camera and speaker (including the device names the browser reports), per-person volume, hidden cameras and camera tile places (stored by the other people's nicknames and avatars), and the side games' progress. chrome.storage.session holds which tab shows a room layer, so it survives the service worker restarting. Nothing in it leaves the device by itself; a custom emoji is sent to a room only when the user adds it there.
+Keeps the website's own settings on the user's computer (chrome.storage.local) so the room shown in the film tab uses the same settings as the website: nickname and avatar, a random browser ID, language, theme and screen settings, saved rooms and the last room, custom emojis, the chosen microphone, camera and speaker and similar room preferences. chrome.storage.session remembers which tab is a room's film tab, so this survives the service worker restarting. Nothing in it is sent anywhere by the extension.
 ```
 
-(`offscreen` was dropped in card ALT3, 27 Nov 2026: voice and cameras run in the room's own tab, never on the film page.)
-
-`scripting` (since 0.9.91.20):
+`scripting`:
 ```
-Two uses, both with files already in the package, never remote code: (1) right after the extension is installed, the extension's own small bridge script (site-bridge.js) is injected into Seatlit website tabs that were open before the install, so a room page that was waiting for the extension notices it at once instead of asking the user to reload; (2) only in the film tab the user's room opened, the packaged fullscreen helper (fullscreen-guard.js) is injected into that tab's frames so the film site's own fullscreen button opens the room's fullscreen (video plus the room's chat and controls) instead of the bare video. No other tab or site ever gets it.
-```
-
-Short version (card 8, 0.9.93.16; the same two lines are on the extension page, the "Go to the film" card and in the
-Help page's "What the extension can and cannot see"): use it in the listing's description or a reviewer note.
-```
-Why does Chrome say it can "read and change all your data on all websites"? A film can be on any site, so the extension has to be able to find the video there.
-It does nothing while you are not in a room; in a room it only follows the film's play, pause, position and speed in the tab you opened from the room.
+Two uses, both with files inside the package (never remote code): (1) right after installation, the packaged site-bridge.js is injected into Seatlit website tabs that were already open, so a room page that asked the user to install the extension notices it without a reload; (2) only in a film tab that the user's room opened, the packaged fullscreen-guard.js is injected into that tab's frames, so the film site's own fullscreen button shows the room's fullscreen (video plus chat and controls) instead of the bare video. No other tab or site gets either script.
 ```
 
 Host permission (`<all_urls>`):
 ```
-Users watch videos on sites we cannot list in advance, and players are usually inside cross-origin iframes, so the content script must be able to run in every frame. activeTab is not enough: invited friends open the page through a link without clicking the extension icon, and players that load later in iframes must be detected automatically. Outside a tab that has joined a room the script stays dormant. Within that tab it only reads the <video> element's playback state (time, paused, rate) and shows our own website's room page as a layer over the page (a web-accessible extension page, shell.html, in an iframe), with a hole where the video sits. It never reads page text, forms or cookies. The page URL and title leave the device only when the user explicitly creates a room or shares that page with their room. To keep the watch party usable, a tab that the room's film tab opens to another site right after the user clicks the video (an ad pop-up) is closed locally and can be reopened with one click (tabs.onCreated openerTabId; can be turned off).
+A film can be on any website, and video players usually sit in cross-origin iframes, so the content script must be able to run in every frame of the film tab. activeTab is not enough: the film tab is opened by the room (not by a click on the extension icon), and players that load later inside iframes must be found automatically. In every tab that is not a room's film tab the content script stays dormant: it only asks the extension whether this tab belongs to a room and then does nothing. In a film tab it reads only the <video> element's playback state (time, paused, speed, position on the page) and shows our website's room page as a layer over the page (the packaged shell.html in an iframe), with a hole where the video sits. It never reads page text, forms or cookies. A tab that the film tab opens to another website right after the user clicks on the video (an ad pop-up) is closed on the user's computer and can be reopened with one click; this can be turned off in the room's settings.
 ```
 
-**Are you using remote code?** **No, I am not using remote code.**
-(All code is in the package; only JSON messages go to and from the server over a WebSocket. The room layer on a film
-page is the extension's own `shell.html`, which shows our website in an iframe: the website runs as a web page in its
-own origin, never inside the extension's context, so it is not remote code in the MV3 sense. Card STORE3 (store
-readiness S-3): this is said up front in the reviewer note, §4, not "if asked".)
+Short version for a reviewer who asks why Chrome says "read and change all your data on all websites" (also on the
+extension page, the "Go to the film" card and the Help page):
+```
+A film can be on any site, so the extension has to be able to find the video there. It does nothing in other tabs; in the film tab your room opened it only follows the video's play, pause, position and speed.
+```
 
-**Data usage**: tick these boxes (declaring too much doesn't get an item rejected, declaring too little does; privacy
-card H3 + M7, 0.9.97.60):
-- ☑ **Personally identifiable information**: the nickname the user picks (shown to the people in the room) and the
-  device names of the chosen microphone / camera, which can contain a person's name (kept on the device only).
-- ☑ **Personal communications**: chat messages (the room keeps the last 1000 until the room is deleted), images in
-  chat, custom emojis, private messages (passed on, never stored), and on film pages voice, camera and screen streams
-  (peer-to-peer, never stored). A report about a person (🚩 Report) sends us the room ID, their shown name, their last
-  chat lines, the reason and the reporter's optional note.
-- ☑ **Location**: IP address. In peer-to-peer voice, camera and streams (in the room's own tab) the people in voice or watching can see each other's public IP address; the privacy policy says so (Settings → Sound &
-  camera links to it; the separate notice before joining was removed in 0.9.97, the policy section stayed).
-- ☑ **User activity**: on the film tab of a room the content script passes key presses, clicks and mouse moves over the
-  film to our own room layer on the same page (so room shortcuts and the controls work there); this stays on the device
-  and is not sent to our server. The room's session recap counts per person (by browser ID) messages, reactions, pins,
-  pauses and skips (kept at most 90 days).
-- ☑ **Website content**: the page title, when a room is created or a page is opened in the room.
-- ☑ **Web history**: in the same case the page address goes to the people in the room; the room keeps the recently
-  played videos and, in the session recap, which videos were watched for how long (at most 90 days).
-- The rest empty (health, financial, authentication).
+**Are you using remote code?** → **No, I am not using remote code.**
+Why (said up front in the reviewer note, §4): every script is in the package; the extension makes no network requests
+of its own. The room layer is the packaged `shell.html`, which shows our website in a cross-origin iframe: the website
+runs as an ordinary web page in its own origin, never in the extension's context, and can only send a fixed set of
+typed messages that the packaged code checks by origin and type.
 
-Tick all three statements below them:
-- ☑ I do not sell or transfer user data to third parties, outside of the approved use cases
-- ☑ I do not use or transfer user data for purposes that are unrelated to my item's single purpose
-- ☑ I do not use or transfer user data to determine creditworthiness or for lending purposes
+**Data usage** (tick these; declaring more never gets an item rejected, declaring less does). Each box matches a
+section of `apps/web/public/privacy.html`:
+
+| Box | Why | privacy.html section |
+|---|---|---|
+| ☑ Personally identifiable information | the nickname shown to the room; device names of the chosen microphone / camera can contain a name (kept on the device) | "What we use and why", "What stays on your device" |
+| ☑ Personal communications | chat messages and pictures (the room keeps the last 1000 until it is deleted), custom emojis, private messages (passed on, never stored), voice / camera / screen streams (peer-to-peer, never stored), reports about a person | "What we use and why", "Voice, camera and streams", reports |
+| ☑ Location | IP address: people in voice can see each other's public IP address (peer-to-peer); our server keeps only a daily-changing code of it | "Technical data", "Voice, camera and streams" |
+| ☑ User activity | in the film tab, key presses, clicks and mouse moves over the film are passed to our own room layer on the same page (so the room's shortcuts and controls work; not sent to our server); the session recap counts per person messages, reactions, pins, pauses and skips (≤ 90 days) | "Browser extension", "Session recap" |
+| ☑ Website content | the film page's title when it is opened in the room | "Room state", "Browser extension" |
+| ☑ Web history | the film page's address goes to the people in the room; the room keeps recently played videos and the recap's watched videos (≤ 90 days) | "Room state", "Session recap", "Saved room" |
+| ☐ Health, financial, authentication | none | |
+
+The three statements: tick all (nothing is sold or transferred to third parties outside the approved uses; nothing is
+used outside the single purpose; nothing is used for creditworthiness or lending).
 
 **Privacy policy URL:** `https://screen-with-me.swm-server.workers.dev/privacy.html`
 
----
+## 3. Distribution tab
 
-## 3. Distribution
+Payment: **Free**. Visibility: **Public** (the owner may pick **Unlisted** for a quiet first week). Regions: **All
+regions**.
 
-- Payment: **Free**. Visibility: **Public**. Regions: **All regions**.
-
----
-
-## 4. Test instructions (a note to the reviewer)
+## 4. Test instructions (note to the reviewer)
 
 ```
-How the extension is built: the room layer you will see over the video page is our public website (https://screen-with-me.swm-server.workers.dev) in a cross-origin iframe inside the extension's own packaged page (shell.html). The website never runs in the extension's context; it can only send a fixed set of typed messages (layout, go to the room's film page, fullscreen, pick a video, voice, reopen a closed pop-up), which the packaged extension checks by origin and type. No code is executed from it. Games, themes and chat are features of that website shown in the layer; the extension itself only syncs the video and shows the layer.
+No login is needed. The room you will see over the video page is our public website (https://screen-with-me.swm-server.workers.dev) in a cross-origin iframe inside the extension's own packaged page (shell.html). The website never runs in the extension's context; it can only send a fixed set of typed messages (layout, pick a video, fullscreen, voice controls, reopen a closed pop-up), which the packaged code checks by origin and type. The extension itself makes no network requests and runs no remote code.
 
-No login needed. Allow autoplay or click "Start watching" if the page asks.
 1. Open https://screen-with-me.swm-server.workers.dev, press "Create room", enter a nickname and pick an avatar.
-2. Paste https://plyr.io/ (an open-source video player demo), https://videojs.com/ or https://www.jwplayer.com/developers/web-player-demos into the link box and press "Play now", then "Open the film". The page opens in a new tab; the room stays in its own tab.
-3. The website's room opens over the page right away (chat, reactions, pins, speed, fullscreen); once the video is found, it sits in the room's player area.
-4. Open the invite link in a second window (the same profile works) and press "Go to the film and watch together", then "Open the film".
-5. Play, pause or seek in one window: the other follows within about 1 second.
-Tabs that have not joined a room are not affected.
+2. Paste https://plyr.io/ (an open video player demo page), https://videojs.com/ or https://www.jwplayer.com/developers/web-player-demos into the link box and press "Play now".
+3. Press "Go to the film and watch together", then "Open the film" in the short question. The page opens in a new tab with the room around the video; the room itself stays in its first tab.
+4. Open the invite link (🔗 Invite → Copy) in a second window and do the same there.
+5. Play, pause or seek in one window: the other follows within about a second. Tabs that the room did not open are not affected.
+Optional: "Join voice" in the room tab, then switch to the film tab: a small call window with everyone in voice floats on top (Chrome's Document Picture-in-Picture; it can be turned off in Settings → Sound & camera).
+If the browser blocks autoplay, click "Start watching" on the video.
 ```
-Card ALT3 (27 Nov 2026): the extension is now the tab model (the film opens in its own tab); the texts above were
-updated where they described the room taking over the same tab. The screenshots (`store/src/`) still show the older
-in-place layout: renew them before the next submission.
-Card STORE3 / STORE4 (S-8): on submission day the owner opens the three demo pages once in Chrome with the extension and
-checks that a video is found (the container can't reach them).
 
----
+On submission day the owner opens the three demo pages once in Chrome with the extension and checks that a video is
+found (the cloud container can't reach them).
+
+## 5. Edge Add-ons (same package)
+
+Edge installs from the Chrome Web Store only after an "Allow extensions from other stores" prompt; a listing on Edge's
+own store avoids it (`browser-support.md`).
+1. 👤 Microsoft Partner Center developer account (free, individual, the same publisher e-mail):
+   https://partner.microsoft.com/dashboard/microsoftedge/ → Register.
+2. Create new extension → upload the **same zip**.
+3. Availability: public, all markets. Properties: category Entertainment (or Social), privacy policy URL as above,
+   website = the home page, support = the help page.
+4. Store listing: English and Turkish from `store/listing-en.txt` / `listing-tr.txt`; the same screenshots; small
+   promo tile `store/promo-small.png`; store logo `store/edge-logo-300.png` (300×300). Search terms: `watch party`,
+   `watch together`, `sync video`, `group watch`, `video chat`, `movie night`, `Seatlit`.
+5. Notes for certification: the same reviewer note as §4.
+6. Review takes a few business days; later updates upload the new zip in both dashboards.
+
+Opera's own store is not used (Opera installs from the Chrome Web Store). Firefox / Safari: `browser-support.md`.
 
 ## Afterwards
 
-- Review usually takes a few days; because of the "all sites" permission it can take 1–3 weeks.
-- **Don't bump `PROTOCOL_VERSION` while the review is running** (the store version would no longer be able to connect
-  to the server).
-- If it is rejected, paste the reason from the e-mail into the session.
-- Once approved: share the store link; the manual install steps in `extension.html` become an "Add to Chrome" button,
-  and the site's "install the extension" links go to the store.
-- New version: bump `apps/extension/package.json` → `npm run store` → **Package** in the dashboard → upload the new
-  zip → submit for review.
-
-## Edge Add-ons (second store, same package)
-
-Recommended in `browser-support.md` (owner said "do the recommendations", 31 Oct 2026). Edge can install from the
-Chrome Web Store too, but only after a one-time "Allow extensions from other stores" prompt; a listing on Edge's own
-store avoids it.
-1. 👤 The owner opens a free Microsoft Partner Center developer account (https://partner.microsoft.com/dashboard/microsoftedge/
-   → "Register"), individual, same publisher e-mail (screenwithme.app@gmail.com).
-2. "Create new extension" → upload the **same zip** as for the Chrome Web Store (`npm run store` → `store/`).
-3. Availability: public, all markets. Properties: category "Social", privacy policy URL
-   `https://screen-with-me.swm-server.workers.dev/privacy.html`, website = the site.
-4. Store listing (English + Turkish): copy the texts and screenshots from §1 (`store/screenshot-*.png` are 1280×800,
-   which Edge accepts). Edge's square store logo is `store/edge-logo-300.png` (300×300, made by `npm run store` from
-   the full-bleed app icon since STORE1).
-5. Notes for certification: the same reviewer note as §4.
-6. Review takes a few business days. Submit together with the Chrome Web Store (card STORE2, Nov 2026); later updates: upload the new
-   zip in both dashboards.
-
-Opera's own store (addons.opera.com) is **not** used: reviews take weeks to months; Opera installs from the Chrome
-Web Store ("Add to Opera"). Firefox / Safari: see `browser-support.md` (after 1.0).
-
-## 1.0 readiness checklist
-
-Before submitting (Claude checks; ✅ items were done in 0.9.0):
-- ✅ Minimal permissions: `storage` + `<all_urls>` (to find the video on any site) + `scripting` (0.9.91.20, bridge into our own open tabs on install; no extra
-  warning next to `<all_urls>`); justifications above.
-- ✅ The privacy policy describes every piece of data stored (name/avatar, room state, chat, browser ID, pins, custom
-  emojis, IP addresses in voice).
-- ✅ No film/series/site names in the description; "a neutral sync tool for any HTML5 video".
-- ✅ Automated tests (GitHub Actions: typecheck, unit, build, end-to-end).
-- ⬜ Screenshots up to date (`npm run store`): they still show the in-place layout; renew them for the tab model (ALT3).
-- ⬜ A real test with a friend on Brave/Edge/Opera (checklist: `STATUS.md` "Owner's hand tests").
-- ⬜ Edge Add-ons listing submitted together with the Chrome Web Store (section above).
-- ⬜ The live release's zip (see "File to upload") → upload it in the dashboard → fill in the form with this guide →
-  submit (with the owner's account; Claude can't submit). The owner's step list: the Planner's chat (card STORE2).
-- ⬜ Once approved: change the install links in `extension.html` and on the site to the store link.
+- Review usually takes a few days; with the "all sites" permission it can take 1–3 weeks.
+- **No `PROTOCOL_VERSION` bump while the review runs** (CLAUDE.md §7): the reviewed version must still connect.
+- Rejected: paste the e-mail's reason to the Planner.
+- Approved: the store link goes to the Planner; `extension.html`'s download steps become an "Add to Chrome" button and
+  the site's install links point to the store.
+- A new version: CI numbers it; `npm run store` → dashboard **Package** → upload the new zip → submit for review.

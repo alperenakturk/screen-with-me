@@ -41,7 +41,7 @@ import { quizPoints } from '@swm/shared/games/scoring';
 import { longestQuestions, pickQuestions, questionPlan, quizOffer } from '@swm/shared/games/quiz-pick';
 import type { Avatar } from '@swm/shared/protocol';
 import { RateLimiter } from './rate-limit.ts';
-import { GHOST_MS, closeAsGone, closeGhosts, nextGhostCheck, touch, wasGhost } from './ghost.ts';
+import { GHOST_MS, closeAsGone, closeGhosts, isGone, nextGhostCheck, touch, wasGhost } from './ghost.ts';
 import { FLOOD_CODE, floodGuard } from './limits.ts';
 import { answerKeepalive, heardAt, startKeepalive } from './keepalive.ts';
 
@@ -222,6 +222,8 @@ export class Quiz extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     touch(ws);
     if (answerKeepalive(ws, raw)) return;
+    // SEC8-1: a socket closed as a flooder or ghost (or closing, its client ignoring the Close frame) is done.
+    if (isGone(ws)) return;
     // QUOTA1a: a connection that sends far more than any player would is closed (its leave runs once, here).
     if (!this.flood.allow(ws)) {
       closeAsGone(ws, FLOOD_CODE, 'flood', JSON.stringify({ t: 'error', code: 'rate' }));

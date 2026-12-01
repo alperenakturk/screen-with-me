@@ -405,6 +405,19 @@ describe('P2pVoice: never links two connections of one person (card VC5)', () =>
     await settle(50);
     expect(ids(tab2)).toEqual([]);
   });
+
+  it('SEC8-1: an offer or ask from someone not in the member list (a removed person) is never answered', async () => {
+    const room = new Room();
+    const alex = room.add('a');
+    room.list();
+    await alex.join();
+    await settle(50);
+    await alex.receive('z', { ask: true });
+    await alex.receive('z', { sdp: { type: 'offer', sdp: 'offer:0:0' } });
+    await settle(ASK_AFTER_MS + 500);
+    expect(ids(alex)).toEqual([]);
+    expect(room.heard.get('z')?.size ?? 0).toBe(0);
+  });
 });
 
 
