@@ -35,6 +35,14 @@ hour. Nobody waits for certainty to start step 1.
 5. **Fix and learn.** Fix the cause with a regression test (as for any bug), note it in the incident file, update
    `SECURITY.md` / the security review if the threat model changed, and check the privacy policy still says the truth.
 
+## Deleting one room on request (KVKK 11 / GDPR 17, card P-LEGAL-D)
+- Someone asks us to delete a room's data (by e-mail, with the room link or code): from a terminal run
+  `curl -X POST -H "X-Wipe-Token: <WIPE_TOKEN from KeePass>" https://screen-with-me.swm-server.workers.dev/api/admin/wipe/<room code>`.
+  The answer `{"wiped":true,"closed":N}` means the room's storage (name, saved state, chat, images, emoji, pins, bans,
+  stats, recaps) is gone and its N connections were closed; answer the person within 30 days and note the date.
+  `403` = wrong or missing key (the secret `WIPE_TOKEN` is in GitHub → Settings → Environments → production; the
+  deploy puts it on the Worker). Game tables keep their own short-lived data and delete themselves when empty.
+
 ## Keep ready
 - The contact address on the privacy page works and is read (`screenwithme.app@gmail.com`).
 - Secrets only in GitHub / Cloudflare secrets, never in the repo (CI checks it; Dependabot is on; keep GitHub secret scanning on now that the repo is public).

@@ -33,8 +33,9 @@ runs:
         # SWM_LOCAL_UNPACED: no per-IP connection limit on this local server, so e2e needs no pauses (CI diet).
         # SWM_LAB_SERVER: the Test Lab's server powers (DL3b, lab.ts); never in wrangler.jsonc or the deploy.
         # LAB_CODE: a throwaway Test Lab code for this local server only (card LABLOCK: e2e lab-check, harness lab-lock).
+        # WIPE_TOKEN: a throwaway key for this local server only (card P-LEGAL-D: e2e room-wipe deletes a room with it).
         # TV:on: the hidden TV's server routes (off on live, card R4-10) stay on here, so e2e tv.mjs runs fully.
-        npx wrangler dev --port 8787 --var SWM_LOCAL_UNPACED:1 --var TV:on --var SWM_LAB_SERVER:1 --var LAB_CODE:harness-lab-code > ../../wrangler.log 2>&1 &
+        npx wrangler dev --port 8787 --var SWM_LOCAL_UNPACED:1 --var TV:on --var SWM_LAB_SERVER:1 --var LAB_CODE:harness-lab-code --var WIPE_TOKEN:harness-wipe-token-0123456789abcdef > ../../wrangler.log 2>&1 &
         for i in $(seq 1 60); do
           if curl -sf http://localhost:8787/ > /dev/null; then echo "server ready"; exit 0; fi
           sleep 1

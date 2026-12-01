@@ -5,6 +5,7 @@ import { SEA_ID_PATTERN } from '@swm/shared/games/sea';
 import { DUEL_ID_PATTERN } from '@swm/shared/games/duel';
 import { QUIZ_ID_PATTERN } from '@swm/shared/games/quiz';
 import { ROOM_ID_PATTERN, TV_CODE } from '@swm/shared/protocol';
+import { wipeRoom } from './wipe.ts';
 import { MOVE_CODE } from '@swm/shared/move';
 import { IP_HEADER, ROOM_HEADER } from './ip.ts';
 import { sendFeedback } from './feedback.ts';
@@ -264,6 +265,10 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });
       return tiktokResolve(request, url, env, () => ipKey(request, env));
     }
+
+    // P-LEGAL-D: the owner deletes one room now (a KVKK 11 / GDPR 17 request), with the Worker secret `WIPE_TOKEN`.
+    const wipe = url.pathname.match(/^\/api\/admin\/wipe\/([^/]+)$/);
+    if (wipe) return wipeRoom(request, env, wipe[1]!, () => ipKey(request, env));
 
     // Kayıtlı odalar listesi için küçük bilgi / kayıt kaldırma (Durable Object cevaplar).
     const info = url.pathname.match(/^\/api\/rooms\/([^/]+)\/(info|unsave)$/);

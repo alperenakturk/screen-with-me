@@ -533,6 +533,9 @@ export class Room extends DurableObject<Env> {
     }
     // Yönetici odayı ana sayfadaki listeden çıkardı: kayıt kalkar (boşsa 24 saat sonra silinir).
     if (path.endsWith('/unsave') && request.method === 'POST') return this.unsaveFromHome(request);
+    // P-LEGAL-D: a deletion request (KVKK 11 / GDPR 17) answered at once. Only the Worker calls this path, after it
+    // checked the `WIPE_TOKEN` secret (`/api/admin/wipe/<room>`); no client route reaches it.
+    if (path === '/__wipe' && request.method === 'POST' && request.headers.get('X-SWM-Wipe') === '1') return this.wipeNow();
     const roomId = request.headers.get(ROOM_HEADER);
     if (roomId && roomId !== this.roomId) {
       this.roomId = roomId;
@@ -1345,40 +1348,7 @@ export class Room extends DurableObject<Env> {
     // in (or an old version's alarm). Start counting now instead of deleting a room people were just in.
     if (this.openSockets().length === 0 && this.emptySince === null) await this.setEmptySince(now);
     if (this.openSockets().length === 0 && this.emptySince !== null && now - this.emptySince >= this.emptyTtl()) {
-      await this.ctx.storage.deleteAll();
-      this.room = initialRoom(now);
-      this.chatStore.reset();
-      this.chatOwners.reset();
-      this.stickers.clear();
-      this.stickerOwners = {};
-      this.stickerDay = { day: 0, count: 0 };
-      this.chatImages.clear();
-      this.chatImageDay = { day: 0, count: 0 };
-      this.pins = { itemId: null, list: [] };
-      this.hostKey = null;
-      this.hostGoneAt = null;
-      this.bans = {};
-      this.settings = { waitForAll: true };
-      this.voters = {};
-      this.history = {};
-      this.played = [];
-      this.feed = null;
-      this.feedMemory = [];
-      this.stats = new StatsTracker(null, now);
-      this.statsDirty = false;
-      this.recaps = [];
-      this.filmRate = null;
-      this.waits.restore({ notReady: [], cooldownUntil: [], waitingFor: [], waitingSince: null });
-      this.savedWaits = JSON.stringify(this.waits.snapshot());
-      this.emptySince = null;
-      this.tables = [];
-      // In-memory records the next write would otherwise put back (security review 2, L8).
-      this.tvTokens = {};
-      this.memberIds = {};
-      this.seats = {};
-      this.counted = null;
-      this.personSalt = null;
-      this.admitted = {};
+      await this.forgetEverything(now);
       return;
     }
     await this.pruneRecaps(now);
@@ -1391,6 +1361,74 @@ export class Room extends DurableObject<Env> {
     await this.closeEmptyTables(now);
     if (this.settings.startsAt !== undefined && now >= this.settings.startsAt) await this.startScheduled(now);
     await this.scheduleAlarm();
+  }
+
+
+  /**
+   * Deletes everything the room stored and every in-memory record a later write would put back: the 24-hour (or 30-day)
+   * empty-room deletion, and P-LEGAL-D's deletion on request (`wipeNow`).
+   */
+  private async forgetEverything(now: number): Promise<void> {
+    await this.ctx.storage.deleteAll();
+    this.room = initialRoom(now);
+    this.chatStore.reset();
+    this.chatOwners.reset();
+    this.stickers.clear();
+    this.stickerOwners = {};
+    this.stickerDay = { day: 0, count: 0 };
+    this.chatImages.clear();
+    this.chatImageDay = { day: 0, count: 0 };
+    this.pins = { itemId: null, list: [] };
+    this.hostKey = null;
+    this.hostGoneAt = null;
+    this.bans = {};
+    this.settings = { waitForAll: true };
+    this.voters = {};
+    this.history = {};
+    this.played = [];
+    this.feed = null;
+    this.feedMemory = [];
+    this.stats = new StatsTracker(null, now);
+    this.statsDirty = false;
+    this.recaps = [];
+    this.filmRate = null;
+    this.waits.restore({ notReady: [], cooldownUntil: [], waitingFor: [], waitingSince: null });
+    this.savedWaits = JSON.stringify(this.waits.snapshot());
+    this.emptySince = null;
+    this.tables = [];
+    // In-memory records the next write would otherwise put back (security review 2, L8).
+    this.tvTokens = {};
+    this.memberIds = {};
+    this.seats = {};
+    this.counted = null;
+    this.personSalt = null;
+    this.admitted = {};
+  }
+
+  /**
+   * P-LEGAL-D: deletes this room now. Everyone still in is closed first, marked `closed` (SEC8-1) so their close events
+   * write nothing back; then the storage and the in-memory records go and no alarm is left. A page that reconnects finds
+   * a new, empty room.
+   */
+  private async wipeNow(): Promise<Response> {
+    let closed = 0;
+    for (const ws of [...this.ctx.getWebSockets(), ...this.polls.sockets()]) {
+      const a = ws.deserializeAttachment() as Attachment | null;
+      if (a) {
+        a.closed = true;
+        ws.serializeAttachment(a);
+      }
+      try {
+        ws.close(4014, 'room_deleted');
+        closed++;
+      } catch {
+        // Already closed.
+      }
+    }
+    await this.forgetEverything(Date.now());
+    this.roomId = null;
+    await this.ctx.storage.deleteAlarm();
+    return Response.json({ wiped: true, closed });
   }
 
   /**

@@ -800,7 +800,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Security:** user data is never written with `innerHTML`; every typed text others see goes through `cleanText` (L1). Rate limits live on the server. Host/kick use a
   persistent browser identity (`cid`, not an account); a kicked person cannot rejoin until the host lifts the ban
   (the `bans` list only goes to the host, removed with `unban`; cids are never sent to clients). Host checks are per
-  person (`isHost`): the same person's site tab and extension tab are both host. Nothing a closed or closing
+  person (`isHost`): the same person's site tab and extension tab are both host. **Deleting one room on request**
+  (card P-LEGAL-D, KVKK 11 / GDPR 17): `POST /api/admin/wipe/<room>` with `X-Wipe-Token` = the Worker secret
+  `WIPE_TOKEN` (≥ 32 chars, `wipe.ts`, compared with `sameText`, guesses limited by `ROOM_INFO_LIMIT`; unset = 403) →
+  the room object's `/__wipe` (only the Worker can call it, header `X-SWM-Wipe`) marks every connection `closed`,
+  closes it with 4014 `room_deleted`, then `forgetEverything` (the same as the empty-room deletion: `deleteAll` + the
+  in-memory records) and `deleteAlarm`. Runbook: `docs/internal/breach-plan.md`; e2e `room-wipe.mjs` (the local CI
+  server has a throwaway token; live checks the refusals only). Nothing a closed or closing
   connection sends is acted on, in the room or a game (SEC8-1, see "Kicks and the same browser").
   Ids used as keys of plain objects (`CLIENT_ID`, item ids) never take an `Object.prototype` name (`__proto__`,
   `constructor` …: the `NOT_PROTO` look-ahead in `protocol.ts`, SEC8-3); the game objects file a person with
@@ -4401,7 +4407,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   connection, which made live e2e files fail on the first attempt, e.g. wait.mjs "timeout waiting d") → e2e against
   live (a file passing only on its retry prints a `::warning::`; every e2e file runs with `scripts/e2e/trace.mjs`, which
   logs each socket the server or network closed with its code and time). Deploy keys are secrets of the `production` environment (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`,
-  `YOUTUBE_API_KEY`, `USAGE_TOKEN`, `FEEDBACK_GITHUB_TOKEN`, `LAB_CODE`; variable `FEEDBACK_REPO`; owner, 17 Nov 2026); the only
+  `YOUTUBE_API_KEY`, `USAGE_TOKEN`, `FEEDBACK_GITHUB_TOKEN`, `LAB_CODE`, `WIPE_TOKEN`; variable `FEEDBACK_REPO`; owner, 17 Nov 2026); the only
   repository secret is `TAG_TOKEN` (the tag job);
   without them the job is skipped with a warning.
   **CI diet (Nov 2026; owner's testing rule: "run as many tests as needed, none on unrelated parts, never give up
