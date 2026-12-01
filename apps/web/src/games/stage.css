@@ -65,6 +65,11 @@ html .ph-games-wrap .game-menu.gallery:has(.hub-wait):not([hidden]) { flex: 1 1 
 .hub-wait-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 html.phone.sideways .hub-wait-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .hub-wait-card { aspect-ratio: 5 / 4; border-radius: 12px; }
-.hub-wait-tab, .hub-wait-card { background: var(--surface-2); animation: hub-wait 1.2s ease-in-out infinite alternate; }
+/* First look: the hall's own rows (on a phone it has no title): the "0/4 tables" pill, "What's new", the label. */
+html.phone .ph-games-wrap .hub-wait-title { display: none; }
+.hub-wait-count { width: 20%; height: 24px; margin: auto 0 auto auto; border-radius: 999px; }
+.hub-wait-strip { height: 32px; border-radius: 10px; }
+.hub-wait-label { width: 40%; height: 14px; border-radius: 7px; }
+.hub-wait-tab, .hub-wait-card, .hub-wait-count, .hub-wait-strip, .hub-wait-label { background: var(--surface-2); animation: hub-wait 1.2s ease-in-out infinite alternate; }
 @keyframes hub-wait { from { opacity: 0.55; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .hub-wait-tab, .hub-wait-card { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hub-wait-tab, .hub-wait-card, .hub-wait-count, .hub-wait-strip, .hub-wait-label { animation: none; } }

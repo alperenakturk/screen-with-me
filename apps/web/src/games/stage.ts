@@ -1426,7 +1426,9 @@ export function createGameStage(opts: StageOptions) {
       'div',
       { class: 'hub-wait', 'aria-busy': 'true', role: 'status', 'aria-label': t('hub.title') },
       el('b', { class: 'hub-wait-title' }, `🎮 ${t('hub.title')}`),
-      el('div', { class: 'hub-wait-tabs', 'aria-hidden': 'true' }, el('span', { class: 'hub-wait-tab' }), el('span', { class: 'hub-wait-tab' })),
+      el('div', { class: 'hub-wait-tabs', 'aria-hidden': 'true' }, el('span', { class: 'hub-wait-tab' }), el('span', { class: 'hub-wait-tab' }), el('span', { class: 'hub-wait-count' })),
+      el('span', { class: 'hub-wait-strip', 'aria-hidden': 'true' }),
+      el('span', { class: 'hub-wait-label', 'aria-hidden': 'true' }),
       el('div', { class: 'hub-wait-cards', 'aria-hidden': 'true' }, ...Array.from({ length: 6 }, () => el('span', { class: 'hub-wait-card' }))),
     );
   function drawHub(): void {
