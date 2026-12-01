@@ -44,6 +44,7 @@ scripts/harness/quiz-guess/*.png
 film-tab-test-*.png
 hostile-test-*.png
 two-ext-test-*.png
+ext-fix2-test-*.png
 
 # A shots run with a URL as --out made this folder once (breaks Windows checkouts)
 http:/

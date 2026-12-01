@@ -9,7 +9,7 @@
 
 import type { EmbedControl, EmbedReply, EmbedRequest, EmbedStatus } from '@swm/shared/embed';
 import type { ClientMessage, PlaybackState } from '@swm/shared/protocol';
-import type { AltVoice, AltVoiceCommand, Rect, ShellLayout } from '@swm/shared/shell';
+import type { AltVoice, AltVoiceCommand, FilmBlocked, Rect, ShellLayout } from '@swm/shared/shell';
 
 /** Çerçevelerin "bir sekmede oda var mı" diye baktığı yer (chrome.storage.session): kabuklu sekmeler. */
 export const SESSIONS_KEY = 'sessions';
@@ -121,7 +121,7 @@ export type ShellPortReply =
   | { type: 'picked' }
   | { type: 'tab-closed'; url: string }
   /** Card ALT1 (to the room tab's bridge): the film's window / tab is open or was closed. */
-  | { type: 'film'; open: boolean }
+  | { type: 'film'; open: boolean; blocked?: FilmBlocked }
   /** Card ALT2 (to the room tab's bridge): a voice button was pressed in the film window. */
   | { type: 'voice-cmd'; cmd: AltVoiceCommand }
   /** Card ALT2 (to the film window's overlay): my voice as the room tab has it. */

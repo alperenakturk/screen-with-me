@@ -716,6 +716,9 @@ const en = {
   // Card ALT1: the experimental Alt 1 / Alt 2 extensions (the film in its own window / tab).
   altFilmTab: 'The film is playing in its own tab, next to this one.',
   altShowFilm: '🎬 Show the film',
+  altBlockedPolicy: "⚠️ This Chrome is managed (by a school, a workplace or a program on this computer) and blocks Seatlit on the film's site, so the room can't appear over the film. Watch from a Chrome profile or browser that isn't managed.",
+  altBlockedAccess: "⚠️ Seatlit isn't allowed on the film's site, so the room can't appear over the film. In the film tab: the puzzle piece (🧩) at the top right → Seatlit → allow it on all sites, then reload that tab.",
+  altBlockedNone: "⚠️ The room didn't start over the film. Reload the film tab. Still nothing? Remove Seatlit on the extensions page and add it again.",
   /** Card ALT2: the top bar's 🏠 in the Alt extensions' film window (brings the room's own tab up, changes nothing). */
   altShowRoom: 'Show room',
   altCloseFilm: '✕ Close the film',

@@ -26,11 +26,13 @@ async function main(): Promise<void> {
   await langReady;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const { [SESSIONS_KEY]: saved } = await chrome.storage.session.get(SESSIONS_KEY).catch(() => ({}) as Record<string, unknown>);
-  const shell = Array.isArray(saved) ? (saved as { tabId: number; roomId: string }[]).find((s) => s.tabId === tab?.id) : undefined;
+  const shell = Array.isArray(saved) ? (saved as { tabId: number; roomId: string; blocked?: unknown }[]).find((s) => s.tabId === tab?.id) : undefined;
   const onSite = isSiteOrigin(originOfTab(tab?.url));
 
   if (shell && tab?.id !== undefined) {
-    text.textContent = t('popupInRoom');
+    // Card EXT-FIX2: Chrome keeps Seatlit off this page (managed policy, site access): say so, not "the room is open".
+    const blocked = shell.blocked;
+    text.textContent = t(blocked === 'policy' ? 'popupBlockedPolicy' : blocked === 'access' ? 'popupBlockedAccess' : blocked === 'none' ? 'popupBlockedNone' : 'popupInRoom');
     action.textContent = t('popupBack');
     // Opens the room's page next to the film tab instead of navigating the film tab away (that left the film
     // and broke the room for this person). If the room is already open in another tab, switch to it.
