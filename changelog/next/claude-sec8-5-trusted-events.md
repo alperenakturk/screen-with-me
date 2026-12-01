@@ -1,0 +1,1 @@
+- Extension: a film page's own script can no longer press keys or click for you. Fake key presses used to reach the room (push-to-talk could open your mic, number keys sent reactions); now only your real keyboard and mouse count.

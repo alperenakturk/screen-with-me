@@ -764,6 +764,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"
   card (closed shadow DOM).
+  **Review 8 (hostile film pages, `scripts/harness/embed/hostile.mjs`, pages `/hostile/<name>` in `film-server.mjs`,
+  CI job `checks` step "Hostile film pages"):** SEC8-5 (R8-5): every key and pointer handler the content scripts use for our
+  features drops `!event.isTrusted` events (`content.ts` keydown / keyup / mousemove / mousedown / wheel / touchstart,
+  the picker's "Sync this one", the "Start watching" card): a film page's own `KeyboardEvent('keydown', {code:'KeyV'})`
+  opened the mic through push-to-talk (the key is in the layout every frame gets) and fake digits sent reactions.
 - **Security:** user data is never written with `innerHTML`; every typed text others see goes through `cleanText` (L1). Rate limits live on the server. Host/kick use a
   persistent browser identity (`cid`, not an account); a kicked person cannot rejoin until the host lifts the ban
   (the `bans` list only goes to the host, removed with `unban`; cids are never sent to clients). Host checks are per
