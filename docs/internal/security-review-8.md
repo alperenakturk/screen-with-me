@@ -593,7 +593,10 @@ The only gap toward people outside the room is R8-12.
   - handover, wait, pins, stickers, chat image, uploads, modes, saved, recap
   - film-rate, shorts, voice, live
   - xox, draw, quiz, quiz-tournament
-- A second full run against a fresh server is reported in the addendum below.
+- **Second full run against a fresh server: all 50 e2e scripts passed (1,040 `ok` lines, "all end-to-end tests
+  passed")**, including roomgame, poker, search, tv, fallback, feedback, move, knock, private, chat history / delete,
+  classics, sea, duel and duel-many. A few checks are skipped by design on a non-lab server (image expiry, storage
+  rows, join burst). The e2e suite does not cover R8-1 (it never ignores a Close frame), which is why it stays green.
 
 **Flows read for bugs:**
 
