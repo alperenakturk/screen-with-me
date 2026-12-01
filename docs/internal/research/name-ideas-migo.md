@@ -1,7 +1,7 @@
 # Name ideas, round 3: "-migo" and other friend words (30 Nov 2026)
 
-Research only (🔎 Research role). Follows `docs/internal/inbox/2026-11-30-name-ideas.md` (round 1) and
-`docs/internal/inbox/2026-11-30-name-ideas-international.md` (round 2, where **Movimigo** led with 31/35). The owner
+Research only (🔎 Research role). Follows `docs/internal/research/name-ideas-round1.md` (round 1) and
+`docs/internal/research/name-ideas-international.md` (round 2, where **Movimigo** led with 31/35). The owner
 asked for alternatives to Movimigo built on "-migo" / "amigo" or other friend words. Nothing was bought, signed up
 for or submitted.
 
