@@ -3574,6 +3574,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   extension the background re-sends state + a note). The `settings` message is partial: only present fields change.
 - **Voting:** `{t:'vote', id, up}`; voters' persistent keys stay on the server (`voters`; clients only get
   `QueueItem.votes`); the queue is ordered by votes (ties by insertion order). My votes: site `localStorage` `myVotes`.
+  A vote that changes nothing writes nothing and broadcasts nothing; a real change is limited to one a second per
+  person (`voteLimit`, 3 burst) (SEC8-2, review 8 R8-2: every vote used to send everyone the whole queue, ~239 KB
+  full). e2e `vote-flood.mjs`.
 - **Scheduled start / "Film saati" (`settings.startsAt`, server time):** the single alarm checks this too; when the
   time comes the plan is cleared and a paused video plays as `SYSTEM`. Countdown banner on the site (says when no video
   is picked yet). 0.9.87: Settings → Film saati has quick picks (15 / 30 / 60 min rounded to 5 min, tonight 21:00), a
@@ -3780,7 +3783,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `RATE_PEOPLE_MAX` 16) and the browser keys it waits for (`expect`) and broadcasts `{t:'rate', rate: FilmRate}`
   (`id, by` (name), `at, people, answered, waiting, results?`). `{t:'rate-answer', id, stars, most?, least?, again?,
   word?}` (validated by `cleanRateAnswer`: half stars 0.5–5, ids ≤ 40, `RATE_AGAIN`, `RATE_WORDS`) counts once per
-  browser key; when every expected key still here has answered the server adds `results` (`tallyRate`: `votes`, the
+  browser key; a key not in `expect` (not here at the start) answers only while `expect` and `answers` are under
+  `MAX_MEMBERS`, and once per address (`lateRateIps`, IP hashes in memory only; SEC8-2, review 8 R8-11, so a new
+  browser id per reconnect can't stuff it); when every expected key still here has answered the server adds `results` (`tallyRate`: `votes`, the
   average to one decimal, a 10-step `hist`, `most` / `least` picks with names and counts, `again`, `words`).
   `{t:'rate-end'}` (host): results now, or, when they are out, closes it (`rate: null`). Stored as `filmRate`
   (`{ pub, answers, expect }`; answers and keys never leave the server), sent in `welcome.rate`, dropped an hour after

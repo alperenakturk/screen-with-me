@@ -376,6 +376,14 @@ export class Room extends DurableObject<Env> {
 
   // Her bağlantı için ayrı kovalar: genel komutlar, emoji, sohbet.
   private readonly commandLimit = new RateLimiter(20, 4);
+  /** SEC8-2 (review 8, R8-2): a vote rewrites and sends everyone the whole queue: one a second per person. */
+  private readonly voteLimit = new RateLimiter(3, 1);
+  /**
+   * SEC8-2 (review 8, R8-11): the addresses (IP hashes) that answered the running film poll as someone not in the room
+   * when it started; one such late answer per address, so a new browser id per reconnect can't stuff it. Memory only
+   * (IP hashes are never stored); a restart forgets it, the answer cap still holds.
+   */
+  private lateRateIps: { id: string; ips: Set<string> } | null = null;
   // Emojiler art arda atılabilir (abanma serbest); bu sadece kötüye kullanımı keser. Yönetici isterse
   // settings.reactionGap ile kişi başı aralık koyar (lastReaction).
   private readonly reactionLimit = new RateLimiter(12, 5);
@@ -981,6 +989,16 @@ export class Room extends DurableObject<Env> {
         if (!poll || poll.pub.id !== message.id || poll.pub.results) return;
         const key = keyOf(attachment);
         if (poll.answers[key]) return;
+        // SEC8-2 (review 8, R8-11): someone who was not here at the start answers only while the poll has room, and
+        // once per address (a reconnect with a new browser id is a new key).
+        if (!poll.expect.includes(key)) {
+          if (poll.expect.length >= MAX_MEMBERS || Object.keys(poll.answers).length >= MAX_MEMBERS) return;
+          if (attachment.ip) {
+            if (this.lateRateIps?.id !== poll.pub.id) this.lateRateIps = { id: poll.pub.id, ips: new Set() };
+            if (this.lateRateIps.ips.has(attachment.ip)) return;
+            this.lateRateIps.ips.add(attachment.ip);
+          }
+        }
         const { t: _t, id: _id, ...answer } = message;
         // FR2: who answered, for "everyone's score" on the results card (the stars question says it is shown).
         poll.answers[key] = { ...answer, by: me.avatar ? { id: me.id, name: me.name, avatar: me.avatar } : { id: me.id, name: me.name } };
@@ -2593,10 +2611,16 @@ export class Room extends DurableObject<Env> {
     // Only people in the room count, at most `MAX_MEMBERS` per item (security review 2, M1: the list used to grow
     // without a cap until the storage value limit froze the queue).
     const present = new Set(this.joined().map((a) => keyOf(a)));
-    const list = new Set((this.voters[itemId] ?? []).filter((k) => present.has(k)));
+    const before = this.voters[itemId] ?? [];
+    const list = new Set(before.filter((k) => present.has(k)));
     if (up) list.add(key);
     else list.delete(key);
-    this.voters[itemId] = [...list].slice(-MAX_MEMBERS);
+    const after = [...list].slice(-MAX_MEMBERS);
+    // SEC8-2 (review 8, R8-2): a vote that changes nothing writes nothing and sends nobody the queue (~239 KB full).
+    if (after.length === before.length && after.every((k, i) => k === before[i])) return;
+    // …and a real change (a toggle) goes out at most once a second per person.
+    if (!this.voteLimit.allow(key)) return;
+    this.voters[itemId] = after;
     const order = new Map(this.room.queue.map((q, i) => [q.id, i]));
     const queue = this.room.queue
       .map((q) => ({ ...q, votes: this.voters[q.id]?.length ?? 0 }))
