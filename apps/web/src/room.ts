@@ -178,6 +178,17 @@ function closeNextCard(): void {
   endCardSeq++;
   endCardMod?.closeNextCard();
 }
+// Card P-LEGAL-A (LEGAL2): the join card's privacy / terms line, visible under the name field (KVKK art. 10: the
+// notice one click away where the name is typed). Test Lab `join.links`: shown, under the name, its links, its size.
+debugHooks.register('join', () => ({
+  commands: [{ id: 'join.links', tab: 'screen', run: () => {
+    const line = document.querySelector<HTMLElement>('.join-legal');
+    const name = document.querySelector<HTMLElement>('#name');
+    if (!line || !name) return 'not on the join card';
+    const r = line.getBoundingClientRect();
+    return JSON.stringify({ visible: r.width > 0 && r.height > 0, underName: r.top >= name.getBoundingClientRect().bottom - 1, links: [...line.querySelectorAll('a')].map((a) => a.getAttribute('href')), font: parseFloat(getComputedStyle(line).fontSize) });
+  } }],
+}));
 debugHooks.register('endCard', () => ({ commands: [{ id: 'endcard.show', tab: 'video', run: async (arg?: string) => (await endCard())?.labShow(arg) ?? 'no chunk' }] }));
 
 export function renderRoom(app: HTMLElement, roomId: string, waited = false): void {
@@ -243,13 +254,14 @@ export function renderRoom(app: HTMLElement, roomId: string, waited = false): vo
           <button type="button" id="join-avatar" class="join-avatar" data-i18n-title="changeAvatar"></button>
           <input id="name" maxlength="32" required autocomplete="nickname" data-i18n-placeholder="namePlaceholder" />
         </div>
+        <p class="join-legal muted"><a href="/privacy.html" target="_blank" rel="noopener" id="join-privacy" data-privacy-link>🔒 <span data-i18n="privacy"></span></a> · <a href="/terms.html" target="_blank" rel="noopener" id="join-terms" data-terms-link data-i18n="terms"></a></p>
         <button class="btn primary big" data-i18n="enterRoom"></button>
         <p class="muted small touch-note" data-i18n="touchNote"></p>
         <p class="muted small" data-i18n="joinHint"></p>
       </form>
       <details class="join-info">
         <summary data-i18n-title="joinInfo">ⓘ</summary>
-        <p class="small"><a href="/privacy.html" target="_blank" rel="noopener" id="join-privacy" data-privacy-link>🔒 <span data-i18n="privacy"></span></a> · <a href="/terms.html" target="_blank" rel="noopener" id="join-terms" data-terms-link data-i18n="terms"></a> · <a href="/help.html" target="_blank" rel="noopener" id="join-help" data-help-link data-i18n="help"></a></p>
+        <p class="small"><a href="/help.html" target="_blank" rel="noopener" id="join-help" data-help-link data-i18n="help"></a></p>
       </details>
     </section>
   `;

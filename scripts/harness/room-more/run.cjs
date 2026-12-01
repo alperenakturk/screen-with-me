@@ -39,10 +39,9 @@ const shown = (page, selector) =>
     if (!joinAvatars.length) joinAvatars.push(await page.evaluate(() => document.querySelector('#join-avatar img')?.getAttribute('src') ?? ''));
     if (!privacyChecked) {
       privacyChecked = true;
-      // Card SIMP1: the link sits behind the join card's ⓘ.
-      await page.click('.join-info summary');
+      // Card P-LEGAL-A: the link shows under the name field (it sat behind the join card's ⓘ since SIMP1).
       const href = await page.evaluate(() => document.querySelector('#join-privacy')?.getAttribute('href'));
-      check(href === '/privacy.html?lang=en' && (await page.isVisible('#join-privacy')), 'the join card links the privacy policy in the page language behind ⓘ (L9, SIMP1)', String(href));
+      check(href === '/privacy.html?lang=en' && (await page.isVisible('#join-privacy')), 'the join card links the privacy policy in the page language, visible (L9, P-LEGAL-A)', String(href));
     }
     await page.fill('#name', name);
     await page.click('#name-form button.primary');

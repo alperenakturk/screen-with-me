@@ -4052,8 +4052,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Room layout "Cinema Rail" (0.9.76, user's choice; design canvas A):** the top bar shows the connection dot
   (`.room-title`; card SIMP1: the room name and "· N people" stay in the page for screen readers and harnesses but are
   not shown, they live in Settings → Room; the room has no footer line, `html.in-room .footer` hidden, its links and
-  the version in Settings → About; the join screen hides the footer too and puts privacy / terms / help behind the join
-  card's ⓘ, `.join-info`) and "🔗 Davet et" (`#invite-btn`: copies the link,
+  the version in Settings → About; the join screen hides the footer too and puts help behind the join card's ⓘ,
+  `.join-info`; **card P-LEGAL-A, 1 Dec 2026 (LEGAL2 review, KVKK art. 10 "at the time of collection"):** privacy and
+  terms are a visible small line `.join-legal` right under the name field, "🔒 Privacy · Terms" (13 px, muted,
+  underlined, `?lang=` from `translate`), not behind ⓘ; Test Lab `join.links`; harness `settings` (EN / TR, every size)) and "🔗 Davet et" (`#invite-btn`: copies the link,
   share sheet on phones; `prompt` if the clipboard is blocked); the right rail (320 px) has the "Birlikte" card
   (`#together`: title + "Seste 2/6 · 📷 0/4", avatars and names of people in the room (at most 8, "+N"; one person's two
   tabs count once), voice buttons (`#voice-card` is now a row inside the card), below it the stream section

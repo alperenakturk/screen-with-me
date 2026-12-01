@@ -78,6 +78,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Queue: add a fixture YouTube Music album', tr: 'Sıra: örnek bir YouTube Music albümü ekle' },
     help: { en: 'Adds three fixture songs to the queue the way a pasted playlist or album link does (no YouTube call) and writes how many went in.', tr: 'Yapıştırılan bir çalma listesi ya da albüm linki gibi sıraya üç örnek şarkı ekler (YouTube\'a sorulmaz) ve kaçının girdiğini yazar.' },
   },
+  'join.links': {
+    title: { en: 'Join card: the privacy and terms line', tr: 'Giriş kartı: gizlilik ve şartlar satırı' },
+    help: { en: 'On the join card (before entering a room), writes whether the "🔒 Privacy · Terms" line shows under the name field, its links and its text size.', tr: 'Giriş kartında (odaya girmeden önce) "🔒 Gizlilik · Şartlar" satırının ad kutusunun altında görünüp görünmediğini, linklerini ve yazı boyutunu yazar.' },
+  },
   'endcard.show': {
     title: { en: 'Show the "Video ended" card', tr: '"Video bitti" kartını göster' },
     help: { en: 'Opens the card people see when a video ends and the next one does not start by itself (a sample title; "Start next" only closes it). Run it again to read what is showing.', tr: 'Bir video bitince ve sıradaki kendiliğinden başlamayınca görünen kartı açar (örnek başlık; "Başlat" yalnızca kapatır). Yeniden çalıştırınca açık olanı yazar.', },
