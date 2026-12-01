@@ -16,7 +16,16 @@ import { EXT_SOURCE, SITE_SOURCE, type ExtKind, type ExtToSite, type SiteToExt, 
  * ayarlarımızı okuyamasın).
  */
 const parentOrigin = location.ancestorOrigins?.[0] ?? '';
-export const isShell = window.parent !== window && new URLSearchParams(location.search).has('shell') && parentOrigin.startsWith('chrome-extension://');
+/**
+ * SEC8-4 (review 8 R8-4): the overlay's one-time token (`#swm=<token>`, made by shell.html for this room). Without it
+ * this is not shell mode: a film page can navigate the overlay's inner frame to any room address of ours, but it can't
+ * know the token, and shell.html answers nothing (no settings, no browser id) to a page that sends the wrong one.
+ */
+const shellToken = /^#swm=([A-Za-z0-9_-]{16,64})$/.exec(location.hash)?.[1] ?? '';
+/** The room this overlay page is for (its address); shell.html checks it against the room it opened. */
+const shellRoom = /^\/r\/([^/?#]+)/.exec(location.pathname)?.[1] ?? '';
+export const isShell =
+  window.parent !== window && new URLSearchParams(location.search).has('shell') && parentOrigin.startsWith('chrome-extension://') && shellToken !== '' && shellRoom !== '';
 /** Eklenti kurulu mu (ana sitede site-bridge sayfa açılırken yazar; kabukta zaten eklentinin içindeyiz)? */
 export function hasExtension(): boolean {
   return isShell || document.documentElement.dataset.swmExtension !== undefined;
@@ -38,9 +47,8 @@ export function extKind(): ExtKind {
 }
 
 export function postToExtension(message: SiteToExt | { type: 'go'; roomId: string; url: string }): void {
-  const data = { source: SITE_SOURCE, ...message };
-  if (isShell) window.parent.postMessage(data, parentOrigin);
-  else window.postMessage(data, location.origin);
+  if (isShell) window.parent.postMessage({ source: SITE_SOURCE, ...message, token: shellToken, room: shellRoom }, parentOrigin);
+  else window.postMessage({ source: SITE_SOURCE, ...message }, location.origin);
 }
 
 type FromExtension = ExtToSite | { type: 'going'; ok: boolean };
@@ -58,14 +66,34 @@ export function onExtensionMessage(handler: (message: FromExtension) => void): (
   return () => window.removeEventListener('message', listener);
 }
 
+// SEC8-4: shell.html checks each newly loaded document in its frame with `ping`; ours answers with the token.
+if (isShell) {
+  onExtensionMessage((message) => {
+    if (message.type === 'ping') postToExtension({ type: 'pong' });
+  });
+}
+
 const memory = new Map<string, string>();
+/**
+ * SEC8-4: in the overlay the settings (the browser id `cid` among them) live in memory only. The overlay's own storage
+ * belongs to the film site's partition, where any later document in that frame could read it; the extension's store
+ * gives them back on every open. Copies an older version left there are wiped.
+ */
+const memoryOnly = isShell;
+if (memoryOnly) {
+  try {
+    localStorage.clear();
+  } catch {
+    // Storage closed: nothing there.
+  }
+}
 const AT_KEY = '__at';
 /** Card SET1: set by `freezeStore`; until the page reloads nothing is written again (e.g. on `pagehide`). */
 let wiped = false;
 
 function rawGet(key: string): string | null {
   try {
-    const value = localStorage.getItem(key);
+    const value = memoryOnly ? null : localStorage.getItem(key);
     if (value !== null) return value;
   } catch {
     // Depo kapalı: bellekteki.
@@ -76,6 +104,7 @@ function rawGet(key: string): string | null {
 function rawSet(key: string, value: string): void {
   if (wiped) return;
   memory.set(key, value);
+  if (memoryOnly) return;
   try {
     localStorage.setItem(key, value);
   } catch {
@@ -133,6 +162,7 @@ export function askStore(wait: number): Promise<StoreEntries | null> {
 
 function rawRemove(key: string): void {
   memory.delete(key);
+  if (memoryOnly) return;
   try {
     localStorage.removeItem(key);
   } catch {
@@ -167,11 +197,17 @@ function countBridges(): void {
   setTimeout(off, MANY_WINDOW_MS);
 }
 
-export async function syncStore(): Promise<void> {
-  if (!hasExtension()) return;
+/**
+ * Returns false only in the overlay when shell.html never answered (SEC8-4: a wrong token or another room): the page
+ * must not start, it would join a room as nobody (or as whoever the frame's storage remembers).
+ */
+export async function syncStore(): Promise<boolean> {
+  if (!hasExtension()) return true;
   countBridges();
-  const remote = await askStore(isShell ? 3000 : 700);
-  if (!remote) return;
+  let remote = await askStore(isShell ? 3000 : 700);
+  // The overlay waits longer for a background that is still waking up (it never starts without the extension's copy).
+  for (let i = 0; isShell && !remote && i < 2; i++) remote = await askStore(3000);
+  if (!remote) return !isShell;
   // Eski kayıtlar (zamanı bilinmeyen): eklentide varsa onunki geçerli olsun.
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -198,6 +234,7 @@ export async function syncStore(): Promise<void> {
   }
   saveAt();
   if (Object.keys(push).length) postToExtension({ type: 'store-push', entries: push });
+  return true;
 }
 
 /**

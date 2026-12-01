@@ -1,0 +1,1 @@
+- Extension: the room layer on the film page is now bound to its own room. A film site can no longer swap another room into the layer, see the layer's address, or take over its connection, and the layer keeps your name and browser ID out of the film site's storage. Update the extension: an older one can't open the room layer any more, and the room says so.

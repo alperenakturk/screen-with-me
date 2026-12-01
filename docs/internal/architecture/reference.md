@@ -769,6 +769,33 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   features drops `!event.isTrusted` events (`content.ts` keydown / keyup / mousemove / mousedown / wheel / touchstart,
   the picker's "Sync this one", the "Start watching" card): a film page's own `KeyboardEvent('keydown', {code:'KeyV'})`
   opened the mic through push-to-talk (the key is in the layout every frame gets) and fake digits sent reactions.
+  **SEC8-4 (R8-4, R8-7, R8-14), the overlay talks only to its own room and tab (`EXT_COMPAT` 3):**
+  - *Port nonce:* each `shell-open` to the top frame carries a fresh `nonce` (`background.ts`, memory only). The content
+    script hands it to its own shell.html on every real `load` of the overlay iframe (postMessage to
+    `chrome-extension://<id>`, `SHELL_KEY_SOURCE`), and shell.html connects only with it (`hello {nonce}`). The
+    background gives a `swm-shell` port the room only if its first message is that `hello`; each nonce works once, so a
+    copy of shell.html the film page frames itself never gets the room and never replaces the real port. After a
+    background restart the top frame reconnects and its new nonce goes to the same overlay, which reconnects with it.
+  - *No address in the page:* the overlay iframe has no `src`; `loadShell` sends its (blank) frame to
+    `chrome.runtime.getURL('shell.html')` with `contentWindow.location.replace`, so the per-session address is in no
+    attribute or timing entry (the film site can't frame a copy or recognise Seatlit by it). The content script never
+    runs in that blank frame (`isShellFrame`).
+  - *Room token:* shell.html opens `/r/<room>?shell=1&alt=1#swm=<token>` (24 random bytes, never sent to a server).
+    `storage.ts`: no token = no shell mode (`isShell` also needs a `chrome-extension://` parent and `/r/<id>`), so a
+    film page that navigates the inner frame (a top page may navigate any nested frame) gets `framedElsewhere`.
+    `postToExtension` adds `token` + `room` to every message; shell.html drops the frame and opens a fresh one with a
+    new token (`reopenSite`) on any message from it with another origin, token or room, and on every `load` it sends
+    `ping` and expects `pong` within 4 s (a page that isn't ours never answers). Until the current document proved
+    itself only `ping` and `store` go to it. In shell mode the site starts only after shell.html's `store` answer
+    (`syncStore` → false after three 3 s tries, `main.ts` stops), so a made-up token joins nothing.
+  - *No browser id in the frame:* the overlay keeps its settings (`cid` included) in memory only and clears the
+    partitioned `localStorage` it may have from older builds (`memoryOnly`); any later document in that frame finds
+    nothing. Harnesses check "one person" by the room's person key (`pk`), not by reading `cid`.
+  - *Older extensions:* the room tab holds "Go to the film" for a tab build with contract < 3 and says it is out of
+    date (`unbound` in `showExternal`; `mixed.mjs` counts such a build as out of the film steps).
+  - *Not closed (R8-14):* `isShell` still accepts any extension's page as the parent; pinning it to our id needs a
+    fixed id (an unpacked install's id comes from its folder) and waits for the store id. Another extension that frames
+    our room with a made-up token gets no store answer from us and starts nothing.
 - **Security:** user data is never written with `innerHTML`; every typed text others see goes through `cleanText` (L1). Rate limits live on the server. Host/kick use a
   persistent browser identity (`cid`, not an account); a kicked person cannot rejoin until the host lifts the ban
   (the `bans` list only goes to the host, removed with `unban`; cids are never sent to clients). Host checks are per
@@ -804,7 +831,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `chrome-extension://…/shell.html` iframe full-screen (the room id is NOT in the URL/attributes: the film site can
   read the overlay element; shell.html gets the id from the `swm-shell` port with `{type:'room'}`, and the background
   refuses if the tab is not in `shells` → a shell.html embedded in some other page opens nothing), which in turn opens
-  our site `/r/ROOM?shell=1` (our site is not subject to the film page's CSP, the film site cannot reach into it).
+  our site `/r/ROOM?shell=1&alt=1#swm=<token>` (our site is not subject to the film page's CSP, the film site cannot
+  reach into it; SEC8-4: the iframe has no `src`, the port needs the content script's nonce and the site the token,
+  see "Extension rules").
   The **site** in the overlay holds the room connection (the same person appears once); the extension is only a
   relay: site ⇄ shell.html (postMessage, origin-checked) ⇄ background (`swm-shell` port) ⇄ film frames (`swm` port).
   Site → film: `embed` requests (`state`, `clock`, `control`, `detach`); film → site: `reply` (`send` only if

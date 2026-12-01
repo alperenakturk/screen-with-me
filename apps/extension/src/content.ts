@@ -16,7 +16,7 @@ import { SyncEngine } from '@swm/shared/sync-engine';
 import { describeVideo, findVideos, scoreVideo, wrapVideoElement } from '@swm/shared/video-element';
 import { isSiteOrigin } from './config.ts';
 import { applyFocus, NO_INSETS, type Insets } from './focus.ts';
-import { PORT_NAME, PROBE, SESSIONS_KEY, type BackgroundMessage, type FrameMessage } from './messages.ts';
+import { PORT_NAME, PROBE, SESSIONS_KEY, SHELL_KEY_SOURCE, type BackgroundMessage, type FrameMessage } from './messages.ts';
 import { startPicking, stopPicking } from './picker.ts';
 import { askToStart, clearStart } from './start-card.ts';
 
@@ -45,7 +45,15 @@ const inAdFrame = AD_HOSTS.some((host) => location.hostname === host || location
 const isTop = window === window.top;
 
 // Sitemizin içindeki çerçevelerde (sitenin YouTube oynatıcısı, kabuktaki site) hiçbir şey yapma.
-const insideOurSite = Array.from(location.ancestorOrigins ?? []).some(isSiteOrigin);
+// SEC8-4: nor in the overlay's own frame while it is still the blank page it starts as (see openShell).
+const insideOurSite = Array.from(location.ancestorOrigins ?? []).some(isSiteOrigin) || isShellFrame();
+function isShellFrame(): boolean {
+  try {
+    return window.frameElement?.hasAttribute('data-swm-shell') ?? false;
+  } catch {
+    return false;
+  }
+}
 
 let port: chrome.runtime.Port | null = null;
 let scanTimer: ReturnType<typeof setInterval> | null = null;
@@ -447,30 +455,66 @@ let shellRoom: string | null = null;
 let layout: ShellLayout | null = null;
 let layoutActive = false;
 
+/** SEC8-4: the nonce of the last `shell-open`, handed to the overlay's shell.html each time it loads. */
+let shellNonce = '';
+/** SEC8-4: our own shell.html's origin (the page runs under the extension id, not the dynamic address's host). */
+const SHELL_ORIGIN = `chrome-extension://${chrome.runtime.id}`;
+function giveNonce(): void {
+  try {
+    shell?.contentWindow?.postMessage({ source: SHELL_KEY_SOURCE, nonce: shellNonce }, SHELL_ORIGIN);
+  } catch {
+    // The frame is gone.
+  }
+}
+
 /** Üst çerçeve: sitenin oda sayfasını tam ekran katman olarak açar (eklentinin shell.html'i üzerinden). */
-function openShell(roomId: string): void {
+function openShell(roomId: string, nonce: string): void {
   if (!isTop) return;
-  if (shell?.isConnected && shellRoom === roomId) return;
+  shellNonce = nonce;
+  if (shell?.isConnected && shellRoom === roomId) {
+    // A new nonce for the same overlay (the background restarted): its shell.html reconnects with it.
+    giveNonce();
+    return;
+  }
   shell?.remove();
   shell = document.createElement('iframe');
   shellRoom = roomId;
   shell.setAttribute('data-swm-shell', '');
-  // Oda kimliği adreste/özniteliklerde durmaz: film sitesi katmanın öğesini okuyabilir, kimliği görüp odaya
-  // girmesin. shell.html kimliği arka plandan ister (arka plan sekmenin gerçekten odada olduğuna bakar).
-  shell.src = chrome.runtime.getURL('shell.html');
   shell.allow = 'autoplay; clipboard-write';
   shell.setAttribute('aria-label', chrome.runtime.getManifest().short_name ?? 'Seatlit');
   shell.style.cssText = SHELL_STYLE;
+  const frame = shell;
+  // Each load of the overlay (a new shell.html document) gets the nonce; only a real load event, not the page's.
+  frame.addEventListener('load', (event) => {
+    if (event.isTrusted && frame === shell) giveNonce();
+  });
   // <html>'e eklenir: odak modunda <body> gizlenir.
   document.documentElement.append(shell);
+  // Oda kimliği adreste/özniteliklerde durmaz: film sitesi katmanın öğesini okuyabilir, kimliği görüp odaya
+  // girmesin. shell.html kimliği arka plandan ister (arka plan sekmenin gerçekten odada olduğuna bakar).
+  // SEC8-4 (review 8 R8-7): no `src` either. The page could read the per-session address, frame its own copy of the
+  // overlay and recognise Seatlit on later visits; the frame is sent there from here, so the address is in no
+  // attribute and the page can't read a cross-origin frame's location.
+  loadShell(frame);
   guardShell(shell);
   // Bazı siteler sayfaya eklenen yabancı öğeleri siler: katman kaybolursa geri koy.
   reattachTimer ??= setInterval(() => {
-    if (shell && !shell.isConnected) document.documentElement.append(shell);
+    if (shell && !shell.isConnected) {
+      document.documentElement.append(shell);
+      // A re-inserted iframe starts blank again (it has no `src`).
+      loadShell(shell);
+    }
   }, 2000);
   applyLayout();
 }
 let reattachTimer: ReturnType<typeof setInterval> | null = null;
+function loadShell(frame: HTMLIFrameElement): void {
+  try {
+    frame.contentWindow?.location.replace(chrome.runtime.getURL('shell.html'));
+  } catch {
+    // Not attached.
+  }
+}
 
 // Sayfanın CSS'i katmanı bozmasın: her şey satır içi ve !important.
 const SHELL_STYLE = [
@@ -783,7 +827,7 @@ function onMessage(message: BackgroundMessage): void {
       onControl(message.control);
       break;
     case 'shell-open':
-      openShell(message.roomId);
+      openShell(message.roomId, message.nonce);
       break;
     case 'shell-layout':
       setLayout(message.layout, message.active, message.fromSite);
