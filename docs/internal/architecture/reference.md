@@ -2219,7 +2219,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   capturing is mandatory and the longest capture must be taken, a king never turns back 180° within a chain, 60 quiet
   moves = a draw; move = `from * 64 + to`, one jump per message while a chain lasts (`chain`). Bot (`games/bot.ts`
   `botMove`): alpha-beta, depths xox 1 / 9, four 2 / 5, dama 1 / 3, easy plays a random move 35 % of the time; it sits in
-  seat O (`BOT_KEY`, `GamePerson.bot`) and answers after `BOT_DELAY_MS` 700; a person can take its seat. The hall hides
+  seat O (`BOT_KEY`, `GamePerson.bot`) and answers after `BOT_DELAY_MS` 700; a person can take its seat. SEC8-9
+  (security review 8, R8-19): Stub's turn is a time in the table's state (`botAt`), played by the object's alarm (§7;
+  an eviction or a deploy never loses the move), its think comes then (≤ `BOT_BUDGET_MS` on top for a deep chess move);
+  Sea Battle does the same with `SEA_BOT_DELAY_MS`. The hall hides
   the XOX / Four in a Row cards (`HALL_KINDS` in `gallery.ts`); `match.ts` `mountMatch(app, tableKind)` draws the shelf
   (`#cl-shelf-open`), the dama board (`.dama-board`, `.dama-cell` picked / target / movable / king), the referee
   (`.cl-ref-mascot`) and the bot offer (`.cl-bot-level`: since GP1 one "Play vs bot" button, no Easy / Medium choice; it sends level 2, tic-tac-toe level 1 because level 2 there is perfect play; the server and protocol still take both levels). Tests: unit `dama.test.ts`, `bot.test.ts`, e2e `classics.mjs`,
@@ -2288,7 +2291,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   answers `need_three` (it said "You need at least 2 players"). e2e `poker.mjs` plays a heads-up game out and checks the
   rematch deals again.
   **🚢 Sea Battle (Game Studio, owner's pick C, `docs/internal/design/games/sea-battle.md`):** room kind `sea`, its own
-  object `Sea` (`apps/server/src/sea.ts`, binding `FLEETS`, migration `v12`, `/api/sea/:id/ws`) on the Poker pattern:
+  object `Sea` (`apps/server/src/sea.ts`, binding `FLEETS`, migration `v12`, `/api/sea/:id/ws`) on the Poker pattern.
+  SEC8-9 (security review 8, R8-18): a seat notes since when its player is gone (`awaySince`, set in `left` / `hello`
+  by `noteAway`, never sent); past `SEAT_GRACE_MS` 60 s (3 s on a local lab server) the alarm's `freeAwaySeats` frees
+  it while placing (the others start once all are ready, `startIfReady`) and in battle counts its fleet out (the turn
+  moves on; the last fleet afloat wins). The Duel does the same: between games the seat is freed with its match wins,
+  during a game its board counts as finished (`timeUp`, then `duelOutcome`); R8-20: `sit` resets the seat's
+  `matchWins`. e2e `game-seats.mjs` (lab server only). Otherwise:
   both fleets live only there and every connection gets its own view (`view`: my ships, the other sea's shots and sunk
   ships; both fleets once the game is over). GMP: a watcher (a connection that said hello and has no seat) gets both
   fleets live; a seated player never does (`seaShipsVisible(viewer, side, watcher, over)` in the shared rules, unit

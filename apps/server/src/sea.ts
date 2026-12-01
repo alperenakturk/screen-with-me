@@ -38,6 +38,13 @@ const EMPTY_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_SOCKETS = 40;
 const MAX_PEOPLE = 60;
 const BOT_KEY = 'bot:glowbeam';
+/**
+ * SEC8-9 (security review 8, R8-18): a seated player gone this long gives the seat up, so the table never waits for
+ * them for good: while placing the seat is freed; in battle their fleet counts as sunk (out). A local lab server waits
+ * only a few seconds (the e2e `game-seats.mjs`).
+ */
+const SEAT_GRACE_MS = 60_000;
+const LAB_SEAT_GRACE_MS = 3_000;
 
 interface Attachment {
   id: string;
@@ -61,6 +68,8 @@ interface Seat {
   places: ShipPlace[];
   ready: boolean;
   wins: number;
+  /** SEC8-9: since when nobody of this seat is connected (never sent to clients). */
+  awaySince?: number;
 }
 
 interface Saved {
@@ -78,6 +87,8 @@ interface Saved {
   ranks: number[];
   people: Record<string, Person>;
   emptySince: number | null;
+  /** SEC8-9 (R8-19): when Stub plays its turn, run from the alarm (an eviction never loses the move). */
+  botAt?: number | null;
 }
 
 const fresh = (): Saved => ({ seats: [null, null], phase: 'place', shots: [[], []], turn: 0, first: 0, winner: null, out: [], ranks: [], people: {}, emptySince: null });
@@ -99,7 +110,6 @@ export class Sea extends DurableObject<Env> {
   private readonly aims = new RateLimiter(10, 8);
   /** A local lab server (`lab.ts`): only then does a `lab` message do anything. */
   private lab = false;
-  private botTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -193,7 +203,82 @@ export class Sea extends DurableObject<Env> {
       this.data = fresh();
       return;
     }
+    // SEC8-9: Stub's turn, and seats whose player has been gone past the grace.
+    if (this.data.botAt && now >= this.data.botAt) {
+      this.data.botAt = null;
+      await this.botPlays();
+    }
+    if (await this.freeAwaySeats(now)) await this.changed();
     await this.scheduleAlarm();
+  }
+
+  /** SEC8-9: notes since when each seat's player is gone (and clears it when they are back); true if anything changed. */
+  private noteAway(except?: WebSocket): boolean {
+    let changed = false;
+    const now = Date.now();
+    for (const s of this.data.seats) {
+      if (!s || s.bot) continue;
+      const here = this.online(s.key, except);
+      if (here && s.awaySince !== undefined) {
+        delete s.awaySince;
+        changed = true;
+      } else if (!here && s.awaySince === undefined) {
+        s.awaySince = now;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  private async seatGrace(): Promise<number> {
+    this.lab ||= await labRemembered(this.ctx.storage, this.env);
+    return this.lab ? LAB_SEAT_GRACE_MS : SEAT_GRACE_MS;
+  }
+
+  /**
+   * SEC8-9 (R8-18): a seat gone past the grace stops holding the table up. While placing it is freed (the others start
+   * once all of them are ready); in battle its fleet is out, the turn moves on, and the last fleet afloat wins.
+   */
+  private async freeAwaySeats(now: number): Promise<boolean> {
+    const d = this.data;
+    const grace = await this.seatGrace();
+    let changed = false;
+    d.seats.forEach((s, i) => {
+      if (!s || s.bot || s.awaySince === undefined || now - s.awaySince < grace || this.online(s.key)) return;
+      if (d.phase === 'place') {
+        d.seats[i] = null;
+        changed = true;
+      } else if (d.phase === 'play' && !d.out.includes(i)) {
+        d.out.push(i);
+        changed = true;
+        const alive = this.alive();
+        const left = alive.filter(Boolean).length;
+        if (left <= 1) {
+          const winner = alive.indexOf(true);
+          d.phase = 'over';
+          d.winner = winner >= 0 ? winner : null;
+          if (winner >= 0) {
+            d.seats[winner]!.wins++;
+            d.ranks = seaRanks(d.seats.length, winner, d.out);
+          }
+        } else if (d.turn === i) d.turn = nextAlive(alive, i);
+      }
+    });
+    if (changed) this.startIfReady();
+    return changed;
+  }
+
+  /** GMP b: two to six seated, every one of them ready: the battle starts. */
+  private startIfReady(): void {
+    const d = this.data;
+    const seated = d.seats.filter((s): s is Seat => !!s);
+    if (d.phase !== 'place' || seated.length < 2 || !seated.every((s) => s.ready)) return;
+    d.phase = 'play';
+    d.out = [];
+    d.ranks = [];
+    while (d.shots.length < d.seats.length) d.shots.push([]);
+    if (!d.seats[d.first]) d.first = nextAlive(d.seats.map((x) => !!x), d.first);
+    d.turn = d.first;
   }
 
   private async hello(ws: WebSocket, me: Attachment, message: Extract<SeaClientMessage, { t: 'hello' }>): Promise<void> {
@@ -218,6 +303,7 @@ export class Sea extends DurableObject<Env> {
     me.name = message.name;
     me.key = key;
     ws.serializeAttachment(me);
+    this.noteAway();
     await this.save();
     this.sendTo(ws, { t: 'welcome', you: person.pid, now: Date.now() });
     this.broadcast();
@@ -295,16 +381,7 @@ export class Sea extends DurableObject<Env> {
         if (seat < 0) return this.sendTo(ws, { t: 'error', code: 'not_player' });
         if (d.phase !== 'place') return;
         d.seats[seat]!.ready = message.on;
-        // GMP b: two to six seated, every one of them ready.
-        const seated = d.seats.filter((s): s is Seat => !!s);
-        if (seated.length >= 2 && seated.every((s) => s.ready)) {
-          d.phase = 'play';
-          d.out = [];
-          d.ranks = [];
-          while (d.shots.length < d.seats.length) d.shots.push([]);
-          if (!d.seats[d.first]) d.first = nextAlive(d.seats.map((x) => !!x), d.first);
-          d.turn = d.first;
-        }
+        this.startIfReady();
         break;
       }
       case 'shot': {
@@ -352,7 +429,10 @@ export class Sea extends DurableObject<Env> {
         }
         if (free < 0) return this.sendTo(ws, { t: 'error', code: 'full' });
         const old = d.seats[free];
-        if (old && !old.bot) d.seats[free] = { ...old, key };
+        if (old && !old.bot) {
+          const { awaySince: _, ...kept } = old;
+          d.seats[free] = { ...kept, key };
+        }
         else {
           d.seats[free] = this.newSeat(key);
           if (old?.bot) this.newGame(false);
@@ -430,39 +510,52 @@ export class Sea extends DurableObject<Env> {
   }
 
   private async changed(): Promise<void> {
+    this.botTurn();
     await this.save();
     this.broadcast();
-    this.botTurn();
+    await this.scheduleAlarm();
   }
 
+  /** SEC8-9 (R8-19): Stub's turn is a time in the table's state, played from the alarm (§7), never a bare timer. */
   private botTurn(): void {
     const d = this.data;
     const seat = d.seats.findIndex((s) => s?.bot);
-    if (seat < 0 || d.phase !== 'play' || d.turn !== seat || this.botTimer) return;
-    this.botTimer = setTimeout(() => {
-      this.botTimer = null;
-      this.botPlays(seat).catch((error: unknown) => logError('sea: bot', error));
-    }, SEA_BOT_DELAY_MS);
+    if (seat < 0 || d.phase !== 'play' || d.turn !== seat) {
+      d.botAt = null;
+      return;
+    }
+    d.botAt ??= Date.now() + SEA_BOT_DELAY_MS;
   }
 
-  private async botPlays(seat: number): Promise<void> {
+  private async botPlays(): Promise<void> {
     const d = this.data;
+    const seat = d.seats.findIndex((s) => s?.bot);
     const bot = d.seats[seat];
     if (!bot?.bot || d.phase !== 'play' || d.turn !== seat) return;
     const target = 1 - seat;
     const ships = this.ships(target);
     const shots = d.shots[target]!;
     const view = { shots: shots.map((c) => [c, ships.some((s) => s.includes(c)) ? 1 : 0] as const), sunk: sunkShips(ships, shots).map((i) => ships[i]!) };
-    this.fire(seat, botShot(SEA_RULES, view, bot.bot, secureRandom), target);
+    try {
+      this.fire(seat, botShot(SEA_RULES, view, bot.bot, secureRandom), target);
+    } catch (error) {
+      logError('sea: bot', error);
+    }
     await this.changed();
   }
 
   private async left(ws: WebSocket): Promise<void> {
+    // SEC8-9: the seat's player is gone from now on (the alarm frees the seat after the grace).
+    const away = this.noteAway(ws);
     if (this.sockets(ws).length === 0) {
       this.data.emptySince = Date.now();
       await this.save();
       await this.scheduleAlarm();
       return;
+    }
+    if (away) {
+      await this.save();
+      await this.scheduleAlarm();
     }
     this.broadcast(ws);
   }
@@ -474,6 +567,15 @@ export class Sea extends DurableObject<Env> {
     if (due !== null) times.push(due);
     const ghost = nextGhostCheck(this.sockets(), this.heard);
     if (ghost !== null) times.push(ghost);
+    // SEC8-9: Stub's turn and the first seat whose grace ends (only while that can still hold the table up).
+    if (this.data.botAt) times.push(this.data.botAt);
+    if (this.data.phase !== 'over' && this.sockets().length) {
+      const grace = await this.seatGrace();
+      // A fleet already out in battle holds nothing up (its seat stays for the result).
+      this.data.seats.forEach((s, i) => {
+        if (s?.awaySince !== undefined && !s.bot && !this.data.out.includes(i)) times.push(s.awaySince + grace);
+      });
+    }
     if (times.length) await this.ctx.storage.setAlarm(Math.min(...times));
     else await this.ctx.storage.deleteAlarm();
   }

@@ -37,6 +37,13 @@ import { FLOOD_CODE, floodGuard } from './limits.ts';
 import { answerKeepalive, heardAt, startKeepalive } from './keepalive.ts';
 
 const EMPTY_TTL_MS = 24 * 60 * 60 * 1000;
+/**
+ * SEC8-9 (security review 8, R8-18): a seated player gone this long gives the seat up, so the table never waits for
+ * them for good: between games the seat is freed; during a game their board counts as finished. A local lab server
+ * waits only a few seconds (the e2e `game-seats.mjs`).
+ */
+const SEAT_GRACE_MS = 60_000;
+const LAB_SEAT_GRACE_MS = 3_000;
 const MAX_SOCKETS = 40;
 const MAX_PEOPLE = 60;
 
@@ -76,6 +83,8 @@ interface Seat {
   /** FW2: the time ran out on this board; points at this table (all games). */
   timeUp?: boolean;
   points?: number;
+  /** SEC8-9: since when nobody of this seat is connected (never sent to clients). */
+  awaySince?: number;
 }
 
 interface Saved {
@@ -228,7 +237,66 @@ export class Duel extends DurableObject<Env> {
       this.data = fresh();
       return;
     }
+    if (await this.freeAwaySeats(now)) {
+      await this.save();
+      this.broadcast();
+    }
     await this.scheduleAlarm();
+  }
+
+  /** SEC8-9: notes since when each seat's player is gone (and clears it when they are back); true if anything changed. */
+  private noteAway(except?: WebSocket): boolean {
+    let changed = false;
+    const now = Date.now();
+    for (const s of this.data.seats) {
+      if (!s) continue;
+      const here = this.online(s.key, except);
+      if (here && s.awaySince !== undefined) {
+        delete s.awaySince;
+        changed = true;
+      } else if (!here && s.awaySince === undefined) {
+        s.awaySince = now;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  private async seatGrace(): Promise<number> {
+    this.lab ||= await labRemembered(this.ctx.storage, this.env);
+    return this.lab ? LAB_SEAT_GRACE_MS : SEAT_GRACE_MS;
+  }
+
+  /** A seat whose player is gone past the grace and whose board still holds the table up. */
+  private holdsUp(s: Seat | null, now: number, grace: number): s is Seat & { awaySince: number } {
+    if (!s || s.awaySince === undefined || now - s.awaySince < grace) return false;
+    return this.data.phase !== 'play' || !boardDone(s, this.data.answer);
+  }
+
+  /**
+   * SEC8-9 (R8-18): a seat gone past the grace stops holding the table up. Between games it is freed (with its match
+   * wins; the others start once all of them are ready); during a game its board counts as finished, and the game ends
+   * once every board is.
+   */
+  private async freeAwaySeats(now: number): Promise<boolean> {
+    const d = this.data;
+    const grace = await this.seatGrace();
+    let changed = false;
+    d.seats.forEach((s, i) => {
+      if (!this.holdsUp(s, now, grace) || this.online(s.key)) return;
+      changed = true;
+      if (d.phase === 'play') s.timeUp = true;
+      else {
+        d.seats[i] = null;
+        if (i < d.matchWins.length) d.matchWins[i] = 0;
+      }
+    });
+    if (!changed) return false;
+    if (d.phase === 'play') {
+      const outcome = duelOutcome(this.boards(), d.answer, -1, d.solved);
+      if (outcome !== null) this.finish(outcome);
+    } else if (this.allReady()) this.start();
+    return true;
   }
 
   private async hello(ws: WebSocket, me: Attachment, message: Extract<DuelClientMessage, { t: 'hello' }>): Promise<void> {
@@ -253,6 +321,7 @@ export class Duel extends DurableObject<Env> {
     me.name = message.name;
     me.key = key;
     ws.serializeAttachment(me);
+    this.noteAway();
     await this.save();
     this.sendTo(ws, { t: 'welcome', you: person.pid, now: Date.now() });
     this.broadcast();
@@ -442,6 +511,8 @@ export class Duel extends DurableObject<Env> {
         if (free < 0 && d.seats.length < DUEL_MAX_SEATS) free = d.seats.push(null) - 1;
         if (free < 0) return this.sendTo(ws, { t: 'error', code: 'full' });
         d.seats[free] = this.newSeat(key);
+        // SEC8-9 (R8-20): a newcomer never inherits the match wins of the seat's last player.
+        if (free < d.matchWins.length) d.matchWins[free] = 0;
         for (const s of d.seats) if (s) s.ready = false;
         break;
       }
@@ -467,11 +538,17 @@ export class Duel extends DurableObject<Env> {
   }
 
   private async left(ws: WebSocket): Promise<void> {
+    // SEC8-9: the seat's player is gone from now on (the alarm frees the seat after the grace).
+    const away = this.noteAway(ws);
     if (this.sockets(ws).length === 0) {
       this.data.emptySince = Date.now();
       await this.save();
       await this.scheduleAlarm();
       return;
+    }
+    if (away) {
+      await this.save();
+      await this.scheduleAlarm();
     }
     this.broadcast(ws);
   }
@@ -484,6 +561,11 @@ export class Duel extends DurableObject<Env> {
     if (due !== null) times.push(due);
     const ghost = nextGhostCheck(this.sockets(), this.heard);
     if (ghost !== null) times.push(ghost);
+    // SEC8-9: the first seat whose grace ends, while it can still hold the table up.
+    if (this.sockets().length) {
+      const grace = await this.seatGrace();
+      for (const s of this.data.seats) if (s?.awaySince !== undefined && this.holdsUp(s, s.awaySince + grace, grace)) times.push(s.awaySince + grace);
+    }
     if (times.length) await this.ctx.storage.setAlarm(Math.min(...times));
     else await this.ctx.storage.deleteAlarm();
   }
