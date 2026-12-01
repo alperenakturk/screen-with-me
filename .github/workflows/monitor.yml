@@ -75,3 +75,10 @@ jobs:
           fi
           # The run itself stays green: a red scheduled run e-mails the owner every 30 minutes; the one issue is the signal.
           echo "::warning::The live site is down (see the outage issue)."
+
+      # Card P-LEGAL-C: REALTIME_APP_* set by hand (`wrangler secret put` goes live at once) would route voice through
+      # Cloudflare while privacy.html says it never goes through our server. Only while the site is up (an outage is the
+      # issue's job); a mismatch makes the run red on purpose: it e-mails the owner until the secrets or the page change.
+      - name: Voice matches the privacy page
+        if: steps.check.outputs.up == 'true'
+        run: node scripts/check-voice-privacy.mjs --live "$(node scripts/site-config.mjs origin)"
