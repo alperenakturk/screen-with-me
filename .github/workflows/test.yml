@@ -263,7 +263,8 @@ jobs:
 
       # Security review 8: hostile film pages (film-server `/hostile/<name>`) attack the extension from the film tab:
       # SEC8-5 fake key / mouse events (push-to-talk, reactions) must never reach the room; SEC8-4 the overlay's inner
-      # frame sent to another room, a copy of shell.html, our room framed with a made-up token.
+      # frame sent to another room, a copy of shell.html, our room framed with a made-up token; SEC8-7 cover marks outside a
+      # room, a burst of style changes, a wrapped overlay, a top-layer decoy over Join voice.
       - name: Hostile film pages
         run: |
           curl -s -o /dev/null http://127.0.0.1:5299/film || (FILM_VIDEO=/tmp/film.webm node scripts/harness/embed/film-server.mjs > film-server-hostile.log 2>&1 &)

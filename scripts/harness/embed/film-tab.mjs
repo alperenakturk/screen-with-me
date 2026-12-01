@@ -234,7 +234,7 @@ for (const kind of KINDS) {
   // ALT3 review: the film tab opens covered (`#swm-cover`, removed before the page's scripts run): no flash of the film
   // site before the room's layer.
   const nav = await until(() => film.evaluate(`(() => { const n = performance.getEntriesByType('navigation')[0]; return n ? n.name + ' | ' + location.hash : ''; })()`), 5000);
-  check(/#swm-cover \| $/.test(String(nav)), 'the film tab opened covered (#swm-cover), and the mark is gone from the address', String(nav));
+  check(/#swm-cover=[A-Za-z0-9_-]{22} \| $/.test(String(nav)), 'the film tab opened covered (#swm-cover=<mark>, SEC8-7), and the mark is gone from the address', String(nav));
   const filmCard = await until(() => b.evaluate(`!!document.getElementById('alt-film-show') && document.getElementById('external').hidden`));
   check(!!filmCard, 'the room says the film plays in its own window / tab ("Show the film" / "Close the film")');
   check(!!(await until(() => film.evaluate(`!!document.querySelector('iframe[data-swm-shell]')`))), "the film page has today's overlay (shell.html)");

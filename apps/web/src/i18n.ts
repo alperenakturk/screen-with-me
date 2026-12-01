@@ -884,6 +884,7 @@ const en = {
   picked: 'Done, this video is synced now.',
   cancel: 'Cancel',
   'tab.profile': 'Profile',
+  shellCovered: 'Something on the film page is covering Seatlit, so this button did nothing. Close it (or reload the page), then try again.',
   extensionOutdated: 'Your extension is out of date and can’t open the room on the film page. Download the new version from the Extension page, then reload this page.',
   extUpdate: 'A new version of the extension is out: v{latest} (you have v{have}). See the extension page to update.',
   extensionFollow: 'This film page moved to a new address and your extension is too old to follow it. Update the extension from the Extension page, then press the button again.',

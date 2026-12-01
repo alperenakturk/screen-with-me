@@ -12,6 +12,7 @@ import { cleanPttCode, isForwardedKey, isRelayable, type EmbedReply } from '@swm
 import { ROOM_ID_PATTERN, type PlaybackState } from '@swm/shared/protocol';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, cleanLayout, type AltVoice, type ShellLayout } from '@swm/shared/shell';
 import { isSiteOrigin, sitePatterns } from './config.ts';
+import { COVER_MARK_PATTERN, LIVE_KEY, siteKey, type Live } from './cover-key.ts';
 import { readValue } from './store.ts';
 import {
   BRIDGE_PORT_NAME,
@@ -28,7 +29,9 @@ import {
 
 // Sayfalardaki betikler "bir odada mıyım" diye buraya bakabilsin
 // (sonradan yüklenen oynatıcı iframe'leri kendiliğinden bağlansın diye).
-void chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' });
+// SEC8-11 (review 8): the session area (room ids, film addresses, room tabs) is for the extension's own pages only. The
+// frames learn "is there a room, and on my site?" from `LIVE_KEY` in the local area, which holds nothing else.
+void chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 
 const SHELL_PAGE = chrome.runtime.getURL('shell.html');
 
@@ -158,14 +161,18 @@ function siteOf(url: string): string {
 
 async function persist(): Promise<void> {
   const saved = [...shells.values()].map(({ tabId, roomId, site, target, landed, roomTab }) => ({ tabId, roomId, site, target, landed, roomTab }));
-  await chrome.storage.session.set({ [SESSIONS_KEY]: saved });
+  const live: Live = { on: saved.length > 0, sites: [...new Set(saved.map((entry) => siteKey(entry.site)))] };
+  await Promise.all([chrome.storage.session.set({ [SESSIONS_KEY]: saved }), chrome.storage.local.set({ [LIVE_KEY]: live })]);
 }
+// A browser start: no tab has a layer (the session area is empty again), whatever the local flag says from last time.
+chrome.runtime.onStartup.addListener(() => void chrome.storage.local.set({ [LIVE_KEY]: { on: false, sites: [] } satisfies Live }));
 
 async function restore(): Promise<void> {
   const { [SESSIONS_KEY]: saved } = await chrome.storage.session.get(SESSIONS_KEY);
   if (!Array.isArray(saved)) return;
   for (const entry of saved as { tabId?: unknown; roomId?: unknown; site?: unknown; target?: unknown; landed?: unknown; roomTab?: unknown }[]) {
-    if (typeof entry.tabId !== 'number' || typeof entry.roomId !== 'string') continue;
+    // SEC8-11: a room id from storage is checked like one from a message.
+    if (typeof entry.tabId !== 'number' || typeof entry.roomId !== 'string' || !ROOM_ID_PATTERN.test(entry.roomId)) continue;
     const tab = await chrome.tabs.get(entry.tabId).catch(() => null);
     if (!tab) continue;
     const shell = newShell(entry.tabId, entry.roomId, typeof entry.site === 'string' ? entry.site : siteOf(tab.url ?? ''));
@@ -174,7 +181,8 @@ async function restore(): Promise<void> {
     if (typeof entry.roomTab === 'number') shell.roomTab = entry.roomTab;
     shells.set(entry.tabId, shell);
   }
-  if (shells.size !== saved.length) await persist();
+  // Always: the frames' flag (`LIVE_KEY`) may be left over from before a restart.
+  await persist();
 }
 
 const ready = restore();
@@ -317,8 +325,18 @@ async function handleFrame(tabId: number, frameId: number, port: chrome.runtime.
     case 'hole':
       if (frameId === 0) post(shell.port, { type: 'hole' });
       break;
+    case 'shell-again':
+      // SEC8-7: each nonce works once; the re-inserted overlay is a new shell.html document and needs its own.
+      if (frameId === 0) {
+        shell.nonce = crypto.randomUUID();
+        post(frames.get(shell.tabId)?.get(0)?.port, { type: 'shell-open', roomId: shell.roomId, nonce: shell.nonce });
+      }
+      break;
     case 'fullscreen-changed':
       if (frameId === 0) post(shell.port, { type: 'fullscreen', on: message.on });
+      break;
+    case 'top-layer':
+      if (frameId === 0) post(shell.port, { type: 'top-layer', on: message.on === true });
       break;
     case 'picked':
       // Kullanıcı bu çerçevedeki videoyu seçti: başka çerçevedeki eski seçim düşer, düğmeler kalkar. Çerçeve seçilen
@@ -550,7 +568,8 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   }
   if ((url.protocol !== 'https:' && url.protocol !== 'http:') || isSiteOrigin(url.origin)) return;
   // Cards ALT1 / ALT3: the film opens in a new tab beside the room's tab (the room asked first).
-  void altGo(tabId, go.roomId, url.href).then((ok) => sendResponse({ ok }));
+  const cover = typeof go.cover === 'string' && COVER_MARK_PATTERN.test(go.cover) ? go.cover : null;
+  void altGo(tabId, go.roomId, url.href, cover).then((ok) => sendResponse({ ok }));
   return true;
 });
 
@@ -645,19 +664,22 @@ function shellOfRoom(roomTab: number): Shell | undefined {
 /**
  * Lets the content script cover the film page synchronously at document_start (content.ts `COVER_HASH`), so the film
  * site never shows for a frame before the room's layer (the in-place overlay did this; ALT3 review: the tab model
- * lost it). Skipped when the address already has a fragment (sites that route with it).
+ * lost it). Skipped when the address already has a fragment (sites that route with it). SEC8-7 (review 8 R8-9): the
+ * mark is the film origin's `coverMark` (made by the site bridge), so a page that puts a mark in its own address
+ * outside a room gets no reaction.
  */
-function withCover(url: string): string {
+function withCover(url: string, cover: string | null): string {
+  if (!cover) return url;
   try {
     const next = new URL(url);
-    if (!next.hash) next.hash = 'swm-cover';
+    if (!next.hash) next.hash = `swm-cover=${cover}`;
     return next.href;
   } catch {
     return url;
   }
 }
 
-async function altGo(roomTab: number, roomId: string, url: string): Promise<boolean> {
+async function altGo(roomTab: number, roomId: string, url: string, cover: string | null): Promise<boolean> {
   await ready;
   // The room tab must stay alive in the background (Alt 2 especially): Chrome's Memory Saver may not discard it.
   void chrome.tabs.update(roomTab, { autoDiscardable: false }).catch(() => {});
@@ -679,7 +701,7 @@ async function altGo(roomTab: number, roomId: string, url: string): Promise<bool
     }
     // Card EXT-FIX: never the room's own tab (a stale entry): the film opens in a new tab instead.
     if (!isRoomTab(old.tabId)) {
-      await chrome.tabs.update(old.tabId, { url: withCover(url), active: true }).catch(() => {});
+      await chrome.tabs.update(old.tabId, { url: withCover(url, cover), active: true }).catch(() => {});
       await focusTab(old.tabId);
       return true;
     }
@@ -688,7 +710,7 @@ async function altGo(roomTab: number, roomId: string, url: string): Promise<bool
   const roomTabInfo = await chrome.tabs.get(roomTab).catch(() => null);
   if (!roomTabInfo) return false;
   const tab = await chrome.tabs
-    .create({ url: withCover(url), windowId: roomTabInfo.windowId, index: roomTabInfo.index + 1, openerTabId: roomTab, active: true })
+    .create({ url: withCover(url, cover), windowId: roomTabInfo.windowId, index: roomTabInfo.index + 1, openerTabId: roomTab, active: true })
     .catch(() => null);
   const filmTab = tab?.id;
   if (filmTab === undefined) return false;

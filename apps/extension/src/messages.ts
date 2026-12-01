@@ -22,6 +22,8 @@ export const SHELL_PORT_NAME = 'swm-shell';
 export const BRIDGE_PORT_NAME = 'swm-bridge';
 /** Çerçeve → arka plan */
 export type FrameMessage =
+  /** SEC8-7: the top frame put its overlay back (the page removed or wrapped it): a fresh nonce for the new shell.html. */
+  | { type: 'shell-again' }
   /** `size` tanı içindir: en iyi videonun ekrandaki boyutu. */
   | { type: 'candidate'; score: number; size?: string }
   /** Videonun durumu (sitedeki ilerleme çubuğu ve pin şeridi için). */
@@ -39,6 +41,8 @@ export type FrameMessage =
   | { type: 'hole' }
   /** Bizim tam ekranımız bitti/başladı (üst çerçeve: Esc vb.). */
   | { type: 'fullscreen-changed'; on: boolean }
+  /** SEC8-7: the film page (top frame) has something of its own in the browser's top layer (an open popover / dialog). */
+  | { type: 'top-layer'; on: boolean }
   /** Seçim modunda kullanıcı bu çerçevedeki bir videoyu seçti ("🎯 Bunu senkronla"). */
   | { type: 'picked' }
   | { type: 'send'; message: ClientMessage };
@@ -112,6 +116,8 @@ export type ShellPortReply =
   | { type: 'video'; found: boolean }
   | { type: 'fullscreen'; on: boolean }
   | { type: 'hole' }
+  /** SEC8-7: see FrameMessage `top-layer`. */
+  | { type: 'top-layer'; on: boolean }
   | { type: 'picked' }
   | { type: 'tab-closed'; url: string }
   /** Card ALT1 (to the room tab's bridge): the film's window / tab is open or was closed. */
@@ -126,6 +132,8 @@ export interface SiteGoMessage {
   type: 'site-go';
   roomId: string;
   url: string;
+  /** SEC8-7: the film origin's cover mark (`cover-key.ts`; only content scripts can make it). */
+  cover?: string;
 }
 
 export type { Rect };

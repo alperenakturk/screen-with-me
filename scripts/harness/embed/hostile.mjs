@@ -9,6 +9,10 @@
 //          (R8-7)  the overlay's address is in no attribute; a copy of shell.html the page frames itself (given the
 //                  address) never gets the room, and the real overlay keeps its connection.
 //          (R8-14) our room page framed directly by the page, with a made-up token, refuses to run.
+//   SEC8-7 (R8-9)  outside any room a page puts `#swm-cover` (old and made-up marks) in its address or the cover flag
+//                  in its sessionStorage: no cover, the address untouched (it can't tell Seatlit is installed).
+//          (R8-8)  a burst of style changes ending in opacity 0, wrapping the overlay in a faded element: the overlay is
+//                  back; a top-layer decoy letting clicks through: a real click on Join voice under it does nothing.
 //
 //   npm run build  ·  wrangler dev on 8787  ·  FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs
 //   CHROME=/opt/pw-browsers/chromium node scripts/harness/embed/hostile.mjs [site] [server-ws]
@@ -24,6 +28,9 @@ const SITE = process.argv[2] ?? 'http://localhost:5173';
 const WS = process.argv[3] ?? 'ws://localhost:8787';
 const FILM = 'http://127.0.0.1:5299';
 const OUT = resolve('hostile-test');
+/** HOSTILE_ONLY=cover|keys|shell|guard runs one part (while working on it); CI runs them all. */
+const ONLY = process.env.HOSTILE_ONLY ?? '';
+const part = (name) => !ONLY || ONLY === name;
 
 let failed = 0;
 const check = (ok, text, detail = '') => {
@@ -92,6 +99,32 @@ const b = await launch({
   args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
 });
 check(!b.loaded.error, 'the extension loads', JSON.stringify(b.loaded.error));
+
+// ---- SEC8-7 (R8-9): the cover marks outside a room (another site, no room anywhere yet) ----
+if (part('cover')) {
+  console.log('\n— SEC8-7: cover marks outside a room —');
+  const OUTSIDE = 'http://127.0.0.4:5299/hostile/cover';
+  const tries = [
+    ['the old #swm-cover mark', `${OUTSIDE}#swm-cover`, null],
+    ['a made-up #swm-cover=… mark', `${OUTSIDE}#swm-cover=AAAAAAAAAAAAAAAAAAAAAA`, null],
+    ['the old flag (1) in its sessionStorage', OUTSIDE, '1'],
+    ['a made-up flag in its sessionStorage', OUTSIDE, 'AAAAAAAAAAAAAAAAAAAAAA'],
+  ];
+  for (const [what, url, flag] of tries) {
+    const tab = await b.openTab(url);
+    await until(() => tab.evaluate(`document.readyState === 'complete' && !!window.__attack`), 8000);
+    if (flag) {
+      await tab.evaluate(`sessionStorage.setItem('swm-cover', '${flag}'); location.reload(); 1`).catch(() => {});
+      await b.sleep(500);
+      await until(() => tab.evaluate(`document.readyState === 'complete' && !!window.__attack`), 8000);
+    }
+    await b.sleep(800);
+    const seen = JSON.parse(String(await tab.evaluate(`window.__attack.now()`)));
+    const hash = new URL(url).hash;
+    check(!seen.first.cover && !seen.cover && seen.first.hash === hash && seen.hash === hash, `R8-9: ${what} outside a room: no cover, the address untouched`, JSON.stringify(seen));
+    await tab.close();
+  }
+}
 await b.navigate(`${SITE}/`);
 await until(() => b.evaluate(`document.documentElement.dataset.swmKind || ''`), 8000);
 await b.evaluate(`localStorage.setItem('name', 'Alex'); localStorage.setItem('lang', 'en'); localStorage.setItem('tipsSeen', '1'); 1`);
@@ -123,7 +156,7 @@ async function openHostile(name) {
 }
 
 // ---- SEC8-5: fake key and mouse events ----
-{
+if (part('keys')) {
   console.log('\n— SEC8-5: fake key and mouse events from the film page —');
   const tab = await openHostile('keys');
   check(!!tab, 'the hostile film page opens in the film tab with the room layer over it');
@@ -161,7 +194,7 @@ async function openHostile(name) {
 }
 
 // ---- SEC8-4: the overlay talks only to its own room ----
-{
+if (part('shell')) {
   console.log('\n— SEC8-4: the overlay is bound to its room and tab —');
   const tab = await openHostile('shell');
   check(!!tab, 'the hostile film page opens with the room layer');
@@ -207,6 +240,9 @@ async function openHostile(name) {
       await film.evaluate(`window.__attack.copy(${JSON.stringify(shellUrl)})`);
       await b.sleep(3000);
       check((await overlays()).length === 1, "R8-7: the page's own copy of shell.html opens no room page", JSON.stringify((await overlays()).map((t) => t.url)));
+      // (The copy is taken away again: it lies over the real overlay, which SEC8-7 then rightly refuses to press.)
+      await film.evaluate(`document.getElementById('copy')?.remove(); 1`);
+      await b.sleep(800);
       const home = await backHome();
       // The real overlay's port still works: its voice button drives the room tab.
       await home?.evaluate(`document.getElementById('voice-join').click(); 1`);
@@ -219,6 +255,50 @@ async function openHostile(name) {
     const direct = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.url.includes('#swm=AAAA'));
     const ran = direct ? await (await b.attach(direct.targetId)).evaluate(`!!document.getElementById('chat-input') || document.documentElement.classList.contains('shell')`) : false;
     check(!ran, 'R8-14: our room page framed by the film page with a made-up token does not run in shell mode');
+  }
+}
+
+// ---- SEC8-7 (R8-8): around the overlay guard ----
+if (part('guard')) {
+  console.log('\n— SEC8-7: the overlay guard, round 2 —');
+  const tab = await openHostile('guard');
+  check(!!tab, 'the hostile film page opens with the room layer');
+  if (tab) {
+    const { film } = tab;
+    await film.evaluate(`window.__attack.burst()`);
+    check(!!(await until(async () => (await film.evaluate(`window.__attack.opacity()`)) === '1', 2000)), 'R8-8: 40 quick style changes (each its own task) ending in opacity 0: the overlay is visible again within a second', String(await film.evaluate(`window.__attack.opacity()`)));
+    await film.evaluate(`window.__attack.wrap()`);
+    check((await film.evaluate(`window.__attack.parent()`)) === 'html', 'R8-8: the overlay wrapped in a faded element goes back under <html> at once', String(await film.evaluate(`window.__attack.parent()`)));
+    const overlayInfo = await until(async () => {
+      const info = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.url.includes(`/r/${room}?shell=1`));
+      if (!info) return null;
+      const o = await b.attach(info.targetId);
+      return (await o.evaluate(`document.documentElement.dataset.swmJoined === '1' && !document.getElementById('voice-join').hidden`)) ? o : null;
+    }, 20000);
+    check(!!overlayInfo, 'R8-8: the put-back overlay loads its room again (a fresh nonce)');
+    if (overlayInfo) {
+      // Where Join voice is (the overlay fills the film tab's viewport from 0,0).
+      await b.sleep(1500);
+      const at = await overlayInfo.evaluate(`(() => { const r = document.getElementById('voice-join').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      const clickAt = async () => {
+        for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await film.cdp('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
+      };
+      const inVoice = () => b.evaluate(`!document.getElementById('voice-on').hidden`);
+      await film.evaluate(`window.__attack.decoy(true)`);
+      await b.sleep(800);
+      await clickAt();
+      check(await never(inVoice, 2500), 'R8-8: a real click on Join voice under the page\'s top-layer decoy does nothing');
+      const said = await overlayInfo.evaluate(`document.querySelector('.hint-bubble')?.textContent ?? ''`);
+      check(/covering|örtüyor/i.test(String(said)), 'R8-8: the layer says something on the film page covers it', String(said));
+      await film.evaluate(`window.__attack.decoy(false)`);
+      // (Esc closes the note bubble, which sits over the button for a while.)
+      await overlayInfo.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); 1`);
+      await b.sleep(1500);
+      await clickAt();
+      await b.sleep(1000);
+      check(!!(await until(inVoice, 6000)), 'without the decoy the same click joins voice (the check is not empty)');
+      await b.evaluate(`document.getElementById('voice-leave').click(); 1`);
+    }
   }
 }
 
