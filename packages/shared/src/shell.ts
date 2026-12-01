@@ -39,6 +39,8 @@ export type StoreEntries = Record<string, StoreEntry>;
 /** Site → eklenti (ana sitede site-bridge, kabukta shell.html dinler). */
 export type SiteToExt =
   | { type: 'store-hello' }
+  /** SEC8-4: the shell page asked (`ping`): this document is our room page with the overlay's token. */
+  | { type: 'pong' }
   /** Kabuktaki oda sayfası dinlemeye başladı: sayfa adresi / video durumu yeniden gelsin (önceden gelen kaçmış olabilir). */
   | { type: 'shell-ready' }
   /** Sitede değişen ayarlar (ya da eklentide olmayan/daha eski olanlar). */
@@ -109,6 +111,8 @@ export type ExtKind = 'overlay' | 'window' | 'tab';
 /** Eklenti → site. */
 export type ExtToSite =
   | { type: 'store'; entries: StoreEntries }
+  /** SEC8-4: shell.html, after each load of its frame: answer `pong` (with the token) or the frame is opened again. */
+  | { type: 'ping' }
   | { type: 'reply'; reply: EmbedReply }
   /**
    * Film sekmesinin adresi (odadaki sayfa bu mu?). `strayed`: film sayfası reklam yönlendirmesiyle başka bir siteye
@@ -152,10 +156,13 @@ export const SHELL_VERSION = '1';
  * extension" only when the installed one's number is lower (a store user can't update on demand, so a release-number
  * check would nag them after every deploy). Extensions before it send none (= 0). 1: follows a film that moved (EXT9-1).
  * 2: the tab model (ALT3): the film opens in its own tab; the site no longer drives an in-place overlay.
+ * 3: the bound overlay (SEC8-4): shell.html opens the room page with a one-time `#swm=<token>`, the page sends it and
+ * its room with every message and answers `ping`; the site refuses shell mode without it, so an older extension's film
+ * tab layer can't open (the room tab says "update" and holds "Go to the film").
  * CI runs the site against the previous release's extension (`scripts/harness/embed/mixed.mjs`), so a contract change
  * that forgets this number fails there.
  */
-export const EXT_COMPAT = 2;
+export const EXT_COMPAT = 3;
 
 /** Delikli katmanın kırpma yolu: tüm ekran, içinde delik, deliğin içinde adacıklar (evenodd). */
 export function holePath(width: number, height: number, hole: Rect, islands: Rect[]): string {

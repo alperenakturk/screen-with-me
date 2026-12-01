@@ -12,7 +12,7 @@ const EXT = resolve(process.argv[2] ?? 'apps/extension/dist');
 const SITE = process.argv[3] ?? 'http://localhost:5173';
 const WS = process.argv[4] ?? 'ws://localhost:8787';
 const FILM = 'http://127.0.0.1:5299';
-const SHELL = `document.querySelector('iframe[src^="chrome-extension://"]')`;
+const SHELL = `document.querySelector('iframe[data-swm-shell]')`;
 
 let failed = 0;
 const check = (ok, text, detail = '') => {

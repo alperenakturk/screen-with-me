@@ -134,6 +134,15 @@ const HOSTILE = {
     key(code, key, type = 'keydown') { for (const t of [window, document, document.body]) t.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true })); return 1; },
     mouse() { for (const type of ['mousedown', 'touchstart']) window.dispatchEvent(new Event(type, { bubbles: true })); return 1; },
   };`,
+  // SEC8-4 (R8-4, R8-7, R8-14): the overlay's inner frame sent to another room; the overlay's address read and a copy
+  // of it framed by the page; our room page framed directly with a made-up token.
+  shell: `window.__attack = {
+    overlay: () => document.querySelector('iframe[data-swm-shell]'),
+    src() { const f = this.overlay(); return f ? JSON.stringify({ src: f.getAttribute('src'), prop: f.src, perf: performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.startsWith('chrome-extension')) }) : 'none'; },
+    nav(url) { this.overlay().contentWindow.frames[0].location.href = url; return 1; },
+    copy(url) { const f = document.createElement('iframe'); f.id = 'copy'; f.src = url; f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;opacity:0.01;z-index:2147483647'; document.documentElement.append(f); return 1; },
+    direct(url) { const f = document.createElement('iframe'); f.id = 'direct'; f.src = url; document.body.append(f); return 1; },
+  };`,
 };
 const hostile = (name) => page(`Hostile page (${name})`, `${videoTag}<script>${HOSTILE[name]}</script>`);
 

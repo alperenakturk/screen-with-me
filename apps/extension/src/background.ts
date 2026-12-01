@@ -84,6 +84,11 @@ interface Shell {
    * the film's own tab, with the room's layer (`port` = its shell.html).
    */
   roomTab: number | null;
+  /**
+   * SEC8-4 (review 8 R8-7): the nonce sent with the last `shell-open` to the top frame; the shell.html port that says
+   * it first gets the room, once. Memory only: after a restart the top frame reconnects and gets a new one.
+   */
+  nonce: string | null;
 }
 
 /** Card EXT9-1: how long after we send a tab to an address its redirects still count as arriving there. */
@@ -118,6 +123,7 @@ function newShell(tabId: number, roomId: string, site: string): Shell {
     arrivingUntil: 0,
     landed: null,
     roomTab: null,
+    nonce: null,
   };
 }
 
@@ -359,7 +365,10 @@ chrome.runtime.onConnect.addListener((port) => {
     if (!shell) return;
     guardFrame(tabId, frameId);
     // Üst çerçeve odanın katmanını açar; her çerçeve yerleşimi bilsin.
-    if (frameId === 0) post(port, { type: 'shell-open', roomId: shell.roomId });
+    if (frameId === 0) {
+      shell.nonce = crypto.randomUUID();
+      post(port, { type: 'shell-open', roomId: shell.roomId, nonce: shell.nonce });
+    }
     pushLayout(shell, frameId);
     if (shell.picking) post(port, { type: 'pick', on: true });
   });
@@ -485,25 +494,36 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== SHELL_PORT_NAME) return;
   const tabId = port.sender?.tab?.id;
   // Sadece eklentinin kendi shell.html sayfası (film sayfasının içinde açtığımız katman).
-  if (tabId === undefined || !isShellPage(port.sender?.url)) {
+  if (tabId === undefined || !isShellPage(port.sender?.url) || port.sender?.frameId === 0) {
     port.disconnect();
     return;
   }
-  let queue = ready.then(() => {
-    const shell = shells.get(tabId);
-    if (!shell) {
-      port.disconnect();
-      return;
-    }
-    shell.port = port;
-    // Odanın kimliği sadece buradan gider: adres çubuğunda/çerçeve öğesinde yok (film sitesi okuyamasın).
-    post(port, { type: 'room', roomId: shell.roomId });
-  });
+  // SEC8-4 (review 8 R8-7): the film page can read the overlay's address and frame its own copy of shell.html, whose
+  // styles it controls. A port gets the room only after its first message is `hello` with this tab's nonce (which only
+  // the content script's own overlay was given), and each nonce works once: a second port never takes over.
+  let bound = false;
+  let queue: Promise<unknown> = ready;
   port.onMessage.addListener((message: ShellPortMessage) => {
     queue = queue
       .then(() => {
         const shell = shells.get(tabId);
-        if (shell) return handleShell(shell, port, message);
+        if (!shell) {
+          port.disconnect();
+          return;
+        }
+        if (!bound) {
+          if (message.type !== 'hello' || !shell.nonce || message.nonce !== shell.nonce) {
+            port.disconnect();
+            return;
+          }
+          bound = true;
+          shell.nonce = null;
+          if (shell.port && shell.port !== port) shell.port.disconnect();
+          shell.port = port;
+          // Odanın kimliği sadece buradan gider: adres çubuğunda/çerçeve öğesinde yok (film sitesi okuyamasın).
+          post(port, { type: 'room', roomId: shell.roomId });
+        }
+        return handleShell(shell, port, message);
       })
       .catch(() => {});
   });

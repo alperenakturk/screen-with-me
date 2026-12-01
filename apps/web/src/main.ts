@@ -147,7 +147,11 @@ if (framedElsewhere()) {
   void handoff
     .catch(() => {})
     .then(() => syncStore())
-    // PERF1a: the page's language table (Turkish is its own chunk) is in before the first frame.
-    .then(() => loadLang())
-    .then(() => import('./app.ts'));
+    // SEC8-4: an overlay page shell.html doesn't answer (the film page put another room or a guessed token in the
+    // frame) never starts: shell.html opens a fresh frame for its own room.
+    .then((bound) => {
+      if (!bound) return;
+      // PERF1a: the page's language table (Turkish is its own chunk) is in before the first frame.
+      return loadLang().then(() => import('./app.ts'));
+    });
 }

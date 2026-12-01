@@ -60,9 +60,11 @@ function buildExt() {
 async function fakeUser(room, name) {
   const ws = new WebSocket(`${WS}/api/rooms/${room}/ws`);
   let state = null;
+  let members = [];
   ws.addEventListener('message', (e) => {
     const m = JSON.parse(e.data);
     if (m.t === 'welcome' || m.t === 'state') state = m.state;
+    if (m.t === 'welcome' || m.t === 'members') members = m.members;
   });
   await new Promise((r) => ws.addEventListener('open', r));
   ws.send(JSON.stringify({ t: 'hello', v: 3, name }));
@@ -70,6 +72,9 @@ async function fakeUser(room, name) {
     send: (m) => ws.send(JSON.stringify({ ...m, at: Date.now() })),
     get state() {
       return state;
+    },
+    get members() {
+      return members;
     },
     /** Where the room's video is now (seconds). */
     position() {
@@ -232,7 +237,7 @@ for (const kind of KINDS) {
   check(/#swm-cover \| $/.test(String(nav)), 'the film tab opened covered (#swm-cover), and the mark is gone from the address', String(nav));
   const filmCard = await until(() => b.evaluate(`!!document.getElementById('alt-film-show') && document.getElementById('external').hidden`));
   check(!!filmCard, 'the room says the film plays in its own window / tab ("Show the film" / "Close the film")');
-  check(!!(await until(() => film.evaluate(`!!document.querySelector('iframe[src^="chrome-extension://"]')`))), "the film page has today's overlay (shell.html)");
+  check(!!(await until(() => film.evaluate(`!!document.querySelector('iframe[data-swm-shell]')`))), "the film page has today's overlay (shell.html)");
   const ov = await until(() => overlayOf(b, room), 15000);
   check(!!ov && ov.info.url.includes('alt=1'), 'the overlay is our room page, marked as the Alt film window', ov?.info.url);
   const o = ov?.page;
@@ -246,8 +251,14 @@ for (const kind of KINDS) {
   check(!!side && !side.games && !side.scroll, 'the film layer has the side panel (chat, queue, people), no games entry and no page scrolling', JSON.stringify(side));
   const home = await until(() => oe(`document.querySelector('.shell-home')?.textContent || ''`));
   check(/show room|odayı göster/i.test(String(home)) && !/back to|odaya dön/i.test(String(home)), 'its 🏠 is "Show room", not "Back to the room"', String(home));
-  const cids = [await b.evaluate(`localStorage.getItem('cid')`), await oe(`localStorage.getItem('cid')`)];
-  check(!!cids[0] && cids[0] === cids[1], 'the overlay is the same browser id as the room tab (one person)', JSON.stringify(cids));
+  // SEC8-4: the overlay keeps its settings in memory only (its storage is the film site's partition), so the room's
+  // person key says it: the room tab and the film tab's layer are two connections of one person.
+  const alexes = await until(() => {
+    const list = sam.members.filter((m) => m.name === 'Alex');
+    return list.length === 2 ? list : null;
+  });
+  check(!!alexes && !!alexes[0].pk && alexes[0].pk === alexes[1].pk, 'the overlay is the same browser id as the room tab (one person)', JSON.stringify(sam.members));
+  check((await oe(`localStorage.length`)) === 0, "SEC8-4: the overlay's own storage (the film site's partition) holds nothing", String(await oe(`localStorage.length`)));
 
   // 2) Room → film: Sam plays from 30 s, pauses, seeks.
   await until(() => film.evaluate(`(document.querySelector('video')?.readyState ?? 0) >= 1`));
