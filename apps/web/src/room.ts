@@ -5474,14 +5474,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   setInterval(() => checkFilmEnd(), 5000);
   // Test Lab `film.rate`, `rate.filmEnded`, `rate.fill`, `rate.tie`, `film.rate.state`: run in the chunk (`labRun`).
-  const rateLab = (id: string) => async () => (await rateChunk())?.labRun(id, { host: amHost(), start: () => send({ t: 'rate-start' }), offer: offerFilmRate, button: !$('#dock-rate').hidden }) ?? 'no chunk';
+  const rateLab = (id: string) => async (arg?: string) => (await rateChunk())?.labRun(id, { host: amHost(), start: () => send({ t: 'rate-start' }), offer: offerFilmRate, button: !$('#dock-rate').hidden }, arg) ?? 'no chunk';
   // QA4: Test Lab `room.owner`: the real host (host key) against the acting host, and this room's saved-list row.
   // HOST1: `ownerAway` (a saved room's owner is away: the acting host only stands in for them).
   debugHooks.register('room-owner', () => ({
     commands: [{ id: 'room.owner', tab: 'status' as const, run: () => JSON.stringify({ owner, actingHost: amHost(), ownerAway, saved: roomSettings.saved === true, row: savedRooms().find((r) => r.id === roomId) ?? null }) }],
   }));
   debugHooks.register('film-rate', () => ({
-    commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'rate.tie', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rateLab(id), ...(id === 'rate.tie' ? { undo: async () => (await rateChunk())?.labUndoTie() } : {}) })),
+    commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'rate.tie', 'rate.demo', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rateLab(id), ...(id === 'rate.tie' || id === 'rate.demo' ? { undo: async () => (await rateChunk())?.labUndoTie() } : {}) })),
   }));
   const recapChunk = () => loadChunk(() => import('./ui/recap.ts'));
   /** Seconds watched together, with the time since the server's last word while the room plays with two or more. */
