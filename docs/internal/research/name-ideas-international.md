@@ -3,7 +3,7 @@
 - Done: the owner asked for the name research to target international users, not English + Turkish only. This
   round re-ran the search with one new rule: the name must be easy to say, spell and understand, with no bad
   meaning, in the big markets (English, Spanish, Brazilian Portuguese, German, French, Hindi / Indian English,
-  Indonesian, Egyptian Arabic, Japanese, Turkish). It complements `2026-11-30-name-ideas.md` (same day, round 1);
+  Indonesian, Egyptian Arabic, Japanese, Turkish). It complements `name-ideas-round1.md` (same day, round 1);
   decision NAME-a (keep Seatlit) is not touched.
 - Hand tests: none (research only).
 - Short answer: **Movimigo** ("movie" + "amigo") travels best: 31/35, first or second for almost every language
@@ -12,7 +12,7 @@
   rude words. Both leaders have a trademark neighbour to look at before buying (see "Owner must").
 
 ## Method and limits
-Same as round 1 (`2026-11-30-name-ideas.md` "Method and limits"), plus:
+Same as round 1 (`name-ideas-round1.md` "Method and limits"), plus:
 - .com: RDAP at `rdap.verisign.com` on 30 Nov 2026 (404 = free); price ~$10.46/yr at-cost (Cloudflare Registrar,
   [whtop listing](https://www.whtop.com/plans/cloudflare.com/135912)). Nothing bought, no sign-up.
 - Trademarks: **USPTO** word search for each finalist and for the shared parts "kino" and "movi*". **TMview** blocked
