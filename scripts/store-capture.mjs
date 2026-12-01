@@ -34,6 +34,8 @@ await new Promise((r) => film.listen(5298, '127.0.0.1', r));
 // Chromium maps the demo host to this server (--host-resolver-rules below), so the room names a neutral site.
 const FILM = 'http://films.example:5298/watch/evening-drive';
 
+/** A value as a JavaScript literal for code run in a page: JSON with <, >, / and line separators escaped (CodeQL). */
+const lit = (value) => JSON.stringify(value).replace(/[<>\/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 15000) {
   for (let t = 0; t < ms; t += 250) {
@@ -94,7 +96,7 @@ await b.navigate(`${SITE}/r/${room}?debug=1`);
 await until(() => b.evaluate(`document.documentElement.dataset.swmJoined === '1' || !!document.querySelector('#name-form:not([hidden]) #name')`));
 await b.evaluate(`(() => { const f = document.getElementById('name-form'); if (f && f.offsetParent && document.documentElement.dataset.swmJoined !== '1') f.requestSubmit(); return 1; })()`);
 must(await until(() => b.evaluate(`document.documentElement.dataset.swmJoined === '1'`)), 'Alex joins');
-const hideLab = () => b.evaluate(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(HIDE_LAB)}; document.head.append(s); return 1; })()`);
+const hideLab = () => b.evaluate(`(() => { const s = document.createElement('style'); s.textContent = ${lit(HIDE_LAB)}; document.head.append(s); return 1; })()`);
 await hideLab();
 
 /** Sam and Jo: their own browser profiles (another person each), the site only. */
@@ -112,7 +114,7 @@ async function friend(name, avatar) {
   await p.evaluate(`(() => { const f = document.getElementById('name-form'); if (f && f.offsetParent && document.documentElement.dataset.swmJoined !== '1') f.requestSubmit(); return 1; })()`);
   must(await until(() => p.evaluate(`document.documentElement.dataset.swmJoined === '1'`)), `${name} joins`);
   return {
-    say: (text) => p.evaluate(`(() => { const i = document.getElementById('chat-input'); i.value = ${JSON.stringify(text)}; document.getElementById('chat-form').requestSubmit(); return 1; })()`),
+    say: (text) => p.evaluate(`(() => { const i = document.getElementById('chat-input'); i.value = ${lit(text)}; document.getElementById('chat-form').requestSubmit(); return 1; })()`),
     voice: async () => {
       await until(() => p.evaluate(`!document.getElementById('voice-join').hidden`));
       await p.evaluate(`document.getElementById('voice-join').click(); 1`);
@@ -142,7 +144,7 @@ await b.evaluate(`document.querySelector('#invite-btn')?.click(); 1`);
 await sleep(1200);
 // The live site's address in the link box (the local server's is localhost).
 const live = JSON.parse(readFileSync(new URL('../site.config.json', import.meta.url), 'utf8')).origin;
-await b.evaluate(`(() => { for (const i of document.querySelectorAll('input')) if (i.value.includes('/r/${room}')) i.value = ${JSON.stringify(live)} + '/r/movienight'; document.activeElement?.blur(); return 1; })()`);
+await b.evaluate(`(() => { for (const i of document.querySelectorAll('input')) if (i.value.includes(${lit('/r/' + room)})) i.value = ${lit(live)} + '/r/movienight'; document.activeElement?.blur(); return 1; })()`);
 save('invite.png', await capture(b));
 await b.press('Escape', 'Escape', 27);
 await sleep(600);
@@ -158,7 +160,7 @@ await filmTab.cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, d
 const ovInfo = must(await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.url.includes(`/r/${room}?shell=1`))), 'the film tab has the room layer');
 const ov = await b.attach(ovInfo.targetId);
 must(await until(() => ov.evaluate(`document.documentElement.dataset.swmJoined === '1' && !!document.getElementById('chat-input')`)), 'the layer joins the room');
-await ov.evaluate(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(HIDE_LAB)}; document.head.append(s); return 1; })()`);
+await ov.evaluate(`(() => { const s = document.createElement('style'); s.textContent = ${lit(HIDE_LAB)}; document.head.append(s); return 1; })()`);
 await until(() => filmTab.evaluate(`(document.querySelector('video')?.readyState ?? 0) >= 2`));
 mia.send({ t: 'seek', position: 312 });
 mia.send({ t: 'play', position: 312 });
@@ -210,7 +212,7 @@ const tab = await b.attach(tabId);
 await tab.cdp('Page.enable');
 await tab.cdp('Emulation.setDeviceMetricsOverride', { ...CALL, deviceScaleFactor: 1, mobile: false });
 const html = copy.html.replace('<head>', `<head><base href="${SITE}/">`);
-await tab.evaluate(`document.open(); document.write(${JSON.stringify('<!doctype html>')} + ${JSON.stringify(html)}); document.close(); 1`);
+await tab.evaluate(`document.open(); document.write(${lit('<!doctype html>')} + ${lit(html)}); document.close(); 1`);
 await sleep(1500);
 save('call-window.png', Buffer.from((await tab.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
 writeFileSync(new URL('call-window.json', OUT), JSON.stringify(CALL) + '\n');
@@ -224,7 +226,7 @@ await b.browser('Target.activateTarget', { targetId: roomInfo.targetId });
 await sleep(1000);
 await b.evaluate(`window.__swmLab.run('games.open.classics')`);
 await sleep(5000);
-await b.evaluate(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(HIDE_LAB)}; document.head.append(s); return 1; })()`);
+await b.evaluate(`(() => { const s = document.createElement('style'); s.textContent = ${lit(HIDE_LAB)}; document.head.append(s); return 1; })()`);
 save('games.png', await capture(b));
 
 mia.close();
