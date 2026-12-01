@@ -243,11 +243,29 @@ describe('a player that flaps while it settles (SoundCloud, QA6)', () => {
     await run(800);
     flappy.time += 4;
     await run(800);
+    // Another flap: pause, and play again a moment later.
     flappy.pause();
+    await run(600);
+    flappy.paused = false;
+    flappy.emit('play');
     await run(3000);
     expect(sent.filter((m) => m.t === 'pause' || m.t === 'play' || m.t === 'seek')).toEqual([]);
     expect(flappy.paused).toBe(false);
     expect(engine.syncStats().settleNoise).toBeGreaterThan(0);
+  });
+
+  it("the person's own pause while it still settles is sent once it holds", async () => {
+    const flappy = new FlappyPlayer();
+    player = flappy;
+    engine.receive(state({ position: 16 }));
+    engine.attach(flappy);
+    await run(2000);
+    flappy.pause();
+    await run(800);
+    expect(sent.filter((m) => m.t === 'pause')).toEqual([]);
+    await run(1500);
+    expect(sent.filter((m) => m.t === 'pause')).toHaveLength(1);
+    expect(flappy.paused).toBe(true);
   });
 
   it("the person's own jump far away (to 2:00) while it still settles is sent", async () => {
