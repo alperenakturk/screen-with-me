@@ -72,12 +72,13 @@ const SIZES = [
       await page.goto(`${SITE}/r/set${Math.random().toString(36).slice(2, 7)}`);
       await page.waitForSelector('#name');
 
-      // The join screen: no footer line, the links behind ⓘ.
-      check(!(await page.isVisible('.footer')) && !(await page.isVisible('#join-privacy')), `${where} join: no footer line and no visible privacy line`);
-      await page.click('.join-info summary');
-      const href = await page.evaluate(() => document.querySelector('#join-privacy')?.getAttribute('href'));
-      check((await page.isVisible('#join-privacy')) && (await page.isVisible('#join-terms')) && href === `/privacy.html?lang=${lang}`, `${where} join: ⓘ shows privacy and terms in the page language`, href);
-      await page.click('.join-info summary');
+      // The join screen: no footer line; card P-LEGAL-A: privacy and terms visible under the name field (not behind ⓘ).
+      const join = await page.evaluate(() => {
+        const name = document.querySelector('#name').getBoundingClientRect();
+        const line = document.querySelector('.join-legal')?.getBoundingClientRect();
+        return { href: document.querySelector('#join-privacy')?.getAttribute('href'), terms: document.querySelector('#join-terms')?.getAttribute('href'), under: !!line && line.top >= name.bottom - 1 && line.height > 0 && line.bottom <= innerHeight };
+      });
+      check(!(await page.isVisible('.footer')) && (await page.isVisible('#join-privacy')) && (await page.isVisible('#join-terms')) && join.under && join.href === `/privacy.html?lang=${lang}` && join.terms === `/terms.html?lang=${lang}`, `${where} join: no footer line; privacy and terms show under the name field, in the page language`, join);
 
       await page.fill('#name', 'Alex');
       await page.click('#name-form button.primary');

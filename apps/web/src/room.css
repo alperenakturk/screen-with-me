@@ -821,6 +821,23 @@ html:not(.shell) .shell-only {
   min-width: 0;
 }
 
+/* Card P-LEGAL-A (LEGAL2): privacy and terms under the name, small and plain (13 px, the room chrome's floor). */
+.join-card .join-legal {
+  margin: 2px 0 6px;
+  font-size: 13px;
+}
+
+.join-legal a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 2px;
+}
+
+.join-legal a:hover {
+  color: var(--text);
+}
+
 .join-avatar {
   position: relative;
   flex: none;

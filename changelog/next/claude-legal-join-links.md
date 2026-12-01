@@ -1,0 +1,1 @@
+- The room's join card shows the "🔒 Privacy · Terms" links right under the name field, instead of behind the ⓘ button.
