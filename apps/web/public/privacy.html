@@ -238,7 +238,12 @@
             settings.</li>
           <li>Permissions: "access all sites" (to find videos on any site, inside frames too), "storage" (the settings
             above) and
-            "scripting" (right after you install it, it tells an open Seatlit tab that the extension is there).</li>
+            "scripting" (right after you install it, it tells an open Seatlit tab that the extension is there, and in a
+            room's film tab it adds a small helper, packaged with the extension, that keeps the room layer visible when
+            the film goes fullscreen).</li>
+          <li>On the film page, your key presses, clicks and mouse moves over the film are passed to our own room layer on
+            the same page (for example the room's keyboard shortcuts and showing its controls). They stay on your device
+            and are never sent to us or anyone else.</li>
           <li>While your browser is open, the extension remembers which tab is the film tab of which room (the room code,
             the film site's address and the tab numbers), so it keeps working after Chrome pauses it; this is erased when
             the browser closes and is never sent anywhere.</li>
@@ -451,7 +456,9 @@
           <li><b>1 December 2026:</b> checked against the code again: a saved room stays its host's while it is saved
             (the browser ID's uses); the call window and camera repair in voice; the backup connection's session count
             per daily IP code; the extension's film-tab note until the browser closes; the test panel's error list; the
-            rating's end-of-film offer and guess result. Nothing new is sent to us beyond the backup session count
+            rating's end-of-film offer and guess result; the
+            extension's "scripting" use for the fullscreen helper, and key presses and clicks on the film page passed only
+            to our own room layer. Nothing new is sent to us beyond the backup session count
             (<a href="#data">What we use and why</a>, <a href="#extension">The extension</a>, <a href="#voice">Voice,
             camera and streams</a>, <a href="#retention">How long we keep it</a>); your browser ID is what makes your
             rooms yours, and a link shared to the installed app waits in the open tab (<a href="#device">What stays on
@@ -706,7 +713,11 @@
             yeni sekmelere sadece senin bilgisayarında bakar; hiçbir şey gönderilmez. Oda ayarlarından kapatabilirsin.</li>
           <li>İzinler: "tüm sitelere erişim" (her sitede, çerçevelerin içinde de videoları bulmak için), "depolama"
             (yukarıdaki ayarlar) ve
-            "scripting" (kurduğun anda açık bir Seatlit sekmesine eklentinin geldiğini söyler).</li>
+            "scripting" (kurduğun anda açık bir Seatlit sekmesine eklentinin geldiğini söyler, bir odanın film sekmesine de
+            film tam ekrana geçince oda görünümünü görünür tutan, eklentiyle birlikte gelen küçük bir yardımcı ekler).</li>
+          <li>Film sayfasında filmin üzerindeki tuş basışların, tıklamaların ve fare hareketlerin aynı sayfadaki kendi oda
+            görünümümüze iletilir (ör. odanın klavye kısayolları ve düğmelerinin görünmesi için). Cihazında kalır; bize ya da
+            başka birine hiç gönderilmez.</li>
           <li>Tarayıcın açık kaldıkça eklenti, Chrome onu duraklattıktan sonra da çalışabilsin diye hangi sekmenin hangi
             odanın film sekmesi olduğunu hatırlar (oda kodu, film sitesinin adresi ve sekme numaraları); bu, tarayıcı
             kapanınca silinir ve hiçbir yere gönderilmez.</li>
@@ -913,7 +924,8 @@
           <li><b>1 Aralık 2026:</b> kodla yeniden karşılaştırıldı: kayıtlı bir oda kayıtlı kaldıkça yöneticisinin kalır
             (tarayıcı kimliğinin kullanımları); seste görüşme penceresi ve kamera onarımı; her gün değişen IP kodu başına
             yedek bağlantı oturumu sayısı; eklentinin tarayıcı kapanana kadar tuttuğu film sekmesi notu; test panelinin hata
-            listesi; puanlamanın film sonu önerisi ve tahmin sonucu. Yedek oturum sayısı dışında bize yeni hiçbir şey
+            listesi; puanlamanın film sonu önerisi ve tahmin sonucu; eklentinin tam ekran yardımcısı için "scripting"
+            kullanımı ve film sayfasındaki tuş ve tıklamaların yalnızca kendi oda görünümümüze iletilmesi. Yedek oturum sayısı dışında bize yeni hiçbir şey
             gönderilmez (<a href="#data-tr">Neleri, neden kullanıyoruz</a>, <a href="#extension-tr">Tarayıcı eklentisi</a>,
             <a href="#voice-tr">Ses, kamera ve yayın</a>, <a href="#retention-tr">Ne kadar tutuyoruz</a>); odalarını senin
             yapan tarayıcı kimliğindir ve yüklü uygulamaya paylaşılan bir link açık sekmede bekler (<a href="#device-tr">Cihazında
