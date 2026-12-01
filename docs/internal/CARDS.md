@@ -68,36 +68,9 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Owner's pick: "important and urgent" (Planner chat, 15 Nov 2026).
 
 ## Proposed
-### SEC8-4. The overlay talks only to its own room (Security, 1 Dec 2026; lane B + site)
-- Severity: medium (R8-4, R8-7, R8-14; proven in Chromium)
-- Why: a film page can navigate the overlay's inner frame to another room of our site and `shell.ts` hands it the
-  person's settings; the page can also read the shell's address, frame its own copy and take over the shell port;
-  the site trusts any `chrome-extension://` parent.
-- Done when: a one-time token in the inner frame's fragment is echoed with the room id in every site → shell message
-  and checked by `shell.ts` (mismatch → reset `frame.src`, no `store`); a per-open nonce from the background in the
-  shell's `hello`, one live shell port per tab; `isShell` pinned to our extension id(s); Test Lab / harness
-  `ext.shellNav`.
-- Tests: embed harness: the film page navigates the inner frame and frames its own shell copy; no `store` is posted,
-  the real overlay keeps working.
-- Owner's pick: none needed.
-
-### SEC8-7. Overlay guard round 2 and `#swm-cover` only for our own film tab (Security, 1 Dec 2026; lane B + site)
-- Severity: low (R8-8, R8-9; R7-2 remainder)
-- Done when: the shell guard keeps restoring during a burst and re-appends a wrapped iframe; the site in shell mode
-  checks visibility (IntersectionObserver v2 `trackVisibility`) before Join voice, camera on, unmute, ▶ / ⏸;
-  `#swm-cover` honoured only when the address matches the session target; Test Lab `ext.shellGuard`.
-- Tests: embed harness: opacity burst, wrapper div and top-layer decoy cases; a page with `#swm-cover` outside a room
-  keeps its hash.
-- Owner's pick: none needed.
-
-### SEC8-11. Review 8 info items and old leftovers (Security, 1 Dec 2026; Planner + lane B)
-- Severity: info (security-review-8 §4; R6-2, R6-4)
-- Done when: content scripts get session data through the background (session store back to trusted contexts),
-  `restore()` checks `ROOM_ID_PATTERN`; `privacy.html` (EN + TR) says the browser ID also proves room ownership and
-  lists `start:<id>`; the "IP notice" drift fixed in `voice.ts` / `lazy.ts` (and CLAUDE.md §7 by the Planner); Quiz
-  `qid` out of `state`; live `curl -sI` of `/r/x` headers recorded; R6-2 / R6-4 done.
-- Tests: existing suites; help harness (both languages match).
-- Owner's pick: none needed.
+### EXT-ID. Pin the overlay to our own extension id (SEC8 R8-14, 1 Dec 2026; lane B, after the store listing)
+- Why: `isShell` trusts any extension origin; pinning needs a fixed id, which only the store gives.
+- Done when: the site accepts the overlay only from the store id (and a dev id from the build); harness; reference.
 
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
 - Why: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
