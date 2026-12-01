@@ -237,8 +237,8 @@ for (let i = 0; i < 5; i++) {
   alice.send({ t: 'vote', id: itemId, up: true });
   await new Promise((r) => setTimeout(r, 350)); // under the command limit (4 / s)
 }
-let votes = 0;
-for (let i = 0; i < 5; i++) votes = (await alice.next((m) => m.t === 'queue', 'vote queue')).queue.find((q) => q.id === itemId).votes;
+// SEC8-2: only the first vote changes anything, so only it sends the queue (the repeats write and send nothing).
+const votes = (await alice.next((m) => m.t === 'queue', 'vote queue')).queue.find((q) => q.id === itemId).votes;
 ok(votes === 1, `Votes with "changed" browser ids count once (${votes})`);
 const hal = await httpClient('Hal');
 await hal.send({ t: 'hello', v: V, name: 'Hal', cid: 'cid-hal-fb-00001' });
