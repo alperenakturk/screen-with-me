@@ -644,7 +644,10 @@ export class P2pVoice implements Voice {
     if (!this.joined) return;
     // VC5: an offer or ask from my own other connection (an older version still calls it): never linked.
     const sender = this.members.find((m) => m.id === from);
-    if (sender && sameVoicePerson(this.members.find((m) => m.id === this.myId), sender)) return;
+    // SEC8-1 (review 8, R8-1): nothing from a connection that is not in the room's latest member list (a removed person
+    // whose socket lingered must never get an answer with my microphone, nor make me call them).
+    if (!sender) return;
+    if (sameVoicePerson(this.members.find((m) => m.id === this.myId), sender)) return;
     if ('ask' in data) {
       this.asked(from);
       return;

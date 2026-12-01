@@ -1051,7 +1051,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   close)`, which marks `closed` first, closes, then runs `onLeave` once (member list, voice, stream, waits), and
   `webSocketClose` / `webSocketError` skip a socket already marked. Every game object drops a gone socket's messages
   with `isGone` (`ghost.ts`: not `OPEN`, or closed as a ghost / flooder). The HTTP fallback had no such hole (`send` on
-  a closed session answers 410). e2e `closed-ghost.mjs` (a raw TCP client that ignores Close, 30 s each case).
+  a closed session answers 410). On the client, `voice-p2p.ts` `receive` drops every signal (offer, ask, answer,
+  heal) from a connection id not in the latest `members`, so a lingering removed socket never gets an answer with
+  the microphone. e2e `closed-ghost.mjs` (a raw TCP client that ignores Close, 30 s each case).
 - **Our own dialogs, never the browser's (card UX7, 22 Nov 2026):** the site and the extension never call `confirm()`,
   `alert()` or `prompt()` (their "<address> says:" box; `scripts/check-texts.mjs` fails CI on one). `ui/confirm.ts`:
   `confirmDialog({ icon, title, text, yes, no?, extra?, focus? })` → `Promise<boolean>` (`.dialog-backdrop.confirm-backdrop`
