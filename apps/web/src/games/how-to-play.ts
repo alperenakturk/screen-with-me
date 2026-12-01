@@ -43,8 +43,15 @@ export interface HowToPlay {
   destroy(): void;
 }
 
+/**
+ * GL7 (local hand tests round 6: at 1000 × 680 the first-time cards hid the Quiz result until Skip): the cards never
+ * cover a result card or a running round. While `busy` is true (by default: a result card shows inside `host`) they
+ * close; first-time cards closed that way are not marked seen and come back once the game is calm again.
+ */
+const resultShows = (host: HTMLElement) => !!host.querySelector('.gr-layer:not([hidden])');
+
 /** Mounts the layer into `host` (the game's root box, `position: relative`) and shows it once if `key` is not set. */
-export function howToPlay(host: HTMLElement, key: string, cards: () => HowCard[], autoShow = true): HowToPlay {
+export function howToPlay(host: HTMLElement, key: string, cards: () => HowCard[], autoShow = true, busy?: () => boolean): HowToPlay {
   const layer = el('div', { class: 'htp', role: 'dialog', tabindex: '0', 'data-how': '' });
   layer.hidden = true;
   const art = el('div', { class: 'htp-picture' });
@@ -88,10 +95,13 @@ export function howToPlay(host: HTMLElement, key: string, cards: () => HowCard[]
     layer.hidden = false;
     draw();
   }
-  function close(): void {
+  /** First-time cards that gave way to a result or a running round (GL7): shown again when the game is calm. */
+  let waiting = false;
+  const isBusy = () => resultShows(host) || !!busy?.();
+  function close(seen = true): void {
     if (layer.hidden) return;
     layer.hidden = true;
-    save(key, '1');
+    if (seen) save(key, '1');
     if (layer.contains(document.activeElement)) layer.blur();
     // BUG6: a word game takes the keys back when the cards close.
     layer.dispatchEvent(new Event('htp-close', { bubbles: true }));
@@ -105,8 +115,8 @@ export function howToPlay(host: HTMLElement, key: string, cards: () => HowCard[]
   button.addEventListener('click', () => (layer.hidden ? show() : close()));
   next.addEventListener('click', () => go(1));
   back.addEventListener('click', () => go(-1));
-  skip.addEventListener('click', close);
-  const keys: Record<string, () => void> = { Escape: close, ArrowRight: () => go(1), Enter: () => go(1), ArrowLeft: () => go(-1) };
+  skip.addEventListener('click', () => close());
+  const keys: Record<string, () => void> = { Escape: () => close(), ArrowRight: () => go(1), Enter: () => go(1), ArrowLeft: () => go(-1) };
   // Card KB1: while the cards show, their keys work without a click on them (the room's key router asks here first).
   const offKeys = addGameKeys({
     id: 'howToPlay',
@@ -126,12 +136,31 @@ export function howToPlay(host: HTMLElement, key: string, cards: () => HowCard[]
   const onLang = () => !layer.hidden && draw();
   addEventListener('langchange', onLang);
   draw();
-  if (autoShow && !load(key)) show();
+  // GL7: a result showing or a round starting closes the cards (never over them); the game's state comes after the
+  // cards mount, so this watches the game's phase and its result layer.
+  const yieldToGame = () => {
+    if (isBusy()) {
+      if (!layer.hidden) {
+        if (!load(key)) waiting = true;
+        close(false);
+      }
+    } else if (waiting && layer.hidden && host.isConnected) {
+      waiting = false;
+      if (!load(key)) show();
+    }
+  };
+  const watch = new MutationObserver(yieldToGame);
+  watch.observe(host, { subtree: true, attributes: true, attributeFilter: ['hidden', 'data-phase'] });
+  if (autoShow && !load(key)) {
+    if (isBusy()) waiting = true;
+    else show();
+  }
   return {
     button,
     show,
-    close,
+    close: () => close(),
     destroy: () => {
+      watch.disconnect();
       offKeys();
       removeEventListener('langchange', onLang);
       layer.remove();
@@ -145,9 +174,9 @@ export function howToPlay(host: HTMLElement, key: string, cards: () => HowCard[]
  * "Change game"), on a phone too (QA2); the game's own top bar (`bar`) only when there is no window head.
  * Automated browsers see them only with `opt:tableHow` = '1' (the other harnesses would be covered).
  */
-export function tableHowTo(app: HTMLElement, key: string, cards: () => HowCard[]): HowToPlay {
+export function tableHowTo(app: HTMLElement, key: string, cards: () => HowCard[], busy?: () => boolean): HowToPlay {
   const auto = !navigator.webdriver || load('opt:tableHow') === '1';
-  const how = howToPlay(app, key, cards, auto);
+  const how = howToPlay(app, key, cards, auto, busy);
   how.button.classList.add('btn', 'small-btn', 'htp-head');
   // GT1: "❓ How to play" in words beside the head's other buttons whenever they fit (stage.ts `fitHeadLabels`), else ❓.
   const words = el('span', { class: 'game-head-text' });

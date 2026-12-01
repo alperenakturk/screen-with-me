@@ -411,11 +411,24 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
     else if (playing.length >= 1 && right.length === 0) ref.say(tx('refTricky'), 'gasp');
   }
 
+  /**
+   * GL7 (local hand tests round 6, a phone: the profile menu opened from Me stayed over a question that started
+   * meanwhile): a new question wins. The room's profile menu closes (its own button toggles it), unless I am typing in
+   * it; dialogs that ask something stay (they close themselves).
+   */
+  function yieldToQuestion(): void {
+    if (!app.getClientRects().length) return;
+    const pop = document.querySelector<HTMLElement>('.profile-pop:not([hidden])');
+    if (!pop || (pop.contains(document.activeElement) && document.activeElement?.matches('input, textarea'))) return;
+    document.querySelector<HTMLButtonElement>('.profile-btn')?.click();
+  }
+
   function sounds(s: State, mine: State['players'][number] | undefined): void {
     const key = `${s.phase}:${s.n}`;
     if (lastKey !== '' && key !== lastKey && s.phase === 'reveal') refereeLine(s);
     // QZ8 (first look): his reveal line never stays into the next question ("A tricky one!" with 15 s left).
     if (key !== lastKey && s.phase === 'question') ref.hide();
+    if (lastKey !== '' && key !== lastKey && s.phase === 'question') yieldToQuestion();
     if (lastKey !== '' && key !== lastKey && mine) {
       if (s.phase === 'question') playSound('roundMine');
       else if (s.phase === 'reveal') playSound(mine.gained ? 'guessRight' : 'wrong');
@@ -918,6 +931,18 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
           send({ t: 'lab', op: 'plan' });
         }) },
       { id: 'quiz.referee', title: { en: 'Quiz: Stub reacts', tr: 'Bilgi yarışması: Stub tepki versin' }, help: { en: 'Stub says one of his reveal lines in the corner of the table.', tr: 'Stub masanın köşesinde cevap anındaki sözlerinden birini söyler.' }, tab: 'games', where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => ref.say(tx('refAll'), 'cheer') },
+      // GL7: a question that starts closes the profile menu over it (a phone's Me: the menu stayed over the question).
+      { id: 'quiz.yields', title: { en: 'Quiz: the next question closes the profile menu', tr: 'Bilgi yarışması: sonraki soru profil menüsünü kapatır' }, help: { en: 'Local lab server only: opens the profile menu over the running game, ends this phase until the next question starts, then writes whether the menu is closed (it must be).', tr: 'Sadece yerel test sunucusunda: süren oyunun üstünde profil menüsünü açar, sonraki soru başlayana kadar aşamayı bitirir, sonra menünün kapanıp kapanmadığını yazar (kapanmalı).' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.phase !== 'lobby' && state.phase !== 'over') || { en: 'only while a game is going: start one first', tr: 'sadece oyun sürerken: önce bir oyun başlat' }, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: async () => {
+        if (document.querySelector('.profile-pop')?.hasAttribute('hidden')) document.querySelector<HTMLButtonElement>('.profile-btn')?.click();
+        const opened = !!document.querySelector('.profile-pop:not([hidden])');
+        const from = state?.n ?? 0;
+        for (let i = 0; i < 12 && state && !(state.phase === 'question' && state.n > from) && state.phase !== 'over'; i++) {
+          if (state.phase !== 'question' || state.n === from) send({ t: 'lab', op: 'skip' });
+          await new Promise((r) => setTimeout(r, 400));
+        }
+        const closed = !document.querySelector('.profile-pop:not([hidden])');
+        return `${opened && closed ? 'ok' : 'FAIL'}: ${JSON.stringify({ opened, closed, phase: state?.phase, n: state?.n })}`;
+      } },
       { id: 'quiz.skip', title: { en: 'Quiz: end this phase now', tr: 'Bilgi yarışması: bu aşamayı hemen bitir' }, help: { en: 'Local lab server only: the question / round / reveal ends at once.', tr: 'Sadece yerel test sunucusunda: soru / tur / cevap ekranı hemen biter.' }, tab: 'games', available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.phase !== 'lobby' && state.phase !== 'over') || { en: 'only while a game is going: start one first', tr: 'sadece oyun sürerken: önce bir oyun başlat' }, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, run: () => send({ t: 'lab', op: 'skip' }) },
       // QZ2 (card hook): a one-lap tournament starts now (the host, two or more at the table: a 🤖 friend will do).
       { id: 'quiz.tournament', title: { en: 'Quiz: start a tournament', tr: 'Bilgi yarışması: turnuva başlat' }, help: { en: 'Sets Tournament, one pick each, and starts: everyone picks a round’s topic in turn. Add a 🤖 friend first if you are alone.', tr: 'Turnuvayı seçer (kişi başı bir seçim) ve başlatır: herkes sırayla bir turun konusunu seçer. Yalnızsan önce bir 🤖 arkadaş ekle.' }, tab: 'games' as const, where: { en: 'at a Quiz table', tr: 'Bilgi yarışması masasında' }, available: () => (!state ? { en: 'open a Quiz table first', tr: 'önce bir Bilgi yarışması masası aç' } : state.phase !== 'lobby' && state.phase !== 'over' ? { en: 'only between games', tr: 'sadece oyunlar arasında' } : state.host !== me ? { en: 'only the table’s host can start', tr: 'sadece masanın yöneticisi başlatabilir' } : state.players.filter((p) => p.online).length < 2 ? { en: 'needs two players: add a 🤖 friend', tr: 'iki oyuncu gerekir: bir 🤖 arkadaş ekle' } : true), run: () => { send({ t: 'settings', mode: 'tournament', laps: 1 }); send({ t: 'start' }); } },
@@ -977,7 +1002,8 @@ export function mountQuiz(app: HTMLElement, gameId: string, name: string, avatar
     { art: quiz1Art, title: tx('how1'), line: tx('how1Line') },
     { art: quiz2Art, title: tx('how2'), line: tx('how2Line') },
     { art: quiz3Art, title: tx('how3'), line: tx('how3Line') },
-  ]);
+    // GL7: never over a running round (a category being picked, a question, its reveal).
+  ], () => !!state && state.phase !== 'lobby' && state.phase !== 'over');
   return () => {
     fitWatch.disconnect();
     offLab();
