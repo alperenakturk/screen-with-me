@@ -9,6 +9,28 @@ export async function hashIp(ip: string, key: CryptoKey): Promise<string> {
   return Array.from(new Uint8Array(mac).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/**
+ * SEC8-8 (security review 8, R8-10): the part of an address that names one visitor. An IPv6 address keeps only its
+ * first four groups (the /64 a home or phone line gets; one /64 holds 2^64 addresses, so the full address would let
+ * one line look like any number of visitors). An IPv4 address (also one written as `::ffff:1.2.3.4`) stays whole.
+ * Anything else comes back as it is.
+ */
+export function ipPrefix(ip: string): string {
+  const raw = ip.trim().toLowerCase().replace(/%.*$/, '');
+  if (!raw.includes(':')) return raw;
+  const mapped = /^(?:0{0,4}:){0,5}(?:0{0,4}:)?:?ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(raw);
+  if (mapped) return mapped[1]!;
+  const [head = '', tail, extra] = raw.split('::');
+  if (extra !== undefined) return raw;
+  const groups = (part: string) => (part ? part.split(':') : []);
+  // An IPv4 tail (`…:1.2.3.4`) counts as two groups; only the first four groups are kept anyway.
+  const front = groups(head);
+  const back = tail === undefined ? [] : groups(tail).flatMap((g) => (g.includes('.') ? ['0', '0'] : [g]));
+  const full = tail === undefined ? front : [...front, ...Array(Math.max(0, 8 - front.length - back.length)).fill('0'), ...back];
+  if (full.length !== 8 || !full.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return raw;
+  return `${full.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 /** Turns the day's raw key (32 random bytes in hex) into an HMAC key. */
 export async function ipHashKey(hex: string): Promise<CryptoKey> {
   const bytes = new Uint8Array((hex.match(/../g) ?? []).map((h) => parseInt(h, 16)));

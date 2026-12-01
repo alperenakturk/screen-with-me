@@ -11,6 +11,7 @@
 // A lazy chunk: it imports the game rules through `@swm/shared/move`.
 
 import { MOVE_KEYS, MOVE_MAX_CHARS, decodeMove, encodeMove, mergeMove, packMove } from '@swm/shared/move';
+import { aliasTarget } from './alias-target.ts';
 import { HANDOFF_PREFIX, SITE } from './site.ts';
 import { load, save } from './storage.ts';
 
@@ -23,8 +24,8 @@ const EXTRA_TOTAL = 300_000;
 const HANDOFF_TTL_MS = 2 * 60_000;
 /** The decoded handoff at most: the move part's own cap, the other keys' cap and room for the JSON around them. */
 const HANDOFF_MAX = MOVE_MAX_CHARS + EXTRA_TOTAL + 20_000;
-/** Never carried: bookkeeping of this address. */
-const SKIP = new Set<string>([...MOVE_KEYS, '__at', DONE_KEY]);
+/** Never carried: bookkeeping of this address, and the Test Lab's pass (a test power, SEC8-6). */
+const SKIP = new Set<string>([...MOVE_KEYS, '__at', DONE_KEY, 'swm:labPass']);
 
 interface Handoff {
   /** When it was packed (ms, this browser's clock on both ends). */
@@ -52,7 +53,9 @@ function alreadyHandedOff(): boolean {
 
 /** On an alias: carry the saves along (once) and move to the same page on the main address. */
 export function leaveAlias(): void {
-  const target = new URL(location.pathname + location.search, SITE.origin);
+  // SEC8-6: always the main address (a path like `//evil.example` must not lead the saves to another site).
+  const target = new URL(aliasTarget(location.pathname, location.search, SITE.origin));
+  if (target.origin !== new URL(SITE.origin).origin) return;
   if (alreadyHandedOff()) {
     location.replace(target.href + location.hash);
     return;

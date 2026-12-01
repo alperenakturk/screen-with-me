@@ -88,6 +88,8 @@ The owner picks the domain later. `example.app` below stands for it.
 
 - **Room pages and the home page** (`main.ts` → `domain-move.ts`). On an alias, outside the film page's overlay:
   - The page packs the saves into the fragment `#handoff=…`. A fragment is never sent to a server and never logged.
+  - The page it goes to is always on the main address: a path such as `//evil.example/x` is kept as a path, never read
+    as another host (`alias-target.ts`, card SEC8-6; this had to land before any alias goes into `site.config.json`).
   - What it packs: the "Move to another device" keys, plus every other setting up to 20 kB each and 300 kB in all.
   - It then calls `location.replace` to the same path on the main address.
 - **On the main address,** before the site starts:

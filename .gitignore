@@ -42,6 +42,7 @@ scripts/harness/snack-bar-ng2/*.png
 .cache/
 scripts/harness/quiz-guess/*.png
 film-tab-test-*.png
+hostile-test-*.png
 two-ext-test-*.png
 
 # A shots run with a URL as --out made this folder once (breaks Windows checkouts)

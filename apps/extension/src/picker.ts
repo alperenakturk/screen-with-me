@@ -106,6 +106,8 @@ function makeBox(video: HTMLVideoElement): HTMLElement {
   button.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
+    // SEC8-5: a film page's script can't pick the video for the person.
+    if (!event.isTrusted) return;
     onPick?.(video);
   });
   box.append(button);

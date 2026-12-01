@@ -503,13 +503,16 @@ export class Room extends DurableObject<Env> {
       const people = new Map<string, string>();
       for (const a of this.joined()) if (a.name && !a.tv && !people.has(keyOf(a))) people.set(keyOf(a), a.name);
       const item = this.room.state.item;
+      // SEC8-8 (review 8, R8-12): with "Ask before letting people in" on, the link alone no longer lets anyone see
+      // inside: no names and no title before the door (the counts stay, as on the door's own screen).
+      const door = this.settings.knock === true;
       return Response.json({
         saved: this.settings.saved === true,
         name: this.settings.name ?? null,
         online: this.joined().length,
         count: people.size,
-        people: [...people.values()].slice(0, 3),
-        playing: item ? (item.title ?? null) : null,
+        people: door ? [] : [...people.values()].slice(0, 3),
+        playing: door || !item ? null : (item.title ?? null),
       });
     }
     // Yönetici odayı ana sayfadaki listeden çıkardı: kayıt kalkar (boşsa 24 saat sonra silinir).
@@ -1871,7 +1874,7 @@ export class Room extends DurableObject<Env> {
         await this.onLeave(other);
       }
       // Same browser as the one that had this id, and nobody holds it now: keep it.
-      const given = this.memberIds[hello.prev];
+      const given = Object.hasOwn(this.memberIds, hello.prev) ? this.memberIds[hello.prev] : undefined;
       const taken = this.openSockets(ws).some((other) => (other.deserializeAttachment() as Attachment | null)?.id === hello.prev);
       if (given?.cid === attachment.cid && Date.now() - given.at < MEMBER_ID_TTL_MS && !taken) {
         attachment.id = hello.prev;

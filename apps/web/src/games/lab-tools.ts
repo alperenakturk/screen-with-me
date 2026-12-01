@@ -264,6 +264,67 @@ export function registerGamesLab(
         },
       },
       {
+        // GL7: the "How to play" cards never cover a result card or a running round (Quiz: a category pick, a question,
+        // its reveal).
+        id: 'games.tutorialYields',
+        title: { en: '"How to play": does it cover a result or a round?', tr: '"Nasıl oynanır": bir sonucu ya da turu örtüyor mu?' },
+        help: {
+          en: 'Writes whether the open game’s "How to play" cards show, whether a result card shows, and the Quiz’s phase. The cards must never show over a result or a running round: they close, and first-time cards come back when the game is calm.',
+          tr: 'Açık oyunun "Nasıl oynanır" kartları görünüyor mu, sonuç kartı görünüyor mu ve Bilgi yarışmasının aşamasını yazar. Kartlar bir sonucun ya da süren bir turun üstünde asla görünmemeli: kapanırlar, ilk kez açılan kartlar oyun sakinleşince geri gelir.',
+        },
+        tab: 'games',
+        where: IN_ROOM,
+        available: () => !!document.querySelector('#game-stage:not([hidden]) .htp') || { en: 'no table open', tr: 'açık masa yok' },
+        run: () => {
+          const cards = !!document.querySelector('#game-stage .htp:not([hidden])');
+          const result = !!document.querySelector('#game-stage .gr-layer:not([hidden])');
+          const phase = document.querySelector<HTMLElement>('#game-stage .quiz-page')?.dataset.phase ?? null;
+          const round = !!phase && phase !== 'lobby' && phase !== 'over';
+          return `${cards && (result || round) ? 'FAIL' : 'ok'}: ${JSON.stringify({ cards, result, phase })}`;
+        },
+      },
+      {
+        // GL7: a phone's Games tab was blank for about a second before the hall drew: the hall (or its placeholder) must
+        // paint within a few frames of the press.
+        id: 'games.hallPaint',
+        title: { en: 'Games hall: how soon does it paint?', tr: 'Oyun salonu: ne kadar çabuk çiziliyor?' },
+        help: {
+          en: 'Closes the games hall, presses the Games tab (a phone) or 🎮 (a computer) and writes how many milliseconds passed before something showed in the hall (its grey placeholder or the hall itself). Under 300 ms is ok.',
+          tr: 'Oyun salonunu kapatır, Oyunlar sekmesine (telefon) ya da 🎮 düğmesine (bilgisayar) basar ve salonda bir şey görünene kadar (gri yer tutucusu ya da salonun kendisi) kaç milisaniye geçtiğini yazar. 300 ms altı iyi.',
+        },
+        tab: 'games',
+        where: IN_ROOM,
+        run: async () => {
+          const menu = document.getElementById('game-menu');
+          if (!menu) return { en: 'no games hall on this page', tr: 'bu sayfada oyun salonu yok' };
+          const phoneTab = document.getElementById('ph-tab-games');
+          const roomTab = document.getElementById('ph-tab-room');
+          if (phoneTab?.getClientRects().length) roomTab?.click();
+          else if (!menu.hidden) document.getElementById('game-btn')?.click();
+          await new Promise((r) => setTimeout(r, 300));
+          const t0 = performance.now();
+          (phoneTab?.getClientRects().length ? phoneTab : document.getElementById('game-btn'))?.click();
+          const shown = (): string | null => {
+            // On the screen and on top (not merely laid out): the middle of the shape is the hall's own.
+            const visible = (sel: string) =>
+              [...menu.querySelectorAll<HTMLElement>(sel)].some((e) => {
+                const r = e.getBoundingClientRect();
+                if (r.height < 8 || r.bottom < 0 || r.top > innerHeight) return false;
+                return menu.contains(document.elementFromPoint(r.left + r.width / 2, Math.max(0, r.top) + Math.min(r.height, innerHeight - r.top) / 2));
+              });
+            if (menu.hidden) return null;
+            if (visible('.hub-cards, .hub-card')) return 'hall';
+            if (visible('.hub-wait-card')) return 'placeholder';
+            return null;
+          };
+          let first: string | null = null;
+          let at = 0;
+          while (performance.now() - t0 < 3000 && !(first = shown())) await new Promise((r) => requestAnimationFrame(r));
+          at = Math.round(performance.now() - t0);
+          return `${first && at < 300 ? 'ok' : 'FAIL'}: ${JSON.stringify({ first, ms: at })}`;
+        },
+      },
+      {
         id: 'games.speed',
         title: labClock.speed > 1 ? { en: 'Side games: normal time', tr: 'Yan oyunlar: zaman normal aksın' } : { en: 'Side games: time ×10', tr: 'Yan oyunlar: zaman 10 kat hızlı aksın' },
         help: { en: 'Snack Bar and Window Garden run ten times faster: coins and plants grow quickly (a number 1–30 sets the speed).', tr: 'Büfe ve Pencere Bahçesi 10 kat hızlı işler: jetonlar ve bitkiler çabuk büyür (1–30 arası bir sayı hızı belirler).' },

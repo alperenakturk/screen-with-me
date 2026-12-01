@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { dailyKeyCache, hashIp, newIpHashKey } from '@swm/shared/ip-hash';
+import { dailyKeyCache, hashIp, ipPrefix, newIpHashKey } from '@swm/shared/ip-hash';
 
 /**
  * Security M5: keeps the day's random key for the IP hash (one instance, `keys`). A new UTC day makes a new key and
@@ -28,8 +28,8 @@ function keyCache(env: Env) {
   return todaysKey;
 }
 
-/** The visitor's IP as the rate limits see it: `hashIp` with today's key. */
+/** The visitor's IP as the rate limits see it: `hashIp` of its `ipPrefix` (an IPv6 /64) with today's key. */
 export async function ipKey(request: Request, env: Env): Promise<string> {
   const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
-  return hashIp(ip, await keyCache(env)());
+  return hashIp(ipPrefix(ip), await keyCache(env)());
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyKeyCache, hashIp, ipHashKey, newIpHashKey } from './ip-hash.ts';
+import { dailyKeyCache, hashIp, ipHashKey, ipPrefix, newIpHashKey } from './ip-hash.ts';
 
 describe('IP hash with a daily key (security M5)', () => {
   it('the same address with the same day key gives the same short value', async () => {
@@ -74,5 +74,29 @@ describe('dailyKeyCache (security R4-2)', () => {
     const b = await cache();
     expect(calls).toBe(2);
     expect(a).toBe(b);
+  });
+});
+
+describe('ipPrefix (SEC8-8: one IPv6 /64 is one visitor)', () => {
+  it('keeps an IPv4 address whole, also when written as IPv4-mapped IPv6', () => {
+    expect(ipPrefix('203.0.113.7')).toBe('203.0.113.7');
+    expect(ipPrefix('::ffff:203.0.113.7')).toBe('203.0.113.7');
+    expect(ipPrefix('local')).toBe('local');
+  });
+
+  it('every address of one /64 gives the same key, another /64 a different one', () => {
+    const a = ipPrefix('2001:db8:85a3:12::1');
+    expect(a).toBe('2001:db8:85a3:12::/64');
+    expect(ipPrefix('2001:0DB8:85A3:0012:ffff:eeee:dddd:cccc')).toBe(a);
+    expect(ipPrefix('2001:db8:85a3:12:1:2:3:4')).toBe(a);
+    expect(ipPrefix('2001:db8:85a3:13::1')).not.toBe(a);
+    expect(ipPrefix('2001:db8::')).toBe('2001:db8:0:0::/64');
+    expect(ipPrefix('::1')).toBe('0:0:0:0::/64');
+    expect(ipPrefix('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
+  });
+
+  it('anything malformed comes back as it is (never throws)', () => {
+    expect(ipPrefix('1::2::3')).toBe('1::2::3');
+    expect(ipPrefix('zz:yy::1')).toBe('zz:yy::1');
   });
 });
