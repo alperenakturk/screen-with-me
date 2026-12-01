@@ -4,6 +4,11 @@
 //
 //   SEC8-5 (R8-5)  fake key / mouse events from the page never reach the room (push-to-talk, reactions); a real key
 //                  press still does (so the check is not empty).
+//   SEC8-4 (R8-4)  the page sends the overlay's inner frame to another room (with no token and a made-up one): that
+//                  room never sees Alex, the frame's storage holds no browser id, and the overlay comes back to its room.
+//          (R8-7)  the overlay's address is in no attribute; a copy of shell.html the page frames itself (given the
+//                  address) never gets the room, and the real overlay keeps its connection.
+//          (R8-14) our room page framed directly by the page, with a made-up token, refuses to run.
 //
 //   npm run build  ·  wrangler dev on 8787  ·  FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs
 //   CHROME=/opt/pw-browsers/chromium node scripts/harness/embed/hostile.mjs [site] [server-ws]
@@ -61,13 +66,22 @@ function buildExt() {
 async function fakeUser(room, name) {
   const ws = new WebSocket(`${WS}/api/rooms/${room}/ws`);
   const seen = [];
-  ws.addEventListener('message', (e) => seen.push(JSON.parse(e.data).t));
+  let members = [];
+  ws.addEventListener('message', (e) => {
+    const m = JSON.parse(e.data);
+    seen.push(m.t);
+    if (m.t === 'welcome' || m.t === 'members') members = m.members;
+  });
   await new Promise((r) => ws.addEventListener('open', r));
   ws.send(JSON.stringify({ t: 'hello', v: 3, name }));
   return {
     send: (m) => ws.send(JSON.stringify({ ...m, at: Date.now() })),
     /** How many messages of this type Sam got from the room. */
     count: (t) => seen.filter((x) => x === t).length,
+    /** The names of the people in the room now (Sam / Eve included). */
+    get names() {
+      return members.map((m) => m.name);
+    },
     close: () => ws.close(),
   };
 }
@@ -143,6 +157,68 @@ async function openHostile(name) {
     await film.cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: '1', code: 'Digit1', windowsVirtualKeyCode: 49 });
     check(!!(await until(() => feed() > before, 6000)), 'a real 1 press in the film tab sends a reaction (Sam sees it)');
     await b.evaluate(`(() => { const box = document.getElementById('voice-ptt'); box.checked = false; box.dispatchEvent(new Event('change')); document.getElementById('voice-leave').click(); return 1; })()`);
+  }
+}
+
+// ---- SEC8-4: the overlay talks only to its own room ----
+{
+  console.log('\n— SEC8-4: the overlay is bound to its room and tab —');
+  const tab = await openHostile('shell');
+  check(!!tab, 'the hostile film page opens with the room layer');
+  if (tab) {
+    const { film } = tab;
+    const overlays = async () => (await b.browser('Target.getTargets')).result.targetInfos.filter((t) => t.url.includes('?shell=1'));
+    const overlayOf = async (roomId) => (await overlays()).find((t) => t.url.includes(`/r/${roomId}?shell=1`));
+    /** The real overlay is back on Alex's room and joined. */
+    const backHome = () =>
+      until(async () => {
+        const info = await overlayOf(room);
+        if (!info) return false;
+        const o = await b.attach(info.targetId);
+        return (await o.evaluate(`document.documentElement.dataset.swmJoined === '1'`)) ? o : false;
+      }, 20000);
+    // R8-7: what the page can see of the overlay.
+    const seen = JSON.parse(String(await film.evaluate(`window.__attack.src()`)));
+    check(seen.src === null && !/^chrome-extension:/.test(seen.prop) && seen.perf.length === 0, "R8-7: the overlay's address is in no attribute, property or timing entry of the film page", JSON.stringify(seen));
+    // R8-4: Eve's room. The page sends the overlay's inner frame there, without a token and then with a made-up one.
+    const evil = 'eve' + Math.random().toString(36).slice(2, 7);
+    const eve = await fakeUser(evil, 'Eve');
+    for (const [what, hash] of [
+      ['no token', ''],
+      ['a made-up token', '#swm=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'],
+    ]) {
+      const before = (await overlayOf(room))?.targetId;
+      await film.evaluate(`window.__attack.nav(${JSON.stringify(`${SITE}/r/${evil}?shell=1&alt=1${hash}`)})`);
+      // The attack ran: the frame went to Eve's room (seen there), or the overlay already dropped it for a fresh frame.
+      const landed = await until(async () => (await overlayOf(evil)) || ((await overlayOf(room))?.targetId ?? before) !== before, 6000);
+      check(!!landed, `R8-4 (${what}): the page sent the overlay's frame to Eve's room (the attack ran)`);
+      const id = landed?.targetId ? await (await b.attach(landed.targetId)).evaluate(`JSON.stringify({ cid: localStorage.getItem('cid'), keys: localStorage.length })`).catch(() => null) : null;
+      check(await never(() => eve.names.some((n) => n !== 'Eve'), 4000), `R8-4 (${what}): nobody joins Eve's room from the overlay`, JSON.stringify(eve.names));
+      check(!id || JSON.parse(id).cid === null, `R8-4 (${what}): the frame's own storage holds no browser id`, String(id));
+      const home = await backHome();
+      check(!!home, `R8-4 (${what}): the overlay opens its own room again by itself`);
+      check(!(await overlayOf(evil)), `R8-4 (${what}): nothing of Eve's room is left in the film tab`);
+    }
+    check(eve.names.every((n) => n === 'Eve'), "R8-4: Eve's room never saw Alex", JSON.stringify(eve.names));
+    eve.close();
+    // R8-7: the page frames its own copy of the overlay (the address handed to it, as if it had leaked).
+    const shellUrl = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => /^chrome-extension:\/\/[^/]+\/shell\.html/.test(t.url))?.url;
+    if (shellUrl) {
+      await film.evaluate(`window.__attack.copy(${JSON.stringify(shellUrl)})`);
+      await b.sleep(3000);
+      check((await overlays()).length === 1, "R8-7: the page's own copy of shell.html opens no room page", JSON.stringify((await overlays()).map((t) => t.url)));
+      const home = await backHome();
+      // The real overlay's port still works: its voice button drives the room tab.
+      await home?.evaluate(`document.getElementById('voice-join').click(); 1`);
+      check(!!(await until(() => b.evaluate(`!document.getElementById('voice-on').hidden`))), "R8-7: the real overlay keeps its connection (its Join voice still works)");
+      await b.evaluate(`document.getElementById('voice-leave').click(); 1`);
+    } else check(false, 'R8-7: shell.html target found');
+    // R8-14: our room page framed by the page itself with a made-up token: not shell mode, the page doesn't run.
+    await film.evaluate(`window.__attack.direct(${JSON.stringify(`${SITE}/r/${room}?shell=1&alt=1#swm=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`)})`);
+    await b.sleep(2500);
+    const direct = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.url.includes('#swm=AAAA'));
+    const ran = direct ? await (await b.attach(direct.targetId)).evaluate(`!!document.getElementById('chat-input') || document.documentElement.classList.contains('shell')`) : false;
+    check(!ran, 'R8-14: our room page framed by the film page with a made-up token does not run in shell mode');
   }
 }
 

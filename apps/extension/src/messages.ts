@@ -54,8 +54,12 @@ export type BackgroundMessage =
   | { type: 'clock'; offset: number; synced: boolean }
   /** Sitenin kontrollerinden gelen komut (tam ekran çubuğu, pin şeridi, hız). */
   | { type: 'control'; control: EmbedControl }
-  /** Üst çerçeve: odanın katmanını (kabuk) aç. */
-  | { type: 'shell-open'; roomId: string }
+  /**
+   * Üst çerçeve: odanın katmanını (kabuk) aç. SEC8-4 (review 8 R8-7): `nonce` is new for every open; the content script
+   * hands it to its own shell.html (postMessage to the extension's origin) and the background accepts only the shell
+   * port that says it, once, so a copy of shell.html the film page frames itself never gets the room.
+   */
+  | { type: 'shell-open'; roomId: string; nonce: string }
   /**
    * Katmanın hâli tüm çerçevelere: `active` videolu çerçeve mi. Üst çerçeve `hole`'a göre videoyu
    * yerleştirir; ara çerçeveler videolu iç çerçeveyi kendi alanlarına büyütür.
@@ -72,9 +76,13 @@ export type BackgroundMessage =
 /** Arka plan → sekmedeki tüm çerçeveler: "bu sekmede oda var, videonu bildir". */
 export const PROBE = 'swm-probe';
 
+/** SEC8-4: the content script → its shell.html: the port nonce (`{ source: SHELL_KEY_SOURCE, nonce }`). */
+export const SHELL_KEY_SOURCE = 'swm-shell-key';
+
 /** shell.html → arka plan */
 export type ShellPortMessage =
-  | { type: 'hello' }
+  /** `nonce` (SEC8-4): the one the content script gave this shell.html (the room tab's bridge sends none). */
+  | { type: 'hello'; nonce?: string }
   | { type: 'embed'; request: EmbedRequest }
   | { type: 'layout'; layout: ShellLayout }
   | { type: 'navigate'; url: string }

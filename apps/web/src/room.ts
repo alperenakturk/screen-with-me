@@ -2976,6 +2976,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // drives) is told to update, with the way to do it; "Go to the film" waits for that.
     // (By kind, not by contract number: a tab build from before EXT_COMPAT 2 still opens the film in its own tab.)
     const inPlace = !isShell && shellOk && extKind() !== 'tab';
+    // SEC8-4: a tab build from before the bound overlay (EXT_COMPAT 3) opens a film tab whose room layer can't start any
+    // more: told to update, and "Go to the film" waits, the same as an in-place build.
+    const unbound = !isShell && shellOk && !inPlace && extensionCompat() < EXT_COMPAT;
     // Card EXT-FIX: two Seatlit extensions answer here (an old in-place one left on): "go" would reach both and the
     // old one would take this room's tab to the film. Nothing is sent until only one is left.
     const many = !isShell && extensionsMany();
@@ -2989,13 +2992,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     } else if (inPlace) {
       note.hidden = false;
       note.replaceChildren(`${t('extensionOldTab')} `, el('a', { href: '/extension.html' }, t('extensionOldTabLink')));
+    } else if (unbound) {
+      note.hidden = false;
+      note.replaceChildren(`${t('extensionOutdated')} `, el('a', { href: '/extension.html' }, t('extensionOldTabLink')));
     }
     const go = $<HTMLButtonElement>('#external-go');
     // Film sayfası (reklam yönlendirmesiyle) başka bir siteye gitti: oda hâlâ aynı filmde.
     const strayed = isShell && pageStrayed;
     $('#external-label').hidden = strayed || !ext;
     $('#external-stray').hidden = !strayed;
-    go.hidden = !shellOk || inPlace || many;
+    go.hidden = !shellOk || inPlace || unbound || many;
     go.disabled = false;
     go.textContent = t(strayed ? 'strayBack' : altFilm() && altClosedFor === item.id ? 'altOpenAgain' : 'externalGoJoin');
     const send = () => {
@@ -3041,7 +3047,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     };
     // Kendim açtıysam beklemeden gideriz; başkası açtıysa herkes "Filme git" ile kendisi gider.
     // Card ALT1: not when I just closed the film's window / tab myself (it would open again at once).
-    if (auto && shellOk && !inPlace && !many && !(altFilm() && altClosedFor === item.id)) go.click();
+    if (auto && shellOk && !inPlace && !unbound && !many && !(altFilm() && altClosedFor === item.id)) go.click();
   }
 
   let goTimer: ReturnType<typeof setTimeout> | null = null;

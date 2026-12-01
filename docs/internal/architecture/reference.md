@@ -770,6 +770,33 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   features drops `!event.isTrusted` events (`content.ts` keydown / keyup / mousemove / mousedown / wheel / touchstart,
   the picker's "Sync this one", the "Start watching" card): a film page's own `KeyboardEvent('keydown', {code:'KeyV'})`
   opened the mic through push-to-talk (the key is in the layout every frame gets) and fake digits sent reactions.
+  **SEC8-4 (R8-4, R8-7, R8-14), the overlay talks only to its own room and tab (`EXT_COMPAT` 3):**
+  - *Port nonce:* each `shell-open` to the top frame carries a fresh `nonce` (`background.ts`, memory only). The content
+    script hands it to its own shell.html on every real `load` of the overlay iframe (postMessage to
+    `chrome-extension://<id>`, `SHELL_KEY_SOURCE`), and shell.html connects only with it (`hello {nonce}`). The
+    background gives a `swm-shell` port the room only if its first message is that `hello`; each nonce works once, so a
+    copy of shell.html the film page frames itself never gets the room and never replaces the real port. After a
+    background restart the top frame reconnects and its new nonce goes to the same overlay, which reconnects with it.
+  - *No address in the page:* the overlay iframe has no `src`; `loadShell` sends its (blank) frame to
+    `chrome.runtime.getURL('shell.html')` with `contentWindow.location.replace`, so the per-session address is in no
+    attribute or timing entry (the film site can't frame a copy or recognise Seatlit by it). The content script never
+    runs in that blank frame (`isShellFrame`).
+  - *Room token:* shell.html opens `/r/<room>?shell=1&alt=1#swm=<token>` (24 random bytes, never sent to a server).
+    `storage.ts`: no token = no shell mode (`isShell` also needs a `chrome-extension://` parent and `/r/<id>`), so a
+    film page that navigates the inner frame (a top page may navigate any nested frame) gets `framedElsewhere`.
+    `postToExtension` adds `token` + `room` to every message; shell.html drops the frame and opens a fresh one with a
+    new token (`reopenSite`) on any message from it with another origin, token or room, and on every `load` it sends
+    `ping` and expects `pong` within 4 s (a page that isn't ours never answers). Until the current document proved
+    itself only `ping` and `store` go to it. In shell mode the site starts only after shell.html's `store` answer
+    (`syncStore` → false after three 3 s tries, `main.ts` stops), so a made-up token joins nothing.
+  - *No browser id in the frame:* the overlay keeps its settings (`cid` included) in memory only and clears the
+    partitioned `localStorage` it may have from older builds (`memoryOnly`); any later document in that frame finds
+    nothing. Harnesses check "one person" by the room's person key (`pk`), not by reading `cid`.
+  - *Older extensions:* the room tab holds "Go to the film" for a tab build with contract < 3 and says it is out of
+    date (`unbound` in `showExternal`; `mixed.mjs` counts such a build as out of the film steps).
+  - *Not closed (R8-14):* `isShell` still accepts any extension's page as the parent; pinning it to our id needs a
+    fixed id (an unpacked install's id comes from its folder) and waits for the store id. Another extension that frames
+    our room with a made-up token gets no store answer from us and starts nothing.
 - **Security:** user data is never written with `innerHTML`; every typed text others see goes through `cleanText` (L1). Rate limits live on the server. Host/kick use a
   persistent browser identity (`cid`, not an account); a kicked person cannot rejoin until the host lifts the ban
   (the `bans` list only goes to the host, removed with `unban`; cids are never sent to clients). Host checks are per
@@ -787,10 +814,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   key, the object call has a 3 s timeout); `/api/probe`'s plain GET is limited per address and ≤ 200 kB (R4-3); a
   new third-party action is pinned by commit SHA with its version in a comment, and secrets for the deploy belong in the
   `production` environment (R4-5).
-  Security headers live in `apps/web/public/_headers` (CSP: scripts only from us + YouTube; no inline scripts, so
+  Security headers live in `apps/web/public/_headers` (CSP: scripts only from us + YouTube's two script paths,
+  `/iframe_api` and `/s/player/`, SEC8-10 R8-16; no inline scripts, so
   static pages load `extension.js` / `gizlilik.js` / `offline.js`; if you add a third-party script, image or frame host,
-  add it to the CSP). `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
-  refuses to run in any frame except the extension overlay (`isShell`). `Permissions-Policy` names only features
+  add it to the CSP). On the site `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
+  refuses to run in any frame except the extension overlay (`isShell`). The static pages (help, privacy, terms, thanks,
+  extension and their old names, at `/x` and `/x.html`) never show in the overlay and get a second policy
+  `frame-ancestors 'none'` + `X-Frame-Options: DENY` (SEC8-10, R8-17); `offline.html` doesn't (the service worker can
+  show it in the overlay). `Permissions-Policy` names only features
   Chromium knows (QA4 dropped `bluetooth`, which logged "Unrecognized feature" on every page; `a11y/run.cjs` checks).
   **`connect-src` on the room page is not an exfiltration barrier (SEC6-2, review 6 R6-2, accepted risk):** since SRC3
   (HLS / web radio streams from any host) `/r/*` allows `connect-src 'self' https:` (and so `wss:` to any host). The
@@ -805,7 +836,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `chrome-extension://…/shell.html` iframe full-screen (the room id is NOT in the URL/attributes: the film site can
   read the overlay element; shell.html gets the id from the `swm-shell` port with `{type:'room'}`, and the background
   refuses if the tab is not in `shells` → a shell.html embedded in some other page opens nothing), which in turn opens
-  our site `/r/ROOM?shell=1` (our site is not subject to the film page's CSP, the film site cannot reach into it).
+  our site `/r/ROOM?shell=1&alt=1#swm=<token>` (our site is not subject to the film page's CSP, the film site cannot
+  reach into it; SEC8-4: the iframe has no `src`, the port needs the content script's nonce and the site the token,
+  see "Extension rules").
   The **site** in the overlay holds the room connection (the same person appears once); the extension is only a
   relay: site ⇄ shell.html (postMessage, origin-checked) ⇄ background (`swm-shell` port) ⇄ film frames (`swm` port).
   Site → film: `embed` requests (`state`, `clock`, `control`, `detach`); film → site: `reply` (`send` only if
@@ -1297,7 +1330,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   sender `replaceTrack(null)` then the track, a fresh encoder and key frame, plus the renegotiation) → step 3 `rebuild`
   (offerer: close + `call`; answerer: `{ ask: true }`); still stalled → rest (`REST_MS` 1 min, 2 min, then 5 min; kept
   per member in `P2pVoice.repairs`, so a rebuilt connection never restarts the ladder: no loop). A new frame at any
-  look = `healed`. A heal the friend asks within `HEAL_DEBOUNCE_MS` (3 s) of my own renegotiation is not renegotiated
+  look = `healed`. A friend's heals reset my camera copy at most once per `HEAL_DEBOUNCE_MS` (`Peer.resetAt`; SEC8-10,
+  review 8 R8-13: a peer could make my camera stutter ~6×/s). A heal the friend asks within `HEAL_DEBOUNCE_MS` (3 s) of my own renegotiation is not renegotiated
   again (both sides noticed). Signals per step: a heal, an offer, an answer and a few candidates, far under CI11's pair
   limit. (3) **ICE trouble** on a connection that was up: `disconnected` → `ICE_RESTART_AFTER_MS` (2 s) → the same
   ICE restart heal, `failed` → at once; not `connected` `ICE_RESTART_WAIT_MS` (10 s) later → `lostPeer` (the old
@@ -2266,7 +2300,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   capturing is mandatory and the longest capture must be taken, a king never turns back 180° within a chain, 60 quiet
   moves = a draw; move = `from * 64 + to`, one jump per message while a chain lasts (`chain`). Bot (`games/bot.ts`
   `botMove`): alpha-beta, depths xox 1 / 9, four 2 / 5, dama 1 / 3, easy plays a random move 35 % of the time; it sits in
-  seat O (`BOT_KEY`, `GamePerson.bot`) and answers after `BOT_DELAY_MS` 700; a person can take its seat. The hall hides
+  seat O (`BOT_KEY`, `GamePerson.bot`) and answers after `BOT_DELAY_MS` 700; a person can take its seat. SEC8-9
+  (security review 8, R8-19): Stub's turn is a time in the table's state (`botAt`), played by the object's alarm (§7;
+  an eviction or a deploy never loses the move), its think comes then (≤ `BOT_BUDGET_MS` on top for a deep chess move);
+  Sea Battle does the same with `SEA_BOT_DELAY_MS`. The hall hides
   the XOX / Four in a Row cards (`HALL_KINDS` in `gallery.ts`); `match.ts` `mountMatch(app, tableKind)` draws the shelf
   (`#cl-shelf-open`), the dama board (`.dama-board`, `.dama-cell` picked / target / movable / king), the referee
   (`.cl-ref-mascot`) and the bot offer (`.cl-bot-level`: since GP1 one "Play vs bot" button, no Easy / Medium choice; it sends level 2, tic-tac-toe level 1 because level 2 there is perfect play; the server and protocol still take both levels). Tests: unit `dama.test.ts`, `bot.test.ts`, e2e `classics.mjs`,
@@ -2335,7 +2372,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   answers `need_three` (it said "You need at least 2 players"). e2e `poker.mjs` plays a heads-up game out and checks the
   rematch deals again.
   **🚢 Sea Battle (Game Studio, owner's pick C, `docs/internal/design/games/sea-battle.md`):** room kind `sea`, its own
-  object `Sea` (`apps/server/src/sea.ts`, binding `FLEETS`, migration `v12`, `/api/sea/:id/ws`) on the Poker pattern:
+  object `Sea` (`apps/server/src/sea.ts`, binding `FLEETS`, migration `v12`, `/api/sea/:id/ws`) on the Poker pattern.
+  SEC8-9 (security review 8, R8-18): a seat notes since when its player is gone (`awaySince`, set in `left` / `hello`
+  by `noteAway`, never sent); past `SEAT_GRACE_MS` 60 s (3 s on a local lab server) the alarm's `freeAwaySeats` frees
+  it while placing (the others start once all are ready, `startIfReady`) and in battle counts its fleet out (the turn
+  moves on; the last fleet afloat wins). The Duel does the same: between games the seat is freed with its match wins,
+  during a game its board counts as finished (`timeUp`, then `duelOutcome`); R8-20: `sit` resets the seat's
+  `matchWins`. e2e `game-seats.mjs` (lab server only). R8-21 (owner's pick B, 1 Dec 2026): watchers keep seeing every
+  Sea Battle fleet and every Duel word live; a known cheat risk (a seated player can open a second identity in another
+  browser and watch), accepted because a stranger joining the room is noticed anyway. Otherwise:
   both fleets live only there and every connection gets its own view (`view`: my ships, the other sea's shots and sunk
   ships; both fleets once the game is over). GMP: a watcher (a connection that said hello and has no seat) gets both
   fleets live; a seated player never does (`seaShipsVisible(viewer, side, watcher, over)` in the shared rules, unit
@@ -3168,8 +3213,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (lazy chunk + `move-device.css`, own texts). Shared `move.ts`: `MOVE_KEYS` (snackBar, windowGarden, fiveFrames,
   savedRooms, stickerCollection, name, avatar; nothing else ever moves), `packMove` (emoji images dropped oldest
   first above `MOVE_MAX_CHARS` 900 k), `decodeMove`, `mergeMove` (games keep the save that got further:
-  `progressOf`; saved rooms joined by id, newer name, `mine` kept, ≤ 20; emoji collection joined, only `data:image/`,
-  ≤ 12; name / avatar only fill empty ones). Server `move-link.ts` (`MoveLink`, binding `MOVELINKS`, migration `v8`,
+  `progressOf`; saved rooms joined by id, newer name (`cleanRoomName`), `mine` kept, ≤ 20; emoji collection joined,
+  only `isStickerData` (raster, no SVG), ≤ 12; name (`cleanName`) / avatar (`isAvatar`) only fill empty ones; SEC8-10,
+  review 8 R8-15). The receiver writes nothing until it presses "Take them" (`data-move="take"`; "No" =
+  `data-move="keep"`): a `#move=` link someone sent may come from their device. Server `move-link.ts` (`MoveLink`, binding `MOVELINKS`, migration `v8`,
   `/api/move/<code>/ws?role=send|get`, `guardSocket` so `CONNECT_LIMIT` counts every try): the sender waits (10 min
   alarm), a receiver is announced (`asking`) and nothing moves until the sender's person presses Send (`send {data}`;
   `refuse`), the text is handed over once and both close; `taken` 4009, `none` 4404, `busy`, `refused` 4403; nothing
@@ -3600,6 +3647,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   extension the background re-sends state + a note). The `settings` message is partial: only present fields change.
 - **Voting:** `{t:'vote', id, up}`; voters' persistent keys stay on the server (`voters`; clients only get
   `QueueItem.votes`); the queue is ordered by votes (ties by insertion order). My votes: site `localStorage` `myVotes`.
+  A vote that changes nothing writes nothing and broadcasts nothing; a real change is limited to one a second per
+  person (`voteLimit`, 3 burst) (SEC8-2, review 8 R8-2: every vote used to send everyone the whole queue, ~239 KB
+  full). e2e `vote-flood.mjs`.
 - **Scheduled start / "Film saati" (`settings.startsAt`, server time):** the single alarm checks this too; when the
   time comes the plan is cleared and a paused video plays as `SYSTEM`. Countdown banner on the site (says when no video
   is picked yet). 0.9.87: Settings → Film saati has quick picks (15 / 30 / 60 min rounded to 5 min, tonight 21:00), a
@@ -3809,7 +3859,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `RATE_PEOPLE_MAX` 16) and the browser keys it waits for (`expect`) and broadcasts `{t:'rate', rate: FilmRate}`
   (`id, by` (name), `at, people, answered, waiting, results?`). `{t:'rate-answer', id, stars, most?, least?, again?,
   word?}` (validated by `cleanRateAnswer`: half stars 0.5–5, ids ≤ 40, `RATE_AGAIN`, `RATE_WORDS`) counts once per
-  browser key; when every expected key still here has answered the server adds `results` (`tallyRate`: `votes`, the
+  browser key; a key not in `expect` (not here at the start) answers only while `expect` and `answers` are under
+  `MAX_MEMBERS`, and once per address (`lateRateIps`, IP hashes in memory only; SEC8-2, review 8 R8-11, so a new
+  browser id per reconnect can't stuff it); when every expected key still here has answered the server adds `results` (`tallyRate`: `votes`, the
   average to one decimal, a 10-step `hist`, `most` / `least` picks with names and counts, `again`, `words`).
   `{t:'rate-end'}` (host): results now, or, when they are out, closes it (`rate: null`). Stored as `filmRate`
   (`{ pub, answers, expect }`; answers and keys never leave the server), sent in `welcome.rate`, dropped an hour after

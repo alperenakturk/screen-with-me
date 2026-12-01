@@ -173,7 +173,8 @@ transmits; the website's room data is covered by the linked privacy policy):
 - **Permission justifications:**
   - `storage`: "Keeps the user's Seatlit settings (name, theme, language, sound and camera options) so the room over
     the film page uses the same ones, and remembers which tab is the film tab of which room while the browser is open."
-  - `scripting`: "Right after install, tells an already open Seatlit tab that the extension is there."
+  - `scripting`: "Right after install, tells an already open Seatlit tab that the extension is there; in a room's
+    film tab, injects a small packaged helper that keeps the room layer visible when the film goes fullscreen."
   - Host permission `<all_urls>`: "The video to sync can be on any website and inside frames on that site; the
     extension finds it and controls play, pause, position and speed only in a tab the user opened from a Seatlit room.
     On other tabs it does nothing."
@@ -183,9 +184,11 @@ transmits; the website's room data is covered by the linked privacy policy):
   - **Website content**: yes — the address and title of the page / video the user opens in a room, and the video's
     play state, are shared with the people in that room.
   - **Personally identifiable information**: no (the extension sends no name; the name is typed on the website).
-  - Health, financial, authentication, personal communications, location, web history, user activity: **no**. Web
-    history: no — only the one page the user opens in a room, never a list of visited sites. User activity: no (no
-    clicks, keystrokes or scrolling are recorded; the pop-up guard looks at new tabs locally and sends nothing).
+  - **User activity**: yes — on the film page, key presses, clicks and mouse moves over the film are passed to our
+    own room layer on the same page (shortcuts, showing controls); handled on the device, never sent (corrected after
+    STORE4's review of the code; the pop-up guard also looks at new tabs locally and sends nothing).
+  - Health, financial, authentication, personal communications, location, web history: **no**. Web history: no —
+    only the one page the user opens in a room, never a list of visited sites.
 - **Certifications (all three):** I do not sell or transfer user data to third parties outside the approved use
   cases; I do not use or transfer user data for purposes unrelated to the item's single purpose; I do not use or
   transfer user data to determine creditworthiness or for lending.

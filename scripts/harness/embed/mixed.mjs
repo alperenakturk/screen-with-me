@@ -105,7 +105,7 @@ async function filmPage(b, kind, path) {
 const inRoomView = (b, kind, path) =>
   until(async () => {
     const page = await filmPage(b, kind, path);
-    return !!page && (await page.evaluate(`!!document.querySelector('iframe[src^="chrome-extension://"]') && !!document.querySelector('[data-swm-focus]')`));
+    return !!page && (await page.evaluate(`!!document.querySelector('iframe[data-swm-shell]') && !!document.querySelector('[data-swm-focus]')`));
   }, 20000);
 /** Answers the room's question before the film opens (the overlay's "this tab goes there", the tab model's "new tab"). */
 const answerYes = async (b) => {
@@ -117,10 +117,12 @@ const ka = await kindOf(alex);
 // Card ALT3: an in-place build older than the tab model (contract 2) is told to update instead, with the way to do it,
 // and stays in the room (the site no longer takes the room's tab to the film). Alex is then out of the film steps.
 await alex.evaluate(`(() => { const i = document.getElementById('media-input'); i.value = '${FILM}/film'; i.form.querySelector('button[value=load]').click(); return 1; })()`);
-const alexOut = ka === 'overlay' && alexOld;
+// SEC8-4: a tab build before contract 3 (the bound overlay) can't open the room's layer on the film page any more:
+// told to update the same way, and out of the film steps too.
+const alexOut = alexOld && (ka === 'overlay' || ca < 3);
 if (alexOut) {
   const told = await until(() => alex.evaluate(`(() => { const n = document.getElementById('external-note'); const go = document.getElementById('external-go'); return !n.hidden && /update|güncelle/i.test(n.textContent) && !!n.querySelector('a[href="/extension.html"]') && go.hidden ? n.textContent : ''; })()`));
-  check(!!told, `Alex (${va}, in-place, contract ${ca}) is told to update, with a link, and "Go to the film" waits`, String(told));
+  check(!!told, `Alex (${va}, ${ka}, contract ${ca}) is told to update, with a link, and "Go to the film" waits`, String(told));
   await alex.sleep(1500);
   check(String(await alex.evaluate('location.href')).includes(`/r/${room}`), 'Alex stays in the room (his tab is not taken to the film)');
   await alex.shot('old-note');

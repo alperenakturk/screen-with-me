@@ -3755,3 +3755,53 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: docs checks; owner reads the README.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/870. README pair rewritten with `docs/readme/` shots, `cloud-testing.md` from `test.yml`, CHANGELOG folded. Repo About and topics could not be set (the proxy refuses repo settings writes): owner by hand.
+
+### VC6. A frozen camera heals by itself, and camera off / on heals it too (owner, 30 Nov 2026; Voice + camera session)
+- Why: with a shaky link the room says "connection problem", the friend's camera freezes on the other side (not on
+  mine), and only leaving and rejoining voice brings it back. If a rejoin heals it, the link is there: we should heal
+  it ourselves, and turning the camera off and on must heal it too.
+- Done when: a frozen or dead remote video (no new frames for N s, `framesDecoded` stalls, ICE `disconnected` /
+  `failed`) triggers an automatic repair (ICE restart, then renegotiation, then a rebuilt peer connection, with
+  back-off) without anyone leaving voice; camera off → on renegotiates the video and fixes a frozen picture; the UI
+  shows "reconnecting the camera…" briefly instead of a frozen frame; `voice-p2p.ts` / `live-p2p.ts` tests for each
+  step; a harness that blocks the media path for 10 s and checks the picture comes back; Test Lab hook.
+- Tests: unit + harness (two Chromiums, network cut); owner's hand test with a friend on a weak network.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/860 (0.9.97.268). Cause: the CAM7 pause never ended (no fresh loss reports); repair ladder `cam-repair.ts`, optional heal signal, harness `cam-heal`.
+
+### CAM12. Meet-like floating call window when I leave the room tab (owner, 30 Nov 2026; Camera UI session)
+- Why: today the floating window (ALT4 "faces on top", `ui/cam-pip.ts`) shows only when cameras are in the frame, and
+  looks raw (a bare page with the site address). Meet shows a tidy call window whenever you switch tabs.
+- Done when: switching away from the room tab (to the film tab or any tab) opens the floating window whenever I am
+  in voice, whatever the cameras' place (frame or free) and even with no camera on; it looks like Meet: tiles for
+  everyone (avatar with the speaking glow when the camera is off), my own tile, mic and camera toggles that work in
+  place, and buttons for frame / free / fullscreen that bring the room tab to the front (fullscreen goes fullscreen
+  there); clicking a tile also returns to the room; voice keeps working in the room tab; a setting to turn the auto
+  window off (default on); EN + TR; a short design note with shots in `docs/internal/design/` first. Note: Chrome shows
+  the site's address in the window's title bar and we cannot hide it (a custom domain makes it read better).
+- Tests: harness for opening on tab switch (frame and free, voice only), toggles, return to room; first look.
+- Owner's pick: none needed (follow Meet).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/859 (0.9.97.269). `docs/internal/design/cam-pip-meet.md`.
+
+### CAM11. My own camera preview mirrored like Meet / Zoom (owner, 30 Nov 2026; lane A, with QA5; replaces UX7's rule)
+- Moved 30 Nov: built by the camera UI session with CAM12 / CAM13, not with QA5.
+- Why: the owner wants his own picture to move the way he moves (Meet / Zoom). UX7 (22 Nov) showed one's own
+  camera unmirrored, which feels wrong to everyone.
+- Done when: my own preview from the front (user-facing) camera, and a laptop webcam, is mirrored everywhere my tile
+  shows; the rear camera is not; what others see is never mirrored (text readable); the group photo PNG unmirrored;
+  `cam-phone` harness updated; Test Lab hook; reference updated.
+- Tests: harness `cam-phone`; owner's hand test on a phone and a laptop.
+- Owner's pick: decided 30 Nov.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/863 (0.9.97.270). Room JS 164.2 kB, budget back to 165.
+
+### SEC8-1. A closed socket must not act: kick, refusal and flood close really end a connection (Security, 1 Dec 2026; lane A + games)
+- Severity: **high** (`docs/internal/security-review-8.md` R8-1, reproduced locally)
+- Why: `webSocketMessage` never checks `ws.readyState`; a kicked / refused / flood-closed client that ignores the
+  Close frame keeps chatting, queueing and sending voice signals while invisible and unkickable.
+- Done when: `room.ts` and the six game objects return early unless `ws.readyState === WebSocket.OPEN`; `kick`, the
+  knock refusal and `closeFlooder` set `refused` on the attachment before closing; `voice-p2p.ts` drops an offer from
+  a connection id that is not in the latest members; Test Lab hook `room.ghostKick` (lab server: a socket that
+  ignores Close, readout of messages broadcast after the kick = 0); `reference.md` Kicks section updated.
+- Tests: e2e: kick a raw client that ignores Close (and one after a flood close); nothing it sends reaches anyone.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/873 (0.9.97.272). `shut()` in room.ts, `isGone` in the game objects, voice drops signals from non-members; e2e `closed-ghost.mjs`.

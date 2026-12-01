@@ -9,7 +9,7 @@
 import { ROOM_ID_PATTERN } from '@swm/shared/protocol';
 import { ALT_VOICE_COMMANDS, EXT_COMPAT, EXT_SOURCE, SITE_SOURCE, type ExtToSite, type SiteToExt, type StoreEntries } from '@swm/shared/shell';
 import { SITE_URL } from './config.ts';
-import { SHELL_PORT_NAME, type ShellPortMessage, type ShellPortReply } from './messages.ts';
+import { SHELL_KEY_SOURCE, SHELL_PORT_NAME, type ShellPortMessage, type ShellPortReply } from './messages.ts';
 import { fromStore, mergeStore, readStore } from './store.ts';
 
 const SITE_ORIGIN = new URL(SITE_URL).origin;
@@ -19,29 +19,78 @@ const SITE_ORIGIN = new URL(SITE_URL).origin;
  * shell.html'i gizlice gömerse kullanıcı onun odasına isim/avatarıyla girmesin; film sitesi de kimliği okuyamasın.
  */
 let frame: HTMLIFrameElement | null = null;
+/**
+ * SEC8-4 (review 8 R8-4): the room this overlay was opened for and its one-time token. A top page may navigate any
+ * frame nested in it, this overlay's inner frame too: the film page could load another room of our site in it
+ * (`/r/<theirs>?shell=1`) and get the person's settings. The token travels in the fragment (no other page can read it,
+ * it is never sent to a server); the site sends it and its room with every message, and anything else makes us drop
+ * the frame and open a fresh one. The site in shell mode refuses to run without a token and connects only after our
+ * `store` answer (`apps/web/src/storage.ts`).
+ */
+let siteRoom = '';
+let token = '';
+/** A message with the right token came from the frame's current document (reset at each load, see `watch`). */
+let bound = false;
+let watchTimer: ReturnType<typeof setTimeout> | undefined;
+/** How long a newly loaded document in the frame has to answer `ping` before the frame is opened again. */
+const PONG_MS = 4000;
+
+function newToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 function openSite(roomId: string): void {
   if (frame || !ROOM_ID_PATTERN.test(roomId)) return;
-  frame = document.createElement('iframe');
+  siteRoom = roomId;
+  token = newToken();
+  bound = false;
+  const next = document.createElement('iframe');
+  frame = next;
   // Cards ALT2 / ALT3: the room also stays in its own tab: `alt=1` tells the site (voice is that tab's, "🏠 Show room"
   // instead of "Back to the room", the side panel without games).
-  frame.src = `${SITE_URL}/r/${roomId}?shell=1&alt=1`;
-  frame.allow = 'autoplay; clipboard-write';
-  frame.title = chrome.runtime.getManifest().short_name ?? 'Seatlit';
-  document.body.append(frame);
+  next.src = `${SITE_URL}/r/${roomId}?shell=1&alt=1#swm=${token}`;
+  next.allow = 'autoplay; clipboard-write';
+  next.title = chrome.runtime.getManifest().short_name ?? 'Seatlit';
+  // Every load is a new document: it must prove it is ours (a `pong` with the token) or the frame is opened again.
+  next.addEventListener('load', () => {
+    if (frame !== next) return;
+    bound = false;
+    toSite({ type: 'ping' });
+    clearTimeout(watchTimer);
+    watchTimer = setTimeout(() => {
+      if (frame === next && !bound) reopenSite();
+    }, PONG_MS);
+  });
+  document.body.append(next);
+}
+
+/** SEC8-4: the frame holds something that isn't our room page with our token: a new frame, a new token. */
+function reopenSite(): void {
+  clearTimeout(watchTimer);
+  const room = siteRoom;
+  frame?.remove();
+  frame = null;
+  document.documentElement.classList.remove('ready');
+  if (room) openSite(room);
 }
 
 function toSite(message: ExtToSite): void {
+  // Before the current document proved itself only the `ping` and the `store` answer go (both are safe to lose).
+  if (!bound && message.type !== 'ping' && message.type !== 'store') return;
   frame?.contentWindow?.postMessage({ source: EXT_SOURCE, ...message }, SITE_ORIGIN);
 }
 
 // ---- Arka planla bağlantı (kopunca yeniden kurulur, son durum tekrar yollanır) ----
 let port: chrome.runtime.Port | null = null;
+/** SEC8-4 (review 8 R8-7): the nonce the content script that made this overlay gave us; no nonce, no port. */
+let nonce = '';
 const last: { state?: ShellPortMessage; clock?: ShellPortMessage; layout?: ShellPortMessage } = {};
 /** Arka plandan gelen son sayfa adresi / video durumu: site hazır olmadan geldiyse sonra tekrar verilir. */
 const latest: Partial<Record<'page' | 'video' | 'fullscreen' | 'voice-state', Exclude<ShellPortReply, { type: 'room' }>>> = {};
 
 function connect(): void {
-  if (port) return;
+  if (port || !nonce) return;
   try {
     port = chrome.runtime.connect({ name: SHELL_PORT_NAME });
   } catch {
@@ -57,12 +106,27 @@ function connect(): void {
     if (message.type === 'page' || message.type === 'video' || message.type === 'fullscreen' || message.type === 'voice-state') latest[message.type] = message;
     toSite(message);
   });
+  const mine = port;
   port.onDisconnect.addListener(() => {
-    port = null;
+    if (port === mine) port = null;
     setTimeout(connect, 500);
   });
-  for (const message of [{ type: 'hello' } as ShellPortMessage, last.state, last.clock, last.layout]) if (message) port.postMessage(message);
+  for (const message of [{ type: 'hello', nonce } as ShellPortMessage, last.state, last.clock, last.layout]) if (message) port.postMessage(message);
 }
+
+// SEC8-4: the nonce comes only from the page that holds this overlay (our content script there; it sends again after the
+// background restarted). A page that framed its own copy of shell.html doesn't know it, so its copy never connects.
+addEventListener('message', (event: MessageEvent) => {
+  if (event.source !== window.parent || window.parent === window) return;
+  const data = event.data as { source?: unknown; nonce?: unknown } | null;
+  if (data?.source !== SHELL_KEY_SOURCE || typeof data.nonce !== 'string' || data.nonce.length < 16 || data.nonce.length > 64) return;
+  if (data.nonce === nonce) return;
+  nonce = data.nonce;
+  const old = port;
+  port = null;
+  old?.disconnect();
+  connect();
+});
 
 function toBackground(message: ShellPortMessage): void {
   if (message.type === 'embed') {
@@ -80,10 +144,21 @@ function toBackground(message: ShellPortMessage): void {
 
 addEventListener('message', (event: MessageEvent) => {
   // Sadece içimizdeki sitemizden gelenler.
-  if (!frame || event.source !== frame.contentWindow || event.origin !== SITE_ORIGIN) return;
-  const data = event.data as (SiteToExt & { source?: string }) | null;
-  if (data?.source !== SITE_SOURCE || typeof data.type !== 'string') return;
+  if (!frame || event.source !== frame.contentWindow) return;
+  const data = event.data as (SiteToExt & { source?: string; token?: unknown; room?: unknown }) | null;
+  // SEC8-4: our room page with our token and our room, or the frame was taken somewhere else: open it again.
+  if (event.origin !== SITE_ORIGIN || data?.source !== SITE_SOURCE || data.token !== token || data.room !== siteRoom) {
+    if (event.origin !== SITE_ORIGIN || data?.source === SITE_SOURCE) reopenSite();
+    return;
+  }
+  if (typeof data.type !== 'string') return;
+  if (!bound) {
+    bound = true;
+    clearTimeout(watchTimer);
+  }
   switch (data.type) {
+    case 'pong':
+      break;
     case 'store-hello':
       void readStore().then((entries) => toSite({ type: 'store', entries }));
       break;
@@ -127,6 +202,6 @@ addEventListener('message', (event: MessageEvent) => {
   }
 });
 
-// Arka plana hemen bağlan: oda kimliği oradan gelir (sayfa adresi ve "video var mı" da; site hazır olunca
-// `shell-ready` ile tekrar verilir).
+// Arka plana bağlan (SEC8-4: as soon as the content script gave the nonce): oda kimliği oradan gelir (sayfa adresi ve
+// "video var mı" da; site hazır olunca `shell-ready` ile tekrar verilir).
 connect();

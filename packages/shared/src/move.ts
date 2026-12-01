@@ -3,7 +3,7 @@
 // below; the server only relays the text once between two devices that share a 6-digit code (`apps/server/src/
 // move-link.ts`) and stores nothing.
 
-import { ROOM_ID_PATTERN } from './protocol.ts';
+import { ROOM_ID_PATTERN, cleanName, cleanRoomName, isAvatar, isStickerData } from './protocol.ts';
 import { loadSnack } from './games/snack-bar.ts';
 import { loadGarden } from './games/garden.ts';
 import { loadFrames } from './games/five-frames.ts';
@@ -107,7 +107,9 @@ function rooms(text: string | null | undefined): Room[] {
   return parseList(text).flatMap((x) => {
     const r = x as Partial<Room> | null;
     if (!r || typeof r.id !== 'string' || !ROOM_ID_PATTERN.test(r.id) || typeof r.name !== 'string' || typeof r.at !== 'number') return [];
-    return [{ id: r.id, name: r.name.slice(0, 60), at: r.at, ...(r.mine === true ? { mine: true as const } : {}) }];
+    // SEC8-10 (review 8, R8-15): a name from another device is cleaned like any room name.
+    const name = cleanRoomName(r.name) ?? r.id;
+    return [{ id: r.id, name, at: r.at, ...(r.mine === true ? { mine: true as const } : {}) }];
   });
 }
 
@@ -138,13 +140,13 @@ export function mergeMove(get: (key: MoveKey) => string | null, blob: MoveBlob):
   }
   if (blob.items.stickerCollection) {
     const images = [...parseList(get('stickerCollection')), ...parseList(blob.items.stickerCollection)].filter(
-      (x): x is string => typeof x === 'string' && x.startsWith('data:image/'),
+      // SEC8-10 (review 8, R8-15): only the raster images a custom emoji may be (no SVG), as everywhere else.
+      (x): x is string => isStickerData(x),
     );
     set('stickerCollection', JSON.stringify([...new Set(images)].slice(-COLLECTION_MAX)));
   }
-  for (const key of ['name', 'avatar'] as const) {
-    const incoming = blob.items[key];
-    if (incoming && !get(key)) set(key, incoming.slice(0, 64));
-  }
+  const name = cleanName(blob.items.name);
+  if (name && !get('name')) set('name', name);
+  if (isAvatar(blob.items.avatar) && !get('avatar')) set('avatar', blob.items.avatar);
   return out;
 }

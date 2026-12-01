@@ -1,6 +1,6 @@
 // 📲 Move to another device (card "Move my things to another device"): a laptop in a room sends, a phone opens the QR
 // link (`/#move=<code>`) and receives. Checks: Settings → Me → the dialog; Send shows a 6-digit code and a QR; the
-// phone's link starts "Receive" by itself; nothing moves until the laptop presses Send; the phone gets the game save,
+// phone's link starts "Receive" by itself; nothing moves until the laptop presses Send and the phone says "Take them"; the phone gets the game save,
 // the saved rooms (joined with its own) and the name; a refusal and a wrong code are explained.
 //
 //   npm run dev, then: node scripts/harness/move/run.cjs [site]
@@ -80,6 +80,12 @@ const statusOf = (page) => page.evaluate(() => document.querySelector('.move-dia
   check(await pam.evaluate(() => localStorage.getItem('snackBar') === null), 'nothing moved before Send');
 
   await alex.evaluate(() => document.querySelector('.move-dialog [data-move="yes"]').click());
+  // SEC8-10: the phone asks before it writes anything.
+  const takeAsked = await until(() => pam.evaluate(() => !!document.querySelector('.move-dialog [data-move="take"]')), 8000);
+  check(!!takeAsked && /Take these/.test(await statusOf(pam)), 'the phone asks "Take these…?" before writing', await statusOf(pam));
+  check(await pam.evaluate(() => localStorage.getItem('snackBar') === null), 'nothing is written before "Take them"');
+  await pam.screenshot({ path: __dirname + '/move-phone-take.png' });
+  await pam.evaluate(() => document.querySelector('.move-dialog [data-move="take"]').click());
   const moved = await until(() => pam.evaluate(() => /Moved:/.test(document.querySelector('.move-dialog .move-status')?.textContent ?? '')), 8000);
   check(!!moved, 'the phone says what moved', await statusOf(pam));
   const there = await pam.evaluate(() => ({ snack: localStorage.getItem('snackBar'), rooms: JSON.parse(localStorage.getItem('savedRooms') || '[]').map((r) => r.id), name: localStorage.getItem('name') }));
