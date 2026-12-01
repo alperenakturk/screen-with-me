@@ -207,6 +207,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Saved rooms keep their owner (HOST1):** the host key never moves for good in a saved room; acting host only.
 - **Name:** the owner asks friends and decides another day; leaning to Movimigo (name-ideas reports in the inbox);
   the domain waits.
+- **R8-21 (1 Dec):** watchers keep seeing Sea Battle ships and Duel letters live (option B); the owner: a stranger
+  joining the room is noticed anyway. The cheat risk is written in the games reference.
 - **FR3 (1 Dec):** the film rating results card takes design A (verdict tiles).
 - **Own camera mirrored (CAM11):** like Meet / Zoom, my own front-camera preview is a mirror; others see me unmirrored.
 - **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
