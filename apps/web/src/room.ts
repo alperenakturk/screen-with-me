@@ -254,7 +254,7 @@ export function renderRoom(app: HTMLElement, roomId: string, waited = false): vo
           <button type="button" id="join-avatar" class="join-avatar" data-i18n-title="changeAvatar"></button>
           <input id="name" maxlength="32" required autocomplete="nickname" data-i18n-placeholder="namePlaceholder" />
         </div>
-        <p class="join-legal muted"><a href="/privacy.html" target="_blank" rel="noopener" id="join-privacy" data-privacy-link>🔒 <span data-i18n="privacy"></span></a> · <a href="/terms.html" target="_blank" rel="noopener" id="join-terms" data-terms-link data-i18n="terms"></a></p>
+        <p class="join-legal muted"><span aria-hidden="true">🔒</span> <a href="/privacy.html" target="_blank" rel="noopener" id="join-privacy" data-privacy-link data-i18n="privacy"></a> · <a href="/terms.html" target="_blank" rel="noopener" id="join-terms" data-terms-link data-i18n="terms"></a></p>
         <button class="btn primary big" data-i18n="enterRoom"></button>
         <p class="muted small touch-note" data-i18n="touchNote"></p>
         <p class="muted small" data-i18n="joinHint"></p>
