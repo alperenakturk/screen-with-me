@@ -42,6 +42,7 @@ import { longestQuestions, pickQuestions, questionPlan, quizOffer } from '@swm/s
 import type { Avatar } from '@swm/shared/protocol';
 import { RateLimiter } from './rate-limit.ts';
 import { GHOST_MS, closeAsGone, closeGhosts, isGone, nextGhostCheck, touch, wasGhost } from './ghost.ts';
+import { personKey } from './person-key.ts';
 import { FLOOD_CODE, floodGuard } from './limits.ts';
 import { answerKeepalive, heardAt, startKeepalive } from './keepalive.ts';
 
@@ -295,7 +296,7 @@ export class Quiz extends DurableObject<Env> {
       ws.close(4000, 'version');
       return;
     }
-    const key = message.cid ?? `conn:${me.id}`;
+    const key = personKey(message.cid, me.id);
     const d = this.data;
     if (!d.people[key]) {
       if (d.order.length >= QUIZ_MAX_PLAYERS) {

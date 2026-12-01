@@ -1871,7 +1871,7 @@ export class Room extends DurableObject<Env> {
         await this.onLeave(other);
       }
       // Same browser as the one that had this id, and nobody holds it now: keep it.
-      const given = this.memberIds[hello.prev];
+      const given = Object.hasOwn(this.memberIds, hello.prev) ? this.memberIds[hello.prev] : undefined;
       const taken = this.openSockets(ws).some((other) => (other.deserializeAttachment() as Attachment | null)?.id === hello.prev);
       if (given?.cid === attachment.cid && Date.now() - given.at < MEMBER_ID_TTL_MS && !taken) {
         attachment.id = hello.prev;
