@@ -2,7 +2,7 @@
 // `rate.filmEnded` fakes the end; Sam, a guest, never gets it) and starts the poll from it (on the film page the
 // rail's ⭐ does it too; on the plain site the button stays hidden, checked here). Alex and Sam (a phone) each go
 // through the six questions (half stars, people, again, who picks next, one typed word), send, and both see the same
-// results card: everyone's score, the guess-vs-real reveal, the word cloud; the window fits without scrolling, its
+// results card (FR3 design A): everyone's seat and score, the verdict tiles, the word cloud; the window fits without scrolling, its
 // targets are big enough, nothing errors. "To the chat" closes it and opens the chat.
 //
 //   wrangler dev with the lab flag (CI), then: NODE_PATH=$(npm root -g) node scripts/harness/film-rate/run.cjs [site]
@@ -14,7 +14,7 @@ const check = (ok, label, detail) => {
   if (!ok) failed++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${detail === undefined ? '' : ` → ${JSON.stringify(detail)}`}`);
 };
-const lab = async (page, id) => (await page.evaluate(async (c) => (await window.__swmLab.run(c)).text, id)).replace(/^▶ /, '');
+const lab = async (page, id, arg) => (await page.evaluate(async ([c, a]) => (await window.__swmLab.run(c, a)).text, [id, arg])).replace(/^▶ /, '');
 const state = async (page) => JSON.parse(await lab(page, 'film.rate.state'));
 
 async function join(browser, options, room, name) {
@@ -100,9 +100,15 @@ async function answer(page, label, { star, most, again, next, word }) {
     const st = await state(page);
     check(st.view === 'results' && st.results?.votes === 2 && st.results.stars === 4, `${who}: the results card shows 4.0 from 2 people`, st.results);
     const text = await page.textContent('.fr-card');
-    check(/The room's guess: \S* ?Sam \(2\svotes\)/.test(text) && /Really: \S* ?Alex ★4\.5/.test(text) && /Wrong guess/.test(text), `${who}: the reveal: the room guessed Sam, really Alex (4.5)`, text);
-    check(/Everyone's score/.test(text) && /Alex ★4\.5/.test(text) && /Sam ★3\.5/.test(text), `${who}: everyone's score shows`, text);
-    check(/Fun ×2/.test(text) && /👍 1 · 🤔 1/.test(text) && /Picks the next film/.test(text), `${who}: the word cloud (Fun ×2), again and who picks next`, text);
+    // FR3 (design A): the "Liked it most" tile: 🙈 Nope!, Guess Sam, Really Alex ★4.5.
+    const most = await page.evaluate(() => {
+      const t = document.querySelector('.fr-tile');
+      return t ? { label: t.querySelector('.fr-label')?.textContent, verdict: t.querySelector('.fr-verdict')?.className, text: t.textContent } : null;
+    });
+    check(most?.label === 'Liked it most' && /fr-miss/.test(most.verdict ?? '') && /Nope!/.test(most.text) && /Guess\S*\s?Sam/.test(most.text) && /Really\S*\s?Alex ★4\.5/.test(most.text), `${who}: the "Liked it most" tile: the room guessed Sam, really Alex (4.5)`, most);
+    const seats = await page.$$eval('.fr-seat', (n) => n.map((x) => x.textContent));
+    check(seats.length === 2 && seats.some((x) => /Alex★4\.5/.test(x)) && seats.some((x) => /Sam★3\.5/.test(x)) && !(await page.$('.fr-chart, .fr-hist, .fr-tag')), `${who}: everyone's seat with their own score; no histogram, no score chips`, seats);
+    check(/Fun×2/.test(text) && /👍 1🤔 1👎 0/.test(text) && /Picks the next film/.test(text), `${who}: the word cloud (Fun ×2), again and who picks next`, text);
     const box = await fit(page);
     check(box?.inside && !box.scrolls && box.small.length === 0, `${who}: the results fit, no scrolling`, box);
   }
@@ -131,6 +137,37 @@ async function answer(page, label, { star, most, again, next, word }) {
     await robin.ctx.close();
   }
   check(alex.errors.length === 0 && sam.errors.length === 0, 'no page errors', [...alex.errors, ...sam.errors]);
+
+  // FR3: the results card (Test Lab `rate.demo`: 2, 4, 8 people with long names, everyone the same) fits without
+  // scrolling at 1366, 1920, a phone and the smallest phone, in English and Turkish, and in every theme; names never
+  // wrap, the histogram is gone, everyone's seat shows, the verdicts are right ("same" when all scores are equal).
+  const THEMES = ['gece', 'matinee', 'okyanus', 'gunbatimi', 'neon', 'lokum', 'binbirgece', 'sinema', 'acikhava', 'tren'];
+  const WANT = { 2: ['hit', 'split'], 4: ['split', 'miss'], 8: ['miss', 'split'], same: ['same'] };
+  for (const [label, options] of [
+    ['1366', { viewport: { width: 1366, height: 768 } }],
+    ['1920', { viewport: { width: 1920, height: 1080 } }],
+    ['phone', devices['iPhone 13']],
+    ['small phone', devices['iPhone SE']],
+  ]) {
+    for (const lang of ['en', 'tr']) {
+      const room3 = `frd${Math.random().toString(36).slice(2, 7)}`;
+      const p = await join(browser, options, room3, 'Alex');
+      await p.page.evaluate((l) => localStorage.setItem('lang', l), lang);
+      await p.page.reload();
+      await p.page.waitForSelector('#chat-input', { state: 'attached' });
+      // Every theme at 1366 in English; the usual theme elsewhere.
+      for (const theme of label === '1366' && lang === 'en' ? THEMES : ['gece']) {
+        await p.page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+        for (const kind of ['2', '4', '8', 'same']) {
+          const r = JSON.parse(await lab(p.page, 'rate.demo', kind));
+          const ok = r.fits && !r.scrolls && r.wraps.length === 0 && !r.histogram && r.seats === (kind === '8' ? 8 : kind === '4' ? 4 : 2) && JSON.stringify(r.verdicts) === JSON.stringify(WANT[kind]);
+          check(ok, `FR3 ${label} ${lang} ${theme} ${kind === 'same' ? 'same score' : `${kind} people`}: fits, no scrolling, no wrapped name, verdicts ${WANT[kind].join(' / ')}`, r);
+        }
+      }
+      check(p.errors.length === 0, `FR3 ${label} ${lang}: no page errors`, p.errors);
+      await p.ctx.close();
+    }
+  }
   await browser.close();
   console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
   process.exit(failed ? 1 : 0);

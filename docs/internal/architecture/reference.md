@@ -3830,12 +3830,23 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   name, avatar; never the browser key) and `tallyRate` adds `next` picks, `scores` (each answerer's stars with their
   name, highest first) and `words` as a cloud (`{w, n}[]`, case-insensitive, first spelling, at most `RATE_CLOUD_MAX`
   20; until FR2 a record of fixed words, which the client ignores). Who picked whom and who typed which word stay on
-  the server. Results card: the average and bars, then the reveal per pick ("Guess: Sam (2)" vs `actualPicks` "Really:
-  Alex ★4.5", 🎯 / 🙈; needs two scores; `guessVerdict`: when the most votes are shared, e.g. a 1–1 tie, it says
-  "🤝 The room was split: no single guess" `.fr-split`, never 🎯, card QA4; unit test `film-rate.test.ts`, Test Lab
-  `rate.tie` shows a tied results card in this tab; its Undo brings the room's real poll and window back, so the lab
-  sweep is not left behind a poll window), who picks next, again, everyone's score as chips, the words as a cloud
-  (bigger = typed more); the histogram hides under 640 px of height so it fits. **End-of-film offer:** room.ts
+  the server. Results card (**card FR3, 1 Dec 2026, the owner's pick A "verdict tiles"**, `docs/internal/design/fr3-rating-card.md`; `resultsBody` in `ui/film-rate.ts`, `.fr-results` in `film-rate.css`): the big average and
+  stars ("from N people"), then everyone as a row of seats (`.fr-seat`: face, name, own ★; `n2` two centred, `n3` / `n4`
+  one row, 5–8 `many`: two rows of four), then two tiles "Liked it most / least" (`.fr-tile v-right|wrong|split|same`,
+  mint / rose / lilac on the card's night) with the verdict (`.fr-verdict .fr-hit|miss|split|same`: 🎯 Spot on! / 🙈
+  Nope! / 🤝 Split, emoji + word, never colour alone) over "Guess" (the most-voted picks) and "Really" (`actualPicks`
+  with ★); when every score is equal (`allSameScore`, `guessVerdict(..., scores)` → `same`, before `split`) one tile
+  "🟰 Same score for everyone · Nothing to guess this time." replaces both (FR2 listed everyone as most and least);
+  `guessVerdict`'s `split` (a 1–1 tie, card QA4) is never 🎯. Then two small boxes (Watch it again? 👍 🤔 👎 · Picks the
+  next film), the one-word cloud (bigger = typed more, "×N" in gold), and Close (for everyone, the host) · "Why? Tell
+  each other in the chat" (hidden on a phone) · 💬 To the chat. Names never wrap: one line, "…", the whole name in
+  `title`; a tie shows the first person and "+N" (`.fr-more`, the others in its `title`); on a phone the tiles' small
+  faces go so the names keep their room. FR2's histogram and score chips are gone. Fits without scrolling at 1366,
+  1920, iPhone 13 and iPhone SE with 2, 4 and 8 people, EN + TR, every theme (the card keeps its own night gold; only
+  the primary button follows the theme). Test Lab `rate.tie` (a tied card in this tab; its Undo brings the room's real
+  poll and window back) and **`rate.demo`** (2 / 4 / 8 with long names / same: a made-up card, and whether it fits,
+  scrolls, wraps a name, its verdicts; Undo: close). Unit test `film-rate.test.ts`; harness `film-rate` (the real flow,
+  then `rate.demo` at four sizes × EN / TR, every theme at 1366); shots `rate-results`, `rate-demo-4|8|same`. **End-of-film offer:** room.ts
   `checkFilmEnd` (every 5 s and from the player's `onEnded`) offers the host `offerRate` (a calm `.fr-offer` card at
   the bottom, no backdrop: "The film is over — rate it together?" No thanks / ⭐ Rate it → `rate-start`) once per item
   (`rate:offer:<room>:<item>` in sessionStorage) when the item is a video file, a film page (in the shell, through the
