@@ -237,6 +237,10 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - [ ] Google Cloud: confirm 2FA and that the YouTube key is restricted to the YouTube Data API + our site.
 - [ ] The private feedback repository: Watch → Custom → Issues, so an `outage` issue reaches your phone. [0.9.97.92]
 - [ ] Before the store: the Microsoft Partner Center account for Edge Add-ons (`web-store.md`).
+- [ ] Legal (LEGAL2, 1 Dec): read the 1 Dec "Changes" lines of privacy and terms (one new terms rule: no recording or
+  passing on others' voice, camera or group photo without permission). Before the store, a lawyer on the points in
+  `docs/internal/security-review-legal-2.md` (KVKK art. 9 transfer route for Cloudflare / GitHub / Google, VERBİS
+  exemption, no EU representative, 13–16 without age check, EU consumer clauses, privacy page as aydınlatma metni).
 - [ ] Chrome Web Store + Edge submission (STORE4 #874, 1 Dec): only after the Planner says "ready" (EXT-SEC live, name
   picked). Steps: `docs/internal/web-store.md` and `docs/internal/store-checklist.md`; the Planner gives them in Turkish.
 - [ ] GitHub by hand (GH1, 1 Dec): repo → ⚙ About: description "Seatlit: watch any video together with friends, in
@@ -246,6 +250,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   `docs/internal/design/github/social-preview.png` (check it says Seatlit). Wait for the name pick if it may change.
 
 ## Pending decisions (owner's)
+- **P-LEGAL-B (1 Dec):** click-to-load for TikTok / Twitch / Kick / SoundCloud players (LEGAL2; recommended: no).
 - **Domain:** buy seatlit.com (+ .app) after the local name-ideas report (NAME-a, 30 Nov; `custom-domain.md`); then the
   handles and the move.
 - **NX3:** closed 30 Nov (none).
