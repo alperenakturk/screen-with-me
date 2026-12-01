@@ -8,6 +8,7 @@
 //   - a second visit to the alias only redirects (the saves went along once);
 //   - a static page (help.html) on the alias moves to the main address too (domain.js);
 //   - a crafted `#handoff=` opened directly on the main address (no alias referrer) writes nothing and is cleared;
+//   - a `//evil.example` path on the alias never leaves the main address (SEC8-6);
 //   - with the real site.config.json (no aliases) nothing moves.
 //
 //   NODE_PATH=$(npm root -g) node scripts/harness/domain-move/run.cjs
@@ -114,6 +115,24 @@ const SNACK = JSON.stringify({ v: 1, coins: 1234, earned: 5000 });
     check(fake.name !== 'Mallory' && fake.sounds === null, 'a handoff without an alias referrer writes nothing', fake);
     check(!fake.hash.startsWith('#handoff='), 'and is cleared from the address', fake.hash);
     await fresh.close();
+
+    // SEC8-6: a path like `//evil.example/x` on the alias still lands on the main address (the first visit, the one
+    // that carries the saves, and a repeat).
+    {
+      const ctx3 = await browser.newContext();
+      const p3 = await ctx3.newPage();
+      await p3.goto(`${ALIAS}/api/blank`);
+      await p3.evaluate(() => localStorage.setItem('name', 'Alex'));
+      const seen = [];
+      p3.on('request', (r) => r.isNavigationRequest() && seen.push(r.url()));
+      for (const evil of ['//evil.example/x', '/%5Cevil.example/x']) {
+        await p3.goto(`${ALIAS}${evil}`).catch(() => {});
+        await p3.waitForURL((u) => u.origin === MAIN, { timeout: 8000 }).catch(() => {});
+        check(new URL(p3.url()).origin === MAIN, `a "${evil}" path on the alias lands on the main address`, p3.url());
+      }
+      check(!seen.some((u) => new URL(u).hostname === 'evil.example'), 'nothing (and no handoff) ever went to evil.example', seen);
+      await ctx3.close();
+    }
 
     // With an alias referrer: a fresh handoff is taken, an old or oversized one is not.
     const handoffUrl = (at, extra) => `${MAIN}/#handoff=${encodeURIComponent(JSON.stringify({ at, move: JSON.stringify({ v: 1, at: 1, items: {} }), extra, hash: '' }))}`;

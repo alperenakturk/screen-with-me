@@ -3618,7 +3618,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `/domain.js` for the static pages), CI's live checks (`check-domain.mjs --live`: a network error with no HTTP answer is tried twice more, 3 s apart) and the monitor follow it. Never write the address anywhere else
   (`check-domain.mjs` fails). On an alias (not the shell) `main.ts` → lazy `domain-move.ts` carries the browser's
   saves once in `#handoff=` (accepted only with an alias referrer, move keys merged, other keys fill empty ones) and
-  moves to the main address; harness `domain-move`. Moving to an own domain = the steps in that doc.
+  moves to the main address; harness `domain-move`. The target is always the main address (`alias-target.ts`
+  `aliasTarget`: leading slashes / backslashes collapsed, so `//evil.example` is a path, never a host; the Test Lab
+  pass `swm:labPass` is never carried; SEC8-6, review 8 R8-6). Moving to an own domain = the steps in that doc.
 - **Saved rooms (`saved-rooms.ts`):** "Oda oluştur" on the home page → one-time / saved (name required; the name is
   carried to the room via `sessionStorage` `create:<room>`, the first person in, as host, sends `settings {saved,
   name}`). The list lives in the browser (at most 20); anyone entering a saved room gets it in their list
