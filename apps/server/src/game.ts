@@ -51,10 +51,12 @@ interface Seat {
 }
 /** Stub's seat key (never a browser's). */
 const BOT_KEY = 'bot:glowbeam';
-/** Stub thinks this long before its move (a move at once feels rude). */
+/**
+ * Stub plays this long after its turn begins (a move at once feels rude). SEC8-9 (security review 8, R8-19): the time
+ * is in the table's state and the alarm plays it (§7), so an eviction never loses the move; Stub thinks then (a deep
+ * chess think, at most `BOT_BUDGET_MS`, comes on top).
+ */
 const BOT_DELAY_MS = 700;
-/** When Stub starts thinking after its turn begins (the rest of `BOT_DELAY_MS` is waited after the think). */
-const BOT_THINK_AT_MS = 150;
 
 interface Saved {
   kind: GameKind;
@@ -68,6 +70,8 @@ interface Saved {
   started?: boolean;
   /** Classics (CL2): someone picked a board from the picker (until then the table shows the picker, no board). */
   chosen?: boolean;
+  /** SEC8-9: when Stub plays its turn (from the alarm). */
+  botAt?: number | null;
 }
 
 /** Dice (backgammon) and the bot's coin flips come from the platform's crypto source, never from a client. */
@@ -182,6 +186,11 @@ export class Game extends DurableObject<Env> {
 
   override async alarm(): Promise<void> {
     await this.polls.sweepDue();
+    // SEC8-9: Stub's turn.
+    if (this.data.botAt && Date.now() >= this.data.botAt) {
+      this.data.botAt = null;
+      await this.botPlays().catch((error: unknown) => logError('game: bot', error));
+    }
     // GHOST: sockets silent past `GHOST_MS` died without a close frame; they leave like a real close.
     for (const ws of closeGhosts(this.sockets(), Date.now(), GHOST_MS, this.heard)) await this.left(ws);
     if (this.sockets().length === 0 && this.data.emptySince !== null && Date.now() - this.data.emptySince >= EMPTY_TTL_MS) {
@@ -201,6 +210,7 @@ export class Game extends DurableObject<Env> {
     if (due !== null) times.push(due);
     const ghost = nextGhostCheck(this.sockets(), this.heard);
     if (ghost !== null) times.push(ghost);
+    if (this.data.botAt) times.push(this.data.botAt);
     if (times.length) await this.ctx.storage.setAlarm(Math.min(...times));
   }
 
@@ -239,7 +249,7 @@ export class Game extends DurableObject<Env> {
     await this.save();
     this.sendTo(ws, { t: 'welcome', you: me.id, game: this.data.kind });
     this.broadcastState();
-    this.botTurn();
+    await this.botTurn();
     // GHOST: the alarm also watches this connection for silence.
     await this.scheduleAlarm();
   }
@@ -350,39 +360,26 @@ export class Game extends DurableObject<Env> {
     }
     await this.save();
     this.broadcastState();
-    this.botTurn();
+    await this.botTurn();
   }
 
-  private botTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Stub is between its think and its answer (no second turn starts meanwhile). */
-  private botBusy = false;
-  /** When it is Stub's turn, it plays after a short think (its move goes through the same rules). */
-  private botTurn(): void {
+  /** When it is Stub's turn, it plays `BOT_DELAY_MS` later from the alarm (its move goes through the same rules). */
+  private async botTurn(): Promise<void> {
     const d = this.data;
     const index = d.seats.findIndex((s) => s?.bot);
-    if (index === -1 || d.state.winner !== null || d.state.turn !== MARKS[index] || d.seats.some((s) => s === null) || this.botTimer || this.botBusy) return;
-    // GP3: Stub thinks first (chess / dama may take up to `BOT_BUDGET_MS`) and answers once `BOT_DELAY_MS` has passed
-    // since its turn began, so a deeper think never makes the table wait longer.
-    const turnAt = Date.now();
-    this.botTimer = setTimeout(() => {
-      this.botTimer = null;
-      this.botPlays(index, turnAt).catch((error: unknown) => logError('game: bot', error));
-    }, BOT_THINK_AT_MS);
+    const due = index !== -1 && d.state.winner === null && d.state.turn === MARKS[index] && !d.seats.some((s) => s === null);
+    if (due === !!d.botAt) return;
+    d.botAt = due ? Date.now() + BOT_DELAY_MS : null;
+    await this.save();
+    await this.scheduleAlarm();
   }
-  private async botPlays(index: number, turnAt: number): Promise<void> {
+
+  private async botPlays(): Promise<void> {
     const d = this.data;
+    const index = d.seats.findIndex((s) => s?.bot);
     const seat = d.seats[index];
     if (!seat?.bot || d.state.winner !== null || d.state.turn !== MARKS[index]) return;
-    const before = d.state;
     const move = botMove(d.kind, d.state, seat.bot, diceRandom);
-    const wait = turnAt + BOT_DELAY_MS - Date.now();
-    if (wait > 0) {
-      this.botBusy = true;
-      await new Promise((done) => setTimeout(done, wait));
-      this.botBusy = false;
-    }
-    // The table may have moved on meanwhile (a switch, a person taking the seat, the game ended).
-    if (this.data.state !== before || !this.data.seats[index]?.bot) return this.botTurn();
     const next = move === null ? null : GAME_RULES[d.kind].play(d.state, MARKS[index]!, move, diceRandom);
     if (!next) return;
     d.state = next;
@@ -391,7 +388,7 @@ export class Game extends DurableObject<Env> {
     await this.save();
     this.broadcastState();
     // A dama capture chain: Stub goes on.
-    this.botTurn();
+    await this.botTurn();
   }
 
   private async left(ws: WebSocket): Promise<void> {

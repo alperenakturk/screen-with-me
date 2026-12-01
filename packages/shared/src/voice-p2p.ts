@@ -111,6 +111,8 @@ interface Peer {
   outWeak?: boolean;
   /** VC6: when I last renegotiated this connection for a heal (a heal both sides asked for runs once). */
   healedAt: number;
+  /** SEC8-10 (review 8, R8-13): when a heal this friend asked for last reset my copy to them (one per HEAL_DEBOUNCE_MS). */
+  resetAt: number;
   /** VC6: the ICE trouble timer (restart, then rebuild). */
   iceTimer: ReturnType<typeof setTimeout> | null;
 }
@@ -734,7 +736,7 @@ export class P2pVoice implements Voice {
 
   private peer(memberId: string, c: string | null): Peer {
     const pc = new RTCPeerConnection({ iceServers: ICE });
-    const peer: Peer = { pc, pending: [], failed: false, c, created: Date.now(), watchdog: null, link: { drop: 0, calm: 0 }, upAt: 0, healedAt: 0, iceTimer: null };
+    const peer: Peer = { pc, pending: [], failed: false, c, created: Date.now(), watchdog: null, link: { drop: 0, calm: 0 }, upAt: 0, healedAt: 0, resetAt: 0, iceTimer: null };
     this.peers.set(memberId, peer);
     // VC2: a connection that never comes up (its offer or answer was lost) is rebuilt instead of waiting forever.
     peer.watchdog = setTimeout(() => {
@@ -846,6 +848,10 @@ export class P2pVoice implements Voice {
     const peer = this.peers.get(memberId);
     if (!peer || !this.joined) return;
     if (ask) this.options.signal(memberId, { heal: level, ...(peer.c ? { c: peer.c } : {}) });
+    // SEC8-10 (review 8, R8-13): a friend's heals reset my camera copy at most once per HEAL_DEBOUNCE_MS, so a peer
+    // sending heals within the signal limit (6 a second) can't make my camera stutter. My own heals always run.
+    if (!ask && Date.now() - peer.resetAt < HEAL_DEBOUNCE_MS) return;
+    if (!ask) peer.resetAt = Date.now();
     void this.resetCopy(peer, level);
     if (this.offerer(memberId)) void this.renegotiate(memberId, peer, !ask);
   }

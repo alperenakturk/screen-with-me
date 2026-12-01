@@ -1,0 +1,3 @@
+- Sea Battle and Five Frames Duel no longer wait forever for a player who left: after a minute their seat is freed (or their fleet or board counts as finished), so the others can play on.
+- A player who takes a free seat in a Duel match starts with no wins of their own instead of the last player's.
+- Stub's moves in the Classics and Sea Battle are kept by the table, so a server restart never leaves the game waiting for him.

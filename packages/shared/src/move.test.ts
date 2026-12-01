@@ -79,3 +79,24 @@ describe('Move: merge on the new device', () => {
     expect(mergeMove(store({ name: 'Sam' }), { v: 1, at: 0, items: { name: 'Alex', avatar: 'wizard' } })).toEqual({ avatar: 'wizard' });
   });
 });
+
+describe('Move: what arrives is cleaned (SEC8-10, review 8 R8-15)', () => {
+  it('refuses SVG emoji, cleans room names and names, ignores an unknown avatar', () => {
+    const svg = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=';
+    const png = 'data:image/png;base64,iVBORw0KGgo=';
+    const out = mergeMove(store({}), {
+      v: MOVE_VERSION,
+      at: 1,
+      items: {
+        stickerCollection: JSON.stringify([svg, png]),
+        savedRooms: JSON.stringify([{ id: 'movieNight1', name: '  Movie\u0007   night\n ', at: 2 }]),
+        name: '  Al\u0000ex  ',
+        avatar: 'not-an-avatar',
+      },
+    });
+    expect(JSON.parse(out.stickerCollection!)).toEqual([png]);
+    expect(JSON.parse(out.savedRooms!)[0].name).toBe('Movie night');
+    expect(out.name).toBe('Al ex');
+    expect(out.avatar).toBeUndefined();
+  });
+});

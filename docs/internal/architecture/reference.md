@@ -837,10 +837,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   key, the object call has a 3 s timeout); `/api/probe`'s plain GET is limited per address and ≤ 200 kB (R4-3); a
   new third-party action is pinned by commit SHA with its version in a comment, and secrets for the deploy belong in the
   `production` environment (R4-5).
-  Security headers live in `apps/web/public/_headers` (CSP: scripts only from us + YouTube; no inline scripts, so
+  Security headers live in `apps/web/public/_headers` (CSP: scripts only from us + YouTube's two script paths,
+  `/iframe_api` and `/s/player/`, SEC8-10 R8-16; no inline scripts, so
   static pages load `extension.js` / `gizlilik.js` / `offline.js`; if you add a third-party script, image or frame host,
-  add it to the CSP). `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
-  refuses to run in any frame except the extension overlay (`isShell`). `Permissions-Policy` names only features
+  add it to the CSP). On the site `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
+  refuses to run in any frame except the extension overlay (`isShell`). The static pages (help, privacy, terms, thanks,
+  extension and their old names, at `/x` and `/x.html`) never show in the overlay and get a second policy
+  `frame-ancestors 'none'` + `X-Frame-Options: DENY` (SEC8-10, R8-17); `offline.html` doesn't (the service worker can
+  show it in the overlay). `Permissions-Policy` names only features
   Chromium knows (QA4 dropped `bluetooth`, which logged "Unrecognized feature" on every page; `a11y/run.cjs` checks).
   **`connect-src` on the room page is not an exfiltration barrier (SEC6-2, review 6 R6-2, accepted risk):** since SRC3
   (HLS / web radio streams from any host) `/r/*` allows `connect-src 'self' https:` (and so `wss:` to any host). The
@@ -1349,7 +1353,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   sender `replaceTrack(null)` then the track, a fresh encoder and key frame, plus the renegotiation) → step 3 `rebuild`
   (offerer: close + `call`; answerer: `{ ask: true }`); still stalled → rest (`REST_MS` 1 min, 2 min, then 5 min; kept
   per member in `P2pVoice.repairs`, so a rebuilt connection never restarts the ladder: no loop). A new frame at any
-  look = `healed`. A heal the friend asks within `HEAL_DEBOUNCE_MS` (3 s) of my own renegotiation is not renegotiated
+  look = `healed`. A friend's heals reset my camera copy at most once per `HEAL_DEBOUNCE_MS` (`Peer.resetAt`; SEC8-10,
+  review 8 R8-13: a peer could make my camera stutter ~6×/s). A heal the friend asks within `HEAL_DEBOUNCE_MS` (3 s) of my own renegotiation is not renegotiated
   again (both sides noticed). Signals per step: a heal, an offer, an answer and a few candidates, far under CI11's pair
   limit. (3) **ICE trouble** on a connection that was up: `disconnected` → `ICE_RESTART_AFTER_MS` (2 s) → the same
   ICE restart heal, `failed` → at once; not `connected` `ICE_RESTART_WAIT_MS` (10 s) later → `lostPeer` (the old
@@ -2318,7 +2323,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   capturing is mandatory and the longest capture must be taken, a king never turns back 180° within a chain, 60 quiet
   moves = a draw; move = `from * 64 + to`, one jump per message while a chain lasts (`chain`). Bot (`games/bot.ts`
   `botMove`): alpha-beta, depths xox 1 / 9, four 2 / 5, dama 1 / 3, easy plays a random move 35 % of the time; it sits in
-  seat O (`BOT_KEY`, `GamePerson.bot`) and answers after `BOT_DELAY_MS` 700; a person can take its seat. The hall hides
+  seat O (`BOT_KEY`, `GamePerson.bot`) and answers after `BOT_DELAY_MS` 700; a person can take its seat. SEC8-9
+  (security review 8, R8-19): Stub's turn is a time in the table's state (`botAt`), played by the object's alarm (§7;
+  an eviction or a deploy never loses the move), its think comes then (≤ `BOT_BUDGET_MS` on top for a deep chess move);
+  Sea Battle does the same with `SEA_BOT_DELAY_MS`. The hall hides
   the XOX / Four in a Row cards (`HALL_KINDS` in `gallery.ts`); `match.ts` `mountMatch(app, tableKind)` draws the shelf
   (`#cl-shelf-open`), the dama board (`.dama-board`, `.dama-cell` picked / target / movable / king), the referee
   (`.cl-ref-mascot`) and the bot offer (`.cl-bot-level`: since GP1 one "Play vs bot" button, no Easy / Medium choice; it sends level 2, tic-tac-toe level 1 because level 2 there is perfect play; the server and protocol still take both levels). Tests: unit `dama.test.ts`, `bot.test.ts`, e2e `classics.mjs`,
@@ -2387,7 +2395,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   answers `need_three` (it said "You need at least 2 players"). e2e `poker.mjs` plays a heads-up game out and checks the
   rematch deals again.
   **🚢 Sea Battle (Game Studio, owner's pick C, `docs/internal/design/games/sea-battle.md`):** room kind `sea`, its own
-  object `Sea` (`apps/server/src/sea.ts`, binding `FLEETS`, migration `v12`, `/api/sea/:id/ws`) on the Poker pattern:
+  object `Sea` (`apps/server/src/sea.ts`, binding `FLEETS`, migration `v12`, `/api/sea/:id/ws`) on the Poker pattern.
+  SEC8-9 (security review 8, R8-18): a seat notes since when its player is gone (`awaySince`, set in `left` / `hello`
+  by `noteAway`, never sent); past `SEAT_GRACE_MS` 60 s (3 s on a local lab server) the alarm's `freeAwaySeats` frees
+  it while placing (the others start once all are ready, `startIfReady`) and in battle counts its fleet out (the turn
+  moves on; the last fleet afloat wins). The Duel does the same: between games the seat is freed with its match wins,
+  during a game its board counts as finished (`timeUp`, then `duelOutcome`); R8-20: `sit` resets the seat's
+  `matchWins`. e2e `game-seats.mjs` (lab server only). R8-21 (owner's pick B, 1 Dec 2026): watchers keep seeing every
+  Sea Battle fleet and every Duel word live; a known cheat risk (a seated player can open a second identity in another
+  browser and watch), accepted because a stranger joining the room is noticed anyway. Otherwise:
   both fleets live only there and every connection gets its own view (`view`: my ships, the other sea's shots and sunk
   ships; both fleets once the game is over). GMP: a watcher (a connection that said hello and has no seat) gets both
   fleets live; a seated player never does (`seaShipsVisible(viewer, side, watcher, over)` in the shared rules, unit
@@ -3219,8 +3235,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (lazy chunk + `move-device.css`, own texts). Shared `move.ts`: `MOVE_KEYS` (snackBar, windowGarden, fiveFrames,
   savedRooms, stickerCollection, name, avatar; nothing else ever moves), `packMove` (emoji images dropped oldest
   first above `MOVE_MAX_CHARS` 900 k), `decodeMove`, `mergeMove` (games keep the save that got further:
-  `progressOf`; saved rooms joined by id, newer name, `mine` kept, ≤ 20; emoji collection joined, only `data:image/`,
-  ≤ 12; name / avatar only fill empty ones). Server `move-link.ts` (`MoveLink`, binding `MOVELINKS`, migration `v8`,
+  `progressOf`; saved rooms joined by id, newer name (`cleanRoomName`), `mine` kept, ≤ 20; emoji collection joined,
+  only `isStickerData` (raster, no SVG), ≤ 12; name (`cleanName`) / avatar (`isAvatar`) only fill empty ones; SEC8-10,
+  review 8 R8-15). The receiver writes nothing until it presses "Take them" (`data-move="take"`; "No" =
+  `data-move="keep"`): a `#move=` link someone sent may come from their device. Server `move-link.ts` (`MoveLink`, binding `MOVELINKS`, migration `v8`,
   `/api/move/<code>/ws?role=send|get`, `guardSocket` so `CONNECT_LIMIT` counts every try): the sender waits (10 min
   alarm), a receiver is announced (`asking`) and nothing moves until the sender's person presses Send (`send {data}`;
   `refuse`), the text is handed over once and both close; `taken` 4009, `none` 4404, `busy`, `refused` 4403; nothing
