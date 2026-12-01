@@ -153,16 +153,24 @@ const unfocus = (page) => page.evaluate(() => document.activeElement instanceof 
   await wait(400);
   m = await a.map();
   check(/^CT/i.test((await typed()) ?? '') && m.now.cinema === false && /game fiveFrames/.test(m.last), 'Five Frames (no click on it): C and T go into the word, no cinema mode', { typed: await typed(), m });
+  // GL8: Space toggles from the player's state at the press, and a slow runner's player takes more than the 1 s of
+  // `press` to start or stop: wait for the state each step expects instead of reading it after a fixed time.
+  const flipped = async (from) => (await until(async () => { const x = await a.map(); return x.now.playerPaused === !from ? x : null; })) ?? (await a.map());
   const p0 = m.now.playerPaused;
-  m = await press(a, 'Space');
+  await a.page.keyboard.press('Space');
+  m = await flipped(p0);
   check(m.now.playerPaused === !p0 && /room play/.test(m.last), 'Five Frames open: Space still plays / pauses the video', m);
-  if (m.now.playerPaused) await press(a, 'Space');
+  if (m.now.playerPaused) {
+    await a.page.keyboard.press('Space');
+    await flipped(true);
+  }
   m = await press(a, 'ArrowRight');
   check(/room seek/.test(m.last), 'Five Frames open: → still seeks the video', m.last);
   // With the board focused (a click on it) Space is still the room's.
   await a.page.click('#game-stage .ff-board');
   const p1 = (await a.map()).now.playerPaused;
-  m = await press(a, 'Space');
+  await a.page.keyboard.press('Space');
+  m = await flipped(p1);
   check(m.now.playerPaused === !p1, 'a click on the board, then Space: plays / pauses (not a letter)', m);
   await press(a, 'Backspace', 150);
   await press(a, 'Backspace', 150);

@@ -108,6 +108,19 @@ const brief = (r) => (r.shown < 0 ? 'the game never showed' : r.jumps.slice(0, 6
           // The side game is not reopened by a reload: open it again and watch with the Test Lab.
           const again = JSON.parse(await lab('games.openSteady', game));
           check(again.steady, `${label}: opens steady again after a reload`, brief(again));
+          // GL8: two opens at once (here the welcome reopening the game after a reload while the lab opened it; a double
+          // press in the hall) mount one game: the second copy saw the first one's tab lock and showed "open in another tab".
+          // Another side game first (a side game has no leave button), so the two opens start from scratch.
+          const other = game === 'word' ? 'snack' : 'word';
+          await lab(`games.open.${other}`);
+          await page.waitForFunction((cls) => !!document.querySelector(`#game-stage .game-fit .${cls}`), other === 'word' ? 'ff' : 'sb', { timeout: 15000 });
+          await page.evaluate((game) => {
+            window.__swmLab.run(`games.open.${game}`);
+            window.__swmLab.run(`games.open.${game}`);
+          }, game);
+          await page.waitForFunction(() => !!document.querySelector('#game-stage:not([hidden]) .game-fit > :not(.game-stage-loading)'), null, { timeout: 15000 });
+          const twice = await page.evaluate(() => ({ pages: document.querySelector('#game-stage .game-fit')?.childElementCount, otherTab: [...document.querySelectorAll('#game-stage .wg-elsewhere, #game-stage .sb-elsewhere')].some((e) => !e.hidden) }));
+          check(twice.pages === 1 && !twice.otherTab, `${label}: opened twice at once, one game shows (no "open in another tab")`, JSON.stringify(twice));
         } else {
           const back = await steadyOf(page);
           check(back.steady, `${label}: comes back steady after a reload (shown after ${back.shown} ms)`, brief(back));

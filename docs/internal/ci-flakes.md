@@ -87,6 +87,35 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
 <!-- Fixes: written by hand, kept by scripts/ci-flakes.mjs -->
 ## Fixes
 
+- **games · games-sweep "sea / seaPlay: no command sea.layout / seaBattle.state"** and **game-windows · game-steady
+  "laptop/tr/garden (snack): opens steady again after a reload"** (card GL8, 1 Dec 2026; main 46565792690 and
+  46570296708, #898's 46566334203, #sec8-7's 46570669867; the CI10 "slow runner" case). One product race and one
+  harness race. **Product:** `stage.ts` `open()` / `openSolo()` set the wanted game, awaited its chunk and then mounted
+  unconditionally, stopping the mount at once if something newer was wanted. When two opens overlapped while a chunk
+  loaded, Vite's preload let the *newer* import resolve first (the older call still waited for the chunk's CSS), so
+  the older one mounted second: its page replaced the live one in the window, its `debugHooks.register('table.sea')`
+  overwrote the live table's, and its immediate stop deleted the name, so the live table had no lab commands for good
+  (the socket trail in the log: the first sea table's socket closes 1 ms after open, a second one stays). For a side
+  game the second copy saw the first copy's fresh tab lock and showed "open in another tab" (Window Garden's
+  `wg-elsewhere`; Snack Bar's layout moved for the same reason in #898). The overlap is real for users: after a reload
+  the welcome reopens the remembered game (BHG) while a press in the hall (here the lab's `games.openSteady`, whose
+  "already open" test misses a game still loading) opens it again; a table replaced while loading is the sweep's case.
+  Reproduced every time with the Sea Battle chunk held back 4 s (`SLOW_CHUNK=… SLOW_MS=4000`, the exact CI failure)
+  and with two `games.open.garden` / `games.open.snack` in one tick; not at 6× CPU throttling alone. Fix: every open
+  takes a number (`openSeq`) and mounts only if it is still the newest. `game-steady` now opens each side game twice at
+  once (fails on the old code: `{"otherTab":true}`). **Harness:** the sweep's "wait for the game's content" after
+  `games.open.<table>` passed at once on the *previous* table's board (a table opens only when the room answers), so
+  `sea.layout` ran before Sea Battle had loaded (failed alone with the chunk 2 s late). The sweep now marks the old page
+  and waits for a new one that is no longer `data-pending`. The sweep takes `CPU=<rate>` and `SLOW_CHUNK=<regex>`
+  (`SLOW_MS`) to reproduce a slow runner.
+- **games-more · keys "a click on the board, then Space: plays / pauses"** (GL8; #898's 46566334203, 46564927799).
+  Space toggles from the player's state at the press, and the harness read the state after fixed 1 s waits: on a slow
+  runner the resume before (or the play itself) had not settled, so it compared against a stale state. It now waits
+  for the player's state to flip (the same step "Five Frames open: Space still plays / pauses" too).
+- **site-more · together-compact "1920 Five Frames: compact card …"** (GL8; #sec8-7's 46570669867, `compact:false`,
+  no bad buttons, the card 177 px: no game window at all). A different cause: the harness clicked the games hall's side
+  tab 200 ms and the game 100 ms after opening the hall; a slow runner had not drawn it yet, the clicks missed and no
+  game opened. Each click now waits for its button.
 - **e2e · voice-rejoin "round N … both cameras move again"** (card CI11, 27 Nov 2026; #758, #772, #762, #766, #790,
   #785; e.g. job 140277686825, round 8, a flash join, 10.0 s). Not a timing problem in the test: the room's per-pair
   signal limit (security L2, burst 40, refill **2 a second**) ran dry. Every round makes Sam (the offerer) send one to
