@@ -325,7 +325,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   other; back is the other way. The player itself is reused (`cueVideoById`), so the old frame cannot be kept. TikTok
   slides without a picture. With reduce motion there is no animation and no picture. Test Lab `shorts.slide`: steps
   (`events`), `gestures`, `moves`, the last slide (`dir`, `ghost`), the catcher's rest / position and the playing
-  id. Harness `scripts/harness/shorts-slide` (CI `site`): two people; a 30-step trackpad burst over the frame,
+  id. Harness `scripts/harness/shorts-slide` (CI `site-more`): two people; a 30-step trackpad burst over the frame,
   one notch beside it, ↓, ↑ and an upward burst each move exactly one Short for both; the video sits back in place
   with no scrollbar; with reduce motion too; a phone swipe.
 - **Protocol (`protocol.ts`):** the server validates everything from clients and copies it into a new object. On a
@@ -340,7 +340,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   görünümü" in room view: since 0.9.97.137, card SH1, `#shorts-enter` sits in the "Now playing" row beside Next on a
   computer (the toolbar it was in is hidden in rail mode), and a phone's Room tab has `.ph-shorts-back` at the front of
   the strip's tools, shown exactly when `#shorts-enter` is (`phone-room.ts` mirrors its `hidden`); Test Lab
-  `shorts.state` reports the view and the way back; harness `scripts/harness/shorts-back`, CI `site`; QA-T1 (25 Nov
+  `shorts.state` reports the view and the way back; harness `scripts/harness/shorts-back`, CI `site-more`; QA-T1 (25 Nov
   sweep): the Turkish `shorts.roomView` is "Odaya dön" (the glossary's words; "Oda görünümü" was cut in the 132 px
   rail), and the harness checks no Shorts bar label is cut on a computer in EN and TR). Speaking ring
   (SH1 3): `voice.ts` samples every level every 100 ms (the people I hear and, now, my own microphone, so
@@ -349,7 +349,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `ringFace()` puts a green ring + glow growing with the level and `scale(1–1.08)` on the seat's `.seat-av` as inline
   styles (the room CSS budget is full), and only the ring under `prefers-reduced-motion`. Leaving voice clears every
   ring. `shorts.state` adds `speakers` (names) and `rings` (lit seat faces); harness `scripts/harness/speak-ring`
-  (computer + phone with Chromium's fake microphone, mute, reduce motion, leave), CI `site`. View changes use View Transitions (video `view-transition-name: swm-player`; without
+  (computer + phone with Chromium's fake microphone, mute, reduce motion, leave), CI `site-more`. View changes use View Transitions (video `view-transition-name: swm-player`; without
   rendering, no transition after 0.6 s). ↑/↓, PageUp/Down, ▲▼ and the mouse wheel (outside the video, once per 0.9 s):
   ↓ = `next` (not sent when the queue is empty, a note appears), ↑ = `{t:'prev', from}`: the server keeps recently
   played items in `played` (30, in storage), opens the previous one, puts the current one at the head of the queue
@@ -399,7 +399,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `playlist`, `yt-list1` per list + day; a YouTube 4xx other than quota = no items) → `addPlaylist` / `queuePlaylistItems` in `room.ts`
   queue the first page in the playlist's order with titles, 300 ms apart, only as many as `QUEUE_MAX_LENGTH` leaves
   room for ("Play now": the first one loads); `playlist.*` texts for empty / quota / failed. Test Lab `queue.playlist`
-  (three fixture tracks); harness `scripts/harness/playlist` (endpoint faked, CI `site`); e2e `search.mjs` (input
+  (three fixture tracks); harness `scripts/harness/playlist` (endpoint faked, CI `site-more`); e2e `search.mjs` (input
   rules). Album `browse/MPREb_…` links are not read (no API for them): help says Share → Copy link. Discover's `region` (`opt:poolRegion`, 🌍 select:
   auto = `cf.country`, world, or `POOL_REGIONS`), the pool cache is per kind + region + language + day (`yt-pool3`). **Card FC1 (17 Nov 2026), the country really counts:** on `search.list` `regionCode` only means "viewable in", so every feed search now goes through `feedSearchParams` (`@swm/shared/youtube-search`): `regionCode` + that country's language as `relevanceLanguage` (`REGION_LANGUAGE`, `regionLanguage`; the page's language only for `world` or an unlisted country) + the kind chip (`videoCategoryId`; Popular = no category) + words; without words, or with Popular, `order=viewCount`. A topic feed carries `region` (also `auto` = `cf.country`) and `pool` (`/api/youtube/search?…&region&cat`, cache `yt-search3`), so words, kind and country combine (Popular + Japan + "hay" = the most viewed Japanese "hay" Shorts). The ▶ chart (`chart=mostPopular`) is per country already; when YouTube has no chart for a kind in a country (400 / 404) it falls back to that kind's most viewed videos of the last week by search. The drawer: a kind chip and the own words are picked independently (a second click takes the chip off); a video link or a channel greys the chips and the country with one line (`#feed-no-combine`). Test Lab `feed.region` (the running feed's request and the YouTube selection); harness `feed` (the combined query, the grey-out); unit tests `youtube-search.test.ts`, `feed.test.ts`. **Switch measurement:** `?measure=1` (the old `?olcum=1` too) once in a tab → `#shorts-measure` by
   ▲▼ shows how many ms after the room switched (server time, `state.updatedAt`) this Short started moving, and the
@@ -420,7 +420,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `.ph-cap` captions in `.ph-cell` columns (only "N left" when sideways)
   (hidden on a phone held sideways, where ♾ shows the feed). Test Lab `shorts.tidy` (heads, named buttons, left,
   pill place, overlaps, the note's place, the phone captions) and `shorts.note` (a sample feed note); harness
-  `scripts/harness/shorts-tidy/run.cjs` (`site` job); shots screen `shorts-feed`.
+  `scripts/harness/shorts-tidy/run.cjs` (`site-more` job); shots screen `shorts-feed`.
   **0.9.92.2 Shorts rail (owner chose C on https://claude.ai/artifact/FDEUP6Msgo6UbxYtAu9379: "too small on my
   laptop"):** above 860 px wide the `#shorts-bar` is a column of 48 px icon buttons right of the video (grid column 3,
   ▲▼ `#shorts-nav` at its foot; names in the titles): 💬 `#shorts-chat-btn` (or Enter) opens the chat panel (card SH3,
@@ -1481,7 +1481,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   in fullscreen they covered YouTube's own bar). Since 0.9.97.132 (`dodgeGame`, GS QA1 finding 3) they never cover an
   open game window (`#game-stage` as a free window up to 85 % of the video's width): they go to its left when they fit,
   else below it, else above it (inline `!important`, since cinema's strip is placed with !important rules; `place()`
-  clears it). Since 0.9.97.133 (B2 on .132) a game window covering the side panel's chat (a side game's free window lines up over it, and opening one leaves cinema mode) also brings the messages as toasts: `room.ts` `gameCoversChat()` (computer, `#game-stage` over more than half of `#chat-list` both ways) sets `.room.game-over-chat`, which shows `.toasts` outside cinema / fullscreen, and counts the message as seen (no chat sound). Harness `scripts/harness/toast-game` (CI `games-more`) uses a real Snack Bar window: cinema toast, then Snack Bar open (cinema left, chat covered) → a toast clear of it, then ✕ → no toast. **Card QA3 (1), 30 Nov 2026:** a friend's message never showed when a Chrome add-on offering "Windowed / In-window / Fullscreen" answered ⛶ with its own fullscreen: `document.fullscreenElement` is the theater but `:fullscreen` never matches, so the room's fullscreen CSS (`.fs-only`, the toasts) never came. `fullscreen.ts` `markLent()` (on `fullscreenchange`) gives such a *lent* fullscreen `.lent-fs` + `.fake-fs` (our own fullscreen look, as on an iPhone). An add-on that stretches the theater over the tab without saying so is caught by `gameCoversChat()` too: the middle of the visible `#chat-list` lies inside `#theater`'s own box (computer, not cinema / side-hidden / Shorts) → `.game-over-chat`, toasts. The theater's own box only, never `elementFromPoint`: a side game's free window over the chat (inside `#theater` in the DOM) counted as covering, and the Together card's compact switch then changed the window's height (Snack Bar's "opens steady again after a reload" failed on CI). Test Lab `fullscreen.state` (`active`, `real`, `lent`, `own`, `messagesShown`). **Card QA5 (1), 30 Nov 2026:** in such an add-on's in-window fullscreen the friend's message showed in Times New Roman: the add-on styles the stretched element (`#theater`) with its own font. `room.css` `.theater > *` sets `font-family: var(--font, …)` again (the custom property still inherits through it), so the messages, the fullscreen chat box and the rail keep the site's font; `fullscreen.state` adds `siteFont`, and the harness's add-on stand-ins reset the theater's font (`font-family: initial`). Harness `scripts/harness/fs-messages` (CI `site`, step "Room leftovers"): two people, Sam writes in the side chat while Alex is in the browser's, a lent and a covering fullscreen, YouTube and a video file. In the shell the dock and its open window are islands
+  clears it). Since 0.9.97.133 (B2 on .132) a game window covering the side panel's chat (a side game's free window lines up over it, and opening one leaves cinema mode) also brings the messages as toasts: `room.ts` `gameCoversChat()` (computer, `#game-stage` over more than half of `#chat-list` both ways) sets `.room.game-over-chat`, which shows `.toasts` outside cinema / fullscreen, and counts the message as seen (no chat sound). Harness `scripts/harness/toast-game` (CI `games-more`) uses a real Snack Bar window: cinema toast, then Snack Bar open (cinema left, chat covered) → a toast clear of it, then ✕ → no toast. **Card QA3 (1), 30 Nov 2026:** a friend's message never showed when a Chrome add-on offering "Windowed / In-window / Fullscreen" answered ⛶ with its own fullscreen: `document.fullscreenElement` is the theater but `:fullscreen` never matches, so the room's fullscreen CSS (`.fs-only`, the toasts) never came. `fullscreen.ts` `markLent()` (on `fullscreenchange`) gives such a *lent* fullscreen `.lent-fs` + `.fake-fs` (our own fullscreen look, as on an iPhone). An add-on that stretches the theater over the tab without saying so is caught by `gameCoversChat()` too: the middle of the visible `#chat-list` lies inside `#theater`'s own box (computer, not cinema / side-hidden / Shorts) → `.game-over-chat`, toasts. The theater's own box only, never `elementFromPoint`: a side game's free window over the chat (inside `#theater` in the DOM) counted as covering, and the Together card's compact switch then changed the window's height (Snack Bar's "opens steady again after a reload" failed on CI). Test Lab `fullscreen.state` (`active`, `real`, `lent`, `own`, `messagesShown`). **Card QA5 (1), 30 Nov 2026:** in such an add-on's in-window fullscreen the friend's message showed in Times New Roman: the add-on styles the stretched element (`#theater`) with its own font. `room.css` `.theater > *` sets `font-family: var(--font, …)` again (the custom property still inherits through it), so the messages, the fullscreen chat box and the rail keep the site's font; `fullscreen.state` adds `siteFont`, and the harness's add-on stand-ins reset the theater's font (`font-family: initial`). Harness `scripts/harness/fs-messages` (CI `site-more`, step "Room leftovers"): two people, Sam writes in the side chat while Alex is in the browser's, a lent and a covering fullscreen, YouTube and a video file. In the shell the dock and its open window are islands
   (`reportLayout`); our catcher is never an island there (the film player takes the clicks). The camera pill has no 🎙 / 📷 / 🖥️
   any more (0.9.91.7: they are on the dock; the dock's and the Shorts bar's 📷 also shows outside voice and joins with
   the camera on, `joinWithCam`) and automatic camera tiles start left of the dock. **Our own bar** (`#fs-controls` + `#fs-catcher`, the 0.9.90.1 "one remote") is only for players
@@ -1880,7 +1880,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Hiding IPs (TURN relay / SFU for voice + camera + streams) is a Phase 2 goal, needs the card. **sfu**: if the
   Worker has `REALTIME_APP_ID`/`REALTIME_APP_SECRET`, Cloudflare Realtime (`apps/server/src/realtime.ts`, `{t:'rtc'}`
   requests, session on the server, `VOICE_MAX` 10). Cloudflare requires a card and has no spending cap, so p2p for now
-  (user's decision, Oct 2026). `VOICE=off` turns everything off. **In the shell (0.9.60)** voice runs in the
+  (user's decision, Oct 2026). **Guard (card P-LEGAL-C, 1 Dec 2026):** `privacy.html` names the mode it describes in
+  `<meta name="voice-mode" content="p2p">`; `scripts/check-voice-privacy.mjs` (CI `checks`: the meta and the "never
+  through our server" text agree in both languages) and `--live` (the deploy job after `check-domain --live`, and every
+  Uptime run) compare it with `welcome.voiceMode`, so setting the Realtime keys fails the deploy and turns the Uptime
+  run red until the page is rewritten (both languages, a Changes line, meta `sfu`). `VOICE=off` turns everything off. **In the shell (0.9.60)** voice runs in the
   extension's offscreen document (`offscreen.ts`, permission `offscreen`): the site relays `{type:'voice', msg}` with
   `ExtVoice` (`ui/voice-ext.ts`) (sends signal/rtc/"in voice" through its own connection), offscreen runs
   `P2pVoice`/`VoiceClient`, plays audio and sends levels (`LevelMeter`, `levels` + `me`). Without permission the
@@ -3358,7 +3362,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   switch and the headphones hint hidden; in voice Share shows its icon only, its name kept as `title` and for screen
   readers). The share menu lifts the side panel over the game window (`z-index` 960) while open. Test Lab
   `together.compact` (🎬; `on` / `off` / `auto`, reports compact, game over panel, Join / Share clear). Harness
-  `scripts/harness/together-compact/run.cjs` (`site` job), shots screen `together-compact`. Since TG2 the compact
+  `scripts/harness/together-compact/run.cjs` (`site-more` job), shots screen `together-compact`. Since TG2 the compact
   card is the faces in one row and the six icon buttons + Share in the next.
 - **A cleaner Together card + 🔊 sound settings (card TG2, owner, 21 Nov 2026):** `#together` has no title (its name
   stays as `title` / `aria-label`) and no "Voice 1/8 · 📷 0/6" counter (VC4's chat note says when a room has many;
@@ -3608,7 +3612,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   API = nothing. **iOS hint** (`home.ts` `iosHint`, `device.ts` `isIOSSafari`): once on iOS Safari outside the
   installed app, a card under the two start buttons (never over a button) with iOS's Share glyph, ✕ stores `iosHintSeen`. While it shows,
   `html.ios-hint-on` hides PH1's "made for computers" `.touch-note` (one of the two at a time), and `html.is-standalone`
-  hides that note inside the installed app (`styles.css`). The home harness (`scripts/harness/home`, now in CI `site`)
+  hides that note inside the installed app (`styles.css`). The home harness (`scripts/harness/home`, now in CI `site-more`)
   checks the first screen still fits on an iPhone with the hint. Test Lab `pwa.state` (status tab):
   installed, the wake lock's state, the share target's action. Checks: `scripts/check-manifest.mjs` (CI `checks`:
   English, icon and screenshot sizes, shortcut, share target), harness `scripts/harness/pwa/run.cjs` (CI `games-more`,
@@ -3747,7 +3751,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `opt:recapNudges`): N1 the queue ran out (`onEnded`, host "✨ Show…", guest "🙋 Ask…"), N2 late and long (≥ 90 min
   together after 23:00, or 3 h), N4 the last session ended unshown (a chip for 10 min into the next, plays it alone,
   `recapLast:<room>`); never in the Shorts view, never over the video (under it in `#theater`). Test Lab `recap.show`
-  / `recap.state`; e2e `scripts/e2e/recap.mjs` (RC1 part); harness `scripts/harness/recap/run.cjs` (`site` job);
+  / `recap.state`; e2e `scripts/e2e/recap.mjs` (RC1 part); harness `scripts/harness/recap/run.cjs` (`site-more` job);
   shots `recap-show`, `recap-summary`.
   **Card RC2 rules (21 Nov 2026, owner: "too loud, and it should not appear by itself"):** `RECAP_READY_MS` = 2 h
   together (was 30 min). No nudges any more: `room.ts` no longer calls `recapNudge` (late, end of queue) or the N4
@@ -3758,7 +3762,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the pad by `soundVolume()` as if 0–1 (it is 0–100: gain 3.5 at the default 70, clipping); now
   `RECAP_MUSIC_LEVEL` (0.035) × volume / 100, faded in from silence over `RECAP_FADE_S` (3 s); `state().level`
   reports it. Lab `{t:'lab', op:'recap-together'}` sets `togetherMs` to 2 h (Test Lab `recap.button`). Owner's picks: look C (marquee sign) and music 1 (our own pad, re-voiced), built in part 2
-  (`design/recap-cinema/`). Harness `scripts/harness/recap` (CI `site`).
+  (`design/recap-cinema/`). Harness `scripts/harness/recap` (CI `site-more`).
   **RC2 part 2 (look + music, 21 Nov 2026):** every scene is `.rc-scene.rc-marquee` (night sky `.rc-sky`, the cone,
   the scene's own `decor`) with `marquee(board)`: `.rc-sign` > `.rc-sign-frame` (a 3 × 3 grid: bulb rows
   `.rc-b-top` / `.rc-b-bottom` of `MARQUEE_BULBS.across` (22), columns `.rc-b-left` / `.rc-b-right` of `.down` (6),
@@ -3791,7 +3795,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the alarm (`scheduleAlarm` adds `recapShowEnd`) ends a show a minute after its last scene for everyone
   (`endRecapShow(SYSTEM.id, false)`: `recap-show` `show: null`, the video stays paused); `liveRecapShow` no longer
   deletes it silently. Test Lab: `recap.state` adds `role` (`show` / `ask`), `visible` (the stage's `state().visible`).
-  Harness `scripts/harness/recap/run.cjs` (CI `site`): guest 🙋 reaches the host, no show; the host's press reaches host + guest
+  Harness `scripts/harness/recap/run.cjs` (CI `site-more`): guest 🙋 reaches the host, no show; the host's press reaches host + guest
   + a late joiner whose clock is 7 min ahead (same scene, on screen). `scripts/harness/recap/shell.mjs` (real Chrome +
   extension, local like the embed harness): Alex on the site, Sam on the film page, Robin in "Show the page"; all three
   see the show, Robin's strip gives way, "Back to the video" ends it for all. e2e `recap.mjs`: guest `recap` refused,
@@ -3856,7 +3860,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   show's photo now, lab server) and `recap.photoState` (phase, take, design, my pose, names, camera / avatar per
   face, poses, picture); unit `recap-photo.test.ts`; e2e `scripts/e2e/recap.mjs` (RC3 part: `photo` in the show, poses
   relayed and in the welcome, bad pose refused, one more after the shot and its 20 s gap); harness
-  `scripts/harness/recap/photo.cjs` (CI `site`: three browsers, two fake cameras, one avatar and "Not me"). Privacy:
+  `scripts/harness/recap/photo.cjs` (CI `site-more`: three browsers, two fake cameras, one avatar and "Not me"). Privacy:
   `privacy.html` "Voice, camera and streams" + the device list, both languages.
 - **Rate the film (card FR1, 21 Nov 2026; `packages/shared/src/film-rate.ts`, site `ui/film-rate.ts` + `.css`, a lazy
   chunk):** "⭐ Rate the film" `#dock-rate` sits in the rail's first group and shows only on the film page (`isShell`)
@@ -3878,7 +3882,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   again, the top word, "Why? Tell each other in the chat 💬", host "Close for everyone", "💬 To the chat"). "Not now"
   / ✕ / Esc close it for this tab (`rate:closed:<ask|results>:<id>` in sessionStorage; `rate:sent:<id>`). Test Lab
   `film.rate` (start it anywhere, host only) / `film.rate.state`; unit `film-rate.test.ts`; e2e
-  `scripts/e2e/film-rate.mjs`; harness `scripts/harness/film-rate/run.cjs` (CI `site`); the embed harness clicks ⭐ on
+  `scripts/e2e/film-rate.mjs`; harness `scripts/harness/film-rate/run.cjs` (CI `site-more`); the embed harness clicks ⭐ on
   the film page; shots `rate-ask`, `rate-results`.
   **Card FR2 (30 Nov 2026):** six questions: "Your score" (the hint says everyone sees the scores), "Who liked the film
   most?", "Who liked it least, do you think?", "Would you watch it again?", "Who should pick the next film?" (`next`, a
@@ -3932,7 +3936,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`target=_blank`, `noopener noreferrer`, http(s) only; no sync claim). **Server:** a `{t:'hand'}` from a tab still
   open from before is dropped (the protocol keeps the message, no `PROTOCOL_VERSION` bump; `packages/shared/src/
   hand-sync.ts` stays for its validation), nothing is stored; a room's old `hand` storage key is deleted when the
-  object loads (privacy.html "Changes", 26 Nov 2026). **Tests:** harness `noext/run.cjs` (CI `site`: the dialog has no
+  object loads (privacy.html "Changes", 26 Nov 2026). **Tests:** harness `noext/run.cjs` (CI `site-more`: the dialog has no
   🪟, Chrome 1366 EN + 1920 TR: one line + one button, a phone and Firefox: "needs a computer" + Open the site, fit and
   ≥ 24 px targets, 1024×600, the Test Lab hook agrees), `help/run.cjs` (the card fits at 1366 and 1024×640 in EN and
   TR), Test Lab `film.noext` (shown, installable, text key, button, link, host) and 🧪 scenario `filmNoext`; shots
@@ -3949,7 +3953,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Tabs:** 💬 Chat, 🎵 Queue, 👥 People (equal widths); 👤 Profile is not a tab: the button at the top right (my
   avatar; ⚙️ Settings sits right of it, the only settings entry point since 0.9.87) opens a menu below it (`.profile-pop`; closes on outside click/Esc;
   in the shell the hole closes while it is open). Everyone starts on 💬 Chat; a reload in the same tab keeps the tab
-  (`sessionStorage` `tab:<room>`). A tab the person picks before the room's first answer is kept: the first-tab choice (`chooseFirstTab`) does not take it back (a capture-phase click on `[data-tab]` sets `tabChosen`; harness `scripts/harness/tab-early`, CI `site`).
+  (`sessionStorage` `tab:<room>`). A tab the person picks before the room's first answer is kept: the first-tab choice (`chooseFirstTab`) does not take it back (a capture-phase click on `[data-tab]` sets `tabChosen`; harness `scripts/harness/tab-early`, CI `site-more`).
 - **Room UI 0.9.80 (user chose 1B 2C 3B 4A 5A, design page `oda-arayuzu`):**
   - **Chat bubbles** (`ui/chat.ts`): mine on the right in the accent color (no avatar), others on the left with avatar
     + name; consecutive messages from the same person within 3 min merge (`.cont`); room actions centered between thin
@@ -3969,7 +3973,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     while it shows, the list's scroll area starts below it (`margin-top`, `room.css`, QA26), so no message scrolls under
     it. Test Lab `chat.history` (loaded, activity lines, older page) and lab-only `chat.fill`
     (250 numbered messages, `{t:'lab', op:'chat-fill'}`); e2e `chat-history.mjs`; harness `scripts/harness/chat-history`
-    (CI `site`).
+    (CI `site-more`).
   - **Delete a chat message for everyone (card MSG1):** `{t:'chat-delete', id}` (optional new types, no protocol
     bump). The server keeps who sent each message in `ChatOwners` (`packages/shared/src/chat-delete.ts`, storage
     `chatOwners`, newest `CHAT_OWNERS_MAX` = 1050 entries, never sent to clients): `k` = a salted 16-hex tag of the
@@ -3986,7 +3990,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     question (`confirmDialog`), then the send. A deleted message draws as `li.chat-deleted` ("Alex deleted a message",
     to its writer "You deleted a message" (`chat.deletedMine`, QA4) / "Alex (host) deleted Sam's message", not a `.chat-line`, so unread counters skip it) and breaks bubble grouping.
     Test Lab `chat.delete` (deletes my newest message, no question). e2e `chat-delete.mjs`; harness
-    `scripts/harness/chat-delete` (CI `site`); shots screen `chat-delete`.
+    `scripts/harness/chat-delete` (CI `site-more`); shots screen `chat-delete`.
   - **Switching tables from the hall (card GN2, 23 Nov 2026):** a table game's card in the hall goes through stage.ts
     `pickTable(kind)`: with no table of mine open it is `openTable`; while a table I opened is open (the one I am at,
     else the first with `by.id` = me) it asks in `confirmDialog` "You have a {game} table open. Close it and open
@@ -4043,7 +4047,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Hand signs · In this room · My collection; on a hand page a labelled row of six ✋ tones (`.tray-tones`,
     `reactTray.tone0–5`, `opt:handTone`, per browser) sits above the grid and every hand page (the flat rail /
     fullscreen / Shorts bars too, reached with ▲▼) carries the tone. Test Lab `react.hands`. Harness
-    `scripts/harness/hands` (CI `site`: phone EN / TR, a toned 🫶 received, the tone after a reload, the rail's ▼). Unit test `packages/shared/src/reactions.test.ts`.
+    `scripts/harness/hands` (CI `site-more`: phone EN / TR, a toned 🫶 received, the tone after a reload, the rail's ▼). Unit test `packages/shared/src/reactions.test.ts`.
   - **Top bar** (`html.in-room`): "Bağlı" text, ⟳, 🎨 and TR/EN hidden in the room; the connection is the dot of the
     room name (`.room-title-dot` green/yellow/red, short text next to it when not connected, click reconnects; on
     phones only the dot). Language and ⟳ sit at the top of the profile menu (`.profile-actions`); ⚙️ is its own button
@@ -4392,10 +4396,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   is only applied (and seen by others) with "Tamam" or a double-click; ✕ / Esc / outside cancel. In the extension a
   panel covering the whole window. Hover wobbles, the selected one floats (CSS; off with `prefers-reduced-motion`).
   Since 0.9.97.129 a pick only moves `aria-checked` in place (`renderAvatarPicker`): the grid is not redrawn, so its
-  scroll and the focus stay where they were (owner's phone bug; `avatar-picker` harness in CI's `site` job).
+  scroll and the focus stay where they were (owner's phone bug; `avatar-picker` harness in CI's `site-more` job).
 - **Avatar lists have no pages:** with many avatars in a tab the grid scrolls (no ‹ ›; the user didn't want them).
 - **CI (`.github/workflows/test.yml`):** **The jobs today (checked 30 Nov 2026, card GH1):** `settle` → `changes` →
-  `checks` (push + PR) and the test jobs `e2e`, `site`, `games`, `games-more`, `game-windows` (+ the state matrix),
+  `checks` (push + PR) and the test jobs `e2e`, `site` + `site-more` (split in two halves of ~10 min, card CI12,
+  1 Dec 2026), `games`, `games-more`, `game-windows` (+ the state matrix),
   `contrast` (+ the Test Lab sweep) → `test` (the required check) → on main `deploy` → `live-e2e` (3 shards) → `tag`;
   the nightly `date-sweep`. Which step runs in which job, with the commands: `docs/internal/cloud-testing.md` "What CI
   runs". A PR runs `checks` and, when the site / shared code / harnesses / workflows changed (`web`), every test job;

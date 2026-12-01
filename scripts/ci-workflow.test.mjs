@@ -31,12 +31,12 @@ const all = jobs(readFileSync(FILE, 'utf8'));
 const cond = (job) => (all[job]?.if ?? '').replace(/^\$\{\{\s*|\s*\}\}$/g, '');
 
 test('the jobs are found', () => {
-  for (const name of ['changes', 'checks', 'e2e', 'site', 'contrast', 'games', 'games-more', 'game-windows', 'test', 'deploy', 'live-e2e', 'tag']) assert.ok(all[name], name);
+  for (const name of ['changes', 'checks', 'e2e', 'site', 'site-more', 'contrast', 'games', 'games-more', 'game-windows', 'test', 'deploy', 'live-e2e', 'tag']) assert.ok(all[name], name);
 });
 
 test('the summary job `test` always reports and waits for every test job', () => {
   assert.match(cond('test'), /\balways\(\)/);
-  for (const job of ['changes', 'checks', 'e2e', 'site', 'contrast', 'games', 'games-more', 'game-windows']) assert.match(all.test.needs, new RegExp(`\\b${job}\\b`));
+  for (const job of ['changes', 'checks', 'e2e', 'site', 'site-more', 'contrast', 'games', 'games-more', 'game-windows']) assert.match(all.test.needs, new RegExp(`\\b${job}\\b`));
 });
 
 test('deploy runs despite skipped test jobs, but only after the tests passed, never in a cancelled run', () => {
@@ -80,7 +80,7 @@ test('tag: only contents: write + actions: read, never workflows; the catch-up s
 });
 
 test('CI3: on main the PR test jobs are skipped only for code a green PR run tested, and a green PR marks its code', () => {
-  for (const job of ['e2e', 'site', 'contrast', 'games', 'games-more', 'game-windows']) {
+  for (const job of ['e2e', 'site', 'site-more', 'contrast', 'games', 'games-more', 'game-windows']) {
     const c = cond(job);
     assert.match(c, /\(github\.event_name != 'push' \|\| needs\.changes\.outputs\.proven != 'true'\)/, `${job}: runs on main unless proven`);
     assert.doesNotMatch(c, /github\.event_name != 'push' &&/, `${job}: no plain "PR only" left`);
