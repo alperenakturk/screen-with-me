@@ -38,23 +38,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 (each session's state: `STATUS.md` "Task queue")
 
 ## Ready
-### EXT-FIX2. The film tab still fails for the owner on 0.9.97.275; update pain; overlay postMessage error (owner, 1 Dec 2026; lane B)
-- Why: (1) the owner's laptop, only Seatlit 0.9.97.275 + AdBlock installed, Chrome says "managed by your
-  organization": "Go to the film" still opens the film in the room's own tab and the overlay doesn't work there;
-  (2) a friend on the newest zip first got a "file can't be accessed" load error; remove + install again fixed it;
-  (3) the extension's Errors page on a working film tab: `Failed to execute 'postMessage' on 'DOMWindow': The target
-  origin provided ('chrome-extension://<id>') does not match the recipient window's origin ('https://<film site>')`,
-  `content.js:31`: the content script posts to the overlay frame while its window is still the film page's origin
-  (before the shell loads, or after the page moved the frame).
-- Done when: (1) reproduced or explained with the owner's trail (managed-browser policies, a room tab opened before the
-  update, AdBlock, a Document Picture-in-Picture call window open, two film tabs) and fixed, or the room says plainly
-  what to do; a guard so the room tab is never navigated whatever the cause; (2) `extension.html` update steps that
-  can't half-load (fresh folder or stable file names), or the load error explained; (3) no post to a frame that is not
-  yet ours (check its origin or wait for the shell's hello), no console error; Test Lab hook / harness step for each.
-- Tests: embed harness (managed-policy-like case if possible, the frame-before-load case), `two-ext.mjs`, the owner's
-  hand test on his laptop.
-- Owner's pick: none needed. Never open or name the film site; use the film-server.
-
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
   every room. The video and Shorts feeds (SH2), search and the Sources picker all depend on it. YouTube grants more
