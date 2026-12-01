@@ -1874,7 +1874,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Hiding IPs (TURN relay / SFU for voice + camera + streams) is a Phase 2 goal, needs the card. **sfu**: if the
   Worker has `REALTIME_APP_ID`/`REALTIME_APP_SECRET`, Cloudflare Realtime (`apps/server/src/realtime.ts`, `{t:'rtc'}`
   requests, session on the server, `VOICE_MAX` 10). Cloudflare requires a card and has no spending cap, so p2p for now
-  (user's decision, Oct 2026). `VOICE=off` turns everything off. **In the shell (0.9.60)** voice runs in the
+  (user's decision, Oct 2026). **Guard (card P-LEGAL-C, 1 Dec 2026):** `privacy.html` names the mode it describes in
+  `<meta name="voice-mode" content="p2p">`; `scripts/check-voice-privacy.mjs` (CI `checks`: the meta and the "never
+  through our server" text agree in both languages) and `--live` (the deploy job after `check-domain --live`, and every
+  Uptime run) compare it with `welcome.voiceMode`, so setting the Realtime keys fails the deploy and turns the Uptime
+  run red until the page is rewritten (both languages, a Changes line, meta `sfu`). `VOICE=off` turns everything off. **In the shell (0.9.60)** voice runs in the
   extension's offscreen document (`offscreen.ts`, permission `offscreen`): the site relays `{type:'voice', msg}` with
   `ExtVoice` (`ui/voice-ext.ts`) (sends signal/rtc/"in voice" through its own connection), offscreen runs
   `P2pVoice`/`VoiceClient`, plays audio and sends levels (`LevelMeter`, `levels` + `me`). Without permission the
