@@ -19,6 +19,7 @@
     "./chat-delete": "./src/chat-delete.ts",
     "./embed": "./src/embed.ts",
     "./shell": "./src/shell.ts",
+    "./sha256": "./src/sha256.ts",
     "./level-meter": "./src/level-meter.ts",
     "./speech-detector": "./src/speech-detector.ts",
     "./live-p2p": "./src/live-p2p.ts",

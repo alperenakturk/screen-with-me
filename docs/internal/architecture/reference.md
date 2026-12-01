@@ -797,6 +797,30 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - *Not closed (R8-14):* `isShell` still accepts any extension's page as the parent; pinning it to our id needs a
     fixed id (an unpacked install's id comes from its folder) and waits for the store id. Another extension that frames
     our room with a made-up token gets no store answer from us and starts nothing.
+  **SEC8-7 (R8-8, R8-9) and SEC8-11 (the extension's info items):**
+  - *Cover marks (R8-9):* the first-arrival mark is `#swm-cover=<coverMark(origin)>` and the tab's sessionStorage
+    `swm-cover` flag holds the same value (`cover-key.ts`: SHA-256 (`@swm/shared/sha256`, synchronous, since the check
+    runs at document_start) of this browser session's dynamic shell host + the origin, 22 base64url characters). The
+    site bridge makes it for the film origin and sends it with `site-go`; the background only checks its form
+    (`COVER_MARK_PATTERN`; its own `getURL` names the extension id, not the dynamic host). Any other mark or flag (a
+    page's own, the old `#swm-cover` / `1`) is left alone: no cover, the address untouched, so a site outside a room
+    can't tell Seatlit is installed. A cover-mark hop to another origin falls back to the `LIVE_KEY` site check.
+  - *Overlay guard round 2 (R8-8):* past 20 restores in a second the attribute guard keeps restoring every 250 ms
+    (`guardLater`), so the page's last change never stays; a `MutationObserver` on `<html>` (`placeGuard`) and the 2 s
+    timer put the overlay back the moment it is not a direct child of `<html>` (removed, wrapped in a faded element,
+    moved), load it again and ask for a fresh nonce (`shell-again`, each nonce works once). The top layer (an open
+    popover / dialog of the page, drawn above our overlay whatever we do) is watched by the top frame
+    (`checkTopLayer`: `toggle` / `close` events, every scan and layout) and reported as `top-layer` → the site
+    (room.ts sets `<html data-swm-page-top>`; `ui/shell-visible.ts` is a lazy chunk loaded only in the layer). In the layer, Join voice, camera, mic and
+    play / pause (`#voice-join`, `#voice-cam`, `#voice-mic`, `#fs-play`, `#dock-play`) do nothing while the page's top
+    layer is open or IntersectionObserver v2 (`trackVisibility`) says the button is not seen (it counts the page's
+    ordinary elements over the overlay, not its top layer), unless something of our own overlaps it (`ownCover`: a note
+    bubble, a flying reaction); the button's note says the film page covers Seatlit (`shellCovered`).
+  - *Storage (SEC8-11):* `chrome.storage.session` is `TRUSTED_CONTEXTS` again (room ids, film addresses and room tabs
+    are for the extension's own pages: background, popup). Frames read only `LIVE_KEY` in `chrome.storage.local`
+    (`{ on, sites }`, the film sites as `siteKey` hashes; written by `persist`, cleared on browser start). `restore`
+    checks `ROOM_ID_PATTERN`. `chrome.storage.local` still holds the site's settings for the bridge (`cid` included):
+    content scripts can read it, which only a compromised renderer could use (not changed here).
 - **Security:** user data is never written with `innerHTML`; every typed text others see goes through `cleanText` (L1). Rate limits live on the server. Host/kick use a
   persistent browser identity (`cid`, not an account); a kicked person cannot rejoin until the host lifts the ban
   (the `bans` list only goes to the host, removed with `unban`; cids are never sent to clients). Host checks are per

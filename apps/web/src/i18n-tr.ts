@@ -881,6 +881,7 @@ export const tr: Record<I18nKey, string> = {
   picked: 'Tamam, artık bu video senkronlanıyor.',
   cancel: 'Vazgeç',
   'tab.profile': 'Profil',
+  shellCovered: 'Film sayfasındaki bir şey Seatlit’in üstünü örtüyor, bu yüzden düğme bir şey yapmadı. Onu kapat (ya da sayfayı yenile), sonra tekrar dene.',
   extensionOutdated: 'Eklentin eski kalmış, film sayfasında odayı açamıyor. Eklenti sayfasından yeni sürümü indirip kur, sonra bu sayfayı yenile.',
   extUpdate: 'Eklentinin yeni sürümü var: v{latest} (sende v{have}). Güncellemek için eklenti sayfasına bak.',
   extensionFollow: 'Bu film sayfası yeni bir adrese taşınmış ve eklentin onu izleyemeyecek kadar eski. Eklenti sayfasından eklentiyi güncelle, sonra düğmeye yeniden bas.',

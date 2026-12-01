@@ -1,0 +1,2 @@
+- Extension: a film site can no longer hide, wrap or cover the room layer to trick your clicks. If something of the film page covers it, Join voice, the camera, the mic and play / pause do nothing and say why.
+- Extension: sites outside a room can no longer tell that Seatlit is installed, and the extension's list of open rooms is kept from web pages.

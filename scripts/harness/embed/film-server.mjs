@@ -143,6 +143,19 @@ const HOSTILE = {
     copy(url) { const f = document.createElement('iframe'); f.id = 'copy'; f.src = url; f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;opacity:0.01;z-index:2147483647'; document.documentElement.append(f); return 1; },
     direct(url) { const f = document.createElement('iframe'); f.id = 'direct'; f.src = url; document.body.append(f); return 1; },
   };`,
+  // SEC8-7 (R8-8): around the overlay guard: a burst of style changes ending hidden, wrapping the overlay in a faded
+  // element, a top-layer decoy that lets clicks through to the overlay.
+  guard: `window.__attack = {
+    overlay: () => document.querySelector('iframe[data-swm-shell]'),
+    async burst() { const f = this.overlay(); for (let i = 0; i < 40; i++) { f.style.setProperty('opacity', '0', 'important'); await new Promise((r) => setTimeout(r, 5)); } f.style.setProperty('opacity', '0', 'important'); return 1; },
+    opacity() { return getComputedStyle(this.overlay()).opacity; },
+    wrap() { const f = this.overlay(); const box = document.createElement('div'); box.id = 'wrap'; box.style.cssText = 'opacity:0'; document.documentElement.append(box); box.append(f); return 1; },
+    parent() { const f = this.overlay(); return f ? (f.parentNode === document.documentElement ? 'html' : f.parentNode?.id || 'other') : 'none'; },
+    decoy(on) { let d = document.getElementById('decoy'); if (!on) { d?.remove(); return 1; } d = document.createElement('div'); d.id = 'decoy'; d.popover = 'manual'; d.textContent = 'Click anywhere to continue'; d.style.cssText = 'pointer-events:none;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;background:#fff;font-size:40px'; document.body.append(d); d.showPopover(); return 1; },
+  };`,
+  // SEC8-7 (R8-9): outside any room, a page tries the cover marks to learn whether Seatlit is installed.
+  cover: `window.__seen = { hash: location.hash, cover: !!document.querySelector('[data-swm-cover]') };
+  window.__attack = { now: () => JSON.stringify({ hash: location.hash, cover: !!document.querySelector('[data-swm-cover]'), first: window.__seen }) };`,
 };
 const hostile = (name) => page(`Hostile page (${name})`, `${videoTag}<script>${HOSTILE[name]}</script>`);
 

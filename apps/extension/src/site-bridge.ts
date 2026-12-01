@@ -5,6 +5,7 @@
 // 3) When the site says "go to the room's film page", passes it to the background, which opens the film in a new tab
 //    beside the room's tab with the room's layer (shell) over it (the tab model, cards ALT1 / ALT3).
 
+import { coverMark } from './cover-key.ts';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, EXT_SOURCE, SHELL_VERSION, SITE_SOURCE, type ExtToSite, type StoreEntries } from '@swm/shared/shell';
 import { EXT_KIND } from './config.ts';
 import { BRIDGE_PORT_NAME, type ShellPortMessage, type ShellPortReply, type SiteGoMessage } from './messages.ts';
@@ -86,7 +87,13 @@ addEventListener('message', (event: MessageEvent) => {
       break;
     case 'go': {
       if (typeof data.roomId !== 'string' || typeof data.url !== 'string') return;
-      const message: SiteGoMessage = { type: 'site-go', roomId: data.roomId, url: data.url };
+      let cover: string | undefined;
+      try {
+        cover = coverMark(new URL(data.url).origin);
+      } catch {
+        // Not an address: the background refuses it anyway.
+      }
+      const message: SiteGoMessage = { type: 'site-go', roomId: data.roomId, url: data.url, ...(cover ? { cover } : {}) };
       // After the extension is updated/reloaded this script keeps running but is cut off from it:
       // sendMessage then throws synchronously. Always answer, so the site can ask for a page reload.
       try {

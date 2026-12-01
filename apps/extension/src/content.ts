@@ -15,8 +15,9 @@ import { holePath, type ShellLayout } from '@swm/shared/shell';
 import { SyncEngine } from '@swm/shared/sync-engine';
 import { describeVideo, findVideos, scoreVideo, wrapVideoElement } from '@swm/shared/video-element';
 import { isSiteOrigin } from './config.ts';
+import { coverMark, LIVE_KEY, siteKey, type Live } from './cover-key.ts';
 import { applyFocus, NO_INSETS, type Insets } from './focus.ts';
-import { PORT_NAME, PROBE, SESSIONS_KEY, SHELL_KEY_SOURCE, type BackgroundMessage, type FrameMessage } from './messages.ts';
+import { PORT_NAME, PROBE, SHELL_KEY_SOURCE, type BackgroundMessage, type FrameMessage } from './messages.ts';
 import { startPicking, stopPicking } from './picker.ts';
 import { askToStart, clearStart } from './start-card.ts';
 
@@ -182,6 +183,8 @@ function scan(): void {
   const changed = bestVideo !== best;
   best = bestVideo;
   checkAd(videos);
+  // SEC8-7: a popover / dialog of the page's may have opened or gone (a removed one fires no `toggle`).
+  checkTopLayer();
   if (changed || bucket(bestScore) !== bucket(reportedScore)) {
     reportedScore = bestScore;
     const size = videos.length ? `${videos.length} video · ${largest.w}×${largest.h}` : undefined;
@@ -498,16 +501,24 @@ function openShell(roomId: string, nonce: string): void {
   loadShell(frame);
   guardShell(shell);
   // Bazı siteler sayfaya eklenen yabancı öğeleri siler: katman kaybolursa geri koy.
-  reattachTimer ??= setInterval(() => {
-    if (shell && !shell.isConnected) {
-      document.documentElement.append(shell);
-      // A re-inserted iframe starts blank again (it has no `src`).
-      loadShell(shell);
-    }
-  }, 2000);
+  reattachTimer ??= setInterval(reattachShell, 2000);
+  // SEC8-7 (review 8 R8-8): the page wraps the overlay in its own element (whose opacity or transform isn't on the
+  // iframe, so the attribute guard never sees it) or moves it: it goes back under <html> at once.
+  placeGuard?.disconnect();
+  placeGuard = new MutationObserver(reattachShell);
+  placeGuard.observe(document.documentElement, { childList: true });
   applyLayout();
 }
 let reattachTimer: ReturnType<typeof setInterval> | null = null;
+let placeGuard: MutationObserver | null = null;
+/** The overlay is not a direct child of <html> any more (removed, wrapped, moved): put it back and load it again. */
+function reattachShell(): void {
+  if (!shell || shell.parentNode === document.documentElement) return;
+  document.documentElement.append(shell);
+  // A re-inserted iframe starts blank again (it has no `src`) and its new shell.html needs a fresh nonce.
+  loadShell(shell);
+  send({ type: 'shell-again' });
+}
 function loadShell(frame: HTMLIFrameElement): void {
   try {
     frame.contentWindow?.location.replace(chrome.runtime.getURL('shell.html'));
@@ -556,6 +567,12 @@ function fixedStyle(): [string, string][] {
   return shellFixed;
 }
 let shellGuard: MutationObserver | null = null;
+let guardLater: ReturnType<typeof setTimeout> | undefined;
+function restoreShell(frame: HTMLIFrameElement): void {
+  frame.removeAttribute('hidden');
+  frame.style.cssText = SHELL_STYLE;
+  applyLayout();
+}
 /** SEC7-2: restores in the last second (a page fighting back every frame must not spin us forever). */
 let guardBurst = { at: 0, n: 0 };
 /**
@@ -572,11 +589,16 @@ function guardShell(frame: HTMLIFrameElement): void {
     if (!changed) return;
     const now = Date.now();
     guardBurst = now - guardBurst.at < 1000 ? { at: guardBurst.at, n: guardBurst.n + 1 } : { at: now, n: 1 };
-    // A page that undoes us again and again: stop answering for this second (its own loop, not ours).
-    if (guardBurst.n > 20) return;
-    frame.removeAttribute('hidden');
-    s.cssText = SHELL_STYLE;
-    applyLayout();
+    // A page that undoes us again and again: no instant answer for the rest of this second (its own loop, not ours),
+    // but SEC8-7 (review 8 R8-8): a slower restore keeps running, so the page's last change never stays.
+    if (guardBurst.n > 20) {
+      guardLater ??= setTimeout(() => {
+        guardLater = undefined;
+        if (frame === shell) restoreShell(frame);
+      }, 250);
+      return;
+    }
+    restoreShell(frame);
   });
   shellGuard.observe(frame, { attributes: true });
 }
@@ -584,6 +606,9 @@ function guardShell(frame: HTMLIFrameElement): void {
 function removeShell(): void {
   shellGuard?.disconnect();
   shellGuard = null;
+  placeGuard?.disconnect();
+  placeGuard = null;
+  clearTimeout(guardLater);
   shell?.remove();
   holeOpen = false;
   shell = null;
@@ -621,7 +646,7 @@ function setLayout(next: ShellLayout | null, isActive: boolean, fromSite = false
   if (next && isTop && fromSite) {
     requestAnimationFrame(() => requestAnimationFrame(uncover));
     try {
-      sessionStorage.setItem(COVER_FLAG, '1');
+      sessionStorage.setItem(COVER_FLAG, coverMark(location.origin));
     } catch {
       // Depo kapalı: sorun değil.
     }
@@ -638,7 +663,29 @@ function setLayout(next: ShellLayout | null, isActive: boolean, fromSite = false
 let holeOpen = false;
 let holeOpening = false;
 
+/**
+ * SEC8-7 (review 8 R8-8): the film page opened a popover or dialog of its own. The browser draws the top layer above
+ * our overlay, so a see-through decoy there could take the person's clicks on Join voice / play underneath. The site is
+ * told, and its sensitive buttons do nothing until it closes. Only in the top frame with a room layer.
+ */
+let topLayerSaid = false;
+function checkTopLayer(): void {
+  if (!isTop || !port || !shell) return;
+  let busy = false;
+  try {
+    busy = !!document.querySelector(':popover-open, dialog[open]');
+  } catch {
+    // An older browser without `:popover-open`: dialogs only.
+    busy = !!document.querySelector('dialog[open]');
+  }
+  if (busy === topLayerSaid) return;
+  topLayerSaid = busy;
+  send({ type: 'top-layer', on: busy });
+}
+for (const type of ['toggle', 'close', 'cancel'] as const) document.addEventListener(type, () => setTimeout(checkTopLayer, 0), true);
+
 function applyLayout(): void {
+  checkTopLayer();
   const l = layout;
   if (isTop && shell) {
     const s = shell.style;
@@ -883,18 +930,20 @@ chrome.runtime.onMessage.addListener((message: unknown) => {
   }
 });
 
-function hasSessions(value: unknown): boolean {
-  return Array.isArray(value) && value.length > 0;
+function liveOf(value: unknown): Live | null {
+  const live = value as Partial<Live> | null | undefined;
+  return live?.on === true && Array.isArray(live.sites) ? (live as Live) : null;
 }
 
 /** Herhangi bir sekme kabukluysa bağlan (arka plan bu sekmeye ait değilse "uyu" der). */
 async function checkSessions(): Promise<void> {
   if (port || insideOurSite) return;
-  const items = await chrome.storage.session.get(SESSIONS_KEY).catch(() => ({}) as Record<string, unknown>);
-  const sessions = items[SESSIONS_KEY];
+  // SEC8-11: only "is there a room, on which sites" (`LIVE_KEY`); the session area is the extension's own.
+  const items = await chrome.storage.local.get(LIVE_KEY).catch(() => ({}) as Record<string, unknown>);
+  const live = liveOf(items[LIVE_KEY]);
   // Bu siteye açılmış bir oda var: oda katmanı gelene kadar film sayfası hiç görünmesin.
-  if (isTop && Array.isArray(sessions) && sessions.some((entry) => (entry as { site?: unknown } | null)?.site === siteOf(location.href))) cover();
-  if (hasSessions(sessions)) connect();
+  if (isTop && live?.sites.includes(siteKey(siteOf(location.href)))) cover();
+  if (live) connect();
   else {
     uncover();
     try {
@@ -910,7 +959,8 @@ async function checkSessions(): Promise<void> {
 // yüklenmeye başlar başlamaz (document_start) sitenin "Gece" zeminiyle her şeyi kapatır; katmanın ilk
 // yerleşimi gelince kalkar. Aynı sekmede aynı sitede (sonraki bölüm, yenileme) beklemeden örter.
 const COVER_FLAG = 'swm-cover';
-const COVER_HASH = `#${COVER_FLAG}`;
+/** SEC8-7: `#swm-cover=<this origin's coverMark>`; any other mark (a page's own) is left alone. */
+const COVER_HASH_PREFIX = `#${COVER_FLAG}=`;
 let coverEl: HTMLElement | null = null;
 let coverTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -954,15 +1004,19 @@ function uncover(): void {
 }
 
 if (isTop && !insideOurSite) {
-  // First arrival from our site: the background adds `#swm-cover` to the film address (the film origin has no
+  // First arrival from our site: the background adds `#swm-cover=<mark>` to the film address (the film origin has no
   // sessionStorage flag yet, and waiting for storage.session lost the race against the first paint: the film site
   // flashed for one frame). Removed before any page script runs; it carries no room information.
-  if (location.hash === COVER_HASH) {
-    history.replaceState(history.state, '', location.href.slice(0, -COVER_HASH.length));
+  // SEC8-7 (review 8 R8-9): only this origin's mark counts (`coverMark`: this browser session's secret). A site that
+  // puts `#swm-cover` in its own address, or the flag in its own sessionStorage, outside a room sees nothing happen,
+  // so it can't tell Seatlit is installed. Hashed only when a mark or flag is there at all.
+  if (location.hash.startsWith(COVER_HASH_PREFIX) && location.hash === COVER_HASH_PREFIX + coverMark(location.origin)) {
+    history.replaceState(history.state, '', location.href.slice(0, -location.hash.length));
     cover();
   }
   try {
-    if (sessionStorage.getItem(COVER_FLAG) === '1') cover();
+    const flag = sessionStorage.getItem(COVER_FLAG);
+    if (flag && flag === coverMark(location.origin)) cover();
   } catch {
     // Depo kapalı (bazı gizlilik ayarları): örtü depodaki oda listesiyle gelir.
   }
@@ -972,6 +1026,6 @@ if (!insideOurSite) {
   void checkSessions();
   // Sonradan bir oda açılırsa (site sekmeyi film sayfasına gönderince) haberimiz olsun.
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'session' && hasSessions(changes[SESSIONS_KEY]?.newValue) && !port) connect();
+    if (area === 'local' && liveOf(changes[LIVE_KEY]?.newValue) && !port) connect();
   });
 }

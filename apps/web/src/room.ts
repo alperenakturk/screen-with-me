@@ -3290,12 +3290,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       onPicked?.();
     } else if (message.type === 'fullscreen' && isShell) {
       fullscreen.syncShell(message.on);
+    } else if (message.type === 'top-layer' && isShell) {
+      // SEC8-7: read by ui/shell-visible.ts (a lazy chunk, only in the layer).
+      document.documentElement.toggleAttribute('data-swm-page-top', message.on === true);
     }
   });
   // Tab-model review: a reloaded room tab asks whether its film tab is open (the first answer came before we listened).
   if (altFilm()) postToExtension({ type: 'film-ask' });
   if (isShell) {
     postToExtension({ type: 'shell-ready' });
+    // SEC8-7: Join voice, camera, mic and play / pause do nothing while something of the film page covers them.
+    void loadChunk(() => import('./ui/shell-visible.ts')).then((m) => m?.guardHiddenClicks((button) => flashHint(button, t('shellCovered'), 6000)));
     // Yerleşim değişince (pencere, tam ekran, kartlar) deliği yeniden bildir.
     const wrap = $('.player-wrap');
     new ResizeObserver(() => reportLayout()).observe(wrap);

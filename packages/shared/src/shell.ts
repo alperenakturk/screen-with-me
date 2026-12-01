@@ -113,6 +113,11 @@ export type ExtToSite =
   | { type: 'store'; entries: StoreEntries }
   /** SEC8-4: shell.html, after each load of its frame: answer `pong` (with the token) or the frame is opened again. */
   | { type: 'ping' }
+  /**
+   * SEC8-7: the film page has an open popover or dialog of its own, which the browser draws above our layer whatever
+   * we do (and IntersectionObserver v2 doesn't count): the layer's sensitive buttons do nothing meanwhile.
+   */
+  | { type: 'top-layer'; on: boolean }
   | { type: 'reply'; reply: EmbedReply }
   /**
    * Film sekmesinin adresi (odadaki sayfa bu mu?). `strayed`: film sayfası reklam yönlendirmesiyle başka bir siteye
