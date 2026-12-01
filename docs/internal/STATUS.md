@@ -22,7 +22,7 @@ One handoff per lane or role; each session updates only its own lines and delete
   Cloud owner to-do lines.
 - [ ] Planner: JS1 (room JS back toward 145 kB; 161 kB since CAM9) after the store review.
 - [ ] Planner: leftover branches for the owner to delete together: `claude/cam9b-cameras-beside-game`,
-  `five-frames-categories`, `claude/qa3-ci-baseline` (+ `claude/src4-twitch-kick-sync`, `claude/nx3-no-extension-sync`,
+  `five-frames-categories`, `claude/qa3-ci-baseline`, `claude/cam11-mirror-self` (+ `claude/src4-twitch-kick-sync`, `claude/nx3-no-extension-sync`,
   `claude/ci8-rebalance-e2e` if still there); tag `v0.9.97.113` (8ce4385) still missing.
 - [ ] B2: YTQ1 day-of work once the own domain is live: shots + screencast on the live domain, the usage table from the
   owner's JSON, `node scripts/check-yt-audit.mjs https://<own domain>` (pack: `docs/internal/youtube-audit/`; the
