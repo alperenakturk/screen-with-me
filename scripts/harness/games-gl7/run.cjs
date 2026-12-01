@@ -45,10 +45,11 @@ const cardsShow = (page) => page.evaluate(() => !!document.querySelector('#game-
       page.on('pageerror', (e) => errors.push(e.message));
       await page.goto(`${SITE}/r/${room}?debug=1#back`);
       await page.waitForFunction(() => !!window.__swmLab && !!document.querySelector('#game-btn'), null, { timeout: 20000 });
-      await wait(1500);
       people.push({ ctx, page, errors, name });
     }
     const [alex, sam] = people;
+    // Both are in the room (each page lists two people) before Alex opens the table, so Sam gets its invite.
+    for (const p of people) await until(() => p.page.evaluate(() => document.querySelectorAll('[data-panel="people"] .person').length >= 2), 15000);
     await alex.page.evaluate(() => window.__swmLab.run('games.open.quiz'));
     await until(() => sam.page.evaluate(() => !!document.querySelector('#game-invite .btn.primary')));
     await sam.page.evaluate(() => document.querySelector('#game-invite .btn.primary')?.click());
@@ -60,8 +61,9 @@ const cardsShow = (page) => page.evaluate(() => !!document.querySelector('#game-
     for (const p of people) await p.page.evaluate(() => [...document.querySelectorAll('#game-stage .draw-page:not(.htp) .btn.primary')].find((b) => !b.disabled && b.offsetWidth && !b.closest('.htp'))?.click());
     const running = await until(() => alex.page.evaluate(() => /^(pick|question)$/.test(document.querySelector('#game-stage .quiz-page')?.dataset.phase ?? '')), 10000);
     check(!!running, 'the Quiz starts');
-    await wait(400);
     for (const p of people) {
+      // The phase reaches each page with its state: wait for the cards to give way (then read the verdict).
+      await until(() => cardsShow(p.page).then((shown) => !shown), 5000);
       const v = await lab(p.page, 'games.tutorialYields');
       check(/\bok:/.test(v) && !(await cardsShow(p.page)), `${p.name}: a running question closes the cards (games.tutorialYields)`, v);
     }
@@ -73,7 +75,6 @@ const cardsShow = (page) => page.evaluate(() => !!document.querySelector('#game-
     for (const p of people) {
       const card = await until(() => p.page.evaluate(() => !!document.querySelector('#game-stage .gr-layer:not([hidden])')), 15000);
       check(!!card, `${p.name}: the result card shows`);
-      await wait(600);
       const v = await lab(p.page, 'games.tutorialYields');
       check(/\bok:/.test(v) && !(await cardsShow(p.page)), `${p.name}: the result card is not covered (games.tutorialYields)`, v);
     }
@@ -92,7 +93,8 @@ const cardsShow = (page) => page.evaluate(() => !!document.querySelector('#game-
     const page = await ctx.newPage();
     await page.goto(`${SITE}/r/gp${Math.random().toString(36).slice(2, 8)}?debug=1#back`);
     await page.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
-    await wait(4000);
+    // The room has settled: the games window's and the hall's chunks came in on idle (what a person's first tap meets).
+    await until(() => page.evaluate(() => performance.getEntriesByType('resource').some((e) => /\/gallery-[^/]*\.js/.test(e.name))), 15000);
     const v = await lab(page, 'games.hallPaint');
     check(/\bok:/.test(v), `${label}: the Games tab paints the hall at once (games.hallPaint)`, v);
     await ctx.close();

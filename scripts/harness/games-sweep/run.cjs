@@ -380,7 +380,6 @@ async function windowPasses(page, label, g, phone) {
           await page.evaluate(() => document.querySelector('#media-form button[value="load"]')?.click());
           const playing = await page.waitForFunction(() => !!document.querySelector('#now-playing:not([hidden])'), null, { timeout: 15000 }).then(() => true, () => false);
           check(playing, `${label}: a film plays in the room ("Now playing" shows)`);
-          await wait(1500);
         }
         const opened = await run(`games.open.${g.table ?? g.solo}`);
         if (opened.dir !== 'lab') {
@@ -519,13 +518,12 @@ async function windowPasses(page, label, g, phone) {
             mate.send(JSON.stringify({ t: 'sit' }));
           });
           let seated = false;
-          for (let i = 0; i < 20 && !seated; i++) {
+          for (let i = 0; i < 40 && !seated; i++) {
             const st = await run('seaBattle.state').catch(() => ({ text: '' }));
             seated = /"name":"Sam"/.test(st.text || '');
-            if (!seated) await wait(400);
+            if (!seated) await wait(200);
           }
           check(seated, `${label}: Sam sits at the table`);
-          await wait(800);
         }
         if (g.crew) {
           // GMP b: five players join from this script, sit (the server deals each a fleet) and say ready; I press Ready.
