@@ -776,13 +776,15 @@ export class SyncEngine {
     const wall = this.wallNow();
     if (wall >= this.programmaticUntil) this.expected = { play: 0, pause: 0, ratechange: 0 };
     this.programmaticUntil = wall + PROGRAMMATIC_WINDOW_MS;
-    const settle = this.player?.settleMs;
-    if (settle) this.noiseUntil = Math.max(this.noiseUntil, wall + settle);
     if (kind === 'play') this.expected.play++;
     else if (kind === 'pause') this.expected.pause++;
     else if (kind === 'rate') this.expected.ratechange++;
     else {
       this.seekSettleUntil = wall + PROGRAMMATIC_WINDOW_MS;
+      // QA6 (2): a slow player flaps after our seek (as after it opened), not after a play / pause: those stay short, so
+      // a person's own quick moves right after someone else's are still sent.
+      const settle = this.player?.settleMs;
+      if (settle) this.noiseUntil = Math.max(this.noiseUntil, wall + settle);
       // YouTube sararken kendiliğinden "oynuyor/durdu" diyebilir.
       if (this.player?.seekNoise) {
         this.expected.play++;

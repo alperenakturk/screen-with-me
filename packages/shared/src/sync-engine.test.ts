@@ -250,6 +250,20 @@ describe('a player that flaps while it settles (SoundCloud, QA6)', () => {
     expect(engine.syncStats().settleNoise).toBeGreaterThan(0);
   });
 
+  it("the person's own seek right after the room's pause (not a seek of ours) is sent", async () => {
+    const flappy = new FlappyPlayer();
+    player = flappy;
+    engine.receive(state({ position: 16 }));
+    engine.attach(flappy);
+    await run(7000);
+    // Someone else pauses: the engine pauses my player (a command, but no seek).
+    engine.receive(state({ paused: true, position: flappy.time }));
+    await run(1500);
+    flappy.time = 120;
+    await run(600);
+    expect(sent.filter((m) => m.t === 'seek')).toHaveLength(1);
+  });
+
   it("the person's own pause once it has settled is sent", async () => {
     const flappy = new FlappyPlayer();
     player = flappy;

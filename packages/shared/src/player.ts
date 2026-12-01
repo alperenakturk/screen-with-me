@@ -18,8 +18,8 @@ export interface PlayerAdapter {
   readonly seekNoise?: boolean;
   /**
    * Card QA6 (2): a player that takes our commands late and flaps while it loads (SoundCloud's widget says "pause",
-   * "play" and an old position on its own after a track opens, after our seek or our play). For this many ms after it
-   * is attached and after each of our commands, its play / pause events and jumps are its own noise, not the person's:
+   * "play" and an old position on its own after a track opens and after our seek). For this many ms after it is
+   * attached and after each of our seeks (not our play / pause), its play / pause events and jumps are its own noise:
    * nothing goes to the room and the engine just keeps it to the room. Unset: the usual 1 s window.
    */
   readonly settleMs?: number;
