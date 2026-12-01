@@ -769,6 +769,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (the `bans` list only goes to the host, removed with `unban`; cids are never sent to clients). Host checks are per
   person (`isHost`): the same person's site tab and extension tab are both host. Nothing a closed or closing
   connection sends is acted on, in the room or a game (SEC8-1, see "Kicks and the same browser").
+  Ids used as keys of plain objects (`CLIENT_ID`, item ids) never take an `Object.prototype` name (`__proto__`,
+  `constructor` …: the `NOT_PROTO` look-ahead in `protocol.ts`, SEC8-3); the game objects file a person with
+  `personKey()` (`apps/server/src/person-key.ts`, the second lock) and the room reads `memberIds` with `Object.hasOwn`.
+  Tests: `proto-ids.test.ts`, e2e `proto-cid.mjs`.
   **Hardening (0.9.86, `docs/internal/security-review-1.md`):** the Worker accepts WebSockets only from its own origin
   and `localhost` (`index.ts` `guardSocket`), at most 60 new connections per IP and minute (rate-limit binding
   `CONNECT_LIMIT` in `wrangler.jsonc`), and passes the room a short hash of the IP in `X-SWM-Ip` (since 0.9.96.19, security M5: HMAC-SHA-256 with a random key made per UTC day by the `IpKeys` object (binding `IPKEYS`, migration `v10`), `ip-key.ts` `ipKey`, shared `ip-hash.ts`; the old key is overwritten, so yesterday's hashes can't be linked to an address; if the object can't be reached an isolate-local key is used) (set only by

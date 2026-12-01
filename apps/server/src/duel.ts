@@ -33,6 +33,7 @@ import { DEFAULT_LEVEL, dayNumber, decodeWords, duelAnswer, normalize, playableW
 import * as EN from '@swm/shared/games/words/en';
 import * as TR from '@swm/shared/games/words/tr';
 import { GHOST_MS, closeAsGone, closeGhosts, isGone, nextGhostCheck, noteClose, touch, wasGhost } from './ghost.ts';
+import { personKey } from './person-key.ts';
 import { FLOOD_CODE, floodGuard } from './limits.ts';
 import { answerKeepalive, heardAt, startKeepalive } from './keepalive.ts';
 
@@ -239,7 +240,7 @@ export class Duel extends DurableObject<Env> {
       ws.close(4000, 'version');
       return;
     }
-    const key = message.cid ?? `conn:${me.id}`;
+    const key = personKey(message.cid, me.id);
     const d = this.data;
     const person = d.people[key] ?? { pid: crypto.randomUUID().slice(0, 8), name: message.name };
     person.name = message.name;

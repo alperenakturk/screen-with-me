@@ -22,6 +22,7 @@ import { botMove } from '@swm/shared/games/bot';
 import { LAB_POSITIONS, isLabPosition, labPosition, type LabPositionKind } from '@swm/shared/games/lab-positions';
 import type { BotLevel } from '@swm/shared/games/protocol';
 import { GHOST_MS, closeAsGone, closeGhosts, isGone, nextGhostCheck, noteClose, touch, wasGhost } from './ghost.ts';
+import { personKey } from './person-key.ts';
 import { FLOOD_CODE, floodGuard } from './limits.ts';
 import { answerKeepalive, heardAt, startKeepalive } from './keepalive.ts';
 
@@ -225,7 +226,7 @@ export class Game extends DurableObject<Env> {
     me.name = message.name;
     if (message.avatar) me.avatar = message.avatar;
     // Kalıcı kimlik yoksa bağlantıya özel anahtar: yenileyince koltuk ayrılı kalır, başkası oturabilir.
-    me.key = message.cid ?? `conn:${me.id}`;
+    me.key = personKey(message.cid, me.id);
     ws.serializeAttachment(me);
     // Koltuğum varsa adım/avatarım güncellensin; yoksa boş koltuk varsa otur (ilk iki kişi oynar).
     const mine = this.seatOf(me.key);

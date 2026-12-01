@@ -21,6 +21,7 @@ import {
 import type { Avatar } from '@swm/shared/protocol';
 import { RateLimiter } from './rate-limit.ts';
 import { GHOST_MS, closeAsGone, closeGhosts, isGone, nextGhostCheck, noteClose, touch, wasGhost } from './ghost.ts';
+import { personKey } from './person-key.ts';
 import { FLOOD_CODE, floodGuard } from './limits.ts';
 import { answerKeepalive, heardAt, startKeepalive } from './keepalive.ts';
 import { labOnRequest, labRemembered } from './lab.ts';
@@ -194,7 +195,7 @@ export class Poker extends DurableObject<Env> {
       ws.close(4000, 'version');
       return;
     }
-    const key = message.cid ?? `conn:${me.id}`;
+    const key = personKey(message.cid, me.id);
     const d = this.data;
     const person = d.people[key] ?? { pid: crypto.randomUUID().slice(0, 8), name: message.name };
     person.name = message.name;
