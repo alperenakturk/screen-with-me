@@ -171,6 +171,11 @@ interface Attachment {
   ip?: string;
   /** A paired TV: `cid` is its person's (so it is the same person: host rights, kicks, counted once). */
   tv?: boolean;
+  /**
+   * SEC8-1: the room closed this connection (kicked, refused at the door, flooding) and already ran its leave. A
+   * client that never answers the Close frame keeps a CLOSING socket; nothing it still sends is acted on.
+   */
+  closed?: true;
 }
 
 /** A TV's link token: whose TV it is (`keyOf`) and the name / avatar it joins with. */
@@ -574,6 +579,9 @@ export class Room extends DurableObject<Env> {
       answerKeepalive(ws, raw);
       return;
     }
+    // SEC8-1: a connection the room closed (or one closing) is done: a client that ignores the Close frame must not
+    // keep chatting, editing the queue or relaying voice with its old name.
+    if (ws.readyState !== WebSocket.OPEN || (ws.deserializeAttachment() as Attachment | null)?.closed) return;
     const refused = (ws.deserializeAttachment() as Attachment | null)?.refused;
     if (refused) {
       ws.close(refused, refusedReason(refused));
@@ -581,8 +589,7 @@ export class Room extends DurableObject<Env> {
     }
     // QUOTA1a: a connection that sends far more than any person would is closed (pings count, the keepalive doesn't).
     if (!this.flood.allow(ws)) {
-      closeFlooder(ws, JSON.stringify({ t: 'error', code: 'flood' } satisfies ServerMessage));
-      await this.onLeave(ws);
+      await this.shut(ws, () => closeFlooder(ws, JSON.stringify({ t: 'error', code: 'flood' } satisfies ServerMessage)));
       return;
     }
     const message = typeof raw === 'string' ? parseClientMessage(raw) : null;
@@ -1256,10 +1263,34 @@ export class Room extends DurableObject<Env> {
     } catch {
       // Zaten kapanmış olabilir.
     }
+    // SEC8-1: the room already closed it and ran its leave (`shut`).
+    if ((ws.deserializeAttachment() as Attachment | null)?.closed) return;
     await this.onLeave(ws, SEAT_HOLD_CODES.has(code));
   }
 
   override async webSocketError(ws: WebSocket): Promise<void> {
+    if ((ws.deserializeAttachment() as Attachment | null)?.closed) return;
+    await this.onLeave(ws);
+  }
+
+  /**
+   * SEC8-1: closes a connection the room is done with (kicked, refused at the door, flooding) and forgets it now. A
+   * client that never answers the Close frame keeps a CLOSING socket and its close event may never come: the `closed`
+   * mark goes on first (a message racing in is dropped), then `close` runs, then the leave (voice, stream, waits, the
+   * member list), once.
+   */
+  private async shut(ws: WebSocket, close: () => void): Promise<void> {
+    const a = ws.deserializeAttachment() as Attachment | null;
+    if (a?.closed) return;
+    if (a) {
+      a.closed = true;
+      ws.serializeAttachment(a);
+    }
+    try {
+      close();
+    } catch {
+      // Already closed.
+    }
     await this.onLeave(ws);
   }
 
@@ -1416,11 +1447,7 @@ export class Room extends DurableObject<Env> {
         this.bans[keyOf(a)] = { id: newId(), name: knock.name, ...(knock.avatar ? { avatar: knock.avatar } : {}) };
         await this.ctx.storage.put('bans', this.bans);
         this.sendTo(target, { t: 'error', code: 'kicked' });
-        try {
-          target.close(4003, 'kicked');
-        } catch {
-          // Already closed.
-        }
+        await this.shut(target, () => target.close(4003, 'kicked'));
         this.sendBans();
       }
     }
@@ -2334,12 +2361,8 @@ export class Room extends DurableObject<Env> {
     }
 
     this.sendTo(target, { t: 'error', code: 'kicked' });
-    try {
-      target.close(4003, 'kicked');
-    } catch {
-      // Zaten kapanmış olabilir.
-    }
-    this.broadcast(this.membersMessage(target), target);
+    // SEC8-1: closed and forgotten at once (its leave sends everyone the new member list).
+    await this.shut(target, () => target.close(4003, 'kicked'));
     if (sameName) return;
     this.broadcast({ t: 'kicked', who: memberOf({ ...attachment, name: attachment.name }), by: me }, target);
     // Aynı kişinin başka sekmedeki bağlantıları da (ör. site + eklenti) çıkarılır.
@@ -2348,11 +2371,7 @@ export class Room extends DurableObject<Env> {
       const a = other.deserializeAttachment() as Attachment | null;
       if (a && other !== ws && keyOf(a) === keyOf(attachment) && (!sameBrowser || a.name === attachment.name)) {
         this.sendTo(other, { t: 'error', code: 'kicked' });
-        try {
-          other.close(4003, 'kicked');
-        } catch {
-          // Zaten kapanmış olabilir.
-        }
+        await this.shut(other, () => other.close(4003, 'kicked'));
       }
     }
     this.sendBans();
