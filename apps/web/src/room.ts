@@ -102,7 +102,6 @@ import type { SoloRoom } from '@swm/shared/games/catalog';
 import { createLive } from './ui/live.ts';
 import { createVoice } from './ui/voice.ts';
 import { flashHint } from './ui/hint.ts';
-import { guardHiddenClicks, setPageTopLayer } from './ui/shell-visible.ts';
 import { createToasts } from './ui/toasts.ts';
 import { playSound, runningAudio, setFilmPlaying, unlockAudio } from './sound.ts';
 import { clearTvLink, tvLab, tvLink } from './tv-lab.ts';
@@ -3280,7 +3279,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     } else if (message.type === 'fullscreen' && isShell) {
       fullscreen.syncShell(message.on);
     } else if (message.type === 'top-layer' && isShell) {
-      setPageTopLayer(message.on === true);
+      // SEC8-7: read by ui/shell-visible.ts (a lazy chunk, only in the layer).
+      document.documentElement.toggleAttribute('data-swm-page-top', message.on === true);
     }
   });
   // Tab-model review: a reloaded room tab asks whether its film tab is open (the first answer came before we listened).
@@ -3288,7 +3288,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   if (isShell) {
     postToExtension({ type: 'shell-ready' });
     // SEC8-7: Join voice, camera, mic and play / pause do nothing while something of the film page covers them.
-    guardHiddenClicks((button) => flashHint(button, t('shellCovered'), 6000));
+    void loadChunk(() => import('./ui/shell-visible.ts')).then((m) => m?.guardHiddenClicks((button) => flashHint(button, t('shellCovered'), 6000)));
     // Yerleşim değişince (pencere, tam ekran, kartlar) deliği yeniden bildir.
     const wrap = $('.player-wrap');
     new ResizeObserver(() => reportLayout()).observe(wrap);

@@ -811,7 +811,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     moved), load it again and ask for a fresh nonce (`shell-again`, each nonce works once). The top layer (an open
     popover / dialog of the page, drawn above our overlay whatever we do) is watched by the top frame
     (`checkTopLayer`: `toggle` / `close` events, every scan and layout) and reported as `top-layer` → the site
-    (`ui/shell-visible.ts` `setPageTopLayer`, `<html data-swm-page-top>`). In the layer, Join voice, camera, mic and
+    (room.ts sets `<html data-swm-page-top>`; `ui/shell-visible.ts` is a lazy chunk loaded only in the layer). In the layer, Join voice, camera, mic and
     play / pause (`#voice-join`, `#voice-cam`, `#voice-mic`, `#fs-play`, `#dock-play`) do nothing while the page's top
     layer is open or IntersectionObserver v2 (`trackVisibility`) says the button is not seen (it counts the page's
     ordinary elements over the overlay, not its top layer), unless something of our own overlaps it (`ownCover`: a note

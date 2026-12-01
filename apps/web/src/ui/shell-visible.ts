@@ -9,15 +9,11 @@
 const SENSITIVE = '#voice-join, #voice-cam, #voice-mic, #fs-play, #dock-play';
 
 /**
- * The film page has a popover or dialog open (the extension's content script says so): Chrome draws it above our layer
- * and IntersectionObserver v2 doesn't count the top layer, so while it is open the buttons count as covered.
+ * The film page has a popover or dialog open (the extension's content script says so; room.ts sets
+ * `<html data-swm-page-top>`): Chrome draws it above our layer and IntersectionObserver v2 doesn't count the top layer,
+ * so while it is open the buttons count as covered.
  */
-let pageTopLayer = false;
-export function setPageTopLayer(on: boolean): void {
-  pageTopLayer = on;
-  // The site's own mark (harnesses read it).
-  document.documentElement.toggleAttribute('data-swm-page-top', on);
-}
+const pageTopLayer = (): boolean => document.documentElement.hasAttribute('data-swm-page-top');
 
 /** Something of this page's own is drawn over part of `button` (checked only when a click is refused, so rarely). */
 function ownCover(button: HTMLElement): boolean {
@@ -58,7 +54,7 @@ export function guardHiddenClicks(note: (button: HTMLElement) => void): void {
       const button = (event.target as Element | null)?.closest?.<HTMLElement>(SENSITIVE);
       if (!button) return;
       // Not seen because of something of our own over it (a note bubble, a flying reaction): that's not the film page.
-      if (!pageTopLayer && (seen.get(button) !== false || ownCover(button))) return;
+      if (!pageTopLayer() && (seen.get(button) !== false || ownCover(button))) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       note(button);
