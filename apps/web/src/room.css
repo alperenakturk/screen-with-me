@@ -3186,6 +3186,17 @@ html.shell-film:has(.theater.fake-fs) :is(body > .topbar, .side, .stage > :not(.
   display: none;
 }
 
+/* Card EXT-FIX2: Chrome keeps Seatlit off the film tab's page: why, and what to do. */
+.alt-film p.alt-blocked {
+  max-width: 34rem;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 45%);
+  border: 1px solid rgb(255 200 80 / 60%);
+  text-align: start;
+  opacity: 1;
+}
+
 .alt-film-buttons {
   display: flex;
   flex-wrap: wrap;

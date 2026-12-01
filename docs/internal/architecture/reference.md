@@ -961,7 +961,33 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   stale `shells` entry then gets a new tab instead). A film site's own script can't move the room tab: the film tab is
   opened by the background (`chrome.tabs.create`), so it has no `window.opener` to the room.
   Harness `scripts/harness/embed/two-ext.mjs` (the v0.9.97.245 in-place build + this one, both load orders; e2e job
-  "Two extensions on at once"). Every shell page is the film tab's layer
+  "Two extensions on at once"). **EXT-FIX2 (1 Dec 2026), a film tab Chrome keeps Seatlit off:** on a managed Chrome
+  ("Your browser is managed by your organization") a policy (`ExtensionSettings` → `runtime_blocked_hosts`) keeps every
+  extension off a site, and Chrome's own site access ("on click", "on specific sites") does the same: the film tab
+  opened as the plain film page while the room said it played there and the popup said "the room is open over the film
+  page". `background.ts` `loaded()` (a shelled tab's `status: 'complete'`) runs `checkReach` 1.5 s later: no top frame
+  connected → a test `chrome.scripting.executeScript` tells why (`FILM_BLOCKED`: its error names a policy → `policy`;
+  "cannot access" / permission → `access`; it runs but our script never started → `none`). `Shell.blocked` (persisted)
+  rides on the room bridge's `film` message (`filmState`, optional `blocked`; cleared when the top frame connects, e.g.
+  site access granted and the tab reloaded). The room tab's film card hides "The film is playing in its own tab" and
+  shows `#alt-blocked` (the lazy `ui/film-blocked.ts` with its own `TEXT`: what to do, in plain words); the
+  popup says the same (`popupBlocked*`); Test Lab `ext.follow` → `blocked` and a trail step `film tab open (blocked:
+  …)`; `extension.html` FAQ `#blocked` (with `chrome://policy` → ExtensionSettings). `isRoomTab` is async now: a bridge
+  connected **or** the tab's address on our site (a bridge not reconnected after a background restart, an orphaned one
+  after an update), so no path of ours navigates a tab that shows our site. Content script: `giveNonce` never posts to
+  the overlay iframe while it is still the blank page on the film page's origin (`frameIsPages`; its first load event, a
+  re-attach), which logged "The target origin provided ('chrome-extension://…') does not match the recipient window's
+  origin" on the extension's Errors page. `extension.html` update steps: a new empty folder, Remove the old card, Load
+  unpacked the folder with `manifest.json` inside (`#update`, `#cant-load`: a half-extracted folder or the zip itself
+  gave "file can't be accessed"). Harness `scripts/harness/embed/ext-fix2.mjs` (e2e job: the film page wraps the
+  overlay and the room moves the film tab, no origin message; a managed policy file written with sudo blocks
+  `127.0.0.1`: the room tab stays, the note, `blocked: "policy"`, again after a reload). **The trail without the Test
+  Lab:** the background keeps its last 24 steps with tabs in `chrome.storage.session` (`TRAIL_KEY`, `note()`): its start,
+  `go from room tab N → host`, `new film tab N (window …)` or `new tab failed: <Chrome's error>`, `film tab N reused`,
+  `navigate film tab N` / `navigate refused`, `film tab N ended`, `no page script (…)`, and `ROOM TAB N went to <host>
+  (sent by Seatlit / not sent by Seatlit)` (a tab that had our site's bridge, `roomTabs`, compared with `sentAt`, the
+  last time this background sent that tab somewhere). The popup shows it under "Details for a bug report" (collapsed,
+  with "this tab N"), so a hand test's report is one screenshot of the open popup. Hosts only, never full addresses. Every shell page is the film tab's layer
   (`main.ts` adds `alt-shell`; `alt=1` is still sent). The room never leaves its own
   tab: "Go to the film" asks first (ALT3, below), then sends `go` (+ `name`, the room's name), and the background
   (`altGo`) opens the film in a new tab right after the room's tab, marks the room tab `autoDiscardable: false`, and

@@ -10,6 +10,10 @@ const tr = {
   popupOpen: "{name}'i aç",
   popupInRoom: 'Bu sekme bir odada: oda, film sayfasının üstünde açık.',
   popupBack: '🏠 Odama git',
+  trailTitle: 'Hata raporu için ayrıntılar',
+  popupBlockedPolicy: "Bu sekme bir odanın film sekmesi ama oda burada açılamıyor: bu Chrome bir kurum (okul, iş ya da bilgisayardaki bir program) tarafından yönetiliyor ve {name}'in bu sitede çalışmasına izin vermiyor.",
+  popupBlockedAccess: "Bu sekme bir odanın film sekmesi ama oda burada açılamıyor: {name}'in bu sitede çalışma izni yok. Sağ üstteki yapboz parçası (🧩) → {name} → bu sitede izin ver, sonra sekmeyi yenile.",
+  popupBlockedNone: 'Bu sekme bir odanın film sekmesi ama oda burada başlamadı. Sekmeyi yenile.',
   popupSite: 'Zaten sitedesin: oda kur ya da bir linkle katıl.',
   popupRoomOpen: 'Başka bir sekmede açık bir odan var.',
   popupToRoom: '🏠 Odama dön',
@@ -25,6 +29,10 @@ const en: typeof tr = {
   popupOpen: 'Open {name}',
   popupInRoom: 'This tab is in a room: the room is open over the film page.',
   popupBack: '🏠 Go to my room',
+  trailTitle: 'Details for a bug report',
+  popupBlockedPolicy: "This is a room's film tab, but the room can't open here: this Chrome is managed by an organization (a school, a workplace or a program on this computer) that doesn't let {name} work on this site.",
+  popupBlockedAccess: "This is a room's film tab, but the room can't open here: {name} isn't allowed on this site. Click the puzzle piece (🧩) at the top right → {name} → allow it on this site, then reload the tab.",
+  popupBlockedNone: "This is a room's film tab, but the room didn't start here. Reload the tab.",
   popupSite: "You're already on the site: create a room or join with a link.",
   popupRoomOpen: 'You have a room open in another tab.',
   popupToRoom: '🏠 Back to my room',
@@ -47,5 +55,5 @@ export const langReady: Promise<void> = readValue('lang')
 const product = (): string => chrome.runtime.getManifest().short_name ?? 'Seatlit';
 
 export function t(key: Key): string {
-  return dict[key].replace('{name}', product);
+  return dict[key].replaceAll('{name}', product());
 }

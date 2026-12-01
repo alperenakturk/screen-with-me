@@ -1,0 +1,4 @@
+- When Chrome doesn't let Seatlit work on the film's site (a browser managed by a school, a workplace or a program, or Seatlit's site access limited), the room now says so in plain words and what to do, instead of saying the film is playing there. The extension's toolbar button says the same on that tab.
+- The extension no longer logs a "target origin does not match" error on film pages.
+- The extension page's update steps now use a fresh folder, so an update can't half-load; new help for "a file can't be read" and for a film tab without the room.
+- The extension's toolbar window has "Details for a bug report": the last steps it took with your tabs, for a screenshot when something goes wrong.

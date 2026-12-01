@@ -9,7 +9,7 @@ import { LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/sha
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
-import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type Rect, type ShellLayout } from '@swm/shared/shell';
+import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
   countdownMedia,
@@ -2606,6 +2606,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    */
   const altFilm = (): boolean => !isShell && extKind() !== 'overlay';
   let altFilmOpen = false;
+  /** Card EXT-FIX2: the film tab is open but Chrome keeps Seatlit off its page (no room layer there): why. */
+  let altBlocked: FilmBlocked | null = null;
   let altFilmFor: string | null = null;
   let altClosedFor: string | null = null;
   /** Kabukta: film sekmesinin adresi. */
@@ -2734,13 +2736,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         el(
           'div',
           { class: 'alt-film', role: 'status' },
-          el('p', {}, t('altFilmTab')),
+          el('p', { id: 'alt-film-text' }, t('altFilmTab')),
+          el('p', { class: 'alt-blocked', id: 'alt-blocked', role: 'alert', hidden: '' }),
           el('p', { class: 'alt-cams', id: 'alt-cams', hidden: '' }, camsText, camsOpen),
           el('h2', {}, itemTitle(item)),
           el('div', { class: 'alt-film-buttons' }, show, close),
         ),
       );
       renderAltCams();
+      renderAltBlocked();
     }
     if (roomState) player.setState(roomState);
     player.setClock(clock.now() - Date.now(), clock.synced);
@@ -3115,6 +3119,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             many: !isShell && extensionsMany(),
             kind: isShell ? 'overlay' : (document.documentElement.dataset.swmKind ?? null),
             trail: goTrail,
+            // Card EXT-FIX2: why the film tab has no room layer (policy / access / none), or null.
+            blocked: altBlocked,
             store: isShell ? shellStore : document.documentElement.dataset.swmStore === '1',
             wentFor,
             // Card STORE3 / SEC6-3: the overlay's address. With use_dynamic_url it is a per-session host, not the
@@ -3127,6 +3133,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }));
 
   /** Card ALT1: the film's window / tab opened or closed: the room shows the film card or "Open the film again". */
+  /** Card EXT-FIX2: why the film tab has no room layer, and what to do (a lazy chunk; nothing to load while all is well). */
+  function renderAltBlocked(): void {
+    if (altBlocked) void loadChunk(() => import('./ui/film-blocked.ts')).then((m) => m?.renderBlocked(altBlocked));
+    else for (const id of ['alt-blocked', 'alt-film-text']) document.getElementById(id)?.toggleAttribute('hidden', id === 'alt-blocked');
+  }
   function altFilmChanged(open: boolean): void {
     if (open === altFilmOpen) return;
     altFilmOpen = open;
@@ -3246,7 +3257,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (!message.ok) extensionStale();
       else if (altFilm()) altFilmChanged(true);
     } else if (message.type === 'film' && altFilm()) {
-      trail(`film tab ${message.open === true ? 'open' : 'closed'}`);
+      const blocked = (message.open && message.blocked) || null;
+      trail(`film tab ${message.open ? 'open' : 'closed'}${blocked ? ` (blocked: ${blocked})` : ''}`);
+      if (blocked !== altBlocked) {
+        altBlocked = blocked;
+        renderAltBlocked();
+      }
       altFilmChanged(message.open === true);
     } else if (message.type === 'voice-cmd' && altFilm() && ALT_VOICE_COMMANDS.includes(message.cmd)) {
       altVoiceCommand(message.cmd);

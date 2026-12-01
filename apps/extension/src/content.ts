@@ -463,10 +463,26 @@ let shellNonce = '';
 /** SEC8-4: our own shell.html's origin (the page runs under the extension id, not the dynamic address's host). */
 const SHELL_ORIGIN = `chrome-extension://${chrome.runtime.id}`;
 function giveNonce(): void {
+  // Card EXT-FIX2: while the frame is still the blank page it starts as (its first load event, a re-attach) it has the
+  // film page's origin and Chrome logs "The target origin provided … does not match" on the extension's Errors page. A
+  // frame this page can still read is not our shell.html yet: its own load event gives the nonce.
+  if (!shell || frameIsPages(shell)) return;
   try {
-    shell?.contentWindow?.postMessage({ source: SHELL_KEY_SOURCE, nonce: shellNonce }, SHELL_ORIGIN);
+    shell.contentWindow?.postMessage({ source: SHELL_KEY_SOURCE, nonce: shellNonce }, SHELL_ORIGIN);
   } catch {
     // The frame is gone.
+  }
+}
+
+/**
+ * True while the overlay frame's document is still on the film page's own origin (the blank page an iframe without
+ * `src` starts as): its location can be read from here. Our shell.html (another origin) throws instead.
+ */
+function frameIsPages(frame: HTMLIFrameElement): boolean {
+  try {
+    return typeof frame.contentWindow?.location.href === 'string';
+  } catch {
+    return false;
   }
 }
 

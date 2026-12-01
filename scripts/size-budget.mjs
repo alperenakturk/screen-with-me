@@ -74,6 +74,7 @@ const assets = join(dist, 'assets');
 // Card CAM11 (the Planner's ask: net smaller): the camera window's Test Lab commands (`camera.grid`, `cam.layout`,
 // `cam.arrive`, `cam.frame` and the window's lab methods) moved into the lazy ui/cam-float-lab.ts and the call window's
 // own texts into ui/cam-pip.ts; with the mirror itself 164.2 kB (30 Nov 2026); 166 → 165.
+// Card EXT-FIX2 (1 Dec 2026): the blocked film tab note and its texts are the lazy ui/film-blocked.ts; 165.0 kB.
 const BUDGET = { js: 165, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;

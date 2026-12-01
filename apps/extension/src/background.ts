@@ -10,7 +10,7 @@
 
 import { cleanPttCode, isForwardedKey, isRelayable, type EmbedReply } from '@swm/shared/embed';
 import { ROOM_ID_PATTERN, type PlaybackState } from '@swm/shared/protocol';
-import { ALT_VOICE_COMMANDS, cleanAltVoice, cleanLayout, type AltVoice, type ShellLayout } from '@swm/shared/shell';
+import { ALT_VOICE_COMMANDS, cleanAltVoice, cleanLayout, FILM_BLOCKED, type AltVoice, type FilmBlocked, type ShellLayout } from '@swm/shared/shell';
 import { isSiteOrigin, sitePatterns } from './config.ts';
 import { COVER_MARK_PATTERN, LIVE_KEY, siteKey, type Live } from './cover-key.ts';
 import { readValue } from './store.ts';
@@ -20,6 +20,7 @@ import {
   PROBE,
   SESSIONS_KEY,
   SHELL_PORT_NAME,
+  TRAIL_KEY,
   type BackgroundMessage,
   type FrameMessage,
   type ShellPortMessage,
@@ -92,6 +93,11 @@ interface Shell {
    * it first gets the room, once. Memory only: after a restart the top frame reconnects and gets a new one.
    */
   nonce: string | null;
+  /**
+   * Card EXT-FIX2: the film tab is open but its page never got our page script, so it has no room layer (a managed
+   * browser's policy, Seatlit's site access, …). The room tab says what to do; cleared once the top frame connects.
+   */
+  blocked: FilmBlocked | null;
 }
 
 /** Card EXT9-1: how long after we send a tab to an address its redirects still count as arriving there. */
@@ -127,6 +133,7 @@ function newShell(tabId: number, roomId: string, site: string): Shell {
     landed: null,
     roomTab: null,
     nonce: null,
+    blocked: null,
   };
 }
 
@@ -160,17 +167,42 @@ function siteOf(url: string): string {
 // ---- Kalıcılık ----
 
 async function persist(): Promise<void> {
-  const saved = [...shells.values()].map(({ tabId, roomId, site, target, landed, roomTab }) => ({ tabId, roomId, site, target, landed, roomTab }));
+  const saved = [...shells.values()].map(({ tabId, roomId, site, target, landed, roomTab, blocked }) => ({ tabId, roomId, site, target, landed, roomTab, blocked }));
   const live: Live = { on: saved.length > 0, sites: [...new Set(saved.map((entry) => siteKey(entry.site)))] };
   await Promise.all([chrome.storage.session.set({ [SESSIONS_KEY]: saved }), chrome.storage.local.set({ [LIVE_KEY]: live })]);
 }
 // A browser start: no tab has a layer (the session area is empty again), whatever the local flag says from last time.
 chrome.runtime.onStartup.addListener(() => void chrome.storage.local.set({ [LIVE_KEY]: { on: false, sites: [] } satisfies Live }));
 
+// ---- Card EXT-FIX2: the trail (the popup shows it for a bug report; no Test Lab code needed) ----
+
+const TRAIL_MAX = 24;
+const trailLines: string[] = [];
+/** Tabs that had our site's room bridge (kept after it disconnects, to see where such a tab went next). */
+const roomTabs = new Set<number>();
+/** Tab → when this background last sent it to an address itself (`tabs.update` / `tabs.create`). */
+const sentAt = new Map<number, number>();
+
+function hostOf(url: string | undefined): string {
+  try {
+    return url ? new URL(url).host : '?';
+  } catch {
+    return '?';
+  }
+}
+
+function note(line: string): void {
+  trailLines.push(`${new Date().toTimeString().slice(0, 8)} ${line}`);
+  while (trailLines.length > TRAIL_MAX) trailLines.shift();
+  void chrome.storage.session.set({ [TRAIL_KEY]: trailLines }).catch(() => {});
+}
+
 async function restore(): Promise<void> {
-  const { [SESSIONS_KEY]: saved } = await chrome.storage.session.get(SESSIONS_KEY);
+  const { [SESSIONS_KEY]: saved, [TRAIL_KEY]: trail } = await chrome.storage.session.get([SESSIONS_KEY, TRAIL_KEY]);
+  if (Array.isArray(trail)) trailLines.unshift(...trail.filter((line): line is string => typeof line === 'string').slice(-TRAIL_MAX));
+  note(`background start v${chrome.runtime.getManifest().version} (${Array.isArray(saved) ? saved.length : 0} film tabs saved)`);
   if (!Array.isArray(saved)) return;
-  for (const entry of saved as { tabId?: unknown; roomId?: unknown; site?: unknown; target?: unknown; landed?: unknown; roomTab?: unknown }[]) {
+  for (const entry of saved as { tabId?: unknown; roomId?: unknown; site?: unknown; target?: unknown; landed?: unknown; roomTab?: unknown; blocked?: unknown }[]) {
     // SEC8-11: a room id from storage is checked like one from a message.
     if (typeof entry.tabId !== 'number' || typeof entry.roomId !== 'string' || !ROOM_ID_PATTERN.test(entry.roomId)) continue;
     const tab = await chrome.tabs.get(entry.tabId).catch(() => null);
@@ -179,6 +211,7 @@ async function restore(): Promise<void> {
     if (typeof entry.target === 'string') shell.target = entry.target;
     if (typeof entry.landed === 'string') shell.landed = entry.landed;
     if (typeof entry.roomTab === 'number') shell.roomTab = entry.roomTab;
+    if (FILM_BLOCKED.includes(entry.blocked as FilmBlocked)) shell.blocked = entry.blocked as FilmBlocked;
     shells.set(entry.tabId, shell);
   }
   // Always: the frames' flag (`LIVE_KEY`) may be left over from before a restart.
@@ -208,6 +241,7 @@ function probe(tabId: number): void {
 function endShell(tabId: number): void {
   const ended = shells.get(tabId);
   if (!shells.delete(tabId)) return;
+  note(`film tab ${tabId} ended (room tab ${ended?.roomTab ?? '-'})`);
   // Card ALT1: the room tab hears that the film's tab is gone ("Open the film again").
   if (ended?.roomTab != null) {
     post(bridges.get(ended.roomTab), { type: 'film', open: false });
@@ -360,6 +394,13 @@ chrome.runtime.onConnect.addListener((port) => {
   let tabFrames = frames.get(tabId);
   if (!tabFrames) frames.set(tabId, (tabFrames = new Map()));
   tabFrames.set(frameId, { port, score: 0 });
+  // Card EXT-FIX2: the page script runs here after all (site access granted, the tab reloaded): the note goes.
+  const reached = shells.get(tabId);
+  if (frameId === 0 && reached?.blocked) {
+    reached.blocked = null;
+    void persist();
+    filmState(reached);
+  }
 
   // Bir çerçevenin mesajları sırayla işlenir.
   let queue = Promise.resolve();
@@ -460,7 +501,12 @@ async function handleShell(shell: Shell, port: chrome.runtime.Port, message: She
         sendTo(shell, url.href);
       }
       void persist();
-      if (isRoomTab(shell.tabId)) break;
+      if (await isRoomTab(shell.tabId)) {
+        note(`navigate refused: tab ${shell.tabId} shows our site`);
+        break;
+      }
+      note(`navigate film tab ${shell.tabId} → ${url.host}`);
+      sentAt.set(shell.tabId, Date.now());
       await chrome.tabs.update(shell.tabId, { url: url.href }).catch(() => {});
       break;
     }
@@ -569,6 +615,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   if ((url.protocol !== 'https:' && url.protocol !== 'http:') || isSiteOrigin(url.origin)) return;
   // Cards ALT1 / ALT3: the film opens in a new tab beside the room's tab (the room asked first).
   const cover = typeof go.cover === 'string' && COVER_MARK_PATTERN.test(go.cover) ? go.cover : null;
+  note(`go from room tab ${tabId} → ${url.host}`);
   void altGo(tabId, go.roomId, url.href, cover).then((ok) => sendResponse({ ok }));
   return true;
 });
@@ -584,6 +631,11 @@ function originOf(url: string): string | null {
 }
 
 chrome.tabs.onUpdated.addListener((tabId, info) => {
+  // Card EXT-FIX2: a room tab (it had our site's bridge) left our site: by us (we sent it there just now) or not.
+  if (info.url && roomTabs.has(tabId) && /^https?:/.test(info.url) && !isSiteOrigin(originOf(info.url))) {
+    roomTabs.delete(tabId);
+    note(`ROOM TAB ${tabId} went to ${hostOf(info.url)} (${Date.now() - (sentAt.get(tabId) ?? 0) < 5000 ? 'sent by Seatlit' : 'not sent by Seatlit'})`);
+  }
   if (info.url && opened.has(tabId)) void checkOpened(tabId, info.url);
   const shell = shells.get(tabId);
   if (!shell) return;
@@ -610,7 +662,7 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
     }
     shell.strayed = false;
     void pushPage(shell);
-    if (info.status === 'complete') probe(tabId);
+    if (info.status === 'complete') loaded(shell);
     return;
   }
   if (info.url && /^https?:/.test(info.url) && shell.site && siteOf(info.url) !== shell.site) {
@@ -626,7 +678,7 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
   }
   // Adres değişti (başka bölüm, sayfa içi geçiş): site odadaki sayfayla karşılaştırsın.
   if (info.url) void pushPage(shell);
-  if (info.status === 'complete') probe(tabId);
+  if (info.status === 'complete') loaded(shell);
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
@@ -635,6 +687,8 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   opened.delete(tabId);
   // Card ALT1: the room tab was closed: its film tab stays open as a plain page (the layer goes).
   bridges.delete(tabId);
+  roomTabs.delete(tabId);
+  sentAt.delete(tabId);
   roomVoice.delete(tabId);
   for (const shell of [...shells.values()]) if (shell.roomTab === tabId) endShell(shell.tabId);
 });
@@ -650,10 +704,56 @@ const roomVoice = new Map<number, AltVoice>();
 
 /**
  * Card EXT-FIX: a tab whose page is our site's room (its site bridge is connected). Our own code never sends such a tab
- * to a film address: the room must never leave its tab (owner, 30 Nov 2026).
+ * to a film address: the room must never leave its tab (owner, 30 Nov 2026). EXT-FIX2: or any tab that shows our site
+ * now (a bridge that hasn't reconnected yet after a background restart, an orphaned one after an update): the guard
+ * holds whatever the cause.
  */
-function isRoomTab(tabId: number): boolean {
-  return bridges.has(tabId);
+async function isRoomTab(tabId: number): Promise<boolean> {
+  if (bridges.has(tabId)) return true;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  return isSiteOrigin(originOf(tab?.pendingUrl || tab?.url || ''));
+}
+
+/** Card ALT1: tells the room tab its film tab is open (EXT-FIX2: and whether Chrome keeps Seatlit off its page). */
+function filmState(shell: Shell): void {
+  if (shell.roomTab === null) return;
+  post(bridges.get(shell.roomTab), { type: 'film', open: true, ...(shell.blocked ? { blocked: shell.blocked } : {}) });
+}
+
+/** How long after the film page loaded its top frame must have connected (it connects at document_start). */
+const REACH_MS = 1500;
+
+/** The film tab's page finished loading: wake its frames, then check that our page script really runs there. */
+function loaded(shell: Shell): void {
+  probe(shell.tabId);
+  if (shell.roomTab === null) return;
+  setTimeout(() => void checkReach(shell.tabId), REACH_MS);
+}
+
+/**
+ * Card EXT-FIX2 (owner, 1 Dec 2026): on a managed Chrome ("Your browser is managed by your organization") a policy
+ * (`ExtensionSettings` → `runtime_blocked_hosts`) can keep every extension off a site; Chrome's own site access ("on
+ * click", "on specific sites") does the same. The film tab then opened without a room layer while the room tab said the
+ * film was playing there. Here the top frame's missing connection is noticed, Chrome is asked why (its error for a
+ * test script names the policy), and the room tab is told so it can say what to do.
+ */
+async function checkReach(tabId: number): Promise<void> {
+  const shell = shells.get(tabId);
+  if (!shell || shell.roomTab === null || frames.get(tabId)?.has(0)) return;
+  let blocked: FilmBlocked = 'none';
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, func: () => true });
+  } catch (error) {
+    const text = String((error as Error | undefined)?.message ?? error);
+    // "This page cannot be scripted due to an ExtensionsSettings policy." / "Cannot access contents of the page…"
+    blocked = /polic/i.test(text) ? 'policy' : /cannot access|permission/i.test(text) ? 'access' : 'none';
+  }
+  // Connected meanwhile, or the tab moved on: nothing to say.
+  if (shells.get(tabId) !== shell || frames.get(tabId)?.has(0) || shell.blocked === blocked) return;
+  shell.blocked = blocked;
+  note(`film tab ${tabId}: no page script (${blocked})`);
+  await persist();
+  filmState(shell);
 }
 
 function shellOfRoom(roomTab: number): Shell | undefined {
@@ -700,27 +800,42 @@ async function altGo(roomTab: number, roomId: string, url: string, cover: string
       return true;
     }
     // Card EXT-FIX: never the room's own tab (a stale entry): the film opens in a new tab instead.
-    if (!isRoomTab(old.tabId)) {
+    if (!(await isRoomTab(old.tabId))) {
+      note(`film tab ${old.tabId} reused → ${hostOf(url)}`);
+      sentAt.set(old.tabId, Date.now());
       await chrome.tabs.update(old.tabId, { url: withCover(url, cover), active: true }).catch(() => {});
       await focusTab(old.tabId);
       return true;
     }
+    note(`stale film tab ${old.tabId} is a room tab: not reused`);
   }
   if (old) endShell(old.tabId);
   const roomTabInfo = await chrome.tabs.get(roomTab).catch(() => null);
-  if (!roomTabInfo) return false;
+  if (!roomTabInfo) {
+    note(`room tab ${roomTab} not found`);
+    return false;
+  }
+  let failure = '';
   const tab = await chrome.tabs
     .create({ url: withCover(url, cover), windowId: roomTabInfo.windowId, index: roomTabInfo.index + 1, openerTabId: roomTab, active: true })
-    .catch(() => null);
+    .catch((error: unknown) => {
+      failure = String((error as Error | undefined)?.message ?? error);
+      return null;
+    });
   const filmTab = tab?.id;
-  if (filmTab === undefined) return false;
+  if (filmTab === undefined) {
+    note(`new tab failed: ${failure.slice(0, 120)}`);
+    return false;
+  }
+  note(`new film tab ${filmTab} (window ${tab?.windowId}, room window ${roomTabInfo.windowId}) → ${hostOf(url)}`);
+  sentAt.set(filmTab, Date.now());
   const shell = newShell(filmTab, roomId, siteOf(url));
   shell.roomTab = roomTab;
   sendTo(shell, url);
   shells.set(filmTab, shell);
   await persist();
   probe(filmTab);
-  post(bridges.get(roomTab), { type: 'film', open: true });
+  filmState(shell);
   return true;
 }
 
@@ -742,6 +857,7 @@ chrome.runtime.onConnect.addListener((port) => {
     return;
   }
   bridges.set(roomTab, port);
+  roomTabs.add(roomTab);
   let queue = ready;
   port.onMessage.addListener((message: ShellPortMessage) => {
     queue = queue
@@ -765,7 +881,7 @@ chrome.runtime.onConnect.addListener((port) => {
         if (message.type === 'film-close') return void (await chrome.tabs.remove(shell.tabId).catch(() => {}));
         // Card ALT2: the film window's overlay plays the film (as in the normal extension); the room tab only hears
         // whether that window is open.
-        if (message.type === 'hello') post(port, { type: 'film', open: true });
+        if (message.type === 'hello') filmState(shell);
       })
       .catch(() => {});
   });
