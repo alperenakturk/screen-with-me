@@ -175,16 +175,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: none (read-only); proofs with local runs where useful.
 - Owner's pick: none needed.
 
-### GH1. GitHub page, README and test docs rewritten from the current product (owner, 1 Dec 2026; lane B docs)
-- Why: the README, the repo's About text and the test documentation lag behind the product.
-- Done when: `README.md` + `README.tr.md` rewritten together (what Seatlit is, how to use the site and the extension
-  today, screenshots from the live UI, the source-available licence, no "open source", no film or piracy names),
-  the repo description and topics set through the API, `docs/internal/cloud-testing.md` and the testing parts of the
-  reference describe the real CI jobs, harnesses and commands, `CHANGELOG.md` folded from `changelog/next/`, broken
-  links fixed (`check-docs`, `check-name`, `check-domain` pass).
-- Tests: docs checks; owner reads the README.
-- Owner's pick: none needed.
-
 ## Proposed
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
 - Why: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
