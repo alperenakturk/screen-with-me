@@ -210,6 +210,8 @@ jobs:
           LAB_SERVER: '1'
           # lab-check.mjs: the right code gets a pass here; live has no such code, so only refusals are checked there.
           LAB_CODE: harness-lab-code
+          # room-wipe.mjs: the local server's throwaway WIPE_TOKEN (live never has this one: there it checks refusals only).
+          WIPE_TOKEN: harness-wipe-token-0123456789abcdef
           # Card QA1: three files at a time on this unpaced local server (7.3 → 3.5 min); files that count per address or
           # for the whole server run alone after them (scripts/e2e/run.mjs `SOLO`). The live run stays one at a time.
           SWM_E2E_PARALLEL: '3'
@@ -976,7 +978,7 @@ jobs:
           npm ci
           npm run build
           # R3-2 guard: no deploy secret may be in this step's environment.
-          if env | grep -qE '^(CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID|YOUTUBE_API_KEY|VIMEO_TOKEN|FEEDBACK_GITHUB_TOKEN|USAGE_TOKEN|LAB_CODE)='; then
+          if env | grep -qE '^(CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID|YOUTUBE_API_KEY|VIMEO_TOKEN|FEEDBACK_GITHUB_TOKEN|USAGE_TOKEN|LAB_CODE|WIPE_TOKEN)='; then
             echo "::error::A deploy secret is in the install / build environment."; exit 1
           fi
 
@@ -1007,6 +1009,9 @@ jobs:
           # Card Y3 (optional): the owner's key for GET /api/youtube/usage (header X-Usage-Token); without it the route
           # is refused.
           USAGE_TOKEN: ${{ secrets.USAGE_TOKEN }}
+          # Card P-LEGAL-D (optional): the owner's key for POST /api/admin/wipe/<room> (header X-Wipe-Token: a deletion
+          # request answered at once); without it the route is refused. The live e2e never gets it.
+          WIPE_TOKEN: ${{ secrets.WIPE_TOKEN }}
           # Card LABLOCK (optional): the owner's code that opens the 🐞 Test Lab on the live site; without it the lab stays
           # shut there (local servers open it without a code).
           LAB_CODE: ${{ secrets.LAB_CODE }}
@@ -1016,10 +1021,10 @@ jobs:
           [ -n "$FEEDBACK_GITHUB_TOKEN" ] && [ -n "$FEEDBACK_REPO" ] || echo "::warning::FEEDBACK_GITHUB_TOKEN or the FEEDBACK_REPO variable is missing, feedback answers 'off'."
           [ -n "$LAB_CODE" ] || echo "::warning::LAB_CODE is missing, the Test Lab stays shut on the live site."
           [ -n "$VIMEO_TOKEN" ] || echo "::warning::VIMEO_TOKEN is missing, Vimeo search says 'not available yet'."
-          if [ -n "$YOUTUBE_API_KEY$VIMEO_TOKEN$FEEDBACK_GITHUB_TOKEN$FEEDBACK_REPO$USAGE_TOKEN$LAB_CODE" ]; then
+          if [ -n "$YOUTUBE_API_KEY$VIMEO_TOKEN$FEEDBACK_GITHUB_TOKEN$FEEDBACK_REPO$USAGE_TOKEN$LAB_CODE$WIPE_TOKEN" ]; then
             # The keys go from the environment into a temporary file outside the repo, never into the log; only the
             # ones that are set (an empty value would overwrite a working secret).
-            node -e 'const e = process.env, s = {}; for (const k of ["YOUTUBE_API_KEY", "VIMEO_TOKEN", "FEEDBACK_GITHUB_TOKEN", "FEEDBACK_REPO", "USAGE_TOKEN", "LAB_CODE"]) if (e[k]) s[k] = e[k]; require("fs").writeFileSync(process.argv[1], JSON.stringify(s))' "$RUNNER_TEMP/secrets.json"
+            node -e 'const e = process.env, s = {}; for (const k of ["YOUTUBE_API_KEY", "VIMEO_TOKEN", "FEEDBACK_GITHUB_TOKEN", "FEEDBACK_REPO", "USAGE_TOKEN", "LAB_CODE", "WIPE_TOKEN"]) if (e[k]) s[k] = e[k]; require("fs").writeFileSync(process.argv[1], JSON.stringify(s))' "$RUNNER_TEMP/secrets.json"
             npm run deploy -w @swm/server -- --secrets-file "$RUNNER_TEMP/secrets.json" | tee "$RUNNER_TEMP/deploy.log"
             rm -f "$RUNNER_TEMP/secrets.json"
           else
