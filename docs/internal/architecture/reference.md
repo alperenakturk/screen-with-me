@@ -846,6 +846,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `content.ts` gets the per-session address from `chrome.runtime.getURL`, and the background accepts the shell port
   by path (`isShellPage`: `chrome-extension:` + `/shell.html`), since the dynamic host is not the extension id. On the main site,
   "Şimdi aç" + a film link first asks with a short explanation. Test: `scripts/harness/embed/run.mjs`.
+- **The store package (card STORE4, 1 Dec 2026):** `store/listing.mjs` is the one place for the product name
+  (`PRODUCT`) and the English + Turkish listing; `build.mjs` writes the manifest's `name` / `description` as
+  `__MSG_extName__` / `__MSG_extDescription__` with `_locales/en` + `_locales/tr` from it (`default_locale: en`), and
+  `short_name` / `default_title` = `PRODUCT`; the popup header, the shell's frame title, the overlay's `aria-label` and
+  the popup's `{name}` texts read `chrome.runtime.getManifest().short_name`. `scripts/store-listing.mjs` writes the
+  paste-ready `store/listing-<lang>.txt` (`--check` in CI: limits, banned words, files current).
+  `scripts/store-capture.mjs` captures the real screens (`store/src/captures/`: room tab, invite, film tab, film tab
+  in voice, call window, games) with the dev extension, the local server (lab flag), friends in their own browser
+  profiles and a local `films.example` demo page (`--host-resolver-rules`); `store/src/shots.html` draws the browser
+  window and headline around them; `scripts/store-shots.mjs` (`npm run store`) writes the PNGs (5 screenshots, small
+  and marquee promo tiles, Edge logo, `og.png`), the listing texts and the zip. Form guide `docs/internal/web-store.md`,
+  check `docs/internal/store-checklist.md`.
 - **The tab model (cards ALT1 / ALT2 / ALT3; the one extension since ALT3, owner 27 Nov 2026):** `node build.mjs`
   builds it (`dist/`, `apps/web/public/screenwithme-extension.zip`, `npm run store`); the experimental "Alt 1 — film
   window" build, its zip, `static-alt/` icons and the `--alt` flag are gone, and so is the old in-place overlay (the
@@ -3943,7 +3955,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`#together`: title + "Seste 2/6 · 📷 0/4", avatars and names of people in the room (at most 8, "+N"; one person's two
   tabs count once), voice buttons (`#voice-card` is now a row inside the card), below it the stream section
   `#live-card`) and the tabs. The old invite card is gone. On phones the room name and "Davet et" text are hidden in
-  the top bar (only 🔗), ⟳ hidden while connected. If the room changes, update the `store/src/room.html` copy too.
+  the top bar (only 🔗), ⟳ hidden while connected. If the room changes, re-capture the store images (`scripts/store-capture.mjs`, card STORE4).
   **0.9.91 (owner):** on wide screens the right rail ends exactly with the video card (`.side` is 0 tall for the grid
   row and stretches to 100 % of it; the tabs card takes what the Together card leaves) instead of hanging below it.
   Voice / camera / stream buttons use line icons (`ui/icons.ts`, drawn in-house, `setIcon`), red when off.
