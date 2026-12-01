@@ -182,9 +182,11 @@ export function showRate(next: FilmRate | null, context: RateContext): void {
 }
 
 /** Test Lab `film.rate.state`. */
-export function rateState(): { poll: string | null; view: string | null; step: Step | null; answered: number; waiting: number; results: RateResults | null } {
+export function rateState(): { poll: string | null; view: string | null; step: Step | null; people: string[]; answered: number; waiting: number; results: RateResults | null } {
   return {
     poll: poll?.id ?? null,
+    // QA6 (4): the people one can pick (one per person, also with two tabs open).
+    people: poll?.people.map((p) => p.name) ?? [],
     view,
     step: view === 'ask' ? STEPS[step]! : null,
     answered: poll?.answered ?? 0,

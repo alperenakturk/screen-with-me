@@ -15,6 +15,8 @@ export const SOUNDCLOUD_ORIGIN = 'https://w.soundcloud.com';
 const READY_TIMEOUT_MS = 8000;
 /** After "play", wait this long for "play" back before telling the engine the browser blocked autoplay. */
 const PLAY_CONFIRM_MS = 4000;
+/** QA6 (2): how long the widget's own play / pause / jumps after a track opens or after our command are ignored. */
+const SETTLE_MS = 6000;
 const EVENTS = ['play', 'pause', 'finish', 'seek', 'playProgress', 'error'];
 
 export function soundcloudEmbedUrl(media: { user: string; track: string; secret?: string }): string {
@@ -145,6 +147,10 @@ export function createSoundCloudPlayer(
       fineRate: false,
       // A seek gives "seek", never play / pause of its own: a pause is sent at once and a quick play is not swallowed.
       seekNoise: false,
+      // Card QA6 (2): after it opens a track and after our seek / play / pause, the widget reports "pause", "play" and
+      // old positions of its own for a few seconds (hand tests: "Sam seeked to 0:20", "paused", "played" with nobody
+      // touching it). Those are its noise, not the person's.
+      settleMs: SETTLE_MS,
       getTime: () => {
         const now = playing ? time + (performance.now() - timeAt) / 1000 : time;
         return duration > 0 ? Math.min(now, duration) : now;

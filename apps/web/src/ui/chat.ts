@@ -588,6 +588,15 @@ export function createChatPanel(
         .slice(-count)
         .map((line) => (line.message.image ? `🖼️ ${line.message.text}`.trim() : line.message.text));
     },
+    /** QA6 (5): the room's people changed: the one I write to privately keeps their current name (a rename). */
+    privateMembers(list: Member[]): void {
+      const now = privateTo && list.find((m) => m.id === privateTo!.id);
+      if (!now || now.name === privateTo!.name) return;
+      privateTo = now;
+      drawPrivate();
+    },
+    /** Test Lab `chat.private`: who the box writes to now (and what it says), or null. */
+    privateState: () => (privateTo ? { name: privateTo.name, placeholder: input.placeholder, bar: privateText.textContent } : null),
     /** The private message could not go (they left): back to the room chat. */
     privateGone(): void {
       setPrivate(null);

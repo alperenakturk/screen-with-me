@@ -1,0 +1,5 @@
+- When a video ends and nothing else is queued, everyone now gets "Video ended · Nothing else in the queue" with a "↻ Watch again" button, and the chat no longer says that someone paused it.
+- SoundCloud: the seeks, pauses and plays the player made by itself right after a track opened or changed no longer show up in the chat or move anyone's track.
+- Saved rooms: a film that was watched to the end (or left in its last minute) opens from the start next time, instead of on its last frame.
+- Two tabs of the same person count once: the home page's "N inside" and the people you can pick when rating a film.
+- A private chat shows a friend's new name right after they rename themselves.

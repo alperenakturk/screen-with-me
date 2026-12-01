@@ -23,7 +23,7 @@ import {
   type LabTab,
   type LabText,
 } from '../debug-lab.ts';
-import { LAB_TEXTS } from './lab-texts.ts';
+import { LAB_TEXTS, roomRows } from './lab-texts.ts';
 import { createFriends } from './lab-friends.ts';
 import { createVideoLab } from './lab-video.ts';
 import { createScenarios } from './lab-scenarios.ts';
@@ -352,7 +352,7 @@ function driftMark(seconds: number): string {
 }
 
 function hookStatus(): [string, string][] {
-  const rows: [string, string][] = [];
+  const rows: [string, string][] = roomRows(debugRoom()).map(([k, v]) => [say(k), say(v)]);
   for (const { name, hooks: h } of hooks()) {
     if (!h.status) continue;
     try {

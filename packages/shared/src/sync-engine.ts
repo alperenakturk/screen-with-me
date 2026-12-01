@@ -34,6 +34,10 @@ export const PLAY_RETRY_MS = 3000;
 export const STALL_REPORT_MS = 1500;
 /** Kullanıcının ileri/geri sarması: beklenen ilerlemeden bu kadar fazla sıçrama. */
 export const SEEK_DETECT_SECONDS = 0.75;
+/** QA6 (2): while a slow player settles, a jump that lands this close to the room's position is its own noise. */
+export const SETTLE_NEAR_SECONDS = 5;
+/** QA6 (2): while a slow player settles, its play / pause counts only if it still holds this long after. */
+export const SETTLE_CONFIRM_MS = 1500;
 /**
  * Card QA5 (4): for this long after our own seek, a jump that lands on its target (or back on where the player was
  * before it) is the player taking that seek late, not the person seeking (SoundCloud's widget: "Sam seeked to 0:07").
@@ -129,6 +133,10 @@ export class SyncEngine {
   private programmaticUntil = 0;
   /** Biz sardıktan sonra oynatıcının bildirdiği zaman bir süre güvenilmez. */
   private seekSettleUntil = 0;
+  /** QA6 (2): until then a slow player's play / pause / jumps are its own noise (`PlayerAdapter.settleMs`). */
+  private noiseUntil = 0;
+  /** QA6 (2): play / pause events of a settling player that were kept from the room (Test Lab). */
+  private settleNoise = 0;
   /** QA5 (4): our last seek: where the player was, where it was sent, when (`LATE_SEEK_MS`). */
   private ownSeek: { from: number; to: number; wall: number } | null = null;
   /** Verdiğimiz komutlar yüzünden beklenen olaylar. */
@@ -189,6 +197,7 @@ export class SyncEngine {
     this.autoplayBlocked = false;
     this.setAutoMuted(false);
     this.expected = { play: 0, pause: 0, ratechange: 0 };
+    this.noiseUntil = player.settleMs ? this.wallNow() + player.settleMs : 0;
     player.onEvent((event) => this.handlePlayerEvent(player, event));
     this.tickTimer = setInterval(() => this.tick(), TICK_MS);
     this.enforce(ACTION_SEEK_SECONDS);
@@ -247,6 +256,13 @@ export class SyncEngine {
         this.lateSeeks++;
         return false;
       }
+    }
+    // QA6 (2): a slow player still settling (after it opened, or after our seek) wanders around where the room is (an
+    // old position once more, a late landing): not the person's. A jump far from the room (to 2:00) is still theirs.
+    const state = this.current();
+    if (wall < this.noiseUntil && state !== null && Math.abs(time - expectedPosition(state, this.options.clock.now())) <= SETTLE_NEAR_SECONDS) {
+      this.settleNoise++;
+      return false;
     }
     return true;
   }
@@ -517,6 +533,25 @@ export class SyncEngine {
       this.expected[event]--;
       return;
     }
+    // QA6 (2): a slow player still settling after it opened or after our command: its play / pause is not the person's.
+    // The tick keeps it to the room (a widget that started on its own is paused again, one that paused plays on).
+    // A person's own play / pause holds; the widget's flap (a pause and a play back) does not: so a play / pause in those
+    // seconds counts only if the player still differs from the room `SETTLE_CONFIRM_MS` later (meanwhile the tick does
+    // not correct it, as while a YouTube pause waits).
+    if (this.wallNow() < this.noiseUntil && (event === 'play' || event === 'pause')) {
+      if (event === 'play' && this.autoplayBlocked) this.clearAutoplayBlocked();
+      if (this.pauseTimer !== null) return;
+      this.pauseTimer = setTimeout(() => {
+        this.pauseTimer = null;
+        const now = this.current();
+        if (this.player !== player || now === null) return;
+        const playing = !player.isPaused();
+        if (now.paused && playing) this.localChange('play', { paused: false, position: player.getTime() });
+        else if (!now.paused && !playing && !player.isEnded()) this.localChange('pause', { paused: true, position: player.getTime() });
+        else this.settleNoise++;
+      }, SETTLE_CONFIRM_MS);
+      return;
+    }
 
     switch (event) {
       case 'play':
@@ -684,8 +719,8 @@ export class SyncEngine {
   }
 
   /** Gap to the room (seconds, null before the first measurement) and drift jumps since start. */
-  syncStats(): { drift: number | null; jumps: number; lateSeeks: number } {
-    return { drift: this.drift, jumps: this.jumps, lateSeeks: this.lateSeeks };
+  syncStats(): { drift: number | null; jumps: number; lateSeeks: number; settleNoise: number } {
+    return { drift: this.drift, jumps: this.jumps, lateSeeks: this.lateSeeks, settleNoise: this.settleNoise };
   }
 
   /**
@@ -769,6 +804,10 @@ export class SyncEngine {
     else if (kind === 'rate') this.expected.ratechange++;
     else {
       this.seekSettleUntil = wall + PROGRAMMATIC_WINDOW_MS;
+      // QA6 (2): a slow player flaps after our seek (as after it opened), not after a play / pause: those stay short, so
+      // a person's own quick moves right after someone else's are still sent.
+      const settle = this.player?.settleMs;
+      if (settle) this.noiseUntil = Math.max(this.noiseUntil, wall + settle);
       // YouTube sararken kendiliğinden "oynuyor/durdu" diyebilir.
       if (this.player?.seekNoise) {
         this.expected.play++;

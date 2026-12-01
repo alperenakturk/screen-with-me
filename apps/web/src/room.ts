@@ -165,17 +165,20 @@ const joinInfoName = new Map<string, string>();
 // Card QA5 (JS1's first step): the "Video ended" card (ui/end-card.ts) is a lazy chunk. A newer card, or the room moving
 // on, cancels one whose chunk is still loading (`endCardSeq`).
 let endCardSeq = 0;
+/** QA6 (3): a saved spot this close to the end (seconds) counts as finished: the video starts over. */
+const RESTART_NEAR_END_S = 60;
 let endCardMod: typeof import('./ui/end-card.ts') | null = null;
 const endCard = () => loadChunk(() => import('./ui/end-card.ts')).then((m) => (endCardMod ??= m));
-function showNextCard(container: HTMLElement, title: string, url: string | null, startNext: () => void): void {
+/** QA6 (1): `last` = the queue ran out: "Nothing else in the queue" and "↻ Watch again" (`startNext` plays it from 0:00). */
+function showNextCard(container: HTMLElement, title: string, url: string | null, startNext: () => void, last = false): void {
   const mine = ++endCardSeq;
-  void endCard().then((m) => mine === endCardSeq && m?.showNextCard(container, title, url, startNext));
+  void endCard().then((m) => mine === endCardSeq && m?.showNextCard(container, title, url, startNext, last));
 }
 function closeNextCard(): void {
   endCardSeq++;
   endCardMod?.closeNextCard();
 }
-debugHooks.register('endCard', () => ({ commands: [{ id: 'endcard.show', tab: 'video', run: async () => (await endCard())?.labShow() ?? 'no chunk' }] }));
+debugHooks.register('endCard', () => ({ commands: [{ id: 'endcard.show', tab: 'video', run: async (arg?: string) => (await endCard())?.labShow(arg) ?? 'no chunk' }] }));
 
 export function renderRoom(app: HTMLElement, roomId: string, waited = false): void {
   // Card BUD2: a phone starts fetching its phone-room chunk while the name form is up, so the phone layout is there
@@ -1546,8 +1549,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // Card FR2: a long film just ended: the host is offered "rate it together?" (before the room moves on).
       checkFilmEnd(true);
       // RC2 (owner): the recap never offers itself; the end-of-queue nudge is gone.
-      if (roomSettings.autoNext !== false || loop) send({ t: 'next', from: itemId, end: true });
-      else if (item && item.id === itemId && queue.first) {
+      // QA6 (1): with nothing queued the room is told too (it stops on the last frame and everyone gets "Video ended").
+      if (roomSettings.autoNext !== false || loop || !queue.first) send({ t: 'next', from: itemId, end: true });
+      else if (item && item.id === itemId) {
         showNextCard($('.player-wrap'), itemTitle(queue.first), mediaUrl(queue.first.media), () => send({ t: 'next', from: itemId }));
       }
     },
@@ -1596,6 +1600,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       send({ t: 'settings', knock: on });
       return true;
     },
+    privateState: () => chat.privateState(),
     openPrivate: (id) => {
       const member = members.find((m) => m.id === id);
       if (member) openPrivate(member);
@@ -1607,35 +1612,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       input.closest('form')?.requestSubmit();
     },
   };
-  setDebugRoom(() => ({ ...engine.syncStats(), people: new Set(members.filter((m) => !m.tv).map(personOf)).size, kind: roomState?.item?.media.kind ?? null, makeHost: (id) => send({ t: 'make-host', id }), lab: roomLab }));
-  // 🐞 Test Lab (card DL): the room's own status lines (the factory only runs while the lab is open).
-  debugHooks.register('room', () => ({
-    // LABTR: `{ en, tr }` pairs, the lab shows the page's language; 🟢 / 🟡 / 🔴 where a number can be good or bad.
-    status: () => {
-      const rtt = clock.rtt ?? 0;
-      const mark = rtt < 150 ? '🟢' : rtt < 400 ? '🟡' : '🔴';
-      const at = roomState ? roomState.position.toFixed(1) : '0';
-      return [
-        [
-          { en: 'Clock difference (my clock against the server\'s)', tr: 'Saat farkı (saatimin sunucuyla farkı)' },
-          clock.synced
-            ? { en: `${mark} ${Math.round(clock.offsetMs)} ms · a message takes ${rtt} ms there and back`, tr: `${mark} ${Math.round(clock.offsetMs)} ms · bir mesaj ${rtt} ms'de gidip geliyor` }
-            : { en: '🟡 not measured yet', tr: '🟡 henüz ölçülmedi' },
-        ],
-        [
-          { en: 'The room\'s video', tr: 'Odanın videosu' },
-          !roomState?.item
-            ? { en: 'nothing', tr: 'hiçbir şey' }
-            : roomState.paused
-              ? { en: `paused at ${at} s ×${roomState.rate}`, tr: `${at}. sn'de durdu ×${roomState.rate}` }
-              : { en: `playing at ${at} s ×${roomState.rate}`, tr: `${at}. sn'de oynuyor ×${roomState.rate}` },
-        ],
-        [{ en: 'Connections in the room', tr: 'Odadaki bağlantılar' }, String(members.length)],
-        // QA5 (4): my own seeks the player took late (SoundCloud), never sent to the room as "X seeked to …".
-        [{ en: 'My seeks the player took late (not sent)', tr: 'Oynatıcının geç uyguladığı sarmalarım (gönderilmedi)' }, String(engine.syncStats().lateSeeks)],
-        [{ en: 'Host', tr: 'Yönetici' }, myId && hostId === myId ? { en: 'me', tr: 'ben' } : hostId ? { en: 'someone else', tr: 'başka biri' } : '—'],
-      ];
-    },
+  // 🐞 Test Lab (card DL): `facts` = the room's own status lines; the lab chunk words them (ui/lab-texts.ts `roomRows`).
+  setDebugRoom(() => ({
+    ...engine.syncStats(),
+    people: new Set(members.filter((m) => !m.tv).map(personOf)).size,
+    kind: roomState?.item?.media.kind ?? null,
+    makeHost: (id) => send({ t: 'make-host', id }),
+    lab: roomLab,
+    facts: { rtt: clock.rtt ?? 0, offsetMs: clock.offsetMs, synced: clock.synced, state: roomState, connections: members.length, host: myId && hostId === myId ? 'me' : hostId ? 'other' : null },
   }));
   /** TV version: the room on a TV (this browser was paired), and this device as my TV's remote (phone / computer). */
   let tvRoom: ReturnType<typeof createTvRoom> | null = null;
@@ -1858,9 +1842,21 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         showCountdown(message.state);
         pins.reset(message.state.item?.id ?? null);
         const { action, by, state } = message;
+        // QA6 (1): the video ended with nothing queued: everyone gets "Video ended" (not only the one whose player
+        // reported the end first; the others' players stop with the room before they see their own end).
+        if (message.ended && state.item && !shortsOn) {
+          const ended = state.item;
+          endedCardFor = ended.id;
+          showNextCard($('.player-wrap'), itemTitle(ended), null, () => send({ t: 'play', position: 0, at: clock.now() }), true);
+        } else if (endedCardFor && !state.paused) {
+          // Someone pressed "↻ Watch again" (or played on): the card goes for everyone.
+          endedCardFor = null;
+          closeNextCard();
+        }
         if (message.resumed !== undefined) {
           const at = message.resumed;
           addActivity(() => t('resumedAt', { time: formatTime(at) }));
+          if (action === 'load' && by.id === myId && state.item) restartNearEnd(state.item.id, at);
         }
         // Card VS2: the room's start after a lead-in (everyone primed) on the start timeline.
         if (by.id === SYSTEM_MEMBER_ID && action === 'play') startTiming?.mark('go', state.item?.id);
@@ -2344,11 +2340,23 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let startedHere = false;
   /** QA5 (2): the item an offer is on its way for; the room moving on (`movedOn`) cancels one whose chunk still loads. */
   let rateOfferFor: string | null = null;
+  /** QA6 (1): the item the end-of-queue "Video ended" card is open for (it closes when the room plays again). */
+  let endedCardFor: string | null = null;
   /**
    * The room moved on to another item (or none). Card EC1: a "Video ended" dialog left open closes (someone else started
    * the next one). Card FR2 + QA5 (2): so does the end-of-film rating offer, also for someone whose frame is away (a
    * co-host on "Join in?" kept the old offer two items later).
    */
+  /**
+   * QA6 (3): a saved room resumed a video within its last minute (stopped in the credits): the one who opened it starts
+   * it over once the player knows its length (the server never knows a video's length).
+   */
+  function restartNearEnd(itemId: string, at: number, tries = 20): void {
+    const length = current?.player.getDuration() ?? 0;
+    if (roomState?.item?.id !== itemId || tries <= 0) return;
+    if (!(length > 0)) return void setTimeout(() => restartNearEnd(itemId, at, tries - 1), 500);
+    if (at >= length - RESTART_NEAR_END_S) send({ t: 'seek', position: 0, at: clock.now() });
+  }
   function movedOn(): void {
     closeNextCard();
     rateOfferFor = null;
@@ -2671,9 +2679,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (film !== player || !isRelayable(message)) return;
         if (message.t === 'ready') filmAd = message.ad ?? (message.ready ? false : filmAd);
         // Otomatik devam kapalıysa film bitince sıradakine geçilmez: "Sıradakini başlat" kartı.
-        if (message.t === 'next' && roomSettings.autoNext === false) {
+        // QA6 (3): with nothing queued the room is still told, so it stops on the last frame (it used to "play" on past
+        // the end, and a saved room reopened the finished film there).
+        if (message.t === 'next' && roomSettings.autoNext === false && queue.first) {
           const upNext = queue.first;
-          if (upNext) showNextCard($('.player-wrap'), itemTitle(upNext), mediaUrl(upNext.media), () => send(message));
+          showNextCard($('.player-wrap'), itemTitle(upNext), mediaUrl(upNext.media), () => send(message));
           return;
         }
         send(message);
@@ -5173,6 +5183,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     members = next;
     hostId = nextHost;
     renderMembers();
+    // QA6 (5): a friend renamed while I write to them privately: the bar and the box say the new name.
+    chat.privateMembers(members);
     tvRoom?.members(members);
     tvRemote?.voiceChanged();
   }

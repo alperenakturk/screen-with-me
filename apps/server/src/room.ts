@@ -314,6 +314,11 @@ export class Room extends DurableObject<Env> {
   private recaps: Recap[] = [];
   /** Kayıtlı oda: video (titleKey) → kaldığı yer + pinler. */
   private history: Record<string, HistoryEntry> = {};
+  /**
+   * Card QA6 (3): the video that played to its end with nothing queued (the room stopped on its last frame), and where.
+   * Moving on from it while it still stands there counts as finished: a saved room opens it from the start next time.
+   */
+  private endedItem: { id: string; position: number } | null = null;
   /** Daha önce oynayanlar (en yenisi sonda): "bir önceki" bunlardan gelir. */
   private played: QueueItem[] = [];
   /** Card SH2: the room's running feed (shown to everyone in the Queue) and the YouTube ids it has played. */
@@ -321,7 +326,8 @@ export class Room extends DurableObject<Env> {
   /** Card RC1: the recap showing for everyone now, and whether the video was playing when it started (resumes after). */
   private recapShow: (RecapShow & { resume: boolean }) | null = null;
   /** Card FR1: the film poll; `answers` and `expect` are browser keys and never leave the server. */
-  private filmRate: { pub: FilmRate; answers: Record<string, RateEntry>; expect: string[] } | null = null;
+  /** `pids`: person key → their id in `people` (QA6 (4); absent in polls from before). Never sent. */
+  private filmRate: { pub: FilmRate; answers: Record<string, RateEntry>; expect: string[]; pids?: Record<string, string> } | null = null;
   /** Card RC1: last "ask the host" per person key (in memory only, never stored). */
   private recapAsks = new Map<string, number>();
   /**
@@ -476,6 +482,7 @@ export class Room extends DurableObject<Env> {
       const pins = await ctx.storage.get<typeof this.pins>('pins');
       if (pins && Array.isArray(pins.list)) this.pins = pins;
       this.history = (await ctx.storage.get<Record<string, HistoryEntry>>('history')) ?? {};
+      this.endedItem = (await ctx.storage.get<{ id: string; position: number }>('endedItem')) ?? null;
       this.stats = new StatsTracker(await ctx.storage.get<StatsData>('stats'));
       this.recaps = (await ctx.storage.get<Recap[]>('recaps')) ?? [];
       await this.pruneRecaps(Date.now());
@@ -517,7 +524,8 @@ export class Room extends DurableObject<Env> {
       return Response.json({
         saved: this.settings.saved === true,
         name: this.settings.name ?? null,
-        online: this.joined().length,
+        // QA6 (4): people, not connections (two tabs of one browser are one person: "3 inside" for 2 people).
+        online: new Set(this.joined().map((a) => keyOf(a))).size,
         count: people.size,
         people: door ? [] : [...people.values()].slice(0, 3),
         playing: door || !item ? null : (item.title ?? null),
@@ -977,12 +985,18 @@ export class Room extends DurableObject<Env> {
         if (!this.commandLimit.allow(me.id)) return;
         const people: RatePerson[] = [];
         const expect: string[] = [];
+        // QA6 (4): one entry per person (two tabs of one browser were listed twice: "Liked it most: Alex, Alex").
+        const pids: Record<string, string> = {};
         for (const j of this.joined()) {
           const key = keyOf(j);
-          if (!expect.includes(key)) expect.push(key);
-          if (people.length < RATE_PEOPLE_MAX && !people.some((p) => p.id === j.id)) people.push(j.avatar ? { id: j.id, name: j.name, avatar: j.avatar } : { id: j.id, name: j.name });
+          if (expect.includes(key)) continue;
+          expect.push(key);
+          if (people.length < RATE_PEOPLE_MAX) {
+            pids[key] = j.id;
+            people.push(j.avatar ? { id: j.id, name: j.name, avatar: j.avatar } : { id: j.id, name: j.name });
+          }
         }
-        this.filmRate = { pub: { id: newId(), by: me.name, at: Date.now(), people, answered: 0, waiting: expect.length }, answers: {}, expect };
+        this.filmRate = { pub: { id: newId(), by: me.name, at: Date.now(), people, answered: 0, waiting: expect.length }, answers: {}, expect, pids };
         await this.saveFilmRate();
         await this.scheduleAlarm();
         return;
@@ -1004,7 +1018,9 @@ export class Room extends DurableObject<Env> {
         }
         const { t: _t, id: _id, ...answer } = message;
         // FR2: who answered, for "everyone's score" on the results card (the stars question says it is shown).
-        poll.answers[key] = { ...answer, by: me.avatar ? { id: me.id, name: me.name, avatar: me.avatar } : { id: me.id, name: me.name } };
+        // QA6 (4): the person's id in `people` (an answer from their other tab is still theirs on the results card).
+        const id = poll.pids?.[key] ?? me.id;
+        poll.answers[key] = { ...answer, by: me.avatar ? { id, name: me.name, avatar: me.avatar } : { id, name: me.name } };
         if (!poll.expect.includes(key)) poll.expect.push(key);
         poll.pub.answered = Object.keys(poll.answers).length;
         poll.pub.waiting = poll.expect.length;
@@ -2488,7 +2504,11 @@ export class Room extends DurableObject<Env> {
     this.statsTick();
     this.room = update.data;
     const actor = ws.deserializeAttachment() as Attachment | null;
-    if (update.stateAction !== null && actor) this.stats.action(keyOf(actor), me, update.stateAction);
+    if (update.stateAction !== null && actor && !update.queueEnded) this.stats.action(keyOf(actor), me, update.stateAction);
+    if (update.queueEnded && this.room.state.item) {
+      this.endedItem = { id: this.room.state.item.id, position: this.room.state.position };
+      await this.ctx.storage.put('endedItem', this.endedItem);
+    }
     const opened = this.room.state.item;
     if (opened && opened.id !== before.item?.id) {
       this.stats.video(opened.id, opened.title);
@@ -2512,7 +2532,11 @@ export class Room extends DurableObject<Env> {
     const now = Date.now();
     if (this.settings.saved && before.item?.id !== this.room.state.item?.id) {
       // "Sıradaki" ile geçilen video bitmiş (ya da atlanmış) sayılır: baştan başlasın.
-      if (before.item && action.t === 'next') delete this.history[titleKey(before.item.media)];
+      // QA6 (3): so is one that played to its end and still stands there (a finished film used to reopen on its last
+      // frame, and the host got "rate it together?" at once).
+      const ended = this.endedItem;
+      const finished = !!before.item && !!ended && ended.id === before.item.id && before.paused && before.position >= ended.position - 1;
+      if (before.item && (action.t === 'next' || finished)) delete this.history[titleKey(before.item.media)];
       else if (before.item) this.remember(before.item, expectedPosition(before, now));
       const item = this.room.state.item;
       const saved = item ? this.history[titleKey(item.media)] : undefined;
@@ -2544,7 +2568,9 @@ export class Room extends DurableObject<Env> {
       });
     }
     if (update.stateAction !== null) {
-      this.broadcast({ t: 'state', state: this.room.state, action: update.stateAction, by: me, ...(resumed !== undefined ? { resumed } : {}) });
+      // Card QA6 (1): the queue ran out at the video's end: nobody paused, the room stopped by itself (no "X paused").
+      const by = update.queueEnded ? SYSTEM : me;
+      this.broadcast({ t: 'state', state: this.room.state, action: update.stateAction, by, ...(resumed !== undefined ? { resumed } : {}), ...(update.queueEnded ? { ended: true as const } : {}) });
     }
     // Pinler video mesajından sonra gitsin (istemci yeni videoda pin listesini sıfırlıyor).
     if (restoredPins) await this.savePins();
