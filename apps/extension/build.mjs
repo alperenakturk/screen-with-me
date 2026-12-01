@@ -12,6 +12,8 @@ import { build } from 'esbuild';
 import { zipSync } from 'fflate';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { readSiteConfig } from '../../scripts/site-config.mjs';
+// Card STORE4: the product name and the store title / summary live in one place (a rename is one line there).
+import { PRODUCT, listing } from '../../store/listing.mjs';
 
 const dev = process.argv.includes('--dev');
 // The site's address comes from site.config.json (card R3-3); aliases are other addresses of the same site.
@@ -44,12 +46,13 @@ const siteMatches = dev
 
 const manifest = {
   manifest_version: 3,
-  // Mağazadaki başlık ve özet buradan gelir (özet en fazla 132 karakter).
-  name: dev ? 'Seatlit (dev)' : 'Seatlit – Watch Videos Together in Sync',
-  short_name: 'Seatlit',
+  // The store's title and summary come from here, per language (`_locales/<lang>/messages.json`, written below from
+  // store/listing.mjs; the summary is at most 132 characters, scripts/store-listing.mjs checks it).
+  name: dev ? `${PRODUCT} (dev)` : '__MSG_extName__',
+  short_name: PRODUCT,
   version: pkg.version,
-  description:
-    "A watch party for any site: everyone's video stays in sync, with chat, emoji reactions and voice. Free, no account needed.",
+  description: '__MSG_extDescription__',
+  default_locale: 'en',
   // WebSocket trafiğinin service worker'ı açık tutması Chrome 116'dan beri var.
   minimum_chrome_version: '116',
   homepage_url: `${site.origin}/extension.html`,
@@ -67,7 +70,7 @@ const manifest = {
   background: { service_worker: 'background.js', type: 'module' },
   action: {
     default_popup: 'popup.html',
-    default_title: 'Seatlit',
+    default_title: PRODUCT,
     default_icon: { 16: 'icon16.png', 32: 'icon32.png' },
   },
   content_scripts: [
@@ -90,6 +93,14 @@ const manifest = {
 };
 writeFileSync(`${OUT}/manifest.json`, JSON.stringify(manifest, null, 2));
 cpSync('static', OUT, { recursive: true });
+for (const [lang, text] of Object.entries(listing)) {
+  mkdirSync(`${OUT}/_locales/${lang}`, { recursive: true });
+  const messages = {
+    extName: { message: text.title, description: 'The store title (store/listing.mjs).' },
+    extDescription: { message: text.summary, description: 'The store summary, at most 132 characters (store/listing.mjs).' },
+  };
+  writeFileSync(`${OUT}/_locales/${lang}/messages.json`, JSON.stringify(messages, null, 2));
+}
 console.log(`\n✓ ${OUT}/ hazır (${dev ? 'geliştirme' : 'yayın'}: ${SITE_URL})`);
 
 // Yayın sürümü, arkadaşların siteden indirebilmesi için zip'lenip sitenin

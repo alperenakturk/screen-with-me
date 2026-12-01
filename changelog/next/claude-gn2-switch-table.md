@@ -1,1 +1,0 @@
-- Picking another game in the games hall while your own table is open now asks first: "Close it and open …?" Keep playing changes nothing; Close and open ends your table for everyone and opens the new game.

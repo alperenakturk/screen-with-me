@@ -1,2 +1,0 @@
-- Window Garden: the pot's card now shows, in plain words, when the next stage comes, when the plant blooms and how long its water lasts (a dry plant grows 4× slower), with a growth bar and a water bar.
-- Window Garden: the how-to-play page and the Water button explain what watering does.

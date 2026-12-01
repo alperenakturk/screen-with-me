@@ -26,7 +26,7 @@ import { icon, type IconName } from '../ui/icons.ts';
 import { confirmDialog } from '../ui/confirm.ts';
 import { gameLive } from './live.ts';
 import { debugHooks } from '../debug-lab.ts';
-import { loadChunk } from '../ui/lazy.ts';
+import { loadChunk, whenIdle } from '../ui/lazy.ts';
 import { frameOwner } from '../ui/frame-owner.ts';
 import type { WindowLab } from './lab-tools.ts';
 import './stage.css';
@@ -1405,16 +1405,38 @@ export function createGameStage(opts: StageOptions) {
   const TAB_KEY = 'opt:hubTab';
   let gallery: typeof import('./gallery.ts') | null = null;
   let galleryLoading = false;
+  const loadGallery = (): void => {
+    if (galleryLoading) return;
+    galleryLoading = true;
+    void import('./gallery.ts').then(
+      (m) => {
+        gallery = m;
+        if (!menu.hidden) drawHub();
+      },
+      // A failed load (offline, a new deploy): the next open tries again.
+      () => (galleryLoading = false),
+    );
+  };
+  // GL7 (local hand tests round 6: a phone's Games tab was blank for about a second): the hall's chunk loads once the
+  // room has settled, not at the first press, so the hall draws at once.
+  whenIdle(loadGallery);
+  /** GL7: until the hall's chunk is there, its title and grey card shapes (never an empty sheet). */
+  const hubPlaceholder = (): HTMLElement =>
+    el(
+      'div',
+      { class: 'hub-wait', 'aria-busy': 'true', role: 'status', 'aria-label': t('hub.title') },
+      el('b', { class: 'hub-wait-title' }, `🎮 ${t('hub.title')}`),
+      el('div', { class: 'hub-wait-tabs', 'aria-hidden': 'true' }, el('span', { class: 'hub-wait-tab' }), el('span', { class: 'hub-wait-tab' }), el('span', { class: 'hub-wait-count' })),
+      el('span', { class: 'hub-wait-strip', 'aria-hidden': 'true' }),
+      el('span', { class: 'hub-wait-label', 'aria-hidden': 'true' }),
+      el('div', { class: 'hub-wait-cards', 'aria-hidden': 'true' }, ...Array.from({ length: 6 }, () => el('span', { class: 'hub-wait-card' }))),
+    );
   function drawHub(): void {
     if (!gallery) {
-      if (!menu.childElementCount) menu.replaceChildren(el('p', { class: 'muted game-stage-loading' }, '…'));
-      if (!galleryLoading) {
-        galleryLoading = true;
-        void import('./gallery.ts').then((m) => {
-          gallery = m;
-          if (!menu.hidden) drawHub();
-        });
-      }
+      if (!menu.querySelector('.hub-wait')) menu.replaceChildren(hubPlaceholder());
+      // The hall's own box (a phone: the Games tab's panel, not a pop-up off the hidden 🎮).
+      menu.classList.add('gallery');
+      loadGallery();
       return;
     }
     menu.replaceChildren(

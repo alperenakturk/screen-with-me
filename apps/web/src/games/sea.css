@@ -416,7 +416,8 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
    side with an empty band under my smaller sea and the status line alone at the foot. The battle there takes the GL1
    layout above too: their sea at the full height on the left, the bar, my sea, Stub's line and the buttons in the column. */
 /* GL5: from 400 px tall (a 1000 × 680 window's video place, ≈ 542 × 435 inside: one sea at a time showed 248 px). */
-@container game (min-aspect-ratio: 6 / 5) and (max-aspect-ratio: 16 / 10) and (min-height: 400px) {
+/* GL7: from 320 px (the same box with "Now playing" above it is ≈ 386 px tall). */
+@container game (min-aspect-ratio: 6 / 5) and (max-aspect-ratio: 16 / 10) and (min-height: 320px) {
   #game-stage .sea[data-phase='play']:not(.watching, .following, .many) {
     display: grid; gap: 10px var(--game-gap, 18px);
     grid-template-rows: minmax(0, 1fr) auto min(var(--game-side) + 46px, 52cqh) auto auto minmax(0, 1fr);
@@ -429,6 +430,8 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
   #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-seas { display: contents; }
   #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-theirs { grid-area: seas; justify-content: center; }
   #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-mine { grid-area: mine; }
+  /* GL7: a 1000 px window's box is under 560 px wide, where the narrow window shows one sea at a time: both stay. */
+  #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-sea { display: flex; }
   #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-ref { grid-area: ref; justify-content: flex-start; }
   #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-status { text-align: left; }
   #game-stage .sea[data-phase='play']:not(.watching, .following, .many) .sea-actions { grid-area: actions; justify-content: flex-start; }
@@ -526,7 +529,10 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
    board got what the bar, Stub's line and the buttons left over. From 400 px tall, placing takes the battle's GL5 layout:
    my sea at the full height on the left (its ship styles stay in its head), the bar, Stub's line and the buttons in the
    column beside it. */
-@container game (min-aspect-ratio: 6 / 5) and (min-height: 400px) and (max-height: 439.98px) {
+/* GL7 (local hand tests round 6, 1 Dec 2026: live still showed a ~194 px board): with something playing, the room's
+   "Now playing" line takes 42 px off that place (≈ 542 × 386 inside), under GL6's 400 px, and the sweep had nothing
+   playing. From 320 px tall now; the games sweep's `seaFilm` checks that state (a film in the room, two seated). */
+@container game (min-aspect-ratio: 6 / 5) and (min-height: 320px) and (max-height: 439.98px) {
   #game-stage .sea[data-phase='place']:not(.watching, .many) {
     display: grid; gap: 10px var(--game-gap, 18px);
     grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, 1fr);

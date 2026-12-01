@@ -1,2 +1,0 @@
-- Putting the cameras in the video's place now stops the video for you only; everyone else keeps watching, and "Join in" brings you back in sync.
-- When the cameras leave the video's place, their window no longer covers the "Join in" button.

@@ -1,1 +1,0 @@
-- Snack Bar in its small window: the busiest bar no longer runs a few pixels past the bottom in Turkish; the counter picture gives up a little height instead.

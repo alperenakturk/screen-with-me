@@ -1,5 +1,0 @@
-- Last Heart: a new game right after one that ended on its first hand deals cards again (they were missing, and the last game's cards showed).
-- Last Heart: the part of a bet nobody could match goes back to its owner instead of reading as a split pot; a shield now pays when you lose such a hand.
-- Last Heart: the winner stays the winner when someone new sits down after the game, and the end podium lists only who played.
-- Last Heart: a big blind all-in for less still leaves the full big blind to call, and a short all-in no longer lets players who already acted raise again.
-- Last Heart: a disqualify refused for too few players says why.

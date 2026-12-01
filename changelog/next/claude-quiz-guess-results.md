@@ -1,1 +1,0 @@
-- Quiz: a number question's result is now a small table: the right answer big on top, then each player's guess, how far off it was and the points, closest first.

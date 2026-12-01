@@ -4,7 +4,8 @@
 //  2. the phone's camera row and person sheet fit the screen, nothing covers the message box;
 //  3. a camera switch goes in place: Alex never sees Sam's camera go off, the room says "switching" meanwhile, and
 //     Sam's picture moves again quickly;
-//  4. no picture is ever a mirror (card UX7): not my own preview (front or rear camera, computer or phone), not the others';
+//  4. card CAM11: my own preview from a front camera or a webcam is a mirror (computer and phone; the setting turns it
+//     off), a rear one is not, and what the others see never is;
 //  5. a picture that stops (Test Lab: "the others get no picture for N s") says "waiting for the picture…" and comes
 //     back by itself; a paused picture plays again; the Test Lab's Status lists every camera picture.
 //  6. Card CAM9e: the phone switches apps (its camera track ends while the page is hidden) and comes back: the camera
@@ -178,14 +179,28 @@ const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name
 
   // ---- 4. Mirrors ----
   const tf = (page, sel) => page.evaluate((sel) => (document.querySelector(sel) ? getComputedStyle(document.querySelector(sel)).transform : 'none'), sel);
-  check((await tf(alex.page, '.cam-tile.mine video')) === 'none', 'front camera: my own preview is not a mirror (computer, card UX7)');
+  // Card CAM11 (replaces UX7): my own front camera / webcam is a mirror on my screen (like Meet); a rear one is not;
+  // what the others see never is.
+  const MIRROR = 'matrix(-1, 0, 0, 1, 0, 0)';
+  check((await tf(alex.page, '.cam-tile.mine video')) === MIRROR, 'webcam: my own preview is a mirror (computer, CAM11)', await tf(alex.page, '.cam-tile.mine video'));
   check((await tf(alex.page, remoteOnAlex)) === 'none', "nobody else's picture is a mirror");
-  check((await tf(sam.page, '.ph-cam .face-cam.mine')) === 'none', 'front camera: my own preview is not a mirror (phone, card UX7)');
+  check((await tf(sam.page, '.ph-cam .face-cam.mine')) === MIRROR, 'front camera: my own preview is a mirror (phone, CAM11)', await tf(sam.page, '.ph-cam .face-cam.mine'));
+  // Settings → "Mirror my video" off: not a mirror; on again: a mirror.
+  const setMirror = (page, on) => page.evaluate((on) => {
+    const box = document.getElementById('opt-cammirror');
+    box.checked = on;
+    box.dispatchEvent(new Event('change'));
+  }, on);
+  await setMirror(alex.page, false);
+  check(!!(await until(async () => (await tf(alex.page, '.cam-tile.mine video')) === 'none', 3000)), 'Settings → Mirror my video off: my preview is not a mirror');
+  await setMirror(alex.page, true);
+  check(!!(await until(async () => (await tf(alex.page, '.cam-tile.mine video')) === MIRROR, 3000)), 'Mirror my video on again: a mirror');
+  const lab = JSON.parse(((await alex.page.evaluate(() => window.__swmLab.run('voice.myCamTransform')))?.text ?? '').replace(/^[^{]*/, '') || '{}');
+  check(lab.mirror === true, 'Test Lab voice.myCamTransform reports the mirror', lab);
   await sam.page.evaluate(() => (window.__facing = 'environment'));
   await sam.page.evaluate(() => window.__swmLab.run('voice.switchCam'));
   await until(() => sam.page.evaluate(() => document.documentElement.dataset.swmCamFacing === 'environment'), 5000);
-  await sam.page.waitForTimeout(400);
-  check((await tf(sam.page, '.ph-cam .face-cam.mine')) === 'none', 'rear camera: my own preview is not a mirror either');
+  check(!!(await until(async () => (await tf(sam.page, '.ph-cam .face-cam.mine')) === 'none', 4000)), 'rear camera: my own preview is not a mirror', await tf(sam.page, '.ph-cam .face-cam.mine'));
   check((await tf(alex.page, remoteOnAlex)) === 'none', 'rear camera: what the others see is not a mirror either');
   await sam.page.evaluate(() => (window.__facing = 'user'));
   await sam.page.evaluate(() => window.__swmLab.run('voice.switchCam'));

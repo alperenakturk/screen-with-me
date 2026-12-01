@@ -847,9 +847,14 @@ export const TWITCH_VIDEO = /^\d{1,12}$/;
 export const TWITCH_CLIP = /^[A-Za-z0-9_-]{3,100}$/;
 /** A Twitch channel (4–25 letters, digits, `_`) or a Kick channel (letters, digits, `_`, `-`). */
 export const LIVE_CHANNEL = /^[A-Za-z0-9_-]{1,25}$/;
-const ITEM_ID = /^[A-Za-z0-9_-]{1,32}$/;
+/**
+ * SEC8-3 (review 8, R8-3): ids the server uses as keys of plain objects never take a name `Object.prototype` has
+ * (`__proto__`, `constructor`, `hasOwnProperty` …): `people['__proto__'] = …` would change every object in the isolate.
+ */
+const NOT_PROTO = `(?!(?:${Object.getOwnPropertyNames(Object.prototype).join('|')})$)`;
+const ITEM_ID = new RegExp(`^${NOT_PROTO}[A-Za-z0-9_-]{1,32}$`);
 /** Tarayıcının kalıcı kimliği (bkz. hello.cid). */
-export const CLIENT_ID = /^[A-Za-z0-9_-]{8,40}$/;
+export const CLIENT_ID = new RegExp(`^${NOT_PROTO}[A-Za-z0-9_-]{8,40}$`);
 
 // ---- TV (0.9.91.x): a TV shows the room, a paired phone is its remote ----
 /** The pairing code a TV shows (typed on the phone or read from its QR). */

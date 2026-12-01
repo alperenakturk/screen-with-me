@@ -12,6 +12,7 @@
 //   SB5: CI's Ubuntu draws system-ui with DejaVu Sans (much wider than Inter / Segoe UI); to see what CI sees, run with
 //   FONTCONFIG_FILE=scripts/harness/games-sweep/ci-fonts.conf.
 const { chromium, devices } = require('playwright');
+const { fakeYouTube } = require('../fake-youtube.cjs');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -91,6 +92,11 @@ const GAMES = {
   // 0.9.97.134 (B2): Snack Bar at its busiest: three friends in the room (the 👥 bonus pill), the film "plays" (the
   // rate), every stand at level 30 and billions of coins (the longest numbers). Last, as the friends stay in the room.
   snackBusy: { solo: 'snack', whole: true, busy: true },
+  // GL7: something playing in the room ("Now playing" over the video's place takes 42 px: the live 1000 × 680 window
+  // the sweep missed) and a second player seated: placing, then the battle against Stub. Computers only; last, as the
+  // video stays in the room. Test Lab `sea.layout` checks the board takes the height with the buttons beside it.
+  seaFilm: { table: 'sea', film: true, mate: true },
+  seaPlayFilm: { table: 'sea', film: true, play: true },
 };
 // Card GW: each game's smallest and largest free window, read from the catalog (the harness may run on the built site).
 const CATALOG = fs.readFileSync(path.join(__dirname, '../../../packages/shared/src/games/catalog.ts'), 'utf8');
@@ -340,6 +346,8 @@ async function windowPasses(page, label, g, phone) {
       await ctx.addInitScript((lang) => {
         for (const [k, v] of Object.entries({ lang, name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'snackBar:howSeen': '1', 'windowGarden:howSeen': '1', 'fiveFrames:howSeen': '1' })) localStorage.setItem(k, v);
       }, lang);
+      // GL7: the film the `film` entries put in the room (a stand-in YouTube player, so it never waits on YouTube).
+      await fakeYouTube(ctx, { duration: 3600 });
       const page = await ctx.newPage();
       page.on('pageerror', (e) => problems.push(`${size}/${lang} PAGEERROR ${e.message}`));
       // CI10: the game connections' history, printed when a table does not start (was its socket open?).
@@ -365,6 +373,14 @@ async function windowPasses(page, label, g, phone) {
         // QZ7: the longest questions are a phone's worst case; a computer or tablet runs them only when named in GAMES
         // (QZ8: CI's "Quiz's longest questions" step names them at laptop, tabland and tabup).
         if (g.long && !/^(iphone|pixel|small)/.test(size) && !process.env.GAMES) continue;
+        const phoneSize = /^(iphone|pixel|small)/.test(size);
+        if (g.film && phoneSize) continue;
+        if (g.film && !(await page.$('#now-playing:not([hidden])'))) {
+          await page.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
+          await page.evaluate(() => document.querySelector('#media-form button[value="load"]')?.click());
+          const playing = await page.waitForFunction(() => !!document.querySelector('#now-playing:not([hidden])'), null, { timeout: 15000 }).then(() => true, () => false);
+          check(playing, `${label}: a film plays in the room ("Now playing" shows)`);
+        }
         const opened = await run(`games.open.${g.table ?? g.solo}`);
         if (opened.dir !== 'lab') {
           check(false, `${label}: opens`, opened.text);
@@ -490,6 +506,25 @@ async function windowPasses(page, label, g, phone) {
         }
         let sam = null;
         const extraSockets = [];
+        if (g.mate) {
+          // GL7: Sam sits at the table from this script and stays placing (the owner's 2-seated state).
+          const id = await page
+            .waitForFunction(() => document.querySelector('#game-stage .sea')?.dataset.table || false, null, { timeout: 10000, polling: 100 })
+            .then((h) => h.jsonValue(), () => null);
+          const mate = new WebSocket(`${SITE.replace(/^http/, 'ws')}/api/sea/${id}/ws`);
+          extraSockets.push(mate);
+          mate.addEventListener('open', () => {
+            mate.send(JSON.stringify({ t: 'hello', v: 1, name: 'Sam', cid: 'm'.repeat(32) }));
+            mate.send(JSON.stringify({ t: 'sit' }));
+          });
+          let seated = false;
+          for (let i = 0; i < 40 && !seated; i++) {
+            const st = await run('seaBattle.state').catch(() => ({ text: '' }));
+            seated = /"name":"Sam"/.test(st.text || '');
+            if (!seated) await wait(200);
+          }
+          check(seated, `${label}: Sam sits at the table`);
+        }
         if (g.crew) {
           // GMP b: five players join from this script, sit (the server deals each a fleet) and say ready; I press Ready.
           const id = await page
@@ -596,7 +631,13 @@ async function windowPasses(page, label, g, phone) {
           await run('snackBar.coins', '5000000000');
           await wait(3000);
         }
-        const phone = /^(iphone|pixel|small)/.test(size);
+        const phone = phoneSize;
+        // GL7: Sea Battle in the video's place on a computer: the board takes the height, the buttons beside it.
+        if (!phone && g.table === 'sea' && !g.crew) {
+          await settle(page);
+          const lab = await run('sea.layout').catch((e) => ({ text: String(e) }));
+          check(/\bok:/.test(lab.text || ''), `${label}: GL7: a big board with the buttons beside it (sea.layout)`, lab.text);
+        }
         const m = await page.evaluate(measure, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24, whole: !!g.whole });
         await page.screenshot({ path: path.join(SHOTS, `${size}-${lang}-${game}.png`) });
         // PROBE='<js expression>' prints what it returns on each page (a look at sizes while fixing a layout).
@@ -707,7 +748,8 @@ async function windowPasses(page, label, g, phone) {
           check(['question:4', 'question:2', 'question:guess', 'over:0'].every((k) => kinds.some((x) => x === k || (k === 'over:0' && x.startsWith('over')))), `${label}: the longest questions ran (four and two answers, a number, the podium)`, [...seen].join(' · '));
         }
         // Card GW passes: computers only (phones play full screen); GW_LANGS narrows them (CI: Turkish, the longer texts).
-        if (!phone && !g.busy && pick('GW_LANGS', ['en', 'tr']).includes(lang)) await windowPasses(page, label, g, phone);
+        // GL7's film entries are about the video's place only (their window passes are the plain `sea` / `seaPlay` ones).
+        if (!phone && !g.busy && !g.film && pick('GW_LANGS', ['en', 'tr']).includes(lang)) await windowPasses(page, label, g, phone);
       }
       await ctx.close();
     }

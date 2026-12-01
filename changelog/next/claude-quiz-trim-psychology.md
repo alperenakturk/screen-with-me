@@ -1,2 +1,0 @@
-- Quiz: a new Psychology topic with about 200 questions in English and Turkish: famous studies, the brain, sleep, memory, learning, personality and everyday effects.
-- Quiz: about 770 questions nobody could know, silly ones, near-duplicates and over-used kinds (city, river and mountain lists) no longer come up; hard questions stay.

@@ -1,2 +1,0 @@
-- Watch in a window: the "Loading the video…" note no longer shows (it covered "Show the film window" on phones), and your own presses read "You started it together" / "You paused everyone".
-- Watch in a window: once you are ready, the remote says "You're ready" instead of asking you to press Ready again.

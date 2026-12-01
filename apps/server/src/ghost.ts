@@ -77,6 +77,15 @@ export function wasGhost(ws: Socket): boolean {
 }
 
 /**
+ * SEC8-1: true when the object is done with this socket: closed or closing (`close` was called but a client that ignores
+ * the Close frame keeps it CLOSING and its messages still arrive), or closed as a ghost / flooder. Every game object's
+ * `webSocketMessage` drops such a socket's messages. 1 = `WebSocket.OPEN` (the fallback's `PollSocket` uses it too).
+ */
+export function isGone(ws: Socket & { readyState?: number }): boolean {
+  return (ws.readyState !== undefined && ws.readyState !== 1) || wasGhost(ws);
+}
+
+/**
  * QUOTA1a: closes a socket the object gives up on now (it sent far too much), marked like a ghost so the close event
  * that may follow doesn't run its leave a second time. The caller runs the leave.
  */

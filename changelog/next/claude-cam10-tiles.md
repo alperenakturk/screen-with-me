@@ -1,1 +1,0 @@
-- Cameras now tile like Meet and Zoom: with three or more people every picture, yours included, is the same size, and a shorter last row sits in the middle (five people = three on top, two below). With two people your friend still fills the frame and you stay small in the corner.

@@ -1,1 +1,0 @@
-- While a game is in the video's place (or big mode), the controls beside it stay open and no longer slide in and out when the mouse comes near the right edge, so typing on Five Frames' letter keys is calm again. Videos keep the controls you chose.

@@ -1,1 +1,0 @@
-- Five Frames: from 30 November, Normal (the daily word) and Easy give only everyday words. Rarer words such as "edict" or "lütuf" now come only in Hard and Mixed, and they are still accepted as guesses. Past days keep their words.

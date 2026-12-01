@@ -1,1 +1,0 @@
-- Leaving voice and joining again quickly no longer leaves a friend's camera and voice missing: the connection is rebuilt within a second or two.

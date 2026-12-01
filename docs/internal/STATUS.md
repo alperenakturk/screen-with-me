@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: VC6 (voice session) and CAM12 + CAM11 (camera UI session) running; QA6 → FR3 (lane A) and GL7 (Game Studio) opened 1 Dec; QA5, HOST1, CAM13, EXT-FIX done. EXT-FIX open until the owner sends his `ext.follow` trail line from the film site; the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
+- [ ] Planner: VC6 (voice session) and CAM12 + CAM11 (camera UI session) running; QA6 → FR3 (lane A) and GL7 (Game Studio) opened 1 Dec; overnight 1 Dec (owner): STORE4, LEGAL2, SEC8 (GH1 #870 and VC6 #860 done); QA5, HOST1, CAM13, EXT-FIX done. EXT-FIX open until the owner sends his `ext.follow` trail line from the film site; the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -207,6 +207,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Saved rooms keep their owner (HOST1):** the host key never moves for good in a saved room; acting host only.
 - **Name:** the owner asks friends and decides another day; leaning to Movimigo (name-ideas reports in the inbox);
   the domain waits.
+- **R8-21 (1 Dec):** watchers keep seeing Sea Battle ships and Duel letters live (option B); the owner: a stranger
+  joining the room is noticed anyway. The cheat risk is written in the games reference.
 - **FR3 (1 Dec):** the film rating results card takes design A (verdict tiles).
 - **Own camera mirrored (CAM11):** like Meet / Zoom, my own front-camera preview is a mirror; others see me unmirrored.
 - **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
@@ -235,8 +237,11 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - [ ] Google Cloud: confirm 2FA and that the YouTube key is restricted to the YouTube Data API + our site.
 - [ ] The private feedback repository: Watch → Custom → Issues, so an `outage` issue reaches your phone. [0.9.97.92]
 - [ ] Before the store: the Microsoft Partner Center account for Edge Add-ons (`web-store.md`).
-- [ ] Seatlit by hand (NAME4): the GitHub About description; upload the social preview
-  `docs/internal/design/github/social-preview.png`.
+- [ ] GitHub by hand (GH1, 1 Dec): repo → ⚙ About: description "Seatlit: watch any video together with friends, in
+  sync. Free, no accounts. A website + a browser extension for any HTML5 video. Source-available.", website the live
+  address, topics watch-party, video-sync, watch-together, synchronized-playback, chrome-extension, browser-extension,
+  cloudflare-workers, durable-objects, websocket, webrtc, typescript, youtube; Settings → Social preview: upload
+  `docs/internal/design/github/social-preview.png` (check it says Seatlit). Wait for the name pick if it may change.
 
 ## Pending decisions (owner's)
 - **Domain:** buy seatlit.com (+ .app) after the local name-ideas report (NAME-a, 30 Nov; `custom-domain.md`); then the

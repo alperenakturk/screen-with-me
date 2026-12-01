@@ -3744,3 +3744,14 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: harness (cameras in frame → friend starts a YouTube video → cameras free); owner's hand test.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/858 (0.9.97.267). Test Lab `frame.videoStarts`.
+
+### GH1. GitHub page, README and test docs rewritten from the current product (owner, 1 Dec 2026; lane B docs)
+- Why: the README, the repo's About text and the test documentation lag behind the product.
+- Done when: `README.md` + `README.tr.md` rewritten together (what Seatlit is, how to use the site and the extension
+  today, screenshots from the live UI, the source-available licence, no "open source", no film or piracy names),
+  the repo description and topics set through the API, `docs/internal/cloud-testing.md` and the testing parts of the
+  reference describe the real CI jobs, harnesses and commands, `CHANGELOG.md` folded from `changelog/next/`, broken
+  links fixed (`check-docs`, `check-name`, `check-domain` pass).
+- Tests: docs checks; owner reads the README.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/870. README pair rewritten with `docs/readme/` shots, `cloud-testing.md` from `test.yml`, CHANGELOG folded. Repo About and topics could not be set (the proxy refuses repo settings writes): owner by hand.

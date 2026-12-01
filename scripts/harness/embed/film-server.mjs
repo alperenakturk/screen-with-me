@@ -18,6 +18,7 @@
 //   /ad           reklam sayfası (127.0.0.2'den açılır)
 //   /scripted     4 s after load, sends the tab to another site by script, without a click, once per tab (R6-1)
 //   /hop          302 to the same film on another site (127.0.0.3), like a film site that moved its address (EXT9-1)
+//   /hostile/<n>  a film page whose own script attacks the extension (review 8; hostile.mjs drives `window.__attack`)
 //
 // İnternetsiz ortamda: FILM_VIDEO=/yol/video.webm verilirse video oradan (/video.webm) sunulur.
 // Video: Big Buck Bunny (CC BY 3.0, Blender Foundation), Wikimedia Commons.
@@ -125,6 +126,17 @@ const player = `<!doctype html><html><head><meta charset="utf-8"><style>html,bod
 .player{position:relative;height:100%}.player video{width:100%;height:100%;display:block}.fs{position:absolute;right:8px;top:8px;z-index:2}.pp{position:absolute;left:8px;top:8px;z-index:2}</style></head>
 <body>${videoTag}</body></html>`;
 
+// Review 8: hostile film pages. Each is a normal film page plus a script that tries one attack on the extension; the
+// harness (hostile.mjs) calls `window.__attack.<step>()` and reads what the page could do.
+const HOSTILE = {
+  // SEC8-5 (R8-5): fake key and mouse events from the page's own script (push-to-talk, reactions, the click log).
+  keys: `window.__attack = {
+    key(code, key, type = 'keydown') { for (const t of [window, document, document.body]) t.dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true })); return 1; },
+    mouse() { for (const type of ['mousedown', 'touchstart']) window.dispatchEvent(new Event(type, { bubbles: true })); return 1; },
+  };`,
+};
+const hostile = (name) => page(`Hostile page (${name})`, `${videoTag}<script>${HOSTILE[name]}</script>`);
+
 function send(res, status, body, headers = {}) {
   res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...headers });
   res.end(body);
@@ -145,6 +157,7 @@ createServer((req, res) => {
   if (path === '/slow') return void setTimeout(() => send(res, 200, ''), 15000);
   if (path === '/preroll') return send(res, 200, preroll);
   if (path === '/ad') return send(res, 200, adPage);
+  if (path.startsWith('/hostile/') && HOSTILE[path.slice(9)]) return send(res, 200, hostile(path.slice(9)));
   if (path === '/hop') return send(res, 302, '', { location: 'http://127.0.0.3:5299/film?from=hop' });
   if (path === '/deny') return send(res, 200, film('Yasaklı sayfa (X-Frame-Options)'), { 'x-frame-options': 'DENY' });
   if (path === '/deny-nested') return send(res, 200, nestedPage('Yasaklı sayfa, iç içe oynatıcı'), { 'x-frame-options': 'DENY' });

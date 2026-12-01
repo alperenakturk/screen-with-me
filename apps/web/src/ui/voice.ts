@@ -11,6 +11,7 @@ import { load, postToExtension, save } from '../storage.ts';
 import { whereMark } from './presence.ts';
 import { avatarNode } from './avatar.ts';
 import { createCamWindow } from './cam-float.ts';
+import { mirrorMine } from './cam-mirror.ts';
 import type { CallPerson } from './cam-pip.ts';
 import { camFrame } from './cam-frame.ts';
 import { flashHint } from './hint.ts';
@@ -259,6 +260,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       fullscreen: () => root.querySelector<HTMLButtonElement>('#dock-full')?.click(),
     },
   });
+  // CAM11: Settings → "Mirror my video" changed.
+  addEventListener('swm-cammirror', () => renderCams());
   /** CAM12: who is speaking now (the glow loop below), for the call window. */
   let speakNow = new Map<string, { on: boolean; level: number }>();
   /** CAM12: one tile per person in voice for the call window: others first, me last; a shown camera or the avatar. */
@@ -272,7 +275,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       if (!m.voice || (m.id !== me && self && personOf(m) === personOf(self)) || seen.has(personOf(m))) continue;
       seen.add(personOf(m));
       const stream = tiles.get(m.id)?.querySelector('video')?.srcObject;
-      out.push({ key: m.id, name: m.name, me: m.id === me, avatar: m.avatar, speaking: speakNow.get(m.id)?.on ?? false, mic: m.id === me ? client.micEnabled : !!m.voice.mic, stream: stream instanceof MediaStream ? stream : null });
+      out.push({ key: m.id, name: m.name, me: m.id === me, mirror: m.id === me && document.documentElement.classList.contains('cam-mirror'), avatar: m.avatar, speaking: speakNow.get(m.id)?.on ?? false, mic: m.id === me ? client.micEnabled : !!m.voice.mic, stream: stream instanceof MediaStream ? stream : null });
     }
     return out.sort((a, b) => Number(a.me) - Number(b.me));
   }
@@ -590,43 +593,14 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         // both report whether the tiles are one size, the rows centred, none overlapping and me in the corner.
         id: 'camera.grid',
         tab: 'video',
-        run: async (arg?: string) => {
-          const parts = (arg ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-          const frame = parts.includes('frame');
-          const n = Math.round(Number(parts.find((p) => /^\d+$/.test(p)) ?? 4));
-          if (!Number.isFinite(n) || n < 0 || n > 8) throw labFail({ en: 'use: [0–8] [frame]', tr: 'kullanım: [0–8] [frame]' });
-          if (frame && (isShell || isPhoneLayout())) throw labFail({ en: 'frame: on the room page of a computer', tr: 'frame: bilgisayarda oda sayfasında' });
-          const out = camWindow.labGrid(n, renderCams, frame, frame);
-          await new Promise((r) => requestAnimationFrame(r));
-          if (!n) return { en: 'drawn cameras removed', tr: 'çizilmiş kameralar kaldırıldı' };
-          const c = camWindow.labTiles();
-          const en = `${out.layout}: rows ${out.rows.join(' + ') || '-'} · ${out.tiles.join(', ')} · ${c.equal ? 'one size' : 'SIZES DIFFER'}, ${c.centred ? 'rows centred' : 'ROWS OFF CENTRE'}, ${c.overlap ? 'OVERLAP' : 'no overlap'}${c.corner ? ', me in the corner' : ''}`;
-          const tr = `${out.layout}: satırlar ${out.rows.join(' + ') || '-'} · ${out.tiles.join(', ')} · ${c.equal ? 'tek boy' : 'BOYLAR FARKLI'}, ${c.centred ? 'satırlar ortada' : 'SATIRLAR KAYMIŞ'}, ${c.overlap ? 'ÜST ÜSTE' : 'çakışma yok'}${c.corner ? ', köşede ben' : ''}`;
-          return { en, tr };
-        },
+        run: async (arg?: string) => (await camWindow.lab())!.run('grid', arg, renderCams, labFail, isShell || isPhoneLayout()),
       },
       {
         // CAM4: `cam.layout [cameras] [grid|strip|pin] [W×H]`: drawn cameras in the camera window as a grid, a strip
         // or with the first one pinned, the window optionally pulled to W×H; reports how much of it is camera.
         id: 'cam.layout',
         tab: 'video',
-        run: async (arg?: string) => {
-          const parts = (arg ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-          const n = Math.round(Number(parts.find((p) => /^\d+$/.test(p)) ?? 3));
-          const how = (parts.find((p) => p === 'grid' || p === 'strip' || p === 'pin') ?? 'grid') as 'grid' | 'strip' | 'pin';
-          const sizeArg = parts.map((p) => /^(\d+)[x×](\d+)$/.exec(p)).find(Boolean);
-          if (!Number.isFinite(n) || n < 1 || n > 8) throw labFail({ en: 'use: [1–8] [grid|strip|pin] [W×H]', tr: 'kullanım: [1–8] [grid|strip|pin] [G×Y]' });
-          const size = sizeArg ? { w: Number(sizeArg[1]), h: Number(sizeArg[2]) } : null;
-          const out = camWindow.labLayout(n, how, size, renderCams);
-          await new Promise((r) => requestAnimationFrame(r));
-          const now = camWindow.labFill();
-          const pct = Math.round(now.fill * 100);
-          const c = camWindow.labTiles();
-          return {
-            en: `${out.layout}: ${now.window}, ${pct} % camera, rows ${now.rows.join(' + ') || '-'}, ${c.equal ? 'one size' : 'sizes differ'}, ${c.centred ? 'rows centred' : 'rows off centre'}`,
-            tr: `${out.layout}: ${now.window}, %${pct} kamera, satırlar ${now.rows.join(' + ') || '-'}, ${c.equal ? 'tek boy' : 'boylar farklı'}, ${c.centred ? 'satırlar ortada' : 'satırlar kaymış'}`,
-          };
-        },
+        run: async (arg?: string) => (await camWindow.lab())!.run('layout', arg, renderCams, labFail, isShell || isPhoneLayout()),
       },
       {
         // CAM8: `cam.arrive [1–8|off]`: drawn cameras come on as if someone turned a camera on; reports where they went
@@ -634,19 +608,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         id: 'cam.arrive',
         tab: 'video',
         available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),
-        run: async (arg?: string) => {
-          const word = arg?.trim().toLowerCase() ?? '';
-          if (word === 'off') {
-            camWindow.labGrid(0, renderCams);
-            return { en: 'drawn cameras removed', tr: 'çizilmiş kameralar kaldırıldı' };
-          }
-          const n = Math.round(Number(word || 2));
-          if (!Number.isFinite(n) || n < 1 || n > 8) throw labFail({ en: 'use: [1–8] or off', tr: 'kullanım: [1–8] ya da off' });
-          const out = await camWindow.labArrive(n, renderCams);
-          const en = out.at === 'frame' ? 'in the frame' : `free window ${out.window}, ${out.covers ? 'COVERS the video' : 'beside the video'}`;
-          const tr = out.at === 'frame' ? 'çerçevede' : `ayrı pencere ${out.window}, ${out.covers ? 'videonun ÜSTÜNDE' : 'videonun yanında'}`;
-          return { en: `${en} ${JSON.stringify(out)}`, tr: `${tr} ${JSON.stringify(out)}` };
-        },
+        run: async (arg?: string) => (await camWindow.lab())!.run('arrive', arg, renderCams, labFail, isShell || isPhoneLayout()),
       },
       {
         // CAM5: `cam.frame [1–8|off]`: drawn cameras (the first one me) in the frame: with two, the other fills it and
@@ -654,24 +616,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         id: 'cam.frame',
         tab: 'video',
         available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),
-        run: async (arg?: string) => {
-          const word = arg?.trim().toLowerCase() ?? '';
-          if (word === 'off') {
-            camWindow.setFrame(false);
-            return { en: 'cameras back in their window', tr: 'kameralar yeniden pencerelerinde' };
-          }
-          const n = Math.round(Number(word || 4));
-          if (!Number.isFinite(n) || n < 1 || n > 8) throw labFail({ en: 'use: [1–8] or off', tr: 'kullanım: [1–8] ya da off' });
-          const out = camWindow.labFrame(n, renderCams);
-          await new Promise((r) => requestAnimationFrame(r));
-          if (!out.inFrame) throw labFail({ en: 'the cameras could not take the frame', tr: 'kameralar çerçeveye geçemedi' });
-          const now = camWindow.labFill();
-          const pct = Math.round(now.fill * 100);
-          return {
-            en: `in the frame ${out.frame}: ${pct} % camera, rows ${now.rows.join(' + ') || '-'}, me in the corner ${out.corner}`,
-            tr: `çerçevede ${out.frame}: %${pct} kamera, satırlar ${now.rows.join(' + ') || '-'}, köşede ben ${out.corner}`,
-          };
-        },
+        run: async (arg?: string) => (await camWindow.lab())!.run('frame', arg, renderCams, labFail, isShell || isPhoneLayout()),
       },
       {
         // CAM9a: `cam.rail`: with the cameras in the frame (drawn ones if none is there), every rail button is clickable
@@ -680,7 +625,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         tab: 'video',
         available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),
         run: async () => {
-          if (!camWindow.inFrame()) camWindow.labFrame(2, renderCams);
+          if (!camWindow.inFrame()) (await camWindow.lab())!.labFrame(2, renderCams);
           await new Promise((r) => requestAnimationFrame(r));
           if (!camWindow.inFrame()) throw labFail({ en: 'the cameras could not take the frame', tr: 'kameralar çerçeveye geçemedi' });
           const dock = document.getElementById('fs-dock');
@@ -706,9 +651,9 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         tab: 'video',
         available: () => (isShell || isPhoneLayout() ? { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' } : true),
         run: async () => {
-          if (!camsBox.querySelector('.cam-tile')) camWindow.labFrame(2, renderCams);
+          if (!camsBox.querySelector('.cam-tile')) (await camWindow.lab())!.labFrame(2, renderCams);
           await new Promise((r) => requestAnimationFrame(r));
-          const out = camWindow.labTileMenu();
+          const out = (await camWindow.lab())!.labTileMenu();
           if (out.bad.length) throw labFail({ en: `controls clash: ${out.bad.join('; ')}`, tr: `düğmeler çakışıyor: ${out.bad.join('; ')}` });
           if (!out.items.length) throw labFail({ en: 'the camera menu did not open', tr: 'kamera menüsü açılmadı' });
           return { en: `${out.tiles} cameras, each ⋮ on its own tile; menu: ${out.items.join(' · ')}`, tr: `${out.tiles} kamera, her ⋮ kendi kutusunda; menü: ${out.items.join(' · ')}` };
@@ -721,8 +666,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         tab: 'video',
         available: () => (isPhoneLayout() ? { en: 'on a computer', tr: 'bilgisayarda' } : true),
         run: async () => {
-          if (!camsBox.querySelector('.cam-tile')) camWindow.labGrid(2, renderCams);
-          const out = camWindow.labFilmFrame();
+          if (!camsBox.querySelector('.cam-tile')) (await camWindow.lab())!.labGrid(2, renderCams);
+          const out = (await camWindow.lab())!.labFilmFrame();
           if (!out.button || !out.notice || !out.stayedOut) throw labFail({ en: `film page 🖼: ${JSON.stringify(out)}`, tr: `film sayfası 🖼: ${JSON.stringify(out)}` });
           return { en: `cameras stayed in their window; notice: "${out.notice}"`, tr: `kameralar pencerelerinde kaldı; uyarı: "${out.notice}"` };
         },
@@ -1176,8 +1121,11 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
 
   function renderCams(): void {
     const me = myId();
-    // Which camera I send (front / rear), for the Test Lab and the harness; my own picture is never a mirror (card UX7).
+    // Which camera I send (front / rear), for the Test Lab and the harness.
     document.documentElement.dataset.swmCamFacing = (client.camEnabled && p2p?.camFacing) || '';
+    // CAM11: my own picture is a mirror for a front camera or a webcam (like Meet), decided again on every render (so
+    // a switch between front and rear follows); `html.cam-mirror` flips my tiles on screen only (room.css).
+    document.documentElement.classList.toggle('cam-mirror', !!client.camEnabled && mirrorMine(client.camera?.getVideoTracks()[0], load(CAM_NAME)));
     // Who is switching cameras (me: my own client knows first; the others: the room says so).
     markSwitching([...members.filter((m) => m.id !== me && m.voice?.switching).map((m) => m.id), ...(p2p?.camSwitching && me ? [me] : [])]);
     if (!!client.camEnabled !== camWasOn) {

@@ -143,8 +143,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 7. **Emoji bar:** "custom emoji pages via ▲▼ (fullscreen and Shorts)" vs Shorts uses the tray since 0.9.91.7.
 8. **Side games gallery:** "Window Garden and Five Frames as 'Soon' until built" (both are built).
 9. **Debug panel:** `ui/debug-panel.ts` (card 12) no longer exists; it is the Test Lab (`ui/test-lab.ts`).
-10. **CI bullet contradicts itself:** "on every push/PR: … `wrangler dev` + `npm run e2e`" then "a push to main runs
-    only typecheck … the PR already ran the local suite" (the second is true, card CI2).
+10. **CI bullet (resolved by card GH1, 30 Nov 2026):** its opening now lists today's jobs; the QA1 timings table
+    (`lab-sweep` as a job) is history from before CI3.
 11. **Message position:** "In the extension's room view messages are in the chat panel" vs the later fullscreen /
     film-page messages (R21 / R25); "Message position (0.9.90.1 …)" describes the `#fs-chat` flow that only applies to
     the sync test now.
@@ -369,7 +369,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`warmNextShort`) so the cued player shows it at once.
   **0.9.90.9 (owner's idea):** in the Shorts view there are no camera tiles (`html.shorts-view .voice-cams` hidden);
   a person's camera fills their seat's avatar circle (`seats.setCams`, fed by voice's `onCams` with the cameras on
-  screen, hidden ones and "hide myself" left out; videos kept between redraws, mine never mirrored (card UX7), green ring); the bottom
+  screen, hidden ones and "hide myself" left out; videos kept between redraws, mine a mirror for a front camera (card CAM11), green ring); the bottom
   bar has only 🎙 / 📷 (`#shorts-voice`; not in voice yet, 🎙 joins); seats are bigger there (80 px, 52 px on phones).
   **0.9.91.7 (owner):** the Shorts bar's emojis are the room's "😀 Tepki" tray (`.tray-bar`: custom emojis, the three
   recent) and "＋ Ekle" (`#shorts-add`) queues links (one or many, same paths as the link box; words point to the ♾
@@ -765,13 +765,23 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"
   card (closed shadow DOM).
+  **Review 8 (hostile film pages, `scripts/harness/embed/hostile.mjs`, pages `/hostile/<name>` in `film-server.mjs`,
+  CI job `checks` step "Hostile film pages"):** SEC8-5 (R8-5): every key and pointer handler the content scripts use for our
+  features drops `!event.isTrusted` events (`content.ts` keydown / keyup / mousemove / mousedown / wheel / touchstart,
+  the picker's "Sync this one", the "Start watching" card): a film page's own `KeyboardEvent('keydown', {code:'KeyV'})`
+  opened the mic through push-to-talk (the key is in the layout every frame gets) and fake digits sent reactions.
 - **Security:** user data is never written with `innerHTML`; every typed text others see goes through `cleanText` (L1). Rate limits live on the server. Host/kick use a
   persistent browser identity (`cid`, not an account); a kicked person cannot rejoin until the host lifts the ban
   (the `bans` list only goes to the host, removed with `unban`; cids are never sent to clients). Host checks are per
-  person (`isHost`): the same person's site tab and extension tab are both host.
+  person (`isHost`): the same person's site tab and extension tab are both host. Nothing a closed or closing
+  connection sends is acted on, in the room or a game (SEC8-1, see "Kicks and the same browser").
+  Ids used as keys of plain objects (`CLIENT_ID`, item ids) never take an `Object.prototype` name (`__proto__`,
+  `constructor` …: the `NOT_PROTO` look-ahead in `protocol.ts`, SEC8-3); the game objects file a person with
+  `personKey()` (`apps/server/src/person-key.ts`, the second lock) and the room reads `memberIds` with `Object.hasOwn`.
+  Tests: `proto-ids.test.ts`, e2e `proto-cid.mjs`.
   **Hardening (0.9.86, `docs/internal/security-review-1.md`):** the Worker accepts WebSockets only from its own origin
   and `localhost` (`index.ts` `guardSocket`), at most 60 new connections per IP and minute (rate-limit binding
-  `CONNECT_LIMIT` in `wrangler.jsonc`), and passes the room a short hash of the IP in `X-SWM-Ip` (since 0.9.96.19, security M5: HMAC-SHA-256 with a random key made per UTC day by the `IpKeys` object (binding `IPKEYS`, migration `v10`), `ip-key.ts` `ipKey`, shared `ip-hash.ts`; the old key is overwritten, so yesterday's hashes can't be linked to an address; if the object can't be reached an isolate-local key is used) (set only by
+  `CONNECT_LIMIT` in `wrangler.jsonc`), and passes the room a short hash of the IP in `X-SWM-Ip` (since 0.9.96.19, security M5: HMAC-SHA-256 with a random key made per UTC day by the `IpKeys` object (binding `IPKEYS`, migration `v10`), `ip-key.ts` `ipKey`, shared `ip-hash.ts`; an IPv6 address is keyed by its /64 (`ipPrefix`, SEC8-8, review 8 R8-10: one line has 2^64 addresses), IPv4 whole; the old key is overwritten, so yesterday's hashes can't be linked to an address; if the object can't be reached an isolate-local key is used) (set only by
   the Worker; kept in the connection's attachment, never stored or sent to clients; used for emoji upload limits).
   Security review 4 (0.9.97.49): no request-scoped promise in a global (R4-2: `dailyKeyCache` keeps only the resolved
   key, the object call has a 3 s timeout); `/api/probe`'s plain GET is limited per address and ≤ 200 kB (R4-3); a
@@ -847,6 +857,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `content.ts` gets the per-session address from `chrome.runtime.getURL`, and the background accepts the shell port
   by path (`isShellPage`: `chrome-extension:` + `/shell.html`), since the dynamic host is not the extension id. On the main site,
   "Şimdi aç" + a film link first asks with a short explanation. Test: `scripts/harness/embed/run.mjs`.
+- **The store package (card STORE4, 1 Dec 2026):** `store/listing.mjs` is the one place for the product name
+  (`PRODUCT`) and the English + Turkish listing; `build.mjs` writes the manifest's `name` / `description` as
+  `__MSG_extName__` / `__MSG_extDescription__` with `_locales/en` + `_locales/tr` from it (`default_locale: en`), and
+  `short_name` / `default_title` = `PRODUCT`; the popup header, the shell's frame title, the overlay's `aria-label` and
+  the popup's `{name}` texts read `chrome.runtime.getManifest().short_name`. `scripts/store-listing.mjs` writes the
+  paste-ready `store/listing-<lang>.txt` (`--check` in CI: limits, banned words, files current).
+  `scripts/store-capture.mjs` captures the real screens (`store/src/captures/`: room tab, invite, film tab, film tab
+  in voice, call window, games) with the dev extension, the local server (lab flag), friends in their own browser
+  profiles and a local `films.example` demo page (`--host-resolver-rules`); `store/src/shots.html` draws the browser
+  window and headline around them; `scripts/store-shots.mjs` (`npm run store`) writes the PNGs (5 screenshots, small
+  and marquee promo tiles, Edge logo, `og.png`), the listing texts and the zip. Form guide `docs/internal/web-store.md`,
+  check `docs/internal/store-checklist.md`.
 - **The tab model (cards ALT1 / ALT2 / ALT3; the one extension since ALT3, owner 27 Nov 2026):** `node build.mjs`
   builds it (`dist/`, `apps/web/public/screenwithme-extension.zip`, `npm run store`); the experimental "Alt 1 — film
   window" build, its zip, `static-alt/` icons and the `--alt` flag are gone, and so is the old in-place overlay (the
@@ -1045,6 +1067,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   shell).
 - **Kicks and the same browser:** same `cid` + different name → only that name is banned (`cid|n:name`); same cid +
   same name → the host's own tab, closed with a ban-less "kicked".
+  **A closed connection is done (card SEC8-1, review 8 R8-1):** a client that never answers the server's Close frame
+  keeps a CLOSING socket whose messages still reach `webSocketMessage`. The room drops every message from a socket that
+  is not `OPEN` or whose attachment carries `closed`; kick, a refused knock and the flood close go through `shut(ws,
+  close)`, which marks `closed` first, closes, then runs `onLeave` once (member list, voice, stream, waits), and
+  `webSocketClose` / `webSocketError` skip a socket already marked. Every game object drops a gone socket's messages
+  with `isGone` (`ghost.ts`: not `OPEN`, or closed as a ghost / flooder). The HTTP fallback had no such hole (`send` on
+  a closed session answers 410). On the client, `voice-p2p.ts` `receive` drops every signal (offer, ask, answer,
+  heal) from a connection id not in the latest `members`, so a lingering removed socket never gets an answer with
+  the microphone. e2e `closed-ghost.mjs` (a raw TCP client that ignores Close, 30 s each case).
 - **Our own dialogs, never the browser's (card UX7, 22 Nov 2026):** the site and the extension never call `confirm()`,
   `alert()` or `prompt()` (their "<address> says:" box; `scripts/check-texts.mjs` fails CI on one). `ui/confirm.ts`:
   `confirmDialog({ icon, title, text, yes, no?, extra?, focus? })` → `Promise<boolean>` (`.dialog-backdrop.confirm-backdrop`
@@ -1172,7 +1203,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **First-time path (0.9.91.20, PDF item 1, owner chose "one screen" + "3 tips"):** the join step is one card
   (`room.ts` `renderRoom`): "🍿 Ali seni bekliyor" / "Ali ve 2 kişi…" + "Şu an: <title>" from `GET /api/rooms/:id/info`
   (`count` = people by cid without TVs, `people` = up to 3 names, `playing` = the current item's title or null; names
-  are already visible to anyone in the room), the avatar is a button next to the name (`openAvatarDialog`), one
+  are already visible to anyone in the room; with `settings.knock` on, `people` is `[]` and `playing` null, so the
+  link alone shows nothing behind the door: SEC8-8, review 8 R8-12), the avatar is a button next to the name (`openAvatarDialog`), one
   "Odaya gir". The first time in any room (`localStorage` `tipsSeen`) `ui/first-tips.ts` shows 3 bubbles: 🔗 Davet et
   → the link box (＋ on phones) → 🎙 Sese katıl ("Sonraki" / "Anladım", ✕ / Esc end them; not in the shell / TV).
   Card QA4: one run per tab; Esc ends them only while a bubble shows (the Esc that closed the invite window used to mark
@@ -2076,7 +2108,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Four in a Row in a phone's Games tab gets a board row of the board's own height, the players, board and the row under
   it centred together (no bands inside); Sea Battle's placing in a 6 : 5 or wider box 400–440 px tall (a 1000 × 680
   window) puts my sea at the full height on the left and the bar, Stub's line and Shuffle / Turn / Ready in a 168 px
-  column (board 243 → 338 px). Five Frames' flash lines ("Five letters, please", "Not in the word list")
+  column (board 243 → 338 px). **GL7 (local hand tests round 6, 1 Dec 2026):** live still showed a ~194 px placing
+  board at 1000 × 680: with something playing, the room's "Now playing" line takes 42 px off the video's place (≈ 542 ×
+  386 inside), under GL6's 400 px, and the sweep had nothing playing. Sea Battle's placing (GL6) and battle (GL5) column
+  layouts now start at 320 px tall, and the battle keeps both seas there (the ≤ 560 px "one sea at a time" rule hid my
+  sea in the column). Test Lab `sea.layout` measures the box, the board and whether the buttons (placing) or my sea
+  (battle) stand beside it; the games sweep's `seaFilm` / `seaPlayFilm` (a stand-in YouTube film playing, Sam seated
+  from a socket) run it at `win1000` in CI, and every computer `sea` / `seaPlay` page runs it too. The first-time
+  "How to play" cards (`how-to-play.ts`) watch their game (`hidden` / `data-phase` changes) and close while a result
+  card shows (`.gr-layer`) or the game says it is busy (`tableHowTo`'s `busy`; Quiz: any phase but lobby and over);
+  first-time cards closed that way are not marked seen and come back once the game is calm (Test Lab
+  `games.tutorialYields`). A Quiz question that starts closes the room's profile menu (`.profile-pop`, through its own
+  button) unless I am typing in it (`yieldToQuestion`; Test Lab `quiz.yields`). The games hall's chunk loads once the
+  room has settled (`whenIdle` in `stage.ts`), and until it is there the hall shows its title and grey tab / card shapes
+  (`hubPlaceholder`, `.hub-wait`, the Games tab's full width; Test Lab `games.hallPaint`: under 300 ms from the press).
+  Harness `games-gl7`. Five Frames' flash lines ("Five letters, please", "Not in the word list")
   lie over the result row (`.ff-result.flashing`), so the keys never move. A free window we place (home or a remembered
   spot) on a computer never covers the side panel's Together card (`clearOfTogether`: moved below it, else shrunk in
   its shape there, a table never under its `minSize`; tablets keep card GT's room);
@@ -3140,7 +3186,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ≤280 kbit/s; the video channel is always created with the connection, turning the camera on/off only does
   `replaceTrack`, no renegotiation; old versions' audio-only offers have no video). Member `voice.cam` (no version
   bump), `{t:'voice', on, mic, cam}`; no video on the Cloudflare path. Site: tiles (`#voice-cams`, my own preview
-  never mirrored, card UX7); **0.9.81 free windows** (`ui/cam-float.ts`, user's request): the same tile set lives in the card
+  a mirror for a front camera or a webcam, card CAM11); **0.9.81 free windows** (`ui/cam-float.ts`, user's request): the same tile set lives in the card
   ("⧉ Serbest bırak"), in a floating window on the page (drag anywhere, resize from the bottom-right corner, "−"
   minimizes, "⤓" puts it back in the card, double-click resets position; `localStorage` `opt:camFloat`,
   `camFloat:spot` as a ratio) or automatically inside `.player-wrap` in fullscreen (separate spot `camFloat:fsSpot`).
@@ -3233,9 +3279,20 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   place (`switchCam`, `replaceTrack`, no renegotiation). Test Lab `voice.camHide [s]` (the track ends, the page "shows"
   after s s); harness `cam-phone` part 6. `ui/cam-watch.ts` watches every camera picture (tiles,
   the phone's row and sheet): replays a paused one, on `unmute` and `visibilitychange` at once, "Waiting for the
-  picture…" (`data-cam-note`, CSS `::after`) after 2 s without a frame, a fresh `srcObject` after 5 s. No camera
-  picture is a mirror, my own preview included, front or rear camera (card UX7, owner 22 Nov 2026: I see myself as
-  the others see me; `html[data-swm-cam-facing]` from the track's `facingMode` stays for the lab and the harness). The phone's faces strip
+  picture…" (`data-cam-note`, CSS `::after`) after 2 s without a frame, a fresh `srcObject` after 5 s. **Card CAM11
+  (owner, 30 Nov 2026; replaces UX7's "never a mirror"):** my own preview from a front camera or a laptop webcam is a
+  mirror on my screen, like Meet / Zoom, whatever the phone's camera app does; a rear camera is not. `mirrorMine(track,
+  chosenName)` (`ui/cam-mirror.ts`): `getSettings().facingMode` (`environment` → no, `user` → yes), else the track's
+  label or the camera picker's choice (`opt:camName`) with "back / rear / environment / world / arka" → no, else yes.
+  voice.ts `renderCams` decides it again on every render (a front ⇄ rear switch follows) and sets `html.cam-mirror`;
+  room.css flips `.cam-tile.mine video`, `.seat-cam.mine`, `.face-cam.mine`, `.person-cam.mine`; the check window's
+  preview gets `.voice-check-video.mirror` from its own track; the call window (CAM12) flips my tile (`.pip-tile.mirror`).
+  Only on my screen: what the others get is never mirrored; the group photo's live preview flips my face too
+  (`FaceSource.mirror`, recap-photo.ts `liveSource`, drawn flipped in `drawFrame`) but the PNG (`shoot`:
+  `createImageBitmap` of the picture as sent) never is. Settings → Sound & camera → "Mirror my video" (`#opt-cammirror`, `opt:camMirror`, default
+  on, per browser; a change fires `swm-cammirror`). `html[data-swm-cam-facing]` stays for the lab and the harness.
+  Test Lab `voice.myCamTransform` (`facing`, `mirror`, each of my pictures' transform). Harness `cam-phone` part 4
+  (webcam and phone front camera mirrored, the setting off / on, rear not, others never). The phone's faces strip
   has 🔄 `#strip-flip` (camera on, 2+ cameras; also "Switch camera" in my person menu) cycling the device's cameras.
   Test Lab: `voice.switchCam`, `voice.camPause` (🎬), "My camera" / "Camera pictures" (📊). Harness
   `scripts/harness/cam-phone/run.cjs` (computer + iPhone 13, in CI).
@@ -3415,7 +3472,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the camera (`permissions.query`), on the film page with `{op:'cam', on, quiet: true}` (optional field: the extension's
   offscreen page then never opens the permission tab, `cam-error` instead; old extensions ignore it). Test Lab
   `cam.frame [1–8|off]` (🎬: drawn cameras, the first one me, in the frame; answers frame size, % camera, rows, my corner)
-  and `cam.pip` (🎬: opens the pop-out and checks it shows every camera); `camera.grid` / `cam.layout` put the drawn
+  and `cam.pip` (🎬: opens the pop-out and checks it shows every camera); card CAM11 (the room's JS budget): the camera
+  window's lab methods and the `camera.grid` / `cam.layout` / `cam.arrive` / `cam.frame` command bodies live in the lazy
+  `ui/cam-float-lab.ts` (`camWindow.lab()` hands it a kit of the window's insides; `run(name, …)` is each command); `camera.grid` / `cam.layout` put the drawn
   cameras in the window. Harnesses: `cam-grid` (`cam5()`: 2 / 4 / 6 in the frame, the bar's four buttons, ⤢, ⋯ + Esc,
   out and in, bug a with a pull whose button-up is lost, the pop-out), `cam-laptop` (part 5 with real cameras: the frame
   by default, friend big and me in the corner, click to hide and the face to bring back, bug c, bug d after a reload;
@@ -3585,7 +3644,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `/domain.js` for the static pages), CI's live checks (`check-domain.mjs --live`: a network error with no HTTP answer is tried twice more, 3 s apart) and the monitor follow it. Never write the address anywhere else
   (`check-domain.mjs` fails). On an alias (not the shell) `main.ts` → lazy `domain-move.ts` carries the browser's
   saves once in `#handoff=` (accepted only with an alias referrer, move keys merged, other keys fill empty ones) and
-  moves to the main address; harness `domain-move`. Moving to an own domain = the steps in that doc.
+  moves to the main address; harness `domain-move`. The target is always the main address (`alias-target.ts`
+  `aliasTarget`: leading slashes / backslashes collapsed, so `//evil.example` is a path, never a host; the Test Lab
+  pass `swm:labPass` is never carried; SEC8-6, review 8 R8-6). Moving to an own domain = the steps in that doc.
 - **Saved rooms (`saved-rooms.ts`):** "Oda oluştur" on the home page → one-time / saved (name required; the name is
   carried to the room via `sessionStorage` `create:<room>`, the first person in, as host, sends `settings {saved,
   name}`). The list lives in the browser (at most 20); anyone entering a saved room gets it in their list
@@ -3934,7 +3995,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`#together`: title + "Seste 2/6 · 📷 0/4", avatars and names of people in the room (at most 8, "+N"; one person's two
   tabs count once), voice buttons (`#voice-card` is now a row inside the card), below it the stream section
   `#live-card`) and the tabs. The old invite card is gone. On phones the room name and "Davet et" text are hidden in
-  the top bar (only 🔗), ⟳ hidden while connected. If the room changes, update the `store/src/room.html` copy too.
+  the top bar (only 🔗), ⟳ hidden while connected. If the room changes, re-capture the store images (`scripts/store-capture.mjs`, card STORE4).
   **0.9.91 (owner):** on wide screens the right rail ends exactly with the video card (`.side` is 0 tall for the grid
   row and stretches to 100 % of it; the tabs card takes what the Together card leaves) instead of hanging below it.
   Voice / camera / stream buttons use line icons (`ui/icons.ts`, drawn in-house, `setIcon`), red when off.
@@ -4056,7 +4117,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `frameOwner.join()`: the cameras' `onLost` puts them in their free window and the video loads here (no "Join in?").
   Games and streams keep their claim (only the cameras move). They go back into the frame only by 🖼 / ⛶ by hand;
   CAM8's arrival rule does not bring them back since the frame is then busy. Lab `frame.videoStarts` runs the same
-  step and answers `{ moved, owner, camsAt }`; harness `frame-owner` step 5b (Alex's cameras in the frame → Sam starts
+  step and answers whether they moved (`frame.state` tells where); harness `frame-owner` step 5b (Alex's cameras in the frame → Sam starts
   a YouTube video → Alex's cameras free, the YouTube player loads, they stay out; the bar's frame button ≥ 32 px with
   its name).
   Lab: `frame.state` (owner, player loaded, prompt shown, `start`: the start view shows, `cams`: the camera stage is in my frame, `camsAt`:
@@ -4264,8 +4325,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Since 0.9.97.129 a pick only moves `aria-checked` in place (`renderAvatarPicker`): the grid is not redrawn, so its
   scroll and the focus stay where they were (owner's phone bug; `avatar-picker` harness in CI's `site` job).
 - **Avatar lists have no pages:** with many avatars in a tab the grid scrolls (no ‹ ›; the user didn't want them).
-- **CI (`.github/workflows/test.yml`):** on every push/PR: typecheck, unit tests, build, local server with `wrangler
-  dev` + `npm run e2e`. On push to `main` (or Actions → "Run workflow"), if tests pass, the `deploy` job: build →
+- **CI (`.github/workflows/test.yml`):** **The jobs today (checked 30 Nov 2026, card GH1):** `settle` → `changes` →
+  `checks` (push + PR) and the test jobs `e2e`, `site`, `games`, `games-more`, `game-windows` (+ the state matrix),
+  `contrast` (+ the Test Lab sweep) → `test` (the required check) → on main `deploy` → `live-e2e` (3 shards) → `tag`;
+  the nightly `date-sweep`. Which step runs in which job, with the commands: `docs/internal/cloud-testing.md` "What CI
+  runs". A PR runs `checks` and, when the site / shared code / harnesses / workflows changed (`web`), every test job;
+  a docs-only change none. A push to `main` runs `checks` and runs the test jobs again only when main's code is not
+  byte for byte what a green PR tested (`proven`, CI3 below). On push to `main` (or Actions → "Run workflow"), if
+  tests pass, the `deploy` job: build →
   `wrangler deploy` → `scripts/wait-live.mjs` (waits until `/api/version` answers the deployed version id from the
   Worker and a Durable Object 8 times in a row: objects started on the old code restart later and close every
   connection, which made live e2e files fail on the first attempt, e.g. wait.mjs "timeout waiting d") → e2e against
@@ -4282,8 +4349,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`apps/web/`, `packages/shared/`, `scripts/harness/`, the workflows). Docs-only: the test job and the deploy are
   skipped by their `if` (a skipped job reports success for a required check; never use `paths-ignore`, which leaves a
   required check pending for good). The browser harnesses (a11y, Test Lab) run only when `web` is true. A new push to a
-  PR cancels its older run (`concurrency`, PR runs only); a push to main runs only typecheck, the name check, unit
-  tests, the build and the size budget before the deploy (the PR already ran the local suite on the same code), and
+  PR cancels its older run (`concurrency`, PR runs only); a push to main runs `checks` (typecheck, the name check, unit
+  tests, the build, the size budget …) and, only when its code is not `proven`, the test jobs before the deploy, and
   the full e2e against live after every deploy; CI's local server runs `wrangler dev --var SWM_LOCAL_UNPACED:1` (the
   Worker skips the per-IP connection limit only with that flag and a localhost address; never set it in
   `wrangler.jsonc` or live) and e2e runs with `SWM_E2E_UNPACED=1` (no waits between files: local e2e 463 s → ≈ 205 s);
@@ -4339,7 +4406,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     (`actions/cache/save`; caches are listed across branches by the API, `actions: read`). On main, `proven` is true
     only when that exact cache exists: main's code is byte for byte what a green PR run tested, so main goes straight
     to the deploy. Otherwise (two PRs merged without updating, main moved under a PR) the PR test jobs (`e2e`, `site`,
-    `contrast`, `games`, `games-more`, `game-windows`, `state-matrix`, `lab-sweep`, still only those `web` asks for)
+    `contrast`, `games`, `games-more`, `game-windows`; the state matrix and the Test Lab sweep run inside the last
+    two; still only those `web` asks for)
     run on main first, and `test` must pass before `deploy`. Forced case: `ci-changes.test.mjs` "two PRs, each green
     on its own, merged together".
   - *Merges close together, one deploy.* The first job on a push to main, `settle` (`scripts/ci-settle.mjs`, the
@@ -4477,8 +4545,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   from the corner (in proportion) / double click back home. Three states at a time; ≈ 2.5 min headful under
   `HEADFUL=1 xvfb-run -a`. W's allowed placements are notes, not failures (1366 side panel open ≤ 48 px over the
   video's edge, cinema mode's SPOT_HOME, the tablet keeping clear of the chat). Its findings so far: YouTube + cinema
-  put the head below the screen (W, .114) and the room's intro took the first click on a game (W, .116). In CI as the
-  `state-matrix` job (its own: `game-windows` + it would pass 10 min).
+  put the head below the screen (W, .114) and the room's intro took the first click on a game (W, .116). In CI it
+  was its own `state-matrix` job until CI3; it now runs as the last step of `game-windows` ("Game windows in every
+  state", headful under `xvfb-run`).
   Shared pointer (16 Nov 2026, the "lights up" / "dragging moves" failures now and then): the three headful windows
   share one X pointer, so a window opening, closing or going ⛶ elsewhere sends a page a buttonless pointer move at the
   real cursor and can take its pointer capture. The harness opens and closes windows and drives the real mouse in turn

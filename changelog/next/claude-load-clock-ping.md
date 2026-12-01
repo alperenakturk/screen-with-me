@@ -1,1 +1,0 @@
-- Rooms where people mostly just watch now let the server rest more, so more rooms fit into a day on the free plan.

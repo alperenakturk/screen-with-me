@@ -26,7 +26,7 @@ function openSite(roomId: string): void {
   // instead of "Back to the room", the side panel without games).
   frame.src = `${SITE_URL}/r/${roomId}?shell=1&alt=1`;
   frame.allow = 'autoplay; clipboard-write';
-  frame.title = 'Seatlit';
+  frame.title = chrome.runtime.getManifest().short_name ?? 'Seatlit';
   document.body.append(frame);
 }
 

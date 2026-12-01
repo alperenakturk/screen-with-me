@@ -396,7 +396,8 @@ export function startPhoto(options: PhotoOptions): PhotoScene | null {
   const videoReady = (v: HTMLVideoElement | undefined) => !!v && v.readyState >= 2 && v.videoWidth > 0;
   function liveSource(face: PhotoFace & { id: string }): FaceSource {
     const v = videoEls.get(face.id);
-    if (face.pose === 'cam' && videoReady(v)) return { kind: 'video', el: v! };
+    // CAM11: my own front camera is a mirror in the live preview, as in my tile; the taken photo is not (`shoot`).
+    if (face.pose === 'cam' && videoReady(v)) return { kind: 'video', el: v!, mirror: face.id === options.me() && document.documentElement.classList.contains('cam-mirror') };
     return { kind: 'avatar', img: avatarImage(face.avatar), letter: [...face.name][0]?.toUpperCase() ?? '?' };
   }
 

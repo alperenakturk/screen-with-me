@@ -1,1 +1,0 @@
-- The camera button on the video's side bar (and the phone's strip) now looks pressed while your camera is on.

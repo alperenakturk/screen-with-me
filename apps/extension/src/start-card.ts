@@ -42,7 +42,9 @@ function render(video: HTMLVideoElement | null, onStart: () => void): void {
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = t('startPlayback');
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (event) => {
+    // SEC8-5: only the person's own press starts the film.
+    if (!event.isTrusted) return;
     clearStart();
     onStart();
   });

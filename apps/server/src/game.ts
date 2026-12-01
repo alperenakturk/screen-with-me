@@ -21,7 +21,8 @@ import { RateLimiter } from './rate-limit.ts';
 import { botMove } from '@swm/shared/games/bot';
 import { LAB_POSITIONS, isLabPosition, labPosition, type LabPositionKind } from '@swm/shared/games/lab-positions';
 import type { BotLevel } from '@swm/shared/games/protocol';
-import { GHOST_MS, closeAsGone, closeGhosts, nextGhostCheck, noteClose, touch, wasGhost } from './ghost.ts';
+import { GHOST_MS, closeAsGone, closeGhosts, isGone, nextGhostCheck, noteClose, touch, wasGhost } from './ghost.ts';
+import { personKey } from './person-key.ts';
 import { FLOOD_CODE, floodGuard } from './limits.ts';
 import { answerKeepalive, heardAt, startKeepalive } from './keepalive.ts';
 
@@ -144,6 +145,8 @@ export class Game extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     touch(ws);
     if (answerKeepalive(ws, raw)) return;
+    // SEC8-1: a socket closed as a flooder or ghost (or closing, its client ignoring the Close frame) is done.
+    if (isGone(ws)) return;
     // QUOTA1a: a connection that sends far more than any player would is closed (its leave runs once, here).
     if (!this.flood.allow(ws)) {
       closeAsGone(ws, FLOOD_CODE, 'flood', JSON.stringify({ t: 'error', code: 'rate' }));
@@ -223,7 +226,7 @@ export class Game extends DurableObject<Env> {
     me.name = message.name;
     if (message.avatar) me.avatar = message.avatar;
     // Kalıcı kimlik yoksa bağlantıya özel anahtar: yenileyince koltuk ayrılı kalır, başkası oturabilir.
-    me.key = message.cid ?? `conn:${me.id}`;
+    me.key = personKey(message.cid, me.id);
     ws.serializeAttachment(me);
     // Koltuğum varsa adım/avatarım güncellensin; yoksa boş koltuk varsa otur (ilk iki kişi oynar).
     const mine = this.seatOf(me.key);

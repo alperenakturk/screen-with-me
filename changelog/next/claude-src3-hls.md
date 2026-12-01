@@ -1,1 +1,0 @@
-- HLS stream links (.m3u8) play right on the site, in sync, in every browser.

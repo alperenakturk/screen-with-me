@@ -1,1 +1,0 @@
-- Draw & Guess: the English and Turkish word lists now name the same things (about 2,600 words, 185+ per theme), so friends playing in different languages get matching words.

@@ -1,2 +1,0 @@
-- The extension page's Download button has stronger contrast, and the Shorts feed button's label is easier to read when it's on.
-- In the Shorts view the keyboard's Tab reaches the Shorts list, and the session recap's buttons are bigger on touch screens.

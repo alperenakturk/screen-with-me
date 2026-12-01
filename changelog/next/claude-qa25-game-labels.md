@@ -1,3 +1,0 @@
-- On a touch tablet the game table's top buttons are bigger (44 px), and Leave / End keep a short word so they can be told apart.
-- Five Frames Duel's "Normal mode" choice no longer reads "Normal mo…" on an upright tablet.
-- Window Garden's water line is no longer cut mid-word; the full line is in its tooltip (and the Turkish line has its verb back).
