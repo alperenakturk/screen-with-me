@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: the 1 Dec night is done and live (0.9.97.275); next: the owner's picks (name, P-LEGAL-B), WIPE_TOKEN, a local hand-test round; QA6 → FR3 (lane A) and GL7 (Game Studio) opened 1 Dec; overnight 1 Dec (owner): STORE4, LEGAL2, SEC8 (GH1 #870 and VC6 #860 done); QA5, HOST1, CAM13, EXT-FIX done. EXT-FIX open until the owner sends his `ext.follow` trail line from the film site; the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
+- [ ] Planner: the 1 Dec night is done and live (0.9.97.275); next: the owner's pick (name), WIPE_TOKEN, a local hand-test round; QA6 → FR3 (lane A) and GL7 (Game Studio) opened 1 Dec; overnight 1 Dec (owner): STORE4, LEGAL2, SEC8 (GH1 #870 and VC6 #860 done); QA5, HOST1, CAM13, EXT-FIX done. EXT-FIX open until the owner sends his `ext.follow` trail line from the film site; the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -194,6 +194,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Saved rooms keep their owner (HOST1):** the host key never moves for good in a saved room; acting host only.
 - **Name:** the owner asks friends and decides another day; leaning to Movimigo (`research/name-ideas-round1.md`, `name-ideas-international.md`, `name-ideas-migo.md`);
   the domain waits.
+- **P-LEGAL-B (1 Dec): no click-to-load gate** for TikTok / Twitch / Kick / SoundCloud players; the privacy page
+  discloses them; one question for the lawyer.
 - **R8-21 (1 Dec):** watchers keep seeing Sea Battle ships and Duel letters live (option B); the owner: a stranger
   joining the room is noticed anyway. The cheat risk is written in the games reference.
 - **FR3 (1 Dec):** the film rating results card takes design A (verdict tiles).
@@ -216,7 +218,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - [ ] Legal (LEGAL2, 1 Dec): read the 1 Dec "Changes" lines of privacy and terms (one new terms rule: no recording or
   passing on others' voice, camera or group photo without permission). Before the store, a lawyer on the points in
   `docs/internal/security-review-legal-2.md` (KVKK art. 9 transfer route for Cloudflare / GitHub / Google, VERBİS
-  exemption, no EU representative, 13–16 without age check, EU consumer clauses, privacy page as aydınlatma metni).
+  exemption, no EU representative, 13–16 without age check, EU consumer clauses, privacy page as aydınlatma metni,
+  third-party players load without a click (P-LEGAL-B)).
 - [ ] Chrome Web Store + Edge submission (STORE4 #874, 1 Dec): only after the Planner says "ready" (EXT-SEC live, name
   picked). Steps: `docs/internal/web-store.md` and `docs/internal/store-checklist.md`; the Planner gives them in Turkish.
 - [ ] GitHub by hand (GH1, 1 Dec): repo → ⚙ About: description "Seatlit: watch any video together with friends, in
@@ -226,7 +229,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   `docs/internal/design/github/social-preview.png` (check it says Seatlit). Wait for the name pick if it may change.
 
 ## Pending decisions (owner's)
-- **P-LEGAL-B (1 Dec):** click-to-load for TikTok / Twitch / Kick / SoundCloud players (LEGAL2; recommended: no).
 - **Domain:** buy seatlit.com (+ .app) after the local name-ideas report (NAME-a, 30 Nov; `custom-domain.md`); then the
   handles and the move.
 - **NX3:** closed 30 Nov (none).
