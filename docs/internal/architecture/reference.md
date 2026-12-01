@@ -767,7 +767,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Security:** user data is never written with `innerHTML`; every typed text others see goes through `cleanText` (L1). Rate limits live on the server. Host/kick use a
   persistent browser identity (`cid`, not an account); a kicked person cannot rejoin until the host lifts the ban
   (the `bans` list only goes to the host, removed with `unban`; cids are never sent to clients). Host checks are per
-  person (`isHost`): the same person's site tab and extension tab are both host.
+  person (`isHost`): the same person's site tab and extension tab are both host. Nothing a closed or closing
+  connection sends is acted on, in the room or a game (SEC8-1, see "Kicks and the same browser").
   **Hardening (0.9.86, `docs/internal/security-review-1.md`):** the Worker accepts WebSockets only from its own origin
   and `localhost` (`index.ts` `guardSocket`), at most 60 new connections per IP and minute (rate-limit binding
   `CONNECT_LIMIT` in `wrangler.jsonc`), and passes the room a short hash of the IP in `X-SWM-Ip` (since 0.9.96.19, security M5: HMAC-SHA-256 with a random key made per UTC day by the `IpKeys` object (binding `IPKEYS`, migration `v10`), `ip-key.ts` `ipKey`, shared `ip-hash.ts`; the old key is overwritten, so yesterday's hashes can't be linked to an address; if the object can't be reached an isolate-local key is used) (set only by
@@ -1044,6 +1045,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   shell).
 - **Kicks and the same browser:** same `cid` + different name → only that name is banned (`cid|n:name`); same cid +
   same name → the host's own tab, closed with a ban-less "kicked".
+  **A closed connection is done (card SEC8-1, review 8 R8-1):** a client that never answers the server's Close frame
+  keeps a CLOSING socket whose messages still reach `webSocketMessage`. The room drops every message from a socket that
+  is not `OPEN` or whose attachment carries `closed`; kick, a refused knock and the flood close go through `shut(ws,
+  close)`, which marks `closed` first, closes, then runs `onLeave` once (member list, voice, stream, waits), and
+  `webSocketClose` / `webSocketError` skip a socket already marked. Every game object drops a gone socket's messages
+  with `isGone` (`ghost.ts`: not `OPEN`, or closed as a ghost / flooder). The HTTP fallback had no such hole (`send` on
+  a closed session answers 410). e2e `closed-ghost.mjs` (a raw TCP client that ignores Close, 30 s each case).
 - **Our own dialogs, never the browser's (card UX7, 22 Nov 2026):** the site and the extension never call `confirm()`,
   `alert()` or `prompt()` (their "<address> says:" box; `scripts/check-texts.mjs` fails CI on one). `ui/confirm.ts`:
   `confirmDialog({ icon, title, text, yes, no?, extra?, focus? })` → `Promise<boolean>` (`.dialog-backdrop.confirm-backdrop`
