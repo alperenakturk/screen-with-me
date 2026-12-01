@@ -429,6 +429,25 @@ jobs:
       - name: Call window
         run: node scripts/harness/cam-call/run.cjs http://localhost:8787
 
+      - name: Server log (on failure)
+        if: failure()
+        run: tail -n 150 wrangler.log || true
+
+  # Card CI12: the second half of the site's harnesses (`site` alone reached its 20-minute limit on 1 Dec 2026). Same
+  # condition and preparation as `site`; the two halves are kept about equal (each ~10 min of steps).
+  site-more:
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && (github.event_name != 'push' || needs.changes.outputs.proven != 'true') && needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/prepare
+        with:
+          server: 'true'
+          playwright: 'true'
+
       # Card TG1: the Together card is compact while a side game's window lies over the side panel (1366 and 1920,
       # three side games, in and out of voice: Join voice and Share clear and working, the full card back after ✕).
       - name: Compact Together card beside a game
@@ -850,7 +869,7 @@ jobs:
   # main, no site change); red when one failed or was cancelled, or the change detection itself failed. `always()`, so
   # a failed job can never make this one "skipped" (which a required check would count as success).
   test:
-    needs: [changes, checks, e2e, site, contrast, games, games-more, game-windows]
+    needs: [changes, checks, e2e, site, site-more, contrast, games, games-more, game-windows]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -860,9 +879,9 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
           CHECKS: ${{ needs.checks.result }}
-          RESULTS: ${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.site.result }} ${{ needs.contrast.result }} ${{ needs.games.result }} ${{ needs.games-more.result }} ${{ needs.game-windows.result }}
+          RESULTS: ${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.site.result }} ${{ needs.site-more.result }} ${{ needs.contrast.result }} ${{ needs.games.result }} ${{ needs.games-more.result }} ${{ needs.game-windows.result }}
         run: |
-          echo "changes: $CHANGES · checks, e2e, site, contrast (+ Test Lab sweep), games, games-more, game-windows (+ state matrix): $RESULTS"
+          echo "changes: $CHANGES · checks, e2e, site, site-more, contrast (+ Test Lab sweep), games, games-more, game-windows (+ state matrix): $RESULTS"
           [ "$CHANGES" = success ] || { echo "::error::The change detection did not succeed."; exit 1; }
           # CI3: code changed, so `checks` must have run; a skip here means a job up the chain skipped them all.
           [ "$CODE" != true ] || [ "$CHECKS" = success ] || { echo "::error::Code changed but checks ended as $CHECKS."; exit 1; }

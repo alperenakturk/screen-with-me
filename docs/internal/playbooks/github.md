@@ -49,7 +49,7 @@ cancelled by the group itself; the group keeps one running and one pending run, 
    identifier lost); these live here because docs-only PRs skip the later jobs.
 3. Test jobs in parallel, each starting with the composite action `.github/actions/prepare` (Node, `npm ci`, build,
    optional local server and Playwright, browser download cached), so they never drift apart:
-   `checks` (typecheck, the `check-*.mjs` scripts, unit tests, build, size budget; push + PR), and on PRs `e2e`, `site`,
+   `checks` (typecheck, the `check-*.mjs` scripts, unit tests, build, size budget; push + PR), and on PRs `e2e`, `site`, `site-more`,
    `contrast`, `games`, `games-more`, `game-windows`. Keep jobs about equal length: wall-clock time is the longest job;
    `scripts/ci-timings.mjs` measures medians per job and step. Each job prints the tail of the server log on failure.
 4. `test` (the ruleset's required check, `if: always()`): green only when every test job passed or was skipped on
