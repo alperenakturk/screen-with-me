@@ -2133,6 +2133,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   appearance or disappearance; Lab `games.openSteady` (arg: a game kind, default `word`) opens the game and watches 3 s;
   harness `game-steady` (CI `game-windows`, laptop + phone in Turkish) opens every game, reloads it (the file injected
   before the page loads), runs the Duel's race start and its 🪟 frame reload, with the word list held back 1.5 s.
+  **GL8 (1 Dec 2026): only the newest open mounts.** `stage.ts` `open()` / `openSolo()` take a number from `openSeq`
+  before loading the game's chunk and mount only if it is still the newest open (and the table / side game is still the
+  one wanted); an older one returns without mounting. Two opens overlapped while a chunk loaded (the welcome reopening
+  the game a reload remembers while I opened it too; a table replaced by a newer one), and Vite's preload can resolve
+  the newer import first, so the older one mounted over the live game, stopped at once and took the table's Test Lab
+  hooks with it (`debugHooks` keeps one factory per name), or left a second side-game copy that saw the first one's tab
+  lock and showed "open in another tab". `game-steady` checks a side game opened twice at once.
   **GL3 (owner, 28 Nov 2026: "no big empty spaces"; capped player lists):** **Capped player lists:** `ui.ts`
   `capRows(ranked, isMe, max, row)` shows a ranked list's top `max` rows, then an `li.game-cap-gap` "…" (its label
   "{n} more players", `games.more`) and, when I am below, my own row with my place (`.game-cap-place` "15."); a list only

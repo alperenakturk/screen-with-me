@@ -1,0 +1,1 @@
+- A game opened twice in quick succession (for example right after a reload) no longer shows Snack Bar or Window Garden as "open in another tab", and a Sea Battle table replaced while it loads no longer leaves a board that does not answer.

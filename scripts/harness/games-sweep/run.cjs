@@ -350,6 +350,9 @@ async function windowPasses(page, label, g, phone) {
       await fakeYouTube(ctx, { duration: 3600 });
       const page = await ctx.newPage();
       page.on('pageerror', (e) => problems.push(`${size}/${lang} PAGEERROR ${e.message}`));
+      if (process.env.SLOW_CHUNK) await ctx.route(new RegExp(process.env.SLOW_CHUNK), async (r) => { await new Promise((ok) => setTimeout(ok, Number(process.env.SLOW_MS || 3000))); await r.continue(); });
+      // CPU=<rate>: a slow CI runner (Chromium's CPU throttling), to reproduce its races.
+      if (process.env.CPU) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) });
       // CI10: the game connections' history, printed when a table does not start (was its socket open?).
       const t0 = Date.now();
       const gameSockets = [];
@@ -381,6 +384,10 @@ async function windowPasses(page, label, g, phone) {
           const playing = await page.waitForFunction(() => !!document.querySelector('#now-playing:not([hidden])'), null, { timeout: 15000 }).then(() => true, () => false);
           check(playing, `${label}: a film plays in the room ("Now playing" shows)`);
         }
+        // GL8: a table opens only when the room answers, so right after the command the window still holds the previous
+        // table (which passed the wait below at once, and `sea.layout` then ran before Sea Battle had loaded): mark it,
+        // and wait for a new one.
+        if (g.table) await page.evaluate(() => document.querySelector('#game-stage .game-fit')?.firstElementChild?.setAttribute('data-sweep-old', ''));
         const opened = await run(`games.open.${g.table ?? g.solo}`);
         if (opened.dir !== 'lab') {
           check(false, `${label}: opens`, opened.text);
@@ -390,7 +397,8 @@ async function windowPasses(page, label, g, phone) {
         await page.waitForFunction(() => {
           const b = document.querySelector('#game-stage .game-stage-body');
           // CLFLASH: a Classics table shows "Setting up the table…" (.mt-loading) until its state comes.
-          return b && !b.querySelector('.game-stage-loading, .mt-loading') && b.childElementCount > 0;
+          // GL2: a table's page is `data-pending` (hidden) until its first state.
+          return b && !b.querySelector('.game-stage-loading, .mt-loading, .game-fit > [data-sweep-old], .game-fit > [data-pending]') && b.childElementCount > 0;
         }, null, { timeout: 12000 }).catch(() => {});
         await wait(900);
         if (g.picker) {
@@ -457,7 +465,7 @@ async function windowPasses(page, label, g, phone) {
               )
               .then(() => true, () => false);
           }
-          if (!playing) console.log(`     why: ${JSON.stringify({ at: Date.now() - t0, tries, state: await seaState(), sockets: gameSockets.slice(-4) })}`);
+          if (!playing || process.env.WHY) console.log(`     why: ${JSON.stringify({ at: Date.now() - t0, tries, state: await seaState(), sockets: gameSockets.slice(-4) })}`);
           check(playing, `${label}: the battle against Stub starts`);
           await wait(600);
         }

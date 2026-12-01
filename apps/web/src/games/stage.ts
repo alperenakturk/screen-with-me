@@ -185,6 +185,15 @@ export function createGameStage(opts: StageOptions) {
   /** The table I have open (mounted even while minimized) and its close function. */
   let current: RoomGame | null = null;
   let unmount: (() => void) | null = null;
+  /**
+   * GL8: every open (a table or a side game) takes the next number; after its chunk has loaded only the newest one
+   * mounts. Two opens could overlap while a chunk loaded (the welcome reopening my game after a reload while I opened
+   * it too; a table replaced by a newer one), and Vite's preload can resolve the newer import first: the older one
+   * then mounted over it (its board in place of the live one, its Test Lab hooks over the live ones) and stopped at
+   * once, which left a dead board, lost the table's lab commands and, for a side game, a second copy that saw the
+   * first one's tab lock and showed "open in another tab".
+   */
+  let openSeq = 0;
   /** I asked for a new table: open it for me as soon as the room lists it. */
   let wanted: RoomGameKind | null = null;
   /** When I asked (a request older than WANTED_MS is forgotten), and whether it still has to go out. */
@@ -1626,13 +1635,31 @@ export function createGameStage(opts: StageOptions) {
     body.replaceChildren(el('p', { class: 'muted game-stage-loading' }, '…'));
     const { name, avatar } = opts.me();
     // Game code lives in separate chunks: not downloaded when entering the room.
-    let stop: () => void;
-    if (table.kind === 'draw') stop = (await import('./draw.ts')).mountDraw(body, table.id, name, avatar);
-    else if (table.kind === 'quiz') stop = (await import('./quiz.ts')).mountQuiz(body, table.id, name, avatar);
-    else if (table.kind === 'poker') stop = (await import('./poker.ts')).mountPoker(body, table.id, name, avatar);
-    else if (table.kind === 'sea') stop = (await import('./sea.ts')).mountSea(body, table.id, name, avatar);
-    else if (table.kind === 'duel') stop = (await import('./duel.ts')).mountDuel(body, table.id, name, avatar);
-    else stop = (await import('./match.ts')).mountMatch(body, table.kind, table.id, name, avatar);
+    const seq = ++openSeq;
+    // Still the open that counts (not switched, closed or opened again while the chunk loaded): GL8.
+    const fresh = () => seq === openSeq && current?.id === table.id;
+    let stop: (() => void) | null = null;
+    if (table.kind === 'draw') {
+      const m = await import('./draw.ts');
+      if (fresh()) stop = m.mountDraw(body, table.id, name, avatar);
+    } else if (table.kind === 'quiz') {
+      const m = await import('./quiz.ts');
+      if (fresh()) stop = m.mountQuiz(body, table.id, name, avatar);
+    } else if (table.kind === 'poker') {
+      const m = await import('./poker.ts');
+      if (fresh()) stop = m.mountPoker(body, table.id, name, avatar);
+    } else if (table.kind === 'sea') {
+      const m = await import('./sea.ts');
+      if (fresh()) stop = m.mountSea(body, table.id, name, avatar);
+    } else if (table.kind === 'duel') {
+      const m = await import('./duel.ts');
+      if (fresh()) stop = m.mountDuel(body, table.id, name, avatar);
+    } else {
+      const m = await import('./match.ts');
+      if (fresh()) stop = m.mountMatch(body, table.kind, table.id, name, avatar);
+    }
+    // Switched, closed or opened again while loading: the newer open (or nothing) owns the window.
+    if (!stop) return;
     // GL2: hidden until the table has drawn its first state (answered.ts `tableDrawn`); one that has not answered in 4 s
     // shows anyway, with its own "reconnecting" line.
     const page = body.firstElementChild;
@@ -1640,9 +1667,7 @@ export function createGameStage(opts: StageOptions) {
     setTimeout(() => page?.removeAttribute('data-pending'), 4000);
     queueFit();
     markOpened(table.kind);
-    // Switched or closed while loading: close at once.
-    if (current?.id !== table.id) stop();
-    else unmount = stop;
+    unmount = stop;
   }
 
   /** When the last automatic pause happened (the Test Lab's status line). */
@@ -1765,16 +1790,24 @@ export function createGameStage(opts: StageOptions) {
     place();
     body.replaceChildren(el('p', { class: 'muted game-stage-loading' }, '…'));
     // Its code and stylesheet are a separate chunk: not downloaded when entering the room.
-    const stop =
-      kind === 'garden'
-        ? (await import('./garden.ts')).mountGarden(body, soloRoom)
-        : kind === 'word'
-          ? (await import('./five-frames.ts')).mountFiveFrames(body)
-          : (await import('./snack-bar.ts')).mountSnackBar(body, soloRoom);
+    // GL8: only the newest open mounts (see `openSeq`).
+    const seq = ++openSeq;
+    const fresh = () => seq === openSeq && solo === kind;
+    let stop: (() => void) | null = null;
+    if (kind === 'garden') {
+      const m = await import('./garden.ts');
+      if (fresh()) stop = m.mountGarden(body, soloRoom);
+    } else if (kind === 'word') {
+      const m = await import('./five-frames.ts');
+      if (fresh()) stop = m.mountFiveFrames(body);
+    } else {
+      const m = await import('./snack-bar.ts');
+      if (fresh()) stop = m.mountSnackBar(body, soloRoom);
+    }
+    if (!stop) return;
     queueFit();
     markOpened(kind);
-    if (solo !== kind) stop();
-    else unmount = stop;
+    unmount = stop;
   }
 
   function invite(table: RoomGame): void {

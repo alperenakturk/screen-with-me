@@ -65,11 +65,15 @@ async function enter(browser, viewport, lang) {
 const open = (page, kind) =>
   page.evaluate(async (kind) => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    // GL8: each click waits for its button (a slow runner had not drawn the games hall 200 ms after the first click:
+    // the next clicks missed, no game opened and the card stayed full).
+    const shown = async (sel) => {
+      for (let i = 0; i < 100 && !document.querySelector(sel)?.offsetParent; i++) await sleep(100);
+      return document.querySelector(sel);
+    };
     document.getElementById('game-btn').click();
-    await sleep(200);
-    document.querySelector('#game-menu [data-tab="side"]')?.click();
-    await sleep(100);
-    document.querySelector(`#game-menu [data-solo="${kind}"]`)?.click();
+    (await shown('#game-menu [data-tab="side"]'))?.click();
+    (await shown(`#game-menu [data-solo="${kind}"]`))?.click();
     for (let i = 0; i < 60 && !document.querySelector('#game-stage .sb, #game-stage .wg, #game-stage .ff .ff-key'); i++) await sleep(100);
     await sleep(900);
   }, kind);
