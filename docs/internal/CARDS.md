@@ -186,6 +186,111 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Owner's pick: none needed.
 
 ## Proposed
+### SEC8-1. A closed socket must not act: kick, refusal and flood close really end a connection (Security, 1 Dec 2026; lane A + games)
+- Severity: **high** (`docs/internal/security-review-8.md` R8-1, reproduced locally)
+- Why: `webSocketMessage` never checks `ws.readyState`; a kicked / refused / flood-closed client that ignores the
+  Close frame keeps chatting, queueing and sending voice signals while invisible and unkickable.
+- Done when: `room.ts` and the six game objects return early unless `ws.readyState === WebSocket.OPEN`; `kick`, the
+  knock refusal and `closeFlooder` set `refused` on the attachment before closing; `voice-p2p.ts` drops an offer from
+  a connection id that is not in the latest members; Test Lab hook `room.ghostKick` (lab server: a socket that
+  ignores Close, readout of messages broadcast after the kick = 0); `reference.md` Kicks section updated.
+- Tests: e2e: kick a raw client that ignores Close (and one after a flood close); nothing it sends reaches anyone.
+- Owner's pick: none needed.
+
+### SEC8-2. Vote and film-rating limits (Security, 1 Dec 2026; lane A)
+- Severity: medium (R8-2, R8-11)
+- Why: every `vote` writes storage and broadcasts the whole queue (~239 KB at 100 items) even when nothing changed;
+  film-rating answers can be stuffed with new browser ids and `answers` / `expect` have no cap.
+- Done when: `vote` returns early when the voter set is unchanged, has a per-person limiter and broadcasts a small
+  order / counts message; `rename` returns early when unchanged; rating answers only from keys present since
+  `rate-start` (capped at `MAX_MEMBERS`), `answers` capped; Test Lab hook `queue.voteSpam` (readout: broadcasts per
+  vote burst).
+- Tests: e2e: 20 identical votes give one broadcast; a second browser id after `rate-start` beyond the cap is refused.
+- Owner's pick: none needed.
+
+### SEC8-3. Browser ids that can't touch `Object.prototype` (Security, 1 Dec 2026; lane A shared + Game Studio)
+- Severity: medium (R8-3, proven in node)
+- Why: `CLIENT_ID` accepts `__proto__`; five game objects key plain objects by it and write the attacker's name,
+  avatar, score onto `Object.prototype`.
+- Done when: `CLIENT_ID` matches what `clientId()` makes (24 lowercase hex, after checking older clients) and never a
+  prototype name; game records (`people`, `answers`, `used`, `fifty`, `armed`, `streak`, `matchWins`) are
+  `Object.create(null)` / `Map` or prefixed keys; Test Lab: the lab-server table friend can send that id and is refused.
+- Tests: vitest: every `parse*Message` rejects `cid: '__proto__'`; e2e one game hello with it is refused.
+- Owner's pick: none needed.
+
+### SEC8-4. The overlay talks only to its own room (Security, 1 Dec 2026; lane B + site)
+- Severity: medium (R8-4, R8-7, R8-14; proven in Chromium)
+- Why: a film page can navigate the overlay's inner frame to another room of our site and `shell.ts` hands it the
+  person's settings; the page can also read the shell's address, frame its own copy and take over the shell port;
+  the site trusts any `chrome-extension://` parent.
+- Done when: a one-time token in the inner frame's fragment is echoed with the room id in every site → shell message
+  and checked by `shell.ts` (mismatch → reset `frame.src`, no `store`); a per-open nonce from the background in the
+  shell's `hello`, one live shell port per tab; `isShell` pinned to our extension id(s); Test Lab / harness
+  `ext.shellNav`.
+- Tests: embed harness: the film page navigates the inner frame and frames its own shell copy; no `store` is posted,
+  the real overlay keeps working.
+- Owner's pick: none needed.
+
+### SEC8-5. Only real key presses and clicks reach the room from a film page (Security, 1 Dec 2026; lane B)
+- Severity: medium (R8-5; proven in Chromium)
+- Why: `content.ts` key and mouse listeners don't check `event.isTrusted`; a film page's fake keydown starts
+  push-to-talk and opens the mic in the room tab.
+- Done when: `if (!event.isTrusted) return;` in the keydown / keyup / mousedown / touchstart listeners; Test Lab
+  `ext.fakeKey` (film page dispatches a PTT keydown; readout: not forwarded).
+- Tests: embed harness case: a synthetic keydown from the page never reaches the site.
+- Owner's pick: none needed.
+
+### SEC8-6. Safe alias handoff (Security, 1 Dec 2026; lane A; must land before any alias in `site.config.json`)
+- Severity: medium, latent (R8-6)
+- Why: `leaveAlias()` resolves `//evil.example` as another host and appends all of localStorage (`cid` included).
+- Done when: the target is built from `SITE.origin` with leading slashes collapsed and asserted to stay on
+  `SITE.origin`; `cid` / `swm:labPass` left out of `extra` if the move code carries them; Test Lab readout of the
+  computed target for a given path.
+- Tests: unit tests for `//evil.com`, `/\evil.com`, `/r/abc?x=1`.
+- Owner's pick: none needed.
+
+### SEC8-7. Overlay guard round 2 and `#swm-cover` only for our own film tab (Security, 1 Dec 2026; lane B + site)
+- Severity: low (R8-8, R8-9; R7-2 remainder)
+- Done when: the shell guard keeps restoring during a burst and re-appends a wrapped iframe; the site in shell mode
+  checks visibility (IntersectionObserver v2 `trackVisibility`) before Join voice, camera on, unmute, ▶ / ⏸;
+  `#swm-cover` honoured only when the address matches the session target; Test Lab `ext.shellGuard`.
+- Tests: embed harness: opacity burst, wrapper div and top-layer decoy cases; a page with `#swm-cover` outside a room
+  keeps its hash.
+- Owner's pick: none needed.
+
+### SEC8-8. IPv6 /64 keys and room info behind the door (Security, 1 Dec 2026; lane A)
+- Severity: low (R8-10, R8-12)
+- Done when: `ipKey` keys IPv6 on its /64; `/api/rooms/:id/info` leaves out names and the title when knock is on;
+  Test Lab readout of the computed IP key for a sample v6 address (lab server).
+- Tests: unit test of the /64 cut; e2e `/info` with knock on shows no names.
+- Owner's pick: none needed.
+
+### SEC8-9. Tables that don't get stuck (Security bug sweep, 1 Dec 2026; Game Studio)
+- Severity: low (R8-18 – R8-21)
+- Done when: Sea / Duel skip or free seats offline longer than a grace (from the alarm); Stub's move is scheduled
+  from `scheduleAlarm`; a Duel seat taken mid-match starts at 0 wins; the watcher view of ships / letters follows the
+  Planner's decision (see R8-21); Test Lab hook `table.leaveSeat`.
+- Tests: e2e: 3 seated, one leaves while placing → the other two can start; Duel newcomer has 0 match wins.
+- Owner's pick: needed only for R8-21 (watchers see ships live, or only after the game).
+
+### SEC8-10. Small site hardening (Security, 1 Dec 2026; lane A)
+- Severity: low (R8-13, R8-15, R8-16, R8-17)
+- Done when: `resetCopy` debounced per pair; `#move=` asks before merging and cleans names / emoji
+  (`STICKER_DATA`, `cleanText`); `script-src` lists exact YouTube paths; static pages send `frame-ancestors 'none'`;
+  Test Lab readout `voice.healCount`.
+- Tests: unit (`mergeMove` rejects SVG, cleans names); a header check for one static page; the YouTube harness still
+  loads the widget.
+- Owner's pick: none needed.
+
+### SEC8-11. Review 8 info items and old leftovers (Security, 1 Dec 2026; Planner + lane B)
+- Severity: info (security-review-8 §4; R6-2, R6-4)
+- Done when: content scripts get session data through the background (session store back to trusted contexts),
+  `restore()` checks `ROOM_ID_PATTERN`; `privacy.html` (EN + TR) says the browser ID also proves room ownership and
+  lists `start:<id>`; the "IP notice" drift fixed in `voice.ts` / `lazy.ts` (and CLAUDE.md §7 by the Planner); Quiz
+  `qid` out of `state`; live `curl -sI` of `/r/x` headers recorded; R6-2 / R6-4 done.
+- Tests: existing suites; help harness (both languages match).
+- Owner's pick: none needed.
+
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
 - Why: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
   CAM7), each step with a dated reason in `scripts/size-budget.mjs`; a heavier first load hurts weak phones.
