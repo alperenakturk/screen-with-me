@@ -3805,3 +3805,166 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: e2e: kick a raw client that ignores Close (and one after a flood close); nothing it sends reaches anyone.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/873 (0.9.97.272). `shut()` in room.ts, `isGone` in the game objects, voice drops signals from non-members; e2e `closed-ghost.mjs`.
+
+### QA6. File-video end card gone and ghost pauses, SoundCloud echo, resume at the end (local hand tests round 6, 1 Dec 2026; lane A)
+- Why: (1) a file video played to its natural end shows no "Video ended" card (queue empty, autoplay on) and the chat
+  gets a pause nobody pressed ("X paused"), on computer and phone, 3 of 3 times; likely a regression of QA5's lazy
+  end card (`ui/end-card.ts`) or its end handling (shots `docs/internal/design/games/qa-30nov/r6-file-end-*.jpg`);
+  (2) SoundCloud still logs seeks and pauses nobody made ("Alperen 0:20 anına sardı", "durdurdu / oynattı") right
+  after a track opens or changes, so QA5's late-seek window is not enough (shot `r6-soundcloud-ghost-pause-seek-1920.jpg`);
+  (3) a saved room resumes a finished film at its very end (1:31:45 of 1:31:44), so it opens on the last frame and the
+  host gets "rate it together?" at once: resume from the start when the saved spot is within the last minute;
+  (4) two tabs of the same person count twice ("liked it most" lists Alperen twice, home says "3 inside" for 2
+  people): count people, not connections (`personOf` like VC5); (5) the private-message placeholder keeps a friend's
+  old name after a rename.
+- Done when: each fixed with a harness or e2e step and a Test Lab hook; sync-engine scenarios for (1) and (2) if they
+  are echoes; first look.
+- Tests: harness for (1)–(5); owner's hand tests ec1, qa5 step 4.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/878 (0.9.97.274). Cause: an empty queue let the server stop the room as one person's pause; now an `ended` by the system and the end card; SoundCloud settle window; per-person counts.
+
+### FR3. Film rating results card, design A "verdict tiles" (owner pick, 1 Dec 2026; lane A, after QA6)
+- Why: the owner found the results card cluttered; he picked direction A in `docs/internal/design/fr3-rating-card.md`
+  (shots `docs/internal/design/fr3/shots/a-*`).
+- Done when: the card matches A at 1366 / 1920 / phone with 2, 4 and 8 people, EN + TR, every theme, no scrolling,
+  long names with "…"; the histogram and duplicate chips gone; the "🟰 Same score for everyone" case; build notes in
+  the design doc followed (`guessVerdict` "same", `.fr-same`, an 8-people long-name Test Lab scenario); first look.
+- Tests: film-rate harness and unit tests updated; owner's hand test.
+- Owner's pick: A (1 Dec 2026).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/894 (0.9.97.274). Test Lab `rate.demo`.
+
+### STORE2. PRIORITY: Chrome Web Store submission by ~25 Nov (owner, 21 Nov 2026; lane B, owner submits)
+- Why: the owner wants the extension in the store before Spotify Wrapped (~3 Dec); review can take days to 3 weeks.
+  This moves the store step ahead of 1.0 (ROADMAP "Then"), owner's pick.
+- What: bring `docs/internal/web-store.md` and `npm run store` up to date with the live version (listing texts EN +
+  TR, screenshots from `store/src/`, permissions justification, privacy fields, the public-text rules of CLAUDE.md §6);
+  a pre-submission check redone from `docs/internal/store-checklist.md` (STORE1 dry run, 7 Nov) (manifest, permissions, no remote code, privacy page, support contact); a step-by-step
+  Turkish list for the owner (Developer Dashboard → upload zip → fields to paste → submit), including the Brave / Edge
+  hand test right before. No `PROTOCOL_VERSION` bump while the review runs (CLAUDE.md §7).
+- Done when: the store zip + screenshots + texts are ready on `main`, the checklist passes, the owner's steps are
+  sent to the Planner; the owner submits.
+- Owner's pick: "Hemen gönder" (Planner chat, 21 Nov 2026). Moved by the owner (23 Nov 2026): submit after Wednesday 26 Nov,
+  the Edge / Brave hand test first; if the product name changes before, the listing texts and the zip follow (NAME3).
+  Owner (26–27 Nov 2026): not submitted, no rush; the extension became the tab model (ALT3), so new screenshots, the
+  listing and permission justifications in `web-store.md` are redone first.
+- Done: replaced by STORE4 (1 Dec 2026).
+
+### STORE4. Chrome Web Store package ready, old material removed (owner, 1 Dec 2026; lane B; owner submits)
+- Why: the owner wants the extension ready to submit. STORE2's listing, screenshots and permission notes predate the
+  tab model, CAM12's call window and the 30 Nov fixes.
+- Done when: `docs/internal/web-store.md` and `docs/internal/store-checklist.md` rewritten for today's extension (EN
+  + TR listing, short and long description, category, permission justifications per permission, single purpose, data
+  use answers that match `privacy.html` after LEGAL2); new screenshots (1280×800) and promo tiles from `store/src/`
+  with the current room, film tab and call window; `npm run store` builds the zip from the live version; manifest
+  reviewed (least permissions, no remote code, host permissions justified); old in-place / Alt / window-mode wording
+  removed from the store files and `apps/web/public/extension.html`; a step-by-step Turkish submission list for the
+  owner sent to the Planner. The product name sits in one place so a rename (NAME pick pending) is a one-line change.
+- Tests: `npm run store`, the extension harness, `check-name.mjs`, the store checklist; owner submits.
+- Owner's pick: none needed (submission is the owner's).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/874 (0.9.97.272). Name in `store/listing.mjs`, shots by `scripts/store-capture.mjs`; the owner submits after EXT-SEC and the name pick.
+
+### LEGAL2. Privacy, terms and KVKK / GDPR refresh before the store (owner, 1 Dec 2026; Security role writes, lane B builds)
+- Why: many features changed since the last legal pass (film tab, call window, film rating with names, saved rooms
+  30 days, chat 1000 messages, camera mirror, voice healing, Test Lab trail); the store review reads the privacy page.
+- Done when: a KVKK / GDPR review (the `kvkk-gdpr-denetim` skill from alperenakturk/my-awesome-list) of what the
+  code really collects, stores, sends and keeps, written to `docs/internal/security-review-legal-2.md`; `privacy.html`
+  and `terms.html` updated in both languages with a dated "Changes" line, matching the code; `SECURITY.md` and
+  `third-party-notices.txt` checked; the help harness passes (both languages match).
+- Tests: help / privacy harnesses; owner reads the pages (and a lawyer before the store).
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/868, https://github.com/alperenakturk/screen-with-me/pull/877, https://github.com/alperenakturk/screen-with-me/pull/889; follow-ups P-LEGAL-A https://github.com/alperenakturk/screen-with-me/pull/898, P-LEGAL-C https://github.com/alperenakturk/screen-with-me/pull/897, P-LEGAL-D https://github.com/alperenakturk/screen-with-me/pull/899; review `docs/internal/security-review-legal-2.md`.
+
+### SEC8. Security review 8 and a full bug sweep (owner, 1 Dec 2026; Security, read-only)
+- Why: a lot shipped on 28–30 Nov (host ownership, extension guard, call window, voice healing, lazy chunks). The owner
+  asked for a serious review of everything, missing nothing.
+- Done when: `docs/internal/security-review-8.md` covers server (every message validator, rate limits, host / owner
+  rules, saved rooms, storage caps, alarms), client (`innerHTML`, `cleanText`, CSP, frames), extension (permissions,
+  bridge, messages, tab guard), privacy leaks (cid, IP hash, owner) and a bug sweep of the main flows; each finding
+  has severity, steps and a proposed card under "Proposed"; the Planner turns them into fix cards.
+- Tests: none (read-only); proofs with local runs where useful.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/872 (review `docs/internal/security-review-8.md`).
+
+### SEC8-2. Vote and film-rating limits (Security, 1 Dec 2026; lane A)
+- Severity: medium (R8-2, R8-11)
+- Why: every `vote` writes storage and broadcasts the whole queue (~239 KB at 100 items) even when nothing changed;
+  film-rating answers can be stuffed with new browser ids and `answers` / `expect` have no cap.
+- Done when: `vote` returns early when the voter set is unchanged, has a per-person limiter and broadcasts a small
+  order / counts message; `rename` returns early when unchanged; rating answers only from keys present since
+  `rate-start` (capped at `MAX_MEMBERS`), `answers` capped; Test Lab hook `queue.voteSpam` (readout: broadcasts per
+  vote burst).
+- Tests: e2e: 20 identical votes give one broadcast; a second browser id after `rate-start` beyond the cap is refused.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/882.
+
+### SEC8-3. Browser ids that can't touch `Object.prototype` (Security, 1 Dec 2026; lane A shared + Game Studio)
+- Severity: medium (R8-3, proven in node)
+- Why: `CLIENT_ID` accepts `__proto__`; five game objects key plain objects by it and write the attacker's name,
+  avatar, score onto `Object.prototype`.
+- Done when: `CLIENT_ID` matches what `clientId()` makes (24 lowercase hex, after checking older clients) and never a
+  prototype name; game records (`people`, `answers`, `used`, `fifty`, `armed`, `streak`, `matchWins`) are
+  `Object.create(null)` / `Map` or prefixed keys; Test Lab: the lab-server table friend can send that id and is refused.
+- Tests: vitest: every `parse*Message` rejects `cid: '__proto__'`; e2e one game hello with it is refused.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/880.
+
+### SEC8-5. Only real key presses and clicks reach the room from a film page (Security, 1 Dec 2026; lane B)
+- Severity: medium (R8-5; proven in Chromium)
+- Why: `content.ts` key and mouse listeners don't check `event.isTrusted`; a film page's fake keydown starts
+  push-to-talk and opens the mic in the room tab.
+- Done when: `if (!event.isTrusted) return;` in the keydown / keyup / mousedown / touchstart listeners; Test Lab
+  `ext.fakeKey` (film page dispatches a PTT keydown; readout: not forwarded).
+- Tests: embed harness case: a synthetic keydown from the page never reaches the site.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/879 (0.9.97.273).
+
+### SEC8-6. Safe alias handoff (Security, 1 Dec 2026; lane A; must land before any alias in `site.config.json`)
+- Severity: medium, latent (R8-6)
+- Why: `leaveAlias()` resolves `//evil.example` as another host and appends all of localStorage (`cid` included).
+- Done when: the target is built from `SITE.origin` with leading slashes collapsed and asserted to stay on
+  `SITE.origin`; `cid` / `swm:labPass` left out of `extra` if the move code carries them; Test Lab readout of the
+  computed target for a given path.
+- Tests: unit tests for `//evil.com`, `/\evil.com`, `/r/abc?x=1`.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/883.
+
+### SEC8-8. IPv6 /64 keys and room info behind the door (Security, 1 Dec 2026; lane A)
+- Severity: low (R8-10, R8-12)
+- Done when: `ipKey` keys IPv6 on its /64; `/api/rooms/:id/info` leaves out names and the title when knock is on;
+  Test Lab readout of the computed IP key for a sample v6 address (lab server).
+- Tests: unit test of the /64 cut; e2e `/info` with knock on shows no names.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/884.
+
+### SEC8-9. Tables that don't get stuck (Security bug sweep, 1 Dec 2026; Game Studio)
+- Severity: low (R8-18 – R8-21)
+- Done when: Sea / Duel skip or free seats offline longer than a grace (from the alarm); Stub's move is scheduled
+  from `scheduleAlarm`; a Duel seat taken mid-match starts at 0 wins; the watcher view of ships / letters follows the
+  Planner's decision (see R8-21); Test Lab hook `table.leaveSeat`.
+- Tests: e2e: 3 seated, one leaves while placing → the other two can start; Duel newcomer has 0 match wins.
+- Owner's pick: needed only for R8-21 (watchers see ships live, or only after the game).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/891 (0.9.97.273).
+
+### SEC8-10. Small site hardening (Security, 1 Dec 2026; lane A)
+- Severity: low (R8-13, R8-15, R8-16, R8-17)
+- Done when: `resetCopy` debounced per pair; `#move=` asks before merging and cleans names / emoji
+  (`STICKER_DATA`, `cleanText`); `script-src` lists exact YouTube paths; static pages send `frame-ancestors 'none'`;
+  Test Lab readout `voice.healCount`.
+- Tests: unit (`mergeMove` rejects SVG, cleans names); a header check for one static page; the YouTube harness still
+  loads the widget.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/890.
+
+### GL7. Sea Battle placing at small windows; how-to-play over a result (local hand tests round 6, 1 Dec 2026; Game Studio)
+- Why: GL6 said Sea Battle placing at a 1000×680 window puts the board big on the left with the buttons beside it, but
+  live it is still a ~194 px board with Shuffle / Turn / Ready under it (shot
+  `docs/internal/design/games/qa-30nov/r6-sea-battle-placing-small-1000x680.jpg`; 1920 is fine). The first-time
+  "how to play" carousel (Quiz, Sea Battle, Classics) opened over the Quiz result card at 1000×680 and hid it until
+  Skip. On a phone the Games tab is blank for about a second before the hall draws; a profile window opened from Me
+  stayed on top of a Quiz question that started meanwhile.
+- Done when: placing at 1000×680 matches GL6's promise (check the live build, not only the sweep), the carousel never
+  covers a result or a running question, the hall paints at once (a placeholder), a starting question closes or
+  yields over profile windows; games sweep; first look.
+- Tests: games sweep at win1000 with 2 seated players; owner's hand test gl6 step 4.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/875 (0.9.97.273). Test Lab `sea.layout`, `games.tutorialYields`.

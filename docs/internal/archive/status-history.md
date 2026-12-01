@@ -2320,3 +2320,27 @@ Flake: video-start "slow buffer first frame" 3× → CI card. Branch claude/nx4-
 - Dailymotion (NX3): the owner's free account has no Players section, so no Player ID; b is out unless a paid account.
 - Repo: a stray `http:/localhost:5300/video.webm/` folder broke Windows checkouts; removed and ignored.
 - Owner's computer: `gh auth login` needed (its GitHub CLI token is invalid).
+
+## Owner's decisions (24–27 Nov 2026)
+- **Extension = the tab model** (27 Nov): the room stays in its tab; "Go to the film" asks once per room, then opens
+  the film in a new tab with our overlay + side panel (no games there); one voice, owned by the room tab; faces float
+  in a Document Picture-in-Picture window opened from the room tab; the room tab's empty frame keeps its text plus a
+  line saying where the cameras are. The window mode (NX5), Alt 1 / Alt 2 builds and the old in-place overlay are
+  deleted; `EXT_COMPAT` 2 tells old installs to update; the offscreen permission is gone. Review:
+  `research/tab-model-review.md`. Later, only if rooms grow: S2 one connection per person.
+- **Store:** not submitted, no rush (26–27 Nov); new screenshots and the Edge / Brave test first.
+- **NX3:** b (Dailymotion) chosen on 26 Nov → the hand-sync window mode went (NX5); b vs c details on Sat 28 Nov.
+- **Quiz conquest mode:** parked (27 Nov), rules not chosen (Ideas below).
+- **Planner calls (technical, 27 Nov):** `MAX_UNJOINED` stays 30 (a join burst gets "busy" + retry); the ghost alarm
+  stays 90 s; Last Heart's phone gap stays (Stub's spot); "📷 Put faces on top" stays in the film tab's top bar.
+
+## Local hand-test round 5 (30 Nov 2026, live 0.9.97.263, processed by the Planner)
+- PASS 5 (q2, neon2, qa4-phone, avatar129, radio) removed; 15 PARTIALs trimmed on the board. qa3 works ("In window",
+  file video, reactions, saved title). gl4d / gc2a still failed on .263: fixed in GL6 (#846, .264) after the round.
+  Findings → card QA5 (lane A). Owner question: the Balcony Snack Bar on a phone opens light, not in a night look.
+
+## Local hand-test round 4 (30 Nov 2026, processed by the Planner)
+- PASS 14 (gl4a–c, gl4e, gl4p, gl5p, qz9, gc2b, qz2b, ui6b, qa4, gw4, fw2-solo, lh4-phone) removed from the board;
+  fr2 works end to end with a file video (the film-page part stays the owner's). FAIL: Esc after a Quiz answer still
+  pops the table out (gl4d, gc2a) → GL6; Snack Bar / Five Frames over the chat on a portrait tablet only with mouse
+  emulation (gl5t; a touch profile did not, real iPad decides). Findings → QA4 (lane A) and GL6.

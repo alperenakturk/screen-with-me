@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: VC6 (voice session) and CAM12 + CAM11 (camera UI session) running; QA6 → FR3 (lane A) and GL7 (Game Studio) opened 1 Dec; overnight 1 Dec (owner): STORE4, LEGAL2, SEC8 (GH1 #870 and VC6 #860 done); QA5, HOST1, CAM13, EXT-FIX done. EXT-FIX open until the owner sends his `ext.follow` trail line from the film site; the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
+- [ ] Planner (1 Dec night): EXT-SEC (SEC8-4 / SEC8-7) and GL8 (flaky game CI steps) running; the rest of the night is done; QA6 → FR3 (lane A) and GL7 (Game Studio) opened 1 Dec; overnight 1 Dec (owner): STORE4, LEGAL2, SEC8 (GH1 #870 and VC6 #860 done); QA5, HOST1, CAM13, EXT-FIX done. EXT-FIX open until the owner sends his `ext.follow` trail line from the film site; the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -172,19 +172,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
-## Owner's decisions (24–27 Nov 2026)
-- **Extension = the tab model** (27 Nov): the room stays in its tab; "Go to the film" asks once per room, then opens
-  the film in a new tab with our overlay + side panel (no games there); one voice, owned by the room tab; faces float
-  in a Document Picture-in-Picture window opened from the room tab; the room tab's empty frame keeps its text plus a
-  line saying where the cameras are. The window mode (NX5), Alt 1 / Alt 2 builds and the old in-place overlay are
-  deleted; `EXT_COMPAT` 2 tells old installs to update; the offscreen permission is gone. Review:
-  `research/tab-model-review.md`. Later, only if rooms grow: S2 one connection per person.
-- **Store:** not submitted, no rush (26–27 Nov); new screenshots and the Edge / Brave test first.
-- **NX3:** b (Dailymotion) chosen on 26 Nov → the hand-sync window mode went (NX5); b vs c details on Sat 28 Nov.
-- **Quiz conquest mode:** parked (27 Nov), rules not chosen (Ideas below).
-- **Planner calls (technical, 27 Nov):** `MAX_UNJOINED` stays 30 (a join burst gets "busy" + retry); the ghost alarm
-  stays 90 s; Last Heart's phone gap stays (Stub's spot); "📷 Put faces on top" stays in the film tab's top bar.
-
 ## Owner's decisions (28 Nov 2026)
 - **GL2 picks → card GL3:** Sea Battle lobby: a cleaner right panel (ship tray in the empty right area, a nicer score
   and "Play vs bot"); Classics picker: two rows of three big cards at 1920+; Quiz: the score box ends after the last
@@ -218,17 +205,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - PASS 6 (gl4d, gc2a, qa4, t98-5, makehost, gfit1). FAIL ec1 (file video end: no end card, ghost pause) and partial
   failures (SoundCloud ghost seek, Sea Battle placing at 1000×680) → cards QA6 (lane A) and GL7 (Game Studio). The board
   was cleaned the same day: obsolete or superseded items dropped, tablet checks merged into one item.
-
-## Local hand-test round 5 (30 Nov 2026, live 0.9.97.263, processed by the Planner)
-- PASS 5 (q2, neon2, qa4-phone, avatar129, radio) removed; 15 PARTIALs trimmed on the board. qa3 works ("In window",
-  file video, reactions, saved title). gl4d / gc2a still failed on .263: fixed in GL6 (#846, .264) after the round.
-  Findings → card QA5 (lane A). Owner question: the Balcony Snack Bar on a phone opens light, not in a night look.
-
-## Local hand-test round 4 (30 Nov 2026, processed by the Planner)
-- PASS 14 (gl4a–c, gl4e, gl4p, gl5p, qz9, gc2b, qz2b, ui6b, qa4, gw4, fw2-solo, lh4-phone) removed from the board;
-  fr2 works end to end with a file video (the film-page part stays the owner's). FAIL: Esc after a Quiz answer still
-  pops the table out (gl4d, gc2a) → GL6; Snack Bar / Five Frames over the chat on a portrait tablet only with mouse
-  emulation (gl5t; a touch profile did not, real iPad decides). Findings → QA4 (lane A) and GL6.
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 - [ ] Cloudflare (22 Nov, `playbooks/cloudflare.md`): confirm 2FA and the members list; usage notifications at 50 / 80 %
@@ -271,6 +247,9 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 ## Ideas waiting for the owner's pick
 Claude's and the sessions' ideas that came up mid-task (`CLAUDE.md` §4: never built without a card). The full list
 with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `archive/status-history.md`.
+- **Small leftovers (1 Dec night):** TR "▶ Başlat" on the "Up next" card → "Sıradakini başlat"; the phone end card's
+  backdrop is not blurred; the old `room-more` harness (not in CI) has 4 stale failures; `contrast` (19 min) and
+  `games-more` (16–19.5 min) near their 25-min limit; Quiz category chip cut to "Tra…" at 1000×680.
 - **Small leftovers (lane A reports, 30 Nov):** lab-video's drift check should wait for the room to play before
   `video.drift` (one CI flake); in the feed drawer, room buttons peek out cut off at the edge (FD1 layout).
 - **Room first-look leftovers (QA4, 30 Nov):** Leave voice is icon-only on computers (easy to mix up with Share);
