@@ -4006,3 +4006,21 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: existing suites; help harness (both languages match).
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/892 (extension items), https://github.com/alperenakturk/screen-with-me/pull/877 (privacy), https://github.com/alperenakturk/screen-with-me/pull/876 (CLAUDE.md). R8-14 open: pin `isShell` to the store extension id once it exists.
+
+### EXT-FIX2. The film tab still fails for the owner on 0.9.97.275; update pain; overlay postMessage error (owner, 1 Dec 2026; lane B)
+- Why: (1) the owner's laptop, only Seatlit 0.9.97.275 + AdBlock installed, Chrome says "managed by your
+  organization": "Go to the film" still opens the film in the room's own tab and the overlay doesn't work there;
+  (2) a friend on the newest zip first got a "file can't be accessed" load error; remove + install again fixed it;
+  (3) the extension's Errors page on a working film tab: `Failed to execute 'postMessage' on 'DOMWindow': The target
+  origin provided ('chrome-extension://<id>') does not match the recipient window's origin ('https://<film site>')`,
+  `content.js:31`: the content script posts to the overlay frame while its window is still the film page's origin
+  (before the shell loads, or after the page moved the frame).
+- Done when: (1) reproduced or explained with the owner's trail (managed-browser policies, a room tab opened before the
+  update, AdBlock, a Document Picture-in-Picture call window open, two film tabs) and fixed, or the room says plainly
+  what to do; a guard so the room tab is never navigated whatever the cause; (2) `extension.html` update steps that
+  can't half-load (fresh folder or stable file names), or the load error explained; (3) no post to a frame that is not
+  yet ours (check its origin or wait for the shell's hello), no console error; Test Lab hook / harness step for each.
+- Tests: embed harness (managed-policy-like case if possible, the frame-before-load case), `two-ext.mjs`, the owner's
+  hand test on his laptop.
+- Owner's pick: none needed. Never open or name the film site; use the film-server.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/907 (0.9.97.276). (1) not reproduced; the guard refuses any tab on our site and the popup's "Details for a bug report" keeps the last 24 tab steps (incl. "ROOM TAB went to … (not sent by Seatlit)"); a managed policy or limited site access that keeps Seatlit off the film site now shows a plain note in the room and the popup; (2) new-folder update steps + two FAQ items; (3) fixed; harness `scripts/harness/embed/ext-fix2.mjs`.
