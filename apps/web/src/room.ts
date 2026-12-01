@@ -9,7 +9,7 @@ import { LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/sha
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
-import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, FILM_BLOCKED, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
+import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
   countdownMedia,
@@ -3133,18 +3133,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }));
 
   /** Card ALT1: the film's window / tab opened or closed: the room shows the film card or "Open the film again". */
-  /**
-   * Card EXT-FIX2 (owner, 1 Dec 2026): the film tab opened, but Chrome doesn't let Seatlit work on that page (a managed
-   * browser's policy, Seatlit's site access), so it shows the plain film page. Say why and what to do, in plain words.
-   */
+  /** Card EXT-FIX2: why the film tab has no room layer, and what to do (a lazy chunk; nothing to load while all is well). */
   function renderAltBlocked(): void {
-    const note = document.getElementById('alt-blocked');
-    if (!note) return;
-    note.hidden = altBlocked === null;
-    // "The film is playing in its own tab" isn't true there: the note says what is.
-    const playing = document.getElementById('alt-film-text');
-    if (playing) playing.hidden = altBlocked !== null;
-    note.textContent = altBlocked === 'policy' ? t('altBlockedPolicy') : altBlocked === 'access' ? t('altBlockedAccess') : altBlocked === 'none' ? t('altBlockedNone') : '';
+    if (altBlocked) void loadChunk(() => import('./ui/film-blocked.ts')).then((m) => m?.renderBlocked(altBlocked));
+    else for (const id of ['alt-blocked', 'alt-film-text']) document.getElementById(id)?.toggleAttribute('hidden', id === 'alt-blocked');
   }
   function altFilmChanged(open: boolean): void {
     if (open === altFilmOpen) return;
@@ -3265,8 +3257,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (!message.ok) extensionStale();
       else if (altFilm()) altFilmChanged(true);
     } else if (message.type === 'film' && altFilm()) {
-      const blocked = message.open === true && FILM_BLOCKED.includes(message.blocked as FilmBlocked) ? (message.blocked as FilmBlocked) : null;
-      trail(`film tab ${message.open === true ? 'open' : 'closed'}${blocked ? ` (blocked: ${blocked})` : ''}`);
+      const blocked = (message.open && message.blocked) || null;
+      trail(`film tab ${message.open ? 'open' : 'closed'}${blocked ? ` (blocked: ${blocked})` : ''}`);
       if (blocked !== altBlocked) {
         altBlocked = blocked;
         renderAltBlocked();

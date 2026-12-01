@@ -970,7 +970,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   "cannot access" / permission → `access`; it runs but our script never started → `none`). `Shell.blocked` (persisted)
   rides on the room bridge's `film` message (`filmState`, optional `blocked`; cleared when the top frame connects, e.g.
   site access granted and the tab reloaded). The room tab's film card hides "The film is playing in its own tab" and
-  shows `#alt-blocked` (`altBlockedPolicy` / `altBlockedAccess` / `altBlockedNone`: what to do, in plain words); the
+  shows `#alt-blocked` (the lazy `ui/film-blocked.ts` with its own `TEXT`: what to do, in plain words); the
   popup says the same (`popupBlocked*`); Test Lab `ext.follow` → `blocked` and a trail step `film tab open (blocked:
   …)`; `extension.html` FAQ `#blocked` (with `chrome://policy` → ExtensionSettings). `isRoomTab` is async now: a bridge
   connected **or** the tab's address on our site (a bridge not reconnected after a background restart, an orphaned one

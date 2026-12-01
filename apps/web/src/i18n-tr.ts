@@ -715,9 +715,6 @@ export const tr: Record<I18nKey, string> = {
   // Card ALT1: the experimental Alt 1 / Alt 2 extensions (the film in its own window / tab).
   altFilmTab: 'Film kendi sekmesinde, bunun yanında oynuyor.',
   altShowFilm: '🎬 Filmi göster',
-  altBlockedPolicy: "⚠️ Bu Chrome yönetiliyor (okul, iş yeri ya da bilgisayardaki bir program) ve Seatlit'i filmin sitesinde engelliyor, bu yüzden oda filmin üstünde açılamıyor. Yönetilmeyen bir Chrome profilinden ya da tarayıcıdan izle.",
-  altBlockedAccess: "⚠️ Seatlit'in filmin sitesinde izni yok, bu yüzden oda filmin üstünde açılamıyor. Film sekmesinde: sağ üstteki yapboz parçası (🧩) → Seatlit → tüm sitelerde izin ver, sonra o sekmeyi yenile.",
-  altBlockedNone: "⚠️ Oda filmin üstünde başlamadı. Film sekmesini yenile. Yine olmazsa uzantılar sayfasında Seatlit'i kaldırıp yeniden ekle.",
   altShowRoom: 'Odayı göster',
   altCloseFilm: '✕ Filmi kapat',
   filmStepStart: "Videoyu başlat: film sayfasındaki oynatıcıda oynat'a bas.",
