@@ -129,6 +129,10 @@ export class SyncEngine {
   private programmaticUntil = 0;
   /** Biz sardıktan sonra oynatıcının bildirdiği zaman bir süre güvenilmez. */
   private seekSettleUntil = 0;
+  /** QA6 (2): until then a slow player's play / pause / jumps are its own noise (`PlayerAdapter.settleMs`). */
+  private noiseUntil = 0;
+  /** QA6 (2): play / pause events of a settling player that were kept from the room (Test Lab). */
+  private settleNoise = 0;
   /** QA5 (4): our last seek: where the player was, where it was sent, when (`LATE_SEEK_MS`). */
   private ownSeek: { from: number; to: number; wall: number } | null = null;
   /** Verdiğimiz komutlar yüzünden beklenen olaylar. */
@@ -189,6 +193,7 @@ export class SyncEngine {
     this.autoplayBlocked = false;
     this.setAutoMuted(false);
     this.expected = { play: 0, pause: 0, ratechange: 0 };
+    this.noiseUntil = player.settleMs ? this.wallNow() + player.settleMs : 0;
     player.onEvent((event) => this.handlePlayerEvent(player, event));
     this.tickTimer = setInterval(() => this.tick(), TICK_MS);
     this.enforce(ACTION_SEEK_SECONDS);
@@ -233,7 +238,7 @@ export class SyncEngine {
    * `advance` margin allows.
    */
   private jumpedSince(last: { wall: number; time: number; playing: boolean } | null, player: PlayerAdapter, wall: number, time: number): boolean {
-    if (last === null || wall < this.seekSettleUntil) return false;
+    if (last === null || wall < this.seekSettleUntil || wall < this.noiseUntil) return false;
     const elapsed = (wall - last.wall) / 1000;
     const advance = last.playing ? elapsed * player.getRate() : 0;
     // Video takılırsa zaman ilerlemez; bu sarma sayılmasın diye `advance` kadar pay bırakılır.
@@ -517,6 +522,13 @@ export class SyncEngine {
       this.expected[event]--;
       return;
     }
+    // QA6 (2): a slow player still settling after it opened or after our command: its play / pause is not the person's.
+    // The tick keeps it to the room (a widget that started on its own is paused again, one that paused plays on).
+    if (this.wallNow() < this.noiseUntil && (event === 'play' || event === 'pause')) {
+      this.settleNoise++;
+      if (event === 'play' && this.autoplayBlocked) this.clearAutoplayBlocked();
+      return;
+    }
 
     switch (event) {
       case 'play':
@@ -684,8 +696,8 @@ export class SyncEngine {
   }
 
   /** Gap to the room (seconds, null before the first measurement) and drift jumps since start. */
-  syncStats(): { drift: number | null; jumps: number; lateSeeks: number } {
-    return { drift: this.drift, jumps: this.jumps, lateSeeks: this.lateSeeks };
+  syncStats(): { drift: number | null; jumps: number; lateSeeks: number; settleNoise: number } {
+    return { drift: this.drift, jumps: this.jumps, lateSeeks: this.lateSeeks, settleNoise: this.settleNoise };
   }
 
   /**
@@ -764,6 +776,8 @@ export class SyncEngine {
     const wall = this.wallNow();
     if (wall >= this.programmaticUntil) this.expected = { play: 0, pause: 0, ratechange: 0 };
     this.programmaticUntil = wall + PROGRAMMATIC_WINDOW_MS;
+    const settle = this.player?.settleMs;
+    if (settle) this.noiseUntil = Math.max(this.noiseUntil, wall + settle);
     if (kind === 'play') this.expected.play++;
     else if (kind === 'pause') this.expected.pause++;
     else if (kind === 'rate') this.expected.ratechange++;

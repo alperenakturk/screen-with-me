@@ -221,6 +221,47 @@ describe('a player that takes our own seek late (SoundCloud)', () => {
   });
 });
 
+// Card QA6 (2): SoundCloud's widget, after a track opens (or after our seek / play), says "pause", "play" and jumps
+// back and forth on its own for a few seconds: "Alex seeked to 0:20", "Alex paused", "Sam played" with nobody touching
+// anything. A player with `settleMs` keeps those to itself; the person's own moves later still reach the room.
+describe('a player that flaps while it settles (SoundCloud, QA6)', () => {
+  class FlappyPlayer extends FakePlayer {
+    readonly settleMs = 6000;
+  }
+
+  it('its own pause, play and jumps after the track opens are not sent; it is kept to the room', async () => {
+    const flappy = new FlappyPlayer();
+    player = flappy;
+    engine.receive(state({ position: 16 }));
+    engine.attach(flappy);
+    await run(1500);
+    // The widget pauses by itself, plays again, then reports a jump (it took our seek late, then some).
+    flappy.pause();
+    await run(1200);
+    flappy.paused = false;
+    flappy.emit('play');
+    await run(800);
+    flappy.time += 4;
+    await run(800);
+    flappy.pause();
+    await run(3000);
+    expect(sent.filter((m) => m.t === 'pause' || m.t === 'play' || m.t === 'seek')).toEqual([]);
+    expect(flappy.paused).toBe(false);
+    expect(engine.syncStats().settleNoise).toBeGreaterThan(0);
+  });
+
+  it("the person's own pause once it has settled is sent", async () => {
+    const flappy = new FlappyPlayer();
+    player = flappy;
+    engine.receive(state({ position: 16 }));
+    engine.attach(flappy);
+    await run(9000);
+    flappy.pause();
+    await run(500);
+    expect(sent.filter((m) => m.t === 'pause')).toHaveLength(1);
+  });
+});
+
 describe('local user actions', () => {
   beforeEach(async () => {
     engine.receive(state());
@@ -326,6 +367,54 @@ describe('local user actions', () => {
     await run(3000);
     expect(sent).toEqual([]);
     expect(ended).toEqual(['item1']);
+  });
+});
+
+// Card QA6 (1): a file video played to its end with nothing queued. The first player to reach the end asks for the
+// next one; the server stops the room on the last frame (as the room's own move, not "X paused"). The room's pause
+// reaches the others while their own video still plays its last moments: that echo must not be sent back as theirs.
+describe('the end of a video with nothing queued (QA6)', () => {
+  beforeEach(async () => {
+    engine.receive(state({ position: 590 }));
+    engine.attach(player);
+    await run(2000);
+    sent = [];
+  });
+
+  it("the room's stop at the end reaches me just before my own end: my player stops, nothing is sent", async () => {
+    engine.receive(state({ paused: true, position: 600 }));
+    await run(300);
+    // My player ends a moment later (the browser's own pause + ended at the last frame).
+    player.ended = true;
+    player.pause();
+    await run(3000);
+    expect(player.paused).toBe(true);
+    expect(sent).toEqual([]);
+  });
+
+  it('my own natural end, then the room stopping there: one "next" from me, no pause', async () => {
+    await run(8000);
+    player.ended = true;
+    player.pause();
+    await run(1500);
+    expect(ended).toEqual(['item1']);
+    engine.receive(state({ paused: true, position: 600 }));
+    await run(3000);
+    expect(sent.filter((m) => m.t === 'pause' || m.t === 'seek' || m.t === 'play')).toEqual([]);
+    expect(ended).toEqual(['item1']);
+  });
+
+  it('"Watch again" (the room plays from 0:00 after the stop) is not taken for my seek', async () => {
+    player.ended = true;
+    player.pause();
+    engine.receive(state({ paused: true, position: 600 }));
+    await run(1000);
+    player.ended = false;
+    engine.receive(state({ paused: false, position: 0 }));
+    await run(3000);
+    expect(player.paused).toBe(false);
+    expect(player.time).toBeLessThan(5);
+    expect(sent.filter((m) => m.t === 'pause' || m.t === 'seek' || m.t === 'play')).toEqual([]);
   });
 });
 

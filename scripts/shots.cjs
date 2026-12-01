@@ -158,6 +158,8 @@ const SCREENS = {
   },
   // Card EC1: the "Video ended" dialog (autoNext off, a video just ended), opened through the Test Lab over a video file.
   'end-card': { what: 'The "Video ended / ▶ Play next / Close" dialog after a video ended (the next one does not start by itself)', room: true, video: true, lab: 'endcard.show', after: () => wait(600), keepLab: false },
+  // Card QA6 (1): the same dialog when nothing else is queued ("Nothing else in the queue", "↻ Watch again").
+  'end-card-last': { what: 'The "Video ended" dialog when the queue ran out ("Nothing else in the queue", "↻ Watch again" / Close)', room: true, video: true, lab: 'endcard.show last', after: () => wait(600), keepLab: false },
   // Card UI2: the rail's ⋯ with its one "⏩ Speed" row opened into the speed picker (computers: the rail opens at the
   // video's right edge).
   'rail-speed': {
@@ -618,7 +620,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/public\/extension|^apps\/extension\//, ['extension']],
   [/^apps\/web\/src\/(home|app)\.|^apps\/web\/index\.html|^apps\/web\/src\/styles\.css|^apps\/web\/src\/themes/, ['home', 'join', 'room']],
   [/^apps\/web\/src\/ui\/(shortcuts|keys)\./, ['shortcuts', 'room-video']],
-  [/^apps\/web\/src\/ui\/end-card/, ['end-card']],
+  [/^apps\/web\/src\/ui\/end-card/, ['end-card', 'end-card-last']],
   [/^apps\/web\/src\/ui\/cam-float/, ['camera-arrive', 'camera-grid', 'camera-tile-menu']],
   [/^apps\/web\/src\/ui\/(feed-window|feed-row|shorts-feed)/, ['feed-drawer', 'feed-window', 'feed-queue', 'shorts-feed']],
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],
@@ -682,7 +684,9 @@ async function enterRoom(page, s) {
 
 async function lab(page, id) {
   await page.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
-  const r = await page.evaluate((id) => window.__swmLab.run(id).then((l) => ({ dir: l.dir, text: l.text }), (e) => ({ dir: 'error', text: String(e) })), id);
+  // "id arg" runs the command with an argument (e.g. "endcard.show last").
+  const [cmd, ...rest] = id.split(' ');
+  const r = await page.evaluate(([c, a]) => window.__swmLab.run(c, a).then((l) => ({ dir: l.dir, text: l.text }), (e) => ({ dir: 'error', text: String(e) })), [cmd, rest.join(' ') || undefined]);
   if (r.dir !== 'lab') throw new Error(`${id}: ${r.text}`);
   // The lab's own drawer would cover the screen: close it.
   await page.evaluate(() => document.querySelector('.debug-fab[aria-expanded="true"]')?.click());

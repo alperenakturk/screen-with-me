@@ -2,7 +2,40 @@
 // live here, in the lab's lazy chunk, so the room page doesn't carry them for everyone (the room's JS budget). A
 // command without `title` / `help` gets them from here by its id (ui/test-lab.ts `allCommands`); the command itself
 // (`run`, `available`, `undo`) stays where the feature registers it, so every hook is registered before the lab opens.
-import type { LabText } from '../debug-lab.ts';
+import type { DebugRoom, LabText } from '../debug-lab.ts';
+
+/**
+ * Card DL: the room's own status lines (they used to be a hook in room.ts; moved here with their words for the room's JS
+ * budget, QA6). `{ en, tr }` pairs; 🟢 / 🟡 / 🔴 where a number can be good or bad.
+ */
+export function roomRows(room: DebugRoom | null): [LabText, LabText][] {
+  const f = room?.facts;
+  if (!f) return [];
+  const mark = f.rtt < 150 ? '🟢' : f.rtt < 400 ? '🟡' : '🔴';
+  const s = f.state;
+  const at = s ? s.position.toFixed(1) : '0';
+  return [
+    [
+      { en: "Clock difference (my clock against the server's)", tr: 'Saat farkı (saatimin sunucuyla farkı)' },
+      f.synced
+        ? { en: `${mark} ${Math.round(f.offsetMs)} ms · a message takes ${f.rtt} ms there and back`, tr: `${mark} ${Math.round(f.offsetMs)} ms · bir mesaj ${f.rtt} ms'de gidip geliyor` }
+        : { en: '🟡 not measured yet', tr: '🟡 henüz ölçülmedi' },
+    ],
+    [
+      { en: "The room's video", tr: 'Odanın videosu' },
+      !s?.item
+        ? { en: 'nothing', tr: 'hiçbir şey' }
+        : s.paused
+          ? { en: `paused at ${at} s ×${s.rate}`, tr: `${at}. sn'de durdu ×${s.rate}` }
+          : { en: `playing at ${at} s ×${s.rate}`, tr: `${at}. sn'de oynuyor ×${s.rate}` },
+    ],
+    [{ en: 'Connections in the room', tr: 'Odadaki bağlantılar' }, String(f.connections)],
+    // QA5 (4): my own seeks the player took late (SoundCloud), never sent to the room as "X seeked to …"; QA6 (2): and
+    // its own play / pause while it settled after a track opened.
+    [{ en: 'My seeks the player took late · its own noise (not sent)', tr: 'Oynatıcının geç uyguladığı sarmalarım · kendi olayları (gönderilmedi)' }, `${room?.lateSeeks ?? 0} · ${room?.settleNoise ?? 0}`],
+    [{ en: 'Host', tr: 'Yönetici' }, f.host === 'me' ? { en: 'me', tr: 'ben' } : f.host === 'other' ? { en: 'someone else', tr: 'başka biri' } : '—'],
+  ];
+}
 
 export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: LabText }> = {
   'app.staleChunk': {

@@ -73,7 +73,7 @@ const TEXT = {
 const tx = () => TEXT[labTr() ? 'tr' : 'en'];
 
 export class FakeFriend {
-  readonly name: string;
+  name: string;
   readonly avatar: Avatar;
   readonly cid: string;
   readonly clock = new ServerClock();
@@ -188,6 +188,14 @@ export class FakeFriend {
 
   pause(): void {
     this.send({ t: 'pause', position: this.position(), at: this.clock.now() });
+  }
+
+  /** Card QA6 (5): a new name (the room tells everyone; a private chat with them must follow it). */
+  rename(name: string): string {
+    this.name = `🤖 ${name}`;
+    this.conn.setIdentity(this.name, this.avatar);
+    this.send({ t: 'rename', name: this.name, avatar: this.avatar });
+    return this.name;
   }
 
   seek(by: number): number {
@@ -348,6 +356,33 @@ export function createFriends(roomId: string | null, log: Log, labCommand: (id: 
         f.send({ t: 'make-host', id: me });
         hostFriend = null;
         return f.name;
+      },
+    },
+    {
+      // Card QA6 (5): a private chat with a friend follows their new name.
+      id: 'friends.rename',
+      title: { en: 'A fake friend changes their name', tr: 'Sahte bir arkadaş adını değiştirsin' },
+      help: { en: `They take a new name (a word after the number sets it); the people list, and a private chat with them, show it.${ONE.en}`, tr: `Yeni bir ad alır (numaradan sonra bir kelime yazarsan o olur); kişi listesi ve onunla özel sohbet onu gösterir.${ONE.tr}` },
+      tab: 'friends',
+      available: needFriend,
+      run: (arg) => {
+        const [n, ...rest] = (arg ?? '').trim().split(/\s+/);
+        return pick(n).rename(rest.join(' ') || `Robin${Math.floor(Math.random() * 90 + 10)}`);
+      },
+    },
+    {
+      // Card QA6 (5): who my chat box writes to privately and what its bar and placeholder say.
+      id: 'chat.private',
+      title: { en: 'Chat: write privately to a fake friend, or read who', tr: 'Sohbet: sahte bir arkadaşa özel yaz ya da kime yazdığını oku' },
+      help: { en: `With a number, the chat box writes to that fake friend only; without, it writes who the box writes to now and what its bar and placeholder say.`, tr: `Bir numarayla sohbet kutusu yalnızca o sahte arkadaşa yazar; numarasız, kutunun şu an kime yazdığını, çubuğunun ve kutunun ne dediğini yazar.` },
+      tab: 'friends',
+      available: needRoom,
+      run: (arg) => {
+        const handles = debugRoom()?.lab;
+        if (!handles) throw labFail({ en: 'not in a room', tr: 'odada değilsin' });
+        const f = arg?.trim() ? pick(arg) : null;
+        if (f?.memberId && !handles.openPrivate(f.memberId)) throw labFail({ en: 'no such person in the room', tr: 'odada böyle biri yok' });
+        return JSON.stringify(handles.privateState());
       },
     },
     {

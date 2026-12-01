@@ -20,6 +20,19 @@ export interface DebugRoom {
   makeHost?: (id: string) => void;
   /** 🎬 Video & network (DL4): this tab's own connection and player only (never the server). */
   lab?: RoomLab;
+  /** Card DL: the room's own status lines, as data (the lab's chunk words them: ui/lab-texts.ts `roomRows`). */
+  facts?: RoomFacts;
+  lateSeeks?: number;
+  settleNoise?: number;
+}
+
+export interface RoomFacts {
+  rtt: number;
+  offsetMs: number;
+  synced: boolean;
+  state: { item: unknown; paused: boolean; position: number; rate: number } | null;
+  connections: number;
+  host: 'me' | 'other' | null;
 }
 
 /** What the lab's 🎬 tab may do to this tab (card DL4): accidents on my side only, every one of them undoable. */
@@ -62,6 +75,8 @@ export interface RoomLab {
   knock(on: boolean): boolean;
   /** The person menu's "🔒 Message privately" (false when that member is not here). */
   openPrivate(memberId: string): boolean;
+  /** QA6 (5): who the chat box writes to privately, with what its bar and placeholder say (null: the room chat). */
+  privateState(): { name: string; placeholder: string; bar: string | null } | null;
   /** Writes in the chat box and sends it (to the private person when the box is private). */
   write(text: string): void;
 }

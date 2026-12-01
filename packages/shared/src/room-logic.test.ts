@@ -115,6 +115,12 @@ describe('next', () => {
     const update = applyRoomAction(roomWith('a', []), { t: 'next', from: 'a' }, now);
     expect(update.stateAction).toBe('pause');
     expect(update.data.state).toMatchObject({ paused: true, position: 15 });
+    // QA6 (1): nobody pressed pause: the server tells it as the room's own stop, not "X paused".
+    expect(update.queueEnded).toBe(true);
+    // A second player's late "next" for the same item changes nothing (no second line, no second card).
+    expect(applyRoomAction(update.data, { t: 'next', from: 'a' }, now).stateAction).toBeNull();
+    // A user's own pause is no queue end.
+    expect(applyRoomAction(roomWith('a', []), { t: 'pause', position: 3, at: now }, now).queueEnded).toBeUndefined();
   });
 });
 

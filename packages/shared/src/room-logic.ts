@@ -38,6 +38,11 @@ export interface RoomUpdate {
   /** Son hareketlerde gösterilecek sıra değişikliği. */
   change: { kind: 'add' | 'remove' | 'move'; item: QueueItem } | null;
   error: ErrorCode | null;
+  /**
+   * Card QA6 (1): the queue ran out at the end of a video (`next` with nothing after it): the room stops on the last
+   * frame by itself. Nobody pressed pause, so the server tells it as the room's own move (`ended` on the state).
+   */
+  queueEnded?: true;
 }
 
 /** Sonradan bulunan başlığı, öğe hâlâ oynuyorsa ya da sıradaysa yerine yazar. Bulamazsa null. */
@@ -153,6 +158,7 @@ export function applyRoomAction(data: RoomData, action: RoomAction, now: number)
         return {
           ...unchanged({ state: { ...state, paused: true, position: expectedPosition(state, now), updatedAt: now }, queue }),
           stateAction: 'pause',
+          queueEnded: true,
         };
       }
       return {
