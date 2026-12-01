@@ -196,7 +196,7 @@ Each line names its section in `docs/internal/architecture/reference.md` ("ref: 
   window beside (never over) a busy frame, in it only when empty or by 🖼. Free window else only on pop-out; Shorts: free frames.
 - **DRM is never bypassed.** ref: §10 Known limits.
 - **Lazy chunks:** load with `loadChunk(() => import('./x.ts'))` and check for null; never chain onto `import()`; a
-  chunk that gates privacy (the IP notice) fails closed. ref: Room chunk.
+  chunk that gates privacy (the IP notice, `voice-check.ts`) fails closed. ref: Room chunk.
 - **Styles:** a rule only the room uses goes into `apps/web/src/room.css`; one a page outside the room needs goes into
   `styles.css` / `phone.css`; budgets in `scripts/size-budget.mjs`. Never name a class just `side`. ref: Room chunk;
   archive 0.9.97.83, 0.9.97.34.
