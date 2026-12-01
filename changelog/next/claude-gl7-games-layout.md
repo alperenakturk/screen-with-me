@@ -1,0 +1,4 @@
+- Sea Battle in a small browser window keeps a big board with Shuffle, Turn and Ready beside it, also while something plays in the room, and both seas stay in sight during the battle.
+- The first-time "How to play" cards never cover a game's result or a running question: they step aside and come back when the game is calm.
+- A Quiz question that starts closes the profile menu over it.
+- On a phone, the Games tab shows the games hall at once (grey shapes for a moment if it is still loading) instead of a blank screen.

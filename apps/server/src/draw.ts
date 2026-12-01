@@ -32,6 +32,7 @@ import { drawGuessPoints, drawerCredit, drawerPoints } from '@swm/shared/games/s
 import type { Avatar } from '@swm/shared/protocol';
 import { RateLimiter } from './rate-limit.ts';
 import { GHOST_MS, closeAsGone, closeGhosts, isGone, nextGhostCheck, noteClose, touch, wasGhost } from './ghost.ts';
+import { personKey } from './person-key.ts';
 import { FLOOD_CODE, floodGuard } from './limits.ts';
 import { answerKeepalive, heardAt, startKeepalive } from './keepalive.ts';
 
@@ -294,7 +295,7 @@ export class Draw extends DurableObject<Env> {
       ws.close(4000, 'version');
       return;
     }
-    const key = message.cid ?? `conn:${me.id}`;
+    const key = personKey(message.cid, me.id);
     const d = this.data;
     if (!d.people[key]) {
       // Yer yoksa bağlı olmayan birinin yeri boşalır (çizen değilse).

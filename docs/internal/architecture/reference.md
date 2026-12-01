@@ -764,14 +764,23 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"
   card (closed shadow DOM).
+  **Review 8 (hostile film pages, `scripts/harness/embed/hostile.mjs`, pages `/hostile/<name>` in `film-server.mjs`,
+  CI job `checks` step "Hostile film pages"):** SEC8-5 (R8-5): every key and pointer handler the content scripts use for our
+  features drops `!event.isTrusted` events (`content.ts` keydown / keyup / mousemove / mousedown / wheel / touchstart,
+  the picker's "Sync this one", the "Start watching" card): a film page's own `KeyboardEvent('keydown', {code:'KeyV'})`
+  opened the mic through push-to-talk (the key is in the layout every frame gets) and fake digits sent reactions.
 - **Security:** user data is never written with `innerHTML`; every typed text others see goes through `cleanText` (L1). Rate limits live on the server. Host/kick use a
   persistent browser identity (`cid`, not an account); a kicked person cannot rejoin until the host lifts the ban
   (the `bans` list only goes to the host, removed with `unban`; cids are never sent to clients). Host checks are per
   person (`isHost`): the same person's site tab and extension tab are both host. Nothing a closed or closing
   connection sends is acted on, in the room or a game (SEC8-1, see "Kicks and the same browser").
+  Ids used as keys of plain objects (`CLIENT_ID`, item ids) never take an `Object.prototype` name (`__proto__`,
+  `constructor` …: the `NOT_PROTO` look-ahead in `protocol.ts`, SEC8-3); the game objects file a person with
+  `personKey()` (`apps/server/src/person-key.ts`, the second lock) and the room reads `memberIds` with `Object.hasOwn`.
+  Tests: `proto-ids.test.ts`, e2e `proto-cid.mjs`.
   **Hardening (0.9.86, `docs/internal/security-review-1.md`):** the Worker accepts WebSockets only from its own origin
   and `localhost` (`index.ts` `guardSocket`), at most 60 new connections per IP and minute (rate-limit binding
-  `CONNECT_LIMIT` in `wrangler.jsonc`), and passes the room a short hash of the IP in `X-SWM-Ip` (since 0.9.96.19, security M5: HMAC-SHA-256 with a random key made per UTC day by the `IpKeys` object (binding `IPKEYS`, migration `v10`), `ip-key.ts` `ipKey`, shared `ip-hash.ts`; the old key is overwritten, so yesterday's hashes can't be linked to an address; if the object can't be reached an isolate-local key is used) (set only by
+  `CONNECT_LIMIT` in `wrangler.jsonc`), and passes the room a short hash of the IP in `X-SWM-Ip` (since 0.9.96.19, security M5: HMAC-SHA-256 with a random key made per UTC day by the `IpKeys` object (binding `IPKEYS`, migration `v10`), `ip-key.ts` `ipKey`, shared `ip-hash.ts`; an IPv6 address is keyed by its /64 (`ipPrefix`, SEC8-8, review 8 R8-10: one line has 2^64 addresses), IPv4 whole; the old key is overwritten, so yesterday's hashes can't be linked to an address; if the object can't be reached an isolate-local key is used) (set only by
   the Worker; kept in the connection's attachment, never stored or sent to clients; used for emoji upload limits).
   Security review 4 (0.9.97.49): no request-scoped promise in a global (R4-2: `dailyKeyCache` keeps only the resolved
   key, the object call has a 3 s timeout); `/api/probe`'s plain GET is limited per address and ≤ 200 kB (R4-3); a
@@ -1193,7 +1202,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **First-time path (0.9.91.20, PDF item 1, owner chose "one screen" + "3 tips"):** the join step is one card
   (`room.ts` `renderRoom`): "🍿 Ali seni bekliyor" / "Ali ve 2 kişi…" + "Şu an: <title>" from `GET /api/rooms/:id/info`
   (`count` = people by cid without TVs, `people` = up to 3 names, `playing` = the current item's title or null; names
-  are already visible to anyone in the room), the avatar is a button next to the name (`openAvatarDialog`), one
+  are already visible to anyone in the room; with `settings.knock` on, `people` is `[]` and `playing` null, so the
+  link alone shows nothing behind the door: SEC8-8, review 8 R8-12), the avatar is a button next to the name (`openAvatarDialog`), one
   "Odaya gir". The first time in any room (`localStorage` `tipsSeen`) `ui/first-tips.ts` shows 3 bubbles: 🔗 Davet et
   → the link box (＋ on phones) → 🎙 Sese katıl ("Sonraki" / "Anladım", ✕ / Esc end them; not in the shell / TV).
   Card QA4: one run per tab; Esc ends them only while a bubble shows (the Esc that closed the invite window used to mark
@@ -2097,7 +2107,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Four in a Row in a phone's Games tab gets a board row of the board's own height, the players, board and the row under
   it centred together (no bands inside); Sea Battle's placing in a 6 : 5 or wider box 400–440 px tall (a 1000 × 680
   window) puts my sea at the full height on the left and the bar, Stub's line and Shuffle / Turn / Ready in a 168 px
-  column (board 243 → 338 px). Five Frames' flash lines ("Five letters, please", "Not in the word list")
+  column (board 243 → 338 px). **GL7 (local hand tests round 6, 1 Dec 2026):** live still showed a ~194 px placing
+  board at 1000 × 680: with something playing, the room's "Now playing" line takes 42 px off the video's place (≈ 542 ×
+  386 inside), under GL6's 400 px, and the sweep had nothing playing. Sea Battle's placing (GL6) and battle (GL5) column
+  layouts now start at 320 px tall, and the battle keeps both seas there (the ≤ 560 px "one sea at a time" rule hid my
+  sea in the column). Test Lab `sea.layout` measures the box, the board and whether the buttons (placing) or my sea
+  (battle) stand beside it; the games sweep's `seaFilm` / `seaPlayFilm` (a stand-in YouTube film playing, Sam seated
+  from a socket) run it at `win1000` in CI, and every computer `sea` / `seaPlay` page runs it too. The first-time
+  "How to play" cards (`how-to-play.ts`) watch their game (`hidden` / `data-phase` changes) and close while a result
+  card shows (`.gr-layer`) or the game says it is busy (`tableHowTo`'s `busy`; Quiz: any phase but lobby and over);
+  first-time cards closed that way are not marked seen and come back once the game is calm (Test Lab
+  `games.tutorialYields`). A Quiz question that starts closes the room's profile menu (`.profile-pop`, through its own
+  button) unless I am typing in it (`yieldToQuestion`; Test Lab `quiz.yields`). The games hall's chunk loads once the
+  room has settled (`whenIdle` in `stage.ts`), and until it is there the hall shows its title and grey tab / card shapes
+  (`hubPlaceholder`, `.hub-wait`, the Games tab's full width; Test Lab `games.hallPaint`: under 300 ms from the press).
+  Harness `games-gl7`. Five Frames' flash lines ("Five letters, please", "Not in the word list")
   lie over the result row (`.ff-result.flashing`), so the keys never move. A free window we place (home or a remembered
   spot) on a computer never covers the side panel's Together card (`clearOfTogether`: moved below it, else shrunk in
   its shape there, a table never under its `minSize`; tablets keep card GT's room);
@@ -3621,7 +3645,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `/domain.js` for the static pages), CI's live checks (`check-domain.mjs --live`: a network error with no HTTP answer is tried twice more, 3 s apart) and the monitor follow it. Never write the address anywhere else
   (`check-domain.mjs` fails). On an alias (not the shell) `main.ts` → lazy `domain-move.ts` carries the browser's
   saves once in `#handoff=` (accepted only with an alias referrer, move keys merged, other keys fill empty ones) and
-  moves to the main address; harness `domain-move`. Moving to an own domain = the steps in that doc.
+  moves to the main address; harness `domain-move`. The target is always the main address (`alias-target.ts`
+  `aliasTarget`: leading slashes / backslashes collapsed, so `//evil.example` is a path, never a host; the Test Lab
+  pass `swm:labPass` is never carried; SEC8-6, review 8 R8-6). Moving to an own domain = the steps in that doc.
 - **Saved rooms (`saved-rooms.ts`):** "Oda oluştur" on the home page → one-time / saved (name required; the name is
   carried to the room via `sessionStorage` `create:<room>`, the first person in, as host, sends `settings {saved,
   name}`). The list lives in the browser (at most 20); anyone entering a saved room gets it in their list
