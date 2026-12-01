@@ -13,6 +13,11 @@ import type { AltVoice, AltVoiceCommand, FilmBlocked, Rect, ShellLayout } from '
 
 /** Çerçevelerin "bir sekmede oda var mı" diye baktığı yer (chrome.storage.session): kabuklu sekmeler. */
 export const SESSIONS_KEY = 'sessions';
+/**
+ * Card EXT-FIX2: the background's last steps with tabs (chrome.storage.session, the popup's "Details for a bug report"):
+ * which tab asked to go, which tab opened or was sent where (host only), and a room tab that left our site.
+ */
+export const TRAIL_KEY = 'trail';
 
 /** Film çerçevesi ⇄ arka plan. */
 export const PORT_NAME = 'swm';

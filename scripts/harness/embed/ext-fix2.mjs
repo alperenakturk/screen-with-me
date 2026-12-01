@@ -100,6 +100,15 @@ async function start(ext, label) {
   return { b, room, sam, film };
 }
 const lab = (b) => b.evaluate(`window.__swmLab ? window.__swmLab.run('ext.follow').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e) : 'no lab'`);
+/** The popup's "Details for a bug report" text (the popup page opened in a tab of its own). */
+async function popupTrail(b) {
+  const id = b.loaded.result?.id;
+  const created = await b.browser('Target.createTarget', { url: `chrome-extension://${id}/popup.html`, background: true });
+  const page = await b.attach(created.result.targetId);
+  const text = await until(() => page.evaluate(`document.getElementById('trail-text')?.textContent || ''`), 5000);
+  await b.browser('Target.closeTarget', { targetId: created.result.targetId });
+  return String(text);
+}
 const overlayUp = async (b, room) => (await b.browser('Target.getTargets')).result.targetInfos.some((t) => t.url.includes(`/r/${room}?shell=1`));
 
 const ext = buildExt();
@@ -135,6 +144,16 @@ console.log('\n— A) The overlay frame before it is ours (no console error) —
     off();
     check(/"blocked":null/.test(String(await lab(b))), 'Test Lab ext.follow: blocked = null (the layer runs there)');
     check(String(await b.evaluate('location.href')).includes(`/r/${room}`), "the room's own tab stays on the room");
+    const trail = await popupTrail(b);
+    check(/go from room tab \d+ → 127\.0\.0\.1:5299/.test(trail) && /new film tab \d+/.test(trail) && /film tab \d+ reused/.test(trail) && !/ROOM TAB/.test(trail), 'the popup\'s bug-report details: go → new film tab → reused for the second film, the room tab never left', trail);
+    // Something else (here the harness, like a page script or another extension) takes the room tab to a film address:
+    // the trail says it wasn't Seatlit.
+    await b.navigate(`${FILM}/film`);
+    const after = String(await until(async () => {
+      const t = await popupTrail(b);
+      return /ROOM TAB/.test(t) ? t : null;
+    }, 8000));
+    check(/ROOM TAB \d+ went to 127\.0\.0\.1:5299 \(not sent by Seatlit\)/.test(after), 'a room tab taken elsewhere shows in the trail as "not sent by Seatlit"', after);
   }
   sam.close();
   b.close();
@@ -175,6 +194,7 @@ if (policySet) {
       const follow = String(await lab(b));
       check(/"blocked":"policy"/.test(follow) && /film tab open \(blocked: policy\)/.test(follow), 'Test Lab ext.follow: blocked = "policy", and the trail says so', follow.slice(0, 400));
       check(!(await overlayUp(b, room)), 'the film tab has no room layer (Chrome keeps the extension off it)');
+      check(/no page script \(policy\)/.test(await popupTrail(b)), "the popup's bug-report details say the film tab has no page script (policy)");
       const pages = (await b.browser('Target.getTargets')).result.targetInfos.filter((t) => t.type === 'page');
       check(pages.filter((t) => t.url.includes(`/r/${room}`)).length === 1 && pages.filter((t) => t.url.startsWith(FILM)).length === 1, 'one room tab and one film tab', pages.map((t) => t.url).join(' '));
       check(String(await b.evaluate('location.href')).includes(`/r/${room}`), "the room's own tab stays on the room");

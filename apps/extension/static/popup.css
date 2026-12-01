@@ -81,6 +81,20 @@ p {
   font-weight: 500;
 }
 
+/* Card EXT-FIX2: the background's last steps, for a bug report (a screenshot of the open popup). */
+.trail {
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+.trail pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
 .btn.secondary:hover {
   background: var(--surface);
 }

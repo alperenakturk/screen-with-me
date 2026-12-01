@@ -4,7 +4,7 @@
 
 import { SITE_URL, isSiteOrigin, sitePatterns } from './config.ts';
 import { langReady, t } from './i18n.ts';
-import { SESSIONS_KEY } from './messages.ts';
+import { SESSIONS_KEY, TRAIL_KEY } from './messages.ts';
 
 const text = document.querySelector<HTMLElement>('#text')!;
 const action = document.querySelector<HTMLButtonElement>('#action')!;
@@ -26,6 +26,10 @@ async function main(): Promise<void> {
   await langReady;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const { [SESSIONS_KEY]: saved } = await chrome.storage.session.get(SESSIONS_KEY).catch(() => ({}) as Record<string, unknown>);
+  // Card EXT-FIX2: the background's last steps (tab ids, hosts), for a screenshot in a bug report.
+  document.querySelector('#trail-title')!.textContent = t('trailTitle');
+  const { [TRAIL_KEY]: trail } = await chrome.storage.session.get(TRAIL_KEY).catch(() => ({}) as Record<string, unknown>);
+  document.querySelector('#trail-text')!.textContent = [`this tab ${tab?.id ?? '?'} · ${originOfTab(tab?.url) ?? '-'}`, ...(Array.isArray(trail) ? trail.map(String) : [])].join('\n');
   const shell = Array.isArray(saved) ? (saved as { tabId: number; roomId: string; blocked?: unknown }[]).find((s) => s.tabId === tab?.id) : undefined;
   const onSite = isSiteOrigin(originOfTab(tab?.url));
 

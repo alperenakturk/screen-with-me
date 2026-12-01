@@ -981,7 +981,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   unpacked the folder with `manifest.json` inside (`#update`, `#cant-load`: a half-extracted folder or the zip itself
   gave "file can't be accessed"). Harness `scripts/harness/embed/ext-fix2.mjs` (e2e job: the film page wraps the
   overlay and the room moves the film tab, no origin message; a managed policy file written with sudo blocks
-  `127.0.0.1`: the room tab stays, the note, `blocked: "policy"`, again after a reload). Every shell page is the film tab's layer
+  `127.0.0.1`: the room tab stays, the note, `blocked: "policy"`, again after a reload). **The trail without the Test
+  Lab:** the background keeps its last 24 steps with tabs in `chrome.storage.session` (`TRAIL_KEY`, `note()`): its start,
+  `go from room tab N → host`, `new film tab N (window …)` or `new tab failed: <Chrome's error>`, `film tab N reused`,
+  `navigate film tab N` / `navigate refused`, `film tab N ended`, `no page script (…)`, and `ROOM TAB N went to <host>
+  (sent by Seatlit / not sent by Seatlit)` (a tab that had our site's bridge, `roomTabs`, compared with `sentAt`, the
+  last time this background sent that tab somewhere). The popup shows it under "Details for a bug report" (collapsed,
+  with "this tab N"), so a hand test's report is one screenshot of the open popup. Hosts only, never full addresses. Every shell page is the film tab's layer
   (`main.ts` adds `alt-shell`; `alt=1` is still sent). The room never leaves its own
   tab: "Go to the film" asks first (ALT3, below), then sends `go` (+ `name`, the room's name), and the background
   (`altGo`) opens the film in a new tab right after the room's tab, marks the room tab `autoDiscardable: false`, and
