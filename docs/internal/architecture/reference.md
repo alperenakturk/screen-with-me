@@ -2319,7 +2319,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   it while placing (the others start once all are ready, `startIfReady`) and in battle counts its fleet out (the turn
   moves on; the last fleet afloat wins). The Duel does the same: between games the seat is freed with its match wins,
   during a game its board counts as finished (`timeUp`, then `duelOutcome`); R8-20: `sit` resets the seat's
-  `matchWins`. e2e `game-seats.mjs` (lab server only). Otherwise:
+  `matchWins`. e2e `game-seats.mjs` (lab server only). R8-21 (owner's pick B, 1 Dec 2026): watchers keep seeing every
+  Sea Battle fleet and every Duel word live; a known cheat risk (a seated player can open a second identity in another
+  browser and watch), accepted because a stranger joining the room is noticed anyway. Otherwise:
   both fleets live only there and every connection gets its own view (`view`: my ships, the other sea's shots and sunk
   ships; both fleets once the game is over). GMP: a watcher (a connection that said hello and has no seat) gets both
   fleets live; a seated player never does (`seaShipsVisible(viewer, side, watcher, over)` in the shared rules, unit
