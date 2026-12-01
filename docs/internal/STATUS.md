@@ -237,6 +237,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - [ ] Google Cloud: confirm 2FA and that the YouTube key is restricted to the YouTube Data API + our site.
 - [ ] The private feedback repository: Watch → Custom → Issues, so an `outage` issue reaches your phone. [0.9.97.92]
 - [ ] Before the store: the Microsoft Partner Center account for Edge Add-ons (`web-store.md`).
+- [ ] Chrome Web Store + Edge submission (STORE4 #874, 1 Dec): only after the Planner says "ready" (EXT-SEC live, name
+  picked). Steps: `docs/internal/web-store.md` and `docs/internal/store-checklist.md`; the Planner gives them in Turkish.
 - [ ] GitHub by hand (GH1, 1 Dec): repo → ⚙ About: description "Seatlit: watch any video together with friends, in
   sync. Free, no accounts. A website + a browser extension for any HTML5 video. Source-available.", website the live
   address, topics watch-party, video-sync, watch-together, synchronized-playback, chrome-extension, browser-extension,
