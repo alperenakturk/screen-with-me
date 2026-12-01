@@ -16,7 +16,9 @@ export async function hashIp(ip: string, key: CryptoKey): Promise<string> {
  * Anything else comes back as it is.
  */
 export function ipPrefix(ip: string): string {
-  const raw = ip.trim().toLowerCase().replace(/%.*$/, '');
+  const lower = ip.trim().toLowerCase();
+  // A zone id (`fe80::1%eth0`) is dropped (indexOf, not a regex: CodeQL, no slow match on many '%').
+  const raw = lower.includes('%') ? lower.slice(0, lower.indexOf('%')) : lower;
   if (!raw.includes(':')) return raw;
   const mapped = /^(?:0{0,4}:){0,5}(?:0{0,4}:)?:?ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(raw);
   if (mapped) return mapped[1]!;

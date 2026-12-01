@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Member, Signal } from './protocol.ts';
 import { ASK_AFTER_MS, CONNECT_TIMEOUT_MS, P2pVoice, STUCK_AFTER_MS } from './voice-p2p.ts';
-import { freshRepair, ICE_RESTART_AFTER_MS, ICE_RESTART_WAIT_MS, STEP_WAIT_MS, stepRepair } from './cam-repair.ts';
+import { freshRepair, HEAL_DEBOUNCE_MS, ICE_RESTART_AFTER_MS, ICE_RESTART_WAIT_MS, STEP_WAIT_MS, stepRepair } from './cam-repair.ts';
 
 // Card VC2: a quick leave and rejoin of voice left the friend's link "new/new" for good (no camera). No real WebRTC
 // here: a fake connection that only comes up when an offer and the answer made for exactly that offer meet, and a fake
@@ -571,6 +571,24 @@ describe('P2pVoice: a frozen camera heals by itself (card VC6)', () => {
     expect(pcOf(sam, 'a').id).toBe(pc);
     expect(room.linked()).toBe(true);
     void alex;
+  });
+
+  it('SEC8-10: a burst of heals from a friend resets my camera copy once, not each time', async () => {
+    const { alex } = await pair();
+    await alex.setCam(true);
+    await settle(200);
+    type Tr = { receiver: { track: { kind: string } }; sender: { replaceTrack: (t: unknown) => Promise<void> } };
+    const sender = (pcOf(alex, 'b').getTransceivers() as Tr[]).find((t) => t.receiver.track.kind === 'video')!.sender;
+    const replace = vi.spyOn(sender, 'replaceTrack');
+    const c = (alex as unknown as { peers: Map<string, { c: string | null }> }).peers.get('b')!.c ?? undefined;
+    for (let i = 0; i < 6; i++) await alex.receive('b', { heal: 2, ...(c ? { c } : {}) });
+    await settle(50);
+    // Level 2 = replaceTrack(null) then the track again: one reset is two calls.
+    expect(replace.mock.calls.length).toBe(2);
+    await settle(HEAL_DEBOUNCE_MS + 100);
+    await alex.receive('b', { heal: 2, ...(c ? { c } : {}) });
+    await settle(50);
+    expect(replace.mock.calls.length).toBe(4);
   });
 
   it('a heal for another connection (an old c) is ignored', async () => {

@@ -6,14 +6,74 @@
 # - connect-src 'self' on every page; only the room (/r/*) adds https: (card SRC3, security review 5, R5-1): hls.js
 #   reads an HLS stream's playlist and pieces itself from whatever host the pasted .m3u8 is on, and only a room plays
 #   one. The room's rule first removes the general policy (`! Content-Security-Policy`), else both would apply.
-# - No frame-ancestors / X-Frame-Options: the extension shows the site inside its overlay on film pages (any site is
-#   an ancestor there). The site refuses to run in any other frame instead (src/main.ts, frame guard).
+# - script-src names YouTube's two script paths only (iframe_api, which loads /s/player/<build>/www-widgetapi.js), not
+#   the whole host (SEC8-10, security review 8, R8-16).
+# - No frame-ancestors / X-Frame-Options on the site: the extension shows it inside its overlay on film pages (any site
+#   is an ancestor there). The site refuses to run in any other frame instead (src/main.ts, frame guard). The static
+#   pages below never show in the overlay (their links open a new tab), so no site may frame them (SEC8-10, R8-17); a
+#   second policy only adds that rule. offline.html is left out: the service worker can show it inside the overlay.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.mzstatic.com https://i.vimeocdn.com; media-src * data: blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://player.vimeo.com https://w.soundcloud.com https://player.twitch.tv https://clips.twitch.tv https://player.kick.com; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.mzstatic.com https://i.vimeocdn.com; media-src * data: blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://player.vimeo.com https://w.soundcloud.com https://player.twitch.tv https://clips.twitch.tv https://player.kick.com; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=()
 
 /r/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.mzstatic.com https://i.vimeocdn.com; media-src * data: blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://player.vimeo.com https://w.soundcloud.com https://player.twitch.tv https://clips.twitch.tv https://player.kick.com; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.mzstatic.com https://i.vimeocdn.com; media-src * data: blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://player.vimeo.com https://w.soundcloud.com https://player.twitch.tv https://clips.twitch.tv https://player.kick.com; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'
+
+/help
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/help.html
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/privacy
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/privacy.html
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/terms
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/terms.html
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/thanks
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/thanks.html
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/extension
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/extension.html
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/gizlilik
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/gizlilik.html
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/eklenti
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+/eklenti.html
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY

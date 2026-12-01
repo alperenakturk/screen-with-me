@@ -1,8 +1,9 @@
 // "📲 Move to another device" (docs/internal/archive/cards-done.md "Move my things to another device"): sends this browser's game saves, saved
 // rooms, emoji collection and default name / avatar to another browser once, through a short-lived 6-digit code (the
 // server's `MoveLink` relays it and stores nothing). The old device shows the code and a QR (`/#move=<code>`), the new
-// one types or scans it; the old device must press "Send" before anything leaves it. The new device merges
-// (`mergeMove`: games keep the save that got further, lists are joined). A lazy chunk with its own texts.
+// one types or scans it; the old device must press "Send" before anything leaves it. The new device shows what arrived
+// and writes it only after "Take them" (SEC8-10), merging (`mergeMove`: games keep the save that got further, lists are
+// joined). A lazy chunk with its own texts.
 
 import './move-device.css';
 import { MOVE_CODE, MOVE_KEYS, decodeMove, encodeMove, mergeMove, packMove, type MoveKey } from '@swm/shared/move';
@@ -36,6 +37,10 @@ const TEXT = {
     bad: 'What arrived could not be read.',
     moved: 'Moved: {list}. Reload the page to see everything.',
     nothing: 'Arrived, but this device already had everything (or more).',
+    takeAsk: 'Take these from the other device: {list}? Only say yes if the other device is yours.',
+    take: 'Take them',
+    keep: 'No',
+    notTaken: 'Nothing was taken.',
     reload: '⟳ Reload',
     close: 'Close',
     'key.snackBar': 'Snack Bar',
@@ -70,6 +75,10 @@ const TEXT = {
     bad: 'Gelen veri okunamadı.',
     moved: 'Taşındı: {list}. Hepsini görmek için sayfayı yenile.',
     nothing: 'Geldi ama bu cihazda hepsi (ya da daha fazlası) zaten vardı.',
+    takeAsk: 'Diğer cihazdan bunlar alınsın mı: {list}? Yalnızca diğer cihaz seninse evet de.',
+    take: 'Al',
+    keep: 'Hayır',
+    notTaken: 'Hiçbir şey alınmadı.',
     reload: '⟳ Yenile',
     close: 'Kapat',
     'key.snackBar': 'Büfe',
@@ -236,16 +245,33 @@ export function openMoveDialog(code?: string): void {
             }
             const out = mergeMove(get, blob);
             const keys = MOVE_KEYS.filter((k) => out[k] !== undefined);
-            for (const key of keys) save(key, out[key]!);
             if (!keys.length) {
               line.textContent = t('nothing');
               return;
             }
-            line.textContent = t('moved', { list: keys.map((k) => t(`key.${k}` as TextKey)).join(', ') });
-            line.classList.add('ok');
-            const reload = el('button', { type: 'button', class: 'btn primary', 'data-move': 'reload' }, t('reload'));
-            reload.addEventListener('click', () => location.reload());
-            form.replaceChildren(reload);
+            const list = keys.map((k) => t(`key.${k}` as TextKey)).join(', ');
+            // SEC8-10 (review 8, R8-15): nothing is written before this device says yes (a `#move=` link someone sent
+            // could come from their device, not mine).
+            line.textContent = t('takeAsk', { list });
+            const take = el('button', { type: 'button', class: 'btn primary', 'data-move': 'take' }, t('take'));
+            const keep = el('button', { type: 'button', class: 'btn', 'data-move': 'keep' }, t('keep'));
+            keep.addEventListener('click', () => {
+              line.textContent = t('notTaken');
+              form.replaceChildren();
+            });
+            take.addEventListener('click', () => {
+              for (const key of keys) save(key, out[key]!);
+              line.textContent = t('moved', { list });
+              line.classList.add('ok');
+              const reload = el('button', { type: 'button', class: 'btn primary', 'data-move': 'reload' }, t('reload'));
+              reload.addEventListener('click', () => location.reload());
+              form.replaceChildren(reload);
+              reload.focus();
+            });
+            form.replaceChildren(keep, take);
+            // The question first, the answer under it (the "type the code" hint is done with).
+            body.replaceChildren(line, form);
+            take.focus();
           }
         },
         () => {

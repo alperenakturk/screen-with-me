@@ -786,10 +786,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   key, the object call has a 3 s timeout); `/api/probe`'s plain GET is limited per address and ≤ 200 kB (R4-3); a
   new third-party action is pinned by commit SHA with its version in a comment, and secrets for the deploy belong in the
   `production` environment (R4-5).
-  Security headers live in `apps/web/public/_headers` (CSP: scripts only from us + YouTube; no inline scripts, so
+  Security headers live in `apps/web/public/_headers` (CSP: scripts only from us + YouTube's two script paths,
+  `/iframe_api` and `/s/player/`, SEC8-10 R8-16; no inline scripts, so
   static pages load `extension.js` / `gizlilik.js` / `offline.js`; if you add a third-party script, image or frame host,
-  add it to the CSP). `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
-  refuses to run in any frame except the extension overlay (`isShell`). `Permissions-Policy` names only features
+  add it to the CSP). On the site `frame-ancestors` is impossible (in the shell the film site is an ancestor), so `main.ts`
+  refuses to run in any frame except the extension overlay (`isShell`). The static pages (help, privacy, terms, thanks,
+  extension and their old names, at `/x` and `/x.html`) never show in the overlay and get a second policy
+  `frame-ancestors 'none'` + `X-Frame-Options: DENY` (SEC8-10, R8-17); `offline.html` doesn't (the service worker can
+  show it in the overlay). `Permissions-Policy` names only features
   Chromium knows (QA4 dropped `bluetooth`, which logged "Unrecognized feature" on every page; `a11y/run.cjs` checks).
   **`connect-src` on the room page is not an exfiltration barrier (SEC6-2, review 6 R6-2, accepted risk):** since SRC3
   (HLS / web radio streams from any host) `/r/*` allows `connect-src 'self' https:` (and so `wss:` to any host). The
@@ -1296,7 +1300,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   sender `replaceTrack(null)` then the track, a fresh encoder and key frame, plus the renegotiation) → step 3 `rebuild`
   (offerer: close + `call`; answerer: `{ ask: true }`); still stalled → rest (`REST_MS` 1 min, 2 min, then 5 min; kept
   per member in `P2pVoice.repairs`, so a rebuilt connection never restarts the ladder: no loop). A new frame at any
-  look = `healed`. A heal the friend asks within `HEAL_DEBOUNCE_MS` (3 s) of my own renegotiation is not renegotiated
+  look = `healed`. A friend's heals reset my camera copy at most once per `HEAL_DEBOUNCE_MS` (`Peer.resetAt`; SEC8-10,
+  review 8 R8-13: a peer could make my camera stutter ~6×/s). A heal the friend asks within `HEAL_DEBOUNCE_MS` (3 s) of my own renegotiation is not renegotiated
   again (both sides noticed). Signals per step: a heal, an offer, an answer and a few candidates, far under CI11's pair
   limit. (3) **ICE trouble** on a connection that was up: `disconnected` → `ICE_RESTART_AFTER_MS` (2 s) → the same
   ICE restart heal, `failed` → at once; not `connected` `ICE_RESTART_WAIT_MS` (10 s) later → `lostPeer` (the old
@@ -3177,8 +3182,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (lazy chunk + `move-device.css`, own texts). Shared `move.ts`: `MOVE_KEYS` (snackBar, windowGarden, fiveFrames,
   savedRooms, stickerCollection, name, avatar; nothing else ever moves), `packMove` (emoji images dropped oldest
   first above `MOVE_MAX_CHARS` 900 k), `decodeMove`, `mergeMove` (games keep the save that got further:
-  `progressOf`; saved rooms joined by id, newer name, `mine` kept, ≤ 20; emoji collection joined, only `data:image/`,
-  ≤ 12; name / avatar only fill empty ones). Server `move-link.ts` (`MoveLink`, binding `MOVELINKS`, migration `v8`,
+  `progressOf`; saved rooms joined by id, newer name (`cleanRoomName`), `mine` kept, ≤ 20; emoji collection joined,
+  only `isStickerData` (raster, no SVG), ≤ 12; name (`cleanName`) / avatar (`isAvatar`) only fill empty ones; SEC8-10,
+  review 8 R8-15). The receiver writes nothing until it presses "Take them" (`data-move="take"`; "No" =
+  `data-move="keep"`): a `#move=` link someone sent may come from their device. Server `move-link.ts` (`MoveLink`, binding `MOVELINKS`, migration `v8`,
   `/api/move/<code>/ws?role=send|get`, `guardSocket` so `CONNECT_LIMIT` counts every try): the sender waits (10 min
   alarm), a receiver is announced (`asking`) and nothing moves until the sender's person presses Send (`send {data}`;
   `refuse`), the text is handed over once and both close; `taken` 4009, `none` 4404, `busy`, `refused` 4403; nothing
