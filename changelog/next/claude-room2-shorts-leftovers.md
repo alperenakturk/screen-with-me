@@ -1,0 +1,7 @@
+- Shorts: opening the chat no longer pushes the video to the left; the chat simply opens beside it.
+- Shorts: friends' circles beside a Short are bigger, and you can pick Small, Medium or Large in Settings → My screen.
+- Typing in the feed window's box no longer jumps the cursor or mixes up letters while the room changes.
+- When someone starts or steers a feed, everyone in the room sees a clear card saying who started what.
+- Anyone can turn 🔁 Loop on or off; the host can switch "Everyone can use loop" off in Room rules.
+- Everyone can now change "Wait for everyone", the 3-2-1 countdown and auto-next, unless the host takes over playback; moderation and privacy rules stay with the host.
+- Fixed a stray "1.00" badge some speed-control extensions drew over the logo.

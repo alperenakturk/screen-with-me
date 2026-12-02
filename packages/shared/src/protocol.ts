@@ -441,6 +441,8 @@ export interface RoomSettings {
   name?: string;
   /** Shorts bitince sıradakine geçmek yerine başa sarsın (sadece Shorts videolarında). */
   loop?: boolean;
+  /** Card ROOM2: the host turned off "Everyone can use loop" (absent / false: anyone may switch loop). */
+  loopHostOnly?: boolean;
   /** Yayını (ekran paylaşımı / kamera) sadece yönetici açabilsin. */
   liveHostOnly?: boolean;
   /** "3-2-1, together" before a new video (default on; false turns it off). */
@@ -532,7 +534,7 @@ export type ClientMessage =
   | { t: 'ready'; ready: boolean; ad?: boolean; primed?: string }
   /** (Sadece oda yöneticisi) oda ayarlarını değiştir. */
   /** Yalnızca gelen alanlar değişir; startsAt: null planı kaldırır. */
-  | { t: 'settings'; waitForAll?: boolean; hostOnly?: boolean; lockQueue?: boolean; autoNext?: boolean; loop?: boolean; saved?: boolean; noReactions?: boolean; liveHostOnly?: boolean; feedHostOnly?: boolean; countdown?: boolean; knock?: boolean; reactionGap?: ReactionGap; name?: string; startsAt?: number | null }
+  | { t: 'settings'; waitForAll?: boolean; hostOnly?: boolean; lockQueue?: boolean; autoNext?: boolean; loop?: boolean; loopHostOnly?: boolean; saved?: boolean; noReactions?: boolean; liveHostOnly?: boolean; feedHostOnly?: boolean; countdown?: boolean; knock?: boolean; reactionGap?: ReactionGap; name?: string; startsAt?: number | null }
   /** Sıradaki bir videoya oy ver (up) ya da oyunu geri al. */
   | { t: 'vote'; id: string; up: boolean }
   | { t: 'ping'; c: number }
@@ -1207,7 +1209,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return { t: 'ready', ready: m.ready, ...(typeof m.ad === 'boolean' ? { ad: m.ad } : {}), ...(isItemId(m.primed) ? { primed: m.primed } : {}) };
     case 'settings': {
       const out: Extract<ClientMessage, { t: 'settings' }> = { t: 'settings' };
-      for (const key of ['waitForAll', 'hostOnly', 'lockQueue', 'autoNext', 'loop', 'saved', 'noReactions', 'liveHostOnly', 'feedHostOnly', 'countdown', 'knock'] as const) {
+      for (const key of ['waitForAll', 'hostOnly', 'lockQueue', 'autoNext', 'loop', 'loopHostOnly', 'saved', 'noReactions', 'liveHostOnly', 'feedHostOnly', 'countdown', 'knock'] as const) {
         if (typeof m[key] === 'boolean') out[key] = m[key] as boolean;
       }
       if ((REACTION_GAPS as readonly unknown[]).includes(m.reactionGap)) out.reactionGap = m.reactionGap as ReactionGap;

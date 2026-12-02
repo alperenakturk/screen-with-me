@@ -155,11 +155,11 @@ export interface FeedWindowOptions {
 /** What is picked in the drawer (nothing starts until "▶ Start feed"). */
 type Choice = { pool: PoolKind | null; own: string };
 
-let openNow: { close: () => void; render: () => void; state: () => Record<string, unknown>; pick: (kind: FeedKind, pool: PoolKind) => void; start: () => void } | null = null;
+let openNow: { close: () => void; render: () => void; refresh: () => void; state: () => Record<string, unknown>; pick: (kind: FeedKind, pool: PoolKind) => void; start: () => void } | null = null;
 
 /** Redraw the open drawer (the feed or the room's rules changed). */
 export function refreshFeedWindow(): void {
-  openNow?.render();
+  openNow?.refresh();
 }
 
 /** Test Lab `feed.start`: the open drawer's state, or a fixed pick (kind + pool) started through the drawer. */
@@ -389,9 +389,18 @@ export function openFeedWindow(opts: FeedWindowOptions): void {
       head.insertBefore(more, closeX);
     } else parts.push(el('div', { class: 'feed-picker' }, ...picker));
     parts.push(el('p', { class: 'yt-attrib small' }, ytLogo(), el('span', {}, el('span', {}, t('yt.from')), ' · ', el('a', { href: 'https://www.youtube.com/t/terms', target: '_blank', rel: 'noopener' }, t('yt.terms')))));
-    const focused = document.activeElement?.id;
+    // ROOM2 (3): a redraw while someone types keeps their text box as it was: its words (the steer box isn't kept
+    // elsewhere) and the caret (a new box took the caret to the end: "yazı" came out as "yaiz").
+    const active = document.activeElement;
+    const focused = active?.id;
+    const typed = active instanceof HTMLInputElement ? { value: active.value, from: active.selectionStart, to: active.selectionEnd } : null;
     body.replaceChildren(...parts);
-    if (focused) document.getElementById(focused)?.focus();
+    const again = focused ? document.getElementById(focused) : null;
+    again?.focus();
+    if (typed && again instanceof HTMLInputElement) {
+      if (again.value !== typed.value) again.value = typed.value;
+      if (typed.from !== null) again.setSelectionRange(typed.from, typed.to ?? typed.from);
+    }
   }
 
   /** The four steer actions, each with its line as a tooltip and description (not a second text line). */
@@ -479,9 +488,24 @@ export function openFeedWindow(opts: FeedWindowOptions): void {
   render();
   document.body.append(dialog);
   place();
+  // ROOM2 (3): a change from the room (the queue, the feed, the rules) waits while someone types in one of the
+  // drawer's boxes, so a redraw never lands mid-word (or mid-composition on a Turkish / phone keyboard); it comes
+  // when the box loses the focus.
+  let later = false;
+  dialog.addEventListener('focusout', () => {
+    if (!later) return;
+    later = false;
+    queueMicrotask(() => dialog.isConnected && render());
+  });
+  function refresh(): void {
+    const active = document.activeElement;
+    if (active instanceof HTMLInputElement && dialog.contains(active)) later = true;
+    else render();
+  }
   openNow = {
     close,
     render,
+    refresh,
     start,
     pick(k, pool) {
       kind = k;

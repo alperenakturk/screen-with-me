@@ -240,10 +240,11 @@ html.ph-shorts .room.shorts .shorts-bar :is(.react-tray, .shorts-feed-pop, .game
   width: auto;
 }
 
+/* Card ROOM2 (2): the phone bar's faces follow the circles' size too (37 / 43 / 52 px). */
 .ph-faces .seat-av {
-  width: 40px !important;
-  height: 40px !important;
-  font-size: 22px !important;
+  width: calc(var(--seat, 56px) * 0.72) !important;
+  height: calc(var(--seat, 56px) * 0.72) !important;
+  font-size: calc(var(--seat, 56px) * 0.4) !important;
 }
 
 .ph-faces :is(.seat-name, .seat-bubble) {
@@ -668,4 +669,46 @@ html.ph-shorts:not(.sideways) .yt-notices-shorts {
 html:not(.ph-shorts) .room.shorts .shorts-bar .shorts-voice .cam-ctl:not(.off, .on) {
   border: 1px solid var(--border);
   background: var(--surface-2);
+}
+
+/* Card ROOM2 (2, owner: "the circles could be bigger; small, medium, large, nothing giant"): the people circles beside
+   a Short, medium by default (was 80 px; 52 px on a phone). Settings → My screen sets `data-seats` (settings.ts). */
+html {
+  --seat: 96px;
+}
+
+html[data-seats='s'] {
+  --seat: 80px;
+}
+
+html[data-seats='l'] {
+  --seat: 116px;
+}
+
+@media (max-width: 860px) {
+  html {
+    --seat: 60px;
+  }
+
+  html[data-seats='s'] {
+    --seat: 52px;
+  }
+
+  html[data-seats='l'] {
+    --seat: 72px;
+  }
+}
+
+html .room.shorts .seat-who {
+  width: calc(var(--seat) + 20px);
+}
+
+html .room.shorts .seat-av {
+  width: var(--seat);
+  height: var(--seat);
+  font-size: calc(var(--seat) * 0.52);
+}
+
+html .room.shorts .seat-name {
+  max-width: calc(var(--seat) + 20px);
 }

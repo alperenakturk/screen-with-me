@@ -8,6 +8,7 @@
     "./hand-sync": "./src/hand-sync.ts",
     "./cam-grid": "./src/cam-grid.ts",
     "./room-logic": "./src/room-logic.ts",
+    "./settings-access": "./src/settings-access.ts",
     "./feed": "./src/feed.ts",
     "./room-id": "./src/room-id.ts",
     "./themes": "./src/themes.ts",
