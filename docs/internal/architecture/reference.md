@@ -2274,9 +2274,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   never below its `minSize` (text ≥ 13 px). In order: inside the panel above `#chat-form`, leaving `CHAT_KEEP` (200 px)
   of chat above it when it can; as wide as `minSize` needs, out over the theater card's padding but never over the
   video (a 1366 panel is 300 px, the side games 320); on a short screen (QA-G1, 25 Nov sweep: it used to reach down
-  over the message box, so nobody could chat) the game keeps its own size above `#chat-form` by taking the Together
-  card's faces strip (`#game-stage.roomy` hides `.together-strip`) and then the panel's tabs too (`roomier` hides
-  `.side .tabs`; the compact Together card with Join voice / Share stays, TG1) while it is there (1366 × 768: Snack
+  over the message box, so nobody could chat) the game keeps its own size above `#chat-form` by taking the panel's
+  tabs (`roomier` hides `.side .tabs`) while it is there (card ROOM2 (8), owner 2 Dec 2026: the Together card keeps its
+  full size, so `roomy` no longer hides its faces strip and the card is never compact; `roomy` stays a no-op step) (1366 × 768: Snack
   Bar roomy, Five Frames roomier); `tabsBottom` then reads the Together card's foot; then its smallest size;
   only past that fitted down to `SQUEEZE` (0.85) ×. The tabs and `#chat-form` are never covered. It follows the
   cards above the tabs (`followHome` observes them). None fits (a shorter window, 1366 × 657): the older home below.
@@ -3410,7 +3410,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   has 🔄 `#strip-flip` (camera on, 2+ cameras; also "Switch camera" in my person menu) cycling the device's cameras.
   Test Lab: `voice.switchCam`, `voice.camPause` (🎬), "My camera" / "Camera pictures" (📊). Harness
   `scripts/harness/cam-phone/run.cjs` (computer + iPhone 13, in CI).
-- **Compact Together card beside a game (card TG1, owner, 19 Nov 2026):** a side game's free window lines up with the
+- **Compact Together card beside a game (card TG1, owner, 19 Nov 2026; automatic compaction removed by card ROOM2 (8),
+  owner 2 Dec 2026: "the voice / people box keeps its normal size"; GL4's `clearOfTogether` already places the window
+  below the card, so Join voice and Share stay clear. `watchTogetherCompact` now only applies the Test Lab's `on`;
+  `together.compact` still reports `gameOverPanel`; the harness checks the full card beside three side games and a
+  table, in and out of voice. What follows is the TG1 design kept for `on`):** a side game's free window lines up with the
   side panel down to the message box, so at 1366 a tall one (Five Frames) covered "Join voice" and "Share".
   `ui/together-compact.ts` (`watchTogetherCompact`, from `room.ts`) watches `#game-stage` (its `hidden`, `style`,
   `data-place`; the stage arrives with the games chunk, so `body`'s children are watched too) and window resizes: while

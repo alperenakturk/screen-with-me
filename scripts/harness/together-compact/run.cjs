@@ -1,10 +1,10 @@
 // Card TG1 (owner, 19 Nov 2026): a side game's window lines up with the side panel, so at 1366 Five Frames covered the
-// Together card's "Join voice" and "Share". While a game window lies over the panel the card is compact (one row of
-// title, faces and counts, one row of buttons). At 1366 and 1920, with Snack Bar, Window Garden and Five Frames open,
+// Together card's "Join voice" and "Share". Card ROOM2 (8, owner 2 Dec 2026): the card keeps its full size (no compact
+// row any more); the game window sits below it. At 1366 and 1920, with Snack Bar, Window Garden and Five Frames open,
 // out of voice and in voice (English; Turkish once):
-//  - the card is compact, every button of its row is whole, inside the card and not covered by the game window;
+//  - the card is full (as tall as before, faces shown), every button whole, inside the card and not covered by the game;
 //  - "Join voice" joins, "Share" opens its menu and its "Share my screen" row can be pressed;
-//  - ✕ (the game window put away) brings the full card back; the Test Lab's `together.compact` reports it.
+//  - the Test Lab's `together.compact` reports it; ✕ (the game window put away) leaves the card as it was.
 //
 //   built site on wrangler dev:  node scripts/harness/together-compact/run.cjs http://localhost:8787 [screenshot folder]
 const { chromium } = require('playwright');
@@ -119,15 +119,16 @@ const buttons = (page) =>
     const fullHeight = await page.evaluate(() => document.getElementById('together').getBoundingClientRect().height);
     await open(page, kind);
     const out = await buttons(page);
-    check(out.compact && out.bad.length === 0, `${tag}: compact card, "Join voice" and "Share" whole and clear of the game`, out);
+    const withGame = await page.evaluate(() => ({ h: document.getElementById('together').getBoundingClientRect().height, faces: document.getElementById('voice-people')?.getBoundingClientRect().height ?? 0 }));
+    check(!out.compact && out.bad.length === 0 && withGame.h >= fullHeight - 1 && withGame.faces > 20, `${tag}: the card keeps its full size and faces; "Join voice" and "Share" whole and clear of the game`, { ...out, ...withGame, fullHeight });
     if (OUT) await page.screenshot({ path: `${OUT}/${w}-${kind}-${lang}.png` });
 
     // Join voice from the compact card.
     await page.click('#voice-join');
-    check(!!(await until(() => page.evaluate(() => !document.getElementById('voice-on').hidden))), `${tag}: "Join voice" joins from the compact card`);
+    check(!!(await until(() => page.evaluate(() => !document.getElementById('voice-on').hidden))), `${tag}: "Join voice" joins with the game open`);
     await page.waitForTimeout(400);
     const inVoice = await buttons(page);
-    check(inVoice.compact && inVoice.bad.length === 0, `${tag}: in voice the mic, deafen, camera, Leave and Share fit in one row, clear of the game`, inVoice);
+    check(!inVoice.compact && inVoice.bad.length === 0, `${tag}: in voice the mic, deafen, camera, Leave and Share are whole and clear of the game`, inVoice);
     if (OUT) await page.screenshot({ path: `${OUT}/${w}-${kind}-${lang}-voice.png` });
 
     // Share opens its menu over the game window, and its first row can be pressed.
@@ -147,13 +148,35 @@ const buttons = (page) =>
 
     // The Test Lab reports it, and ✕ (the game window put away) brings the full card back.
     const lab = await page.evaluate(() => window.__swmLab.run('together.compact'));
-    check(lab.dir !== 'error' && /"compact":true/.test(lab.text) && /"share":"clear"/.test(lab.text), `${tag}: Test Lab together.compact says compact, Share clear`, lab);
+    check(lab.dir !== 'error' && /"compact":false/.test(lab.text) && /"gameOverPanel":true/.test(lab.text) && /"share":"clear"/.test(lab.text), `${tag}: Test Lab together.compact says full card, game over the panel, Share clear`, lab);
     await page.evaluate(() => document.querySelector('#game-stage .game-minimize')?.click());
     const back = await until(() => page.evaluate(() => (document.getElementById('game-stage')?.hidden ?? true) && !document.getElementById('together').classList.contains('compact')));
-    check(!!back, `${tag}: ✕ (the game window put away) brings the full card back`, await page.evaluate(() => [document.getElementById('game-stage')?.hidden, document.getElementById('together').className]));
+    check(!!back, `${tag}: ✕ (the game window put away) leaves the full card`, await page.evaluate(() => [document.getElementById('game-stage')?.hidden, document.getElementById('together').className]));
     const after = await page.evaluate(() => document.getElementById('together').getBoundingClientRect().height);
     check(after >= fullHeight - 1, `${tag}: the full card is as tall as before (${Math.round(after)} ≥ ${Math.round(fullHeight)} px)`);
     check(errors.length === 0, `${tag}: no page errors`, errors);
+    await ctx.close();
+  }
+  // Card ROOM2 (8): a table (in the video's place, then in the 🪟 frame) leaves the Together card as it is too.
+  {
+    const { ctx, page, errors } = await enter(browser, { width: 1366, height: 768 }, 'en');
+    await until(() => page.evaluate(() => !!document.querySelector('.debug-fab')));
+    await page.evaluate(() => document.querySelector('.debug-fab').click());
+    await until(() => page.evaluate(() => !!window.__swmLab));
+    await page.evaluate(() => document.querySelector('.debug-fab').click());
+    const full = await page.evaluate(() => document.getElementById('together').getBoundingClientRect().height);
+    await page.evaluate(() => window.__swmLab.run('games.open.xox'));
+    await until(() => page.evaluate(() => !!document.querySelector('#game-stage:not([hidden]) .game-body *')));
+    for (const mode of ['place', 'frame']) {
+      await page.evaluate((m) => window.__swmLab.run('games.frame', m), mode);
+      const card = await until(() => page.evaluate((f) => {
+        const c = document.getElementById('together');
+        const h = c.getBoundingClientRect().height;
+        return h >= f - 1 ? { compact: c.classList.contains('compact'), h } : null;
+      }, full));
+      check(!!card && !card.compact, `1366 table (${mode}): the Together card keeps its full size`, card);
+    }
+    check(errors.length === 0, '1366 table: no page errors', errors);
     await ctx.close();
   }
   await browser.close();

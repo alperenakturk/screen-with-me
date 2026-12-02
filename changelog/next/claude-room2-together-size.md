@@ -1,0 +1,1 @@
+- With a side game open beside the chat, the voice and people box keeps its normal size; the game window sits below it.
