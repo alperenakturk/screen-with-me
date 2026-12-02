@@ -181,8 +181,9 @@ console.log('\n— C) After the room left the film, a restart keeps the old film
 // ---- D) Two "go" at once ----
 console.log('\n— D) Two "go" messages at once open one film tab —');
 {
-  const { b, room, sam } = await start(ext, 'D', false);
-  await b.evaluate(`(() => { for (let i = 0; i < 2; i++) window.postMessage({ source: 'screenwithme-site', type: 'go', roomId: ${JSON.stringify(room)}, url: ${JSON.stringify(`${FILM}/film`)} }, location.origin); return 1; })()`);
+  const { b, sam } = await start(ext, 'D', false);
+  // The room id comes from the page's own address and the film address is a fixed literal (no value built into code).
+  await b.evaluate(`(() => { const roomId = location.pathname.split('/')[2]; for (let i = 0; i < 2; i++) window.postMessage({ source: 'screenwithme-site', type: 'go', roomId, url: 'http://127.0.0.1:5299/film' }, location.origin); return 1; })()`);
   await until(async () => (await filmTabs(b)).length > 0, 10000);
   // wait-ok: a second tab would be created within this time
   await b.sleep(2000);
