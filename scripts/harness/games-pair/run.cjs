@@ -178,6 +178,8 @@ async function classics(browser, board) {
       await alex.page.evaluate(() => document.querySelector('#cl-shelf-open')?.click());
       await wait(300);
     }
+    // CI13: the boxes stay disabled until the table's state gives me my seat (a click before it did nothing).
+    await until(() => alex.page.evaluate((b) => !!document.querySelector(`#game-stage .cl-box[data-board="${b}"]:not(:disabled)`), board));
     await alex.page.evaluate((b) => document.querySelector(`#game-stage .cl-box[data-board="${b}"]`)?.click(), board);
   }
   await until(() => alex.page.evaluate((b) => document.querySelector('#game-stage .xox-page')?.dataset.board === b, board));

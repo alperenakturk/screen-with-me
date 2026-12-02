@@ -1607,6 +1607,11 @@ export function createGameStage(opts: StageOptions) {
   const endIntro = () => wrap.querySelector('.swm-intro')?.remove();
 
   async function open(table: RoomGame, resume = false): Promise<void> {
+    // CI13: someone else's table opened (an invite, the hall, the chat's game line) while my own table was still asked
+    // for: the newer choice wins. The room's late answer used to open my table on top of it, even after I had put the
+    // game away (a slow room: the frame went back to the game seconds later). My asked-for table, nobody at it, closes
+    // by itself (TABLE_EMPTY_MS on the server).
+    if (wanted && table.by.id !== meId()) wanted = null;
     document.getElementById('game-invite')?.remove();
     endIntro();
     rememberAt({ id: table.id, min: false });
@@ -1772,6 +1777,8 @@ export function createGameStage(opts: StageOptions) {
   /** Opens a solo game on the side; my table (if any) is left first: the window shows one game at a time. */
   async function openSolo(kind: SoloKind): Promise<void> {
     openClickAt ||= performance.now();
+    // CI13: a side game picked after asking for a table: the newer choice wins (see `open`).
+    wanted = null;
     document.getElementById('game-invite')?.remove();
     endIntro();
     if (stage.hidden) slideIn(stage);

@@ -637,10 +637,19 @@ html.shorts-view .room #player > .slot {
 /* PH5 (24 Nov 2026): an upright phone has no empty corner beside the Short: the notes (everyone-ready wait, a game
    invite, "can't be played") sit just above the phone's bar, full width, instead of over its buttons (↩ Room, 💬). */
 html.ph-shorts:not(.sideways) .yt-notices-shorts {
+  /* CI13 (found by the old shorts-rail harness): the bar's own slot rule above sets top: 8px, which squeezed the box
+     between 8 px from the bar's top and 68 px from its bottom to a 10 px strip, and the bar's overflow cut the rest:
+     the everyone-ready wait note never showed on an upright phone. */
+  top: auto;
   left: 8px;
   right: 8px;
   width: auto;
   bottom: calc(68px + env(safe-area-inset-bottom));
+}
+
+/* CI13: the notes sit above the bar (PH5), so the bar clips only sideways (its row of buttons), not upwards. */
+html.ph-shorts:not(.sideways) .ph-shorts-bar {
+  overflow: clip visible;
 }
 
 /* PH5: with ↩ Room in the bar, narrow phones (≤ 380 px) get 36 px buttons and smaller gaps, so at least one face stays

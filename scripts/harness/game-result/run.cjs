@@ -40,6 +40,8 @@ const sq = (name) => (8 - Number(name[1])) * 8 + (name.charCodeAt(0) - 97);
     const run = (id) => page.evaluate((id) => window.__swmLab.run(id).then((l) => l.text), id);
     await run('games.open.classics');
     await until(() => page.evaluate(() => !!document.querySelector('#game-stage .cl-picker:not([hidden])')));
+    // CI13: the boxes stay disabled until the table's state gives me my seat (a click before it did nothing).
+    await until(() => page.evaluate(() => !!document.querySelector('#game-stage .cl-box[data-board="chess"]:not(:disabled)')));
     await page.evaluate(() => document.querySelector('#game-stage .cl-box[data-board="chess"]')?.click());
     await until(() => page.evaluate(() => !!document.querySelector('#game-stage .cl-bot-level')));
     await page.evaluate(() => document.querySelector('#game-stage .cl-bot-level')?.click());
@@ -79,6 +81,7 @@ const sq = (name) => (8 - Number(name[1])) * 8 + (name.charCodeAt(0) - 97);
     await wait(300);
     await page.evaluate(() => document.querySelector('.dialog-backdrop:not([hidden]) .btn.primary')?.click());
     await wait(300);
+    await until(() => page.evaluate(() => !!document.querySelector('#game-stage .cl-box[data-board="dama"]:not(:disabled)')));
     await page.evaluate(() => document.querySelector('#game-stage .cl-box[data-board="dama"]')?.click());
     await until(() => page.evaluate(() => document.querySelector('#game-stage .xox-page')?.dataset.board === 'dama'));
     await run('classics.position.chain');
