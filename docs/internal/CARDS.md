@@ -38,6 +38,15 @@ Two sessions never edit the same lines; the Planner splits work by files.
 (each session's state: `STATUS.md` "Task queue")
 
 ## Ready
+### GL9. Side games fit under the tabs on short windows; resize grip clear (QA7, 2 Dec 2026; Game Studio)
+- Why: on short laptop windows (about 1366 × 657, a bookmarks bar) Snack Bar and Window Garden shrink to about 8.5 px
+  text under the side panel's tabs and Five Frames still uses its older home over the tabs; the resize grip touches
+  Snack Bar's "New cinema" and Window Garden's last plant tile (`gameWindow.clear` gap −7 px).
+- Done when: shorter layouts for Snack Bar and Window Garden (like Five Frames' short tiers) so all three fit under the
+  tabs at about 300 × 300 with ≥ 13 px text and 24 px buttons; the grip clear in all three; `gameWindow.clear` passes
+  at 1366 × 657 and 1366 × 768; first look.
+- Owner's pick: none needed.
+
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
   every room. The video and Shorts feeds (SH2), search and the Sources picker all depend on it. YouTube grants more
@@ -86,12 +95,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
   Battle once (#916), "Frame owner" once (#910); harnesses not in CI are out of date: `sound/run.mjs` (settings
   slider, XOX), `voice/run.mjs` (2 checks), `shorts-rail` (`bar.w <= 56`).
 - Done when: each flake has a found cause and fix (never a skip); the old harnesses pass or are deleted with a reason.
-- Owner's pick: none needed.
-
-### QA7. First-look leftovers from ROOM2 (Planner, 2 Dec 2026; lane A + Game Studio)
-- Why: at 1366 a game window covers the Chat / Queue / People tabs (QA-G1 `roomier`); the Shorts rail's feed button
-  reads "Feed" while a feed runs and "Shorts feed" otherwise; the Five Frames resize grip sits against the Enter key.
-- Done when: each fixed with a hook or harness step; first look.
 - Owner's pick: none needed.
 
 ### EXT-ID. Pin the overlay to our own extension id (SEC8 R8-14, 1 Dec 2026; lane B, after the store listing)

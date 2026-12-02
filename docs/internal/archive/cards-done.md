@@ -4093,3 +4093,10 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Done when: the owner picks; then the wrapper path with a harness case on the film-server, DRM untouched.
 - Owner's pick: A, keep the rail and chat in full screen (2 Dec).
 - Done: https://github.com/alperenakturk/screen-with-me/pull/923 (0.9.97.280). `fullscreen-guard.ts` makes the film page's `<html>` full screen inside the site's click (prefixed calls too); harness `scripts/harness/embed/ext-fs.mjs` (A–G, incl. side by side with our own full screen). Whether the film-page rail gets 📷 / 🎮 like our site: owner asked 2 Dec.
+
+### QA7. First-look leftovers from ROOM2 (Planner, 2 Dec 2026; lane A + Game Studio)
+- Why: at 1366 a game window covers the Chat / Queue / People tabs (QA-G1 `roomier`); the Shorts rail's feed button
+  reads "Feed" while a feed runs and "Shorts feed" otherwise; the Five Frames resize grip sits against the Enter key.
+- Done when: each fixed with a hook or harness step; first look.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/924 (0.9.97.281), https://github.com/alperenakturk/screen-with-me/pull/927 (0.9.97.282). Side games' window under the tabs at the panel's width (`snug`, `.tight`; `roomier` removed); the rail's feed button always "Feed"; Five Frames keys 24 px above the window foot; "Is this your film?" hidden in full screen. Test Lab `gameWindow.clear`, `ext.filmHelp` `fullscreen`. Follow-ups: GL9, CI13.
