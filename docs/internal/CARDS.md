@@ -44,7 +44,8 @@ Two sessions never edit the same lines; the Planner splits work by files.
   Snack Bar's "New cinema" and Window Garden's last plant tile (`gameWindow.clear` gap −7 px).
 - Done when: shorter layouts for Snack Bar and Window Garden (like Five Frames' short tiers) so all three fit under the
   tabs at about 300 × 300 with ≥ 13 px text and 24 px buttons; the grip clear in all three; `gameWindow.clear` passes
-  at 1366 × 657 and 1366 × 768; first look.
+  at 1366 × 657 and 1366 × 768; first look. Also (CI13, Planner): the Duel's end letters show on a phone (Pixel 7
+  sweep check `pixel/en/duelOver`).
 - Owner's pick: none needed.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
@@ -88,13 +89,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Why: some players hide the `<video>` in frames the content script can't reach (`match_origin_as_fallback`) or in
   closed shadow roots.
 - Done when: harness pages with both cases are found and synced; manifest permissions unchanged or justified in `web-store.md`.
-- Owner's pick: none needed.
-
-### CI13. Flaky game and old harness checks (Planner, 2 Dec 2026; Game Studio + lane A)
-- Why: `games-resume` "reversi: I can make a move against Stub" failed once (#920), `games-sweep` Last Heart / Sea
-  Battle once (#916), "Frame owner" once (#910); harnesses not in CI are out of date: `sound/run.mjs` (settings
-  slider, XOX), `voice/run.mjs` (2 checks), `shorts-rail` (`bar.w <= 56`).
-- Done when: each flake has a found cause and fix (never a skip); the old harnesses pass or are deleted with a reason.
 - Owner's pick: none needed.
 
 ### EXT-ID. Pin the overlay to our own extension id (SEC8 R8-14, 1 Dec 2026; lane B, after the store listing)

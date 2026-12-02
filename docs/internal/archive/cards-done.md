@@ -4100,3 +4100,11 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Done when: each fixed with a hook or harness step; first look.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/924 (0.9.97.281), https://github.com/alperenakturk/screen-with-me/pull/927 (0.9.97.282). Side games' window under the tabs at the panel's width (`snug`, `.tight`; `roomier` removed); the rail's feed button always "Feed"; Five Frames keys 24 px above the window foot; "Is this your film?" hidden in full screen. Test Lab `gameWindow.clear`, `ext.filmHelp` `fullscreen`. Follow-ups: GL9, CI13.
+
+### CI13. Flaky game and old harness checks (Planner, 2 Dec 2026; Game Studio + lane A)
+- Why: `games-resume` "reversi: I can make a move against Stub" failed once (#920), `games-sweep` Last Heart / Sea
+  Battle once (#916), "Frame owner" once (#910); harnesses not in CI are out of date: `sound/run.mjs` (settings
+  slider, XOX), `voice/run.mjs` (2 checks), `shorts-rail` (`bar.w <= 56`).
+- Done when: each flake has a found cause and fix (never a skip); the old harnesses pass or are deleted with a reason.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/925 (0.9.97.283), https://github.com/alperenakturk/screen-with-me/pull/930 (0.9.97.284). Causes in `docs/internal/ci-flakes.md` "Fixes": Classics shelf single click (test), a late own-table answer opening over a joined table (product, `stage.ts`), lab friends on long polls past 6 connections (lab friends always WebSocket), cam-phone fixed wait; sound, voice, shorts-rail, side-games-polish harnesses updated and in CI; Shorts "Waiting for …" note on an upright phone fixed. Duel phone letters → GL9.
