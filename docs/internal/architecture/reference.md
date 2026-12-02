@@ -2361,9 +2361,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   32 px buttons), so at 1366 × 768 the side games keep ≈ 13 px text and 24 px targets. ROOM2 (8): the Together card
   keeps its full size (`roomy` is a no-op step). The tabs and `#chat-form` are never covered (Test Lab
   `gameWindow.clear`: tabs shown and uncovered, message box uncovered, the corner grip's gap to the game's nearest
-  button). It follows the cards above the tabs (`followHome` observes them). None fits (a shorter window,
-  1366 × 657): the older home below (open: there Five Frames still covers the tabs, Snack Bar and Window Garden are
-  scaled to ≈ 8.5 px text).
+  button). It follows the cards above the tabs (`followHome` observes them). **Card GL9:** the side games' catalog
+  `fit` height is 250 (`SOLO_CATALOG`), so a short laptop window (1366 × 657, ≈ 300 × 307 under the tabs) takes that
+  home too; each game has a short tier for a `game` container ≤ 300 px tall under `#game-stage.snug` (Snack Bar: 48 px
+  counter picture with the "closed" note on it, one-line stands with the bar a 3 px line, 24–28 px buttons, two stands;
+  Window Garden: Water beside the pot's name, 28 px album strip, the sill takes the rest; Five Frames: the picker in the
+  head's row, no legend, tickets share the rest above 24 px keys, a flash over the head's row, the finished result in
+  the keys' place), all at scale 1 with text ≥ 13 px. The grip (22 px) stays clear: Snack Bar's foot ends 14 px short of
+  the right edge, Window Garden's album 14 px, Five Frames' Enter 18 px in the short tier (its tray's 24 px foot margin
+  elsewhere). Harness `game-window-head` checks 1366 × 657. A window shorter still: the older home below.
   Before QA-5 (and still on tablets): with the
   side panel showing, the window lines up with it (its top and right
   edge, down to just above `#chat-form`, at least the game's `minSize` wide, never over the video box itself), so no

@@ -343,3 +343,47 @@ html:not(.phone) #game-stage .ff:not(.duel) :is(.ff-stub, .ff-streak) { font-siz
   #game-stage.snug .ff:not(.duel) .ff-lang { min-height: 24px; padding-block: 1px; }
   #game-stage.snug .ff:not(.duel) .ff-result { min-height: 24px; }
 }
+
+/* GL9 (QA7 follow-up): a short laptop window (1366 × 657, a bookmarks bar) has about 300 × 300 under the side panel's
+   tabs, the game's box about 290 × 265 (`snug`). The picker joins the head's row (like a small phone's Games tab), the
+   legend goes (? says it), the seven tickets share what is left (≈ 19 px, 14 px letters) above three rows of 24 px keys.
+   A flash ("Not in the word list") lies over the head's row for its moment; the finished game's result and Copy take
+   the keys' place (no key is needed then). */
+@container game (max-height: 300px) {
+  #game-stage.snug .ff:not(.duel) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'cat head' 'board board' 'tray tray'; gap: 3px 6px; padding-block: 4px 5px;
+  }
+  #game-stage.snug .ff:not(.duel) > .ff-head { grid-area: head; min-height: 24px; gap: 4px; }
+  #game-stage.snug .ff:not(.duel) > .ff-cat-row { grid-area: cat; justify-content: flex-start; min-width: 0; gap: 4px; }
+  #game-stage.snug .ff:not(.duel) > .ff-board { grid-area: board; }
+  #game-stage.snug .ff:not(.duel) > .ff-tray { grid-area: tray; }
+  #game-stage.snug .ff:not(.duel) .ff-day { display: none; }
+  #game-stage.snug .ff:not(.duel) .ff-streak[data-n='0'] { display: none; }
+  #game-stage.snug .ff:not(.duel) .ff-cat { padding-inline: 6px; min-width: 0; max-width: 100%; min-height: 24px; }
+  #game-stage.snug .ff:not(.duel) .ff-cat:not(.ff-level) { flex: 1 1 0; }
+  #game-stage.snug .ff:not(.duel) .ff-level { flex: none; field-sizing: content; min-width: 5.2em; max-width: none; }
+  #game-stage.snug .ff:not(.duel) .ff-lang { padding-inline: 7px; }
+  #game-stage.snug .ff:not(.duel) .ff-row { height: auto; max-height: 30px; }
+  #game-stage.snug .ff:not(.duel) .ff-cells { padding-block: 1px; }
+  #game-stage.snug .ff:not(.duel) .ff-cell { font-size: 14px; line-height: 1; }
+  #game-stage.snug .ff:not(.duel) .ff-cell::after { font-size: 9px; }
+  #game-stage.snug .ff:not(.duel) .ff-key { min-height: 24px; height: 24px; padding-block: 0; }
+  #game-stage.snug .ff:not(.duel) .ff-result { display: none; }
+  #game-stage.snug .ff:not(.duel) .ff-result.flashing {
+    display: flex; grid-area: 1 / 1 / 2 / -1; position: relative; z-index: 1; min-height: 0; border-radius: 8px;
+    background: var(--ff-panel);
+  }
+  #game-stage.snug .ff:not(.duel):has(.ff-share:not([hidden])) .ff-result {
+    display: flex; grid-area: tray; min-height: 0; align-content: center; row-gap: 2px;
+  }
+  #game-stage.snug .ff:not(.duel):has(.ff-share:not([hidden])) .ff-tray { display: none; }
+  #game-stage.snug .ff:not(.duel) .ff-share { min-height: 28px; }
+  #game-stage.snug .ff:not(.duel) .ff-legend { display: none; }
+  /* The resize grip: here the Enter key ends short of the right edge instead of the whole tray a grip's height above
+     the window's foot (QA7's rule above), so the tickets keep those 24 px. */
+  #game-stage.snug.float .ff:not(.duel) .ff-tray { margin-bottom: 0; }
+  #game-stage.snug.float .ff:not(.duel) .ff-key.enter { margin-right: 18px; }
+  #game-stage.snug .ff:not(.duel) .ff-key.enter { font-size: 13px; padding-inline: 2px; }
+  #game-stage.snug.float .ff:not(.duel):has(.ff-share:not([hidden])) .ff-result { padding-right: 18px; }
+}

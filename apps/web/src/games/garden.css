@@ -361,3 +361,26 @@ html.phone #game-stage .wg-btn { min-height: 44px; }
   #game-stage .wg .wg-action { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'text' 'buttons'; }
 }
 .wg .wg-meter { width: 38px; }
+
+/* GL9 (QA7 follow-up): the free window keeps its corner resize grip (22 px, room.css `.game-resize`) clear of the
+   album's last plant: the strip ends a little short of the right edge (Test Lab `gameWindow.clear`). */
+#game-stage.float:not(.in-tab) .wg-album { padding-right: 14px; }
+/* GL9: a short laptop window (1366 × 657, a bookmarks bar): the window under the side panel's tabs is about 300 × 300,
+   the game's box about 290 × 265 (`snug`, laid out at its own size). The short tier keeps the text at 13 px and more and
+   every button at 24 px or more: tighter gaps, the pot's card with Water beside its name again (the meters under both),
+   the album a strip of 28 px plants, and the window sill takes the height that is left. */
+@container game (max-height: 300px) {
+  #game-stage.snug .wg { gap: 4px; padding: 5px 8px 6px; }
+  #game-stage.snug .wg-bar { min-height: 24px; }
+  #game-stage.snug .wg-bar > .wg-pill { padding-block: 1px; }
+  #game-stage.snug .wg-bar button { min-height: 24px; min-width: 24px; }
+  #game-stage.snug .wg-scene { min-height: 0; flex: 1 1 0; }
+  #game-stage.snug .wg .wg-action {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title buttons' 'text text';
+    gap: 1px 8px; min-height: 0; padding: 3px 6px 4px 10px;
+  }
+  #game-stage.snug .wg-action-buttons { min-height: 26px; }
+  #game-stage.snug .wg-btn { min-height: 26px; padding-block: 1px; }
+  #game-stage.snug .wg-album { gap: 3px; }
+  #game-stage.snug .wg-album-cell { aspect-ratio: auto; height: 28px; }
+}

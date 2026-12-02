@@ -16,6 +16,7 @@
 //       on a table's head buttons where they fit, the paused note under the head, a gap to "Play now", a side game leaves
 //       cinema mode. Phone (PH2): games play inside the Games tab; a one-row head (name, ?, 🎙, ⋯ with Leave / Close); turning the phone
 //       with a game open shows the turn-upright note (PH4).
+//   GL9 1366 × 657: the side games fit under the tabs at their own size, the grip clear of their buttons.
 //   W5  The free window follows a drag of its head (over a video file it may cover the video, nothing pushes it away);
 //       over a YouTube player it never covers it and never jumps while dragged; each game remembers its own spot and
 //       size; ✕ and 🎮 bring it back in the same spot; a double click on the head puts it back; the corner resizes it.
@@ -601,9 +602,8 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       // QA7 (first look): the tabs stay in view (no more `roomier`), nothing covers them or the message box, and the
       // window's corner grip keeps clear of the game's buttons (Five Frames' Enter).
       const clear = JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('gameWindow.clear')).text)).replace(/^\S+\s/, ''));
-      // (The grip only for Five Frames, the card's case: Snack Bar's "New cinema" and Window Garden's last plant still meet
-      // it, left to Game Studio.)
-      check(clear.tabs && !clear.tabsCovered && !clear.formCovered && (kind !== 'word' || clear.gap >= 2), `1366 QA7: ${kind}: the Chat / Queue / People tabs show, uncovered${kind === 'word' ? "; the grip clears Five Frames' Enter" : ''}`, clear);
+      // (GL9: the grip clears Snack Bar's "New cinema" and Window Garden's last plant too.)
+      check(clear.ok, `1366 QA7: ${kind}: the Chat / Queue / People tabs show, uncovered; the grip clears the game's buttons`, clear);
     }
     await page.evaluate(() => document.querySelector('#game-stage .game-minimize').click());
     await page.evaluate(() => document.getElementById('side-toggle')?.click());
@@ -626,6 +626,31 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     // SLOT1: no "Video paused for the game" note any more on a computer (GW4 / QA-9 checked it): my video unloads instead.
     check(!head.inHead && !head.bubble, '1366 SLOT1: no paused note in the head (my video is unloaded, not paused)', head);
     check(!errors.length, '1366 QA2: no page errors', errors.slice(0, 2));
+    await ctx.close();
+  }
+  // GL9: a short laptop window (1366 × 657, a bookmarks bar): each side game sits under the side panel's tabs (Five
+  // Frames too, no longer over them), laid out at its own size (no scaling, text ≥ 13 px), its buttons ≥ 24 px, the
+  // tabs and the message box uncovered and the corner grip clear of its buttons (Test Lab `gameWindow.clear`).
+  {
+    const { ctx, page, errors } = await room(browser, { width: 1366, height: 657 });
+    for (const kind of ['snack', 'garden', 'word']) {
+      await openGame(page, kind);
+      await wait(400);
+      const run = async (id) => JSON.parse((await page.evaluate(async (c) => (await window.__swmLab.run(c)).text, id)).replace(/^\S+\s/, ''));
+      const clear = await run('gameWindow.clear');
+      const fit = await run('games.fit');
+      const small = await page.evaluate(() => {
+        let least = Infinity;
+        for (const b of document.querySelectorAll('#game-stage .game-fit button')) {
+          const r = b.getBoundingClientRect();
+          if (r.width && r.height && getComputedStyle(b).visibility !== 'hidden') least = Math.min(least, r.width, r.height);
+        }
+        return Math.round(least * 10) / 10;
+      });
+      check(clear.ok, `1366 × 657 GL9: ${kind}: under the tabs, nothing covered, the grip clear`, clear);
+      check(fit.fit >= 0.99 && fit.smallestText >= 13 && small >= 24, `1366 × 657 GL9: ${kind}: at its own size, text ≥ 13 px, buttons ≥ 24 px`, { ...fit, smallestButton: small });
+    }
+    check(!errors.length, '1366 × 657 GL9: no page errors', errors.slice(0, 2));
     await ctx.close();
   }
   // PH2 + PH5b: a phone with a table and a video: the table plays in the Games tab on the whole screen (my video
