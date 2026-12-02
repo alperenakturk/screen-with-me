@@ -196,6 +196,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   the domain waits.
 - **Loop and room settings (2 Dec):** anyone may use loop; "Everyone can use loop" is on by default and the host
   may turn it off; only important settings stay host-only (ROOM2).
+- **Film-page rail (2 Dec):** stays as it is (no 📷 / 🎮; cameras and games live in the room tab, ALT2 / ALT3).
 - **EXT-FS (2 Dec):** when a film site puts its bare video in full screen, the room's rail and chat stay visible (A).
 - **Chat reactions (2 Dec, Planner):** the host's "Disable emojis" turns off flying emojis only, not reactions on
   messages; the owner may ask to change it.
