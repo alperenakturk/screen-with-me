@@ -122,6 +122,11 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
   every time with the tab started on the fallback (`HTTP=1`, new in the sweep). Fix: a lab friend stands for another
   person on another device, so it always takes a WebSocket (`openSocket(…, { force: 'ws' })`; the room's fake friends
   in `lab-friends.ts` likewise, `labForce('ws')`). CI's games job runs `HTTP=1 GAMES=pokerSix,seaPlay` once.
+- **site · cam-phone "a stopped picture says "waiting for the picture…" → Camera changing…"** (CI13; #925's own job
+  143492911376). The step before switched Sam's camera back to the front one and then waited a fixed 800 ms; on a
+  slow runner Alex still showed that switch's "Camera changing…" note, and the stop check took the first note it saw.
+  It now waits for the switch to end (Sam's facing, Alex's note gone) and for the "Waiting for the picture" note
+  itself. (In the cloud container the stop note never shows within 5 s, with or without this change; CI shows it.)
 - **Old harnesses not in CI (CI13):** `sound/run.mjs` (Settings opens on another section now: it opens "🔊 Sound";
   the sync test's end card covered the invite and the board: closed as a person would; BH10's shelf for the joiner is
   fixed: it checks Sam sees the board), `voice/run.mjs` (the corner drag stops at `MAX_SHARE` / the room's edge: grown

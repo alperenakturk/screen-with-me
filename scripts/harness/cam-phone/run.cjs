@@ -204,11 +204,16 @@ const shot = async (page, name) => OUT && page.screenshot({ path: `${OUT}/${name
   check((await tf(alex.page, remoteOnAlex)) === 'none', 'rear camera: what the others see is not a mirror either');
   await sam.page.evaluate(() => (window.__facing = 'user'));
   await sam.page.evaluate(() => window.__swmLab.run('voice.switchCam'));
-  await sam.page.waitForTimeout(800);
+  // CI13 (#925's job 143492911376): a fixed 800 ms here, and on a slow runner Alex still showed this switch's
+  // "Camera changing…" when the stop below was checked (its first note was read). Wait for the switch to end.
+  await until(() => sam.page.evaluate(() => document.documentElement.dataset.swmCamFacing === 'user'), 5000);
+  await until(() => alex.page.evaluate((sel) => !document.querySelector(sel)?.parentElement.dataset.camNote, remoteOnAlex), 8000);
 
   // ---- 5. A picture that stops, and a paused one ----
   await sam.page.evaluate(() => window.__swmLab.run('voice.camPause', '5'));
-  const note = await until(() => alex.page.evaluate((sel) => document.querySelector(sel)?.parentElement.dataset.camNote ?? null, remoteOnAlex), 5000);
+  const camNote = () => alex.page.evaluate((sel) => document.querySelector(sel)?.parentElement.dataset.camNote ?? null, remoteOnAlex);
+  await until(async () => /Waiting for the picture/.test(String(await camNote())), 5000);
+  const note = await camNote();
   await shot(alex.page, 'computer-waiting');
   check(/Waiting for the picture/.test(String(note)), 'a stopped picture says "waiting for the picture…"', note);
   const status = await alex.page.evaluate(() => window.__swmLab?.status?.().find(([k]) => k === 'Camera pictures')?.[1] ?? null);

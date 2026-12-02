@@ -31,7 +31,7 @@
   "scripts/e2e/wait.mjs": 5,
   "scripts/harness/a11y/run.cjs": 15,
   "scripts/harness/cam-fs/run.cjs": 12,
-  "scripts/harness/cam-phone/run.cjs": 3,
+  "scripts/harness/cam-phone/run.cjs": 2,
   "scripts/harness/chat-history/run.cjs": 2,
   "scripts/harness/cinema/run.cjs": 15,
   "scripts/harness/classics/run.cjs": 11,
