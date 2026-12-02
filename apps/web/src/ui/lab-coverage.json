@@ -1,0 +1,133 @@
+{
+  "about": "Card LAB2: the Test Lab's coverage map. Every source file of the site and the extension belongs to one area (or to `helpers`); every area names the lab hooks (debugHooks.register names) that test it, or says in `gap` why it has none yet; every card with a changelog/next file names its hook or `none: <why>`. scripts/check-lab-coverage.mjs checks it in CI; the lab's 🗺 Coverage view and __swmLab.manifest() read it.",
+  "areas": {
+    "lab": {
+      "title": { "en": "Test Lab, fake friends and stand-ins", "tr": "Test Panosu, sahte arkadaşlar ve yerine geçenler" },
+      "files": ["apps/web/src/debug-lab.ts", "apps/web/src/ui/test-lab.ts", "apps/web/src/ui/lab-friends.ts", "apps/web/src/ui/lab-round.ts", "apps/web/src/ui/lab-scenarios.ts", "apps/web/src/ui/lab-text.ts", "apps/web/src/ui/lab-texts.ts", "apps/web/src/ui/lab-video.ts", "apps/web/src/ui/lab-media.ts"],
+      "hooks": ["lab", "friends", "scenarios", "round", "media"]
+    },
+    "join": {
+      "title": { "en": "Joining a room, name and avatar, first tips", "tr": "Odaya katılma, ad ve avatar, ilk ipuçları" },
+      "files": ["apps/web/src/ui/avatar.ts", "apps/web/src/ui/first-tips.ts", "apps/web/src/saved-rooms.ts", "apps/web/src/alias-target.ts"],
+      "hooks": ["join", "first-tips"]
+    },
+    "sync": {
+      "title": { "en": "Sync, players and the connection", "tr": "Senkron, oynatıcılar ve bağlantı" },
+      "files": ["apps/web/src/players/hls.ts", "apps/web/src/players/html5.ts", "apps/web/src/players/lab.ts", "apps/web/src/players/radio.ts", "apps/web/src/players/soundcloud.ts", "apps/web/src/players/test.ts", "apps/web/src/players/tiktok.ts", "apps/web/src/players/twitch.ts", "apps/web/src/players/vimeo.ts", "apps/web/src/players/youtube.ts", "apps/web/src/media-info.ts", "apps/web/src/ui/start-timing.ts", "apps/web/src/ui/wake-lock.ts", "apps/web/src/diag.ts"],
+      "hooks": ["players", "autoplay", "video"]
+    },
+    "chat": {
+      "title": { "en": "Chat, private messages and pins", "tr": "Sohbet, özel mesajlar ve pinler" },
+      "files": ["apps/web/src/ui/chat.ts", "apps/web/src/ui/chat-menu-css.ts", "apps/web/src/ui/typing.ts", "apps/web/src/ui/pins.ts", "apps/web/src/ui/links.ts"],
+      "hooks": ["chat-history", "scenarios"]
+    },
+    "queue": {
+      "title": { "en": "Queue, search and sources", "tr": "Sıra, arama ve kaynaklar" },
+      "files": ["apps/web/src/ui/queue.ts", "apps/web/src/ui/search.ts", "apps/web/src/ui/search-list.ts", "apps/web/src/ui/source-pick.ts", "apps/web/src/ui/sources.ts", "apps/web/src/ui/sources-pop.ts", "apps/web/src/ui/result-row.ts", "apps/web/src/ui/vimeo-results.ts", "apps/web/src/ui/yt-logo.ts", "apps/web/src/ui/radio.ts"],
+      "hooks": ["playlist", "search", "search-source", "sources"]
+    },
+    "people": {
+      "title": { "en": "People, host, kick and safety", "tr": "Kişiler, yönetici, çıkarma ve güvenlik" },
+      "files": ["apps/web/src/ui/people.ts", "apps/web/src/ui/seats.ts", "apps/web/src/ui/presence.ts", "apps/web/src/ui/blocks.ts", "apps/web/src/ui/report.ts", "apps/web/src/ui/confirm.ts", "apps/web/src/ui/confirm-more.ts", "apps/web/src/ui/dialog-focus.ts"],
+      "hooks": ["people-where", "room-owner", "safety", "friends"]
+    },
+    "voice": {
+      "title": { "en": "Voice and cameras", "tr": "Ses ve kameralar" },
+      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts"],
+      "hooks": ["voice", "voice-links", "ptt", "media"]
+    },
+    "stream": {
+      "title": { "en": "Streaming a screen or camera", "tr": "Ekran ya da kamera yayını" },
+      "files": ["apps/web/src/ui/live.ts", "apps/web/src/ui/live-compose.ts", "apps/web/src/ui/live-engine.ts", "apps/web/src/ui/live-float.ts"],
+      "hooks": ["live", "media"]
+    },
+    "view": {
+      "title": { "en": "Room view, fullscreen, rail and frame", "tr": "Oda görünümü, tam ekran, ray ve çerçeve" },
+      "files": ["apps/web/src/ui/fullscreen.ts", "apps/web/src/ui/fs-layer.ts", "apps/web/src/ui/frame-owner.ts", "apps/web/src/ui/together-compact.ts", "apps/web/src/ui/tabs.ts", "apps/web/src/ui/room-more.ts", "apps/web/src/ui/menu-keys.ts", "apps/web/src/ui/keys.ts", "apps/web/src/ui/shortcuts.ts"],
+      "hooks": ["fullscreen", "player-focus", "rail-pin", "frame", "together", "keys", "railSpeed"]
+    },
+    "shorts": {
+      "title": { "en": "Shorts and feeds", "tr": "Shorts ve akışlar" },
+      "files": ["apps/web/src/ui/shorts-feed.ts", "apps/web/src/ui/shorts-motion.ts", "apps/web/src/ui/shorts-search.ts", "apps/web/src/ui/shorts-spare.ts", "apps/web/src/ui/feed-lazy.ts", "apps/web/src/ui/feed-row.ts", "apps/web/src/ui/feed-window.ts"],
+      "hooks": ["shorts", "shorts-chat", "shorts-tidy", "feed", "feedRegion", "feedStart"]
+    },
+    "reactions": {
+      "title": { "en": "Reactions and emoji", "tr": "Tepkiler ve emojiler" },
+      "files": ["apps/web/src/ui/reactions.ts"],
+      "hooks": ["react-hands", "reaction-place"]
+    },
+    "film": {
+      "title": { "en": "Film page and the extension (site side)", "tr": "Film sayfası ve eklenti (site tarafı)" },
+      "files": ["apps/web/src/ext-update.ts", "apps/web/src/ui/film-help.ts", "apps/web/src/ui/film-blocked.ts", "apps/web/src/ui/shell-visible.ts", "apps/web/src/ui/first-steps.ts", "apps/web/src/ui/move-device.ts", "apps/web/src/players/shell.ts"],
+      "hooks": ["film-help", "film-noext", "film-follow", "ext-alt-layer", "ext-kind", "ext-faces-pip", "ext-first-steps", "media"]
+    },
+    "extension": {
+      "title": { "en": "The extension (its own code)", "tr": "Eklentinin kendi kodu" },
+      "files": ["apps/extension/src/background.ts", "apps/extension/src/config.ts", "apps/extension/src/content.ts", "apps/extension/src/cover-key.ts", "apps/extension/src/focus.ts", "apps/extension/src/fullscreen-guard.ts", "apps/extension/src/i18n.ts", "apps/extension/src/messages.ts", "apps/extension/src/picker.ts", "apps/extension/src/popup.ts", "apps/extension/src/shell.ts", "apps/extension/src/site-bridge.ts", "apps/extension/src/start-card.ts", "apps/extension/src/store.ts"],
+      "hooks": ["ext-kind", "film-noext", "media"],
+      "gap": { "en": "The lab only stands in for the extension on the room page (🧩 Pretend the extension is installed); the real extension is tested with the embed harness and by hand.", "tr": "Pano eklentinin yerini yalnızca oda sayfasında tutar (🧩 Eklenti kuruluymuş gibi yap); gerçek eklenti embed testiyle ve elle denenir." }
+    },
+    "endOfFilm": {
+      "title": { "en": "End of the film: end card, recap, rating", "tr": "Film sonu: bitiş kartı, özet, puanlama" },
+      "files": ["apps/web/src/ui/end-card.ts", "apps/web/src/ui/end-card-css.ts", "apps/web/src/ui/endcard-ink.ts", "apps/web/src/ui/recap.ts", "apps/web/src/ui/recap-photo.ts", "apps/web/src/ui/recap-photo-draw.ts", "apps/web/src/ui/film-rate.ts"],
+      "hooks": ["endCard", "recap", "recapPhoto", "film-rate"]
+    },
+    "phone": {
+      "title": { "en": "Phone and tablet", "tr": "Telefon ve tablet" },
+      "files": ["apps/web/src/device.ts", "apps/web/src/ui/phone-room.ts", "apps/web/src/ui/turn-note.ts"],
+      "hooks": ["phone", "phoneRoom", "phoneSimple"]
+    },
+    "look": {
+      "title": { "en": "Themes and fonts", "tr": "Temalar ve yazı tipleri" },
+      "files": ["apps/web/src/themes.ts", "apps/web/src/fonts.ts"],
+      "hooks": ["themes", "fonts"]
+    },
+    "site": {
+      "title": { "en": "Home page, invite, help and feedback", "tr": "Ana sayfa, davet, yardım ve geri bildirim" },
+      "files": ["apps/web/src/home.ts", "apps/web/src/site.ts", "apps/web/src/domain-move.ts", "apps/web/src/ui/invite.ts", "apps/web/src/ui/invite-option.ts", "apps/web/src/ui/feedback.ts", "apps/web/src/i18n.ts", "apps/web/src/i18n-tr.ts"],
+      "hooks": ["home", "round"]
+    },
+    "settings": {
+      "title": { "en": "Settings, browser data, app install, tab title", "tr": "Ayarlar, tarayıcı verisi, uygulama kurulumu, sekme başlığı" },
+      "files": ["apps/web/src/ui/settings.ts", "apps/web/src/ui/settings-dialog.ts", "apps/web/src/ui/browser-reset.ts", "apps/web/src/sound.ts", "apps/web/src/room.ts", "apps/web/src/app.ts", "apps/web/src/main.ts"],
+      "hooks": ["settings", "browser-data", "pwa", "tab-title", "app"]
+    },
+    "games": {
+      "title": { "en": "Games: hall, tables and side games", "tr": "Oyunlar: salon, masalar ve yan oyunlar" },
+      "files": ["apps/web/src/games/*.ts"],
+      "hooks": ["games", "gameWindow", "game.at", "game.drop", "table.draw", "table.duel", "table.classics", "table.poker", "table.quiz", "table.sea", "snackBar", "windowGarden", "fiveFrames"]
+    },
+    "tv": {
+      "title": { "en": "TV version (shelved trial)", "tr": "TV sürümü (rafta deneme)" },
+      "files": ["apps/web/src/tv.ts", "apps/web/src/tv-lab.ts", "apps/web/src/tv-test.ts", "apps/web/src/ui/tv-remote.ts", "apps/web/src/ui/tv-room.ts"],
+      "hooks": [],
+      "gap": { "en": "Shelved until a Cast version after 1.0 (owner, 30 Oct 2026); the 📊 Status switch \"TV version (trial)\" turns it on, /tv-test checks it.", "tr": "1.0 sonrası Cast sürümüne kadar rafta (sahip, 30 Eki 2026); 📊 Durum'daki \"TV sürümü (deneme)\" anahtarı açar, /tv-test dener." }
+    }
+  },
+  "helpers": {
+    "about": "Shared helpers with no behaviour of their own: they are tested through the areas that use them.",
+    "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts"]
+  },
+  "cards": {
+    "LAB2": "lab",
+    "CAM11": "voice",
+    "CAM12": "voice",
+    "EXT-FIX2": "ext-kind",
+    "FR3": "film-rate",
+    "GL7": "gameWindow",
+    "GL8": "gameWindow",
+    "QA6": "endCard",
+    "VC6": "voice",
+    "SEC8": "none: server-side hardening, covered by unit and e2e tests",
+    "SEC8-2": "none: server-side vote ballots, covered by e2e",
+    "SEC8-3": "none: protocol id validation, covered by unit tests",
+    "SEC8-4": "none: extension shell binding, covered by the embed harness",
+    "SEC8-5": "none: extension trusted events, covered by the embed harness",
+    "SEC8-6": "none: server alias redirect, covered by e2e",
+    "SEC8-7": "none: extension overlay guard, covered by the embed harness",
+    "SEC8-8": "none: server IPv6 info, covered by e2e",
+    "SEC8-9": "games",
+    "SEC8-10": "none: small server hardening, covered by unit and e2e tests",
+    "STORE4": "none: Web Store package, no in-page behaviour"
+  }
+}

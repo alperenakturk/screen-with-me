@@ -75,7 +75,7 @@ async function enterRoom(page, room, name = 'Robin') {
   await page.keyboard.press('Control+Shift+D');
   check(await shown(page, '.lab-drawer'), 'Ctrl+Shift+D opens the drawer');
   const tabs = await page.$$eval('.lab-tab', (t) => t.map((x) => x.dataset.tab));
-  check(tabs.join(',') === 'status,friends,video,games,scenarios,screen,log', 'seven tabs: 📊 👥 🎬 🎮 🧪 🖥 📜', tabs.join(','));
+  check(tabs.join(',') === 'status,friends,video,games,scenarios,screen,log,map,ai', 'nine tabs: 📊 👥 🎬 🎮 🧪 🖥 📜 🗺 🤖 (LAB2)', tabs.join(','));
   const facts = await page.$$eval('.debug-facts dt', (d) => d.map((x) => `${x.textContent}=${x.nextElementSibling.textContent}`));
   const site = (await page.textContent('.footer-version')).trim();
   check(facts.includes(`${L('Site version', 'Site sürümü')}=${site}`) && facts.some((f) => new RegExp(`^${L('Browser', 'Tarayıcı')}=Chrome \\d+`).test(f)) && facts.some((f) => f.startsWith(`${L('Screen', 'Ekran')}=`)), '📊 Status: versions, browser, screen', facts.join(' | '));

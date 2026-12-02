@@ -18,6 +18,7 @@ import {
   labFail,
   debugRoom,
   setDebugTap,
+  setPeerWords,
   type LabCommand,
   type LabHooks,
   type LabTab,
@@ -28,7 +29,9 @@ import { createFriends } from './lab-friends.ts';
 import { createVideoLab } from './lab-video.ts';
 import { createScenarios } from './lab-scenarios.ts';
 import { createTestRound, ROUND_PREFIX } from './lab-round.ts';
-import { both, errorText, say } from './lab-text.ts';
+import { createMedia } from './lab-media.ts';
+import COVERAGE from './lab-coverage.json';
+import { both, errorText, peerWords, say } from './lab-text.ts';
 import { confirmDialog, kickDialog } from './confirm.ts';
 import './test-lab.css';
 
@@ -37,7 +40,22 @@ const TEXT = {
     open: 'Test Lab',
     title: 'Test Lab',
     close: 'Close',
-    tabs: { status: '📊 Status', friends: '👥 Friends', video: '🎬 Video & network', games: '🎮 Games', scenarios: '🧪 Scenarios', screen: '🖥 Screen', log: '📜 Log' },
+    tabs: { status: '📊 Status', friends: '👥 Friends', video: '🎬 Video & network', games: '🎮 Games', scenarios: '🧪 Scenarios', screen: '🖥 Screen', log: '📜 Log', map: '🗺 Coverage', ai: '🤖 For AI' },
+    find: 'Find a command in every tab…',
+    found: 'Commands found',
+    lastOk: 'worked',
+    lastFail: 'failed',
+    notRun: 'not run yet',
+    summary: 'This tab: {ok} worked · {fail} failed · {none} not run',
+    summaryFound: 'Found: {ok} worked · {fail} failed · {none} not run',
+    mapIntro: 'Every part of Seatlit and the hooks that test it. A part with no hook says why. CI fails when a new file or card is left out (scripts/check-lab-coverage.mjs).',
+    mapHooks: 'hooks',
+    mapCommands: 'commands here now',
+    mapGap: 'Not covered yet:',
+    mapOpen: 'Show its commands',
+    aiIntro: 'For an AI tester (Claude in Chrome): every command with a stable id, what it does, whether it can run now and its last result, as JSON. Run one with __swmLab.run(id, arg) in the page, or click the button whose data-lab-command is the id; read data-lab-state (idle / ok / fail) and data-lab-result on its row. Never write the lab code into a report.',
+    aiCopy: '📋 Copy the JSON',
+    aiRefresh: '⟳ Refresh',
     device: 'This device',
     site: 'Site version',
     extension: 'Extension',
@@ -103,7 +121,22 @@ const TEXT = {
     open: 'Test Panosu',
     title: 'Test Panosu',
     close: 'Kapat',
-    tabs: { status: '📊 Durum', friends: '👥 Arkadaşlar', video: '🎬 Video ve ağ', games: '🎮 Oyunlar', scenarios: '🧪 Senaryolar', screen: '🖥 Ekran', log: '📜 Kayıt' },
+    tabs: { status: '📊 Durum', friends: '👥 Arkadaşlar', video: '🎬 Video ve ağ', games: '🎮 Oyunlar', scenarios: '🧪 Senaryolar', screen: '🖥 Ekran', log: '📜 Kayıt', map: '🗺 Kapsam', ai: '🤖 Yapay zekâ' },
+    find: 'Bütün sekmelerde komut ara…',
+    found: 'Bulunan komutlar',
+    lastOk: 'oldu',
+    lastFail: 'olmadı',
+    notRun: 'henüz çalışmadı',
+    summary: 'Bu sekme: {ok} oldu · {fail} olmadı · {none} çalışmadı',
+    summaryFound: 'Bulunanlar: {ok} oldu · {fail} olmadı · {none} çalışmadı',
+    mapIntro: 'Seatlit\'in her bölümü ve onu deneyen komut grupları. Komutu olmayan bölüm nedenini söyler. Yeni bir dosya ya da kart dışarıda kalırsa CI durur (scripts/check-lab-coverage.mjs).',
+    mapHooks: 'komut grubu',
+    mapCommands: 'komut şu an burada',
+    mapGap: 'Henüz kapsanmıyor:',
+    mapOpen: 'Komutlarını göster',
+    aiIntro: 'Yapay zekâ testçisi için (Chrome\'da Claude): her komut, değişmeyen kimliği, ne yaptığı, şu an çalışıp çalışamayacağı ve son sonucuyla, JSON olarak. Sayfada __swmLab.run(id, arg) ile ya da data-lab-command değeri o kimlik olan düğmeye tıklayarak çalıştır; sonucu satırındaki data-lab-state (idle / ok / fail) ve data-lab-result söyler. Pano kodunu asla bir rapora yazma.',
+    aiCopy: '📋 JSON\'u kopyala',
+    aiRefresh: '⟳ Yenile',
     device: 'Bu cihaz',
     site: 'Site sürümü',
     extension: 'Eklenti',
@@ -168,7 +201,42 @@ const TEXT = {
 };
 type Text = (typeof TEXT)['en'];
 const currentText = (): Text => TEXT[lang() === 'tr' ? 'tr' : 'en'];
-const TABS: LabTab[] = ['status', 'friends', 'video', 'games', 'scenarios', 'screen', 'log'];
+/** The drawer's views: the command tabs (`LabTab`) and LAB2's two of its own. */
+type View = LabTab | 'map' | 'ai';
+const TABS: View[] = ['status', 'friends', 'video', 'games', 'scenarios', 'screen', 'log', 'map', 'ai'];
+
+// ---------------------------------------------------------------------------------------------------------------------
+// LAB2: areas (the coverage map) and every command's last result.
+
+type AreaInfo = { title: LabText; files: string[]; hooks: string[]; gap?: LabText };
+const AREAS = COVERAGE.areas as Record<string, AreaInfo>;
+/** A hook's area: the first area naming it (the map lists areas from the lab outwards). */
+const AREA_OF = new Map<string, string>();
+for (const [id, area] of Object.entries(AREAS)) for (const hook of area.hooks) if (!AREA_OF.has(hook)) AREA_OF.set(hook, id);
+const areaOf = (hook: string): string => AREA_OF.get(hook) ?? 'other';
+const areaTitle = (area: string): string => (AREAS[area] ? say(AREAS[area]!.title) : say({ en: 'Other', tr: 'Diğer' }));
+
+export interface LastResult {
+  state: 'ok' | 'fail';
+  text: string;
+  at: number;
+}
+const RESULTS_KEY = 'lab:results';
+const results = new Map<string, LastResult>();
+try {
+  const kept = JSON.parse(sessionStorage.getItem(RESULTS_KEY) ?? '{}') as Record<string, LastResult>;
+  for (const [id, r] of Object.entries(kept)) if (r && (r.state === 'ok' || r.state === 'fail')) results.set(id, r);
+} catch {
+  // No tab storage: results live only in this page.
+}
+function keepResult(id: string, state: LastResult['state'], text: string): void {
+  results.set(id, { state, text: text.slice(0, 200), at: Date.now() });
+  try {
+    sessionStorage.setItem(RESULTS_KEY, JSON.stringify(Object.fromEntries(results)));
+  } catch {
+    // No tab storage.
+  }
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Log: room messages in / out, lab command runs and errors. Kept for LOG_MS, at most LOG_MAX lines.
@@ -240,18 +308,44 @@ function hooks(): { name: string; hooks: LabHooks }[] {
   return out;
 }
 
+/** The hook (registration name) each command came from, for its area. */
+const hookOf = new Map<string, string>();
+
 function allCommands(): LabCommand[] {
   const list: LabCommand[] = [];
   const ids = new Set<string>();
-  for (const { hooks: h } of hooks()) {
+  for (const { name, hooks: h } of hooks()) {
     for (const command of h.commands ?? []) {
       if (!command || typeof command.id !== 'string' || ids.has(command.id)) continue;
       ids.add(command.id);
+      hookOf.set(command.id, name);
       const text = LAB_TEXTS[command.id];
       list.push({ ...command, title: command.title ?? text?.title ?? command.id, help: command.help ?? text?.help ?? '', where: command.where ?? text?.where });
     }
   }
   return list;
+}
+
+const commandArea = (command: LabCommand): string => areaOf(hookOf.get(command.id) ?? '');
+
+/** LAB2: the machine-readable list (the 🤖 tab and `__swmLab.manifest()`): stable ids, plain texts, last results. */
+export function manifest(): unknown {
+  const commands = allCommands();
+  return {
+    lab: 'Seatlit Test Lab',
+    page: location.pathname,
+    language: lang(),
+    howTo: 'run: __swmLab.run(id, arg?) resolves with the log line {dir: "lab"|"error", text}; or click [data-lab-run="<id>"] in the drawer. Row state: [data-lab-command="<id>"][data-lab-state] = idle | ok | fail, text in data-lab-result.',
+    tabs: TABS,
+    areas: Object.entries(AREAS).map(([id, a]) => ({ id, title: say(a.title), hooks: a.hooks, gap: a.gap ? say(a.gap) : null, commands: commands.filter((c) => commandArea(c) === id).map((c) => c.id) })),
+    commands: commands.map((c) => {
+      const why = availability(c);
+      const last = results.get(c.id);
+      return { id: c.id, area: commandArea(c), hook: hookOf.get(c.id) ?? null, tab: c.tab, title: say(c.title), help: say(c.help), where: c.where ? say(c.where) : null, canRun: why === true, whyNot: why === true ? null : why, undo: !!c.undo, last: last ?? null };
+    }),
+    status: hookStatus(),
+    errors: debugErrors().map((e) => e.msg),
+  };
 }
 
 function availability(command: LabCommand): true | string {
@@ -277,14 +371,17 @@ export async function runCommand(command: LabCommand, arg?: string, mode: 'run' 
   const why = mode === 'run' ? availability(command) : true;
   if (why !== true || !fn) {
     addLog({ dir: 'error', type: command.id, text: why === true ? currentText().noUndo : why });
+    if (mode === 'run') keepResult(command.id, 'fail', `${currentText().unavailable}: ${why === true ? '' : why}`);
     return log[log.length - 1]!;
   }
   try {
     const result = await Promise.resolve().then(() => fn(arg));
     addLog({ dir: 'lab', type: command.id, text: `${mode === 'run' ? '▶' : '↶'} ${result === undefined ? (mode === 'run' ? currentText().done : currentText().undone) : resultText(result)}` });
     lastRun = mode === 'run' && command.undo ? { command } : null;
+    if (mode === 'run') keepResult(command.id, 'ok', log[log.length - 1]!.text.replace(/^▶ /, ''));
   } catch (error) {
     addLog({ dir: 'error', type: command.id, text: `${mode === 'run' ? '▶' : '↶'} ${errorText(error)}` });
+    if (mode === 'run') keepResult(command.id, 'fail', errorText(error));
     lastRun = null;
   }
   return log[log.length - 1]!;
@@ -458,6 +555,7 @@ export function mountDebugPanel(): void {
     labels.push(apply);
     return node;
   }
+  setPeerWords(peerWords);
   setDebugTap((dir, message) => {
     const type = typeOf(message);
     addLog({ dir, type, text: redact(message) });
@@ -468,7 +566,7 @@ export function mountDebugPanel(): void {
   });
 
   const root = el('div', { id: 'debug-panel-root' });
-  const fab = words(words(el('button', { type: 'button', class: 'debug-fab', 'aria-expanded': 'false' }, '🐞'), (t) => `${t.open} · Ctrl+Shift+D`, 'title'), (t) => t.open, 'aria-label');
+  const fab = words(words(el('button', { type: 'button', class: 'debug-fab', 'aria-expanded': 'false', 'data-lab-open': '' }, '🐞'), (t) => `${t.open} · Ctrl+Shift+D`, 'title'), (t) => t.open, 'aria-label');
   const panel = words(el('section', { class: 'debug-panel lab-drawer', role: 'dialog' }), (t) => t.title, 'aria-label');
   panel.hidden = true;
 
@@ -507,18 +605,29 @@ export function mountDebugPanel(): void {
   // 🧪 Test round (LAB2): one command per test on the owner's board.
   const round = createTestRound(friends);
   const unregisterRound = debugHooks.register('round', () => ({ commands: round.commands }));
+  // LAB2 stand-ins: a test camera / microphone / screen, fake friends in voice with cameras, a pretend extension.
+  const media = createMedia(friends);
+  const unregisterMedia = debugHooks.register('media', () => ({ commands: media.commands, status: media.status }));
 
   // ---- head, tabs, body, foot ----
   const closeButton = words(el('button', { type: 'button', class: 'icon-btn debug-close' }, '✕'), (t) => t.close, 'aria-label');
   const tabBar = el('div', { class: 'lab-tabs', role: 'tablist' });
-  const tabButtons = new Map<LabTab, HTMLButtonElement>();
+  const tabButtons = new Map<View, HTMLButtonElement>();
   for (const tab of TABS) {
-    const b = words(el('button', { type: 'button', role: 'tab', class: 'lab-tab', 'data-tab': tab, 'aria-selected': 'false' }), (t) => t.tabs[tab]);
-    b.addEventListener('click', () => show(tab));
+    const b = words(el('button', { type: 'button', role: 'tab', class: 'lab-tab', 'data-tab': tab, 'data-lab-tab': tab, 'aria-selected': 'false' }), (t) => t.tabs[tab]);
+    b.addEventListener('click', () => {
+      // A tab picked during a search shows that tab (the search is emptied).
+      findInput.value = '';
+      show(tab);
+    });
     tabButtons.set(tab, b);
     tabBar.append(b);
   }
   const body = el('div', { class: 'debug-body lab-body', role: 'tabpanel' });
+  // LAB2: one search over every tab's commands (English and Turkish words both find a command).
+  const findInput = words(words(el('input', { type: 'search', class: 'lab-find', autocomplete: 'off', spellcheck: 'false', 'data-lab-find': '' }), (t) => t.find, 'placeholder'), (t) => t.find, 'aria-label');
+  findInput.addEventListener('input', () => show(current));
+  findInput.addEventListener('keydown', (event) => event.stopPropagation());
   const bugButton = words(el('button', { type: 'button', class: 'btn primary debug-copy lab-bug' }), (t) => t.bug);
   const offButton = words(el('button', { type: 'button', class: 'btn debug-small debug-off' }), (t) => t.hide);
   // LAB3: a touch screen without a mouse or keyboard shortcut gets a plain "🔎 Commands" (⌘ Ctrl+K meant nothing there).
@@ -527,6 +636,7 @@ export function mountDebugPanel(): void {
   panel.append(
     el('header', { class: 'debug-head' }, words(el('h3', {}), (t) => `🐞 ${t.title}`), cmdButton, closeButton),
     tabBar,
+    el('div', { class: 'lab-find-row' }, findInput),
     body,
     el('footer', { class: 'debug-foot' }, bugButton, offButton, words(el('p', { class: 'muted small' }), (t) => t.hideNote)),
   );
@@ -593,13 +703,32 @@ export function mountDebugPanel(): void {
   // ---- command lists (one per tab; the command box lists them all) ----
   function commandRow(command: LabCommand): HTMLElement {
     const why = availability(command);
-    const runButton = el('button', { type: 'button', class: 'btn debug-small lab-run', 'data-command': command.id }, tx.run);
+    const last = results.get(command.id);
+    const runButton = el('button', { type: 'button', class: 'btn debug-small lab-run', 'data-command': command.id, 'data-lab-run': command.id, 'aria-label': `${tx.run}: ${say(command.title)}` }, tx.run);
     runButton.disabled = why !== true;
     runButton.addEventListener('click', () => void runAndShow(command));
-    return el('li', { class: 'lab-command', 'data-command': command.id },
-      el('div', { class: 'lab-command-text' }, el('strong', {}, say(command.title)), el('small', {}, say(command.help)), command.where || why !== true ? el('span', { class: 'lab-tag' }, why === true ? say(command.where) : `${tx.unavailable}: ${why}`) : null),
+    // LAB2: the last result at a glance (✓ / ✗ with its line), and the same as data- attributes for an AI tester.
+    const badge = last
+      ? el('span', { class: `lab-last ${last.state}`, title: new Date(last.at).toLocaleTimeString() }, `${last.state === 'ok' ? '✓' : '✗'} ${last.state === 'ok' ? tx.lastOk : tx.lastFail}${last.text ? `: ${last.text}` : ''}`)
+      : null;
+    return el('li', { class: `lab-command${last ? ` last-${last.state}` : ''}`, 'data-command': command.id, 'data-lab-command': command.id, 'data-lab-area': commandArea(command), 'data-lab-state': last?.state ?? 'idle', 'data-lab-result': last?.text ?? '', 'data-lab-can-run': String(why === true) },
+      el('div', { class: 'lab-command-text' }, el('strong', {}, say(command.title)), el('small', {}, say(command.help)), command.where || why !== true ? el('span', { class: 'lab-tag' }, why === true ? say(command.where) : `${tx.unavailable}: ${why}`) : null, badge),
       runButton,
     );
+  }
+  /** LAB2: commands under their area's heading (areas in the map's order), with a one-line tally on top. */
+  function grouped(commands: LabCommand[], tally = true, found = false): HTMLElement[] {
+    const byArea = new Map<string, LabCommand[]>();
+    for (const c of commands) {
+      const area = commandArea(c);
+      byArea.set(area, [...(byArea.get(area) ?? []), c]);
+    }
+    const order = [...Object.keys(AREAS), 'other'].filter((a) => byArea.has(a));
+    const ok = commands.filter((c) => results.get(c.id)?.state === 'ok').length;
+    const fail = commands.filter((c) => results.get(c.id)?.state === 'fail').length;
+    const head = tally ? [el('p', { class: 'lab-tally muted small', 'data-lab-tally': `${ok}/${fail}/${commands.length - ok - fail}` }, (found ? tx.summaryFound : tx.summary).replace('{ok}', String(ok)).replace('{fail}', String(fail)).replace('{none}', String(commands.length - ok - fail)))] : [];
+    if (order.length === 1) return [...head, el('ul', { class: 'lab-commands' }, ...commands.map(commandRow))];
+    return [...head, ...order.map((area) => el('section', { class: 'lab-area', 'data-lab-area': area }, el('h5', { class: 'lab-area-head' }, areaTitle(area)), el('ul', { class: 'lab-commands' }, ...byArea.get(area)!.map(commandRow))))];
   }
   const undoBar = el('div', { class: 'lab-undo', hidden: '' });
   async function runAndShow(command: LabCommand, arg?: string): Promise<void> {
@@ -617,19 +746,70 @@ export function mountDebugPanel(): void {
       draw();
     });
     undoBar.replaceChildren(el('span', {}, `${say(command.title)}: ${failedRun ? `${tx.failed}: ${line.text}` : tx.ran}`), ...(undoButton ? [undoButton] : []));
-    draw();
+    undoBar.dataset.labLast = command.id;
+    undoBar.dataset.labState = failedRun ? 'fail' : 'ok';
+    if (!panel.hidden) redraw();
   }
   function commandView(tab: LabTab): HTMLElement {
     const commands = allCommands().filter((c) => c.tab === tab);
     return el('div', { class: 'lab-view', 'data-view': tab },
-      commands.length ? el('ul', { class: 'lab-commands' }, ...commands.map(commandRow)) : el('p', { class: 'muted' }, `${tx.noCommands} ${tx.soon}`),
+      ...(commands.length ? grouped(commands, tab !== 'status' && tab !== 'log') : [el('p', { class: 'muted' }, `${tx.noCommands} ${tx.soon}`)]),
     );
+  }
+  /** LAB2 🔎: the commands of every tab that match the search box. */
+  function foundView(query: string): HTMLElement {
+    const words = fold(query).split(/\s+/).filter(Boolean);
+    const commands = allCommands().filter((c) => {
+      const hay = fold(`${c.id} ${both(c.title)} ${both(c.help)} ${areaTitle(commandArea(c))}`);
+      return words.every((w) => hay.includes(w));
+    });
+    return el('div', { class: 'lab-view', 'data-view': 'found' }, el('h4', {}, `${tx.found} (${commands.length})`), ...(commands.length ? grouped(commands, true, true) : [el('p', { class: 'muted' }, tx.noMatch)]));
+  }
+  /** LAB2 🗺: every area, its hooks, how many of its commands are here now, its gap, and the results so far. */
+  function mapView(): HTMLElement {
+    const commands = allCommands();
+    const rows = Object.entries(AREAS).map(([id, area]) => {
+      const mine = commands.filter((c) => commandArea(c) === id);
+      const ok = mine.filter((c) => results.get(c.id)?.state === 'ok').length;
+      const fail = mine.filter((c) => results.get(c.id)?.state === 'fail').length;
+      const open = el('button', { type: 'button', class: 'btn debug-small lab-map-open', 'data-lab-map-open': id }, tx.mapOpen);
+      open.disabled = !mine.length;
+      open.addEventListener('click', () => {
+        findInput.value = areaTitle(id);
+        show(current);
+      });
+      return el('li', { class: `lab-command lab-map-area${area.hooks.length ? '' : ' gap'}`, 'data-lab-area': id, 'data-lab-commands': String(mine.length) },
+        el('div', { class: 'lab-command-text' },
+          el('strong', {}, say(area.title)),
+          el('small', {}, `${area.hooks.length} ${tx.mapHooks}${area.hooks.length ? ` (${area.hooks.join(', ')})` : ''} · ${mine.length} ${tx.mapCommands}`),
+          mine.length ? el('span', { class: 'lab-tag' }, `✓ ${ok} · ✗ ${fail} · – ${mine.length - ok - fail}`) : null,
+          area.gap ? el('small', { class: 'lab-gap' }, `${tx.mapGap} ${say(area.gap)}`) : null,
+        ),
+        open,
+      );
+    });
+    return el('div', { class: 'lab-view', 'data-view': 'map' }, el('p', { class: 'muted small' }, tx.mapIntro), el('ul', { class: 'lab-commands lab-map' }, ...rows));
+  }
+  /** LAB2 🤖: the manifest as text an AI tester reads from the page (and copies). */
+  const aiText = el('pre', { class: 'lab-ai-json', 'data-lab-manifest': '', tabindex: '0' });
+  function aiView(): HTMLElement {
+    aiText.textContent = JSON.stringify(manifest(), null, 1);
+    const copy = el('button', { type: 'button', class: 'btn debug-small lab-ai-copy' }, tx.aiCopy);
+    copy.addEventListener('click', () => {
+      void navigator.clipboard?.writeText(aiText.textContent ?? '').then(
+        () => (copy.textContent = tx.copied),
+        () => (copy.textContent = tx.copyFailed),
+      );
+    });
+    const refresh = el('button', { type: 'button', class: 'btn debug-small lab-ai-refresh' }, tx.aiRefresh);
+    refresh.addEventListener('click', () => show('ai'));
+    return el('div', { class: 'lab-view', 'data-view': 'ai' }, el('p', { class: 'muted small' }, tx.aiIntro), el('div', { class: 'debug-actions' }, copy, refresh), aiText);
   }
 
   // ---- drawing ----
-  let current: LabTab = 'status';
+  let current: View = 'status';
   try {
-    const saved = sessionStorage.getItem('lab:tab') as LabTab | null;
+    const saved = sessionStorage.getItem('lab:tab') as View | null;
     if (saved && TABS.includes(saved)) current = saved;
   } catch {
     // No tab storage.
@@ -654,7 +834,13 @@ export function mountDebugPanel(): void {
       drawGraph();
     } else if (current === 'log') drawLog();
   }
-  function show(tab: LabTab): void {
+  /** Draws a view again in place (after a run: its ✓ / ✗), keeping where the list was scrolled to. */
+  function redraw(): void {
+    const top = body.scrollTop;
+    show(current);
+    body.scrollTop = top;
+  }
+  function show(tab: View): void {
     current = tab;
     try {
       sessionStorage.setItem('lab:tab', tab);
@@ -662,6 +848,19 @@ export function mountDebugPanel(): void {
       // No tab storage.
     }
     for (const [t, b] of tabButtons) b.setAttribute('aria-selected', String(t === tab));
+    panel.dataset.labView = tab;
+    const query = findInput.value.trim();
+    if (query) {
+      // A search shows every tab's commands: no tab looks chosen meanwhile.
+      for (const b of tabButtons.values()) b.setAttribute('aria-selected', 'false');
+      panel.dataset.labView = 'found';
+      body.replaceChildren(foundView(query), undoBar);
+      return;
+    }
+    if (tab === 'map' || tab === 'ai') {
+      body.replaceChildren(tab === 'map' ? mapView() : aiView(), undoBar);
+      return;
+    }
     const view =
       tab === 'status'
         ? statusView
@@ -861,7 +1060,7 @@ export function mountDebugPanel(): void {
     if (!panel.hidden && current === 'friends') show('friends');
   });
   const offHooks = debugHooks.onChange(() => {
-    if (!panel.hidden && current !== 'status' && current !== 'log') show(current);
+    if (!panel.hidden && current !== 'status' && current !== 'log') redraw();
   });
   function onKey(event: KeyboardEvent): void {
     const key = event.key.toLowerCase();
@@ -915,10 +1114,13 @@ export function mountDebugPanel(): void {
     unregisterScenarios();
     round.close();
     unregisterRound();
+    media.close();
+    unregisterMedia();
     clearInterval(timer);
     clearInterval(sampler);
     sampler = 0;
     setDebugTap(null);
+    setPeerWords(null);
     logListeners.delete(onLog);
     offHooks();
     unregisterOwn();
@@ -932,5 +1134,5 @@ export function mountDebugPanel(): void {
   }
   offButton.addEventListener('click', turnOff);
   // For the lab's harness (and the owner's console): the same safe paths as the buttons.
-  (window as unknown as { __swmLab?: unknown }).__swmLab = { run: (id: string, arg?: string) => { const c = allCommands().find((x) => x.id === id); return c ? runCommand(c, arg) : Promise.reject(new Error(`no command ${id}`)); }, undo: (id: string) => { const c = allCommands().find((x) => x.id === id); return c ? runCommand(c, undefined, 'undo') : Promise.reject(new Error(`no command ${id}`)); }, list: () => allCommands().map((c) => ({ id: c.id, tab: c.tab, title: say(c.title), help: say(c.help), where: c.where ? say(c.where) : null, available: availability(c), undo: !!c.undo })), log: () => log.slice(), bugText: () => bugText(tx), status: () => hookStatus(), sync: () => { const r = debugRoom(); return r ? { drift: r.drift, jumps: r.jumps } : null; } };
+  (window as unknown as { __swmLab?: unknown }).__swmLab = { run: (id: string, arg?: string) => { const c = allCommands().find((x) => x.id === id); return c ? runCommand(c, arg) : Promise.reject(new Error(`no command ${id}`)); }, undo: (id: string) => { const c = allCommands().find((x) => x.id === id); return c ? runCommand(c, undefined, 'undo') : Promise.reject(new Error(`no command ${id}`)); }, list: () => allCommands().map((c) => ({ id: c.id, tab: c.tab, title: say(c.title), help: say(c.help), where: c.where ? say(c.where) : null, available: availability(c), undo: !!c.undo })), log: () => log.slice(), bugText: () => bugText(tx), status: () => hookStatus(), manifest, results: () => Object.fromEntries(results), clearResults: () => { results.clear(); try { sessionStorage.removeItem(RESULTS_KEY); } catch { /* none */ } }, open: (view?: string) => { setOpen(true); if (view && (TABS as string[]).includes(view)) show(view as View); }, media: () => media.state(), sync: () => { const r = debugRoom(); return r ? { drift: r.drift, jumps: r.jumps } : null; } };
 }

@@ -149,6 +149,11 @@ jobs:
       - name: Text check (every string in English and Turkish)
         run: node scripts/check-texts.mjs
 
+      # Card LAB2: every source file is in a Test Lab area with its hooks, and every card with a changelog/next file
+      # names its hook (apps/web/src/ui/lab-coverage.json).
+      - name: Test Lab coverage
+        run: node scripts/check-lab-coverage.mjs
+
       # Card GT: every game's own text table has the same keys in English and Turkish.
       - name: Game texts (EN = TR keys)
         run: |
@@ -353,11 +358,14 @@ jobs:
           node scripts/harness/lab-video/run.cjs http://localhost:8787
           node scripts/harness/lab-scenarios/run.cjs http://localhost:8787
           node scripts/harness/lab-lock/run.cjs harness-lab-code
+          # Card LAB2: the AI tester's list, results, search, coverage view and the stand-ins (test camera, friends in voice).
+          node scripts/harness/lab-ai/run.cjs http://localhost:8787
           # Card LABTR: the same lab in Turkish (plain words, no English left, the command box finds Turkish words).
           LAB_LANG=tr node scripts/harness/test-lab/run.cjs http://localhost:8787
           LAB_LANG=tr node scripts/harness/lab-friends/run.cjs http://localhost:8787
           LAB_LANG=tr node scripts/harness/lab-video/run.cjs http://localhost:8787
           LAB_LANG=tr node scripts/harness/lab-scenarios/run.cjs http://localhost:8787
+          LAB_LANG=tr node scripts/harness/lab-ai/run.cjs http://localhost:8787
 
       # Card DL3a: the Test Lab's game tools (open any game, side-game cheats on a sandbox save, restore my real saves).
       - name: Test Lab games

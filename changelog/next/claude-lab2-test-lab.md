@@ -1,0 +1,3 @@
+- Test Lab: one search box over every tab, commands grouped by the part of Seatlit they test, and a ✓ / ✗ with the last result on each command (kept after a reload).
+- Test Lab: a new 🗺 Coverage tab lists every part of Seatlit with the commands that test it, and a 🤖 tab gives AI testers the full list of commands and their last results.
+- Test Lab: test a camera, microphone and screen share without the browser asking (drawn pictures and a soft beep), let fake friends join voice with their own drawn cameras, and pretend the extension is installed.
