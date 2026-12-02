@@ -4024,3 +4024,65 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
   hand test on his laptop.
 - Owner's pick: none needed. Never open or name the film site; use the film-server.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/907 (0.9.97.276). (1) not reproduced; the guard refuses any tab on our site and the popup's "Details for a bug report" keeps the last 24 tab steps (incl. "ROOM TAB went to … (not sent by Seatlit)"); a managed policy or limited site access that keeps Seatlit off the film site now shows a plain note in the room and the popup; (2) new-folder update steps + two FAQ items; (3) fixed; harness `scripts/harness/embed/ext-fix2.mjs`.
+
+### LAB2. PRIORITY: a much better Test Lab for people and for AI testers (owner, 2 Dec 2026; lane A2, first)
+- Why: the owner wants local sessions (Claude in Chrome) and himself to test every feature through the Test Lab,
+  including what a browser test can't reach today (several people, cameras, voice, extension, games, Shorts, timers).
+- Done when: (1) a cleaner Test Lab UI (search, groups by area, each hook says what it does and what to expect, one
+  click per scenario, results readable at a glance); (2) every feature area has hooks (a coverage map lists areas
+  without one; CI fails on a new area or card id without a hook); (3) an AI-friendly mode: plain, stable labels and
+  `data-` attributes, a machine-readable list of hooks and their last result, fake people / cameras / voice to stand in
+  for friends; (4) `docs/internal/inbox/README.md` "Standing job" points local sessions at it; the lab code never in
+  reports. Test Lab texts as `LabText` pairs.
+- Tests: harness for the lab itself; a local session round uses it; owner's look.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/911 (0.9.97.277). Search, ✓/✗ results, 🗺 Coverage and 🤖 For AI tabs; `lab-coverage.json` + `scripts/check-lab-coverage.mjs` (CI "Test Lab coverage"); stand-ins `media.fake`, `friends.voice`, `ext.pretend`; inbox README step 3b.
+
+### EXT-REVIEW. The extension, reviewed by a team and checked against how others do it (owner, 2 Dec 2026; lane B)
+- Why: the film tab still fails for the owner on his Mac (EXT-FIX2 not reproduced); he wants it solid before his next
+  test, with a council-style review and research on how other watch-party / video-sync extensions open a new tab and put
+  their own layer over a page.
+- Done when: research note `docs/internal/research/extension-architecture.md` (public docs and source of watch-party
+  and HTML5 sync extensions: tab handling, overlay vs side panel, frame / iframe video finding, update and install
+  flows); several independent reviews of `apps/extension` (llm-council style); each confirmed problem fixed with a
+  harness case; the owner's EXT-FIX2 popup trail steps still work. Never open or name piracy sites.
+- Tests: embed harness, `two-ext.mjs`, `ext-fix2.mjs`, the owner's Mac hand test after.
+- Owner's pick: none needed (big product changes go to the Planner first).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/910, https://github.com/alperenakturk/screen-with-me/pull/917 (0.9.97.278). Research `docs/internal/research/extension-architecture.md`; two independent reviews: no path sends a room tab to a film with one current build; 8 worker-restart / stale-state bugs fixed, harness `scripts/harness/embed/ext-review.mjs`. Follow-ups: EXT-SHADOW, EXT-FIND, EXT-FS.
+
+### CAM14. Camera window and buttons polish (owner, 2 Dec 2026; camera, lane A)
+- Why: (1) the call window that opens on another tab (CAM12) comes back on every tab switch after the person closed
+  it with ✕; (2) it only appears when cameras are in full screen, not when they are in the free window beside a playing
+  video; (3) the camera mode buttons (camera, free, window, full screen) move under the pointer when going right to
+  left, so the next click misses; (4) the "one person on camera" badge sits glued to the tile's top-left corner.
+- Done when: (1) ✕ keeps it closed for that room until the person turns it on again from ⋯ ("Show cameras on other
+  tabs"); (2) it also opens from the free-window mode; (3) the buttons keep their place whatever size the view becomes;
+  (4) the badge has a proper inset; Test Lab hooks; first look.
+- Tests: harness; owner's hand test with three cameras.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/915, https://github.com/alperenakturk/screen-with-me/pull/919 (0.9.97.278). `callPipOff:<room>`, ⋯ "Show cameras on other tabs"; a silent loop keeps Chrome's media session on the room page (owner's hand test decides); buttons stay under the pointer; Test Lab `cam.stick`, `cam.call`.
+
+### ROOM2. Shorts and room leftovers (owner, 2 Dec 2026; lane A)
+- Why: (1) in Shorts the chat pushes the layout left when it opens; (2) the Shorts people circles are small: slightly
+  bigger by default plus three sizes (small, medium, large; nothing huge); (3) typing in the feed search field jumps the
+  caret and scrambles letters; (4) "a new feed started" reaches others as a small bottom toast: make it a clear, nice
+  notice for everyone; (5) loop: anyone may turn it on; a room setting "Everyone can use loop" is on by default and only
+  the host can turn it off; (6) audit the host-only settings: only the important ones stay host-only, the rest are
+  free for everyone (list kept in the reference).
+  (7) a side game moved over the side panel as a free window shrinks the voice / people box to small avatars: it keeps
+  its normal size (owner, 2 Dec).
+- Done when: each with a Test Lab hook or harness step; first look at 1366, 1920, tablet, phone.
+- Tests: harness; owner's hand test.
+- Owner's pick: none needed (owner, 2 Dec: loop free, host may switch it off).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/913 (0.9.97.278), https://github.com/alperenakturk/screen-with-me/pull/916 (0.9.97.279). Shorts chat in the right column, circles 80 / 96 / 116 px, feed search caret kept, feed-started card, `loopHostOnly`, `settings-access.ts` (reference "Who may change a room setting"), idle stream `<video>` removed (the "1.00" badge), side panel card keeps its size beside side games.
+
+### CHAT1. @mentions with their own sound, and emoji reactions on messages (owner, 2 Dec 2026; lane A2, after LAB2)
+- Why: friends want to call someone in chat and react to a message without typing.
+- Done when: (1) typing @ suggests people in the room; a mention is highlighted; the person mentioned hears a distinct
+  mention sound whether the chat is open, closed or the tab is in the background, and the tab title shows it; (2) any
+  message can get an emoji reaction from the existing emoji / custom emoji set, counts under the message, one click to
+  add or remove; server validates (optional protocol fields, rate limit, `cleanText`); Test Lab hooks; new sound per
+  "Sound effects" steps.
+- Tests: unit + e2e for mention / reaction messages; harness; owner's hand test.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/912, https://github.com/alperenakturk/screen-with-me/pull/918 (0.9.97.278). @mentions with the `mention` sound, "(@ N)" tab title; `chat-react` / `chat-reacts` (no bump), `CHAT_REACTIONS` with ❤️; `ui/chat-extras.ts`; privacy page EN + TR. "Disable emojis" leaves reactions on (Planner, 2 Dec).
