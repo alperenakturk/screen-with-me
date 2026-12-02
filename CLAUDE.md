@@ -315,8 +315,8 @@ first attempt" for every release): `docs/internal/ROADMAP.md` "Milestone gates t
 
 **Known limits** (more: `docs/internal/VIZYON.md` "v1.0", `ROADMAP.md`):
 - DRM services (Netflix, Prime Video, Disney+…) are not supported; the 1.x goal: everyone uses their own subscription,
-  we command the site's own player, DRM is never bypassed (`VIZYON.md` "Büyük servisler"). A fullscreen `<video>`
-  element hides the extension overlay (a fullscreen player container is fine).
+  we command the site's own player, DRM is never bypassed (`VIZYON.md` "Büyük servisler"). A film site's full
+  screen (`<video>` or player) keeps the room's layer (EXT-FS); only "Show the page" hides it.
 - Not in the store yet (unpacked install, `apps/web/public/extension.html`; the old `eklenti.html`
   redirects); account (screenwithme.app@gmail.com, non-trader), package (`docs/internal/web-store.md`,
   `npm run store`); **not submitted** (no rush); first new screenshots + `web-store.md` re-read.

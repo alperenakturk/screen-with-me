@@ -4086,3 +4086,10 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: unit + e2e for mention / reaction messages; harness; owner's hand test.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/912, https://github.com/alperenakturk/screen-with-me/pull/918 (0.9.97.278). @mentions with the `mention` sound, "(@ N)" tab title; `chat-react` / `chat-reacts` (no bump), `CHAT_REACTIONS` with ❤️; `ui/chat-extras.ts`; privacy page EN + TR. "Disable emojis" leaves reactions on (Planner, 2 Dec).
+
+### EXT-FS. Keep the room's rail and chat when a film site goes full screen (EXT-REVIEW, 2 Dec 2026; lane B; owner's pick pending)
+- Why: a film site's bare `<video>` in full screen hides our layer (known limit); a wrapper around the video that goes
+  full screen instead keeps the rail and chat on screen (as Synclify does).
+- Done when: the owner picks; then the wrapper path with a harness case on the film-server, DRM untouched.
+- Owner's pick: A, keep the rail and chat in full screen (2 Dec).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/923 (0.9.97.280). `fullscreen-guard.ts` makes the film page's `<html>` full screen inside the site's click (prefixed calls too); harness `scripts/harness/embed/ext-fs.mjs` (A–G, incl. side by side with our own full screen). Whether the film-page rail gets 📷 / 🎮 like our site: owner asked 2 Dec.
