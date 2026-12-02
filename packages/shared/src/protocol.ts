@@ -489,6 +489,19 @@ export interface ChatMessage {
   deleted?: { by: Member };
 }
 
+/** Card CHAT1: one reaction on a chat message: `k` an emoji or `s:` + a custom emoji id, `n` people, `me` I gave it. */
+export interface ChatReact {
+  k: string;
+  n: number;
+  me?: true;
+}
+
+/** Card CHAT1: a chat message's reactions. */
+export interface ChatReacts {
+  id: string;
+  r: ChatReact[];
+}
+
 export type PlaybackAction = 'load' | 'next' | 'play' | 'pause' | 'seek' | 'rate';
 
 export type QueueChange =
@@ -564,6 +577,9 @@ export type ClientMessage =
   | { t: 'chat-older'; page: number }
   /** Card MSG1: delete a chat message for everyone (my own, or anyone's when I am the (acting) host). */
   | { t: 'chat-delete'; id: string }
+  /** Card CHAT1: add my reaction to a room chat message, or take it back (the same emoji / custom emoji again). */
+  | { t: 'chat-react'; id: string; emoji: Reaction; sticker?: undefined }
+  | { t: 'chat-react'; id: string; sticker: string; emoji?: undefined }
   /** Film sayfasından odaya dönüyorum: filmdeki diğerlerine "sen de dön" diye sorulur. */
   | { t: 'home' }
   /** Snack Bar served a customer while the film plays: a coin for the room's shared tip jar (side games 2, pick 5). */
@@ -776,6 +792,11 @@ export type ServerMessage =
   | { t: 'chat-image'; id: string; data: string }
   /** Card MSG1: a chat message was deleted; `message` is what now stands in its place (`deleted` set, no text). */
   | { t: 'chat-deleted'; message: ChatMessage }
+  /**
+   * Card CHAT1: reactions on chat messages now (after `welcome` and `chat-older`: every listed message that has some;
+   * after a change: that message, `r` empty when none are left). Who reacted is never sent, only `me` on mine.
+   */
+  | { t: 'chat-reacts'; list: ChatReacts[] }
   | { t: 'error'; code: ErrorCode }
   /** Relayed from my paired TV / my phone (`TvOp`); `present` comes from the server: my TV joined (true) or left. */
   | { t: 'tv'; op: TvOp | 'present' | 'linked'; value?: number | boolean }
@@ -1321,6 +1342,10 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case 'rate':
       if (!isValidRate(m.rate) || !isPosition(m.position) || !isTimestamp(m.at)) return null;
       return { t: 'rate', rate: m.rate, position: m.position, at: m.at };
+    case 'chat-react':
+      if (!isItemId(m.id)) return null;
+      if (isReaction(m.emoji)) return { t: 'chat-react', id: m.id, emoji: m.emoji };
+      return isStickerId(m.sticker) ? { t: 'chat-react', id: m.id, sticker: m.sticker } : null;
     case 'react':
       if (isReaction(m.emoji)) return { t: 'react', emoji: m.emoji };
       return isStickerId(m.sticker) ? { t: 'react', sticker: m.sticker } : null;

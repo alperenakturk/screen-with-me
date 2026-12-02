@@ -126,6 +126,24 @@ check(count(b, 'chat') === 1, 'chat sound when the chat tab is not open', b.join
 await sam.click('[data-tab="chat"]');
 check(count(await sounds(alex), 'chat') === 0, 'my own message plays nothing');
 
+// CHAT1: "@Sam" plays the mention sound (not the chat one) while the chat is on screen, and again on another tab.
+await sounds(sam);
+await alex.fill('#chat-input', 'hey @Sam look');
+await alex.press('#chat-input', 'Enter');
+await until(async () => (await sam.evaluate(() => window.__sounds.includes('mention'))));
+b = await sounds(sam);
+check(count(b, 'mention') === 1 && count(b, 'chat') === 0, 'a mention sounds while the chat is visible', b.join());
+await sam.click('[data-tab="queue"]');
+// wait-ok: the mention sound plays at most once per its 1.5 s gap (sound-policy.ts).
+await sleep(1500);
+await alex.fill('#chat-input', '@sam are you there?');
+await alex.press('#chat-input', 'Enter');
+await until(async () => (await sam.evaluate(() => window.__sounds.includes('mention'))));
+b = await sounds(sam);
+check(count(b, 'mention') === 1 && count(b, 'chat') === 0, 'the same mention sound with another tab open (not the chat sound)', b.join());
+await sam.click('[data-tab="chat"]');
+check(count(await sounds(alex), 'mention') === 0, 'my own mention of someone plays nothing for me');
+
 // Voice leave.
 await sam.click('#voice-leave');
 await sleep(1200);

@@ -547,6 +547,11 @@ jobs:
       - name: Delete a chat message
         run: node scripts/harness/chat-delete/run.cjs http://localhost:8787
 
+      # Card CHAT1: @mentions (the list above the box, the highlight, "@" in a hidden tab's title) and reactions on
+      # messages (☺+, the picker, chips counted for everyone, take back; phone TR), Test Lab chat.mention / chat.react.
+      - name: Chat mentions and reactions
+        run: node scripts/harness/chat-react/run.cjs http://localhost:8787
+
       # Card EMO1: the emoji picker's Hands page with a skin tone (phone EN / TR, a toned hand received, the rail's ▼).
       - name: Hands emoji page
         run: node scripts/harness/hands/run.cjs http://localhost:8787

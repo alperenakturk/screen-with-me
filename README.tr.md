@@ -86,7 +86,7 @@ sıra vardır.
    yanıtlar (yarım yıldızlar, en çok kim beğendi, tekrar izler misin, tek kelimeyle) ve oda sonuçları birlikte görür.
    Sonunda, indirilebilir bir grup fotoğrafıyla eğlenceli bir oturum özeti gelir.
 
-Dahası: tepkiler ve özel emojiler, pinlenen anlar, özel mesajlar, geri sayımlı planlı başlangıç, kısa videoları
+Dahası: tepkiler ve özel emojiler (videonun üstünde ya da bir sohbet mesajında), kendi sesi olan @bahsetmeler, pinlenen anlar, özel mesajlar, geri sayımlı planlı başlangıç, kısa videoları
 birlikte kaydırmak için Shorts görünümü, 10 tema, İngilizce ve Türkçe. Oda yöneticisi odanın kurallarını ⚙️
 Ayarlar'dan belirler; yöneticiliği devredebilir, birini odadan çıkarabilir ya da içeri almadan önce sorabilir. Klavye
 kısayolları için odada **?** tuşuna bas. [Yardım sayfası](https://screen-with-me.swm-server.workers.dev/help.html?lang=tr)

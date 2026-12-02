@@ -1841,7 +1841,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   join / leave (only while I'm in voice), my voice join / leave, my mic on / off (button or M), push-to-talk press /
   release; someone new in the room (not leaving: reloads would be false alarms), a chat message only when it is
   nowhere on my screen (page hidden, or another panel tab open; not in fullscreen / side hidden / Shorts where it shows
-  as a toast or bubble), stream start (others) / stop (the one I watch), film time reached, "back to the room?" card,
+  as a toast or bubble), a message with my @name (`mention`, CHAT1: always, chat on screen or not, full volume during
+  the film, instead of the chat sound), stream start (others) / stop (the one I watch), film time reached, "back to the room?" card,
   game invite; XOX / Connect Four every piece (both sides; the opponent's = "your turn"), win / lose / tie
   (spectators: win); Draw & Guess my turn to draw, my correct guess, someone else's, "close", hint letter, my wrong
   guess (quiet) and others' (very quiet, max one per 2 s), last 5 s ticks; Quiz new question, my answer locked
@@ -4043,11 +4044,50 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     sender, recipient and time. Refused: `not_host`; a second delete does nothing; `chatDeleteLimit` 5 burst, 1 per
     2 s (`rate_limited`). Client (`ui/chat.ts`): `⋯` (`.chat-more`, shown on hover / focus) on lines I may delete
     (`isMe`: my member id or my person key; `amHost` for others' room messages) opens `.chat-menu` ("🗑 Delete for
-    everyone", `menuKeys`), a long press (500 ms touch timer, or `contextmenu` from touch) opens it on a phone; a
+    everyone", `menuKeys`; since CHAT1 the menu, its keys and the question live in the lazy `ui/chat-extras.ts` with
+    its stylesheet `chat-menu.css`, the ⋯ does nothing for the moment before it loads), a long press (500 ms touch timer, or `contextmenu` from touch) opens it on a phone; a
     question (`confirmDialog`), then the send. A deleted message draws as `li.chat-deleted` ("Alex deleted a message",
     to its writer "You deleted a message" (`chat.deletedMine`, QA4) / "Alex (host) deleted Sam's message", not a `.chat-line`, so unread counters skip it) and breaks bubble grouping.
     Test Lab `chat.delete` (deletes my newest message, no question). e2e `chat-delete.mjs`; harness
     `scripts/harness/chat-delete` (CI `site-more`); shots screen `chat-delete`.
+  - **@mentions and reactions on messages (card CHAT1, 2 Dec 2026):** the client side is the lazy chunk
+    `ui/chat-extras.ts` (+ `chat-extras.css`, the room's JS / CSS budget), loaded when the room calls `chat.link({
+    members, content, stickers })` (after `createReactions`); helpers the room already has (`avatarNode`, `menuKeys`,
+    `confirmDialog`) are handed over in `tools`, not imported, so the room page's chunk split stays as it was. `chat.ts`
+    calls `extras.decorate(li, message)` for every drawn line (a `render(true)` once the chunk is here). It also holds
+    the Test Lab commands `chat.history`, `chat.gameInvite`, `chat.fill`, `chat.delete` (moved out of room.ts, titles in
+    `ui/lab-texts.ts`) and its own `chat.mention` (types "@…" into the box, lists the names offered) and `chat.react`
+    (reacts to the newest room message, 😂 or the emoji given).
+    **Mentions** are plain text, no protocol field: `@` + a room name as the box's list writes it ("@Alex Smith ").
+    `packages/shared/src/mention.ts` (pure, `mention.test.ts`): `mentions(text, name)` (case-insensitive, a non-word
+    character or the edge on both sides, so "@Alexander" and "sam@alex.com" are not "@Alex"), `mentionParts` (longest
+    name first), `mentionQuery` (what is typed after "@" before the caret), `mentionMatches` (others whose name starts
+    with it, me left out, at most 6). Each client checks its own current name (`members`), so it works in history,
+    after a reload and in private messages. The list (`#mention-pop`, `role=listbox`, the box gets `aria-controls` /
+    `aria-activedescendant`) sits above the box; ↑ ↓ move, Enter or Tab pick (the form is not sent), Esc closes (both
+    caught in the capture phase, before the private bar's Esc and the send). A line that mentions me: `.mention-me`
+    (outlined bubble), names in it `.mention` (`.mention.me` for mine). room.ts `case 'chat'`: `chat.mentionsMe(m)` →
+    `playSound('mention')` wherever the chat is (on screen, another panel tab, cinema, Shorts, a hidden tab) instead of
+    the `chat` sound; a hidden tab's title gets "(@ N)" (`hiddenMention`, cleared with the count on return). Not for
+    my own messages (`isMe`) or someone I blocked (SAFE1 stops earlier).
+    **Reactions:** `{t:'chat-react', id, emoji}` / `{t:'chat-react', id, sticker}` toggles mine (optional new types, no
+    protocol bump; validated: `isItemId`, `isReaction`, `isStickerId`). Server (`reactToChat`): own `chatReactLimit`
+    (10 burst, 2 / s, per browser `keyOf`; `chat-react` is "cheap", it does not use the `commandLimit`); only a
+    message in the newest two pages (`chatStore.recent`), not deleted (private messages are never stored, so none); a
+    custom emoji must be in the room. `packages/shared/src/chat-react.ts` `ChatReactStore` (`chat-react.test.ts`):
+    `chatr:<id>` = [kind, owner tags][] (kind = the emoji or `s:<sticker id>`; the MSG1 `ownerTag`, never sent),
+    index `chatrIds`; at most 8 kinds a message, 100 people a kind, the newest 100 reacted messages (older ones are
+    dropped with their keys); `forget` on delete, `dropKind` when a custom emoji leaves (sticker-remove / clear / the
+    oldest pushed out; those messages are sent again), `reset` with the room. Out: `{t:'chat-reacts', list:
+    [{id, r: [{k, n, me?}]}]}` — after a change to every connection with its own `me` (`broadcastReacts`, one tag per
+    browser), after `welcome` and after `chat-older` to that connection for the listed messages that have some
+    (`sendReacts`); an empty `r` = none left. Who reacted is never sent. Client: chips `.chat-reacts` / `.chat-react`
+    (`aria-pressed` on mine, "React with 😂 (2)" / "Take back your 😂 (2)") under the bubble, a click toggles; ☺+
+    (`.chat-react-add`, shown on hover / focus, always on a touch screen) opens `.chat-react-pick` (the emoji bar's
+    first three pages = 24 + the room's custom emojis, `menuKeys`, below the whole message so no chip is covered,
+    inside the chat list's width). No sound for reactions. `settings.noReactions` (the flying emojis) does not turn
+    them off. Privacy page: the reaction tags. e2e `chat-react.mjs`; harness `scripts/harness/chat-react` (CI
+    `site-more`, computer EN + phone TR); the mention sound in `scripts/harness/sound/run.mjs`.
   - **Switching tables from the hall (card GN2, 23 Nov 2026):** a table game's card in the hall goes through stage.ts
     `pickTable(kind)`: with no table of mine open it is `openTable`; while a table I opened is open (the one I am at,
     else the first with `by.id` = me) it asks in `confirmDialog` "You have a {game} table open. Close it and open

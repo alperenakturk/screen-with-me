@@ -1,4 +1,5 @@
-import { CHAT_MAX_LENGTH, cleanChatText, personOf, type ChatMessage, type ClientMessage, type Member, type RoomGame } from '@swm/shared/protocol';
+import { CHAT_MAX_LENGTH, cleanChatText, personOf, type ChatMessage, type ChatReact, type ChatReacts, type ClientMessage, type Member, type RoomGame } from '@swm/shared/protocol';
+import type { ChatExtras, ChatLink } from './chat-extras.ts';
 import { el } from '../dom.ts';
 import { avatarNode } from './avatar.ts';
 import { lang, t, type I18nKey } from '../i18n.ts';
@@ -288,7 +289,7 @@ export function createChatPanel(
       ? el('div', { class: 'chat-meta' }, ...(label ? [label] : []), el('time', {}, time(message.at)))
       : el('div', { class: 'chat-meta' }, label ?? nameButton(), el('time', {}, time(message.at)));
     const more = deletable(message) ? [moreButton(message)] : [];
-    return el(
+    const item = el(
       'li',
       { class: `chat-line${mine ? ' me' : ''}${cont ? ' cont' : ''}${priv ? ' private' : ''}`, title: time(message.at), 'data-id': message.id },
       ...(mine ? more : [avatarNode(message.by.avatar, 'chat-avatar')]),
@@ -301,7 +302,15 @@ export function createChatPanel(
       ),
       ...(mine ? [] : more),
     );
+    // CHAT1: mentions, reaction chips and the ☺+ (the lazy chat-extras chunk; drawn again once it is here).
+    extras?.decorate(item, message);
+    return item;
   }
+
+  /** CHAT1: reactions per message id (from the server), and the chunk that draws them and the @ suggestions. */
+  const reacts = new Map<string, ChatReact[]>();
+  let extras: ChatExtras | null = null;
+  const chatMessage = (id: string) => lines.find((l): l is Extract<Line, { kind: 'chat' }> => l.kind === 'chat' && l.message.id === id)?.message;
 
   // MSG1: "Delete for everyone" in a message's menu (⋯ on hover or focus on a computer, a long press on a phone): my
   // own messages, and anyone's room message for the host. The server checks again and has the last word.
@@ -309,69 +318,15 @@ export function createChatPanel(
     if (message.deleted) return false;
     return isMe(message.by) || (amHost() && !message.to);
   }
-  const menuItem = el('button', { type: 'button', role: 'menuitem', class: 'chat-menu-item' });
-  const menu = el('div', { class: 'chat-menu', role: 'menu', hidden: '' }, menuItem);
-  document.body.append(menu);
-  let menuFor: { message: ChatMessage; button: HTMLElement } | null = null;
-  const closeMenu = () => {
-    menu.hidden = true;
-    menuFor?.button.setAttribute('aria-expanded', 'false');
-    menuFor?.button.closest('.chat-line')?.classList.remove('menu-open');
-    menuFor = null;
-  };
-  // Esc gives the focus back to the ⋯ that opened the menu (menuKeys focuses this stand-in after closing).
-  let opener: HTMLElement | null = null;
-  const keys = menuKeys(menu, { focus: () => opener?.isConnected && opener.focus() } as unknown as HTMLElement, closeMenu);
-  // The menu opens under its anchor (the ⋯, or the bubble after a long press) and stays inside the chat panel, so it
-  // never reaches over the video (QA1 first look).
-  // The menu's and ⋯'s styles are a lazy stylesheet (the room page's CSS budget), asked for as the chat starts.
-  const menuCss = loadChunk(() => import('./chat-menu-css.ts'));
-  async function openMenu(message: ChatMessage, button: HTMLElement, anchor: HTMLElement = button): Promise<void> {
-    closeMenu();
-    await menuCss;
-    if (!button.isConnected) return;
-    menuFor = { message, button };
-    opener = button;
-    menuItem.textContent = t('chat.delete');
-    menu.hidden = false;
-    button.setAttribute('aria-expanded', 'true');
-    button.closest('.chat-line')?.classList.add('menu-open');
-    const r = anchor.getBoundingClientRect();
-    const box = list.getBoundingClientRect();
-    const w = menu.offsetWidth;
-    const h = menu.offsetHeight;
-    const mine = !!button.closest('.chat-line.me');
-    const min = Math.max(8, box.left + 4);
-    const max = Math.min(window.innerWidth - 8, box.right - 4) - w;
-    const left = Math.max(min, Math.min(max, mine ? r.right - w : r.left));
-    const top = r.bottom + 4 + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 4) : r.bottom + 4;
-    menu.style.left = `${left}px`;
-    menu.style.top = `${top}px`;
-    keys.focusFirst();
-  }
+  // The menu itself, its keys and the delete question are in the lazy ui/chat-extras.ts (CHAT1: the room's JS budget);
+  // until it is here (a moment after the room opens) the ⋯ does nothing.
   function moreButton(message: ChatMessage): HTMLElement {
     const b = el('button', { type: 'button', class: 'chat-more', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': t('chat.more'), title: t('chat.more') }, '⋯');
     b.addEventListener('click', (event) => {
       event.stopPropagation();
-      if (menuFor?.button === b) closeMenu();
-      else void openMenu(message, b);
+      extras?.toggleMenu(message, b);
     });
     return b;
-  }
-  menuItem.addEventListener('click', () => {
-    const target = menuFor;
-    closeMenu();
-    if (target) void askDelete(target.message, target.button);
-  });
-  document.addEventListener('pointerdown', (event) => {
-    if (menuFor && !menu.contains(event.target as Node) && !menuFor.button.contains(event.target as Node)) closeMenu();
-  });
-  list.addEventListener('scroll', () => menuFor && closeMenu(), { passive: true });
-  window.addEventListener('resize', () => menuFor && closeMenu());
-  async function askDelete(message: ChatMessage, focusBack: HTMLElement): Promise<void> {
-    const yes = await confirmDialog({ icon: '🗑', title: t('chat.deleteTitle'), text: t('chat.deleteText'), yes: t('chat.deleteYes'), danger: true, destructive: true });
-    if (yes) send({ t: 'chat-delete', id: message.id });
-    else if (focusBack.isConnected) focusBack.focus();
   }
   /** The message of a drawn line (by its `data-id`), when I may delete it. */
   const deletableAt = (target: EventTarget | null): { message: ChatMessage; line: HTMLElement } | null => {
@@ -408,7 +363,7 @@ export function createChatPanel(
     openLong(hit);
   });
   function openLong(hit: { message: ChatMessage; line: HTMLElement }): void {
-    void openMenu(hit.message, hit.line.querySelector<HTMLElement>('.chat-more') ?? hit.line, hit.line.querySelector<HTMLElement>('.chat-body') ?? hit.line);
+    extras?.openMenu(hit.message, hit.line.querySelector<HTMLElement>('.chat-more') ?? hit.line, hit.line.querySelector<HTMLElement>('.chat-body') ?? hit.line);
   }
 
   function scrollToEnd(): void {
@@ -493,9 +448,10 @@ export function createChatPanel(
     }
   }
 
-  return {
+  const api = {
     /** The room's chat on (re)joining; `more`: the server keeps older pages (CH1). */
     set(messages: ChatMessage[], more?: number): void {
+      reacts.clear();
       lines = messages.map((message) => ({ kind: 'chat', message }));
       olderPage = more;
       asking = false;
@@ -526,7 +482,7 @@ export function createChatPanel(
     deleted(message: ChatMessage): void {
       const line = lines.find((l): l is Extract<Line, { kind: 'chat' }> => l.kind === 'chat' && l.message.id === message.id);
       if (!line || line.message.deleted || !message.deleted) return;
-      if (menuFor?.message.id === message.id) closeMenu();
+      extras?.closeMenu(message.id);
       const { image: _image, ...kept } = line.message;
       line.message = line.message.to ? { ...kept, text: '', deleted: message.deleted } : message;
       render(true);
@@ -579,6 +535,27 @@ export function createChatPanel(
       }
     },
     render,
+    /** CHAT1: the room's people and custom emojis for mentions and reactions; loads the chunk that draws them. */
+    link(ctx: ChatLink): void {
+      void loadChunk(() => import('./chat-extras.ts')).then((m) => {
+        if (!m) return;
+        extras = m.createChatExtras({
+          list, input, send, myId, isMe, reacts, link: ctx, tools: { avatarNode, menuKeys, confirmDialog }, chat: api,
+          newest: () => [...lines].reverse().find((l): l is Extract<Line, { kind: 'chat' }> => l.kind === 'chat' && !l.message.deleted && !l.message.to)?.message,
+        });
+        render(true);
+      });
+    },
+    /** CHAT1: reactions of these messages now (an empty `r`: none left). */
+    reacts(list: ChatReacts[]): void {
+      for (const one of list) {
+        if (one.r.length) reacts.set(one.id, one.r);
+        else reacts.delete(one.id);
+        extras?.refresh(one.id, chatMessage(one.id));
+      }
+    },
+    /** CHAT1: this message mentions me (false until the chunk is here, a second after the room opens). */
+    mentionsMe: (message: ChatMessage): boolean => extras?.mentionsMe(message) ?? false,
     /** R13: write to this person privately (the person menu's "Message privately"); null = the room chat again. */
     privateTo: setPrivate,
     /** SAFE1: the last chat lines this person sent (for a report), oldest first; pictures read as 🖼️. */
@@ -602,4 +579,5 @@ export function createChatPanel(
       setPrivate(null);
     },
   };
+  return api;
 }
