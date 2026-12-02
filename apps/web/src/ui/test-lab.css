@@ -560,3 +560,81 @@ html.lab-open:not(.phone, .tablet-up, .is-touch:not(.has-mouse)) .recap-invite {
 html.phone .debug-fab[aria-expanded='true'] {
   display: none;
 }
+
+/* LAB2: one search over every tab, area headings, each command's last result, the coverage map and the AI view. */
+.lab-find-row {
+  padding: 6px 12px 0;
+}
+
+.lab-find {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 20%);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.lab-area {
+  margin-top: 10px;
+}
+
+.lab-area-head {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.lab-tally {
+  margin: 6px 0 2px;
+}
+
+.lab-command.last-ok {
+  border-color: rgb(80 200 120 / 55%);
+}
+
+.lab-command.last-fail {
+  border-color: rgb(255 110 110 / 65%);
+}
+
+.lab-last {
+  align-self: flex-start;
+  max-width: 100%;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.lab-last.ok {
+  background: rgb(80 200 120 / 16%);
+  color: #9fe6b8;
+}
+
+.lab-last.fail {
+  background: rgb(255 110 110 / 16%);
+  color: #ffb3b3;
+}
+
+.lab-map-area.gap {
+  border-style: dashed;
+}
+
+.lab-gap {
+  color: #ffd98a;
+}
+
+.lab-ai-json {
+  margin: 8px 0 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 30%);
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

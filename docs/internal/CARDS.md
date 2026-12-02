@@ -79,6 +79,8 @@ Two sessions never edit the same lines; the Planner splits work by files.
   notice for everyone; (5) loop: anyone may turn it on; a room setting "Everyone can use loop" is on by default and only
   the host can turn it off; (6) audit the host-only settings: only the important ones stay host-only, the rest are
   free for everyone (list kept in the reference).
+  (7) a side game moved over the side panel as a free window shrinks the voice / people box to small avatars: it keeps
+  its normal size (owner, 2 Dec).
 - Done when: each with a Test Lab hook or harness step; first look at 1366, 1920, tablet, phone.
 - Tests: harness; owner's hand test.
 - Owner's pick: none needed (owner, 2 Dec: loop free, host may switch it off).
