@@ -538,6 +538,42 @@ export function registerWindowLab(w: WindowLab): () => void {
   return debugHooks.register('gameWindow', () => ({
     commands: [
       {
+        // QA7 (first look): the side panel's Chat / Queue / People tabs and the message box stay in view and uncovered
+        // beside a side game's window, and its corner resize grip keeps clear of the game's buttons (Five Frames' Enter).
+        id: 'gameWindow.clear',
+        title: { en: 'Game window: tabs and grip clear', tr: 'Oyun penceresi: sekmeler ve tutamaç açıkta' },
+        help: {
+          en: 'Writes whether the side panel’s Chat / Queue / People tabs show and the open game’s window covers them or the message box, and the gap in px between the window’s corner resize grip and the nearest button of the game (negative: they touch). ok is true when the tabs show, nothing is covered and the gap is at least 2 px.',
+          tr: 'Yan paneldeki Sohbet / Sıra / Kişiler sekmelerinin görünüp görünmediğini, açık oyunun penceresinin onları ya da mesaj kutusunu örtüp örtmediğini ve pencerenin köşesindeki boyut tutamacıyla oyunun en yakın düğmesi arasındaki boşluğu piksel olarak yazar (eksi: değiyorlar). Sekmeler görünüyor, hiçbir şey örtülmüyor ve boşluk en az 2 piksel ise ok true olur.',
+        },
+        tab: 'games',
+        available: () => (w.shown() ? true : { en: 'no game open', tr: 'açık oyun yok' }),
+        run: () => {
+          const rect = (sel: string) => {
+            const r = document.querySelector<HTMLElement>(sel)?.getBoundingClientRect();
+            return r && r.width > 0 && r.height > 0 ? r : null;
+          };
+          const stage = rect('#game-stage');
+          const over = (r: DOMRect | null) => !!stage && !!r && r.left < stage.right - 1 && r.right > stage.left + 1 && r.top < stage.bottom - 1 && r.bottom > stage.top + 1;
+          const tabs = rect('.room .side .tabs');
+          const form = rect('#chat-form');
+          const grip = rect('#game-stage .game-resize');
+          let gap: number | null = null;
+          if (grip) {
+            for (const b of document.querySelectorAll<HTMLElement>('#game-stage .game-fit button')) {
+              const r = b.getBoundingClientRect();
+              if (!r.width || !r.height) continue;
+              const d = Math.max(grip.left - r.right, r.left - grip.right, grip.top - r.bottom, r.top - grip.bottom);
+              gap = gap === null ? d : Math.min(gap, d);
+            }
+          }
+          const tabsCovered = over(tabs);
+          const formCovered = over(form);
+          const ok = !!tabs && !tabsCovered && !formCovered && (gap === null || gap >= 2);
+          return JSON.stringify({ ok, kind: w.kind(), tabs: !!tabs, tabsCovered, formCovered, grip: !!grip, gap: gap === null ? null : Math.round(gap) });
+        },
+      },
+      {
         // GC2a: "the game threw me out": says what took it off my screen last (a button, a key, the table closing …).
         id: 'game.lastExit',
         title: { en: 'Game: why did it go away?', tr: 'Oyun: neden kapandı?' },

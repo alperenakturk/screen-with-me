@@ -6400,6 +6400,17 @@ html.is-touch:not(.has-mouse) .game-stage-head {
   justify-content: center;
 }
 
+/* QA7: a side game's home under the side panel's tabs on a short computer screen (1366 × 768: the tabs no longer step
+   aside) has a slimmer head, so the game keeps nearly its own size there (stage.ts `tight`). */
+.game-stage.float.solo-game.tight .game-stage-head {
+  padding-block: 0;
+}
+
+.game-stage.float.solo-game.tight .game-stage-head .btn {
+  width: 32px;
+  height: 32px;
+}
+
 /* Narrow screens: under the video (the rest of the screen) */
 .game-stage.below {
   position: fixed;
@@ -12344,13 +12355,6 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
    while the menu is open. */
 .side:has(.together-card.compact .live-menu:not([hidden])) {
   z-index: 960;
-}
-
-/* QA-G1: on a short computer screen a side game in the side panel takes the Chat / Queue / People tabs' height
-   (`roomier`), so it fits above the message box at its readable size (the game covers the chat's lines anyway). Card
-   ROOM2 (8): the Together card (voice, faces) keeps its full size; `roomy` no longer hides its faces strip. */
-html:has(#game-stage.roomier:not([hidden])) .room .side .tabs {
-  display: none;
 }
 
 /* QA-G1: a side game's window over the chat's lines (an upright tablet) hides them, so none shows half under it. */

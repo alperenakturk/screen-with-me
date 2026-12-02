@@ -109,6 +109,7 @@
     "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts"]
   },
   "cards": {
+    "QA7": "gameWindow",
     "ROOM2": "shorts",
     "LAB2": "lab",
     "CHAT1": "chat-extras",

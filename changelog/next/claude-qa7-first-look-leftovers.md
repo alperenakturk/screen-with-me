@@ -1,0 +1,3 @@
+- On a laptop, a side game beside the chat no longer hides the Chat, Queue and People tabs: the game fits under them.
+- The Shorts rail's feed button now always reads "Feed", whether a feed is running or not.
+- In Five Frames, the window's resize corner no longer sits on the Enter key.
