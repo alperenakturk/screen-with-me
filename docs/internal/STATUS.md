@@ -194,6 +194,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Saved rooms keep their owner (HOST1):** the host key never moves for good in a saved room; acting host only.
 - **Name:** the owner asks friends and tells the Planner himself when he decides (1 Dec: don't re-ask); leaning to Movimigo (`research/name-ideas-round1.md`, `name-ideas-international.md`, `name-ideas-migo.md`);
   the domain waits.
+- **Loop and room settings (2 Dec):** anyone may use loop; "Everyone can use loop" is on by default and the host
+  may turn it off; only important settings stay host-only (ROOM2).
 - **P-LEGAL-B (1 Dec): no click-to-load gate** for TikTok / Twitch / Kick / SoundCloud players; the privacy page
   discloses them; one question for the lawyer.
 - **R8-21 (1 Dec):** watchers keep seeing Sea Battle ships and Duel letters live (option B); the owner: a stranger
