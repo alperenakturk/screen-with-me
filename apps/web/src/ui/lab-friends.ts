@@ -84,7 +84,13 @@ export class FakeFriend {
   members: Member[] = [];
   /** 🧪 Scenarios (DL5): the last chat lines this friend received (text, sender's name, private or not). */
   heard: { text: string; by: string; private: boolean }[] = [];
+  /** LAB2: the room's voice mode, from the welcome ('p2p' when the server says none). */
+  voiceMode: string = 'p2p';
+  /** LAB2: others who hear every server message this friend gets (the 🎙 fake friend in voice, `lab-media.ts`). */
+  readonly listeners = new Set<(message: ServerMessage) => void>();
   private conn: RoomConnection;
+  /** LAB2: run once when this friend leaves for good (their voice closes). */
+  readonly leaving = new Set<() => void>();
   private back: ReturnType<typeof setTimeout> | undefined;
   private stall: ReturnType<typeof setTimeout> | undefined;
 
@@ -118,8 +124,16 @@ export class FakeFriend {
   }
 
   private receive(message: ServerMessage): void {
+    for (const fn of this.listeners) {
+      try {
+        fn(message);
+      } catch (error) {
+        this.log({ dir: 'error', type: 'friends', text: `${this.name}: ${errorText(error)}` });
+      }
+    }
     switch (message.t) {
       case 'welcome':
+        this.voiceMode = message.voiceMode ?? 'p2p';
         this.memberId = message.you;
         this.state = message.state;
         this.hostId = message.hostId;
@@ -225,6 +239,8 @@ export class FakeFriend {
   }
 
   leave(): void {
+    for (const fn of this.leaving) fn();
+    this.leaving.clear();
     clearTimeout(this.back);
     clearTimeout(this.stall);
     this.status = 'gone';

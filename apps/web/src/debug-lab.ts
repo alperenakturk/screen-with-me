@@ -108,12 +108,17 @@ export function labText(text: LabText, l: 'en' | 'tr'): string {
   return typeof text === 'string' ? text : text[l];
 }
 
-/** A direct (voice / camera / stream) connection's state for 📊 Status: 🟢 connected, 🟡 on its way, 🔴 broken. */
+/**
+ * A direct (voice / camera / stream) connection's state for 📊 Status: 🟢 connected, 🟡 on its way, 🔴 broken. Only the
+ * lab's status lines call it, so the words live in the lab's chunk (`ui/lab-text.ts` `peerWords`, set when the lab
+ * mounts; LAB2, the room's JS budget); before that it says the raw state.
+ */
+let peerWords: ((id: string, state: string, ice: string) => LabText) | null = null;
+export function setPeerWords(fn: typeof peerWords): void {
+  peerWords = fn;
+}
 export function labPeer(id: string, state: string, ice: string): LabText {
-  const mark = state === 'connected' ? '🟢' : state === 'failed' || state === 'closed' || state === 'disconnected' ? '🔴' : '🟡';
-  const word = { connected: ['connected', 'bağlı'], connecting: ['connecting', 'bağlanıyor'], new: ['starting', 'başlıyor'], failed: ['broken', 'koptu'], disconnected: ['lost for now', 'şimdilik koptu'], closed: ['closed', 'kapandı'] }[state] ?? [state, state];
-  // The raw states stay in English only (for the bug report); Turkish says it in plain words (owner: no jargon).
-  return { en: `${mark} ${id.slice(0, 4)} ${word[0]} (${state}/${ice})`, tr: `${mark} ${id.slice(0, 4)} ${word[1]}` };
+  return peerWords ? peerWords(id, state, ice) : `${id.slice(0, 4)} ${state}/${ice}`;
 }
 
 export interface LabCommand {
