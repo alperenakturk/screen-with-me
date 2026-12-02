@@ -4,7 +4,7 @@
 // box and the reaction picker. Nothing here is written with innerHTML: names and texts go in as text nodes.
 import './chat-extras.css';
 import './chat-menu.css';
-import { REACTIONS, type ChatMessage, type ChatReact, type ClientMessage, type Member, type Reaction } from '@swm/shared/protocol';
+import { CHAT_REACTIONS, REACTIONS, type ChatMessage, type ChatReact, type ClientMessage, type Member, type Reaction } from '@swm/shared/protocol';
 import { mentionMatches, mentionParts, mentionQuery, mentions } from '@swm/shared/mention';
 import { el } from '../dom.ts';
 import type { avatarNode } from './avatar.ts';
@@ -57,7 +57,7 @@ export interface ChatTools {
  * The quick bar, as in messaging apps (owner, 2 Dec 2026: "okay, I'll be there in 5" → 👌): one tap, no typing. Its
  * "+" opens every emoji of the emoji bar (hands without a tone) and the room's custom emojis.
  */
-const QUICK: readonly Reaction[] = ['👍', '😂', '😮', '😢', '🙏', '👌'];
+const QUICK: readonly Reaction[] = ['👍', '❤️', '😂', '😮', '😢', '🙏', '👌'];
 
 export function createChatExtras(o: {
   list: HTMLUListElement;
@@ -177,7 +177,7 @@ export function createChatExtras(o: {
       openPicker(message, button, true, over);
     });
     picker.replaceChildren(
-      ...(full ? [...new Set(REACTIONS)] : QUICK).map((e) => item(e, e, { t: 'chat-react', id: message.id, emoji: e })),
+      ...(full ? [...new Set([...CHAT_REACTIONS, ...REACTIONS])] : QUICK).map((e) => item(e, e, { t: 'chat-react', id: message.id, emoji: e })),
       ...(full
         ? link.stickers().flatMap((s) => {
             const shown = link.content(undefined, s);

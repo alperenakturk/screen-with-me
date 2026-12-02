@@ -74,8 +74,13 @@ export const HANDS_PAGE = 3;
 export const handInTone = (hand: string, tone: string): string => (tone ? hand.replace('\uFE0F', '') + tone : hand);
 
 export const REACTIONS = REACTION_PAGES.flat();
+/**
+ * Card CHAT1: emojis only the chat's reaction picker offers (not on the emoji bar's 8-slot pages, which stay as they
+ * are). Accepted like any reaction; adding to the list needs no protocol bump (older clients just draw the emoji).
+ */
+export const CHAT_REACTIONS = ['❤️'] as const;
 
-export type Reaction = (typeof REACTION_PAGES)[number][number] | `${string}${Exclude<(typeof SKIN_TONES)[number], ''>}`;
+export type Reaction = (typeof REACTION_PAGES)[number][number] | (typeof CHAT_REACTIONS)[number] | `${string}${Exclude<(typeof SKIN_TONES)[number], ''>}`;
 const TONED = new Set<string>(HAND_REACTIONS.flatMap((hand) => SKIN_TONES.map((tone) => handInTone(hand, tone))));
 
 /**
@@ -911,7 +916,7 @@ export function isValidRate(x: unknown): x is number {
 }
 
 export function isReaction(x: unknown): x is Reaction {
-  return typeof x === 'string' && ((REACTIONS as readonly string[]).includes(x) || TONED.has(x));
+  return typeof x === 'string' && ((REACTIONS as readonly string[]).includes(x) || (CHAT_REACTIONS as readonly string[]).includes(x) || TONED.has(x));
 }
 
 export const ROOM_NAME_MAX = 40;

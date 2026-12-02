@@ -4,7 +4,7 @@
 // only for Sam); Alex's click on the chip makes it 2, Sam's click on his own takes it back. Phone (TR): Kim's ☺+ shows
 // without hover; a long press on a message opens the quick bar over it (👌 in one tap), "+" opens every emoji; on her
 // own message the delete menu opens under it too. Test Lab hooks `chat.mention` and `chat.react`.
-// The picker is a quick bar first (👍 😂 😮 😢 🙏 👌 and "+"), as in messaging apps (owner, 2 Dec 2026).
+// The picker is a quick bar first (👍 ❤️ 😂 😮 😢 🙏 👌 and "+"), as in messaging apps (owner, 2 Dec 2026).
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LAB_SERVER:1 --var LAB_CODE:harness-lab-code)
 //   NODE_PATH=$(npm root -g) node scripts/harness/chat-react/run.cjs [http://localhost:8787] [out-dir for screenshots]
 const { chromium, devices } = require('playwright');
@@ -117,7 +117,7 @@ const until = async (fn, ms = 8000) => {
     const r = p.getBoundingClientRect();
     return { items: p.querySelectorAll('.chat-react-item').length, focus: document.activeElement?.classList.contains('chat-react-item'), inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, scrolls: p.scrollHeight > p.clientHeight + 1 };
   });
-  check(picker && picker.items === 7 && picker.focus && picker.inside, 'computer: ☺+ opens the quick bar (6 emojis and "+"), focus on its first emoji', JSON.stringify(picker));
+  check(picker && picker.items === 8 && picker.focus && picker.inside, 'computer: ☺+ opens the quick bar (7 emojis with ❤️, and "+"), focus on its first emoji', JSON.stringify(picker));
   await shot(sam, 'computer-quick-bar');
   await sam.click('.chat-react-pick .chat-react-more');
   const full = await sam.evaluate(() => {
@@ -125,7 +125,7 @@ const until = async (fn, ms = 8000) => {
     const r = p.getBoundingClientRect();
     return { items: p.querySelectorAll('.chat-react-item').length, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, scrolls: p.scrollHeight > p.clientHeight + 1 };
   });
-  check(full.items >= 38 && full.inside && !full.scrolls, '"+" opens every emoji inside the window, no scrolling', JSON.stringify(full));
+  check(full.items >= 39 && full.inside && !full.scrolls, '"+" opens every emoji inside the window, no scrolling', JSON.stringify(full));
   await shot(sam, 'computer-picker');
   await sam.keyboard.press('Escape');
   check(await sam.evaluate(() => document.querySelector('.chat-react-pick').hidden && document.activeElement?.classList.contains('chat-react-add')), 'Esc closes the picker, focus back on ☺+');

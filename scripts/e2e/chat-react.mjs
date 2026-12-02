@@ -60,6 +60,12 @@ await alex.wait(reactsOf(mention), 'Kim 😂 at Alex');
 kim.send({ t: 'chat-react', id: mention, emoji: '👍' });
 const after = pick(await alex.wait(reactsOf(mention), 'Kim 👍 at Alex'), mention);
 ok(after.length === 2 && after[0].n === 2 && after[1].k === '👍' && after[1].n === 1, 'Alex sees 😂 2 and 👍 1');
+// ❤️ is a chat-only reaction (not on the emoji bar's pages) and is accepted.
+kim.send({ t: 'chat-react', id: mention, emoji: '❤️' });
+const heart = pick(await alex.wait(reactsOf(mention), 'Kim ❤️ at Alex'), mention);
+ok(heart.some((x) => x.k === '❤️' && x.n === 1), 'Alex sees ❤️ 1');
+kim.send({ t: 'chat-react', id: mention, emoji: '❤️' });
+await alex.wait((x) => reactsOf(mention)(x) && !pick(x, mention).some((y) => y.k === '❤️'), 'Kim takes ❤️ back');
 
 // 4. Sam's 😂 again takes it back.
 sam.send({ t: 'chat-react', id: mention, emoji: '😂' });

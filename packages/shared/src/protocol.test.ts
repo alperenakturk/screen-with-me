@@ -392,6 +392,7 @@ describe('chat-react (CHAT1)', () => {
   it('copies a valid reaction and drops the rest', () => {
     expect(parseClientMessage(JSON.stringify({ t: 'chat-react', id: 'abc123', emoji: '😂', extra: 1 }))).toEqual({ t: 'chat-react', id: 'abc123', emoji: '😂' });
     expect(parseClientMessage(JSON.stringify({ t: 'chat-react', id: 'abc123', sticker: '0123456789ab' }))).toEqual({ t: 'chat-react', id: 'abc123', sticker: '0123456789ab' });
+    expect(parseClientMessage(JSON.stringify({ t: 'chat-react', id: 'abc123', emoji: '❤️' }))).toEqual({ t: 'chat-react', id: 'abc123', emoji: '❤️' });
     expect(parseClientMessage(JSON.stringify({ t: 'chat-react', id: 'abc123', emoji: '<b>' }))).toBeNull();
     expect(parseClientMessage(JSON.stringify({ t: 'chat-react', id: 'a b', emoji: '😂' }))).toBeNull();
     expect(parseClientMessage(JSON.stringify({ t: 'chat-react', emoji: '😂' }))).toBeNull();
