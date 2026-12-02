@@ -228,7 +228,7 @@ html.phone .sb-scene-box { flex-basis: 108px; }
 .sb-name-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; }
 /* 0.9.97.134: a long name wraps (a -webkit-box flex item never did, it showed "Ice cream ca…"); the tag follows it. */
 .sb-name-line .sb-name { flex: 0 1 auto; min-width: 0; }
-.sb-tag { flex: none; font-size: 13px; font-weight: 800; color: var(--sb-gold); white-space: nowrap; }
+.sb-tag { flex: none; font-size: 13px; line-height: 1.2; font-weight: 800; color: var(--sb-gold); white-space: nowrap; }
 /* 0.9.97.137: on an upright tablet (`html.tablet-up`: the game's free window beside the chat is narrow and short) the
    tag (the day's "⭐ ×2 today", the 📋 menu mark) stays on the name's line and gives way first (an ellipsis, its words
    in its title): wrapping to a line of its own made the day's special row taller and the whole game smaller (text
@@ -419,4 +419,41 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
    column has room to spare; it only shrinks that far when nothing else can. */
 @container game (max-height: 460px) {
   #game-stage .sb-scene-box { min-height: 48px; }
+}
+
+/* GL9 (QA7 follow-up): the free window keeps its corner resize grip (22 px, room.css `.game-resize`) clear of the foot's
+   last button ("New cinema"): the foot ends a little short of the right edge (Test Lab `gameWindow.clear`). */
+#game-stage.float:not(.in-tab) .sb-foot { padding-right: 14px; }
+/* GL9: a short laptop window (1366 × 657, a bookmarks bar): the window under the side panel's tabs is about 300 × 300,
+   the game's box about 290 × 265 (`snug`, laid out at its own size). The short tier keeps the text at 13 px and more and
+   every button at 24 px or more: a slimmer head, the counter picture at 48 px with the "closed" note on its foot again,
+   the stands one line for the name and one for the level (the bar a thin line under them), smaller buttons. Two stands
+   show; "+N more" says the rest come with a bigger window (`fitRows`). */
+@container game (max-height: 300px) {
+  #game-stage.snug .sb { gap: 4px; padding: 5px 8px 6px; }
+  #game-stage.snug .sb-head { min-height: 24px; row-gap: 2px; }
+  #game-stage.snug .sb-coin { width: 22px; height: 22px; }
+  #game-stage.snug .sb-coins { font-size: 20px; line-height: 1.2; }
+  #game-stage.snug .sb-scene-box { flex: 0 1 48px; min-height: 40px; }
+  #game-stage.snug .sb .sb-scene-box:has(> .sb-rest:not([hidden])) { margin-bottom: 0; }
+  #game-stage.snug .sb .sb-rest {
+    top: auto; bottom: 2px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 8px); padding: 0 8px;
+    border-radius: 7px; background: rgba(20, 16, 43, 0.88); box-shadow: 0 0 0 1px var(--sb-line);
+  }
+  #game-stage.snug .sb-scene-pills { top: 3px; left: 3px; }
+  #game-stage.snug .sb-scene-pills .sb-pill { padding: 0 6px; }
+  #game-stage.snug .sb-buybar { min-height: 26px; }
+  #game-stage.snug .sb-modes { padding: 1px; }
+  #game-stage.snug .sb-mode { min-height: 24px; }
+  #game-stage.snug .sb-upgrades-open { min-height: 26px; padding-block: 1px; }
+  #game-stage.snug .sb-row { position: relative; min-height: 38px; padding-block: 1px 4px; }
+  #game-stage.snug .sb-row-text { gap: 0; }
+  #game-stage.snug .sb-name, #game-stage.snug .sb-level { -webkit-line-clamp: 1; white-space: nowrap; text-overflow: ellipsis; display: block; }
+  #game-stage.snug .sb-bar { position: absolute; left: 36px; right: 72px; bottom: 2px; height: 3px; }
+  #game-stage.snug .sb-icon-box { width: 24px; height: 24px; }
+  #game-stage.snug .sb-row { grid-template-columns: 24px 1fr auto; }
+  #game-stage.snug .sb-price { min-height: 28px; padding-block: 2px; }
+  #game-stage.snug .sb-more { line-height: 1.2; }
+  #game-stage.snug .sb-foot .sb-badges-open, #game-stage.snug .sb-prestige { min-height: 28px; padding-block: 2px; }
+  #game-stage.snug .sb-foot > button { min-height: 28px; }
 }

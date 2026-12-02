@@ -1307,7 +1307,9 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     const stage = root.closest<HTMLElement>('#game-stage');
     // GW5: a free window is the game's design scaled as a whole (stage.ts `frameDesign`): there the rows are counted in
     // the design's own pixels, so a smaller or bigger window never shows a different number of stands.
-    const designScaled = stage?.dataset.place === 'float' && !stage.classList.contains('in-tab');
+    // GL9: a `snug` window lays the game out at its own size and scales it only on overflow (stage.ts `refit`), like
+    // the video's place: there the rows count in real pixels too, or each overflow brought more stands and more scaling.
+    const designScaled = stage?.dataset.place === 'float' && !stage.classList.contains('in-tab') && !stage.classList.contains('snug');
     const scale = designScaled ? 1 : Math.min(1, parseFloat(stage ? getComputedStyle(stage).getPropertyValue('--fit') : '') || 1);
     const height = root.clientHeight * scale;
     const first = rows.find((r) => !r.node.hidden)?.node;

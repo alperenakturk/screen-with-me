@@ -1,0 +1,2 @@
+- On short laptop screens (for example with a bookmarks bar) Snack Bar, Window Garden and Five Frames now fit under the side panel's Chat / Queue / People tabs at their normal text size, instead of shrinking to tiny text or covering the tabs.
+- The resize corner of a side game's window no longer touches Snack Bar's "New cinema" button or Window Garden's last plant.

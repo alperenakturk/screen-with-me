@@ -27,6 +27,8 @@ const VIDEO = flag('video', process.env.FILM_URL || 'http://localhost:5300/video
 const LANGS = flag('langs', 'en').split(',');
 const SIZES = {
   laptop: { viewport: { width: 1366, height: 768 } },
+  // Card GL9: a short laptop window (1366 × 657: a browser with a bookmarks bar).
+  'laptop-short': { viewport: { width: 1366, height: 657 } },
   desktop: { viewport: { width: 1920, height: 1080 } },
   // Card ROOM1 R4: a very big monitor (the room's side panel scales up there).
   wide: { viewport: { width: 2560, height: 1440 } },
