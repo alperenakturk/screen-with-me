@@ -18,8 +18,8 @@
     },
     "chat": {
       "title": { "en": "Chat, private messages and pins", "tr": "Sohbet, özel mesajlar ve pinler" },
-      "files": ["apps/web/src/ui/chat.ts", "apps/web/src/ui/chat-menu-css.ts", "apps/web/src/ui/typing.ts", "apps/web/src/ui/pins.ts", "apps/web/src/ui/links.ts"],
-      "hooks": ["chat-history", "scenarios"]
+      "files": ["apps/web/src/ui/chat.ts", "apps/web/src/ui/chat-extras.ts", "apps/web/src/ui/typing.ts", "apps/web/src/ui/pins.ts", "apps/web/src/ui/links.ts"],
+      "hooks": ["chat-history", "chat-extras", "scenarios"]
     },
     "queue": {
       "title": { "en": "Queue, search and sources", "tr": "Sıra, arama ve kaynaklar" },
@@ -110,6 +110,7 @@
   },
   "cards": {
     "LAB2": "lab",
+    "CHAT1": "chat-extras",
     "CAM11": "voice",
     "CAM12": "voice",
     "EXT-FIX2": "ext-kind",
