@@ -38,6 +38,61 @@ Two sessions never edit the same lines; the Planner splits work by files.
 (each session's state: `STATUS.md` "Task queue")
 
 ## Ready
+### LAB2. PRIORITY: a much better Test Lab for people and for AI testers (owner, 2 Dec 2026; lane A2, first)
+- Why: the owner wants local sessions (Claude in Chrome) and himself to test every feature through the Test Lab,
+  including what a browser test can't reach today (several people, cameras, voice, extension, games, Shorts, timers).
+- Done when: (1) a cleaner Test Lab UI (search, groups by area, each hook says what it does and what to expect, one
+  click per scenario, results readable at a glance); (2) every feature area has hooks (a coverage map lists areas
+  without one; CI fails on a new area or card id without a hook); (3) an AI-friendly mode: plain, stable labels and
+  `data-` attributes, a machine-readable list of hooks and their last result, fake people / cameras / voice to stand in
+  for friends; (4) `docs/internal/inbox/README.md` "Standing job" points local sessions at it; the lab code never in
+  reports. Test Lab texts as `LabText` pairs.
+- Tests: harness for the lab itself; a local session round uses it; owner's look.
+- Owner's pick: none needed.
+
+### EXT-REVIEW. The extension, reviewed by a team and checked against how others do it (owner, 2 Dec 2026; lane B)
+- Why: the film tab still fails for the owner on his Mac (EXT-FIX2 not reproduced); he wants it solid before his next
+  test, with a council-style review and research on how other watch-party / video-sync extensions open a new tab and put
+  their own layer over a page.
+- Done when: research note `docs/internal/research/extension-architecture.md` (public docs and source of watch-party
+  and HTML5 sync extensions: tab handling, overlay vs side panel, frame / iframe video finding, update and install
+  flows); several independent reviews of `apps/extension` (llm-council style); each confirmed problem fixed with a
+  harness case; the owner's EXT-FIX2 popup trail steps still work. Never open or name piracy sites.
+- Tests: embed harness, `two-ext.mjs`, `ext-fix2.mjs`, the owner's Mac hand test after.
+- Owner's pick: none needed (big product changes go to the Planner first).
+
+### CAM14. Camera window and buttons polish (owner, 2 Dec 2026; camera, lane A)
+- Why: (1) the call window that opens on another tab (CAM12) comes back on every tab switch after the person closed
+  it with ✕; (2) it only appears when cameras are in full screen, not when they are in the free window beside a playing
+  video; (3) the camera mode buttons (camera, free, window, full screen) move under the pointer when going right to
+  left, so the next click misses; (4) the "one person on camera" badge sits glued to the tile's top-left corner.
+- Done when: (1) ✕ keeps it closed for that room until the person turns it on again from ⋯ ("Show cameras on other
+  tabs"); (2) it also opens from the free-window mode; (3) the buttons keep their place whatever size the view becomes;
+  (4) the badge has a proper inset; Test Lab hooks; first look.
+- Tests: harness; owner's hand test with three cameras.
+- Owner's pick: none needed.
+
+### ROOM2. Shorts and room leftovers (owner, 2 Dec 2026; lane A)
+- Why: (1) in Shorts the chat pushes the layout left when it opens; (2) the Shorts people circles are small: slightly
+  bigger by default plus three sizes (small, medium, large; nothing huge); (3) typing in the feed search field jumps the
+  caret and scrambles letters; (4) "a new feed started" reaches others as a small bottom toast: make it a clear, nice
+  notice for everyone; (5) loop: anyone may turn it on; a room setting "Everyone can use loop" is on by default and only
+  the host can turn it off; (6) audit the host-only settings: only the important ones stay host-only, the rest are
+  free for everyone (list kept in the reference).
+- Done when: each with a Test Lab hook or harness step; first look at 1366, 1920, tablet, phone.
+- Tests: harness; owner's hand test.
+- Owner's pick: none needed (owner, 2 Dec: loop free, host may switch it off).
+
+### CHAT1. @mentions with their own sound, and emoji reactions on messages (owner, 2 Dec 2026; lane A2, after LAB2)
+- Why: friends want to call someone in chat and react to a message without typing.
+- Done when: (1) typing @ suggests people in the room; a mention is highlighted; the person mentioned hears a distinct
+  mention sound whether the chat is open, closed or the tab is in the background, and the tab title shows it; (2) any
+  message can get an emoji reaction from the existing emoji / custom emoji set, counts under the message, one click to
+  add or remove; server validates (optional protocol fields, rate limit, `cleanText`); Test Lab hooks; new sound per
+  "Sound effects" steps.
+- Tests: unit + e2e for mention / reaction messages; harness; owner's hand test.
+- Owner's pick: none needed.
+
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
   every room. The video and Shorts feeds (SH2), search and the Sources picker all depend on it. YouTube grants more
