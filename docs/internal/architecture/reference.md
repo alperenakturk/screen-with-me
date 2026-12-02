@@ -4083,9 +4083,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     browser), after `welcome` and after `chat-older` to that connection for the listed messages that have some
     (`sendReacts`); an empty `r` = none left. Who reacted is never sent. Client: chips `.chat-reacts` / `.chat-react`
     (`aria-pressed` on mine, "React with 😂 (2)" / "Take back your 😂 (2)") under the bubble, a click toggles; ☺+
-    (`.chat-react-add`, shown on hover / focus, always on a touch screen) opens `.chat-react-pick` (the emoji bar's
-    first three pages = 24 + the room's custom emojis, `menuKeys`, below the whole message so no chip is covered,
-    inside the chat list's width). No sound for reactions. `settings.noReactions` (the flying emojis) does not turn
+    (`.chat-react-add`, shown on hover / focus, always on a touch screen) opens `.chat-react-pick` as a quick bar, as in
+    messaging apps (owner's clarification, 2 Dec 2026: "okay, I'll be there in 5" → 👌 in one tap): `QUICK` 👍 😂 😮 😢
+    🙏 👌 and "+" (`.chat-react-more`), which opens every emoji of the emoji bar (`REACTIONS` without duplicates, hands
+    without a tone) and the room's custom emojis; `menuKeys`, below the whole message so no chip is covered, inside the
+    chat list's width. A long press on a touch screen (chat.ts, the MSG1 timer) on any room message opens the quick bar
+    over the message (`longPress`), and on one I may delete MSG1's menu under it too. No sound for reactions. `settings.noReactions` (the flying emojis) does not turn
     them off. Privacy page: the reaction tags. e2e `chat-react.mjs`; harness `scripts/harness/chat-react` (CI
     `site-more`, computer EN + phone TR); the mention sound in `scripts/harness/sound/run.mjs`.
   - **Switching tables from the hall (card GN2, 23 Nov 2026):** a table game's card in the hall goes through stage.ts

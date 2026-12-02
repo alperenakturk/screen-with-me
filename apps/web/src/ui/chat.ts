@@ -328,11 +328,14 @@ export function createChatPanel(
     });
     return b;
   }
-  /** The message of a drawn line (by its `data-id`), when I may delete it. */
+  /**
+   * The message of a drawn line (by its `data-id`) a long press acts on: a room message (CHAT1: its reactions), or one
+   * I may delete (MSG1).
+   */
   const deletableAt = (target: EventTarget | null): { message: ChatMessage; line: HTMLElement } | null => {
     const line = (target as Element | null)?.closest?.<HTMLElement>('.chat-line[data-id]');
     const found = line && lines.find((l): l is Extract<Line, { kind: 'chat' }> => l.kind === 'chat' && l.message.id === line.dataset.id);
-    return found && line && deletable(found.message) ? { message: found.message, line } : null;
+    return found && line && !found.message.deleted && (!found.message.to || deletable(found.message)) ? { message: found.message, line } : null;
   };
   // A long press on a phone (Android fires contextmenu; iOS doesn't, so a 500 ms touch timer opens it too).
   let press: { timer: number; x: number; y: number } | null = null;
@@ -362,8 +365,9 @@ export function createChatPanel(
     cancelPress();
     openLong(hit);
   });
+  // As in messaging apps: the quick reaction bar over the message and, on one I may delete, the menu under it.
   function openLong(hit: { message: ChatMessage; line: HTMLElement }): void {
-    extras?.openMenu(hit.message, hit.line.querySelector<HTMLElement>('.chat-more') ?? hit.line, hit.line.querySelector<HTMLElement>('.chat-body') ?? hit.line);
+    extras?.longPress(hit.message, hit.line, deletable(hit.message));
   }
 
   function scrollToEnd(): void {

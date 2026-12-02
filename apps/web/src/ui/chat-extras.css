@@ -27,3 +27,6 @@
 .mention-option{display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 10px;border-radius:7px;font-size:14px;cursor:pointer}
 .mention-option[aria-selected="true"],.mention-option:hover{background:var(--surface-2)}
 .mention-avatar{width:22px;height:22px;font-size:14px}
+.chat-react-pick.quick{display:flex;gap:2px;padding:4px;border-radius:22px}
+.chat-react-pick.quick .chat-react-item{border-radius:50%}
+.chat-react-more{color:var(--chrome-text);font-size:22px;font-weight:600;background:var(--surface-2)}

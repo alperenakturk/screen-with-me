@@ -4,7 +4,7 @@
 // box and the reaction picker. Nothing here is written with innerHTML: names and texts go in as text nodes.
 import './chat-extras.css';
 import './chat-menu.css';
-import { REACTION_PAGES, type ChatMessage, type ChatReact, type ClientMessage, type Member, type Reaction } from '@swm/shared/protocol';
+import { REACTIONS, type ChatMessage, type ChatReact, type ClientMessage, type Member, type Reaction } from '@swm/shared/protocol';
 import { mentionMatches, mentionParts, mentionQuery, mentions } from '@swm/shared/mention';
 import { el } from '../dom.ts';
 import type { avatarNode } from './avatar.ts';
@@ -17,6 +17,7 @@ const TEXT = {
   en: {
     add: 'Add a reaction',
     picker: 'Reactions',
+    more: 'More emojis',
     react: 'React with {e} ({n})',
     undo: 'Take back your {e} ({n})',
     people: 'People to mention',
@@ -25,6 +26,7 @@ const TEXT = {
   tr: {
     add: 'Tepki ekle',
     picker: 'Tepkiler',
+    more: 'Daha çok emoji',
     react: '{e} ile tepki ver ({n})',
     undo: '{e} tepkini geri al ({n})',
     people: 'Bahsedilecek kişiler',
@@ -51,8 +53,11 @@ export interface ChatTools {
   confirmDialog: typeof confirmDialog;
 }
 
-/** The emojis the picker offers (the emoji bar's first three pages; custom emojis follow). */
-const PICKS: readonly Reaction[] = REACTION_PAGES.slice(0, 3).flat();
+/**
+ * The quick bar, as in messaging apps (owner, 2 Dec 2026: "okay, I'll be there in 5" → 👌): one tap, no typing. Its
+ * "+" opens every emoji of the emoji bar (hands without a tone) and the room's custom emojis.
+ */
+const QUICK: readonly Reaction[] = ['👍', '😂', '😮', '😢', '🙏', '👌'];
 
 export function createChatExtras(o: {
   list: HTMLUListElement;
@@ -108,7 +113,7 @@ export function createChatExtras(o: {
     b.addEventListener('click', (event) => {
       event.stopPropagation();
       if (pickFor?.button === b) closePicker();
-      else openPicker(message, b);
+      else openPicker(message, b, false);
     });
     return b;
   }
@@ -152,11 +157,12 @@ export function createChatExtras(o: {
     pickFor?.button.closest('.chat-line')?.classList.remove('pick-open');
     pickFor = null;
   }
-  function openPicker(message: ChatMessage, button: HTMLElement): void {
+  function openPicker(message: ChatMessage, button: HTMLElement, full: boolean, over: HTMLElement | null = null): void {
     closePicker();
     pickFor = { message, button };
     opener = button;
     picker.setAttribute('aria-label', tx('picker'));
+    picker.classList.toggle('quick', !full);
     const item = (shown: Node | string, label: string, pick: ClientMessage) => {
       const b = el('button', { type: 'button', role: 'menuitem', class: 'chat-react-item', title: label, 'aria-label': label }, shown);
       b.addEventListener('click', () => {
@@ -166,20 +172,27 @@ export function createChatExtras(o: {
       });
       return b;
     };
+    const more = el('button', { type: 'button', role: 'menuitem', class: 'chat-react-item chat-react-more', title: tx('more'), 'aria-label': tx('more') }, '+');
+    more.addEventListener('click', () => {
+      openPicker(message, button, true, over);
+    });
     picker.replaceChildren(
-      ...PICKS.map((e) => item(e, e, { t: 'chat-react', id: message.id, emoji: e })),
-      ...link.stickers().flatMap((s) => {
-        const shown = link.content(undefined, s);
-        return shown ? [item(shown, tx('custom'), { t: 'chat-react', id: message.id, sticker: s })] : [];
-      }),
+      ...(full ? [...new Set(REACTIONS)] : QUICK).map((e) => item(e, e, { t: 'chat-react', id: message.id, emoji: e })),
+      ...(full
+        ? link.stickers().flatMap((s) => {
+            const shown = link.content(undefined, s);
+            return shown ? [item(shown, tx('custom'), { t: 'chat-react', id: message.id, sticker: s })] : [];
+          })
+        : [more]),
     );
     picker.hidden = false;
     button.setAttribute('aria-expanded', 'true');
     button.closest('.chat-line')?.classList.add('pick-open');
     // Below the whole message (its chips included, so none is covered), centred on the ☺+; above it near the bottom.
-    const b = button.getBoundingClientRect();
+    // A long press puts the quick bar over the message (its menu goes under it).
+    const b = (over ?? button).getBoundingClientRect();
     const line = (button.closest('.chat-line') ?? button).getBoundingClientRect();
-    place(picker, new DOMRect(b.left, Math.min(b.top, line.top), b.width, Math.max(b.bottom, line.bottom) - Math.min(b.top, line.top)));
+    place(picker, new DOMRect(b.left, Math.min(b.top, line.top), b.width, Math.max(b.bottom, line.bottom) - Math.min(b.top, line.top)), !!over);
     keys.focusFirst();
   }
   /** Under (or above, near the bottom) the anchor, inside the chat list's box. */
@@ -403,8 +416,13 @@ export function createChatExtras(o: {
       if (menuFor?.button === button) closeMenu();
       else openMenu(message, button);
     },
-    /** MSG1: a long press on a phone. */
-    openMenu,
+    /** A long press on a touch screen: the quick bar over a room message, MSG1's menu under one I may delete. */
+    longPress(message: ChatMessage, line: HTMLElement, canDelete: boolean): void {
+      const add = line.querySelector<HTMLElement>('.chat-react-add');
+      const body = line.querySelector<HTMLElement>('.chat-body') ?? line;
+      if (add && !message.to) openPicker(message, add, false, body);
+      if (canDelete) openMenu(message, line.querySelector<HTMLElement>('.chat-more') ?? line, body);
+    },
     /** MSG1: the message was deleted: its open menu goes. */
     closeMenu(id: string): void {
       if (menuFor?.message.id === id) closeMenu();
