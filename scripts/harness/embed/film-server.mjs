@@ -18,6 +18,8 @@
 //   /ad           reklam sayfası (127.0.0.2'den açılır)
 //   /scripted     4 s after load, sends the tab to another site by script, without a click, once per tab (R6-1)
 //   /hop          302 to the same film on another site (127.0.0.3), like a film site that moved its address (EXT9-1)
+//   /barefs       card EXT-FS: the site's own buttons put the bare <video> in full screen (`requestFullscreen`,
+//                 `webkitRequestFullscreen`, a player box), and keep an "exit" button; the page records what it saw
 //   /hostile/<n>  a film page whose own script attacks the extension (review 8; hostile.mjs drives `window.__attack`)
 //
 // İnternetsiz ortamda: FILM_VIDEO=/yol/video.webm verilirse video oradan (/video.webm) sunulur.
@@ -98,6 +100,23 @@ const slowhop = page(
   'Scripted redirect while loading',
   `${videoTag}<img src="/slow" alt="" width="1" height="1"><script>if (!sessionStorage.getItem('hopped')) setTimeout(() => { sessionStorage.setItem('hopped', '1'); location.href = '${AD_PAGE}'; }, 2500);</script>`,
 );
+// Card EXT-FS: a film site whose buttons put the bare <video> itself in full screen (no player box), like many players.
+const barefs = page(
+  'Bare video full screen',
+  `<div class="player" id="box"><button class="fs" id="vfs">⛶ Video</button><button class="pp" id="wfs">⛶ webkit</button>
+<video id="v" controls playsinline preload="auto" src="${VIDEO}"></video></div>
+<p><button id="boxfs">⛶ Player box</button> <button id="exitfs">Exit full screen</button></p>
+<script>
+const v = document.getElementById('v');
+window.__fs = { calls: 0, resolved: 0, rejected: 0, changes: [] };
+const track = (p) => { window.__fs.calls++; Promise.resolve(p).then(() => window.__fs.resolved++, () => window.__fs.rejected++); };
+document.getElementById('vfs').onclick = () => track(v.requestFullscreen());
+document.getElementById('wfs').onclick = () => track(v.webkitEnterFullscreen ? v.webkitEnterFullscreen() : v.webkitRequestFullscreen());
+document.getElementById('boxfs').onclick = () => track(document.getElementById('box').requestFullscreen());
+document.getElementById('exitfs').onclick = () => document.fullscreenElement && document.exitFullscreen();
+document.addEventListener('fullscreenchange', () => window.__fs.changes.push(document.fullscreenElement ? document.fullscreenElement.tagName : null));
+</script>`,
+);
 const preroll = page(
   'Ön-reklamlı sayfa',
   `<div class="player" id="box"><video id="v" controls playsinline autoplay muted src="${PLAYER_ORIGIN}/ad.webm"></video></div>
@@ -177,6 +196,7 @@ createServer((req, res) => {
   if (path === '/slowhop') return send(res, 200, slowhop);
   // An image that takes 15 s (holds the page in "loading").
   if (path === '/slow') return void setTimeout(() => send(res, 200, ''), 15000);
+  if (path === '/barefs') return send(res, 200, barefs);
   if (path === '/preroll') return send(res, 200, preroll);
   if (path === '/ad') return send(res, 200, adPage);
   if (path.startsWith('/hostile/') && HOSTILE[path.slice(9)]) return send(res, 200, hostile(path.slice(9)));

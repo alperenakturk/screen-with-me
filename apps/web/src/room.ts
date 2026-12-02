@@ -600,7 +600,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             </form>
           </div>
           <div class="shorts-feed-wrap">
-            <button id="shorts-feed" type="button" class="btn small-btn shorts-feed" aria-pressed="false" aria-haspopup="dialog" data-i18n-title="feed.short">♾ <span id="shorts-feed-label" data-i18n="feed.short"></span></button>
+            <button id="shorts-feed" type="button" class="btn small-btn shorts-feed" aria-pressed="false" aria-haspopup="dialog" data-i18n-title="feed.short">♾ <span id="shorts-feed-label" data-i18n="shorts.feed"></span></button>
           </div>
           <button id="shorts-loop" type="button" class="btn small-btn shorts-loop" aria-pressed="false">🔁 <span data-i18n="shorts.loop"></span></button>
           <span class="rail-head" data-i18n="shorts.groupRoom"></span>
@@ -3590,8 +3590,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const shortsOnNow = info?.kind === 'shorts';
     feedButton.classList.toggle('on', shortsOnNow);
     feedButton.setAttribute('aria-pressed', String(shortsOnNow));
-    // Card FD1b (first look): the rail's name says what the button is ("Feed"); what runs is in the pill and the title.
-    $('#shorts-feed-label').textContent = shortsOnNow ? t('shorts.feed') : t('feed.short');
+    // Card FD1b (first look): the rail's name says what the button is; what runs is in the pill and the title. QA7: one
+    // name, "Feed", whether a feed runs or not (it opens the feed drawer for Shorts and videos alike).
+    $('#shorts-feed-label').textContent = t('shorts.feed');
     feedButton.title = shortsOnNow ? t('feed.stopHint', { topic: info.label }) : t('feed.hint');
     feedRow.render();
     feedWindowRefresh?.();

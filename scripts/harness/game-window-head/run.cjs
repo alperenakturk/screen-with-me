@@ -595,9 +595,15 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
         const tabs = r('.room .side .tabs');
         const side = r('.room .side');
         const video = r('.player-wrap');
-        return { top: Math.round(s.top), tabs: Math.round(tabs.bottom), left: Math.round(s.left), video: Math.round(video.right), right: Math.round(s.right), panelRight: Math.round(side.right), bottom: Math.round(s.bottom), panelBottom: Math.round(side.bottom) };
+        return { top: Math.round(s.top), tabs: Math.round(tabs.bottom), tabsShown: tabs.height > 0, left: Math.round(s.left), video: Math.round(video.right), right: Math.round(s.right), panelRight: Math.round(side.right), bottom: Math.round(s.bottom), panelBottom: Math.round(side.bottom) };
       });
-      check(home.top >= home.tabs && home.left >= home.video && Math.abs(home.right - home.panelRight) <= 1 && home.bottom <= home.panelBottom, `1366 QA-5: ${kind}'s window sits under the side panel's tabs, right-aligned to it, never over the video`, home);
+      check(home.tabsShown && home.top >= home.tabs && home.left >= home.video && Math.abs(home.right - home.panelRight) <= 1 && home.bottom <= home.panelBottom, `1366 QA-5: ${kind}'s window sits under the side panel's tabs, right-aligned to it, never over the video`, home);
+      // QA7 (first look): the tabs stay in view (no more `roomier`), nothing covers them or the message box, and the
+      // window's corner grip keeps clear of the game's buttons (Five Frames' Enter).
+      const clear = JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('gameWindow.clear')).text)).replace(/^\S+\s/, ''));
+      // (The grip only for Five Frames, the card's case: Snack Bar's "New cinema" and Window Garden's last plant still meet
+      // it, left to Game Studio.)
+      check(clear.tabs && !clear.tabsCovered && !clear.formCovered && (kind !== 'word' || clear.gap >= 2), `1366 QA7: ${kind}: the Chat / Queue / People tabs show, uncovered${kind === 'word' ? "; the grip clears Five Frames' Enter" : ''}`, clear);
     }
     await page.evaluate(() => document.querySelector('#game-stage .game-minimize').click());
     await page.evaluate(() => document.getElementById('side-toggle')?.click());

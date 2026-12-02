@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: the 2 Dec group (LAB2, EXT-REVIEW, CAM14, ROOM2, CHAT1, EXT-FIX2) is live (0.9.97.279); next: the owner's hand tests on the board, his EXT-FS pick, then Proposed EXT-SHADOW, EXT-FIND, CI13, QA7; the owner names the product himself.
+- [ ] Planner: the 2 Dec group (LAB2, EXT-REVIEW, CAM14, ROOM2, CHAT1, EXT-FIX2) is live (0.9.97.279); next: the owner's hand tests on the board, EXT-FS (lane B), CI13 and QA7 running; then EXT-SHADOW, EXT-FIND; the owner names the product himself.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -196,6 +196,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   the domain waits.
 - **Loop and room settings (2 Dec):** anyone may use loop; "Everyone can use loop" is on by default and the host
   may turn it off; only important settings stay host-only (ROOM2).
+- **EXT-FS (2 Dec):** when a film site puts its bare video in full screen, the room's rail and chat stay visible (A).
 - **Chat reactions (2 Dec, Planner):** the host's "Disable emojis" turns off flying emojis only, not reactions on
   messages; the owner may ask to change it.
 - **P-LEGAL-B (1 Dec): no click-to-load gate** for TikTok / Twitch / Kick / SoundCloud players; the privacy page

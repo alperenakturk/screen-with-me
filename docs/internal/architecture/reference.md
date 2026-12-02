@@ -411,7 +411,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (＋ Add search results, the player-error card, the whole `ph-shorts` phone layout) and the tidy: the rail has three
   `.rail-head` headings (Talk · Watch · Room: 💬 😀 🎙 📷 · ＋ ♾ 🔁 · 🎮 ↩ ⋯) and, from 1200 px wide, a 132 px column of
   40 px buttons with names beside the icons (🎙 / 📷 names come from `data-label`, set in `voice.ts`); `#shorts-left`
-  reads "12 left" (`shorts.leftShort`, the full sentence in its title). **UI4:** the FD1b feed pill (`#feed-pill`,
+  reads "12 left" (`shorts.leftShort`, the full sentence in its title). **QA7:** the rail's ♾ button always reads
+  "Feed" / "Akış" (`shorts.feed`; it opens the feed drawer for Shorts and videos alike), with or without a feed running;
+  a running Shorts feed marks it on (`.on`, `aria-pressed`) and its title names the topic (harness `shorts-tidy`). **UI4:** the FD1b feed pill (`#feed-pill`,
   `placeFeedPill`, `ui/feed-row.ts` `renderPill`, `--pill-h`) is gone: the feed shows only in the Queue's row and the
   feed drawer (Test Lab `ui.feedPill` reports none; `shorts.tidy` writes `pill: false`). A `flashHint` from the rail / ▲▼ /
   phone bar (`hint.ts` `shortsSpot`) sits under the Short when there is room, else at the Short's foot on its left,
@@ -912,8 +914,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   window still scrolls, `scroll` reports the layout every frame. "🏠 Odaya dön" (`navigate` → the room on the site, overlay goes
   away). When another `page` opens in the room: "Filme git"; when something the site plays opens: the overlay opens
   and the film engine stops (`detach`, no "pause" goes to the room). Fullscreen: our ⛶ makes the whole film page
-  fullscreen and the room switches to `.theater.fake-fs` (`:is(:fullscreen, .fake-fs)`); the film site's own ⛶ only
-  shows the video. If the user navigates from the film site to another site (the last two labels of the domain
+  fullscreen and the room switches to `.theater.fake-fs` (`:is(:fullscreen, .fake-fs)`); the film site's own ⛶ does the
+  same (below; outside room view it only shows the video). If the user navigates from the film site to another site (the last two labels of the domain
   change) the overlay is removed (`Shell.site`). When the site is ready it says `shell-ready` (earlier `page`/`video`
   messages are re-sent). On leaving the page the site closes its connection (`pagehide`; otherwise the bfcache page
   made the person appear twice). In the shell there is no queue tab and no link box (go back to the room to pick
@@ -926,6 +928,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the packaged `fullscreen-guard.js` (`chrome.scripting.executeScript`, `world: 'MAIN'`, `injectImmediately`) into
   each frame of a **shelled** tab when that frame's content script connects (every page load), so pages outside a room
   keep the browser's native `requestFullscreen` (a `__swmFullscreenGuard` marker on `window` stops a double wrap).
+  **Card EXT-FS (owner's pick A, 2 Dec 2026):** the wrapper that goes full screen instead of a bare `<video>` (or a
+  player box) is the page root: it already holds the overlay and the film fitted into the hole, so nothing is moved or
+  wrapped, and leaving (Esc, the site's own exit, our ⛶) leaves the page exactly as it was. In the top frame the guard
+  calls the browser's own `requestFullscreen` on `document.documentElement` at once, inside the site's click (no round
+  trip through the room, which could outlive the click's permission), and hands the site that real promise; the
+  content script's `fullscreenchange` reports `fullscreen-changed` and the room follows (`syncShell`, `.fake-fs`). The
+  prefixed `webkitRequestFullscreen` is answered with the standard request too (Chrome fires only
+  `webkitfullscreenchange` for a prefixed one, which nobody of ours follows). Asked again while the root is full screen,
+  it leaves (EXT1). A frame inside the page can't put the top page in full screen: it dispatches
+  `swm-fullscreen-request` as before, and so does a refused root request. The video's native ⛶ (no page script) is
+  still caught on `fullscreenchange` and switched to the root. Outside room view ("Show the page") the site's own full
+  screen is untouched. Harness `scripts/harness/embed/ext-fs.mjs` (film-server `/barefs`, CI `e2e`): bare video,
+  prefixed call + the site's exit button, a player box, the native ⛶, "Show the page", a player frame of another
+  origin, and (owner: "the same as our normal site") the film page's full screen against the room's own with a video
+  file: the same rail place and size, the same buttons apart from games (ALT3), camera (voice lives in the room tab,
+  ALT2) and the host's ⭐ (FR1), Enter opens the rail's message box, the same message bubble, the same film box (shots
+  `ext-fs-test-g-film.png` / `-g-site.png`). Chrome ignores an Esc sent by test tools, so `exitFullscreen()` stands
+  in for it.
   `web_accessible_resources` has `use_dynamic_url: true`: no site can probe `chrome-extension://<id>/shell.html`;
   `content.ts` gets the per-session address from `chrome.runtime.getURL`, and the background accepts the shell port
   by path (`isShellPage`: `chrome-extension:` + `/shell.html`), since the dynamic host is not the extension id. On the main site,
@@ -2320,7 +2340,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   at a readable size over part of the player as my choice). A frame I placed before (its spot saved) still opens there
   and may sit over the player; a double click forgets the spot (the video's place again). Side games keep their own
   homes and, once dragged, may go over the video too. Lab `games.frame` also writes `forced`.
-  Connect Four's column highlight follows a mouse only. Five Frames has a compact tier for windows under 430 px tall (a
+  Connect Four's column highlight follows a mouse only. In the free window Five Frames' keys end 24 px above the window's foot, clear of the corner resize grip (QA7).
+  Five Frames has a compact tier for windows under 430 px tall (a
   sideways tablet's side-game window, catalog `fit` 388 px), so it keeps 13 px text instead of being scaled down.
   Harness `game-open` (CI games-more): every game opens with one click, Classics and Snack Bar in ≤ 300 ms, and on a touch
   tablet real taps open the hall, the Classics table, Connect Four, seat Stub and drop a disc, each on the first tap.
@@ -2329,12 +2350,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   never below its `minSize` (text ≥ 13 px). In order: inside the panel above `#chat-form`, leaving `CHAT_KEEP` (200 px)
   of chat above it when it can; as wide as `minSize` needs, out over the theater card's padding but never over the
   video (a 1366 panel is 300 px, the side games 320); on a short screen (QA-G1, 25 Nov sweep: it used to reach down
-  over the message box, so nobody could chat) the game keeps its own size above `#chat-form` by taking the panel's
-  tabs (`roomier` hides `.side .tabs`) while it is there (card ROOM2 (8), owner 2 Dec 2026: the Together card keeps its
-  full size, so `roomy` no longer hides its faces strip and the card is never compact; `roomy` stays a no-op step) (1366 × 768: Snack
-  Bar roomy, Five Frames roomier); `tabsBottom` then reads the Together card's foot; then its smallest size;
-  only past that fitted down to `SQUEEZE` (0.85) ×. The tabs and `#chat-form` are never covered. It follows the
-  cards above the tabs (`followHome` observes them). None fits (a shorter window, 1366 × 657): the older home below.
+  over the message box, so nobody could chat) the game keeps its own size above `#chat-form`, then its smallest size;
+  past that (**card QA7**, owner 2 Dec 2026: the tabs always show; the old `roomier` step hid `.side .tabs` at
+  1366 × 768) the window takes the whole space under the tabs above the message box, the panel's width, when that is at
+  least `SQUEEZE` (0.85) × the game's catalog `fit` height: the game lays out there (`snug`, Five Frames' short tiers)
+  and is scaled only as far as it must, and the window's head is slimmer (`.tight`, room.css: no vertical padding,
+  32 px buttons), so at 1366 × 768 the side games keep ≈ 13 px text and 24 px targets. ROOM2 (8): the Together card
+  keeps its full size (`roomy` is a no-op step). The tabs and `#chat-form` are never covered (Test Lab
+  `gameWindow.clear`: tabs shown and uncovered, message box uncovered, the corner grip's gap to the game's nearest
+  button). It follows the cards above the tabs (`followHome` observes them). None fits (a shorter window,
+  1366 × 657): the older home below (open: there Five Frames still covers the tabs, Snack Bar and Window Garden are
+  scaled to ≈ 8.5 px text).
   Before QA-5 (and still on tablets): with the
   side panel showing, the window lines up with it (its top and right
   edge, down to just above `#chat-form`, at least the game's `minSize` wide, never over the video box itself), so no
