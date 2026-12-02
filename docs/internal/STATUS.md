@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: the 1 Dec night is done and live (0.9.97.275); next: the owner's pick (name), WIPE_TOKEN, a local hand-test round; QA6 → FR3 (lane A) and GL7 (Game Studio) opened 1 Dec; overnight 1 Dec (owner): STORE4, LEGAL2, SEC8 (GH1 #870 and VC6 #860 done); QA5, HOST1, CAM13, EXT-FIX done. EXT-FIX open until the owner sends his `ext.follow` trail line from the film site; the room JS is at its 165 kB budget, so QA5 starts with a lazy-chunk move (JS1 in small).
+- [ ] Planner: the 2 Dec group (LAB2, EXT-REVIEW, CAM14, ROOM2, CHAT1, EXT-FIX2) is live (0.9.97.279); next: the owner's hand tests on the board, his EXT-FS pick, then Proposed EXT-SHADOW, EXT-FIND, CI13, QA7; the owner names the product himself.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -196,6 +196,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   the domain waits.
 - **Loop and room settings (2 Dec):** anyone may use loop; "Everyone can use loop" is on by default and the host
   may turn it off; only important settings stay host-only (ROOM2).
+- **Chat reactions (2 Dec, Planner):** the host's "Disable emojis" turns off flying emojis only, not reactions on
+  messages; the owner may ask to change it.
 - **P-LEGAL-B (1 Dec): no click-to-load gate** for TikTok / Twitch / Kick / SoundCloud players; the privacy page
   discloses them; one question for the lawyer.
 - **R8-21 (1 Dec):** watchers keep seeing Sea Battle ships and Duel letters live (option B); the owner: a stranger
