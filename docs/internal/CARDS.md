@@ -38,13 +38,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 (each session's state: `STATUS.md` "Task queue")
 
 ## Ready
-### EXT-FS. Keep the room's rail and chat when a film site goes full screen (EXT-REVIEW, 2 Dec 2026; lane B; owner's pick pending)
-- Why: a film site's bare `<video>` in full screen hides our layer (known limit); a wrapper around the video that goes
-  full screen instead keeps the rail and chat on screen (as Synclify does).
-- Done when: the owner picks; then the wrapper path with a harness case on the film-server, DRM untouched.
-- Owner's pick: A, keep the rail and chat in full screen (2 Dec).
-
-
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
   every room. The video and Shorts feeds (SH2), search and the Sources picker all depend on it. YouTube grants more
