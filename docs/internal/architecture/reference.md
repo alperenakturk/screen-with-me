@@ -3232,7 +3232,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   area names its hooks (`debugHooks.register` / `registerSideLab` names; an area without one needs a `gap` { en, tr });
   every registered hook is in an area; and every `changelog/next/<branch>.md` whose slug starts with a card id
   (`claude-cam14-…` → CAM14, ids from the card files' `### ID.` headings) needs `"CAM14": "<hook>"` or
-  `"none: <why>"` in `cards`. **A new feature file, hook or card therefore adds its line to the map in the same PR.**
+  `"none: <why>"` in `cards`.
+  **How to add a feature's lab hook now (every building session, from LAB2 on):** (1) register as before:
+  `debugHooks.register('<name>', () => ({ commands: [{ id: '<area>.<what>', title: { en, tr }, help: { en, tr } (what
+  you will see), tab, available?: () => true | reason, run, undo? }], status? }))` (a room-chunk module puts the
+  texts in `ui/lab-texts.ts`); ids stay stable once shipped, because AI testers and reports call them by id. (2) In
+  `ui/lab-coverage.json`, add each new source file to its area's `files` and the hook name to that area's `hooks` (a
+  new area: `title` { en, tr }, `files`, `hooks`). (3) Add `"<CARD>": "<hook>"` to `cards` (or `"none: <why>"` for a
+  card with nothing to test in a page). (4) Run `node scripts/check-lab-coverage.mjs`. Commands then appear by
+  themselves in their tab, under their area, in the search, 🗺, 🤖 and `__swmLab.manifest()`; `available` must say why
+  a command can't run (the AI tester reads it), and a command that needs a second person or a camera uses the
+  stand-ins (`friends.*`, `media.fake`) rather than asking the browser.
   **Stand-ins (`ui/lab-media.ts`, hook `media`, part of the lab chunk):** `media.fake` replaces this tab's
   `getUserMedia` / `getDisplayMedia` / `enumerateDevices` and the camera / microphone `permissions.query` with a drawn
   camera ("Me · test camera"), a soft beep every 2 s and a drawn screen (no browser question; the one place the lab
