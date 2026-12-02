@@ -42,11 +42,28 @@ guest.send({ t: 'prev', from: back.state.item.id });
 await new Promise((r) => setTimeout(r, 600));
 ok(!guest.inbox.some((m) => m.t === 'state'), 'Dönülecek önceki yokken hiçbir şey olmuyor');
 
-// Döngü: sadece yönetici açar; açıkken biten Shorts sıradakine geçmez, başa sarar.
+// Card ROOM2 (5, 6): loop is everyone's unless the host turns "Everyone can use loop" off; host-only rules stay the host's.
 guest.send({ t: 'settings', loop: true });
-ok((await guest.wait((m) => m.t === 'error', 'guest loop')).code === 'not_host', 'Döngüyü sadece yönetici açabiliyor');
-host.send({ t: 'settings', loop: true });
-await guest.wait((m) => m.t === 'settings' && m.settings.loop === true, 'loop on');
+await guest.wait((m) => m.t === 'settings' && m.settings.loop === true, 'guest loop on');
+ok(true, 'A guest may turn loop on');
+guest.send({ t: 'settings', hostOnly: true });
+ok((await guest.wait((m) => m.t === 'error', 'guest hostOnly')).code === 'not_host', 'A guest may not change a host-only rule');
+guest.send({ t: 'settings', countdown: false, knock: true });
+ok((await guest.wait((m) => m.t === 'error', 'guest mixed')).code === 'not_host', 'A message mixing an open and a host-only rule is refused whole');
+host.send({ t: 'settings', loopHostOnly: true });
+await guest.wait((m) => m.t === 'settings' && m.settings.loopHostOnly === true, 'loop host only');
+guest.send({ t: 'settings', loop: false });
+ok((await guest.wait((m) => m.t === 'error', 'guest loop locked')).code === 'not_host', 'With "Everyone can use loop" off only the host switches it');
+host.send({ t: 'settings', loopHostOnly: false, hostOnly: true });
+await guest.wait((m) => m.t === 'settings' && m.settings.hostOnly === true, 'host mode');
+guest.send({ t: 'settings', autoNext: false });
+ok((await guest.wait((m) => m.t === 'error', 'guest autoNext in host mode')).code === 'not_host', 'In host mode the playback rules are the host\'s');
+host.send({ t: 'settings', hostOnly: false });
+await guest.wait((m) => m.t === 'settings' && m.settings.hostOnly === false, 'host mode off');
+guest.send({ t: 'settings', autoNext: true, countdown: true, waitForAll: true });
+const open = await guest.wait((m) => m.t === 'settings' && m.settings.countdown === true, 'guest open rules');
+ok(open.settings.autoNext === true && open.settings.waitForAll === true && open.settings.loop === true, 'A guest may change the open playback rules');
+// Döngü açıkken biten Shorts sıradakine geçmez, başa sarar.
 host.send({ t: 'seek', position: 30, at: Date.now() });
 await guest.wait((m) => m.t === 'state' && m.action === 'seek' && Math.round(m.state.position) === 30, 'seek 30');
 guest.send({ t: 'next', from: back.state.item.id, end: true });

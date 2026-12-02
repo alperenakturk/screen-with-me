@@ -80,7 +80,9 @@ const load = async (page, url, youtube = false) => {
   await page.fill('#media-input', url);
   await page.evaluate(() => (document.querySelector('#media-form button[value="load"]') ?? document.querySelector('#media-form button')).click());
   if (youtube) return until(() => page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail')), 15000);
-  return until(() => page.evaluate(() => !!document.querySelector('.room.has-item, #theater video')), 10000);
+  // ROOM2: `#theater video` used to match the stream window's idle <video> (always there, so this passed at once); with
+  // a table in the video's place my video stays unloaded (SLOT1), so the room's "Now playing" title says it is in.
+  return until(() => page.evaluate(() => !!document.querySelector('.room.has-item, #theater #player video') || !!document.getElementById('now-title')?.textContent?.trim()), 10000);
 };
 const box = (page) =>
   page.evaluate(() => {

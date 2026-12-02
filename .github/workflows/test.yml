@@ -614,6 +614,10 @@ jobs:
       # video, unread count, send and read, kept over a reload, back to the side panel). YouTube's player is the test stand-in (fake-youtube.cjs, card CI4).
       - name: Shorts chat panel
         run: node scripts/harness/shorts-chat/run.cjs http://localhost:8787
+      # Card ROOM2: Shorts circle sizes, typing in the feed drawer while the room changes, the "feed started" card for
+      # everyone, loop and the open room rules for guests, no idle <video> in the page.
+      - name: Shorts and room leftovers (ROOM2)
+        run: node scripts/harness/room2/run.cjs http://localhost:8787
 
       - name: Server log (on failure)
         if: failure()

@@ -354,7 +354,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ↓ = `next` (not sent when the queue is empty, a note appears), ↑ = `{t:'prev', from}`: the server keeps recently
   played items in `played` (30, in storage), opens the previous one, puts the current one at the head of the queue
   (only the host when `hostOnly`). Short to Short: the new video slides in from below (going back: from above). Loop
-  is `settings.loop` (host): when the video ends the client sends `{t:'next', end: true}`; if loop is on and the video
+  is `settings.loop` (everyone's unless the host turned `loopHostOnly` on, card ROOM2): when the video ends the client sends `{t:'next', end: true}`; if loop is on and the video
   is a Short the server applies `restart` (seeks to start; not again if position < 2 s, simultaneous "ended" messages
   count once). A manual "Next" skips even in loop. **0.9.90.1 (owner: "working is not enough, make it great"):**
   A Short that starts while I'm in fullscreen leaves fullscreen so the Shorts view shows (0.9.91.16, owner; not on
@@ -370,11 +370,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **0.9.90.9 (owner's idea):** in the Shorts view there are no camera tiles (`html.shorts-view .voice-cams` hidden);
   a person's camera fills their seat's avatar circle (`seats.setCams`, fed by voice's `onCams` with the cameras on
   screen, hidden ones and "hide myself" left out; videos kept between redraws, mine a mirror for a front camera (card CAM11), green ring); the bottom
-  bar has only 🎙 / 📷 (`#shorts-voice`; not in voice yet, 🎙 joins); seats are bigger there (80 px, 52 px on phones).
+  bar has only 🎙 / 📷 (`#shorts-voice`; not in voice yet, 🎙 joins); seats are bigger there (card ROOM2: `--seat` in `shorts.css`, medium 96 px by default, small 80, large 116; 60 / 52 / 72 under 861 px; the upright phone bar's faces 0.72× that; Settings → My screen `#opt-seatsize`, `localStorage` `opt:seatSize`, `html[data-seats]`, set by `settings.ts`; Test Lab `shorts.state` `seats` / `seatPx`).
   **0.9.91.7 (owner):** the Shorts bar's emojis are the room's "😀 Tepki" tray (`.tray-bar`: custom emojis, the three
   recent) and "＋ Ekle" (`#shorts-add`) queues links (one or many, same paths as the link box; words point to the ♾
   feed); on a phone Tepki shares a row with 🎙 / 📷 and ↩ / 🔁 lose their text. **0.9.91.12:** words in "＋ Ekle" search
-  YouTube Shorts only (`ui/shorts-search.ts`, the feed's `short=1` search, ≈ 1 % of the day's quota per new query,
+  YouTube Shorts only (`ui/shorts-search.ts`; the box itself is the lazy `ui/shorts-add.ts` since card ROOM2, made on ＋'s first press; the feed's `short=1` search, ≈ 1 % of the day's quota per new query,
   cached); a row's ＋ queues it as a Short; before joining voice 🎙 / 📷 look plain (never red: since the YT5 batch, red = off only while in voice). **0.9.91.13:** a game in
   the Shorts view is always a free window (`games/stage.ts` `shortsView`: opening the view with a game open saves
   `gamePlace:<kind>` = float and sizes it to fit right of the video, `besideShorts`; it stays free back in the room
@@ -427,10 +427,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   below), 😀 tray, 🎙 / 📷, ＋, 🎮, ♾, 🔁, ↩. **Card SH3 (16 Nov 2026), the chat panel:** on the rail layout (≥ 861 px,
   not `html.ph-room`) 💬 / Enter toggles `#shorts-chat-panel` (`aside`, head "Chat" + ✕ `#shorts-chat-close`): the side
   panel's own chat tab `[data-panel="chat"]` is lent into it (`drawShortsPanel` in `room.ts`; `chatLent` keeps it shown
-  and `chat.setVisible(true)` whatever the tab; closing or leaving the view puts it back and `tabs.refresh()`). It is a
-  fifth grid column right of `#seats-r` (`.room.shorts-chat-open .stage`: `… minmax(0, 1fr) clamp(280px, 24vw, 380px)`,
-  as tall as the video, `contain: size` so a long chat scrolls inside), `main` drops its max width, and the seats'
-  bubbles hide while it is open (they repeat the chat). Open / closed: `localStorage` `shortsChat:<room>`. While closed
+  and `chat.setVisible(true)` whatever the tab; closing or leaving the view puts it back and `tabs.refresh()`). Since card
+  ROOM2 (owner: "the chat should just open", it used to push the video left) it takes the right seats' column
+  (`grid-column: 4`, `width: min(100%, 380px)`, as tall as the video, `contain: size` so a long chat scrolls inside)
+  and `#seats-r` joins the left column (`justify-self: start`): the grid's columns and `main` keep their width, so the
+  video and the rail never move; the seats' bubbles hide while it is open (they repeat the chat). Open / closed: `localStorage` `shortsChat:<room>`. While closed
   `#shorts-chat-badge` on 💬 counts single new chat lines from others (a `MutationObserver` on `#chat-list`, as the
   phone's `ph-unread`). The bar's own message box (`#shorts-chat`) is only for narrow windows now; phones keep their 💬
   sheet. Test Lab `shorts.chat` (`open`, `shown`, `unread`, `panel`, `overPlayer`); harness `scripts/harness/shorts-chat/run.cjs`. Its windows open right
@@ -492,6 +493,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `e2e/shorts.mjs` (feed part + the host rule + `stopper`), `e2e/search.mjs` (chart / `of=` inputs), harness `feed` (CI
   `site`, computer + phone: select-then-start, right edge / no backdrop, the friend's pill, pause, steer, stop). Shots:
   `feed-drawer`, `feed-window`, `feed-queue`.
+  **Card ROOM2 (4), 2 Dec 2026:** a `feed` broadcast that starts a feed or changes its label / kind (not a pause)
+  shows everyone, the starter too, one card (`ui/feed-notice.ts` + `.css`, a lazy chunk with its own `TEXT`):
+  `#feed-notice` (`role=status`, 7 s, kept while hovered or focused, ✕) with ♾ / ▶, the runner's avatar + "Sam started
+  a Shorts feed" / "You started…" / "…steered…", the label large and one line on what a feed does. Never over the
+  video: top right in the room view, the empty column left of a Short, a compact strip over the bottom bar on a phone.
+  The runner's own `feed.started` / `feed.steered` hints are gone. **(3):** the drawer's `refreshFeedWindow` (any room
+  change: queue, feed, rules) waits while the focus is in one of its text boxes and redraws when it leaves; `render`
+  itself keeps the focused box's words and caret (the redraw used to put a new box with the caret at its start:
+  "yazı" came out scrambled). Harness `room2`.
   **Card QA5 (JS1's first step), 30 Nov 2026:** the runner (`ui/shorts-feed.ts`) is a lazy chunk. The room holds `ui/feed-lazy.ts` `createLazyFeed` (the same API: `info`, `runner`, `remembered`, `set`, `played`, `start`, `startTopic`, `pause`, `stop`, `tick`): it keeps the running feed (`info`, from the welcome and `feed`) so the Queue row (`feed-row.ts`), the ♾ button and the feed drawer (`feed-window.ts`, type `LazyFeed`) draw without the chunk; the chunk loads when a feed runs in the room (`set` with a feed) or someone starts, pauses or stops one, and gets what came before (`set`, `played`). Test Lab `feed.region` is registered by the facade and runs `feedRegion(info)` in the chunk (loaded on first call); `feed.state` stays in `feed-row.ts`.
 - **YouTube search (0.9.90.4, `packages/shared/src/youtube-search.ts`, Worker `src/youtube.ts`, site `ui/search.ts`):**
   words instead of a link + Enter in the link box → `POST /api/youtube/search?hl` with the words as a form body `q` (since 0.9.96.20, security M6: never in the logged address; `wordsRequest`, `readWords`; Vimeo and radio search the same) (only on Enter, never while
@@ -3694,7 +3704,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `{t:'live-watch'}`, `{t:'live-signal'}` (the server relays only between the streamer and their viewers;
   `RTC_MESSAGE_MAX` for large offers). One-way: the streamer offers to each viewer (sendonly, ≤2.5 Mbit/s screen,
   `contentHint`), viewers only receive (no permission prompt). When the streamer leaves/stops, viewers are released.
-  The picture is in a video corner `#live-window` (⤢ enlarge = covers the video; an island in the shell). No starting a
+  The picture is in a video corner `#live-window` (⤢ enlarge = covers the video; an island in the shell). Its
+  `<video id="live-video">` is in the page only while a stream shows (card ROOM2: an idle hidden one at 0,0 got a
+  browser speed extension's "1.00" badge over the logo); `live.ts` puts it in and takes it out. No starting a
   stream in the shell, only watching. NO film re-broadcasting (user's decision; no `tabCapture` in the extension).
   Tests: e2e `live.mjs`, real `voice/live.mjs` (camera and screen; headless Chrome needs
   `--auto-select-desktop-capture-source`). **Stage 2 (0.9.66):** screen quality `text` (sharp text: 15 fps, `detail`,
@@ -3802,6 +3814,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   in the (stand-in) YouTube player, Space / T typed in the chat box, Five Frames' letters with the focus elsewhere while
   Space and → stay the room's, Space and ↓ in the Shorts view. The extension is unchanged (the film page still forwards
   only 1–8, Enter, P and the push-to-talk key).
+- **Who may change a room setting (card ROOM2, owner 2 Dec 2026: "only important settings host-only"):** one table,
+  `packages/shared/src/settings-access.ts` `SETTING_ACCESS`, read by the server (`case 'settings'`: a non-host's message
+  is refused whole with `not_host` unless every field passes `guestMay`) and the site (switches enabled from it). Three
+  kinds:
+  - **Everyone, unless the host takes playback (`play`)**: `autoNext`, `countdown`, `waitForAll`. A guest may play,
+    pause and seek anyway, so a host switch over these meant nothing; with "Only the host controls playback"
+    (`hostOnly`) on they lock with the rest of playback.
+  - **Everyone, the host may turn it off (`loop`)**: `loop` (🔁 in the Shorts bar). Room rules switch "Everyone can use
+    loop" (`#opt-loopall`) writes `RoomSettings.loopHostOnly` (optional field, absent = on; no `PROTOCOL_VERSION` bump).
+    Host mode does not lock it: only its own switch does.
+  - **Host only (`host`)**: `hostOnly`, `lockQueue`, `loopHostOnly`, `feedHostOnly`, `liveHostOnly` (who may change the
+    room's power: moderation), `noReactions`, `reactionGap` (moderation), `knock` (who gets in: privacy), `startsAt`
+    (the room's plan, played as `SYSTEM`), `saved` / `name` (the room's life and name; the real host key only, QA4).
+  - Site: a guest's Room rules show the summary (host-only rules, ✓/–) plus the open switches (`.set-row.open`:
+    `#opt-wait`, `#opt-countdown`; `.guest-only` line "Anyone in the room can change these:"; room.css hides the
+    rest for `.host-box:not(.mine)`); the Queue's `#opt-autonext` follows `guestMay`. Tests: `settings-access.test.ts`,
+    e2e `shorts.mjs` (guest loop, mixed message refused whole, `loopHostOnly`, host mode) and `wait.mjs`, harness
+    `room2` (CI `site-more`). Test Lab `shorts.state` adds `loop` (may I switch it).
 - **Host modes (`settings.hostOnly` / `lockQueue`):** the server answers `not_host` to a non-host's play/pause/seek/
   rate/load/jump (hostOnly) or enqueue/dequeue/move (lockQueue); `next` is open to everyone (auto-advance when the
   video ends). On `not_host` the client returns the player to the room state (site `engine.receive(roomState)`; in the

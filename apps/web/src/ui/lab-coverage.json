@@ -48,7 +48,7 @@
     },
     "shorts": {
       "title": { "en": "Shorts and feeds", "tr": "Shorts ve akışlar" },
-      "files": ["apps/web/src/ui/shorts-feed.ts", "apps/web/src/ui/shorts-motion.ts", "apps/web/src/ui/shorts-search.ts", "apps/web/src/ui/shorts-spare.ts", "apps/web/src/ui/feed-lazy.ts", "apps/web/src/ui/feed-row.ts", "apps/web/src/ui/feed-window.ts"],
+      "files": ["apps/web/src/ui/shorts-feed.ts", "apps/web/src/ui/shorts-motion.ts", "apps/web/src/ui/shorts-search.ts", "apps/web/src/ui/shorts-spare.ts", "apps/web/src/ui/feed-lazy.ts", "apps/web/src/ui/feed-row.ts", "apps/web/src/ui/feed-window.ts", "apps/web/src/ui/feed-notice.ts", "apps/web/src/ui/shorts-add.ts", "apps/web/src/ui/shorts-lab.ts"],
       "hooks": ["shorts", "shorts-chat", "shorts-tidy", "feed", "feedRegion", "feedStart"]
     },
     "reactions": {
@@ -109,6 +109,7 @@
     "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts"]
   },
   "cards": {
+    "ROOM2": "shorts",
     "LAB2": "lab",
     "CAM11": "voice",
     "CAM12": "voice",

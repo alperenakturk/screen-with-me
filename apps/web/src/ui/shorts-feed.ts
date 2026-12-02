@@ -175,8 +175,8 @@ export function createShortsFeed(opts: FeedOptions) {
       return;
     }
     clearQueued();
+    // ROOM2 (4): no note of its own: the room's "feed started" card reaches everyone, the starter too.
     send({ kind, label: clean, source, paused: false });
-    opts.note(t(info?.kind === kind ? 'feed.steered' : 'feed.started', { topic: clean }));
   }
 
   return {

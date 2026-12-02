@@ -50,6 +50,7 @@ import {
 } from '@swm/shared/protocol';
 import { readMemory, rememberPlayed, sameFeed, type FeedInfo, type FeedMemoryEntries } from '@swm/shared/feed';
 import { applyRoomAction, freshItem, freshRoom, initialRoom, setItemTitle, TITLE_MAX_AGE_MS, type RoomAction, type RoomData } from '@swm/shared/room-logic';
+import { guestMay } from '@swm/shared/settings-access';
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
 import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateEntry, type RatePerson } from '@swm/shared/film-rate';
 import { nextTake, PHOTO_AFTER_POSTER_MS, PHOTO_POSE_GAP_MS, type PhotoPose, type RecapPhoto } from '@swm/shared/recap-photo';
@@ -1226,7 +1227,8 @@ export class Room extends DurableObject<Env> {
         return;
       }
       case 'settings': {
-        if (!this.isHost(ws)) {
+        // Card ROOM2: a guest may change the settings that are everyone's (`settings-access.ts`), nothing else.
+        if (!this.isHost(ws) && !(Object.keys(message) as (keyof typeof message)[]).every((key) => key === 't' || guestMay(this.settings, key))) {
           this.sendTo(ws, { t: 'error', code: 'not_host' });
           return;
         }
@@ -1243,6 +1245,7 @@ export class Room extends DurableObject<Env> {
         if (message.lockQueue !== undefined) next.lockQueue = message.lockQueue;
         if (message.autoNext !== undefined) next.autoNext = message.autoNext;
         if (message.loop !== undefined) next.loop = message.loop;
+        if (message.loopHostOnly !== undefined) next.loopHostOnly = message.loopHostOnly;
         if (message.saved !== undefined) next.saved = message.saved;
         if (message.noReactions !== undefined) next.noReactions = message.noReactions;
         if (message.liveHostOnly !== undefined) next.liveHostOnly = message.liveHostOnly;
