@@ -380,6 +380,10 @@ html.phone #game-stage .wg-btn { min-height: 44px; }
     gap: 1px 8px; min-height: 0; padding: 3px 6px 4px 10px;
   }
   #game-stage.snug .wg-action-buttons { min-height: 26px; }
+  /* Two buttons (Water and Stub's lamp) take the card's own row under the meters: beside the name they cut it to "P…". */
+  #game-stage.snug .wg .wg-action:has(.wg-action-buttons > :nth-child(2):not([hidden])) {
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'text' 'buttons';
+  }
   #game-stage.snug .wg-btn { min-height: 26px; padding-block: 1px; }
   #game-stage.snug .wg-album { gap: 3px; }
   #game-stage.snug .wg-album-cell { aspect-ratio: auto; height: 28px; }
