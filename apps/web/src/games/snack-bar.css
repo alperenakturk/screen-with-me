@@ -228,7 +228,7 @@ html.phone .sb-scene-box { flex-basis: 108px; }
 .sb-name-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; }
 /* 0.9.97.134: a long name wraps (a -webkit-box flex item never did, it showed "Ice cream ca…"); the tag follows it. */
 .sb-name-line .sb-name { flex: 0 1 auto; min-width: 0; }
-.sb-tag { flex: none; font-size: 13px; font-weight: 800; color: var(--sb-gold); white-space: nowrap; }
+.sb-tag { flex: none; font-size: 13px; line-height: 1.2; font-weight: 800; color: var(--sb-gold); white-space: nowrap; }
 /* 0.9.97.137: on an upright tablet (`html.tablet-up`: the game's free window beside the chat is narrow and short) the
    tag (the day's "⭐ ×2 today", the 📋 menu mark) stays on the name's line and gives way first (an ellipsis, its words
    in its title): wrapping to a line of its own made the day's special row taller and the whole game smaller (text
