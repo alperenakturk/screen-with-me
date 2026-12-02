@@ -912,8 +912,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   window still scrolls, `scroll` reports the layout every frame. "🏠 Odaya dön" (`navigate` → the room on the site, overlay goes
   away). When another `page` opens in the room: "Filme git"; when something the site plays opens: the overlay opens
   and the film engine stops (`detach`, no "pause" goes to the room). Fullscreen: our ⛶ makes the whole film page
-  fullscreen and the room switches to `.theater.fake-fs` (`:is(:fullscreen, .fake-fs)`); the film site's own ⛶ only
-  shows the video. If the user navigates from the film site to another site (the last two labels of the domain
+  fullscreen and the room switches to `.theater.fake-fs` (`:is(:fullscreen, .fake-fs)`); the film site's own ⛶ does the
+  same (below; outside room view it only shows the video). If the user navigates from the film site to another site (the last two labels of the domain
   change) the overlay is removed (`Shell.site`). When the site is ready it says `shell-ready` (earlier `page`/`video`
   messages are re-sent). On leaving the page the site closes its connection (`pagehide`; otherwise the bfcache page
   made the person appear twice). In the shell there is no queue tab and no link box (go back to the room to pick
@@ -926,6 +926,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the packaged `fullscreen-guard.js` (`chrome.scripting.executeScript`, `world: 'MAIN'`, `injectImmediately`) into
   each frame of a **shelled** tab when that frame's content script connects (every page load), so pages outside a room
   keep the browser's native `requestFullscreen` (a `__swmFullscreenGuard` marker on `window` stops a double wrap).
+  **Card EXT-FS (owner's pick A, 2 Dec 2026):** the wrapper that goes full screen instead of a bare `<video>` (or a
+  player box) is the page root: it already holds the overlay and the film fitted into the hole, so nothing is moved or
+  wrapped, and leaving (Esc, the site's own exit, our ⛶) leaves the page exactly as it was. In the top frame the guard
+  calls the browser's own `requestFullscreen` on `document.documentElement` at once, inside the site's click (no round
+  trip through the room, which could outlive the click's permission), and hands the site that real promise; the
+  content script's `fullscreenchange` reports `fullscreen-changed` and the room follows (`syncShell`, `.fake-fs`). The
+  prefixed `webkitRequestFullscreen` is answered with the standard request too (Chrome fires only
+  `webkitfullscreenchange` for a prefixed one, which nobody of ours follows). Asked again while the root is full screen,
+  it leaves (EXT1). A frame inside the page can't put the top page in full screen: it dispatches
+  `swm-fullscreen-request` as before, and so does a refused root request. The video's native ⛶ (no page script) is
+  still caught on `fullscreenchange` and switched to the root. Outside room view ("Show the page") the site's own full
+  screen is untouched. Harness `scripts/harness/embed/ext-fs.mjs` (film-server `/barefs`, CI `e2e`): bare video,
+  prefixed call + the site's exit button, a player box, the native ⛶, "Show the page", a player frame of another
+  origin, and (owner: "the same as our normal site") the film page's full screen against the room's own with a video
+  file: the same rail place and size, the same buttons apart from games (ALT3), camera (voice lives in the room tab,
+  ALT2) and the host's ⭐ (FR1), Enter opens the rail's message box, the same message bubble, the same film box (shots
+  `ext-fs-test-g-film.png` / `-g-site.png`). Chrome ignores an Esc sent by test tools, so `exitFullscreen()` stands
+  in for it.
   `web_accessible_resources` has `use_dynamic_url: true`: no site can probe `chrome-extension://<id>/shell.html`;
   `content.ts` gets the per-session address from `chrome.runtime.getURL`, and the background accepts the shell port
   by path (`isShellPage`: `chrome-extension:` + `/shell.html`), since the dynamic host is not the extension id. On the main site,

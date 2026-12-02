@@ -1,0 +1,1 @@
+- Extension: when a film site's own full screen button (or a keyboard shortcut) asks for full screen, the whole film page with the room's rail and chat goes full screen at once instead, without a round trip through the room; this also works for players that use the older prefixed full screen call. Leaving full screen leaves the film page exactly as it was.
