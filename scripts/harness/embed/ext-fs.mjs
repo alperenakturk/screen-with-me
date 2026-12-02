@@ -7,7 +7,10 @@
 //  D) the video's native ⛶ (the browser's own control: no page script, simulated from an isolated world) switches to
 //     the page root at once;
 //  E) "Show the page" (no room view): the site's own full screen is left alone;
-//  F) a player frame of another origin: its ⛶ asks the room (a frame can't put the top page in full screen).
+//  F) a player frame of another origin: its ⛶ asks the room (a frame can't put the top page in full screen);
+//  G) (owner: "the same as our normal site") the film page's full screen against the room's own full screen with a video
+//     file: the same rail at the same place and size, Enter opens the rail's message box, a friend's message shows as
+//     the same bubble; both shots (`ext-fs-test-g-film.png`, `ext-fs-test-g-site.png`) for the first look.
 // With a display (`xvfb-run -a node …`) Chrome runs headful (real mouse routing). Chrome's own Esc ignores keys sent by
 // test tools (headless or not), so `exitFullscreen()`, the same exit, stands in for it after the key is tried.
 //
@@ -267,6 +270,70 @@ if (run('F')) {
   if (await inFullscreen('F')) await b.evaluate(`document.exitFullscreen().then(() => 1)`);
   const off = await until(async () => !(await b.evaluate('!!document.fullscreenElement')) && !(await b.evalFrame('shell=1', IN_FS)), 6000);
   check(!!off, 'F: full screen is left');
+}
+
+// ---- G) The film page's full screen looks and acts like the room's own full screen ----
+if (run('G')) {
+  console.log('\n— G) The same as our own full screen —');
+  /** The rail, the film's box and the message bubbles, measured inside the room (the overlay's site or the room tab). */
+  const LOOK = `(() => {
+    const box = (e) => { if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; };
+    const toast = document.querySelector('.toasts .toast');
+    return { dock: box(document.getElementById('fs-dock')), wrap: box(document.querySelector('.player-wrap')), toast: box(toast), toastFont: toast ? getComputedStyle(toast).fontSize + ' ' + getComputedStyle(toast).fontFamily.split(',')[0] : null, buttons: [...document.querySelectorAll('#fs-dock button')].filter((b) => b.getClientRects().length).map((b) => b.id).sort().join(',') };
+  })()`;
+  // The film page (it needs room view and the bare video: back to /barefs).
+  sam.send({ t: 'load', media: { kind: 'page', url: `${FILM}/barefs` } });
+  await b.useTab(`${FILM}/barefs`);
+  await until(() => b.evaluate(`document.documentElement.hasAttribute('data-swm-room') && !!document.querySelector('[data-swm-focus]')`), 20000);
+  // wait-ok: the hole opens two frames after focus and the site settles its layout
+  await b.sleep(1500);
+  const vfs2 = await b.center('#vfs');
+  if (vfs2) await b.click(vfs2.x, vfs2.y);
+  let film = null;
+  if (await until(async () => (await b.evaluate(PAGE_FS)) && (await b.evalFrame('shell=1', IN_FS)), 6000)) {
+    // wait-ok: the room's full screen layout settles (dock, hole)
+    await b.sleep(1200);
+    const v = await b.evaluate(`(() => { const r = document.getElementById('v').getBoundingClientRect(); return { x: r.left + r.width / 3, y: r.top + r.height / 2 }; })()`);
+    await b.click(v.x, v.y);
+    await b.press('Enter', 'Enter', 13);
+    check(!!(await until(() => b.evalFrame('shell=1', `document.activeElement?.id === 'dock-chat-input'`), 3000)), 'G: film page full screen: a click in the film, then Enter opens the rail’s message box');
+    await b.press('Escape', 'Escape', 27);
+    sam.send({ t: 'chat', text: 'Hello from the side' });
+    check(!!(await until(() => b.evalFrame('shell=1', `!!document.querySelector('.toasts .toast')`), 5000)), 'G: film page full screen: a friend’s message shows as a bubble');
+    film = await b.evalFrame('shell=1', LOOK);
+    await b.shot('g-film');
+    await b.evaluate(`document.exitFullscreen().then(() => 1)`);
+  } else check(false, 'G: the film page goes full screen');
+  // The room's own full screen with a video file, in the room's tab.
+  await until(async () => !(await b.evaluate('!!document.fullscreenElement')), 4000);
+  await b.useTab(null);
+  // Full screen needs the tab in front: bring the room's tab forward.
+  const roomTab = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'page' && t.url.includes(`/r/${room}`) && !t.url.includes('shell=1'));
+  if (roomTab) await b.browser('Target.activateTarget', { targetId: roomTab.targetId });
+  sam.send({ t: 'load', media: { kind: 'html5', url: 'http://localhost:5300/video.webm' } });
+  await until(() => b.evaluate(`!document.getElementById('fullscreen').disabled && !!document.querySelector('#theater video')`), 15000);
+  // wait-ok: the file's box takes its size
+  await b.sleep(1500);
+  await b.evaluate(`document.getElementById('fullscreen').click(); 1`);
+  let site = null;
+  if (await until(() => b.evaluate(`!!document.fullscreenElement`), 6000)) {
+    // wait-ok: the same settle time as the film page above
+    await b.sleep(1200);
+    sam.send({ t: 'chat', text: 'Hello from the side' });
+    await until(() => b.evaluate(`!!document.querySelector('.toasts .toast')`), 5000);
+    site = await b.evaluate(LOOK);
+    await b.shot('g-site');
+    await b.evaluate(`document.exitFullscreen().then(() => 1)`);
+  } else check(false, 'G: the room’s own full screen opens');
+  const same = (k) => film?.[k] && site?.[k] && Math.abs(film[k].x - site[k].x) <= 2 && Math.abs(film[k].w - site[k].w) <= 2 && Math.abs(film[k].h - site[k].h) <= 2;
+  check(same('dock'), 'G: the rail has the same place and size as in our own full screen', JSON.stringify({ film: film?.dock, site: site?.dock }));
+  // By design the film page's rail differs in three buttons only: no games there (ALT3, owner 27 Nov), no camera button
+  // (voice and cameras live in the room's tab, ALT2: the mic mirrors it), and the host's ⭐ Rate the film (FR1).
+  const BY_DESIGN = ['dock-game', 'dock-cam', 'dock-rate'];
+  const rest = (list) => String(list ?? '').split(',').filter((id) => id && !BY_DESIGN.includes(id)).join(',');
+  check(!!film && rest(film.buttons) === rest(site?.buttons), 'G: the rail has the same buttons (apart from games, camera, Rate the film)', JSON.stringify({ film: film?.buttons, site: site?.buttons }));
+  check(!!film?.toast && !!site?.toast && film.toastFont === site.toastFont && Math.abs(film.toast.x + film.toast.w - (site.toast.x + site.toast.w)) <= 2, 'G: the message bubble is the same (font, right edge)', JSON.stringify({ film: [film?.toast, film?.toastFont], site: [site?.toast, site?.toastFont] }));
+  check(same('wrap'), 'G: the film fills the same box beside the rail', JSON.stringify({ film: film?.wrap, site: site?.wrap }));
 }
 
 sam.close();

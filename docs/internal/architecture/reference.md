@@ -939,7 +939,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   still caught on `fullscreenchange` and switched to the root. Outside room view ("Show the page") the site's own full
   screen is untouched. Harness `scripts/harness/embed/ext-fs.mjs` (film-server `/barefs`, CI `e2e`): bare video,
   prefixed call + the site's exit button, a player box, the native ⛶, "Show the page", a player frame of another
-  origin; Chrome ignores an Esc sent by test tools, so `exitFullscreen()` stands in for it.
+  origin, and (owner: "the same as our normal site") the film page's full screen against the room's own with a video
+  file: the same rail place and size, the same buttons apart from games (ALT3), camera (voice lives in the room tab,
+  ALT2) and the host's ⭐ (FR1), Enter opens the rail's message box, the same message bubble, the same film box (shots
+  `ext-fs-test-g-film.png` / `-g-site.png`). Chrome ignores an Esc sent by test tools, so `exitFullscreen()` stands
+  in for it.
   `web_accessible_resources` has `use_dynamic_url: true`: no site can probe `chrome-extension://<id>/shell.html`;
   `content.ts` gets the per-session address from `chrome.runtime.getURL`, and the background accepts the shell port
   by path (`isShellPage`: `chrome-extension:` + `/shell.html`), since the dynamic host is not the extension id. On the main site,
