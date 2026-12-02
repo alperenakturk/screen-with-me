@@ -7,7 +7,14 @@
 //     room) the bar offers "free window"; pressing it puts the cameras in their free window in the room tab; "frame"
 //     puts them back; "full screen" makes the room tab full screen with the cameras; a click on a tile goes back.
 //  4. Settings → "Open the call window when I switch tabs" off disarms it; on arms it again.
-//  5. Leaving voice closes the window and disarms it.
+//  5. Leaving voice closes the window and disarms it (CAM14: the silent keeper stops).
+//  6. Card CAM14 (owner, 2 Dec 2026): armed, the room page keeps the browser's media session (a silent sound of its
+//     own, `kept`), so a film in an iframe can't take Chrome's automatic window away. Closing the window while the room
+//     tab shows (Chrome does that when I come back) changes nothing; its ✕ while I'm on another tab keeps it closed for
+//     this room (`off`, disarmed, also after a reload) until ⋯ "Show cameras on other tabs".
+//  7. Card CAM14: real mouse clicks on the camera bar's place buttons, right to left (full screen, out of full screen,
+//     free window): after each click the bar is held with the pressed button under the pointer, the next button right
+//     beside it; it goes home when the pointer leaves. The camera count sits ≥ 6 px inside the cameras' corner.
 //
 //   built site on wrangler dev:  node scripts/harness/cam-call/run.cjs http://localhost:8787
 const { chromium } = require('playwright');
@@ -55,7 +62,12 @@ async function person(browser, room, name) {
   await page.click('#name-form button.primary');
   await page.waitForSelector('.room');
   await page.waitForFunction(() => document.documentElement.dataset.swmTransport === 'ws', null, { timeout: 15000 });
-  // A test-only button whose click (a real user activation) runs what Chrome runs on a tab switch.
+  await testButtons(page);
+  return { page, ctx, errors };
+}
+
+/** A test-only button whose click (a real user activation) runs what Chrome runs on a tab switch. */
+async function testButtons(page) {
   await page.evaluate(() => {
     const b = document.createElement('button');
     b.id = 'test-tab-switch';
@@ -69,7 +81,6 @@ async function person(browser, room, name) {
     p.addEventListener('click', () => void window.__swmLab.run('cam.call', p.dataset.arg));
     document.body.append(b, p);
   });
-  return { page, ctx, errors };
 }
 
 const call = async (page, arg) => {
@@ -192,6 +203,91 @@ const join = async (page) => {
   });
   check((await call(alex.page)).auto === true, '4. setting on again: armed');
 
+  // 6. CAM14: the keeper, then ✕ from another tab.
+  check((await call(alex.page)).kept === true, '6. armed: the room page keeps the media session (silent keeper playing)', await call(alex.page));
+  await reopen(alex.page);
+  // Closed while the room tab shows (as Chrome does when I come back): not a ✕.
+  await alex.page.evaluate(() => window.documentPictureInPicture.window?.close());
+  // wait-ok: the ✕ check looks 0.6 s after the close; nothing to wait for when it (rightly) does nothing
+  await alex.page.waitForTimeout(900);
+  const stays = await call(alex.page);
+  check(!stays.off && stays.auto, '6. closed while the room shows (I came back): it stays armed', stays);
+  await reopen(alex.page);
+  // ✕ while I'm on another tab (headless Chrome never hides a tab: the page is told it is hidden).
+  await alex.page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    window.documentPictureInPicture.window?.close();
+  });
+  const dismissed = await until(async () => {
+    const s = await call(alex.page);
+    return s.off && !s.auto ? s : null;
+  }, 4000);
+  check(!!dismissed, '6. ✕ while on another tab: closed for this room, no window on the next tab switch', await call(alex.page));
+  await alex.page.evaluate(() => delete document.visibilityState);
+  check((await call(alex.page)).kept === false, '6. and the keeper stops', await call(alex.page));
+  await alex.page.reload();
+  await alex.page.waitForSelector('.room');
+  await until(() => alex.page.evaluate(() => !!window.__swmLab));
+  await testButtons(alex.page);
+  await until(() => alex.page.evaluate(() => !document.getElementById('voice-on').hidden), 15000);
+  const reloaded = await call(alex.page);
+  check(reloaded.off === true && !reloaded.auto, '6. still closed for this room after a reload', reloaded);
+  const shown = await call(alex.page, 'show');
+  check(shown.off === false && shown.auto === true, '6. ⋯ "Show cameras on other tabs": armed again', shown);
+  // The ⋯ item itself (offered only while it is closed).
+  await alex.page.evaluate(() => localStorage.setItem(`callPipOff:${location.pathname.split('/').pop()}`, '1'));
+  await alex.page.evaluate(() => document.getElementById('voice-cam').click());
+  await until(() => alex.page.evaluate(() => !!document.querySelector('#voice-cams .cam-tile video')), 15000);
+  // wait-ok: the new camera's bar settles before ⋯ is pressed
+  await alex.page.waitForTimeout(800);
+  await alex.page.evaluate(() => document.querySelector('#voice-cams .cam-more').click());
+  const item = await alex.page.evaluate(() => document.querySelector('.cam-menu-tabs')?.textContent ?? null);
+  check(item === '↻ Show cameras on other tabs', '6. the ⋯ menu offers "Show cameras on other tabs" while it is closed', item);
+  await alex.page.evaluate(() => document.querySelector('.cam-menu-tabs')?.click());
+  check((await call(alex.page)).auto === true, '6. pressing it arms the window again', await call(alex.page));
+
+  // 7. CAM14: the place buttons stay under the pointer, right to left.
+  if ((await at()) !== 'frame') await alex.page.evaluate(() => window.__swmLab.run('frame.videoStarts'));
+  await alex.page.evaluate(() => document.querySelector('#voice-cams.in-frame') || document.querySelector('#voice-cams .cam-frame-btn').click());
+  await until(async () => ((await at()) === 'frame' ? 1 : null), 4000);
+  const centre = (sel) => alex.page.evaluate((sel) => {
+    const e = [...document.querySelectorAll(sel)].find((x) => x.getBoundingClientRect().width);
+    const r = e?.getBoundingClientRect();
+    return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+  }, sel);
+  const under = (p) => alex.page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.className ?? '', p);
+  const tile = await centre('#voice-cams .cam-tile');
+  await alex.page.mouse.move(tile.x, tile.y);
+  await alex.page.waitForTimeout(300);
+  const inset = JSON.parse((await alex.page.evaluate(() => window.__swmLab.run('cam.stick'))).text.replace(/^[^{]*/, ''));
+  check(inset.countInset >= 6, '7. the camera count sits inside the cameras\' corner (≥ 6 px)', inset);
+  const p = await centre('.cam-fs-btn');
+  await alex.page.mouse.move(p.x, p.y);
+  await alex.page.mouse.click(p.x, p.y);
+  await until(() => alex.page.evaluate(() => !!document.fullscreenElement), 3000);
+  // wait-ok: full screen just came: the held bar is re-placed on fullscreenchange for a moment
+  await alex.page.waitForTimeout(700);
+  check((await under(p)).includes('cam-fs-btn'), '7. full screen: the ⛶ button is still under the pointer', await under(p));
+  const held = JSON.parse((await alex.page.evaluate(() => window.__swmLab.run('cam.stick'))).text.replace(/^[^{]*/, ''));
+  check(held.stuck && held.underPointer.includes('cam-fs-btn'), '7. Test Lab cam.stick: held, ⛶ under the pointer', held);
+  await alex.page.mouse.click(p.x, p.y);
+  await until(() => alex.page.evaluate(() => !document.fullscreenElement), 3000);
+  // wait-ok: full screen just went: same
+  await alex.page.waitForTimeout(700);
+  check((await at()) === 'frame' && (await under(p)).includes('cam-fs-btn'), '7. out of full screen: the ⛶ button is still under the pointer', { at: await at(), under: await under(p) });
+  const f = await centre('.cam-frame-btn');
+  check(Math.abs(f.y - p.y) < 2 && p.x - f.x > 0 && p.x - f.x < 50, '7. the free-window button right beside it (same row, left)', { f, p });
+  await alex.page.mouse.move(f.x, f.y, { steps: 3 });
+  await alex.page.mouse.click(f.x, f.y);
+  // wait-ok: the free window just came: the held bar settles (0.3 s)
+  await alex.page.waitForTimeout(700);
+  check((await at()) === 'free' && (await under(f)).includes('cam-frame-btn'), '7. free window: the 🖼 button is still under the pointer', { at: await at(), under: await under(f) });
+  await alex.page.mouse.move(f.x + 260, f.y + 260, { steps: 5 });
+  // wait-ok: the pointer left mid-settle: the bar goes home once the settle ends
+  await alex.page.waitForTimeout(1500);
+  check(await alex.page.evaluate(() => !!document.querySelector('#voice-cams > .cam-bar')), '7. the pointer leaves: the bar goes home into the camera window');
+  await alex.page.evaluate(() => document.getElementById('voice-cam').click());
+
   // 5. Leaving voice closes it.
   await reopen(alex.page);
   await alex.page.evaluate(() => document.getElementById('voice-leave').click());
@@ -200,6 +296,7 @@ const join = async (page) => {
     return !s.open && !s.auto ? s : null;
   });
   check(!!left, '5. leaving voice closes the call window and disarms it', await call(alex.page));
+  check((await call(alex.page)).kept === false, '5. and the silent keeper stops', await call(alex.page));
 
   for (const p of [alex, sam]) check(!p.errors.length, 'no page errors', p.errors.slice(0, 3));
   await browser.close();

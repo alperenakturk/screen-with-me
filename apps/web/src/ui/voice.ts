@@ -251,6 +251,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     // CAM6: out of the frame, the window keeps clear of "Join in" (room.ts's `#frame-join-btn`).
     avoid: () => document.getElementById('frame-join-btn'),
     // CAM12: the call window (everyone in voice, my mic in place; full screen presses the rail's ⛶ in this tab).
+    room: roomId,
     call: {
       // The room tab only: the film tab's overlay is a frame (no window of its own) and mirrors this tab's voice.
       active: () => !isShell && !remote && clientReady && client.active,
@@ -619,6 +620,12 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         run: async (arg?: string) => (await camWindow.lab())!.run('frame', arg, renderCams, labFail, isShell || isPhoneLayout()),
       },
       {
+        // CAM14: `cam.stick`: the camera bar held under the pointer after a place button's click; the count's inset.
+        id: 'cam.stick',
+        tab: 'video',
+        run: async (arg?: string) => (await camWindow.lab())!.run('stick', arg, renderCams, labFail, false),
+      },
+      {
         // CAM9a: `cam.rail`: with the cameras in the frame (drawn ones if none is there), every rail button is clickable
         // and the rail (with the windows it opens) lies above the cameras.
         id: 'cam.rail',
@@ -687,7 +694,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         },
       },
       {
-        // CAM12: the call window: `cam.call` (state), `open` (needs a click: the window), or a bar button by name
+        // CAM12: the call window: `cam.call` (state, CAM14: `kept` = the silent keeper plays, `off`), `open` (needs a click: the window), `show`, or a bar button by name
         // (`mic`, `cam`, `frame`, `free`, `fs`, `back`) pressed in the open window.
         id: 'cam.call',
         tab: 'video',
@@ -695,10 +702,13 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         run: async (arg?: string) => {
           const word = arg?.trim().toLowerCase() ?? '';
           if (word === 'open' && !(await camWindow.pip.open())) throw labFail({ en: 'the browser did not open the window (it needs a click)', tr: 'tarayıcı pencereyi açmadı (bir tıklama ister)' });
-          const pressed = word && word !== 'open' ? camWindow.pip.lab(word) : null;
-          if (word && word !== 'open' && !pressed) throw labFail({ en: 'the call window is not open (cam.call open)', tr: 'arama penceresi açık değil (cam.call open)' });
+          // CAM14: `show` = ⋯ "Show cameras on other tabs" (after a ✕); `off` in the answer = closed for this room.
+          if (word === 'show') camWindow.pip.show();
+          const button = word && word !== 'open' && word !== 'show';
+          const pressed = button ? camWindow.pip.lab(word) : null;
+          if (button && !pressed) throw labFail({ en: 'the call window is not open (cam.call open)', tr: 'arama penceresi açık değil (cam.call open)' });
           await new Promise((r) => setTimeout(r, 50));
-          const out = JSON.stringify({ auto: camWindow.pip.auto(), setting: load('opt:callPip') !== '0', inCall: clientReady && client.active, open: camWindow.pip.isOpen(), ...(camWindow.pip.lab() ?? {}) });
+          const out = JSON.stringify({ auto: camWindow.pip.auto(), setting: load('opt:callPip') !== '0', inCall: clientReady && client.active, open: camWindow.pip.isOpen(), off: camWindow.pip.off(), ...(camWindow.pip.lab() ?? {}) });
           return { en: out, tr: out };
         },
       },

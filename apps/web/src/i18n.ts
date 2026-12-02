@@ -1346,6 +1346,7 @@ const en = {
   'cam.tileOptions': 'Camera options',
   'cam.tileOptionsFor': 'Camera options: {name}',
   'cam.pip': 'Pop out the cameras (stays on top)',
+  'cam.showOnTabs': 'Show cameras on other tabs',
   'cam.reset': 'Back to the default place and size',
   'status.connecting': 'Connecting…',
   'status.open': 'Connected',

@@ -392,7 +392,11 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'cam.call': {
     title: { en: 'Call window (like Meet)', tr: 'Arama penceresi (Meet gibi)' },
-    help: { en: 'Writes whether the call window opens by itself on a tab switch and what it shows. "open" opens it; mic, cam, frame, free, fs or back presses that button in it.', tr: 'Arama penceresinin sekme değişince kendiliğinden açılıp açılmayacağını ve ne gösterdiğini yazar. "open" açar; mic, cam, frame, free, fs ya da back içindeki o düğmeye basar.' },
+    help: { en: 'Writes whether the call window opens by itself on a tab switch (off = closed with ✕ for this room, kept = the room page keeps the browser\'s media session) and what it shows. "open" opens it; "show" turns it on again after a ✕; mic, cam, frame, free, fs or back presses that button in it.', tr: 'Arama penceresinin sekme değişince kendiliğinden açılıp açılmayacağını (off = bu odada ✕ ile kapatıldı, kept = oda sayfası tarayıcının medya oturumunu tutuyor) ve ne gösterdiğini yazar. "open" açar; "show" ✕ sonrası yeniden açar; mic, cam, frame, free, fs ya da back içindeki o düğmeye basar.' },
+  },
+  'cam.stick': {
+    title: { en: 'Camera buttons stay under the pointer', tr: 'Kamera düğmeleri imlecin altında kalsın' },
+    help: { en: 'Right after a mouse click on frame / free window / full screen: writes whether the bar is held under the pointer and which button is there, and how far the camera count sits from the corner.', tr: 'Çerçeve / serbest pencere / tam ekran düğmesine fareyle basınca hemen: çubuğun imlecin altında tutulup tutulmadığını ve orada hangi düğme olduğunu, kamera sayısının köşeden ne kadar içeride durduğunu yazar.' },
   },
   'voice.camHide': {
     title: { en: 'My camera survives leaving the page', tr: 'Kameram sayfadan çıkınca kurtulsun' },

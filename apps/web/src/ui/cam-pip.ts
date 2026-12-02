@@ -117,16 +117,22 @@ export interface CamPip {
   /** The tiles' layout now (Test Lab, harness): `corner` = mine small over the friend. */
   layout(): 'corner' | 'grid' | 'none';
   /** Test Lab / harness: what the window shows and the bar's buttons (`click` presses one by its name). */
-  lab(click?: string): { tiles: number; cams: number; faces: number; me: boolean; speaking: number; buttons: string[] };
+  lab(click?: string): { tiles: number; cams: number; faces: number; me: boolean; speaking: number; buttons: string[]; kept: boolean };
 }
 
 /** `changed` (card ALT4): the window opened or closed (the room tab's note and the film tab's button follow). */
-export function camPip(people: () => CallPerson[], controls: CallControls, changed: () => void = () => {}): CamPip {
+/**
+ * `dismissed` (card CAM14): the person closed the window with its ✕ while on another tab (not the room coming back to
+ * the front, not voice ending): the room stops opening it by itself.
+ */
+export function camPip(people: () => CallPerson[], controls: CallControls, changed: () => void = () => {}, dismissed: () => void = () => {}): CamPip {
   let win: Window | null = null;
   let grid: HTMLElement | null = null;
   let bar: HTMLElement | null = null;
   const made = new Map<string, HTMLElement>();
   const buttons = new Map<string, HTMLButtonElement>();
+  /** CAM14: this page closed the window itself (voice ended, back to the room): not the person's ✕. */
+  let byUs = false;
   let layoutNow: 'corner' | 'grid' | 'none' = 'none';
 
   /** Back to the room tab (Chrome lets the window bring its opener to the front on a click), then `then` there. */
@@ -136,7 +142,7 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
     window.focus();
     // The window's job is done once the room shows (Chrome also closes its own automatic one then).
     setTimeout(() => {
-      if (document.visibilityState === 'visible' && document.hasFocus()) win?.close();
+      if (document.visibilityState === 'visible' && document.hasFocus()) close();
     }, 400);
   }
 
@@ -342,6 +348,10 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
     w.addEventListener('resize', draw);
     w.addEventListener('pagehide', () => {
       if (win !== w) return;
+      // CAM14: Chrome closes its automatic window when the room tab comes back (the room shows then); a ✕ leaves the
+      // room tab hidden. A moment later, so the tab switch that closed it has shown the room.
+      if (!byUs) setTimeout(() => document.visibilityState === 'hidden' && dismissed(), 600);
+      byUs = false;
       win = null;
       grid = null;
       bar = null;
@@ -355,12 +365,16 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
     return true;
   }
 
+  function close(): void {
+    if (!win) return;
+    byUs = true;
+    win.close();
+  }
+
   return {
     supported: !!pipApi(),
     open,
-    close() {
-      win?.close();
-    },
+    close,
     refresh: draw,
     isOpen: () => !!win,
     count: () => made.size,
@@ -375,7 +389,53 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
         me: tiles.some((tile) => tile.classList.contains('mine')),
         speaking: tiles.filter((tile) => tile.classList.contains('speaking')).length,
         buttons: [...buttons.values()].filter((b) => !b.hidden).map((b) => b.dataset.name ?? ''),
+        kept: routeKept(),
       };
     },
   };
 }
+
+/**
+ * Card CAM14 (owner, 2 Dec 2026: "with the cameras in the free window beside a playing video, switching tabs shows no
+ * cameras"). Chrome runs the page's `enterpictureinpicture` handler only from the frame its media session is routed
+ * to: the top-most frame with a playing media player. Voice and camera streams don't count as players there, so with
+ * the cameras in the frame (no film) the room page held the session, but a film playing in a YouTube (or any) iframe
+ * took it, and the room's handler was never asked. While the call window is armed the room page plays a silent sound
+ * of its own (8 kHz, all zeros: nothing is heard, the tab shows no speaker), so the session stays on the room page.
+ */
+let keeper: HTMLAudioElement | null = null;
+export function keepRoute(on: boolean): void {
+  if (!on) {
+    keeper?.pause();
+    return;
+  }
+  if (keeper && !keeper.paused) return;
+  if (!keeper) {
+    const rate = 8000;
+    const n = rate * 6;
+    const wav = new DataView(new ArrayBuffer(44 + n));
+    const text = (at: number, s: string) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+    text(0, 'RIFF');
+    wav.setUint32(4, 36 + n, true);
+    text(8, 'WAVEfmt ');
+    wav.setUint32(16, 16, true);
+    wav.setUint16(20, 1, true);
+    wav.setUint16(22, 1, true);
+    wav.setUint32(24, rate, true);
+    wav.setUint32(28, rate, true);
+    wav.setUint16(32, 1, true);
+    wav.setUint16(34, 8, true);
+    text(36, 'data');
+    wav.setUint32(40, n, true);
+    // 8-bit sound is unsigned: 128 is silence.
+    for (let i = 0; i < n; i++) wav.setUint8(44 + i, 128);
+    keeper = new Audio(URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })));
+    keeper.loop = true;
+    keeper.dataset.swmKeeper = '1';
+  }
+  // Without a click on the page yet the browser may refuse; the next change (a camera, a mic) tries again.
+  void keeper.play().catch(() => {});
+}
+
+/** Test Lab `cam.call`: is the silent keeper playing? */
+export const routeKept = (): boolean => !!keeper && !keeper.paused;
