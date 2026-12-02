@@ -4,44 +4,50 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
-## State on 29 Nov 2026, ~23:30 UTC (handoff 9; Planner session_015Fyri4QVJdmsjMmWS6WQZx, cloud)
+## State on 2 Dec 2026, ~17:00 UTC (handoff 10; old Planner session_015Fyri4QVJdmsjMmWS6WQZx, cloud, ~400k)
 
 **Speak Turkish to the owner, always.** Plain, no flattery (CLAUDE.md §5). Ask with clickable choices (recommended
-first); the cloud worker restarted twice mid-question on 28 Nov, so also write the questions as plain text with short
-answer codes ("1a 2b"). An unanswered question stays open: re-ask every reply. COST RULE line in every brief.
+first) and also write them as plain text, since a worker restart can drop a pending question. An unanswered question
+stays open: re-ask every reply. **Exception:** the product name: the owner said (1 Dec) he decides after asking friends
+and tells the Planner himself; don't re-ask (leaning Movimigo; reports in `docs/internal/research/name-ideas-*.md`).
 
-**The owner may move the Planner to a local Claude Code session on his computer** (29 Nov). Everything needed is in
-this repo; nothing lives only in chat. A local Planner may lack the cloud tools (`send_message`, `create_session`,
-`list_sessions`, scheduled tasks): then it tells the owner which step needs the cloud and continues the rest.
+**Why a new Planner and who opened it:** the old Planner was at lineage depth 7 of 8. A session it opens is depth 8 and
+can't open sessions or set `send_later`, so the owner opened this Planner himself (depth 0). First steps:
+1. Re-bind the daily context check `trig_01Kjet6oQCZKdh5ALfohDPH2` to this session (`update_trigger` can't move it:
+   create a new one with the same prompt bound to this session, then delete the old one). Its prompt: read the inbox,
+   `list_sessions` + `get_session` `context_usage`, hand off past ~400k only between jobs.
+2. Archive the old Planner session_015Fyri4QVJdmsjMmWS6WQZx once this one works.
+3. Board: https://claude.ai/artifact/NWZG7GLH4JzAnZt1rNgrJo — read it with `Artifact read` (it is the source),
+   edit and republish to the same `url`. TESTS lines `{d,g,f,id,t,v,how}`; newest group "🆕 Önce bunlar: 2 Aralık
+   işleri" (lab2, chat1, room2, cam14, extrev, extfs, qa7, ci13 + GL9's test still to add: short laptop window, Snack
+   Bar / Window Garden / Five Frames under the tabs, grip clear; Duel letters on a phone at the end).
 
-**Live:** v0.9.97.254+ (GL3 #811). Open PRs: #813 ROOM1 (room polish R1–R5; was blocked by an expired GitHub sign-in,
-told to push on 29 Nov), #814 VC5 (own voice heard back: voice linked two connections of one person; fix = never link
-voice between connections of the same person, `voicePartners` / `sameVoicePerson`; auto-merge). Old Dependabot PRs.
+**Live:** v0.9.97.286. No building session running. Open PRs: only old Dependabot ones and #43 (old name-ideas branch).
 
-**Cloud sessions running (they report to the cloud Planner session above):**
-- ROOM1 lane A session_015Fyri2w4Wuz9cveFW2HAQ5 (#813). Owner hand tests: close-table note beside 🎮 not over the logo;
-  broken file link says "This file can't be played…"; table cards 1–2 lines; 2560 chat readable; upright iPad game taller.
-- VC5 lane A session_015Fyri5eAMYyRzR22FETfRV (#814). Owner hand test: same room in two tabs, both in voice, tap the
-  desk: no own clicks heard; a friend is still heard.
-- GL4 Game Studio session_015Fyri6hSKiLkQrUK8Z4na3: owner's pick **B** (Quiz jokers right under the score box on big
-  screens) + games-owned empty-space leftovers (phone bands, Draw canvas band, tablet side columns, Last Heart labels,
-  picker card wrap, TR table head icon-only, duplicate "opened a table" line, 2560 duel/stage).
-Archive each after its final report. Archived today: GL2, GL3, QZ10 (QZ10 still idle: archive it).
+**Done 1–2 Dec (all in `archive/cards-done.md`):** the 1 Dec night (STORE4, LEGAL2, SEC8-x, GH1, EXT-FIX, GL7, GL8,
+QA6, FR3 …), then EXT-FIX2, LAB2 (new Test Lab: search, results, coverage map + CI check `check-lab-coverage.mjs`,
+fake camera / friends, AI tab), EXT-REVIEW (8 extension restart / stale-state bugs; most likely Mac explanation: the
+film tab opens beside the room tab and looks like the same tab), CAM14, ROOM2, CHAT1 (@mentions + reactions), EXT-FS
+(film site's full screen keeps our layer, same as our own full screen), CI13 (flake causes, two product races), QA7,
+GL9 (+ Duel phone letters).
 
-**Done 28 Nov:** QZ10 (#805 #806 #808: Quiz difficulty 20/60/20, style families never twice in a row, Five Frames
-everyday words from day 30), GL2 (#807 #809: no jump on open, positioning pass), GL3 (#811 #812: owner's picks),
-docs #810 (KeePass folder → Seatlit, GL2 picks). Hand tests for all are on the board's 🆕 group.
+**Owner's decisions 2 Dec** (in `STATUS.md`): P-LEGAL-B no click-to-load (a lawyer question); loop for everyone, host
+may switch it off; only important settings host-only (`settings-access.ts`); EXT-FS A; film-page rail stays (no 📷 /
+🎮); "Disable emojis" leaves chat reactions on (Planner's call, owner may change); study mode and couples mode noted
+in `ROADMAP.md` Phase 2 (after 1.0, notes only).
 
-**Open with the owner (re-ask):** buy seatlit.com (+ .app?) and handles; a Cloudflare card for the TURN relay (budget
-brake, 1,000 GB free); NX3: Dailymotion needs a Player ID free accounts seem unable to create (owner to check his own
-Dailymotion Studio → Players) else c (creator hosts). Owner rule 28 Nov: **no big empty spaces in the UI.**
-Ideas from ROOM1 for his pick later: scale the room head / link row on 2560 like the side panel.
+**Next work (Planner's call, start when the owner wants more):** Proposed `EXT-SHADOW` (overlay in a closed shadow root
+against ad blockers' hide rules; the owner asked what it is, explained, no objection), `EXT-FIND` (video in blob /
+about frames and closed shadow roots), `GL10` (side-game leftovers + old game harnesses), `CI14` (extension voice
+re-join flake, missing push run). Lanes: split by files; room JS is at ~164.2 / 165 kB (lazy chunks, never raise it);
+every new card needs a Test Lab hook and a `lab-coverage.json` "cards" entry, or CI fails; parallel PRs that each fix
+part of the coverage map deadlock — merge them in one PR.
 
-**Board:** https://claude.ai/artifact/NWZG7GLH4JzAnZt1rNgrJo (Decisions tab supports pictures: `pics` per decision,
-images as data URIs in `IMGS`). Rebuild it from `Artifact read`, never from memory.
-
-**Scheduled (bound to the cloud Planner):** daily context check `trig_01Kjet6oQCZKdh5ALfohDPH2` (18:41 Istanbul).
-Old disabled one `trig_01MBAFgXk1F5ceAiVUfBvcHJ` may be deleted by hand. Lineage note: the cloud Planner is session
-depth 7 of 8, so at most one more cloud Planner can be opened from it.
+**Owner's to-dos (remind when relevant, in Turkish):** update the extension (new folder → Remove old → Load unpacked)
+and run the board's 2 Dec tests, the Mac film-tab test first (send the popup's "Details for a bug report" if the layer
+doesn't show); `WIPE_TOKEN` production secret (KeePass fields given 1 Dec); GitHub About + social preview after the
+name; read the 1 Dec privacy / terms changes, a lawyer before the store; store submission only after the Planner says
+ready (after the name); local hand-test round (`Seatlit: run the next hand-test round`); delete leftover branches by
+hand (git delete was refused here).
 
 **Owner's planner:** `alperenakturk/zihnimin-kivrimlari` (follow its CLAUDE.md; tasks in `05 Günlük Sistem/Görevler.md`).

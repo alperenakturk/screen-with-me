@@ -38,16 +38,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 (each session's state: `STATUS.md` "Task queue")
 
 ## Ready
-### GL9. Side games fit under the tabs on short windows; resize grip clear (QA7, 2 Dec 2026; Game Studio)
-- Why: on short laptop windows (about 1366 × 657, a bookmarks bar) Snack Bar and Window Garden shrink to about 8.5 px
-  text under the side panel's tabs and Five Frames still uses its older home over the tabs; the resize grip touches
-  Snack Bar's "New cinema" and Window Garden's last plant tile (`gameWindow.clear` gap −7 px).
-- Done when: shorter layouts for Snack Bar and Window Garden (like Five Frames' short tiers) so all three fit under the
-  tabs at about 300 × 300 with ≥ 13 px text and 24 px buttons; the grip clear in all three; `gameWindow.clear` passes
-  at 1366 × 657 and 1366 × 768; first look. Also (CI13, Planner): the Duel's end letters show on a phone (Pixel 7
-  sweep check `pixel/en/duelOver`).
-- Owner's pick: none needed.
-
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
   every room. The video and Shorts feeds (SH2), search and the Sources picker all depend on it. YouTube grants more
@@ -78,6 +68,23 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Owner's pick: "important and urgent" (Planner chat, 15 Nov 2026).
 
 ## Proposed
+### GL10. Side games first-look leftovers and old game harnesses (GL9, 2 Dec 2026; Game Studio)
+- Why: empty bands below the side games at desktop and on a phone; Five Frames' cells off-centre (phone, laptop,
+  desktop); the upright tablet's free window leaves an empty band on its left; Snack Bar on the upright tablet sits at a
+  thin 0.005 margin in `snack-special`; old harnesses not in CI fail: `snack-bar` ("On the side" tab, badge wall),
+  `garden` (796 × 460 wide-low), `side-games-polish` (1920 opens at 1.25, Five Frames' first cards), `five-frames`
+  (needs Vite dev).
+- Done when: each fixed or answered with a reason; the old harnesses pass and join the games job, or are deleted with a
+  reason in the reference; first look.
+- Owner's pick: none needed (owner's rule 28 Nov: no big empty spaces).
+
+### CI14. Extension voice re-join flake and a missing push run (GL9, 2 Dec 2026; lane B)
+- Why: #934's e2e failed once on "the overlay joins again" (extension voice re-join; passed on rerun); GitHub created
+  no push run of Tests for #932's merge commit (dispatched by hand after 15 min).
+- Done when: the re-join race found and fixed (cause in `docs/internal/ci-flakes.md`, never a skip); a guard that
+  notices a main merge without a Tests run (e.g. the next run or a scheduled check dispatches it).
+- Owner's pick: none needed.
+
 ### EXT-SHADOW. The overlay in a closed shadow root (EXT-REVIEW P1, 2 Dec 2026; lane B)
 - Why: ad blockers' hide rules and page CSS can hide or bend the overlay iframe; a custom element in a closed shadow
   root with no inline style is out of their reach. No visible change.
