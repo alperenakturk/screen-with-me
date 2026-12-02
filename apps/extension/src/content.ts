@@ -86,6 +86,12 @@ function connect(): void {
   port.onMessage.addListener(onMessage);
   port.onDisconnect.addListener(() => {
     port = null;
+    // Card EXT-REVIEW (C6): the extension was updated or reloaded: this copy is cut off for good. Its overlay, cover and
+    // focus go now (the old overlay sat over the film forever; the person reloads the tab and the new version comes in).
+    if (!chrome.runtime?.id) {
+      sleep();
+      return;
+    }
     deactivate();
     stopScanning();
     // Arka plan Chrome tarafından kapatıldıysa yeniden bağlanmak onu uyandırır (oda sürüyorsa).
@@ -960,7 +966,10 @@ async function checkSessions(): Promise<void> {
   // Bu siteye açılmış bir oda var: oda katmanı gelene kadar film sayfası hiç görünmesin.
   if (isTop && live?.sites.includes(siteKey(siteOf(location.href)))) cover();
   if (live) connect();
-  else {
+  else if (shell) {
+    // Card EXT-REVIEW (C3): the room ended while this frame was reconnecting (its `idle` was lost): the layer goes.
+    sleep();
+  } else {
     uncover();
     try {
       sessionStorage.removeItem(COVER_FLAG);
@@ -1042,6 +1051,11 @@ if (!insideOurSite) {
   void checkSessions();
   // Sonradan bir oda açılırsa (site sekmeyi film sayfasına gönderince) haberimiz olsun.
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && liveOf(changes[LIVE_KEY]?.newValue) && !port) connect();
+    if (area !== 'local' || !changes[LIVE_KEY]) return;
+    if (liveOf(changes[LIVE_KEY].newValue)) {
+      if (!port) connect();
+    }
+    // Card EXT-REVIEW (C3): no room anywhere any more: a layer left over the page goes.
+    else if (shell) sleep();
   });
 }

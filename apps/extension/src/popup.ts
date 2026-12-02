@@ -78,7 +78,8 @@ async function switchTo(tab: chrome.tabs.Tab): Promise<void> {
 
 async function openRoomTab(roomId: string, filmTab: chrome.tabs.Tab): Promise<void> {
   const roomUrl = `${SITE_URL}/r/${roomId}`;
-  const open = await chrome.tabs.query({ url: `${roomUrl}*` }).catch(() => [] as chrome.tabs.Tab[]);
+  // Card EXT-REVIEW (B9): every address of our site (an alias too), not only the main one.
+  const open = await chrome.tabs.query({ url: sitePatterns(`/r/${roomId}*`) }).catch(() => [] as chrome.tabs.Tab[]);
   const existing = open.find((t) => t.id !== undefined && t.id !== filmTab.id);
   if (existing?.id !== undefined) {
     await switchTo(existing);
