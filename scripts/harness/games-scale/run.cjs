@@ -187,16 +187,18 @@ const sameBoxes = (base, other, skip) => {
         check(d.n === 0, `${size} · ${game}: smallest → ${s}: nothing moves, appears or disappears`, d);
       }
       // (The smallest window may sit against the screen's right edge, where its top-left can't stay and it grow: move it
-      // left by its title first, as a person would.)
+      // left by its title first, as a person would. ROOM2 (8): it also sits below the full-size Together card, so on a
+      // laptop its foot is near the screen's: move it up to just under the top bar too, so the corner has room.)
       const title = await page.evaluate(() => {
         const r = document.querySelector('#game-stage .game-stage-title')?.getBoundingClientRect();
         const b = document.getElementById('game-stage').getBoundingClientRect();
-        return r ? { x: r.left + 12, y: r.top + r.height / 2, left: b.left } : null;
+        const bar = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+        return r ? { x: r.left + 12, y: r.top + r.height / 2, left: b.left, up: Math.max(0, b.top - bar - 8) } : null;
       });
       if (title) {
         await page.mouse.move(title.x, title.y);
         await page.mouse.down();
-        await page.mouse.move(title.x - (title.left - 40), title.y, { steps: 10 });
+        await page.mouse.move(title.x - (title.left - 40), title.y - title.up, { steps: 10 });
         await page.mouse.up();
         await wait(500);
       }
