@@ -65,21 +65,23 @@ const box = (page, sel) =>
     const nav = await box(page, '#shorts-nav');
     const doc = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, w: innerWidth, h: innerHeight }));
     check(doc.sw <= doc.w && doc.sh <= doc.h, `${name}: the page doesn't scroll`, doc);
-    check(bar.x >= video.r && bar.w <= 56 && bar.y >= video.y, `${name}: the rail is right of the video`, { video, bar });
+    // CI13: the rail has labelled groups since FD1b (wider than the old 56 px column; shorts-tidy checks its buttons).
+    check(bar.x >= video.r && bar.y >= video.y, `${name}: the rail is right of the video`, { video, bar });
     check(bar.b <= nav.y && nav.b <= video.b + 1, `${name}: the rail and ▲▼ fit beside the video`, { bar, nav, video });
     const old = Math.min(Math.max(320, height - 210), 880);
     check(video.h > old, `${name}: the video is taller than with the bottom bar`, { now: video.h, before: old });
-    const more = await page.isVisible('#shorts-more');
-    check(more === folded, `${name}: ⋯ only when the top bar is folded`, { more, folded });
+    // CI13: since UI4 the rail's ⋯ More is always there (it opens the room's More menu, shorts-tidy checks it); the top
+    // bar folds on screens under 900 px tall, and the mouse at the very top edge peeks it.
+    const top = await box(page, '.topbar');
+    check(await page.isVisible('#shorts-more'), `${name}: the rail has ⋯ More`);
+    check(folded ? top.b <= 0 : top.y >= 0, `${name}: the top bar is folded only on a short screen`, { top, folded });
     if (folded) {
-      const hidden = await box(page, '.topbar');
-      await page.click('#shorts-more');
-      await page.waitForTimeout(350);
-      const shown = await box(page, '.topbar');
+      await page.mouse.move(width / 2, 1);
+      const peeked = await page.waitForFunction(() => document.querySelector('.topbar').getBoundingClientRect().top >= 0, null, { timeout: 3000 }).then(() => true, () => false);
+      await page.mouse.move(width / 2, height / 2);
       await page.mouse.click(8, height - 8);
-      await page.waitForTimeout(350);
-      const again = await box(page, '.topbar');
-      check(hidden.b <= 0 && shown.y === 0 && again.b <= 0, `${name}: ⋯ shows the top bar, a click elsewhere folds it`, { hidden: hidden.b, shown: shown.y, again: again.b });
+      const folds = await page.waitForFunction(() => document.querySelector('.topbar').getBoundingClientRect().bottom <= 0, null, { timeout: 3000 }).then(() => true, () => false);
+      check(peeked && folds, `${name}: the mouse at the top edge shows the top bar, a click elsewhere folds it`, { peeked, folds });
     }
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
@@ -159,7 +161,10 @@ const box = (page, sel) =>
   await page.waitForTimeout(200);
   const wait = await box(page, '#waiting-banner');
   const inBar = await page.evaluate(() => !!document.querySelector('.ph-shorts-bar #waiting-banner'));
-  check(inBar && !!wait && wait.y >= video.b - 1 && wait.b <= bar.b + 1 && wait.h > 10, 'phone: the wait note sits in the bar under the video', { wait, video, bar });
+  // PH5: on an upright phone the note sits just above the bar, full width, never over its buttons. CI13: it was cut to
+  // a 10 px strip (the bar's slot `top` and its overflow); now it must show whole.
+  const whole = await page.evaluate(() => { const b = document.querySelector('#waiting-banner'); return b.scrollHeight <= b.clientHeight + 1 && document.elementFromPoint(b.getBoundingClientRect().x + 20, b.getBoundingClientRect().y + 8)?.closest('#waiting-banner, .yt-notices-shorts') != null; });
+  check(inBar && !!wait && wait.h >= 20 && whole && wait.b <= bar.y + 4 && wait.x >= 0 && wait.r <= bar.r, 'phone: the wait note shows whole just above the bar', { wait, video, bar, whole });
   // BH13: a friend's chat toast and a note at once: the note has the slot, the toast waits (they mixed into one line).
   await page.evaluate(() => {
     const toast = document.querySelector('.ph-toast');

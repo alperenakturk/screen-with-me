@@ -1692,7 +1692,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `.ph-toast` (someone else's newest chat line for 4 s, tap = chat), 💬 `#ph-shorts-chat` (chat sheet borrowing the chat
   panel), 😀 (presses the Shorts bar's tray), ▲ ▼ with the queue count, ⋯ `#ph-shorts-more` (mic, camera, ＋ add,
   recap, invite, settings; PH5 (owner, 24 Nov 2026): 🎮 and ↩ left it, and ↩ `#ph-shorts-room` "Room" is the bar's last
-  cell, in plain sight, clear of the notes at the bottom left). The desktop `#shorts-bar` stays hidden (fixed, 0 high); its windows
+  cell, in plain sight, clear of the notes at the bottom left; upright, the notes sit just above the bar, full width:
+  CI13 fixed them showing as a cut 10 px strip: the slot's `top: 8px` is reset and the bar clips only sideways,
+  `overflow: clip visible`; harness `shorts-rail`). The desktop `#shorts-bar` stays hidden (fixed, 0 high); its windows
   are bottom sheets. `.ph-pop-backdrop` sits behind the room's own small windows (tray, add, feed, games, speed): a tap
   on a YouTube frame never reaches the page, so the backdrop is what "outside" means; the Shorts add window also closes
   on an outside press / Esc. Sideways the bar is a column right of the video; swipes start on the bar. **Sideways
@@ -2238,6 +2240,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the newer import first, so the older one mounted over the live game, stopped at once and took the table's Test Lab
   hooks with it (`debugHooks` keeps one factory per name), or left a second side-game copy that saw the first one's tab
   lock and showed "open in another tab". `game-steady` checks a side game opened twice at once.
+  **CI13 (2 Dec 2026): the newer choice wins.** Joining someone else's table (`open()` of a table not opened by me) or
+  opening a side game drops my pending ask (`wanted`): the room's late "opened" for my own table used to open it over
+  the table I had joined meanwhile, even after I had put it away (my frame went back to the game seconds later). The
+  asked-for table, nobody at it, closes by itself after `TABLE_EMPTY_MS`. Harness `frame-owner` (`SLOW_ROOM=600`).
   **GL3 (owner, 28 Nov 2026: "no big empty spaces"; capped player lists):** **Capped player lists:** `ui.ts`
   `capRows(ranked, isMe, max, row)` shows a ranked list's top `max` rows, then an `li.game-cap-gap` "…" (its label
   "{n} more players", `games.more`) and, when I am below, my own row with my place (`.game-cap-place` "15."); a list only
@@ -3375,7 +3381,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   "local test server only" off localhost (`games/lab-server.ts` `labServerHere`, `LOCAL_ONLY`). **🤖 friend at a table**
   (`games/lab-table-friend.ts`, loaded on first use): `games.friend` seats a pretend player at the open Quiz, Draw &
   Guess, Last Heart, Duel or Sea Battle table (its own random `cid`, the normal hello through `openSocket`, "🤖" in its
-  name; at the Classics it points to Stub). It answers questions, draws a circle / guesses words, checks or calls,
+  name; at the Classics it points to Stub; CI13: always a WebSocket, `force: 'ws'`, never this tab's HTTP fallback,
+  whose long polls, one per friend, starved the page's own past Chromium's six connections per host; the room's fake
+  friends in `ui/lab-friends.ts` likewise, `labForce('ws')`; `games-sweep` `HTTP=1`). It answers questions, draws a circle / guesses words, checks or calls,
   presses Ready and tries real words, places a fleet and shoots; it never presses Start. CI10: `games.friend` and
   `games.seats` first wait (up to 10 s) until this tab's own table page has been answered on its connection
   (`games/answered.ts` `tableAnswered`, set by `link-watch.ts`): a friend connected first would become the table's host

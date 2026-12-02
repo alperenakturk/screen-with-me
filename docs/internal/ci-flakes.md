@@ -87,6 +87,54 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
 <!-- Fixes: written by hand, kept by scripts/ci-flakes.mjs -->
 ## Fixes
 
+- **games · games-resume "reversi: I can make a move against Stub" + "the move plays a sound → []"** (card CI13,
+  2 Dec 2026; #920's job 143170228511; the GL7 session saw the same twice). Not reversi's: a harness race on any
+  Classics board. The shelf's boxes stay disabled until the table's state gives me my seat, and the harness picked the
+  board with one click 300 ms after opening the shelf; on a slow runner the click hit a disabled box, the table kept
+  the shelf and no move could ever be made. Reproduced every time, on every board, with the table's messages held back
+  1.5 s (`SLOW_TABLE=1500`, a `routeWebSocket` on `/api/games/`); not at 4× CPU throttling alone. The harness now
+  clicks the box once it can be pressed and waits for the table to show that board (a check of its own: "the shelf
+  picks the board"); behind it two more reads the slow table exposed: Stub's answer is waited for (the board changed
+  and it is my turn again, instead of a fixed 1.6 s) and a move's slide (`.move-ghost`, `arriving`) is not part of the
+  board signature. `game-result` and `games-pair` had the same one-click pick: they wait for the box too. The harness
+  takes `BOARDS=`, `SIDE=0`, `CPU=` and `SLOW_TABLE=`.
+- **games-more · frame-owner "Sam: still playing while Alex's cameras hold Alex's frame"**, "Alex: after the cameras,
+  the video plays at the room's time" and "Sam: still has the YouTube player" (CI13; #910's job 143143276542, all
+  three with Sam's frame owner `game`; the older note "Sam: closing the table leaves Join in?" is the same race). A
+  product race. Step 3 asked the room for Sam's own table (`games.open.classics`) and also pressed the invite card
+  still showing for Alex's table, so Sam joined Alex's table at once and the room's answer (Sam's own table, "opened"
+  by me and wanted) arrived a moment later; on a slow runner it came after Sam had put the table away and joined the
+  video again, and `stage.ts` opened Sam's table on top, taking Sam's frame for the rest of the run. A real person can
+  do the same (ask for a table, then press a friend's invite or a side game before the room answers). Reproduced every
+  time with the room's messages 600 ms late (`SLOW_ROOM=600`, the exact three CI failures); fixed: joining someone
+  else's table or opening a side game drops my pending ask (`wanted`), so the newer choice wins (my asked-for table,
+  empty, closes by itself after `TABLE_EMPTY_MS`). The harness no longer presses the stale invite: Sam waits for
+  Sam's own table. Passes plain, with `SLOW_ROOM=600` and at `CPU=4` (4 runs). Seen once locally at `CPU=4` before
+  the fix and not again in 7 runs: "CAM8: video in the frame → the cameras open in a free window that does not cover
+  the video" (`covers: true`, a 492 × 188 window at 47,393); never in CI so far: left as a note.
+- **games · games-sweep "laptop/en|tr/pokerSix: six players at the table and the hand starts"**, "seaFilm: Sam sits
+  at the table", "seaPlayFilm: the battle against Stub starts" (CI13; #916's job 143170353265, both languages). The
+  why line showed no game WebSocket after the 19th second of a three-minute run: the tab had moved to the HTTP
+  fallback (a WebSocket slow to open on the busy runner → `prefersHttp` for 30 min). Over the fallback every
+  connection is a long poll, and the Test Lab's 🤖 table friends (`lab-table-friend.ts`, five for `poker.compact`)
+  each held one beside the page's own room and table polls: past Chromium's six connections per host, so the page's
+  polls stalled, the six-seat hand never started and the next tables never heard their second player. Reproduced
+  every time with the tab started on the fallback (`HTTP=1`, new in the sweep). Fix: a lab friend stands for another
+  person on another device, so it always takes a WebSocket (`openSocket(…, { force: 'ws' })`; the room's fake friends
+  in `lab-friends.ts` likewise, `labForce('ws')`). CI's games job runs `HTTP=1 GAMES=pokerSix,seaPlay` once.
+- **site · cam-phone "a stopped picture says "waiting for the picture…" → Camera changing…"** (CI13; #925's own job
+  143492911376). The step before switched Sam's camera back to the front one and then waited a fixed 800 ms; on a
+  slow runner Alex still showed that switch's "Camera changing…" note, and the stop check took the first note it saw.
+  It now waits for the switch to end (Sam's facing, Alex's note gone) and for the "Waiting for the picture" note
+  itself. (In the cloud container the stop note never shows within 5 s, with or without this change; CI shows it.)
+- **Old harnesses not in CI (CI13):** `sound/run.mjs` (Settings opens on another section now: it opens "🔊 Sound";
+  the sync test's end card covered the invite and the board: closed as a person would; BH10's shelf for the joiner is
+  fixed: it checks Sam sees the board), `voice/run.mjs` (the corner drag stops at `MAX_SHARE` / the room's edge: grown
+  > 50 px; the pinned camera's strip goes under it in a tall window, `layoutGrid`), `shorts-rail` (the rail is wider
+  since FD1b; ⋯ More is always there since UI4 and the top bar peeks at the top edge). `shorts-rail` also found a
+  product bug: on an upright phone the Shorts view's wait note was a cut 10 px strip (PH5 moved it above the bar but
+  kept the slot's `top: 8px`, and the bar's `overflow: hidden` cut it): `shorts.css` fixed, the check now wants it
+  whole above the bar. All three run in CI now (`site`: voice + shorts-rail; `site-more`: sound).
 - **games · games-sweep "sea / seaPlay: no command sea.layout / seaBattle.state"** and **game-windows · game-steady
   "laptop/tr/garden (snack): opens steady again after a reload"** (card GL8, 1 Dec 2026; main 46565792690 and
   46570296708, #898's 46566334203, #sec8-7's 46570669867; the CI10 "slow runner" case). One product race and one

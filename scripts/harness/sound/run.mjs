@@ -174,6 +174,8 @@ await sounds(alex);
 
 // Settings dialog has the switch and the volume slider.
 await alex.click('#settings-open');
+// CI13: the sound rows live in Settings' own "🔊 Sound" section (the dialog opens on another one).
+await alex.click('.settings-nav [data-sec="sound"]');
 const ui = await alex.evaluate(() => ({
   on: document.querySelector('#opt-sounds')?.checked,
   vol: document.querySelector('#opt-soundvolume')?.value,
@@ -195,21 +197,25 @@ await alex.evaluate(() => document.querySelector('#game-stage .cl-box[data-board
 await until(async () => (await sam.evaluate(() => window.__sounds.includes('gameInvite'))));
 b = await sounds(sam);
 check(count(b, 'gameInvite') === 1, 'Sam hears the game invite', b.join());
-await sam.click('#game-invite .btn.primary');
-// BH10 (reported to Game Studio): someone who joins a Classics table before the first move sees the shelf over the
-// board and must pick the board on it; close it the way a person does today.
-await sam.waitForSelector('#game-stage .cl-box[data-board="xox"]', { timeout: 8000 }).catch(() => {});
-await sam.evaluate(() => { const s = document.querySelector('#game-stage .cl-shelf'); if (s && !s.hidden) document.querySelector('#game-stage .cl-box[data-board="xox"]')?.click(); });
+// CI13: the short sync test ends during the game steps and its end card covers the page: closed as a person would (Esc).
+const closeEndCard = async (page) => {
+  if (!(await page.$('.end-backdrop'))) return;
+  await page.click('.end-backdrop .end-close').catch(() => {});
+  await page.waitForSelector('.end-backdrop', { state: 'detached', timeout: 5000 }).catch(() => {});
+};
+// The card may come while the invite is being pressed: close it and press again until the table opens.
+await until(async () => {
+  await closeEndCard(sam);
+  await sam.click('#game-invite .btn.primary', { timeout: 2000 }).catch(() => {});
+  return sam.evaluate(() => !document.getElementById('game-stage').hidden);
+}, 20000);
+// BH10 (fixed): someone who joins a Classics table before the first move sees the board, never the shelf.
 const seated = await until(async () => {
   const s = await alex.textContent('#xox-status');
   return s && !s.includes('…') && (await alex.$$('#xox-board .xox-cell')).length === 9 ? s : null;
 }, 15000);
 check(!!seated, 'both are seated', String(seated));
-// Each player's game shelf shows first: both pick XOX from it (it is already the table's board).
-for (const page of [alex, sam]) {
-  await until(() => page.evaluate(() => { const box = document.querySelector('#game-stage .cl-box[data-board="xox"]'); return !!box && !box.disabled; }));
-  await page.evaluate(() => document.querySelector('#game-stage .cl-box[data-board="xox"]').click());
-}
+check(!!(await until(() => sam.evaluate(() => document.querySelector('#game-stage .xox-page')?.dataset.board === 'xox'))), 'Sam sees the XOX board (not the shelf)');
 await sounds(alex);
 await sounds(sam);
 // Whoever starts plays 0, 1, 2 (top row); the other 3, 4.
@@ -219,6 +225,7 @@ const first = (await alex.evaluate(() => document.querySelector('#xox-board')?.c
 const second = first === alex ? sam : alex;
 const move = async (page, i) => {
   await until(async () => page.evaluate(() => document.querySelector('#xox-board')?.classList.contains('my-turn')));
+  await closeEndCard(page);
   await page.click(`#xox-board .xox-cell >> nth=${i}`);
   await sleep(400);
 };

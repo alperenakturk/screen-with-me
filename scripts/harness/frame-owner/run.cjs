@@ -75,6 +75,14 @@ async function person(browser, roomId, name, viewport = { width: 1366, height: 7
   await ctx.addInitScript((n) => {
     for (const [k, v] of Object.entries({ lang: 'en', name: n, avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'classics:xox:howSeen': '1' })) localStorage.setItem(k, v);
   }, name);
+  // SLOW_ROOM=<ms>: every message of the room's connection reaches this page that much later, in order (a slow
+  // runner's room; CI13's "Sam: still playing while Alex's cameras hold Alex's frame": the answer to Sam's own table
+  // came after Sam had joined Alex's table and put it away).
+  if (process.env.SLOW_ROOM)
+    await ctx.routeWebSocket(/\/api\/rooms\//, (ws) => {
+      const server = ws.connectToServer();
+      server.onMessage((m) => setTimeout(() => ws.send(m), Number(process.env.SLOW_ROOM)));
+    });
   const page = await ctx.newPage();
   // CPU=4: a slow runner (CI) on a laptop.
   if (process.env.CPU || process.env.LATENCY) {
@@ -236,10 +244,12 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   });
 
   // 3. Mixed: Sam's table in the place, Alex's in the 🪟 frame.
+  // CI13: Sam's own table, as the room opens it. This step also pressed the invite card still showing for Alex's table
+  // (from step 1), so Sam opened Alex's table first and Sam's own a moment later, when the room answered; on a slow
+  // runner that answer came after Sam had put the table away below, and it took Sam's frame back for the rest of the
+  // run. The page now drops the ask when another table is joined (stage.ts `open`), and Sam no longer joins Alex's.
   await lab(sam.page, 'games.open.classics');
-  await until(() => sam.page.evaluate(() => !!document.querySelector('#game-invite') || !document.getElementById('game-stage').hidden), 8000);
-  await sam.page.evaluate(() => document.querySelector('#game-invite .btn.primary, #game-invite button')?.click());
-  await until(async () => (await frame(sam.page)).owner === 'game', 8000);
+  await until(async () => (await frame(sam.page)).owner === 'game' && (await sam.page.evaluate(() => !/Alex/.test(document.querySelector('#game-stage .game-stage-title-text')?.textContent ?? 'Alex'))), 8000);
   const mixed = [await frame(alex.page), await frame(sam.page)];
   check(mixed[0].owner === 'video' && mixed[0].player && mixed[1].owner === 'game' && !mixed[1].player, 'mixed: Alex watches (table in the 🪟 frame), Sam\'s table holds Sam\'s frame', mixed);
   await leaveTable(sam.page);

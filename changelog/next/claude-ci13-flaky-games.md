@@ -1,0 +1,2 @@
+- On a phone held upright in the Shorts view, "Waiting for …" now shows whole just above the bar (it was cut to a thin strip).
+- Joining a friend's table (or opening a side game) right after asking for your own no longer pops your own table open a moment later.

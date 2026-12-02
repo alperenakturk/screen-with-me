@@ -120,7 +120,9 @@ export class FakeFriend {
         this.changed();
       },
     });
-    this.conn.connect();
+    // CI13: a friend stands for another person on another device: always a WebSocket, never this tab's HTTP fallback
+    // (a tab that fell back would give each friend a long poll of its own, past Chromium's six connections per host).
+    this.conn.labForce('ws');
   }
 
   private receive(message: ServerMessage): void {

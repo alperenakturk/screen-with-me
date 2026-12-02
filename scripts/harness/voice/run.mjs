@@ -227,7 +227,9 @@ check(Math.abs(moved.x - (grouped.x + 300)) < 6 && Math.abs(moved.y - (grouped.y
 const corner = await sam.center('#voice-cams .cam-resize');
 await drag(corner, 120, 0);
 const grown = await sam.evaluate(BOX);
-check(grown.w - moved.w > 100, 'köşesinden çekince büyüdü', `${moved.w} → ${grown.w}`);
+// CI13: the window, pulled 300 px right above, now stops at the room's edge or 70 % of it (`MAX_SHARE`): a 120 px pull grows it
+// by ≈ 80 px (it used to check > 100).
+check(grown.w - moved.w > 50, 'köşesinden çekince büyüdü', `${moved.w}×${moved.h} → ${grown.w}×${grown.h}`);
 await sam.sleep(700);
 check((await sam.evaluate(BOX)).t > grown.t, 'taşınırken kamera görüntüsü durmadı');
 check(!!(await sam.evaluate(`localStorage.getItem('camFloat:spot')`)), 'yeri ve boyutu hatırlanıyor');
@@ -254,8 +256,10 @@ await sam.evaluate(`document.getElementById('voice-cam').click(); 1`);
 await until(() => sam.evaluate(`document.querySelectorAll('#voice-cams .cam-tile').length === 2`), 8000);
 await sam.sleep(500);
 await sam.shot('kamera-sabit-pencere');
-const spot = await sam.evaluate(`(() => { const box = document.getElementById('voice-cams').getBoundingClientRect(); const tiles = [...document.querySelectorAll('#voice-cams .cam-tile')].map((t) => ({ pinned: t.classList.contains('pinned'), r: t.getBoundingClientRect() })); const p = tiles.find((t) => t.pinned)?.r; const o = tiles.find((t) => !t.pinned)?.r; return { inside: tiles.every(({ r }) => r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1), bigger: !!p && !!o && p.width > o.width * 2, beside: !!p && !!o && o.left >= p.right - 1, n: tiles.length }; })()`);
-check(spot.inside && spot.bigger && spot.beside, 'tek pencerede sabitlenen kamera solda büyük, diğeri sağda; hepsi pencerenin içinde', JSON.stringify(spot));
+const spot = await sam.evaluate(`(() => { const box = document.getElementById('voice-cams').getBoundingClientRect(); const tiles = [...document.querySelectorAll('#voice-cams .cam-tile')].map((t) => ({ pinned: t.classList.contains('pinned'), r: t.getBoundingClientRect() })); const p = tiles.find((t) => t.pinned)?.r; const o = tiles.find((t) => !t.pinned)?.r; return { inside: tiles.every(({ r }) => r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1), bigger: !!p && !!o && p.width > o.width * 2, beside: !!p && !!o && (o.left >= p.right - 1 || o.top >= p.bottom - 1), n: tiles.length, rects: tiles.map(({ pinned, r }) => [pinned, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]) }; })()`);
+// CI13: the others' strip sits right of the pinned camera in a wide window and under it in a tall one (`layoutGrid`,
+// side only when the width is at least 1.2 × the height); the window was pulled taller above.
+check(spot.inside && spot.bigger && spot.beside, 'tek pencerede sabitlenen kamera büyük, diğeri yanında ya da altında; hepsi pencerenin içinde', JSON.stringify(spot));
 await sam.evaluate(`document.getElementById('voice-cam').click(); 1`);
 // Back to Alex's camera alone, and its picture moving again, before the fullscreen checks below.
 await until(async () => {

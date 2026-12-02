@@ -47,7 +47,15 @@ async function person(browser, room, name, avatar) {
     window.__sounds = [];
     addEventListener('swm-sound', (e) => window.__sounds.push(e.detail?.id ?? e.detail));
   }, [name, avatar]);
+  // SLOW_TABLE=<ms>: every message a table's socket sends the page arrives that much later (a slow runner's table).
+  if (process.env.SLOW_TABLE)
+    await ctx.routeWebSocket(/\/api\/games\//, (ws) => {
+      const server = ws.connectToServer();
+      server.onMessage((m) => setTimeout(() => ws.send(m), Number(process.env.SLOW_TABLE)));
+    });
   const page = await ctx.newPage();
+  // CPU=<rate>: a slow CI runner (Chromium's CPU throttling), to reproduce its races.
+  if (process.env.CPU) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) });
   page.on('dialog', (d) => d.accept().catch(() => {}));
   page.on('pageerror', (e) => problems.push(`${name} PAGEERROR ${e.message}`));
   await page.goto(`${SITE}/r/${room}?debug=1#back`);
@@ -62,7 +70,8 @@ const boardSig = (page) =>
   page.evaluate(() => {
     const b = document.querySelector('#game-stage #xox-board');
     if (!b) return null;
-    return [...b.querySelectorAll('.xox-cell, .dama-cell, .four-cell, .bg-point')].map((c) => `${c.className.replace(/\b(placed|movable|picked|target|last|flip)\b/g, '').replace(/\s+/g, ' ').trim()}|${c.textContent.trim()}`).join(';');
+    // A move's slide (a `.move-ghost` copy, the `arriving` cell) is not part of the board: CI13 read it right after Stub's answer.
+    return [...b.querySelectorAll('.xox-cell, .dama-cell, .four-cell, .bg-point')].filter((c) => !c.classList.contains('move-ghost')).map((c) => `${c.className.replace(/\b(placed|movable|picked|target|last|flip|arriving)\b/g, '').replace(/\s+/g, ' ').trim()}|${c.textContent.trim()}`).join(';');
   });
 async function axeStage(page, label) {
   if (!AXE) return;
@@ -118,30 +127,68 @@ async function move(page, board) {
   }, board);
 }
 
+// Where two board signatures differ (cell: after vs before), for a failure's line.
+const sigDiff = (after, before) => {
+  const a = (after ?? '').split(';');
+  const b = (before ?? '').split(';');
+  const out = [];
+  for (let i = 0; i < Math.max(a.length, b.length) && out.length < 6; i++) if (a[i] !== b[i]) out.push(`${i}: ${a[i]} vs ${b[i]}`);
+  return out.join(' · ') || 'none';
+};
+// My turn: something on the board can be pressed (backgammon: the dice can be rolled).
+const myTurn = (page, board) =>
+  page.evaluate((board) => {
+    const q = (s) => document.querySelector(`#game-stage ${s}`);
+    if (board === 'reversi') return !!q('.rv-cell.target:not(:disabled)');
+    if (board === 'xox' || board === 'four') return !!q('.xox-cell:not([class*="mark-"]):not(:disabled), .four-cell:not(:disabled)');
+    if (board === 'backgammon') return !!q('#bg-roll:not([hidden]):not(:disabled), .movable');
+    return !!q('.movable');
+  }, board);
+
 (async () => {
   const browser = await chromium.launch();
-  for (const board of ['xox', 'four', 'dama', 'chess', 'backgammon', 'reversi']) {
+  // BOARDS=reversi,chess narrows the run (SIDE=0 skips the side games and the two-person tables).
+  const BOARDS = process.env.BOARDS ? process.env.BOARDS.split(',') : ['xox', 'four', 'dama', 'chess', 'backgammon', 'reversi'];
+  for (const board of BOARDS) {
     const room = 'gr' + Math.random().toString(36).slice(2, 8);
     const { ctx, page } = await person(browser, room, 'Robin', 'wizard');
     await run(page, 'games.open.classics');
     await until(() => page.evaluate(() => !!document.querySelector('#game-stage #cl-shelf-open')));
-    if (!(await page.evaluate((b) => !!document.querySelector(`#game-stage .cl-box[data-board="${b}"].on`), board))) {
-      await page.evaluate(() => document.querySelector('#cl-shelf-open')?.click());
-      await wait(300);
-      await page.evaluate((b) => document.querySelector(`#game-stage .cl-box[data-board="${b}"]`)?.click(), board);
-    }
+    // CI13 (#920's 143170228511, reversi; reproduced every time with SLOW_TABLE=1500, any board): the shelf's boxes
+    // stay disabled until the table's state gives me my seat, and the pick used to be one click 300 ms after the
+    // shelf: on a slow runner it hit a disabled box, the table kept the shelf and no move could be made. Click the box
+    // once it can be pressed, then wait until the table shows that board (the server's answer).
+    const picked = await until(
+      () =>
+        page.evaluate((b) => {
+          if (document.querySelector(`#game-stage [data-board="${b}"]:not(.cl-box)`)) return true;
+          if (document.querySelector('#game-stage .cl-picker')?.hidden) document.querySelector('#cl-shelf-open')?.click();
+          const box = document.querySelector(`#game-stage .cl-box[data-board="${b}"]:not(:disabled)`);
+          if (box && !box.dataset.pressed) {
+            box.dataset.pressed = '1';
+            box.click();
+          }
+          return false;
+        }, board),
+      15000,
+    );
+    check(!!picked, `${board}: the shelf picks the board`, picked ? '' : JSON.stringify(await page.evaluate(() => ({ screen: document.querySelector('#game-stage [data-board]:not(.cl-box)')?.dataset.board, boxes: [...document.querySelectorAll('#game-stage .cl-box')].map((b) => `${b.dataset.board}${b.disabled ? ' (disabled)' : ''}`) }))));
     await until(() => page.evaluate(() => !!document.querySelector('#game-stage .cl-bot-level')));
     await page.evaluate(() => document.querySelector('#game-stage .cl-bot-level')?.click());
     await until(() => page.evaluate(() => /Stub/.test(document.querySelector('#game-stage #seat-1')?.textContent ?? '')));
     await page.evaluate(() => (window.__sounds.length = 0));
     // Wait for my turn (Stub may start), then move.
     let moved = false;
+    let pre = null;
     for (let i = 0; i < 20 && !moved; i++) {
+      pre = await boardSig(page);
       moved = await move(page, board);
       if (!moved) await wait(400);
     }
     check(moved, `${board}: I can make a move against Stub`);
-    await wait(1600); // Stub's answer
+    // Stub's answer: the board changed and it is my turn again (CI13: a fixed 1.6 s wait read the board before a slow
+    // table's answer came).
+    await until(async () => (await boardSig(page)) !== pre && (await myTurn(page, board)), 10000);
     const sounds = await page.evaluate(() => window.__sounds.slice());
     check(sounds.length > 0, `${board}: the move plays a sound`, JSON.stringify(sounds));
     const before = await boardSig(page);
@@ -180,7 +227,7 @@ async function move(page, board) {
     // wait for the board to come back rather than reading the first one drawn.
     await until(async () => (await boardSig(page)) === before, 8000);
     const after = await boardSig(page);
-    check(after === before, `${board}: … with the same board`, after === before ? '' : `${(after ?? '').slice(0, 80)} vs ${before?.slice(0, 80)}`);
+    check(after === before, `${board}: … with the same board`, after === before ? '' : sigDiff(after, before));
     await until(() => page.evaluate(() => /Robin/.test(document.querySelector('#game-stage #seat-0')?.textContent ?? '')), 4000);
     if (board !== 'xox') check(!(await page.evaluate(() => window.__sawXox)), `${board}: after the reload the table never shows an XOX grid first`);
     const seat = await page.evaluate(() => document.querySelector('#game-stage #seat-0')?.textContent ?? '');
@@ -189,7 +236,7 @@ async function move(page, board) {
   }
 
   // Side games: a reload keeps the one I had open (open, or minimized as it was).
-  for (const [kind, sel] of [['snack', '.sb'], ['garden', '.wg'], ['word', '.ff']]) {
+  for (const [kind, sel] of process.env.SIDE === '0' ? [] : [['snack', '.sb'], ['garden', '.wg'], ['word', '.ff']]) {
     const room = 'gs' + Math.random().toString(36).slice(2, 8);
     const { ctx, page } = await person(browser, room, 'Robin', 'wizard');
     await page.evaluate(() => {
@@ -213,7 +260,7 @@ async function move(page, board) {
 
   // BH10: Sam joins Alex's Classics table before the first move; once the game starts Sam sees the board (not the
   // shelf "Pick a board") and can play his turn without picking the board himself.
-  {
+  if (process.env.SIDE !== '0') {
     const room = 'gj' + Math.random().toString(36).slice(2, 8);
     const alex = await person(browser, room, 'Alex', 'wizard');
     const sam = await person(browser, room, 'Sam', 'pirate');
@@ -247,7 +294,7 @@ async function move(page, board) {
   }
 
   // Quiz and Draw & Guess: two people, a reload in the middle keeps me in the game.
-  for (const kind of ['quiz', 'draw']) {
+  for (const kind of process.env.SIDE === '0' ? [] : ['quiz', 'draw']) {
     const room = 'gq' + Math.random().toString(36).slice(2, 8);
     const alex = await person(browser, room, 'Alex', 'wizard');
     const sam = await person(browser, room, 'Sam', 'pirate');

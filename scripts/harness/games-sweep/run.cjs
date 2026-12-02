@@ -6,7 +6,7 @@
 //
 //   npm run dev (its server has the lab flag), then: node scripts/harness/games-sweep/run.cjs [site]
 //   GAMES=chess,quiz SIZES=laptop LANGS=en narrows the run; FRIENDS=3 adds the Test Lab's fake friends to the room;
-//   PROBE='<js expression>' prints its value on every page.
+//   PROBE='<js expression>' prints its value on every page; HTTP=1 starts the tab on the HTTP fallback (CI13).
 //   Card GW: on computers every game is also shrunk to its smallest and grown to its largest window (and has no ⛶:
 //   W1); GW_LANGS=tr runs those passes in Turkish only, GW_LANGS=none skips them.
 //   SB5: CI's Ubuntu draws system-ui with DejaVu Sans (much wider than Inter / Segoe UI); to see what CI sees, run with
@@ -346,6 +346,9 @@ async function windowPasses(page, label, g, phone) {
       await ctx.addInitScript((lang) => {
         for (const [k, v] of Object.entries({ lang, name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'snackBar:howSeen': '1', 'windowGarden:howSeen': '1', 'fiveFrames:howSeen': '1' })) localStorage.setItem(k, v);
       }, lang);
+      // HTTP=1: the tab starts on the HTTP fallback, as one whose WebSocket was once slow to open (CI13: on a busy
+      // runner the tab fell back mid-sweep, and the lab's 🤖 friends' own long polls starved the page's).
+      if (process.env.HTTP) await ctx.addInitScript(() => sessionStorage.setItem('swm:http', String(Date.now() + 3600_000)));
       // GL7: the film the `film` entries put in the room (a stand-in YouTube player, so it never waits on YouTube).
       await fakeYouTube(ctx, { duration: 3600 });
       const page = await ctx.newPage();

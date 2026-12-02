@@ -50,7 +50,11 @@ export const tableFriends = (): { kind: string; table: string; name: string }[] 
 /** One 🤖 friend joins `table` (a `kind` table) and plays along. Returns its name. */
 export function sitFriend(kind: FriendTable, table: string): string {
   const name = `🤖 ${NAMES.find((n) => !friends.some((f) => f.name === `🤖 ${n}`)) ?? 'Sam'}`;
-  const socket = openSocket(`${location.origin.replace(/^http/, 'ws')}/api/${kind}/${encodeURIComponent(table)}/ws`);
+  // CI13: a friend stands for another person on another device, so it never takes this tab's HTTP fallback. Once the
+  // tab had fallen back (a WebSocket slow to open on a busy CI runner: `prefersHttp`, 30 min), five friends each held
+  // a long poll beside the page's own room and table polls, past Chromium's six connections per host: the page's polls
+  // stalled, Last Heart's six-seat hand never started and the next tables (Sea Battle) never heard their second player.
+  const socket = openSocket(`${location.origin.replace(/^http/, 'ws')}/api/${kind}/${encodeURIComponent(table)}/ws`, { force: 'ws' });
   const friend: Friend = { kind, table, name, socket, timers: new Set(), ping: setInterval(() => send({ t: 'ping' }), 15_000), quietUntil: 0 };
   friends.push(friend);
   let me = '';
