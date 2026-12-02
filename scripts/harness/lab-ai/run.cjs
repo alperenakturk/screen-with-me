@@ -49,7 +49,7 @@ const until = async (fn, ms = 8000) => {
   await page.click('#name-form button.primary');
   await page.waitForSelector('.room');
   await page.waitForFunction(() => window.__swmLab && window.__swmLab.manifest, null, { timeout: 20000 });
-  await wait(3000); // past the intro
+  await page.waitForFunction(() => !document.querySelector('.swm-intro'), null, { timeout: 15000 }); // past the intro
 
   // ---- 🤖 the manifest ----
   const m = await page.evaluate(() => window.__swmLab.manifest());
@@ -112,7 +112,7 @@ const until = async (fn, ms = 8000) => {
   await page.waitForSelector('.room');
   await page.waitForFunction(() => window.__swmLab && window.__swmLab.results, null, { timeout: 20000 });
   check(await page.evaluate(() => window.__swmLab.results()['lab.mark']?.state === 'ok'), 'last results survive a reload of the tab');
-  await wait(2500);
+  await page.waitForFunction(() => !document.querySelector('.swm-intro') && !!document.getElementById('voice-join'), null, { timeout: 15000 });
 
   // ---- stand-ins: my test camera + mic, a fake friend in voice ----
   const r1 = await page.evaluate(() => window.__swmLab.run('media.fake'));
