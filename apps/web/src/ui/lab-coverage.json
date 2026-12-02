@@ -114,6 +114,7 @@
     "CAM11": "voice",
     "CAM12": "voice",
     "EXT-FIX2": "ext-kind",
+    "EXT-REVIEW": "none: extension background restarts, covered by the embed harness ext-review.mjs",
     "FR3": "film-rate",
     "GL7": "gameWindow",
     "GL8": "gameWindow",
