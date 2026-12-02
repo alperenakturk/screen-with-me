@@ -1215,7 +1215,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   once a video is found, for `FILM_HELP_MS` from that moment: "Is this your film? If it's an ad or the wrong video, pick
   it yourself." + 🎯 Pick video + 👁 Show page + ✕ (the old "Not the film?" text and its 10 s wait are gone). ✕ / 🎯 / 👁
   still close it for that film. Harnesses: `film-help.mjs` (step 2 over the wrong video), `film-tab.mjs` (film-server `/late`:
-  1 → 2). Test Lab `ext.firstSteps` (below) and `ext.filmHelp` (`step`).
+  1 → 2). Test Lab `ext.firstSteps` (below) and `ext.filmHelp` (`step`, `fullscreen`). **Card QA7 (4):** the card is
+  hidden while the film page is in full screen (EXT-FS: the room's theater is `:fullscreen` / `.fake-fs`), where it sat
+  over the film's top-left corner, and comes back after it while still within its time (room tick, ≤ 0.5 s; harnesses
+  `film-help.mjs` and `ext-fs.mjs`, every case).
 - **Rate lock in the extension:** the engine in the film frame uses `lockRate: true`; the rate only changes from our
   speed menu; changes by other speed extensions are not spread to the room and are reverted (with a stubbornness
   limit). Off on the site.

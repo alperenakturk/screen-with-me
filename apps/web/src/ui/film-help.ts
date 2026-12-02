@@ -10,6 +10,8 @@ import { t } from '../i18n.ts';
  * for FILM_HELP_MS once one is. Using either way out
  * (here or in the top bar) or ✕ keeps it away for that film. A child of `.player-wrap`, so it is an island of the
  * overlay (seen and clicked through the hole). Only the film page loads this chunk.
+ * Card QA7 (4): hidden while the film page is in full screen (EXT-FS: the page root with our layer, the room's
+ * `.fake-fs`), where it sat over the film's corner; back after it, while still within its time.
  */
 export const FILM_HELP_MS = 20_000;
 
@@ -60,6 +62,7 @@ export function createFilmHelp(wrap: HTMLElement, host: FilmHelpHost): () => voi
   label();
   window.addEventListener('langchange', label);
   let closedFor: string | null = null;
+  const fullscreen = () => !!wrap.closest('.theater')?.matches(':fullscreen, .fake-fs');
   const show = (on: boolean) => {
     if (help.hidden === !on) return;
     help.hidden = !on;
@@ -79,7 +82,7 @@ export function createFilmHelp(wrap: HTMLElement, host: FilmHelpHost): () => voi
       {
         id: 'ext.filmHelp',
         tab: 'status',
-        run: () => JSON.stringify({ shown: !help.hidden, step: stepNow, closedFor, since: host.since(), videoFound: host.videoFound() }),
+        run: () => JSON.stringify({ shown: !help.hidden, step: stepNow, closedFor, fullscreen: fullscreen(), since: host.since(), videoFound: host.videoFound() }),
       },
     ],
   }));
@@ -97,6 +100,6 @@ export function createFilmHelp(wrap: HTMLElement, host: FilmHelpHost): () => voi
       label();
       if (!help.hidden) host.layout();
     }
-    show(!host.busy() && closedFor !== host.itemId() && (!found || Date.now() - foundAt < FILM_HELP_MS));
+    show(!host.busy() && !fullscreen() && closedFor !== host.itemId() && (!found || Date.now() - foundAt < FILM_HELP_MS));
   };
 }
