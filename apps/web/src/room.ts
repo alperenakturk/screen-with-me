@@ -1070,36 +1070,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         tab: 'status',
         run: () => JSON.stringify(memberLines),
       },
-      {
-        id: 'chat.history',
-        tab: 'status',
-        run: () => JSON.stringify(chat.history()),
-      },
-      {
-        // Card GN1: the chat's "opened a table" lines (table, game, who, closed, Join shown).
-        id: 'chat.gameInvite',
-        tab: 'status',
-        run: () => JSON.stringify(chat.gameLines()),
-      },
-      {
-        id: 'chat.fill',
-        tab: 'friends',
-        run: () => {
-          send({ t: 'lab', op: 'chat-fill' });
-          return 'sent';
-        },
-      },
-      {
-        // Card MSG1: delete my newest message for everyone (no question asked); JSON of what was sent and how many
-        // lines read "deleted" here.
-        id: 'chat.delete',
-        tab: 'status',
-        run: () => {
-          const { mine, deleted } = chat.deleteState();
-          if (mine) send({ t: 'chat-delete', id: mine });
-          return JSON.stringify({ sent: mine, deleted });
-        },
-      },
+      // chat.history, chat.gameInvite, chat.fill and chat.delete live in the lazy ui/chat-extras.ts (CHAT1, JS budget).
     ],
   }));
   // SAFE1: the same two actions in the People tab / the phone's People sheet and in the person menu.
@@ -1479,6 +1450,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     () => roomSettings.noReactions !== true,
     () => (roomSettings.reactionGap ?? 0) * 1000,
   );
+  chat.link({ members: () => members, content: reactions.content, stickers: reactions.stickerIds });
   // Bir pencere (avatar, tema, özet, onay) açıkken kısayollar arkadaki odaya gitmesin: emoji atılıyor, pin kutusu
   // pencerenin arkasında açılıyordu. Pencerenin kendi tuşları (Esc, düğmede Enter) çalışmaya devam eder.
   window.addEventListener(
@@ -2061,6 +2033,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'chat-deleted':
         chat.deleted(message.message);
         break;
+      case 'chat-reacts':
+        chat.reacts(message.list);
+        break;
       case 'chat': {
         const { by } = message.message;
         // SAFE1: someone I blocked: kept (an unblock shows it) but no bubble, toast, sound or unread.
@@ -2081,8 +2056,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (roomEl.classList.contains('cinema') && by.id !== myId) side.unread();
         // A sound only when the message is nowhere on my screen (another tab, or another panel tab is open).
         const seen = !document.hidden && (fullscreen.isActive() || roomEl.classList.contains('cinema') || shortsOn || covered || tabs.chatShown);
-        if (by.id !== myId && !seen) playSound('chat');
+        // CHAT1: my @name: its own sound wherever the chat is (on screen or not), and "@" in a hidden tab's title.
+        const mention = chat.mentionsMe(message.message);
+        if (mention) playSound('mention');
+        else if (by.id !== myId && !seen) playSound('chat');
         if (by.id !== myId && document.hidden) {
+          hiddenMention ||= mention;
           hiddenUnread++;
           drawTabTitle();
         }
@@ -4845,10 +4824,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    * message is noticed from another tab; back on the tab the count goes.
    */
   let hiddenUnread = 0;
+  let hiddenMention = false;
   function drawTabTitle(): void {
     const name = roomNameNow();
     const baseTitle = name ? `${name} · Seatlit` : 'Seatlit';
-    document.title = hiddenUnread ? `(${hiddenUnread}) ${baseTitle}` : baseTitle;
+    document.title = hiddenUnread ? `(${hiddenMention ? '@ ' : ''}${hiddenUnread}) ${baseTitle}` : baseTitle;
   }
   drawTabTitle();
   addEventListener('langchange', drawTabTitle);
@@ -4859,6 +4839,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || !hiddenUnread) return;
     hiddenUnread = 0;
+    hiddenMention = false;
     drawTabTitle();
   });
 

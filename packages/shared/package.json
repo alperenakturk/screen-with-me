@@ -17,6 +17,8 @@
     "./vimeo-search": "./src/vimeo-search.ts",
     "./chat-store": "./src/chat-store.ts",
     "./chat-delete": "./src/chat-delete.ts",
+    "./chat-react": "./src/chat-react.ts",
+    "./mention": "./src/mention.ts",
     "./embed": "./src/embed.ts",
     "./shell": "./src/shell.ts",
     "./sha256": "./src/sha256.ts",
