@@ -18,6 +18,7 @@ import {
   labFail,
   debugRoom,
   setDebugTap,
+  setPeerWords,
   type LabCommand,
   type LabHooks,
   type LabTab,
@@ -30,7 +31,7 @@ import { createScenarios } from './lab-scenarios.ts';
 import { createTestRound, ROUND_PREFIX } from './lab-round.ts';
 import { createMedia } from './lab-media.ts';
 import COVERAGE from './lab-coverage.json';
-import { both, errorText, say } from './lab-text.ts';
+import { both, errorText, peerWords, say } from './lab-text.ts';
 import { confirmDialog, kickDialog } from './confirm.ts';
 import './test-lab.css';
 
@@ -554,6 +555,7 @@ export function mountDebugPanel(): void {
     labels.push(apply);
     return node;
   }
+  setPeerWords(peerWords);
   setDebugTap((dir, message) => {
     const type = typeOf(message);
     addLog({ dir, type, text: redact(message) });
@@ -1118,6 +1120,7 @@ export function mountDebugPanel(): void {
     clearInterval(sampler);
     sampler = 0;
     setDebugTap(null);
+    setPeerWords(null);
     logListeners.delete(onLog);
     offHooks();
     unregisterOwn();

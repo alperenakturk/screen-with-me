@@ -3253,7 +3253,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   closes it), so cameras and voice of several people are real direct connections inside one page; refused when the
   room's voice is not p2p (`FakeFriend.voiceMode`). `ext.pretend [old]` sets `data-swm-extension` / `data-swm-compat`
   (+ `data-swm-lab-ext`, kept in `lab:fakeExt`; reload for the update dot); nothing answers the film tab. Status rows
-  show each. Harness `scripts/harness/lab-ai/run.cjs` (EN + TR, in CI's Test Lab step): the manifest, data attributes,
+  show each. `labPeer`'s words live in the lab chunk (`lab-text.ts` `peerWords`, set by `setPeerWords` when the lab
+  mounts), saving 0.17 kB of the room page. Harness `scripts/harness/lab-ai/run.cjs` (EN + TR, in CI's Test Lab step): the manifest, data attributes,
   results after a run and a reload, search in both languages, 🗺 and 🤖, the test camera / mic / screen, a fake friend's
   drawn camera reaching me, mute / camera off / leave voice, the pretend extension, the real functions back when off.
   **🎬 Video & network (DL4, `ui/lab-video.ts`, part of the lab chunk):** accidents on this tab's own side only, through

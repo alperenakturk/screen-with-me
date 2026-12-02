@@ -25,3 +25,11 @@ export function errorText(error: unknown): string {
   return String((error as Error)?.message ?? error);
 }
 
+
+/** A direct connection's state in words (moved here from debug-lab.ts by LAB2: only the lab shows it). */
+export function peerWords(id: string, state: string, ice: string): LabText {
+  const mark = state === 'connected' ? '🟢' : state === 'failed' || state === 'closed' || state === 'disconnected' ? '🔴' : '🟡';
+  const word = { connected: ['connected', 'bağlı'], connecting: ['connecting', 'bağlanıyor'], new: ['starting', 'başlıyor'], failed: ['broken', 'koptu'], disconnected: ['lost for now', 'şimdilik koptu'], closed: ['closed', 'kapandı'] }[state] ?? [state, state];
+  // The raw states stay in English only (for the bug report); Turkish says it in plain words (owner: no jargon).
+  return { en: `${mark} ${id.slice(0, 4)} ${word[0]} (${state}/${ice})`, tr: `${mark} ${id.slice(0, 4)} ${word[1]}` };
+}
