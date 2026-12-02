@@ -1,0 +1,1 @@
+- On a phone, a finished Five Frames Duel now shows the other player's letters on their marks, as on a computer.
