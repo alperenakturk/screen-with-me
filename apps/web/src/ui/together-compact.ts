@@ -25,8 +25,11 @@ export function watchTogetherCompact(card: HTMLElement): void {
     return across > s.width / 2 && g.top < s.bottom && g.bottom > s.top;
   };
 
+  // Card ROOM2 (8, owner 2 Dec 2026: "the voice / people box keeps its normal size"): a game window over the panel no
+  // longer makes the card compact. The window is placed below the card instead (stage.ts `clearOfTogether`, GL4), so
+  // "Join voice" and "Share" stay clear; the compact look is left for the Test Lab's `on` only.
   const update = () => {
-    const on = forced ?? overPanel();
+    const on = forced ?? false;
     if (card.classList.contains('compact') !== on) card.classList.toggle('compact', on);
   };
 
