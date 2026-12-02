@@ -140,6 +140,10 @@ async function inFullscreen(label) {
   check(o?.focus === true, `${label}: the film stays in the room's frame (hole fitting kept)`);
   const dock = await until(() => b.evalFrame('shell=1', `(() => { const d = document.getElementById('fs-dock'); return !!d && d.getClientRects().length > 0; })()`), 4000);
   check(!!dock, `${label}: the rail is on screen`);
+  // Card QA7 (4): the "Is this your film?" first-step card never shows over the film in full screen.
+  // (The room's half-second tick hides it.)
+  const helpGone = await until(async () => (await b.evalFrame('shell=1', `(() => { const h = document.getElementById('film-help'); return !h || h.hidden; })()`)) === true, 1500);
+  check(!!helpGone, `${label}: QA7: no first-step card over the film in full screen`);
   return !!on;
 }
 async function leftFullscreen(label) {

@@ -1,7 +1,8 @@
 // Card EXT9-2: "Not the film?" on the film page. The page has a big "ad" video above the film (film-server `/two`);
 // the automatic pick takes the big one, as the betting banner on the owner's evening did. The card shows over the
 // film's corner (an island: visible and clickable through the overlay), its 🎯 opens the video pick, the film is
-// picked, the card goes; ✕ closes it for this film; it never stays over a film that plays.
+// picked, the card goes; it hides while the film page is in full screen (QA7); ✕ closes it for this film; it never
+// stays over a film that plays.
 //
 //   npm run build:extension:dev · npm run dev · FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs
 //   CHROME=/opt/pw-browsers/chromium node scripts/harness/embed/film-help.mjs [extension-dist] [site] [server-ws]
@@ -78,6 +79,15 @@ check(!!gone, 'after picking, the card is gone');
 riley({ t: 'load', media: { kind: 'page', url: `${FILM}/film` } });
 await until(async () => (await a.evaluate(`location.pathname === '/film' && !!document.querySelector('[data-swm-focus]')`)) || null, 20000);
 check(!!(await until(() => a.evalFrame('shell=1', helpBox), 6000)), 'the next film shows the card again');
+// Card QA7 (4): while the film page is in full screen (EXT-FS: the page root with our layer) the card is hidden; after
+// it, it is back (still within its 20 s).
+await a.evaluate(`document.querySelector('video').requestFullscreen().then(() => 1, () => 0)`);
+const inFs = await until(() => a.evalFrame('shell=1', `document.getElementById('theater').classList.contains('fake-fs')`), 6000);
+check(!!inFs, 'QA7: the film page goes full screen (the room follows)');
+check(!!(await until(async () => !(await a.evalFrame('shell=1', helpBox)), 3000)), 'QA7: the card is hidden while the film page is in full screen');
+await a.shot('fullscreen');
+await a.evaluate(`document.fullscreenElement ? document.exitFullscreen().then(() => 1) : 1`);
+check(!!(await until(() => a.evalFrame('shell=1', helpBox), 4000)), 'QA7: after full screen the card is back');
 await a.evalFrame('shell=1', `document.querySelector('#film-help .film-help-close').click(); 1`);
 await a.sleep(1500);
 check(!(await a.evalFrame('shell=1', helpBox)), '✕ closes it and it stays closed for this film');

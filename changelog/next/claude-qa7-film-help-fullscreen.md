@@ -1,0 +1,1 @@
+- With the extension, the "Is this your film?" card no longer sits over the film while the film page is in full screen; it comes back afterwards.
