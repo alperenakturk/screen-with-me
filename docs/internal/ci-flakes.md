@@ -127,6 +127,14 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
   slow runner Alex still showed that switch's "Camera changing…" note, and the stop check took the first note it saw.
   It now waits for the switch to end (Sam's facing, Alex's note gone) and for the "Waiting for the picture" note
   itself. (In the cloud container the stop note never shows within 5 s, with or without this change; CI shows it.)
+- **More old harnesses (CI13, from QA7's local runs):** `side-games-polish` expected scale 1 at 1920 × 1080 (a free
+  window grows with the screen since LAYOUT1, `floatZoom`: ≈ 1.25 there), three Five Frames cards (four since FW2) and
+  13 px exactly (a fractional window scale reads 12.99): updated, now in CI's `game-windows` job. `games-sweep`
+  "pixel/en/duelOver: no text under 13 px → .duel-mark 0.0px" is not a flake: every time on a Pixel 7 (never on the
+  small phone or the iPhone, where the result card covers the strip; CI runs no Pixel). On a phone the other player's
+  marks are a strip with `font-size: 0` (letters hidden); at the end the server sends everyone the letters (`duel.ts`
+  "to everyone at the end"), which a phone still does not show. Left to Game Studio: show them at the end, or keep the
+  strip and let the sweep skip text hidden on purpose.
 - **Old harnesses not in CI (CI13):** `sound/run.mjs` (Settings opens on another section now: it opens "🔊 Sound";
   the sync test's end card covered the invite and the board: closed as a person would; BH10's shelf for the joiner is
   fixed: it checks Sam sees the board), `voice/run.mjs` (the corner drag stops at `MAX_SHARE` / the room's edge: grown
