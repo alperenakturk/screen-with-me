@@ -81,11 +81,13 @@ const measure = (page) =>
       const page = await enter(ctx);
       await open(page, kind);
       const m = await measure(page);
-      // Since 0.9.97.121 (W) a side game opens lined up with the chat column at its own size: scale 1 on every computer
-      // screen (it used to grow to ≈ 1.41 at 1920 × 1080).
-      const want = 1;
-      check(Math.abs(m.scale - want) < 0.02, `${GAMES[kind]} at ${w}×${h}: opens at scale ${want.toFixed(2)}`, String(m.scale));
-      check(m.min >= 13, `${GAMES[kind]} at ${w}×${h}: no text below 13 px`, `${m.min.toFixed(1)} px ${m.where}`);
+      // CI13: a free window starts at min(width / 1366, height / 768) of the game's size, at least 1 and at most its
+      // largest (LAYOUT1 `floatZoom`): 1 at 1366 × 768, bigger (≈ 1.25, its largest) at 1920 × 1080. The 0.9.97.121 note
+      // here ("scale 1 on every computer screen") no longer held.
+      const ok = w === 1366 ? Math.abs(m.scale - 1) < 0.02 : m.scale > 1.05 && m.scale <= Math.min(w / 1366, h / 768) + 0.01;
+      check(ok, `${GAMES[kind]} at ${w}×${h}: opens at scale ${w === 1366 ? '1' : '> 1, grown with the screen'}`, String(m.scale));
+      // 12.95: the 13 px line is 12.99… after the window's fractional scale (rounding, not a smaller text).
+      check(m.min >= 12.95, `${GAMES[kind]} at ${w}×${h}: no text below 13 px`, `${m.min.toFixed(2)} px ${m.where}`);
       check(m.title === GAMES[kind] && !m.cut, `${GAMES[kind]} at ${w}×${h}: the window head shows the full title`, `${m.title} cut=${m.cut}`);
       await ctx.close();
     }
@@ -144,7 +146,8 @@ const measure = (page) =>
     await open(page, 'snack');
     const reopened = await page.evaluate(() => document.querySelector('#game-stage .htp')?.hidden);
     check(reopened === true, 'not shown again on the second open');
-    for (const [kind, n, title] of [['garden', 4, 'Plant a seed'], ['word', 3, 'Guess the five-letter word']]) {
+    // CI13: Five Frames has four cards since FW2 (which words are not used).
+    for (const [kind, n, title] of [['garden', 4, 'Plant a seed'], ['word', 4, 'Guess the five-letter word']]) {
       await open(page, kind);
       const r = await page.evaluate(() => {
         const layer = document.querySelector('#game-stage .htp');

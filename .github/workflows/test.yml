@@ -878,6 +878,11 @@ jobs:
       - name: Games open without a jump
         run: SIZES=laptop,phone LANGS=tr node scripts/harness/game-steady/run.cjs http://localhost:8787
 
+      # Card CI13 (an old harness brought back): the side games' size when they open (1 at 1366, grown at 1920), 13 px
+      # text, a whole head title, "How to play" (first open only, "?", Esc), Five Frames' marks turning cell by cell.
+      - name: Side games polish
+        run: node scripts/harness/side-games-polish/run.cjs http://localhost:8787
+
       # Card CI3: the state matrix runs here, after the proportions (one runner instead of two; ≈ 11 min together).
       - name: Game windows in every state
         run: |
