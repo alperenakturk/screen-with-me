@@ -309,6 +309,13 @@ implement, test, ship.
   and points go to the best guessers. Fun, light party-game tone. First step after 1.0: a Game Studio design note
   (`docs/internal/design/games/`) with round types, scoring, safe question packs (EN first, then TR) and moderation of
   typed answers (`cleanText`); then a card.
+- **Study mode** (owner's idea, 2 Dec 2026; after 1.0, a note only): a room mode for studying together, with a shared
+  Pomodoro timer (focus / break rounds for everyone) and the distracting features locked while it runs (games,
+  reactions, Shorts feed and the like). First step after 1.0: a design note (what is locked, who starts it, the
+  timer's look), then a card.
+- **Couples mode** (owner's idea, 2 Dec 2026; after 1.0, a note only): background themes / scenes for two people
+  watching together and sweet notes (short messages one can leave or send to the other, e.g. on the room's screen).
+  First step after 1.0: a Design note (looks, how notes are written and shown, privacy), then a card.
 - **Room bots** (owner's idea, 23 Nov 2026; after 1.0): bots in a room like Discord bots; first a design note, then a
   card.
 - **TMDB film details (FILM1)** (owner, 23 Nov 2026: after 1.0): poster, genres, similar films for the recap and a
