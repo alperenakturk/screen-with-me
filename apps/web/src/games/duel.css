@@ -343,3 +343,10 @@ html.phone #game-stage .ff.duel:not(.watching) .duel-main { justify-content: cen
   html:not(.phone) #game-stage .duel-lobby :is(.lobby-intro, .lobby-setup) { gap: 6px; }
   html:not(.phone) #game-stage .duel-lobby .game-settings { padding: 6px 10px; row-gap: 4px; }
 }
+
+/* GL9 follow-up (CI13's games sweep, Pixel 7 `duelOver`): at the end the server sends every board's letters to
+   everyone ("to everyone at the end", duel.ts), but a phone's strip of the other's marks had no text size (9 px
+   squares, `font-size: 0`), so the letters stayed hidden. Once the game is over the strip grows to 18 px squares with
+   13 px letters (the tray is idle then). */
+html.phone .duel[data-phase='over']:not(.watching):not(.many) .duel-mini-row { grid-template-columns: 18px; grid-auto-rows: 18px; gap: 2px; }
+html.phone .duel[data-phase='over']:not(.watching):not(.many) .duel-mark { height: 18px; border-radius: 3px; font-size: 13px; line-height: 18px; }
