@@ -57,6 +57,8 @@ const lab = async (page, id) => (await page.evaluate(async (c) => (await window.
     await page.waitForFunction(() => document.documentElement.dataset.swmJoined === '1', null, { timeout: 20000 });
     if (await page.isVisible('#ph-tab-search')) await page.click('#ph-tab-search');
     else await page.click('.tab[data-tab="queue"]');
+    // QA7: the rail's feed button has one name, "Feed", with or without a feed running.
+    const idleLabel = await page.evaluate(() => document.getElementById('shorts-feed-label')?.textContent);
     await page.click('#feed-open-shorts');
     await page.click('#feed-pools .feed-pool[data-pool="music"]');
     await page.click('#feed-start');
@@ -76,6 +78,8 @@ const lab = async (page, id) => (await page.evaluate(async (c) => (await window.
       if (!/tablet/.test(name)) check(tidy.labels >= 8, `${name}: the rail's buttons show their names`, tidy.labels);
       check(!tidy.overlaps, `${name}: no rail button overlaps another, ▲▼ or the video`);
       check(await page.evaluate(() => document.querySelector('#shorts-feed')?.getAttribute('aria-pressed') === 'true'), `${name}: ♾ is marked on while the feed runs`);
+      const runLabel = await page.evaluate(() => document.getElementById('shorts-feed-label')?.textContent);
+      check(idleLabel === 'Feed' && runLabel === 'Feed', `${name}: QA7: the rail's feed button reads "Feed" with and without a feed`, { idleLabel, runLabel });
       // QA26 (27 Nov sweep, QA-S16): not in voice, 🎙 and 📷 look like the rail's other buttons, not "on".
       const look = await page.evaluate(() => {
         const bg = (s) => {

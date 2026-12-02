@@ -232,6 +232,11 @@ html.phone .ff-cat { min-height: 44px; font-size: 15px; }
   html:not(.phone) #game-stage .ff:not(.duel) .ff-tray { margin-top: 0; }
 }
 
+/* QA7 (first look): in the free window the corner resize grip (22 px, room.css `.game-resize`) sat against the Enter
+   key: the keys end a grip's height above the window's foot (the spare height above the keys takes it; Test Lab
+   `gameWindow.clear`). */
+#game-stage.float .ff:not(.duel) .ff-tray { margin-bottom: 24px; }
+
 /* QA2 (14): the game window's head already says "Five Frames". GL5 (local hand test, 30 Nov: a phone showed it twice):
    a phone's head says it too now, so the game's own title is gone everywhere. */
 #game-stage .ff:not(.duel) .ff-title { display: none; }
