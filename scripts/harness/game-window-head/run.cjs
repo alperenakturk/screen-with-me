@@ -635,7 +635,6 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     const { ctx, page, errors } = await room(browser, { width: 1366, height: 657 });
     for (const kind of ['snack', 'garden', 'word']) {
       await openGame(page, kind);
-      await wait(400);
       const run = async (id) => JSON.parse((await page.evaluate(async (c) => (await window.__swmLab.run(c)).text, id)).replace(/^\S+\s/, ''));
       const clear = await run('gameWindow.clear');
       const fit = await run('games.fit');
