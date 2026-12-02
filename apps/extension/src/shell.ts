@@ -85,12 +85,15 @@ function toSite(message: ExtToSite): void {
 let port: chrome.runtime.Port | null = null;
 /** SEC8-4 (review 8 R8-7): the nonce the content script that made this overlay gave us; no nonce, no port. */
 let nonce = '';
+/** Card EXT-REVIEW (C3): the nonce the last port was opened with (each works once; a used one is never tried again). */
+let usedNonce = '';
 const last: { state?: ShellPortMessage; clock?: ShellPortMessage; layout?: ShellPortMessage } = {};
 /** Arka plandan gelen son sayfa adresi / video durumu: site hazır olmadan geldiyse sonra tekrar verilir. */
 const latest: Partial<Record<'page' | 'video' | 'fullscreen' | 'voice-state', Exclude<ShellPortReply, { type: 'room' }>>> = {};
 
 function connect(): void {
-  if (port || !nonce) return;
+  if (port || !nonce || nonce === usedNonce) return;
+  usedNonce = nonce;
   try {
     port = chrome.runtime.connect({ name: SHELL_PORT_NAME });
   } catch {
@@ -107,9 +110,14 @@ function connect(): void {
     toSite(message);
   });
   const mine = port;
+  // Card EXT-REVIEW (C3): each nonce works once, so a retry with the same one is always refused (it looped every 500 ms,
+  // waking the background each time). The content script gives a new nonce when the background asks it to: after a
+  // restart (its top frame reconnects) or when this port dropped while the background stayed up.
   port.onDisconnect.addListener(() => {
-    if (port === mine) port = null;
-    setTimeout(connect, 500);
+    if (port !== mine) return;
+    port = null;
+    // A newer nonce came meanwhile: connect with it now.
+    connect();
   });
   for (const message of [{ type: 'hello', nonce } as ShellPortMessage, last.state, last.clock, last.layout]) if (message) port.postMessage(message);
 }
@@ -122,9 +130,8 @@ addEventListener('message', (event: MessageEvent) => {
   if (data?.source !== SHELL_KEY_SOURCE || typeof data.nonce !== 'string' || data.nonce.length < 16 || data.nonce.length > 64) return;
   if (data.nonce === nonce) return;
   nonce = data.nonce;
-  const old = port;
-  port = null;
-  old?.disconnect();
+  // Card EXT-REVIEW (C3): a live port stays (a new nonce comes after a restart or a dropped port, when there is none);
+  // if the old port is still closing, its disconnect connects with this nonce.
   connect();
 });
 
@@ -132,6 +139,12 @@ function toBackground(message: ShellPortMessage): void {
   if (message.type === 'embed') {
     if (message.request.type === 'state') last.state = message;
     else if (message.request.type === 'clock') last.clock = message;
+    // Card EXT-REVIEW (C2): the room left the film: a reconnect must not send its old state again (the film played on
+    // in the film tab while the room watched something else).
+    else if (message.request.type === 'detach') {
+      delete last.state;
+      delete last.clock;
+    }
   } else if (message.type === 'layout') {
     last.layout = message;
   }

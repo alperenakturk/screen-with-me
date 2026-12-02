@@ -142,6 +142,8 @@ export function scheduleSound(ctx: Ctx, destination: AudioNode, id: SoundId, gai
     case 'pttUp': C(0, 0.4); N(0.005, 5, 0.08, 0.3); break;
     case 'roomJoin': N(0, 4, 0.3, 0.6); N(s * 1.3, 9, 0.45, 0.6); break;
     case 'chat': N(0, 16, 0.18, 0.55); break;
+    // CHAT1: a bright "ding-ding, hey!" climbing past the chat note, so it is told apart from it at once.
+    case 'mention': N(0, 12, 0.12, 0.7); N(s * 0.9, 19, 0.12, 0.75); N(s * 2, 24, 0.4, 0.8); break;
     case 'streamStart': [0, 4, 7, 12].forEach((n, i) => N(i * s, n, 0.3 + i * 0.05, 0.7)); break;
     case 'streamStop': N(0, 12, 0.25, 0.55); N(s * 1.4, 7, 0.4, 0.55); break;
     case 'filmTime': [0, 4, 7, 11, 14].forEach((n, i) => N(i * s * 1.4, n, 0.9, 0.6)); break;

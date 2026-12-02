@@ -18,8 +18,8 @@
     },
     "chat": {
       "title": { "en": "Chat, private messages and pins", "tr": "Sohbet, özel mesajlar ve pinler" },
-      "files": ["apps/web/src/ui/chat.ts", "apps/web/src/ui/chat-menu-css.ts", "apps/web/src/ui/typing.ts", "apps/web/src/ui/pins.ts", "apps/web/src/ui/links.ts"],
-      "hooks": ["chat-history", "scenarios"]
+      "files": ["apps/web/src/ui/chat.ts", "apps/web/src/ui/chat-extras.ts", "apps/web/src/ui/typing.ts", "apps/web/src/ui/pins.ts", "apps/web/src/ui/links.ts"],
+      "hooks": ["chat-history", "chat-extras", "scenarios"]
     },
     "queue": {
       "title": { "en": "Queue, search and sources", "tr": "Sıra, arama ve kaynaklar" },
@@ -33,7 +33,7 @@
     },
     "voice": {
       "title": { "en": "Voice and cameras", "tr": "Ses ve kameralar" },
-      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts"],
+      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-place.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts"],
       "hooks": ["voice", "voice-links", "ptt", "media"]
     },
     "stream": {
@@ -48,7 +48,7 @@
     },
     "shorts": {
       "title": { "en": "Shorts and feeds", "tr": "Shorts ve akışlar" },
-      "files": ["apps/web/src/ui/shorts-feed.ts", "apps/web/src/ui/shorts-motion.ts", "apps/web/src/ui/shorts-search.ts", "apps/web/src/ui/shorts-spare.ts", "apps/web/src/ui/feed-lazy.ts", "apps/web/src/ui/feed-row.ts", "apps/web/src/ui/feed-window.ts"],
+      "files": ["apps/web/src/ui/shorts-feed.ts", "apps/web/src/ui/shorts-motion.ts", "apps/web/src/ui/shorts-search.ts", "apps/web/src/ui/shorts-spare.ts", "apps/web/src/ui/feed-lazy.ts", "apps/web/src/ui/feed-row.ts", "apps/web/src/ui/feed-window.ts", "apps/web/src/ui/feed-notice.ts", "apps/web/src/ui/shorts-add.ts", "apps/web/src/ui/shorts-lab.ts"],
       "hooks": ["shorts", "shorts-chat", "shorts-tidy", "feed", "feedRegion", "feedStart"]
     },
     "reactions": {
@@ -111,9 +111,12 @@
   "cards": {
     "ROOM2": "shorts",
     "LAB2": "lab",
+    "CHAT1": "chat-extras",
     "CAM11": "voice",
     "CAM12": "voice",
+    "CAM14": "voice",
     "EXT-FIX2": "ext-kind",
+    "EXT-REVIEW": "none: extension background restarts, covered by the embed harness ext-review.mjs",
     "FR3": "film-rate",
     "GL7": "gameWindow",
     "GL8": "gameWindow",

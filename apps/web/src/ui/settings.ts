@@ -129,6 +129,14 @@ export function createSettingsPanel(
   });
   volume.addEventListener('change', previewSound);
 
+  // Card ROOM2 (2): the Shorts view's people circles, small / medium (default) / large; shorts.css reads `data-seats`.
+  const seatSize = root.querySelector<HTMLSelectElement>('#opt-seatsize');
+  if (seatSize) {
+    const html = document.documentElement;
+    seatSize.value = html.dataset.seats = ['s', 'l'].includes(load('opt:seatSize') ?? '') ? load('opt:seatSize')! : 'm';
+    seatSize.addEventListener('change', () => save('opt:seatSize', (html.dataset.seats = seatSize.value)));
+  }
+
   // Card FONT1: the site's font (only the picked one is downloaded; the device's own font downloads nothing).
   const font = root.querySelector<HTMLSelectElement>('#opt-font');
   if (font) {

@@ -72,6 +72,7 @@ const say = async (page, text) => {
     await page.waitForFunction(() => document.querySelector('#shorts-chat-badge')?.textContent === '2', null, { timeout: 5000 }).catch(() => {});
     check((await page.textContent('#shorts-chat-badge')) === '2' && (await page.isVisible('#shorts-chat-badge')), `${name}: 💬 counts 2 unread`, await page.textContent('#shorts-chat-badge'));
     const before = await box(page, '.player-wrap');
+    const railBefore = await box(page, '#shorts-bar');
     await page.click('#shorts-chat-btn');
     await page.waitForTimeout(400);
     const panel = await box(page, '#shorts-chat-panel');
@@ -83,6 +84,8 @@ const say = async (page, text) => {
     check(apart(panel, video) && apart(panel, rail) && apart(panel, seats), `${name}: it covers neither the video, the rail nor the seats`, { panel, video, seats });
     check(Math.abs(panel.y - video.y) <= 2 && Math.abs(panel.b - video.b) <= 2, `${name}: it is as tall as the video`, { panel, video });
     check(Math.abs(video.h - before.h) <= 2, `${name}: the video keeps its size`, { before, video });
+    // ROOM2 (1): opening the chat moves nothing (owner: "the chat should just open").
+    check(Math.abs(video.x - before.x) <= 2 && Math.abs(rail.x - railBefore.x) <= 2, `${name}: the video and the rail stay where they were`, { before, video, railBefore, rail });
     check(vw.sw <= vw.w && vw.sh <= vw.h, `${name}: the page doesn't scroll`, vw);
     check(await page.isHidden('#shorts-chat-badge'), `${name}: opening clears the count`);
     const lines = await page.$$eval('#shorts-chat-panel .chat-text', (n) => n.map((x) => x.textContent));

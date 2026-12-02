@@ -281,6 +281,15 @@ jobs:
           CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
             node scripts/harness/embed/ext-fix2.mjs http://localhost:8787 ws://localhost:8787
 
+      # Card EXT-REVIEW: the extension's background (an MV3 service worker) is stopped on purpose: tab events that woke it,
+      # saved film tabs that went stale, a replayed old film after the room moved on, two "go" at once, the overlay
+      # reconnecting after restarts.
+      - name: Extension background restarts
+        run: |
+          curl -s -o /dev/null http://127.0.0.1:5299/film || (FILM_VIDEO=/tmp/film.webm node scripts/harness/embed/film-server.mjs > film-server-review.log 2>&1 &)
+          CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
+            node scripts/harness/embed/ext-review.mjs http://localhost:8787 ws://localhost:8787
+
       # Security review 8: hostile film pages (film-server `/hostile/<name>`) attack the extension from the film tab:
       # SEC8-5 fake key / mouse events (push-to-talk, reactions) must never reach the room; SEC8-4 the overlay's inner
       # frame sent to another room, a copy of shell.html, our room framed with a made-up token; SEC8-7 cover marks outside a
@@ -555,6 +564,11 @@ jobs:
       - name: Delete a chat message
         run: node scripts/harness/chat-delete/run.cjs http://localhost:8787
 
+      # Card CHAT1: @mentions (the list above the box, the highlight, "@" in a hidden tab's title) and reactions on
+      # messages (☺+, the picker, chips counted for everyone, take back; phone TR), Test Lab chat.mention / chat.react.
+      - name: Chat mentions and reactions
+        run: node scripts/harness/chat-react/run.cjs http://localhost:8787
+
       # Card EMO1: the emoji picker's Hands page with a skin tone (phone EN / TR, a toned hand received, the rail's ▼).
       - name: Hands emoji page
         run: node scripts/harness/hands/run.cjs http://localhost:8787
@@ -600,6 +614,10 @@ jobs:
       # video, unread count, send and read, kept over a reload, back to the side panel). YouTube's player is the test stand-in (fake-youtube.cjs, card CI4).
       - name: Shorts chat panel
         run: node scripts/harness/shorts-chat/run.cjs http://localhost:8787
+      # Card ROOM2: Shorts circle sizes, typing in the feed drawer while the room changes, the "feed started" card for
+      # everyone, loop and the open room rules for guests, no idle <video> in the page.
+      - name: Shorts and room leftovers (ROOM2)
+        run: node scripts/harness/room2/run.cjs http://localhost:8787
 
       - name: Server log (on failure)
         if: failure()

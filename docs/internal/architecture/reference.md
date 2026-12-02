@@ -354,7 +354,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ↓ = `next` (not sent when the queue is empty, a note appears), ↑ = `{t:'prev', from}`: the server keeps recently
   played items in `played` (30, in storage), opens the previous one, puts the current one at the head of the queue
   (only the host when `hostOnly`). Short to Short: the new video slides in from below (going back: from above). Loop
-  is `settings.loop` (host): when the video ends the client sends `{t:'next', end: true}`; if loop is on and the video
+  is `settings.loop` (everyone's unless the host turned `loopHostOnly` on, card ROOM2): when the video ends the client sends `{t:'next', end: true}`; if loop is on and the video
   is a Short the server applies `restart` (seeks to start; not again if position < 2 s, simultaneous "ended" messages
   count once). A manual "Next" skips even in loop. **0.9.90.1 (owner: "working is not enough, make it great"):**
   A Short that starts while I'm in fullscreen leaves fullscreen so the Shorts view shows (0.9.91.16, owner; not on
@@ -370,11 +370,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **0.9.90.9 (owner's idea):** in the Shorts view there are no camera tiles (`html.shorts-view .voice-cams` hidden);
   a person's camera fills their seat's avatar circle (`seats.setCams`, fed by voice's `onCams` with the cameras on
   screen, hidden ones and "hide myself" left out; videos kept between redraws, mine a mirror for a front camera (card CAM11), green ring); the bottom
-  bar has only 🎙 / 📷 (`#shorts-voice`; not in voice yet, 🎙 joins); seats are bigger there (80 px, 52 px on phones).
+  bar has only 🎙 / 📷 (`#shorts-voice`; not in voice yet, 🎙 joins); seats are bigger there (card ROOM2: `--seat` in `shorts.css`, medium 96 px by default, small 80, large 116; 60 / 52 / 72 under 861 px; the upright phone bar's faces 0.72× that; Settings → My screen `#opt-seatsize`, `localStorage` `opt:seatSize`, `html[data-seats]`, set by `settings.ts`; Test Lab `shorts.state` `seats` / `seatPx`).
   **0.9.91.7 (owner):** the Shorts bar's emojis are the room's "😀 Tepki" tray (`.tray-bar`: custom emojis, the three
   recent) and "＋ Ekle" (`#shorts-add`) queues links (one or many, same paths as the link box; words point to the ♾
   feed); on a phone Tepki shares a row with 🎙 / 📷 and ↩ / 🔁 lose their text. **0.9.91.12:** words in "＋ Ekle" search
-  YouTube Shorts only (`ui/shorts-search.ts`, the feed's `short=1` search, ≈ 1 % of the day's quota per new query,
+  YouTube Shorts only (`ui/shorts-search.ts`; the box itself is the lazy `ui/shorts-add.ts` since card ROOM2, made on ＋'s first press; the feed's `short=1` search, ≈ 1 % of the day's quota per new query,
   cached); a row's ＋ queues it as a Short; before joining voice 🎙 / 📷 look plain (never red: since the YT5 batch, red = off only while in voice). **0.9.91.13:** a game in
   the Shorts view is always a free window (`games/stage.ts` `shortsView`: opening the view with a game open saves
   `gamePlace:<kind>` = float and sizes it to fit right of the video, `besideShorts`; it stays free back in the room
@@ -427,10 +427,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   below), 😀 tray, 🎙 / 📷, ＋, 🎮, ♾, 🔁, ↩. **Card SH3 (16 Nov 2026), the chat panel:** on the rail layout (≥ 861 px,
   not `html.ph-room`) 💬 / Enter toggles `#shorts-chat-panel` (`aside`, head "Chat" + ✕ `#shorts-chat-close`): the side
   panel's own chat tab `[data-panel="chat"]` is lent into it (`drawShortsPanel` in `room.ts`; `chatLent` keeps it shown
-  and `chat.setVisible(true)` whatever the tab; closing or leaving the view puts it back and `tabs.refresh()`). It is a
-  fifth grid column right of `#seats-r` (`.room.shorts-chat-open .stage`: `… minmax(0, 1fr) clamp(280px, 24vw, 380px)`,
-  as tall as the video, `contain: size` so a long chat scrolls inside), `main` drops its max width, and the seats'
-  bubbles hide while it is open (they repeat the chat). Open / closed: `localStorage` `shortsChat:<room>`. While closed
+  and `chat.setVisible(true)` whatever the tab; closing or leaving the view puts it back and `tabs.refresh()`). Since card
+  ROOM2 (owner: "the chat should just open", it used to push the video left) it takes the right seats' column
+  (`grid-column: 4`, `width: min(100%, 380px)`, as tall as the video, `contain: size` so a long chat scrolls inside)
+  and `#seats-r` joins the left column (`justify-self: start`): the grid's columns and `main` keep their width, so the
+  video and the rail never move; the seats' bubbles hide while it is open (they repeat the chat). Open / closed: `localStorage` `shortsChat:<room>`. While closed
   `#shorts-chat-badge` on 💬 counts single new chat lines from others (a `MutationObserver` on `#chat-list`, as the
   phone's `ph-unread`). The bar's own message box (`#shorts-chat`) is only for narrow windows now; phones keep their 💬
   sheet. Test Lab `shorts.chat` (`open`, `shown`, `unread`, `panel`, `overPlayer`); harness `scripts/harness/shorts-chat/run.cjs`. Its windows open right
@@ -492,6 +493,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `e2e/shorts.mjs` (feed part + the host rule + `stopper`), `e2e/search.mjs` (chart / `of=` inputs), harness `feed` (CI
   `site`, computer + phone: select-then-start, right edge / no backdrop, the friend's pill, pause, steer, stop). Shots:
   `feed-drawer`, `feed-window`, `feed-queue`.
+  **Card ROOM2 (4), 2 Dec 2026:** a `feed` broadcast that starts a feed or changes its label / kind (not a pause)
+  shows everyone, the starter too, one card (`ui/feed-notice.ts` + `.css`, a lazy chunk with its own `TEXT`):
+  `#feed-notice` (`role=status`, 7 s, kept while hovered or focused, ✕) with ♾ / ▶, the runner's avatar + "Sam started
+  a Shorts feed" / "You started…" / "…steered…", the label large and one line on what a feed does. Never over the
+  video: top right in the room view, the empty column left of a Short, a compact strip over the bottom bar on a phone.
+  The runner's own `feed.started` / `feed.steered` hints are gone. **(3):** the drawer's `refreshFeedWindow` (any room
+  change: queue, feed, rules) waits while the focus is in one of its text boxes and redraws when it leaves; `render`
+  itself keeps the focused box's words and caret (the redraw used to put a new box with the caret at its start:
+  "yazı" came out scrambled). Harness `room2`.
   **Card QA5 (JS1's first step), 30 Nov 2026:** the runner (`ui/shorts-feed.ts`) is a lazy chunk. The room holds `ui/feed-lazy.ts` `createLazyFeed` (the same API: `info`, `runner`, `remembered`, `set`, `played`, `start`, `startTopic`, `pause`, `stop`, `tick`): it keeps the running feed (`info`, from the welcome and `feed`) so the Queue row (`feed-row.ts`), the ♾ button and the feed drawer (`feed-window.ts`, type `LazyFeed`) draw without the chunk; the chunk loads when a feed runs in the room (`set` with a feed) or someone starts, pauses or stops one, and gets what came before (`set`, `played`). Test Lab `feed.region` is registered by the facade and runs `feedRegion(info)` in the chunk (loaded on first call); `feed.state` stays in `feed-row.ts`.
 - **YouTube search (0.9.90.4, `packages/shared/src/youtube-search.ts`, Worker `src/youtube.ts`, site `ui/search.ts`):**
   words instead of a link + Enter in the link box → `POST /api/youtube/search?hl` with the words as a form body `q` (since 0.9.96.20, security M6: never in the logged address; `wordsRequest`, `readWords`; Vimeo and radio search the same) (only on Enter, never while
@@ -987,7 +997,26 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `navigate film tab N` / `navigate refused`, `film tab N ended`, `no page script (…)`, and `ROOM TAB N went to <host>
   (sent by Seatlit / not sent by Seatlit)` (a tab that had our site's bridge, `roomTabs`, compared with `sentAt`, the
   last time this background sent that tab somewhere). The popup shows it under "Details for a bug report" (collapsed,
-  with "this tab N"), so a hand test's report is one screenshot of the open popup. Hosts only, never full addresses. Every shell page is the film tab's layer
+  with "this tab N"), so a hand test's report is one screenshot of the open popup. Hosts only, never full addresses.
+  **EXT-REVIEW (2 Dec 2026), the background restarting (research + review: `docs/internal/research/extension-architecture.md`):**
+  Chrome stops the worker after ~30 s without messages and the next event reaches the listeners before `restore()` is
+  done. `tabs.onUpdated` / `onRemoved` / `onReplaced` run after `ready` (in order); `ready` never rejects. `restore()`
+  drops a saved film tab whose address is on our site or whose room tab is gone, and marks restored tabs `layoutLost`
+  (no `pushLayout` until the overlay sends its layout again; frame 0's disconnect resets the layout only when no new top
+  frame is there). `film-show` / `film-close` refuse a tab that shows our site (`isRoomTab`, the entry ends). `go` is
+  queued per room tab (`goQueue`: two at once made two film tabs); the film tab opens in the room tab's window only
+  when it is `normal` (`filmWindow`: an app or popup window → the last normal window or a new one); the reach check
+  also runs `REACH_LATE_MS` (8 s) after the tab opened. A shell port that drops while the worker stays up gets a new
+  nonce through the top frame (`reissueNonce`); shell.html never retries a used nonce (`usedNonce`) and keeps a live
+  port when a new nonce comes. shell.html forgets its last `state` / `clock` on `detach` (a restart replayed them and
+  the old film played again). A room tab in another room asking for the same film page rebuilds the overlay (new
+  nonce). `navigate` to our own site ends the layer and focuses the room tab (never sends the film tab there).
+  "Strayed" (an ad redirect) lasts only while hops come within `REDIRECT_MS` of each other. Content script: an orphaned
+  copy (`chrome.runtime.id` gone after an update) and a frame that finds no live room while it still has the overlay
+  `sleep()`. The popup's "Back to the room" looks for the room on every site address. Harness
+  `scripts/harness/embed/ext-review.mjs` (CI job `checks`, "Extension background restarts") closes the worker's CDP
+  target: a film tab sent to our site meanwhile, the room tab closed meanwhile, the old film after the room moved on,
+  two `go` at once, two restarts while the film plays. Every shell page is the film tab's layer
   (`main.ts` adds `alt-shell`; `alt=1` is still sent). The room never leaves its own
   tab: "Go to the film" asks first (ALT3, below), then sends `go` (+ `name`, the room's name), and the background
   (`altGo`) opens the film in a new tab right after the room's tab, marks the room tab `autoDiscardable: false`, and
@@ -1087,6 +1116,25 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`site` job: armed in voice, a "tab switch" — the page's handler run on a real click — opens it with two avatars and
   my tile, mic and camera in place, free / frame / full screen act in the room tab, a tile goes back, the setting, leaving
   voice closes it); `film-tab.mjs` `facesCheck` now expects my tile (corner) and the window to stay after Jo's camera goes.
+  **Card CAM14 (owner, 2 Dec 2026): a ✕ is remembered, and the window opens beside a playing film too.** (1) `cam-pip.ts`
+  tells a ✕ from the other closes: `close()` (voice ended, "↩ Room" / a tile) marks `byUs`; on `pagehide` of any other
+  close it looks 0.6 s later whether the room tab is still hidden (Chrome closes its automatic window when the room tab
+  comes back, so that close finds it shown). Hidden = the person's ✕ → `dismissed()` → cam-float.ts saves
+  `callPipOff:<room>` = `1` (`opts.room`) and `syncCall()` disarms the handler for that room (also after a reload). It
+  is armed again by ⋯ "↻ Show cameras on other tabs" (`cam.showOnTabs`, `.cam-menu-tabs`, offered only while it is
+  off), by turning the settings switch on (`swm-callpip`), or by a pop-out by hand (`pip.open()`; Chrome's own call is
+  `pip.open(true)` and changes nothing). (2) Chrome runs `enterpictureinpicture` only from the frame its media
+  session is routed to: the top-most frame with a playing player; voice / camera streams are not such players. With the
+  cameras in the frame (no film) the room page held the session; a film playing in a YouTube (or any) iframe took it,
+  and the room's handler was never asked (the owner: "only when the cameras are full screen"). `keepRoute(on)`
+  (cam-pip.ts, run by `syncCall()` with the handler's state) plays a silent looping sound of the room page's own (a 6 s
+  8 kHz 8-bit WAV of silence made in memory, a `blob:` `Audio` outside the DOM; nothing is heard, the tab shows no
+  speaker) while armed, so the session stays on the room page; Chrome's media controls then list the room tab
+  (play / pause from there still reaches the film, Chrome's default for a session without those handlers). Not seen in
+  this container's Chromium (its automatic picture-in-picture never fires headless or under Xvfb): the owner's hand
+  test checks it. Test Lab `cam.call` adds `off` (closed for this room), `kept` (the keeper plays) and `show`. Harness
+  `cam-call` part 6: armed → `kept`; closed while the room shows → still armed; ✕ with the page told it is hidden →
+  `off`, disarmed, keeper stopped, still off after a reload; `show` and the ⋯ item arm it again.
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
   same `<video>` changes we don't attach until the duration is known (at most 3 s); once it is long (the film) we
@@ -1841,7 +1889,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   join / leave (only while I'm in voice), my voice join / leave, my mic on / off (button or M), push-to-talk press /
   release; someone new in the room (not leaving: reloads would be false alarms), a chat message only when it is
   nowhere on my screen (page hidden, or another panel tab open; not in fullscreen / side hidden / Shorts where it shows
-  as a toast or bubble), stream start (others) / stop (the one I watch), film time reached, "back to the room?" card,
+  as a toast or bubble), a message with my @name (`mention`, CHAT1: always, chat on screen or not, full volume during
+  the film, instead of the chat sound), stream start (others) / stop (the one I watch), film time reached, "back to the room?" card,
   game invite; XOX / Connect Four every piece (both sides; the opponent's = "your turn"), win / lose / tie
   (spectators: win); Draw & Guess my turn to draw, my correct guess, someone else's, "close", hint letter, my wrong
   guess (quiet) and others' (very quiet, max one per 2 s), last 5 s ticks; Quiz new question, my answer locked
@@ -3591,7 +3640,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   into the frame only when it is empty for me (`VoiceRoom.frameBusy`, room.ts: false when the owner is `none`, or
   `video` with no video loaded, and no game is open — card CAM9b: a side game in its free window never takes the frame, but
   counts; `offVideo()` keeps the window off the game's free window too, harness `cam-grid` `camsBesideGame()`); with a video (even paused), a table or a stream in my frame they open in the free
-  window, which `offVideo()` (cam-float.ts) moves off the video and the rail when it lies over them: the column right of
+  window, which `offVideo()` (`cam-place.ts`, lazy since CAM14) moves off the video and the rail when it lies over them: the column right of
   them, docked to the side panel's width at its foot just above the chat's message box (the Together card's buttons stay
   free), else the strip below (an upright tablet: at the chat's foot too), left or above, shrunk to fit (never under `MIN_WIDTH`; no room
   beside it: it keeps its place); the new place is remembered. My video keeps playing. 🖼 still claims the frame by
@@ -3608,9 +3657,22 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`.cam-fs-btn`) and ⋯ (`.cam-more` → `.cam-menu`, `role="menu"`: strip / grid, Minimize, back to the default place
   and size — window only; Show me big / in the corner — frame only; Pop out the cameras; show the hidden ones; Esc or a
   click outside closes it); `＋` shows only while minimized. **Card CAM13:** the bar's buttons are 34 px (icons 20 px), 44 px on a touch screen
-  without a mouse; 🖼 and ⛶ are pills with a name (`.cam-btn-label`: `cam.placeFrame` "Frame" / `cam.placeFree` "Free
-  window" / `cam.placeFs` "Full screen" / `cam.placeFsExit` "Exit") that opens beside the icon on hover or keyboard
-  focus and always shows on touch while in the frame (the free window keeps icons only; room.css, end of file). **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
+  without a mouse; 🖼 and ⛶ have a name (`.cam-btn-label`: `cam.placeFrame` "Frame" / `cam.placeFree` "Free
+  window" / `cam.placeFs` "Full screen" / `cam.placeFsExit` "Exit"), since **CAM14** a small tag under the button on
+  hover or keyboard focus (absolute, so no button grows or pushes its neighbours; it opened beside the icon and moved
+  the buttons under the pointer), always shown inside the pill on touch while in the frame (the free window keeps icons
+  only; room.css, end of file). **Card CAM14 (owner, 2 Dec 2026: "right to left the buttons move and I miss the next
+  one"):** a mouse click on 🖼 or ⛶ (`keepUnder` → lazy `ui/cam-place.ts` `stick()`) lifts the bar out of the cameras
+  (fixed, over everything, inside `document.fullscreenElement` while there is one; grip and count hidden) and keeps the
+  pressed button under the pointer while the view changes (re-placed on `fullscreenchange` / `resize` for 1.5 s when
+  full screen comes or goes, 0.3 s otherwise; a leave in that time is ignored), so the next button is right beside the
+  pointer; it goes home into `#voice-cams` when the pointer leaves it, on a press elsewhere, on another of its buttons
+  (⋯ then opens its menu in place), on Esc, or 2 s after a settle the pointer never came over. In the frame the bar sits
+  8 px in from the corner and the count (`.cam-bar-title`) is a dark pill (it was plain text glued 3 px from the edge:
+  `.voice-cams.in-frame .cam-bar` never won over the `.floating:not(.folded)` rule). `cam-place.ts` also holds CAM8's
+  `offVideo()` (moved out of the room's first load). Test Lab `cam.stick` (`stuck`, `underPointer`, `countInset`);
+  harness `cam-call` part 7 (real mouse clicks ⛶ → ⛶ → 🖼, the pressed button under the pointer each time, the next one
+  beside it, home on leave, the count ≥ 6 px in). **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
   own ⋮, `.cam-tile-more`, the tile's only control, at its bottom left beside the name — the old bottom-right 📌 / ⤢ lay
   under my corner tile in the frame) opens that camera's menu (`.cam-tile-menu`, `role="menu"`, `menu-keys.ts`: ↑ ↓,
   Esc gives the focus back to the ⋮): 📌 pin (two cameras or more, not a strip), ⤢ me big (mine, in the frame), 🔇 mute
@@ -3646,7 +3708,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `{t:'live-watch'}`, `{t:'live-signal'}` (the server relays only between the streamer and their viewers;
   `RTC_MESSAGE_MAX` for large offers). One-way: the streamer offers to each viewer (sendonly, ≤2.5 Mbit/s screen,
   `contentHint`), viewers only receive (no permission prompt). When the streamer leaves/stops, viewers are released.
-  The picture is in a video corner `#live-window` (⤢ enlarge = covers the video; an island in the shell). No starting a
+  The picture is in a video corner `#live-window` (⤢ enlarge = covers the video; an island in the shell). Its
+  `<video id="live-video">` is in the page only while a stream shows (card ROOM2: an idle hidden one at 0,0 got a
+  browser speed extension's "1.00" badge over the logo); `live.ts` puts it in and takes it out. No starting a
   stream in the shell, only watching. NO film re-broadcasting (user's decision; no `tabCapture` in the extension).
   Tests: e2e `live.mjs`, real `voice/live.mjs` (camera and screen; headless Chrome needs
   `--auto-select-desktop-capture-source`). **Stage 2 (0.9.66):** screen quality `text` (sharp text: 15 fps, `detail`,
@@ -3754,6 +3818,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   in the (stand-in) YouTube player, Space / T typed in the chat box, Five Frames' letters with the focus elsewhere while
   Space and → stay the room's, Space and ↓ in the Shorts view. The extension is unchanged (the film page still forwards
   only 1–8, Enter, P and the push-to-talk key).
+- **Who may change a room setting (card ROOM2, owner 2 Dec 2026: "only important settings host-only"):** one table,
+  `packages/shared/src/settings-access.ts` `SETTING_ACCESS`, read by the server (`case 'settings'`: a non-host's message
+  is refused whole with `not_host` unless every field passes `guestMay`) and the site (switches enabled from it). Three
+  kinds:
+  - **Everyone, unless the host takes playback (`play`)**: `autoNext`, `countdown`, `waitForAll`. A guest may play,
+    pause and seek anyway, so a host switch over these meant nothing; with "Only the host controls playback"
+    (`hostOnly`) on they lock with the rest of playback.
+  - **Everyone, the host may turn it off (`loop`)**: `loop` (🔁 in the Shorts bar). Room rules switch "Everyone can use
+    loop" (`#opt-loopall`) writes `RoomSettings.loopHostOnly` (optional field, absent = on; no `PROTOCOL_VERSION` bump).
+    Host mode does not lock it: only its own switch does.
+  - **Host only (`host`)**: `hostOnly`, `lockQueue`, `loopHostOnly`, `feedHostOnly`, `liveHostOnly` (who may change the
+    room's power: moderation), `noReactions`, `reactionGap` (moderation), `knock` (who gets in: privacy), `startsAt`
+    (the room's plan, played as `SYSTEM`), `saved` / `name` (the room's life and name; the real host key only, QA4).
+  - Site: a guest's Room rules show the summary (host-only rules, ✓/–) plus the open switches (`.set-row.open`:
+    `#opt-wait`, `#opt-countdown`; `.guest-only` line "Anyone in the room can change these:"; room.css hides the
+    rest for `.host-box:not(.mine)`); the Queue's `#opt-autonext` follows `guestMay`. Tests: `settings-access.test.ts`,
+    e2e `shorts.mjs` (guest loop, mixed message refused whole, `loopHostOnly`, host mode) and `wait.mjs`, harness
+    `room2` (CI `site-more`). Test Lab `shorts.state` adds `loop` (may I switch it).
 - **Host modes (`settings.hostOnly` / `lockQueue`):** the server answers `not_host` to a non-host's play/pause/seek/
   rate/load/jump (hostOnly) or enqueue/dequeue/move (lockQueue); `next` is open to everyone (auto-advance when the
   video ends). On `not_host` the client returns the player to the room state (site `engine.receive(roomState)`; in the
@@ -4089,11 +4171,53 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     sender, recipient and time. Refused: `not_host`; a second delete does nothing; `chatDeleteLimit` 5 burst, 1 per
     2 s (`rate_limited`). Client (`ui/chat.ts`): `⋯` (`.chat-more`, shown on hover / focus) on lines I may delete
     (`isMe`: my member id or my person key; `amHost` for others' room messages) opens `.chat-menu` ("🗑 Delete for
-    everyone", `menuKeys`), a long press (500 ms touch timer, or `contextmenu` from touch) opens it on a phone; a
+    everyone", `menuKeys`; since CHAT1 the menu, its keys and the question live in the lazy `ui/chat-extras.ts` with
+    its stylesheet `chat-menu.css`, the ⋯ does nothing for the moment before it loads), a long press (500 ms touch timer, or `contextmenu` from touch) opens it on a phone; a
     question (`confirmDialog`), then the send. A deleted message draws as `li.chat-deleted` ("Alex deleted a message",
     to its writer "You deleted a message" (`chat.deletedMine`, QA4) / "Alex (host) deleted Sam's message", not a `.chat-line`, so unread counters skip it) and breaks bubble grouping.
     Test Lab `chat.delete` (deletes my newest message, no question). e2e `chat-delete.mjs`; harness
     `scripts/harness/chat-delete` (CI `site-more`); shots screen `chat-delete`.
+  - **@mentions and reactions on messages (card CHAT1, 2 Dec 2026):** the client side is the lazy chunk
+    `ui/chat-extras.ts` (+ `chat-extras.css`, the room's JS / CSS budget), loaded when the room calls `chat.link({
+    members, content, stickers })` (after `createReactions`); helpers the room already has (`avatarNode`, `menuKeys`,
+    `confirmDialog`) are handed over in `tools`, not imported, so the room page's chunk split stays as it was. `chat.ts`
+    calls `extras.decorate(li, message)` for every drawn line (a `render(true)` once the chunk is here). It also holds
+    the Test Lab commands `chat.history`, `chat.gameInvite`, `chat.fill`, `chat.delete` (moved out of room.ts, titles in
+    `ui/lab-texts.ts`) and its own `chat.mention` (types "@…" into the box, lists the names offered) and `chat.react`
+    (reacts to the newest room message, 😂 or the emoji given).
+    **Mentions** are plain text, no protocol field: `@` + a room name as the box's list writes it ("@Alex Smith ").
+    `packages/shared/src/mention.ts` (pure, `mention.test.ts`): `mentions(text, name)` (case-insensitive, a non-word
+    character or the edge on both sides, so "@Alexander" and "sam@alex.com" are not "@Alex"), `mentionParts` (longest
+    name first), `mentionQuery` (what is typed after "@" before the caret), `mentionMatches` (others whose name starts
+    with it, me left out, at most 6). Each client checks its own current name (`members`), so it works in history,
+    after a reload and in private messages. The list (`#mention-pop`, `role=listbox`, the box gets `aria-controls` /
+    `aria-activedescendant`) sits above the box; ↑ ↓ move, Enter or Tab pick (the form is not sent), Esc closes (both
+    caught in the capture phase, before the private bar's Esc and the send). A line that mentions me: `.mention-me`
+    (outlined bubble), names in it `.mention` (`.mention.me` for mine). room.ts `case 'chat'`: `chat.mentionsMe(m)` →
+    `playSound('mention')` wherever the chat is (on screen, another panel tab, cinema, Shorts, a hidden tab) instead of
+    the `chat` sound; a hidden tab's title gets "(@ N)" (`hiddenMention`, cleared with the count on return). Not for
+    my own messages (`isMe`) or someone I blocked (SAFE1 stops earlier).
+    **Reactions:** `{t:'chat-react', id, emoji}` / `{t:'chat-react', id, sticker}` toggles mine (optional new types, no
+    protocol bump; validated: `isItemId`, `isReaction`, `isStickerId`). Server (`reactToChat`): own `chatReactLimit`
+    (10 burst, 2 / s, per browser `keyOf`; `chat-react` is "cheap", it does not use the `commandLimit`); only a
+    message in the newest two pages (`chatStore.recent`), not deleted (private messages are never stored, so none); a
+    custom emoji must be in the room. `packages/shared/src/chat-react.ts` `ChatReactStore` (`chat-react.test.ts`):
+    `chatr:<id>` = [kind, owner tags][] (kind = the emoji or `s:<sticker id>`; the MSG1 `ownerTag`, never sent),
+    index `chatrIds`; at most 8 kinds a message, 100 people a kind, the newest 100 reacted messages (older ones are
+    dropped with their keys); `forget` on delete, `dropKind` when a custom emoji leaves (sticker-remove / clear / the
+    oldest pushed out; those messages are sent again), `reset` with the room. Out: `{t:'chat-reacts', list:
+    [{id, r: [{k, n, me?}]}]}` — after a change to every connection with its own `me` (`broadcastReacts`, one tag per
+    browser), after `welcome` and after `chat-older` to that connection for the listed messages that have some
+    (`sendReacts`); an empty `r` = none left. Who reacted is never sent. Client: chips `.chat-reacts` / `.chat-react`
+    (`aria-pressed` on mine, "React with 😂 (2)" / "Take back your 😂 (2)") under the bubble, a click toggles; ☺+
+    (`.chat-react-add`, shown on hover / focus, always on a touch screen) opens `.chat-react-pick` as a quick bar, as in
+    messaging apps (owner's clarification, 2 Dec 2026: "okay, I'll be there in 5" → 👌 in one tap): `QUICK` 👍 ❤️ 😂 😮 😢
+    🙏 👌 and "+" (`.chat-react-more`), which opens ❤️ and every emoji of the emoji bar (`REACTIONS` without duplicates,
+    hands without a tone; ❤️ is `CHAT_REACTIONS` in protocol.ts, accepted by `isReaction` but not on the bar's pages) and the room's custom emojis; `menuKeys`, below the whole message so no chip is covered, inside the
+    chat list's width. A long press on a touch screen (chat.ts, the MSG1 timer) on any room message opens the quick bar
+    over the message (`longPress`), and on one I may delete MSG1's menu under it too. No sound for reactions. `settings.noReactions` (the flying emojis) does not turn
+    them off. Privacy page: the reaction tags. e2e `chat-react.mjs`; harness `scripts/harness/chat-react` (CI
+    `site-more`, computer EN + phone TR); the mention sound in `scripts/harness/sound/run.mjs`.
   - **Switching tables from the hall (card GN2, 23 Nov 2026):** a table game's card in the hall goes through stage.ts
     `pickTable(kind)`: with no table of mine open it is `openTable`; while a table I opened is open (the one I am at,
     else the first with `by.id` = me) it asks in `confirmDialog` "You have a {game} table open. Close it and open

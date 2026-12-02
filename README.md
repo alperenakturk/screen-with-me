@@ -85,7 +85,7 @@ It has three parts:
    questions (half stars, who liked it most, watch it again?, one word for it) and the room sees the results together.
    A playful recap of the session, with a group photo to download, comes at the end.
 
-More: reactions and custom emojis, pinned moments, private messages, a planned start time with a countdown, a Shorts
+More: reactions and custom emojis (on the video or on a chat message), @mentions with their own sound, pinned moments, private messages, a planned start time with a countdown, a Shorts
 view for scrolling short videos together, 10 themes, English and Turkish. The host sets the room's rules in ⚙️
 Settings and can hand the host role on, remove people or ask before letting people in. Press **?** in a room for the
 keyboard shortcuts. The [help page](https://screen-with-me.swm-server.workers.dev/help.html?lang=en) explains

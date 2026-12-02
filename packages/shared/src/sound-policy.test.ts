@@ -23,6 +23,8 @@ describe('soundGain', () => {
     expect(soundGain('roomJoin', { ...base, filmPlaying: true })).toBeCloseTo(soundGain('roomJoin', base) * FILM_SOFTEN);
     expect(soundGain('win', { ...base, filmPlaying: true })).toBe(soundGain('win', base));
     expect(soundGain('micOff', { ...base, filmPlaying: true })).toBe(soundGain('micOff', base));
+    // CHAT1: a mention must be heard over the film.
+    expect(soundGain('mention', { ...base, filmPlaying: true })).toBe(soundGain('mention', base));
   });
   it('scales with the volume', () => {
     expect(soundGain('win', { ...base, volume: 100 })).toBeCloseTo(SOUNDS.win.level);

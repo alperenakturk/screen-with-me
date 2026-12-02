@@ -458,6 +458,8 @@ export function createReactions(
     relabel(): void {
       draw();
     },
+    /** CHAT1: the room's custom emoji ids (the chat's reaction picker). */
+    stickerIds: () => [...stickers.keys()],
   };
 }
 

@@ -28,6 +28,8 @@ export const SOUNDS = {
   // Room.
   roomJoin: { group: 'room', level: 0.75, gap: 3000, softDuringFilm: true },
   chat: { group: 'room', level: 0.7, gap: 4000, softDuringFilm: true },
+  /** Card CHAT1: someone wrote my @name. Plays whether the chat is on screen or not; full volume during the film. */
+  mention: { group: 'room', level: 0.9, gap: 1500 },
   streamStart: { group: 'room', level: 0.85, gap: 3000, softDuringFilm: true },
   streamStop: { group: 'room', level: 0.7, gap: 3000, softDuringFilm: true },
   filmTime: { group: 'room', level: 0.9, gap: 10_000, softDuringFilm: true },

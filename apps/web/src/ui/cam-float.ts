@@ -4,6 +4,7 @@ import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import type { CamFrame } from './cam-frame.ts';
 import type { CallPerson, CallControls, CamPip } from './cam-pip.ts';
+import type { CamPlaceKit } from './cam-place.ts';
 import { loadChunk } from './lazy.ts';
 import { setIcon } from './icons.ts';
 import { menuKeys } from './menu-keys.ts';
@@ -117,6 +118,8 @@ export function createCamWindow(opts: {
   /** CAM6: what the window must not cover when it leaves the frame (the "Join in" button), if it shows. */
   avoid?: () => HTMLElement | null;
   /** CAM12: the call window's people and my mic (voice.ts); `active` = I am in voice. */
+  /** CAM14: the room (a ✕ on the call window is remembered per room). */
+  room?: string;
   call?: { active: () => boolean; people: () => CallPerson[]; mic: () => { shown: boolean; on: boolean }; pressMic: () => void; fullscreen: () => void };
 }) {
   const { box, theater, wrap } = opts;
@@ -213,10 +216,22 @@ export function createCamWindow(opts: {
     toFree: () => setFrame(false),
     fullscreen: () => (count > 0 && frameAllowed() ? camsFullscreen() : opts.call?.fullscreen()),
   };
-  const makePip = (mod: typeof import('./cam-pip.ts') | null) => (pipNow ??= mod?.camPip(pipPeople, pipControls, () => pipListener()) ?? null);
+  /**
+   * CAM14 (owner, 2 Dec 2026: "we closed it once, it shouldn't come back"): ✕ on the window while I am on another tab
+   * keeps it closed for this room (`callPipOff:<room>`) until ⋯ "Show cameras on other tabs", the settings switch, or
+   * a pop-out by hand.
+   */
+  const offKey = `callPipOff:${opts.room ?? ''}`;
+  const callOff = () => load(offKey) === '1';
+  function setCallOff(off: boolean): void {
+    save(offKey, off ? '1' : '');
+    syncCall();
+  }
+  const makePip = (mod: typeof import('./cam-pip.ts') | null) => (pipNow ??= mod?.camPip(pipPeople, pipControls, () => pipListener(), () => setCallOff(true)) ?? null);
   const pip = {
     supported: pipSupported,
-    async open(): Promise<boolean> {
+    async open(auto = false): Promise<boolean> {
+      if (!auto && callOff()) setCallOff(false);
       // The lazy chunk must not cost the click its user activation: it is preloaded (`warm`) while I am in voice.
       makePip(pipNow ? null : await loadChunk(() => import('./cam-pip.ts')));
       return (await pipNow?.open()) ?? false;
@@ -226,6 +241,9 @@ export function createCamWindow(opts: {
       if (pipSupported && !pipNow) void loadChunk(() => import('./cam-pip.ts')).then(makePip);
     },
     lab: (click?: string) => pipNow?.lab(click) ?? null,
+    /** CAM14: closed with ✕ for this room; `show` opens it on tab switches again (Test Lab). */
+    off: () => callOff(),
+    show: () => setCallOff(false),
     /** CAM12: Chrome opens the window by itself when I switch tabs (in voice, and the setting allows it). */
     auto: () => pipAuto,
     refresh: () => pipNow?.refresh(),
@@ -247,20 +265,24 @@ export function createCamWindow(opts: {
   let pipAuto = false;
   function syncCall(): void {
     const on = inCall() || count > 0;
-    autoPip(on && load('opt:callPip') !== '0');
+    autoPip(on && load('opt:callPip') !== '0' && !callOff());
+    // CAM14: keep Chrome's media session on this page while a film plays in a frame (`keepRoute`).
+    if (pipSupported) void loadChunk(() => import('./cam-pip.ts')).then((mod) => mod?.keepRoute(pipAuto));
     // Card ALT4 → CAM12: the window lives as long as the call (it closes when I leave voice).
     if (on) pip.warm();
     else if (pip.isOpen()) pip.close();
     pip.refresh();
     pipListener();
   }
-  addEventListener('swm-callpip', syncCall);
+  // The settings switch turned on again: this room's ✕ is forgotten too.
+  addEventListener('swm-callpip', () => (load('opt:callPip') !== '0' && callOff() ? setCallOff(false) : syncCall()));
   function autoPip(on: boolean): void {
     if (on === pipAuto || !pipSupported || !('mediaSession' in navigator)) return;
     pipAuto = on;
     try {
       // Not in TypeScript's list of actions yet.
-      navigator.mediaSession.setActionHandler('enterpictureinpicture' as MediaSessionAction, on ? () => void pip.open() : null);
+      navigator.mediaSession.setActionHandler('enterpictureinpicture' as MediaSessionAction, on ? () => void pip.open(true) : null);
+
     } catch {
       // An older browser doesn't know the action: the ⋯ menu's "Pop out" still works.
     }
@@ -602,69 +624,18 @@ export function createCamWindow(opts: {
     }
     if (mode() === 'float') requestAnimationFrame(offVideo);
   }
-  /**
-   * CAM8: the window over the video (its saved spot, or the default corner) moves beside it (CAM9b: off an open game's
-   * free window too): the column right of the
-   * video and its rail (over the side panel), else the strip below, left or above it, shrunk to fit if it must. With no
-   * room beside the video (cinema mode on a small screen) it keeps its place. The new place is remembered.
-   */
-  function offVideo(): void {
-    if (box.hidden || mode() !== 'float' || drag) return;
-    const v = wrap.getBoundingClientRect();
-    if (v.width < 2 || v.height < 2) return;
-    const dockRect = theater.querySelector<HTMLElement>('#fs-dock')?.getBoundingClientRect();
-    const dock = dockRect && dockRect.width > 0 && dockRect.height > 0 ? dockRect : null;
-    const video = { left: v.left, top: v.top, right: Math.max(v.right, dock?.right ?? 0), bottom: Math.max(v.bottom, dock?.bottom ?? 0) };
-    const b = box.getBoundingClientRect();
-    // CAM9b: an open game's free window is not covered either.
-    const gameRect = document.querySelector<HTMLElement>('#game-stage:not([hidden])')?.getBoundingClientRect();
-    const game = gameRect && gameRect.width > 1 && gameRect.height > 1 ? gameRect : null;
-    const hits = (r: { left: number; top: number; right: number; bottom: number } | null, x: { left: number; top: number; right: number; bottom: number }) =>
-      !!r && x.right > r.left && x.left < r.right && x.bottom > r.top && x.top < r.bottom;
-    if (!hits(video, b) && !hits(game, b)) return;
-    const top0 = Math.max(0, document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0);
-    const ratio = b.height / Math.max(1, b.width);
-    const gap = 8;
-    // The column right of the video: down at its foot, just above the chat's message box, so the Together card's buttons
-    // (Join voice …) at its top stay free.
-    const form = document.getElementById('chat-form')?.getBoundingClientRect();
-    const foot = form && form.height > 1 && form.left >= video.right ? form.top - gap : innerHeight - gap;
-    // Docked to the side panel's width when it is the column right of the video (no hanging past its edges).
-    const panel = document.querySelector<HTMLElement>('.room .side')?.getBoundingClientRect();
-    const docked = panel && panel.width > 1 && panel.left >= video.right - 1;
-    const spaces = [
-      { left: docked ? panel.left : video.right + gap, top: Math.max(top0, video.top), right: docked ? panel.right : innerWidth - gap, bottom: foot, foot: true },
-      // Below the video (an upright tablet): at the chat's foot too, above its message box.
-      form && form.height > 1 && form.top > video.bottom
-        ? { left: Math.max(gap, form.left), top: video.bottom + gap, right: innerWidth - gap, bottom: form.top - gap, foot: true }
-        : { left: Math.max(gap, v.left), top: video.bottom + gap, right: innerWidth - gap, bottom: innerHeight - gap },
-      { left: gap, top: Math.max(top0, video.top), right: video.left - gap, bottom: innerHeight - gap },
-      { left: gap, top: top0 + gap, right: innerWidth - gap, bottom: video.top - gap },
-    ];
-    for (const s of spaces) {
-      const w = Math.min(b.width, s.right - s.left, (s.bottom - s.top) / ratio);
-      if (w < MIN_WIDTH) continue;
-      box.style.width = `${Math.floor(w)}px`;
-      if (box.classList.contains('sized')) box.style.height = `${Math.floor(w * ratio)}px`;
-      layoutGrid();
-      if (box.offsetHeight > s.bottom - s.top + 1) continue;
-      const left = Math.round(s.left);
-      const top = Math.round('foot' in s ? s.bottom - box.offsetHeight : s.top);
-      if (hits(game, { left, top, right: left + box.offsetWidth, bottom: top + box.offsetHeight })) continue;
-      box.style.left = `${left}px`;
-      box.style.top = `${top}px`;
-      remember();
-      opts.onMove();
-      return;
-    }
-    // No room beside it: back to the size it had.
-    box.style.width = `${b.width}px`;
-    if (box.classList.contains('sized')) box.style.height = `${b.height}px`;
-    layoutGrid();
-  }
-  frameButton.addEventListener('click', () => {
+  /** CAM8: the window over the video moves beside it (`cam-place.ts`, a lazy chunk). */
+  const placeKit = (): CamPlaceKit => ({ box, wrap, theater, free: () => !box.hidden && mode() === 'float' && !drag, layoutGrid, remember, onMove: opts.onMove });
+  const offVideo = () => void loadChunk(() => import('./cam-place.ts')).then((mod) => mod?.offVideo(placeKit()));
+  /** CAM14: a mouse click on a place button keeps the bar under the pointer while the view changes (`cam-place.ts`). */
+  const keepUnder = (event: MouseEvent) => {
+    const button = event.currentTarget as HTMLElement;
+    if ((event as PointerEvent).pointerType === 'mouse') void loadChunk(() => import('./cam-place.ts')).then((mod) => mod?.stick(bar, box, button, event.clientX, event.clientY));
+  };
+  frameButton.addEventListener('click', (event) => {
     // CAM9f (owner, 23 Nov 2026): on the film page the film is the frame; the cameras stay in their window.
     if (onFilmPage() && !inFrame) return showNotice(t('cam.frameRoomOnly'));
+    keepUnder(event);
     setFrame(!inFrame);
   });
   // ⛶: the cameras fill the screen (in the frame, the room's fullscreen); again: back to the frame.
@@ -676,7 +647,10 @@ export function createCamWindow(opts: {
     setFrame(true);
     if (inFrame && !isFs()) void theater.requestFullscreen?.().catch(() => {});
   }
-  fsButton.addEventListener('click', camsFullscreen);
+  fsButton.addEventListener('click', (event) => {
+    keepUnder(event);
+    camsFullscreen();
+  });
   camButton.addEventListener('click', () => opts.camera?.press());
 
   // ---- ⋯: every other choice in one menu (like Meet / Discord) ----
@@ -704,6 +678,7 @@ export function createCamWindow(opts: {
       item(`↺ ${t('cam.reset')}`, resetSpot, 'cam-menu-reset');
     }
     if (pip.supported) item(`⧉ ${t('cam.pip')}`, () => void pip.open(), 'cam-menu-pip');
+    if (pip.supported && callOff()) item(`↻ ${t('cam.showOnTabs')}`, () => setCallOff(false), 'cam-menu-tabs');
     if (hiddenCount) item(`👁 ${t('cam.showHidden', { n: hiddenCount })}`, showHidden, 'cam-menu-hidden');
     menu.replaceChildren(...items);
     menu.hidden = false;

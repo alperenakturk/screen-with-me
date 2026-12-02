@@ -49,6 +49,9 @@ export function createLive(
   const limit = root.querySelector<HTMLElement>('#live-limit')!;
   const win = root.querySelector<HTMLElement>('#live-window')!;
   const video = root.querySelector<HTMLVideoElement>('#live-video')!;
+  // ROOM2: the stream's <video> is in the page only while a stream shows. An idle hidden <video> at 0,0 got a browser
+  // speed extension's "1.00" badge drawn over the logo (owner's Shorts screenshot).
+  video.remove();
   // Card VC1: 🎧 deafened silences the stream I watch too (my own preview is always silent).
   addEventListener('deafchange', () => (video.muted = video.dataset.mine === '1' || isDeaf()));
   const title = root.querySelector<HTMLElement>('#live-title')!;
@@ -244,6 +247,7 @@ export function createLive(
     if (shown) float?.apply();
     // ST1: the rail's "📺 Stream" (YouTube fullscreen) goes with the window.
     else if (!stream) float?.syncRail();
+    if (stream && !video.isConnected) win.prepend(video);
     if (stream && video.srcObject !== stream) {
       video.srcObject = stream;
       video.dataset.mine = mine ? '1' : '';
@@ -252,6 +256,7 @@ export function createLive(
     }
     if (!stream) {
       video.srcObject = null;
+      video.remove();
       float?.leaveFull();
     }
     title.textContent = host ? `🔴 ${host.name}` : '';

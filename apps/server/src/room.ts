@@ -50,6 +50,7 @@ import {
 } from '@swm/shared/protocol';
 import { readMemory, rememberPlayed, sameFeed, type FeedInfo, type FeedMemoryEntries } from '@swm/shared/feed';
 import { applyRoomAction, freshItem, freshRoom, initialRoom, setItemTitle, TITLE_MAX_AGE_MS, type RoomAction, type RoomData } from '@swm/shared/room-logic';
+import { guestMay } from '@swm/shared/settings-access';
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
 import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateEntry, type RatePerson } from '@swm/shared/film-rate';
 import { nextTake, PHOTO_AFTER_POSTER_MS, PHOTO_POSE_GAP_MS, type PhotoPose, type RecapPhoto } from '@swm/shared/recap-photo';
@@ -61,6 +62,7 @@ import { PLANT_IDS } from '@swm/shared/games/garden';
 import { RateLimiter } from './rate-limit.ts';
 import { ChatStore } from '@swm/shared/chat-store';
 import { ChatOwners, canDeleteChat, deletedChat } from '@swm/shared/chat-delete';
+import { ChatReactStore, reactKind } from '@swm/shared/chat-react';
 import { closeTracks, newSession, publish, pull, realtimeConfig, renegotiate } from './realtime.ts';
 import { resolveTitle } from './titles.ts';
 import { recordUsage } from './usage.ts';
@@ -290,6 +292,8 @@ export class Room extends DurableObject<Env> {
   private readonly chatStore = new ChatStore(this.ctx.storage);
   /** Card MSG1: who sent each message (a short tag of the browser key), server-only, for "Delete for everyone". */
   private readonly chatOwners = new ChatOwners(this.ctx.storage);
+  /** CHAT1: reactions on chat messages (who reacted stays here; clients get counts and their own). */
+  private readonly chatReacts = new ChatReactStore(this.ctx.storage);
   /**
    * Odanın özel emojileri (kimlik → data: adresi), eklenme sırasıyla. Her biri depoda ayrı
    * anahtarda (`sticker:<id>`; tek değer en fazla 128 KB), sıra `stickers` listesinde.
@@ -412,6 +416,8 @@ export class Room extends DurableObject<Env> {
   private readonly chatOlderLimit = new RateLimiter(4, 1);
   /** MSG1: deletes per person (a few at once, then one every 2 s). */
   private readonly chatDeleteLimit = new RateLimiter(5, 0.5);
+  /** CHAT1: reactions on messages, per browser (a second tab shares it). */
+  private readonly chatReactLimit = new RateLimiter(10, 2);
   /** Sesli sohbetin bağlantı işleri (her yeni dinlenen kişi için birkaç istek). */
   private readonly rtcLimit = new RateLimiter(30, 3);
   /** Eşler arası seste bağlantı mesajları (her eş için teklif/cevap + birkaç ağ adayı). */
@@ -453,6 +459,7 @@ export class Room extends DurableObject<Env> {
       if (saved && Array.isArray(saved.queue)) this.room = saved;
       await this.chatStore.load();
       await this.chatOwners.load();
+      await this.chatReacts.load();
       this.voters = (await ctx.storage.get<Record<string, string[]>>('voters')) ?? {};
       const stickerIds = (await ctx.storage.get<string[]>('stickers')) ?? [];
       this.stickerOwners = (await ctx.storage.get<Record<string, string>>('stickerOwners')) ?? {};
@@ -656,7 +663,7 @@ export class Room extends DurableObject<Env> {
     const me = memberOf(joined);
 
     // Emoji ve "odaya döndüm" kendi sınırlarıyla: emoji yağmuru kişinin oynat/durdur/sar komutlarını tüketmesin.
-    const cheap = message.t === 'react' || message.t === 'home' || message.t === 'rtc' || message.t === 'signal';
+    const cheap = message.t === 'react' || message.t === 'chat-react' || message.t === 'home' || message.t === 'rtc' || message.t === 'signal';
     if (!cheap && !this.commandLimit.allow(me.id)) {
       this.sendTo(ws, { t: 'error', code: 'rate_limited' });
       return;
@@ -878,6 +885,7 @@ export class Room extends DurableObject<Env> {
           delete this.stickerOwners[oldest];
           await this.ctx.storage.delete(`sticker:${oldest}`);
           this.broadcast({ t: 'sticker-removed', id: oldest });
+          await this.stickerReactsGone(oldest);
         }
         this.stickers.set(id, message.data);
         this.stickerOwners[id] = keyOf(attachment);
@@ -898,6 +906,7 @@ export class Room extends DurableObject<Env> {
         await this.ctx.storage.delete(ids.map((id) => `sticker:${id}`));
         await this.ctx.storage.put({ stickers: [], stickerOwners: {} });
         for (const id of ids) this.broadcast({ t: 'sticker-removed', id });
+        for (const id of ids) await this.stickerReactsGone(id);
         return;
       }
       case 'sticker-remove': {
@@ -911,6 +920,7 @@ export class Room extends DurableObject<Env> {
         await this.ctx.storage.delete(`sticker:${message.id}`);
         await this.ctx.storage.put({ stickers: [...this.stickers.keys()], stickerOwners: this.stickerOwners });
         this.broadcast({ t: 'sticker-removed', id: message.id });
+        await this.stickerReactsGone(message.id);
         return;
       }
       case 'pin': {
@@ -1121,10 +1131,15 @@ export class Room extends DurableObject<Env> {
         }
         const older = await this.chatStore.older(message.page);
         this.sendTo(ws, { t: 'chat-older', page: message.page, messages: older.messages, ...(older.more === undefined ? {} : { more: older.more }) });
+        await this.sendReacts(ws, older.messages.map((m) => m.id));
         return;
       }
+      case 'chat-react':
+        await this.reactToChat(ws, attachment, message);
+        return;
       case 'chat-delete':
         await this.deleteChat(ws, attachment, me, message.id);
+        if (this.chatReacts.has(message.id) && this.chatStore.recent.find((m) => m.id === message.id)?.deleted) await this.chatReacts.forget(message.id);
         return;
       case 'recaps':
         this.sendTo(ws, { t: 'recaps', recaps: this.recaps.filter((r) => Date.now() - r.to < RECAP_MAX_AGE_MS) });
@@ -1212,7 +1227,8 @@ export class Room extends DurableObject<Env> {
         return;
       }
       case 'settings': {
-        if (!this.isHost(ws)) {
+        // Card ROOM2: a guest may change the settings that are everyone's (`settings-access.ts`), nothing else.
+        if (!this.isHost(ws) && !(Object.keys(message) as (keyof typeof message)[]).every((key) => key === 't' || guestMay(this.settings, key))) {
           this.sendTo(ws, { t: 'error', code: 'not_host' });
           return;
         }
@@ -1229,6 +1245,7 @@ export class Room extends DurableObject<Env> {
         if (message.lockQueue !== undefined) next.lockQueue = message.lockQueue;
         if (message.autoNext !== undefined) next.autoNext = message.autoNext;
         if (message.loop !== undefined) next.loop = message.loop;
+        if (message.loopHostOnly !== undefined) next.loopHostOnly = message.loopHostOnly;
         if (message.saved !== undefined) next.saved = message.saved;
         if (message.noReactions !== undefined) next.noReactions = message.noReactions;
         if (message.liveHostOnly !== undefined) next.liveHostOnly = message.liveHostOnly;
@@ -1373,6 +1390,7 @@ export class Room extends DurableObject<Env> {
     this.room = initialRoom(now);
     this.chatStore.reset();
     this.chatOwners.reset();
+    this.chatReacts.reset();
     this.stickers.clear();
     this.stickerOwners = {};
     this.stickerDay = { day: 0, count: 0 };
@@ -2000,6 +2018,7 @@ export class Room extends DurableObject<Env> {
     }
     // Chat images of the history, one per message (the 1 MB limit again).
     for (const [id, data] of this.chatImages) this.sendTo(ws, { t: 'chat-image', id, data });
+    await this.sendReacts(ws, this.chatStore.recent.map((m) => m.id));
     if (this.tipJar.fill || this.tipJar.boost) this.sendTo(ws, { t: 'tipjar', fill: this.tipJar.fill, size: TIP_JAR_SIZE, boost: this.tipJar.boost });
     this.broadcast({ t: 'members', members, hostId }, ws);
     this.sendBans();
@@ -2817,6 +2836,47 @@ export class Room extends DurableObject<Env> {
     if (old.image) await this.pruneChatImages();
   }
 
+  /**
+   * Card CHAT1: my reaction on a room chat message, added or taken back. Only messages in the newest two pages, not
+   * deleted (private messages are never stored, so they can't get one); a custom emoji must be in the room. Everyone
+   * gets the new counts, each with their own `me`.
+   */
+  private async reactToChat(ws: WebSocket, attachment: Attachment, message: Extract<ClientMessage, { t: 'chat-react' }>): Promise<void> {
+    if (!this.chatReactLimit.allow(keyOf(attachment))) return this.sendTo(ws, { t: 'error', code: 'rate_limited' });
+    const target = this.chatStore.recent.find((m) => m.id === message.id);
+    if (!target || target.deleted) return;
+    if (message.sticker !== undefined && !this.stickers.has(message.sticker)) return;
+    if (!(await this.chatReacts.toggle(message.id, reactKind(message), await this.ownerTag(attachment)))) return;
+    await this.broadcastReacts([message.id]);
+  }
+
+  /** CHAT1: the reactions of these messages to one connection (only those that have some). */
+  private async sendReacts(ws: WebSocket, ids: string[]): Promise<void> {
+    const attachment = ws.deserializeAttachment() as Attachment | null;
+    if (!attachment?.name) return;
+    const list = this.chatReacts.views(ids, await this.ownerTag(attachment));
+    if (list.length) this.sendTo(ws, { t: 'chat-reacts', list });
+  }
+
+  /** CHAT1: these messages' reactions to everyone, each connection with its own `me` (an empty list: none left). */
+  private async broadcastReacts(ids: string[]): Promise<void> {
+    const tags = new Map<string, string>();
+    for (const socket of this.openSockets()) {
+      const a = socket.deserializeAttachment() as Attachment | null;
+      if (!a?.name) continue;
+      const key = keyOf(a);
+      let tag = tags.get(key);
+      if (!tag) tags.set(key, (tag = await this.ownerTag(a)));
+      this.sendTo(socket, { t: 'chat-reacts', list: ids.map((id) => this.chatReacts.view(id, tag!)) });
+    }
+  }
+
+  /** CHAT1: a custom emoji left the room: its reactions go, and the messages that had it are sent again. */
+  private async stickerReactsGone(id: string): Promise<void> {
+    const changed = await this.chatReacts.dropKind(reactKind({ sticker: id }));
+    if (changed.length) await this.broadcastReacts(changed);
+  }
+
   /** The room's random salt for person keys and owner tags (made once, kept in storage). */
   private async salt(): Promise<string> {
     this.personSalt ??= (await this.ctx.storage.get<string>('personSalt')) ?? null;
@@ -3008,7 +3068,7 @@ export class Room extends DurableObject<Env> {
 // ClientMessage'ın tüm türlerinin yukarıda ele alındığını derleyiciye kontrol ettirir.
 type _Handled = Exclude<
   ClientMessage['t'],
-  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | RoomAction['t']
+  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | RoomAction['t']
 >;
 const _exhaustive: [_Handled] extends [never] ? true : never = true;
 void _exhaustive;

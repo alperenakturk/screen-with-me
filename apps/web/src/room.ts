@@ -96,6 +96,7 @@ import { forgetSaved, rememberSaved, savedRooms } from './saved-rooms.ts';
 import { createSettingsPanel } from './ui/settings.ts';
 import { createTabs, isTabId } from './ui/tabs.ts';
 import { createSettingsDialog, type SettingsSection } from './ui/settings-dialog.ts';
+import { guestMay } from '@swm/shared/settings-access';
 import { rememberGift, watchFilmEnds } from './games/film-end.ts';
 import { createLazyGameStage } from './games/stage-lazy.ts';
 import type { SoloRoom } from '@swm/shared/games/catalog';
@@ -803,6 +804,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               <label class="set-row desk-only"><span class="set-text"><b data-i18n="settings.railPin"></b><span data-i18n="settings.railPin.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-railpin" /></label>
               <label class="set-row"><span class="set-text"><b data-i18n="settings.actionNotice"></b><span data-i18n="settings.actionNotice.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-actionnotice" /></label>
               <label class="set-row touch-only rotate-row"><span class="set-text"><b data-i18n="settings.rotateFs"></b><span data-i18n="settings.rotateFs.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-rotatefs" /></label>
+              <label class="set-row"><span class="set-text"><b data-i18n="settings.seatSize"></b><span data-i18n="settings.seatSize.d"></span></span><select id="opt-seatsize" class="set-select"><option value="s" data-i18n="settings.seatSize.s"></option><option value="m" data-i18n="settings.seatSize.m"></option><option value="l" data-i18n="settings.seatSize.l"></option></select></label>
               <label class="set-row"><span class="set-text"><b data-i18n="settings.font"></b><span data-i18n="settings.font.d"></span></span><select id="opt-font" class="set-select" data-i18n-title="settings.font"></select></label>
               <label class="set-row shell-only"><span class="set-text"><b data-i18n="settings.closeAds"></b><span data-i18n="settings.closeAds.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-closeads" /></label>
             </div>
@@ -822,11 +824,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             <ul id="rules-summary" class="rules-summary"></ul>
             <div class="host-ui">
             <div class="rules-groups" role="group" data-i18n-title="settings.secRules"><button type="button" class="chip" data-rules="play" aria-pressed="true">▶️ <span data-i18n="settings.rulesPlay"></span></button><button type="button" class="chip" data-rules="room" aria-pressed="false">🏠 <span data-i18n="settings.rulesRoom"></span></button></div>
+            <p class="muted small guest-only" data-i18n="settings.forEveryone"></p>
             <div class="set-box rules-box" data-show="play">
-              <label class="set-row" data-group="play"><span class="set-text"><b data-i18n="settings.waitForAll"></b><span data-i18n="settings.waitForAll.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-wait" /></label>
+              <label class="set-row open" data-group="play"><span class="set-text"><b data-i18n="settings.waitForAll"></b><span data-i18n="settings.waitForAll.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-wait" /></label>
               <label class="set-row" data-group="play"><span class="set-text"><b data-i18n="settings.hostOnlyMode"></b><span data-i18n="settings.hostOnlyMode.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-hostonly" /></label>
               <label class="set-row" data-group="play"><span class="set-text"><b data-i18n="settings.lockQueue"></b><span data-i18n="settings.lockQueue.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-lockqueue" /></label>
-              <label class="set-row" data-group="play"><span class="set-text"><b data-i18n="settings.countdown"></b><span data-i18n="settings.countdown.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-countdown" /></label>
+              <label class="set-row open" data-group="play"><span class="set-text"><b data-i18n="settings.countdown"></b><span data-i18n="settings.countdown.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-countdown" /></label>
+              <label class="set-row" data-group="play"><span class="set-text"><b data-i18n="settings.loopAll"></b><span data-i18n="settings.loopAll.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-loopall" /></label>
               <label class="set-row" data-group="room"><span class="set-text"><b data-i18n="settings.knock"></b><span data-i18n="settings.knock.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-knock" /></label>
               <label class="set-row" data-group="room"><span class="set-text"><b data-i18n="settings.noReactions"></b><span data-i18n="settings.noReactions.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-noreactions" /></label>
               <label class="set-row" data-group="room"><span class="set-text"><b data-i18n="settings.liveHostOnly"></b><span data-i18n="settings.liveHostOnly.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-livehost" /></label>
@@ -1070,36 +1074,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         tab: 'status',
         run: () => JSON.stringify(memberLines),
       },
-      {
-        id: 'chat.history',
-        tab: 'status',
-        run: () => JSON.stringify(chat.history()),
-      },
-      {
-        // Card GN1: the chat's "opened a table" lines (table, game, who, closed, Join shown).
-        id: 'chat.gameInvite',
-        tab: 'status',
-        run: () => JSON.stringify(chat.gameLines()),
-      },
-      {
-        id: 'chat.fill',
-        tab: 'friends',
-        run: () => {
-          send({ t: 'lab', op: 'chat-fill' });
-          return 'sent';
-        },
-      },
-      {
-        // Card MSG1: delete my newest message for everyone (no question asked); JSON of what was sent and how many
-        // lines read "deleted" here.
-        id: 'chat.delete',
-        tab: 'status',
-        run: () => {
-          const { mine, deleted } = chat.deleteState();
-          if (mine) send({ t: 'chat-delete', id: mine });
-          return JSON.stringify({ sent: mine, deleted });
-        },
-      },
+      // chat.history, chat.gameInvite, chat.fill and chat.delete live in the lazy ui/chat-extras.ts (CHAT1, JS budget).
     ],
   }));
   // SAFE1: the same two actions in the People tab / the phone's People sheet and in the person menu.
@@ -1479,6 +1454,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     () => roomSettings.noReactions !== true,
     () => (roomSettings.reactionGap ?? 0) * 1000,
   );
+  chat.link({ members: () => members, content: reactions.content, stickers: reactions.stickerIds });
   // Bir pencere (avatar, tema, özet, onay) açıkken kısayollar arkadaki odaya gitmesin: emoji atılıyor, pin kutusu
   // pencerenin arkasında açılıyordu. Pencerenin kendi tuşları (Esc, düğmede Enter) çalışmaya devam eder.
   window.addEventListener(
@@ -1939,7 +1915,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           const owner = members.find((m) => m.id === was.by);
           addActivity(() => (owner && owner.id !== stopper.id ? t('feed.stoppedBy', { name: displayName(stopper), owner: owner.name }) : t('feed.stoppedBySelf', { name: displayName(stopper) })));
         }
-        feed.set(message.feed);
+        // Card ROOM2 (4): a feed that starts or is steered reaches everyone as one clear card (a lazy chunk).
+        const next = message.feed;
+        if (next && (!was || was.label !== next.label || was.kind !== next.kind)) {
+          const by = members.find((m) => m.id === next.by);
+          void loadChunk(() => import('./ui/feed-notice.ts')).then((m) => m?.showFeedNotice(next, by, was?.kind === next.kind, next.by === myId));
+        }
+        feed.set(next);
         return;
       }
       case 'feed-played':
@@ -2061,6 +2043,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'chat-deleted':
         chat.deleted(message.message);
         break;
+      case 'chat-reacts':
+        chat.reacts(message.list);
+        break;
       case 'chat': {
         const { by } = message.message;
         // SAFE1: someone I blocked: kept (an unblock shows it) but no bubble, toast, sound or unread.
@@ -2081,8 +2066,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (roomEl.classList.contains('cinema') && by.id !== myId) side.unread();
         // A sound only when the message is nowhere on my screen (another tab, or another panel tab is open).
         const seen = !document.hidden && (fullscreen.isActive() || roomEl.classList.contains('cinema') || shortsOn || covered || tabs.chatShown);
-        if (by.id !== myId && !seen) playSound('chat');
+        // CHAT1: my @name: its own sound wherever the chat is (on screen or not), and "@" in a hidden tab's title.
+        const mention = chat.mentionsMe(message.message);
+        if (mention) playSound('mention');
+        else if (by.id !== myId && !seen) playSound('chat');
         if (by.id !== myId && document.hidden) {
+          hiddenMention ||= mention;
           hiddenUnread++;
           drawTabTitle();
         }
@@ -3608,85 +3597,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     feedWindowRefresh?.();
   }
   feedButton.addEventListener('click', () => openFeed(feed.info?.kind ?? 'shorts'));
-  // Add to the queue from the Shorts bar (0.9.91.5, owner: without going back to the room view). Links only, one or
-  // many (searching is the ♾ feed's job); the same paths as the link box.
-  const shortsAdd = $<HTMLButtonElement>('#shorts-add');
-  const shortsAddForm = $<HTMLFormElement>('#shorts-add-form');
-  const shortsAddInput = $<HTMLInputElement>('#shorts-add-input');
-  const setShortsAdd = (open: boolean) => {
-    shortsAddForm.hidden = !open;
-    shortsAdd.setAttribute('aria-expanded', String(open));
-    if (open) shortsAddInput.focus();
-  };
-  shortsAdd.addEventListener('click', () => setShortsAdd(shortsAdd.getAttribute('aria-expanded') !== 'true'));
-  $('#shorts-add-close').addEventListener('click', () => setShortsAdd(false));
-  // Like the ♾ window: a press elsewhere or Esc closes it (on a phone its button is in the ⋯ sheet, 0.9.92.4).
-  document.addEventListener('pointerdown', (event) => {
-    if (!shortsAddForm.hidden && !(event.target as Element).closest?.('.shorts-add-wrap')) setShortsAdd(false);
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !shortsAddForm.hidden) setShortsAdd(false);
-  });
-  // Card SZ: the Shorts search list is a lazy chunk, made on the first search.
-  let shortsSearchMade: Promise<{ search: (q: string) => Promise<string | null>; clear: () => void }> | null = null;
-  const shortsSearch = {
-    search: (q: string) => {
-      shortsSearchMade ??= loadChunk(() => import('./ui/shorts-search.ts')).then((m) => {
-        if (!m) {
-          shortsSearchMade = null;
-          throw new Error('shorts-search did not load');
-        }
-        return m.createShortsSearch($('#shorts-add-results'), (id) => {
-          addMedia({ kind: 'youtube', id, short: true }, 'enqueue');
-          flashHint(shortsAdd, t('queuedNote'), 2000);
-        });
-      });
-      return shortsSearchMade
-        .then((made) => made.search(q))
-        .catch(() => {
-          flashHint(shortsAdd, t('searchError.failed'), 4000);
-          return null;
-        });
-    },
-    clear: () => void shortsSearchMade?.then((made) => made.clear()),
-  };
-  shortsAddForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    // Card YTK: "▶ Play now" opens it at once (the link box's path); with several links the first plays, the rest queue.
-    const mode = (event.submitter as HTMLButtonElement | null)?.value === 'load' ? 'load' : 'enqueue';
-    const queued = (text: string) => mode === 'enqueue' && flashHint(shortsAdd, text, 2500);
-    if (isTikTokShortLink(shortsAddInput.value)) {
-      void resolveTikTok(shortsAddInput.value, shortsAdd).then((media) => {
-        if (!media) return;
-        shortsAddInput.value = '';
-        setShortsAdd(false);
-        addMedia(media, mode);
-        queued(t('queuedNote'));
-      });
-      return;
-    }
-    const list = parseMediaList(shortsAddInput.value);
-    const one = parseMediaInput(shortsAddInput.value);
-    if (list.items.length < 2 && one === null) {
-      // Words: a search of YouTube Shorts only (0.9.91.12); the box stays open to add from the list. "Play now" opens
-      // the first Short found and closes the box.
-      if (!shortsAddInput.value.trim()) return;
-      void shortsSearch.search(shortsAddInput.value).then((first) => {
-        if (mode !== 'load' || !first) return;
-        shortsSearch.clear();
-        shortsAddInput.value = '';
-        setShortsAdd(false);
-        addMedia({ kind: 'youtube', id: first, short: true }, 'load');
-      });
-      return;
-    }
-    shortsSearch.clear();
-    shortsAddInput.value = '';
-    setShortsAdd(false);
-    if (list.items.length >= 2) addMany(list.items, list.skipped, mode, shortsAdd);
-    else addMedia(one!, mode);
-    queued(list.items.length >= 2 ? t('queuedMany', { n: list.items.length, skipped: list.skipped }) : t('queuedNote'));
-  });
+  // The Shorts bar's "＋ Add" box: a lazy chunk (card ROOM2, the room's JS budget), made on its first press.
+  $('#shorts-add').addEventListener('click', () => void loadChunk(() => import('./ui/shorts-add.ts')).then((m) => m?.shortsAddBox({ addMedia, addMany, resolveTikTok }).toggle()));
   addEventListener('langchange', renderFeed);
   renderFeed();
 
@@ -3731,6 +3643,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             // Card SH1 (2): where this Short started moving in this tab, in seconds (0 = from its very start; null =
             // not started yet).
             start: shortStart && shortStart.item === roomState?.item?.id ? shortStart.offset : null,
+            // Card ROOM2: the circles' size (s / m / l) and its pixels; may I switch loop.
+            seats: document.documentElement.dataset.seats,
+            seatPx: document.querySelector<HTMLElement>('.room.shorts .seat-av')?.offsetWidth ?? null,
+            loop: mayLoop(),
           }),
       },
       // Card SHW1: the wheel / swipe gestures seen, the moves they made and the last slide.
@@ -3814,7 +3730,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     leftEl.title = t('shorts.left', { n: left });
     const loop = $('#shorts-loop');
     loop.setAttribute('aria-pressed', String(roomSettings.loop === true));
-    loop.title = amHost() ? t('shorts.loopHint') : t('shorts.loopHost');
+    loop.title = mayLoop() ? t('shorts.loopHint') : t('shorts.loopHost');
     if (want === shortsOn) return;
     shortsOn = want;
     // Card VS2: the spare player lives only in the Shorts view.
@@ -3943,8 +3859,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     },
     { passive: true },
   );
+  // ROOM2 (5): loop is everyone's unless the host turned "Everyone can use loop" off.
+  function mayLoop(): boolean {
+    return amHost() || guestMay(roomSettings, 'loop');
+  }
   $('#shorts-loop').addEventListener('click', (event) => {
-    if (!amHost()) return flashHint(event.currentTarget as HTMLElement, t('shorts.loopHost'));
+    if (!mayLoop()) return flashHint(event.currentTarget as HTMLElement, t('shorts.loopHost'));
     send({ t: 'settings', loop: roomSettings.loop !== true });
   });
   const setShortsOff = (off: boolean) => {
@@ -4046,31 +3966,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       {
         id: 'shorts.tidy',
         tab: 'status',
-        run: () => {
-          const rect = (node: Element | null) => {
-            const r = node?.getBoundingClientRect();
-            return r && r.width ? { x: Math.round(r.x), y: Math.round(r.y), r: Math.round(r.right), b: Math.round(r.bottom) } : null;
-          };
-          type Box = NonNullable<ReturnType<typeof rect>>;
-          const meets = (a: Box | null, b: Box | null) => !!a && !!b && a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b;
-          const shown = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter((n) => n.getBoundingClientRect().width > 0);
-          const player = rect($('.player-wrap'));
-          const buttons = shown('#shorts-bar > :is(button, div, form) :is(.small-btn, .react-open, .cam-ctl):not(.shorts-feed-pop *, .react-tray *, .game-menu *), #shorts-bar > button, #shorts-nav .shorts-arrow');
-          const boxes = buttons.map(rect);
-          const hint = document.querySelector('.hint-bubble');
-          const phoneBar = document.querySelector('.ph-shorts-bar');
-          return JSON.stringify({
-            on: shortsOn,
-            heads: shown('#shorts-bar > .rail-head').map((n) => n.textContent),
-            labels: shown('#shorts-bar .small-btn > span:not(.badge)').length + buttons.filter((b) => b.classList.contains('cam-ctl') && getComputedStyle(b, '::after').content.length > 2).length,
-            left: $('#shorts-left').textContent,
-            // UI4: no feed pill anywhere (it was above the Short).
-            pill: !!document.querySelector('.feed-pill'),
-            overlaps: boxes.some((a, i) => boxes.some((b, j) => j > i && meets(a, b))) || boxes.some((b) => meets(b, player)),
-            hint: hint && { text: hint.textContent, overPlayer: meets(rect(hint), player), overRail: meets(rect(hint), rect($('#shorts-bar'))) },
-            phone: phoneBar && { feedOn: phoneBar.querySelector('#ph-shorts-feed')?.classList.contains('on') ?? false, captions: [...phoneBar.querySelectorAll('.ph-cap')].map((n) => n.textContent).filter(Boolean) },
-          });
-        },
+        run: async () => (await loadChunk(() => import('./ui/shorts-lab.ts')))?.shortsTidy(shortsOn) ?? 'no chunk',
       },
       {
         id: 'shorts.note',
@@ -4085,25 +3981,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         // writes the menu that opened: its rows and whether it fits the window.
         id: 'shorts.more',
         tab: 'screen',
-        run: async () => {
-          const button = ['#shorts-more', '#ph-shorts-more'].map((sel) => document.querySelector<HTMLElement>(sel)).find((b) => !!b && b.getBoundingClientRect().width > 0);
-          if (!button) return JSON.stringify({ button: null });
-          button.click();
-          await new Promise((r) => setTimeout(r, 300));
-          const menu = [...document.querySelectorAll<HTMLElement>('.room-more-pop, .ph-sheet')].find((m) => !m.hidden && m.getBoundingClientRect().width > 0);
-          const r = menu?.getBoundingClientRect();
-          return JSON.stringify({
-            button: button.id,
-            open: !!menu,
-            rows: menu ? [...menu.querySelectorAll('.room-more-item, .ph-row')].map((n) => n.textContent?.trim()) : [],
-            inView: !!r && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth,
-            // Nothing of ours over the YouTube player (the phone's sheet is the phone bar's own, below the Short).
-            overVideo: (() => {
-              const v = document.querySelector('.player-wrap')?.getBoundingClientRect();
-              return !!r && !!v && button.id === 'shorts-more' && r.left < v.right && v.left < r.right && r.top < v.bottom && v.top < r.bottom;
-            })(),
-          });
-        },
+        run: async () => (await loadChunk(() => import('./ui/shorts-lab.ts')))?.shortsMore() ?? 'no chunk',
       },
     ],
   }));
@@ -4845,10 +4723,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    * message is noticed from another tab; back on the tab the count goes.
    */
   let hiddenUnread = 0;
+  let hiddenMention = false;
   function drawTabTitle(): void {
     const name = roomNameNow();
     const baseTitle = name ? `${name} · Seatlit` : 'Seatlit';
-    document.title = hiddenUnread ? `(${hiddenUnread}) ${baseTitle}` : baseTitle;
+    document.title = hiddenUnread ? `(${hiddenMention ? '@ ' : ''}${hiddenUnread}) ${baseTitle}` : baseTitle;
   }
   drawTabTitle();
   addEventListener('langchange', drawTabTitle);
@@ -4859,6 +4738,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || !hiddenUnread) return;
     hiddenUnread = 0;
+    hiddenMention = false;
     drawTabTitle();
   });
 
@@ -5326,14 +5206,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           : t('waitingFor', { names: names || '…' });
     const toggle = $<HTMLInputElement>('#opt-wait');
     toggle.checked = roomSettings.waitForAll;
-    toggle.disabled = !amHost();
     // Oda kuralları: yöneticiye "senin ayarların" + anahtarlar, diğerlerine "yönetici belirliyor" + kısa özet (soluk,
-    // basılamayan anahtar kalabalığı yerine).
-    const host = !toggle.disabled;
+    // basılamayan anahtar kalabalığı yerine). ROOM2: guests also get the switches that are everyone's (`.open`).
+    const host = amHost();
+    toggle.disabled = !host && !guestMay(roomSettings, 'waitForAll');
     const hostName = members.find((m) => m.id === hostId)?.name ?? '';
     $('#opt-wait-hint').textContent = host ? t('settings.youAreHost') : t('settings.rulesBy', { name: hostName || '👑' });
     $('.host-box').classList.toggle('mine', host);
-    $('.host-ui').hidden = !host;
     $('#rules-summary').hidden = host;
     settingsDialog.render();
     renderModes();
@@ -5380,7 +5259,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     lockQueue.checked = roomSettings.lockQueue === true;
     renderSaved(host);
     $<HTMLInputElement>('#opt-noreactions').checked = roomSettings.noReactions === true;
-    $<HTMLInputElement>('#opt-countdown').checked = roomSettings.countdown !== false;
+    const countdown = $<HTMLInputElement>('#opt-countdown');
+    countdown.checked = roomSettings.countdown !== false;
+    $<HTMLInputElement>('#opt-loopall').checked = roomSettings.loopHostOnly !== true;
     $<HTMLInputElement>('#opt-knock').checked = roomSettings.knock === true;
     $<HTMLInputElement>('#opt-livehost').checked = roomSettings.liveHostOnly === true;
     live.settings(roomSettings.liveHostOnly === true);
@@ -5388,19 +5269,19 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     renderFeed();
     $<HTMLSelectElement>('#opt-reactiongap').value = String(roomSettings.reactionGap ?? 0);
     app.classList.toggle('no-reactions', roomSettings.noReactions === true);
-    for (const id of ['#opt-hostonly', '#opt-lockqueue', '#opt-countdown', '#opt-knock', '#opt-noreactions', '#opt-livehost', '#opt-feedhost', '#opt-clear-stickers', '#opt-reactiongap', '#opt-start', '#opt-start-set', '#opt-start-clear']) {
+    for (const id of ['#opt-hostonly', '#opt-lockqueue', '#opt-loopall', '#opt-knock', '#opt-noreactions', '#opt-livehost', '#opt-feedhost', '#opt-clear-stickers', '#opt-reactiongap', '#opt-start', '#opt-start-set', '#opt-start-clear']) {
       $<HTMLInputElement>(id).disabled = !host;
     }
+    countdown.disabled = !host && !guestMay(roomSettings, 'countdown');
     // Yönetici olmayana kuralların kısa özeti.
     const rule = (on: boolean, key: I18nKey) =>
       el('li', { class: on ? 'on' : '', 'aria-label': `${t(key)}: ${t(on ? 'settings.on' : 'settings.off')}` }, el('span', { 'aria-hidden': 'true' }, on ? '✓' : '–'), t(key));
     const gap = roomSettings.reactionGap ?? 0;
     $('#rules-summary').replaceChildren(
-      rule(roomSettings.waitForAll, 'settings.waitForAll'),
       rule(roomSettings.hostOnly === true, 'settings.hostOnlyMode'),
       rule(roomSettings.knock === true, 'settings.knock'),
       rule(roomSettings.lockQueue === true, 'settings.lockQueue'),
-      rule(roomSettings.countdown !== false, 'settings.countdown'),
+      rule(roomSettings.loopHostOnly !== true, 'settings.loopAll'),
       rule(roomSettings.noReactions === true, 'settings.noReactions'),
       rule(roomSettings.liveHostOnly === true, 'settings.liveHostOnly'),
       rule(roomSettings.feedHostOnly === true, 'settings.feedHostOnly'),
@@ -5412,8 +5293,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     renderShorts();
     const autoNext = $<HTMLInputElement>('#opt-autonext');
     autoNext.checked = roomSettings.autoNext !== false;
-    autoNext.disabled = !host;
-    autoNext.parentElement!.title = host ? '' : t('settings.hostOnly');
+    autoNext.disabled = !host && !guestMay(roomSettings, 'autoNext');
+    autoNext.parentElement!.title = autoNext.disabled ? t('settings.hostOnly') : '';
   }
 
   /** Planlı başlangıç bandı: "⏰ 21:00'de başlıyor · 2 sa 13 dk". Saniyede bir yenilenir. */
@@ -5653,6 +5534,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       },
     ],
   }));
+  $<HTMLInputElement>('#opt-loopall').addEventListener('change', (event) => {
+    send({ t: 'settings', loopHostOnly: !(event.target as HTMLInputElement).checked });
+  });
   $<HTMLInputElement>('#opt-countdown').addEventListener('change', (event) => {
     send({ t: 'settings', countdown: (event.target as HTMLInputElement).checked });
   });

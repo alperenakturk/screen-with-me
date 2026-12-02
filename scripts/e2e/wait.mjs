@@ -116,11 +116,15 @@ ok(true, 'Alex elle oynatınca bekleme iptal oldu');
   e.ws.close();
 }
 
-// Yönetici olmayan ayarı değiştiremez; yönetici kapatınca bekleme olmaz.
+// Card ROOM2 (6): "wait for everyone" is everyone's until the host takes playback (host mode); off, nobody waits.
+a.send({ t: 'settings', hostOnly: true });
+await b.wait((m) => m.t === 'settings' && m.settings.hostOnly === true, 'host mode');
 b.send({ t: 'settings', waitForAll: false });
 const nh = await b.wait((m) => m.t === 'error', 'not host');
-ok(nh.code === 'not_host', 'Yönetici olmayan ayarı değiştiremez');
-a.send({ t: 'settings', waitForAll: false });
+ok(nh.code === 'not_host', 'In host mode a guest cannot change it');
+a.send({ t: 'settings', hostOnly: false });
+await b.wait((m) => m.t === 'settings' && m.settings.hostOnly === false, 'host mode off');
+b.send({ t: 'settings', waitForAll: false });
 await b.wait((m) => m.t === 'settings' && m.settings.waitForAll === false, 'settings off');
 a.inbox.length = 0;
 d.send({ t: 'ready', ready: true });

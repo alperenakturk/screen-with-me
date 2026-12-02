@@ -70,6 +70,8 @@ interface Shell {
   closed: string[];
   /** Film sayfası reklam yönlendirmesiyle başka bir siteye gitti (film sitesine dönünce biter). */
   strayed: boolean;
+  /** Card EXT-REVIEW (B4): when the last hop of a stray chain came (a hop long after it is the person's own going). */
+  strayedAt: number;
   /**
    * Card EXT9-1: the address we sent this tab to (`site-go` / `navigate`) and, until this time, every address change
    * is that address still arriving (a film site that moved to a new address redirects, often to another site). The
@@ -98,6 +100,11 @@ interface Shell {
    * browser's policy, Seatlit's site access, …). The room tab says what to do; cleared once the top frame connects.
    */
   blocked: FilmBlocked | null;
+  /**
+   * Card EXT-REVIEW (C4): restored after a background restart, so `layout` is only the start value, not what the site
+   * last said. Until the overlay says it again nothing is pushed (the hole closed and the video jumped out and back).
+   */
+  layoutLost: boolean;
 }
 
 /** Card EXT9-1: how long after we send a tab to an address its redirects still count as arriving there. */
@@ -128,12 +135,14 @@ function newShell(tabId: number, roomId: string, site: string): Shell {
     allowTabsUntil: 0,
     closed: [],
     strayed: false,
+    strayedAt: 0,
     target: null,
     arrivingUntil: 0,
     landed: null,
     roomTab: null,
     nonce: null,
     blocked: null,
+    layoutLost: false,
   };
 }
 
@@ -207,10 +216,24 @@ async function restore(): Promise<void> {
     if (typeof entry.tabId !== 'number' || typeof entry.roomId !== 'string' || !ROOM_ID_PATTERN.test(entry.roomId)) continue;
     const tab = await chrome.tabs.get(entry.tabId).catch(() => null);
     if (!tab) continue;
+    // Card EXT-REVIEW (B2): a film tab that went to our site while the worker was stopped is a room page now, never a
+    // film tab (its popup, "Close the film" and the frames' live flag would all point at a room).
+    if (isSiteOrigin(originOf(tab.pendingUrl || tab.url || ''))) {
+      note(`film tab ${entry.tabId} shows our site now: dropped`);
+      continue;
+    }
     const shell = newShell(entry.tabId, entry.roomId, typeof entry.site === 'string' ? entry.site : siteOf(tab.url ?? ''));
     if (typeof entry.target === 'string') shell.target = entry.target;
     if (typeof entry.landed === 'string') shell.landed = entry.landed;
-    if (typeof entry.roomTab === 'number') shell.roomTab = entry.roomTab;
+    if (typeof entry.roomTab === 'number') {
+      // Card EXT-REVIEW (C1 B): the room tab was closed while the worker was stopped: the film tab keeps no layer.
+      if (!(await chrome.tabs.get(entry.roomTab).catch(() => null))) {
+        note(`room tab ${entry.roomTab} of film tab ${entry.tabId} is gone: dropped`);
+        continue;
+      }
+      shell.roomTab = entry.roomTab;
+    }
+    shell.layoutLost = true;
     if (FILM_BLOCKED.includes(entry.blocked as FilmBlocked)) shell.blocked = entry.blocked as FilmBlocked;
     shells.set(entry.tabId, shell);
   }
@@ -218,7 +241,8 @@ async function restore(): Promise<void> {
   await persist();
 }
 
-const ready = restore();
+// Card EXT-REVIEW (S1): a failed restore (storage full, …) must not stop every listener that waits for it.
+const ready = restore().catch(() => {});
 
 // ---- Yardımcılar ----
 
@@ -301,6 +325,7 @@ function pushVideo(shell: Shell): void {
 
 /** Yerleşimi tüm çerçevelere duyurur (üst çerçeve katmanı ve videoyu yerleştirir). */
 function pushLayout(shell: Shell, only?: number): void {
+  if (shell.layoutLost) return;
   for (const [frameId, frame] of frames.get(shell.tabId) ?? []) {
     if (only !== undefined && frameId !== only) continue;
     post(frame.port, { type: 'shell-layout', layout: shell.layout, active: frameId === shell.activeFrame, fromSite: shell.layout !== START });
@@ -394,13 +419,6 @@ chrome.runtime.onConnect.addListener((port) => {
   let tabFrames = frames.get(tabId);
   if (!tabFrames) frames.set(tabId, (tabFrames = new Map()));
   tabFrames.set(frameId, { port, score: 0 });
-  // Card EXT-FIX2: the page script runs here after all (site access granted, the tab reloaded): the note goes.
-  const reached = shells.get(tabId);
-  if (frameId === 0 && reached?.blocked) {
-    reached.blocked = null;
-    void persist();
-    filmState(reached);
-  }
 
   // Bir çerçevenin mesajları sırayla işlenir.
   let queue = Promise.resolve();
@@ -412,7 +430,8 @@ chrome.runtime.onConnect.addListener((port) => {
     if (tabFrames?.get(frameId)?.port === port) tabFrames.delete(frameId);
     const shell = shells.get(tabId);
     // Üst çerçeve gitti (sayfa değişti): yeni sayfada katman yine tam ekran başlar, video baştan aranır.
-    if (shell && frameId === 0) shell.layout = START;
+    // Card EXT-REVIEW (S5): unless the new page's top frame already connected (its disconnect came late).
+    if (shell && frameId === 0 && !frames.get(tabId)?.has(0)) shell.layout = START;
     if (shell && shell.activeFrame === frameId) {
       shell.activeFrame = null;
       chooseActive(shell);
@@ -422,6 +441,13 @@ chrome.runtime.onConnect.addListener((port) => {
   void ready.then(() => {
     const shell = shells.get(tabId);
     if (!shell) return;
+    // Card EXT-FIX2: the page script runs here after all (site access granted, the tab reloaded): the note goes.
+    // Card EXT-REVIEW (C5): after `ready`, or a connect that woke the worker never cleared it.
+    if (frameId === 0 && shell.blocked) {
+      shell.blocked = null;
+      void persist();
+      filmState(shell);
+    }
     guardFrame(tabId, frameId);
     // Üst çerçeve odanın katmanını açar; her çerçeve yerleşimi bilsin.
     if (frameId === 0) {
@@ -481,6 +507,7 @@ async function handleShell(shell: Shell, port: chrome.runtime.Port, message: She
       const layout = cleanLayout(message.layout);
       if (!layout) break;
       shell.layout = layout;
+      shell.layoutLost = false;
       pushLayout(shell);
       break;
     }
@@ -492,14 +519,18 @@ async function handleShell(shell: Shell, port: chrome.runtime.Port, message: She
         break;
       }
       if (url.protocol !== 'https:' && url.protocol !== 'http:') break;
-      // Sitedeki odaya dönülüyorsa katman kalkar (site kendi sayfasında devralır).
-      if (isSiteOrigin(url.origin)) endShell(shell.tabId);
-      // Odadaki başka bir film sayfası (başka bir site olabilir): katman oraya da gelsin.
-      else {
-        shell.site = siteOf(url.href);
-        shell.strayed = false;
-        sendTo(shell, url.href);
+      // Card EXT-REVIEW (B7): back to the room on our site: the layer goes and the room's own tab comes up. The film tab
+      // is never sent to our site (that made a second room page for the same person beside the room tab).
+      if (isSiteOrigin(url.origin)) {
+        const roomTab = shell.roomTab;
+        endShell(shell.tabId);
+        if (roomTab !== null) await focusTab(roomTab);
+        break;
       }
+      // Odadaki başka bir film sayfası (başka bir site olabilir): katman oraya da gelsin.
+      shell.site = siteOf(url.href);
+      shell.strayed = false;
+      sendTo(shell, url.href);
       void persist();
       if (await isRoomTab(shell.tabId)) {
         note(`navigate refused: tab ${shell.tabId} shows our site`);
@@ -593,9 +624,20 @@ chrome.runtime.onConnect.addListener((port) => {
   });
   port.onDisconnect.addListener(() => {
     const shell = shells.get(tabId);
-    if (shell?.port === port) shell.port = null;
+    if (shell?.port !== port) return;
+    shell.port = null;
+    // Card EXT-REVIEW (C3): the overlay's port dropped while the background stayed up (its nonce is used): the top frame
+    // gives the same overlay a new one, so it can connect again. (After a restart the top frame reconnects by itself.)
+    reissueNonce(shell);
   });
 });
+
+function reissueNonce(shell: Shell): void {
+  const top = frames.get(shell.tabId)?.get(0);
+  if (!top) return;
+  shell.nonce = crypto.randomUUID();
+  post(top.port, { type: 'shell-open', roomId: shell.roomId, nonce: shell.nonce });
+}
 
 // ---- Ana site ----
 
@@ -630,7 +672,12 @@ function originOf(url: string): string | null {
   }
 }
 
-chrome.tabs.onUpdated.addListener((tabId, info) => {
+// Card EXT-REVIEW (B1): a tab event can be the one that wakes the worker; until `restore()` is done `shells` is empty and
+// the event would be lost (a film tab that went to our site kept its entry; a closed room tab left its film tab's
+// layer). Every tab listener waits for `ready`; `.then` on one promise keeps the events in order.
+chrome.tabs.onUpdated.addListener((tabId, info) => void ready.then(() => tabUpdated(tabId, info)));
+
+function tabUpdated(tabId: number, info: chrome.tabs.OnUpdatedInfo): void {
   // Card EXT-FIX2: a room tab (it had our site's bridge) left our site: by us (we sent it there just now) or not.
   if (info.url && roomTabs.has(tabId) && /^https?:/.test(info.url) && !isSiteOrigin(originOf(info.url))) {
     roomTabs.delete(tabId);
@@ -668,20 +715,47 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
   if (info.url && /^https?:/.test(info.url) && shell.site && siteOf(info.url) !== shell.site) {
     // R6-1: right after arriving, a hop the person didn't click is the film page's own scripted redirect.
     const redirected = (shell.layout.mode === 'full' && Date.now() - shell.lastClick < REDIRECT_MS) || (arriving && shell.landed !== null);
-    if (!redirected && !shell.strayed) {
+    // Card EXT-REVIEW (B4): a strayed tab kept the layer on every later site; only a hop soon after the last one is still
+    // the ad's chain.
+    const chain = shell.strayed && Date.now() - shell.strayedAt < REDIRECT_MS;
+    if (!redirected && !chain) {
       endShell(tabId);
       return;
     }
     shell.strayed = true;
+    shell.strayedAt = Date.now();
   } else if (info.url && /^https?:/.test(info.url)) {
     shell.strayed = false;
   }
   // Adres değişti (başka bölüm, sayfa içi geçiş): site odadaki sayfayla karşılaştırsın.
   if (info.url) void pushPage(shell);
   if (info.status === 'complete') loaded(shell);
-});
+}
 
-chrome.tabs.onRemoved.addListener((tabId) => {
+chrome.tabs.onRemoved.addListener((tabId) => void ready.then(() => tabRemoved(tabId)));
+
+/**
+ * Card EXT-REVIEW (B8): Chrome swapped a tab for another one (a prerendered page, a page restored from the back /
+ * forward cache in some builds): the film tab's entry and its frames move to the new id instead of being lost.
+ */
+chrome.tabs.onReplaced.addListener((added, removed) =>
+  void ready.then(() => {
+    const shell = shells.get(removed);
+    if (shell) {
+      shells.delete(removed);
+      shell.tabId = added;
+      shells.set(added, shell);
+      note(`film tab ${removed} replaced by ${added}`);
+    }
+    for (const entry of shells.values()) if (entry.roomTab === removed) entry.roomTab = added;
+    frames.delete(removed);
+    if (roomTabs.delete(removed)) roomTabs.add(added);
+    void persist();
+    probe(added);
+  }),
+);
+
+function tabRemoved(tabId: number): void {
   endShell(tabId);
   frames.delete(tabId);
   opened.delete(tabId);
@@ -691,7 +765,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   sentAt.delete(tabId);
   roomVoice.delete(tabId);
   for (const shell of [...shells.values()]) if (shell.roomTab === tabId) endShell(shell.tabId);
-});
+}
 
 // ---- Cards ALT1 / ALT3: the film in its own tab (the tab model, the one build since ALT3) ----
 // The room stays in its own tab on our site (voice, cameras, chat and games never reload). "Go to the film" (after the
@@ -779,14 +853,45 @@ function withCover(url: string, cover: string | null): string {
   }
 }
 
-async function altGo(roomTab: number, roomId: string, url: string, cover: string | null): Promise<boolean> {
-  await ready;
+/** Card EXT-REVIEW (B5): room tab → its last `go`; the next one waits for it (two at once opened two film tabs). */
+const goQueue = new Map<number, Promise<unknown>>();
+
+function altGo(roomTab: number, roomId: string, url: string, cover: string | null): Promise<boolean> {
+  const run = (goQueue.get(roomTab) ?? ready).then(() => altGoNow(roomTab, roomId, url, cover)).catch(() => false);
+  goQueue.set(roomTab, run);
+  void run.then(() => {
+    if (goQueue.get(roomTab) === run) goQueue.delete(roomTab);
+  });
+  return run;
+}
+
+/**
+ * Card EXT-REVIEW: the window the film tab opens in: the room tab's own window when it is a normal browser window;
+ * otherwise (the site installed as an app, a popup window) the last normal window, or a new one. Chrome refuses a new
+ * tab in an app window, and the film would never open.
+ */
+async function filmWindow(roomTabInfo: chrome.tabs.Tab): Promise<number | null> {
+  const own = await chrome.windows.get(roomTabInfo.windowId).catch(() => null);
+  if (own?.type === 'normal') return own.id ?? null;
+  const normal = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
+  note(`room window ${roomTabInfo.windowId} is ${own?.type ?? 'gone'}: film in ${normal?.id ?? 'a new window'}`);
+  return normal?.type === 'normal' && normal.id !== undefined ? normal.id : null;
+}
+
+async function altGoNow(roomTab: number, roomId: string, url: string, cover: string | null): Promise<boolean> {
   // The room tab must stay alive in the background (Alt 2 especially): Chrome's Memory Saver may not discard it.
   void chrome.tabs.update(roomTab, { autoDiscardable: false }).catch(() => {});
   const old = shellOfRoom(roomTab);
   if (old && (await chrome.tabs.get(old.tabId).catch(() => null))) {
     // The film's window / tab is already open: it goes to the room's new film page and comes to the front.
+    // Card EXT-REVIEW (C8): the room tab is in another room now: the overlay opens that room (a new nonce rebuilds it).
+    const roomChanged = old.roomId !== roomId;
     old.roomId = roomId;
+    if (roomChanged) {
+      old.port?.disconnect();
+      old.port = null;
+      reissueNonce(old);
+    }
     old.site = siteOf(url);
     old.activeFrame = null;
     old.activated = false;
@@ -816,12 +921,18 @@ async function altGo(roomTab: number, roomId: string, url: string, cover: string
     return false;
   }
   let failure = '';
-  const tab = await chrome.tabs
-    .create({ url: withCover(url, cover), windowId: roomTabInfo.windowId, index: roomTabInfo.index + 1, openerTabId: roomTab, active: true })
-    .catch((error: unknown) => {
-      failure = String((error as Error | undefined)?.message ?? error);
-      return null;
-    });
+  const windowId = await filmWindow(roomTabInfo);
+  const fail = (error: unknown) => {
+    failure = String((error as Error | undefined)?.message ?? error);
+    return null;
+  };
+  const tab =
+    windowId === roomTabInfo.windowId
+      ? await chrome.tabs.create({ url: withCover(url, cover), windowId, index: roomTabInfo.index + 1, openerTabId: roomTab, active: true }).catch(fail)
+      : windowId !== null
+        ? await chrome.tabs.create({ url: withCover(url, cover), windowId, active: true }).catch(fail)
+        : ((await chrome.windows.create({ url: withCover(url, cover), type: 'normal', focused: true }).catch(fail))?.tabs?.[0] ?? null);
+  if (tab?.windowId !== undefined && tab.windowId !== roomTabInfo.windowId) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
   const filmTab = tab?.id;
   if (filmTab === undefined) {
     note(`new tab failed: ${failure.slice(0, 120)}`);
@@ -836,8 +947,14 @@ async function altGo(roomTab: number, roomId: string, url: string, cover: string
   await persist();
   probe(filmTab);
   filmState(shell);
+  // Card EXT-REVIEW: a film page that never finishes loading (a stalled resource) never runs `loaded`; the reach check
+  // still runs once its top frame should long have connected.
+  setTimeout(() => void checkReach(filmTab), REACH_LATE_MS);
   return true;
 }
+
+/** Card EXT-REVIEW: how long after the film tab opened the reach check runs even if its page never finished loading. */
+const REACH_LATE_MS = 8000;
 
 async function focusTab(tabId: number): Promise<void> {
   const tab = await chrome.tabs.update(tabId, { active: true }).catch(() => null);
@@ -877,6 +994,12 @@ chrome.runtime.onConnect.addListener((port) => {
           return;
         }
         if (message.type === 'room-show') return focusTab(roomTab);
+        // Card EXT-REVIEW (B3): never show or close a tab that is a room page (a stale entry): the entry goes instead.
+        if ((message.type === 'film-show' || message.type === 'film-close') && (await isRoomTab(shell.tabId))) {
+          note(`${message.type} refused: tab ${shell.tabId} shows our site`);
+          endShell(shell.tabId);
+          return;
+        }
         if (message.type === 'film-show') return focusTab(shell.tabId);
         if (message.type === 'film-close') return void (await chrome.tabs.remove(shell.tabId).catch(() => {}));
         // Card ALT2: the film window's overlay plays the film (as in the normal extension); the room tab only hears

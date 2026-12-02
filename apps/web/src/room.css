@@ -9421,16 +9421,12 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-more,
     line-height: 16px;
   }
 
-  /* Card SH3: the chat panel takes a fifth column right of the seats, as tall as the video; `contain: size` keeps a
-     long chat from making the row taller (the list scrolls inside). */
-  html:not(.ph-room) .room.shorts.shorts-chat-open .stage {
-    grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr) clamp(280px, 24vw, 380px);
-  }
-
-  /* The panel takes room from the seats' columns: the page uses the whole width then. The seats' message bubbles
-     say what the panel already shows, and in the narrower columns they grew into tall strips: hidden while it is open. */
-  html.shorts-view:not(.ph-room):has(.room.shorts-chat-open) main {
-    max-width: none;
+  /* Card SH3 + ROOM2 (1): the chat panel opens in the right seats' column, so the video and the rail never move
+     (owner: "the chat should just open"); the right seats join the left ones. `contain: size` keeps a long chat
+     from making the row taller (the list scrolls inside). The seats' bubbles say what the panel shows: hidden. */
+  html:not(.ph-room) .room.shorts.shorts-chat-open .seats-r {
+    grid-column: 1;
+    justify-self: start;
   }
 
   html:not(.ph-room) .room.shorts.shorts-chat-open .seat-bubble {
@@ -9438,7 +9434,9 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-more,
   }
 
   html:not(.ph-room) .room.shorts.shorts-chat-open .stage > .shorts-chat-panel:not([hidden]) {
-    grid-column: 5;
+    grid-column: 4;
+    justify-self: start;
+    width: min(100%, 380px);
     grid-row: 2;
     align-self: stretch;
     display: flex;
@@ -12109,6 +12107,16 @@ html.in-room .room-title :is(.room-title-name, .room-title-count) {
   display: none;
 }
 
+/* Card ROOM2: a guest sees the rules' summary and only the switches that are everyone's. */
+.host-box:not(.mine) :is(.rules-groups, .set-row:not(.open)),
+.host-box.mine .guest-only {
+  display: none;
+}
+
+.host-box:not(.mine) .rules-box .set-row.open {
+  display: flex;
+}
+
 /* Settings: Room and About. */
 :is(.settings-room, .settings-about) {
   margin: 0;
@@ -12367,8 +12375,9 @@ html.in-room:not(.shell) body::before {
 }
 
 /* Card CAM13 (owner, 30 Nov 2026: "people can't find the frame / free buttons"): the bar's buttons are bigger, and the
-   place buttons (🖼 frame / free window, ⛶) show their name beside the icon on hover or keyboard focus. Touch screens
-   get 44 px targets with the name always shown on the place buttons. */
+   place buttons (🖼 frame / free window, ⛶) show their name on hover or keyboard focus. CAM14 (owner, 2 Dec 2026: "the
+   buttons move so I can't hit the next one"): the name is a tag under the button, so no button ever changes size or
+   pushes its neighbours. Touch screens get 44 px targets with the name always shown on the place buttons. */
 .cam-bar .cam-btn {
   width: 34px;
   height: 34px;
@@ -12382,35 +12391,52 @@ html.in-room:not(.shell) body::before {
 }
 
 .cam-bar :is(.cam-frame-btn, .cam-fs-btn) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  width: auto;
-  min-width: 34px;
-  padding: 0 7px;
+  position: relative;
   background: rgb(10 12 24 / 0.82);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
-  transition: background 0.12s, gap 0.12s;
+  transition: background 0.12s;
 }
 
 .cam-btn-label {
-  max-width: 0;
-  overflow: hidden;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgb(10 12 24 / 0.9);
+  color: #fff;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  transition: max-width 0.15s;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
 }
 
 .cam-bar :is(.cam-frame-btn, .cam-fs-btn):is(:hover, :focus-visible) {
-  gap: 6px;
   background: var(--accent);
   color: var(--on-accent);
 }
 
 .cam-bar :is(.cam-frame-btn, .cam-fs-btn):is(:hover, :focus-visible) .cam-btn-label {
-  max-width: 10em;
+  opacity: 1;
+}
+
+/* CAM14 (owner: "the camera count at the top left is glued to the edge"): a pill with room around it, as the buttons. */
+.voice-cams.floating.in-frame .cam-bar {
+  top: 8px;
+  left: 8px;
+  right: 8px;
+}
+
+.voice-cams.in-frame .cam-bar-title {
+  flex: 0 1 auto;
+  margin-right: auto;
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: rgb(10 12 24 / 0.72);
+  color: #fff;
 }
 
 html.is-touch:not(.has-mouse) .cam-bar .cam-btn {
@@ -12421,11 +12447,16 @@ html.is-touch:not(.has-mouse) .cam-bar .cam-btn {
 
 /* The names show on touch in the frame; the small free window keeps icons only so its bar does not crowd the faces. */
 html.is-touch:not(.has-mouse) .voice-cams.in-frame .cam-bar :is(.cam-frame-btn, .cam-fs-btn) {
+  display: inline-flex;
   width: auto;
   gap: 6px;
   padding: 0 10px;
 }
 
 html.is-touch:not(.has-mouse) .voice-cams.in-frame .cam-bar :is(.cam-frame-btn, .cam-fs-btn) .cam-btn-label {
-  max-width: 10em;
+  position: static;
+  translate: none;
+  padding: 0;
+  background: none;
+  opacity: 1;
 }
