@@ -549,6 +549,43 @@ const SCREENS = {
       await p.waitForTimeout(200);
     },
   },
+  // Card CAM14: the place buttons' names are tags under them (no button grows or pushes another); the camera count is
+  // a pill inside the corner; after a ✕ on the call window, ⋯ offers "Show cameras on other tabs".
+  'camera-place-tag': {
+    what: 'Card CAM14: 2 cameras in the frame, the pointer on ⛶: its name "Full screen" shows as a small tag under the button and no button moved or grew; the camera count at the top left is a pill set in from the corner, not glued to the edge',
+    room: true,
+    sizes: ['laptop', 'desktop'],
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => window.__swmLab.run('cam.frame', '2'));
+      await p.waitForTimeout(300);
+      const tile = await p.evaluate(() => {
+        const b = document.querySelector('#voice-cams .cam-tile')?.getBoundingClientRect();
+        return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
+      });
+      if (tile) await p.mouse.move(tile.x, tile.y);
+      await p.waitForTimeout(200);
+      const r = await p.evaluate(() => {
+        const b = document.querySelector('#voice-cams .cam-fs-btn')?.getBoundingClientRect();
+        return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
+      });
+      if (r) await p.mouse.move(r.x, r.y);
+      await p.waitForTimeout(400);
+    },
+  },
+  'camera-menu-tabs': {
+    what: 'Card CAM14: the person closed the call window with ✕ on another tab; the cameras\' ⋯ menu (in the frame) now offers "↻ Show cameras on other tabs" to bring it back',
+    room: true,
+    sizes: ['laptop', 'desktop'],
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => localStorage.setItem(`callPipOff:${location.pathname.split('/').pop()}`, '1'));
+      await p.evaluate(() => window.__swmLab.run('cam.frame', '2'));
+      await p.waitForTimeout(300);
+      await p.evaluate(() => document.querySelector('#voice-cams .cam-more')?.click());
+      await p.waitForTimeout(300);
+    },
+  },
   'camera-hover': {
     what: 'Card CAM4 + CAM5 + CAM9d: the pointer over a camera: the title strip (count, then only 📷, in / out of the frame, ⛶ and ⋯) lies over the top of the pictures and the tile shows its own ⋮ at its bottom left beside its name',
     room: true,
@@ -626,7 +663,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/(home|app)\.|^apps\/web\/index\.html|^apps\/web\/src\/styles\.css|^apps\/web\/src\/themes/, ['home', 'join', 'room']],
   [/^apps\/web\/src\/ui\/(shortcuts|keys)\./, ['shortcuts', 'room-video']],
   [/^apps\/web\/src\/ui\/end-card/, ['end-card', 'end-card-last']],
-  [/^apps\/web\/src\/ui\/cam-float/, ['camera-arrive', 'camera-grid', 'camera-tile-menu']],
+  [/^apps\/web\/src\/ui\/cam-(float|place)/, ['camera-arrive', 'camera-grid', 'camera-tile-menu', 'camera-place-tag', 'camera-menu-tabs', 'camera-frame-1', 'camera-hover']],
   [/^apps\/web\/src\/ui\/(feed-window|feed-row|shorts-feed)/, ['feed-drawer', 'feed-window', 'feed-queue', 'shorts-feed']],
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],
   [/^apps\/web\/src\/ui\/recap-photo/, ['photo-ready', ...['premiere', 'lanterns', 'scrapbook'].flatMap((d) => [2, 4, 6, 10].map((n) => `photo-${d}-${n}`))]],

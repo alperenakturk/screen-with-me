@@ -1087,6 +1087,25 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`site` job: armed in voice, a "tab switch" — the page's handler run on a real click — opens it with two avatars and
   my tile, mic and camera in place, free / frame / full screen act in the room tab, a tile goes back, the setting, leaving
   voice closes it); `film-tab.mjs` `facesCheck` now expects my tile (corner) and the window to stay after Jo's camera goes.
+  **Card CAM14 (owner, 2 Dec 2026): a ✕ is remembered, and the window opens beside a playing film too.** (1) `cam-pip.ts`
+  tells a ✕ from the other closes: `close()` (voice ended, "↩ Room" / a tile) marks `byUs`; on `pagehide` of any other
+  close it looks 0.6 s later whether the room tab is still hidden (Chrome closes its automatic window when the room tab
+  comes back, so that close finds it shown). Hidden = the person's ✕ → `dismissed()` → cam-float.ts saves
+  `callPipOff:<room>` = `1` (`opts.room`) and `syncCall()` disarms the handler for that room (also after a reload). It
+  is armed again by ⋯ "↻ Show cameras on other tabs" (`cam.showOnTabs`, `.cam-menu-tabs`, offered only while it is
+  off), by turning the settings switch on (`swm-callpip`), or by a pop-out by hand (`pip.open()`; Chrome's own call is
+  `pip.open(true)` and changes nothing). (2) Chrome runs `enterpictureinpicture` only from the frame its media
+  session is routed to: the top-most frame with a playing player; voice / camera streams are not such players. With the
+  cameras in the frame (no film) the room page held the session; a film playing in a YouTube (or any) iframe took it,
+  and the room's handler was never asked (the owner: "only when the cameras are full screen"). `keepRoute(on)`
+  (cam-pip.ts, run by `syncCall()` with the handler's state) plays a silent looping sound of the room page's own (a 6 s
+  8 kHz 8-bit WAV of silence made in memory, a `blob:` `Audio` outside the DOM; nothing is heard, the tab shows no
+  speaker) while armed, so the session stays on the room page; Chrome's media controls then list the room tab
+  (play / pause from there still reaches the film, Chrome's default for a session without those handlers). Not seen in
+  this container's Chromium (its automatic picture-in-picture never fires headless or under Xvfb): the owner's hand
+  test checks it. Test Lab `cam.call` adds `off` (closed for this room), `kept` (the keeper plays) and `show`. Harness
+  `cam-call` part 6: armed → `kept`; closed while the room shows → still armed; ✕ with the page told it is hidden →
+  `off`, disarmed, keeper stopped, still off after a reload; `show` and the ⋯ item arm it again.
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
   same `<video>` changes we don't attach until the duration is known (at most 3 s); once it is long (the film) we
@@ -3587,7 +3606,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   into the frame only when it is empty for me (`VoiceRoom.frameBusy`, room.ts: false when the owner is `none`, or
   `video` with no video loaded, and no game is open — card CAM9b: a side game in its free window never takes the frame, but
   counts; `offVideo()` keeps the window off the game's free window too, harness `cam-grid` `camsBesideGame()`); with a video (even paused), a table or a stream in my frame they open in the free
-  window, which `offVideo()` (cam-float.ts) moves off the video and the rail when it lies over them: the column right of
+  window, which `offVideo()` (`cam-place.ts`, lazy since CAM14) moves off the video and the rail when it lies over them: the column right of
   them, docked to the side panel's width at its foot just above the chat's message box (the Together card's buttons stay
   free), else the strip below (an upright tablet: at the chat's foot too), left or above, shrunk to fit (never under `MIN_WIDTH`; no room
   beside it: it keeps its place); the new place is remembered. My video keeps playing. 🖼 still claims the frame by
@@ -3604,9 +3623,22 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`.cam-fs-btn`) and ⋯ (`.cam-more` → `.cam-menu`, `role="menu"`: strip / grid, Minimize, back to the default place
   and size — window only; Show me big / in the corner — frame only; Pop out the cameras; show the hidden ones; Esc or a
   click outside closes it); `＋` shows only while minimized. **Card CAM13:** the bar's buttons are 34 px (icons 20 px), 44 px on a touch screen
-  without a mouse; 🖼 and ⛶ are pills with a name (`.cam-btn-label`: `cam.placeFrame` "Frame" / `cam.placeFree` "Free
-  window" / `cam.placeFs` "Full screen" / `cam.placeFsExit` "Exit") that opens beside the icon on hover or keyboard
-  focus and always shows on touch while in the frame (the free window keeps icons only; room.css, end of file). **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
+  without a mouse; 🖼 and ⛶ have a name (`.cam-btn-label`: `cam.placeFrame` "Frame" / `cam.placeFree` "Free
+  window" / `cam.placeFs` "Full screen" / `cam.placeFsExit` "Exit"), since **CAM14** a small tag under the button on
+  hover or keyboard focus (absolute, so no button grows or pushes its neighbours; it opened beside the icon and moved
+  the buttons under the pointer), always shown inside the pill on touch while in the frame (the free window keeps icons
+  only; room.css, end of file). **Card CAM14 (owner, 2 Dec 2026: "right to left the buttons move and I miss the next
+  one"):** a mouse click on 🖼 or ⛶ (`keepUnder` → lazy `ui/cam-place.ts` `stick()`) lifts the bar out of the cameras
+  (fixed, over everything, inside `document.fullscreenElement` while there is one; grip and count hidden) and keeps the
+  pressed button under the pointer while the view changes (re-placed on `fullscreenchange` / `resize` for 1.5 s when
+  full screen comes or goes, 0.3 s otherwise; a leave in that time is ignored), so the next button is right beside the
+  pointer; it goes home into `#voice-cams` when the pointer leaves it, on a press elsewhere, on another of its buttons
+  (⋯ then opens its menu in place), on Esc, or 2 s after a settle the pointer never came over. In the frame the bar sits
+  8 px in from the corner and the count (`.cam-bar-title`) is a dark pill (it was plain text glued 3 px from the edge:
+  `.voice-cams.in-frame .cam-bar` never won over the `.floating:not(.folded)` rule). `cam-place.ts` also holds CAM8's
+  `offVideo()` (moved out of the room's first load). Test Lab `cam.stick` (`stuck`, `underPointer`, `countInset`);
+  harness `cam-call` part 7 (real mouse clicks ⛶ → ⛶ → 🖼, the pressed button under the pointer each time, the next one
+  beside it, home on leave, the count ≥ 6 px in). **Card CAM9c + CAM9d (owner, 23 Nov 2026):** a still click on a camera (or its
   own ⋮, `.cam-tile-more`, the tile's only control, at its bottom left beside the name — the old bottom-right 📌 / ⤢ lay
   under my corner tile in the frame) opens that camera's menu (`.cam-tile-menu`, `role="menu"`, `menu-keys.ts`: ↑ ↓,
   Esc gives the focus back to the ⋮): 📌 pin (two cameras or more, not a strip), ⤢ me big (mine, in the frame), 🔇 mute

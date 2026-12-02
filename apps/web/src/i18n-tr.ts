@@ -1343,6 +1343,7 @@ export const tr: Record<I18nKey, string> = {
   'cam.tileOptions': 'Kamera seçenekleri',
   'cam.tileOptionsFor': 'Kamera seçenekleri: {name}',
   'cam.pip': 'Kameraları dışarı al (üstte kalır)',
+  'cam.showOnTabs': 'Kameraları diğer sekmelerde göster',
   'cam.reset': 'Varsayılan yer ve boyuta dön',
   'status.connecting': 'Bağlanıyor…',
   'status.open': 'Bağlı',

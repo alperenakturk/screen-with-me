@@ -1,0 +1,4 @@
+- The call window that floats over other tabs stays closed in a room once you close it with ✕; bring it back from the cameras' ⋯ menu ("Show cameras on other tabs") or the settings switch.
+- The call window now also opens when you switch tabs while the cameras are in their free window beside a playing video, not only when they fill the video's place.
+- The camera bar's frame, free window and full screen buttons no longer move away from the pointer when the view changes, so you can press one after another in any order; their names now show as a small tag under the button.
+- The camera count at the top left of the cameras sits in a small pill with room around it instead of touching the edge.

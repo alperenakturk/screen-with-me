@@ -327,12 +327,24 @@ export function camFloatLab(k: CamFloatKit) {
      * the voice tiles, `labFail` makes a lab error, `notHere` = the film page or a phone (no frame there).
      */
     async run(
-      name: "grid" | "layout" | "arrive" | "frame",
+      name: "grid" | "layout" | "arrive" | "frame" | "stick",
       arg: string | undefined,
       renderCams: () => void,
       labFail: (text: LabText) => Error,
       notHere: boolean,
     ): Promise<LabText> {
+      if (name === "stick") {
+        // CAM14: is the bar held under the pointer after a place button's click (and which button is under it), and
+        // how far the camera count sits from the cameras' corner (it was glued to it).
+        const mod = await import("./cam-place.ts");
+        const b = k.box.getBoundingClientRect();
+        const title = k.box.querySelector(".cam-bar-title")?.getBoundingClientRect();
+        const out = JSON.stringify({
+          ...mod.stickState(),
+          countInset: title && title.width ? Math.round(Math.min(title.left - b.left, title.top - b.top)) : null,
+        });
+        return { en: out, tr: out };
+      }
       if (name === "grid") {
         const parts = (arg ?? "")
           .trim()
