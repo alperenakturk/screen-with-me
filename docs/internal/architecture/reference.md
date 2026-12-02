@@ -987,7 +987,26 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `navigate film tab N` / `navigate refused`, `film tab N ended`, `no page script (…)`, and `ROOM TAB N went to <host>
   (sent by Seatlit / not sent by Seatlit)` (a tab that had our site's bridge, `roomTabs`, compared with `sentAt`, the
   last time this background sent that tab somewhere). The popup shows it under "Details for a bug report" (collapsed,
-  with "this tab N"), so a hand test's report is one screenshot of the open popup. Hosts only, never full addresses. Every shell page is the film tab's layer
+  with "this tab N"), so a hand test's report is one screenshot of the open popup. Hosts only, never full addresses.
+  **EXT-REVIEW (2 Dec 2026), the background restarting (research + review: `docs/internal/research/extension-architecture.md`):**
+  Chrome stops the worker after ~30 s without messages and the next event reaches the listeners before `restore()` is
+  done. `tabs.onUpdated` / `onRemoved` / `onReplaced` run after `ready` (in order); `ready` never rejects. `restore()`
+  drops a saved film tab whose address is on our site or whose room tab is gone, and marks restored tabs `layoutLost`
+  (no `pushLayout` until the overlay sends its layout again; frame 0's disconnect resets the layout only when no new top
+  frame is there). `film-show` / `film-close` refuse a tab that shows our site (`isRoomTab`, the entry ends). `go` is
+  queued per room tab (`goQueue`: two at once made two film tabs); the film tab opens in the room tab's window only
+  when it is `normal` (`filmWindow`: an app or popup window → the last normal window or a new one); the reach check
+  also runs `REACH_LATE_MS` (8 s) after the tab opened. A shell port that drops while the worker stays up gets a new
+  nonce through the top frame (`reissueNonce`); shell.html never retries a used nonce (`usedNonce`) and keeps a live
+  port when a new nonce comes. shell.html forgets its last `state` / `clock` on `detach` (a restart replayed them and
+  the old film played again). A room tab in another room asking for the same film page rebuilds the overlay (new
+  nonce). `navigate` to our own site ends the layer and focuses the room tab (never sends the film tab there).
+  "Strayed" (an ad redirect) lasts only while hops come within `REDIRECT_MS` of each other. Content script: an orphaned
+  copy (`chrome.runtime.id` gone after an update) and a frame that finds no live room while it still has the overlay
+  `sleep()`. The popup's "Back to the room" looks for the room on every site address. Harness
+  `scripts/harness/embed/ext-review.mjs` (CI job `checks`, "Extension background restarts") closes the worker's CDP
+  target: a film tab sent to our site meanwhile, the room tab closed meanwhile, the old film after the room moved on,
+  two `go` at once, two restarts while the film plays. Every shell page is the film tab's layer
   (`main.ts` adds `alt-shell`; `alt=1` is still sent). The room never leaves its own
   tab: "Go to the film" asks first (ALT3, below), then sends `go` (+ `name`, the room's name), and the background
   (`altGo`) opens the film in a new tab right after the room's tab, marks the room tab `autoDiscardable: false`, and

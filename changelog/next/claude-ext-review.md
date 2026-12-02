@@ -1,0 +1,7 @@
+- Extension: when Chrome briefly stops the extension's background (it does this after about 30 seconds of quiet), nothing gets lost any more: a film tab you moved back to the room is no longer treated as a film tab, and "Close the film" can never close a room page.
+- Extension: closing the room's tab now always removes the room's layer from the film tab, even if it happened while the extension was idle.
+- Extension: after the room moves on from a film page, the old film no longer starts playing again by itself in its tab.
+- Extension: pressing "Go to the film" twice quickly opens one film tab, not two.
+- Extension: the room's layer on the film page reconnects cleanly after the extension's background restarts, without the video jumping out of its place for a moment.
+- Extension: after you update or reload the extension, its old layer leaves the film page instead of staying stuck over it.
+- Extension: if the room is open in an installed-app window, the film now opens in a normal browser window instead of not opening at all.

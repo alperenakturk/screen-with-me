@@ -281,6 +281,15 @@ jobs:
           CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
             node scripts/harness/embed/ext-fix2.mjs http://localhost:8787 ws://localhost:8787
 
+      # Card EXT-REVIEW: the extension's background (an MV3 service worker) is stopped on purpose: tab events that woke it,
+      # saved film tabs that went stale, a replayed old film after the room moved on, two "go" at once, the overlay
+      # reconnecting after restarts.
+      - name: Extension background restarts
+        run: |
+          curl -s -o /dev/null http://127.0.0.1:5299/film || (FILM_VIDEO=/tmp/film.webm node scripts/harness/embed/film-server.mjs > film-server-review.log 2>&1 &)
+          CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
+            node scripts/harness/embed/ext-review.mjs http://localhost:8787 ws://localhost:8787
+
       # Security review 8: hostile film pages (film-server `/hostile/<name>`) attack the extension from the film tab:
       # SEC8-5 fake key / mouse events (push-to-talk, reactions) must never reach the room; SEC8-4 the overlay's inner
       # frame sent to another room, a copy of shell.html, our room framed with a made-up token; SEC8-7 cover marks outside a
