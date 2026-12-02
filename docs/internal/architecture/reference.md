@@ -3215,6 +3215,37 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   keeps the room working, the bug text = the copied text, a page error, a phone sheet, Turkish, off again. Harness
   `scripts/harness/lab-friends/run.cjs` (in CI): five at most, each action reaching me, the wait, leave and back, chatty,
   the knock card, the host role, off and a reload send them away.
+  **LAB2 (2 Dec 2026, people and AI testers):** the drawer has nine tabs (📊 👥 🎬 🎮 🧪 🖥 📜 + 🗺 Coverage + 🤖 For AI,
+  `View` in `test-lab.ts`) and one search field over every tab's commands (`.lab-find`, both languages, the area's
+  name too). Command lists are grouped under their **area** (the coverage map's first area naming the command's hook,
+  `commandArea`) with a tally line ("✓ n · ✗ n · – n", `data-lab-tally`), and each row shows its **last result**
+  (`.lab-last` ✓ / ✗ with the line; `results`, kept per tab in `sessionStorage` `lab:results`; recorded by
+  `runCommand`, an unavailable run counts as fail). **AI-friendly:** every row has `data-lab-command` (the stable id),
+  `data-lab-area`, `data-lab-state` (idle / ok / fail), `data-lab-result`, `data-lab-can-run`; run buttons
+  `data-lab-run="<id>"`, tabs `data-lab-tab`, the 🐞 button `data-lab-open`, the drawer `data-lab-view`;
+  `manifest()` (the 🤖 tab shows it as plain JSON text, `[data-lab-manifest]`) lists every area and command with id,
+  area, hook, tab, texts, `canRun` / `whyNot`, Undo and last result, plus the status lines and errors.
+  `window.__swmLab` gained `manifest()`, `results()`, `clearResults()`, `open(view?)`, `media()`. The local hand-test
+  round uses it (`docs/internal/inbox/README.md` "Standing job" 3b). **Coverage map** `ui/lab-coverage.json` (read by
+  the lab and by `scripts/check-lab-coverage.mjs`, CI "Test Lab coverage"): every `.ts` of `apps/web/src` and
+  `apps/extension/src` is in one area (`files`, `games/*.ts` style patterns, a named file wins) or in `helpers`; every
+  area names its hooks (`debugHooks.register` / `registerSideLab` names; an area without one needs a `gap` { en, tr });
+  every registered hook is in an area; and every `changelog/next/<branch>.md` whose slug starts with a card id
+  (`claude-cam14-…` → CAM14, ids from the card files' `### ID.` headings) needs `"CAM14": "<hook>"` or
+  `"none: <why>"` in `cards`. **A new feature file, hook or card therefore adds its line to the map in the same PR.**
+  **Stand-ins (`ui/lab-media.ts`, hook `media`, part of the lab chunk):** `media.fake` replaces this tab's
+  `getUserMedia` / `getDisplayMedia` / `enumerateDevices` and the camera / microphone `permissions.query` with a drawn
+  camera ("Me · test camera"), a soft beep every 2 s and a drawn screen (no browser question; the one place the lab
+  replaces browser functions, only while on; Undo and the lab off restore them; kept per tab in `lab:fakeMedia` and
+  switched on again when the lab mounts). `friends.voice` / `voiceAll` / `mute` / `camOff` / `leaveVoice`: a fake
+  friend runs its own `P2pVoice` (drawn camera with its name, its own beep pitch) through its own room connection
+  (`FakeFriend.listeners` gets every server message: `signal`, `members`, `welcome` → `resume`; `FakeFriend.leaving`
+  closes it), so cameras and voice of several people are real direct connections inside one page; refused when the
+  room's voice is not p2p (`FakeFriend.voiceMode`). `ext.pretend [old]` sets `data-swm-extension` / `data-swm-compat`
+  (+ `data-swm-lab-ext`, kept in `lab:fakeExt`; reload for the update dot); nothing answers the film tab. Status rows
+  show each. Harness `scripts/harness/lab-ai/run.cjs` (EN + TR, in CI's Test Lab step): the manifest, data attributes,
+  results after a run and a reload, search in both languages, 🗺 and 🤖, the test camera / mic / screen, a fake friend's
+  drawn camera reaching me, mute / camera off / leave voice, the pretend extension, the real functions back when off.
   **🎬 Video & network (DL4, `ui/lab-video.ts`, part of the lab chunk):** accidents on this tab's own side only, through
   `DebugRoom.lab` (`RoomLab` in `debug-lab.ts`, filled by `room.ts`): `net.drop` (my connection breaks and stays down N s,
   `RoomConnection.labDrop`), `net.restart` (reconnect now with my member id, as after a deploy), `net.slow` (every
