@@ -215,13 +215,19 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   was cleaned the same day: obsolete or superseded items dropped, tablet checks merged into one item.
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
+> **The Planner reminds the owner of these in the Planner chat** (owner, 3 Dec: "remind me as always", reminders live
+> here, not in his calendar or his own planner). Remind at the dates below and at every summary until done.
+- [ ] Sunday 6 Dec (owner's plan): update the extension the new way (new empty folder → Remove the old card → Load
+  unpacked) and run the board's "🆕 2 Aralık işleri" tests, the Mac film-tab test first.
+- [ ] `WIPE_TOKEN` (3 Dec, owner said he will add it; before the store at the latest): KeePass 40 letters + digits →
+  GitHub → Settings → Environments → production → Add environment secret `WIPE_TOKEN`; then "WIPE_TOKEN eklendi".
 - [ ] Cloudflare (22 Nov, `playbooks/cloudflare.md`): confirm 2FA and the members list; usage notifications at 50 / 80 %
   (Workers requests + Durable Objects) and the error-rate alert; open one invocation log so Claude can compare its
   fields with the privacy policy (CF-8).
 - [ ] Google Cloud: confirm 2FA and that the YouTube key is restricted to the YouTube Data API + our site.
 - [ ] The private feedback repository: Watch → Custom → Issues, so an `outage` issue reaches your phone. [0.9.97.92]
 - [ ] Before the store: the Microsoft Partner Center account for Edge Add-ons (`web-store.md`).
-- [ ] Legal (LEGAL2, 1 Dec): read the 1 Dec "Changes" lines of privacy and terms (one new terms rule: no recording or
+- [ ] Legal (LEGAL2, 1 Dec; owner 3 Dec: he reads them right before the store): read the 1 Dec "Changes" lines of privacy and terms (one new terms rule: no recording or
   passing on others' voice, camera or group photo without permission). Before the store, a lawyer on the points in
   `docs/internal/security-review-legal-2.md` (KVKK art. 9 transfer route for Cloudflare / GitHub / Google, VERBİS
   exemption, no EU representative, 13–16 without age check, EU consumer clauses, privacy page as aydınlatma metni,
