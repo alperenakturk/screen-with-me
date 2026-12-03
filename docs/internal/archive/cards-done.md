@@ -4108,3 +4108,14 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Done when: each flake has a found cause and fix (never a skip); the old harnesses pass or are deleted with a reason.
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/925 (0.9.97.283), https://github.com/alperenakturk/screen-with-me/pull/930 (0.9.97.284). Causes in `docs/internal/ci-flakes.md` "Fixes": Classics shelf single click (test), a late own-table answer opening over a joined table (product, `stage.ts`), lab friends on long polls past 6 connections (lab friends always WebSocket), cam-phone fixed wait; sound, voice, shorts-rail, side-games-polish harnesses updated and in CI; Shorts "Waiting for …" note on an upright phone fixed. Duel phone letters → GL9.
+
+### GL9. Side games fit under the tabs on short windows; resize grip clear (QA7, 2 Dec 2026; Game Studio)
+- Why: on short laptop windows (about 1366 × 657, a bookmarks bar) Snack Bar and Window Garden shrink to about 8.5 px
+  text under the side panel's tabs and Five Frames still uses its older home over the tabs; the resize grip touches
+  Snack Bar's "New cinema" and Window Garden's last plant tile (`gameWindow.clear` gap −7 px).
+- Done when: shorter layouts for Snack Bar and Window Garden (like Five Frames' short tiers) so all three fit under the
+  tabs at about 300 × 300 with ≥ 13 px text and 24 px buttons; the grip clear in all three; `gameWindow.clear` passes
+  at 1366 × 657 and 1366 × 768; first look. Also (CI13, Planner): the Duel's end letters show on a phone (Pixel 7
+  sweep check `pixel/en/duelOver`).
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/932 (0.9.97.286), https://github.com/alperenakturk/screen-with-me/pull/934 (0.9.97.285). Short tier `#game-stage.snug` for the three side games (≥ 13 px at 1366 × 657, under the tabs), catalog `fit` 250, grip clear (`gameWindow.clear`), shots size `laptop-short`; Duel end letters on a phone (sweep `GAMES=duelOver SIZES=pixel`). Follow-ups: GL10, CI14.

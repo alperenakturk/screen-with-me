@@ -8,7 +8,7 @@
 One handoff per lane or role; each session updates only its own lines and deletes them when done.
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: the 2 Dec group (LAB2, EXT-REVIEW, CAM14, ROOM2, CHAT1, EXT-FIX2) is live (0.9.97.279); next: the owner's hand tests on the board, EXT-FS (lane B), CI13 and QA7 running; then EXT-SHADOW, EXT-FIND; the owner names the product himself.
+- [ ] Planner: 2 Dec work all live (0.9.97.286: LAB2, EXT-REVIEW, CAM14, ROOM2, CHAT1, EXT-FIX2, EXT-FS, CI13, QA7, GL9); no session running; next: the owner's hand tests on the board, then Proposed EXT-SHADOW, EXT-FIND, GL10, CI14; the owner names the product himself. Planner handoff 10 written 2 Dec (`planner-handoff.md`).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
