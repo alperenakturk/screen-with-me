@@ -613,6 +613,8 @@ export function mountDebugPanel(): void {
   // with no song list in it; `music.link` drives the add box through its DOM.
   const unregisterMusic = [
     debugHooks.register('ocr-list', () => ({ commands: [{ id: 'ocr.sample', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labSample(arg) ?? 'no chunk' }] })),
+    // Card MUS6: a picture pasted (or `drop`ped) into the link box opens the reader through the room's own path.
+    debugHooks.register('ocr-paste', () => ({ commands: [{ id: 'ocr.paste', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labPaste(arg) ?? 'no chunk' }] })),
     debugHooks.register('music-list-link', () => ({ commands: [{ id: 'music.link', tab: 'video', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.run() ?? 'no chunk' }] })),
   ];
   // ♪ Song lists (card MUS3): the song chunk's own lab commands (kept out of the room's chunk for its JS budget).

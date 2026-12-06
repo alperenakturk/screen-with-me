@@ -250,3 +250,34 @@ export async function labSample(arg?: string): Promise<string> {
   close();
   return JSON.stringify({ lines: lines.length, right: `${right}/${want.length}`, ms, langs: langs() });
 }
+
+/**
+ * Test Lab (`ocr.paste`, card MUS6): pastes the bundled sample screenshot into the link box as a person would (Ctrl+V),
+ * so the room's own paste path opens the box; waits for it to read and answers what came out. `nolist`: the picture
+ * with no song list. `drop`: drops it on the box instead. The box closes after the answer unless the argument has `open`.
+ */
+export async function labPaste(arg?: string): Promise<string> {
+  const box = document.querySelector<HTMLInputElement>('#media-input');
+  if (!box) return 'no link box';
+  const nolist = arg?.includes('nolist') ?? false;
+  const blob = await (await fetch(nolist ? '/lab/ocr-nolist.png' : '/lab/ocr-sample.png')).blob();
+  const data = new DataTransfer();
+  data.items.add(new File([blob], 'shot.png', { type: 'image/png' }));
+  const before = document.querySelector<HTMLElement>('.shot-thumb')?.dataset.n ?? '0';
+  const drop = arg?.includes('drop') ?? false;
+  box.dispatchEvent(drop ? new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }) : new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  const started = performance.now();
+  // Read when this picture shows and the box is no longer busy (at most a minute: the first read loads the reader).
+  while (performance.now() - started < 60000) {
+    const n = document.querySelector<HTMLElement>('.shot-thumb')?.dataset.n ?? '0';
+    if (n !== before && !document.querySelector('.shot-busy')) break;
+    await new Promise((done) => setTimeout(done, 200));
+  }
+  const lines = (document.querySelector<HTMLTextAreaElement>('.shot-lines')?.value ?? '').split('\n').filter((l) => l.trim());
+  const said = document.querySelector('.shot-status')?.textContent ?? '';
+  const opened = !!document.querySelector('.shot-dialog');
+  if (!arg?.includes('open')) document.querySelector<HTMLButtonElement>('.shot-dialog .shot-close')?.click();
+  const ms = Math.round(performance.now() - started);
+  if (nolist) return JSON.stringify({ via: drop ? 'drop' : 'paste', opened, lines: lines.length, said, ok: opened && lines.length === 0 && said === tx('none'), ms });
+  return JSON.stringify({ via: drop ? 'drop' : 'paste', opened, lines: lines.length, ok: opened && lines.length >= 9, ms });
+}

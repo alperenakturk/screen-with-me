@@ -1,8 +1,9 @@
 // Card MUS5: "📷 Songs from a screenshot". On the built site with its real security headers (wrangler dev serves
 // _headers): each sample screenshot (samples/*.png, made-up songs drawn like music apps; make-samples.cjs) picked with
-// 📷 gives ≥ 90 % of its songs exactly right, one line per song, read on the device: no request leaves our own address
+// the source menu's 📷 (card MUS6) gives ≥ 90 % of its songs exactly right, one line per song, read on the device: no request leaves our own address
 // and no CSP error (the room's and /ocr/*'s 'wasm-unsafe-eval'). Also: a second screenshot adds its lines below,
-// "Add" hands the lines to MUS3's song list (they join the queue as songs to find), only 📷 starts the reader (a pasted picture does not), a photo with no
+// "Add" hands the lines to MUS3's song list (they join the queue as songs to find), only 📷 or a picture pasted / dropped
+// into the link box starts the reader (MUS6; a picture pasted elsewhere does not), no 📷 button in the add-box row, a photo with no
 // song list says "No song list found in this picture" and adds nothing, Esc closes the box, it fits a phone without a
 // scrollbar, and the Test Lab's `ocr.sample` (and `ocr.sample nolist`) agree.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LAB_SERVER:1)
@@ -59,10 +60,37 @@ async function pick(page, name, more = false) {
   // On a phone the add box is on the 🔍 Search tab.
   if (!more && (await page.$('#ph-tab-search'))) await page.click('#ph-tab-search');
   const before = await page.evaluate(() => document.querySelector('.shot-thumb')?.dataset.n ?? '0');
-  await page.click(more ? '.shot-dialog [data-shot=more]' : '#media-shot');
+  if (more) await page.click('.shot-dialog [data-shot=more]');
+  else await openFromMenu(page);
   await (await chooser).setFiles(path.join(SAMPLES, `${name}.png`));
   await page.waitForSelector('.shot-dialog');
   // Read when this picture shows and the box is no longer busy.
+  await page.waitForFunction((old) => {
+    const n = document.querySelector('.shot-thumb')?.dataset.n ?? '0';
+    return n !== old && !document.querySelector('.shot-busy');
+  }, before, { timeout: 90000 });
+  return page.evaluate(() => document.querySelector('.shot-lines').value.split('\n').filter(Boolean));
+}
+
+/** Card MUS6: the search-source menu ("▶ YouTube ▾") → "📷 Songs from a screenshot". */
+async function openFromMenu(page) {
+  await page.click('#src-pick');
+  await page.click('.src-pick-shot');
+}
+
+/** Card MUS6: a picture pasted or dropped into the link box (`how`: 'paste' | 'drop'), then waits until it is read. */
+async function putIntoBox(page, how, name) {
+  if (await page.$('#ph-tab-search')) await page.click('#ph-tab-search');
+  const before = await page.evaluate(() => document.querySelector('.shot-thumb')?.dataset.n ?? '0');
+  const bytes = fs.readFileSync(path.join(SAMPLES, `${name}.png`)).toString('base64');
+  await page.evaluate(async ([how, bytes]) => {
+    const blob = new Blob([Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))], { type: 'image/png' });
+    const data = new DataTransfer();
+    data.items.add(new File([blob], 'shot.png', { type: 'image/png' }));
+    const box = document.querySelector('#media-input');
+    box.dispatchEvent(how === 'drop' ? new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }) : new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, [how, bytes]);
+  await page.waitForSelector('.shot-dialog', { timeout: 15000 });
   await page.waitForFunction((old) => {
     const n = document.querySelector('.shot-thumb')?.dataset.n ?? '0';
     return n !== old && !document.querySelector('.shot-busy');
@@ -98,7 +126,20 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
       // MUS3's song list takes them: its note says how many songs joined the queue as songs still to find.
       const note = await page.waitForFunction(() => document.querySelector('#media-done:not([hidden])')?.textContent, null, { timeout: 8000 }).then((h) => h.jsonValue(), () => '');
       check(new RegExp(`${both.length} songs added`).test(note) && /\d+/.test(label) && !(await page.$('.shot-dialog')), '"Add" hands every line to the song list (MUS3): the note says how many joined the queue; the box closes', `${label} · ${note}`);
-      // Only 📷 starts the reader (owner, 6 Dec 2026): a picture pasted on the room does not, nor does a chat image.
+      // Card MUS6: a picture pasted or dropped into the link box opens the reader with it.
+      for (const how of ['paste', 'drop']) {
+        const got = await putIntoBox(page, how, 'phoneDark-en');
+        const want = expected['phoneDark-en'];
+        check(rightOf(want, got) / want.length >= 0.9, `a playlist picture ${how === 'paste' ? 'pasted' : 'dropped'} into the link box opens the reader with its songs (MUS6)`, `${rightOf(want, got)}/${want.length}`);
+        await closeBox(page);
+      }
+      const pastedNone = await putIntoBox(page, 'paste', 'nolist');
+      const pastedSaid = await page.textContent('.shot-status');
+      check(pastedNone.length === 0 && /No song list found in this picture/.test(pastedSaid), 'a pasted picture with no song list says so and adds nothing (MUS6)', pastedSaid);
+      await closeBox(page);
+      const labPaste = await page.evaluate(async () => (await window.__swmLab.run('ocr.paste')).text);
+      check(/"ok":true/.test(labPaste), 'Test Lab ocr.paste: the sample pasted into the box is read', labPaste);
+      // The rest of the room: a picture pasted outside the link box does not start the reader, nor does a chat image.
       await page.evaluate(async () => {
         const blob = await (await fetch('/lab/ocr-sample.png')).blob();
         const data = new DataTransfer();
@@ -106,7 +147,7 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
         document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
       });
       await page.waitForTimeout(800); // wait-ok: proving the box does NOT open needs a short quiet time
-      check(!(await page.$('.shot-dialog')), 'a picture pasted on the room does not start the reader (only 📷 does)');
+      check(!(await page.$('.shot-dialog')), 'a picture pasted on the room (outside the link box) does not start the reader');
       // Not a song list: a photo with one caption says so and adds nothing.
       const none = await pick(page, 'nolist');
       const said = await page.textContent('.shot-status');
@@ -121,8 +162,8 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
       const lab = await page.evaluate(async () => (await window.__swmLab.run('ocr.sample')).text);
       check(/"right":"9\/9"/.test(lab), 'Test Lab ocr.sample reads the bundled sample: 9/9', lab);
       await closeBox(page);
-      const title = await page.getAttribute('#media-shot', 'title');
-      check(/screenshot/i.test(title ?? ''), 'the 📷 button has a name', title ?? '');
+      const menuItem = await page.evaluate(() => document.querySelector('.src-pick-shot')?.textContent ?? '');
+      check(/Songs from a screenshot/.test(menuItem) && !(await page.$('#media-shot')), 'the source menu has "📷 Songs from a screenshot" with its hint; no 📷 button in the add-box row (MUS6)', menuItem);
     }
     check(problems.length === 0, `computer ${lang}: no CSP error, no page error, nothing sent or fetched outside the site`, problems.slice(0, 5).join(' | '));
     await ctx.close();
@@ -135,7 +176,7 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
       delete window.WebAssembly;
     });
     const chooser = page.waitForEvent('filechooser');
-    await page.click('#media-shot');
+    await openFromMenu(page);
     await (await chooser).setFiles(path.join(SAMPLES, 'phoneDark-en.png'));
     await page.waitForFunction(() => !document.querySelector('.shot-busy') && document.querySelector('.shot-status')?.textContent, null, { timeout: 30000 }).catch(() => {});
     const said = await page.evaluate(() => document.querySelector('.shot-status')?.textContent ?? '');

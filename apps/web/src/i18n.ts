@@ -716,6 +716,8 @@ const en = {
   'srcpick.web': 'Web',
   'srcpick.foot': 'Pasting a link from any site also works',
   'srcpick.off': 'not available yet',
+  'srcpick.shot': 'Songs from a screenshot',
+  'srcpick.shotHint': 'A playlist picture → its songs queued',
   externalTitle: 'This video is on another site',
   externalHasExt:
     'The film opens on its own site, and the extension brings the room (chat, emojis, controls) around the video.',
@@ -953,7 +955,6 @@ const en = {
   'searchError.off': 'Search is off right now. Paste a YouTube link, a video link or the link of the page with the film.',
   'searchError.failed': "Search didn't work just now. Try again in a bit or paste a link.",
   mediaLabel: 'Search YouTube or paste a video / page link',
-  shotWord: 'From a screenshot',
   'playlist.adding': '✓ Adding {n} songs and videos from the playlist to the queue',
   'playlist.full': '✓ Adding {n} from the playlist: the queue holds 100',
   'playlist.empty': "This playlist has nothing we can play (it may be private). Open a song and paste its link instead.",

@@ -1291,14 +1291,6 @@ html .room .player-wrap > #player-error.on-player::before {
 }
 
 /* ---- Video linki formu ---- */
-/* Card MUS5: "📷 From a screenshot" with its words (a bare 📷 reads as "my camera"), except on a tablet-wide row
-   where the words would squeeze the link box (its name stays in the title). */
-@media (min-width: 561px) and (max-width: 1199px) {
-  .media-shot span {
-    display: none;
-  }
-}
-
 .media-form {
   position: relative;
   display: flex;
@@ -1353,7 +1345,7 @@ html .room .player-wrap > #player-error.on-player::before {
   top: calc(100% + 6px);
   inset-inline-start: 0;
   z-index: 40;
-  width: 270px;
+  width: 300px;
   max-width: calc(100vw - 32px);
   padding: 6px;
   border: 1px solid var(--border);
@@ -1405,6 +1397,19 @@ html .room .player-wrap > #player-error.on-player::before {
 }
 .src-pick-off:empty {
   display: none;
+}
+/* Card MUS6: "📷 Songs from a screenshot" below the sources, its hint on a second line. */
+.src-pick-shot {
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 8px 8px;
+}
+.src-pick-shot .src-pick-label {
+  display: grid;
+}
+.src-pick-hint {
+  color: color-mix(in srgb, var(--text) 75%, transparent);
+  font-size: 12px;
 }
 .src-pick-foot {
   margin: 6px 4px 2px;

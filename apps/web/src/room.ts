@@ -400,7 +400,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           <button class="btn media-search" value="search" data-i18n-title="searchButton"></button>
           <button class="btn primary" value="enqueue" data-i18n="addToQueue"></button>
           <button class="btn" value="load" data-i18n="playNow"></button>
-          <button type="button" id="media-shot" class="btn media-shot" data-i18n-title="shotWord">📷 <span data-i18n="shotWord"></span></button>
         </form>
         <input id="shot-pick" type="file" accept="image/*" hidden />
         <p id="media-done" class="muted small" role="status" hidden></p>
@@ -1227,29 +1226,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
       });
   }
-  // Test Lab (card SIMP1): open Settings at each category, so a test can check what moved where in two clicks.
-  {
-    const names: [SettingsSection, { en: string; tr: string }][] = [
-      ['me', { en: 'Me', tr: 'Ben' }],
-      ['view', { en: 'My screen', tr: 'Ekranım' }],
-      ['room', { en: 'Room (name, people, save)', tr: 'Oda (ad, kişiler, kaydet)' }],
-      ['rules', { en: 'Room rules', tr: 'Oda kuralları' }],
-      ['schedule', { en: 'Film time', tr: 'Film saati' }],
-      ['sound', { en: 'Sound & camera', tr: 'Ses ve kamera' }],
-      ['about', { en: 'About (version, privacy, terms)', tr: 'Hakkında (sürüm, gizlilik, kurallar)' }],
-    ];
-    debugHooks.register('settings', () => ({
-      commands: names.map(([section, name]) => ({
-        id: `settings.${section}`,
-        title: { en: `Settings: ${name.en}`, tr: `Ayarlar: ${name.tr}` },
-        help: { en: 'Opens Settings at this category, the list of categories beside it', tr: 'Ayarları bu bölümde açar, bölümlerin listesi yanında' },
-        tab: 'screen',
-        available: () => section !== 'schedule' || amHost() || { en: 'only the host has Film time', tr: 'Film saati yalnızca yöneticide' },
-        run: () => settingsDialog.open(section),
-        undo: () => settingsDialog.close(),
-      })),
-    }));
-  }
+  // Test Lab (card SIMP1): open Settings at each category, so a test can check what moved where in two clicks (their
+  // titles live in ui/lab-texts.ts, the lab's lazy chunk).
+  debugHooks.register('settings', () => ({
+    commands: (['me', 'view', 'room', 'rules', 'schedule', 'sound', 'about'] as SettingsSection[]).map((section) => ({
+      id: `settings.${section}`,
+      tab: 'screen',
+      available: () => section !== 'schedule' || amHost() || { en: 'only the host has Film time', tr: 'Film saati yalnızca yöneticide' },
+      run: () => settingsDialog.open(section),
+      undo: () => settingsDialog.close(),
+    })),
+  }));
   const moreItems = (desktop: boolean) =>
     roomMoreItems({
       openSettings: (section) => settingsDialog.open(section),
@@ -4733,11 +4720,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     mediaForm.requestSubmit(mediaForm.querySelector<HTMLButtonElement>('button[value=enqueue]'));
     return true;
   }
-  // Card MUS5: "📷 From a screenshot" only: the picked picture goes to the lazy box (ui/shot-list.ts), loaded only now.
-  // Its lines go to the add box as a paste (MUS3's song list takes them). Nothing else starts the reader.
+  // Cards MUS5 / MUS6: the source menu's "📷 Songs from a screenshot" (#shot-pick), or a picture pasted or dropped into
+  // the link box, goes to the lazy reader (ui/shot-list.ts), loaded only now. Its lines go to MUS3's song list. Nothing
+  // else starts the reader (a picture pasted in chat or elsewhere on the room does nothing new).
   const shotPick = $<HTMLInputElement>('#shot-pick');
-  $('#media-shot').onclick = () => shotPick.click();
   shotPick.onchange = () => void loadChunk(() => import('./ui/shot-list.ts')).then((m) => m?.pickFrom(shotPick));
+  const shotIn = (data: DataTransfer | null, event: Event) => {
+    const file = [...(data?.files ?? [])].find((f) => f.type.startsWith('image/'));
+    if (isShell || !file) return;
+    event.preventDefault();
+    void loadChunk(() => import('./ui/shot-list.ts')).then((m) => m?.openShotList(file));
+  };
+  mediaInput.addEventListener('paste', (event) => shotIn(event.clipboardData, event));
+  mediaInput.addEventListener('drop', (event) => shotIn(event.dataTransfer, event));
+  mediaInput.addEventListener('dragover', (event) => event.dataTransfer?.types.includes('Files') && event.preventDefault());
   document.addEventListener('paste', (event) => {
     if (isTyping(event.target) || document.querySelector('.dialog-backdrop:not([hidden])')) return;
     const text = event.clipboardData?.getData('text/plain') ?? '';
