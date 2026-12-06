@@ -160,7 +160,7 @@ const SCREENS = {
   },
   // Card EC1: the "Video ended" dialog (autoNext off, a video just ended), opened through the Test Lab over a video file.
   // Card MUS5: "📷 Songs from a screenshot" after reading the bundled sample (the Test Lab's ocr.sample).
-  'shot-list': { what: 'Card MUS5: "📷 Songs from a screenshot" after reading a sample playlist screenshot (9 made-up songs): the picture, the song lines in an editable box, "＋ Another screenshot", "Add 9 to the queue"; the 📷 button sits at the end of the add box (alone on a computer, with words where the buttons wrap)', room: true, lab: 'ocr.sample', after: () => wait(400), keepLab: false },
+  'shot-list': { what: 'Card MUS5: "📷 Songs from a screenshot" after reading a sample playlist screenshot (9 made-up songs): the picture, the song lines in an editable box, "＋ Another screenshot", "Add 9 to the queue"; the 📷 button sits at the end of the add box (alone on a computer, with words where the buttons wrap)', room: true, lab: 'ocr.sample open', after: () => wait(400), keepLab: false },
   'end-card': { what: 'The "Video ended / ▶ Play next / Close" dialog after a video ended (the next one does not start by itself)', room: true, video: true, lab: 'endcard.show', after: () => wait(600), keepLab: false },
   // Card QA6 (1): the same dialog when nothing else is queued ("Nothing else in the queue", "↻ Watch again").
   'end-card-last': { what: 'The "Video ended" dialog when the queue ran out ("Nothing else in the queue", "↻ Watch again" / Close)', room: true, video: true, lab: 'endcard.show last', after: () => wait(600), keepLab: false },

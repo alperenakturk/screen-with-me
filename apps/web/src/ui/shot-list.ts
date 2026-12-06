@@ -205,7 +205,8 @@ function handToAddBox(text: string): void {
 
 /**
  * Test Lab (`ocr.sample`): the bundled sample screenshot (made-up songs) through the box; how many lines came out
- * right. `nolist`: a picture with no song list (a photo with one caption), which must add nothing.
+ * right. `nolist`: a picture with no song list (a photo with one caption), which must add nothing. The box closes after
+ * the answer (a lab sweep runs every command and must get the keys back), unless the argument has `open`.
  */
 export async function labSample(arg?: string): Promise<string> {
   const want = [
@@ -219,16 +220,22 @@ export async function labSample(arg?: string): Promise<string> {
     'Lena Park – Paper Planes',
     'Echo Valley – Where the River Bends',
   ];
-  const nolist = arg === 'nolist';
+  const nolist = arg?.includes('nolist') ?? false;
+  const keep = arg?.includes('open') ?? false;
   const image = await (await fetch(nolist ? '/lab/ocr-nolist.png' : '/lab/ocr-sample.png')).blob();
   const started = performance.now();
   const lines = await openShotList(image);
   const ms = Math.round(performance.now() - started);
+  const close = () => {
+    if (!keep) document.querySelector<HTMLButtonElement>('.shot-dialog .shot-close')?.click();
+  };
   if (nolist) {
     const said = document.querySelector('.shot-status')?.textContent ?? '';
     const box = document.querySelector<HTMLTextAreaElement>('.shot-lines')?.value ?? '';
+    close();
     return JSON.stringify({ lines: lines.length, boxEmpty: !box.trim(), said, ok: lines.length === 0 && !box.trim() && said === tx('none'), ms });
   }
   const right = want.filter((line) => lines.includes(line)).length;
+  close();
   return JSON.stringify({ lines: lines.length, right: `${right}/${want.length}`, ms, langs: langs() });
 }

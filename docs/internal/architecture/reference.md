@@ -490,7 +490,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **CSP:** `'wasm-unsafe-eval'` in the room's `script-src` and in `/ocr/*`'s own policy (`default-src 'none'; script-src
   'self' 'wasm-unsafe-eval'; connect-src 'self'`: the worker runs under its response's policy); no new host. Notices:
   `third-party-notices.txt` (Tesseract.js, core, Tesseract, Leptonica, the worker's bundled MIT / BSD parts, tessdata).
-  Test Lab `ocr-list` → `ocr.sample` (the bundled `/lab/ocr-sample.png`, nine made-up songs: lines, right n/9, ms) and
+  Test Lab `ocr-list` → `ocr.sample` (the bundled `/lab/ocr-sample.png`, nine made-up songs: lines, right n/9, ms; the
+  box closes after the answer so the lab sweep gets the keys back, `ocr.sample open` keeps it) and
   `ocr.sample nolist` (`/lab/ocr-nolist.png`, a drawn photo with one caption: nothing added, the plain message);
   registered by the lab itself (`ui/test-lab.ts`), to keep it out of the room's JS. Tests: unit `shot-lines.test.ts`
   (the reader's real output for the eight samples in `shot-lines.fixtures.ts`, ≥ 90 % right each, `cleanPiece`,
