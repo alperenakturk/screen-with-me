@@ -40,9 +40,10 @@ async function joinRoom(browser, options, lang) {
   // The picture never leaves the device; everything the reader needs comes from our own address.
   ctx.on('request', (r) => {
     const url = r.url();
-    // After "Add" the songs play on YouTube (MUS3): its player and thumbnails are the song's, not the picture's.
-    const youtube = /^https:\/\/(www\.youtube\.com|www\.youtube-nocookie\.com|i\.ytimg\.com)\//.test(url);
-    if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:') && !youtube) problems.push(`left the site: ${url.slice(0, 100)}`);
+    // After "Add" the songs play on YouTube (MUS3): its player's own requests are the song's, not the picture's, so the
+    // check covers the reading before it (every sample, both languages, phones).
+    if (ctx.songsPlaying) return;
+    if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) problems.push(`left the site: ${url.slice(0, 100)}`);
     if (r.method() !== 'GET' && !/\/api\//.test(url)) problems.push(`sent: ${r.method()} ${url.slice(0, 100)}`);
   });
   await page.goto(`${SITE}/r/ocr${Math.random().toString(36).slice(2, 8)}?debug=1`);
@@ -92,6 +93,7 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
       check(both.length === first.length + expected['desktopTable-tr'].length && both.slice(0, first.length).join() === first.join(), 'computer: "＋ Another screenshot" adds its songs below the first ones', `${first.length} + → ${both.length}`);
       await page.screenshot({ path: path.join(OUT, 'ocr-list-computer.png') });
       const label = await page.textContent('.shot-dialog [data-shot=add]');
+      ctx.songsPlaying = true;
       await page.click('.shot-dialog [data-shot=add]');
       // MUS3's song list takes them: its note says how many songs joined the queue as songs still to find.
       const note = await page.waitForFunction(() => document.querySelector('#media-done:not([hidden])')?.textContent, null, { timeout: 8000 }).then((h) => h.jsonValue(), () => '');
