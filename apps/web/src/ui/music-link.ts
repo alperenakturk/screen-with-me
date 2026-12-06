@@ -31,7 +31,10 @@ const tx = (key: keyof typeof TEXT.en, service = '') => TEXT[lang() === 'tr' ? '
 /** The music-service list link in a chat message's text, if any: its service's name. */
 export function musicListIn(text: string): string | null {
   for (const word of text.split(/\s+/)) {
-    const service = musicList(word.replace(/[.,!?;:)\]}'"…]+$/, ''));
+    // Sentence marks after the link ("…/playlist/x!"), trimmed one by one (no regex over the user's text).
+    let end = word.length;
+    while (end > 0 && '.,!?;:)]}\'"…'.includes(word[end - 1]!)) end--;
+    const service = musicList(word.slice(0, end));
     if (service) return service;
   }
   return null;
