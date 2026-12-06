@@ -1,7 +1,7 @@
 /* Card SRC2: "What are we watching?", the big source picker (option A, design/source-picker.md). Loaded with its lazy
    chunk (ui/sources-pop.ts) on the first open, so the room page's CSS stays within its budget. It covers the video's
-   place (#theater), or the side panel's place while a YouTube video shows (nothing of ours over the YouTube player),
-   or stands as a bottom sheet on a phone. Every size fits without a scrollbar: the tiles shrink, the line under the
+   place (#theater; card SRC-DOCK: a loaded video sits in the side panel meanwhile), the side panel's place on a film
+   page (or when the dock can't be kept), or stands as a bottom sheet on a phone. Every size fits without a scrollbar: the tiles shrink, the line under the
    name goes first. */
 /* (The room's own layout makes the side panel `position: static`; the picker needs it as its frame.) */
 .room:not(.shorts):not(.side-hidden) > .side.srcp-host,
@@ -359,4 +359,26 @@ html.sideways .srcp[data-place='sheet'] .srcp-mascot {
   font-size: 12.5px;
   letter-spacing: -0.01em;
   overflow-wrap: break-word;
+}
+
+/* Card SRC-DOCK (ui/src-dock.ts): while the picker covers the video's place, the loaded video is drawn over an empty
+   spot in the side panel (above the message box on the chat tab, under the open tab otherwise). Layout only: `#player`
+   stays where it is in the page, fixed over the spot (src-dock.ts sets its box each frame). Nothing of ours over it. */
+.src-dock {
+  flex: none;
+  width: 100%;
+  border-top: 1px solid var(--border);
+  background: #000;
+}
+/* The player's frame (.player-wrap) paints as its own layer, so the fixed player can't rise above the side panel by
+   itself: the video's place is lifted while docked (it doesn't overlap the side panel; the picker stays on top in it). */
+html.src-docked .theater {
+  z-index: 46;
+}
+html.src-docked #player.docked {
+  position: fixed;
+  inset: auto;
+  z-index: 45;
+  overflow: hidden;
+  background: #000;
 }

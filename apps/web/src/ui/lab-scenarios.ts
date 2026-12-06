@@ -415,6 +415,52 @@ const SCENARIOS: Scenario[] = [
     ],
   },
   {
+    id: 'sourcesDock',
+    title: { en: 'Sources picker over a playing video: the video goes to the side panel', tr: 'Oynayan videonun üstünde kaynak seçici: video yan panele geçer' },
+    help: {
+      en: 'A fake friend joins and the sync test plays; ⠿ opens "What are we watching?" in the video\'s place (card SRC-DOCK): the video plays on in the side panel (the same player, nothing over it), still in sync with the friend; closing the picker puts it back in its place.',
+      tr: 'Sahte bir arkadaş girer ve senkron testi oynar; ⠿ "Ne izliyoruz?"u videonun yerinde açar (SRC-DOCK): video yan panelde oynamaya devam eder (aynı oynatıcı, üstünde hiçbir şey yok), arkadaşla hâlâ senkron; seçici kapanınca yerine döner.',
+    },
+    steps: [
+      { title: A_FRIEND_JOINS, run: async (ctx) => (await addFriends(ctx, 1))[0]!.name },
+      { title: A_VIDEO_PLAYS, run: (ctx) => withVideo(ctx) },
+      {
+        title: { en: 'the picker opens in the video\'s place, the video in the side panel', tr: 'seçici videonun yerinde açılır, video yan panelde' },
+        run: async (ctx) => {
+          ctx.cleanup(() => document.querySelector<HTMLButtonElement>('#srcp-close')?.click());
+          const s = JSON.parse(String(await ctx.command('sources.dock', 'open')).replace(/^[^{]*/, '')) as { placement: string; sameNode: boolean; dock: { docked: boolean; spot: { w: number; h: number } | null; player: { x: number; y: number; w: number; h: number } | null } };
+          const p = s.dock.player;
+          if (s.placement !== 'video' || !s.dock.docked || !s.sameNode || !p || !s.dock.spot || Math.abs(p.w - s.dock.spot.w) > 1)
+            throw labFail({ en: `not docked: ${JSON.stringify(s)}`, tr: `yan panele geçmedi: ${JSON.stringify(s)}` });
+          // Nothing of ours over the docked player (its middle is the player itself).
+          const top = document.elementFromPoint(p.x + p.w / 2, p.y + p.h / 2);
+          if (!top?.closest('#player')) throw labFail({ en: `covered by ${top?.className}`, tr: `üstünde ${top?.className} var` });
+          return `${p.w}×${p.h}`;
+        },
+      },
+      {
+        title: { en: 'it plays on, in sync with the friend', tr: 'oynamaya devam eder, arkadaşla senkron' },
+        run: async (ctx) => {
+          await sleep(2500);
+          await ctx.until(() => !ctx.room.playback().paused && !document.querySelector('#sync-badge.bad'), { en: 'not playing in sync while docked', tr: 'yan paneldeyken senkron oynamıyor' }, 6000);
+          // The sync test's badge says how far apart we are (another video: playing is the check).
+          return shown('#sync-badge') ? (document.querySelector('#sync-badge')?.textContent ?? '') : say({ en: 'playing', tr: 'oynuyor' });
+        },
+      },
+      {
+        title: { en: 'closing the picker puts the video back', tr: 'seçici kapanınca video yerine döner' },
+        run: async (ctx) => {
+          document.querySelector<HTMLButtonElement>('#srcp-close')?.click();
+          await ctx.until(() => {
+            const p = document.getElementById('player')?.getBoundingClientRect();
+            const t = document.getElementById('theater')?.getBoundingClientRect();
+            return !document.querySelector('.src-dock') && p && t && p.left >= t.left - 1 && p.right <= t.right + 1;
+          }, { en: 'the video stayed in the side panel', tr: 'video yan panelde kaldı' }, 3000);
+        },
+      },
+    ],
+  },
+  {
     id: 'selfTest',
     title: { en: 'Lab self-test: a scenario that fails on purpose', tr: 'Pano kendini dener: bilerek bozulan senaryo' },
     help: {

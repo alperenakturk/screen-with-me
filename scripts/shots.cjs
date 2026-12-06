@@ -184,15 +184,29 @@ const SCREENS = {
   // Card SR2: the link box's results and the ⠿ Sources picker. YouTube's answer is a fixed list (no quota, no network).
   sources: { what: '"What are we watching?" (card SRC2): ⠿ opens 12 big tiles with category chips, in the video\'s place (a sheet on a phone); YouTube is the source in use (✓)', room: true, after: async (p) => { await searchTab(p); await p.click('#media-sources'); await p.waitForSelector('#sources-pop:not([hidden]) .sources-tile'); } },
   'sources-youtube': {
-    what: '"What are we watching?" while a YouTube video plays: it takes the side panel\'s place, 3 a row; nothing may cover the YouTube player (the player is a stand-in black box here)',
+    what: '"What are we watching?" while a YouTube video plays (card SRC-DOCK): the picker takes the video\'s place, 4 a row; the YouTube player sits in the lower part of the side panel above the message box (≥ 200 × 200; on an upright tablet above the chat column\'s box); nothing may cover it (the player is a stand-in black box here)',
     room: true,
-    sizes: ['laptop', 'desktop'],
+    sizes: ['laptop', 'desktop', 'tablet'],
     after: async (p) => {
       await p.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
       await p.click('#media-form button[value="load"]');
       await wait(2500);
       await p.click('#media-sources');
       await p.waitForSelector('#sources-pop:not([hidden]) .sources-tile');
+    },
+  },
+  'sources-video': {
+    what: '"What are we watching?" while a video file plays (card SRC-DOCK): the picker in the video\'s place; the video (a colour test picture) keeps playing in the lower part of the side panel, 16:9 at the panel\'s width, above the message box; nothing covers it',
+    room: true,
+    sizes: ['laptop', 'desktop', 'tablet'],
+    after: async (p) => {
+      await p.fill('#media-input', VIDEO);
+      await p.click('#media-form button[value="load"]');
+      await p.waitForSelector('#player video', { timeout: 15000 });
+      await wait(2500);
+      await p.click('#media-sources');
+      await p.waitForSelector('#sources-pop:not([hidden]) .sources-tile');
+      await wait(300);
     },
   },
   'search-source': {
@@ -687,7 +701,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/recap-photo/, ['photo-ready', ...['premiere', 'lanterns', 'scrapbook'].flatMap((d) => [2, 4, 6, 10].map((n) => `photo-${d}-${n}`))]],
   [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary', 'recap-button']],
   [/^apps\/web\/src\/ui\/film-rate/, ['rate-ask', 'rate-word', 'rate-results', 'rate-demo-4', 'rate-demo-8', 'rate-demo-same', 'rate-offer']],
-  [/^apps\/web\/src\/ui\/(search|sources|source-pick|result-row|vimeo-results|radio)/, ['sources', 'search-source', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
+  [/^apps\/web\/src\/ui\/(search|sources|source-pick|result-row|vimeo-results|radio)/, ['sources', 'search-source', 'sources-youtube', 'sources-video', 'sources-music', 'search-results', 'tiktok-back']],
   [/^apps\/web\/src\/ui\/settings|^apps\/web\/src\/ui\/room-more/, ['settings-me', 'settings-view', 'settings-room', 'settings-rules', 'settings-sound', 'settings-about']],
   [/^apps\/web\/src\/ui\/frame-owner/, ['frame-join', 'frame-game']],
   [/^apps\/web\/src\/ui\/(song-list|queue)/, ['song-list']],

@@ -4618,16 +4618,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (tab) tab.click();
         else pressMoreGame();
       }),
-    placement: () => {
-      if (document.documentElement.classList.contains('ph-room')) return 'sheet';
-      const item = roomState?.item?.media;
-      // Nothing of ours over the YouTube player, nor over a film page in the extension's overlay: the side panel's place.
-      if (item && (item.kind === 'youtube' || isShell)) {
-        if (!(document.querySelector('.room > .side')?.getBoundingClientRect().width ?? 0)) $<HTMLButtonElement>('#side-toggle').click();
-        return 'side';
-      }
-      return 'video';
-    },
+    // Card SRC-DOCK: a loaded video moves to the side panel while the picker takes its place (a film page in the
+    // extension's overlay keeps the side panel's place: the film is not ours to move).
+    placement: () => (document.documentElement.classList.contains('ph-room') ? 'sheet' : !roomState?.item ? 'video' : isShell ? 'side' : 'dock'),
   });
   // Card SET1: when the room opens, YouTube search is ready (sources.ts `ready`). Right when I'm in, never later: a
   // late focus would take the keys from someone who already clicked the video. Card SET1b: only in a room with nothing

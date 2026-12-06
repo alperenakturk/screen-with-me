@@ -17,9 +17,9 @@ import { createSourcePick } from './source-pick.ts';
  *
  * Card SRC2: ⠿ (and the empty room's "🔍 Search a video") opens "What are we watching?", a big grid of tiles with
  * category chips (a lazy chunk, `sources-pop.ts`): source tiles set the search above, action tiles open the feeds, the
- * ♪ TikTok door (card SR2), the games hall, a link hint or the extension page. It sits in the video's place, in the
- * side panel's place while a YouTube video (or a film page) shows, or as a bottom sheet on a phone. Test Lab:
- * `sources.picker`, `sources.open`.
+ * ♪ TikTok door (card SR2), the games hall, a link hint or the extension page. It sits in the video's place (card
+ * SRC-DOCK: a loaded video moves to the side panel meanwhile), in the side panel's place while a film page shows, or as
+ * a bottom sheet on a phone. Test Lab: `sources.picker`, `sources.open`, `sources.dock`.
  */
 export type Source = 'youtube' | 'vimeo' | 'radio' | 'web';
 const SOURCES: readonly Source[] = ['youtube', 'vimeo', 'radio', 'web'];
@@ -40,8 +40,12 @@ const TILE: Record<Source, { name: I18nKey; placeholder: I18nKey }> = {
   web: { name: 'sources.web', placeholder: 'sources.webPlaceholder' },
 };
 
-/** Where the picker goes: the video's place, the side panel's place (a YouTube video or a film page shows) or a sheet. */
-export type Placement = 'video' | 'side' | 'sheet';
+/**
+ * Where the picker goes: the video's place, the side panel's place (a film page shows), a sheet (phone), or `dock`: the
+ * video's place with the loaded video moved to the side panel meanwhile (card SRC-DOCK, ui/src-dock.ts; the picker
+ * falls back to `side` for a YouTube video, `video` otherwise, when the dock can't be kept).
+ */
+export type Placement = 'video' | 'side' | 'sheet' | 'dock';
 
 export interface SourceActions {
   feed: (kind: 'shorts' | 'videos') => void;
@@ -178,6 +182,17 @@ export function createSources(form: HTMLFormElement, input: HTMLInputElement, bu
         id: 'sources.open',
         tab: 'screen',
         run: () => open(button),
+        undo: () => close(),
+      },
+      {
+        // Card SRC-DOCK: opens the picker over the loaded video; the video's spot in the side panel, the same player node.
+        id: 'sources.dock',
+        tab: 'screen',
+        run: async (arg?: string) => {
+          const node = document.querySelector('#player .slot:not(.spare) > *');
+          await open(button);
+          return picker?.dockLab(node, arg) ?? 'no picker';
+        },
         undo: () => close(),
       },
     ],

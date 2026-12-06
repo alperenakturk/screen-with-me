@@ -23,7 +23,7 @@
     },
     "queue": {
       "title": { "en": "Queue, search and sources", "tr": "Sıra, arama ve kaynaklar" },
-      "files": ["apps/web/src/ui/queue.ts", "apps/web/src/ui/search.ts", "apps/web/src/ui/search-list.ts", "apps/web/src/ui/source-pick.ts", "apps/web/src/ui/sources.ts", "apps/web/src/ui/sources-pop.ts", "apps/web/src/ui/result-row.ts", "apps/web/src/ui/vimeo-results.ts", "apps/web/src/ui/yt-logo.ts", "apps/web/src/ui/radio.ts", "apps/web/src/ui/shot-list.ts", "apps/web/src/ui/shot-read.ts", "apps/web/src/ui/song-list.ts", "apps/web/src/ui/music-link.ts", "apps/web/src/ui/music-lab.ts"],
+      "files": ["apps/web/src/ui/queue.ts", "apps/web/src/ui/search.ts", "apps/web/src/ui/search-list.ts", "apps/web/src/ui/source-pick.ts", "apps/web/src/ui/sources.ts", "apps/web/src/ui/sources-pop.ts", "apps/web/src/ui/src-dock.ts", "apps/web/src/ui/result-row.ts", "apps/web/src/ui/vimeo-results.ts", "apps/web/src/ui/yt-logo.ts", "apps/web/src/ui/radio.ts", "apps/web/src/ui/shot-list.ts", "apps/web/src/ui/shot-read.ts", "apps/web/src/ui/song-list.ts", "apps/web/src/ui/music-link.ts", "apps/web/src/ui/music-lab.ts"],
       "hooks": ["playlist", "search", "search-source", "sources", "ocr-list", "music-list-paste", "music-list-link"]
     },
     "people": {
@@ -141,6 +141,7 @@
     "SEC8-10": "none: small server hardening, covered by unit and e2e tests",
     "STORE4": "none: Web Store package, no in-page behaviour",
     "MUS5": "ocr-list",
-    "MUS2": "music-list-link"
+    "MUS2": "music-list-link",
+    "SRC-DOCK": "sources"
   }
 }

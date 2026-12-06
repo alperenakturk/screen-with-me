@@ -746,10 +746,29 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Music need YouTube's brand-use approval and its minimum sizes, TikTok needs prior written permission, Vimeo allows
     descriptive use under its API Addendum and media kit, Dailymotion publishes no rules: every tile keeps our glyph. Arrow keys move in 2-D (columns
     read from the grid), Esc / ✕ close and give the focus back to whatever opened it; a redraw keeps the focus.
-  - **Placement** (`room.ts` `placement()`): a phone room (`html.ph-room`) → `sheet` (fixed bottom sheet standing on
-    `.ph-tabs`, 3 a row, the name only; sideways 6 a row); a YouTube item, or any item inside the extension's shell →
-    `side` (absolute over `.room > .side`, 3 a row; a hidden side panel is shown first with `#side-toggle`), so nothing
-    of ours covers the YouTube player or a film; else → `video` (over `#theater`, 4 a row, ≤ 128 px tall tiles).
+  - **Placement** (`room.ts` `placement()`, settled by `sources-pop.ts` `settle`): a phone room (`html.ph-room`) →
+    `sheet` (fixed bottom sheet standing on `.ph-tabs`, 3 a row, the name only; sideways 6 a row); nothing loaded →
+    `video` (over `#theater`, 4 a row, ≤ 128 px tall tiles); any item inside the extension's shell → `side` (absolute
+    over `.room > .side`, 3 a row; a hidden side panel is shown first with `#side-toggle`, hidden again on close), the
+    film is not ours to move; any other loaded item (computer, tablet) → `dock`.
+  - **Dock (card SRC-DOCK, owner, 6 Dec 2026):** one place for ⠿ on a computer: `dock` opens the picker in the video's
+    place (`video`) and `ui/src-dock.ts` (in the picker's lazy chunk) moves the loaded video to the lower part of the
+    side panel meanwhile. **Layout only:** an empty spot `.src-dock` (`aria-hidden`) goes above `#chat-form` when the
+    chat shows (the side panel's chat tab, or an upright tablet's chat column), else at the end of `.tabs-card`;
+    `#player.docked` gets `position: fixed` with the spot's box, re-measured every frame while open (a tab, a new
+    message or a resize moves the spot; the box is corrected by what it really got). The player node, its iframe /
+    `<video>` / canvas are never moved or re-created (a moved iframe reloads), so it plays on in sync. Height 16:9 of
+    the panel's width; a player in a frame (YouTube, Vimeo, Twitch, TikTok) at least 200 px (YouTube's 200 × 200
+    minimum; letterboxed). `html.src-docked .theater { z-index: 46 }` (sources.css): `.player-wrap` paints as its own
+    layer, so the fixed player can't rise above the side panel alone; the picker stays on top inside the theater and
+    nothing of ours is over the docked player. A hidden side panel (cinema) is shown for the time. While docked a
+    click in the side panel doesn't close the picker (tabs and chat stay usable) and Esc from there (a tab, an empty
+    box) closes it; ✕, Esc and a tile close it as before and the video goes back. `startDock` refuses (full screen,
+    the Shorts view, no visible place ≥ 200 px wide, nothing in `#player`): then today's place, `side` for a player in
+    a frame, `video` otherwise. §7 "the frame belongs to one thing per person": the picker is not a game or stream, so
+    the video is moved, not unloaded. Test Lab `sources.dock` (`open` keeps it open: placement, `dock` {docked, spot,
+    player, media boxes}, `sameNode`), scenario `scenario.sourcesDock` (a friend, the sync test, docked, in sync,
+    back on close).
     The host gets `.srcp-host` (`position: relative`). Tiles shrink with `grid-auto-rows: minmax(…)`; a container
     query hides the line under the name, then shrinks the badge, so no size scrolls.
   - **Tiles:** source tiles (YouTube, Vimeo, 📻 Radio, Search the web) set the search source, `aria-pressed` + a ✓
@@ -790,14 +809,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     with "Paste the video's link here"), puts the text in the box and `requestSubmit`s with the box's "Play now" button:
     one link plays, several queue after the first. No TikTok logo (a plain ♪), no scraping, no extension.
   Test Lab `sources.state` (source, Vimeo on, last search or TikTok action, `pasteShown`), `sources.picker` (open,
-  placement, chip, tiles shown, columns, smallest tile, box, on screen, scrolls, last tile, status line),
-  `sources.open`. Deploy: GitHub secret `VIMEO_TOKEN` (an unauthenticated
+  placement, `dock`, chip, tiles shown, columns, smallest tile, box, on screen, scrolls, last tile, status line),
+  `sources.open`, `sources.dock`. Deploy: GitHub secret `VIMEO_TOKEN` (an unauthenticated
   Vimeo app token, scope public) goes up with the other Worker secrets. Tests: `vimeo-search.test.ts`, e2e
   `search.mjs` (Vimeo input checks, `off`, status, no token in an answer), harness `scripts/harness/sources` (CI
   `site`: computer EN + phone TR, stubbed Vimeo → plays, web tab, paste hint, `off` tile, SR2's row tap / ＋ Queue,
   TikTok tab and Paste and play; SRC2: the empty room's door, 12 tiles / columns / no scroll, chips, Coming, 2-D
-  arrows + Esc focus return, ▶ Video feed, the Vimeo `video` vs the YouTube `side` placement (never over `#player`),
-  🎮 Games). Shots: `sources`, `sources-youtube`, `sources-music`.
+  arrows + Esc focus return, ▶ Video feed, SRC-DOCK over a Vimeo and a (stand-in) YouTube video: docked above the
+  message box, the same node, ≥ 200 × 200, never covered, back on Esc, cinema mode shown and hidden again, 🎮 Games). Shots: `sources`, `sources-youtube`, `sources-music`.
 - **Results rows (card SR2):** every results list under the link box (YouTube `ui/search.ts`, Vimeo
   `ui/vimeo-results.ts`, radio stations `ui/radio.ts`) builds its rows with `ui/result-row.ts` `resultRow`: the
   row's `.search-main` button plays now (`'load'`, the list closes and the box empties; on a phone the Search tab goes

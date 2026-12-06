@@ -6,6 +6,7 @@ import { el } from '../dom.ts';
 import { lang, t } from '../i18n.ts';
 import { flashHint } from './hint.ts';
 import type { Placement, Source, SourceActions } from './sources.ts';
+import { dockState, startDock, stopDock } from './src-dock.ts';
 
 export const loaded = true;
 
@@ -165,6 +166,8 @@ export interface Picker {
   /** Back in the room: true when the TikTok door took over (it shows "📋 Paste and play"). */
   back(): boolean;
   pasteShown(): boolean;
+  /** Test Lab `sources.dock`: the picker's state and whether the player node is still `node` (closes unless `open`). */
+  dockLab(node: Element | null, arg?: string): Promise<string>;
   relabel(): void;
   state(): Record<string, unknown>;
 }
@@ -337,6 +340,28 @@ export function createPicker(deps: PickerDeps): Picker {
     if (again) pop.querySelector<HTMLElement>(again)?.focus();
   }
 
+  /** Card SRC-DOCK: the side panel was hidden (cinema) and shown for the picker: hidden again on close. */
+  let sideShown = false;
+  /** `side` / `dock` need the side panel: a hidden one is shown for the time. */
+  function showSide(): void {
+    if (document.querySelector('.room > .side')?.getBoundingClientRect().width) return;
+    document.querySelector<HTMLButtonElement>('#side-toggle')?.click();
+    sideShown = true;
+  }
+  /** `dock`: the video moves to the side panel; when it can't, today's place (side for a frame, else the video's). */
+  function settle(where: Placement): Placement {
+    if (where === 'side') showSide();
+    if (where !== 'dock') return where;
+    showSide();
+    if (startDock()) return 'video';
+    const framed = !!document.querySelector('#player .slot:not(.spare) iframe');
+    if (!framed && sideShown) {
+      document.querySelector<HTMLButtonElement>('#side-toggle')?.click();
+      sideShown = false;
+    }
+    return framed ? 'side' : 'video';
+  }
+
   /** The room's element the picker covers for this placement. */
   function host(where: Placement): HTMLElement {
     if (where === 'sheet') return document.body;
@@ -355,7 +380,7 @@ export function createPicker(deps: PickerDeps): Picker {
   }
 
   function open(where: Placement, from: HTMLElement): void {
-    placement = where;
+    placement = settle(where);
     opener = from;
     chip = 'all';
     status.textContent = '';
@@ -369,6 +394,9 @@ export function createPicker(deps: PickerDeps): Picker {
     if (pop.hidden) return;
     pop.hidden = true;
     document.querySelector('.srcp-host')?.classList.remove('srcp-host');
+    stopDock();
+    if (sideShown) document.querySelector<HTMLButtonElement>('#side-toggle')?.click();
+    sideShown = false;
     deps.shown(false);
     if (focus && opener.isConnected) opener.focus();
   }
@@ -392,8 +420,13 @@ export function createPicker(deps: PickerDeps): Picker {
     if (next >= 0 && next < tiles.length) tiles[next]!.focus();
     else if (steps[event.key]) tiles[(next + tiles.length) % tiles.length]!.focus();
   });
+  // Card SRC-DOCK: the side panel stays usable while the video is docked, so Esc from there (a tab, the chat box with
+  // nothing typed) closes the picker too.
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !pop.hidden && document.querySelector('.src-dock') && !(event.target as HTMLInputElement).value) close();
+  });
   document.addEventListener('pointerdown', (event) => {
-    if (!pop.hidden && !pop.contains(event.target as Node) && !button.contains(event.target as Node) && !(event.target as Element).closest?.('#empty-sources, #empty-search')) close();
+    if (!pop.hidden && !pop.contains(event.target as Node) && !button.contains(event.target as Node) && !(event.target as Element).closest?.(`#empty-sources, #empty-search${document.querySelector('.src-dock') ? ', .room > .side' : ''}`)) close();
   });
 
   return {
@@ -409,6 +442,12 @@ export function createPicker(deps: PickerDeps): Picker {
       return true;
     },
     pasteShown: () => !paste.hidden,
+    async dockLab(node, arg) {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const out = JSON.stringify({ ...this.state(), sameNode: !!node && node === document.querySelector('#player .slot:not(.spare) > *') });
+      if (!arg?.includes('open')) close();
+      return out;
+    },
     relabel() {
       paste.textContent = `📋 ${t('sources.paste')}`;
       if (!pop.hidden) draw();
@@ -420,6 +459,7 @@ export function createPicker(deps: PickerDeps): Picker {
       return {
         open: !pop.hidden,
         placement,
+        dock: dockState(),
         chip,
         tiles: tiles.map((b) => b.dataset.source),
         cols: getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length,
