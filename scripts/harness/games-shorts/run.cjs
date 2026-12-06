@@ -54,7 +54,8 @@ const shortsView = (page) => page.evaluate(() => document.documentElement.classL
     await ctx.close();
   }
   for (const [label, viewport] of [['1366', { width: 1366, height: 768 }], ['1920', { width: 1920, height: 1080 }]]) {
-    const ctx = await browser.newContext({ viewport });
+    // 1920 with reduced motion: the view switches at once (no view transition), the order a real click then has.
+    const ctx = await browser.newContext({ viewport, reducedMotion: label === '1920' ? 'reduce' : 'no-preference' });
     await fakeYouTube(ctx);
     await ctx.addInitScript(() => {
       for (const [k, v] of Object.entries({ lang: 'en', name: 'Alex', avatar: 'wizard', tipsSeen: '1', 'opt:autoInvite': '0', 'classics:chess:howSeen': '1' })) localStorage.setItem(k, v);
@@ -100,7 +101,7 @@ const shortsView = (page) => page.evaluate(() => document.documentElement.classL
     // GW-BIG: 📱 puts the table away, 🎮 brings it back out of the Shorts view, ✕ returns to the Shorts view. Twice.
     const tableShown = () => page.evaluate(() => !document.getElementById('game-stage').hidden);
     for (let round = 1; round <= 2; round++) {
-      await page.evaluate(() => document.getElementById('shorts-enter').click());
+      await page.click('#shorts-enter');
       check(await until(page, () => document.documentElement.classList.contains('shorts-view')), `${label} ${round}: 📱 Shorts view opens`);
       check(await poll(async () => !(await tableShown())), `${label} ${round}: the table is put away (no table beside a Short)`, await page.evaluate(() => document.getElementById('game-stage').className));
       check(await page.evaluate(() => document.getElementById('shorts-game').classList.contains('game-waiting')), `${label} ${round}: 🎮 shows the table is waiting`);
@@ -111,9 +112,9 @@ const shortsView = (page) => page.evaluate(() => document.documentElement.classL
       check(st.view === 'place' && !st.gameFullscreen && big.ok && big.inPlace && !big.frameButton, `${label} ${round}: the table is in the video's place (games.bigOnly ok)`, { st, big });
       await page.click('#game-stage .game-minimize');
       check(await until(page, () => document.documentElement.classList.contains('shorts-view')), `${label} ${round}: putting the table away goes back to the Shorts view`);
+      await page.click('#shorts-game');
+      check(await until(page, () => !document.documentElement.classList.contains('shorts-view') && !document.getElementById('game-stage').hidden), `${label} ${round}: 🎮 brings the table back once more`);
     }
-    await page.click('#shorts-game');
-    check(await until(page, () => !document.documentElement.classList.contains('shorts-view') && !document.getElementById('game-stage').hidden), `${label}: the table comes back once more`);
     check(sockets.length === count && open().length === withGame, `${label}: no socket closed or reopened on the way`, sockets);
     check(await page.evaluate(() => !!document.querySelector('#game-stage .xox-page, #game-stage .game-fit > *')), `${label}: the game is still there`);
     check(!errors.length, `${label}: no page errors`, errors.slice(0, 2));

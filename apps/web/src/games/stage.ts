@@ -292,8 +292,21 @@ export function createGameStage(opts: StageOptions) {
   const cinemaOn = () => document.documentElement.classList.contains('cinema-on');
   /** The placement in use now. */
   let mode: Place | 'below' | 'full' = 'stage';
-  /** GW-BIG: I left the Shorts view for my table (`exitShorts`): it comes back when the table goes off my screen. */
+  /**
+   * GW-BIG: I left the Shorts view for my table (`exitShorts`): it comes back when the table goes off my screen. Kept in
+   * the tab's session too (`LEFT_SHORTS_KEY`), so a reload back to the table still returns me to the Shorts after it.
+   */
   let leftShorts = false;
+  const LEFT_SHORTS_KEY = `swm:leftShorts:${location.pathname}`;
+  const setLeftShorts = (on: boolean) => {
+    leftShorts = on;
+    try {
+      if (on) sessionStorage.setItem(LEFT_SHORTS_KEY, '1');
+      else sessionStorage.removeItem(LEFT_SHORTS_KEY);
+    } catch {
+      /* storage blocked: only this page remembers */
+    }
+  };
   /**
    * Card YTG (the YouTube audit): YouTube's rules allow nothing of ours in front of its player. On a computer, while the
    * room's item is YouTube, a game never sits on the player: "in the video's place" acts as the free window, and the free
@@ -402,8 +415,8 @@ export function createGameStage(opts: StageOptions) {
       b.setAttribute('aria-label', b.title);
     });
     // GW-BIG: my table went off my screen (closed, left, put away): back to the Shorts view I left for it.
-    if (leftShorts && !tableShown) {
-      leftShorts = false;
+    if (leftShorts && (!current || stage.hidden)) {
+      setLeftShorts(false);
       const enter = document.getElementById('shorts-enter');
       if (enter && !enter.hidden) enter.click();
     }
@@ -412,7 +425,7 @@ export function createGameStage(opts: StageOptions) {
   }
   /** GW-BIG: the room view for me (room.ts's "Room view" button), so my table takes the video's place. */
   function exitShorts(): void {
-    leftShorts = true;
+    if (!leftShorts) setLeftShorts(true);
     document.getElementById('shorts-exit')?.click();
   }
 
@@ -420,9 +433,9 @@ export function createGameStage(opts: StageOptions) {
   /**
    * SLOT1 (owner, 23 Nov 2026; it replaced 0.9.97.114's "pause the room's video for everyone"): my table in the video's
    * place takes my frame (ui/frame-owner.ts): the room's video stops and unloads on my screen only, the others keep
-   * watching. Leaving the place (🪟, ✕, Leave, close) frees the frame, which then offers "The room is watching X.
-   * Join in?". Something else taking my frame (a stream, the camera stage, Join in) moves my table to its 🪟 frame.
-   * Never in the Shorts view (games are free frames there) and never in a phone's Games tab (the video stays on top).
+   * watching (DOCK2: unless it plays docked beside the table). Leaving the place (✕, Leave, close) frees the frame.
+   * GW-BIG: something else taking my frame (a stream, the camera stage, Join in) puts my table away (no 🪟 frame any
+   * more). Never in the Shorts view (a table takes me out of it first) nor a phone's Games tab (the video stays on top).
    */
   let frameRelease: ((next?: 'none' | 'video') => void) | null = null;
   /** PH5b: my phone game gave the frame away (a stream took it); it stays out until the game closes. */
@@ -451,9 +464,18 @@ export function createGameStage(opts: StageOptions) {
           frameRelease = null;
           undockVideo('game');
           if (stage.classList.contains('in-tab')) tabYielded = true;
-          // GW-BIG: no 🪟 frame to move to any more: something else took my frame (a stream, the camera stage, Join
-          // in), so my table is put away (a dot on 🎮 brings it back). In the Shorts view `place` takes me out of it.
-          else if (!stage.hidden && current && !shortsView()) minimize('put away: the frame went to something else');
+          // GW-BIG: no 🪟 frame to move to any more. Read once the frame has its new owner: something else took it (a
+          // stream, the camera stage, Join in), so my table is put away (a dot on 🎮 brings it back) and stays out of
+          // the Shorts view (going back there would join in and push the newcomer out). "Close the video" with
+          // nothing docked beside the table only empties the frame (`none`): the table takes it again. In the Shorts
+          // view `place` takes me out of it.
+          else
+            queueMicrotask(() => {
+              if (stage.hidden || !current || shortsView()) return;
+              if (frameOwner.current() === 'none') return place();
+              setLeftShorts(false);
+              minimize('put away: the frame went to something else');
+            });
         },
         () => undockVideo('game'),
       );
@@ -1099,11 +1121,17 @@ export function createGameStage(opts: StageOptions) {
   // away (a dot on 🎮; 🎮 brings it back into the video's place, out of the Shorts view again). A Short that turns the
   // view on by itself instead takes me back to the room view (`place`). Our own press (`exitShorts`' way back) comes
   // with the table already off screen.
-  document.addEventListener('click', (event) => {
-    if (!(event.target as Element | null)?.closest?.('#shorts-enter') || !current || stage.hidden || narrow.matches) return;
-    leftShorts = false;
-    minimize('put away: the Shorts view');
-  });
+  // Capture phase: before room.ts's own listener turns the view on (applied at once without a view transition, the
+  // class observer would otherwise see the table still showing and turn the view straight back off).
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (!(event.target as Element | null)?.closest?.('#shorts-enter') || !current || stage.hidden || narrow.matches) return;
+      setLeftShorts(false);
+      minimize('put away: the Shorts view');
+    },
+    true,
+  );
   /** The free space right of the upright Short: the window goes there, made small enough to fit beside it. */
   function besideShorts(kind: Kind): void {
     save(`gamePlace:${kind}`, 'float');
@@ -1573,6 +1601,14 @@ export function createGameStage(opts: StageOptions) {
     stage.hidden = false;
     for (const b of triggers) b.classList.remove('game-waiting');
     if (current?.id === table.id && unmount) return place();
+    // GW-BIG: back to the table I had left the Shorts view for (a reload): the way back to the Shorts holds.
+    if (resume) {
+      try {
+        leftShorts = sessionStorage.getItem(LEFT_SHORTS_KEY) === '1';
+      } catch {
+        /* storage blocked */
+      }
+    }
     unmount?.();
     unmount = null;
     headSlot.replaceChildren();
@@ -1944,9 +1980,8 @@ export function createGameStage(opts: StageOptions) {
     table: () => !!current,
     reset: resetFloat,
     autoPause,
-    setMode: (arg) => {
-      // GW-BIG: a table has one mode left (the video's place); `arg` is ignored, the state is written as before.
-      void arg;
+    setMode: () => {
+      // GW-BIG: a table has one mode left (the video's place): only the state is written.
       const box = stage.getBoundingClientRect();
       const view = shortsView() ? 'shorts' : mode === 'stage' ? 'place' : mode === 'float' ? 'frame' : mode;
       return { mode: 'place', view, place: mode, big: cinemaOn(), leftShorts, gameFullscreen: !!document.fullscreenElement && stage.contains(document.fullscreenElement), pausedForPlace, fill: stage.classList.contains('fill'), fit: Number(stage.style.getPropertyValue('--fit')), own: [body.offsetWidth, body.offsetHeight], box: [Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height)], youtube: overYoutube() };

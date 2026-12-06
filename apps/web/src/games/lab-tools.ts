@@ -516,7 +516,8 @@ export interface WindowLab {
   table: () => boolean;
   reset: () => void;
   autoPause: () => void;
-  setMode: (arg?: string) => unknown;
+  /** GW-BIG: where my table's window is (it switches nothing any more). */
+  setMode: () => unknown;
   lastOpen: () => unknown;
   /** GC2a: why the game last went off my screen ('' none yet). */
   lastExit: () => string;
@@ -632,7 +633,7 @@ export function registerWindowLab(w: WindowLab): () => void {
         },
         tab: 'games',
         available: () => (w.table() ? true : { en: 'no table open', tr: 'açık masa yok' }),
-        run: (arg?: string) => JSON.stringify(w.setMode(arg)),
+        run: () => JSON.stringify(w.setMode()),
       },
       {
         // GL5: why a game's text is small: its scale, its box, `snug` (a side game laid out at its own size in a window

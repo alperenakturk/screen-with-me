@@ -2331,12 +2331,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   tablet plays only in the video's place or ⤢ big mode.** The tables' 🪟 frame (GW3's `.game-mode` button,
   `setTableMode`, the `gameMode` key, GP1's `frameForced` / `READ_ZOOM` strip beside YouTube) is gone: `place()` sets
   `mode = 'stage'` for any table on a non-narrow screen (an old saved `gameMode` = `frame` or frame spot is ignored).
-  Something else taking my frame (a stream, the camera stage, Join in) now puts my table away (`onLost` → `minimize`, a
-  dot on 🎮). **Shorts view:** a table never plays beside a Short. Opening (or bringing back) a table there leaves the
+  Something else taking my frame (a stream, the camera stage, Join in) now puts my table away (`onLost`, read in a
+  microtask once the frame has its new owner → `minimize`, a dot on 🎮; no way back to the Shorts then); "Close the
+  video" with nothing docked only empties the frame (`none`), and the table takes it again. **Shorts view:** a table never plays beside a Short. Opening (or bringing back) a table there leaves the
   Shorts view for me (`exitShorts` presses `#shorts-exit`, room.ts `setShortsOff(true)`; until the class goes the
   table neither claims nor floats), and the Short docks beside it (DOCK2); when the table goes off my screen (✕, Leave,
-  closed) `place()` presses `#shorts-enter` to go back (`leftShorts`). Pressing 📱 Shorts view while the table shows
-  puts the table away (a document click listener on `#shorts-enter`). A Short that turns the view on by itself while
+  closed) `place()` presses `#shorts-enter` to go back (`leftShorts`, also in the tab's session, `swm:leftShorts:<path>`,
+  read back on a reload's resume). Pressing 📱 Shorts view while the table shows puts the table away (a capture-phase
+  document click listener on `#shorts-enter`, before room.ts switches the view). A Short that turns the view on by itself while
   I'm at the table (room.ts `apply`'s `join()` takes the frame) takes me straight back to the room view. Others keep
   their view. Side games keep their free windows (and `besideShorts`); phones keep their layouts. Lab `games.bigOnly`
   (`ok`: in the video's place, not floating, not in the Shorts view, no `.game-mode`); `games.frame` now only reports
