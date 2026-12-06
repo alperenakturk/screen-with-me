@@ -37,21 +37,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
-### STORE5. Refresh the YouTube audit pack and the store package for everything since 1 Dec (owner, 6 Dec 2026; lane B docs)
-- Why: the owner wants both submissions ready the day the name is picked. Since the last runs (STORE4 1 Dec, YTQ1 pack
-  15–21 Nov) the product changed: song lists matched on YouTube (MUS3: a new API use, a 30-day match cache, a per-room
-  cap), the screenshot reader (MUS5: CSP `'wasm-unsafe-eval'`, a third-party library), the music-link card (MUS2), the
-  extension fixes (EXT-FIX2, EXT-REVIEW, EXT-FS), CAM14, CHAT1, LAB2, the privacy / terms changes of 1 and 6 Dec.
-- Done when: `docs/internal/youtube-audit/` (`self-check.md`, `form-answers.md`, `quota.md`, `screencast.md`) and
-  `docs/internal/store-checklist.md` + `web-store.md` are re-run against today's `main`, true and complete: every new
-  YouTube API use described, the match cache checked against YouTube's data-storage rules (fix the code via a card if it
-  breaks them), the quota arithmetic redone with song matching, permission and data-use answers re-checked, new store
-  screenshots planned; every name / domain spot is one placeholder filled on the day; a one-page "day of the name"
-  order (owner steps marked 👤) at the top of the audit README; `node scripts/check-yt-audit.mjs` and
-  `node scripts/store-listing.mjs --check` green on the live site.
-- Tests: the two scripts; docs CI.
-- Owner's pick: none needed now (submission waits for the name and domain).
-
 
 ## Ready
 Run order (owner, 6 Dec 2026): MUS3 done (0.9.97.289); session 2 = MUS5 then MUS2 (add box, lazy
@@ -86,13 +71,24 @@ songs. MUS4 dropped (Deezer's terms).
 - Tests: unit (link forms), the add-box harness, `check-texts.mjs`.
 - Owner's pick: owner 6 Dec 2026: before 1.0, after MUS5; Deezer links too (MUS4 dropped); the card offers "📷 From a screenshot" (MUS5) and "paste the song names" (MUS3).
 
-### GL11. Snack Bar text under 13 px at 1366 breaks the games CI job (lane A2 report, 6 Dec 2026; Game Studio)
-- Why: the CI `games` job fails on clean `main` ("Games sweep" → laptop/en/snack: `.sb-pill.sb-state` 12.7 px,
-  `.sb-level` 12.8 px, `.sb-tag-long` 12.7 px in a 300×418 window), so every code PR that runs it is red (MUS3, MUS5).
-- Done when: the sweep passes at every size and language without lowering the 13 px floor or skipping the check; the
-  cause is named (likely GL9's snug-window scaling); the Snack Bar Test Lab hook still opens the snug window.
-- Tests: `scripts/harness/games-sweep/run.cjs` (all sizes), the games job green on the PR and on `main`.
-- Owner's pick: none needed (a broken check).
+### YT-SONG30. No YouTube data from song lists is kept past 30 days (STORE5 report, 6 Dec 2026; lane A server)
+- Why: YouTube's Developer Policies III.E.4.d: API data is kept "not longer than 30 calendar days", then deleted or
+  refreshed; no exception for IDs. STORE5's self-check (rule 5) found two song-list gaps, and the YouTube form says we
+  follow the rule (Planner, 6 Dec 2026: the form waits for this fix).
+  1. The clock restarts on a copy: `songHitsFor` / `findSong` / `songOp` stamp `at = Date.now()` / `titleAt =
+     Date.now()` even when the hits come from the 30-day shared cache, so a title can stay about 60 days.
+  2. Old entries stay: `songHits` drops entries older than 30 days only when a new hit is stored; a saved room that
+     never looks up another song keeps them.
+- What: keep the time YouTube answered inside the cached body and carry it into `songHits[key].at` and `titleAt`;
+  prune `songHits` in `freshenTitles` (the alarm path, no bare timers).
+  Also (STORE5, small): one line in `privacy.html` "What stays on your device" (EN + TR, dated "Changes" line) about
+  the extension's bug-report trail: the last 24 steps (tab number + site host), session storage, cleared when the
+  browser closes, only shown in the toolbar window.
+- Done when: a unit test for each gap; `docs/internal/youtube-audit/self-check.md` rule 5 turns ✅; Test Lab hook or
+  scenario that ages a room's song memory past 30 days and checks it is dropped; the feature's reference section
+  updated.
+- Tests: unit tests, `npm run e2e` songs, `node scripts/check-yt-audit.mjs`.
+- Owner's pick: none needed (a rule we already promise to follow).
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
