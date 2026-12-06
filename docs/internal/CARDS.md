@@ -39,26 +39,9 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (owner, 6 Dec 2026): lane A: MUS6 → SRC-DOCK → DOCK2. Lane A2: RAIL-ALWAYS → ROOM-IDLE → VIDEO-LEAVE →
+Run order (owner, 6 Dec 2026): lane A: SRC-DOCK → DOCK2 → MUS-UI. Lane A2: RAIL-ALWAYS → ROOM-IDLE → VIDEO-LEAVE →
 QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` before each PR). Lane B: CAM-FILM →
 STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.md`). YTQ1 and the store wait for the name.
-
-### MUS6. The screenshot reader moves into the search-source menu; a pasted picture works too (owner, 6 Dec 2026; lane A)
-- Why: the owner, on 0.9.97.292: the big "📷 From a screenshot" button at the end of the add box looks out of place and
-  it is unclear what it does ("kocaman ekran görüntüsünden … estetik durmuyor").
-- What: remove that button from the add-box row (computer and phone). Add one item to the search-source menu (the
-  "▶ YouTube ▾" chooser in front of the box, `source-pick.ts`): "📷 Songs from a screenshot" with a one-line hint
-  ("a picture of a playlist → its songs in the queue"); it opens MUS5's reader as today. Also: pasting an image
-  (Ctrl+V / Cmd+V, or dropping a file) into the link box opens the same reader with that picture (owner's pick: MUS5's
-  "only 📷 starts it" rule becomes "only 📷 or a picture put into the box"; a picture pasted anywhere else, e.g. chat,
-  does nothing new). The lines still show for checking before "Add"; < 2 song lines → "no song list in this
-  picture"; the picture never leaves the device. MUS2's card keeps its 📷 button. Update the MUS5 / MUS2 reference
-  sections, and the privacy line if its wording names the button.
-- Done when: no 📷 button in the add-box row at 1366, 1920, tablet and phone; the menu item opens the reader; a pasted
-  and a dropped playlist picture open it with the lines read; a pasted picture with no list says so and adds nothing;
-  Test Lab hook `ocr.paste` (pastes the bundled sample into the box); room JS stays ≤ 165 kB with no raise.
-- Tests: the OCR harness, `check-texts.mjs`, size budget, `scripts/shots.cjs` first look (QA1).
-- Owner's pick: owner 6 Dec 2026 (in the source menu; a pasted picture works too).
 
 ### SRC-DOCK. The Sources picker opens in the video's place; a playing video moves to the side panel meanwhile (owner, 6 Dec 2026; lane A)
 - Why: today the ⠿ picker opens in the video's frame only when nothing plays; with a YouTube item (or a film page) it
@@ -154,6 +137,14 @@ STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.
 - Owner's pick (6 Dec 2026, `design/stream-card.md`): option A, a stream row of its own under the voice buttons ("LIVE
   Sam · Screen · 👁 1/4", then the stream's volume + "Stop watching"; the host's "stop for everyone" in ⋯); the
   phone gets the card too; the live-card harness's "chat keeps its height" check (R23) changes on purpose.
+
+### MUS-UI. Small overlaps around the add box and the screenshot box (MUS6 first look, 6 Dec 2026; lane A, after DOCK2)
+- Why: QA1 on MUS6 saw older faults, not from that card: the MUS2 music-link card overlaps the top of the empty
+  frame (computer / tablet); on a phone the open source menu covers the row's right-hand buttons and the screenshot
+  box's bottom overlaps the tab bar; the screenshot box's hint and count are small / low contrast; Vimeo's "not
+  available yet" is faint; stray pixel dots by the frame edges.
+- Done when: each fixed at 1366 / 1920 / tablet / phone (contrast ≥ 4.5:1 for the texts); QA1 first look clean on
+  these screens; Test Lab hook `addbox.layout` (opens the menu, the card and the box, checks no overlap).
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across

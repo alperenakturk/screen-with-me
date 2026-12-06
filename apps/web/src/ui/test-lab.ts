@@ -609,6 +609,13 @@ export function mountDebugPanel(): void {
   // LAB2 stand-ins: a test camera / microphone / screen, fake friends in voice with cameras, a pretend extension.
   const media = createMedia(friends);
   const unregisterMedia = debugHooks.register('media', () => ({ commands: media.commands, status: media.status }));
+  /** RAIL-ALWAYS: a rail (or the Shorts bar) to sweep shows on this screen (a phone has neither). */
+  const railHere = (): true | LabText => {
+    const dock = document.getElementById('fs-dock');
+    const bar = document.getElementById('shorts-bar');
+    const shows = (e: HTMLElement | null) => !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0;
+    return shows(dock) || (document.documentElement.classList.contains('shorts-view') && shows(bar)) ? true : { en: 'on a computer or tablet (a phone has no rail)', tr: 'bilgisayar ya da tablette (telefonda ray yok)' };
+  };
   // Cards MUS5 / MUS2 (the room's JS budget): their lab commands live with the lab; `ocr.sample nolist` reads a picture
   // with no song list in it; `music.link` drives the add box through its DOM.
   const unregisterMusic = [
@@ -616,6 +623,9 @@ export function mountDebugPanel(): void {
     // Card MUS6: a picture pasted (or `drop`ped) into the link box opens the reader through the room's own path.
     debugHooks.register('ocr-paste', () => ({ commands: [{ id: 'ocr.paste', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labPaste(arg) ?? 'no chunk' }] })),
     debugHooks.register('music-list-link', () => ({ commands: [{ id: 'music.link', tab: 'video', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.run() ?? 'no chunk' }] })),
+    // RAIL-ALWAYS: every rail button that shows takes its click in the frame state I am in now (ui/rail-sweep.ts); a
+    // covered one is a red line, `rail.sweep json` only reports (the scenario and the harness read its JSON).
+    debugHooks.register('rail-sweep', () => ({ commands: [{ id: 'rail.sweep', tab: 'video', available: railHere, run: async (arg?: string) => (await loadChunk(() => import('./rail-sweep.ts')))?.run(arg !== 'json') ?? 'no chunk' }] })),
   ];
   // ♪ Song lists (card MUS3): the song chunk's own lab commands (kept out of the room's chunk for its JS budget).
   const songLab = async (c: string, arg?: string) => (await loadChunk(() => import('./song-list.ts')))?.lab(c, arg) ?? 'no chunk';
