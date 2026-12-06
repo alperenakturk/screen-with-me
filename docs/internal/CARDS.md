@@ -37,6 +37,19 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### MUS1. Research: a whole music playlist into the room in one paste (owner, 6 Dec 2026; Research)
+- Why: the owner wants to paste a Spotify (or other) playlist link, or a screenshot of one, and have the room play the
+  songs as a flow with a friend, instead of adding songs one by one. ROADMAP "Big services" asks for a research note
+  first (terms, APIs), and new sources are frozen until 1.0 (council review), so this decides what is possible and when.
+- Done when: `docs/internal/research/music-playlists.md` answers: reading a playlist's track list (Spotify Web API under
+  its 2024–2026 rules, Deezer / Apple Music / YouTube Music / SoundCloud, scraping and its terms); matching tracks to
+  YouTube videos within our YouTube quota (`YTQ1`); playing in Spotify itself (Web Playback SDK, embed, the extension
+  on the Spotify web player, Spotify's developer terms); a screenshot or plain-text list → song names (plain parsing,
+  in-browser OCR or a small model on the user's GPU, Cloudflare Workers AI) with size, licence, privacy and cost; a
+  ranked recommendation with proposed build cards (each with its Test Lab hook) and the owner's question as text.
+- Tests: none (research note); the docs CI checks.
+- Owner's pick: after the note (which route, before or after 1.0).
+
 ## Ready
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
