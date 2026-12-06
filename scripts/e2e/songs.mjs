@@ -106,7 +106,11 @@ if (!lab) {
   const before = sam.state().item;
   sam.send({ t: 'song', id: before.id, op: 'other' });
   const other = await sam.until(() => (sam.state()?.item?.song?.pick === 1 ? sam.state().item : null), 'wrong song');
-  ok(other.media.id !== before.media.id && other.id !== before.id && sam.state().position === 0, '“Wrong song?” plays the next result from 0:00');
+  // The swap's own state message (a "load" of the new item), read as it arrived. Its position is the start: 0, or a few
+  // ms when the room is alone, since its silent lead-in (`countdown` in apps/server/src/room.ts) re-bases the start
+  // with a clock read a moment after the load's own. Anything near the old song's place would be a real failure.
+  const swap = sam.inbox.findLast((m) => m.t === 'state' && m.action === 'load' && m.state.item?.id === other.id)?.state;
+  ok(other.media.id !== before.media.id && other.id !== before.id && !!swap && swap.position < 0.05, '“Wrong song?” plays the next result from 0:00');
   let id = other.id;
   for (let pick = 2; pick < 5; pick++) {
     sam.send({ t: 'song', id, op: 'other' });
