@@ -1076,7 +1076,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   };
   const songLab = async (c: string, arg?: string) => (await songChunk())?.lab(c, arg, songRoom) ?? 'no chunk';
   debugHooks.register('music-list-paste', () => ({
-    commands: ['paste', 'state', 'wrong', 'skip', 'clear'].map((c) => ({ id: `songs.${c}`, tab: 'friends' as const, run: (arg?: string) => songLab(c, arg), ...(c === 'paste' ? { undo: () => songLab('clear', 'wait') } : {}) })),
+    commands: ['paste', 'state', 'wrong', 'skip', 'noise', 'clear'].map((c) => ({ id: `songs.${c}`, tab: 'friends' as const, run: (arg?: string) => songLab(c, arg), ...(c === 'paste' ? { undo: () => songLab('clear', 'wait') } : {}) })),
   }));
   const chatBadge = $('#chat-badge');
   // SAFE1: "Block for me" (local, per room); the chat keeps their lines but draws none of them.

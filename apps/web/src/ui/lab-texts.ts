@@ -90,6 +90,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Song list: play the found song now', tr: 'Şarkı listesi: bulunan şarkıyı şimdi çal' },
     help: { en: 'Plays the first lab song that is found (▶ on its row): the one after it is found ahead.', tr: 'Bulunan ilk test şarkısını çalar (satırındaki ▶): ondan sonraki önden bulunur.' },
   },
+  'songs.noise': {
+    title: { en: 'Song list: paste random text', tr: 'Şarkı listesi: rastgele metin yapıştır' },
+    help: { en: 'Pastes chat-like lines, a link and a single line through the same paste step: none is a song list, so nothing is queued (added: 0).', tr: 'Sohbet gibi satırları, bir linki ve tek bir satırı aynı yapıştırma adımından geçirir: hiçbiri şarkı listesi değildir, sıraya bir şey girmez (added: 0).' },
+  },
   'songs.clear': {
     title: { en: 'Song list: take the lab songs out', tr: 'Şarkı listesi: test şarkılarını çıkar' },
     help: { en: 'Removes the lab’s songs from the queue.', tr: 'Test şarkılarını sıradan çıkarır.' },

@@ -76,6 +76,14 @@ const byQ = (queue, q) => queue.find((i) => i.song?.q === q);
   alex.send({ t: 'dequeue', id: list[2].id });
   await alex.until(() => songs(alex.queue()).length === 2, 'song removed');
   ok(true, 'a song can be taken out of the queue');
+  // The host's queue lock covers song lists like any added video: a guest's list is refused.
+  alex.send({ t: 'settings', lockQueue: true });
+  await alex.until(() => alex.inbox.find((m) => m.t === 'settings' && m.settings.lockQueue === true), 'lock');
+  const sam = await join(`songs-${tag}-a`, 'Sam', `songsSamA${tag}`);
+  sam.send({ t: 'songs', list: [{ q: 'Guest – Song One' }, { q: 'Guest – Song Two' }] });
+  await sam.until(() => sam.inbox.find((m) => m.t === 'error' && m.code === 'not_host'), 'guest refused');
+  ok(songs(alex.queue()).length === 2, 'with the queue locked, a guest’s song list is refused (not_host)');
+  sam.close();
   alex.close();
 }
 

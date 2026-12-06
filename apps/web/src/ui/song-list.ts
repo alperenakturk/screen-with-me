@@ -168,6 +168,20 @@ export async function lab(c: string, arg: string | undefined, room: SongRoom): P
     room.send({ t: 'song', id: item.id, op: 'other' });
     return JSON.stringify({ was: item.song.pick ?? 0 });
   }
+  if (c === 'noise') {
+    // Misuse check: random pasted text is not a song list, so nothing goes to the queue.
+    const noise = [
+      'hey did you see the match last night, it was crazy',
+      'ok',
+      'lol',
+      'I will be there in five minutes, wait for me before you start the film please',
+      'https://example.com/not-a-song',
+    ].join('\n');
+    const added = addSongList(noise, room) + addSongList('just one line - here', room);
+    await new Promise((r) => setTimeout(r, 800));
+    const queued = room.queue().filter((i) => /match last night|five minutes|just one line/i.test(i.song?.q ?? '')).length;
+    return JSON.stringify({ added, queued });
+  }
   if (c === 'skip') {
     // The first lab song that is found plays now (whatever else is queued before it).
     const found = room.queue().find((i) => fromLab(i) && i.media.kind !== 'song');

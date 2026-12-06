@@ -397,6 +397,24 @@ const SCENARIOS: Scenario[] = [
     ],
   },
   {
+    id: 'songNoise',
+    title: { en: 'Song list: random text queues nothing', tr: 'Şarkı listesi: rastgele metin sıraya bir şey eklemez' },
+    help: {
+      en: 'Pastes chat-like lines, a link and one single line through the song list paste step (card MUS3): none is a song list, the queue stays as it was.',
+      tr: 'Sohbet gibi satırları, bir linki ve tek bir satırı şarkı listesi yapıştırma adımından geçirir (MUS3): hiçbiri şarkı listesi değildir, sıra olduğu gibi kalır.',
+    },
+    steps: [
+      {
+        title: { en: 'random text is not taken as songs', tr: 'rastgele metin şarkı sayılmaz' },
+        run: async (ctx) => {
+          const out = JSON.parse(String(await ctx.command('songs.noise')).replace(/^[^{]*/, '')) as { added: number; queued: number };
+          if (out.added !== 0 || out.queued !== 0) throw labFail({ en: `sent ${out.added}, in the queue ${out.queued}`, tr: `${out.added} gönderildi, sırada ${out.queued}` });
+          return say({ en: 'nothing queued', tr: 'sıraya bir şey girmedi' });
+        },
+      },
+    ],
+  },
+  {
     id: 'selfTest',
     title: { en: 'Lab self-test: a scenario that fails on purpose', tr: 'Pano kendini dener: bilerek bozulan senaryo' },
     help: {
