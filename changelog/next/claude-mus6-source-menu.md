@@ -1,0 +1,2 @@
+- "📷 Songs from a screenshot" moved from its big button beside the link box into the search-source menu ("▶ YouTube ▾"), with a one-line hint of what it does.
+- Pasting (Ctrl+V / Cmd+V) or dropping a picture of a playlist into the link box now opens the same song reader with that picture.

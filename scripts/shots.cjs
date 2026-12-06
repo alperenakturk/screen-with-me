@@ -160,7 +160,7 @@ const SCREENS = {
   },
   // Card EC1: the "Video ended" dialog (autoNext off, a video just ended), opened through the Test Lab over a video file.
   // Card MUS5: "📷 Songs from a screenshot" after reading the bundled sample (the Test Lab's ocr.sample).
-  'shot-list': { what: 'Card MUS5: "📷 Songs from a screenshot" after reading a sample playlist screenshot (9 made-up songs): the picture, the song lines in an editable box, "＋ Another screenshot", "Add 9 to the queue"; the 📷 button sits at the end of the add box (alone on a computer, with words where the buttons wrap)', room: true, lab: 'ocr.sample open', after: () => wait(400), keepLab: false },
+  'shot-list': { what: 'Card MUS5: "📷 Songs from a screenshot" after reading a sample playlist screenshot (9 made-up songs): the picture, the song lines in an editable box, "＋ Another screenshot", "Add 9 to the queue"; it opens from the search-source menu ("▶ YouTube ▾" → 📷, card MUS6) or a picture pasted into the link box; no 📷 button in the add-box row', room: true, lab: 'ocr.sample open', after: () => wait(400), keepLab: false },
   // Card MUS2: a Spotify list link in the add box → the "can't open from a link" card under it.
   'music-card': { what: 'Card MUS2: a Spotify playlist link was pasted in the add box: under it a card says Seatlit can\'t open Spotify lists from a link, with "📷 From a screenshot" (main), "Paste the song names" and a YouTube Music tip, and a ✕', room: true, after: async (p) => { await searchTab(p); await p.fill('#media-input', 'https://open.spotify.com/playlist/0LabSampleList0000000'); await p.click('#media-form button[value=enqueue]'); await p.waitForSelector('.music-card.in-add'); } },
   'end-card': { what: 'The "Video ended / ▶ Play next / Close" dialog after a video ended (the next one does not start by itself)', room: true, video: true, lab: 'endcard.show', after: () => wait(600), keepLab: false },
@@ -210,7 +210,7 @@ const SCREENS = {
     },
   },
   'search-source': {
-    what: 'Card SRCPICK: the compact source picker inside the search box opened: "▶ YouTube ▾" at the box\'s left edge, the list (▶ YouTube ✓, 🎞️ Vimeo, 📻 Radio, 🌐 Web) and the footer "Pasting a link from any site also works"; ⠿ (the big tiles) still beside the box',
+    what: 'Card SRCPICK: the compact source picker inside the search box opened: "▶ YouTube ▾" at the box\'s left edge, the list (▶ YouTube ✓, 🎞️ Vimeo, 📻 Radio, 🌐 Web), then "📷 Songs from a screenshot" with its one-line hint (card MUS6) and the footer "Pasting a link from any site also works"; ⠿ (the big tiles) still beside the box',
     room: true,
     after: async (p) => {
       await searchTab(p);

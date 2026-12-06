@@ -457,10 +457,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the host may change the queue. Each page ≈ 1 % of the day's quota. Since 0.9.92.6 ♾ always opens its window; a running
   feed shows on top (`#shorts-feed-now`, "On now: …" + Stop) and stops only from there (it used to stop on the press).
 - **Songs from a screenshot (card MUS5, 6 Dec 2026):** the Spotify / Apple Music route (their lists can't be read from a
-  link). 📷 `#media-shot` at the end of the add box (`#media-form`; "📷 From a screenshot" with its words, icon only at
-  561–1199 px where the words would squeeze the link box; its name in the title) opens a file picker (`#shot-pick`,
-  `image/*`). **Only that starts the reader** (owner, 6 Dec 2026): nothing on page load, no background work, a picture
-  pasted on the room or a chat image never does. `room.ts` holds only that stub; the picked file goes to the lazy
+  link). **Card MUS6 (6 Dec 2026):** the door is the last item of the search-source menu (`source-pick.ts`, "▶ YouTube
+  ▾"): "📷 Songs from a screenshot" (`.src-pick-shot`, `role=menuitem`, no check mark; a second line `.src-pick-hint`
+  "A playlist picture → its songs queued"; i18n `srcpick.shot` / `srcpick.shotHint`), which clicks the file
+  picker `#shot-pick` (`image/*`) inside the click (the gesture a picker needs); the old `#media-shot` button of the add
+  box is gone. A picture **pasted** (Ctrl+V / Cmd+V) or **dropped** into the link box `#media-input` opens the same box
+  with that picture (`shotIn` in `room.ts`: the first `image/*` file of the clipboard / drop; not in the film page's
+  shell). **Only these start the reader** (owner, 6 Dec 2026): nothing on page load, no background work; a picture
+  pasted elsewhere on the room or a chat image never does. Test Lab `ocr.paste` (hook `ocr-paste`; `drop`, `nolist`,
+  `open`) fires a real paste / drop event at the box. `room.ts` holds only that stub; the picked file goes to the lazy
   chunk `ui/shot-list.ts` (its box, `TEXT` EN + TR, `shot-list.css`), which loads `ui/shot-read.ts` (Tesseract.js
   7.0.0, Apache-2.0, its ESM build `tesseract.js/dist/tesseract.esm.min.js`, typed by `ui/tesseract-esm.d.ts`).
   **On the device only:** the picture is drawn on a canvas (grey, a dark picture inverted, the long side ≤ 2600 px,
@@ -562,7 +567,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   forbid combining its metadata with video and keyless use, 6 Dec 2026); a YouTube Music list still queues (CR2); a Spotify track stays a page. The add
   box's submit checks it before `parsePlaylist` (so a link pasted anywhere, `takeLink`, ends there too) and loads the
   lazy `ui/music-link.ts`: `showAddBoxCard` puts one card under `#media-form` (`.music-card.in-add`, ✕, a new link
-  replaces it): "🎵 Seatlit can't open <service> lists from a link.", **📷 From a screenshot** (primary, MUS5's picker),
+  replaces it): "🎵 Seatlit can't open <service> lists from a link.", **📷 From a screenshot** (primary, MUS5's picker; MUS6 keeps it on this card while the add box's own 📷 moved into the source menu),
   **Paste the song names** (MUS5's box, empty: `openShotList(null)`) and "Or move the list to YouTube Music and paste that link." (`TEXT` EN
   + TR, `music-link.css`). In the chat the lazy `chat-extras.ts` `decorate` adds the same card (no ✕) under a message
   whose text has such a link (`musicListIn`). The buttons act by themselves, so `room.ts` carries no code for them:

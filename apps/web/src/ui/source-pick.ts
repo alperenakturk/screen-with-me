@@ -9,6 +9,8 @@ import type { Source } from './sources.ts';
  * The pick is the same one ⠿'s big tiles make (sources.ts `choose`): for this page only, never stored (card SET1), so
  * a reload is back on YouTube. A menu button: Enter / Space / ↓ / ↑ open it on the current source, ↑ ↓ Home End move,
  * Enter / Space pick, Esc closes (focus back on the button), Tab or a click outside closes. Test Lab `search.source`.
+ * Card MUS6: a last item, "📷 Songs from a screenshot" (with a one-line hint), opens MUS5's picture picker
+ * (`#shot-pick` in room.ts) instead of choosing a source.
  */
 const ITEMS: readonly { id: Source; icon: string; name: I18nKey }[] = [
   { id: 'youtube', icon: '▶', name: 'sources.youtube' },
@@ -42,7 +44,7 @@ export function createSourcePick(field: HTMLElement, input: HTMLInputElement, op
   field.prepend(button);
   field.append(pop);
 
-  const items = ITEMS.map((item) => {
+  const sources = ITEMS.map((item) => {
     const row = el(
       'button',
       { type: 'button', role: 'menuitemradio', class: 'src-pick-item', tabindex: '-1', 'data-source': item.id },
@@ -54,6 +56,20 @@ export function createSourcePick(field: HTMLElement, input: HTMLInputElement, op
     menu.append(row);
     return row;
   });
+  // Card MUS6: the screenshot reader's door (a picker, not a source: no check mark).
+  const shotHint = el('span', { class: 'src-pick-hint' });
+  const shot = el(
+    'button',
+    { type: 'button', role: 'menuitem', class: 'src-pick-item src-pick-shot', tabindex: '-1', 'data-shot-open': '' },
+    el('span', { class: 'src-pick-icon', 'aria-hidden': 'true' }, '📷'),
+    el('span', { class: 'src-pick-label' }, el('span', { class: 'src-pick-shot-name' }), shotHint),
+  );
+  shot.addEventListener('click', () => {
+    close();
+    document.querySelector<HTMLInputElement>('#shot-pick')?.click();
+  });
+  menu.append(shot);
+  const items = [...sources, shot];
 
   /** The box's text starts after the button, whatever its width (the source's name, the language). */
   const pad = () => {
@@ -69,7 +85,9 @@ export function createSourcePick(field: HTMLElement, input: HTMLInputElement, op
     button.title = t('srcpick.button', { source: t(now.name) });
     menu.setAttribute('aria-label', t('srcpick.menu'));
     foot.textContent = t('srcpick.foot');
-    items.forEach((row, i) => {
+    shot.querySelector('.src-pick-shot-name')!.textContent = t('srcpick.shot');
+    shotHint.textContent = t('srcpick.shotHint');
+    sources.forEach((row, i) => {
       const item = ITEMS[i]!;
       row.setAttribute('aria-checked', String(item.id === now.id));
       row.querySelector('.src-pick-label')!.textContent = t(item.name);

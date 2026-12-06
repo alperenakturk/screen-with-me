@@ -715,6 +715,8 @@ export const tr: Record<I18nKey, string> = {
   'srcpick.web': 'Web',
   'srcpick.foot': 'Herhangi bir siteden link yapıştırmak da olur',
   'srcpick.off': 'henüz yok',
+  'srcpick.shot': 'Ekran görüntüsünden şarkılar',
+  'srcpick.shotHint': 'Çalma listesi resmi → şarkıları sıraya',
   externalTitle: 'Bu video başka bir sitede',
   externalHasExt:
     'Film kendi sitesinde açılır; eklenti odayı (sohbet, emojiler, kontroller) videonun etrafına getirir.',
@@ -950,7 +952,6 @@ export const tr: Record<I18nKey, string> = {
   'searchError.off': 'Arama şu an kapalı. Bir YouTube linki, video linki ya da filmin olduğu sayfanın linkini yapıştır.',
   'searchError.failed': 'Arama şu an çalışmadı. Biraz sonra yine dene ya da bir link yapıştır.',
   mediaLabel: 'YouTube’da ara ya da video / sayfa linki yapıştır',
-  shotWord: 'Ekran görüntüsünden',
   'playlist.adding': '✓ Çalma listesinden {n} şarkı ve video sıraya ekleniyor',
   'playlist.full': '✓ Çalma listesinden {n} tanesi ekleniyor: sıra en fazla 100 alır',
   'playlist.empty': 'Bu çalma listesinde oynatabileceğimiz bir şey yok (gizli olabilir). Bunun yerine bir şarkıyı açıp linkini yapıştır.',
