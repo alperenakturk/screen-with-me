@@ -55,16 +55,12 @@ const PLACES: readonly Place[] = ['float', 'stage'];
  */
 const STAGE_READY = true;
 /**
- * GW3 (owner, 17 Nov 2026: "only videos ever go fullscreen"; it replaced GW2's ⛶): a table plays in the video's place
- * (`place`: the player's box, the video paused; the side panel, chat, voice and the rail stay usable) or in the 🪟 frame
- * (the free window), switched any time from its head. No game ever asks for the browser's full screen. GFIT1 (owner, 21
- * Nov 2026): every table opens in the video's place (a reload back to it keeps the mode it had). In the Shorts view and in
- * the video's own fullscreen a table is a frame (the mode is kept and comes back after). Narrow screens (phones, PH2's
- * Games tab) keep their own placements.
+ * GW-BIG (owner, 6 Dec 2026, GW-EVAL `design/games/framed-tables.md`): on a computer or tablet a table plays only in the
+ * video's place or in ⤢ big mode (the room's cinema mode); GW3's 🪟 frame for tables is gone (in a free window three
+ * tables fell under 13 px on a laptop and covered the chat). With DOCK2 my video keeps playing beside it. In the Shorts
+ * view a table takes me to the room view (`exitShorts`) and back when it goes. No game ever asks for the browser's full
+ * screen. Narrow screens (phones, PH2's Games tab) keep their own placements; side games keep their free windows.
  */
-type TableMode = 'place' | 'frame';
-const TABLE_MODE_KEY = 'gameMode';
-const tableMode = (): TableMode => (load(TABLE_MODE_KEY) === 'frame' ? 'frame' : 'place');
 /** The placement I picked for a game with the switch (null: none yet). */
 const savedPlace = (kind: Kind): Place | null => {
   const saved = load(`gamePlace:${kind}`);
@@ -92,8 +88,6 @@ const EDGE = 8;
 type Box = { left: number; top: number; width: number; height: number; overChat?: boolean; roomy?: 0 | 1; tight?: boolean };
 /** The least zoom at which a strip of the screen still counts as room for the free window (tablets, YouTube). */
 const MIN_ZOOM = 0.45;
-/** GP1: the least zoom a table's frame starts at (its usual 13 px text stays ≥ 11 px). */
-const READ_ZOOM = 0.85;
 /**
  * QA-5 (QA4 sweep): a side game's home on a computer keeps this much of the chat in view above it when the game still
  * gets its smallest readable size below (at 1920 × 1080 the chat was down to one line).
@@ -227,17 +221,6 @@ export function createGameStage(opts: StageOptions) {
   // QA2 (Planner's pick 1): an upright phone's head is one row, [video thumbnail = back] [name] [?] [🎙] [🎮] [⋯]; the
   // ⋯ holds "Leave table" and "Close table" (with their words) in the phone's bottom sheet. Sideways they sit in the head.
   const moreButton = headButton('⋯', 'game-more');
-  // GW3: ▣ the video's place / 🪟 frame (tables on a computer or tablet).
-  const modeButton = headButton('▣', 'game-mode');
-  modeButton.node.addEventListener('click', () => {
-    // GP1 (owner via the Planner, 16 Nov 2026: both modes always there): 🪟 pressed where no readable frame fits beside a
-    // YouTube player opens the frame at the right edge at its readable size, over part of the player: I chose it
-    // (CLAUDE.md §7), so `place` saves it as a spot of mine (a double click on the head forgets it: the video's place again).
-    const toFrame = mode === 'stage';
-    frameAsked = toFrame;
-    setTableMode(toFrame ? 'frame' : 'place');
-    frameAsked = false;
-  });
   // SLOT1 (owner, 23 Nov 2026): "big" for a table in the video's place is that place made bigger (the room's cinema
   // mode: the side panel goes, the rail's message box stays the chat), never the browser's full screen.
   const sideToggle = () => document.getElementById('side-toggle') as HTMLButtonElement | null;
@@ -263,7 +246,7 @@ export function createGameStage(opts: StageOptions) {
   const placeSwitch = el('span', { class: 'game-place', role: 'group' }, ...placeButtons);
   // A game may put its own small buttons here (Classics: "Change game"); it empties the slot when it closes.
   const headSlot = el('span', { class: 'game-head-slot' });
-  const head = el('header', { class: 'game-stage-head' }, title, el('span', { class: 'game-stage-gap' }), headSlot, placeSwitch, bigButton.node, modeButton.node, hubButton.node, leaveButton.node, endButton.node, moreButton.node, minimizeButton.node);
+  const head = el('header', { class: 'game-stage-head' }, title, el('span', { class: 'game-stage-gap' }), headSlot, placeSwitch, bigButton.node, hubButton.node, leaveButton.node, endButton.node, moreButton.node, minimizeButton.node);
   // The game mounts into `body`, a box the size of the frame divided by its scale (see `refit`).
   const body = el('div', { class: 'game-fit' });
   /**
@@ -309,12 +292,8 @@ export function createGameStage(opts: StageOptions) {
   const cinemaOn = () => document.documentElement.classList.contains('cinema-on');
   /** The placement in use now. */
   let mode: Place | 'below' | 'full' = 'stage';
-  /** GP1: no readable frame fits beside the YouTube player (nor under it): the table opens in the video's place (🪟 then puts it over the player). */
-  let frameForced = false;
-  /** SLOT1: I brought my tucked-away table back myself: with no readable frame beside YouTube it takes the video's place. */
-  let restoreAsked = false;
-  /** GP1: 🪟 was just pressed (a forced video's place becomes a frame of mine at the right edge). */
-  let frameAsked = false;
+  /** GW-BIG: I left the Shorts view for my table (`exitShorts`): it comes back when the table goes off my screen. */
+  let leftShorts = false;
   /**
    * Card YTG (the YouTube audit): YouTube's rules allow nothing of ours in front of its player. On a computer, while the
    * room's item is YouTube, a game never sits on the player: "in the video's place" acts as the free window, and the free
@@ -343,53 +322,19 @@ export function createGameStage(opts: StageOptions) {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     }
     const kind = shownKind();
-    const chosen = kind ? (shortsView() ? 'float' : placeOf(kind)) : 'stage';
+    // GW-BIG: a table on a computer or tablet never plays beside a Short: the Shorts view goes for me first.
+    const tableShown = !!current && !narrow.matches && !stage.hidden;
+    if (tableShown && shortsView()) exitShorts();
+    const chosen = kind ? (shortsView() && !tableShown ? 'float' : placeOf(kind)) : 'stage';
     const youtube = overYoutube();
     const want = youtube ? 'float' : chosen;
     // A phone always plays full screen (0.9.92.5, pick 10A): the video shrinks to a thumbnail in the head.
     mode = narrow.matches ? (!youtube && (want === 'stage' || shortsView() || isPhoneLayout()) ? 'full' : 'below') : want;
-    // YTG: no room beside the YouTube player for the free window: under it instead.
     // QA2: a tablet's side panel is a place clear of the player too (the game fitted to it), so no "under it" there.
-    // GW3: a table on a computer or tablet is in the video's place or the 🪟 frame, with or without a video (YouTube too:
-    // I picked it, or no readable frame fits beside the player; the video pauses, CLAUDE.md §7's one exception).
-    const tableHere = !!current && !narrow.matches && !shortsView();
-    // GP1 (Planner, 16 Nov 2026: "never open a frame whose text is below 11 px"): a table's frame starting beside a
-    // YouTube player gets only the strip beside it (≈ 350 px on a laptop, its text ≈ 7 px). Where no readable frame fits
-    // there it opens under the player when the screen has room for it there, else in the video's place (`frameForced`; 🪟 in its head
-    // then opens the frame at a readable size over part of the player, as my own choice).
-    frameForced = false;
-    let tableBelow = false;
-    if (tableHere && tableMode() === 'frame' && youtube && !inFullscreen() && kind && !readPair(spotKey(kind)) && !stage.hidden) {
-      const beside = besidePlayer();
-      const [w, h] = sizeOf(kind).size;
-      const fits = (b: Box | null) => !!b && Math.min((b.width - 2 * EDGE) / w, (b.height - 2 * EDGE) / h) >= READ_ZOOM;
-      if (!fits(beside)) {
-        const under = theater.getBoundingClientRect().bottom;
-        tableBelow = innerHeight - under - 2 * EDGE >= h * READ_ZOOM && innerWidth - 2 * EDGE >= w * READ_ZOOM;
-        frameForced = !tableBelow;
-        // SLOT1: a YouTube player here means I chose to watch (Join in, or the room's video came back): the video's place
-        // would unload it again, so a table with no readable frame beside it is tucked away instead (a dot on 🎮; ▣ from
-        // the hall or 🎮 brings it into the video's place, my choice).
-        // Brought back by me (`restoreAsked`), it takes the video's place for good (the mode saved: unloading the player
-        // takes the YouTube rail away, so a forced place would not hold).
-        if (frameForced && restoreAsked) save(TABLE_MODE_KEY, 'place');
-        else if (frameForced && !frameAsked) {
-          frameForced = false;
-          return minimize('put away: no room for the frame');
-        }
-        if (frameForced && frameAsked) {
-          frameForced = false;
-          spotFor = kind;
-          spot = { ...SPOT_HOME };
-          side = null;
-          saveSpot();
-        }
-      }
-    }
-    // GW3: in the video's own fullscreen the table is a frame inside that view (a game never fills the screen).
-    // SLOT1 (owner, 23 Nov 2026): the room's fullscreen is the video's place made big, so a table in the place stays
-    // there (it holds my frame; chat and the rail stay usable); a 🪟 frame is a frame inside that view, as before.
-    if (tableHere) mode = tableMode() === 'place' || (frameForced && !inFullscreen()) ? 'stage' : tableBelow ? 'below' : 'float';
+    // GW-BIG: a table on a computer or tablet is always in the video's place (in big mode and in the room's fullscreen
+    // too: both are that place made big), over YouTube as well (DOCK2 docks the player beside it, SLOT1 unloads it).
+    const tableHere = !!current && !narrow.matches;
+    if (tableHere) mode = 'stage';
     // GW2: a frame I placed myself stays a frame (it may sit over the player).
     if (mode === 'float' && youtube && !inFullscreen() && !(kind && readPair(spotKey(kind))) && !besidePlayer() && !(kind && isSoloKind(kind) && isTablet() && homeBox(kind))) mode = 'below';
     // QA1 (B2's state matrix): in cinema mode a YouTube player fills the page, so "under it" is below the screen (the
@@ -416,7 +361,6 @@ export function createGameStage(opts: StageOptions) {
     // PH5b: `in-tab` before syncPlaced (a game in the phone's Games tab takes the frame).
     stage.classList.toggle('in-tab', inTab);
     syncPlaced();
-    modeButton.node.hidden = !tableHere;
     const toggle = sideToggle();
     // Cinema mode needs a mouse (room.ts `cinemaOk`): a tablet keeps its columns, so no ⤢ there.
     bigButton.node.hidden = mode !== 'stage' || !tableHere || inFullscreen() || !toggle || toggle.hidden || !hasMouse();
@@ -424,10 +368,6 @@ export function createGameStage(opts: StageOptions) {
     bigButton.node.title = t(cinemaOn() ? 'game.smaller' : 'game.bigger');
     bigButton.node.setAttribute('aria-label', bigButton.node.title);
     bigButton.node.setAttribute('aria-pressed', String(cinemaOn()));
-    const toFrame = mode === 'stage';
-    (modeButton.node.firstElementChild as HTMLElement).textContent = toFrame ? '🪟' : '▣';
-    modeButton.label(t(toFrame ? 'game.toFrame' : 'game.toPlace'));
-    modeButton.node.setAttribute('aria-pressed', String(toFrame));
     stage.classList.toggle('in-tab', inTab);
     // For the games' own CSS (card .113): the placement in use, also as an attribute.
     stage.dataset.place = mode;
@@ -461,8 +401,19 @@ export function createGameStage(opts: StageOptions) {
       b.title = b.disabled ? t('hub.place.notYoutube') : t(`hub.place.${name}`);
       b.setAttribute('aria-label', b.title);
     });
+    // GW-BIG: my table went off my screen (closed, left, put away): back to the Shorts view I left for it.
+    if (leftShorts && !tableShown) {
+      leftShorts = false;
+      const enter = document.getElementById('shorts-enter');
+      if (enter && !enter.hidden) enter.click();
+    }
     // The film page's hole and islands follow at once.
     dispatchEvent(new Event('swm-layout'));
+  }
+  /** GW-BIG: the room view for me (room.ts's "Room view" button), so my table takes the video's place. */
+  function exitShorts(): void {
+    leftShorts = true;
+    document.getElementById('shorts-exit')?.click();
   }
 
   // ---- GW3 + SLOT1: a table in the video's place ----
@@ -500,7 +451,9 @@ export function createGameStage(opts: StageOptions) {
           frameRelease = null;
           undockVideo('game');
           if (stage.classList.contains('in-tab')) tabYielded = true;
-          else if (mode === 'stage' && !stage.hidden && current && !shortsView()) setTableMode('frame');
+          // GW-BIG: no 🪟 frame to move to any more: something else took my frame (a stream, the camera stage, Join
+          // in), so my table is put away (a dot on 🎮 brings it back). In the Shorts view `place` takes me out of it.
+          else if (!stage.hidden && current && !shortsView()) minimize('put away: the frame went to something else');
         },
         () => undockVideo('game'),
       );
@@ -511,18 +464,9 @@ export function createGameStage(opts: StageOptions) {
       release(undockVideo('game') ? 'video' : 'none');
     }
   }
-  /** Switches my table between the video's place and the 🪟 frame (remembered for the next table). */
-  function setTableMode(next: TableMode): void {
-    save(TABLE_MODE_KEY, next);
-    place();
-    if (next === 'place') autoPause();
-    queueFit();
-    dispatchEvent(new Event('swm-layout'));
-  }
-  // GL6 (owner's hand tests round 4, 30 Nov 2026): Esc never moves a table out of the video's place. Only the head's
-  // ⧉ / 🪟 button (`modeButton`) does. A bare Esc used to (GW3), and GL4's "not while the game has the focus" was not
-  // enough: after a click on an answer the focus sat on the page body, and Esc meant for ⚙️ Settings popped the table
-  // out too. Esc now only closes what is open over the table (each dialog, menu and the hall listen for it themselves).
+  // GL6 (owner's hand tests round 4, 30 Nov 2026): Esc never moves a table out of the video's place (a bare Esc used to,
+  // GW3; since GW-BIG nothing does). Esc only closes what is open over the table (each dialog, menu and the hall listen
+  // for it themselves).
 
   /** Below the video (narrow screens): the window starts where the video ends. */
   function placeBelow(): void {
@@ -1148,10 +1092,18 @@ export function createGameStage(opts: StageOptions) {
     const now = shortsView();
     if (now === wasShorts) return;
     wasShorts = now;
-    const kind = shownKind();
-    if (now && kind) besideShorts(kind);
+    if (now && solo) besideShorts(solo);
     place();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  // GW-BIG: 📱 Shorts view pressed while my table shows on a computer or tablet: I want the Shorts, so the table is put
+  // away (a dot on 🎮; 🎮 brings it back into the video's place, out of the Shorts view again). A Short that turns the
+  // view on by itself instead takes me back to the room view (`place`). Our own press (`exitShorts`' way back) comes
+  // with the table already off screen.
+  document.addEventListener('click', (event) => {
+    if (!(event.target as Element | null)?.closest?.('#shorts-enter') || !current || stage.hidden || narrow.matches) return;
+    leftShorts = false;
+    minimize('put away: the Shorts view');
+  });
   /** The free space right of the upright Short: the window goes there, made small enough to fit beside it. */
   function besideShorts(kind: Kind): void {
     save(`gamePlace:${kind}`, 'float');
@@ -1620,22 +1572,13 @@ export function createGameStage(opts: StageOptions) {
     if (stage.hidden) slideIn(stage);
     stage.hidden = false;
     for (const b of triggers) b.classList.remove('game-waiting');
-    if (current?.id === table.id && unmount) {
-      restoreAsked = true;
-      place();
-      restoreAsked = false;
-      return;
-    }
+    if (current?.id === table.id && unmount) return place();
     unmount?.();
     unmount = null;
     headSlot.replaceChildren();
     solo = null;
     current = table;
-    // GFIT1 (owner, 21 Nov 2026): every table opens in the video's place first; the 🪟 frame only when I pick it (a
-    // reload back to my table keeps the mode I had).
-    if (!resume) save(TABLE_MODE_KEY, 'place');
     labels();
-    if (shortsView()) besideShorts(table.kind);
     place();
     send({ t: 'at', table: table.id });
     if (!resume) autoPause();
@@ -2002,11 +1945,11 @@ export function createGameStage(opts: StageOptions) {
     reset: resetFloat,
     autoPause,
     setMode: (arg) => {
-      if (arg === 'place' || arg === 'frame') setTableMode(arg);
-      else if (!arg) setTableMode(tableMode() === 'place' ? 'frame' : 'place');
+      // GW-BIG: a table has one mode left (the video's place); `arg` is ignored, the state is written as before.
+      void arg;
       const box = stage.getBoundingClientRect();
       const view = shortsView() ? 'shorts' : mode === 'stage' ? 'place' : mode === 'float' ? 'frame' : mode;
-      return { mode: tableMode(), view, place: mode, forced: frameForced, gameFullscreen: !!document.fullscreenElement && stage.contains(document.fullscreenElement), pausedForPlace, fill: stage.classList.contains('fill'), fit: Number(stage.style.getPropertyValue('--fit')), own: [body.offsetWidth, body.offsetHeight], box: [Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height)], youtube: overYoutube() };
+      return { mode: 'place', view, place: mode, big: cinemaOn(), leftShorts, gameFullscreen: !!document.fullscreenElement && stage.contains(document.fullscreenElement), pausedForPlace, fill: stage.classList.contains('fill'), fit: Number(stage.style.getPropertyValue('--fit')), own: [body.offsetWidth, body.offsetHeight], box: [Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height)], youtube: overYoutube() };
     },
     lastOpen: () => lastOpen,
     lastExit: () => lastExit,
@@ -2070,6 +2013,23 @@ export function createGameStage(opts: StageOptions) {
         tab: 'games',
         available: () => (current ? true : { en: 'no table open', tr: 'açık masa yok' }),
         run: () => JSON.stringify({ frame: frameOwner.current(), table: current?.kind ?? null, mode, big: cinemaOn(), ...dockState() }),
+      },
+    ],
+  }));
+  // GW-BIG: my table on a computer or tablet is in the video's place (or big mode), never a free frame, never beside a
+  // Short, and its head has no 🪟 any more. `ok` is what the harnesses check.
+  debugHooks.register('games.bigOnly', () => ({
+    commands: [
+      {
+        id: 'games.bigOnly',
+        tab: 'games',
+        available: () => (!current ? { en: 'no table open', tr: 'açık masa yok' } : narrow.matches ? { en: 'on a computer or tablet (a phone keeps its layout)', tr: 'bilgisayar ya da tablette (telefon kendi düzenini korur)' } : true),
+        run: () => {
+          const inPlace = mode === 'stage' && stage.parentElement === wrap;
+          const frameButton = !!head.querySelector('.game-mode');
+          const ok = stage.hidden || (inPlace && !shortsView() && !frameButton);
+          return JSON.stringify({ ok, shown: !stage.hidden, place: mode, inPlace, big: cinemaOn(), shorts: shortsView(), frameButton, leftShorts, frame: frameOwner.current() });
+        },
       },
     ],
   }));

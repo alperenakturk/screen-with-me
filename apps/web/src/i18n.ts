@@ -111,8 +111,6 @@ const en = {
   'game.menuTitle': 'Start a game in the room',
   'game.change': 'Other game',
   'game.minimize': 'Back to video',
-  'game.toPlace': 'In the video’s place',
-  'game.toFrame': 'Frame',
   'game.bigger': 'Bigger',
   'game.smaller': 'Smaller',
   'game.pausedForGame': 'Video paused for the game',

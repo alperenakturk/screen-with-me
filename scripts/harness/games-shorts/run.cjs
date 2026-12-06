@@ -1,9 +1,8 @@
-// Card GW3 (owner, 17 Nov 2026): switching the room view ↔ the Shorts view with a table open keeps the game, its mode and
-// its connection. A table in the video's place becomes a free window in the Shorts view (no ▣ / 🪟 there) and goes back
-// to the video's place in the room view; a frame stays a frame. No game or room socket closes or reopens on the way,
-// opening a game never drops the room's connection, and nothing is ever in the browser's full screen. YouTube's player is the test stand-in (fake-youtube.cjs, card CI4).
-//   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LOCAL_UNPACED:1 --var SWM_LAB_SERVER:1)
-//   NODE_PATH=$(npm root -g) node scripts/harness/games-shorts/run.cjs [http://localhost:8787]
+// Card GW3 → GW-BIG (owner, 6 Dec 2026): a table never plays beside a Short. With a table in the video's place,
+// 📱 Shorts view puts the table away (a dot on 🎮); 🎮 brings it back into the video's place and takes me out of the
+// Shorts view; putting it away again takes me back to the Shorts view I left. No game or room socket closes or reopens
+// on the way, opening a game never drops the room's connection, and nothing is ever in the browser's full screen.
+// YouTube's player is the test stand-in (fake-youtube.cjs, card CI4).
 const { fakeYouTube } = require('../fake-youtube.cjs');
 const { chromium } = require('playwright');
 
@@ -15,11 +14,11 @@ const check = (ok, label, extra) => {
   if (!ok) fails++;
 };
 const until = (page, fn, arg, timeout = 8000) => page.waitForFunction(fn, arg, { timeout }).then(() => true).catch(() => false);
-/** The Test Lab's `games.frame` (no argument would flip the mode, so a mode is always passed). */
-const frameState = (page, arg) => page.evaluate(async (a) => {
-  const line = (await window.__swmLab.run('games.frame', a)).text;
+/** The Test Lab's `games.frame` (where the table's window is) or another command that writes JSON. */
+const frameState = (page, arg, id = 'games.frame') => page.evaluate(async ([a, c]) => {
+  const line = (await window.__swmLab.run(c, a)).text;
   return JSON.parse(line.slice(line.indexOf('{')));
-}, arg);
+}, [arg, id]);
 /** CI5: polls a node-side condition (the socket list lives here, not in the page) instead of a fixed wait. */
 const poll = async (fn, timeout = 8000) => {
   for (const end = Date.now() + timeout; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) if (await fn()) return true;
@@ -81,14 +80,16 @@ const shortsView = (page) => page.evaluate(() => document.documentElement.classL
     const opened = await until(page, () => document.documentElement.classList.contains('shorts-view'), null, 15000);
     check(opened, `${label}: a Short opens the Shorts view`);
     if (!opened) break;
-    await page.click('#shorts-exit');
-    check(await until(page, () => !document.documentElement.classList.contains('shorts-view')), `${label}: ↩ Room view leaves it`);
     const roomSockets = open().length;
     check(roomSockets >= 1, `${label}: the room's connection is open`, sockets);
     const before = sockets.length;
-    // A table opens in the video's place (the first time): one new socket, the room's stays open.
+    // GW-BIG: a table opened in the Shorts view takes me to the room view and opens in the video's place (one new
+    // socket, the room's stays open), the Short docked beside it (DOCK2).
     await page.evaluate(() => window.__swmLab.run('games.open.classics'));
     await until(page, () => !document.getElementById('game-stage')?.hidden && !!document.querySelector('#game-stage .game-fit > *'));
+    check(await until(page, () => !document.documentElement.classList.contains('shorts-view')), `${label}: a table opened in the Shorts view leaves it for the room view`);
+    const dock = await poll(async () => (await frameState(page, '', 'dock.game')).docked, 5000);
+    check(dock, `${label}: the Short plays docked beside the table`, await frameState(page, '', 'dock.game'));
     // CI5 (flake: "opening the table adds its socket" read before the table's socket was there): wait for it.
     await poll(() => open().length >= roomSockets + 1);
     let st = await frameUntil(page, 'place', (x) => x.view === 'place' && !x.gameFullscreen);
@@ -96,38 +97,29 @@ const shortsView = (page) => page.evaluate(() => document.documentElement.classL
     const withGame = open().length;
     check(withGame === roomSockets + 1 && sockets.slice(0, before).every((s) => !s.closed), `${label}: opening the table adds its socket and drops none`, sockets);
     const count = sockets.length;
-    // Into the Shorts view and back, twice, in each mode.
-    for (const mode of ['place', 'frame']) {
-      st = await frameState(page, mode);
-      for (let round = 1; round <= 2; round++) {
-        // (A frame may sit over the button: the frame I chose over the player, GW2; a person moves it, we press it.)
-        await page.evaluate(() => document.getElementById('shorts-enter').click());
-        check(await until(page, () => document.documentElement.classList.contains('shorts-view')), `${label} ${mode} ${round}: 📱 Shorts view opens`);
-        await frameUntil(page, mode, (x) => x.view === 'shorts');
-        const shortsLook = () => page.evaluate(() => {
-          const s = document.getElementById('game-stage');
-          const r = s.getBoundingClientRect();
-          return { hidden: s.hidden, float: s.classList.contains('float'), modeButton: !s.querySelector('.game-mode')?.hidden, onScreen: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, fs: !!document.fullscreenElement };
-        });
-        let inShorts;
-        await poll(async () => {
-          inShorts = await shortsLook();
-          return !inShorts.hidden && inShorts.float && !inShorts.modeButton && inShorts.onScreen;
-        }, 5000);
-        st = await frameState(page, mode);
-        check(!inShorts.hidden && inShorts.float && !inShorts.modeButton && inShorts.onScreen && !inShorts.fs && st.view === 'shorts' && st.mode === mode, `${label} ${mode} ${round}: in the Shorts view the table is a free window (no ▣ / 🪟), its mode kept`, { inShorts, st });
-        await page.click('#shorts-exit');
-        check(await until(page, () => !document.documentElement.classList.contains('shorts-view')), `${label} ${mode} ${round}: ↩ Room view`);
-        st = await frameUntil(page, mode, (x) => x.view === (mode === 'place' ? 'place' : 'frame') && !x.gameFullscreen);
-        check(st.view === (mode === 'place' ? 'place' : 'frame') && !st.gameFullscreen, `${label} ${mode} ${round}: back in the room view the table is ${mode === 'place' ? "in the video's place" : 'its frame'} again`, st);
-      }
+    // GW-BIG: 📱 puts the table away, 🎮 brings it back out of the Shorts view, ✕ returns to the Shorts view. Twice.
+    const tableShown = () => page.evaluate(() => !document.getElementById('game-stage').hidden);
+    for (let round = 1; round <= 2; round++) {
+      await page.evaluate(() => document.getElementById('shorts-enter').click());
+      check(await until(page, () => document.documentElement.classList.contains('shorts-view')), `${label} ${round}: 📱 Shorts view opens`);
+      check(await poll(async () => !(await tableShown())), `${label} ${round}: the table is put away (no table beside a Short)`, await page.evaluate(() => document.getElementById('game-stage').className));
+      check(await page.evaluate(() => document.getElementById('shorts-game').classList.contains('game-waiting')), `${label} ${round}: 🎮 shows the table is waiting`);
+      await page.click('#shorts-game');
+      check(await until(page, () => !document.documentElement.classList.contains('shorts-view')), `${label} ${round}: 🎮 brings the table back and leaves the Shorts view`);
+      st = await frameUntil(page, '', (x) => x.view === 'place' && !x.gameFullscreen);
+      const big = await frameState(page, '', 'games.bigOnly');
+      check(st.view === 'place' && !st.gameFullscreen && big.ok && big.inPlace && !big.frameButton, `${label} ${round}: the table is in the video's place (games.bigOnly ok)`, { st, big });
+      await page.click('#game-stage .game-minimize');
+      check(await until(page, () => document.documentElement.classList.contains('shorts-view')), `${label} ${round}: putting the table away goes back to the Shorts view`);
     }
+    await page.click('#shorts-game');
+    check(await until(page, () => !document.documentElement.classList.contains('shorts-view') && !document.getElementById('game-stage').hidden), `${label}: the table comes back once more`);
     check(sockets.length === count && open().length === withGame, `${label}: no socket closed or reopened on the way`, sockets);
     check(await page.evaluate(() => !!document.querySelector('#game-stage .xox-page, #game-stage .game-fit > *')), `${label}: the game is still there`);
     check(!errors.length, `${label}: no page errors`, errors.slice(0, 2));
     await ctx.close();
   }
   await browser.close();
-  console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ Games keep their mode and connection across the Shorts view');
+  console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ A table never plays beside a Short and keeps its connection across the Shorts view');
   process.exit(fails ? 1 : 0);
 })();

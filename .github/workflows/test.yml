@@ -750,7 +750,7 @@ jobs:
       - name: Games beside a YouTube video
         run: node scripts/harness/games-youtube/run.cjs http://localhost:8787
 
-      # Card GW3: normal ↔ Shorts view with a table open keeps its mode and its sockets (no reconnect).
+      # Card GW3 → GW-BIG: a table never plays beside a Short (📱 puts it away, 🎮 leaves the Shorts view); no reconnect.
       - name: Games across the Shorts view
         run: node scripts/harness/games-shorts/run.cjs http://localhost:8787
 

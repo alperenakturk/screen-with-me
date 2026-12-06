@@ -622,13 +622,13 @@ export function registerWindowLab(w: WindowLab): () => void {
         run: w.autoPause,
       },
       {
-        // GW3: the table's two modes (the video's place / the frame), and what the window is doing (frame / video's place
-        // / Shorts), for the harnesses and a hand check.
+        // GW3 → GW-BIG: what my table's window is doing (since GW-BIG always the video's place on a computer or tablet;
+        // big mode, a phone's below / full, Shorts), for the harnesses and a hand check. It switches nothing any more.
         id: 'games.frame',
-        title: { en: 'Table: in the video’s place or 🪟 frame', tr: 'Masa: videonun yerinde ya da 🪟 çerçeve' },
+        title: { en: 'Table: where its window is', tr: 'Masa: penceresi nerede' },
         help: {
-          en: 'With "place" or "frame" switches my open table to that mode (as its head’s button does), with nothing it flips it. Writes the mode I picked, what the window is now (place, frame, shorts, below), whether anything of the game is in the browser’s full screen (it never should be), whether the video was paused for it, and where the window stands.',
-          tr: '"place" ya da "frame" ile açık masamı o moda geçirir (başlığındaki düğme gibi), boş bırakılırsa değiştirir. Seçtiğim modu, pencerenin şu an ne olduğunu (place, frame, shorts, below), oyunun bir parçasının tarayıcının tam ekranında olup olmadığını (hiç olmamalı), video bunun için durdu mu ve pencerenin nerede durduğunu yazar.',
+          en: 'Writes where my open table plays (since GW-BIG always the video’s place on a computer or tablet; there is no 🪟 frame any more), whether big mode is on, whether anything of the game is in the browser’s full screen (it never should be), whether the video was paused for it, and where the window stands.',
+          tr: 'Açık masamın nerede oynadığını (GW-BIG’den beri bilgisayar ve tablette hep videonun yeri; artık 🪟 çerçeve yok), büyük modun açık olup olmadığını, oyunun bir parçasının tarayıcının tam ekranında olup olmadığını (hiç olmamalı), video bunun için durdu mu ve pencerenin nerede durduğunu yazar.',
         },
         tab: 'games',
         available: () => (w.table() ? true : { en: 'no table open', tr: 'açık masa yok' }),

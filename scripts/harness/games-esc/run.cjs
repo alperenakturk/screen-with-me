@@ -1,12 +1,12 @@
-// Card GL6 (owner's hand tests round 4, 30 Nov 2026): Esc never moves a table out of the video's place; only the head's
-// ▣ / 🪟 button does. On live 0.9.97.262 a Quiz table jumped into the free window after a click on an answer and Esc
+// Card GL6 (owner's hand tests round 4, 30 Nov 2026): Esc never moves a table out of the video's place (since GW-BIG
+// nothing does: a table has no 🪟 frame). On live 0.9.97.262 a Quiz table jumped into the free window after a click on an answer and Esc
 // (and with the focus on the page body), and Esc on ⚙️ Settings over a table closed Settings AND popped the table out.
 // Here, in a Quiz game with the lab's 🤖 friend, at 1920×1080 and 1000×680:
 //   1. click an answer, Esc: the table stays in the video's place;
 //   2. focus on the page body, Esc: stays;
 //   3. ⚙️ Settings open, Esc: Settings closes, the table stays;
 //   4. the lab's `games.escKeeps` (Esc on the body, a game button, the game): stays;
-//   5. the head's ▣ / 🪟 button still moves it to the frame (the one way out).
+//   5. GW-BIG: the head has no ▣ / 🪟 button; ✕ puts the table away (the one way out).
 //
 //   npm run build, a local server (wrangler dev --var SWM_LOCAL_UNPACED:1 --var SWM_LAB_SERVER:1), then:
 //   node scripts/harness/games-esc/run.cjs [site]
@@ -99,18 +99,9 @@ const SIZES = [
     }
     check(kept, `${tag}: games.escKeeps says the table stayed`, lab);
 
-    // 5. The head's button is still the way out (and back).
-    await page.evaluate(() => document.querySelector('#game-stage .game-mode')?.click());
-    await page.waitForTimeout(300);
-    at = await where();
-    check(at === 'float', `${tag}: the head's ▣ / 🪟 button moves the table to the frame`, { at });
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(250);
-    check((await where()) === 'float', `${tag}: Esc leaves a framed table where it is too`);
-    await page.evaluate(() => document.querySelector('#game-stage .game-mode')?.click());
-    await page.waitForTimeout(300);
-    check((await where()) === 'stage', `${tag}: and back to the video's place`);
-    check(!!(await page.$('#game-stage .quiz-page')), `${tag}: the Quiz is still on screen`);
+    // 5. GW-BIG: no ▣ / 🪟 in the head; the Quiz is still on screen in the video's place.
+    check(!(await page.$('#game-stage .game-mode')), `${tag}: the head has no ▣ / 🪟 button (GW-BIG)`);
+    check((await where()) === 'stage' && !!(await page.$('#game-stage .quiz-page')), `${tag}: the Quiz is still on screen in the video's place`);
     check(!errors.length, `${tag}: no page errors`, errors.slice(0, 2).join('; '));
     await ctx.close();
   }

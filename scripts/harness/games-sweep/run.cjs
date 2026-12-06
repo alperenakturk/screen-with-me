@@ -758,6 +758,12 @@ async function windowPasses(page, label, g, phone) {
           const kinds = [...seen].map((a) => a.split(':').slice(0, 2).join(':'));
           check(['question:4', 'question:2', 'question:guess', 'over:0'].every((k) => kinds.some((x) => x === k || (k === 'over:0' && x.startsWith('over')))), `${label}: the longest questions ran (four and two answers, a number, the podium)`, [...seen].join(' · '));
         }
+        // GW-BIG (owner, 6 Dec 2026): on a computer or tablet a table is only ever in the video's place (or big mode),
+        // never a free window, never beside a Short (the Test Lab's `games.bigOnly`).
+        if (!phone && g.table) {
+          const big = (await run('games.bigOnly').catch((e) => ({ text: `error: ${e.message}` }))).text;
+          check(/"ok":true/.test(big || ''), `${label}: the table plays in the video's place, never a free window (games.bigOnly)`, big);
+        }
         // Card GW passes: computers only (phones play full screen); GW_LANGS narrows them (CI: Turkish, the longer texts).
         // GL7's film entries are about the video's place only (their window passes are the plain `sea` / `seaPlay` ones).
         if (!phone && !g.busy && !g.film && pick('GW_LANGS', ['en', 'tr']).includes(lang)) await windowPasses(page, label, g, phone);

@@ -57,7 +57,6 @@ const react = (page) => page.evaluate(() => document.querySelector('.reaction-ba
   await lab(a, 'games.open.classics');
   await until(() => a.evaluate(() => !document.getElementById('game-stage').hidden && !document.querySelector('#game-stage .game-fit > .game-stage-loading')), 12000);
   await a.evaluate(() => document.querySelector('#game-stage .htp:not([hidden]) .htp-skip')?.click());
-  if (await a.evaluate(() => document.getElementById('game-stage').classList.contains('float'))) await a.evaluate(() => document.querySelector('#game-stage .game-mode')?.click());
   const inFrame = await until(async () => (await place(a)).tableInFrame, 6000);
   check(inFrame, "the table sits in Alex's video's place");
   if (process.env.SHOTS) await a.waitForTimeout(6000); // wait-ok: the start countdown ends first, only for SHOTS pictures

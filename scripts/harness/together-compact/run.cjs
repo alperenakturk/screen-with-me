@@ -157,7 +157,7 @@ const buttons = (page) =>
     check(errors.length === 0, `${tag}: no page errors`, errors);
     await ctx.close();
   }
-  // Card ROOM2 (8): a table (in the video's place, then in the 🪟 frame) leaves the Together card as it is too.
+  // Card ROOM2 (8): a table (in the video's place, then in big mode) leaves the Together card as it is too.
   {
     const { ctx, page, errors } = await enter(browser, { width: 1366, height: 768 }, 'en');
     await until(() => page.evaluate(() => !!document.querySelector('.debug-fab')));
@@ -167,8 +167,9 @@ const buttons = (page) =>
     const full = await page.evaluate(() => document.getElementById('together').getBoundingClientRect().height);
     await page.evaluate(() => window.__swmLab.run('games.open.xox'));
     await until(() => page.evaluate(() => !!document.querySelector('#game-stage:not([hidden]) .game-body *')));
-    for (const mode of ['place', 'frame']) {
-      await page.evaluate((m) => window.__swmLab.run('games.frame', m), mode);
+    // GW-BIG: a table plays in the video's place or ⤢ big mode (no 🪟 frame any more).
+    for (const mode of ['place', 'big']) {
+      if (mode === 'big') await page.evaluate(() => document.querySelector('#game-stage .game-big')?.click());
       const card = await until(() => page.evaluate((f) => {
         const c = document.getElementById('together');
         const h = c.getBoundingClientRect().height;
