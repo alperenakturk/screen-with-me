@@ -109,15 +109,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
   counter test.
 - Owner's pick: before 1.0 with a low cap, or after YTQ1's extra quota (recommended: after YTQ1).
 
-### MUS4. A Deezer playlist link fills the song list (Research MUS1, 6 Dec 2026; server)
-- Why: Deezer is the one big service whose playlists can be read without a key.
-- What: `api.deezer.com/playlist/{id}/tracks` via the Worker (cached a day, per-address limit, ≤ 100 songs), artist
-  + title + length → MUS3's song list. Re-read Deezer's API terms and guidelines first; attribution "from Deezer".
-- Done when: a public Deezer playlist link queues its songs as MUS3 items; private / unknown lists say so; Test Lab
-  hook `deezer-list` with a fake Deezer answer.
-- Tests: unit (answer parsing), server e2e with a fake Deezer.
-- Owner's pick: build it or not (after MUS3).
-
 ### MUS5. A screenshot of a playlist becomes a song list (Research MUS1, 6 Dec 2026; lane A)
 - Why: covers Spotify, Apple Music and any app without touching their APIs; the owner's "AI" idea, done with OCR on
   the device.

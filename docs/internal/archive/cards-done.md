@@ -4133,3 +4133,13 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: none (research note); the docs CI checks.
 - Owner's pick: after the note (which route, before or after 1.0).
 - Done: https://github.com/alperenakturk/screen-with-me/pull/942 (docs only). Note: `docs/internal/research/music-playlists.md`; proposed cards MUS2–MUS5 copied to `CARDS.md` Proposed.
+
+### MUS4. A Deezer playlist link fills the song list (Research MUS1, 6 Dec 2026; server)
+- Why: Deezer is the one big service whose playlists can be read without a key.
+- What: `api.deezer.com/playlist/{id}/tracks` via the Worker (cached a day, per-address limit, ≤ 100 songs), artist
+  + title + length → MUS3's song list. Re-read Deezer's API terms and guidelines first; attribution "from Deezer".
+- Done when: a public Deezer playlist link queues its songs as MUS3 items; private / unknown lists say so; Test Lab
+  hook `deezer-list` with a fake Deezer answer.
+- Tests: unit (answer parsing), server e2e with a fake Deezer.
+- Owner's pick: build it or not (after MUS3).
+- Dropped (Planner, 6 Dec 2026, under the owner's "you decide"): Deezer's developer terms (27 Oct 2026) reserve the API for approved developers, forbid combining its metadata with audiovisual content (III.2), linking it to other brands (III.1) and local copies (III.4). Deezer links get MUS2's help card; MUS3 (paste) and MUS5 (screenshot) cover Deezer users.
