@@ -225,6 +225,16 @@ const SCREENS = {
       await p.keyboard.press('Escape');
     },
   },
+  'song-list': {
+    what: 'Card MUS3: a pasted song list (Test Lab songs.paste, lab matches): the first song plays with "♪ Wrong song?" beside Next in the now-playing bar (no extra line); the Queue shows the next song found ahead (its title, "From your list" + Wrong song?) and the rest as songs still to find (♪, "Found when it’s next", ▶ off); the note under the link box',
+    room: true,
+    after: async (p) => {
+      await p.evaluate(() => window.__swmLab.run('songs.paste', '6'));
+      await p.waitForFunction(() => document.querySelector('.song-now') && document.querySelectorAll('#queue .song-row').length >= 5, null, { timeout: 10000 }).catch(() => {});
+      if (await p.isVisible('.tab[data-tab="queue"]')) await p.click('.tab[data-tab="queue"]');
+      if (await p.isVisible('#ph-tab-search')) await p.click('#ph-tab-search');
+    },
+  },
   'feed-drawer': {
     what: 'Card FD1: the feed drawer on the right (a half sheet on a phone) before starting: 1 What to watch, 2 Where they come from (🎵 Music picked, ✓), 3 Country, the "Will play" line and ▶ Start feed; no backdrop, the room stays visible',
     room: true,
@@ -677,6 +687,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/(search|sources|source-pick|result-row|vimeo-results|radio)/, ['sources', 'search-source', 'sources-youtube', 'sources-music', 'search-results', 'tiktok-back']],
   [/^apps\/web\/src\/ui\/settings|^apps\/web\/src\/ui\/room-more/, ['settings-me', 'settings-view', 'settings-room', 'settings-rules', 'settings-sound', 'settings-about']],
   [/^apps\/web\/src\/ui\/frame-owner/, ['frame-join', 'frame-game']],
+  [/^apps\/web\/src\/ui\/(song-list|queue)/, ['song-list']],
   [/^apps\/web\/src\/games\/|^packages\/shared\/src\/games\//, ['games']],
   [/^apps\/web\/src\/(room\.|ui\/|phone|tablet|i18n)/, ['join', 'room', 'room-video', 'room-cinema', 'sound-pill']],
   [/^apps\/web\//, ['room']],

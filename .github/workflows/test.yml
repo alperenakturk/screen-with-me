@@ -158,7 +158,7 @@ jobs:
       - name: Game texts (EN = TR keys)
         run: |
           node --test scripts/check-game-text.test.mjs
-          node scripts/check-game-text.mjs apps/web/src/games apps/web/src/ui/report.ts apps/web/src/ui/vimeo-results.ts apps/web/src/ui/radio.ts apps/web/src/ui/feed-window.ts apps/web/src/ui/sources-pop.ts apps/web/src/ui/recap.ts apps/web/src/ui/recap-photo.ts apps/web/src/ui/film-rate.ts apps/web/src/ui/browser-reset.ts apps/web/src/ui/confirm-more.ts apps/web/src/ui/end-card-css.ts apps/web/src/ui/shot-list.ts
+          node scripts/check-game-text.mjs apps/web/src/games apps/web/src/ui/report.ts apps/web/src/ui/vimeo-results.ts apps/web/src/ui/radio.ts apps/web/src/ui/song-list.ts apps/web/src/ui/feed-window.ts apps/web/src/ui/sources-pop.ts apps/web/src/ui/recap.ts apps/web/src/ui/recap-photo.ts apps/web/src/ui/film-rate.ts apps/web/src/ui/browser-reset.ts apps/web/src/ui/confirm-more.ts apps/web/src/ui/end-card-css.ts apps/web/src/ui/shot-list.ts
 
       # Card GW3: only videos go fullscreen; no game asks for the browser's full screen.
       - name: No game in full screen
@@ -600,6 +600,11 @@ jobs:
       # Card CR2: a YouTube Music album / playlist link fills the queue in order (the endpoint faked; EN computer, TR phone).
       - name: YouTube Music playlists
         run: node scripts/harness/playlist/run.cjs http://localhost:8787
+
+      # Card MUS3: a pasted song list fills the queue; the first song is found and plays, "Wrong song?" (lab matches;
+      # EN computer, TR phone).
+      - name: Pasted song lists
+        run: node scripts/harness/song-list/run.cjs http://localhost:8787
 
       # Card SH1 (1): after "↩ Room view" a playing Short offers "📱 Shorts view" (phone: the Room tab's strip; computer:
       # beside Next), and it works again and again. YouTube's player is the test stand-in (fake-youtube.cjs, card CI4).

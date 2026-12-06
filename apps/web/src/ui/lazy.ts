@@ -1,3 +1,4 @@
+import type { ClientMessage, PlaybackState, QueueItem } from '@swm/shared/protocol';
 /**
  * Card SZ: helpers for the room's lazy chunks.
  *
@@ -19,6 +20,21 @@ export async function loadChunk<T>(load: () => Promise<T>): Promise<T | null> {
 }
 
 export const IDLE_AFTER_MS = 4000;
+
+/**
+ * Card MUS3: what the room hands its lazy song chunk (ui/song-list.ts) and the Test Lab's song commands, set once when
+ * the room starts (tiny on purpose: the room's JS budget; the chunk finds the link box and the bar itself).
+ */
+export interface SongRoom {
+  send(message: ClientMessage): boolean;
+  queue: { readonly items: QueueItem[]; readonly length: number; setSongRow(row: (item: QueueItem) => HTMLElement): void };
+  state(): PlaybackState | null;
+  /** May I change the playback / the queue (the host's locks)? */
+  can: { play: () => boolean; edit: () => boolean };
+  /** The chunk's part of the now-playing bar, set when the chunk loads. */
+  now?: (item: QueueItem | null) => void;
+}
+export const songHold: { room?: SongRoom } = {};
 
 export function whenIdle(run: () => void): void {
   setTimeout(() => {

@@ -1,0 +1,2 @@
+- Paste a list of songs ("Artist – Title" lines, a numbered list or a table copied from a music app) into the link box: the songs go to the queue and the room finds each one on YouTube when its turn comes, then plays them one after another.
+- A song from a list shows what you pasted next to the video it found, with "Wrong song?" to play another result, and says plainly when a song can't be found today.

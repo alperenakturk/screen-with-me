@@ -2,7 +2,7 @@
 // _headers): each sample screenshot (samples/*.png, made-up songs drawn like music apps; make-samples.cjs) picked with
 // 📷 gives ≥ 90 % of its songs exactly right, one line per song, read on the device: no request leaves our own address
 // and no CSP error (the room's and /ocr/*'s 'wasm-unsafe-eval'). Also: a second screenshot adds its lines below,
-// "Add" hands the lines to the add box as a paste, only 📷 starts the reader (a pasted picture does not), a photo with no
+// "Add" hands the lines to MUS3's song list (they join the queue as songs to find), only 📷 starts the reader (a pasted picture does not), a photo with no
 // song list says "No song list found in this picture" and adds nothing, Esc closes the box, it fits a phone without a
 // scrollbar, and the Test Lab's `ocr.sample` (and `ocr.sample nolist`) agree.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LAB_SERVER:1)
@@ -40,18 +40,15 @@ async function joinRoom(browser, options, lang) {
   // The picture never leaves the device; everything the reader needs comes from our own address.
   ctx.on('request', (r) => {
     const url = r.url();
-    if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) problems.push(`left the site: ${url.slice(0, 100)}`);
+    // After "Add" the songs play on YouTube (MUS3): its player and thumbnails are the song's, not the picture's.
+    const youtube = /^https:\/\/(www\.youtube\.com|www\.youtube-nocookie\.com|i\.ytimg\.com)\//.test(url);
+    if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:') && !youtube) problems.push(`left the site: ${url.slice(0, 100)}`);
     if (r.method() !== 'GET' && !/\/api\//.test(url)) problems.push(`sent: ${r.method()} ${url.slice(0, 100)}`);
   });
   await page.goto(`${SITE}/r/ocr${Math.random().toString(36).slice(2, 8)}?debug=1`);
   await page.fill('#name', 'Alex');
   await page.click('#name-form button.primary');
   await page.waitForSelector('.room');
-  // "Add" hands the lines to the add box as a paste: note what arrives there.
-  await page.evaluate(() => {
-    window.__pasted = [];
-    document.getElementById('media-input').addEventListener('paste', (e) => window.__pasted.push(e.clipboardData.getData('text/plain')));
-  });
   return { ctx, page, problems };
 }
 
@@ -96,8 +93,9 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
       await page.screenshot({ path: path.join(OUT, 'ocr-list-computer.png') });
       const label = await page.textContent('.shot-dialog [data-shot=add]');
       await page.click('.shot-dialog [data-shot=add]');
-      const pasted = await page.evaluate(() => window.__pasted);
-      check(pasted.length === 1 && pasted[0].split('\n').length === both.length && /\d+/.test(label) && !(await page.$('.shot-dialog')), '"Add" hands every line to the add box as one paste and closes the box', `${label} · ${pasted.map((p) => p.split('\n').length)}`);
+      // MUS3's song list takes them: its note says how many songs joined the queue as songs still to find.
+      const note = await page.waitForFunction(() => document.querySelector('#media-done:not([hidden])')?.textContent, null, { timeout: 8000 }).then((h) => h.jsonValue(), () => '');
+      check(new RegExp(`${both.length} songs added`).test(note) && /\d+/.test(label) && !(await page.$('.shot-dialog')), '"Add" hands every line to the song list (MUS3): the note says how many joined the queue; the box closes', `${label} · ${note}`);
       // Only 📷 starts the reader (owner, 6 Dec 2026): a picture pasted on the room does not, nor does a chat image.
       await page.evaluate(async () => {
         const blob = await (await fetch('/lab/ocr-sample.png')).blob();

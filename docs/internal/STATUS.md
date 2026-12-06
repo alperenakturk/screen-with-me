@@ -172,47 +172,15 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
-## Owner's decisions (28 Nov 2026)
-- **GL2 picks → card GL3:** Sea Battle lobby: a cleaner right panel (ship tray in the empty right area, a nicer score
-  and "Play vs bot"); Classics picker: two rows of three big cards at 1920+; Quiz: the score box ends after the last
-  name, the jokers go big into the bottom-right space with a short explanation, and every growing player list shows the
-  top N then "…" and your own rank. **General rule: no big empty spaces in the UI.**
-- **KeePass folder renamed to Seatlit** (done by the owner; `CLAUDE.md` §1 / §5 updated).
-
-## Owner's decisions (30 Nov 2026)
-- **FR2:** the end-of-film rating offer stays off for YouTube (films and file / film-page videos only).
-- **NAME-a (30 Nov):** keep the name Seatlit with a plain sub-line ("Seatlit · watch together") wherever the name
-  alone does not say what it does (store, link previews). Blind name tests (3 fresh assistants): warm and easy, but
-  "seat" reads as ticket booking; Turkish readers think of the SEAT car brand and may say "se-at-lit". A local
-  session researches alternatives that meet the same rules (report `docs/internal/inbox/<date>-name-ideas.md`);
-  the domain is bought after that report.
-- **Money (30 Nov):** running costs stay ≈ 0 $ until the store and real users; the main cost is the owner's AI plan
-  (a development cost). Income order: GitHub Sponsors after the store and regular users, a supporter pack (cosmetic
-  extras, never limiting the free product) from ≈ 1 000 monthly users; the TURN card waits for that. Tax (GVK 20/B,
-  a financial advisor) and payment platforms usable from Turkey: research later, when the owner opens it.
-- **Balcony Snack Bar on a phone:** stays light (no night look), 30 Nov.
-- **Saved rooms keep their owner (HOST1):** the host key never moves for good in a saved room; acting host only.
-- **Name:** the owner asks friends and tells the Planner himself when he decides (1 Dec: don't re-ask); leaning to Movimigo (`research/name-ideas-round1.md`, `name-ideas-international.md`, `name-ideas-migo.md`);
-  the domain waits.
-- **Loop and room settings (2 Dec):** anyone may use loop; "Everyone can use loop" is on by default and the host
-  may turn it off; only important settings stay host-only (ROOM2).
-- **Film-page rail (2 Dec):** stays as it is (no 📷 / 🎮; cameras and games live in the room tab, ALT2 / ALT3).
-- **EXT-FS (2 Dec):** when a film site puts its bare video in full screen, the room's rail and chat stay visible (A).
-- **Chat reactions (2 Dec, Planner):** the host's "Disable emojis" turns off flying emojis only, not reactions on
-  messages; the owner may ask to change it.
-- **P-LEGAL-B (1 Dec): no click-to-load gate** for TikTok / Twitch / Kick / SoundCloud players; the privacy page
-  discloses them; one question for the lawyer.
-- **R8-21 (1 Dec):** watchers keep seeing Sea Battle ships and Duel letters live (option B); the owner: a stranger
-  joining the room is noticed anyway. The cheat risk is written in the games reference.
-- **FR3 (1 Dec):** the film rating results card takes design A (verdict tiles).
-- **Own camera mirrored (CAM11):** like Meet / Zoom, my own front-camera preview is a mirror; others see me unmirrored.
-- **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
-  extension is enough; closed, not a 1.0 item.
-
-## Local hand-test round 6 (1 Dec 2026, live 0.9.97.266, processed by the Planner)
-- PASS 6 (gl4d, gc2a, qa4, t98-5, makehost, gfit1). FAIL ec1 (file video end: no end card, ghost pause) and partial
-  failures (SoundCloud ghost seek, Sea Battle placing at 1000×680) → cards QA6 (lane A) and GL7 (Game Studio). The board
-  was cleaned the same day: obsolete or superseded items dropped, tablet checks merged into one item.
+## Owner's decisions (6 Dec 2026)
+- **Music lists into the room (MUS1 → MUS2, MUS3, MUS5), before 1.0** (owner: paste a link, the list is pulled in and
+  queued by itself; the method is the Planner's call): a pasted song list, a YouTube Music link, or a screenshot of any
+  app's list (Spotify, Apple Music, Deezer) fills the queue; each song is found on YouTube one song ahead, with a shared
+  match cache and a per-room daily cap until YTQ1 raises the quota. Spotify / Apple Music / Deezer links can't be read
+  (Spotify's Feb 2026 API rules, scraping forbidden; Deezer's developer terms of 27 Oct 2026, so MUS4 is dropped):
+  their link shows a card that offers the screenshot route. No scraping, no Spotify playback. The reader and the
+  matching run only on the person's action; safe search, queue lock, 50-song cap, no image leaves the device. Note:
+  `docs/internal/research/music-playlists.md`.
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 > **The Planner reminds the owner of these in the Planner chat** (owner, 3 Dec: "remind me as always", reminders live

@@ -1095,6 +1095,7 @@ const en = {
   'queue.move': '{name} reordered the queue',
   'error.rate_limited': 'Slow down a little, you’re sending too fast.',
   'error.queue_full': 'The queue is full (max 100 videos).',
+  'error.song_last': 'No other YouTube result for this song.',
   inviteButton: 'Invite',
   together: 'Together',
   peopleCount: '{n} people',
