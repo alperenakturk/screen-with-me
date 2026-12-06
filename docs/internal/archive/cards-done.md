@@ -4143,3 +4143,22 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: unit (answer parsing), server e2e with a fake Deezer.
 - Owner's pick: build it or not (after MUS3).
 - Dropped (Planner, 6 Dec 2026, under the owner's "you decide"): Deezer's developer terms (27 Oct 2026) reserve the API for approved developers (I/II), forbid combining its metadata with audiovisual content (III.2), linking it to other brands (III.1) and local copies (III.4). Deezer links get MUS2's help card; MUS3 (paste) and MUS5 (screenshot) cover Deezer users.
+
+### MUS3. Paste a song list, the room finds each song on YouTube (Research MUS1, 6 Dec 2026; lane A + server)
+- Why: the owner's wish ("a flow with a friend instead of adding songs one by one") for any service, without
+  touching Spotify's API.
+- What: a pasted text of ≥ 2 lines that look like songs ("Artist – Title", "Title by Artist", numbered) becomes a
+  queue of "songs to find" (text items, ≤ 50, `cleanText`). The server matches the **next** song only (search.list
+  with the Music category, prefer " - Topic" / the artist's channel, length check when known), caches the match by
+  normalised text for 30 days (Cache API first), and counts it in the quota counters (Y3). Per-room cap (e.g. 40
+  matches a day) and the per-address limit; when the quota or cap is used up, the song stays as text with "find
+  later". The playing song shows "matched: <video title>" and a "wrong song?" button (next result from the cached
+  page). Protocol: an optional new queue item field, no version bump. Privacy: the song names are sent to YouTube's
+  search like a typed search (check `privacy.html` covers it).
+- Done when: a 10-song list plays through with one search per song at most and zero for cached songs; the cap and
+  quota states show plainly; Test Lab hook `music-list-paste` (fake search answers on `SWM_LAB_SERVER`) and scenario
+  "list of 10, two wrong matches fixed"; works on computer and phone.
+- Tests: unit (parser, normaliser), `sync-engine.test.ts` unchanged, a server e2e with a fake YouTube, the quota
+  counter test.
+- Owner's pick: owner 6 Dec 2026: before 1.0 (link or picture → the queue fills by itself). Start with the per-room cap; YTQ1 raises it later.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/947 (0.9.97.289). Next song only, Music category, safeSearch moderate, 30-day match cache, 40 searched songs per room a day, "♪ Wrong song?" from the same 5 results; usage kind `song`; privacy updated 6 Dec. On *.workers.dev the shared Cache API may do nothing (R4-9), so until the own domain only each room's memory saves repeat searches.

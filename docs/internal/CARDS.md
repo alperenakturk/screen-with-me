@@ -54,27 +54,9 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (owner, 6 Dec 2026): session 1 = MUS3 (queue, protocol, server); session 2 = MUS5 then MUS2 (add box, lazy
+Run order (owner, 6 Dec 2026): MUS3 done (0.9.97.289); session 2 = MUS5 then MUS2 (add box, lazy
 OCR chunk, link card). MUS5's screenshot box only puts its lines into the add box; MUS3 owns turning pasted lines into
 songs. MUS4 dropped (Deezer's terms).
-
-### MUS3. Paste a song list, the room finds each song on YouTube (Research MUS1, 6 Dec 2026; lane A + server)
-- Why: the owner's wish ("a flow with a friend instead of adding songs one by one") for any service, without
-  touching Spotify's API.
-- What: a pasted text of ≥ 2 lines that look like songs ("Artist – Title", "Title by Artist", numbered) becomes a
-  queue of "songs to find" (text items, ≤ 50, `cleanText`). The server matches the **next** song only (search.list
-  with the Music category, prefer " - Topic" / the artist's channel, length check when known), caches the match by
-  normalised text for 30 days (Cache API first), and counts it in the quota counters (Y3). Per-room cap (e.g. 40
-  matches a day) and the per-address limit; when the quota or cap is used up, the song stays as text with "find
-  later". The playing song shows "matched: <video title>" and a "wrong song?" button (next result from the cached
-  page). Protocol: an optional new queue item field, no version bump. Privacy: the song names are sent to YouTube's
-  search like a typed search (check `privacy.html` covers it).
-- Done when: a 10-song list plays through with one search per song at most and zero for cached songs; the cap and
-  quota states show plainly; Test Lab hook `music-list-paste` (fake search answers on `SWM_LAB_SERVER`) and scenario
-  "list of 10, two wrong matches fixed"; works on computer and phone.
-- Tests: unit (parser, normaliser), `sync-engine.test.ts` unchanged, a server e2e with a fake YouTube, the quota
-  counter test.
-- Owner's pick: owner 6 Dec 2026: before 1.0 (link or picture → the queue fills by itself). Start with the per-room cap; YTQ1 raises it later.
 
 ### MUS5. A screenshot of a playlist becomes a song list (Research MUS1, 6 Dec 2026; lane A)
 - Why: covers Spotify, Apple Music and any app without touching their APIs; the owner's "AI" idea, done with OCR on
@@ -159,6 +141,9 @@ songs. MUS4 dropped (Deezer's terms).
   notices a main merge without a Tests run (e.g. the next run or a scheduled check dispatches it).
 - Owner's pick: none needed.
 
+- Seen 6 Dec 2026 (lane A, MUS3; each passed on re-run): cam-call "the drawn avatar picture loads inside the window", Sea
+  Battle "a held R … sends one place", lab-video "the drift correction jumps back in step"; shorts-rail "big 2560×1440: the
+  ♾ window stays on screen" fixed in #947 (the harness waits for the drawer's slide-in).
 ### EXT-SHADOW. The overlay in a closed shadow root (EXT-REVIEW P1, 2 Dec 2026; lane B)
 - Why: ad blockers' hide rules and page CSS can hide or bend the overlay iframe; a custom element in a closed shadow
   root with no inline style is out of their reach. No visible change.
