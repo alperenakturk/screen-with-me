@@ -792,6 +792,11 @@ jobs:
       - name: Empty frame start view
         run: node scripts/harness/frame-empty/run.cjs http://localhost:8787
 
+      # Card RAIL-ALWAYS: every rail button takes its click in each frame state (empty room, video, "Join in?" also with
+      # the rail resting, a table, cameras, a stream, the Shorts view, the Test Lab scenario) at 1366, 1920 and a tablet.
+      - name: Rail in every frame state
+        run: node scripts/harness/rail-always/run.cjs http://localhost:8787 http://localhost:5300/video.webm
+
       - name: Games sweep on a 360 × 640 phone (the Games tab, EN + TR)
         # PH2: every game fits a small phone's Games tab unscaled (13 px text, 44 px targets), running tables included.
         run: SHOTS=/tmp/phone-shots SIZES=small GW_LANGS=none node scripts/harness/games-sweep/run.cjs http://localhost:8787

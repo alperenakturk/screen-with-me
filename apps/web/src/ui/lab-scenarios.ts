@@ -134,6 +134,15 @@ async function noext(ctx: Ctx): Promise<NoextLab> {
   return JSON.parse(String(await ctx.command('film.noext')).replace(/^[^{]*/, '')) as NoextLab;
 }
 
+/** RAIL-ALWAYS: `rail.sweep` in the state my frame is in now must find nothing over the rail. */
+async function railOk(ctx: Ctx, frame: string): Promise<string> {
+  const line = String(await ctx.command('rail.sweep', 'json'));
+  const json = JSON.parse(line.slice(line.indexOf('{'))) as { frame: string; bad: string[]; buttons: unknown[] };
+  if (json.frame !== frame) throw labFail({ en: `the frame is "${json.frame}", not "${frame}"`, tr: `çerçeve "${frame}" değil, "${json.frame}"` });
+  if (json.bad.length) throw labFail({ en: `covered: ${json.bad.join(', ')}`, tr: `örtülü: ${json.bad.join(', ')}` });
+  return say({ en: `${json.buttons.length} buttons`, tr: `${json.buttons.length} düğme` });
+}
+
 const A_FRIEND_JOINS = { en: 'a fake friend joins', tr: 'sahte bir arkadaş girer' };
 const A_VIDEO_PLAYS = { en: 'a video plays', tr: 'bir video oynar' };
 
@@ -410,6 +419,60 @@ const SCENARIOS: Scenario[] = [
           const out = JSON.parse(String(await ctx.command('songs.noise')).replace(/^[^{]*/, '')) as { added: number; queued: number };
           if (out.added !== 0 || out.queued !== 0) throw labFail({ en: `sent ${out.added}, in the queue ${out.queued}`, tr: `${out.added} gönderildi, sırada ${out.queued}` });
           return say({ en: 'nothing queued', tr: 'sıraya bir şey girmedi' });
+        },
+      },
+    ],
+  },
+  {
+    // RAIL-ALWAYS (owner, 6 Dec 2026): the rail works in every frame state (`rail.sweep` in each one).
+    id: 'railSweep',
+    title: { en: 'The rail works in every frame state', tr: 'Ray, çerçevenin her hâlinde çalışır' },
+    help: {
+      en: 'With a video playing, puts my video\'s place through its states (the video, "Join in?", the cameras, a table) and runs "Rail: does every button take its click" in each; then gives the video back.',
+      tr: 'Bir video oynarken videonun yerini hâllerinden geçirir (video, "Katılır mısın?", kameralar, masa) ve her birinde "Ray: her düğme tıklamayı alıyor mu"yu çalıştırır; sonra videoyu geri verir.',
+    },
+    needs: () => (document.getElementById('fs-dock') && getComputedStyle(document.getElementById('fs-dock')!).display !== 'none' ? true : { en: 'on the room page of a computer or tablet', tr: 'bilgisayar ya da tablette oda sayfasında' }),
+    steps: [
+      { title: A_VIDEO_PLAYS, run: (ctx) => withVideo(ctx) },
+      { title: { en: 'the video: every rail button works', tr: 'video: raydaki her düğme çalışır' }, run: (ctx) => railOk(ctx, 'video') },
+      {
+        title: { en: '"Join in?": every rail button works', tr: '"Katılır mısın?": raydaki her düğme çalışır' },
+        run: async (ctx) => {
+          ctx.cleanup(() => void ctx.command('frame.join'));
+          await ctx.command('frame.close');
+          await ctx.until(() => shown('#frame-join'), { en: '"Join in?" did not show', tr: '"Katılır mısın?" görünmedi' }, 4000);
+          return railOk(ctx, 'none');
+        },
+      },
+      {
+        title: { en: 'the cameras in the frame: every rail button works', tr: 'çerçevede kameralar: raydaki her düğme çalışır' },
+        run: async (ctx) => {
+          ctx.cleanup(() => void ctx.command('cam.frame', 'off').then(() => ctx.command('cam.arrive', 'off')));
+          await ctx.command('cam.frame', '2');
+          await ctx.until(() => document.documentElement.dataset.frame === 'camera', { en: 'the cameras did not take the frame', tr: 'kameralar çerçeveye geçmedi' }, 4000);
+          const out = await railOk(ctx, 'camera');
+          await ctx.command('cam.frame', 'off');
+          await ctx.command('cam.arrive', 'off');
+          await ctx.command('frame.join');
+          await ctx.until(() => document.documentElement.dataset.frame === 'video', { en: 'the video did not come back', tr: 'video geri gelmedi' }, 6000);
+          return out;
+        },
+      },
+      {
+        title: { en: 'a table in the video\'s place: every rail button works', tr: 'videonun yerinde masa: raydaki her düğme çalışır' },
+        run: async (ctx) => {
+          // The table is closed for good afterwards (⏹ Close table, confirmed): the room is left as it was.
+          ctx.cleanup(() => {
+            document.querySelector<HTMLElement>('#game-stage .game-end')?.click();
+            setTimeout(() => {
+              document.querySelector<HTMLElement>('.confirm-dialog [data-confirm="yes"]')?.click();
+              void ctx.command('frame.join');
+            }, 300);
+          });
+          await ctx.command('games.open.classics');
+          await ctx.until(() => document.documentElement.dataset.frame === 'game' && !document.querySelector('#game-stage .game-stage-loading'), { en: 'the table did not take the frame', tr: 'masa çerçeveye geçmedi' }, 12_000);
+          document.querySelector<HTMLElement>('#game-stage .htp:not([hidden]) .htp-skip')?.click();
+          return railOk(ctx, 'game');
         },
       },
     ],

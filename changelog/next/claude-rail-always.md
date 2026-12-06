@@ -1,0 +1,1 @@
+- The buttons beside the video (emojis, games, voice, camera, ⋯, full screen) now always respond, also while the video's place asks "The room is watching … Join in?" — before, that question lay over them and swallowed every click.

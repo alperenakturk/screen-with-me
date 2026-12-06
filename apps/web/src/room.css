@@ -1681,8 +1681,9 @@ html.phone .external.noext .external-box {
 .reactions-layer {
   position: absolute;
   inset: 0;
-  /* Above a game in the video's place (z-index 5) and the invite card: emojis always show. */
-  z-index: 7;
+  /* Above a game in the video's place (z-index 5), the invite card and the rail (8): emojis always show; they take no
+     clicks, so the rail still works under them. */
+  z-index: 9;
   pointer-events: none;
   overflow: hidden;
 }
@@ -8699,7 +8700,11 @@ html.shorts-view .voice-cams {
   right: 14px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 4;
+  /* RAIL-ALWAYS (owner, 6 Dec 2026): above every layer of the video's place ("Join in?" and a game at 5, a stream at 6,
+     the sound tap at 7), so a button of the rail always takes the click. It was 4, under "Join in?" (inset 0), which
+     took every click meant for the rail. Only the room's intro (10, a few seconds) and the emojis (9, no clicks) are
+     above it. `rail.sweep` in the Test Lab checks it. */
+  z-index: 8;
   flex-direction: column;
   gap: 10px;
   padding: 8px;
@@ -9169,10 +9174,7 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-more,
 }
 
 /* CAM9a (owner, 23 Nov 2026: "the rail must always work"): the rail and its windows (emojis, ⋯, the games hall) stay
-   above the cameras in the frame; the rail's own column was clear, but its windows open over the video's place. */
-.player-wrap:has(> .voice-cams.in-frame:not([hidden])) > .fs-dock {
-  z-index: 7;
-}
+   above the cameras in the frame: `.fs-dock`'s own z-index (8, RAIL-ALWAYS) covers it. */
 
 /* Nothing to drag or pull in the frame. */
 .voice-cams.in-frame :is(.cam-edge, .cam-grip) {
@@ -9943,13 +9945,13 @@ html:not(.phone) .theater.side-rail.dock-mode {
   --rail-w: 58px;
 }
 
-html:not(.phone) .theater.side-rail.dock-mode :is(.player, .fs-catcher, .empty, .overlay) {
+html:not(.phone) .theater.side-rail.dock-mode :is(.player, .fs-catcher, .empty, .overlay, .frame-join, .live-window.in-frame) {
   width: auto;
   transition: right 0.22s ease;
 }
 
-html:not(.phone) .theater.side-rail.dock-mode:is(:not(.dock-idle), :has(.fs-dock:hover, .dock-pop:not([hidden]))) :is(.player, .fs-catcher, .empty, .overlay),
-html.is-touch:not(.phone, .has-mouse) .theater.side-rail.dock-mode :is(.player, .fs-catcher, .empty, .overlay) {
+html:not(.phone) .theater.side-rail.dock-mode:is(:not(.dock-idle), :has(.fs-dock:hover, .dock-pop:not([hidden]))) :is(.player, .fs-catcher, .empty, .overlay, .frame-join, .live-window.in-frame),
+html.is-touch:not(.phone, .has-mouse) .theater.side-rail.dock-mode :is(.player, .fs-catcher, .empty, .overlay, .frame-join, .live-window.in-frame) {
   right: var(--rail-w);
 }
 
