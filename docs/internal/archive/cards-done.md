@@ -4162,3 +4162,28 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
   counter test.
 - Owner's pick: owner 6 Dec 2026: before 1.0 (link or picture → the queue fills by itself). Start with the per-room cap; YTQ1 raises it later.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/947 (0.9.97.289). Next song only, Music category, safeSearch moderate, 30-day match cache, 40 searched songs per room a day, "♪ Wrong song?" from the same 5 results; usage kind `song`; privacy updated 6 Dec. On *.workers.dev the shared Cache API may do nothing (R4-9), so until the own domain only each room's memory saves repeat searches.
+
+### GL11. Snack Bar text under 13 px at 1366 breaks the games CI job (lane A2 report, 6 Dec 2026; Game Studio)
+- Why: the CI `games` job fails on clean `main` ("Games sweep" → laptop/en/snack: `.sb-pill.sb-state` 12.7 px,
+  `.sb-level` 12.8 px, `.sb-tag-long` 12.7 px in a 300×418 window), so every code PR that runs it is red (MUS3, MUS5).
+- Done when: the sweep passes at every size and language without lowering the 13 px floor or skipping the check; the
+  cause is named (likely GL9's snug-window scaling); the Snack Bar Test Lab hook still opens the snug window.
+- Tests: `scripts/harness/games-sweep/run.cjs` (all sizes), the games job green on the PR and on `main`.
+- Owner's pick: none needed (a broken check).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/952 (0.9.97.287). Cause: GL9's snug window; two 61 px stands overflowed by 8 px, the stage scaled to 0.979 so text fell under 13 px and `fitRows` never dropped a stand (date-dependent, the ⭐ tag moves daily). Fix: in a snug window a `--fit` under 0.995 counts as overflow, read two frames later after the stage's refit.
+
+### STORE5. Refresh the YouTube audit pack and the store package for everything since 1 Dec (owner, 6 Dec 2026; lane B docs)
+- Why: the owner wants both submissions ready the day the name is picked. Since the last runs (STORE4 1 Dec, YTQ1 pack
+  15–21 Nov) the product changed: song lists matched on YouTube (MUS3: a new API use, a 30-day match cache, a per-room
+  cap), the screenshot reader (MUS5: CSP `'wasm-unsafe-eval'`, a third-party library), the music-link card (MUS2), the
+  extension fixes (EXT-FIX2, EXT-REVIEW, EXT-FS), CAM14, CHAT1, LAB2, the privacy / terms changes of 1 and 6 Dec.
+- Done when: `docs/internal/youtube-audit/` (`self-check.md`, `form-answers.md`, `quota.md`, `screencast.md`) and
+  `docs/internal/store-checklist.md` + `web-store.md` are re-run against today's `main`, true and complete: every new
+  YouTube API use described, the match cache checked against YouTube's data-storage rules (fix the code via a card if it
+  breaks them), the quota arithmetic redone with song matching, permission and data-use answers re-checked, new store
+  screenshots planned; every name / domain spot is one placeholder filled on the day; a one-page "day of the name"
+  order (owner steps marked 👤) at the top of the audit README; `node scripts/check-yt-audit.mjs` and
+  `node scripts/store-listing.mjs --check` green on the live site.
+- Tests: the two scripts; docs CI.
+- Owner's pick: none needed now (submission waits for the name and domain).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/956 (docs + scripts + store texts). Self-check re-run with every YouTube API use; form answers and screencast describe song matching; quota ask 150,000 units (100,000 if the 30-day usage peaks under 5,000/day; Planner, 6 Dec: decided on the day from the usage table); store answers re-checked (no new permission, no remote code); all 5 store screenshots to re-capture; `scripts/day-of-name.mjs` fills {NAME} / {SITE} / {HOST} / {CONTACT} (`--check` in CI); "Day of the name" order (15 steps) at the top of `youtube-audit/README.md`. Storage check (Developer Policies III.E.4.d): two song-list gaps → card YT-SONG30. `check-yt-audit.mjs` ran against main's build served locally (the session's network blocks workers.dev); re-run live on the day (step 7).
