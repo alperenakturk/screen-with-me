@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Film cameras mockups</title>
+<link rel="stylesheet" href="../mock-kit.css">
+<style>
+  .shot { width: 751px; height: 422px; position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--border); }
+  .stage { width: 1366px; height: 768px; transform: scale(.55); transform-origin: 0 0; position: absolute; left: 0; top: 0;
+    background: var(--bg); font-size: 14px; }
+  .top { position: absolute; left: 0; right: 0; top: 0; height: 62px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .top .btn { height: 36px; }
+  .hole { position: absolute; left: 22px; top: 84px; width: 1000px; height: 562px; border-radius: 12px; overflow: hidden;
+    background: linear-gradient(160deg, #3c6e91 0%, #20345a 45%, #6b3f5f 100%); }
+  .hole .sky { position: absolute; inset: 0; background: radial-gradient(circle at 70% 30%, #ffd9a8aa, transparent 35%); }
+  .hole .ctrl { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(transparent, rgb(0 0 0 / .75));
+    display: flex; align-items: flex-end; padding: 0 18px 12px; gap: 14px; color: #fff; font-size: 13px; }
+  .hole .prog { position: absolute; left: 18px; right: 18px; bottom: 44px; height: 4px; background: #fff4; border-radius: 2px; }
+  .hole .prog i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: #e33; border-radius: 2px; }
+  .keep { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; border-top: 2px dashed #ffd36b; background: rgb(255 211 107 / .10); }
+  .keep span { position: absolute; right: 10px; top: 6px; color: #ffd36b; font-size: 13px; font-weight: 700; }
+  .side { position: absolute; left: 1044px; right: 22px; top: 84px; bottom: 16px; display: grid; gap: 12px; grid-template-rows: auto 1fr; }
+  .side .card { padding: 12px; }
+  .chat { display: grid; align-content: start; gap: 8px; }
+  .tabs { display: flex; gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; color: var(--muted); }
+  .tabs b { color: var(--text); }
+  .msg { color: var(--muted); }
+  .msg b { color: var(--text); }
+  .cam { position: relative; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; background: linear-gradient(150deg, #a3876e, #5a4a40); }
+  .cam.b { background: linear-gradient(150deg, #7d8fa8, #3b4459); }
+  .cam.c { background: linear-gradient(150deg, #9c7aa0, #4a3450); }
+  .cam.d { background: linear-gradient(150deg, #7fa08a, #33463a); }
+  .cam::after { content: ''; position: absolute; left: 50%; top: 58%; width: 38%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: rgb(255 255 255 / .22); box-shadow: 0 46px 0 18px rgb(255 255 255 / .14); }
+  .cam .nm { position: absolute; left: 6px; bottom: 6px; z-index: 1; font-size: 12px; font-weight: 600; background: rgb(0 0 0 / .5); padding: 1px 6px; border-radius: 6px; }
+  .cam.speak { box-shadow: 0 0 0 2px var(--ok), 0 0 12px var(--ok); }
+  .cams2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .chead { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--muted); font-size: 13px; }
+  .chead .sp { margin-left: auto; display: flex; gap: 6px; }
+  .float { position: absolute; display: flex; gap: 6px; padding: 6px; border-radius: 12px; background: rgb(10 10 31 / .72); border: 1px solid var(--border); }
+  .float .cam { width: 150px; }
+  .float .grip { position: absolute; top: -26px; right: 0; display: flex; gap: 4px; }
+  .float .grip .ibtn { width: 28px; height: 24px; border-radius: 8px; }
+  .under { position: absolute; left: 22px; width: 1000px; display: flex; gap: 8px; justify-content: center; }
+  .under .cam { width: 140px; }
+  .dock { position: absolute; right: 0; top: 0; bottom: 0; width: 60px; background: rgb(10 10 31 / .9); border-left: 1px solid var(--border); display: grid; align-content: center; justify-items: center; gap: 10px; }
+  .col { position: absolute; right: 72px; top: 16px; width: 200px; display: grid; gap: 8px; }
+  .lbl { position: absolute; color: #ffd36b; font-weight: 700; font-size: 13px; }
+  /* picture-in-picture window */
+  .pipwin { display: inline-block; border-radius: 10px; overflow: hidden; border: 1px solid #3b3b55; background: var(--bg); box-shadow: 0 10px 30px #0008; vertical-align: top; }
+  .pipwin .tb { height: 30px; background: #2b2b3a; color: #c8c8d8; font-size: 11px; display: flex; align-items: center; padding: 0 10px; gap: 6px; }
+  .pipwin .tb .x { margin-left: auto; opacity: .7; }
+  .pipbody { position: relative; padding: 6px; }
+  .pipbar { display: flex; justify-content: center; gap: 8px; padding: 8px 0 10px; }
+  .pip-btn { width: 40px; height: 40px; border-radius: 50%; background: #3c4043; display: grid; place-items: center; color: #e8eaed; }
+  .pip-btn.red { background: #ea4335; }
+  .pip-back { height: 40px; padding: 0 14px; border-radius: 20px; background: #8ab4f8; color: #202124; font-weight: 700; display: inline-flex; align-items: center; }
+  .pipbody .hover { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: rgb(10 10 31 / .8); border: 1px solid var(--border); }
+  .pipbody .hover .ibtn { width: 34px; height: 34px; border-radius: 50%; border: 0; }
+  .faces-row { display: flex; gap: 12px; padding: 12px 14px; align-items: center; }
+  .faces-row .face { width: 52px; height: 52px; }
+  .mute { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: rgb(10 10 31 / .85); display: grid; place-items: center; color: var(--danger); }
+  .mute svg { width: 12px; height: 12px; }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="micoff" viewBox="0 0 24 24"><path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2.2M15 9.3V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11.5 5.4M19 11a7 7 0 0 1-.6 2.8M12 18v3"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="fold" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="pop" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/></symbol>
+  <symbol id="hide" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="drag" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+  <symbol id="fs" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="stage" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15h18"/></symbol>
+</svg>
+
+<h1>CAM-FILM: cameras on the film page</h1>
+<p class="lede">A 1366 × 768 film page with our extension's overlay (room view): the film plays in the hole on the left, the
+side panel on the right. The dashed yellow band is the film's own controls (bottom 96 px of the hole): nothing of ours may
+sit there. Four people with cameras on.</p>
+
+<h2>(a) A1 · Cameras in the side panel <span class="tag rec">recommended</span></h2>
+<div class="row">
+  <div>
+    <div class="shot"><div class="stage">
+      <div class="top"><span class="btn">🏠 Back to the room</span><span class="btn">👁 Show the page</span><span class="btn">🎯 Pick the video</span></div>
+      <div class="hole"><div class="sky"></div><div class="prog"><i></i></div><div class="ctrl">▶ ⏭ 🔊 &nbsp; 41:07 / 1:48:12<span style="margin-left:auto">CC ⚙ ⛶</span></div><div class="keep"><span>film controls: keep out</span></div></div>
+      <div class="side">
+        <div class="card">
+          <div class="chead"><svg class="ico sm"><use href="#cam"/></svg>4 cameras<span class="sp"><span class="ibtn" title="Pop out"><svg class="ico"><use href="#pop"/></svg></span><span class="ibtn" title="Fold to faces"><svg class="ico"><use href="#fold"/></svg></span></span></div>
+          <div class="cams2"><div class="cam speak"><span class="nm">Kim</span></div><div class="cam b"><span class="nm">Sam</span></div><div class="cam c"><span class="nm">Lee</span></div><div class="cam d"><span class="nm">You</span></div></div>
+        </div>
+        <div class="card chat"><div class="tabs"><b>💬 Chat</b><span>👥 People 4</span></div><div class="msg"><b>Kim</b> this scene 😂</div><div class="msg"><b>Sam</b> wait for it</div></div>
+      </div>
+    </div></div>
+    <p class="cap" style="max-width:751px">The cameras take the Together card's place in the side panel: a 2-column grid of 4:3 tiles in the
+      room's look (green glow on the speaker, name chip). The hole and the film are untouched. With 1–2 cameras one row; 5–6
+      three rows (the chat keeps at least 160 px, else the tiles shrink). ⌄ folds the tiles back to the faces; ▣ pops them
+      out into a free window (A2's rules).</p>
+  </div>
+  <div>
+    <div class="shot"><div class="stage" style="background:#000">
+      <div style="position:absolute;inset:0;background:linear-gradient(160deg,#3c6e91 0%,#20345a 45%,#6b3f5f 100%)"></div>
+      <div style="position:absolute;left:0;right:60px;bottom:0;height:80px;background:linear-gradient(transparent,#000c)"></div>
+      <div class="keep" style="right:60px;height:120px"><span>film controls: keep out</span></div>
+      <div class="col"><div class="cam speak"><span class="nm">Kim</span></div><div class="cam b"><span class="nm">Sam</span></div><div class="cam c"><span class="nm">Lee</span></div></div>
+      <div class="dock"><span class="ibtn"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn on"><svg class="ico"><use href="#cam"/></svg></span><span class="ibtn"><svg class="ico"><use href="#fs"/></svg></span></div>
+    </div></div>
+    <p class="cap" style="max-width:751px">Full screen (EXT-FS): the film fills the screen, our rail on the right. The cameras become one
+      column left of the rail, top-aligned, 200 px wide (15 % of the width, 160–240 px), as many as fit above the keep-out
+      band; the rest scroll inside the column. My own tile is left out here (I know my face). They fade to 35 % when the
+      mouse rests over them, so the picture behind shows; the rail's camera button hides / shows the column.</p>
+  </div>
+</div>
+
+<h2>(a) A2 · A small strip over the film's top corner</h2>
+<div class="row">
+  <div>
+    <div class="shot"><div class="stage">
+      <div class="top"><span class="btn">🏠 Back to the room</span><span class="btn">👁 Show the page</span><span class="btn">🎯 Pick the video</span></div>
+      <div class="hole"><div class="sky"></div><div class="prog"><i></i></div><div class="ctrl">▶ ⏭ 🔊 &nbsp; 41:07 / 1:48:12<span style="margin-left:auto">CC ⚙ ⛶</span></div><div class="keep"><span>film controls: keep out</span></div>
+        <div class="float" style="right:14px;top:40px"><div class="grip"><span class="ibtn"><svg class="ico sm"><use href="#drag"/></svg></span><span class="ibtn"><svg class="ico sm"><use href="#hide"/></svg></span></div><div class="cam speak"><span class="nm">Kim</span></div><div class="cam b"><span class="nm">Sam</span></div><div class="cam c"><span class="nm">Lee</span></div></div>
+      </div>
+      <div class="side">
+        <div class="card"><div style="display:flex;gap:10px"><div class="face"></div><div class="face"></div><div class="face quiet"></div><div class="face quiet"></div></div></div>
+        <div class="card chat"><div class="tabs"><b>💬 Chat</b><span>👥 People 4</span></div><div class="msg"><b>Kim</b> this scene 😂</div></div>
+      </div>
+    </div></div>
+    <p class="cap" style="max-width:751px">Three 150 px tiles (no own tile) in a strip over the film's top right. Drag by ⠿ to any spot in the
+      upper part of the film (it snaps to the corners and never enters the keep-out band); — folds it to a pill "📷 3".
+      Closest to the room's camera look over YouTube, but it always covers part of the picture.</p>
+  </div>
+</div>
+
+<h2>(a) A3 · A strip under the film</h2>
+<div class="row">
+  <div>
+    <div class="shot"><div class="stage">
+      <div class="top"><span class="btn">🏠 Back to the room</span><span class="btn">👁 Show the page</span><span class="btn">🎯 Pick the video</span></div>
+      <div class="hole" style="height:520px;left:62px;width:920px"><div class="sky"></div><div class="prog"><i></i></div><div class="ctrl">▶ ⏭ 🔊 &nbsp; 41:07 / 1:48:12<span style="margin-left:auto">CC ⚙ ⛶</span></div><div class="keep"><span>film controls: keep out</span></div></div>
+      <div class="under" style="top:620px"><div class="cam speak"><span class="nm">Kim</span></div><div class="cam b"><span class="nm">Sam</span></div><div class="cam c"><span class="nm">Lee</span></div><div class="cam d"><span class="nm">You</span></div></div>
+      <div class="side">
+        <div class="card"><div style="display:flex;gap:10px"><div class="face"></div><div class="face"></div><div class="face quiet"></div><div class="face quiet"></div></div></div>
+        <div class="card chat"><div class="tabs"><b>💬 Chat</b><span>👥 People 4</span></div><div class="msg"><b>Kim</b> this scene 😂</div></div>
+      </div>
+    </div></div>
+    <p class="cap" style="max-width:751px">The film gets about 8 % smaller and a row of 140 px tiles sits under it. Covers nothing, but the
+      film shrinks for as long as one camera is on.</p>
+  </div>
+</div>
+
+<h2>(b) Other tabs: the picture-in-picture window</h2>
+<div class="row" style="align-items:flex-end">
+  <div>
+    <div class="pipwin" style="width:480px">
+      <div class="tb">🔒 screen-with-me.swm-server.workers.dev<span class="x">✕</span></div>
+      <div class="pipbody" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#202124"><div class="cam speak"><span class="nm">Kim</span></div><div class="cam b"><span class="nm">Sam</span></div><div class="cam c"><span class="nm">Lee</span></div><div class="cam d"><span class="nm">You</span></div></div>
+      <div class="pipbar" style="background:#202124"><span class="pip-btn"><svg class="ico"><use href="#mic"/></svg></span><span class="pip-btn"><svg class="ico"><use href="#cam"/></svg></span><span style="width:1px;background:#5f6368;margin:8px 2px"></span><span class="pip-btn"><svg class="ico"><use href="#stage"/></svg></span><span class="pip-btn"><svg class="ico"><use href="#pop"/></svg></span><span class="pip-btn"><svg class="ico"><use href="#fs"/></svg></span><span class="pip-back">↩ Room</span></div>
+    </div>
+    <p class="cap">Today: 480 × 400, Google's greys and blue, a 56 px bar with seven controls. Three of them (frame, free
+      window, full screen) only jump back to the room tab.</p>
+  </div>
+  <div>
+    <div class="pipwin" style="width:320px">
+      <div class="tb">🔒 screen-with-me.swm-server.workers.dev<span class="x">✕</span></div>
+      <div class="pipbody" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px"><div class="cam speak"><span class="nm">Kim</span></div><div class="cam b"><span class="nm">Sam</span></div><div class="cam c"><span class="nm">Lee</span></div><div class="cam d"><span class="nm">You</span></div>
+        <div class="hover"><span class="ibtn"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn on"><svg class="ico"><use href="#cam"/></svg></span><span class="ibtn" title="Back to the room"><svg class="ico"><use href="#back"/></svg></span></div></div>
+    </div>
+    <p class="cap"><span class="tag rec">recommended</span> B1: 320 × 270 (window), the room's colours, no bar strip. Three round
+      buttons (mic, camera, back to the room) float over the tiles' bottom while the pointer is in the window and hide 2 s
+      after it leaves. A muted mic stays visible as a red badge on my tile.</p>
+  </div>
+  <div>
+    <div class="pipwin" style="width:320px">
+      <div class="tb">🔒 screen-with-me.swm-server.workers.dev<span class="x">✕</span></div>
+      <div class="pipbody" style="padding:0">
+        <div class="faces-row"><div class="face"></div><div class="face"></div><div class="face quiet" style="position:relative"><span class="mute" style="right:-4px;bottom:-4px"><svg class="ico"><use href="#micoff"/></svg></span></div><div class="face quiet"></div></div>
+      </div>
+    </div>
+    <p class="cap">B1, nobody's camera on: a single row of faces, 320 × 110. The same three buttons on hover.</p>
+  </div>
+  <div>
+    <div class="pipwin" style="width:280px">
+      <div class="tb">🔒 screen-with-me.swm…<span class="x">✕</span></div>
+      <div class="pipbody" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px"><div class="cam speak"><span class="nm">Kim</span></div><div class="cam b"><span class="nm">Sam</span></div><div class="cam c"><span class="nm">Lee</span></div><div class="cam d" style="position:relative"><span class="nm">You</span></div></div>
+    </div>
+    <p class="cap">B2: pictures only, 280 × 240, no buttons at all. A click anywhere goes back to the room (mic and camera are
+      changed there).</p>
+  </div>
+</div>
+</body></html>
