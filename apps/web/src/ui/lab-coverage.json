@@ -112,6 +112,7 @@
     "CI13": "none: test-only fixes and a lab-friend transport; the harnesses (frame-owner SLOW_ROOM, games-sweep HTTP=1, games-resume SLOW_TABLE, shorts-rail) cover them",
     "QA7": "gameWindow",
     "GL9": "gameWindow",
+    "GL11": "gameWindow",
     "ROOM2": "shorts",
     "LAB2": "lab",
     "CHAT1": "chat-extras",
