@@ -2,40 +2,48 @@
 //
 // Voice is ONE connection, the room tab's (CLAUDE.md §7). The room tab already receives every friend's camera; this
 // chunk forwards those pictures (video tracks only, never a sound) to the film tab's overlay over a local WebRTC link:
-// - the room tab is the sender (`role: 'send'`): one `sendonly` transceiver per friend's camera, re-used when cameras
+// - the room tab is the sender: one `sendonly` transceiver per friend's camera, re-used when cameras
 //   come and go (`replaceTrack`), a new offer only when a camera needs a new slot;
-// - the overlay is the receiver (`role: 'receive'`): it answers, and hands each picture to its voice card
-//   (`voice.filmVideo`), which shows it as a camera tile, as in the room.
+// - the overlay (`isShell`) is the receiver: it answers, and hands each picture to its voice card
+//   (`faces.film`), which shows it as a camera tile, as in the room.
 // The link's setup messages (`FilmCamSignal`) go through the extension (room tab bridge ⇄ background ⇄ shell.html ⇄
 // overlay); no ICE servers, so nothing goes through our server or leaves the computer. Friends send nothing more.
 // A lazy chunk: the room tab loads it on the overlay's first `hello`, the overlay once a friend's camera is on.
 
 import { cleanFilmCamSignal, FILM_CAM_MAX_TRACKS, type FilmCamSignal } from '@swm/shared/film-cam';
 import { debugHooks } from '../debug-lab.ts';
+import { isShell, onExtensionMessage, postToExtension } from '../storage.ts';
 
-export interface FilmCamsOptions {
-  role: 'send' | 'receive';
+/**
+ * The room's voice card parts this uses (voice.ts `faces`, given to ui/first-steps.ts, a chunk every page with the
+ * extension loads: the room tab and the film tab's overlay; this starts from there). The side follows the page: the
+ * overlay receives. Everything else lives here, not in the room page's own chunk (its JS budget): the link's messages
+ * are heard here, the room tab's camera tiles are read here, the film tab's "📷 Faces on top" is hidden from here.
+ */
+export interface FilmFaces {
+  isOpen(): boolean;
+  /** The call window (cam-float's `pip`): `byChrome` = Chrome's automatic one; `close()` is not a ✕. */
+  pip: { byChrome: boolean; close(): void };
+  /** Overlay: show a friend's camera picture (null = gone). */
+  film(memberId: string, stream: MediaStream | null): void;
+}
+
+interface FilmCamsOptions {
   /** Passes a message to the other side (through the extension). */
   post: (signal: FilmCamSignal) => void;
-  /** Sender: the camera pictures the room tab shows now (member id → stream; my own is left out here). */
   cams?: () => Map<string, MediaStream>;
-  /** Sender: my member id (my own camera is not forwarded: the overlay never shows my other tab). */
-  myId?: () => string | null;
   /** Sender: Chrome's automatic call window (picture-in-picture, a tab switch) is open / close it. */
   pipAuto?: () => boolean;
   pipClose?: () => void;
   /** Receiver: show a friend's camera picture (null = gone). */
   show?: (memberId: string, stream: MediaStream | null) => void;
-  /** Receiver: how many forwarded cameras play now changed. */
   onTiles?: () => void;
 }
 
 export interface FilmCams {
   signal(raw: unknown): void;
-  /** Sender: the room tab's cameras changed. Receiver: start (or say `hello` again). */
+  /** Sender: the room tab's cameras changed. Receiver: start again if the link ended. */
   update(): void;
-  /** Sender: the floating window opened or closed. */
-  pipChanged(): void;
   /** Receiver: forwarded cameras drawn in a playing camera tile now. Sender: what the film tab last said. */
   tiles(): number;
   end(): void;
@@ -47,8 +55,42 @@ const ANSWER_MS = 8000;
 
 const newPeer = (): string => `fc${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
 
-export function filmCams(opts: FilmCamsOptions): FilmCams {
-  return opts.role === 'send' ? sender(opts) : receiver(opts);
+export function filmCams(voice: FilmFaces): FilmCams {
+  const post = (signal: FilmCamSignal) => postToExtension({ type: 'cam-film', signal });
+  // The film tab's "📷 Faces on top" (ALT4) goes while the cameras are drawn here (it asks for the call window).
+  const faces = () => {
+    const button = document.getElementById('shell-faces');
+    if (button) button.style.display = cams.tiles() ? 'none' : '';
+  };
+  const cams = isShell
+    ? receiver({ post, show: (id, stream) => voice.film(id, stream), onTiles: faces })
+    : sender({ post, cams: tileCams, pipAuto: () => voice.pip.byChrome && voice.isOpen(), pipClose: () => voice.pip.close() });
+  const unlisten = onExtensionMessage((message) => {
+    if (message.type === 'cam-film') cams.signal(message.signal);
+  });
+  // The room tab: a film tab's overlay may have said `hello` before this loaded: it says it again. The overlay: start.
+  if (isShell) cams.update();
+  else post({ kind: 'ask' });
+  return {
+    ...cams,
+    end() {
+      unlisten();
+      cams.end();
+    },
+  };
+}
+
+/**
+ * The room tab's friends' cameras as it draws them (member id → stream): a camera I hid, mine and the Test Lab's drawn
+ * ones are not there.
+ */
+function tileCams(): Map<string, MediaStream> {
+  const out = new Map<string, MediaStream>();
+  for (const video of document.querySelectorAll<HTMLVideoElement>('.cam-tile[data-voice-id]:not(.mine) video')) {
+    const id = video.closest<HTMLElement>('.cam-tile')?.dataset.voiceId;
+    if (id && video.srcObject instanceof MediaStream) out.set(id, video.srcObject);
+  }
+  return out;
 }
 
 /** The room tab's side. */
@@ -64,6 +106,8 @@ function sender(opts: FilmCamsOptions): FilmCams {
   let shown = { visible: false, tiles: 0 };
   let pipClosed = 0;
   let offers = 0;
+  /** The cameras last forwarded (member and picture ids), to see a change. */
+  let camsSeen = '';
 
   function close(say: boolean): void {
     if (pc && say) opts.post({ kind: 'bye', peer });
@@ -87,6 +131,11 @@ function sender(opts: FilmCamsOptions): FilmCams {
       const c = event.candidate;
       opts.post({ kind: 'ice', peer, candidate: c?.candidate ?? '', mid: c?.sdpMid ?? null, index: c?.sdpMLineIndex ?? null });
     });
+    // The film tab closed (or its page went): this side ends; a new overlay says `hello` again.
+    link.addEventListener('connectionstatechange', () => {
+      if (pc === link && link.connectionState === 'failed') close(false);
+    });
+    camsSeen = camsKey();
     queueSync();
   }
 
@@ -96,13 +145,16 @@ function sender(opts: FilmCamsOptions): FilmCams {
     chain = chain.then(sync, sync);
   }
 
+  function camsKey(): string {
+    return [...(opts.cams?.() ?? [])].map(([id, stream]) => `${id}:${stream.getVideoTracks()[0]?.id ?? ''}`).join(',');
+  }
+
   async function sync(): Promise<void> {
     const link = pc;
     if (!link) return;
-    const me = opts.myId?.() ?? null;
     const want = new Map<string, MediaStreamTrack>();
     for (const [member, stream] of opts.cams?.() ?? []) {
-      if (member === me || want.size >= FILM_CAM_MAX_TRACKS) continue;
+      if (want.size >= FILM_CAM_MAX_TRACKS) continue;
       const track = stream.getVideoTracks().find((t) => t.readyState === 'live');
       if (track) want.set(member, track);
     }
@@ -235,6 +287,17 @@ function sender(opts: FilmCamsOptions): FilmCams {
   }));
   const onHide = () => close(true);
   addEventListener('pagehide', onHide);
+  // A few times a second (cheap checks): the room's cameras changed, and
+  // Chrome's automatic window, which opens as this tab goes to the back, a moment before or after the film tab says it
+  // shows the cameras.
+  const pipTimer = setInterval(() => {
+    const now = pc ? camsKey() : camsSeen;
+    if (now !== camsSeen) {
+      camsSeen = now;
+      queueSync();
+    }
+    checkPip();
+  }, 300);
 
   return {
     signal(raw) {
@@ -242,10 +305,10 @@ function sender(opts: FilmCamsOptions): FilmCams {
       if (signal) void onSignal(signal);
     },
     update: queueSync,
-    pipChanged: checkPip,
     tiles: () => shown.tiles,
     end() {
       close(true);
+      clearInterval(pipTimer);
       removeEventListener('pagehide', onHide);
       unlab();
     },
@@ -368,6 +431,9 @@ function receiver(opts: FilmCamsOptions): FilmCams {
   }
   const onVisible = () => report();
   addEventListener('visibilitychange', onVisible);
+  // The film tab closes or leaves the page: the room tab ends its side at once.
+  const onHide = () => pc && opts.post({ kind: 'bye', peer });
+  addEventListener('pagehide', onHide);
 
   async function onSignal(signal: FilmCamSignal): Promise<void> {
     if (signal.kind === 'ask') return start();
@@ -445,13 +511,13 @@ function receiver(opts: FilmCamsOptions): FilmCams {
     update() {
       if (!started) start();
     },
-    pipChanged() {},
     tiles: drawn,
     end() {
       if (pc) opts.post({ kind: 'bye', peer });
       clearTimeout(stallTimer);
       clearInterval(watch);
       removeEventListener('visibilitychange', onVisible);
+      removeEventListener('pagehide', onHide);
       pc?.close();
       pc = null;
       started = false;

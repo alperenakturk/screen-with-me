@@ -1880,10 +1880,13 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       friends: (): number => (client.active ? camWindow.pip.friends() : 0),
       isOpen: (): boolean => camWindow.pip.isOpen(),
       open: (): Promise<boolean> => camWindow.pip.open(),
-      /** Card CAM-FILM: the film tab shows the cameras itself: the window closes (not a ✕: nothing is remembered). */
-      close: (): void => camWindow.pip.close(),
-      /** Card CAM-FILM: the open window is Chrome's automatic one (opened on a tab switch, not by a click). */
-      byChrome: (): boolean => camWindow.pip.byChrome(),
+      /** Card CAM-FILM: the window itself (`byChrome`, `close()`: not a ✕, nothing is remembered). */
+      pip: camWindow.pip,
+      /**
+       * Card CAM-FILM (used by the film tab's overlay only, where voice is a mirror): a friend's camera picture forwarded
+       * by the room tab (null = gone), shown like a camera this page received itself (the room's tiles); no sound in it.
+       */
+      film: onRemoteVideo,
       layout: () => camWindow.pip.layout(),
       count: (): number => camWindow.pip.count(),
       onChange(listener: () => void): void {
@@ -1906,13 +1909,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     },
     onRemote(listener: () => void): void {
       remoteListener = listener;
-    },
-    /**
-     * Card CAM-FILM (the film tab's overlay only): a friend's camera picture forwarded by the room tab (null = gone). It
-     * is shown like a camera this page received itself (the room's tiles); there is no sound in it.
-     */
-    filmVideo(memberId: string, stream: MediaStream | null): void {
-      if (mirrored) onRemoteVideo(memberId, stream);
     },
     /**
      * Card ALT2: a voice button pressed in the film window. A join that needs a question (the microphone permission,

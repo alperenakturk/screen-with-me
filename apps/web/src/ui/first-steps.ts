@@ -2,6 +2,8 @@ import { debugHooks } from '../debug-lab.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import { confirmDialog } from './confirm.ts';
+import type { FilmFaces } from './film-cams.ts';
+import { loadChunk } from './lazy.ts';
 
 /**
  * Card ALT3 (the tab model): before "Go to the film" opens the film's own tab, the room asks (never a redirect without
@@ -27,7 +29,7 @@ const gamesShown = (): boolean =>
 
 /** Card ALT4: what the room tab's floating camera window hook reads (the room's voice and its "Faces on top"). */
 export interface FacesLab {
-  faces: { supported: boolean; friends(): number; isOpen(): boolean; count(): number; layout(): string };
+  faces: { supported: boolean; friends(): number; isOpen(): boolean; count(): number; layout(): string } & FilmFaces;
   open(): Promise<boolean>;
   asked(): boolean;
 }
@@ -38,6 +40,9 @@ export interface FacesLab {
  * layout, the room tab's note). `open` opens it (the Test Lab's own click is the user activation Chrome asks for).
  */
 export function registerFirstSteps(roomId: string, lab: FacesLab): void {
+  // Card CAM-FILM: the friends' cameras on the film page, started from here (a chunk every page with the extension loads),
+  // so the room page's own chunk stays small.
+  void loadChunk(() => import('./film-cams.ts')).then((mod) => mod?.filmCams(lab.faces));
   debugHooks.register('ext-faces-pip', () => ({
     commands: [
       {

@@ -1290,21 +1290,26 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   never cached): room page → `site-bridge.ts` → background (bridge port → the shell of that room tab; dropped with no
   film tab) → `shell.html` → overlay page, and back (`handleShell` → only that shell's own room tab's bridge). An older
   extension drops it: no `hello` reaches the room tab and nothing changes (ALT4's window still works), so no
-  `EXT_COMPAT` bump. **Sides** (`apps/web/src/ui/film-cams.ts`, a lazy chunk): the **room tab** (`role: 'send'`) loads
-  it on the overlay's first `hello`; its cameras are `room.ts`'s `seatCams` (voice.ts `onCams`: the tiles it shows, so
-  cameras I hid stay hidden), minus my own (the overlay never shows my other tab); one `sendonly` transceiver per
-  camera (`maxBitrate` 1.5 Mbps), re-used with `replaceTrack` when cameras come and go, a new offer only when a camera
-  needs a new slot; changes run one at a time (`queueSync`); `onCams` calls `update()`. The film tab opening sends
-  `ask` (a reloaded room tab gets the link back); the film tab closing ends it (`bye`). The **overlay**
-  (`role: 'receive'`) loads it when `voice-state` says I am in voice with a friend's camera on (`faces` > 0), says
-  `hello`, answers, and gives each picture to its mirrored voice card (`voice.filmVideo(memberId, stream)` →
-  `onRemoteVideo`), so the room's own camera tiles draw it (`renderCams`, cam-float's free window in the shell, an
-  island of the hole: never over the film's controls); a stalled link (`disconnected` 6 s+, slower each time, or
-  `failed`) starts again with a new `peer`. **Picture-in-picture:** the film tab's "📷 Faces on top" hides while
-  cameras play there (`renderShellFaces`); the room tab closes its call window (`voice.faces.close()`, not a ✕, so
-  nothing is remembered) when it went to the back (`document.visibilityState === 'hidden'`: Chrome's automatic window on
-  a tab switch) and the overlay says it is visible with cameras playing; a window opened by hand while the room tab
-  is in front stays; other tabs keep it. **Layout:** for now the room's camera window as the shell already draws it
+  `EXT_COMPAT` bump. **Sides** (`apps/web/src/ui/film-cams.ts`, a lazy chunk, started by `ui/first-steps.ts`
+  `registerFirstSteps`, the chunk every page with the extension already loads, with voice.ts's `faces` (its `pip` and
+  `film` = `onRemoteVideo`): the room page's own chunk gains only those two fields, its JS budget being full). It hears
+  `cam-film` itself (`onExtensionMessage`). The **room tab** (sender) says `ask` once loaded (an overlay's `hello` may
+  have come earlier) and starts a link on each `hello`; its cameras are read from its own drawn tiles
+  (`.cam-tile[data-voice-id]:not(.mine) video`: cameras I hid and my own stay out), looked at every 300 ms while a link
+  is up (member + track ids); one `sendonly` transceiver per camera (`maxBitrate` 1.5 Mbps), re-used with
+  `replaceTrack` when cameras come and go, a new offer only when a camera needs a new slot (a re-used slot's `map` goes
+  before that offer, so a name never stays on another person's picture); changes run one at a time (`queueSync`); the
+  link ends on `bye` (the overlay's `pagehide`), `failed` or this page's `pagehide`. The **overlay** (receiver) says
+  `hello` at once (with no camera nothing flows), answers (its messages one at a time), and gives each picture to its
+  mirrored voice card (`faces.film`), so the room's own camera tiles draw it (`renderCams`, cam-float's free window in
+  the shell, an island of the hole: never over the film's controls); a stalled link (`disconnected` 6 s+, slower each
+  time, or `failed`) starts again with a new `peer`; `shown.tiles` counts only tiles really drawn with a moving picture
+  (a hidden camera or a folded window don't count), checked each second while pictures come. **Picture-in-picture:**
+  the film tab's "📷 Faces on top" (ALT4) is hidden (`style.display`) while cameras are drawn there and comes back
+  when they aren't; the room tab closes its call window (`pip.close()`, not a ✕, so nothing is remembered) only when
+  it is Chrome's automatic one (cam-float `pip.byChrome`, set by `open(auto)`), the room tab is at the back and the
+  overlay says it is visible with cameras drawn (checked every 300 ms); a window opened by a click stays; other tabs
+  keep the automatic one. Nothing reopens it if the cameras then stop on the film tab (no click to open it with). **Layout:** for now the room's camera window as the shell already draws it
   (a placeholder); size, position, moving / hiding and the simpler picture-in-picture window for other tabs come from
   Design (`docs/internal/design/film-cameras.md`) after the owner's pick. Test Lab `cams.film` (room tab: `peer`,
   `state`, `slots`, `sending`, `members`, `offers`, `shown`, `pipClosed`; overlay, when its lab is on: `state`,

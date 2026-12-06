@@ -9,7 +9,7 @@ import { LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/sha
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage, musicList } from '@swm/shared/media';
-import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type FilmCamSignal, type Rect, type ShellLayout } from '@swm/shared/shell';
+import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
   countdownMedia,
@@ -52,7 +52,6 @@ import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts'
 import { createShellPlayer, type ShellPlayer } from './players/shell.ts';
 import { createHtml5Player } from './players/html5.ts';
 import type { StartTiming } from './ui/start-timing.ts';
-import type { FilmCams } from './ui/film-cams.ts';
 import { registerPlayerLab } from './players/lab.ts';
 import {
   clientId,
@@ -1289,12 +1288,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** Cameras for the Shorts seats (set once the seats exist; voice may report before that). */
   let showSeatCams: (cams: Map<string, MediaStream>) => void = () => {};
   let seatCams = new Map<string, MediaStream>();
-  /** Card CAM-FILM: the friends' cameras link with the film tab (ui/film-cams.ts, lazy; see `filmCamsGet`). */
-  let filmCamsNow: FilmCams | null = null;
   const voice = createVoice(app, send, () => myId, roomId, isShell, {
     onCams: (cams) => {
       seatCams = cams;
-      filmCamsNow?.update();
       showSeatCams(cams);
       phoneRoom?.setCams(cams);
     },
@@ -2793,31 +2789,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function renderShellFaces(): void {
     const faces = document.getElementById('shell-faces');
     // While a friend's camera is on and the floating window is closed (the state can come before the button exists).
-    // CAM-FILM: nor while the friends' cameras play here, in the film tab.
-    if (faces) faces.hidden = !shellVoice?.active || !shellVoice.faces || shellVoice.facesOpen === true || !!filmCamsNow?.tiles();
-  }
-  /**
-   * Card CAM-FILM: the friends' cameras on the film page, a local link from the room tab (it sends) to the film tab's
-   * overlay (it shows them as the room's camera tiles). Loaded on the overlay's first `hello` (room tab) or once a
-   * friend's camera is on (overlay).
-   */
-  let filmCamsLoad: Promise<FilmCams | null> | null = null;
-  function filmCamsGet(): Promise<FilmCams | null> {
-    if (filmCamsLoad) return filmCamsLoad;
-    const post = (signal: FilmCamSignal) => postToExtension({ type: 'cam-film', signal });
-    const loading: Promise<FilmCams | null> = loadChunk(() => import('./ui/film-cams.ts')).then((mod) => {
-      const cams =
-        mod?.filmCams(
-          isShell
-            ? { role: 'receive', post, show: (id, stream) => voice.filmVideo(id, stream), onTiles: renderShellFaces }
-            : { role: 'send', post, cams: () => seatCams, myId: () => myId, pipAuto: () => voice.faces.byChrome(), pipClose: () => voice.faces.close() },
-        ) ?? null;
-      // The film tab closed while the chunk loaded: this one is not needed any more.
-      if (filmCamsLoad !== loading) cams?.end();
-      else filmCamsNow = cams;
-      return filmCamsLoad === loading ? cams : null;
-    });
-    return (filmCamsLoad = loading);
+    if (faces) faces.hidden = !shellVoice?.active || !shellVoice.faces || shellVoice.facesOpen === true;
   }
 
   /** Cards ALT2 / ALT3: "🏠 Show room" on the film page: the room's own tab comes up (nothing navigates). */
@@ -3172,12 +3144,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function altFilmChanged(open: boolean): void {
     if (open === altFilmOpen) return;
     altFilmOpen = open;
-    // CAM-FILM: a film tab is there (again): its overlay starts the cameras link anew; closed: this side ends.
-    if (open) postToExtension({ type: 'cam-film', signal: { kind: 'ask' } });
-    else {
-      filmCamsNow?.end();
-      filmCamsNow = filmCamsLoad = null;
-    }
     const item = roomState?.item;
     if (!open) altClosedFor = altFilmFor;
     else if (item) altFilmFor ??= item.id;
@@ -3204,7 +3170,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // The bridge may mark the extension's kind a moment after this runs: every render asks again.
   voice.onRemote(sendAltVoice);
   voice.faces.onChange(() => {
-    filmCamsNow?.pipChanged();
     if (voice.faces.isOpen() || voice.faces.friends() === 0) facesAsked = false;
     renderAltCams();
   });
@@ -3311,12 +3276,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (state) {
         shellVoice = state;
         renderShellFaces();
-        // CAM-FILM: a friend's camera is on: the room tab forwards it here.
-        if (state.active && state.faces) void filmCamsGet().then((cams) => cams?.update());
       }
-    } else if (message.type === 'cam-film' && (isShell || altFilm())) {
-      const signal = message.signal;
-      if (filmCamsNow || (!isShell && signal?.kind === 'hello')) void filmCamsGet().then((cams) => cams?.signal(signal));
     } else if (message.type === 'page' && isShell) {
       // Sadece "odadaki sayfa bu mu" sonucu değiştiyse yeniden kur: film sitesi oynarken adresine sorgu/zaman
       // eklese (replaceState) film kapanıp video durmasın.

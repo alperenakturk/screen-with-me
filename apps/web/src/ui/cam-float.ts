@@ -195,7 +195,6 @@ export function createCamWindow(opts: {
   }
   // CAM5 bug c → CAM12: the call window (Document Picture-in-Picture), a lazy chunk (`cam-pip.ts`) loaded on first use.
   let pipNow: CamPip | null = null;
-  let pipByChrome = false;
   const pipSupported = 'documentPictureInPicture' in window;
   /** Card ALT4: told when the window opens or closes, or the friends' cameras change (room note, film tab button). */
   let pipListener: () => void = () => {};
@@ -231,17 +230,15 @@ export function createCamWindow(opts: {
   const makePip = (mod: typeof import('./cam-pip.ts') | null) => (pipNow ??= mod?.camPip(pipPeople, pipControls, () => pipListener(), () => setCallOff(true)) ?? null);
   const pip = {
     supported: pipSupported,
+    /** CAM-FILM: the last open was Chrome's automatic one (a tab switch), not a click. */
+    byChrome: false,
     async open(auto = false): Promise<boolean> {
+      pip.byChrome = auto;
       if (!auto && callOff()) setCallOff(false);
       // The lazy chunk must not cost the click its user activation: it is preloaded (`warm`) while I am in voice.
       makePip(pipNow ? null : await loadChunk(() => import('./cam-pip.ts')));
-      const was = pipNow?.isOpen() ?? false;
-      const ok = (await pipNow?.open()) ?? false;
-      if (ok && !was) pipByChrome = auto;
-      return ok;
+      return (await pipNow?.open()) ?? false;
     },
-    /** CAM-FILM: the open window is Chrome's automatic one (a tab switch), not one opened by a click. */
-    byChrome: () => pipByChrome && (pipNow?.isOpen() ?? false),
     /** Load the chunk ahead, so a click (or Chrome's automatic call) opens the window at once. */
     warm(): void {
       if (pipSupported && !pipNow) void loadChunk(() => import('./cam-pip.ts')).then(makePip);
