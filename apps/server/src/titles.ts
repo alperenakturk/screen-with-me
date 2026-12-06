@@ -16,7 +16,7 @@ export async function resolveTitle(media: Media): Promise<string | null> {
 }
 
 async function lookUpTitle(media: Media): Promise<string | null> {
-  if (media.kind === 'test') return null;
+  if (media.kind === 'test' || media.kind === 'song') return null;
   if (media.kind === 'html5') return titleFromUrl(media.url);
   // Sayfaların başlığını sunucu çekmez (rastgele sitelere istek atmamak için);
   // eklenti sekme başlığını yollar, yoksa alan adı gösterilir.

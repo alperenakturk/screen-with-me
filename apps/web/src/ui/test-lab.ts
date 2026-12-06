@@ -8,6 +8,7 @@
 // - the log keeps no browser ids, IP hashes, tokens or image data (`redact`); the bug text is shown before it is copied;
 // - nothing here talks to the server by itself: commands use the room's own paths.
 import { el } from '../dom.ts';
+import { loadChunk } from './lazy.ts';
 import { lang } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import {
@@ -608,6 +609,11 @@ export function mountDebugPanel(): void {
   // LAB2 stand-ins: a test camera / microphone / screen, fake friends in voice with cameras, a pretend extension.
   const media = createMedia(friends);
   const unregisterMedia = debugHooks.register('media', () => ({ commands: media.commands, status: media.status }));
+  // ♪ Song lists (card MUS3): the song chunk's own lab commands (kept out of the room's chunk for its JS budget).
+  const songLab = async (c: string, arg?: string) => (await loadChunk(() => import('./song-list.ts')))?.lab(c, arg) ?? 'no chunk';
+  const unregisterSongs = debugHooks.register('music-list-paste', () => ({
+    commands: ['paste', 'state', 'wrong', 'skip', 'noise', 'clear'].map((c) => ({ id: `songs.${c}`, tab: 'friends' as const, run: (arg?: string) => songLab(c, arg), ...(c === 'paste' ? { undo: () => songLab('clear', 'wait') } : {}) })),
+  }));
 
   // ---- head, tabs, body, foot ----
   const closeButton = words(el('button', { type: 'button', class: 'icon-btn debug-close' }, '✕'), (t) => t.close, 'aria-label');
@@ -1116,6 +1122,7 @@ export function mountDebugPanel(): void {
     unregisterRound();
     media.close();
     unregisterMedia();
+    unregisterSongs();
     clearInterval(timer);
     clearInterval(sampler);
     sampler = 0;
