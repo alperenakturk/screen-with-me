@@ -83,7 +83,8 @@
     "./upload-budget": "./src/upload-budget.ts",
     "./uptime": "./src/uptime.ts",
     "./lab-pass": "./src/lab-pass.ts",
-    "./radio": "./src/radio.ts"
+    "./radio": "./src/radio.ts",
+    "./shot-lines": "./src/shot-lines.ts"
   },
   "scripts": {
     "test": "vitest run",

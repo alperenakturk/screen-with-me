@@ -1,0 +1,1 @@
+- 📷 Songs from a screenshot: next to the add box, pick a screenshot of a playlist from any music app. Seatlit reads the song names right in your browser (the picture never leaves your device), shows them in a box you can fix, and adds them to the queue. A long list? Add more screenshots and their songs go below. A picture with no song list in it says so and adds nothing.

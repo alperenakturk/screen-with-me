@@ -66,7 +66,9 @@ sıra vardır.
 3. **Ne izleyeceğinizi seç.** YouTube'da aramak için kelime yaz ya da bir link yapıştır. Şunlar doğrudan sitede oynar:
    YouTube (Shorts ve YouTube Music çalma listeleri de), TikTok, Vimeo, SoundCloud, Twitch, Kick canlı kanalları, web
    radyoları, video ve ses dosyaları ve HLS yayınları (`.m3u8`). Linkler, herkesin sırasını değiştirip oy verebildiği
-   ortak sıraya girer; ⠿ daha fazla kaynak ve konu akışlarıyla "Ne izliyoruz?" ekranını açar.
+   ortak sıraya girer; ⠿ daha fazla kaynak ve konu akışlarıyla "Ne izliyoruz?" ekranını açar. Başka bir müzik
+   uygulamasından bir liste mi? 📷 onun ekran görüntüsünü cihazında okur (resim hiçbir yere yüklenmez) ve şarkılarını
+   sıra için listeler.
 4. **Başka her site: eklenti.** Eklentiyi kur (sitenin eklenti sayfasından, bir dakika kadar), sayfanın linkini odaya
    yapıştır ve **Filme git ve birlikte izle**'ye bas. Bir odada ilk seferde sorar; sonra film, odanın yanında kendi sekmesinde açılır.
    Eklenti sayfadaki videoyu bulur, onu iki yönde de odayla senkron tutar ve film sayfasına odanın düğmelerinden ince

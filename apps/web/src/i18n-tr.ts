@@ -950,6 +950,8 @@ export const tr: Record<I18nKey, string> = {
   'searchError.off': 'Arama şu an kapalı. Bir YouTube linki, video linki ya da filmin olduğu sayfanın linkini yapıştır.',
   'searchError.failed': 'Arama şu an çalışmadı. Biraz sonra yine dene ya da bir link yapıştır.',
   mediaLabel: 'YouTube’da ara ya da video / sayfa linki yapıştır',
+  shotButton: 'Ekran görüntüsünden şarkılar (herhangi bir müzik uygulamasından bir liste)',
+  shotWord: ' Ekran görüntüsünden',
   'playlist.adding': '✓ Çalma listesinden {n} şarkı ve video sıraya ekleniyor',
   'playlist.full': '✓ Çalma listesinden {n} tanesi ekleniyor: sıra en fazla 100 alır',
   'playlist.empty': 'Bu çalma listesinde oynatabileceğimiz bir şey yok (gizli olabilir). Bunun yerine bir şarkıyı açıp linkini yapıştır.',

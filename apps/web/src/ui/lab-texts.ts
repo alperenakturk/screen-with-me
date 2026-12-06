@@ -106,6 +106,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Join card: the privacy and terms line', tr: 'Giriş kartı: gizlilik ve şartlar satırı' },
     help: { en: 'On the join card (before entering a room), writes whether the "🔒 Privacy · Terms" line shows under the name field, its links and its text size.', tr: 'Giriş kartında (odaya girmeden önce) "🔒 Gizlilik · Şartlar" satırının ad kutusunun altında görünüp görünmediğini, linklerini ve yazı boyutunu yazar.' },
   },
+  'ocr.sample': {
+    title: { en: 'Songs from a screenshot: read the sample', tr: 'Ekran görüntüsünden şarkılar: örneği oku' },
+    help: { en: 'Opens "📷 Songs from a screenshot" with a bundled sample screenshot (9 made-up songs) and reads it on this device. Answers how many lines came out right and how long it took, then closes the box ("open" keeps it open, to look at or press "Add"). With "nolist": a picture with no song list in it, which must say "No song list found in this picture" and add nothing.', tr: '"📷 Ekran görüntüsünden şarkılar"ı paketteki örnek ekran görüntüsüyle (9 uydurma şarkı) açar ve bu cihazda okur. Kaç satırın doğru çıktığını ve ne kadar sürdüğünü yazar, sonra kutuyu kapatır ("open" açık bırakır; bakmak ya da "Ekle"ye basmak için). "nolist" ile: içinde şarkı listesi olmayan bir resim; "Bu resimde şarkı listesi bulunamadı" demeli ve hiçbir şey eklememeli.' },
+  },
   'endcard.show': {
     title: { en: 'Show the "Video ended" card', tr: '"Video bitti" kartını göster' },
     help: { en: 'Opens the card people see when a video ends and the next one does not start by itself (a sample title; "Start next" only closes it). Run it again to read what is showing.', tr: 'Bir video bitince ve sıradaki kendiliğinden başlamayınca görünen kartı açar (örnek başlık; "Başlat" yalnızca kapatır). Yeniden çalıştırınca açık olanı yazar.', },

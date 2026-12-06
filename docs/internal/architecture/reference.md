@@ -456,6 +456,51 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`sessionStorage` `feed:<room>`); stops on quota / off, when the topic runs dry or after 3 empty pages, and when only
   the host may change the queue. Each page ≈ 1 % of the day's quota. Since 0.9.92.6 ♾ always opens its window; a running
   feed shows on top (`#shorts-feed-now`, "On now: …" + Stop) and stops only from there (it used to stop on the press).
+- **Songs from a screenshot (card MUS5, 6 Dec 2026):** the Spotify / Apple Music route (their lists can't be read from a
+  link). 📷 `#media-shot` at the end of the add box (`#media-form`; "📷 From a screenshot" with its words, icon only at
+  561–1199 px where the words would squeeze the link box; its name in the title) opens a file picker (`#shot-pick`,
+  `image/*`). **Only that starts the reader** (owner, 6 Dec 2026): nothing on page load, no background work, a picture
+  pasted on the room or a chat image never does. `room.ts` holds only that stub; the picked file goes to the lazy
+  chunk `ui/shot-list.ts` (its box, `TEXT` EN + TR, `shot-list.css`), which loads `ui/shot-read.ts` (Tesseract.js
+  7.0.0, Apache-2.0, its ESM build `tesseract.js/dist/tesseract.esm.min.js`, typed by `ui/tesseract-esm.d.ts`).
+  **On the device only:** the picture is drawn on a canvas (grey, a dark picture inverted, the long side ≤ 2600 px,
+  narrow ones enlarged to 1000 px) and read by a worker from our own address: `/ocr/worker.min.js`, the engine
+  `/ocr/tesseract-core-{,simd-,relaxedsimd-}lstm.wasm.js` (the worker picks the build the browser runs) and the language
+  data `/ocr/{eng,tur}.traineddata.gz` (tessdata `best_int`). `scripts/ocr-files.mjs` is the Vite plugin that copies
+  them from node_modules into `dist/ocr/` (≈ 17 MB, served from node_modules in dev); `workerBlobURL: false`,
+  `cacheMethod: 'none'` (nothing in IndexedDB; the browser's file cache serves a second use). English always, Turkish too
+  when the site or the browser speaks Turkish. Page segmentation 11 (sparse text); each line is split where its words
+  are more than two line-heights apart (a table's columns become separate pieces). The picture is never sent and never
+  shown to others; the box's thumbnail is drawn on a canvas (no object URL, CodeQL). **Pieces → songs:** `songLines` in
+  `@swm/shared/shot-lines` (pure, no app-specific layout rules; every regex one character class or anchored, linear on
+  any text): `cleanPiece` (token based) drops track numbers, times, the explicit "E" box, "Song • / Şarkı •" kinds,
+  icons, a bar read for "I", a final full stop; `isAppNoise` drops whole pieces that are the app talking (`APP_WORDS`
+  EN + TR: "Spotify", "Liked Songs", "Shuffle", "Karıştır", headings, buttons; counts and lengths: "1,234,567 plays",
+  "12 songs, 38 min"); pieces below 40 % confidence or with < 2 letters go; the song column is the left edge most pieces
+  share (± 1.6 line heights; the header, album and date columns start elsewhere); the steps between line tops come in
+  two sizes in a two-line list (`twoSizes`, Otsu in one dimension, long ≥ 1.35 × short): a short step pairs a title with
+  the artist under it → "Artist – Title" (an "Artist • Album" line keeps its first part); one size = a one-line list,
+  lines kept as they are; repeats dropped; **fewer than `SHOT_LINES_MIN` 2 song-like lines = no song list** (the box
+  says "No song list found in this picture…", adds nothing); at most `SHOT_LINES_MAX` 50. The box shows the picture, a
+  progress bar ("Getting ready…" while loading, then "Reading the song names…"), the lines in an editable textarea (the
+  person always sees, fixes or deletes them first), "＋ Another screenshot" (its new lines go below), "Add N to the
+  queue" (disabled at 0 or > 50) and ✕ / Esc / a click outside. "Add" closes the box and hands the lines to MUS3's song
+  list (`handToAddBox` → `takeSongs` in the lazy `ui/song-list.ts`, the entry a paste in the add box uses): they join
+  the queue as songs still to find. A browser without
+  WebAssembly / workers says "This browser can't read pictures. Try on a computer, or paste the song names."
+  **CSP:** `'wasm-unsafe-eval'` in the room's `script-src` and in `/ocr/*`'s own policy (`default-src 'none'; script-src
+  'self' 'wasm-unsafe-eval'; connect-src 'self'`: the worker runs under its response's policy); no new host. Notices:
+  `third-party-notices.txt` (Tesseract.js, core, Tesseract, Leptonica, the worker's bundled MIT / BSD parts, tessdata).
+  Test Lab `ocr-list` → `ocr.sample` (the bundled `/lab/ocr-sample.png`, nine made-up songs: lines, right n/9, ms; the
+  box closes after the answer so the lab sweep gets the keys back, `ocr.sample open` keeps it) and
+  `ocr.sample nolist` (`/lab/ocr-nolist.png`, a drawn photo with one caption: nothing added, the plain message);
+  registered by the lab itself (`ui/test-lab.ts`), to keep it out of the room's JS. Tests: unit `shot-lines.test.ts`
+  (the reader's real output for the eight samples in `shot-lines.fixtures.ts`, ≥ 90 % right each, `cleanPiece`,
+  `isAppNoise`, `twoSizes`, the two-line minimum, hostile long texts in linear time); harness
+  `scripts/harness/ocr-list/run.cjs` (CI `site`: every sample under the real CSP, nothing leaves the site, more
+  screenshots, "Add" as one paste, a pasted picture starts nothing, the no-list photo, Esc, the lab hook both ways,
+  phones); samples made by `scripts/harness/ocr-list/make-samples.cjs` (synthetic app-like lists, made-up songs in
+  `songs.json`, a drawn photo; never real art).
 - **Song lists (card MUS3, 6 Dec 2026):** a pasted list of songs becomes queue items the room finds on YouTube one
   song ahead. **Parsing** (`@swm/shared/song-list`, pure, unit-tested): `songLinesFrom(text)` → `SongLine[] | null`
   (≥ 2 song lines, no links; "Artist – Title" with any dash, "Title by Artist" turned around, numbering / bullets
