@@ -199,6 +199,13 @@ async function drawThumb(canvas: HTMLCanvasElement, image: Blob): Promise<void> 
   canvas.dataset.n = String(Number(canvas.dataset.n ?? 0) + 1);
 }
 
+/** The room's 📷 picker changed: its picture opens the box (the picker is emptied, so the same file can be picked again). */
+export function pickFrom(picker: HTMLInputElement): void {
+  const file = picker.files?.[0];
+  picker.value = '';
+  if (file) void openShotList(file);
+}
+
 /**
  * "Add": the lines go to the add box as a paste there, the way a person pasting them would (MUS3's song list takes a
  * paste of several lines).

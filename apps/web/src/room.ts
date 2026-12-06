@@ -400,7 +400,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           <button class="btn media-search" value="search" data-i18n-title="searchButton"></button>
           <button class="btn primary" value="enqueue" data-i18n="addToQueue"></button>
           <button class="btn" value="load" data-i18n="playNow"></button>
-          <button type="button" id="media-shot" class="btn media-shot" data-i18n-title="shotButton">📷<span data-i18n="shotWord"></span></button>
+          <button type="button" id="media-shot" class="btn media-shot" data-i18n-title="shotWord">📷 <span data-i18n="shotWord"></span></button>
         </form>
         <input id="shot-pick" type="file" accept="image/*" hidden />
         <p id="media-done" class="muted small" role="status" hidden></p>
@@ -4712,12 +4712,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Card MUS5: "📷 From a screenshot" only: the picked picture goes to the lazy box (ui/shot-list.ts), loaded only now.
   // Its lines go to the add box as a paste (MUS3's song list takes them). Nothing else starts the reader.
   const shotPick = $<HTMLInputElement>('#shot-pick');
-  $('#media-shot').addEventListener('click', () => shotPick.click());
-  shotPick.addEventListener('change', () => {
-    const file = shotPick.files?.[0];
-    shotPick.value = '';
-    if (file) void loadChunk(() => import('./ui/shot-list.ts')).then((m) => m?.openShotList(file));
-  });
+  $('#media-shot').onclick = () => shotPick.click();
+  shotPick.onchange = () => void loadChunk(() => import('./ui/shot-list.ts')).then((m) => m?.pickFrom(shotPick));
   document.addEventListener('paste', (event) => {
     if (isTyping(event.target) || document.querySelector('.dialog-backdrop:not([hidden])')) return;
     const text = event.clipboardData?.getData('text/plain') ?? '';
