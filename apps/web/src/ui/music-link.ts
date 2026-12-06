@@ -1,0 +1,76 @@
+/**
+ * Card MUS2 (lazy): a Spotify / Apple Music / TIDAL playlist or album link can't be opened from the link (MUS1:
+ * Spotify's 2026 API rules, no scraping). Instead of a dead end the add box, and a chat message with such a link,
+ * show one short card with the ways that work: "📷 From a screenshot" (card MUS5, the main way), "Paste the song
+ * names" (the same box, empty) and the YouTube Music tip. The card's buttons tell the room through `swm-music`
+ * events (`shot` / `names`), so the chat's lazy chunk needs no room code.
+ */
+import { musicList } from '@swm/shared/media';
+import { el } from '../dom.ts';
+import { lang } from '../i18n.ts';
+import './music-link.css';
+
+const TEXT = {
+  en: {
+    cant: "Seatlit can't open {service} playlists from a link.",
+    shot: '📷 From a screenshot',
+    names: 'Paste the song names',
+    tip: 'Or move the list to YouTube Music and paste that link.',
+    close: 'Close',
+  },
+  tr: {
+    cant: 'Seatlit {service} çalma listelerini linkten açamıyor.',
+    shot: '📷 Ekran görüntüsünden',
+    names: 'Şarkı adlarını yapıştır',
+    tip: "Ya da listeyi YouTube Music'e taşıyıp o linki yapıştır.",
+    close: 'Kapat',
+  },
+};
+const tx = (key: keyof typeof TEXT.en, service = '') => TEXT[lang() === 'tr' ? 'tr' : 'en'][key].replace('{service}', service);
+
+/** The music-service list link in a chat message's text, if any: its service's name. */
+export function musicListIn(text: string): string | null {
+  for (const word of text.split(/\s+/)) {
+    const service = musicList(word.replace(/[.,!?;:)\]}'"…]+$/, ''));
+    if (service) return service;
+  }
+  return null;
+}
+
+/** The card. `onClose` adds a ✕ (the add box's card; the chat's stays with its message). */
+export function musicCard(service: string, onClose?: () => void): HTMLElement {
+  const act = (what: 'shot' | 'names') => {
+    const button = el('button', { type: 'button', class: what === 'shot' ? 'btn primary' : 'btn', 'data-music': what }, tx(what));
+    // Synchronous, inside the click: the room opens the file picker in the same user gesture.
+    button.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('swm-music', { detail: what }));
+      onClose?.();
+    });
+    return button;
+  };
+  const card = el(
+    'div',
+    { class: 'music-card', role: 'note', 'data-service': service },
+    el('p', { class: 'music-card-text' }, `🎵 ${tx('cant', service)}`),
+    el('div', { class: 'music-card-actions' }, act('shot'), act('names')),
+    el('p', { class: 'music-card-tip' }, tx('tip')),
+  );
+  if (onClose) {
+    const close = el('button', { type: 'button', class: 'icon-btn music-card-close', 'aria-label': tx('close'), title: tx('close') }, '✕');
+    close.addEventListener('click', onClose);
+    card.prepend(close);
+  }
+  return card;
+}
+
+/** The add box's card, floating right under the box (one at a time; a new link replaces it). */
+export function showAddBoxCard(service: string, form: HTMLElement): HTMLElement {
+  document.querySelector('.music-card.in-add')?.remove();
+  const card = musicCard(service, () => card.remove());
+  card.classList.add('in-add');
+  form.append(card);
+  card.querySelector<HTMLButtonElement>('[data-music=shot]')?.focus({ preventScroll: true });
+  // A phone's Search tab scrolls: the whole card comes into view.
+  card.scrollIntoView({ block: 'nearest' });
+  return card;
+}

@@ -82,6 +82,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Join card: the privacy and terms line', tr: 'Giriş kartı: gizlilik ve şartlar satırı' },
     help: { en: 'On the join card (before entering a room), writes whether the "🔒 Privacy · Terms" line shows under the name field, its links and its text size.', tr: 'Giriş kartında (odaya girmeden önce) "🔒 Gizlilik · Şartlar" satırının ad kutusunun altında görünüp görünmediğini, linklerini ve yazı boyutunu yazar.' },
   },
+  'music.link': {
+    title: { en: 'Music-service list links: check the card', tr: 'Müzik servisi liste linkleri: kartı denetle' },
+    help: { en: 'Pastes a sample Spotify, Apple Music and TIDAL playlist link into the add box one by one and checks the "can\'t open from a link" card shows for each (nothing is fetched); a YouTube Music link must still queue, and a chat line with a link gets the card.', tr: 'Ekleme kutusuna sırayla örnek bir Spotify, Apple Music ve TIDAL liste linki yapıştırır ve her biri için "linkten açılamıyor" kartının çıktığını denetler (hiçbir şey indirilmez); bir YouTube Music linki yine sıraya girmeli, linkli bir sohbet satırı kartı almalı.' },
+  },
   'ocr.sample': {
     title: { en: 'Songs from a screenshot: read the sample', tr: 'Ekran görüntüsünden şarkılar: örneği oku' },
     help: { en: 'Opens "📷 Songs from a screenshot" with a bundled sample screenshot (9 made-up songs) and reads it on this device. Answers how many lines came out right and how long it took, then closes the box ("open" keeps it open, to look at or press "Add"). With "nolist": a picture with no song list in it, which must say "No song list found in this picture" and add nothing.', tr: '"📷 Ekran görüntüsünden şarkılar"ı paketteki örnek ekran görüntüsüyle (9 uydurma şarkı) açar ve bu cihazda okur. Kaç satırın doğru çıktığını ve ne kadar sürdüğünü yazar, sonra kutuyu kapatır ("open" açık bırakır; bakmak ya da "Ekle"ye basmak için). "nolist" ile: içinde şarkı listesi olmayan bir resim; "Bu resimde şarkı listesi bulunamadı" demeli ve hiçbir şey eklememeli.' },

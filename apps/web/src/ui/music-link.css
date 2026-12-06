@@ -1,0 +1,77 @@
+/* Card MUS2: the "can't open <service> lists from a link" card (ui/music-link.ts, lazy), under the add box and in a
+   chat message. */
+.music-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.04);
+}
+
+/* In the add box it floats under the box like the search results, so the room's layout never moves. */
+.music-card.in-add {
+  position: absolute;
+  z-index: 40;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 6px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+.music-card.in-add .music-card-text {
+  padding-right: 32px;
+}
+
+.music-card p {
+  margin: 0;
+}
+
+.music-card-text {
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.music-card-tip {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.music-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.music-card-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.chat-body .music-card {
+  margin-top: 6px;
+  padding: 10px;
+  font-size: 13px;
+}
+
+.chat-body .music-card-actions .btn {
+  flex: 1 1 auto;
+}
+
+/* A phone's add box sits in its 🔍 Search tab, which scrolls: the card is a row of the box there, under its buttons. */
+html.ph-room .music-card.in-add {
+  position: relative;
+  top: auto;
+  flex: 1 1 100%;
+  margin-top: 0;
+  box-shadow: none;
+}
+
+html.ph-room .music-card-actions .btn {
+  flex: 1 1 auto;
+}

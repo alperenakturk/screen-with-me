@@ -30,6 +30,7 @@ const TEXT = {
     failed: "The picture couldn't be read. Try again, try on a computer, or paste the song names.",
     max: 'At most {n} songs at once.',
     label: 'Song names, one per line',
+    paste: 'Paste or type the song names, one per line (Artist – Title).',
   },
   tr: {
     title: '📷 Ekran görüntüsünden şarkılar',
@@ -49,6 +50,7 @@ const TEXT = {
     failed: 'Resim okunamadı. Yeniden dene, bilgisayardan dene ya da şarkı adlarını yapıştır.',
     max: 'Bir seferde en çok {n} şarkı.',
     label: 'Şarkı adları, her satıra bir tane',
+    paste: 'Şarkı adlarını yapıştır ya da yaz, her satıra bir tane (Sanatçı – Şarkı).',
   },
 };
 type Key = keyof typeof TEXT.en;
@@ -60,12 +62,13 @@ const langs = () => (lang() === 'tr' || navigator.languages.some((l) => l.toLowe
 let open: { backdrop: HTMLElement; addImage: (image: Blob) => Promise<string[]>; area: HTMLTextAreaElement } | null = null;
 
 /**
- * Opens the box (or, when it is open, adds this picture's lines to it). Fewer than two song-like lines (a photo, a
- * random screenshot): "No song list found in this picture" and nothing is added. `onAdd` gets the edited lines as one text,
+ * Opens the box (or, when it is open, adds this picture's lines to it); with no picture (MUS2's "Paste the song
+ * names"), empty for pasted names. Fewer than two song-like lines (a photo, a random screenshot): "No song list found in
+ * this picture" and nothing is added. `onAdd` gets the edited lines as one text,
  * one song per line. Resolves with the lines this picture gave (the Test Lab reads them).
  */
-export function openShotList(image: Blob, onAdd: (text: string) => void = handToAddBox): Promise<string[]> {
-  if (open?.backdrop.isConnected) return open.addImage(image);
+export function openShotList(image: Blob | null, onAdd: (text: string) => void = handToAddBox): Promise<string[]> {
+  if (open?.backdrop.isConnected) return image ? open.addImage(image) : (open.area.focus(), Promise.resolve([]));
   const area = el('textarea', { class: 'shot-lines', rows: '9', spellcheck: 'false', 'aria-label': tx('label') }) as HTMLTextAreaElement;
   // The picture is drawn on a canvas (no address made from the file).
   const thumb = el('canvas', { class: 'shot-thumb', 'aria-hidden': 'true', hidden: '' }) as HTMLCanvasElement;
@@ -172,7 +175,12 @@ export function openShotList(image: Blob, onAdd: (text: string) => void = handTo
   });
   open = { backdrop, addImage, area };
   refresh();
-  return addImage(image);
+  if (image) return addImage(image);
+  // Card MUS2 "Paste the song names": the same box, empty, waiting for the names.
+  status.textContent = tx('paste');
+  bar.hidden = true;
+  area.focus();
+  return Promise.resolve([]);
 }
 
 /** A small copy of the picture beside the lines (`data-n` counts pictures, for the harness). */

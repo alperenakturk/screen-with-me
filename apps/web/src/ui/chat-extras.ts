@@ -12,6 +12,7 @@ import { lang, t } from '../i18n.ts';
 import type { menuKeys } from './menu-keys.ts';
 import type { confirmDialog } from './confirm.ts';
 import { debugHooks } from '../debug-lab.ts';
+import { musicCard, musicListIn } from './music-link.ts';
 
 const TEXT = {
   en: {
@@ -124,6 +125,9 @@ export function createChatExtras(o: {
     const text = line.querySelector<HTMLElement>('.chat-text');
     if (text) highlight(text);
     if (mentionsMe(message)) line.classList.add('mention-me');
+    // Card MUS2: a Spotify / Apple Music / TIDAL list link gets the card with the ways that work.
+    const service = message.text ? musicListIn(message.text) : null;
+    if (service) line.querySelector('.chat-body')?.append(musicCard(service));
     // Private messages are never stored, so they can't keep reactions.
     if (message.to) return;
     const row = chips(message);

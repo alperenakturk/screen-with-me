@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAudioFileUrl, isKickPage, isHlsUrl, parseStream, parseSoundCloud, soundcloudPage, isTikTokHop, isTikTokShortLink, parseMediaInput, parseMediaList, parseTikTok, parseVimeo, sameMedia, samePage, sharedLink, TIKTOK_SHORT_MAX, parsePlaylist } from './media.ts';
+import { isAudioFileUrl, isKickPage, isHlsUrl, parseStream, parseSoundCloud, soundcloudPage, isTikTokHop, isTikTokShortLink, parseMediaInput, parseMediaList, parseTikTok, parseVimeo, sameMedia, samePage, sharedLink, TIKTOK_SHORT_MAX, parsePlaylist, musicList } from './media.ts';
 import { cleanMedia, countdownMedia, isValidMedia, maxRateFor } from './protocol.ts';
 
 describe('samePage', () => {
@@ -284,4 +284,33 @@ describe('isKickPage (card SRC4)', () => {
     expect(isKickPage('https://example.com/video/1')).toBe(false);
     expect(parseMediaInput('https://kick.com/sample/videos/7f3a5b1c-1234-4cde-9abc-1234567890ab')?.kind).toBe('page');
   });
+});
+
+describe('musicList (card MUS2)', () => {
+  it.each([
+    ['https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc123', 'Spotify'],
+    ['open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy', 'Spotify'],
+    ['https://open.spotify.com/intl-tr/playlist/37i9dQZF1DXcBWIGoYBM5M', 'Spotify'],
+    ['https://spotify.link/AbCdEf123', 'Spotify'],
+    ['spotify:playlist:37i9dQZF1DXcBWIGoYBM5M', 'Spotify'],
+    ['https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb', 'Apple Music'],
+    ['https://music.apple.com/tr/album/some-album/1440857781', 'Apple Music'],
+    ['https://music.apple.com/library/playlist/p.AbCdEf', 'Apple Music'],
+    ['https://tidal.com/browse/playlist/0a3b2c1d-1111-2222-3333-444455556666', 'TIDAL'],
+    ['https://listen.tidal.com/album/123456789', 'TIDAL'],
+    ['https://tidal.com/playlist/0a3b2c1d-1111-2222-3333-444455556666', 'TIDAL'],
+  ])('%s → %s', (link, service) => expect(musicList(link)).toBe(service));
+
+  it.each([
+    'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
+    'https://open.spotify.com/',
+    'https://music.youtube.com/playlist?list=PLabc',
+    'https://www.deezer.com/en/playlist/1234567',
+    'https://link.deezer.com/s/abc',
+    'https://music.apple.com/us/song/x/123',
+    'my spotify playlist',
+    'https://open.spotify.com/playlist/37i9 and more',
+  ])('%s is not a music-service list', (link) => expect(musicList(link)).toBeNull());
+
+  it('a YouTube Music playlist still queues as a playlist', () => expect(parsePlaylist('https://music.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG')).toBe('PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG'));
 });

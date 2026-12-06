@@ -225,6 +225,22 @@ export function parseMediaInput(input: string): Media | null {
 }
 
 /**
+ * Card MUS2: a playlist or album link of a music service whose lists can't be read from a link (Spotify's 2026 API
+ * rules, no scraping): the service's name, else null. The room shows a card with the ways that work (a screenshot,
+ * the song names, a YouTube Music link) instead of opening the service's page. Deezer is not here: its lists are read
+ * (card MUS4).
+ */
+const MUSIC_LISTS: [RegExp, string][] = [
+  [/^(open\.spotify\.com\/(intl-[\w-]+\/)?(playlist|album)\/\w|spotify\.link\/\w|spotify:(playlist|album):\w)/i, 'Spotify'],
+  [/^(embed\.)?music\.apple\.com\/([\w-]+\/)?(playlist|album)\//i, 'Apple Music'],
+  [/^(listen\.)?tidal\.com\/(browse\/)?(playlist|album)\/\w/i, 'TIDAL'],
+];
+export function musicList(input: string): string | null {
+  const text = input.trim().replace(/^https?:\/\/(www\.)?/i, '');
+  return /\s/.test(text) ? null : (MUSIC_LISTS.find(([re]) => re.test(text))?.[1] ?? null);
+}
+
+/**
  * Card CR2: a YouTube or YouTube Music playlist / album link (`/playlist?list=…`; an album's share link is a playlist
  * of its tracks, `OLAK5uy_…`) → the list id, else null. A `watch?v=…&list=…` link stays that one video, and mixes
  * (`RD…`), "liked" and "watch later" lists (private) are not playlists the API can read.

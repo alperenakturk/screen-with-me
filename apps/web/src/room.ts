@@ -8,7 +8,7 @@ import { ServerClock } from '@swm/shared/clock';
 import { LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
-import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
+import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage, musicList } from '@swm/shared/media';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
@@ -4661,6 +4661,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       addMany(list.items, list.skipped, mode);
       return;
     }
+    // Card MUS2: a Spotify / Apple Music / TIDAL list link: the card with the ways that work (screenshot, names).
+    const service = musicList(mediaInput.value);
+    if (service) {
+      search.close();
+      void loadChunk(() => import('./ui/music-link.ts')).then((m) => m?.showAddBoxCard(service, mediaForm));
+      return;
+    }
     // Card CR2: a YouTube Music (or YouTube) playlist or album link fills the queue with its songs.
     const playlist = parsePlaylist(mediaInput.value);
     if (playlist) {
@@ -4706,6 +4713,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Its lines go to the add box as a paste (MUS3's song list takes them). Nothing else starts the reader.
   const shotPick = $<HTMLInputElement>('#shot-pick');
   $('#media-shot').addEventListener('click', () => shotPick.click());
+  // Card MUS2: the music-list card's buttons (add box or chat).
+  document.addEventListener('swm-music', (event) => ((event as CustomEvent).detail === 'shot' ? shotPick.click() : void loadChunk(() => import('./ui/shot-list.ts')).then((m) => m?.openShotList(null))));
   shotPick.addEventListener('change', () => {
     const file = shotPick.files?.[0];
     shotPick.value = '';

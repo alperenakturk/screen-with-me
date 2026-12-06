@@ -500,6 +500,23 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   screenshots, "Add" as one paste, a pasted picture starts nothing, the no-list photo, Esc, the lab hook both ways,
   phones); samples made by `scripts/harness/ocr-list/make-samples.cjs` (synthetic app-like lists, made-up songs in
   `songs.json`, a drawn photo; never real art).
+- **A music-service list link explains what to do (card MUS2, 6 Dec 2026):** `musicList` in `@swm/shared/media`
+  (`MUSIC_LISTS`: `open.spotify.com/[intl-xx/]playlist|album/…`, `spotify.link/…`, `spotify:playlist|album:…`,
+  `[embed.]music.apple.com/[cc|library/]playlist|album/…`, `[listen.]tidal.com/[browse/]playlist|album/…`; one word
+  only) → the service's name ("Spotify", "Apple Music", "TIDAL"; no new player kind, no API call, no key). Deezer is
+  not there (its lists are read, MUS4); a YouTube Music list still queues (CR2); a Spotify track stays a page. The add
+  box's submit checks it before `parsePlaylist` (so a link pasted anywhere, `takeLink`, ends there too) and loads the
+  lazy `ui/music-link.ts`: `showAddBoxCard` puts one card under `#media-form` (`.music-card.in-add`, ✕, a new link
+  replaces it): "🎵 Seatlit can't open <service> lists from a link.", **📷 From a screenshot** (primary, MUS5's picker),
+  **Paste the song names** (MUS5's box, empty: `openShotList(null)`) and "Or move the list to YouTube Music and paste that link." (`TEXT` EN
+  + TR, `music-link.css`). In the chat the lazy `chat-extras.ts` `decorate` adds the same card (no ✕) under a message
+  whose text has such a link (`musicListIn`). The buttons dispatch `swm-music` (`shot` / `names`) on `document`,
+  synchronously inside the click; `room.ts` listens (`shotPick.click()` keeps the user gesture, or `shot(null)`). Test
+  Lab `music-list-link` → `music.link` (`ui/music-lab.ts`, registered by the lab, `ui/test-lab.ts`: each service's made-up sample link
+  through the add box, the YouTube Music form, a chat line). Tests: `media.test.ts` (every link form, the ones that are
+  not), harness `scripts/harness/music-link/run.cjs` (CI `site`: computer EN, phone TR, the three services, the
+  picker, the empty box, Deezer / YouTube Music without a card, the chat card, the lab hook, nothing fetched from the
+  services).
 - **Room feeds: ♾ Shorts and ▶ videos, steerable from the Queue (card SH2, 16 Nov 2026):** the feed lives on the room
   object (`packages/shared/src/feed.ts`: `FeedIn` / `FeedInfo {kind: shorts|videos, label, source, paused, by,
   steers}`; storage key `feed`), so everyone sees it. Client `{t:'feed', feed}` starts / steers / pauses (`null` stops;
