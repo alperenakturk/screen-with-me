@@ -95,7 +95,7 @@
     "games": {
       "title": { "en": "Games: hall, tables and side games", "tr": "Oyunlar: salon, masalar ve yan oyunlar" },
       "files": ["apps/web/src/games/*.ts"],
-      "hooks": ["games", "gameWindow", "game.at", "game.drop", "table.draw", "table.duel", "table.classics", "table.poker", "table.quiz", "table.sea", "snackBar", "windowGarden", "fiveFrames"]
+      "hooks": ["games", "gameWindow", "game.at", "dock-game", "game.drop", "table.draw", "table.duel", "table.classics", "table.poker", "table.quiz", "table.sea", "snackBar", "windowGarden", "fiveFrames"]
     },
     "tv": {
       "title": { "en": "TV version (shelved trial)", "tr": "TV sürümü (rafta deneme)" },
@@ -145,6 +145,7 @@
     "MUS2": "music-list-link",
     "MUS6": "ocr-paste",
     "SRC-DOCK": "sources",
-    "RAIL-ALWAYS": "rail-sweep"
+    "RAIL-ALWAYS": "rail-sweep",
+    "DOCK2": "dock-game"
   }
 }

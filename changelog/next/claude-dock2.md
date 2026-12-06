@@ -1,0 +1,1 @@
+- A table game in the video's place no longer stops your video: it keeps playing in sync in the lower part of the side panel (in big mode, in a small window in the corner), and goes back to its place when you leave the table. Its ✕ closes only the video.

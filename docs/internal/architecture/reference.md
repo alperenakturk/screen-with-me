@@ -2350,9 +2350,19 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   in CI over `apps/web/src/games` and the shared games; `game-window-head` W1 checks no button, key or double click
   makes anything full screen). **SLOT1 (owner, 23 Nov 2026; it replaced 0.9.97.114's "the video's place pauses the
   room's video for everyone"):** my table in the video's place takes **my** frame (`syncPlaced` →
-  `frameOwner.claim('game')`, see "Frame owner" below): my video stops and unloads on my screen only (YouTube too, so
-  nothing is over a playing YouTube player), the room and the others keep playing; leaving it (🪟, Esc, ✕, Leave, close)
-  releases the frame, which offers "Join in?". Something else taking my frame (a stream, the camera stage, Join in) moves
+  `frameOwner.claim('game')`, see "Frame owner" below), the room and the others keep playing. **Card DOCK2 (owner,
+  6 Dec 2026):** my video no longer unloads: `syncPlaced` docks it first (`dockVideo('game', { corner: true, bar })`,
+  ui/video-dock.ts, see "⠿ Sources picker" → Dock) in the side panel's lower part, or in ⤢ big mode (no side panel) in
+  a corner window of the video's place (320 px wide; 354 × 200 for a player in a frame), with a bar above the picture
+  ("Now playing" + ✕ = `frameOwner.closeVideo()`, which then unloads only the video; the table keeps the frame). It
+  plays on in sync, the same player node, nothing over it (`html.video-docked .theater` z 801; the corner window's view
+  lets the player show through and only its bar takes clicks). Not in a phone's Games tab. When it can't dock (nothing
+  loaded, the Shorts view, full screen) the claim unloads the video as before (YouTube too, so nothing is over a playing
+  YouTube player). While my video is docked beside my table, `overYoutube()` (games/stage.ts) is false: nothing of the
+  table is over it, so big mode and the room's full screen keep the table in place (the corner window goes inside the
+  full-screen element; no side panel there). Leaving the place (🪟, Esc, ✕, Leave, close) releases the frame: with the video beside it, straight back to
+  `video` (`release('video')`, still playing, no "Join in?"); with the video closed, "Join in?". Test Lab `dock.game`
+  (frame owner, table, mode, big, dock state, `sameNode`). Something else taking my frame (a stream, the camera stage, Join in) moves
   my table to its 🪟 frame (`onLost` → `setTableMode('frame')`, not in the Shorts view). `autoPause` (a pause for
   everyone) is left only for a phone's Games tab (`in-tab`); `pausedForPlace` stays false in `games.frame`. ⤢
   `.game-big` (`game.bigger` / `game.smaller`, only in the video's place on a computer) is the place made big: it
@@ -4647,8 +4657,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the room view, and each person's frame has one owner, local to that screen (nothing goes to the server, no protocol
   field): `video` (default), `game`, `camera`, `stream`, or `none`. `frameOwner.claim(kind, onLost?)` returns the release
   function; one claim at a time (a new claim runs the old one's `onLost`, which moves it out to a free window);
-  `release(kind)`; `closeVideo()`; `join()` (frees any guest, back to `video`); `onChange(fn)`; `current()` /
-  `watching()`. room.ts applies it: any owner but `video` sets `away` → `engine.detach()`, `closeCurrent()` (the player
+  `release(kind, next = 'none')` (DOCK2: `'video'` hands the frame straight back); `closeVideo()` (DOCK2: while a
+  game claim has my video beside it — its `beside` callback undocks — only the video goes: the listeners run again
+  with the same owner and room.ts unloads it); `join()` (frees any guest, back to `video`); `onChange(fn)`; `current()` /
+  `watching()`. room.ts applies it: any owner but `video` (and, DOCK2, but `game` while `.video-dock` is up) sets `away` → `engine.detach()`, `closeCurrent()` (the player
   is destroyed: no sound, no YouTube iframe, `.yt-rail` goes), `{t:'ready', ready:true}` (nobody waits for me), wake lock
   off; `applyState` keeps the room's state but builds no player while away. Owner `none` with an item shows
   `#frame-join` (`.frame-join`, room.css): "The room is watching “X”. Join in?" (`frame.joinIn`, `frame.join`); Join →
@@ -4676,10 +4688,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `frame` / `free` / `none`, item), `frame.close`, `frame.join`, `frame.videoStarts` (CAM13, below); `cam.frame [n|off]` puts drawn cameras into / out of
   the frame; `cam.arrive [n|off]` (CAM8) has drawn cameras come on with no forced place and reports where they went and
   whether the window covers the video or the rail. Harness
-  `frame-owner` (two people: Alex's table in the place unloads Alex's video while Sam keeps playing, 🪟 → Join in →
+  `frame-owner` (two people: Alex's table in the place, Alex's video docked beside it (DOCK2: same node, in the side
+  panel, not under the table) while Sam keeps playing, the dock's ✕ unloads only the video, 🪟 → Join in →
   in sync again, mixed owners, Close the video, the camera stage in the frame (Alex unloaded, Sam playing, Join →
   in sync, cameras out → "Join in?" not covered; CAM8: cameras that come on into an empty frame, beside a playing video
-  or a table without covering it, the video still playing), a YouTube player gone under a table and back after Join). Harness
+  or a table without covering it, the video still playing), a YouTube player docked beside a table (≥ 200 × 200, not
+  covered) and back in its place after it; Sam's table with Sam's video beside it, closed → straight back). Harness
   `frame-empty` (UI6b, games job: an empty room, a table in the place and out again (corner, 🪟) and `frame.close` all
   end on the start view, no "Join in?").
   **Card RAIL-ALWAYS (owner, 6 Dec 2026): the rail works in every frame state.** The owner's bug: on "Join in?" no rail
