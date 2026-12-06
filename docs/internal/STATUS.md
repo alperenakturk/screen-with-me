@@ -172,6 +172,14 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
+## Owner's decisions (6 Dec 2026)
+- **Music lists into the room (MUS1 → MUS2–MUS5), before 1.0** (owner: paste a link, the list is pulled in and queued
+  by itself; the method is the Planner's call): a pasted song list, a Deezer or YouTube Music link, or a screenshot of
+  any app's list (Spotify, Apple Music) fills the queue; each song is found on YouTube one song ahead, with a shared
+  match cache and a per-room daily cap until YTQ1 raises the quota. Spotify / Apple Music links can't be read (Spotify's
+  Feb 2026 API rules, scraping forbidden): their link shows a card that offers the screenshot route. No scraping, no
+  Spotify playback. Note: `docs/internal/research/music-playlists.md`.
+
 ## Owner's decisions (28 Nov 2026)
 - **GL2 picks → card GL3:** Sea Battle lobby: a cleaner right panel (ship tray in the empty right area, a nicer score
   and "Play vs bot"); Classics picker: two rows of three big cards at 1920+; Quiz: the score box ends after the last
