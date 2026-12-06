@@ -191,8 +191,8 @@ Each line names its section in `docs/internal/architecture/reference.md` ("ref: 
   of its own (only the overlay iframe and the "Start watching" card); voice in the room tab; no own
   ad-block list, `window.open` wrapper or ad skipping; no film re-broadcasting (`tabCapture`). ref: Extension rules,
   Shell, Resilience to ads, Streaming.
-- **The frame belongs to one thing per person** (owner, 23 Nov 2026, SLOT1 + CAM8; replaces GW2/GW3): a game or stream
-  put in the video's frame (or big mode) unloads that person's video; leaving asks "join in?". Cameras open in a free
+- **The frame belongs to one thing per person** (owner, 23 Nov + 6 Dec 2026, SLOT1, CAM8, DOCK2): a stream in the
+  frame unloads that person's video, a game there (or big mode) docks it beside; leaving asks "join in?". Cameras open in a free
   window beside (never over) a busy frame, in it only when empty or by 🖼. Free window else only on pop-out; Shorts: free frames.
 - **DRM is never bypassed.** ref: §10 Known limits.
 - **Lazy chunks:** load with `loadChunk(() => import('./x.ts'))` and check for null; never chain onto `import()`; a
