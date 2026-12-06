@@ -39,8 +39,9 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (owner, 6 Dec 2026): one lane A session: MUS6 first (small), then SRC-DOCK (both touch the add box and the
-Sources picker). YTQ1 and the store wait for the name.
+Run order (owner, 6 Dec 2026): lane A: MUS6 → SRC-DOCK → DOCK2. Lane A2: RAIL-ALWAYS → ROOM-IDLE → VIDEO-LEAVE →
+QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` before each PR). Lane B: CAM-FILM →
+STREAM-CARD (Design specs first). Game Studio: GW-EVAL (`cards-games.md`). YTQ1 and the store wait for the name.
 
 ### MUS6. The screenshot reader moves into the search-source menu; a pasted picture works too (owner, 6 Dec 2026; lane A)
 - Why: the owner, on 0.9.97.292: the big "📷 From a screenshot" button at the end of the add box looks out of place and
@@ -82,6 +83,69 @@ Sources picker). YTQ1 and the store wait for the name.
 - Tests: the Sources harness at the four sizes, a sync check while docked, `scripts/shots.cjs` first look (QA1).
 - Owner's pick: owner 6 Dec 2026 (sketch: the video in the lower part of the side panel); a small video in a corner
   is the fallback only if the panel spot fails.
+
+### RAIL-ALWAYS. The rail works in every frame state (owner, 6 Dec 2026; lane A2; bug)
+- Why: on "The room is watching “X”. Join in?" the rail beside the video (emoji, games, mic, camera, ⋯, ⛶, side
+  panel) did not respond (owner's screenshot, The Strokes); it happened before too. The rail must always work.
+- Done when: the cause is found and named; every rail button works with the frame owner `video`, `none` (Join in),
+  `game`, `camera`, `stream`, an empty room, the Shorts view and the film page, at 1366 / 1920 / tablet; Test Lab
+  scenario `rail.sweep` clicks each button in each state; a harness in CI.
+
+### ROOM-IDLE. A room left empty does not come back as a dead video (owner, 6 Dec 2026; lane A2 + server; bug)
+- Why: everyone left; 12 hours later the room still showed "Now playing: Coldplay …" on a black player that never
+  started, even after a reload (re-adding the same link worked).
+- What: find why the player stays black (likely a "playing" state whose position ran hours past the end). Fix: when
+  the last person leaves (after a grace of a few minutes, so a reload does not count; from the alarm), the server
+  pauses the room at the current position. Coming back shows that video paused, with one clear "▶ Continue" in the
+  frame; a press plays it for everyone. A position past the end moves to the next item, or to an empty room.
+- Done when: an e2e leaves a room empty past the grace (lab clock) and comes back to a paused item that plays on
+  "Continue"; a reload inside the grace changes nothing; Test Lab hook `room.idle`.
+
+### VIDEO-LEAVE. A plain way to leave the video (owner, 6 Dec 2026; lane A2)
+- Why: someone who wants to play a game, talk on camera or watch a stream should be able to stop the video on their
+  own screen without starting something else. Today "close video" (`frame.close`) hides in the rail's ⋯.
+- What: a visible rail button (icon + name, e.g. "Leave the video") → `closeVideo()`; the frame shows "Join in?"
+  (the video's place is where you join it back). After leaving, cameras can be put in the frame (🖼 / ⛶) and stay
+  until a new item starts (CAM13; QUIET-START may change that). A stream I watch closing, or going to its small
+  window, leaves "Join in?" in the frame.
+- Done when: leave and join back at 1366 / 1920 / tablet; the room plays on for others; Test Lab hook `video.leave`.
+
+### QUIET-START. A new video does not interrupt someone in full screen (owner, 6 Dec 2026; lane A2)
+- Why: watching a friend's stream full screen, the owner saw "everyone starts, 3, 2, 1" for a video that never
+  started on his screen.
+- What: when my screen is in full screen with something that is not the video (a stream, the cameras, a game), a
+  new item or play does not take the frame and shows no countdown; only the chat line ("X started …"); leaving full
+  screen shows "Join in?". With the frame empty or holding the video: as today (the video, the countdown).
+  Owner's pick pending (6 Dec): a stream / game / cameras in the frame but not full screen when a video starts.
+- Done when: no countdown and no take-over in full screen of each kind; Test Lab scenario `start.quiet`.
+
+### DOCK2. A game in the frame keeps my video playing beside it (owner, 6 Dec 2026; lane A, after SRC-DOCK)
+- Why: someone may play a table game while the music or video goes on ("maybe he only listens to music").
+- What: a table in the video's place or ⤢ big mode no longer unloads my video: the video docks like SRC-DOCK (the
+  side panel's lower part; in big mode, with no side panel, a small window in the bottom-right corner), ≥ 200 × 200,
+  never covered, in sync; its ✕ = leave the video (VIDEO-LEAVE). A stream still unloads the video (two sounds).
+  CLAUDE.md §7 updated (6 Dec); update "Frame owner" / SLOT1 in the reference.
+- Done when: each table in the frame and in big mode with a playing YouTube and a direct video, at 1366 / 1920 /
+  tablet; no reload of the player; Test Lab hook `dock.game`.
+
+### CAM-FILM. Cameras on the film page look like the room's, not a browser window (owner + a friend, 6 Dec 2026; lane B)
+- Why: on the film tab the cameras open in the browser's picture-in-picture window (site address on top, big bar);
+  a friend: "it takes so much room". With our extension the film page already carries our overlay, so the cameras can
+  show there in the room's own camera look, the way they do over YouTube in the room.
+- What: on a film page in the extension's shell, cameras show inside our overlay (the room's camera tiles, movable,
+  never over the film's controls); no picture-in-picture there. Voice stays in the room tab (§7): the overlay shows
+  video only (research the lightest way first, e.g. a receive-only connection from the shell). Other tabs (no shell)
+  keep the picture-in-picture window, made simpler (Design: fewer buttons; the browser's own address bar can't go).
+- Done when: the embed harness with the film server shows cameras in the overlay; voice untouched; Test Lab hook
+  `cams.film`; Design's spec followed.
+
+### STREAM-CARD. A clean stream card with the stream's own volume (owner, 6 Dec 2026; Design, then lane B)
+- Why: the card in the voice panel ("● X is live · 👁 1/4 · Stop watching · Stop stream") looks odd and unpolished.
+- What: Design proposes 2–3 clean layouts (who is live, viewers, watch / stop, stop my stream) using the design basics
+  (hierarchy, spacing, one accent, icons with names); the owner picks in the Planner's chat; lane B builds it. Add the
+  stream's own volume and mute (the shared tab's sound, apart from the person's voice).
+- Done when: the picked layout at 1366 / 1920 / phone, QA1 first look; volume and mute work for a stream with sound;
+  Test Lab hook `stream.card`.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
