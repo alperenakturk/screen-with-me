@@ -627,6 +627,7 @@ export function mountDebugPanel(): void {
     // covered one is a red line, `rail.sweep json` only reports (the scenario and the harness read its JSON).
     debugHooks.register('rail-sweep', () => ({ commands: [{ id: 'rail.sweep', tab: 'video', available: railHere, run: async (arg?: string) => (await loadChunk(() => import('./rail-sweep.ts')))?.run(arg !== 'json') ?? 'no chunk' }] })),
     // Kept out of the room's chunk (its JS budget): `rail.speed` (UI2) and `room.idle` (ROOM-IDLE), ui/lab-room.ts.
+    debugHooks.register('join', () => ({ commands: [{ id: 'join.links', tab: 'screen', run: async () => (await loadChunk(() => import('./lab-room.ts')))?.joinLinks() ?? 'no chunk' }] })),
     debugHooks.register('railSpeed', () => ({ commands: [{ id: 'rail.speed', tab: 'video', run: async () => (await loadChunk(() => import('./lab-room.ts')))?.railSpeed() ?? 'no chunk' }] })),
     debugHooks.register('room-idle', () => ({ commands: [{ id: 'room.idle', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./lab-room.ts')))?.roomIdle(arg) ?? 'no chunk' }] })),
   ];

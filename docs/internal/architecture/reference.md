@@ -1548,7 +1548,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Known leftovers: a saved room's `history` for a dropped silent connection keeps the drop time; a knocker who was
   never let in still keeps the room from counting as empty. Lab: `room.idle` (`ui/lab-room.ts`, registered by the lab: `idle-now` pauses the
   room as the alarm would; `past` = `idle-past`, the playing room's place moves 12 h on; `fast` = `idle-fast`; writes
-  paused / idle / Continue shown). `rail.speed` moved to `ui/lab-room.ts` too (the room's JS budget; `RoomLab.state()`).
+  paused / idle / Continue shown). `rail.speed` and `join.links` moved to `ui/lab-room.ts` too (the room's JS budget; `RoomLab.state()`).
   Tests: e2e `idle.mjs` (a reload inside the grace changes nothing; lab: past the grace the room is paused where it was,
   idle; play drops the mark; `next past` empties or moves on; live: the ops are refused) and `idle-ghost.mjs` (local:
   a silent connection, 156 s later the room is paused near where it was last heard and the connection is gone); unit

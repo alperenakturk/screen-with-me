@@ -4,6 +4,9 @@
  *
  * - `rail.speed` (card UI2, moved here unchanged): the room's rate, the ready speeds and ± steps this video allows, the
  *   speed picker and ⋯ menu, the rail's pin.
+ * - `join.links` (card P-LEGAL-A / LEGAL2, moved here unchanged): the join card's privacy / terms line, visible under
+ *   the name field (KVKK art. 10: the notice one click away where the name is typed): shown, under the name, its links,
+ *   its size.
  * - `room.idle` (card ROOM-IDLE): the room pauses as if everyone had left (`{t:'lab', op:'idle-now'}`, a lab server
  *   only), then writes whether the room is paused and marked idle and whether "▶ Continue" shows. `past`: the playing
  *   room's place moves 12 hours on (`idle-past`): the room must move on or empty by itself. `fast`: this room pauses
@@ -63,4 +66,12 @@ export async function roomIdle(arg?: string): Promise<string> {
     position: state ? Math.round(state.position) : null,
     continue: !!card && card.getClientRects().length > 0,
   });
+}
+
+export function joinLinks(): string {
+  const line = document.querySelector<HTMLElement>('.join-legal');
+  const name = document.querySelector<HTMLElement>('#name');
+  if (!line || !name) return 'not on the join card';
+  const r = line.getBoundingClientRect();
+  return JSON.stringify({ visible: r.width > 0 && r.height > 0, underName: r.top >= name.getBoundingClientRect().bottom - 1, links: [...line.querySelectorAll('a')].map((a) => a.getAttribute('href')), font: parseFloat(getComputedStyle(line).fontSize) });
 }

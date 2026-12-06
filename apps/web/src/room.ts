@@ -179,17 +179,6 @@ function closeNextCard(): void {
   endCardSeq++;
   endCardMod?.closeNextCard();
 }
-// Card P-LEGAL-A (LEGAL2): the join card's privacy / terms line, visible under the name field (KVKK art. 10: the
-// notice one click away where the name is typed). Test Lab `join.links`: shown, under the name, its links, its size.
-debugHooks.register('join', () => ({
-  commands: [{ id: 'join.links', tab: 'screen', run: () => {
-    const line = document.querySelector<HTMLElement>('.join-legal');
-    const name = document.querySelector<HTMLElement>('#name');
-    if (!line || !name) return 'not on the join card';
-    const r = line.getBoundingClientRect();
-    return JSON.stringify({ visible: r.width > 0 && r.height > 0, underName: r.top >= name.getBoundingClientRect().bottom - 1, links: [...line.querySelectorAll('a')].map((a) => a.getAttribute('href')), font: parseFloat(getComputedStyle(line).fontSize) });
-  } }],
-}));
 debugHooks.register('endCard', () => ({ commands: [{ id: 'endcard.show', tab: 'video', run: async (arg?: string) => (await endCard())?.labShow(arg) ?? 'no chunk' }] }));
 
 export function renderRoom(app: HTMLElement, roomId: string, waited = false): void {
