@@ -39,7 +39,49 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (6 Dec 2026): nothing in Ready for a building lane; YTQ1 and the store wait for the name.
+Run order (owner, 6 Dec 2026): one lane A session: MUS6 first (small), then SRC-DOCK (both touch the add box and the
+Sources picker). YTQ1 and the store wait for the name.
+
+### MUS6. The screenshot reader moves into the search-source menu; a pasted picture works too (owner, 6 Dec 2026; lane A)
+- Why: the owner, on 0.9.97.292: the big "📷 From a screenshot" button at the end of the add box looks out of place and
+  it is unclear what it does ("kocaman ekran görüntüsünden … estetik durmuyor").
+- What: remove that button from the add-box row (computer and phone). Add one item to the search-source menu (the
+  "▶ YouTube ▾" chooser in front of the box, `source-pick.ts`): "📷 Songs from a screenshot" with a one-line hint
+  ("a picture of a playlist → its songs in the queue"); it opens MUS5's reader as today. Also: pasting an image
+  (Ctrl+V / Cmd+V, or dropping a file) into the link box opens the same reader with that picture (owner's pick: MUS5's
+  "only 📷 starts it" rule becomes "only 📷 or a picture put into the box"; a picture pasted anywhere else, e.g. chat,
+  does nothing new). The lines still show for checking before "Add"; < 2 song lines → "no song list in this
+  picture"; the picture never leaves the device. MUS2's card keeps its 📷 button. Update the MUS5 / MUS2 reference
+  sections, and the privacy line if its wording names the button.
+- Done when: no 📷 button in the add-box row at 1366, 1920, tablet and phone; the menu item opens the reader; a pasted
+  and a dropped playlist picture open it with the lines read; a pasted picture with no list says so and adds nothing;
+  Test Lab hook `ocr.paste` (pastes the bundled sample into the box); room JS stays ≤ 165 kB with no raise.
+- Tests: the OCR harness, `check-texts.mjs`, size budget, `scripts/shots.cjs` first look (QA1).
+- Owner's pick: owner 6 Dec 2026 (in the source menu; a pasted picture works too).
+
+### SRC-DOCK. The Sources picker opens in the video's place; a playing video moves to the side panel meanwhile (owner, 6 Dec 2026; lane A)
+- Why: today the ⠿ picker opens in the video's frame only when nothing plays; with a YouTube item (or a film page) it
+  opens over the side panel (`placement()` → `side`, so nothing of ours covers the YouTube player). On the owner's
+  desktop it opened on the right, on his laptop (no video) in the middle: one button, two places ("bu saçma bir
+  olay"). He wants it always in the main area, where people look.
+- What (computer, `placement()` → always `video`): while the picker is open, the playing video leaves the frame and
+  sits in the lower part of the side panel (owner's sketch: the Chat / Queue / People tabs and messages stay on top,
+  shorter; the video below them, 16:9, full panel width; the message box stays usable under it). It keeps playing in
+  sync; nothing of ours covers it (YouTube: the player stays ≥ 200 × 200 and is never overlaid). Closing the picker
+  (✕, Esc, picking a tile) puts the video back in the frame. Move it with layout only, never by moving the iframe /
+  `<video>` node in the DOM (a moved iframe reloads). A hidden side panel is shown for the time. A film page in the
+  extension's shell keeps today's `side` placement (the film is not ours to move). Phone: unchanged (sheet). Check
+  against §7 "the frame belongs to one thing per person": the picker is not a game or stream, so the video is moved,
+  not unloaded; say so in the reference section. If the dock cannot keep 200 × 200 (a narrow window), fall back to
+  today's `side` placement.
+- Done when: at 1366, 1920 and tablet width the picker opens in the frame with and without a playing YouTube / direct
+  video; the video plays on in the side panel without a reload or a sync jump (a second person stays within the usual
+  drift) and returns on close; Test Lab hook `sources.dock` (opens the picker over a playing item, checks the dock size
+  and that the player node was not re-created) and a scenario; room JS ≤ 165 kB with no raise (a lazy chunk or a trim,
+  JS1).
+- Tests: the Sources harness at the four sizes, a sync check while docked, `scripts/shots.cjs` first look (QA1).
+- Owner's pick: owner 6 Dec 2026 (sketch: the video in the lower part of the side panel); a small video in a corner
+  is the fallback only if the panel spot fails.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
