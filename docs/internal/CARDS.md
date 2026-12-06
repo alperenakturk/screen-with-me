@@ -116,7 +116,9 @@ STREAM-CARD (Design specs first). Game Studio: GW-EVAL (`cards-games.md`). YTQ1 
 - What: when my screen is in full screen with something that is not the video (a stream, the cameras, a game), a
   new item or play does not take the frame and shows no countdown; only the chat line ("X started …"); leaving full
   screen shows "Join in?". With the frame empty or holding the video: as today (the video, the countdown).
-  Owner's pick pending (6 Dec): a stream / game / cameras in the frame but not full screen when a video starts.
+  Owner's pick (6 Dec 2026): a stream / game / cameras in the frame, not full screen, when a new item starts → the
+  video takes the frame with the countdown; they move to their small (free) window (CAM13 widened to games and
+  streams). DOCK2 still docks a playing video when a game is put in the frame later.
 - Done when: no countdown and no take-over in full screen of each kind; Test Lab scenario `start.quiet`.
 
 ### DOCK2. A game in the frame keeps my video playing beside it (owner, 6 Dec 2026; lane A, after SRC-DOCK)
