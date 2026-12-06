@@ -110,7 +110,7 @@ import { debugHooks, debugTap, setDebugRoom, type RoomLab } from './debug-lab.ts
 import { icon } from './ui/icons.ts';
 import type { createTvRemote } from './ui/tv-remote.ts';
 import type { createPhoneRoom } from './ui/phone-room.ts';
-import { loadChunk } from './ui/lazy.ts';
+import { loadChunk, songHold, type SongRoom } from './ui/lazy.ts';
 import { createWakeLock } from './ui/wake-lock.ts';
 import { frameOwner } from './ui/frame-owner.ts';
 import { createBlocks } from './ui/blocks.ts';
@@ -1046,17 +1046,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     edit: () => amHost() || !roomSettings.lockQueue,
   };
   const queue = createQueuePanel(app, send, queueCan);
-  // Card MUS3: song lists (paste step, the songs' queue rows, "Wrong song?", lab hook) are a lazy chunk.
-  let songMod: typeof import('./ui/song-list.ts') | null = null;
-  const songChunk = async () => (songMod ??= await loadChunk(() => import('./ui/song-list.ts')));
-  const songRoom = {
-    send,
-    space: () => QUEUE_MAX_LENGTH - queue.length,
-    note: (text: string) => doneNote(text, 5000),
-    queue: () => queue.items,
-    state: () => roomState,
-    can: queueCan,
-  };
+  // Card MUS3: song lists live in the lazy chunk ui/song-list.ts; the room only hands it its context.
+  const songCtx: SongRoom = (songHold.room = { send, queue, state: () => roomState, can: queueCan });
+  const songChunk = () => loadChunk(() => import('./ui/song-list.ts'));
   /** The short note under the link box ("✓ Added to the queue"). */
   function doneNote(text: string, ms: number): void {
     const done = $('#media-done');
@@ -1064,20 +1056,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     done.hidden = false;
     setTimeout(() => (done.hidden = true), ms);
   }
-  let songRows = false;
-  const songsShown = () => {
-    if (songRows) return;
-    songRows = true;
-    void songChunk().then((m) => {
-      if (!m) return void (songRows = false);
-      queue.setSongRow((item) => m.songRow(item, songRoom));
-      renderNowPlaying();
-    });
-  };
-  const songLab = async (c: string, arg?: string) => (await songChunk())?.lab(c, arg, songRoom) ?? 'no chunk';
-  debugHooks.register('music-list-paste', () => ({
-    commands: ['paste', 'state', 'wrong', 'skip', 'noise', 'clear'].map((c) => ({ id: `songs.${c}`, tab: 'friends' as const, run: (arg?: string) => songLab(c, arg), ...(c === 'paste' ? { undo: () => songLab('clear', 'wait') } : {}) })),
-  }));
   const chatBadge = $('#chat-badge');
   // SAFE1: "Block for me" (local, per room); the chat keeps their lines but draws none of them.
   const blocks = createBlocks(roomId);
@@ -1906,7 +1884,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       case 'queue': {
         queue.set(message.queue);
-        if (message.queue.some((i) => i.song)) songsShown();
+        if (message.queue.some((i) => i.song)) void songChunk();
         // Card VS2: a person changed the queue: the spare cues the new next Short. Not on a move to the next one (no
         // `change`): its state comes right after and takes the spare as it is.
         if (message.change) spareMod?.prepare();
@@ -3536,12 +3514,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (item) {
       nowTitleEl.textContent = itemTitle(item);
       nowTitleEl.title = itemTitle(item);
-      if (item.song) songsShown();
+      if (item.song) void songChunk();
       // Son odalarda oda adı yerine en son oynayan görünsün.
     }
     skipEl.disabled = queue.length === 0;
     fullscreen.setSkipEnabled(queue.length > 0);
-    songMod?.nowPlaying(item, nowPlayingEl, songRoom);
+    songCtx.now?.(item);
   }
 
   function skip(): void {
@@ -4730,13 +4708,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    * way as through the link box (0.9.93.1): no need to find the box first. A dropped link used to navigate the tab
    * away from the room. Not on the film page (no link box there).
    */
-  /** Card MUS3: a pasted text of several lines without links may be a song list (the song chunk decides). */
+  /** Card MUS3: several pasted lines without links may be a song list: the song chunk's `takeSongs` decides. */
   function takeSongs(text: string): boolean {
     if (isShell || !/\S\s*\n\s*\S/.test(text) || parseMediaList(text).items.length) return false;
-    void songChunk().then((m) => {
-      if (m?.addSongList(text, songRoom)) setAdding(false);
-      else mediaInput.value = text.replace(/\s+/g, ' ').trim();
-    });
+    void songChunk().then((m) => m?.takeSongs(text));
     return true;
   }
   mediaInput.addEventListener('paste', (event) => {

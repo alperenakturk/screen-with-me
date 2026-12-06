@@ -29,6 +29,17 @@ describe('songFromLine (card MUS3)', () => {
     expect(songFromLine('12')).toBeNull();
     expect(songFromLine('   ')).toBeNull();
   });
+  it('a long run of spaces or a huge line finishes fast (no slow patterns)', () => {
+    const start = performance.now();
+    songFromLine('a' + ' '.repeat(100_000) + 'x');
+    songFromLine('a by ' + '  '.repeat(50_000) + 'b');
+    songFromLine('1' + ' '.repeat(100_000) + '3:45');
+    songLinesFrom(Array.from({ length: 2000 }, () => 'a' + ' '.repeat(500) + '- b').join('\n'));
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+  it('keeps "Stand by Me" whole when the artist comes after the last "by"', () => {
+    expect(songFromLine('Stand by Me by Ben E. King')).toEqual({ q: 'Ben E. King – Stand by Me' });
+  });
   it('cuts a very long line', () => {
     expect(songFromLine('a'.repeat(500))!.q.length).toBe(120);
   });

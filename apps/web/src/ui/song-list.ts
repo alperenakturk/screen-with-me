@@ -4,7 +4,8 @@
 // songs (still to find, why not, "Find" / "Wrong song?") and the now-playing note with "Wrong song?". Its own texts.
 
 import { songLinesFrom, type SongLine } from '@swm/shared/song-list';
-import type { ClientMessage, PlaybackState, QueueItem } from '@swm/shared/protocol';
+import { QUEUE_MAX_LENGTH, type ClientMessage, type QueueItem } from '@swm/shared/protocol';
+import { songHold, type SongRoom } from './lazy.ts';
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 
@@ -52,49 +53,60 @@ function t(key: TextKey, values: Record<string, string> = {}): string {
   return (table[key] ?? TEXT.en[key]).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '');
 }
 
-/** What the room gives this chunk. */
-export interface SongRoom {
-  send(message: ClientMessage): boolean;
-  /** Room for more items in the queue. */
-  space(): number;
-  /** Shows a short note under the add box. */
-  note(text: string): void;
-  queue(): readonly QueueItem[];
-  state(): PlaybackState | null;
-  /** May I change the queue / the playback (the host's locks)? */
-  can: { play: () => boolean; edit: () => boolean };
+/** The room's context (set when the room starts; the Test Lab may load this chunk before any song arrives). */
+function room(): SongRoom {
+  if (!songHold.room) throw new Error('song lists need the room');
+  return songHold.room;
+}
+
+/** The short note under the link box. */
+function note(text: string): void {
+  const done = document.querySelector<HTMLElement>('#media-done');
+  if (!done) return;
+  done.textContent = text;
+  done.hidden = false;
+  setTimeout(() => (done.hidden = true), 5000);
 }
 
 /**
- * The add box's paste step (and MUS5's screenshot reader with its lines): the text's songs go to the queue as songs
- * still to find. Returns how many were sent; 0 when the text is not a song list (the caller treats it as words).
+ * **The paste entry point** (the room's link box calls it with the raw pasted text; MUS5's screenshot box can too):
+ * a song list goes to the queue and the box folds away; anything else goes into the box as words. True when songs
+ * were sent.
  */
-export function addSongList(text: string, room: SongRoom): number {
-  const songs = songLinesFrom(text);
-  if (!songs) return 0;
-  return sendSongs(songs, room);
+export function takeSongs(text: string): boolean {
+  const sent = addSongList(text) > 0;
+  // Sent: a phone's open link box folds away (its ＋ toggle). Not songs: the text goes into the box as words.
+  if (sent) document.querySelector<HTMLButtonElement>('#add-toggle[aria-expanded="true"]')?.click();
+  else {
+    const box = document.querySelector<HTMLInputElement>('#media-input');
+    if (box) box.value = text.replace(/\s+/g, ' ').trim();
+  }
+  return sent;
 }
 
-function sendSongs(songs: SongLine[], room: SongRoom): number {
-  const take = songs.slice(0, Math.max(0, room.space()));
+/** The text's songs to the queue as songs still to find. How many were sent; 0 when it is not a song list. */
+export function addSongList(text: string): number {
+  const songs = songLinesFrom(text);
+  if (!songs) return 0;
+  const take = songs.slice(0, Math.max(0, QUEUE_MAX_LENGTH - room().queue.length));
   if (!take.length) {
-    room.note(t('full', { n: '0' }));
+    note(t('full', { n: '0' }));
     return 0;
   }
-  room.send({ t: 'songs', list: take });
-  room.note(t(take.length < songs.length ? 'full' : 'added', { n: String(take.length) }));
+  room().send({ t: 'songs', list: take });
+  note(t(take.length < songs.length ? 'full' : 'added', { n: String(take.length) }));
   return take.length;
 }
 
-function small(room: SongRoom, label: string, hint: string, message: ClientMessage, enabled: boolean): HTMLButtonElement {
+function small(label: string, hint: string, message: ClientMessage, enabled: boolean): HTMLButtonElement {
   const b = el('button', { type: 'button', class: 'btn small-btn', title: hint }, label);
   b.disabled = !enabled;
-  b.addEventListener('click', () => room.send(message));
+  b.addEventListener('click', () => room().send(message));
   return b;
 }
 
 /** The second line of a song's queue row: still to find (and why) with "Find", or found with "Wrong song?". */
-export function songRow(item: QueueItem, room: SongRoom): HTMLElement {
+function songRow(item: QueueItem): HTMLElement {
   const song = item.song!;
   if (item.media.kind === 'song') {
     const miss = song.miss;
@@ -104,23 +116,32 @@ export function songRow(item: QueueItem, room: SongRoom): HTMLElement {
       { class: 'muted small song-row' },
       text,
       miss ? ' ' : '',
-      miss && miss !== 'off' ? small(room, t('find'), t('findHint'), { t: 'song', id: item.id, op: 'find' }, room.can.edit()) : '',
+      miss && miss !== 'off' ? small(t('find'), t('findHint'), { t: 'song', id: item.id, op: 'find' }, room().can.edit()) : '',
     );
   }
-  return el('span', { class: 'muted small song-row' }, t('found', { q: song.q }), el('br'), small(room, t('wrong'), t('wrongHint'), { t: 'song', id: item.id, op: 'other' }, room.can.edit()));
+  return el('span', { class: 'muted small song-row' }, t('found', { q: song.q }), el('br'), small(t('wrong'), t('wrongHint'), { t: 'song', id: item.id, op: 'other' }, room().can.edit()));
 }
 
 /**
  * The now-playing bar's "♪ Wrong song?" for a song from a list, beside "Next" (no extra line: the video keeps its
  * height); what was pasted is its tooltip. Removed for anything else.
  */
-export function nowPlaying(item: QueueItem | null, bar: HTMLElement, room: SongRoom): void {
-  bar.querySelector('.song-now')?.remove();
+function nowPlaying(item: QueueItem | null): void {
+  const bar = document.querySelector<HTMLElement>('#now-playing');
+  bar?.querySelector('.song-now')?.remove();
+  if (!bar) return;
   if (!item?.song || item.media.kind === 'song') return;
-  const b = small(room, `♪ ${t('wrong')}`, t('nowHint', { q: item.song.q }), { t: 'song', id: item.id, op: 'other' }, room.can.play());
+  const b = small(`♪ ${t('wrong')}`, t('nowHint', { q: item.song.q }), { t: 'song', id: item.id, op: 'other' }, room().can.play());
   b.classList.add('song-now');
   b.style.marginLeft = 'auto';
   bar.querySelector('#skip')?.before(b);
+}
+
+// Loaded: the queue draws songs' rows and the now-playing bar its button from now on.
+if (songHold.room) {
+  songHold.room.queue.setSongRow(songRow);
+  songHold.room.now = nowPlaying;
+  nowPlaying(songHold.room.state()?.item ?? null);
 }
 
 /** Test Lab (MUS3): ten classical pieces, the same every time (a local lab server answers made-up matches). */
@@ -140,10 +161,12 @@ const labKeys = new Set(LAB_SONGS.map((s) => s.q));
 const fromLab = (item: QueueItem) => !!item.song && labKeys.has(item.song.q);
 
 /** The lab's commands (`songs.<c>`): paste the list (through the same paste step), the state, "Wrong song?", clean up. */
-export async function lab(c: string, arg: string | undefined, room: SongRoom): Promise<string> {
+export async function lab(c: string, arg?: string): Promise<string> {
+  const r = room();
+  const items = () => r.queue.items;
   const state = () => {
-    const playing = room.state()?.item ?? null;
-    const songs = room.queue().filter(fromLab);
+    const playing = r.state()?.item ?? null;
+    const songs = items().filter(fromLab);
     return {
       queued: songs.length,
       toFind: songs.filter((i) => i.media.kind === 'song').length,
@@ -154,18 +177,18 @@ export async function lab(c: string, arg: string | undefined, room: SongRoom): P
   // One every 300 ms (the room takes about four commands a second), the last first: the head of the queue changes only
   // at the end, so no song is looked up on the way out.
   const clear = () => {
-    const ids = room.queue().filter(fromLab).map((i) => i.id).reverse();
-    ids.forEach((id, i) => setTimeout(() => room.send({ t: 'dequeue', id }), i * 300));
+    const ids = items().filter(fromLab).map((i) => i.id).reverse();
+    ids.forEach((id, i) => setTimeout(() => r.send({ t: 'dequeue', id }), i * 300));
     return JSON.stringify({ removed: ids.length });
   };
   if (c === 'paste') {
     const n = Math.min(LAB_SONGS.length, Math.max(2, Number(arg) || LAB_SONGS.length));
-    return JSON.stringify({ added: addSongList(LAB_SONGS.slice(0, n).map((s, i) => `${i + 1}. ${s.q}`).join('\n'), room) });
+    return JSON.stringify({ added: addSongList(LAB_SONGS.slice(0, n).map((s, i) => `${i + 1}. ${s.q}`).join('\n')) });
   }
   if (c === 'wrong') {
-    const item = room.state()?.item;
+    const item = r.state()?.item;
     if (!item?.song) return 'no song plays';
-    room.send({ t: 'song', id: item.id, op: 'other' });
+    r.send({ t: 'song', id: item.id, op: 'other' });
     return JSON.stringify({ was: item.song.pick ?? 0 });
   }
   if (c === 'noise') {
@@ -177,20 +200,20 @@ export async function lab(c: string, arg: string | undefined, room: SongRoom): P
       'I will be there in five minutes, wait for me before you start the film please',
       'https://example.com/not-a-song',
     ].join('\n');
-    const added = addSongList(noise, room) + addSongList('just one line - here', room);
-    await new Promise((r) => setTimeout(r, 800));
-    const queued = room.queue().filter((i) => /match last night|five minutes|just one line/i.test(i.song?.q ?? '')).length;
+    const added = addSongList(noise) + addSongList('just one line - here');
+    await new Promise((done) => setTimeout(done, 800));
+    const queued = items().filter((i) => /match last night|five minutes|just one line/i.test(i.song?.q ?? '')).length;
     return JSON.stringify({ added, queued });
   }
   if (c === 'skip') {
     // The first lab song that is found plays now (whatever else is queued before it).
-    const found = room.queue().find((i) => fromLab(i) && i.media.kind !== 'song');
-    if (found) room.send({ t: 'jump', id: found.id });
+    const found = items().find((i) => fromLab(i) && i.media.kind !== 'song');
+    if (found) r.send({ t: 'jump', id: found.id });
     return found ? 'jumped' : 'no lab song found yet';
   }
   if (c === 'clear') {
     // After a paste (its Undo) the songs may not be back from the room yet: wait for them, at most 3 s.
-    for (let waited = 0; arg === 'wait' && !room.queue().some(fromLab) && waited < 3000; waited += 100) await new Promise((r) => setTimeout(r, 100));
+    for (let waited = 0; arg === 'wait' && !items().some(fromLab) && waited < 3000; waited += 100) await new Promise((done) => setTimeout(done, 100));
     return clear();
   }
   return JSON.stringify(state());

@@ -464,13 +464,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `SONG_TEXT_MAX` 120 chars). `songKey` = the cache key (lower case, accents, "(Official Video)" / "[Lyrics]" /
   "Remastered" / "feat." gone; "(Live)" kept). `rankSongResults` orders a search's results: " - Topic" art tracks +3,
   the artist's channel +2, live / cover / remix / sped-up etc. −3 unless asked, a known length > 10 s off −4, > 15 min
-  −3, ties in YouTube's order, top `SONG_PICKS` 5. **Client:** the lazy chunk `ui/song-list.ts` (own `TEXT`, EN + TR):
-  **`addSongList(text, room)` is the one entry point** the link box's paste calls (`takeSongs` in `room.ts`: a
-  multi-line paste without links, in the box or anywhere in the room; not a list → the text goes into the box as
-  words) and MUS5's screenshot reader reuses; it sends `{t:'songs', list}` and writes "♪ N songs added" under the box.
-  `songRow` is a song's second queue line (still to find / looking / why not + "Find", or "From your list: <text>" +
-  "Wrong song?"), set through `queue.setSongRow` once a queue holds a song; `nowPlaying` puts "♪ Wrong song?" beside
-  "Next" in the now-playing bar (what was pasted is its tooltip; no extra line, the video keeps its height). ▶ is off on a song still to find. **Protocol (optional, no bump):** media kind
+  −3, ties in YouTube's order, top `SONG_PICKS` 5. **Client:** the lazy chunk `ui/song-list.ts` (own `TEXT`, EN + TR); the room's chunk only sets `songHold.room`
+  (`ui/lazy.ts`: `send`, `queue`, `state`, `can`) and has a paste stub, `takeSongs` in `room.ts` (a multi-line paste
+  without links, in the link box or anywhere in the room → loads the chunk). **The chunk's `takeSongs(text)` is the
+  one entry point** (MUS5's screenshot box calls it too): a song list is sent as `{t:'songs', list}` with "♪ N songs
+  added" under the box and the phone's ＋ box folds; not a list → the text goes into the box as words. `addSongList`
+  is the sending half. On load the chunk sets `queue.setSongRow` (a song's second line: still to find / looking / why
+  not + "Find", or "From your list: <text>" + "Wrong song?") and `songHold.room.now`, which puts "♪ Wrong song?"
+  beside "Next" in the now-playing bar (what was pasted is its tooltip; no extra line, the video keeps its height).
+  ▶ is off on a song still to find. Room JS cost ≈ 0.26 kB gzip. **Protocol (optional, no bump):** media kind
   `{kind:'song'}` (server-made only; `cleanMedia` never accepts it), `QueueItem.song: QueueSong {q, len?, pick?, miss?,
   finding?}` (`miss`: `cap` / `quota` / `busy` / `none` / `failed` / `off`), client messages `{t:'songs', list}` (up
   to `SONGS_MESSAGE_MAX` 16 000 chars, each `q` through `cleanText`, `len` 1…3600) and `{t:'song', id, op:'find' |
@@ -491,9 +493,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   may (`SEARCH_LIMIT`, `spendBudget`) and the quota is not used up (`yt-quota`): search.list `videoCategoryId=10`,
   10 results + videos.list (101 units), usage kind `song`. A local lab server without a key answers `labSongHits`
   (stable made-up ids, "… · lab result n"; a song with "nomatch" finds nothing) through the same cache and cap.
-  Privacy: `privacy.html` "Song lists" (both languages). Test Lab hook `music-list-paste` (`songs.paste [n]` ten
-  classical pieces through `addSongList`, `songs.state`, `songs.wrong`, `songs.skip`, `songs.clear`, last first) and
-  scenario `songList` (ten songs, two wrong matches fixed; on a server without search it says so and skips);
+  Privacy: `privacy.html` "Song lists" (both languages). Misuse: `safeSearch` moderate + embeddable only, the queue lock
+  covers lists (`not_host`), ≤ 50 per paste, `cleanText` per line, < 2 song lines = nothing queued; `songKey` / the
+  parser cut lines first and use single-space patterns (no polynomial regex, unit-tested on 100 000 spaces). Test Lab
+  hook `music-list-paste`, registered in the lab's chunk (`ui/test-lab.ts`): `songs.paste [n]` (ten classical pieces
+  through `addSongList`), `songs.state`, `songs.wrong`, `songs.skip` (plays the first found lab song), `songs.noise`
+  (random text → nothing queued), `songs.clear` (last first); scenarios `songList` (ten songs, two wrong matches
+  fixed; on a server without search it says so and skips) and `songNoise`;
   e2e `songs.mjs` (live: waiting, cleaning, refusals, zero searches; lab: one ahead, wrong song, no match, cap +
   shared cache); harness `scripts/harness/song-list` (paste, play, wrong song, no match; EN computer, TR phone).
 - **Room feeds: ♾ Shorts and ▶ videos, steerable from the Queue (card SH2, 16 Nov 2026):** the feed lives on the room

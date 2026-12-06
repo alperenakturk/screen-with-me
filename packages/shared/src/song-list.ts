@@ -24,11 +24,15 @@ export interface SongLine {
 
 const URL_LIKE = /(https?:\/\/|www\.)\S/i;
 const DURATION = /^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})$/;
+/** A line is cut to this many characters before any matching (every pattern below then runs on a short string). */
+const LINE_MAX = 300;
+// The patterns run after spaces are collapsed to one, so each needs at most one space (CodeQL: no polynomial regex).
 /** A leading "1.", "01 -", "#3", "1)", "•", "-", "*" (a numbered or bulleted list). */
-const LEAD = /^(?:#?\d{1,3}\s*[.):-]?\s+|[•·*\-–—▶►]\s*)/;
+const LEAD = /^(?:#?\d{1,3} ?[.):-]? |[•·*\-–—▶►] ?)/;
 /** " - ", " – ", " — " between artist and title. */
-const DASH = /\s+[-–—]\s+/;
-const BY = /^(.+?)\s+by\s+(.+)$/i;
+const DASH = / [-–—] /;
+/** A length at the end: "… 3:45" or "… (3:45)". */
+const TAIL = / ?\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?$/;
 
 function seconds(text: string): number | null {
   const m = text.trim().match(DURATION);
@@ -42,7 +46,7 @@ export function songFromLine(raw: string): SongLine | null {
   let len: number | undefined;
   // A table copied from a music app: tab-separated columns. Numbers and lengths are dropped, the first two text
   // columns (title, artist or the other way round) make the song; a third (album, date) is left out.
-  let line = raw;
+  let line = raw.slice(0, LINE_MAX);
   if (line.includes('\t')) {
     const cols: string[] = [];
     for (const col of line.split('\t').map((c) => c.trim())) {
@@ -53,8 +57,7 @@ export function songFromLine(raw: string): SongLine | null {
     line = cols.slice(0, 2).join(' – ');
   }
   line = line.replace(/\s+/g, ' ').trim().replace(LEAD, '').trim();
-  // A length at the end ("… 3:45" or "… (3:45)").
-  const tail = line.match(/\s*\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?$/);
+  const tail = line.match(TAIL);
   if (tail && tail.index! > 0) {
     const s = seconds(tail[1]!);
     if (s !== null) {
@@ -65,8 +68,8 @@ export function songFromLine(raw: string): SongLine | null {
   if (!line || URL_LIKE.test(line) || !/\p{L}/u.test(line)) return null;
   if (/^(title|artist|album|song|şarkı|sanatçı|başlık)s?$/i.test(line)) return null;
   // "Title by Artist" → "Artist – Title" (the order YouTube's art tracks use).
-  const by = DASH.test(line) ? null : line.match(BY);
-  if (by) line = `${by[2]} – ${by[1]}`;
+  const by = DASH.test(line) ? -1 : line.toLowerCase().lastIndexOf(' by ');
+  if (by > 0 && by + 4 < line.length) line = `${line.slice(by + 4)} – ${line.slice(0, by)}`;
   else line = line.replace(DASH, ' – ');
   const q = Array.from(line).slice(0, SONG_TEXT_MAX).join('').trim();
   if (q.length < 2 || q.split(' ').length > 20) return null;
@@ -105,6 +108,7 @@ export function songLinesFrom(text: string): SongLine[] | null {
  */
 export function songKey(q: string): string {
   return q
+    .slice(0, 300)
     .toLocaleLowerCase('en')
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
