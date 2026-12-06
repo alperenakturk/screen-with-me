@@ -1340,16 +1340,24 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     const least = height < SHORT_H || head.offsetHeight > HEAD_ONE_LINE ? 2 : ROWS_COMPACT;
     let next = Math.max(least, Math.min(STANDS.length, Math.floor((height - others + gap) / rowH)));
     // A count that overflowed at this height stays the most (else the estimate puts the stand back and it flickers).
-    if (rowCap && rowCap.height === Math.round(height) && rowCap.key === capKey()) next = Math.max(2, Math.min(next, rowCap.rows));
+    // (GL11: within 2 px, as the window's scale coming back to 1 can move the real height by a rounding pixel.)
+    if (rowCap && Math.abs(rowCap.height - Math.round(height)) <= 2 && rowCap.key === capKey()) next = Math.max(2, Math.min(next, rowCap.rows));
     if (next !== rowRoom) {
       rowRoom = next;
       draw();
+      // GL11: a new count may leave the same stands showing (8 → 3 with two open and the locked one), so nothing resizes
+      // and the overflow check below would never run: look again next frame.
+      requestAnimationFrame(fitRows);
       return;
     }
     // 0.9.97.134: the count above takes the first stand's height; a taller one further down (a tag line, a name on
     // two lines) can still overflow the column: then one stand fewer, until it fits or only two are left (an overflow
     // is real, so it goes below the usual three).
-    if (box.scrollHeight > box.clientHeight + 1 && rowRoom > 2) {
+    // GL11: in a `snug` window the stage has already scaled the game down to absorb the overflow (`--fit` under 1), so
+    // the column no longer overflows here, while its text sits under 13 px (CI's DejaVu Sans with today's ⭐ tag and a
+    // locked stand's two-line note made two stands 61 px tall): that scale is the overflow.
+    const snugScaled = !!stage?.classList.contains('snug') && scale < 0.995;
+    if ((box.scrollHeight > box.clientHeight + 1 || snugScaled) && rowRoom > 2) {
       rowRoom--;
       rowCap = { height: Math.round(height), rows: rowRoom, key: capKey() };
       draw();
