@@ -7,6 +7,7 @@
 
 import { coverMark } from './cover-key.ts';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, EXT_SOURCE, SHELL_VERSION, SITE_SOURCE, type ExtToSite, type StoreEntries } from '@swm/shared/shell';
+import { cleanFilmCamSignal } from '@swm/shared/film-cam';
 import { EXT_KIND } from './config.ts';
 import { BRIDGE_PORT_NAME, type ShellPortMessage, type ShellPortReply, type SiteGoMessage } from './messages.ts';
 import { fromStore, mergeStore, readStore } from './store.ts';
@@ -47,6 +48,11 @@ function altConnect(): void {
     }
     // Card ALT2: a voice button in the film window: the room's voice (here) does it.
     else if (message.type === 'voice-cmd' && ALT_VOICE_COMMANDS.includes(message.cmd)) toSite({ type: 'voice-cmd', cmd: message.cmd });
+    // Card CAM-FILM: the film tab's overlay answers the cameras link.
+    else if (message.type === 'cam-film') {
+      const signal = cleanFilmCamSignal(message.signal);
+      if (signal) toSite({ type: 'cam-film', signal });
+    }
   });
   altPort.onDisconnect.addListener(() => {
     altPort = null;
@@ -76,6 +82,7 @@ addEventListener('message', (event: MessageEvent) => {
     roomId?: unknown;
     url?: unknown;
     voice?: unknown;
+    signal?: unknown;
   } | null;
   if (data?.source !== SITE_SOURCE) return;
   switch (data.type) {
@@ -119,6 +126,12 @@ addEventListener('message', (event: MessageEvent) => {
       // Card ALT2: my voice changed here: the film window's overlay shows it.
       const voice = cleanAltVoice(data.voice);
       if (voice) altSend({ type: 'alt-voice', voice });
+      break;
+    }
+    case 'cam-film': {
+      // Card CAM-FILM: the friends' cameras link, for the film tab's overlay (never kept: each side starts it again).
+      const signal = cleanFilmCamSignal(data.signal);
+      if (signal) altSend({ type: 'cam-film', signal });
       break;
     }
   }

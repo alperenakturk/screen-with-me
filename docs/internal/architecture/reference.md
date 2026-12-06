@@ -1272,6 +1272,45 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   test checks it. Test Lab `cam.call` adds `off` (closed for this room), `kept` (the keeper plays) and `show`. Harness
   `cam-call` part 6: armed → `kept`; closed while the room shows → still armed; ✕ with the page told it is hidden →
   `off`, disarmed, keeper stopped, still off after a reload; `show` and the ⋯ item arm it again.
+  **Card CAM-FILM (owner + a friend, 6 Dec 2026): the cameras on the film tab itself, in the room's camera look.**
+  The picture-in-picture window "takes so much room"; the film tab already carries our overlay, so the friends'
+  cameras show there. **The transport (picked after weighing three ways):** (a) the overlay opening its own receive-only
+  links to each friend would cost every friend a second upload of their camera and a server / mesh change; (b) frames
+  copied through the extension's messaging (canvas → `ImageBitmap` / JPEG) would be heavy and choppy; (c) **chosen:**
+  the room tab, which already receives every friend's camera on its ONE voice connection, forwards those pictures to
+  the overlay over a **local WebRTC link** (same computer, `iceServers: []`: nothing goes through our server or a STUN
+  server, nothing leaves the computer; friends send nothing more; video tracks only, never an audio track, so voice
+  stays in the room tab, §7). Cross-document `MediaStreamTrack` transfer doesn't exist and the overlay's storage is the
+  film site's partition (no `BroadcastChannel`), so the link's setup goes through the extension. **Messages**
+  (`packages/shared/src/film-cam.ts` `FilmCamSignal` + `cleanFilmCamSignal`, a module of its own so the room chunk
+  doesn't carry the cleaner): `hello` (overlay → room, a new `peer` id per receiving link), `ask` (room → overlay: say
+  hello again), `offer` / `answer` / `ice`, `map` (which received `mid` is whose camera: the room's member ids, which
+  the overlay's own room connection knows too), `shown` (overlay → room: film tab visible, cameras playing there),
+  `bye`; ids `[\w.:-]` ≤ 64, SDP ≤ 64 kB, ≤ 12 tracks. **Path** (`{type:'cam-film', signal}`, cleaned at every hop,
+  never cached): room page → `site-bridge.ts` → background (bridge port → the shell of that room tab; dropped with no
+  film tab) → `shell.html` → overlay page, and back (`handleShell` → only that shell's own room tab's bridge). An older
+  extension drops it: no `hello` reaches the room tab and nothing changes (ALT4's window still works), so no
+  `EXT_COMPAT` bump. **Sides** (`apps/web/src/ui/film-cams.ts`, a lazy chunk): the **room tab** (`role: 'send'`) loads
+  it on the overlay's first `hello`; its cameras are `room.ts`'s `seatCams` (voice.ts `onCams`: the tiles it shows, so
+  cameras I hid stay hidden), minus my own (the overlay never shows my other tab); one `sendonly` transceiver per
+  camera (`maxBitrate` 1.5 Mbps), re-used with `replaceTrack` when cameras come and go, a new offer only when a camera
+  needs a new slot; changes run one at a time (`queueSync`); `onCams` calls `update()`. The film tab opening sends
+  `ask` (a reloaded room tab gets the link back); the film tab closing ends it (`bye`). The **overlay**
+  (`role: 'receive'`) loads it when `voice-state` says I am in voice with a friend's camera on (`faces` > 0), says
+  `hello`, answers, and gives each picture to its mirrored voice card (`voice.filmVideo(memberId, stream)` →
+  `onRemoteVideo`), so the room's own camera tiles draw it (`renderCams`, cam-float's free window in the shell, an
+  island of the hole: never over the film's controls); a stalled link (`disconnected` 6 s+, slower each time, or
+  `failed`) starts again with a new `peer`. **Picture-in-picture:** the film tab's "📷 Faces on top" hides while
+  cameras play there (`renderShellFaces`); the room tab closes its call window (`voice.faces.close()`, not a ✕, so
+  nothing is remembered) when it went to the back (`document.visibilityState === 'hidden'`: Chrome's automatic window on
+  a tab switch) and the overlay says it is visible with cameras playing; a window opened by hand while the room tab
+  is in front stays; other tabs keep it. **Layout:** for now the room's camera window as the shell already draws it
+  (a placeholder); size, position, moving / hiding and the simpler picture-in-picture window for other tabs come from
+  Design (`docs/internal/design/film-cameras.md`) after the owner's pick. Test Lab `cams.film` (room tab: `peer`,
+  `state`, `slots`, `sending`, `members`, `offers`, `shown`, `pipClosed`; overlay, when its lab is on: `state`,
+  `members`, `playing`, `tiles`, `restarts`). Harness `film-tab.mjs` `facesCheck`: Jo's camera on → a playing tile in
+  the overlay, the room tab sends one camera and hears it shown, no `<audio>` and no audio track in the overlay, no
+  "Faces on top" there, the tile on screen (`-film-cams.png`); Jo's camera off → the tile goes, the link stays.
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
   same `<video>` changes we don't attach until the duration is known (at most 3 s); once it is long (the film) we

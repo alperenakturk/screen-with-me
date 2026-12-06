@@ -1,0 +1,428 @@
+// Card CAM-FILM: the friends' cameras on the film page (the extension's film tab), in the room's own camera tiles.
+//
+// Voice is ONE connection, the room tab's (CLAUDE.md §7). The room tab already receives every friend's camera; this
+// chunk forwards those pictures (video tracks only, never a sound) to the film tab's overlay over a local WebRTC link:
+// - the room tab is the sender (`role: 'send'`): one `sendonly` transceiver per friend's camera, re-used when cameras
+//   come and go (`replaceTrack`), a new offer only when a camera needs a new slot;
+// - the overlay is the receiver (`role: 'receive'`): it answers, and hands each picture to its voice card
+//   (`voice.filmVideo`), which shows it as a camera tile, as in the room.
+// The link's setup messages (`FilmCamSignal`) go through the extension (room tab bridge ⇄ background ⇄ shell.html ⇄
+// overlay); no ICE servers, so nothing goes through our server or leaves the computer. Friends send nothing more.
+// A lazy chunk: the room tab loads it on the overlay's first `hello`, the overlay once a friend's camera is on.
+
+import { cleanFilmCamSignal, FILM_CAM_MAX_TRACKS, type FilmCamSignal } from '@swm/shared/film-cam';
+import { debugHooks } from '../debug-lab.ts';
+
+export interface FilmCamsOptions {
+  role: 'send' | 'receive';
+  /** Passes a message to the other side (through the extension). */
+  post: (signal: FilmCamSignal) => void;
+  /** Sender: the camera pictures the room tab shows now (member id → stream; my own is left out here). */
+  cams?: () => Map<string, MediaStream>;
+  /** Sender: my member id (my own camera is not forwarded: the overlay never shows my other tab). */
+  myId?: () => string | null;
+  /** Sender: the floating call window (picture-in-picture) is open / close it (the film tab shows the cameras). */
+  pipOpen?: () => boolean;
+  pipClose?: () => void;
+  /** Receiver: show a friend's camera picture (null = gone). */
+  show?: (memberId: string, stream: MediaStream | null) => void;
+  /** Receiver: how many forwarded cameras play now changed. */
+  onTiles?: () => void;
+}
+
+export interface FilmCams {
+  signal(raw: unknown): void;
+  /** Sender: the room tab's cameras changed. Receiver: start (or say `hello` again). */
+  update(): void;
+  /** Sender: the floating window opened or closed. */
+  pipChanged(): void;
+  /** Receiver: forwarded cameras that play now. */
+  tiles(): number;
+  end(): void;
+}
+
+/** A receiving link that stays "disconnected" this long is started again (a reloaded room tab, a lost link). */
+const STALL_MS = 6000;
+const ANSWER_MS = 8000;
+
+const newPeer = (): string => `fc${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+
+export function filmCams(opts: FilmCamsOptions): FilmCams {
+  return opts.role === 'send' ? sender(opts) : receiver(opts);
+}
+
+/** The room tab's side. */
+function sender(opts: FilmCamsOptions): FilmCams {
+  let pc: RTCPeerConnection | null = null;
+  let peer = '';
+  const slots: { tx: RTCRtpTransceiver; member: string | null }[] = [];
+  let mapSent = '';
+  let negotiating = false;
+  let again = false;
+  let answered: (() => void) | null = null;
+  let pendingIce: RTCIceCandidateInit[] = [];
+  let shown = { visible: false, tiles: 0 };
+  let pipClosed = 0;
+  let offers = 0;
+
+  function close(say: boolean): void {
+    if (pc && say) opts.post({ kind: 'bye', peer });
+    pc?.close();
+    pc = null;
+    slots.length = 0;
+    mapSent = '';
+    shown = { visible: false, tiles: 0 };
+    answered?.();
+    answered = null;
+  }
+
+  function start(next: string): void {
+    close(false);
+    peer = next;
+    const link = new RTCPeerConnection({ iceServers: [] });
+    pc = link;
+    pendingIce = [];
+    link.addEventListener('icecandidate', (event) => {
+      if (pc !== link) return;
+      const c = event.candidate;
+      opts.post({ kind: 'ice', peer, candidate: c?.candidate ?? '', mid: c?.sdpMid ?? null, index: c?.sdpMLineIndex ?? null });
+    });
+    queueSync();
+  }
+
+  /** One change at a time (each may wait for the overlay's answer), so a camera never gets two slots. */
+  let chain = Promise.resolve();
+  function queueSync(): void {
+    chain = chain.then(sync, sync);
+  }
+
+  async function sync(): Promise<void> {
+    const link = pc;
+    if (!link) return;
+    const me = opts.myId?.() ?? null;
+    const want = new Map<string, MediaStreamTrack>();
+    for (const [member, stream] of opts.cams?.() ?? []) {
+      if (member === me || want.size >= FILM_CAM_MAX_TRACKS) continue;
+      const track = stream.getVideoTracks().find((t) => t.readyState === 'live');
+      if (track) want.set(member, track);
+    }
+    let renegotiate = false;
+    for (const slot of slots) {
+      if (slot.member !== null && !want.has(slot.member)) {
+        slot.member = null;
+        await slot.tx.sender.replaceTrack(null).catch(() => {});
+      }
+    }
+    for (const [member, track] of want) {
+      const slot = slots.find((s) => s.member === member) ?? slots.find((s) => s.member === null);
+      if (slot) {
+        slot.member = member;
+        if (slot.tx.sender.track !== track) await slot.tx.sender.replaceTrack(track).catch(() => {});
+      } else {
+        // A local link: room for a clear picture (the friends' cameras are small; this caps an odd large one).
+        slots.push({ tx: link.addTransceiver(track, { direction: 'sendonly', sendEncodings: [{ maxBitrate: 1_500_000 }] }), member });
+        renegotiate = true;
+      }
+    }
+    if (pc !== link) return;
+    if (renegotiate) await negotiate(link);
+    sendMap();
+  }
+
+  async function negotiate(link: RTCPeerConnection): Promise<void> {
+    if (negotiating) {
+      again = true;
+      return;
+    }
+    negotiating = true;
+    try {
+      do {
+        again = false;
+        const offer = await link.createOffer();
+        if (pc !== link) return;
+        await link.setLocalDescription(offer);
+        offers++;
+        opts.post({ kind: 'offer', peer, sdp: link.localDescription?.sdp ?? '' });
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, ANSWER_MS);
+          answered = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+        });
+        answered = null;
+      } while (again && pc === link);
+    } catch {
+      // A link that can't be set up stays without pictures; the overlay starts a new one when it stalls.
+    } finally {
+      negotiating = false;
+    }
+  }
+
+  function sendMap(): void {
+    if (!pc) return;
+    const tracks = slots.filter((s) => s.member !== null && s.tx.mid !== null).map((s) => ({ mid: s.tx.mid!, member: s.member! }));
+    const key = JSON.stringify(tracks);
+    if (key === mapSent) return;
+    mapSent = key;
+    opts.post({ kind: 'map', peer, tracks });
+  }
+
+  /**
+   * The film tab is in front and shows the cameras: the floating call window (opened by Chrome as this tab went to the
+   * back) would show them twice. A window opened by hand while this tab is in front stays.
+   */
+  function checkPip(): void {
+    if (document.visibilityState === 'hidden' && shown.visible && shown.tiles > 0 && opts.pipOpen?.()) {
+      pipClosed++;
+      opts.pipClose?.();
+    }
+  }
+
+  async function onSignal(signal: FilmCamSignal): Promise<void> {
+    if (signal.kind === 'hello') return start(signal.peer);
+    if (signal.kind === 'ask' || signal.peer !== peer || !pc) return;
+    const link = pc;
+    switch (signal.kind) {
+      case 'answer':
+        if (link.signalingState !== 'have-local-offer') return;
+        await link.setRemoteDescription({ type: 'answer', sdp: signal.sdp }).catch(() => {});
+        for (const c of pendingIce.splice(0)) await link.addIceCandidate(c).catch(() => {});
+        answered?.();
+        break;
+      case 'ice': {
+        const c: RTCIceCandidateInit = { candidate: signal.candidate, sdpMid: signal.mid, sdpMLineIndex: signal.index };
+        if (!link.remoteDescription) pendingIce.push(c);
+        else await link.addIceCandidate(c).catch(() => {});
+        break;
+      }
+      case 'shown':
+        shown = { visible: signal.visible, tiles: signal.tiles };
+        checkPip();
+        break;
+      case 'bye':
+        close(false);
+        break;
+    }
+  }
+
+  const unlab = debugHooks.register('cams-film', () => ({
+    commands: [
+      {
+        id: 'cams.film',
+        title: { en: 'Cameras on the film page: the room tab\'s side', tr: 'Film sayfasında kameralar: oda sekmesi tarafı' },
+        help: { en: 'Writes the local link that forwards the friends\' cameras to the film tab (its state, which camera goes in which slot, what the film tab says it shows).', tr: 'Arkadaşların kameralarını film sekmesine taşıyan yerel bağlantıyı yazar (durumu, hangi kameranın hangi yerde gittiği, film sekmesinin ne gösterdiğini söylediği).' },
+        tab: 'status',
+        run: () =>
+          JSON.stringify({
+            role: 'send',
+            peer: pc ? peer : null,
+            state: pc?.connectionState ?? 'none',
+            slots: slots.length,
+            sending: slots.filter((s) => s.member !== null && s.tx.sender.track?.readyState === 'live').length,
+            members: slots.flatMap((s) => (s.member ? [s.member] : [])),
+            offers,
+            shown,
+            pipClosed,
+          }),
+      },
+    ],
+  }));
+  addEventListener('pagehide', () => close(true));
+
+  return {
+    signal(raw) {
+      const signal = cleanFilmCamSignal(raw);
+      if (signal) void onSignal(signal);
+    },
+    update: queueSync,
+    pipChanged: checkPip,
+    tiles: () => shown.tiles,
+    end() {
+      close(true);
+      unlab();
+    },
+  };
+}
+
+/** The film tab overlay's side. */
+function receiver(opts: FilmCamsOptions): FilmCams {
+  let pc: RTCPeerConnection | null = null;
+  let peer = '';
+  let map: { mid: string; member: string }[] = [];
+  /** Shown now: member → the stream made for it (a new stream when its picture changes). */
+  const showing = new Map<string, MediaStream>();
+  let pendingIce: RTCIceCandidateInit[] = [];
+  let stallTimer = 0;
+  let restarts = 0;
+  let shownSent = '';
+  let started = false;
+
+  function trackOf(mid: string): MediaStreamTrack | null {
+    return pc?.getTransceivers().find((t) => t.mid === mid)?.receiver.track ?? null;
+  }
+
+  function clear(): void {
+    for (const member of [...showing.keys()]) {
+      showing.delete(member);
+      opts.show?.(member, null);
+    }
+    map = [];
+  }
+
+  function start(): void {
+    started = true;
+    if (pc) opts.post({ kind: 'bye', peer });
+    pc?.close();
+    clearTimeout(stallTimer);
+    clear();
+    peer = newPeer();
+    const link = new RTCPeerConnection({ iceServers: [] });
+    pc = link;
+    pendingIce = [];
+    link.addEventListener('icecandidate', (event) => {
+      if (pc !== link) return;
+      const c = event.candidate;
+      opts.post({ kind: 'ice', peer, candidate: c?.candidate ?? '', mid: c?.sdpMid ?? null, index: c?.sdpMLineIndex ?? null });
+    });
+    link.addEventListener('track', (event) => {
+      if (pc !== link) return;
+      // A forwarded picture pauses (`mute`) while its slot is empty or its friend's camera stalls.
+      event.track.addEventListener('mute', () => report());
+      event.track.addEventListener('unmute', () => apply());
+      apply();
+    });
+    link.addEventListener('connectionstatechange', () => {
+      if (pc !== link) return;
+      clearTimeout(stallTimer);
+      const state = link.connectionState;
+      if (state === 'connected') restarts = 0;
+      // A reloaded room tab or a lost link: start a new one (slower after each try).
+      if (state === 'failed' || state === 'disconnected') stallTimer = window.setTimeout(start, state === 'failed' ? 1000 : Math.min(30_000, STALL_MS * ++restarts));
+    });
+    opts.post({ kind: 'hello', peer });
+  }
+
+  function apply(): void {
+    const want = new Map<string, MediaStreamTrack>();
+    for (const { mid, member } of map) {
+      const track = trackOf(mid);
+      if (track) want.set(member, track);
+    }
+    for (const [member, stream] of [...showing]) {
+      const track = want.get(member);
+      if (track && stream.getVideoTracks()[0] === track) continue;
+      showing.delete(member);
+      if (!track) opts.show?.(member, null);
+    }
+    for (const [member, track] of want) {
+      if (showing.has(member)) continue;
+      const stream = new MediaStream([track]);
+      showing.set(member, stream);
+      opts.show?.(member, stream);
+    }
+    report();
+  }
+
+  function playing(): number {
+    let n = 0;
+    for (const stream of showing.values()) if (stream.getVideoTracks().some((t) => t.readyState === 'live' && !t.muted)) n++;
+    return n;
+  }
+
+  function report(): void {
+    const tiles = playing();
+    const visible = document.visibilityState === 'visible';
+    const key = `${visible}|${tiles}`;
+    if (pc && key !== shownSent) {
+      shownSent = key;
+      opts.post({ kind: 'shown', peer, visible, tiles });
+    }
+    opts.onTiles?.();
+  }
+  addEventListener('visibilitychange', () => report());
+
+  async function onSignal(signal: FilmCamSignal): Promise<void> {
+    if (signal.kind === 'ask') return start();
+    if (signal.kind === 'hello' || signal.peer !== peer || !pc) return;
+    const link = pc;
+    switch (signal.kind) {
+      case 'offer': {
+        try {
+          await link.setRemoteDescription({ type: 'offer', sdp: signal.sdp });
+          for (const c of pendingIce.splice(0)) await link.addIceCandidate(c).catch(() => {});
+          const answer = await link.createAnswer();
+          if (pc !== link) return;
+          await link.setLocalDescription(answer);
+          opts.post({ kind: 'answer', peer, sdp: link.localDescription?.sdp ?? '' });
+          shownSent = '';
+          apply();
+        } catch {
+          // A broken offer: the link stalls and starts again.
+        }
+        break;
+      }
+      case 'ice': {
+        const c: RTCIceCandidateInit = { candidate: signal.candidate, sdpMid: signal.mid, sdpMLineIndex: signal.index };
+        if (!link.remoteDescription) pendingIce.push(c);
+        else await link.addIceCandidate(c).catch(() => {});
+        break;
+      }
+      case 'map':
+        map = signal.tracks;
+        apply();
+        break;
+      case 'bye':
+        // The room tab ended its side (the film closed, the room left): no pictures until it asks again.
+        clearTimeout(stallTimer);
+        pc.close();
+        pc = null;
+        clear();
+        report();
+        break;
+    }
+  }
+
+  const unlab = debugHooks.register('cams-film', () => ({
+    commands: [
+      {
+        id: 'cams.film',
+        title: { en: 'Cameras on the film page: the film tab\'s side', tr: 'Film sayfasında kameralar: film sekmesi tarafı' },
+        help: { en: 'Writes the local link that brings the friends\' cameras from the room tab (its state, whose cameras arrive, how many tiles play here).', tr: 'Arkadaşların kameralarını oda sekmesinden getiren yerel bağlantıyı yazar (durumu, kimlerin kamerası geliyor, burada kaç kutu oynuyor).' },
+        tab: 'status',
+        run: () =>
+          JSON.stringify({
+            role: 'receive',
+            peer: pc ? peer : null,
+            state: pc?.connectionState ?? 'none',
+            members: map.map((m) => m.member),
+            playing: playing(),
+            // The camera tiles this page draws with a moving picture (the room's own tiles).
+            tiles: [...document.querySelectorAll<HTMLVideoElement>('.cam-tile:not(.mine) video')].filter((v) => v.videoWidth > 0 && [...showing.values()].includes(v.srcObject as MediaStream)).length,
+            visible: document.visibilityState === 'visible',
+            restarts,
+          }),
+      },
+    ],
+  }));
+
+  return {
+    signal(raw) {
+      const signal = cleanFilmCamSignal(raw);
+      if (signal) void onSignal(signal);
+    },
+    update() {
+      if (!started) start();
+    },
+    pipChanged() {},
+    tiles: playing,
+    end() {
+      if (pc) opts.post({ kind: 'bye', peer });
+      clearTimeout(stallTimer);
+      pc?.close();
+      pc = null;
+      clear();
+      unlab();
+    },
+  };
+}

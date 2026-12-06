@@ -9,7 +9,7 @@
 
 import type { EmbedControl, EmbedReply, EmbedRequest, EmbedStatus } from '@swm/shared/embed';
 import type { ClientMessage, PlaybackState } from '@swm/shared/protocol';
-import type { AltVoice, AltVoiceCommand, FilmBlocked, Rect, ShellLayout } from '@swm/shared/shell';
+import type { AltVoice, AltVoiceCommand, FilmBlocked, FilmCamSignal, Rect, ShellLayout } from '@swm/shared/shell';
 
 /** Çerçevelerin "bir sekmede oda var mı" diye baktığı yer (chrome.storage.session): kabuklu sekmeler. */
 export const SESSIONS_KEY = 'sessions';
@@ -109,7 +109,9 @@ export type ShellPortMessage =
   /** Card ALT2: bring the room's own tab up (bridge, or the film window's overlay: "🏠 Show room"). */
   | { type: 'room-show' }
   /** Card ALT2 (from the film window's overlay): a voice button, for the room tab's one voice connection. */
-  | { type: 'voice-cmd'; cmd: AltVoiceCommand };
+  | { type: 'voice-cmd'; cmd: AltVoiceCommand }
+  /** Card CAM-FILM (room tab bridge or the film tab's overlay): the friends' cameras link, passed to the other side. */
+  | { type: 'cam-film'; signal: FilmCamSignal };
 
 /** Arka plan → shell.html */
 export type ShellPortReply =
@@ -130,7 +132,9 @@ export type ShellPortReply =
   /** Card ALT2 (to the room tab's bridge): a voice button was pressed in the film window. */
   | { type: 'voice-cmd'; cmd: AltVoiceCommand }
   /** Card ALT2 (to the film window's overlay): my voice as the room tab has it. */
-  | { type: 'voice-state'; voice: AltVoice };
+  | { type: 'voice-state'; voice: AltVoice }
+  /** Card CAM-FILM (to the other side): the friends' cameras link. */
+  | { type: 'cam-film'; signal: FilmCamSignal };
 
 /** Ana site → arka plan (site-bridge üzerinden): "bu sekme film sayfasına gitsin, odanın katmanıyla". */
 export interface SiteGoMessage {

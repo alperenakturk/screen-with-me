@@ -91,6 +91,9 @@ async function fakeUser(room, name) {
  * button ready; its click opens the picture-in-picture window with Jo's camera; Jo's camera off removes the note
  * (CAM12: the call window stays while I am in voice).
  */
+/** Card CAM-FILM: the room tab's side of the film cameras link (Test Lab `cams.film`). */
+const camsFilm = (b) => b.evaluate(`(window.__swmLab ? window.__swmLab.run('cams.film') : Promise.reject('no lab')).then((r) => { const t = String(r?.text ?? r); return JSON.parse(t.slice(t.indexOf('{'))); }, (e) => ({ error: String(e) }))`);
+
 async function facesCheck(b, room, film, oe) {
   const pipLab = (arg = '') => b.evaluate(`window.__swmLab.run('ext.facesPip'${arg ? `, ${JSON.stringify(arg)}` : ''}).then((r) => { const t = String(r?.text ?? r); return JSON.parse(t.slice(t.indexOf('{'))); }, (e) => ({ error: String(e) }))`);
   const none = await pipLab();
@@ -118,10 +121,24 @@ async function facesCheck(b, room, film, oe) {
     return r.friends >= 1 && r.note?.shown ? r : null;
   }, 20000);
   check(!!seen && seen.note.button && /cameras are on/i.test(seen.note.text), 'ALT4: Jo turns a camera on → the room tab says the cameras are on, with "Faces on top"', JSON.stringify(seen ?? (await pipLab())));
-  check(!!(await until(() => oe(`!document.getElementById('shell-faces').hidden`))), 'ALT4: the film tab shows "📷 Faces on top"');
+  // Card CAM-FILM: the film tab's overlay shows Jo's camera itself, as the room's camera tile: the room tab forwards the
+  // picture over a local link (video only; voice stays the room tab's one connection).
+  const filmTiles = `[...document.querySelectorAll('.cam-tile:not(.mine) video')].filter((v) => v.videoWidth > 0 && !v.paused).length`;
+  const shown = await until(async () => ((await oe(filmTiles)) >= 1 ? 1 : null), 20000);
+  check(!!shown, 'CAM-FILM: Jo\'s camera plays in the film tab\'s overlay, in a room camera tile', String(await oe(filmTiles)));
+  const sender = await camsFilm(b);
+  check(sender.role === 'send' && sender.sending === 1 && sender.state === 'connected' && sender.shown?.tiles === 1, 'CAM-FILM: the room tab forwards one camera over the local link; the film tab says it shows it', JSON.stringify(sender));
+  check(
+    (await oe(`document.querySelectorAll('audio').length === 0 && [...document.querySelectorAll('.cam-tile video')].every((v) => !v.srcObject || v.srcObject.getAudioTracks().length === 0)`)) === true,
+    'CAM-FILM: no sound in the overlay (voice plays in the room tab only)',
+  );
+  check(!!(await until(() => oe(`document.getElementById('shell-faces').hidden`))), 'CAM-FILM: no "📷 Faces on top" in the film tab while the cameras show there');
+  const tileBox = await oe(`(() => { const v = [...document.querySelectorAll('.cam-tile:not(.mine)')].find((t) => t.querySelector('video')?.videoWidth > 0); if (!v) return null; const r = v.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), inView: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; })()`);
+  check(!!tileBox && tileBox.inView && tileBox.w >= 80, 'CAM-FILM: the tile is on screen (placeholder until the Design spec)', JSON.stringify(tileBox));
   await b.shot('faces-note');
-  if (process.env.FILM_TAB_SIZE) writeFileSync(`${OUT}-film-faces.png`, Buffer.from((await film.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
-  // The film tab's button: the room tab comes up, its button ready (Chrome opens the window only on a click there).
+  writeFileSync(`${OUT}-film-cams.png`, Buffer.from((await film.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
+  console.log(`  📸 ${OUT}-film-cams.png`);
+  // ALT4's path stays for a film tab that can't get the pictures (the button's command still asks the room tab).
   await oe(`document.getElementById('shell-faces').click(); 1`);
   const asked = await until(async () => ((await pipLab()).asked ? 1 : null), 5000);
   check(!!asked, 'ALT4: "Faces on top" in the film tab → the room tab is asked (its button ready)');
@@ -156,6 +173,9 @@ async function facesCheck(b, room, film, oe) {
     return r.open && r.friends === 0 && !r.note?.shown ? r : null;
   }, 15000);
   check(!!closed, 'ALT4 + CAM12: no friend camera left → the note goes, the call window stays (in voice)', JSON.stringify(closed ?? (await pipLab())));
+  check(!!(await until(async () => ((await oe(filmTiles)) === 0 ? 1 : null), 10000)), 'CAM-FILM: Jo\'s camera off → its tile leaves the film tab', String(await oe(filmTiles)));
+  const after2 = await camsFilm(b);
+  check(after2.sending === 0 && after2.state === 'connected', 'CAM-FILM: the room tab sends nothing then (the link stays for the next camera)', JSON.stringify(after2));
   await b.evaluate(`documentPictureInPicture.window?.close(); 1`);
   await b.browser('Target.closeTarget', { targetId: joId });
   await b.browser('Target.disposeBrowserContext', { browserContextId: ctx }).catch(() => {});
