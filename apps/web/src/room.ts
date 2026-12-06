@@ -8,7 +8,7 @@ import { ServerClock } from '@swm/shared/clock';
 import { LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { isForwardedKey, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
-import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage } from '@swm/shared/media';
+import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage, musicList } from '@swm/shared/media';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
@@ -400,7 +400,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           <button class="btn media-search" value="search" data-i18n-title="searchButton"></button>
           <button class="btn primary" value="enqueue" data-i18n="addToQueue"></button>
           <button class="btn" value="load" data-i18n="playNow"></button>
-          <button type="button" id="media-shot" class="btn media-shot" data-i18n-title="shotButton">📷<span data-i18n="shotWord"></span></button>
+          <button type="button" id="media-shot" class="btn media-shot" data-i18n-title="shotWord">📷 <span data-i18n="shotWord"></span></button>
         </form>
         <input id="shot-pick" type="file" accept="image/*" hidden />
         <p id="media-done" class="muted small" role="status" hidden></p>
@@ -4675,6 +4675,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       addMany(list.items, list.skipped, mode);
       return;
     }
+    // Card MUS2: a Spotify / Apple Music / TIDAL list link: the card with the ways that work (screenshot, names).
+    const service = musicList(mediaInput.value);
+    if (service) {
+      search.close();
+      void loadChunk(() => import('./ui/music-link.ts')).then((m) => m?.showAddBoxCard(service, mediaForm));
+      return;
+    }
     // Card CR2: a YouTube Music (or YouTube) playlist or album link fills the queue with its songs.
     const playlist = parsePlaylist(mediaInput.value);
     if (playlist) {
@@ -4729,12 +4736,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Card MUS5: "📷 From a screenshot" only: the picked picture goes to the lazy box (ui/shot-list.ts), loaded only now.
   // Its lines go to the add box as a paste (MUS3's song list takes them). Nothing else starts the reader.
   const shotPick = $<HTMLInputElement>('#shot-pick');
-  $('#media-shot').addEventListener('click', () => shotPick.click());
-  shotPick.addEventListener('change', () => {
-    const file = shotPick.files?.[0];
-    shotPick.value = '';
-    if (file) void loadChunk(() => import('./ui/shot-list.ts')).then((m) => m?.openShotList(file));
-  });
+  $('#media-shot').onclick = () => shotPick.click();
+  shotPick.onchange = () => void loadChunk(() => import('./ui/shot-list.ts')).then((m) => m?.pickFrom(shotPick));
   document.addEventListener('paste', (event) => {
     if (isTyping(event.target) || document.querySelector('.dialog-backdrop:not([hidden])')) return;
     const text = event.clipboardData?.getData('text/plain') ?? '';

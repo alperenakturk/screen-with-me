@@ -609,10 +609,11 @@ export function mountDebugPanel(): void {
   // LAB2 stand-ins: a test camera / microphone / screen, fake friends in voice with cameras, a pretend extension.
   const media = createMedia(friends);
   const unregisterMedia = debugHooks.register('media', () => ({ commands: media.commands, status: media.status }));
-  // Card MUS5 (the room's JS budget): the screenshot reader's lab command lives with the lab; `ocr.sample nolist`
-  // reads a picture with no song list in it.
+  // Cards MUS5 / MUS2 (the room's JS budget): their lab commands live with the lab; `ocr.sample nolist` reads a picture
+  // with no song list in it; `music.link` drives the add box through its DOM.
   const unregisterMusic = [
     debugHooks.register('ocr-list', () => ({ commands: [{ id: 'ocr.sample', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labSample(arg) ?? 'no chunk' }] })),
+    debugHooks.register('music-list-link', () => ({ commands: [{ id: 'music.link', tab: 'video', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.run() ?? 'no chunk' }] })),
   ];
   // ♪ Song lists (card MUS3): the song chunk's own lab commands (kept out of the room's chunk for its JS budget).
   const songLab = async (c: string, arg?: string) => (await loadChunk(() => import('./song-list.ts')))?.lab(c, arg) ?? 'no chunk';

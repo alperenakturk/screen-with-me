@@ -1,0 +1,1 @@
+- A Spotify, Apple Music, TIDAL or Deezer playlist or album link pasted in the add box (or posted in the chat) no longer leads nowhere: a short card says Seatlit can't open those lists from a link and offers the ways that work: 📷 From a screenshot, paste the song names, or a YouTube Music link.

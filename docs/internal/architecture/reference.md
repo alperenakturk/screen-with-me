@@ -547,6 +547,25 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fixed; on a server without search it says so and skips) and `songNoise`;
   e2e `songs.mjs` (live: waiting, cleaning, refusals, zero searches; lab: one ahead, wrong song, no match, cap +
   shared cache); harness `scripts/harness/song-list` (paste, play, wrong song, no match; EN computer, TR phone).
+- **A music-service list link explains what to do (card MUS2, 6 Dec 2026):** `musicList` in `@swm/shared/media`
+  (`MUSIC_LISTS`: `open.spotify.com/[intl-xx/]playlist|album/…`, `spotify.link/…`, `spotify:playlist|album:…`,
+  `[embed.]music.apple.com/[cc|library/]playlist|album/…`, `[listen.]tidal.com/[browse/]playlist|album/…`, `deezer.com/[xx/]playlist|album/…`, `link.deezer.com/…`,
+  `deezer.page.link/…`; one word
+  only) → the service's name ("Spotify", "Apple Music", "TIDAL", "Deezer"; no new player kind, no API call, no key). Deezer joined when MUS4 was dropped (its developer terms
+  forbid combining its metadata with video and keyless use, 6 Dec 2026); a YouTube Music list still queues (CR2); a Spotify track stays a page. The add
+  box's submit checks it before `parsePlaylist` (so a link pasted anywhere, `takeLink`, ends there too) and loads the
+  lazy `ui/music-link.ts`: `showAddBoxCard` puts one card under `#media-form` (`.music-card.in-add`, ✕, a new link
+  replaces it): "🎵 Seatlit can't open <service> lists from a link.", **📷 From a screenshot** (primary, MUS5's picker),
+  **Paste the song names** (MUS5's box, empty: `openShotList(null)`) and "Or move the list to YouTube Music and paste that link." (`TEXT` EN
+  + TR, `music-link.css`). In the chat the lazy `chat-extras.ts` `decorate` adds the same card (no ✕) under a message
+  whose text has such a link (`musicListIn`). The buttons act by themselves, so `room.ts` carries no code for them:
+  📷 clicks the room's `#shot-pick` synchronously inside the click (the user gesture a file picker needs), "Paste the song
+  names" loads `ui/shot-list.ts` and calls `openShotList(null)`. Test
+  Lab `music-list-link` → `music.link` (`ui/music-lab.ts`, registered by the lab, `ui/test-lab.ts`: each service's made-up sample link
+  through the add box, the YouTube Music form, a chat line). Tests: `media.test.ts` (every link form, the ones that are
+  not), harness `scripts/harness/music-link/run.cjs` (CI `site`: computer EN, phone TR, the four services, the
+  picker, the empty box, YouTube Music without a card, the chat card, the lab hook, nothing fetched from the
+  services).
 - **Room feeds: ♾ Shorts and ▶ videos, steerable from the Queue (card SH2, 16 Nov 2026):** the feed lives on the room
   object (`packages/shared/src/feed.ts`: `FeedIn` / `FeedInfo {kind: shorts|videos, label, source, paused, by,
   steers}`; storage key `feed`), so everyone sees it. Client `{t:'feed', feed}` starts / steers / pauses (`null` stops;
