@@ -23,8 +23,8 @@
     },
     "queue": {
       "title": { "en": "Queue, search and sources", "tr": "Sıra, arama ve kaynaklar" },
-      "files": ["apps/web/src/ui/queue.ts", "apps/web/src/ui/search.ts", "apps/web/src/ui/search-list.ts", "apps/web/src/ui/source-pick.ts", "apps/web/src/ui/sources.ts", "apps/web/src/ui/sources-pop.ts", "apps/web/src/ui/result-row.ts", "apps/web/src/ui/vimeo-results.ts", "apps/web/src/ui/yt-logo.ts", "apps/web/src/ui/radio.ts"],
-      "hooks": ["playlist", "search", "search-source", "sources"]
+      "files": ["apps/web/src/ui/queue.ts", "apps/web/src/ui/search.ts", "apps/web/src/ui/search-list.ts", "apps/web/src/ui/source-pick.ts", "apps/web/src/ui/sources.ts", "apps/web/src/ui/sources-pop.ts", "apps/web/src/ui/result-row.ts", "apps/web/src/ui/vimeo-results.ts", "apps/web/src/ui/yt-logo.ts", "apps/web/src/ui/radio.ts", "apps/web/src/ui/song-list.ts"],
+      "hooks": ["playlist", "search", "search-source", "sources", "music-list-paste"]
     },
     "people": {
       "title": { "en": "People, host, kick and safety", "tr": "Kişiler, yönetici, çıkarma ve güvenlik" },
@@ -109,6 +109,7 @@
     "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts"]
   },
   "cards": {
+    "MUS3": "music-list-paste",
     "CI13": "none: test-only fixes and a lab-friend transport; the harnesses (frame-owner SLOW_ROOM, games-sweep HTTP=1, games-resume SLOW_TABLE, shorts-rail) cover them",
     "QA7": "gameWindow",
     "GL9": "gameWindow",

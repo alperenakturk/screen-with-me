@@ -3,6 +3,7 @@ import { isPhotoPose, type PhotoPose, type RecapPhoto } from './recap-photo.ts';
 import { cleanRateAnswer, type FilmRate, type RateAnswer } from './film-rate.ts';
 import { cleanHandAt, HAND_OPS, type HandOp, type HandSync } from './hand-sync.ts';
 import { cleanFeedIn, type FeedIn, type FeedInfo } from './feed.ts';
+import { SONG_LEN_MAX, SONG_LIST_MAX, SONG_TEXT_MAX, type SongLine } from './song-list.ts';
 
 // Sunucu ile istemciler (site ve ileride eklenti) arasındaki mesaj formatı.
 // Bu dosya hem tarayıcıda hem Cloudflare sunucusunda çalışır, bu yüzden
@@ -49,6 +50,8 @@ export function maxRateFor(media: Media | null | undefined): number {
 }
 /** Bir mesajın en fazla kaç bayt olabileceği (kötü niyetli büyük mesajlara karşı). */
 export const MAX_MESSAGE_BYTES = 4096;
+/** Card MUS3: a pasted song list (50 songs of up to 120 characters) may be this long. */
+export const SONGS_MESSAGE_MAX = 16_000;
 /**
  * Emoji tepkileri, sekizli sayfalar halinde (arayüzde ↑↓ ile sayfa değişir).
  * İlk sayfa her zamanki; sonrakiler daha absürt/eğlenceli. Sunucu listede
@@ -247,7 +250,13 @@ export type Media =
    */
   | { kind: 'live'; site: 'twitch' | 'kick'; channel: string }
   /** A web radio station's live stream (card SRC3): everyone hears the same station from when the room plays. */
-  | { kind: 'radio'; url: string };
+  | { kind: 'radio'; url: string }
+  /**
+   * Card MUS3: a song still to find (its text is the item's `song.q`). Only the server makes it (a pasted song list),
+   * a client can't send it, and it never plays: the room finds it on YouTube when it is next, and the item's media
+   * becomes that YouTube video. Optional new kind: no protocol bump.
+   */
+  | { kind: 'song' };
 
 /** Sıradaki ya da şu an oynayan bir video. */
 export interface QueueItem {
@@ -263,7 +272,25 @@ export interface QueueItem {
   votes?: number;
   /** Card SH2: the room's feed added it (a new or steered feed takes these out again). */
   feed?: true;
+  /** Card MUS3: it came from a pasted song list (found on YouTube, or `media.kind === 'song'` while still to find). */
+  song?: QueueSong;
 }
+
+/**
+ * Card MUS3: a song from a pasted list. `q` is the song as pasted ("Artist – Title", cleaned), `len` its length in
+ * seconds when the source gave one, `pick` which of the search's results plays (0 = the best; "Wrong song?" moves on),
+ * `miss` why it is still to find: `cap` (the room's songs for today are used up), `quota` (the site's YouTube searches
+ * for today are used up), `busy` (too many searches in a minute), `none` (nothing found), `failed` / `off` (no search).
+ * `finding`: the room is looking for it now.
+ */
+export interface QueueSong {
+  q: string;
+  len?: number;
+  pick?: number;
+  miss?: SongMiss;
+  finding?: true;
+}
+export type SongMiss = 'cap' | 'quota' | 'busy' | 'none' | 'failed' | 'off';
 
 /**
  * Odanın oynatma durumu. Sunucu tutar, herkes buna uyar.
@@ -598,7 +625,8 @@ export type ClientMessage =
   /** Test Lab (DL3b): only a local lab server (`SWM_LAB_SERVER`) acts on it; elsewhere `bad_message`. */
   /** `age-images` (QUOTA1a / IMG2): the room's chat images run out now, as if their time had passed. */
   /** `recap-gap` (RC1): the session's last activity moves 4 h back, so the next activity starts a new session. */
-  | { t: 'lab'; op: 'tipjar' | 'age-images' | 'chat-fill' | 'recap-gap' | 'recap-together' | 'recap-photo' }
+  /** `song-cap` (MUS3): the room's songs for today are used up now (a new song can't be searched; cached ones still play). */
+  | { t: 'lab'; op: 'tipjar' | 'age-images' | 'chat-fill' | 'recap-gap' | 'recap-together' | 'recap-photo' | 'song-cap' }
   /** Window Garden: a cutting of a bloomed plant for someone in the room (side games 2, pick 8). */
   | { t: 'gift'; to: string; plant: string }
   /** Sesli sohbete katıl / ayrıl / mikrofonu aç-kapa. `track`: yayın hazır olunca adı. */
@@ -627,6 +655,10 @@ export type ClientMessage =
   /** Sıraya ekle. Oda boşsa hemen açılır. `feed`: the room's feed adds it (card SH2). */
   | { t: 'enqueue'; media: Media; title?: string; feed?: true }
   | { t: 'dequeue'; id: string }
+  /** Card MUS3: a pasted song list into the queue (at most SONG_LIST_MAX); the room finds each song when it is next. */
+  | { t: 'songs'; list: SongLine[] }
+  /** Card MUS3: `find` looks for a song still to find again; `other` ("Wrong song?") plays the search's next result. */
+  | { t: 'song'; id: string; op: 'find' | 'other' }
   | { t: 'move'; id: string; to: number }
   /** Sıradaki bir öğeyi hemen oynat. */
   | { t: 'jump'; id: string }
@@ -670,6 +702,8 @@ export type ErrorCode =
   | 'flood'
   | 'rate_limited'
   | 'queue_full'
+  /** Card MUS3: "Wrong song?" has no other result left for this song. */
+  | 'song_last'
   /** Oda yöneticisi seni çıkardı (ya da kısa süre önce çıkarılmıştın). */
   | 'kicked'
   /** R12: too many people are already waiting at the door; try again later. */
@@ -1182,6 +1216,20 @@ function cleanRtc(m: Record<string, unknown>): ClientMessage | null {
   }
 }
 
+/** Card MUS3: a song list from a client: 1 … SONG_LIST_MAX songs, each text cleaned (`cleanText`), lengths sane. */
+function cleanSongs(x: unknown): ClientMessage | null {
+  if (!Array.isArray(x) || x.length === 0 || x.length > SONG_LIST_MAX) return null;
+  const list: SongLine[] = [];
+  for (const entry of x) {
+    if (!isObject(entry) || typeof entry.q !== 'string') return null;
+    const q = cleanText(entry.q, SONG_TEXT_MAX);
+    if (q.length < 2) continue;
+    const len = entry.len;
+    list.push(Number.isInteger(len) && (len as number) > 0 && (len as number) <= SONG_LEN_MAX ? { q, len: len as number } : { q });
+  }
+  return list.length ? { t: 'songs', list } : null;
+}
+
 export function parseClientMessage(raw: string): ClientMessage | null {
   // Only a custom emoji or a chat image is this big; their data length is checked again below.
   if (raw.length > BIG_MESSAGE_MAX) return null;
@@ -1193,7 +1241,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
   }
   if (!isObject(m)) return null;
   // Sadece özel emoji ve sesli sohbetin SDP'si büyük olabilir.
-  if (raw.length > MAX_MESSAGE_BYTES && m.t !== 'sticker-add' && !(m.t === 'chat' && m.image !== undefined) && !((m.t === 'rtc' || m.t === 'signal' || m.t === 'live-signal') && raw.length <= RTC_MESSAGE_MAX)) return null;
+  if (raw.length > MAX_MESSAGE_BYTES && m.t !== 'sticker-add' && !(m.t === 'chat' && m.image !== undefined) && !((m.t === 'rtc' || m.t === 'signal' || m.t === 'live-signal') && raw.length <= RTC_MESSAGE_MAX) && !(m.t === 'songs' && raw.length <= SONGS_MESSAGE_MAX)) return null;
 
   switch (m.t) {
     case 'hello': {
@@ -1317,7 +1365,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case 'feed-played':
       return { t: 'feed-played' };
     case 'lab':
-      return m.op === 'tipjar' || m.op === 'age-images' || m.op === 'chat-fill' || m.op === 'recap-gap' || m.op === 'recap-together' || m.op === 'recap-photo' ? { t: 'lab', op: m.op } : null;
+      return m.op === 'tipjar' || m.op === 'age-images' || m.op === 'chat-fill' || m.op === 'recap-gap' || m.op === 'recap-together' || m.op === 'recap-photo' || m.op === 'song-cap' ? { t: 'lab', op: m.op } : null;
     case 'ping':
       return isTimestamp(m.c) ? { t: 'ping', c: m.c } : null;
     case 'load':
@@ -1333,6 +1381,10 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case 'dequeue':
     case 'jump':
       return isItemId(m.id) ? { t: m.t, id: m.id } : null;
+    case 'songs':
+      return cleanSongs(m.list);
+    case 'song':
+      return isItemId(m.id) && (m.op === 'find' || m.op === 'other') ? { t: 'song', id: m.id, op: m.op } : null;
     case 'move':
       if (!isItemId(m.id) || !Number.isInteger(m.to) || (m.to as number) < 0 || (m.to as number) >= QUEUE_MAX_LENGTH) return null;
       return { t: 'move', id: m.id, to: m.to as number };

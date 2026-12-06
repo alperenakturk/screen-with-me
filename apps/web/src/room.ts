@@ -1041,10 +1041,43 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const host = members.find((m) => m.id === hostId);
     return !!me?.pk && !me.tv && me.pk === host?.pk;
   };
-  const queue = createQueuePanel(app, send, {
+  const queueCan = {
     play: () => amHost() || !roomSettings.hostOnly,
     edit: () => amHost() || !roomSettings.lockQueue,
-  });
+  };
+  const queue = createQueuePanel(app, send, queueCan);
+  // Card MUS3: song lists (paste step, the songs' queue rows, "Wrong song?", lab hook) are a lazy chunk.
+  let songMod: typeof import('./ui/song-list.ts') | null = null;
+  const songChunk = async () => (songMod ??= await loadChunk(() => import('./ui/song-list.ts')));
+  const songRoom = {
+    send,
+    space: () => QUEUE_MAX_LENGTH - queue.length,
+    note: (text: string) => doneNote(text, 5000),
+    queue: () => queue.items,
+    state: () => roomState,
+    can: queueCan,
+  };
+  /** The short note under the link box ("✓ Added to the queue"). */
+  function doneNote(text: string, ms: number): void {
+    const done = $('#media-done');
+    done.textContent = text;
+    done.hidden = false;
+    setTimeout(() => (done.hidden = true), ms);
+  }
+  let songRows = false;
+  const songsShown = () => {
+    if (songRows) return;
+    songRows = true;
+    void songChunk().then((m) => {
+      if (!m) return void (songRows = false);
+      queue.setSongRow((item) => m.songRow(item, songRoom));
+      renderNowPlaying();
+    });
+  };
+  const songLab = async (c: string, arg?: string) => (await songChunk())?.lab(c, arg, songRoom) ?? 'no chunk';
+  debugHooks.register('music-list-paste', () => ({
+    commands: ['paste', 'state', 'wrong', 'skip', 'clear'].map((c) => ({ id: `songs.${c}`, tab: 'friends' as const, run: (arg?: string) => songLab(c, arg), ...(c === 'paste' ? { undo: () => songLab('clear', 'wait') } : {}) })),
+  }));
   const chatBadge = $('#chat-badge');
   // SAFE1: "Block for me" (local, per room); the chat keeps their lines but draws none of them.
   const blocks = createBlocks(roomId);
@@ -1873,6 +1906,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       case 'queue': {
         queue.set(message.queue);
+        if (message.queue.some((i) => i.song)) songsShown();
         // Card VS2: a person changed the queue: the spare cues the new next Short. Not on a move to the next one (no
         // `change`): its state comes right after and takes the spare as it is.
         if (message.change) spareMod?.prepare();
@@ -2510,7 +2544,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 ? await (await import('./players/radio.ts')).createRadioPlayer(slot, media.url, onError)
               : media.kind === 'twitch' || media.kind === 'live'
                 ? await (await import('./players/twitch.ts')).createStreamPlayer(slot, media, onError)
-              : media.kind === 'test'
+              : media.kind === 'test' || media.kind === 'song'
                 ? (await import('./players/test.ts')).createTestPlayer(slot)
                 : createHtml5Player(slot, media.url, onError, media.poster);
     } catch {
@@ -3502,10 +3536,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (item) {
       nowTitleEl.textContent = itemTitle(item);
       nowTitleEl.title = itemTitle(item);
+      if (item.song) songsShown();
       // Son odalarda oda adı yerine en son oynayan görünsün.
     }
     skipEl.disabled = queue.length === 0;
     fullscreen.setSkipEnabled(queue.length > 0);
+    songMod?.nowPlaying(item, nowPlayingEl, songRoom);
   }
 
   function skip(): void {
@@ -4694,7 +4730,20 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    * way as through the link box (0.9.93.1): no need to find the box first. A dropped link used to navigate the tab
    * away from the room. Not on the film page (no link box there).
    */
+  /** Card MUS3: a pasted text of several lines without links may be a song list (the song chunk decides). */
+  function takeSongs(text: string): boolean {
+    if (isShell || !/\S\s*\n\s*\S/.test(text) || parseMediaList(text).items.length) return false;
+    void songChunk().then((m) => {
+      if (m?.addSongList(text, songRoom)) setAdding(false);
+      else mediaInput.value = text.replace(/\s+/g, ' ').trim();
+    });
+    return true;
+  }
+  mediaInput.addEventListener('paste', (event) => {
+    if (takeSongs(event.clipboardData?.getData('text/plain') ?? '')) event.preventDefault();
+  });
   function takeLink(text: string): boolean {
+    if (takeSongs(text)) return true;
     if (isShell || (!parseMediaInput(text) && !parsePlaylist(text) && parseMediaList(text).items.length < 2 && !isTikTokShortLink(text))) return false;
     mediaInput.value = text.trim();
     mediaForm.requestSubmit(mediaForm.querySelector<HTMLButtonElement>('button[value=enqueue]'));
@@ -4826,10 +4875,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function addMany(list: (Media | string)[], skipped: number, mode: 'load' | 'enqueue', anchor: HTMLElement = mediaInput): void {
     mediaInput.value = '';
     setAdding(false);
-    const done = $('#media-done');
-    done.textContent = t(skipped ? 'queuedManySkipped' : 'queuedMany', { n: list.length, skipped });
-    done.hidden = false;
-    setTimeout(() => (done.hidden = true), 4000);
+    doneNote(t(skipped ? 'queuedManySkipped' : 'queuedMany', { n: list.length, skipped }), 4000);
     void (async () => {
       let sent = 0;
       let failed = 0;
@@ -4876,10 +4922,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     mediaInput.value = '';
     setAdding(false);
-    const done = $('#media-done');
-    done.textContent = t(take.length < items.length ? 'playlist.full' : 'playlist.adding', { n: take.length });
-    done.hidden = false;
-    setTimeout(() => (done.hidden = true), 5000);
+    doneNote(t(take.length < items.length ? 'playlist.full' : 'playlist.adding', { n: take.length }), 5000);
     void (async () => {
       for (const [i, item] of take.entries()) {
         if (i > 0) await new Promise((resolve) => setTimeout(resolve, 300));
@@ -4934,10 +4977,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       }
       // Sıraya eklendiyse (video oynarken) sessiz kalmasın: kısa bir onay.
       if (mode === 'enqueue' && roomState?.item) {
-        const done = $('#media-done');
-        done.textContent = t('queuedNote');
-        done.hidden = false;
-        setTimeout(() => (done.hidden = true), 2500);
+        doneNote(t('queuedNote'), 2500);
       }
     };
     // YouTube ya da video dosyası değil, bir web sayfası: eklentisi yoksa önce ne gerektiğini anlat.

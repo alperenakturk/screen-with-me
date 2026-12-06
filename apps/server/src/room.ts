@@ -37,6 +37,7 @@ import {
   type Pin,
   type PinList,
   type QueueItem,
+  type QueueSong,
   type ServerMessage,
   type RtcResult,
   VOICE_MAX,
@@ -49,7 +50,9 @@ import {
   type RoomGameKind,
 } from '@swm/shared/protocol';
 import { readMemory, rememberPlayed, sameFeed, type FeedInfo, type FeedMemoryEntries } from '@swm/shared/feed';
-import { applyRoomAction, freshItem, freshRoom, initialRoom, setItemTitle, TITLE_MAX_AGE_MS, type RoomAction, type RoomData } from '@swm/shared/room-logic';
+import { applyRoomAction, freshItem, freshRoom, initialRoom, replaceItem, setItemTitle, TITLE_MAX_AGE_MS, toFind, type RoomAction, type RoomData } from '@swm/shared/room-logic';
+import { SONG_DAY_CAP, songKey } from '@swm/shared/song-list';
+import { youtubeSong, type SongAnswer, type SongHit } from './youtube.ts';
 import { guestMay } from '@swm/shared/settings-access';
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
 import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateEntry, type RatePerson } from '@swm/shared/film-rate';
@@ -258,6 +261,7 @@ function titleKey(media: Media): string {
   if (media.kind === 'twitch') return 'video' in media ? `tw:${media.video}` : `twc:${media.clip}`;
   if (media.kind === 'live') return `live:${media.site}/${media.channel}`;
   if (media.kind === 'radio') return `radio:${media.url}`;
+  if (media.kind === 'song') return 'song';
   return media.kind === 'youtube' ? `yt:${media.id}` : media.url;
 }
 
@@ -344,6 +348,14 @@ export class Room extends DurableObject<Env> {
   /** Card RC1: the last together-seconds told to the room (`recap-status` goes out when it moves). */
   private recapToldSec = -1;
   private feedMemory: FeedMemoryEntries = [];
+  /** Card MUS3: songs this room searched on YouTube today (UTC day), capped at SONG_DAY_CAP; cache hits don't count. */
+  private songDay: { day: string; n: number } = { day: '', n: 0 };
+  /** Card MUS3: songs being looked for right now (item ids, memory only), so one song is searched once. */
+  private readonly songBusy = new Set<string>();
+  /** Card MUS3: this room's found songs (song key → hits and when), 30 days at most, so "Wrong song?" costs nothing. */
+  private songHits: Record<string, { at: number; hits: SongHit[] }> = {};
+  /** The site's own address (the shared cache's keys live under it), from the last request that reached the room. */
+  private origin = '';
   /** Odada açık oyun ve açanın kalıcı anahtarı (anahtar istemcilere gitmez). */
   /** Game tables, oldest first: the game, its opener's key (never sent) and since when nobody has it open. */
   private tables: Table[] = [];
@@ -500,6 +512,9 @@ export class Room extends DurableObject<Env> {
       // Card NX5: "Watch in a window" (NX2) is gone: an old room's ready ticks (browser keys) are deleted.
       if ((await ctx.storage.get('hand')) !== undefined) void ctx.storage.delete('hand').catch((error: unknown) => logError('room: hand', error));
       this.feedMemory = readMemory(await ctx.storage.get('feedMemory'), Date.now());
+      this.songDay = (await ctx.storage.get<typeof this.songDay>('songDay')) ?? this.songDay;
+      this.songHits = (await ctx.storage.get<typeof this.songHits>('songHits')) ?? {};
+      this.origin = (await ctx.storage.get<string>('origin')) ?? '';
       this.tvTokens = (await ctx.storage.get<Record<string, TvToken>>('tvTokens')) ?? {};
       this.memberIds = (await ctx.storage.get<Record<string, { cid: string; at: number }>>('memberIds')) ?? {};
       this.seats = (await ctx.storage.get<typeof this.seats>('seats')) ?? {};
@@ -517,6 +532,11 @@ export class Room extends DurableObject<Env> {
     // A room on a local test server (`wrangler dev`) may queue local video files and film pages (harnesses).
     if (/^(localhost|127\.0\.0\.1)$/.test(new URL(request.url).hostname)) this.devHost = true;
     this.lab = await labOnRequest(this.ctx.storage, this.env, request, this.lab);
+    const origin = new URL(request.url).origin;
+    if (origin !== this.origin) {
+      this.origin = origin;
+      await this.ctx.storage.put('origin', origin);
+    }
     // Ana sayfadaki kayıtlı odalar listesi: oda hâlâ kayıtlı mı, adı, içeride kaç kişi var.
     if (path.endsWith('/info')) {
       // The join screen (0.9.91.20) also shows who is waiting and what is on: the names of up to 3 people (one per
@@ -672,8 +692,8 @@ export class Room extends DurableObject<Env> {
     // Yönetici modları: oynatma ya da sıra yöneticiye kilitliyse başkasının isteği reddedilir
     // (istemci "not_host" alınca kendi oynatıcısını odanın durumuna geri döndürür).
     if (!this.isHost(ws)) {
-      const playback = ['play', 'pause', 'seek', 'rate', 'load', 'jump', 'prev'].includes(message.t);
-      const queueEdit = ['enqueue', 'dequeue', 'move'].includes(message.t);
+      const playback = ['play', 'pause', 'seek', 'rate', 'load', 'jump', 'prev'].includes(message.t) || (message.t === 'song' && message.op === 'other' && this.room.state.item?.id === message.id);
+      const queueEdit = ['enqueue', 'dequeue', 'move', 'songs'].includes(message.t) || (message.t === 'song' && (message.op === 'find' || this.room.state.item?.id !== message.id));
       if ((playback && this.settings.hostOnly) || (queueEdit && this.settings.lockQueue)) {
         this.sendTo(ws, { t: 'error', code: 'not_host' });
         return;
@@ -788,6 +808,11 @@ export class Room extends DurableObject<Env> {
         // Test Lab (DL3b): fill the tip jar for the film now, on a local lab server only (`lab.ts`).
         this.lab ||= await labRemembered(this.ctx.storage, this.env);
         if (!this.lab) return this.sendTo(ws, { t: 'error', code: 'bad_message' });
+        if (message.op === 'song-cap') {
+          this.songDay = { day: new Date().toISOString().slice(0, 10), n: SONG_DAY_CAP };
+          await this.ctx.storage.put('songDay', this.songDay);
+          return;
+        }
         if (message.op === 'age-images') {
           // IMG2: the chat images' time is up now (their messages stay, showing the placeholder).
           await this.pruneChatImages(Date.now() + this.chatImageTtl());
@@ -1298,6 +1323,15 @@ export class Room extends DurableObject<Env> {
         if (item) await this.apply(ws, me, { t: 'prev', from: message.from, item });
         return;
       }
+      case 'songs': {
+        // Card MUS3: the songs wait in the queue as text; the room finds the next one on YouTube (`songAhead`).
+        const items: QueueItem[] = message.list.map((song) => ({ id: newId(), media: { kind: 'song' }, title: null, by: me.name, song }));
+        await this.apply(ws, me, { t: 'songs', items });
+        return;
+      }
+      case 'song':
+        await this.songOp(ws, me, message.id, message.op);
+        return;
       case 'load':
       case 'enqueue': {
         // Security L4: only public addresses go into a room (a local test server may use its own).
@@ -1406,6 +1440,8 @@ export class Room extends DurableObject<Env> {
     this.played = [];
     this.feed = null;
     this.feedMemory = [];
+    this.songDay = { day: '', n: 0 };
+    this.songHits = {};
     this.stats = new StatsTracker(null, now);
     this.statsDirty = false;
     this.recaps = [];
@@ -2631,6 +2667,117 @@ export class Room extends DurableObject<Env> {
     }
     // Pinler video mesajından sonra gitsin (istemci yeni videoda pin listesini sıfırlıyor).
     if (restoredPins) await this.savePins();
+    await this.songAhead(ws, me);
+  }
+
+  /**
+   * Card MUS3: the song that plays next is found on YouTube ahead of time, one song at a time: the first song still to
+   * find in the queue, unless a playable item comes before it. A song nothing was found for is passed by; one stopped by
+   * the cap or the quota stops the list there (the rest would stop too). When nothing plays, the found song starts.
+   */
+  private async songAhead(ws: WebSocket, me: Member): Promise<void> {
+    if (this.room.state.item === null) {
+      const ready = this.room.queue.find((q) => !toFind(q));
+      if (ready) return this.apply(ws, me, { t: 'jump', id: ready.id });
+    }
+    for (const item of this.room.queue) {
+      if (!toFind(item)) return;
+      const miss = item.song?.miss;
+      if (miss === 'cap' || miss === 'quota' || miss === 'off' || miss === 'busy') return;
+      if (miss) continue;
+      await this.findSong(ws, me, item);
+      return;
+    }
+  }
+
+  /** Card MUS3: looks one song up and puts the answer on its item: found (now a YouTube video) or why not. */
+  private async findSong(ws: WebSocket, me: Member, item: QueueItem): Promise<void> {
+    const song = item.song;
+    if (!song || this.songBusy.has(item.id)) return;
+    this.songBusy.add(item.id);
+    try {
+      const finding = replaceItem(this.room, { ...item, song: { q: song.q, ...(song.len ? { len: song.len } : {}), finding: true } });
+      if (finding) {
+        this.room = finding;
+        this.broadcast({ t: 'queue', queue: this.room.queue, change: null });
+      }
+      const answer = await this.songHitsFor(ws, song);
+      const now = this.room.queue.find((q) => q.id === item.id);
+      if (!now) return;
+      const base = { q: song.q, ...(song.len ? { len: song.len } : {}) };
+      const hit = 'hits' in answer ? answer.hits[0] : undefined;
+      const next: QueueItem = hit
+        ? { ...now, media: { kind: 'youtube', id: hit.id }, title: cleanTitle(hit.title), titleAt: Date.now(), song: { ...base, pick: 0 } }
+        : { ...now, song: { ...base, miss: 'miss' in answer ? answer.miss : 'none' } };
+      const room = replaceItem(this.room, next);
+      if (!room) return;
+      this.room = room;
+      await this.ctx.storage.put('room', this.room);
+      this.broadcast({ t: 'queue', queue: this.room.queue, change: null });
+    } finally {
+      this.songBusy.delete(item.id);
+    }
+    await this.songAhead(ws, me);
+  }
+
+  /** Card MUS3: a song's ranked results: this room's own memory, then the shared cache, then (cap allowing) a search. */
+  private async songHitsFor(ws: WebSocket, song: QueueSong): Promise<SongAnswer> {
+    const key = songKey(song.q);
+    const now = Date.now();
+    const mine = this.songHits[key];
+    if (mine && now - mine.at <= TITLE_MAX_AGE_MS) return { hits: mine.hits, searched: false };
+    const day = new Date(now).toISOString().slice(0, 10);
+    if (this.songDay.day !== day) this.songDay = { day, n: 0 };
+    const a = ws.deserializeAttachment() as Attachment | null;
+    const ip = a?.ip ?? (a ? keyOf(a) : 'room');
+    const fake = !this.env.YOUTUBE_API_KEY && (this.lab ||= await labRemembered(this.ctx.storage, this.env));
+    const answer = await youtubeSong(this.env, this.origin, song, ip, this.songDay.n < SONG_DAY_CAP, fake);
+    if ('hits' in answer) {
+      if (answer.searched) {
+        this.songDay = { day: this.songDay.day, n: this.songDay.n + 1 };
+        await this.ctx.storage.put('songDay', this.songDay);
+      }
+      for (const [k, v] of Object.entries(this.songHits)) if (now - v.at > TITLE_MAX_AGE_MS) delete this.songHits[k];
+      const keys = Object.keys(this.songHits);
+      if (keys.length >= 120) delete this.songHits[keys[0]!];
+      this.songHits[key] = { at: now, hits: answer.hits };
+      await this.ctx.storage.put('songHits', this.songHits);
+    }
+    return answer;
+  }
+
+  /**
+   * Card MUS3: `find` looks for a song still to find again (after the cap, the quota or no result); `other` ("Wrong
+   * song?") puts the search's next result in its place: a queued song changes in place, the playing one starts again
+   * from 0:00 with the other video. After the last result it says so (`song_last`).
+   */
+  private async songOp(ws: WebSocket, me: Member, id: string, op: 'find' | 'other'): Promise<void> {
+    const playing = this.room.state.item?.id === id ? this.room.state.item : null;
+    const item = playing ?? this.room.queue.find((q) => q.id === id);
+    if (!item?.song) return;
+    if (op === 'find') {
+      if (!toFind(item)) return;
+      return this.findSong(ws, me, { ...item, song: { q: item.song.q, ...(item.song.len ? { len: item.song.len } : {}) } });
+    }
+    if (toFind(item)) return;
+    const answer = await this.songHitsFor(ws, item.song);
+    if (!('hits' in answer)) return this.sendTo(ws, { t: 'error', code: 'song_last' });
+    const pick = (item.song.pick ?? 0) + 1;
+    const hit = answer.hits[pick];
+    if (!hit) return this.sendTo(ws, { t: 'error', code: 'song_last' });
+    const changed: QueueItem = { ...item, media: { kind: 'youtube', id: hit.id }, title: cleanTitle(hit.title), titleAt: Date.now(), song: { ...item.song, pick } };
+    if (playing) {
+      // Another video: a new item id, so every page loads it (the wrong one is not kept as "previous").
+      await this.apply(ws, me, { t: 'load', item: { ...changed, id: newId() } });
+      this.played = this.played.filter((p) => p.id !== item.id);
+      await this.ctx.storage.put('played', this.played);
+      return;
+    }
+    const room = replaceItem(this.room, changed);
+    if (!room) return;
+    this.room = room;
+    await this.ctx.storage.put('room', this.room);
+    this.broadcast({ t: 'queue', queue: this.room.queue, change: null });
   }
 
   /**
@@ -3068,7 +3215,7 @@ export class Room extends DurableObject<Env> {
 // ClientMessage'ın tüm türlerinin yukarıda ele alındığını derleyiciye kontrol ettirir.
 type _Handled = Exclude<
   ClientMessage['t'],
-  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | RoomAction['t']
+  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | 'song' | RoomAction['t']
 >;
 const _exhaustive: [_Handled] extends [never] ? true : never = true;
 void _exhaustive;

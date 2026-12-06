@@ -456,6 +456,46 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`sessionStorage` `feed:<room>`); stops on quota / off, when the topic runs dry or after 3 empty pages, and when only
   the host may change the queue. Each page ≈ 1 % of the day's quota. Since 0.9.92.6 ♾ always opens its window; a running
   feed shows on top (`#shorts-feed-now`, "On now: …" + Stop) and stops only from there (it used to stop on the press).
+- **Song lists (card MUS3, 6 Dec 2026):** a pasted list of songs becomes queue items the room finds on YouTube one
+  song ahead. **Parsing** (`@swm/shared/song-list`, pure, unit-tested): `songLinesFrom(text)` → `SongLine[] | null`
+  (≥ 2 song lines, no links; "Artist – Title" with any dash, "Title by Artist" turned around, numbering / bullets
+  dropped, a trailing `m:ss` becomes `len`, tab-separated tables keep their first two text columns; most lines must
+  have an artist–title shape unless every line is short; duplicates by `songKey`; ≤ `SONG_LIST_MAX` 50, ≤
+  `SONG_TEXT_MAX` 120 chars). `songKey` = the cache key (lower case, accents, "(Official Video)" / "[Lyrics]" /
+  "Remastered" / "feat." gone; "(Live)" kept). `rankSongResults` orders a search's results: " - Topic" art tracks +3,
+  the artist's channel +2, live / cover / remix / sped-up etc. −3 unless asked, a known length > 10 s off −4, > 15 min
+  −3, ties in YouTube's order, top `SONG_PICKS` 5. **Client:** the lazy chunk `ui/song-list.ts` (own `TEXT`, EN + TR):
+  **`addSongList(text, room)` is the one entry point** the link box's paste calls (`takeSongs` in `room.ts`: a
+  multi-line paste without links, in the box or anywhere in the room; not a list → the text goes into the box as
+  words) and MUS5's screenshot reader reuses; it sends `{t:'songs', list}` and writes "♪ N songs added" under the box.
+  `songRow` is a song's second queue line (still to find / looking / why not + "Find", or "From your list: <text>" +
+  "Wrong song?"), set through `queue.setSongRow` once a queue holds a song; `nowPlaying` puts "♪ Wrong song?" beside
+  "Next" in the now-playing bar (what was pasted is its tooltip; no extra line, the video keeps its height). ▶ is off on a song still to find. **Protocol (optional, no bump):** media kind
+  `{kind:'song'}` (server-made only; `cleanMedia` never accepts it), `QueueItem.song: QueueSong {q, len?, pick?, miss?,
+  finding?}` (`miss`: `cap` / `quota` / `busy` / `none` / `failed` / `off`), client messages `{t:'songs', list}` (up
+  to `SONGS_MESSAGE_MAX` 16 000 chars, each `q` through `cleanText`, `len` 1…3600) and `{t:'song', id, op:'find' |
+  'other'}`, error `song_last`, lab op `song-cap`. **Rules** (`room-logic.ts`): `toFind(item)`; a song still to find
+  never starts an empty room, can't be jumped to, and `next` plays the first playable item (songs stay queued);
+  `replaceItem` puts a found song back where it is; `songs` appends as many as fit. **Server** (`room.ts`):
+  `songAhead` after every `apply`: nothing playing → a found item starts; else the first song still to find, unless a
+  playable item comes first (`none` / `failed` are passed by; `cap` / `quota` / `off` / `busy` stop there).
+  `findSong` marks `finding`, asks `songHitsFor` (the room's own `songHits`, ≤ 120 keys, 30 days, storage
+  `songHits` → the shared cache → a search), then the item becomes `{kind:'youtube'}` with the hit's title (`titleAt`,
+  Y2's 30 days) and `song.pick 0`, or keeps `miss`. `songOp`: `find` retries one song; `other` ("Wrong song?") takes
+  result `pick + 1` from the same hits (no new search): a queued one changes in place, the playing one is `load`ed as
+  a new item from 0:00 (not kept in `played`); past the last → `song_last`. Locks: `songs` / `find` / `other` on a
+  queued item are queue edits (`lockQueue`), `other` on the playing one is playback (`hostOnly`). **Search**
+  (`youtube.ts` `youtubeSong`): cache key `yt-song1?k=<songKey>` (30 days, `SONG_TTL_S`; the Cache API may do nothing
+  on `*.workers.dev`, then only the room's own memory saves searches); a miss searches only if the room may (`songDay`,
+  storage, ≤ `SONG_DAY_CAP` 40 searched songs per room and UTC day; cache hits are free and pass the cap), the address
+  may (`SEARCH_LIMIT`, `spendBudget`) and the quota is not used up (`yt-quota`): search.list `videoCategoryId=10`,
+  10 results + videos.list (101 units), usage kind `song`. A local lab server without a key answers `labSongHits`
+  (stable made-up ids, "… · lab result n"; a song with "nomatch" finds nothing) through the same cache and cap.
+  Privacy: `privacy.html` "Song lists" (both languages). Test Lab hook `music-list-paste` (`songs.paste [n]` ten
+  classical pieces through `addSongList`, `songs.state`, `songs.wrong`, `songs.skip`, `songs.clear`, last first) and
+  scenario `songList` (ten songs, two wrong matches fixed; on a server without search it says so and skips);
+  e2e `songs.mjs` (live: waiting, cleaning, refusals, zero searches; lab: one ahead, wrong song, no match, cap +
+  shared cache); harness `scripts/harness/song-list` (paste, play, wrong song, no match; EN computer, TR phone).
 - **Room feeds: ♾ Shorts and ▶ videos, steerable from the Queue (card SH2, 16 Nov 2026):** the feed lives on the room
   object (`packages/shared/src/feed.ts`: `FeedIn` / `FeedInfo {kind: shorts|videos, label, source, paused, by,
   steers}`; storage key `feed`), so everyone sees it. Client `{t:'feed', feed}` starts / steers / pauses (`null` stops;

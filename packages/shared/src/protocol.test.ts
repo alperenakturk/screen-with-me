@@ -398,3 +398,25 @@ describe('chat-react (CHAT1)', () => {
     expect(parseClientMessage(JSON.stringify({ t: 'chat-react', emoji: '😂' }))).toBeNull();
   });
 });
+
+describe('song list messages (card MUS3)', () => {
+  const parse = (m: unknown) => parseClientMessage(JSON.stringify(m));
+  it('takes 1 to 50 songs, cleaned, with sane lengths', () => {
+    expect(parse({ t: 'songs', list: [{ q: ' Adele‮ – Hello ', len: 295 }, { q: 'x' }, { q: 'Queen – Yes', len: 99999 }] })).toEqual({ t: 'songs', list: [{ q: 'Adele – Hello', len: 295 }, { q: 'Queen – Yes' }] });
+    expect(parse({ t: 'songs', list: [] })).toBeNull();
+    expect(parse({ t: 'songs', list: Array.from({ length: 51 }, () => ({ q: 'A – B' })) })).toBeNull();
+    expect(parse({ t: 'songs', list: [{ q: 5 }] })).toBeNull();
+    expect(parse({ t: 'songs', list: [{ q: 'a'.repeat(500) }] })).toEqual({ t: 'songs', list: [{ q: 'a'.repeat(120) }] });
+  });
+  it('a 50-song list of long lines fits in one message', () => {
+    const list = Array.from({ length: 50 }, () => ({ q: 'ş'.repeat(120), len: 300 }));
+    expect(parse({ t: 'songs', list })).not.toBeNull();
+  });
+  it('a song op needs an item id and find / other', () => {
+    expect(parse({ t: 'song', id: 'abc123def456', op: 'other' })).toEqual({ t: 'song', id: 'abc123def456', op: 'other' });
+    expect(parse({ t: 'song', id: 'abc123def456', op: 'delete' })).toBeNull();
+  });
+  it('a client can never send a song still to find as media', () => {
+    expect(parse({ t: 'enqueue', media: { kind: 'song' } })).toBeNull();
+  });
+});

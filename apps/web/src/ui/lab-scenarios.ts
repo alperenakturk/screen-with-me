@@ -56,6 +56,24 @@ interface Scenario {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+interface SongLabState {
+  queued: number;
+  toFind: number;
+  misses: string[];
+  playing: { pick: number } | null;
+}
+/** MUS3: the lab songs' state (`songs.state`). */
+const songState = async (ctx: Ctx) => JSON.parse(String(await ctx.command('songs.state')).replace(/^[^{]*/, '')) as SongLabState;
+/** MUS3: polls the lab songs' state until `ok` (`ctx.until` takes no promises). */
+async function songsUntil(ctx: Ctx, ok: (s: SongLabState) => boolean, why: LabText, ms: number): Promise<SongLabState> {
+  const end = Date.now() + ms;
+  for (;;) {
+    const s = await songState(ctx);
+    if (ok(s)) return s;
+    if (Date.now() > end) throw labFail(why);
+    await sleep(200);
+  }
+}
 const chatHas = (text: string) => [...document.querySelectorAll('#chat-list .chat-line, .chat-panel .chat-line')].some((l) => l.textContent?.includes(text));
 const shown = (selector: string) => {
   const e = document.querySelector<HTMLElement>(selector);
@@ -336,6 +354,44 @@ const SCENARIOS: Scenario[] = [
           if (card.installable && (!card.button || card.open || card.text !== 'noext.text')) throw labFail({ en: 'the card should show 🧩 only', tr: 'kart yalnızca 🧩 göstermeli' });
           if (!card.installable && (card.button || !card.open || card.text !== 'noext.cant')) throw labFail({ en: 'the card should show "Open the site" only', tr: 'kart yalnızca "Siteyi aç" göstermeli' });
           return card.installable ? say({ en: '🧩 Get the extension', tr: '🧩 Eklentiyi kur' }) : say({ en: 'needs a computer + Open the site', tr: 'bilgisayar gerekir + Siteyi aç' });
+        },
+      },
+    ],
+  },
+  {
+    id: 'songList',
+    title: { en: 'Song list: ten songs, two wrong matches fixed', tr: 'Şarkı listesi: on şarkı, iki yanlış eşleşme düzeltilir' },
+    help: {
+      en: 'Pastes ten songs (card MUS3): the first is found ahead and plays (skipped to when something else played), the next one is found ahead, "Wrong song?" twice plays the third result. A local lab server answers made-up matches; live searches two songs for real; a server without YouTube search says so.',
+      tr: 'On şarkı yapıştırır (MUS3): ilki önden bulunup çalar (başka bir şey çalıyorsa ona geçilir), sıradaki önden bulunur, iki kez "Yanlış şarkı mı?" üçüncü sonucu çalar. Yerel test sunucusu uydurma sonuç verir; canlıda iki şarkı gerçekten aranır; YouTube araması olmayan sunucu bunu söyler.',
+    },
+    steps: [
+      {
+        title: { en: 'ten songs pasted: the first is found', tr: 'on şarkı yapıştırılır: ilki bulunur' },
+        run: async (ctx) => {
+          ctx.cleanup(() => void ctx.command('songs.clear'));
+          await ctx.command('songs.paste', '10');
+          const s = await songsUntil(ctx, (s) => s.playing !== null || (s.queued === 10 && (s.toFind < 10 || s.misses.length > 0)), { en: 'no song was found', tr: 'hiç şarkı bulunmadı' }, 15000);
+          if (s.misses.length) ctx.memo.songsOff = s.misses.join(',');
+          return say(ctx.memo.songsOff ? { en: `not found (${ctx.memo.songsOff}): this server can't search, the rest is skipped`, tr: `bulunamadı (${ctx.memo.songsOff}): bu sunucu arayamıyor, kalanı atlanır` } : { en: JSON.stringify(s), tr: JSON.stringify(s) });
+        },
+      },
+      {
+        title: { en: 'it plays, the next song is found ahead, the rest wait', tr: 'çalar, sıradaki önden bulunur, kalanlar bekler' },
+        run: async (ctx) => {
+          if (ctx.memo.songsOff) return say({ en: 'skipped', tr: 'atlandı' });
+          if ((await songState(ctx)).playing === null) await ctx.command('songs.skip');
+          return JSON.stringify(await songsUntil(ctx, (s) => s.playing !== null && s.queued === 9 && s.toFind === 8, { en: 'the next song was not found ahead', tr: 'sıradaki önden bulunmadı' }, 15000));
+        },
+      },
+      {
+        title: { en: '"Wrong song?" twice: the third result plays', tr: 'iki kez "Yanlış şarkı mı?": üçüncü sonuç çalar' },
+        run: async (ctx) => {
+          if (ctx.memo.songsOff) return say({ en: 'skipped', tr: 'atlandı' });
+          for (const pick of [1, 2]) {
+            await ctx.command('songs.wrong');
+            await songsUntil(ctx, (s) => s.playing?.pick === pick, { en: `result ${pick + 1} never played`, tr: `${pick + 1}. sonuç hiç çalmadı` }, 10000);
+          }
         },
       },
     ],
