@@ -37,6 +37,22 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### STORE5. Refresh the YouTube audit pack and the store package for everything since 1 Dec (owner, 6 Dec 2026; lane B docs)
+- Why: the owner wants both submissions ready the day the name is picked. Since the last runs (STORE4 1 Dec, YTQ1 pack
+  15–21 Nov) the product changed: song lists matched on YouTube (MUS3: a new API use, a 30-day match cache, a per-room
+  cap), the screenshot reader (MUS5: CSP `'wasm-unsafe-eval'`, a third-party library), the music-link card (MUS2), the
+  extension fixes (EXT-FIX2, EXT-REVIEW, EXT-FS), CAM14, CHAT1, LAB2, the privacy / terms changes of 1 and 6 Dec.
+- Done when: `docs/internal/youtube-audit/` (`self-check.md`, `form-answers.md`, `quota.md`, `screencast.md`) and
+  `docs/internal/store-checklist.md` + `web-store.md` are re-run against today's `main`, true and complete: every new
+  YouTube API use described, the match cache checked against YouTube's data-storage rules (fix the code via a card if it
+  breaks them), the quota arithmetic redone with song matching, permission and data-use answers re-checked, new store
+  screenshots planned; every name / domain spot is one placeholder filled on the day; a one-page "day of the name"
+  order (owner steps marked 👤) at the top of the audit README; `node scripts/check-yt-audit.mjs` and
+  `node scripts/store-listing.mjs --check` green on the live site.
+- Tests: the two scripts; docs CI.
+- Owner's pick: none needed now (submission waits for the name and domain).
+
+
 ## Ready
 Run order (owner, 6 Dec 2026): session 1 = MUS3 (queue, protocol, server); session 2 = MUS5 then MUS2 (add box, lazy
 OCR chunk, link card). MUS5's screenshot box only puts its lines into the add box; MUS3 owns turning pasted lines into
