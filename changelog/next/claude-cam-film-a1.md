@@ -1,0 +1,1 @@
+- On the film's own tab, your friends' cameras now sit in the side panel where their faces are (two per row), so nothing covers the film. You can pop them out into a movable window or fold them back to faces. In full screen they show as a column beside the controls, above the film's own play bar.

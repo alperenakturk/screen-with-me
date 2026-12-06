@@ -9,6 +9,7 @@ describe('CAM-FILM: the film cameras link messages', () => {
     expect(cleanFilmCamSignal({ kind: 'ice', peer: 'p1', candidate: 'candidate:1 1 udp 1 1.2.3.4 5 typ host', mid: '0', index: 0 })).toEqual({ kind: 'ice', peer: 'p1', candidate: 'candidate:1 1 udp 1 1.2.3.4 5 typ host', mid: '0', index: 0 });
     expect(cleanFilmCamSignal({ kind: 'ice', peer: 'p1', candidate: '', mid: null, index: null })).toEqual({ kind: 'ice', peer: 'p1', candidate: '', mid: null, index: null });
     expect(cleanFilmCamSignal({ kind: 'map', peer: 'p1', tracks: [{ mid: '0', member: 'abc123def456' }] })).toEqual({ kind: 'map', peer: 'p1', tracks: [{ mid: '0', member: 'abc123def456' }] });
+    expect(cleanFilmCamSignal({ kind: 'map', peer: 'p1', tracks: [{ mid: '1', member: 'm1', me: true, talk: 'yes' }, { mid: '2', member: 'm2', talk: true }] })).toEqual({ kind: 'map', peer: 'p1', tracks: [{ mid: '1', member: 'm1', me: true }, { mid: '2', member: 'm2', talk: true }] });
     expect(cleanFilmCamSignal({ kind: 'shown', peer: 'p1', visible: true, tiles: 2.7 })).toEqual({ kind: 'shown', peer: 'p1', visible: true, tiles: 2 });
     expect(cleanFilmCamSignal({ kind: 'bye', peer: 'p1' })).toEqual({ kind: 'bye', peer: 'p1' });
   });

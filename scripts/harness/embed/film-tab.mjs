@@ -121,34 +121,67 @@ async function facesCheck(b, room, film, oe) {
     return r.friends >= 1 && r.note?.shown ? r : null;
   }, 20000);
   check(!!seen && seen.note.button && /cameras are on/i.test(seen.note.text), 'ALT4: Jo turns a camera on → the room tab says the cameras are on, with "Faces on top"', JSON.stringify(seen ?? (await pipLab())));
-  // Card CAM-FILM: the film tab's overlay shows Jo's camera itself, as the room's camera tile: the room tab forwards the
-  // picture over a local link (video only; voice stays the room tab's one connection).
+  // Card CAM-FILM: the film tab's overlay shows Jo's camera itself: the room tab forwards the picture over a local link
+  // (video only; voice stays the room tab's one connection). A1 (the owner's pick): in the side panel, where the faces
+  // are; popped out into the room's camera window; folded back to faces; in full screen a column left of the rail.
   const facesVisible = `(() => { const f = document.getElementById('shell-faces'); return !!f && f.getClientRects().length > 0; })()`;
-  const filmTiles = `[...document.querySelectorAll('.cam-tile:not(.mine) video')].filter((v) => v.videoWidth > 0 && !v.paused).length`;
+  const playing = (sel) => `[...document.querySelectorAll('${sel}')].filter((v) => v.videoWidth > 0 && !v.paused && v.getClientRects().length > 0).length`;
+  const filmTiles = playing('.fc-tile:not(.mine) video');
   const shown = await until(async () => ((await oe(filmTiles)) >= 1 ? 1 : null), 20000);
-  check(!!shown, 'CAM-FILM: Jo\'s camera plays in the film tab\'s overlay, in a room camera tile', String(await oe(filmTiles)));
+  check(!!shown, 'CAM-FILM: Jo\'s camera plays in the film tab\'s overlay', String(await oe(filmTiles)));
   const sender = (await until(async () => { const r = await camsFilm(b); return r.shown?.tiles === 1 ? r : null; }, 8000)) ?? (await camsFilm(b));
   check(sender.role === 'send' && sender.sending === 1 && sender.state === 'connected' && sender.shown?.tiles === 1, 'CAM-FILM: the room tab forwards one camera over the local link; the film tab says it shows it', JSON.stringify(sender));
   check(
-    (await oe(`document.querySelectorAll('audio').length === 0 && [...document.querySelectorAll('.cam-tile video')].every((v) => !v.srcObject || v.srcObject.getAudioTracks().length === 0)`)) === true,
+    (await oe(`document.querySelectorAll('audio').length === 0 && [...document.querySelectorAll('video')].every((v) => !(v.srcObject instanceof MediaStream) || v.srcObject.getAudioTracks().length === 0)`)) === true,
     'CAM-FILM: no sound in the overlay (voice plays in the room tab only)',
   );
   check(!!(await until(() => oe(`${facesVisible} === false`))), 'CAM-FILM: no "📷 Faces on top" in the film tab while the cameras show there');
-  const tileBox = await oe(`(() => { const v = [...document.querySelectorAll('.cam-tile:not(.mine)')].find((t) => t.querySelector('video')?.videoWidth > 0); if (!v) return null; const r = v.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), inView: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; })()`);
-  check(!!tileBox && tileBox.inView && tileBox.w >= 80, 'CAM-FILM: the tile is on screen (placeholder until the Design spec)', JSON.stringify(tileBox));
+  const panel = await oe(`(() => {
+    const t = [...document.querySelectorAll('.fc-tile:not(.mine)')].find((x) => x.querySelector('video')?.videoWidth > 0);
+    if (!t) return null;
+    const r = t.getBoundingClientRect(), hole = document.getElementById('player').getBoundingClientRect();
+    const face = document.querySelector('#voice-people .voice-face[data-voice-id="' + t.dataset.member + '"]');
+    return { inPanel: !!t.closest('#together'), w: Math.round(r.width), ratio: +(r.width / r.height).toFixed(2), outsideHole: r.left >= hole.right || r.right <= hole.left,
+      faceHidden: !face || face.getClientRects().length === 0, name: t.querySelector('.fc-name')?.textContent ?? '', head: document.querySelector('.fc-title')?.textContent ?? '',
+      roomWindow: document.querySelectorAll('.cam-tile:not(.mine) video').length };
+  })()`);
+  check(!!panel && panel.inPanel && panel.outsideHole && panel.w >= 80 && Math.abs(panel.ratio - 4 / 3) < 0.05, 'CAM-FILM A1: Jo\'s 4:3 tile is in the side panel, outside the film', JSON.stringify(panel));
+  check(!!panel && panel.faceHidden && panel.name === 'Jo' && /^1 (camera|kamera)$/.test(panel.head) && panel.roomWindow === 0, 'CAM-FILM A1: the tile replaces Jo\'s face (name chip "Jo", head "1 camera"), no other camera window', JSON.stringify(panel));
   await b.shot('faces-note');
   if (process.env.FILM_TAB_SIZE) {
     writeFileSync(`${OUT}-film-cams.png`, Buffer.from((await film.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
     console.log(`  📸 ${OUT}-film-cams.png`);
   }
-  // ALT4's way stays for a film tab that doesn't draw the pictures: the camera window folded there (⋯ → Collapse)
-  // brings "📷 Faces on top" back; opened again, it goes.
-  await oe(`document.querySelector('.cam-more')?.click(); 1`);
-  await until(() => oe(`!!document.querySelector('.cam-menu-fold')`), 4000);
-  await oe(`document.querySelector('.cam-menu-fold')?.click(); 1`);
-  check(!!(await until(() => oe(facesVisible), 6000)), 'CAM-FILM: camera window folded in the film tab → "📷 Faces on top" shows there again', String(await oe(filmTiles)));
-  await oe(`document.querySelector('.cam-fold')?.click(); 1`);
-  check(!!(await until(() => oe(`${facesVisible} === false`), 6000)), 'CAM-FILM: unfolded → Jo plays there and "Faces on top" goes again');
+  // ⌄ folds back to faces: the faces row has Jo again, and ALT4's "📷 Faces on top" comes back (no picture here then).
+  await oe(`document.querySelector('.fc-fold').click(); 1`);
+  const folded = await until(() => oe(`!document.querySelector('.fc-tile') && document.querySelector('#voice-people .voice-face:not([data-voice-id=""])')?.getClientRects().length > 0 && ${facesVisible}`), 6000);
+  check(!!folded, 'CAM-FILM A1: ⌄ folds the cameras back to faces; "Faces on top" shows again', String(await oe(`document.querySelectorAll('.fc-tile').length`)));
+  await oe(`document.querySelector('.fc-fold').click(); 1`);
+  check(!!(await until(async () => ((await oe(filmTiles)) >= 1 && (await oe(`${facesVisible} === false`)) ? 1 : null), 6000)), 'CAM-FILM A1: ⌃ brings the tiles back; "Faces on top" goes');
+  // ▣ pops them out into the room's own camera window (cam-float); pressed again, back to the side panel.
+  await oe(`document.querySelector('.fc-pop').click(); 1`);
+  const popped = await until(async () => ((await oe(playing('.cam-tile:not(.mine) video'))) >= 1 && (await oe(`document.querySelectorAll('.fc-tile').length`)) === 0 ? 1 : null), 8000);
+  check(!!popped, 'CAM-FILM A1: ▣ pops Jo\'s camera out into the room\'s camera window', String(await oe(`document.querySelectorAll('.cam-tile').length`)));
+  await oe(`document.querySelector('.fc-pop').click(); 1`);
+  check(!!(await until(async () => ((await oe(filmTiles)) >= 1 && (await oe(`document.querySelectorAll('.cam-tile:not(.mine)').length`)) === 0 ? 1 : null), 8000)), 'CAM-FILM A1: pressed again, back in the side panel');
+  // Full screen (the rail's ⛶ in the overlay, `#dock-exit` toggles it): one column left of the rail, above the band.
+  await oe(`document.getElementById('dock-exit').click(); 1`);
+  const fsOn = await until(() => oe(`document.getElementById('theater').classList.contains('fake-fs')`), 6000);
+  check(!!fsOn, 'CAM-FILM A1: the overlay goes full screen');
+  const col = await until(async () => {
+    const r = await oe(`(() => {
+      const c = document.querySelector('.fc-col'), t = c?.querySelector('.fc-tile');
+      if (!t || !(t.querySelector('video')?.videoWidth > 0)) return null;
+      const tr = t.getBoundingClientRect(), dock = document.getElementById('fs-dock').getBoundingClientRect(), hole = document.getElementById('player').getBoundingClientRect();
+      return { w: Math.round(tr.width), top: Math.round(tr.top), leftOfRail: dock.width === 0 || tr.right <= dock.left, aboveBand: tr.bottom <= hole.bottom - 120, island: c.hasAttribute('data-island'), mine: !!c.querySelector('.fc-tile.mine') };
+    })()`);
+    return r;
+  }, 8000);
+  check(!!col && col.w >= 150 && col.w <= 240 && col.leftOfRail && col.aboveBand && col.island && !col.mine, 'CAM-FILM A1: in full screen Jo\'s tile is in a column left of the rail, above the film\'s controls', JSON.stringify(col));
+  if (process.env.FILM_TAB_SIZE) writeFileSync(`${OUT}-film-cams-fs.png`, Buffer.from((await film.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
+  await oe(`document.getElementById('dock-exit').click(); 1`);
+  check(!!(await until(() => oe(`!document.getElementById('theater').classList.contains('fake-fs') && !document.querySelector('.fc-col')`), 6000)), 'CAM-FILM A1: out of full screen the column goes, the side panel keeps the tile');
+  // ALT4's way stays for a film tab that doesn't draw the pictures (the button's command still asks the room tab).
   await oe(`document.getElementById('shell-faces').click(); 1`);
   const asked = await until(async () => ((await pipLab()).asked ? 1 : null), 5000);
   check(!!asked, 'ALT4: "Faces on top" in the film tab → the room tab is asked (its button ready)');

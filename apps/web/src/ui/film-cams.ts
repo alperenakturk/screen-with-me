@@ -10,9 +10,10 @@
 // overlay); no ICE servers, so nothing goes through our server or leaves the computer. Friends send nothing more.
 // A lazy chunk, started from ui/first-steps.ts on every page with the extension (the room tab and the overlay).
 
-import { cleanFilmCamSignal, FILM_CAM_MAX_TRACKS, type FilmCamSignal } from '@swm/shared/film-cam';
+import { cleanFilmCamSignal, FILM_CAM_MAX_TRACKS, type FilmCamSignal, type FilmCamTrack } from '@swm/shared/film-cam';
 import { debugHooks } from '../debug-lab.ts';
 import { isShell, onExtensionMessage, postToExtension } from '../storage.ts';
+import { filmCamsView, type FilmCam, type FilmCamsView } from './film-cams-view.ts';
 
 /**
  * The room's voice card parts this uses (voice.ts `faces`, given to ui/first-steps.ts, a chunk every page with the
@@ -35,8 +36,8 @@ interface FilmCamsOptions {
   /** Sender: Chrome's automatic call window (picture-in-picture, a tab switch) is open / close it. */
   pipAuto?: () => boolean;
   pipClose?: () => void;
-  /** Receiver: show a friend's camera picture (null = gone). */
-  show?: (memberId: string, stream: MediaStream | null) => void;
+  /** Receiver: the forwarded cameras to draw now (A1: ui/film-cams-view.ts). */
+  view?: FilmCamsView;
   onTiles?: () => void;
 }
 
@@ -63,7 +64,7 @@ export function filmCams(voice: FilmFaces): FilmCams {
     if (button) button.style.display = cams.tiles() ? 'none' : '';
   };
   const cams = isShell
-    ? receiver({ post, show: (id, stream) => voice.film(id, stream), onTiles: faces })
+    ? receiver({ post, view: filmCamsView(voice.film), onTiles: faces })
     : sender({ post, cams: tileCams, pipAuto: () => voice.pip.byChrome && voice.isOpen(), pipClose: () => voice.pip.close() });
   const unlisten = onExtensionMessage((message) => {
     if (message.type === 'cam-film') cams.signal(message.signal);
@@ -81,12 +82,13 @@ export function filmCams(voice: FilmFaces): FilmCams {
 }
 
 /**
- * The room tab's friends' cameras as it draws them (member id → stream): a camera I hid, mine and the Test Lab's drawn
- * ones are not there.
+ * The room tab's cameras as it draws them (member id → stream), mine too (the film page shows "You" in the side panel):
+ * a camera I hid and the Test Lab's drawn ones are not there.
  */
+const tileOf = (id: string) => document.querySelector<HTMLElement>(`.cam-tile[data-voice-id="${CSS.escape(id)}"]`);
 function tileCams(): Map<string, MediaStream> {
   const out = new Map<string, MediaStream>();
-  for (const video of document.querySelectorAll<HTMLVideoElement>('.cam-tile[data-voice-id]:not(.mine) video')) {
+  for (const video of document.querySelectorAll<HTMLVideoElement>('.cam-tile[data-voice-id] video')) {
     const id = video.closest<HTMLElement>('.cam-tile')?.dataset.voiceId;
     if (id && video.srcObject instanceof MediaStream) out.set(id, video.srcObject);
   }
@@ -229,7 +231,12 @@ function sender(opts: FilmCamsOptions): FilmCams {
 
   function sendMap(): void {
     if (!pc) return;
-    const tracks = slots.filter((s) => s.member !== null && s.tx.mid !== null).map((s) => ({ mid: s.tx.mid!, member: s.member! }));
+    const tracks: FilmCamTrack[] = slots
+      .filter((s) => s.member !== null && s.tx.mid !== null)
+      .map((s) => {
+        const tile = tileOf(s.member!);
+        return { mid: s.tx.mid!, member: s.member!, ...(tile?.classList.contains('mine') ? { me: true } : {}), ...(tile?.classList.contains('speaking') ? { talk: true } : {}) };
+      });
     const key = JSON.stringify(tracks);
     if (key === mapSent) return;
     mapSent = key;
@@ -309,7 +316,7 @@ function sender(opts: FilmCamsOptions): FilmCams {
     if (now !== camsSeen) {
       camsSeen = now;
       queueSync();
-    }
+    } else if (!negotiating) sendMap(); // who speaks (sent only when it changed)
     checkPip();
   }, 300);
 
@@ -334,7 +341,7 @@ function sender(opts: FilmCamsOptions): FilmCams {
 function receiver(opts: FilmCamsOptions): FilmCams {
   let pc: RTCPeerConnection | null = null;
   let peer = '';
-  let map: { mid: string; member: string }[] = [];
+  let map: FilmCamTrack[] = [];
   /** Shown now: member → the stream made for it (a new stream when its picture changes). */
   const showing = new Map<string, MediaStream>();
   let pendingIce: RTCIceCandidateInit[] = [];
@@ -350,11 +357,9 @@ function receiver(opts: FilmCamsOptions): FilmCams {
   }
 
   function clear(): void {
-    for (const member of [...showing.keys()]) {
-      showing.delete(member);
-      opts.show?.(member, null);
-    }
+    showing.clear();
     map = [];
+    opts.view?.set([]);
   }
 
   function start(): void {
@@ -398,16 +403,15 @@ function receiver(opts: FilmCamsOptions): FilmCams {
     }
     for (const [member, stream] of [...showing]) {
       const track = want.get(member);
-      if (track && stream.getVideoTracks()[0] === track) continue;
-      showing.delete(member);
-      if (!track) opts.show?.(member, null);
+      if (!track || stream.getVideoTracks()[0] !== track) showing.delete(member);
     }
-    for (const [member, track] of want) {
-      if (showing.has(member)) continue;
-      const stream = new MediaStream([track]);
-      showing.set(member, stream);
-      opts.show?.(member, stream);
+    for (const [member, track] of want) if (!showing.has(member)) showing.set(member, new MediaStream([track]));
+    const cams: FilmCam[] = [];
+    for (const { member, me, talk } of map) {
+      const stream = showing.get(member);
+      if (stream) cams.push({ member, stream, me: me === true, talk: talk === true });
     }
+    opts.view?.set(cams);
     report();
   }
 
@@ -424,7 +428,7 @@ function receiver(opts: FilmCamsOptions): FilmCams {
   function drawn(): number {
     if (!showing.size) return 0;
     const streams = new Set<unknown>(showing.values());
-    return [...document.querySelectorAll<HTMLVideoElement>('.cam-tile:not(.mine) video')].filter(
+    return [...document.querySelectorAll<HTMLVideoElement>('.fc-tile:not(.mine) video, .cam-tile:not(.mine) video')].filter(
       (v) => streams.has(v.srcObject) && v.videoWidth > 0 && v.getClientRects().length > 0 && (v.srcObject as MediaStream).getVideoTracks().some((t) => !t.muted),
     ).length;
   }
@@ -509,6 +513,8 @@ function receiver(opts: FilmCamsOptions): FilmCams {
             playing: playing(),
             // The camera tiles this page draws with a moving picture (the room's own tiles).
             tiles: drawn(),
+            // A1: where they are (panel / float / folded / column), the tiles drawn there, none in the film's controls band.
+            view: opts.view?.state() ?? null,
             visible: document.visibilityState === 'visible',
             restarts,
           }),
@@ -537,6 +543,7 @@ function receiver(opts: FilmCamsOptions): FilmCams {
       pc = null;
       started = false;
       clear();
+      opts.view?.end();
       unlab();
     },
   };

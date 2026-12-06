@@ -1300,7 +1300,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `film` = `onRemoteVideo`): the room page's own chunk gains only those two fields, its JS budget being full). It hears
   `cam-film` itself (`onExtensionMessage`). The **room tab** (sender) says `ask` once loaded (an overlay's `hello` may
   have come earlier) and starts a link on each `hello`; its cameras are read from its own drawn tiles
-  (`.cam-tile[data-voice-id]:not(.mine) video`: cameras I hid and my own stay out), looked at every 300 ms while a link
+  (`.cam-tile[data-voice-id] video`: cameras I hid stay out; mine is marked `me`), looked at every 300 ms while a link
   is up (member + track ids); one `sendonly` transceiver per camera (`maxBitrate` 1.5 Mbps), re-used with
   `replaceTrack` when cameras come and go, a new offer only when a camera needs a new slot (a re-used slot's `map` goes
   before that offer, so a name never stays on another person's picture); changes run one at a time (`queueSync`); an offer without an answer in
@@ -1315,9 +1315,22 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   when they aren't; the room tab closes its call window (`pip.close()`, not a ✕, so nothing is remembered) only when
   it is Chrome's automatic one (cam-float `pip.byChrome`, set by `open(auto)`), the room tab is at the back and the
   overlay says it is visible with cameras drawn (checked every 300 ms); a window opened by a click stays; other tabs
-  keep the automatic one. Nothing reopens it if the cameras then stop on the film tab (no click to open it with). **Layout:** for now the room's camera window as the shell already draws it
-  (a placeholder); size, position, moving / hiding and the simpler picture-in-picture window for other tabs come from
-  Design (`docs/internal/design/film-cameras.md`) after the owner's pick. Test Lab `cams.film` (room tab: `peer`,
+  keep the automatic one. Nothing reopens it if the cameras then stop on the film tab (no click to open it with). **Layout (the owner's pick A1, `design/film-cameras.md`;
+  `ui/film-cams-view.ts` + `film-cams.css`, lazy, so the room's CSS budget is untouched):** the cameras take the
+  Together card's place in the side panel: `#film-cams` (`.fc`) prepended to `#together`, a head line (camera icon,
+  "N cameras", ▣ `.fc-pop`, ⌄ `.fc-fold`) and a grid of 4:3 `.fc-tile`s (2 columns; 3 when the chat list would get
+  under 160 px, not smaller), each with a name chip (from the faces row's `.together-name`; mine = "You"), a red
+  `.fc-muted` badge (the face has `.voice-muted`) and the green glow (`.talk`: the room tab sends who speaks in the
+  `map`, `talk`, since the overlay hears no voices); one `<video>` per person kept across draws. People shown as tiles
+  leave the faces row (a `<style id="fc-faces">` with `:has()` rules, since voice.ts redraws the row). ▣ pops them out:
+  each goes to the room's own free camera window (`faces.film` → cam-float), the head says "Cameras in a window" and
+  ▣ brings them back; ⌄ folds them to faces (head "📷 N" + ⌃). Remembered per browser: `opt:filmCams` = `panel` |
+  `float` | `folded`. **Full screen** (`#theater.fake-fs`, watched): a fixed `.fc-col` (`data-island`, so the hole
+  keeps it) left of `#fs-dock`, top 16 px, 15 % of the width (160–240 px), its height ending 120 px above the hole's
+  bottom (the film's controls, `KEEP_OUT_FS`), the rest scrolling inside; my own tile left out; the tiles fade to 35 %
+  while the mouse rests over the column; its 📷 button hides / shows them (`opt:filmCamsFs`; the rail's 📷 is my
+  camera in the room tab, so the column has its own). The room tab now forwards my own camera too (`me` in the
+  `map`), for my "You" tile. Test Lab `cams.film` (room tab: `peer`,
   `state`, `slots`, `sending`, `members`, `offers`, `shown`, `pipClosed`; overlay, when its lab is on: `state`,
   `members`, `playing`, `tiles`, `restarts`). Harness `film-tab.mjs` `facesCheck`: Jo's camera on → a playing tile in
   the overlay, the room tab sends one camera and hears it shown, no `<audio>` and no audio track in the overlay, no

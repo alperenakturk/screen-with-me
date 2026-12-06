@@ -9,16 +9,25 @@
  * - `hello` (overlay → room): ready to receive; `peer` names this receiving link (a new one after each restart).
  * - `ask` (room → overlay): the room tab (re)started its side: say `hello` again.
  * - `offer` / `answer` / `ice`: the link's own setup.
- * - `map` (room → overlay): which received picture (`mid`) is whose camera (`member`: the room's member id).
+ * - `map` (room → overlay): which received picture (`mid`) is whose camera (`member`: the room's member id); `me`: my
+ *   own camera; `talk`: that person speaks now (the room tab hears the voices, the overlay doesn't).
  * - `shown` (overlay → room): the film tab is in front (`visible`) and shows `tiles` cameras that play.
  * - `bye` (either): this link ends.
  */
+/** One forwarded camera in a `map`. */
+export interface FilmCamTrack {
+  mid: string;
+  member: string;
+  me?: boolean;
+  talk?: boolean;
+}
+
 export type FilmCamSignal =
   | { kind: 'hello'; peer: string }
   | { kind: 'ask' }
   | { kind: 'offer' | 'answer'; peer: string; sdp: string }
   | { kind: 'ice'; peer: string; candidate: string; mid: string | null; index: number | null }
-  | { kind: 'map'; peer: string; tracks: { mid: string; member: string }[] }
+  | { kind: 'map'; peer: string; tracks: FilmCamTrack[] }
   | { kind: 'shown'; peer: string; visible: boolean; tiles: number }
   | { kind: 'bye'; peer: string };
 
@@ -50,13 +59,13 @@ export function cleanFilmCamSignal(x: unknown): FilmCamSignal | null {
     }
     case 'map': {
       if (!Array.isArray(v.tracks) || v.tracks.length > FILM_CAM_MAX_TRACKS) return null;
-      const tracks: { mid: string; member: string }[] = [];
+      const tracks: FilmCamTrack[] = [];
       for (const item of v.tracks as unknown[]) {
         const t = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
         const mid = id(t.mid, 32);
         const member = id(t.member);
         if (!mid || !member) return null;
-        tracks.push({ mid, member });
+        tracks.push({ mid, member, ...(t.me === true ? { me: true } : {}), ...(t.talk === true ? { talk: true } : {}) });
       }
       return { kind: 'map', peer, tracks };
     }
