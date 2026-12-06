@@ -8,6 +8,7 @@
 
 import { ROOM_ID_PATTERN } from '@swm/shared/protocol';
 import { ALT_VOICE_COMMANDS, EXT_COMPAT, EXT_SOURCE, SITE_SOURCE, type ExtToSite, type SiteToExt, type StoreEntries } from '@swm/shared/shell';
+import { cleanFilmCamSignal } from '@swm/shared/film-cam';
 import { SITE_URL } from './config.ts';
 import { SHELL_KEY_SOURCE, SHELL_PORT_NAME, type ShellPortMessage, type ShellPortReply } from './messages.ts';
 import { fromStore, mergeStore, readStore } from './store.ts';
@@ -212,6 +213,12 @@ addEventListener('message', (event: MessageEvent) => {
     case 'voice-cmd':
       if (ALT_VOICE_COMMANDS.includes(data.cmd)) toBackground({ type: 'voice-cmd', cmd: data.cmd });
       break;
+    case 'cam-film': {
+      // Card CAM-FILM: the overlay's side of the friends' cameras link, for the room tab.
+      const signal = cleanFilmCamSignal(data.signal);
+      if (signal) toBackground({ type: 'cam-film', signal });
+      break;
+    }
   }
 });
 

@@ -1,0 +1,1 @@
+- With the extension, your friends' cameras now show on the film's own tab, inside the room layer, as the room's own camera tiles, instead of only in the browser's floating window. Voice stays in the room tab; the pictures go from the room tab to the film tab on your own computer.

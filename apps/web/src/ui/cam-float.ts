@@ -230,7 +230,10 @@ export function createCamWindow(opts: {
   const makePip = (mod: typeof import('./cam-pip.ts') | null) => (pipNow ??= mod?.camPip(pipPeople, pipControls, () => pipListener(), () => setCallOff(true)) ?? null);
   const pip = {
     supported: pipSupported,
+    /** CAM-FILM: the last open was Chrome's automatic one (a tab switch), not a click. */
+    byChrome: false,
     async open(auto = false): Promise<boolean> {
+      if (!pipNow?.isOpen()) pip.byChrome = auto;
       if (!auto && callOff()) setCallOff(false);
       // The lazy chunk must not cost the click its user activation: it is preloaded (`warm`) while I am in voice.
       makePip(pipNow ? null : await loadChunk(() => import('./cam-pip.ts')));

@@ -6,6 +6,9 @@
 // Bu dosya üç tarafın (site, shell.html, arka plan) ortak mesajlarını içerir.
 
 import { cleanPttCode, type EmbedReply, type EmbedRequest } from './embed.ts';
+import type { FilmCamSignal } from './film-cam.ts';
+
+export type { FilmCamSignal } from './film-cam.ts';
 
 /** Ekrandaki bir dikdörtgen (CSS pikseli, görünür alana göre). */
 export interface Rect {
@@ -70,7 +73,9 @@ export type SiteToExt =
   /** Card ALT2: bring the room's own tab / window to the front ("🏠 Show room"; a join that needs a question). */
   | { type: 'room-show' }
   /** Card ALT2 (the film window's overlay): a voice button, done by the room tab's one voice connection. */
-  | { type: 'voice-cmd'; cmd: AltVoiceCommand };
+  | { type: 'voice-cmd'; cmd: AltVoiceCommand }
+  /** Card CAM-FILM: the friends' cameras link between the room tab and the film tab's overlay (both ways). */
+  | { type: 'cam-film'; signal: FilmCamSignal };
 
 /**
  * Card EXT-FIX2: why the film tab has no room layer. `policy`: the browser is managed and a policy blocks extensions on
@@ -155,7 +160,9 @@ export type ExtToSite =
   /** Card ALT2 (Alt 1 / Alt 2 only): a voice button was pressed in the film window's overlay. */
   | { type: 'voice-cmd'; cmd: AltVoiceCommand }
   /** Card ALT2 (to the film window's overlay): my voice as the room tab has it. */
-  | { type: 'voice-state'; voice: AltVoice };
+  | { type: 'voice-state'; voice: AltVoice }
+  /** Card CAM-FILM: the friends' cameras link (see `FilmCamSignal`). */
+  | { type: 'cam-film'; signal: FilmCamSignal };
 
 /** Site ⇄ site-bridge / shell.html mesajlarındaki kaynak etiketleri. */
 export const SITE_SOURCE = 'screenwithme-site';

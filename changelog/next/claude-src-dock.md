@@ -1,0 +1,1 @@
+- On a computer, "What are we watching?" (⠿) now always opens in the video's place. A video that is playing moves to the lower part of the side panel meanwhile and keeps playing in sync, and goes back when the picker closes.

@@ -751,10 +751,29 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Music need YouTube's brand-use approval and its minimum sizes, TikTok needs prior written permission, Vimeo allows
     descriptive use under its API Addendum and media kit, Dailymotion publishes no rules: every tile keeps our glyph. Arrow keys move in 2-D (columns
     read from the grid), Esc / ✕ close and give the focus back to whatever opened it; a redraw keeps the focus.
-  - **Placement** (`room.ts` `placement()`): a phone room (`html.ph-room`) → `sheet` (fixed bottom sheet standing on
-    `.ph-tabs`, 3 a row, the name only; sideways 6 a row); a YouTube item, or any item inside the extension's shell →
-    `side` (absolute over `.room > .side`, 3 a row; a hidden side panel is shown first with `#side-toggle`), so nothing
-    of ours covers the YouTube player or a film; else → `video` (over `#theater`, 4 a row, ≤ 128 px tall tiles).
+  - **Placement** (`room.ts` `placement()`, settled by `sources-pop.ts` `settle`): a phone room (`html.ph-room`) →
+    `sheet` (fixed bottom sheet standing on `.ph-tabs`, 3 a row, the name only; sideways 6 a row); nothing loaded →
+    `video` (over `#theater`, 4 a row, ≤ 128 px tall tiles); any item inside the extension's shell → `side` (absolute
+    over `.room > .side`, 3 a row; a hidden side panel is shown first with `#side-toggle`, hidden again on close), the
+    film is not ours to move; any other loaded item (computer, tablet) → `dock`.
+  - **Dock (card SRC-DOCK, owner, 6 Dec 2026):** one place for ⠿ on a computer: `dock` opens the picker in the video's
+    place (`video`) and `ui/video-dock.ts` (in the picker's lazy chunk) moves the loaded video to the lower part of the
+    side panel meanwhile. **Layout only:** an empty spot `.video-dock` (`aria-hidden`) goes above `#chat-form` when the
+    chat shows (the side panel's chat tab, or an upright tablet's chat column), else at the end of `.tabs-card`;
+    `#player.docked` gets `position: fixed` with the spot's box, re-measured every frame while open (a tab, a new
+    message or a resize moves the spot; the box is corrected by what it really got). The player node, its iframe /
+    `<video>` / canvas are never moved or re-created (a moved iframe reloads), so it plays on in sync. Height 16:9 of
+    the panel's width; a player in a frame (YouTube, Vimeo, Twitch, TikTok) at least 200 px (YouTube's 200 × 200
+    minimum; letterboxed). `html.video-docked .theater { z-index: 801 }` (video-dock.css; above the cameras' free window, 800): `.player-wrap` paints as its own
+    layer, so the fixed player can't rise above the side panel alone; the picker stays on top inside the theater and
+    nothing of ours is over the docked player. A hidden side panel (cinema) is shown for the time. While docked a
+    click in the side panel doesn't close the picker (tabs and chat stay usable) and Esc from there (a tab, an empty
+    box) closes it; ✕, Esc and a tile close it as before and the video goes back. `dockVideo` refuses (full screen,
+    the Shorts view, no visible place ≥ 200 px wide, nothing in `#player`): then today's place, `side` for a player in
+    a frame, `video` otherwise. §7 "the frame belongs to one thing per person": the picker is not a game or stream, so
+    the video is moved, not unloaded. Test Lab `sources.dock` (`open` keeps it open: placement, `dock` {docked, spot,
+    player, media boxes}, `sameNode`), scenario `scenario.sourcesDock` (a friend, the sync test, docked, in sync,
+    back on close).
     The host gets `.srcp-host` (`position: relative`). Tiles shrink with `grid-auto-rows: minmax(…)`; a container
     query hides the line under the name, then shrinks the badge, so no size scrolls.
   - **Tiles:** source tiles (YouTube, Vimeo, 📻 Radio, Search the web) set the search source, `aria-pressed` + a ✓
@@ -795,14 +814,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     with "Paste the video's link here"), puts the text in the box and `requestSubmit`s with the box's "Play now" button:
     one link plays, several queue after the first. No TikTok logo (a plain ♪), no scraping, no extension.
   Test Lab `sources.state` (source, Vimeo on, last search or TikTok action, `pasteShown`), `sources.picker` (open,
-  placement, chip, tiles shown, columns, smallest tile, box, on screen, scrolls, last tile, status line),
-  `sources.open`. Deploy: GitHub secret `VIMEO_TOKEN` (an unauthenticated
+  placement, `dock`, chip, tiles shown, columns, smallest tile, box, on screen, scrolls, last tile, status line),
+  `sources.open`, `sources.dock`. Deploy: GitHub secret `VIMEO_TOKEN` (an unauthenticated
   Vimeo app token, scope public) goes up with the other Worker secrets. Tests: `vimeo-search.test.ts`, e2e
   `search.mjs` (Vimeo input checks, `off`, status, no token in an answer), harness `scripts/harness/sources` (CI
   `site`: computer EN + phone TR, stubbed Vimeo → plays, web tab, paste hint, `off` tile, SR2's row tap / ＋ Queue,
   TikTok tab and Paste and play; SRC2: the empty room's door, 12 tiles / columns / no scroll, chips, Coming, 2-D
-  arrows + Esc focus return, ▶ Video feed, the Vimeo `video` vs the YouTube `side` placement (never over `#player`),
-  🎮 Games). Shots: `sources`, `sources-youtube`, `sources-music`.
+  arrows + Esc focus return, ▶ Video feed, SRC-DOCK over a Vimeo and a (stand-in) YouTube video: docked above the
+  message box, the same node, ≥ 200 × 200, never covered, back on Esc, cinema mode shown and hidden again, 🎮 Games). Shots: `sources`, `sources-youtube`, `sources-music`.
 - **Results rows (card SR2):** every results list under the link box (YouTube `ui/search.ts`, Vimeo
   `ui/vimeo-results.ts`, radio stations `ui/radio.ts`) builds its rows with `ui/result-row.ts` `resultRow`: the
   row's `.search-main` button plays now (`'load'`, the list closes and the box empties; on a phone the Search tab goes
@@ -1277,6 +1296,51 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   test checks it. Test Lab `cam.call` adds `off` (closed for this room), `kept` (the keeper plays) and `show`. Harness
   `cam-call` part 6: armed → `kept`; closed while the room shows → still armed; ✕ with the page told it is hidden →
   `off`, disarmed, keeper stopped, still off after a reload; `show` and the ⋯ item arm it again.
+  **Card CAM-FILM (owner + a friend, 6 Dec 2026): the cameras on the film tab itself, in the room's camera look.**
+  The picture-in-picture window "takes so much room"; the film tab already carries our overlay, so the friends'
+  cameras show there. **The transport (picked after weighing three ways):** (a) the overlay opening its own receive-only
+  links to each friend would cost every friend a second upload of their camera and a server / mesh change; (b) frames
+  copied through the extension's messaging (canvas → `ImageBitmap` / JPEG) would be heavy and choppy; (c) **chosen:**
+  the room tab, which already receives every friend's camera on its ONE voice connection, forwards those pictures to
+  the overlay over a **local WebRTC link** (same computer, `iceServers: []`: nothing goes through our server or a STUN
+  server, nothing leaves the computer; friends send nothing more; video tracks only, never an audio track, so voice
+  stays in the room tab, §7). Cross-document `MediaStreamTrack` transfer doesn't exist and the overlay's storage is the
+  film site's partition (no `BroadcastChannel`), so the link's setup goes through the extension. **Messages**
+  (`packages/shared/src/film-cam.ts` `FilmCamSignal` + `cleanFilmCamSignal`, a module of its own so the room chunk
+  doesn't carry the cleaner): `hello` (overlay → room, a new `peer` id per receiving link), `ask` (room → overlay: say
+  hello again), `offer` / `answer` / `ice`, `map` (which received `mid` is whose camera: the room's member ids, which
+  the overlay's own room connection knows too), `shown` (overlay → room: film tab visible, cameras playing there),
+  `bye`; ids `[\w.:-]` ≤ 64, SDP ≤ 64 kB, ≤ 12 tracks. **Path** (`{type:'cam-film', signal}`, cleaned at every hop,
+  never cached): room page → `site-bridge.ts` → background (bridge port → the shell of that room tab; dropped with no
+  film tab) → `shell.html` → overlay page, and back (`handleShell` → only that shell's own room tab's bridge). An older
+  extension drops it: no `hello` reaches the room tab and nothing changes (ALT4's window still works), so no
+  `EXT_COMPAT` bump. **Sides** (`apps/web/src/ui/film-cams.ts`, a lazy chunk, started by `ui/first-steps.ts`
+  `registerFirstSteps`, the chunk every page with the extension already loads, with voice.ts's `faces` (its `pip` and
+  `film` = `onRemoteVideo`): the room page's own chunk gains only those two fields, its JS budget being full). It hears
+  `cam-film` itself (`onExtensionMessage`). The **room tab** (sender) says `ask` once loaded (an overlay's `hello` may
+  have come earlier) and starts a link on each `hello`; its cameras are read from its own drawn tiles
+  (`.cam-tile[data-voice-id]:not(.mine) video`: cameras I hid and my own stay out), looked at every 300 ms while a link
+  is up (member + track ids); one `sendonly` transceiver per camera (`maxBitrate` 1.5 Mbps), re-used with
+  `replaceTrack` when cameras come and go, a new offer only when a camera needs a new slot (a re-used slot's `map` goes
+  before that offer, so a name never stays on another person's picture); changes run one at a time (`queueSync`); an offer without an answer in
+  8 s starts the link over (`bye` + `ask`); the link ends on `bye` (the overlay's `pagehide`), `failed` or this page's
+  `pagehide` (`pageshow` from the back-forward cache says `ask` again). The **overlay** (receiver) says
+  `hello` at once (with no camera nothing flows), answers (its messages one at a time), and gives each picture to its
+  mirrored voice card (`faces.film`), so the room's own camera tiles draw it (`renderCams`, cam-float's free window in
+  the shell, an island of the hole: never over the film's controls); a stalled link (`disconnected` 6 s+, slower each
+  time, or `failed`) starts again with a new `peer`; `shown.tiles` counts only tiles really drawn with a moving picture
+  (a hidden camera or a folded window don't count), checked each second while pictures come. **Picture-in-picture:**
+  the film tab's "📷 Faces on top" (ALT4) is hidden (`style.display`) while cameras are drawn there and comes back
+  when they aren't; the room tab closes its call window (`pip.close()`, not a ✕, so nothing is remembered) only when
+  it is Chrome's automatic one (cam-float `pip.byChrome`, set by `open(auto)`), the room tab is at the back and the
+  overlay says it is visible with cameras drawn (checked every 300 ms); a window opened by a click stays; other tabs
+  keep the automatic one. Nothing reopens it if the cameras then stop on the film tab (no click to open it with). **Layout:** for now the room's camera window as the shell already draws it
+  (a placeholder); size, position, moving / hiding and the simpler picture-in-picture window for other tabs come from
+  Design (`docs/internal/design/film-cameras.md`) after the owner's pick. Test Lab `cams.film` (room tab: `peer`,
+  `state`, `slots`, `sending`, `members`, `offers`, `shown`, `pipClosed`; overlay, when its lab is on: `state`,
+  `members`, `playing`, `tiles`, `restarts`). Harness `film-tab.mjs` `facesCheck`: Jo's camera on → a playing tile in
+  the overlay, the room tab sends one camera and hears it shown, no `<audio>` and no audio track in the overlay, no
+  "Faces on top" there, the tile on screen (`-film-cams.png`); Jo's camera off → the tile goes, the link stays.
 - **Resilience to ads (`docs/internal/reklamlar.md`):** a video with a known duration under 60 s (ad/preview) is not
   attached to the engine: nothing goes to the room and it is not seeked to the room's position; when the source of the
   same `<video>` changes we don't attach until the duration is known (at most 3 s); once it is long (the film) we
