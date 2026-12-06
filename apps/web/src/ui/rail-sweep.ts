@@ -96,6 +96,12 @@ function clickLands(b: HTMLElement): { clicked: boolean; under?: string } {
   return clicked ? { clicked } : { clicked, under: name(top) };
 }
 
+/** The Test Lab's own drawer lies over the button (a sideways tablet): not the room's fault, so not counted. */
+function underLab(b: HTMLElement): boolean {
+  const { x, y } = middle(b);
+  return !!document.elementFromPoint(x, y)?.closest('#debug-panel-root');
+}
+
 /** Presses a button with a window for real (at its middle, as a mouse would), checks the window, closes it again. */
 async function opens(b: HTMLElement): Promise<{ reached: boolean; opened: boolean; under?: string }> {
   const { x, y } = middle(b);
@@ -143,6 +149,7 @@ async function wake(dock: HTMLElement): Promise<boolean> {
   }
   // Its own transitions (opacity, sliding in) end.
   await wait(350);
+  if (rested() || hiddenNow()) throw new Error('the resting rail did not come out at the edge');
   return true;
 }
 
@@ -167,6 +174,8 @@ export async function sweep(): Promise<RailSweep> {
   const buttons: RailButton[] = [];
   const list = docked ? [...dock!.querySelectorAll<HTMLElement>(':scope > .dock-group > .dock-btn, :scope > .rail-hide')].filter(pressable) : [];
   for (const b of [...list, ...shortsButtons]) {
+    // A button that went away meanwhile (📌 leaves when a table takes the frame) is not a covered one.
+    if (!b.isConnected || !pressable(b) || underLab(b)) continue;
     const id = b.id || name(b);
     if (b.closest('#fs-dock') && windowOf(b)) {
       const r = await opens(b);
@@ -180,9 +189,14 @@ export async function sweep(): Promise<RailSweep> {
   return { frame, shorts, woke, buttons, bad };
 }
 
-/** The lab command's line: ✓ with the buttons checked, or ✗ with what covered which. */
-export async function run(): Promise<string> {
+/**
+ * The lab command's line: ✓ with the buttons checked, or ✗ with what covered which. `strict` (the lab's own run) makes a
+ * ✗ a failed command (a red line); the scenario and the harness read the JSON either way.
+ */
+export async function run(strict = false): Promise<string> {
   const r = await sweep();
   const head = `${r.bad.length ? '✗' : '✓'} frame ${r.frame}${r.shorts ? ' (Shorts)' : ''}${r.woke ? ', woken' : ''}`;
-  return `${head} · ${r.bad.length ? `covered: ${r.bad.join(', ')}` : `${r.buttons.length} buttons: ${r.buttons.map((b) => b.id).join(' ')}`} ${JSON.stringify(r)}`;
+  const line = `${head} · ${r.bad.length ? `covered: ${r.bad.join(', ')}` : `${r.buttons.length} buttons: ${r.buttons.map((b) => b.id).join(' ')}`} ${JSON.stringify(r)}`;
+  if (strict && r.bad.length) throw new Error(line);
+  return line;
 }

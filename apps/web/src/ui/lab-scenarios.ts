@@ -136,7 +136,7 @@ async function noext(ctx: Ctx): Promise<NoextLab> {
 
 /** RAIL-ALWAYS: `rail.sweep` in the state my frame is in now must find nothing over the rail. */
 async function railOk(ctx: Ctx, frame: string): Promise<string> {
-  const line = String(await ctx.command('rail.sweep'));
+  const line = String(await ctx.command('rail.sweep', 'json'));
   const json = JSON.parse(line.slice(line.indexOf('{'))) as { frame: string; bad: string[]; buttons: unknown[] };
   if (json.frame !== frame) throw labFail({ en: `the frame is "${json.frame}", not "${frame}"`, tr: `çerçeve "${frame}" değil, "${json.frame}"` });
   if (json.bad.length) throw labFail({ en: `covered: ${json.bad.join(', ')}`, tr: `örtülü: ${json.bad.join(', ')}` });
@@ -447,11 +447,12 @@ const SCENARIOS: Scenario[] = [
       {
         title: { en: 'the cameras in the frame: every rail button works', tr: 'çerçevede kameralar: raydaki her düğme çalışır' },
         run: async (ctx) => {
-          ctx.cleanup(() => void ctx.command('cam.frame', 'off'));
+          ctx.cleanup(() => void ctx.command('cam.frame', 'off').then(() => ctx.command('cam.arrive', 'off')));
           await ctx.command('cam.frame', '2');
           await ctx.until(() => document.documentElement.dataset.frame === 'camera', { en: 'the cameras did not take the frame', tr: 'kameralar çerçeveye geçmedi' }, 4000);
           const out = await railOk(ctx, 'camera');
           await ctx.command('cam.frame', 'off');
+          await ctx.command('cam.arrive', 'off');
           await ctx.command('frame.join');
           await ctx.until(() => document.documentElement.dataset.frame === 'video', { en: 'the video did not come back', tr: 'video geri gelmedi' }, 6000);
           return out;
@@ -460,9 +461,13 @@ const SCENARIOS: Scenario[] = [
       {
         title: { en: 'a table in the video\'s place: every rail button works', tr: 'videonun yerinde masa: raydaki her düğme çalışır' },
         run: async (ctx) => {
+          // The table is closed for good afterwards (⏹ Close table, confirmed): the room is left as it was.
           ctx.cleanup(() => {
-            document.querySelector<HTMLElement>('#game-stage .game-minimize')?.click();
-            void ctx.command('frame.join');
+            document.querySelector<HTMLElement>('#game-stage .game-end')?.click();
+            setTimeout(() => {
+              document.querySelector<HTMLElement>('.confirm-dialog [data-confirm="yes"]')?.click();
+              void ctx.command('frame.join');
+            }, 300);
           });
           await ctx.command('games.open.classics');
           await ctx.until(() => document.documentElement.dataset.frame === 'game' && !document.querySelector('#game-stage .game-stage-loading'), { en: 'the table did not take the frame', tr: 'masa çerçeveye geçmedi' }, 12_000);

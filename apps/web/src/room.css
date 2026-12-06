@@ -9945,13 +9945,13 @@ html:not(.phone) .theater.side-rail.dock-mode {
   --rail-w: 58px;
 }
 
-html:not(.phone) .theater.side-rail.dock-mode :is(.player, .fs-catcher, .empty, .overlay) {
+html:not(.phone) .theater.side-rail.dock-mode :is(.player, .fs-catcher, .empty, .overlay, .frame-join, .live-window.in-frame) {
   width: auto;
   transition: right 0.22s ease;
 }
 
-html:not(.phone) .theater.side-rail.dock-mode:is(:not(.dock-idle), :has(.fs-dock:hover, .dock-pop:not([hidden]))) :is(.player, .fs-catcher, .empty, .overlay),
-html.is-touch:not(.phone, .has-mouse) .theater.side-rail.dock-mode :is(.player, .fs-catcher, .empty, .overlay) {
+html:not(.phone) .theater.side-rail.dock-mode:is(:not(.dock-idle), :has(.fs-dock:hover, .dock-pop:not([hidden]))) :is(.player, .fs-catcher, .empty, .overlay, .frame-join, .live-window.in-frame),
+html.is-touch:not(.phone, .has-mouse) .theater.side-rail.dock-mode :is(.player, .fs-catcher, .empty, .overlay, .frame-join, .live-window.in-frame) {
   right: var(--rail-w);
 }
 

@@ -4608,9 +4608,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   sibling layer, would have done the same for any later layer above 4). Fix: `.fs-dock` is at z-index 8, above every
   layer of the video's place (`#frame-join` and `#game-stage` 5, `#live-window` and `#pin-form` 6, `.sound-tap` 7); the
   emoji layer (`.reactions-layer`, no pointer events) went to 9 so emojis still fly over everything; the intro (10) stays
-  above for its few seconds. CAM9a's own "rail above the cameras in the frame" rule is now covered by the same z-index.
+  above for its few seconds. CAM9a's own "rail above the cameras in the frame" rule is now covered by the same z-index. The
+  old `games/stage.css` rule that set the rail to 6 with a table in the place is gone (it would now lower it). Like
+  `.player` / `.empty` / `.overlay`, the "Join in?" card and a stream in the frame (`.live-window.in-frame`) end at the
+  rail's edge in the side-rail layout (`right: var(--rail-w)`), so the card is centred in the free space and the
+  stream's own bar (✕, mode, 🙈) is never under the rail. Known leftover: on a 480–580 px player the end card's right
+  edge can sit under the rail.
   Lab `rail.sweep` (registered by the lab, `ui/rail-sweep.ts`, lab chunk): in the state my frame is in now, every rail
-  button that shows must be what `elementFromPoint` finds at its middle; buttons with a window of the rail's own (emojis,
+  button that shows must be what `elementFromPoint` finds at its middle (a ✗ is a red line; `rail.sweep json` only
+  reports; a button under the lab's own drawer is skipped); buttons with a window of the rail's own (emojis,
   ⋯, speed, volume, quick chat) open and close for real, the others' clicks are caught in the capture phase (nothing
   happens, 🎮 included since it brings an open table back); in the Shorts view the Shorts bar and ▲▼ are swept; a resting
   rail is woken by a mouse move first, and a View Transition in progress (room ↔ Shorts, ≈ 0.4 s, every hit goes to the

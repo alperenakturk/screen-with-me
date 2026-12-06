@@ -5,7 +5,7 @@
 //
 // For each size (1366 × 768, 1920 × 1080, a tablet) Alex goes through the frame states and the Test Lab's
 // `rail.sweep` checks each: every rail button that shows is the thing under the pointer, the ones with a window
-// (emojis, games, ⋯, speed, volume, chat) open and close for real, the others' clicks land on them (caught before any
+// (emojis, ⋯, speed, volume, chat) open and close for real, the others' clicks land on them (caught before any
 // handler). States: an empty room, the room's video, "Join in?" (the video closed, also with the rail resting at the
 // edge), a table in the video's place, the cameras in the frame, a stream in the frame (Sam streams a screen; computer
 // sizes), the Shorts view. The Test Lab scenario `railSweep` runs once too (the same states from the lab).
@@ -61,7 +61,7 @@ const lab = async (page, id, arg) => {
 };
 const frameOf = (page) => page.evaluate(() => document.documentElement.dataset.frame);
 async function sweep(page, label, want) {
-  const line = await lab(page, 'rail.sweep');
+  const line = await lab(page, 'rail.sweep', 'json');
   let r;
   try {
     r = JSON.parse(line.slice(line.indexOf('{')));
@@ -110,8 +110,8 @@ async function backToVideo(page) {
         dispatchEvent(new Event('swm-railpin'));
       });
       await page.mouse.move(200, 200);
-      // wait-ok: the rail rests IDLE_MS (≈ 3 s) after the mouse leaves it.
-      await wait(3500);
+      // The rail rests (IDLE_MS, ≈ 3 s, after the mouse leaves it); the case below is about waking it.
+      check(await until(() => page.evaluate(() => document.getElementById('theater').classList.contains('dock-idle')), 6000), `${size} "Join in?": the rail rests at the edge`);
       const box = await page.evaluate(() => {
         const r = document.getElementById('fs-dock').getBoundingClientRect();
         return { x: r.right - 10, y: r.top + r.height / 2 };
@@ -153,6 +153,7 @@ async function backToVideo(page) {
       await until(async () => (await frameOf(page)) === 'camera', 5000);
       await sweep(page, `${size} the cameras in the frame`, 'camera');
       await lab(page, 'cam.frame', 'off');
+      await lab(page, 'cam.arrive', 'off');
       check(await backToVideo(page), `${size}: the video comes back after the cameras`);
     }
 
@@ -169,6 +170,17 @@ async function backToVideo(page) {
         await lab(page, 'stream.frame');
         await until(async () => (await frameOf(page)) === 'stream', 8000);
         await sweep(page, `${size} a stream in the frame`, 'stream');
+        // The stream's own bar (✕, mode, 🙈) is not under the rail either: the stream ends at the rail's edge.
+        const bar = await page.evaluate(() =>
+          [...document.querySelectorAll('#live-window .live-bar button')]
+            .filter((b) => !b.hidden && b.getBoundingClientRect().width > 4)
+            .map((b) => {
+              const r = b.getBoundingClientRect();
+              const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return `${b.id || b.className}:${b.contains(top) ? 'ok' : top?.id || top?.className}`;
+            }),
+        );
+        check(bar.length > 0 && bar.every((x) => x.endsWith(':ok')), `${size}: the stream's own bar buttons are reachable beside the rail`, bar);
         await lab(page, 'stream.frame', 'free');
       }
       const stopped = await sam.page.evaluate(() => {
@@ -196,7 +208,11 @@ async function backToVideo(page) {
       await addLink(page, FILM);
       await until(async () => (await frameOf(page)) === 'video' && (await page.evaluate(() => !!document.querySelector('#player video'))), 15000);
       const line = await lab(page, 'scenario.railSweep');
-      check(/^✓/.test(line.replace(/^\S+\s/, '')) || line.includes('✓ 6/6'), `${size}: the Test Lab scenario railSweep passes`, line);
+      if (process.env.SHOTS && !line.includes('✓')) {
+        console.log(await page.evaluate(() => JSON.stringify({ scroll: [scrollX, scrollY, document.scrollingElement.scrollTop], pin: document.getElementById('dock-pin')?.getBoundingClientRect(), dock: document.getElementById('fs-dock').getBoundingClientRect(), top: document.querySelector('header.topbar')?.getBoundingClientRect(), cls: document.documentElement.className })));
+        await page.screenshot({ path: `${process.env.SHOTS}/scenario.png` });
+      }
+      check(/^✓/.test(line.replace(/^\S+\s/, '')) , `${size}: the Test Lab scenario railSweep passes`, line);
     }
 
     check(alex.errors.length === 0, `${size}: no page errors`, alex.errors);
