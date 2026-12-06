@@ -25,14 +25,16 @@ check(privacy.status === 200, `${origin}/privacy.html answers 200`);
 check(/YouTube API Services/.test(privacy.html), 'privacy: says it uses the YouTube API Services (III.A.2)');
 check(links(privacy.html, 'https://policies.google.com/privacy'), 'privacy: links the Google Privacy Policy (III.A.2.c)');
 check(links(privacy.html, 'https://www.youtube.com/t/terms'), 'privacy: links the YouTube Terms of Service');
-check(/mailto:|@gmail\.com|@seatlit\.app/.test(privacy.html), 'privacy: gives a way to contact us (III.A.2.i)');
+check(/href="mailto:[^"@]+@[^"]+"/.test(privacy.html), 'privacy: gives a way to contact us (III.A.2.i)');
 check(/24 hours/.test(privacy.html) && /30 days/.test(privacy.html), 'privacy: says how long YouTube data is kept (24 h answers, 30-day titles)');
+// Card STORE5: song lists (MUS3) keep the videos found for a song up to 30 days; the policy must say so (EN + TR).
+check(/Videos found for a song/.test(privacy.html) && /Şarkı listeleri/.test(privacy.html), 'privacy: says how long the videos found for a pasted song are kept (song lists, EN + TR)');
 check(/Gizlilik|gizlilik/.test(privacy.html) && /YouTube Hizmet Şartları/.test(privacy.html), 'privacy: the Turkish version carries the YouTube section too');
 
 const terms = await page('/terms.html');
 check(terms.status === 200, `${origin}/terms.html answers 200`);
 check(links(terms.html, 'https://www.youtube.com/t/terms'), 'terms: links the YouTube Terms of Service (III.A.1)');
-check(/agree to/.test(terms.html), 'terms: says using Seatlit with YouTube means agreeing to YouTube\'s terms (III.A.1)');
+check(/agree to/.test(terms.html), 'terms: says using the site with YouTube means agreeing to YouTube\'s terms (III.A.1)');
 check(links(terms.html, 'https://policies.google.com/privacy'), 'terms: links the Google Privacy Policy');
 
 const logo = await fetch(`${origin}/brand/yt_logo_fullcolor_white_digital.png`, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
