@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const SITE = process.argv[2] || 'http://localhost:8787';
 // LABTR: the whole run in English (default) or Turkish (`LAB_LANG=tr`).
 const LANG = process.env.LAB_LANG === 'tr' ? 'tr' : 'en';
-const SCENARIOS = ['basics', 'wait', 'knock', 'private', 'reconnect', 'filmNoext', 'songList', 'songNoise'];
+const SCENARIOS = ['basics', 'wait', 'knock', 'private', 'reconnect', 'filmNoext', 'songList', 'songNoise', 'sourcesDock'];
 let fails = 0;
 const check = (ok, label, extra = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${!ok && extra ? ` → ${extra}` : ''}`);
