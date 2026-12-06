@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Stream card mockups</title>
+<link rel="stylesheet" href="../mock-kit.css">
+<style>
+  .together { width: 300px; }
+  .together.w410 { width: 410px; }
+  .vbar { display: flex; gap: 6px; margin-top: 10px; }
+  .faces { display: flex; gap: 10px; flex-wrap: wrap; }
+  /* A: the stream row under the voice bar */
+  .srow { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
+  .srow .head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .srow .who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .srow .what { color: var(--muted); white-space: nowrap; }
+  .count { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .ctl { display: flex; gap: 6px; align-items: center; }
+  .vol { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 32px; padding: 0 10px 0 4px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+  .vol .ibtn { border: 0; width: 28px; height: 28px; background: transparent; }
+  /* B: beside the faces */
+  .bwrap { display: flex; gap: 12px; }
+  .bside { flex: 1; min-width: 0; display: grid; gap: 6px; align-content: start; padding-left: 12px; border-left: 1px solid var(--border); }
+  .bside .l1 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .bside .l2 { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  /* C: preview tile */
+  .tile { display: flex; gap: 10px; align-items: center; }
+  .thumb { position: relative; width: 104px; height: 58px; border-radius: 8px; overflow: hidden; flex: none;
+    background: linear-gradient(135deg, #2a5d8f, #1b2f57 55%, #5a3d7a); border: 1px solid var(--border); }
+  .thumb .live { position: absolute; left: 5px; top: 5px; height: 17px; background: rgb(10 10 31 / .75); }
+  .thumb .play { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .35); }
+  .thumb.blank { background: var(--surface-2); }
+  .meta { min-width: 0; display: grid; gap: 2px; }
+  .meta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* phone */
+  .phone { width: 412px; background: var(--surface); border: 1px solid var(--border); border-radius: 0; }
+  .phone .vid { height: 150px; background: linear-gradient(135deg, #2a5d8f, #1b2f57 55%, #5a3d7a); display: grid; place-items: center; color: #fff8; font-size: 12px; }
+  .phone .strip { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+  .phone .strip .face { width: 40px; height: 40px; }
+  .phone .pbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); }
+  .phone .ibtn, .phone .btn { height: 44px; }
+  .phone .ibtn { width: 44px; }
+  .phone .leave { margin-left: auto; }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="head" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></symbol>
+  <symbol id="camoff" viewBox="0 0 24 24"><path d="M3 3l18 18M15 10l5-3v10M14 17H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h1"/></symbol>
+  <symbol id="vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="volx" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></symbol>
+  <symbol id="leave" viewBox="0 0 24 24"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M14 8l-4 4 4 4M10 12h11"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.8M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 13V7M9 10l3-3 3 3M8 20h8"/></symbol>
+</svg>
+
+<h1>STREAM-CARD: three clean layouts</h1>
+<p class="lede">Same states in each option: a friend's stream I'm not watching, the same stream while I watch (host view, so the
+"stop for everyone" control is there), and my own stream. Shown at the 1366 card width (300 px). Phone layout last.</p>
+
+<!-- ===================== A ===================== -->
+<h2>A · Stream row under the voice bar <span class="tag rec">recommended</span></h2>
+<div class="row">
+  <div>
+    <div class="card together">
+      <div class="faces"><div class="facebox"><div class="face"></div>Kim</div><div class="facebox"><div class="face"></div>Sam</div><div class="facebox"><div class="face quiet"></div>You</div></div>
+      <div class="vbar"><span class="ibtn on"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn"><svg class="ico"><use href="#head"/></svg></span><span class="ibtn off"><svg class="ico"><use href="#camoff"/></svg></span><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn"><svg class="ico"><use href="#leave"/></svg></span></div>
+      <div class="srow">
+        <div class="head"><span class="live">LIVE</span><span class="who">Sam</span><span class="what">· Screen</span><span class="count"><svg class="ico sm"><use href="#eye"/></svg>0/4</span></div>
+        <div class="ctl"><span class="btn primary wide"><svg class="ico sm"><use href="#play"/></svg>Watch stream</span></div>
+      </div>
+    </div>
+    <p class="cap">Not watching: one primary button, full width. Nothing else competes.</p>
+  </div>
+  <div>
+    <div class="card together">
+      <div class="faces"><div class="facebox"><div class="face"></div>Kim</div><div class="facebox"><div class="face"></div>Sam</div><div class="facebox"><div class="face quiet"></div>You</div></div>
+      <div class="vbar"><span class="ibtn on"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn"><svg class="ico"><use href="#head"/></svg></span><span class="ibtn off"><svg class="ico"><use href="#camoff"/></svg></span><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn"><svg class="ico"><use href="#leave"/></svg></span></div>
+      <div class="srow">
+        <div class="head"><span class="live">LIVE</span><span class="who">Sam</span><span class="what">· Screen</span><span class="count"><svg class="ico sm"><use href="#eye"/></svg>1/4</span></div>
+        <div class="ctl">
+          <span class="vol"><span class="ibtn" title="Stream sound: mute"><svg class="ico"><use href="#vol"/></svg></span><span class="slider"><i style="width:70%"></i><b style="left:70%"></b></span></span>
+          <span class="ibtn" title="Stop watching"><svg class="ico"><use href="#eyeoff"/></svg></span>
+          <span class="ibtn" title="More"><svg class="ico"><use href="#more"/></svg></span>
+        </div>
+      </div>
+    </div>
+    <p class="cap">Watching: the stream's own sound (mute + slider) gets the room; "Stop watching" is an icon with its name as
+      tooltip; the host's "Stop stream for everyone" moves into ⋯ (rare, destructive, not one click away).</p>
+  </div>
+  <div>
+    <div class="card together">
+      <div class="faces"><div class="facebox"><div class="face"></div>Kim</div><div class="facebox"><div class="face quiet"></div>Sam</div><div class="facebox"><div class="face"></div>You</div></div>
+      <div class="vbar"><span class="ibtn on"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn"><svg class="ico"><use href="#head"/></svg></span><span class="ibtn off"><svg class="ico"><use href="#camoff"/></svg></span><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn"><svg class="ico"><use href="#leave"/></svg></span></div>
+      <div class="srow">
+        <div class="head"><span class="live">LIVE</span><span class="who">You</span><span class="what">· Screen · sound on</span><span class="count"><svg class="ico sm"><use href="#eye"/></svg>2/4</span></div>
+        <div class="ctl"><span class="btn ghost" style="flex:1;justify-content:space-between">Smooth <span class="muted">▾</span></span><span class="btn danger"><svg class="ico sm"><use href="#stop"/></svg>End stream</span></div>
+      </div>
+    </div>
+    <p class="cap">My stream: quality as a plain picker, "End stream" the only red control. "sound on / no sound" tells me whether
+      the shared tab's sound goes out.</p>
+  </div>
+</div>
+
+<!-- ===================== B ===================== -->
+<h2>B · Beside the faces, tidied (keeps today's place)</h2>
+<div class="row">
+  <div>
+    <div class="card together"><div class="bwrap">
+      <div class="faces" style="width:112px"><div class="facebox"><div class="face"></div>Kim</div><div class="facebox"><div class="face"></div>Sam</div><div class="facebox"><div class="face quiet"></div>You</div></div>
+      <div class="bside">
+        <div class="l1"><span class="live">LIVE</span><b>Sam</b></div>
+        <div class="l2">Screen · <svg class="ico sm"><use href="#eye"/></svg>0/4</div>
+        <span class="btn primary" style="justify-content:center"><svg class="ico sm"><use href="#play"/></svg>Watch</span>
+      </div></div>
+      <div class="vbar"><span class="ibtn on"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn"><svg class="ico"><use href="#head"/></svg></span><span class="ibtn off"><svg class="ico"><use href="#camoff"/></svg></span><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn"><svg class="ico"><use href="#leave"/></svg></span></div>
+    </div>
+    <p class="cap">Not watching. Two text lines with one weight each; the button keeps its own line.</p>
+  </div>
+  <div>
+    <div class="card together"><div class="bwrap">
+      <div class="faces" style="width:112px"><div class="facebox"><div class="face"></div>Kim</div><div class="facebox"><div class="face"></div>Sam</div><div class="facebox"><div class="face quiet"></div>You</div></div>
+      <div class="bside">
+        <div class="l1"><span class="live">LIVE</span><b>Sam</b></div>
+        <div class="l2">Screen · <svg class="ico sm"><use href="#eye"/></svg>1/4</div>
+        <div class="ctl"><span class="ibtn" title="Stream sound"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn" title="Stop watching"><svg class="ico"><use href="#eyeoff"/></svg></span><span class="ibtn" title="More"><svg class="ico"><use href="#more"/></svg></span></div>
+      </div></div>
+      <div class="vbar"><span class="ibtn on"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn"><svg class="ico"><use href="#head"/></svg></span><span class="ibtn off"><svg class="ico"><use href="#camoff"/></svg></span><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn"><svg class="ico"><use href="#leave"/></svg></span></div>
+    </div>
+    <p class="cap">Watching: three equal icon buttons, the same size as the voice bar's. The sound button opens a small slider
+      above it (no room for one inline); a click on the icon mutes.</p>
+  </div>
+  <div>
+    <div class="card together"><div class="bwrap">
+      <div class="faces" style="width:112px"><div class="facebox"><div class="face"></div>Kim</div><div class="facebox"><div class="face quiet"></div>Sam</div><div class="facebox"><div class="face"></div>You</div></div>
+      <div class="bside">
+        <div class="l1"><span class="live">LIVE</span><b>You</b></div>
+        <div class="l2">Screen · <svg class="ico sm"><use href="#eye"/></svg>2/4</div>
+        <div class="ctl"><span class="ibtn" title="Quality">HD</span><span class="ibtn" title="Hide my preview"><svg class="ico"><use href="#eyeoff"/></svg></span><span class="ibtn off" title="End stream"><svg class="ico"><use href="#stop"/></svg></span></div>
+      </div></div>
+      <div class="vbar"><span class="ibtn on"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn"><svg class="ico"><use href="#head"/></svg></span><span class="ibtn off"><svg class="ico"><use href="#camoff"/></svg></span><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn"><svg class="ico"><use href="#leave"/></svg></span></div>
+    </div>
+    <p class="cap">My stream. The chat keeps all of its height (R23), but every control is an icon only.</p>
+  </div>
+</div>
+
+<!-- ===================== C ===================== -->
+<h2>C · Preview tile</h2>
+<div class="row">
+  <div>
+    <div class="card together">
+      <div class="faces"><div class="facebox"><div class="face"></div>Kim</div><div class="facebox"><div class="face"></div>Sam</div><div class="facebox"><div class="face quiet"></div>You</div></div>
+      <div class="vbar"><span class="ibtn on"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn"><svg class="ico"><use href="#head"/></svg></span><span class="ibtn off"><svg class="ico"><use href="#camoff"/></svg></span><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn"><svg class="ico"><use href="#leave"/></svg></span></div>
+      <div class="srow"><div class="tile">
+        <div class="thumb blank"><span class="live">LIVE</span><span class="play"><svg class="ico"><use href="#play"/></svg></span></div>
+        <div class="meta"><b>Sam is sharing a screen</b><span class="muted"><span style="display:inline-flex;gap:4px;align-items:center"><svg class="ico sm"><use href="#eye"/></svg>0/4 watching</span></span><span style="color:var(--accent);font-weight:700">Watch ›</span></div>
+      </div></div>
+    </div>
+    <p class="cap">Not watching: an empty tile with ▶; the whole row is the button.</p>
+  </div>
+  <div>
+    <div class="card together">
+      <div class="faces"><div class="facebox"><div class="face"></div>Kim</div><div class="facebox"><div class="face"></div>Sam</div><div class="facebox"><div class="face quiet"></div>You</div></div>
+      <div class="vbar"><span class="ibtn on"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn"><svg class="ico"><use href="#head"/></svg></span><span class="ibtn off"><svg class="ico"><use href="#camoff"/></svg></span><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn"><svg class="ico"><use href="#leave"/></svg></span></div>
+      <div class="srow">
+        <div class="tile"><div class="thumb"><span class="live">LIVE</span></div>
+          <div class="meta"><b>Sam is sharing a screen</b><span class="muted" style="display:inline-flex;gap:4px;align-items:center"><svg class="ico sm"><use href="#eye"/></svg>1/4 watching</span></div></div>
+        <div class="ctl"><span class="vol"><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="slider"><i style="width:70%"></i><b style="left:70%"></b></span></span><span class="btn">Stop watching</span><span class="ibtn"><svg class="ico"><use href="#more"/></svg></span></div>
+      </div>
+    </div>
+    <p class="cap">Watching: a live thumbnail (a click brings the stream back to the video's place). The tallest option:
+      about 40 px more than A, taken from the chat.</p>
+  </div>
+</div>
+
+<!-- ===================== 1920 ===================== -->
+<h2>A at 1920 (card 410 px)</h2>
+<div class="row">
+  <div class="card together w410">
+    <div class="faces"><div class="facebox"><div class="face"></div>Kim</div><div class="facebox"><div class="face"></div>Sam</div><div class="facebox"><div class="face quiet"></div>You</div><div class="facebox"><div class="face quiet"></div>Lee</div></div>
+    <div class="vbar"><span class="ibtn on"><svg class="ico"><use href="#mic"/></svg></span><span class="ibtn"><svg class="ico"><use href="#head"/></svg></span><span class="ibtn off"><svg class="ico"><use href="#camoff"/></svg></span><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn"><svg class="ico"><use href="#leave"/></svg></span></div>
+    <div class="srow">
+      <div class="head"><span class="live">LIVE</span><span class="who">Sam</span><span class="what">· Screen</span><span class="count"><svg class="ico sm"><use href="#eye"/></svg>1/4 watching</span></div>
+      <div class="ctl"><span class="vol"><span class="ibtn"><svg class="ico"><use href="#vol"/></svg></span><span class="slider"><i style="width:70%"></i><b style="left:70%"></b></span></span><span class="btn"><svg class="ico sm"><use href="#eyeoff"/></svg>Stop watching</span><span class="ibtn"><svg class="ico"><use href="#more"/></svg></span></div>
+    </div>
+  </div>
+  <p class="cap" style="align-self:center">Wide enough for names: "Stop watching" gets its text, the count says "watching".
+    Below about 340 px the button folds to its icon (tooltip keeps the name).</p>
+</div>
+
+<!-- ===================== phone ===================== -->
+<h2>Phone (412 px): today there is no stream card at all</h2>
+<div class="row">
+  <div>
+    <div class="phone">
+      <div class="vid">the stream, in the video's place</div>
+      <div class="strip"><div class="face"></div><div class="face"></div><div class="face quiet"></div><span class="btn leave" style="height:44px"><svg class="ico sm"><use href="#leave"/></svg>Leave voice</span></div>
+      <div class="pbar"><span class="live">LIVE</span><b>Sam</b><span class="muted">· <span style="display:inline-flex;gap:3px;align-items:center"><svg class="ico sm"><use href="#eye"/></svg>1/4</span></span>
+        <span style="margin-left:auto;display:flex;gap:8px"><span class="ibtn" title="Stream sound: mute"><svg class="ico"><use href="#vol"/></svg></span><span class="ibtn" title="Stop watching"><svg class="ico"><use href="#eyeoff"/></svg></span></span></div>
+    </div>
+    <p class="cap">All options: one 52 px line under the faces strip while a stream is on: who, count, mute and stop watching
+      (44 px targets). No slider: the phone's own volume keys do that. Not watching: the two icons become one "▶ Watch".</p>
+  </div>
+</div>
+</body></html>
