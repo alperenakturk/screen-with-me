@@ -1353,17 +1353,32 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     // 0.9.97.134: the count above takes the first stand's height; a taller one further down (a tag line, a name on
     // two lines) can still overflow the column: then one stand fewer, until it fits or only two are left (an overflow
     // is real, so it goes below the usual three).
-    // GL11: in a `snug` window the stage has already scaled the game down to absorb the overflow (`--fit` under 1), so
-    // the column no longer overflows here, while its text sits under 13 px (CI's DejaVu Sans with today's ⭐ tag and a
-    // locked stand's two-line note made two stands 61 px tall): that scale is the overflow.
-    const snugScaled = !!stage?.classList.contains('snug') && scale < 0.995;
-    if ((box.scrollHeight > box.clientHeight + 1 || snugScaled) && rowRoom > 2) {
+    if (box.scrollHeight > box.clientHeight + 1 && rowRoom > 2) {
       rowRoom--;
       rowCap = { height: Math.round(height), rows: rowRoom, key: capKey() };
       draw();
       requestAnimationFrame(fitRows);
+    } else if (stage?.classList.contains('snug') && scale < 0.995 && rowRoom > 2 && !snugCheck) {
+      // GL11: in a `snug` window the stage scales the game down to absorb an overflow (`--fit` under 1), so the column
+      // no longer overflows here while its text sits under 13 px (CI's DejaVu Sans with today's ⭐ tag and a locked
+      // stand's two-line note made two stands 61 px tall): that scale is the overflow. It is read two frames on, after
+      // the stage's own refit (`queueFit`), or a scale left from an earlier, longer list would drop a stand that fits.
+      snugCheck = true;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          snugCheck = false;
+          const fresh = Math.min(1, parseFloat(getComputedStyle(stage).getPropertyValue('--fit')) || 1);
+          if (!root.isConnected || !stage.classList.contains('snug') || fresh >= 0.995 || rowRoom <= 2) return;
+          rowRoom--;
+          rowCap = { height: Math.round(root.clientHeight * fresh), rows: rowRoom, key: capKey() };
+          draw();
+          requestAnimationFrame(fitRows);
+        }),
+      );
     }
   }
+  /** GL11: a snug window's scale check is waiting for the stage's refit. */
+  let snugCheck = false;
   const fit = new ResizeObserver(() => {
     const next = root.clientHeight > 0 && root.clientHeight < COMPACT_H;
     if (next !== compact) {

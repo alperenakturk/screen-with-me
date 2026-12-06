@@ -3142,7 +3142,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `fitRows` may keep two stands (`SHORT_H`, or a head on two lines: `HEAD_ONE_LINE`), drops one more while the
   column still overflows (a taller stand further down; `rowCap` keeps that count for the height; the stands never
   shrink, `.sb-rows { flex-shrink: 0 }`; GL11: in a `snug` window a `--fit` under 0.995 counts as that overflow, since
-  the stage has already scaled it away, and `rowCap` matches within 2 px; a new count checks again next frame, as it may
+  the stage has already scaled it away; it is read two frames on, after the stage's refit, so a scale left from a longer
+  list never drops a stand that fits; `rowCap` matches within 2 px; a new count checks again next frame, as it may
   leave the same stands showing) and adds the column's blocks up
   one by one (a box with room to spare reports its own height as `scrollHeight`: a big busy window showed three stands); `fit` is 312 × 380; the stage also refits when something in the game is shown or hidden (`hidden` in its
   MutationObserver: rows hidden after a scale-down otherwise left the game shrunk). games-sweep `snack` / `snackBusy` (three friends,
