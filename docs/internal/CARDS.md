@@ -140,6 +140,9 @@ STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.
   keep the picture-in-picture window, made simpler (Design: fewer buttons; the browser's own address bar can't go).
 - Done when: the embed harness with the film server shows cameras in the overlay; voice untouched; Test Lab hook
   `cams.film`; Design's spec followed.
+- Owner's pick (6 Dec 2026, `design/film-cameras.md`): A1, the cameras in the side panel where the faces are (2
+  columns; in full screen a column left of the rail, above the film's controls); B1, the small window 320 px wide in
+  the room's colours with 3 buttons (mic, camera, back to the room) on hover and a red badge for a muted mic.
 
 ### STREAM-CARD. A clean stream card with the stream's own volume (owner, 6 Dec 2026; Design, then lane B)
 - Why: the card in the voice panel ("● X is live · 👁 1/4 · Stop watching · Stop stream") looks odd and unpolished.
@@ -148,6 +151,9 @@ STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.
   stream's own volume and mute (the shared tab's sound, apart from the person's voice).
 - Done when: the picked layout at 1366 / 1920 / phone, QA1 first look; volume and mute work for a stream with sound;
   Test Lab hook `stream.card`.
+- Owner's pick (6 Dec 2026, `design/stream-card.md`): option A, a stream row of its own under the voice buttons ("LIVE
+  Sam · Screen · 👁 1/4", then the stream's volume + "Stop watching"; the host's "stop for everyone" in ⋯); the
+  phone gets the card too; the live-card harness's "chat keeps its height" check (R23) changes on purpose.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
