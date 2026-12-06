@@ -84,7 +84,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'music.link': {
     title: { en: 'Music-service list links: check the card', tr: 'Müzik servisi liste linkleri: kartı denetle' },
-    help: { en: 'Pastes a sample Spotify, Apple Music and TIDAL playlist link into the add box one by one and checks the "can\'t open from a link" card shows for each (nothing is fetched); a YouTube Music link must still queue, and a chat line with a link gets the card.', tr: 'Ekleme kutusuna sırayla örnek bir Spotify, Apple Music ve TIDAL liste linki yapıştırır ve her biri için "linkten açılamıyor" kartının çıktığını denetler (hiçbir şey indirilmez); bir YouTube Music linki yine sıraya girmeli, linkli bir sohbet satırı kartı almalı.' },
+    help: { en: 'Pastes a sample Spotify, Apple Music, TIDAL and Deezer playlist link into the add box one by one and checks the "can\'t open from a link" card shows for each (nothing is fetched); a YouTube Music link must still queue, and a chat line with a link gets the card.', tr: 'Ekleme kutusuna sırayla örnek bir Spotify, Apple Music, TIDAL ve Deezer liste linki yapıştırır ve her biri için "linkten açılamıyor" kartının çıktığını denetler (hiçbir şey indirilmez); bir YouTube Music linki yine sıraya girmeli, linkli bir sohbet satırı kartı almalı.' },
   },
   'ocr.sample': {
     title: { en: 'Songs from a screenshot: read the sample', tr: 'Ekran görüntüsünden şarkılar: örneği oku' },

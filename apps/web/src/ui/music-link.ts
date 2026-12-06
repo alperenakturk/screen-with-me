@@ -1,5 +1,5 @@
 /**
- * Card MUS2 (lazy): a Spotify / Apple Music / TIDAL playlist or album link can't be opened from the link (MUS1:
+ * Card MUS2 (lazy): a Spotify / Apple Music / TIDAL / Deezer playlist or album link can't be opened from the link (MUS1:
  * Spotify's 2026 API rules, no scraping). Instead of a dead end the add box, and a chat message with such a link,
  * show one short card with the ways that work: "📷 From a screenshot" (card MUS5, the main way), "Paste the song
  * names" (the same box, empty) and the YouTube Music tip. The card's buttons tell the room through `swm-music`

@@ -227,13 +227,14 @@ export function parseMediaInput(input: string): Media | null {
 /**
  * Card MUS2: a playlist or album link of a music service whose lists can't be read from a link (Spotify's 2026 API
  * rules, no scraping): the service's name, else null. The room shows a card with the ways that work (a screenshot,
- * the song names, a YouTube Music link) instead of opening the service's page. Deezer is not here: its lists are read
- * (card MUS4).
+ * the song names, a YouTube Music link) instead of opening the service's page. Deezer too: its terms forbid reading its
+ * lists for us (MUS4 dropped, 6 Dec 2026).
  */
 const MUSIC_LISTS: [RegExp, string][] = [
   [/^(open\.spotify\.com\/(intl-[\w-]+\/)?(playlist|album)\/\w|spotify\.link\/\w|spotify:(playlist|album):\w)/i, 'Spotify'],
   [/^(embed\.)?music\.apple\.com\/([\w-]+\/)?(playlist|album)\//i, 'Apple Music'],
   [/^(listen\.)?tidal\.com\/(browse\/)?(playlist|album)\/\w/i, 'TIDAL'],
+  [/^(deezer\.com\/([a-z]{2}\/)?(playlist|album)\/\d|link\.deezer\.com\/\w|deezer\.page\.link\/\w)/i, 'Deezer'],
 ];
 export function musicList(input: string): string | null {
   const text = input.trim().replace(/^https?:\/\/(www\.)?/i, '');

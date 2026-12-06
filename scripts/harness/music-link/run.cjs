@@ -1,6 +1,6 @@
-// Card MUS2: a Spotify / Apple Music / TIDAL list link in the add box (typed, or pasted anywhere in the room) and in
+// Card MUS2: a Spotify / Apple Music / TIDAL / Deezer list link in the add box (typed, or pasted anywhere in the room) and in
 // a chat message shows the "can't open from a link" card with "📷 From a screenshot" (opens the file picker), "Paste
-// the song names" (the screenshot box, empty) and the YouTube Music tip; a Deezer or YouTube Music list link does not;
+// the song names" (the screenshot box, empty) and the YouTube Music tip; a YouTube Music list link does not;
 // the Test Lab's `music.link` agrees; the card fits a phone. Made-up list ids, nothing is fetched from the services.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LAB_SERVER:1)
 //   NODE_PATH=$(npm root -g) node scripts/harness/music-link/run.cjs [http://localhost:8787] [out-dir]
@@ -13,6 +13,7 @@ const LINKS = {
   Spotify: 'https://open.spotify.com/playlist/0LabSampleList0000000?si=lab',
   'Apple Music': 'https://music.apple.com/us/playlist/lab-sample/pl.0000000000000000000000000000lab0',
   TIDAL: 'https://tidal.com/browse/playlist/00000000-0000-4000-8000-00000000lab0',
+  Deezer: 'https://link.deezer.com/s/30labSample',
 };
 let fails = 0;
 const check = (ok, label, extra = '') => {
@@ -93,7 +94,7 @@ const check = (ok, label, extra = '') => {
     await page.keyboard.press('Escape');
 
     // Not for the card: Deezer (lane A reads it, MUS4) and YouTube Music (it queues its songs, CR2).
-    for (const link of ['https://www.deezer.com/en/playlist/1234567', 'https://music.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG']) {
+    for (const link of ['https://music.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG']) {
       await submit(link);
       await page.waitForTimeout(600); // wait-ok: proving a card does NOT appear needs a short quiet time
       check(!(await page.$('.music-card.in-add')), `${label}: ${new URL(link).hostname} shows no card`);
@@ -114,7 +115,7 @@ const check = (ok, label, extra = '') => {
     }
 
     const lab = await page.evaluate(async () => (await window.__swmLab.run('music.link')).text);
-    check(!/✗/.test(lab) && (lab.match(/✓/g) ?? []).length === 5, `${label}: Test Lab music.link`, lab);
+    check(!/✗/.test(lab) && (lab.match(/✓/g) ?? []).length === 6, `${label}: Test Lab music.link`, lab);
     check(problems.length === 0, `${label}: no page error, nothing fetched from the music services`, problems.join(' | '));
     await ctx.close();
   }

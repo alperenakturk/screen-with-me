@@ -299,14 +299,19 @@ describe('musicList (card MUS2)', () => {
     ['https://tidal.com/browse/playlist/0a3b2c1d-1111-2222-3333-444455556666', 'TIDAL'],
     ['https://listen.tidal.com/album/123456789', 'TIDAL'],
     ['https://tidal.com/playlist/0a3b2c1d-1111-2222-3333-444455556666', 'TIDAL'],
+    ['https://www.deezer.com/en/playlist/1234567', 'Deezer'],
+    ['https://www.deezer.com/tr/album/302127', 'Deezer'],
+    ['deezer.com/playlist/1234567', 'Deezer'],
+    ['https://link.deezer.com/s/30abcXYZ', 'Deezer'],
+    ['https://deezer.page.link/AbC123', 'Deezer'],
   ])('%s → %s', (link, service) => expect(musicList(link)).toBe(service));
 
   it.each([
     'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
     'https://open.spotify.com/',
     'https://music.youtube.com/playlist?list=PLabc',
-    'https://www.deezer.com/en/playlist/1234567',
-    'https://link.deezer.com/s/abc',
+    'https://www.deezer.com/en/track/3135556',
+    'https://www.deezer.com/en/',
     'https://music.apple.com/us/song/x/123',
     'my spotify playlist',
     'https://open.spotify.com/playlist/37i9 and more',
