@@ -4271,3 +4271,27 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Tests: the OCR harness, `check-texts.mjs`, size budget, `scripts/shots.cjs` first look (QA1).
 - Owner's pick: owner 6 Dec 2026 (in the source menu; a pasted picture works too).
 - Done: https://github.com/alperenakturk/screen-with-me/pull/963 (0.9.97.294). "📷 Songs from a screenshot" is the last item of the search-source menu; a picture pasted or dropped into the link box opens the reader; Test Lab `ocr.paste`; privacy page names the entry points; room JS 164.85 kB (lab command titles moved to the lab chunk).
+
+### RAIL-ALWAYS. The rail works in every frame state (owner, 6 Dec 2026; lane A2; bug)
+- Why: on "The room is watching “X”. Join in?" the rail beside the video (emoji, games, mic, camera, ⋯, ⛶, side
+  panel) did not respond (owner's screenshot, The Strokes); it happened before too. The rail must always work.
+- Done when: the cause is found and named; every rail button works with the frame owner `video`, `none` (Join in),
+  `game`, `camera`, `stream`, an empty room, the Shorts view and the film page, at 1366 / 1920 / tablet; Test Lab
+  scenario `rail.sweep` clicks each button in each state; a harness in CI.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/971 (0.9.97.295). Cause: the "Join in?" card covered the whole video's place one layer above the rail and swallowed its clicks. The rail now sits above every layer of the video's place; the card and a framed stream end at the rail's edge. Test Lab `rail.sweep`, scenario `railSweep`, CI harness `rail-always`.
+
+### CAM-FILM. Cameras on the film page look like the room's, not a browser window (owner + a friend, 6 Dec 2026; lane B)
+- Why: on the film tab the cameras open in the browser's picture-in-picture window (site address on top, big bar);
+  a friend: "it takes so much room". With our extension the film page already carries our overlay, so the cameras can
+  show there in the room's own camera look, the way they do over YouTube in the room.
+- What: on a film page in the extension's shell, cameras show inside our overlay (the room's camera tiles, movable,
+  never over the film's controls); no picture-in-picture there. Voice stays in the room tab (§7): the overlay shows
+  video only (research the lightest way first, e.g. a receive-only connection from the shell). Other tabs (no shell)
+  keep the picture-in-picture window, made simpler (Design: fewer buttons; the browser's own address bar can't go).
+- Done when: the embed harness with the film server shows cameras in the overlay; voice untouched; Test Lab hook
+  `cams.film`; Design's spec followed.
+- Owner's pick (6 Dec 2026, `design/film-cameras.md`): A1 at first, then replaced the same day: no fixed place; the
+  cameras use the free window as in the room (movable, resizable, remembered; default spot off the film's controls
+  and the chat); B1, the small window 320 px wide in
+  the room's colours with 3 buttons (mic, camera, back to the room) on hover and a red badge for a muted mic.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/972 (0.9.97.296), #975, #977. The room tab forwards the friends' camera pictures (video only) over a local WebRTC link to the film tab's overlay (`cam-film` extension messages, checked at each hop; nothing through our server); the room's free camera window, its own remembered place, default bottom right above the film's play bar; "Faces on top" hides meanwhile; the picture-in-picture window is 320 px with 3 buttons on hover. Test Lab `cams.film`.
