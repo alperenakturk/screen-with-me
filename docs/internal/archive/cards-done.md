@@ -4253,3 +4253,21 @@ window only when the player picks it); in the video's place the game itself fill
 chat, menus) stays narrow and the board / play area is as large as it can be, centred and balanced when its shape
 leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness / e2e, first look, EN + TR.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/965 (`design/games/framed-tables.md`, 29 shots). Video's place and big mode fine everywhere; the free frame drops Draw & Guess, Sea Battle, Last Heart under 13 px on a laptop / tablet and covers the chat; the Shorts view is under the floor for every table (4.9–8.2 px; `besideShorts()` fits into ≈ 420 px). Owner's pick (6 Dec 2026): option 1 → GW-BIG.
+
+### MUS6. The screenshot reader moves into the search-source menu; a pasted picture works too (owner, 6 Dec 2026; lane A)
+- Why: the owner, on 0.9.97.292: the big "📷 From a screenshot" button at the end of the add box looks out of place and
+  it is unclear what it does ("kocaman ekran görüntüsünden … estetik durmuyor").
+- What: remove that button from the add-box row (computer and phone). Add one item to the search-source menu (the
+  "▶ YouTube ▾" chooser in front of the box, `source-pick.ts`): "📷 Songs from a screenshot" with a one-line hint
+  ("a picture of a playlist → its songs in the queue"); it opens MUS5's reader as today. Also: pasting an image
+  (Ctrl+V / Cmd+V, or dropping a file) into the link box opens the same reader with that picture (owner's pick: MUS5's
+  "only 📷 starts it" rule becomes "only 📷 or a picture put into the box"; a picture pasted anywhere else, e.g. chat,
+  does nothing new). The lines still show for checking before "Add"; < 2 song lines → "no song list in this
+  picture"; the picture never leaves the device. MUS2's card keeps its 📷 button. Update the MUS5 / MUS2 reference
+  sections, and the privacy line if its wording names the button.
+- Done when: no 📷 button in the add-box row at 1366, 1920, tablet and phone; the menu item opens the reader; a pasted
+  and a dropped playlist picture open it with the lines read; a pasted picture with no list says so and adds nothing;
+  Test Lab hook `ocr.paste` (pastes the bundled sample into the box); room JS stays ≤ 165 kB with no raise.
+- Tests: the OCR harness, `check-texts.mjs`, size budget, `scripts/shots.cjs` first look (QA1).
+- Owner's pick: owner 6 Dec 2026 (in the source menu; a pasted picture works too).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/963 (0.9.97.294). "📷 Songs from a screenshot" is the last item of the search-source menu; a picture pasted or dropped into the link box opens the reader; Test Lab `ocr.paste`; privacy page names the entry points; room JS 164.85 kB (lab command titles moved to the lab chunk).
