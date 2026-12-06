@@ -184,7 +184,8 @@ async function facesCheck(b, room, film, oe) {
   }, 15000);
   check(!!closed, 'ALT4 + CAM12: no friend camera left → the note goes, the call window stays (in voice)', JSON.stringify(closed ?? (await pipLab())));
   check(!!(await until(async () => ((await oe(filmTiles)) === 0 ? 1 : null), 10000)), 'CAM-FILM: Jo\'s camera off → its tile leaves the film tab', String(await oe(filmTiles)));
-  const after2 = await camsFilm(b);
+  // (The room tab's tile goes when the room says the camera is off; the picture stops a moment before that.)
+  const after2 = (await until(async () => { const r = await camsFilm(b); return r.sending === 0 ? r : null; }, 10000)) ?? (await camsFilm(b));
   check(after2.sending === 0 && after2.state === 'connected', 'CAM-FILM: the room tab sends nothing then (the link stays for the next camera)', JSON.stringify(after2));
   await b.evaluate(`documentPictureInPicture.window?.close(); 1`);
   await b.browser('Target.closeTarget', { targetId: joId });
