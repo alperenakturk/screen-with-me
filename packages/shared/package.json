@@ -23,6 +23,7 @@
     "./mention": "./src/mention.ts",
     "./embed": "./src/embed.ts",
     "./shell": "./src/shell.ts",
+    "./film-cam": "./src/film-cam.ts",
     "./sha256": "./src/sha256.ts",
     "./level-meter": "./src/level-meter.ts",
     "./speech-detector": "./src/speech-detector.ts",

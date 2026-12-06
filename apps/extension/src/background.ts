@@ -11,6 +11,7 @@
 import { cleanPttCode, isForwardedKey, isRelayable, type EmbedReply } from '@swm/shared/embed';
 import { ROOM_ID_PATTERN, type PlaybackState } from '@swm/shared/protocol';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, cleanLayout, FILM_BLOCKED, type AltVoice, type FilmBlocked, type ShellLayout } from '@swm/shared/shell';
+import { cleanFilmCamSignal } from '@swm/shared/film-cam';
 import { isSiteOrigin, sitePatterns } from './config.ts';
 import { COVER_MARK_PATTERN, LIVE_KEY, siteKey, type Live } from './cover-key.ts';
 import { readValue } from './store.ts';
@@ -556,6 +557,12 @@ async function handleShell(shell: Shell, port: chrome.runtime.Port, message: She
       // Card ALT2: a voice button in the film window's overlay: the room tab's one voice connection does it.
       if (shell.roomTab !== null && ALT_VOICE_COMMANDS.includes(message.cmd)) post(bridges.get(shell.roomTab), { type: 'voice-cmd', cmd: message.cmd });
       break;
+    case 'cam-film': {
+      // Card CAM-FILM: the overlay's side of the friends' cameras link, to the room tab (only this shell's own room tab).
+      const signal = cleanFilmCamSignal(message.signal);
+      if (signal && shell.roomTab !== null) post(bridges.get(shell.roomTab), { type: 'cam-film', signal });
+      break;
+    }
     case 'open-ok':
       shell.allowTabsUntil = Date.now() + 3000;
       break;
@@ -987,6 +994,12 @@ chrome.runtime.onConnect.addListener((port) => {
           roomVoice.set(roomTab, voice);
           // Card ALT2: the film window's overlay shows it at once.
           if (shell) post(shell.port, { type: 'voice-state', voice });
+          return;
+        }
+        if (message.type === 'cam-film') {
+          // Card CAM-FILM: the room tab's side of the friends' cameras link, to its film tab's overlay (none: dropped).
+          const signal = cleanFilmCamSignal(message.signal);
+          if (signal && shell) post(shell.port, { type: 'cam-film', signal });
           return;
         }
         if (!shell) {

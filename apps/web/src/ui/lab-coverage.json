@@ -33,8 +33,8 @@
     },
     "voice": {
       "title": { "en": "Voice and cameras", "tr": "Ses ve kameralar" },
-      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-place.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts"],
-      "hooks": ["voice", "voice-links", "ptt", "media"]
+      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-place.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts", "apps/web/src/ui/film-cams.ts"],
+      "hooks": ["voice", "voice-links", "ptt", "media", "cams-film"]
     },
     "stream": {
       "title": { "en": "Streaming a screen or camera", "tr": "Ekran ya da kamera yayını" },
@@ -109,6 +109,7 @@
     "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts"]
   },
   "cards": {
+    "CAM-FILM": "cams-film",
     "MUS3": "music-list-paste",
     "YT-SONG30": "video",
     "CI13": "none: test-only fixes and a lab-friend transport; the harnesses (frame-owner SLOW_ROOM, games-sweep HTTP=1, games-resume SLOW_TABLE, shorts-rail) cover them",

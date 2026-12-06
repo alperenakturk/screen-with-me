@@ -1880,6 +1880,13 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       friends: (): number => (client.active ? camWindow.pip.friends() : 0),
       isOpen: (): boolean => camWindow.pip.isOpen(),
       open: (): Promise<boolean> => camWindow.pip.open(),
+      /** Card CAM-FILM: the window itself (`byChrome`, `close()`: not a ✕, nothing is remembered). */
+      pip: camWindow.pip,
+      /**
+       * Card CAM-FILM (used by the film tab's overlay only, where voice is a mirror): a friend's camera picture forwarded
+       * by the room tab (null = gone), shown like a camera this page received itself (the room's tiles); no sound in it.
+       */
+      film: onRemoteVideo,
       layout: () => camWindow.pip.layout(),
       count: (): number => camWindow.pip.count(),
       onChange(listener: () => void): void {
