@@ -4702,47 +4702,19 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     mediaForm.requestSubmit(mediaForm.querySelector<HTMLButtonElement>('button[value=enqueue]'));
     return true;
   }
-  /**
-   * Card MUS5 → MUS3: song lines (one per line) go to the add box as if pasted there. Stand-in until MUS3's song-list
-   * paste lands: a paste event on the box.
-   */
-  function pasteSongs(text: string): void {
-    const data = new DataTransfer();
-    data.setData('text/plain', text);
-    mediaInput.focus();
-    mediaInput.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-  }
-  // Card MUS5: a playlist screenshot (📷, or a picture pasted or dropped on the room) becomes song lines; the box is a
-  // lazy chunk loaded only now, and its lines go to the queue as if they had been pasted.
+  // Card MUS5: "📷 From a screenshot" only: the picked picture goes to the lazy box (ui/shot-list.ts), loaded only now.
+  // Its lines go to the add box as a paste (MUS3's song list takes them). Nothing else starts the reader.
   const shotPick = $<HTMLInputElement>('#shot-pick');
-  const shot = async (image: Blob) => (await loadChunk(() => import('./ui/shot-list.ts')))?.openShotList(image, pasteSongs);
   $('#media-shot').addEventListener('click', () => shotPick.click());
   shotPick.addEventListener('change', () => {
     const file = shotPick.files?.[0];
     shotPick.value = '';
-    if (file) void shot(file);
+    if (file) void loadChunk(() => import('./ui/shot-list.ts')).then((m) => m?.openShotList(file));
   });
-  const imageIn = (data: DataTransfer | null) => (isShell ? undefined : [...(data?.files ?? [])].find((f) => f.type.startsWith('image/')));
-  debugHooks.register('ocr-list', () => ({ commands: [{ id: 'ocr.sample', tab: 'video', run: async () => (await loadChunk(() => import('./ui/shot-list.ts')))?.labSample(pasteSongs) ?? 'no chunk' }] }));
   document.addEventListener('paste', (event) => {
     if (isTyping(event.target) || document.querySelector('.dialog-backdrop:not([hidden])')) return;
-    const image = imageIn(event.clipboardData);
-    if (image) {
-      event.preventDefault();
-      void shot(image);
-      return;
-    }
     const text = event.clipboardData?.getData('text/plain') ?? '';
     if (text && takeLink(text)) event.preventDefault();
-  });
-  document.addEventListener('dragover', (event) => {
-    if (!isShell && event.dataTransfer?.types.includes('Files') && !isTyping(event.target)) event.preventDefault();
-  });
-  document.addEventListener('drop', (event) => {
-    const image = imageIn(event.dataTransfer);
-    if (!image || event.defaultPrevented || isTyping(event.target)) return;
-    event.preventDefault();
-    void shot(image);
   });
   const draggingLink = (event: DragEvent) => {
     const types = event.dataTransfer?.types ?? [];

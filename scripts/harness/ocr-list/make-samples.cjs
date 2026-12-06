@@ -100,10 +100,22 @@ for (const [layout, make] of Object.entries(LAYOUTS)) {
     expected[name] = list.slice(0, shown).map(([artist, title]) => `${artist} – ${title}`);
   }
 }
+// Not a song list (owner, 6 Dec 2026): a drawn photo (sky, sun, hills) with one caption. It must say "No song list found
+// in this picture" and add nothing.
+{
+  const page = await browser.newPage({ viewport: { width: 480, height: 600 } });
+  await page.setContent(`<!doctype html><meta charset="utf-8"><body style="margin:0;height:600px;background:linear-gradient(#7fb6e8,#f3d9a4 60%,#5d8a4a 60%,#3f6b33);position:relative;font:600 22px Inter,sans-serif">
+    <div style="position:absolute;left:300px;top:90px;width:110px;height:110px;border-radius:50%;background:#ffe27a"></div>
+    <div style="position:absolute;left:-60px;top:330px;width:420px;height:200px;border-radius:50%;background:#4f7d3e"></div>
+    <div style="position:absolute;left:24px;bottom:22px;color:#fff;text-shadow:0 1px 3px #0008">Sunday at the lake</div></body>`);
+  await page.screenshot({ path: join(OUT, 'nolist.png') });
+  await page.close();
+}
 await browser.close();
 writeFileSync(join(OUT, 'expected.json'), `${JSON.stringify(expected, null, 2)}\n`);
 mkdirSync(join(HERE, '../../../apps/web/public/lab'), { recursive: true });
 copyFileSync(join(OUT, 'phoneDark-en.png'), join(HERE, '../../../apps/web/public/lab/ocr-sample.png'));
+copyFileSync(join(OUT, 'nolist.png'), join(HERE, '../../../apps/web/public/lab/ocr-nolist.png'));
 console.log(`wrote ${Object.keys(expected).length} samples to ${OUT}`);
 })();
 

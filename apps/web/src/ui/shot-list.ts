@@ -25,7 +25,7 @@ const TEXT = {
     addOne: 'Add 1 to the queue',
     more: '＋ Another screenshot',
     pick: 'Pick a screenshot',
-    none: 'No song names found in this picture. Try a sharper screenshot of the list, or paste the song names.',
+    none: 'No song list found in this picture. Try a sharper screenshot of the list, or paste the song names.',
     cant: "This browser can't read pictures. Try on a computer, or paste the song names into the box.",
     failed: "The picture couldn't be read. Try again, try on a computer, or paste the song names.",
     max: 'At most {n} songs at once.',
@@ -44,7 +44,7 @@ const TEXT = {
     addOne: '1 şarkıyı sıraya ekle',
     more: '＋ Bir ekran görüntüsü daha',
     pick: 'Ekran görüntüsü seç',
-    none: 'Bu resimde şarkı adı bulunamadı. Listenin daha net bir ekran görüntüsünü dene ya da şarkı adlarını yapıştır.',
+    none: 'Bu resimde şarkı listesi bulunamadı. Listenin daha net bir ekran görüntüsünü dene ya da şarkı adlarını yapıştır.',
     cant: 'Bu tarayıcı resimleri okuyamıyor. Bilgisayardan dene ya da şarkı adlarını kutuya yapıştır.',
     failed: 'Resim okunamadı. Yeniden dene, bilgisayardan dene ya da şarkı adlarını yapıştır.',
     max: 'Bir seferde en çok {n} şarkı.',
@@ -60,10 +60,11 @@ const langs = () => (lang() === 'tr' || navigator.languages.some((l) => l.toLowe
 let open: { backdrop: HTMLElement; addImage: (image: Blob) => Promise<string[]>; area: HTMLTextAreaElement } | null = null;
 
 /**
- * Opens the box (or, when it is open, adds this picture's lines to it). `onAdd` gets the edited lines as one text,
+ * Opens the box (or, when it is open, adds this picture's lines to it). Fewer than two song-like lines (a photo, a
+ * random screenshot): "No song list found in this picture" and nothing is added. `onAdd` gets the edited lines as one text,
  * one song per line. Resolves with the lines this picture gave (the Test Lab reads them).
  */
-export function openShotList(image: Blob, onAdd: (text: string) => void): Promise<string[]> {
+export function openShotList(image: Blob, onAdd: (text: string) => void = handToAddBox): Promise<string[]> {
   if (open?.backdrop.isConnected) return open.addImage(image);
   const area = el('textarea', { class: 'shot-lines', rows: '9', spellcheck: 'false', 'aria-label': tx('label') }) as HTMLTextAreaElement;
   // The picture is drawn on a canvas (no address made from the file).
@@ -190,8 +191,23 @@ async function drawThumb(canvas: HTMLCanvasElement, image: Blob): Promise<void> 
   canvas.dataset.n = String(Number(canvas.dataset.n ?? 0) + 1);
 }
 
-/** Test Lab (`ocr.sample`): the bundled sample screenshot (made-up songs) through the box; how many lines came out right. */
-export async function labSample(onAdd: (text: string) => void): Promise<string> {
+/**
+ * "Add": the lines go to the add box as a paste there, the way a person pasting them would (MUS3's song list takes a
+ * paste of several lines).
+ */
+function handToAddBox(text: string): void {
+  const box = document.querySelector<HTMLInputElement>('#media-input');
+  const data = new DataTransfer();
+  data.setData('text/plain', text);
+  box?.focus();
+  box?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+}
+
+/**
+ * Test Lab (`ocr.sample`): the bundled sample screenshot (made-up songs) through the box; how many lines came out
+ * right. `nolist`: a picture with no song list (a photo with one caption), which must add nothing.
+ */
+export async function labSample(arg?: string): Promise<string> {
   const want = [
     'Alex Rivers – Night Drive',
     'The Paper Lanterns – Golden Hour Again',
@@ -203,9 +219,16 @@ export async function labSample(onAdd: (text: string) => void): Promise<string> 
     'Lena Park – Paper Planes',
     'Echo Valley – Where the River Bends',
   ];
-  const image = await (await fetch('/lab/ocr-sample.png')).blob();
+  const nolist = arg === 'nolist';
+  const image = await (await fetch(nolist ? '/lab/ocr-nolist.png' : '/lab/ocr-sample.png')).blob();
   const started = performance.now();
-  const lines = await openShotList(image, onAdd);
+  const lines = await openShotList(image);
+  const ms = Math.round(performance.now() - started);
+  if (nolist) {
+    const said = document.querySelector('.shot-status')?.textContent ?? '';
+    const box = document.querySelector<HTMLTextAreaElement>('.shot-lines')?.value ?? '';
+    return JSON.stringify({ lines: lines.length, boxEmpty: !box.trim(), said, ok: lines.length === 0 && !box.trim() && said === tx('none'), ms });
+  }
   const right = want.filter((line) => lines.includes(line)).length;
-  return JSON.stringify({ lines: lines.length, right: `${right}/${want.length}`, ms: Math.round(performance.now() - started), langs: langs() });
+  return JSON.stringify({ lines: lines.length, right: `${right}/${want.length}`, ms, langs: langs() });
 }

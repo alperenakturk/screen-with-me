@@ -2,8 +2,9 @@
 // _headers): each sample screenshot (samples/*.png, made-up songs drawn like music apps; make-samples.cjs) picked with
 // 📷 gives ≥ 90 % of its songs exactly right, one line per song, read on the device: no request leaves our own address
 // and no CSP error (the room's and /ocr/*'s 'wasm-unsafe-eval'). Also: a second screenshot adds its lines below,
-// "Add" hands the lines to the add box as a paste, a picture pasted on the room opens the box, Esc closes it, the box
-// fits a phone without a scrollbar, and the Test Lab's `ocr.sample` reads the bundled sample.
+// "Add" hands the lines to the add box as a paste, only 📷 starts the reader (a pasted picture does not), a photo with no
+// song list says "No song list found in this picture" and adds nothing, Esc closes the box, it fits a phone without a
+// scrollbar, and the Test Lab's `ocr.sample` (and `ocr.sample nolist`) agree.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LAB_SERVER:1)
 //   NODE_PATH=$(npm root -g) node scripts/harness/ocr-list/run.cjs [http://localhost:8787] [out-dir]
 const { chromium, devices } = require('playwright');
@@ -97,19 +98,25 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
       await page.click('.shot-dialog [data-shot=add]');
       const pasted = await page.evaluate(() => window.__pasted);
       check(pasted.length === 1 && pasted[0].split('\n').length === both.length && /\d+/.test(label) && !(await page.$('.shot-dialog')), '"Add" hands every line to the add box as one paste and closes the box', `${label} · ${pasted.map((p) => p.split('\n').length)}`);
-      // A picture pasted on the room opens the box with it.
+      // Only 📷 starts the reader (owner, 6 Dec 2026): a picture pasted on the room does not, nor does a chat image.
       await page.evaluate(async () => {
         const blob = await (await fetch('/lab/ocr-sample.png')).blob();
         const data = new DataTransfer();
         data.items.add(new File([blob], 'shot.png', { type: 'image/png' }));
         document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
       });
-      await page.waitForSelector('.shot-dialog', { timeout: 5000 }).catch(() => {});
-      await page.waitForFunction(() => !document.querySelector('.shot-busy') && document.querySelector('.shot-lines')?.value, null, { timeout: 60000 }).catch(() => {});
-      const pastedLines = await page.evaluate(() => document.querySelector('.shot-lines')?.value.split('\n').length ?? 0);
-      check(pastedLines === 9, 'a screenshot pasted on the room opens the box and reads it', String(pastedLines));
+      await page.waitForTimeout(800); // wait-ok: proving the box does NOT open needs a short quiet time
+      check(!(await page.$('.shot-dialog')), 'a picture pasted on the room does not start the reader (only 📷 does)');
+      // Not a song list: a photo with one caption says so and adds nothing.
+      const none = await pick(page, 'nolist');
+      const said = await page.textContent('.shot-status');
+      const addOff = await page.evaluate(() => document.querySelector('[data-shot=add]').disabled);
+      check(none.length === 0 && /No song list found in this picture/.test(said) && addOff, 'a photo with no song list: "No song list found in this picture", nothing in the box, "Add" off', `${none.length} · ${said}`);
       await page.keyboard.press('Escape');
       check(!(await page.$('.shot-dialog')), 'Esc closes the box');
+      const labNone = await page.evaluate(async () => (await window.__swmLab.run('ocr.sample', 'nolist')).text);
+      check(/"ok":true/.test(labNone), 'Test Lab ocr.sample nolist: nothing added, the plain message', labNone);
+      await closeBox(page);
       // The Test Lab's hook reads the bundled sample.
       const lab = await page.evaluate(async () => (await window.__swmLab.run('ocr.sample')).text);
       check(/"right":"9\/9"/.test(lab), 'Test Lab ocr.sample reads the bundled sample: 9/9', lab);

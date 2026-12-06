@@ -30,6 +30,7 @@ import { createVideoLab } from './lab-video.ts';
 import { createScenarios } from './lab-scenarios.ts';
 import { createTestRound, ROUND_PREFIX } from './lab-round.ts';
 import { createMedia } from './lab-media.ts';
+import { loadChunk } from './lazy.ts';
 import COVERAGE from './lab-coverage.json';
 import { both, errorText, peerWords, say } from './lab-text.ts';
 import { confirmDialog, kickDialog } from './confirm.ts';
@@ -608,6 +609,11 @@ export function mountDebugPanel(): void {
   // LAB2 stand-ins: a test camera / microphone / screen, fake friends in voice with cameras, a pretend extension.
   const media = createMedia(friends);
   const unregisterMedia = debugHooks.register('media', () => ({ commands: media.commands, status: media.status }));
+  // Card MUS5 (the room's JS budget): the screenshot reader's lab command lives with the lab; `ocr.sample nolist`
+  // reads a picture with no song list in it.
+  const unregisterMusic = [
+    debugHooks.register('ocr-list', () => ({ commands: [{ id: 'ocr.sample', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labSample(arg) ?? 'no chunk' }] })),
+  ];
 
   // ---- head, tabs, body, foot ----
   const closeButton = words(el('button', { type: 'button', class: 'icon-btn debug-close' }, '✕'), (t) => t.close, 'aria-label');
@@ -1116,6 +1122,7 @@ export function mountDebugPanel(): void {
     unregisterRound();
     media.close();
     unregisterMedia();
+    for (const off of unregisterMusic) off();
     clearInterval(timer);
     clearInterval(sampler);
     sampler = 0;
