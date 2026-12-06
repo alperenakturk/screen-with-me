@@ -1291,6 +1291,14 @@ html .room .player-wrap > #player-error.on-player::before {
 }
 
 /* ---- Video linki formu ---- */
+/* Card MUS5: "📷 From a screenshot" with its words (a bare 📷 reads as "my camera"), except on a tablet-wide row
+   where the words would squeeze the link box (its name stays in the title). */
+@media (min-width: 561px) and (max-width: 1199px) {
+  .media-shot span {
+    display: none;
+  }
+}
+
 .media-form {
   position: relative;
   display: flex;

@@ -65,7 +65,8 @@ It has three parts:
 3. **Pick what to watch.** Type words to search YouTube, or paste a link. These play on the site itself:
    YouTube (also Shorts and YouTube Music playlists), TikTok, Vimeo, SoundCloud, Twitch, Kick live channels, web radio
    stations, video and audio files, and HLS streams (`.m3u8`). Links go into a shared queue that anyone can reorder
-   and vote on; ⠿ opens "What are we watching?" with more sources and topic feeds.
+   and vote on; ⠿ opens "What are we watching?" with more sources and topic feeds. A playlist from another music app?
+   📷 reads a screenshot of it on your device (the picture is never uploaded) and lists its songs for the queue.
 4. **Any other site: the extension.** Install the extension (from the site's extension page, about a minute), paste
    the page's link in the room and press **Go to the film and watch together**. The first time in a room it asks; then the film opens in
    its own tab next to the room. The extension finds the page's video, keeps it in sync with the room both ways and

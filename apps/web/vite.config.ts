@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import { readSiteConfig } from '../../scripts/site-config.mjs';
+import { ocrFiles } from '../../scripts/ocr-files.mjs';
 
 // Node tipleri bu pakette yok; sadece ortam değişkenleri okunuyor.
 declare const process: { env: Record<string, string | undefined> };
@@ -38,7 +39,8 @@ function siteAddress(): Plugin {
 
 export default defineConfig({
   define: { __SITE__: JSON.stringify(site) },
-  plugins: [siteAddress()],
+  // Card MUS5: the screenshot reader's files under /ocr/ (scripts/ocr-files.mjs).
+  plugins: [siteAddress(), ocrFiles()],
   server: {
     port: Number(process.env.SWM_WEB_PORT ?? 5173),
     // Geliştirirken /api isteklerini (WebSocket dahil) yerel Cloudflare sunucusuna yönlendir.

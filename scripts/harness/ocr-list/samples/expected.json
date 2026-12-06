@@ -1,0 +1,90 @@
+{
+  "phoneDark-en": [
+    "Alex Rivers – Night Drive",
+    "The Paper Lanterns – Golden Hour Again",
+    "Mira Stone – Count the Stars",
+    "Blue Harbor – Slow Motion Summer",
+    "Sam Holloway – Coffee at Midnight",
+    "Juniper & June – Letters I Never Sent",
+    "Northbound Kids – Running Through Rain",
+    "Lena Park – Paper Planes",
+    "Echo Valley – Where the River Bends"
+  ],
+  "phoneDark-tr": [
+    "Deniz Şahin – Gece Yolculuğu",
+    "Mavi Kuşlar – Sonbahar Şarkısı",
+    "Elif Güneş – Çay ve Yağmur",
+    "Rüzgâr Gülü – İstanbul Işıkları",
+    "Ozan Çelik – Uzak Değil",
+    "Kırmızı Balon – Bir Yaz Günü",
+    "Selin Aydın – Gözlerin Deniz",
+    "Kuzey Yıldızı – Sessiz Sokaklar",
+    "Ayşe Kara – Dönmeyen Gemiler"
+  ],
+  "phoneLight-en": [
+    "Alex Rivers – Night Drive",
+    "The Paper Lanterns – Golden Hour Again",
+    "Mira Stone – Count the Stars",
+    "Blue Harbor – Slow Motion Summer",
+    "Sam Holloway – Coffee at Midnight",
+    "Juniper & June – Letters I Never Sent",
+    "Northbound Kids – Running Through Rain",
+    "Lena Park – Paper Planes",
+    "Echo Valley – Where the River Bends"
+  ],
+  "phoneLight-tr": [
+    "Deniz Şahin – Gece Yolculuğu",
+    "Mavi Kuşlar – Sonbahar Şarkısı",
+    "Elif Güneş – Çay ve Yağmur",
+    "Rüzgâr Gülü – İstanbul Işıkları",
+    "Ozan Çelik – Uzak Değil",
+    "Kırmızı Balon – Bir Yaz Günü",
+    "Selin Aydın – Gözlerin Deniz",
+    "Kuzey Yıldızı – Sessiz Sokaklar",
+    "Ayşe Kara – Dönmeyen Gemiler"
+  ],
+  "videoMusic-en": [
+    "Alex Rivers – Night Drive",
+    "The Paper Lanterns – Golden Hour Again",
+    "Mira Stone – Count the Stars",
+    "Blue Harbor – Slow Motion Summer",
+    "Sam Holloway – Coffee at Midnight",
+    "Juniper & June – Letters I Never Sent",
+    "Northbound Kids – Running Through Rain",
+    "Lena Park – Paper Planes",
+    "Echo Valley – Where the River Bends",
+    "Felix Ward – Saturday Static"
+  ],
+  "videoMusic-tr": [
+    "Deniz Şahin – Gece Yolculuğu",
+    "Mavi Kuşlar – Sonbahar Şarkısı",
+    "Elif Güneş – Çay ve Yağmur",
+    "Rüzgâr Gülü – İstanbul Işıkları",
+    "Ozan Çelik – Uzak Değil",
+    "Kırmızı Balon – Bir Yaz Günü",
+    "Selin Aydın – Gözlerin Deniz",
+    "Kuzey Yıldızı – Sessiz Sokaklar",
+    "Ayşe Kara – Dönmeyen Gemiler",
+    "Toprak Ekibi – Yolun Sonu Değil"
+  ],
+  "desktopTable-en": [
+    "Alex Rivers – Night Drive",
+    "The Paper Lanterns – Golden Hour Again",
+    "Mira Stone – Count the Stars",
+    "Blue Harbor – Slow Motion Summer",
+    "Sam Holloway – Coffee at Midnight",
+    "Juniper & June – Letters I Never Sent",
+    "Northbound Kids – Running Through Rain",
+    "Lena Park – Paper Planes"
+  ],
+  "desktopTable-tr": [
+    "Deniz Şahin – Gece Yolculuğu",
+    "Mavi Kuşlar – Sonbahar Şarkısı",
+    "Elif Güneş – Çay ve Yağmur",
+    "Rüzgâr Gülü – İstanbul Işıkları",
+    "Ozan Çelik – Uzak Değil",
+    "Kırmızı Balon – Bir Yaz Günü",
+    "Selin Aydın – Gözlerin Deniz",
+    "Kuzey Yıldızı – Sessiz Sokaklar"
+  ]
+}

@@ -89,6 +89,20 @@ wording and the options are our own; each one names the chapter that holds its f
 
 ------------------------------------------------------------------------------------------------------------------
 
+Tesseract.js 7.0.0 (https://github.com/naptha/tesseract.js) and tesseract.js-core 7.0.0
+(https://github.com/naptha/tesseract.js-core), Copyright the Tesseract.js authors, licensed under the Apache License,
+Version 2.0 (full text below). They contain the Tesseract OCR engine (https://github.com/tesseract-ocr/tesseract,
+Copyright Google Inc. and the Tesseract authors, Apache License 2.0) and the Leptonica image library
+(http://www.leptonica.org, Copyright Dan Bloomberg and others, BSD 2-clause licence: redistribution with this notice
+is permitted, provided "as is" without warranty). The worker file also bundles buffer (MIT, Feross Aboukhadijeh),
+ieee754 (BSD-3-Clause, Feross Aboukhadijeh), regenerator-runtime (MIT, Facebook, Inc.) and zlib.js (MIT, imaya).
+The English and Turkish language data are the "best_int" models of tessdata (https://github.com/tesseract-ocr/tessdata,
+Apache License 2.0) as packaged by @tesseract.js-data/eng and @tesseract.js-data/tur 1.0.0 (MIT). All are shipped
+unmodified from the site's own /ocr/ folder and loaded only when someone picks a screenshot of a song list to read
+(the picture is read on their device and never uploaded).
+
+------------------------------------------------------------------------------------------------------------------
+
 hls.js 1.7.4 (https://github.com/video-dev/hls.js), Copyright (c) 2017 Dailymotion (http://www.dailymotion.com),
 licensed under the Apache License, Version 2.0 (full text below). Shipped unmodified (its "light" build) in a separate
 file the site loads only to play an HLS stream (.m3u8) in a browser that can't play one by itself.

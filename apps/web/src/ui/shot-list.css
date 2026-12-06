@@ -1,0 +1,121 @@
+/* Card MUS5: "📷 Songs from a screenshot" (ui/shot-list.ts, a lazy chunk with its own stylesheet). The box fits the
+   screen; only the song lines scroll when there are many (a list that grows). */
+.shot-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+}
+
+.shot-body {
+  display: flex;
+  gap: 14px;
+  min-height: 0;
+  flex: 1;
+}
+
+.shot-thumb {
+  width: 110px;
+  max-height: 240px;
+  object-fit: contain;
+  object-position: top;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgb(0 0 0 / 0.2);
+  align-self: flex-start;
+  flex: none;
+}
+
+.shot-thumb:not([src]) {
+  display: none;
+}
+
+.shot-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.shot-status {
+  margin: 0;
+}
+
+.shot-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.shot-bar > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+
+.shot-lines {
+  flex: 1;
+  min-height: 140px;
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  font: inherit;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.shot-busy .shot-lines {
+  opacity: 0.5;
+}
+
+.shot-hint {
+  margin: 0;
+  font-size: 13px;
+}
+
+.shot-dialog .dialog-head h3 {
+  font-size: 18px;
+  color: var(--text);
+}
+
+.shot-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.shot-count {
+  margin-right: auto;
+}
+
+.shot-count.shot-over {
+  color: var(--danger, #e5484d);
+}
+
+/* A phone: the list gets the whole width and height (no picture beside it, no wrapped names). */
+@media (max-width: 560px) {
+  .shot-dialog {
+    height: calc(100dvh - 32px);
+  }
+
+  .shot-thumb {
+    display: none;
+  }
+
+  .shot-foot > .btn {
+    flex: 1 1 auto;
+  }
+}

@@ -82,6 +82,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Join card: the privacy and terms line', tr: 'Giriş kartı: gizlilik ve şartlar satırı' },
     help: { en: 'On the join card (before entering a room), writes whether the "🔒 Privacy · Terms" line shows under the name field, its links and its text size.', tr: 'Giriş kartında (odaya girmeden önce) "🔒 Gizlilik · Şartlar" satırının ad kutusunun altında görünüp görünmediğini, linklerini ve yazı boyutunu yazar.' },
   },
+  'ocr.sample': {
+    title: { en: 'Songs from a screenshot: read the sample', tr: 'Ekran görüntüsünden şarkılar: örneği oku' },
+    help: { en: 'Opens "📷 Songs from a screenshot" with a bundled sample screenshot (9 made-up songs) and reads it on this device. Answers how many lines came out right and how long it took; "Add" sends them to the add box.', tr: '"📷 Ekran görüntüsünden şarkılar"ı paketteki örnek ekran görüntüsüyle (9 uydurma şarkı) açar ve bu cihazda okur. Kaç satırın doğru çıktığını ve ne kadar sürdüğünü yazar; "Ekle" onları ekleme kutusuna gönderir.' },
+  },
   'endcard.show': {
     title: { en: 'Show the "Video ended" card', tr: '"Video bitti" kartını göster' },
     help: { en: 'Opens the card people see when a video ends and the next one does not start by itself (a sample title; "Start next" only closes it). Run it again to read what is showing.', tr: 'Bir video bitince ve sıradaki kendiliğinden başlamayınca görünen kartı açar (örnek başlık; "Başlat" yalnızca kapatır). Yeniden çalıştırınca açık olanı yazar.', },

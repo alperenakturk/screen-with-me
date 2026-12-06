@@ -1,0 +1,198 @@
+/**
+ * Card MUS5 (lazy, loaded only after someone picks, pastes or drops a picture): "📷 Songs from a screenshot". A
+ * screenshot of a playlist from any music app becomes song lines: the picture is read on this device (ui/shot-read.ts,
+ * it never leaves the device), the lines (@swm/shared/shot-lines) show in a box the person can fix, and "Add" hands
+ * them to the room as if they had been pasted (the song list, card MUS3). More screenshots of a long list add their
+ * lines below. A browser that can't read pictures says so plainly (use a computer, or paste the names).
+ */
+import { songLines, SHOT_LINES_MAX } from '@swm/shared/shot-lines';
+import { el } from '../dom.ts';
+import { lang } from '../i18n.ts';
+import { loadChunk } from './lazy.ts';
+import './shot-list.css';
+
+const TEXT = {
+  en: {
+    title: '📷 Songs from a screenshot',
+    close: 'Close',
+    stays: 'The picture stays on your device.',
+    first: 'Getting ready… the first time takes a few seconds.',
+    reading: 'Reading the song names…',
+    check: 'Check the names: one song per line. Fix or delete anything that looks wrong.',
+    count: '{n} songs',
+    one: '1 song',
+    add: 'Add {n} to the queue',
+    addOne: 'Add 1 to the queue',
+    more: '＋ Another screenshot',
+    pick: 'Pick a screenshot',
+    none: 'No song names found in this picture. Try a sharper screenshot of the list, or paste the song names.',
+    cant: "This browser can't read pictures. Try on a computer, or paste the song names into the box.",
+    failed: "The picture couldn't be read. Try again, try on a computer, or paste the song names.",
+    max: 'At most {n} songs at once.',
+    label: 'Song names, one per line',
+  },
+  tr: {
+    title: '📷 Ekran görüntüsünden şarkılar',
+    close: 'Kapat',
+    stays: 'Resim cihazından çıkmaz.',
+    first: 'Hazırlanıyor… ilk sefer birkaç saniye sürer.',
+    reading: 'Şarkı adları okunuyor…',
+    check: 'Adlara bir bak: her satıra bir şarkı. Yanlış görüneni düzelt ya da sil.',
+    count: '{n} şarkı',
+    one: '1 şarkı',
+    add: '{n} şarkıyı sıraya ekle',
+    addOne: '1 şarkıyı sıraya ekle',
+    more: '＋ Bir ekran görüntüsü daha',
+    pick: 'Ekran görüntüsü seç',
+    none: 'Bu resimde şarkı adı bulunamadı. Listenin daha net bir ekran görüntüsünü dene ya da şarkı adlarını yapıştır.',
+    cant: 'Bu tarayıcı resimleri okuyamıyor. Bilgisayardan dene ya da şarkı adlarını kutuya yapıştır.',
+    failed: 'Resim okunamadı. Yeniden dene, bilgisayardan dene ya da şarkı adlarını yapıştır.',
+    max: 'Bir seferde en çok {n} şarkı.',
+    label: 'Şarkı adları, her satıra bir tane',
+  },
+};
+type Key = keyof typeof TEXT.en;
+const tx = (key: Key, n?: number) => TEXT[lang() === 'tr' ? 'tr' : 'en'][key].replace('{n}', String(n ?? ''));
+
+/** Turkish data too when the site or the browser speaks Turkish (song names keep their ş, ğ, ı). */
+const langs = () => (lang() === 'tr' || navigator.languages.some((l) => l.toLowerCase().startsWith('tr')) ? ['eng', 'tur'] : ['eng']);
+
+let open: { backdrop: HTMLElement; addImage: (image: Blob) => Promise<string[]>; area: HTMLTextAreaElement } | null = null;
+
+/**
+ * Opens the box (or, when it is open, adds this picture's lines to it). `onAdd` gets the edited lines as one text,
+ * one song per line. Resolves with the lines this picture gave (the Test Lab reads them).
+ */
+export function openShotList(image: Blob, onAdd: (text: string) => void): Promise<string[]> {
+  if (open?.backdrop.isConnected) return open.addImage(image);
+  const area = el('textarea', { class: 'shot-lines', rows: '9', spellcheck: 'false', 'aria-label': tx('label') }) as HTMLTextAreaElement;
+  const thumb = el('img', { class: 'shot-thumb', alt: '' }) as HTMLImageElement;
+  const status = el('p', { class: 'shot-status muted', role: 'status' });
+  const bar = el('div', { class: 'shot-bar', 'aria-hidden': 'true' }, el('span'));
+  const count = el('span', { class: 'shot-count muted small' });
+  const add = el('button', { type: 'button', class: 'btn primary', 'data-shot': 'add' }) as HTMLButtonElement;
+  const more = el('button', { type: 'button', class: 'btn', 'data-shot': 'more' }, tx('more')) as HTMLButtonElement;
+  const close = el('button', { type: 'button', class: 'icon-btn shot-close', 'aria-label': tx('close'), title: tx('close') }, '✕');
+  const picker = el('input', { type: 'file', accept: 'image/*', hidden: '' }) as HTMLInputElement;
+  const dialog = el(
+    'div',
+    { class: 'shot-dialog card', role: 'dialog', 'aria-modal': 'true', 'aria-label': tx('title') },
+    el('div', { class: 'dialog-head' }, el('h3', {}, tx('title')), close),
+    el('div', { class: 'shot-body' }, thumb, el('div', { class: 'shot-main' }, status, bar, area, el('p', { class: 'muted small shot-hint' }, tx('check'), ' ', tx('stays')))),
+    el('div', { class: 'shot-foot' }, count, more, add),
+    picker,
+  );
+  const backdrop = el('div', { class: 'dialog-backdrop shot-backdrop' }, dialog);
+  document.body.append(backdrop);
+
+  const lines = () => area.value.split('\n').map((l) => l.trim()).filter(Boolean);
+  const refresh = () => {
+    const n = lines().length;
+    count.textContent = n > SHOT_LINES_MAX ? tx('max', SHOT_LINES_MAX) : n === 1 ? tx('one') : tx('count', n);
+    count.classList.toggle('shot-over', n > SHOT_LINES_MAX);
+    add.textContent = n === 1 ? tx('addOne') : tx('add', n);
+    add.disabled = n === 0 || n > SHOT_LINES_MAX || busy;
+  };
+  let busy = false;
+  let thumbUrl = '';
+  const setBusy = (on: boolean, text = '') => {
+    busy = on;
+    dialog.classList.toggle('shot-busy', on);
+    bar.hidden = !on;
+    status.textContent = text;
+    status.hidden = !text;
+    more.disabled = on;
+    refresh();
+  };
+  const progress = (share: number) => {
+    (bar.firstElementChild as HTMLElement).style.width = `${Math.round(share * 100)}%`;
+    if (share >= 0.5 && busy) status.textContent = tx('reading');
+  };
+
+  const addImage = async (image: Blob): Promise<string[]> => {
+    if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+    thumbUrl = URL.createObjectURL(image);
+    thumb.src = thumbUrl;
+    setBusy(true, tx('first'));
+    progress(0);
+    const reader = await loadChunk(() => import('./shot-read.ts'));
+    if (!reader || !reader.canRead()) {
+      setBusy(false, tx('cant'));
+      return [];
+    }
+    try {
+      const found = songLines(await reader.read(image, langs(), progress));
+      const before = lines();
+      const fresh = found.filter((line) => !before.includes(line));
+      area.value = [...before, ...fresh].join('\n');
+      setBusy(false, found.length ? '' : tx('none'));
+      if (found.length) {
+        // Start at the first new song (the top for the first picture), not at the end where focus puts the caret.
+        const at = before.length ? area.value.indexOf(fresh[0] ?? '') : 0;
+        area.focus({ preventScroll: true });
+        area.setSelectionRange(Math.max(0, at), Math.max(0, at));
+        area.scrollTop = before.length ? area.scrollHeight : 0;
+      }
+      return found;
+    } catch {
+      setBusy(false, tx('failed'));
+      return [];
+    }
+  };
+
+  const end = () => {
+    backdrop.remove();
+    document.removeEventListener('keydown', onKey, true);
+    if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+    open = null;
+    void loadChunk(() => import('./shot-read.ts')).then((reader) => reader?.stop());
+  };
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && document.querySelector('.dialog-backdrop:last-of-type') === backdrop) {
+      event.preventDefault();
+      event.stopPropagation();
+      end();
+    }
+  };
+  document.addEventListener('keydown', onKey, true);
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop && !busy) end();
+  });
+  close.addEventListener('click', end);
+  area.addEventListener('input', refresh);
+  more.addEventListener('click', () => picker.click());
+  picker.addEventListener('change', () => {
+    const file = picker.files?.[0];
+    picker.value = '';
+    if (file) void addImage(file);
+  });
+  add.addEventListener('click', () => {
+    const text = lines().join('\n');
+    if (!text) return;
+    end();
+    onAdd(text);
+  });
+  open = { backdrop, addImage, area };
+  refresh();
+  return addImage(image);
+}
+
+/** Test Lab (`ocr.sample`): the bundled sample screenshot (made-up songs) through the box; how many lines came out right. */
+export async function labSample(onAdd: (text: string) => void): Promise<string> {
+  const want = [
+    'Alex Rivers – Night Drive',
+    'The Paper Lanterns – Golden Hour Again',
+    'Mira Stone – Count the Stars',
+    'Blue Harbor – Slow Motion Summer',
+    'Sam Holloway – Coffee at Midnight',
+    'Juniper & June – Letters I Never Sent',
+    'Northbound Kids – Running Through Rain',
+    'Lena Park – Paper Planes',
+    'Echo Valley – Where the River Bends',
+  ];
+  const image = await (await fetch('/lab/ocr-sample.png')).blob();
+  const started = performance.now();
+  const lines = await openShotList(image, onAdd);
+  const right = want.filter((line) => lines.includes(line)).length;
+  return JSON.stringify({ lines: lines.length, right: `${right}/${want.length}`, ms: Math.round(performance.now() - started), langs: langs() });
+}

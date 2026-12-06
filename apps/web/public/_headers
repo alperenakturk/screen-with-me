@@ -12,6 +12,9 @@
 #   is an ancestor there). The site refuses to run in any other frame instead (src/main.ts, frame guard). The static
 #   pages below never show in the overlay (their links open a new tab), so no site may frame them (SEC8-10, R8-17); a
 #   second policy only adds that rule. offline.html is left out: the service worker can show it inside the overlay.
+# - Card MUS5 (screenshot → song names): the room's script-src adds 'wasm-unsafe-eval' (WebAssembly only, never JS
+#   eval; it can't run a string as script), and so does /ocr/*: the reader's worker (/ocr/worker.min.js) runs under its
+#   own response's policy and compiles the self-hosted Tesseract engine there. No new host: everything is under 'self'.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.mzstatic.com https://i.vimeocdn.com; media-src * data: blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://player.vimeo.com https://w.soundcloud.com https://player.twitch.tv https://clips.twitch.tv https://player.kick.com; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'
   X-Content-Type-Options: nosniff
@@ -20,7 +23,11 @@
 
 /r/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.mzstatic.com https://i.vimeocdn.com; media-src * data: blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://player.vimeo.com https://w.soundcloud.com https://player.twitch.tv https://clips.twitch.tv https://player.kick.com; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.mzstatic.com https://i.vimeocdn.com; media-src * data: blob:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://player.vimeo.com https://w.soundcloud.com https://player.twitch.tv https://clips.twitch.tv https://player.kick.com; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'
+
+/ocr/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'none'
 
 /help
   Content-Security-Policy: frame-ancestors 'none'
