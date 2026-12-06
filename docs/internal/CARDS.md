@@ -41,7 +41,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
 ## Ready
 Run order (owner, 6 Dec 2026): lane A: MUS6 → SRC-DOCK → DOCK2. Lane A2: RAIL-ALWAYS → ROOM-IDLE → VIDEO-LEAVE →
 QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` before each PR). Lane B: CAM-FILM →
-STREAM-CARD (Design specs first). Game Studio: GW-EVAL (`cards-games.md`). YTQ1 and the store wait for the name.
+STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.md`). YTQ1 and the store wait for the name.
 
 ### MUS6. The screenshot reader moves into the search-source menu; a pasted picture works too (owner, 6 Dec 2026; lane A)
 - Why: the owner, on 0.9.97.292: the big "📷 From a screenshot" button at the end of the add box looks out of place and
