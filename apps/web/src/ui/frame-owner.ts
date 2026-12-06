@@ -6,7 +6,7 @@
  * - `game` / `camera` / `stream`: something I brought into the frame. The room's video is stopped AND unloaded for me
  *   only (no sound, no player, no sync), so nothing of ours is ever drawn over a playing YouTube player. Others keep
  *   watching; nothing goes to the server.
- * - `none`: I closed the video myself ("Close the video"), or what I brought in left. While the room has something
+ * - `none`: I closed the video myself ("Leave the video"), or what I brought in left. While the room has something
  *   playing the frame offers "The room is watching X — join in?"; `join()` loads and syncs the room's video again.
  *
  * One owner at a time: a new claim replaces the old one, whose `onLost` runs (it should move to a free window or close).
@@ -62,7 +62,7 @@ export const frameOwner = {
     claim = null;
     set('none');
   },
-  /** "Close the video": stop watching here (the room's playback is not changed). */
+  /** "Leave the video": stop watching here (the room's playback is not changed). */
   closeVideo(): void {
     const had = claim;
     claim = null;

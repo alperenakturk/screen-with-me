@@ -9663,6 +9663,11 @@ html:not(.phone) .theater.dock-mode :is(#dock-speed, #dock-skip, #dock-live[data
   display: none;
 }
 
+/* VIDEO-LEAVE: "Leave the video" belongs to the room view; the Shorts view always watches (SLOT1 rule 4). */
+html.shorts-view #dock-leave {
+  display: none;
+}
+
 html.shell .dock-more-item[data-press='#side-toggle'] {
   display: none;
 }
@@ -11570,7 +11575,7 @@ html.sideways.phone .theater:is(:fullscreen, .fake-fs).dock-mode .dock-group + .
   border-top: 0;
 }
 
-html.sideways.phone .theater:is(:fullscreen, .fake-fs).dock-mode :is(#dock-pin, #dock-speed, #dock-skip, #dock-game, #dock-more, #dock-live[data-idle='true']) {
+html.sideways.phone .theater:is(:fullscreen, .fake-fs).dock-mode :is(#dock-pin, #dock-speed, #dock-skip, #dock-game, #dock-more, #dock-leave, #dock-live[data-idle='true']) {
   display: none !important;
 }
 

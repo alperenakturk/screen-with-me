@@ -5,7 +5,7 @@
  *
  * This file is the camera side's only contact with that model (lane A, card SLOT1, `ui/frame-owner.ts`:
  * `const release = frameOwner.claim('camera', onLost)` stops and unloads my video and returns the release; `onLost` runs
- * when a game, a stream, "Join in" or "Close the video" takes the frame). Until SLOT1 reaches main, the stand-in below
+ * when a game, a stream, "Join in" or "Leave the video" takes the frame). Until SLOT1 reaches main, the stand-in below
  * kept the same shape; since SLOT1 `camFrame()` is the real model.
  */
 import { frameOwner } from './frame-owner.ts';

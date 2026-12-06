@@ -528,6 +528,11 @@ jobs:
           node scripts/harness/reaction-table/run.cjs http://localhost:8787 http://localhost:5300/video.webm
           node scripts/harness/saved-title/run.cjs http://localhost:8787
 
+      # Card VIDEO-LEAVE: "Leave the video" is a rail button of its own: leave (the room plays on), the cameras in the
+      # freed frame until a new item, Join in back in sync, a stream ending or popped out leaves "Join in?".
+      - name: Leave the video
+        run: node scripts/harness/video-leave/run.cjs http://localhost:8787 http://localhost:5300/video.webm
+
 
       # Card SRC1: the ⠿ Sources picker (YouTube, Vimeo, search the web) on a computer (EN) and a phone (TR); Vimeo's
       # answers are stubbed in the browser, and without the secret the real route says "not available yet".

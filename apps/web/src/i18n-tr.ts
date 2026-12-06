@@ -772,7 +772,7 @@ export const tr: Record<I18nKey, string> = {
   'live.toFrameHint': 'Yayını videonun yerine geri koy (orada durduğu sürece senin videon durur)',
   'frame.joinIn': 'Oda şu an “{title}” izliyor. Sen de katılır mısın?',
   'frame.join': 'Katıl',
-  'frame.close': 'Videoyu kapat',
+  'frame.close': 'Videodan çık',
   'frame.closeHint': 'Videoyu yalnızca senin ekranında kapatır. Diğerleri izlemeye devam eder.',
   'live.hideSelf': 'Kendi yayınımı gizle (izleyenler görmeye devam eder)',
   'live.showSelf': '👁 Yayınımı göster',

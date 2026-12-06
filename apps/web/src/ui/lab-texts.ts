@@ -114,6 +114,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Rail: does every button take its click (now)?', tr: 'Ray: her düğme tıklamayı alıyor mu (şu an)?' },
     help: { en: 'For the state my video\'s place is in now (video, "Join in?", a game, cameras, a stream, an empty room, Shorts): each rail button that shows must be the thing under the pointer. Buttons with a window (emojis, ⋯, speed, volume, chat) open and close for real; the others only check where the click lands (nothing happens). ✗ names what covers which button (a red line); "json" after the command only reports.', tr: 'Videonun yerinin şu anki hâli için (video, "Katılır mısın?", oyun, kameralar, yayın, boş oda, Shorts): raydaki görünen her düğme imlecin altındaki şey olmalı. Penceresi olan düğmeler (emoji, ⋯, hız, ses, sohbet) gerçekten açılıp kapanır; diğerlerinde yalnızca tıklamanın nereye düştüğüne bakılır (hiçbir şey olmaz). ✗ hangi düğmeyi neyin örttüğünü yazar (kırmızı satır); komuttan sonra "json" yalnızca rapor eder.' },
   },
+  'video.leave': {
+    title: { en: 'Leave the video (the rail button)', tr: 'Videodan çık (raydaki düğme)' },
+    help: { en: 'Presses "Leave the video" on the rail as a person would (it shows only while a video of the room plays in my frame), then writes what my frame shows, whether the player is unloaded and whether "Join in?" shows; the room plays on for the others. "join": presses Join in again.', tr: 'Raydaki "Videodan çık"a bir kişi gibi basar (yalnızca odanın bir videosu çerçevemde oynarken görünür), sonra çerçevemde ne olduğunu, oynatıcının kaldırılıp kaldırılmadığını ve "Katılır mısın?"ın görünüp görünmediğini yazar; oda diğerleri için oynamaya devam eder. "join": yeniden Katıl\'a basar.' },
+  },
   'ocr.sample': {
     title: { en: 'Songs from a screenshot: read the sample', tr: 'Ekran görüntüsünden şarkılar: örneği oku' },
     help: { en: 'Opens "📷 Songs from a screenshot" with a bundled sample screenshot (9 made-up songs) and reads it on this device. Answers how many lines came out right and how long it took, then closes the box ("open" keeps it open, to look at or press "Add"). With "nolist": a picture with no song list in it, which must say "No song list found in this picture" and add nothing.', tr: '"📷 Ekran görüntüsünden şarkılar"ı paketteki örnek ekran görüntüsüyle (9 uydurma şarkı) açar ve bu cihazda okur. Kaç satırın doğru çıktığını ve ne kadar sürdüğünü yazar, sonra kutuyu kapatır ("open" açık bırakır; bakmak ya da "Ekle"ye basmak için). "nolist" ile: içinde şarkı listesi olmayan bir resim; "Bu resimde şarkı listesi bulunamadı" demeli ve hiçbir şey eklememeli.' },
@@ -379,7 +383,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     help: { en: 'Writes what my frame shows (video, game, camera, stream or none), whether the room\'s player is loaded for me and whether "Join in?" shows. Each person has their own.', tr: 'Çerçevemde ne olduğunu (video, oyun, kamera, yayın ya da hiçbiri), odanın oynatıcısının bende yüklü olup olmadığını ve "Katılır mısın?" sorusunun görünüp görünmediğini yazar. Herkesinki kendine.' },
   },
   'frame.close': {
-    title: { en: 'Close the video (for me only)', tr: 'Videoyu kapat (yalnızca bende)' },
+    title: { en: 'Leave the video (for me only)', tr: 'Videodan çık (yalnızca bende)' },
     help: { en: 'Stops and unloads the room\'s video on this screen only; the room keeps playing for the others and the frame offers "Join in?".', tr: 'Odanın videosunu yalnızca bu ekranda durdurup kaldırır; oda diğerleri için oynamaya devam eder, çerçeve "Katılır mısın?" diye sorar.' },
   },
   'frame.join': {

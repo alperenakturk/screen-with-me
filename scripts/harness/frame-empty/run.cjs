@@ -82,7 +82,7 @@ const backToStart = async (page, label) => {
   await page.evaluate(() => document.querySelector('#game-stage .game-minimize')?.click());
 
   await lab(page, 'frame.close');
-  await backToStart(page, '"Close the video" with no video');
+  await backToStart(page, '"Leave the video" with no video');
 
   check(errors.length === 0, 'no page errors', errors);
   await browser.close();

@@ -116,9 +116,9 @@ const SCREENS = {
   // Cinema mode (card 14) is the room's only way to hide the side panel. Computers only: a phone's room is one column
   // and a touch-only tablet doesn't offer it (it needs a mouse for its edges).
   'room-cinema': { what: 'Room playing a video in cinema mode (#side-toggle: the side panel hides, the video fills the page)', room: true, video: true, sizes: ['laptop', 'desktop'], after: (p) => p.evaluate(() => document.querySelector('#side-toggle')?.click()) },
-  // Card SLOT1: my frame without the room's video ("Close the video" in the rail's ⋯), and a table in the video's place
+  // Card SLOT1: my frame without the room's video ("Leave the video" on the rail), and a table in the video's place
   // (my video unloaded under it, ⤢ Bigger in its head).
-  'frame-join': { what: 'After "Close the video" (only for me): the video\'s place says "The room is watching … Join in?" with a Join in button', room: true, video: true, lab: 'frame.close', after: () => wait(500), keepLab: false },
+  'frame-join': { what: 'After "Leave the video" (only for me): the video\'s place says "The room is watching … Join in?" with a Join in button', room: true, video: true, lab: 'frame.close', after: () => wait(500), keepLab: false },
   // Card CAM8: cameras that come on while a video plays open in a free window beside the video (not over it or the rail).
   'camera-arrive': { what: 'Card CAM8: a video plays, then 2 drawn cameras come on: they open in their own window beside the video (over the side panel or below it), never over the picture or the rail; the video keeps playing', room: true, video: true, sizes: ['laptop', 'desktop', 'tablet'], lab: 'cam.arrive', after: () => wait(800), keepLab: false },
   'frame-game': { what: 'A table (Classics) in the video\'s place: on a computer my video is unloaded under it (others keep watching) and its head has ⤢ Bigger (mouse only) and 🪟 Frame; on a phone (PH5b) the table takes the whole screen: no video, no tabs, 💬 and 🎙 in its head', room: true, video: true, lab: 'games.open.classics', after: () => wait(1500), keepLab: false },

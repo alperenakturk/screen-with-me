@@ -5,7 +5,7 @@
 //   - Alex puts the table in its 🪟 frame: the frame shows "The room is watching … Join in?"; Join loads the room's
 //     video again and it plays at the room's time.
 //   - Mixed states: Sam's table in the video's place, Alex's in the 🪟 frame: each frame follows its own owner.
-//   - "Close the video" (⋯ in the rail → ⏏) unloads Alex's video only; Join brings it back.
+//   - "Leave the video" (the rail's own button, VIDEO-LEAVE) unloads Alex's video only; Join brings it back.
 //   - Card CAM8: cameras that come on go into an empty frame; with a video or a table in the frame they open in a free
 //     window beside it (not over the video or the rail) and the video keeps playing.
 //   - Card CAM13: cameras in Alex's frame move to their free window when Sam starts a YouTube video.
@@ -258,11 +258,11 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   await lab(sam.page, 'frame.join');
   await leaveTable(alex.page);
 
-  // 4. Close the video (⋯ → ⏏), for Alex only.
-  await alex.page.evaluate(() => document.getElementById('dock-close-video').click());
+  // 4. Leave the video (the rail's button), for Alex only.
+  await alex.page.evaluate(() => document.getElementById('dock-leave').click());
   await until(async () => (await frame(alex.page)).prompt, 5000);
   const closed = await frame(alex.page);
-  check(closed.owner === 'none' && !closed.player && closed.prompt, 'Alex: "Close the video" unloads it and offers Join in', closed);
+  check(closed.owner === 'none' && !closed.player && closed.prompt, 'Alex: "Leave the video" unloads it and offers Join in', closed);
   check(await until(() => playing(sam.page), 5000), 'Sam: still playing after Alex closed the video');
   await alex.page.evaluate(() => document.getElementById('frame-join-btn').click());
   check(await until(() => alex.page.evaluate(() => !!document.querySelector('#player video')), 10000), 'Alex: Join in after closing brings the video back');
