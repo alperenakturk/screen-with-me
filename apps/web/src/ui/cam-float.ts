@@ -1,7 +1,7 @@
 import { camFill, camNaturalHeight, type CamFill } from '@swm/shared/cam-grid';
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
-import { load, save } from '../storage.ts';
+import { isShell, load, save } from '../storage.ts';
 import type { CamFrame } from './cam-frame.ts';
 import type { CallPerson, CallControls, CamPip } from './cam-pip.ts';
 import type { CamPlaceKit } from './cam-place.ts';
@@ -26,6 +26,15 @@ const NORMAL_DEFAULT: Spot = { x: 0, y: 0, w: 0.2 };
 const FS_DEFAULT: Spot = { x: 0, y: 0, w: 0.26 };
 /** Room left free under a default camera window for the player's own bar (YouTube's is ≈ 48 px plus its seek line). */
 const PLAYER_BAR = 72;
+/**
+ * Card CAM-FILM (owner, 6 Dec 2026): on the film page (the extension's overlay) the cameras stay in this free window,
+ * as over YouTube in the room, with a place of their own (`…:film` keys: the room's spot is often over the side panel,
+ * where the film page has its chat). Its default spot is the film's bottom right, above the film's own controls (the
+ * keep-out band: 96 px, 120 px in full screen), not beside the film (that is over the chat there).
+ */
+const FILM_BAR = 96;
+const FILM_BAR_FS = 120;
+const spotKey = (fs: boolean) => `camFloat:${fs ? 'fsSpot' : 'spot'}${isShell ? ':film' : ''}`;
 /**
  * The window keeps its cameras side by side (owner, 0.9.93.2: in fullscreen it was narrow and stacked them), but a
  * fresh one is never more than this share of its container.
@@ -168,7 +177,7 @@ export function createCamWindow(opts: {
   let inFrame = false;
   /** A saved place, or null: the default place (bottom left of the video). A reset saves 'null'. */
   const savedSpot = (key: string, fallback: Spot): Spot | null => (load(key) && load(key) !== 'null' ? readSpot(key, fallback) : null);
-  let spots = { normal: savedSpot('camFloat:spot', NORMAL_DEFAULT), fs: savedSpot('camFloat:fsSpot', FS_DEFAULT) };
+  let spots = { normal: savedSpot(spotKey(false), NORMAL_DEFAULT), fs: savedSpot(spotKey(true), FS_DEFAULT) };
   let count = 0;
   let hiddenCount = 0;
 
@@ -513,8 +522,9 @@ export function createCamWindow(opts: {
     if (!saved) {
       // Like Meet: the video's bottom-left corner, clear of the player's own bar.
       const video = area(c);
-      left = video.left + EDGE;
-      top = video.bottom - PLAYER_BAR - height;
+      // (The film page: its bottom right, clear of the "Not the film?" card at its top left.)
+      left = isShell ? video.right - EDGE - box.offsetWidth : video.left + EDGE;
+      top = video.bottom - (isShell ? (m === 'fs' ? FILM_BAR_FS : FILM_BAR) : PLAYER_BAR) - height;
       if (top < video.top + EDGE) top = video.bottom - height - EDGE;
     }
     if (sized && saved) {
@@ -572,7 +582,7 @@ export function createCamWindow(opts: {
     if (h !== undefined) spot.h = h;
     if (m === 'fs') spots = { ...spots, fs: spot };
     else spots = { ...spots, normal: spot };
-    save(m === 'fs' ? 'camFloat:fsSpot' : 'camFloat:spot', JSON.stringify(spot));
+    save(spotKey(m === 'fs'), JSON.stringify(spot));
   }
 
   // ---- CAM5: in and out of the frame ----
@@ -625,7 +635,7 @@ export function createCamWindow(opts: {
       setFrame(true);
       return;
     }
-    if (mode() === 'float') requestAnimationFrame(offVideo);
+    if (mode() === 'float' && !isShell) requestAnimationFrame(offVideo);
   }
   /** CAM8: the window over the video moves beside it (`cam-place.ts`, a lazy chunk). */
   const placeKit = (): CamPlaceKit => ({ box, wrap, theater, free: () => !box.hidden && mode() === 'float' && !drag, layoutGrid, remember, onMove: opts.onMove });
@@ -951,7 +961,7 @@ export function createCamWindow(opts: {
   function resetSpot(): void {
     const fs = mode() === 'fs';
     spots = fs ? { ...spots, fs: null } : { ...spots, normal: null };
-    save(fs ? 'camFloat:fsSpot' : 'camFloat:spot', 'null');
+    save(spotKey(fs), 'null');
     apply();
     opts.onMove();
   }
@@ -977,7 +987,7 @@ export function createCamWindow(opts: {
     if (prev) {
       const spot: Spot = { x: prev.x, y: prev.y, w: on ? prev.w : Math.max(prev.w, NORMAL_DEFAULT.w) };
       spots = { ...spots, [at]: spot };
-      save(at === 'fs' ? 'camFloat:fsSpot' : 'camFloat:spot', JSON.stringify(spot));
+      save(spotKey(at === 'fs'), JSON.stringify(spot));
     }
     place();
   }

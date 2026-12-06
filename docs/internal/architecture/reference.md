@@ -1346,9 +1346,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   when they aren't; the room tab closes its call window (`pip.close()`, not a ✕, so nothing is remembered) only when
   it is Chrome's automatic one (cam-float `pip.byChrome`, set by `open(auto)`), the room tab is at the back and the
   overlay says it is visible with cameras drawn (checked every 300 ms); a window opened by a click stays; other tabs
-  keep the automatic one. Nothing reopens it if the cameras then stop on the film tab (no click to open it with). **Layout:** for now the room's camera window as the shell already draws it
-  (a placeholder); size, position, moving / hiding and the simpler picture-in-picture window for other tabs come from
-  Design (`docs/internal/design/film-cameras.md`) after the owner's pick. Test Lab `cams.film` (room tab: `peer`,
+  keep the automatic one. Nothing reopens it if the cameras then stop on the film tab (no click to open it with). **Layout (the owner, 6 Dec 2026, replacing the A1 side-panel pick):** no fixed
+  place: the room's own free camera window (cam-float), movable, resizable, folded and remembered as in the room over
+  YouTube, with a place of its own on the film page (`camFloat:spot:film` / `camFloat:fsSpot:film`, `spotKey`: the
+  room's spot is often over the side panel, where the film page has its chat). Its default spot (no saved one) is the
+  film's bottom right, above the film's own controls (`FILM_BAR` 96 px, `FILM_BAR_FS` 120 px in full screen),
+  clear of the "Not the film?" card at the top left; CAM8's move beside the video (`offVideo`, over the side panel)
+  doesn't run on the film page. The lab's round reset clears the film keys too. Test Lab `cams.film` (room tab: `peer`,
   `state`, `slots`, `sending`, `members`, `offers`, `shown`, `pipClosed`; overlay, when its lab is on: `state`,
   `members`, `playing`, `tiles`, `restarts`). Harness `film-tab.mjs` `facesCheck`: Jo's camera on → a playing tile in
   the overlay, the room tab sends one camera and hears it shown, no `<audio>` and no audio track in the overlay, no

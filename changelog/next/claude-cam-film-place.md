@@ -1,0 +1,1 @@
+- On the film's own tab, the cameras' window now starts at the film's bottom right, above the film's play bar, instead of over the chat. Move or resize it as in the room; the film page remembers its own place.
