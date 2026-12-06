@@ -1882,6 +1882,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       open: (): Promise<boolean> => camWindow.pip.open(),
       /** Card CAM-FILM: the film tab shows the cameras itself: the window closes (not a ✕: nothing is remembered). */
       close: (): void => camWindow.pip.close(),
+      /** Card CAM-FILM: the open window is Chrome's automatic one (opened on a tab switch, not by a click). */
+      byChrome: (): boolean => camWindow.pip.byChrome(),
       layout: () => camWindow.pip.layout(),
       count: (): number => camWindow.pip.count(),
       onChange(listener: () => void): void {

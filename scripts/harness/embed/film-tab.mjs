@@ -126,7 +126,7 @@ async function facesCheck(b, room, film, oe) {
   const filmTiles = `[...document.querySelectorAll('.cam-tile:not(.mine) video')].filter((v) => v.videoWidth > 0 && !v.paused).length`;
   const shown = await until(async () => ((await oe(filmTiles)) >= 1 ? 1 : null), 20000);
   check(!!shown, 'CAM-FILM: Jo\'s camera plays in the film tab\'s overlay, in a room camera tile', String(await oe(filmTiles)));
-  const sender = await camsFilm(b);
+  const sender = (await until(async () => { const r = await camsFilm(b); return r.shown?.tiles === 1 ? r : null; }, 8000)) ?? (await camsFilm(b));
   check(sender.role === 'send' && sender.sending === 1 && sender.state === 'connected' && sender.shown?.tiles === 1, 'CAM-FILM: the room tab forwards one camera over the local link; the film tab says it shows it', JSON.stringify(sender));
   check(
     (await oe(`document.querySelectorAll('audio').length === 0 && [...document.querySelectorAll('.cam-tile video')].every((v) => !v.srcObject || v.srcObject.getAudioTracks().length === 0)`)) === true,
@@ -136,9 +136,18 @@ async function facesCheck(b, room, film, oe) {
   const tileBox = await oe(`(() => { const v = [...document.querySelectorAll('.cam-tile:not(.mine)')].find((t) => t.querySelector('video')?.videoWidth > 0); if (!v) return null; const r = v.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), inView: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; })()`);
   check(!!tileBox && tileBox.inView && tileBox.w >= 80, 'CAM-FILM: the tile is on screen (placeholder until the Design spec)', JSON.stringify(tileBox));
   await b.shot('faces-note');
-  writeFileSync(`${OUT}-film-cams.png`, Buffer.from((await film.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
-  console.log(`  📸 ${OUT}-film-cams.png`);
-  // ALT4's path stays for a film tab that can't get the pictures (the button's command still asks the room tab).
+  if (process.env.FILM_TAB_SIZE) {
+    writeFileSync(`${OUT}-film-cams.png`, Buffer.from((await film.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));
+    console.log(`  📸 ${OUT}-film-cams.png`);
+  }
+  // ALT4's way stays for a film tab that doesn't draw the pictures: the camera window folded there (⋯ → Collapse)
+  // brings "📷 Faces on top" back; opened again, it goes.
+  await oe(`document.querySelector('.cam-more')?.click(); 1`);
+  await until(() => oe(`!!document.querySelector('.cam-menu-fold')`), 4000);
+  await oe(`document.querySelector('.cam-menu-fold')?.click(); 1`);
+  check(!!(await until(() => oe(`!document.getElementById('shell-faces').hidden`), 6000)), 'CAM-FILM: camera window folded in the film tab → "📷 Faces on top" shows there again', String(await oe(filmTiles)));
+  await oe(`document.querySelector('.cam-fold')?.click(); 1`);
+  check(!!(await until(() => oe(`document.getElementById('shell-faces').hidden`), 6000)), 'CAM-FILM: unfolded → Jo plays there and "Faces on top" goes again');
   await oe(`document.getElementById('shell-faces').click(); 1`);
   const asked = await until(async () => ((await pipLab()).asked ? 1 : null), 5000);
   check(!!asked, 'ALT4: "Faces on top" in the film tab → the room tab is asked (its button ready)');

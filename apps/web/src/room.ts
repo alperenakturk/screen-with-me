@@ -2803,16 +2803,21 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    */
   let filmCamsLoad: Promise<FilmCams | null> | null = null;
   function filmCamsGet(): Promise<FilmCams | null> {
+    if (filmCamsLoad) return filmCamsLoad;
     const post = (signal: FilmCamSignal) => postToExtension({ type: 'cam-film', signal });
-    return (filmCamsLoad ??= loadChunk(() => import('./ui/film-cams.ts')).then(
-      (mod) =>
-        (filmCamsNow =
-          mod?.filmCams(
-            isShell
-              ? { role: 'receive', post, show: (id, stream) => voice.filmVideo(id, stream), onTiles: renderShellFaces }
-              : { role: 'send', post, cams: () => seatCams, myId: () => myId, pipOpen: () => voice.faces.isOpen(), pipClose: () => voice.faces.close() },
-          ) ?? null),
-    ));
+    const loading: Promise<FilmCams | null> = loadChunk(() => import('./ui/film-cams.ts')).then((mod) => {
+      const cams =
+        mod?.filmCams(
+          isShell
+            ? { role: 'receive', post, show: (id, stream) => voice.filmVideo(id, stream), onTiles: renderShellFaces }
+            : { role: 'send', post, cams: () => seatCams, myId: () => myId, pipAuto: () => voice.faces.byChrome(), pipClose: () => voice.faces.close() },
+        ) ?? null;
+      // The film tab closed while the chunk loaded: this one is not needed any more.
+      if (filmCamsLoad !== loading) cams?.end();
+      else filmCamsNow = cams;
+      return filmCamsLoad === loading ? cams : null;
+    });
+    return (filmCamsLoad = loading);
   }
 
   /** Cards ALT2 / ALT3: "🏠 Show room" on the film page: the room's own tab comes up (nothing navigates). */

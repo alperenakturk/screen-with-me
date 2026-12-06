@@ -21,8 +21,8 @@ export interface FilmCamsOptions {
   cams?: () => Map<string, MediaStream>;
   /** Sender: my member id (my own camera is not forwarded: the overlay never shows my other tab). */
   myId?: () => string | null;
-  /** Sender: the floating call window (picture-in-picture) is open / close it (the film tab shows the cameras). */
-  pipOpen?: () => boolean;
+  /** Sender: Chrome's automatic call window (picture-in-picture, a tab switch) is open / close it. */
+  pipAuto?: () => boolean;
   pipClose?: () => void;
   /** Receiver: show a friend's camera picture (null = gone). */
   show?: (memberId: string, stream: MediaStream | null) => void;
@@ -36,7 +36,7 @@ export interface FilmCams {
   update(): void;
   /** Sender: the floating window opened or closed. */
   pipChanged(): void;
-  /** Receiver: forwarded cameras that play now. */
+  /** Receiver: forwarded cameras drawn in a playing camera tile now. Sender: what the film tab last said. */
   tiles(): number;
   end(): void;
 }
@@ -125,7 +125,12 @@ function sender(opts: FilmCamsOptions): FilmCams {
       }
     }
     if (pc !== link) return;
-    if (renegotiate) await negotiate(link);
+    // A slot re-used for another camera is told at once (its old name must not stay on the new picture while the
+    // offer for a new slot waits for its answer); the new slots follow once they have their `mid`.
+    if (renegotiate) {
+      sendMap();
+      await negotiate(link);
+    }
     sendMap();
   }
 
@@ -169,11 +174,11 @@ function sender(opts: FilmCamsOptions): FilmCams {
   }
 
   /**
-   * The film tab is in front and shows the cameras: the floating call window (opened by Chrome as this tab went to the
-   * back) would show them twice. A window opened by hand while this tab is in front stays.
+   * The film tab is in front and shows the cameras: Chrome's automatic call window (opened as this tab went to the
+   * back) would show them twice. A window opened by a click stays.
    */
   function checkPip(): void {
-    if (document.visibilityState === 'hidden' && shown.visible && shown.tiles > 0 && opts.pipOpen?.()) {
+    if (document.visibilityState === 'hidden' && shown.visible && shown.tiles > 0 && opts.pipAuto?.()) {
       pipClosed++;
       opts.pipClose?.();
     }
@@ -228,7 +233,8 @@ function sender(opts: FilmCamsOptions): FilmCams {
       },
     ],
   }));
-  addEventListener('pagehide', () => close(true));
+  const onHide = () => close(true);
+  addEventListener('pagehide', onHide);
 
   return {
     signal(raw) {
@@ -240,6 +246,7 @@ function sender(opts: FilmCamsOptions): FilmCams {
     tiles: () => shown.tiles,
     end() {
       close(true);
+      removeEventListener('pagehide', onHide);
       unlab();
     },
   };
@@ -257,6 +264,8 @@ function receiver(opts: FilmCamsOptions): FilmCams {
   let restarts = 0;
   let shownSent = '';
   let started = false;
+  /** While pictures come: how many tiles draw them is looked at again each second (tiles appear, hide, move). */
+  let watch = 0;
 
   function trackOf(mid: string): MediaStreamTrack | null {
     return pc?.getTransceivers().find((t) => t.mid === mid)?.receiver.track ?? null;
@@ -330,8 +339,25 @@ function receiver(opts: FilmCamsOptions): FilmCams {
     return n;
   }
 
+  /**
+   * The friends' camera tiles this page really draws from the link with a moving picture (a camera I hid, a hidden
+   * camera window or a tile not drawn yet don't count): "Faces on top" and the room tab's window go only for these.
+   */
+  function drawn(): number {
+    if (!showing.size) return 0;
+    const streams = new Set<unknown>(showing.values());
+    return [...document.querySelectorAll<HTMLVideoElement>('.cam-tile:not(.mine) video')].filter(
+      (v) => streams.has(v.srcObject) && v.videoWidth > 0 && v.getClientRects().length > 0 && (v.srcObject as MediaStream).getVideoTracks().some((t) => !t.muted),
+    ).length;
+  }
+
   function report(): void {
-    const tiles = playing();
+    if (showing.size && !watch) watch = window.setInterval(report, 1000);
+    else if (!showing.size && watch) {
+      clearInterval(watch);
+      watch = 0;
+    }
+    const tiles = drawn();
     const visible = document.visibilityState === 'visible';
     const key = `${visible}|${tiles}`;
     if (pc && key !== shownSent) {
@@ -340,7 +366,8 @@ function receiver(opts: FilmCamsOptions): FilmCams {
     }
     opts.onTiles?.();
   }
-  addEventListener('visibilitychange', () => report());
+  const onVisible = () => report();
+  addEventListener('visibilitychange', onVisible);
 
   async function onSignal(signal: FilmCamSignal): Promise<void> {
     if (signal.kind === 'ask') return start();
@@ -373,10 +400,12 @@ function receiver(opts: FilmCamsOptions): FilmCams {
         apply();
         break;
       case 'bye':
-        // The room tab ended its side (the film closed, the room left): no pictures until it asks again.
+        // The room tab ended its side (the film closed, the room page went): no pictures until it asks again or the
+        // next voice update starts a new link (`update`).
         clearTimeout(stallTimer);
         pc.close();
         pc = null;
+        started = false;
         clear();
         report();
         break;
@@ -398,7 +427,7 @@ function receiver(opts: FilmCamsOptions): FilmCams {
             members: map.map((m) => m.member),
             playing: playing(),
             // The camera tiles this page draws with a moving picture (the room's own tiles).
-            tiles: [...document.querySelectorAll<HTMLVideoElement>('.cam-tile:not(.mine) video')].filter((v) => v.videoWidth > 0 && [...showing.values()].includes(v.srcObject as MediaStream)).length,
+            tiles: drawn(),
             visible: document.visibilityState === 'visible',
             restarts,
           }),
@@ -406,21 +435,26 @@ function receiver(opts: FilmCamsOptions): FilmCams {
     ],
   }));
 
+  /** One message at a time: a second offer never runs into the first one's answer. */
+  let chain = Promise.resolve();
   return {
     signal(raw) {
       const signal = cleanFilmCamSignal(raw);
-      if (signal) void onSignal(signal);
+      if (signal) chain = chain.then(() => onSignal(signal)).catch(() => {});
     },
     update() {
       if (!started) start();
     },
     pipChanged() {},
-    tiles: playing,
+    tiles: drawn,
     end() {
       if (pc) opts.post({ kind: 'bye', peer });
       clearTimeout(stallTimer);
+      clearInterval(watch);
+      removeEventListener('visibilitychange', onVisible);
       pc?.close();
       pc = null;
+      started = false;
       clear();
       unlab();
     },
