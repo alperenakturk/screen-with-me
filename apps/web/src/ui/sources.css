@@ -1,7 +1,7 @@
 /* Card SRC2: "What are we watching?", the big source picker (option A, design/source-picker.md). Loaded with its lazy
    chunk (ui/sources-pop.ts) on the first open, so the room page's CSS stays within its budget. It covers the video's
-   place (#theater), or the side panel's place while a YouTube video shows (nothing of ours over the YouTube player),
-   or stands as a bottom sheet on a phone. Every size fits without a scrollbar: the tiles shrink, the line under the
+   place (#theater; card SRC-DOCK: a loaded video sits in the side panel meanwhile), the side panel's place on a film
+   page (or when the dock can't be kept), or stands as a bottom sheet on a phone. Every size fits without a scrollbar: the tiles shrink, the line under the
    name goes first. */
 /* (The room's own layout makes the side panel `position: static`; the picker needs it as its frame.) */
 .room:not(.shorts):not(.side-hidden) > .side.srcp-host,
@@ -360,3 +360,4 @@ html.sideways .srcp[data-place='sheet'] .srcp-mascot {
   letter-spacing: -0.01em;
   overflow-wrap: break-word;
 }
+

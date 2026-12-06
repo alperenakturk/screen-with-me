@@ -1,12 +1,14 @@
 // Card SRC1: the ⠿ Sources picker beside the link box, on a computer (English) and on a phone's 🔍 Search tab
-// (Turkish). Card SRC2: ⠿ opens "What are we watching?" (11 big tiles, chips, Esc, arrow keys; the video's place, the
-// side panel's place while YouTube plays, a sheet on a phone), the empty room's "🔍 Search a video" opens it too. Card SR2: a result row plays on a tap, its "＋ Queue" button queues without playing (the list stays open),
+// (Turkish). Card SRC2: ⠿ opens "What are we watching?" (11 big tiles, chips, Esc, arrow keys; the video's place, a
+// sheet on a phone; card SRC-DOCK: a loaded Vimeo / YouTube video moves to the side panel meanwhile, the same player,
+// YouTube ≥ 200 × 200, nothing over it, back on close, a hidden side panel shown for the time), the empty room's "🔍 Search a video" opens it too. Card SR2: a result row plays on a tap, its "＋ Queue" button queues without playing (the list stays open),
 // and the ♪ TikTok tile opens TikTok, then "📋 Paste and play" plays the copied link. Vimeo's answers are stubbed in the browser (the real route needs the VIMEO_TOKEN secret; without it the
 // server says "off", which the last part checks), and the web search's tab never leaves this machine.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787)
 //   NODE_PATH=$(npm root -g) node scripts/harness/sources/run.cjs [http://localhost:8787] [out-dir]
 const { chromium, devices } = require('playwright');
 const { phoneReady } = require('../phone-ready.cjs');
+const { fakeYouTube } = require('../fake-youtube.cjs');
 
 const SITE = process.argv[2] || 'http://localhost:8787';
 const OUT = process.argv[3] || require('os').tmpdir();
@@ -27,6 +29,8 @@ const VIMEO_ITEMS = [
   async function run(label, options, lang, phone) {
     const ctx = await browser.newContext(options);
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE });
+    // Card SRC-DOCK: YouTube's stand-in (CI4), so the docked player is there without YouTube's servers.
+    await fakeYouTube(ctx);
     await ctx.addInitScript((l) => {
       localStorage.setItem('tipsSeen', '1');
       localStorage.setItem('lang', l);
@@ -238,15 +242,59 @@ const VIMEO_ITEMS = [
     await page.click('#media-form button[value="load"]');
     const link = await page.waitForFunction(() => [...document.querySelectorAll('iframe')].some((f) => f.src.includes('player.vimeo.com/video/22439234')), null, { timeout: 10000 }).then(() => true).catch(() => false);
     check(link, `${label}: a pasted link still plays`);
-    // A Vimeo video plays: the picker may take the video's place (computer). A YouTube video: the side panel's place.
+    // Card SRC-DOCK: with a Vimeo or a YouTube video loaded, the picker takes the video's place and the video sits in
+    // the side panel (above the message box), the same player, never covered; a frame player keeps ≥ 200 × 200.
     if (!phone) {
-      await page.click('#media-sources');
-      await page.waitForSelector('#sources-pop:not([hidden])');
-      const overVimeo = await picker();
-      await page.keyboard.press('Escape');
+      const docked = async (what) => {
+        const before = await page.evaluate(() => (window.__dockNode = document.querySelector('#player .slot:not(.spare) > *'), !!window.__dockNode));
+        await page.click('#media-sources');
+        await page.waitForSelector('#sources-pop:not([hidden])');
+        await page.waitForTimeout(300); // wait-ok: two frames for the dock to follow its spot
+        const p = await picker();
+        const look = await page.evaluate(() => {
+          const pl = document.getElementById('player').getBoundingClientRect();
+          const pop = document.getElementById('sources-pop').getBoundingClientRect();
+          const side = document.querySelector('.room > .side').getBoundingClientRect();
+          const form = document.getElementById('chat-form').getBoundingClientRect();
+          const top = document.elementFromPoint(pl.left + pl.width / 2, pl.top + pl.height / 2);
+          return {
+            inSide: pl.left >= side.left - 1 && pl.right <= side.right + 1,
+            aboveBox: pl.bottom <= form.top + 1,
+            covered: !top?.closest('#player'),
+            overlapsPop: pop.left < pl.right && pl.left < pop.right && pop.top < pl.bottom && pl.top < pop.bottom,
+            same: window.__dockNode === document.querySelector('#player .slot:not(.spare) > *'),
+            w: Math.round(pl.width),
+            h: Math.round(pl.height),
+          };
+        });
+        await page.screenshot({ path: `${OUT}/sources-${label}-${lang}-dock-${what}.png` });
+        check(before && p.placement === 'video' && p.dock.docked && look.inSide && look.aboveBox && !look.covered && !look.overlapsPop && look.same && look.w >= 200 && look.h >= 200, `${label}: over a ${what} video the picker takes the video's place; the video plays on in the side panel above the message box (the same player, ≥ 200 × 200, nothing over it)`, JSON.stringify({ placement: p.placement, dock: p.dock, look }));
+        await page.keyboard.press('Escape');
+        const back = await page.evaluate(() => {
+          const pl = document.getElementById('player').getBoundingClientRect();
+          const t = document.getElementById('theater').getBoundingClientRect();
+          return { inFrame: pl.left >= t.left - 1 && pl.right <= t.right + 1 && pl.top >= t.top - 1, spot: !!document.querySelector('.video-dock'), same: window.__dockNode === document.querySelector('#player .slot:not(.spare) > *') };
+        });
+        check(back.inFrame && !back.spot && back.same, `${label}: Esc closes the picker and the ${what} video goes back to its place (not re-created)`, JSON.stringify(back));
+      };
+      await docked('Vimeo');
       await page.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
       await page.click('#media-form button[value="load"]');
-      await page.waitForFunction(() => document.getElementById('theater')?.classList.contains('yt-rail'), null, { timeout: 8000 }).catch(() => {});
+      await page.waitForFunction(() => document.querySelector('#player .slot:not(.spare) iframe')?.src.includes('youtube'), null, { timeout: 10000 }).catch(() => {});
+      await docked('YouTube');
+      // A hidden side panel (cinema, T) is shown for the time and hidden again on close.
+      await page.evaluate(() => document.getElementById('side-toggle').click());
+      const hidden = await page.evaluate(() => document.querySelector('.room').classList.contains('side-hidden'));
+      // (Cinema mode's video covers the top row: the picker opens through the Test Lab, as ⠿ would.)
+      await page.evaluate(() => window.__swmLab.run('sources.open'));
+      await page.waitForSelector('#sources-pop:not([hidden])');
+      const cinema = await picker();
+      await page.keyboard.press('Escape');
+      const after = await page.evaluate(() => document.querySelector('.room').classList.contains('side-hidden'));
+      check(hidden && cinema.dock.docked && after, `${label}: with the side panel hidden the picker shows it for the time (video docked) and hides it again on close`, JSON.stringify({ hidden, docked: cinema.dock.docked, after }));
+      if (after) await page.evaluate(() => document.getElementById('side-toggle').click());
+      const lab = await page.evaluate(async () => (await window.__swmLab.run('sources.dock')).text);
+      check(/"docked":true/.test(lab) && /"sameNode":true/.test(lab) && /"placement":"video"/.test(lab), `${label}: Test Lab sources.dock`, lab.slice(0, 200));
       await page.click('#media-sources');
       await page.waitForSelector('#sources-pop:not([hidden])');
       const yt = await picker();
@@ -256,7 +304,7 @@ const VIMEO_ITEMS = [
         return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
       });
       await page.screenshot({ path: `${OUT}/sources-${label}-${lang}-youtube.png` });
-      check(overVimeo.placement === 'video' && yt.placement === 'side' && !covers && yt.cols === 3 && !yt.scrolls && yt.onScreen, `${label}: over a Vimeo video in its place; with YouTube in the side panel's place, never over the player`, JSON.stringify({ over: overVimeo.placement, yt, covers }));
+      check(!covers && yt.cols === 4 && !yt.scrolls && yt.onScreen, `${label}: with YouTube the picker never covers the player, 4 tiles a row, no scrollbar`, JSON.stringify({ yt, covers }));
       // 🎮 Games: closes and opens the games hall.
       await page.click('.sources-tile[data-source="games"]');
       const hall = await page.waitForSelector('#game-menu:not([hidden])', { timeout: 5000 }).then(() => true).catch(() => false);

@@ -356,7 +356,11 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'sources.open': {
     title: { en: 'Open "What are we watching?"', tr: '"Ne izliyoruz?" penceresini aç' },
-    help: { en: 'Opens the big source picker where ⠿ would open it (the video\'s place, the side panel\'s place while YouTube plays, a sheet on a phone).', tr: 'Büyük kaynak seçiciyi ⠿ düğmesinin açacağı yerde açar (videonun yeri, YouTube oynarken yan panelin yeri, telefonda alttan açılan pencere).' },
+    help: { en: 'Opens the big source picker where ⠿ would open it (the video\'s place on a computer, with a loaded video moved to the side panel; the side panel\'s place on a film page; a sheet on a phone).', tr: 'Büyük kaynak seçiciyi ⠿ düğmesinin açacağı yerde açar (bilgisayarda videonun yeri, yüklü video yan panele geçer; film sayfasında yan panelin yeri; telefonda alttan açılan pencere).' },
+  },
+  'sources.dock': {
+    title: { en: 'Sources picker over a playing video: the video in the side panel', tr: 'Oynayan videonun üstünde kaynak seçici: video yan panelde' },
+    help: { en: 'Opens "What are we watching?" over the loaded video (card SRC-DOCK) and writes where it opened, the video\'s spot in the side panel, the player\'s box (a frame player at least 200 × 200) and whether it is the same player as before (never re-created). Closes it again unless the argument has "open".', tr: '"Ne izliyoruz?"u yüklü videonun üstünde açar (SRC-DOCK) ve nerede açıldığını, videonun yan paneldeki yerini, oynatıcının kutusunu (çerçeveli oynatıcı en az 200 × 200) ve öncekiyle aynı oynatıcı olup olmadığını (asla yeniden yaratılmaz) yazar. Argümanda "open" yoksa yeniden kapatır.' },
   },
   'people.where': {
     title: { en: 'People: who is on the film page, who is in the room', tr: 'Kişiler: kim film sayfasında, kim odada' },
