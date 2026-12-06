@@ -8,7 +8,7 @@
 //   (`faces.film`), which shows it as a camera tile, as in the room.
 // The link's setup messages (`FilmCamSignal`) go through the extension (room tab bridge ⇄ background ⇄ shell.html ⇄
 // overlay); no ICE servers, so nothing goes through our server or leaves the computer. Friends send nothing more.
-// A lazy chunk: the room tab loads it on the overlay's first `hello`, the overlay once a friend's camera is on.
+// A lazy chunk, started from ui/first-steps.ts on every page with the extension (the room tab and the overlay).
 
 import { cleanFilmCamSignal, FILM_CAM_MAX_TRACKS, type FilmCamSignal } from '@swm/shared/film-cam';
 import { debugHooks } from '../debug-lab.ts';
@@ -159,12 +159,16 @@ function sender(opts: FilmCamsOptions): FilmCams {
       if (track) want.set(member, track);
     }
     let renegotiate = false;
+    let freed = false;
     for (const slot of slots) {
       if (slot.member !== null && !want.has(slot.member)) {
         slot.member = null;
+        freed = true;
         await slot.tx.sender.replaceTrack(null).catch(() => {});
       }
     }
+    // A freed slot's old name goes before another camera's picture may take the slot (no picture under a wrong name).
+    if (freed) sendMap();
     for (const [member, track] of want) {
       const slot = slots.find((s) => s.member === member) ?? slots.find((s) => s.member === null);
       if (slot) {
@@ -177,8 +181,8 @@ function sender(opts: FilmCamsOptions): FilmCams {
       }
     }
     if (pc !== link) return;
-    // A slot re-used for another camera is told at once (its old name must not stay on the new picture while the
-    // offer for a new slot waits for its answer); the new slots follow once they have their `mid`.
+    // A re-used slot's new name is told at once (not only after the offer for a new slot is answered); the new slots
+    // follow once they have their `mid`.
     if (renegotiate) {
       sendMap();
       await negotiate(link);
@@ -208,6 +212,13 @@ function sender(opts: FilmCamsOptions): FilmCams {
           };
         });
         answered = null;
+        // No answer (a message lost while the extension's background restarted, an offer the overlay couldn't take):
+        // the link starts over (`bye`, then `ask`: the overlay says `hello` with a new link).
+        if (pc === link && link.signalingState === 'have-local-offer') {
+          close(true);
+          opts.post({ kind: 'ask' });
+          return;
+        }
       } while (again && pc === link);
     } catch {
       // A link that can't be set up stays without pictures; the overlay starts a new one when it stalls.
@@ -287,6 +298,9 @@ function sender(opts: FilmCamsOptions): FilmCams {
   }));
   const onHide = () => close(true);
   addEventListener('pagehide', onHide);
+  // Back from the browser's back-forward cache: the link `pagehide` ended starts again.
+  const onShow = (event: PageTransitionEvent) => event.persisted && opts.post({ kind: 'ask' });
+  addEventListener('pageshow', onShow);
   // A few times a second (cheap checks): the room's cameras changed, and
   // Chrome's automatic window, which opens as this tab goes to the back, a moment before or after the film tab says it
   // shows the cameras.
@@ -310,6 +324,7 @@ function sender(opts: FilmCamsOptions): FilmCams {
       close(true);
       clearInterval(pipTimer);
       removeEventListener('pagehide', onHide);
+      removeEventListener('pageshow', onShow);
       unlab();
     },
   };
@@ -370,7 +385,7 @@ function receiver(opts: FilmCamsOptions): FilmCams {
       const state = link.connectionState;
       if (state === 'connected') restarts = 0;
       // A reloaded room tab or a lost link: start a new one (slower after each try).
-      if (state === 'failed' || state === 'disconnected') stallTimer = window.setTimeout(start, state === 'failed' ? 1000 : Math.min(30_000, STALL_MS * ++restarts));
+      if (state === 'failed' || state === 'disconnected') stallTimer = window.setTimeout(start, Math.min(30_000, (state === 'failed' ? 1000 : STALL_MS) * 2 ** restarts++));
     });
     opts.post({ kind: 'hello', peer });
   }
@@ -466,8 +481,8 @@ function receiver(opts: FilmCamsOptions): FilmCams {
         apply();
         break;
       case 'bye':
-        // The room tab ended its side (the film closed, the room page went): no pictures until it asks again or the
-        // next voice update starts a new link (`update`).
+        // The room tab ended its side (its page went): no pictures until it asks again (`ask` when it loads again,
+        // also back from the back-forward cache).
         clearTimeout(stallTimer);
         pc.close();
         pc = null;

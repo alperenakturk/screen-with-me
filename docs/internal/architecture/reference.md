@@ -1298,8 +1298,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`.cam-tile[data-voice-id]:not(.mine) video`: cameras I hid and my own stay out), looked at every 300 ms while a link
   is up (member + track ids); one `sendonly` transceiver per camera (`maxBitrate` 1.5 Mbps), re-used with
   `replaceTrack` when cameras come and go, a new offer only when a camera needs a new slot (a re-used slot's `map` goes
-  before that offer, so a name never stays on another person's picture); changes run one at a time (`queueSync`); the
-  link ends on `bye` (the overlay's `pagehide`), `failed` or this page's `pagehide`. The **overlay** (receiver) says
+  before that offer, so a name never stays on another person's picture); changes run one at a time (`queueSync`); an offer without an answer in
+  8 s starts the link over (`bye` + `ask`); the link ends on `bye` (the overlay's `pagehide`), `failed` or this page's
+  `pagehide` (`pageshow` from the back-forward cache says `ask` again). The **overlay** (receiver) says
   `hello` at once (with no camera nothing flows), answers (its messages one at a time), and gives each picture to its
   mirrored voice card (`faces.film`), so the room's own camera tiles draw it (`renderCams`, cam-float's free window in
   the shell, an island of the hole: never over the film's controls); a stalled link (`disconnected` 6 s+, slower each
