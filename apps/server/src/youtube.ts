@@ -32,7 +32,7 @@ import type { UsageKind } from '@swm/shared/yt-usage';
 import { isPlaylistId } from '@swm/shared/media';
 import { recordUsage, spendBudget } from './usage.ts';
 import { EXPECTED_UNITS } from '@swm/shared/yt-usage';
-import { rankSongResults, songKey, SONG_PICKS } from '@swm/shared/song-list';
+import { rankSongResults, songCacheAt, songKey, SONG_PICKS } from '@swm/shared/song-list';
 import type { SongMiss } from '@swm/shared/protocol';
 
 const API = 'https://www.googleapis.com/youtube/v3';
@@ -565,7 +565,8 @@ export interface SongHit {
   id: string;
   title: string;
 }
-export type SongAnswer = { hits: SongHit[]; searched: boolean } | { miss: SongMiss };
+/** `at`: when YouTube answered (card YT-SONG30: a cached copy keeps the time of the search, not of the copy). */
+export type SongAnswer = { hits: SongHit[]; searched: boolean; at: number } | { miss: SongMiss };
 
 /**
  * Card MUS3: finds a pasted song ("Artist – Title") on YouTube for the room. The shared cache first (key: the song's
@@ -582,8 +583,11 @@ export async function youtubeSong(env: Env, origin: string, song: { q: string; l
   const resultKey = cacheKey(origin, `yt-song1?k=${encodeURIComponent(key)}${fake ? '&lab=1' : ''}`);
   const hit = await cache.match(resultKey).catch(() => undefined);
   if (hit) {
-    const hits = cleanSongHits(await hit.json().catch(() => null));
-    if (hits.length) return { hits, searched: false };
+    // Card YT-SONG30: the body is `{ at, hits }`; an old bare list (no time) or one past 30 days is searched again.
+    const body: unknown = await hit.json().catch(() => null);
+    const at = songCacheAt(body, Date.now());
+    const hits = at === null ? [] : cleanSongHits((body as { hits?: unknown }).hits);
+    if (at !== null && hits.length) return { hits, searched: false, at };
   }
   if (!maySearch) return { miss: 'cap' };
   let hits: SongHit[];
@@ -627,8 +631,9 @@ export async function youtubeSong(env: Env, origin: string, song: { q: string; l
     }
   }
   if (!hits.length) return { miss: 'none' };
-  await cache.put(resultKey, new Response(JSON.stringify(hits), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${SONG_TTL_S}` } })).catch(() => {});
-  return { hits, searched: true };
+  const at = Date.now();
+  await cache.put(resultKey, new Response(JSON.stringify({ at, hits }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${SONG_TTL_S}` } })).catch(() => {});
+  return { hits, searched: true, at };
 }
 
 /** A cached or stored hit list, checked again (ids and titles only). */

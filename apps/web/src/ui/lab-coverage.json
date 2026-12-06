@@ -110,6 +110,7 @@
   },
   "cards": {
     "MUS3": "music-list-paste",
+    "YT-SONG30": "video",
     "CI13": "none: test-only fixes and a lab-friend transport; the harnesses (frame-owner SLOW_ROOM, games-sweep HTTP=1, games-resume SLOW_TABLE, shorts-rail) cover them",
     "QA7": "gameWindow",
     "GL9": "gameWindow",

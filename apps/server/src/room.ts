@@ -51,7 +51,7 @@ import {
 } from '@swm/shared/protocol';
 import { readMemory, rememberPlayed, sameFeed, type FeedInfo, type FeedMemoryEntries } from '@swm/shared/feed';
 import { applyRoomAction, freshItem, freshRoom, initialRoom, replaceItem, setItemTitle, TITLE_MAX_AGE_MS, toFind, type RoomAction, type RoomData } from '@swm/shared/room-logic';
-import { SONG_DAY_CAP, songKey } from '@swm/shared/song-list';
+import { freshSongMemory, SONG_DAY_CAP, songKey, songMemoryDue } from '@swm/shared/song-list';
 import { youtubeSong, type SongAnswer, type SongHit } from './youtube.ts';
 import { guestMay } from '@swm/shared/settings-access';
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
@@ -813,6 +813,17 @@ export class Room extends DurableObject<Env> {
           await this.ctx.storage.put('songDay', this.songDay);
           return;
         }
+        if (message.op === 'age-songs') {
+          // YT-SONG30: the room's song memory turns 31 days old; the real alarm then runs and must forget it.
+          const before = Object.keys(this.songHits).length;
+          const back = TITLE_MAX_AGE_MS + 86_400_000;
+          this.songHits = Object.fromEntries(Object.entries(this.songHits).map(([k, v]) => [k, { ...v, at: v.at - back }]));
+          await this.ctx.storage.put('songHits', this.songHits);
+          await this.alarm();
+          const after = Object.keys(this.songHits).length;
+          this.broadcast({ t: 'chat', message: { id: newId(), text: `Lab: song memory ${before} → ${after} after 31 days`, by: me, at: Date.now() } });
+          return;
+        }
         if (message.op === 'age-images') {
           // IMG2: the chat images' time is up now (their messages stay, showing the placeholder).
           await this.pruneChatImages(Date.now() + this.chatImageTtl());
@@ -1403,6 +1414,7 @@ export class Room extends DurableObject<Env> {
       return;
     }
     await this.pruneRecaps(now);
+    await this.pruneSongMemory(now);
     // Card FR1: a poll is deleted an hour after it started (privacy.html), whoever is or isn't in the room.
     if (this.filmRate && !this.liveFilmRate()) this.broadcast({ t: 'rate', rate: null });
     // Card RC4: a show past its last scene + a minute ends for everyone (not only for late joiners' welcome).
@@ -1701,6 +1713,9 @@ export class Room extends DurableObject<Env> {
     if (this.filmRate) times.push(this.filmRate.pub.at + RATE_MAX_AGE_MS + 50);
     if (this.recapShow) times.push(recapShowEnd(this.recapShow) + 50);
     for (const seat of Object.values(this.seats)) times.push(seat.until + 50);
+    // Card YT-SONG30: the room wakes when its oldest found song turns 30 days old, to forget it.
+    const songsDue = songMemoryDue(this.songHits);
+    if (songsDue !== null) times.push(songsDue + 50);
     if (times.length) await this.ctx.storage.setAlarm(Math.min(...times));
     else await this.ctx.storage.deleteAlarm();
   }
@@ -2706,8 +2721,9 @@ export class Room extends DurableObject<Env> {
       if (!now) return;
       const base = { q: song.q, ...(song.len ? { len: song.len } : {}) };
       const hit = 'hits' in answer ? answer.hits[0] : undefined;
-      const next: QueueItem = hit
-        ? { ...now, media: { kind: 'youtube', id: hit.id }, title: cleanTitle(hit.title), titleAt: Date.now(), song: { ...base, pick: 0 } }
+      // Card YT-SONG30: the title's age is the search's, so `freshenTitles` drops it 30 days after YouTube answered.
+      const next: QueueItem = hit && 'at' in answer
+        ? { ...now, media: { kind: 'youtube', id: hit.id }, title: cleanTitle(hit.title), titleAt: answer.at, song: { ...base, pick: 0 } }
         : { ...now, song: { ...base, miss: 'miss' in answer ? answer.miss : 'none' } };
       const room = replaceItem(this.room, next);
       if (!room) return;
@@ -2725,7 +2741,7 @@ export class Room extends DurableObject<Env> {
     const key = songKey(song.q);
     const now = Date.now();
     const mine = this.songHits[key];
-    if (mine && now - mine.at <= TITLE_MAX_AGE_MS) return { hits: mine.hits, searched: false };
+    if (mine && now - mine.at <= TITLE_MAX_AGE_MS) return { hits: mine.hits, searched: false, at: mine.at };
     const day = new Date(now).toISOString().slice(0, 10);
     if (this.songDay.day !== day) this.songDay = { day, n: 0 };
     const a = ws.deserializeAttachment() as Attachment | null;
@@ -2737,11 +2753,13 @@ export class Room extends DurableObject<Env> {
         this.songDay = { day: this.songDay.day, n: this.songDay.n + 1 };
         await this.ctx.storage.put('songDay', this.songDay);
       }
-      for (const [k, v] of Object.entries(this.songHits)) if (now - v.at > TITLE_MAX_AGE_MS) delete this.songHits[k];
+      this.songHits = { ...freshSongMemory(this.songHits, now) };
       const keys = Object.keys(this.songHits);
       if (keys.length >= 120) delete this.songHits[keys[0]!];
-      this.songHits[key] = { at: now, hits: answer.hits };
+      // Card YT-SONG30: the time YouTube answered (a copy from the shared cache keeps its own), never the copy's time.
+      this.songHits[key] = { at: answer.at, hits: answer.hits };
       await this.ctx.storage.put('songHits', this.songHits);
+      await this.scheduleAlarm();
     }
     return answer;
   }
@@ -2765,7 +2783,7 @@ export class Room extends DurableObject<Env> {
     const pick = (item.song.pick ?? 0) + 1;
     const hit = answer.hits[pick];
     if (!hit) return this.sendTo(ws, { t: 'error', code: 'song_last' });
-    const changed: QueueItem = { ...item, media: { kind: 'youtube', id: hit.id }, title: cleanTitle(hit.title), titleAt: Date.now(), song: { ...item.song, pick } };
+    const changed: QueueItem = { ...item, media: { kind: 'youtube', id: hit.id }, title: cleanTitle(hit.title), titleAt: answer.at, song: { ...item.song, pick } };
     if (playing) {
       // Another video: a new item id, so every page loads it (the wrong one is not kept as "previous").
       await this.apply(ws, me, { t: 'load', item: { ...changed, id: newId() } });
@@ -2888,8 +2906,22 @@ export class Room extends DurableObject<Env> {
       await this.ctx.storage.put('recaps', this.recaps);
     }
     for (const [key, value] of this.titles) if (now - value.at > TITLE_MAX_AGE_MS) this.titles.delete(key);
+    await this.pruneSongMemory(now);
     const refill = [this.room.state.item, ...this.room.queue.slice(0, 10)].filter((i): i is QueueItem => !!i && i.media.kind === 'youtube' && i.title === null);
     for (const item of refill) void this.fillTitle(item);
+  }
+
+  /**
+   * Card YT-SONG30 (III.E.4.d): drops the song memory's entries YouTube answered more than 30 days ago, from memory and
+   * storage. Runs from the alarm (`scheduleAlarm` wakes the room when the oldest entry turns 30 days, so a saved room
+   * nobody uses keeps nothing older) and when someone joins (`freshenTitles`).
+   */
+  private async pruneSongMemory(now: number): Promise<void> {
+    const fresh = freshSongMemory(this.songHits, now);
+    if (fresh === this.songHits) return;
+    this.songHits = fresh;
+    if (Object.keys(fresh).length) await this.ctx.storage.put('songHits', fresh);
+    else await this.ctx.storage.delete('songHits');
   }
 
   private makeItem(media: Media, me: Member, givenTitle: string | null): QueueItem {

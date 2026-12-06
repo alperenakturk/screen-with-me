@@ -62,6 +62,8 @@ export interface RoomLab {
   socketUrl(): string;
   /** IMG2: the room's chat images run out now (a local lab server only; others refuse). */
   ageImages(): void;
+  /** YT-SONG30: the room's song memory turns 31 days old and its alarm runs (a local lab server only). */
+  ageSongs(): void;
   // 🧪 Scenarios (DL5): what the room shows, and the room's own UI paths.
   /** `left`: seconds left of the sync test at the room's time (null for any other item). */
   playback(): { item: boolean; paused: boolean; left: number | null };

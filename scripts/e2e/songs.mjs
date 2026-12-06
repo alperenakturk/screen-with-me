@@ -138,11 +138,18 @@ if (!lab) {
   kim.send({ t: 'songs', list: [{ q: `Queen ${tag} – Bohemian Rhapsody` }, { q: `Brand New ${tag} – Unheard Song` }] });
   const cached = await kim.until(() => (kim.state()?.item?.song ? kim.state().item : null), 'cached song plays');
   ok(cached.media.id === first.media.id, 'a song another room found plays at once, from the shared cache (no search, the cap does not stop it)');
+  // Card YT-SONG30: the copy keeps the time YouTube answered, so its 30 days don't start again.
+  ok(typeof first.titleAt === 'number' && cached.titleAt === first.titleAt, 'a song from the shared cache keeps the time of the search (titleAt), not the time of the copy');
   const capped = await kim.until(() => (byQ(kim.queue(), `Brand New ${tag} – Unheard Song`)?.song.miss === 'cap' ? byQ(kim.queue(), `Brand New ${tag} – Unheard Song`) : null), 'cap');
   ok(capped.media.kind === 'song', 'a new song in a room past its daily cap waits and says why (cap)');
   kim.inbox.length = 0;
   kim.send({ t: 'song', id: capped.id, op: 'find' });
   await kim.until(() => kim.inbox.find((m) => m.t === 'queue' && byQ(m.queue, `Brand New ${tag} – Unheard Song`)?.song.miss === 'cap'), 'find again');
   ok(true, '“Find” again meets the cap again (still no search)');
+  // Card YT-SONG30: 31 days later the room's alarm forgets its song memory (YouTube data at most 30 days).
+  kim.send({ t: 'lab', op: 'age-songs' });
+  const aged = await kim.until(() => kim.inbox.find((m) => m.t === 'chat' && /^Lab: song memory \d+ → \d+/.test(m.message?.text ?? '')), 'age-songs');
+  const [, kept, left] = /song memory (\d+) → (\d+)/.exec(aged.message.text);
+  ok(Number(kept) >= 1 && left === '0', `31 days later the room's alarm forgets the songs it found (${kept} → ${left})`);
   kim.close();
 }

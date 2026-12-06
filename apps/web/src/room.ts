@@ -1565,6 +1565,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       for (let i = 0; i < count; i++) connection.send({ t: 'ping', c: Date.now() });
     },
     ageImages: () => void connection.send({ t: 'lab', op: 'age-images' }),
+    ageSongs: () => void connection.send({ t: 'lab', op: 'age-songs' }),
     socketUrl: () => `${location.origin.replace(/^http/, 'ws')}/api/rooms/${encodeURIComponent(roomId)}/ws`,
     restart: () => connection.reconnect(),
     latency: (ms) => connection.labLatency(ms),

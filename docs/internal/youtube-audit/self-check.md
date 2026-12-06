@@ -31,7 +31,7 @@ Limits on all of them: one API key in the Worker only; at most 10 searches a min
 | 2 | III.A.2 Privacy policy | always reachable; says we use YouTube API Services; links the Google Privacy Policy; contact | ✅ | `privacy.html` "YouTube search" (EN + TR), `policies.google.com/privacy`, {CONTACT}; the song-list paragraph under "Other services" and its retention row (30 days, by the song's name), dated 6 Dec 2026 in "Changes"; linked from the join card, the profile menu and ⋯ More; `check-yt-audit.mjs` checks the page | the privacy policy's YouTube section and the song-list paragraph |
 | 3 | III.A.2.h / III.D.2 revoke | only for OAuth (Authorized) data | ✅ n/a | no OAuth, no sign-in to YouTube | – |
 | 4 | III.D.1.c / d one project, no key sharing | one API project per client | ✅ | one Cloud project, the key only in the Worker (`YOUTUBE_API_KEY`, never in the page) | – |
-| 5 | III.E.4.d storage | non-authorized data not longer than 30 calendar days, then delete or refresh | ⚠️ two small gaps in the song-list memory (below); everything else ✅ | search answers 24 h, Discover the day or the hour, playlists the day; queue titles refreshed or dropped after 30 days (`freshenTitles`, also the played list and recaps); the shared song cache `max-age` 30 days; usage counters are plain numbers, 90 days | – |
+| 5 | III.E.4.d storage | non-authorized data not longer than 30 calendar days, then delete or refresh | ✅ (the two song-list memory gaps below were fixed by card YT-SONG30) | search answers 24 h, Discover the day or the hour, playlists the day; queue titles refreshed or dropped after 30 days (`freshenTitles`, also the played list and recaps); the shared song cache `max-age` 30 days; usage counters are plain numbers, 90 days | – |
 | 6 | III.E.4.e / f current data | reasonable efforts to keep stored data current; show the newest | ✅ | titles refreshed after 30 days; caches ≤ 24 h except the song match (30 days, ids + titles only) | – |
 | 7 | III.E.4.g deletion | delete on request within 7 days | ✅ | we hold no user YouTube data; the privacy policy's contact handles requests, and a room is deleted at once on request (1 Dec 2026) | – |
 | 8 | III.E.4.h no derived metrics | no new metrics from API data | ✅ | the song ranking only orders YouTube's results for one search; nothing is counted, scored or shown as a number; the quota counters count our own calls, not YouTube data | – |
@@ -43,9 +43,13 @@ Limits on all of them: one API key in the Worker only; at most 10 searches a min
 | 14 | III.H don't conceal use | | ✅ | the key is called only from our Worker, with our domain as origin | – |
 | 15 | Reviewer access | the reviewer can reach and test the app | ✅ | public, no login; access steps in `form-answers.md` §4 | – |
 
-### The two storage gaps (rule 5), proposed to the Planner as card YT-SONG30
+### The two storage gaps (rule 5): fixed by card YT-SONG30
 
-Both are in `apps/server/src/room.ts` (`songHitsFor`, `findSong`, `songOp`); no code is changed by STORE5.
+Both were in `apps/server/src/room.ts` (`songHitsFor`, `findSong`, `songOp`); STORE5 changed no code. **Fixed
+(YT-SONG30, 6 Dec 2026):** the shared cache body is `{at, hits}` and a copy keeps YouTube's time in `songHits[key].at`
+and `titleAt` (`songCacheAt`); old entries are dropped from the room's alarm (woken when the oldest turns 30 days) and
+in `freshenTitles` (`freshSongMemory`). Unit tests in `packages/shared/src/song-list.test.ts`; Test Lab
+`limits.ageSongs`. The original findings, kept for the record:
 1. **The clock restarts on a copy.** A hit list read from the 30-day shared cache can already be up to 30 days old, but
    the room stores it with `at: Date.now()` and the matched queue item gets `titleAt: Date.now()`. The same YouTube
    title can then be kept up to about 60 days in a room before `freshenTitles` drops it. Fix: keep the time YouTube
@@ -54,8 +58,8 @@ Both are in `apps/server/src/room.ts` (`songHitsFor`, `findSong`, `songOp`); no 
    new hit list; a saved room that is used but never looks up another song keeps the old ids and titles in storage
    (never shown: they are ignored when read). Fix: drop old `songHits` entries in `freshenTitles` (it already does this
    for titles, the played list and recaps).
-Neither shows old data to anyone, and a reviewer can't see them from outside, but III.E.4.d is about storing, so they
-should be fixed before the form goes in (small, server only, a unit test each).
+Neither showed old data to anyone, and a reviewer couldn't see them from outside, but III.E.4.d is about storing, so
+they were fixed before the form goes in.
 
 **Not shown in the screencast:** a person dragging their own camera window over the player (the owner's accepted grey
 area, design D in the research); every other window keeps clear by itself.

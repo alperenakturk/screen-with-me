@@ -3,6 +3,7 @@
  * music app) → song lines the room finds on YouTube one at a time. Pure and small: the room's lazy song chunk, the
  * server and the tests use it. No AI, no network.
  */
+import { TITLE_MAX_AGE_MS } from './room-logic.ts';
 import type { SearchResult } from './youtube-search.ts';
 
 /** At most this many songs from one paste (the room's queue holds 100). */
@@ -150,4 +151,31 @@ export function rankSongResults(results: readonly SearchResult[], q: string, len
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.r)
     .slice(0, SONG_PICKS);
+}
+
+/**
+ * Card YT-SONG30 (YouTube Developer Policies III.E.4.d): when YouTube gave a cached hit list, read from its body
+ * `{ at, hits }`. A copy keeps that time, so the 30 days count from YouTube's answer, not from the copy. Null (look the
+ * song up again) for an old body without a time (a bare list), a time in the future, or one more than 30 days ago.
+ */
+export function songCacheAt(body: unknown, now: number): number | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+  const at = (body as { at?: unknown }).at;
+  if (typeof at !== 'number' || !Number.isFinite(at) || at > now + 60_000 || now - at > TITLE_MAX_AGE_MS) return null;
+  return Math.min(at, now);
+}
+
+/**
+ * Card YT-SONG30: a room's song memory without the entries YouTube answered more than 30 days ago (or of unknown
+ * age). The same object when nothing goes, so a caller writes storage only on a change.
+ */
+export function freshSongMemory<T extends { at: number }>(memory: Readonly<Record<string, T>>, now: number): Record<string, T> {
+  const keep = Object.entries(memory).filter(([, v]) => typeof v?.at === 'number' && Number.isFinite(v.at) && now - v.at <= TITLE_MAX_AGE_MS);
+  return keep.length === Object.keys(memory).length ? (memory as Record<string, T>) : Object.fromEntries(keep);
+}
+
+/** Card YT-SONG30: when the oldest entry of a room's song memory turns 30 days old (null: the memory is empty). */
+export function songMemoryDue(memory: Readonly<Record<string, { at: number }>>): number | null {
+  const times = Object.values(memory).map((v) => v.at).filter((t) => Number.isFinite(t));
+  return times.length ? Math.min(...times) + TITLE_MAX_AGE_MS : null;
 }
