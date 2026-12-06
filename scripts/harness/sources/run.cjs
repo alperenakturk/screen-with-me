@@ -273,7 +273,7 @@ const VIMEO_ITEMS = [
         const back = await page.evaluate(() => {
           const pl = document.getElementById('player').getBoundingClientRect();
           const t = document.getElementById('theater').getBoundingClientRect();
-          return { inFrame: pl.left >= t.left - 1 && pl.right <= t.right + 1 && pl.top >= t.top - 1, spot: !!document.querySelector('.src-dock'), same: window.__dockNode === document.querySelector('#player .slot:not(.spare) > *') };
+          return { inFrame: pl.left >= t.left - 1 && pl.right <= t.right + 1 && pl.top >= t.top - 1, spot: !!document.querySelector('.video-dock'), same: window.__dockNode === document.querySelector('#player .slot:not(.spare) > *') };
         });
         check(back.inFrame && !back.spot && back.same, `${label}: Esc closes the picker and the ${what} video goes back to its place (not re-created)`, JSON.stringify(back));
       };

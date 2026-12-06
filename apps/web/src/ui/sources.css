@@ -361,24 +361,3 @@ html.sideways .srcp[data-place='sheet'] .srcp-mascot {
   overflow-wrap: break-word;
 }
 
-/* Card SRC-DOCK (ui/src-dock.ts): while the picker covers the video's place, the loaded video is drawn over an empty
-   spot in the side panel (above the message box on the chat tab, under the open tab otherwise). Layout only: `#player`
-   stays where it is in the page, fixed over the spot (src-dock.ts sets its box each frame). Nothing of ours over it. */
-.src-dock {
-  flex: none;
-  width: 100%;
-  border-top: 1px solid var(--border);
-  background: #000;
-}
-/* The player's frame (.player-wrap) paints as its own layer, so the fixed player can't rise above the side panel by
-   itself: the video's place is lifted while docked (it doesn't overlap the side panel; the picker stays on top in it). */
-html.src-docked .theater {
-  z-index: 46;
-}
-html.src-docked #player.docked {
-  position: fixed;
-  inset: auto;
-  z-index: 45;
-  overflow: hidden;
-  background: #000;
-}

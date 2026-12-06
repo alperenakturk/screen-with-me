@@ -752,18 +752,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     over `.room > .side`, 3 a row; a hidden side panel is shown first with `#side-toggle`, hidden again on close), the
     film is not ours to move; any other loaded item (computer, tablet) → `dock`.
   - **Dock (card SRC-DOCK, owner, 6 Dec 2026):** one place for ⠿ on a computer: `dock` opens the picker in the video's
-    place (`video`) and `ui/src-dock.ts` (in the picker's lazy chunk) moves the loaded video to the lower part of the
-    side panel meanwhile. **Layout only:** an empty spot `.src-dock` (`aria-hidden`) goes above `#chat-form` when the
+    place (`video`) and `ui/video-dock.ts` (in the picker's lazy chunk) moves the loaded video to the lower part of the
+    side panel meanwhile. **Layout only:** an empty spot `.video-dock` (`aria-hidden`) goes above `#chat-form` when the
     chat shows (the side panel's chat tab, or an upright tablet's chat column), else at the end of `.tabs-card`;
     `#player.docked` gets `position: fixed` with the spot's box, re-measured every frame while open (a tab, a new
     message or a resize moves the spot; the box is corrected by what it really got). The player node, its iframe /
     `<video>` / canvas are never moved or re-created (a moved iframe reloads), so it plays on in sync. Height 16:9 of
     the panel's width; a player in a frame (YouTube, Vimeo, Twitch, TikTok) at least 200 px (YouTube's 200 × 200
-    minimum; letterboxed). `html.src-docked .theater { z-index: 46 }` (sources.css): `.player-wrap` paints as its own
+    minimum; letterboxed). `html.video-docked .theater { z-index: 46 }` (sources.css): `.player-wrap` paints as its own
     layer, so the fixed player can't rise above the side panel alone; the picker stays on top inside the theater and
     nothing of ours is over the docked player. A hidden side panel (cinema) is shown for the time. While docked a
     click in the side panel doesn't close the picker (tabs and chat stay usable) and Esc from there (a tab, an empty
-    box) closes it; ✕, Esc and a tile close it as before and the video goes back. `startDock` refuses (full screen,
+    box) closes it; ✕, Esc and a tile close it as before and the video goes back. `dockVideo` refuses (full screen,
     the Shorts view, no visible place ≥ 200 px wide, nothing in `#player`): then today's place, `side` for a player in
     a frame, `video` otherwise. §7 "the frame belongs to one thing per person": the picker is not a game or stream, so
     the video is moved, not unloaded. Test Lab `sources.dock` (`open` keeps it open: placement, `dock` {docked, spot,

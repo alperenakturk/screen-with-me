@@ -6,7 +6,7 @@ import { el } from '../dom.ts';
 import { lang, t } from '../i18n.ts';
 import { flashHint } from './hint.ts';
 import type { Placement, Source, SourceActions } from './sources.ts';
-import { dockState, startDock, stopDock } from './src-dock.ts';
+import { dockState, dockVideo, undockVideo } from './video-dock.ts';
 
 export const loaded = true;
 
@@ -353,7 +353,7 @@ export function createPicker(deps: PickerDeps): Picker {
     if (where === 'side') showSide();
     if (where !== 'dock') return where;
     showSide();
-    if (startDock()) return 'video';
+    if (dockVideo('sources')) return 'video';
     const framed = !!document.querySelector('#player .slot:not(.spare) iframe');
     if (!framed && sideShown) {
       document.querySelector<HTMLButtonElement>('#side-toggle')?.click();
@@ -394,7 +394,7 @@ export function createPicker(deps: PickerDeps): Picker {
     if (pop.hidden) return;
     pop.hidden = true;
     document.querySelector('.srcp-host')?.classList.remove('srcp-host');
-    stopDock();
+    undockVideo('sources');
     if (sideShown) document.querySelector<HTMLButtonElement>('#side-toggle')?.click();
     sideShown = false;
     deps.shown(false);
@@ -423,10 +423,10 @@ export function createPicker(deps: PickerDeps): Picker {
   // Card SRC-DOCK: the side panel stays usable while the video is docked, so Esc from there (a tab, the chat box with
   // nothing typed) closes the picker too.
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !event.defaultPrevented && !pop.hidden && document.querySelector('.src-dock') && !(event.target as HTMLInputElement).value) close();
+    if (event.key === 'Escape' && !event.defaultPrevented && !pop.hidden && document.querySelector('.video-dock') && !(event.target as HTMLInputElement).value) close();
   });
   document.addEventListener('pointerdown', (event) => {
-    if (!pop.hidden && !pop.contains(event.target as Node) && !button.contains(event.target as Node) && !(event.target as Element).closest?.(`#empty-sources, #empty-search${document.querySelector('.src-dock') ? ', .room > .side' : ''}`)) close();
+    if (!pop.hidden && !pop.contains(event.target as Node) && !button.contains(event.target as Node) && !(event.target as Element).closest?.(`#empty-sources, #empty-search${document.querySelector('.video-dock') ? ', .room > .side' : ''}`)) close();
   });
 
   return {

@@ -42,7 +42,7 @@ const TILE: Record<Source, { name: I18nKey; placeholder: I18nKey }> = {
 
 /**
  * Where the picker goes: the video's place, the side panel's place (a film page shows), a sheet (phone), or `dock`: the
- * video's place with the loaded video moved to the side panel meanwhile (card SRC-DOCK, ui/src-dock.ts; the picker
+ * video's place with the loaded video moved to the side panel meanwhile (card SRC-DOCK, ui/video-dock.ts; the picker
  * falls back to `side` for a YouTube video, `video` otherwise, when the dock can't be kept).
  */
 export type Placement = 'video' | 'side' | 'sheet' | 'dock';

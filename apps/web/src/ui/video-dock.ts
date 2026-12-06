@@ -1,20 +1,25 @@
+import './video-dock.css';
+
 /**
- * Card SRC-DOCK (owner, 6 Dec 2026): while "What are we watching?" covers the video's place on a computer, the video
- * that was there sits in the lower part of the side panel (under the Chat / Queue / People tabs and the messages, above
+ * Card SRC-DOCK (owner, 6 Dec 2026), one piece for everything that takes the video's place for a while without
+ * unloading the video (the Sources picker now; card DOCK2's table games next): the loaded video sits in the lower part of the side panel (under the Chat / Queue / People tabs and the messages, above
  * the message box; on an upright tablet, above the chat column's message box), full panel width, 16:9, and keeps playing
  * in sync. Layout only: the player node (`#player`, its
- * iframe or `<video>`) is never moved in the page (a moved iframe reloads); an empty spot (`.src-dock`) is put in the
+ * iframe or `<video>`) is never moved in the page (a moved iframe reloads); an empty spot (`.video-dock`) is put in the
  * panel and `#player` is drawn over it with `position: fixed` (each frame while open: a tab, a new message or a resize
- * moves the spot). Nothing of ours covers it. A player in a frame (YouTube and the other embeds) keeps at least
+ * moves the spot). Nothing of ours covers it. One owner at a time (`owner`: who docked it, e.g. 'sources'); only that
+ * owner's `undockVideo` puts it back. A second place (DOCK2's corner window when there is no side panel) goes into
+ * `where`. A player in a frame (YouTube and the other embeds) keeps at least
  * 200 × 200 (YouTube's minimum): the spot grows taller than 16:9 there, the picture letterboxed. `start` says false
  * when the dock can't be kept (a full screen, the Shorts view, a side panel narrower than 200 px): the picker then
- * takes today's place. Part of the picker's lazy chunk (sources-pop.ts).
+ * takes today's place. Loaded with its callers' lazy chunks (sources-pop.ts), never with the room page.
  */
 const MIN = 200;
 
 let spot: HTMLElement | null = null;
 let frame = 0;
 let player: HTMLElement | null = null;
+let owner = '';
 
 /** Where the spot goes: above the message box while the chat shows (the side panel's chat tab, or a tablet's chat
  * column), else under the side panel's open tab. Null: no visible place at least 200 px wide. */
@@ -55,23 +60,26 @@ function follow(): void {
   frame = requestAnimationFrame(follow);
 }
 
-/** True when the video now sits in the side panel. */
-export function startDock(): boolean {
-  if (spot) return true;
+/** True when the video now sits in the side panel for `by` (false: it can't, or another owner has it). */
+export function dockVideo(by: string): boolean {
+  if (spot) return owner === by;
   const room = document.querySelector<HTMLElement>('.room');
   player = document.getElementById('player');
   if (!room || !player || !where() || document.fullscreenElement || room.classList.contains('shorts') || !player.querySelector('.slot:not(.spare) > *')) return false;
   spot = document.createElement('div');
-  spot.className = 'src-dock';
+  spot.className = 'video-dock';
+  owner = by;
   spot.setAttribute('aria-hidden', 'true');
   placeSpot();
   player.classList.add('docked');
-  document.documentElement.classList.add('src-docked');
+  document.documentElement.classList.add('video-docked');
   follow();
   return true;
 }
 
-export function stopDock(): void {
+/** Puts the video back in its place, when `by` docked it. */
+export function undockVideo(by: string): void {
+  if (!spot || owner !== by) return;
   cancelAnimationFrame(frame);
   spot?.remove();
   spot = null;
@@ -79,15 +87,16 @@ export function stopDock(): void {
     player.classList.remove('docked');
     for (const prop of ['left', 'top', 'width', 'height'] as const) player.style[prop] = '';
   }
-  document.documentElement.classList.remove('src-docked');
+  document.documentElement.classList.remove('video-docked');
+  owner = '';
 }
 
-/** Test Lab (`sources.dock`): the spot and the player's box, the same node as before. */
+/** Test Lab (`sources.dock`, later DOCK2's): the spot and the player's box, the same node as before. */
 export function dockState(): Record<string, unknown> {
   const p = document.getElementById('player');
   const box = (e: Element | null | undefined) => {
     const r = e?.getBoundingClientRect();
     return r ? { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } : null;
   };
-  return { docked: !!spot, spot: box(spot), player: box(p), media: box(p?.querySelector('.slot:not(.spare) > *')) };
+  return { docked: !!spot, owner, spot: box(spot), player: box(p), media: box(p?.querySelector('.slot:not(.spare) > *')) };
 }

@@ -454,7 +454,7 @@ const SCENARIOS: Scenario[] = [
           await ctx.until(() => {
             const p = document.getElementById('player')?.getBoundingClientRect();
             const t = document.getElementById('theater')?.getBoundingClientRect();
-            return !document.querySelector('.src-dock') && p && t && p.left >= t.left - 1 && p.right <= t.right + 1;
+            return !document.querySelector('.video-dock') && p && t && p.left >= t.left - 1 && p.right <= t.right + 1;
           }, { en: 'the video stayed in the side panel', tr: 'video yan panelde kaldı' }, 3000);
         },
       },
