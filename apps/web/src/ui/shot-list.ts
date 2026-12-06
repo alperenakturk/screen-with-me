@@ -66,7 +66,8 @@ let open: { backdrop: HTMLElement; addImage: (image: Blob) => Promise<string[]>;
 export function openShotList(image: Blob, onAdd: (text: string) => void): Promise<string[]> {
   if (open?.backdrop.isConnected) return open.addImage(image);
   const area = el('textarea', { class: 'shot-lines', rows: '9', spellcheck: 'false', 'aria-label': tx('label') }) as HTMLTextAreaElement;
-  const thumb = el('img', { class: 'shot-thumb', alt: '' }) as HTMLImageElement;
+  // The picture is drawn on a canvas (no address made from the file).
+  const thumb = el('canvas', { class: 'shot-thumb', 'aria-hidden': 'true', hidden: '' }) as HTMLCanvasElement;
   const status = el('p', { class: 'shot-status muted', role: 'status' });
   const bar = el('div', { class: 'shot-bar', 'aria-hidden': 'true' }, el('span'));
   const count = el('span', { class: 'shot-count muted small' });
@@ -94,7 +95,6 @@ export function openShotList(image: Blob, onAdd: (text: string) => void): Promis
     add.disabled = n === 0 || n > SHOT_LINES_MAX || busy;
   };
   let busy = false;
-  let thumbUrl = '';
   const setBusy = (on: boolean, text = '') => {
     busy = on;
     dialog.classList.toggle('shot-busy', on);
@@ -110,9 +110,7 @@ export function openShotList(image: Blob, onAdd: (text: string) => void): Promis
   };
 
   const addImage = async (image: Blob): Promise<string[]> => {
-    if (thumbUrl) URL.revokeObjectURL(thumbUrl);
-    thumbUrl = URL.createObjectURL(image);
-    thumb.src = thumbUrl;
+    void drawThumb(thumb, image);
     setBusy(true, tx('first'));
     progress(0);
     const reader = await loadChunk(() => import('./shot-read.ts'));
@@ -143,7 +141,6 @@ export function openShotList(image: Blob, onAdd: (text: string) => void): Promis
   const end = () => {
     backdrop.remove();
     document.removeEventListener('keydown', onKey, true);
-    if (thumbUrl) URL.revokeObjectURL(thumbUrl);
     open = null;
     void loadChunk(() => import('./shot-read.ts')).then((reader) => reader?.stop());
   };
@@ -175,6 +172,22 @@ export function openShotList(image: Blob, onAdd: (text: string) => void): Promis
   open = { backdrop, addImage, area };
   refresh();
   return addImage(image);
+}
+
+/** A small copy of the picture beside the lines (`data-n` counts pictures, for the harness). */
+async function drawThumb(canvas: HTMLCanvasElement, image: Blob): Promise<void> {
+  try {
+    const bitmap = await createImageBitmap(image);
+    const scale = Math.min(1, 440 / bitmap.width);
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    canvas.hidden = false;
+  } catch {
+    canvas.hidden = true;
+  }
+  canvas.dataset.n = String(Number(canvas.dataset.n ?? 0) + 1);
 }
 
 /** Test Lab (`ocr.sample`): the bundled sample screenshot (made-up songs) through the box; how many lines came out right. */

@@ -59,14 +59,14 @@ async function pick(page, name, more = false) {
   const chooser = page.waitForEvent('filechooser');
   // On a phone the add box is on the 🔍 Search tab.
   if (!more && (await page.$('#ph-tab-search'))) await page.click('#ph-tab-search');
-  const before = await page.evaluate(() => document.querySelector('.shot-thumb')?.src ?? '');
+  const before = await page.evaluate(() => document.querySelector('.shot-thumb')?.dataset.n ?? '0');
   await page.click(more ? '.shot-dialog [data-shot=more]' : '#media-shot');
   await (await chooser).setFiles(path.join(SAMPLES, `${name}.png`));
   await page.waitForSelector('.shot-dialog');
   // Read when this picture shows and the box is no longer busy.
   await page.waitForFunction((old) => {
-    const thumb = document.querySelector('.shot-thumb')?.src ?? '';
-    return thumb && thumb !== old && !document.querySelector('.shot-busy');
+    const n = document.querySelector('.shot-thumb')?.dataset.n ?? '0';
+    return n !== old && !document.querySelector('.shot-busy');
   }, before, { timeout: 90000 });
   return page.evaluate(() => document.querySelector('.shot-lines').value.split('\n').filter(Boolean));
 }

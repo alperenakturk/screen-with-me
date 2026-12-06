@@ -28,7 +28,11 @@
   flex: none;
 }
 
-.shot-thumb:not([src]) {
+.shot-thumb {
+  height: auto;
+}
+
+.shot-thumb[hidden] {
   display: none;
 }
 
