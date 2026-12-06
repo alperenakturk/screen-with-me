@@ -6,8 +6,9 @@
 
 /** Which feature made the calls. */
 /** `chart`: card SH2's "popular now" video feed (videos.list `chart=mostPopular`, 1 unit). */
-export type UsageKind = 'search' | 'pool' | 'like' | 'channel' | 'chart' | 'oembed' | 'playlist';
-export const USAGE_KINDS: readonly UsageKind[] = ['search', 'pool', 'like', 'channel', 'chart', 'oembed', 'playlist'];
+/** `song`: card MUS3's pasted song lists (one search per song, only when it is next and not cached). */
+export type UsageKind = 'search' | 'pool' | 'like' | 'channel' | 'chart' | 'oembed' | 'playlist' | 'song';
+export const USAGE_KINDS: readonly UsageKind[] = ['search', 'pool', 'like', 'channel', 'chart', 'oembed', 'playlist', 'song'];
 
 /** YouTube Data API v3 cost per call of each method (oEmbed is not the Data API: 0 units). */
 export const UNIT_COST: Readonly<Record<string, number>> = { search: 100, videos: 1, channels: 1, playlistItems: 1, oembed: 0 };

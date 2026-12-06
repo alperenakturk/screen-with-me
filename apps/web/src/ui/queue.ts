@@ -21,6 +21,8 @@ export function createQueuePanel(
   const list = root.querySelector<HTMLOListElement>('#queue')!;
   const empty = root.querySelector<HTMLElement>('#queue-empty')!;
   let items: QueueItem[] = [];
+  /** Card MUS3: a song's second line (the lazy song chunk sets it). */
+  let songRow: ((item: QueueItem) => HTMLElement) | null = null;
   const voted = new Set<string>(readVotes());
 
   function button(label: string, text: string, onClick: () => void, disabled = false): HTMLButtonElement {
@@ -60,18 +62,18 @@ export function createQueuePanel(
           { class: 'queue-item' },
           thumb
             ? el('img', { class: 'thumb', src: thumb, alt: '', loading: 'lazy' })
-            : el('div', { class: 'thumb placeholder' }, item.media.kind === 'page' ? '🌐' : '▶'),
+            : el('div', { class: 'thumb placeholder' }, item.media.kind === 'page' ? '🌐' : item.song ? '♪' : '▶'),
           el(
             'div',
             { class: 'queue-text' },
             el('span', { class: 'queue-title', title: itemTitle(item) }, itemTitle(item)),
-            el('span', { class: 'muted small' }, t('addedBy', { name: item.by })),
+            item.song && songRow ? songRow(item) : el('span', { class: 'muted small' }, t('addedBy', { name: item.by })),
           ),
           el(
             'div',
             { class: 'queue-actions' },
             vote,
-            button(t('playItem'), '▶', () => send({ t: 'jump', id: item.id }), !play),
+            button(t('playItem'), '▶', () => send({ t: 'jump', id: item.id }), !play || item.media.kind === 'song'),
             button(t('moveUp'), '↑', () => send({ t: 'move', id: item.id, to: index - 1 }), index === 0 || !edit),
             button(t('moveDown'), '↓', () => send({ t: 'move', id: item.id, to: index + 1 }), index === items.length - 1 || !edit),
             button(t('remove'), '✕', () => send({ t: 'dequeue', id: item.id }), !edit),
@@ -84,6 +86,10 @@ export function createQueuePanel(
   return {
     set(next: QueueItem[]): void {
       items = next;
+      render();
+    },
+    setSongRow(row: (item: QueueItem) => HTMLElement): void {
+      songRow = row;
       render();
     },
     get length(): number {

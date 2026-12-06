@@ -27,7 +27,25 @@ export type RoomAction =
   /** Bir öncekine dön: `item` sunucunun hatırladığı son oynayan; şu an oynayan sıranın başına girer. */
   | { t: 'prev'; from: string; item: QueueItem }
   /** Döngü: biten video başa sarıp yeniden oynar. */
-  | { t: 'restart'; from: string };
+  | { t: 'restart'; from: string }
+  /** Card MUS3: a pasted song list's items (still to find) at the end of the queue, as many as fit. */
+  | { t: 'songs'; items: QueueItem[] };
+
+/** Card MUS3: a song from a pasted list that is not found on YouTube yet: it waits in the queue and never plays. */
+export function toFind(item: QueueItem | null | undefined): boolean {
+  return item?.media.kind === 'song';
+}
+
+/** Card MUS3: puts a changed copy of an item (found, or its search state) where it is now: playing or queued. */
+export function replaceItem(data: RoomData, item: QueueItem): RoomData | null {
+  const playing = data.state.item?.id === item.id;
+  const queued = data.queue.some((q) => q.id === item.id);
+  if (!playing && !queued) return null;
+  return {
+    state: playing ? { ...data.state, item } : data.state,
+    queue: queued ? data.queue.map((q) => (q.id === item.id ? item : q)) : data.queue,
+  };
+}
 
 export interface RoomUpdate {
   data: RoomData;
@@ -104,8 +122,14 @@ export function applyRoomAction(data: RoomData, action: RoomAction, now: number)
     case 'load':
       return { ...unchanged({ state: start(state, action.item, now), queue }), stateAction: 'load' };
 
+    case 'songs': {
+      const items = action.items.slice(0, Math.max(0, QUEUE_MAX_LENGTH - queue.length));
+      if (!items.length) return unchanged(data, 'queue_full');
+      return { ...unchanged({ state, queue: [...queue, ...items] }), queueChanged: true, change: { kind: 'add', item: items[0]! } };
+    }
+
     case 'enqueue': {
-      if (state.item === null) {
+      if (state.item === null && !toFind(action.item)) {
         return { ...unchanged({ state: start(state, action.item, now), queue }), stateAction: 'load' };
       }
       if (queue.length >= QUEUE_MAX_LENGTH) return unchanged(data, 'queue_full');
@@ -138,7 +162,7 @@ export function applyRoomAction(data: RoomData, action: RoomAction, now: number)
 
     case 'jump': {
       const item = queue.find((q) => q.id === action.id);
-      if (!item) return unchanged(data);
+      if (!item || toFind(item)) return unchanged(data);
       return {
         data: { state: start(state, item, now), queue: queue.filter((q) => q !== item) },
         stateAction: 'load',
@@ -151,7 +175,9 @@ export function applyRoomAction(data: RoomData, action: RoomAction, now: number)
     case 'next': {
       // Herkesin oynatıcısı video bitince "sıradaki" der; sadece ilki uygulanır.
       if (state.item?.id !== action.from) return unchanged(data);
-      const [item, ...rest] = queue;
+      // Card MUS3: a song still to find never plays: the first item that can play goes; the songs stay in the queue.
+      const item = queue.find((q) => !toFind(q));
+      const rest = queue.filter((q) => q !== item);
       if (!item) {
         // Sıra bitti: son konumda dur.
         if (state.paused) return unchanged(data);

@@ -32,6 +32,8 @@ import type { UsageKind } from '@swm/shared/yt-usage';
 import { isPlaylistId } from '@swm/shared/media';
 import { recordUsage, spendBudget } from './usage.ts';
 import { EXPECTED_UNITS } from '@swm/shared/yt-usage';
+import { rankSongResults, songKey, SONG_PICKS } from '@swm/shared/song-list';
+import type { SongMiss } from '@swm/shared/protocol';
 
 const API = 'https://www.googleapis.com/youtube/v3';
 const TIMEOUT_MS = 5000;
@@ -554,4 +556,105 @@ function markHit(response: Response): Response {
   const out = new Response(response.body, response);
   out.headers.set('X-SWM-Cache', 'hit');
   return out;
+}
+
+/** Card MUS3: one search's ranked results for a song, kept 30 days (YouTube's limit for keeping API data). */
+export const SONG_TTL_S = 30 * 24 * 3600;
+/** A found song: the video and its title as YouTube gave it. */
+export interface SongHit {
+  id: string;
+  title: string;
+}
+export type SongAnswer = { hits: SongHit[]; searched: boolean } | { miss: SongMiss };
+
+/**
+ * Card MUS3: finds a pasted song ("Artist – Title") on YouTube for the room. The shared cache first (key: the song's
+ * normalised text, 30 days, free); without it a new search only when the room may (`maySearch`: its daily cap) and the
+ * address may (the per-minute search limit, the daily budget): search.list with the Music category (100 units) +
+ * videos.list for lengths and shape (1 unit), counted as `song` in the quota counters. The results are ranked
+ * (`rankSongResults`), so "Wrong song?" walks the same page without a new search. `fake`: a local lab server without a
+ * key answers made-up results (`labSongHits`), through the same cache and cap.
+ */
+export async function youtubeSong(env: Env, origin: string, song: { q: string; len?: number }, ip: string, maySearch: boolean, fake = false): Promise<SongAnswer> {
+  const key = songKey(song.q);
+  if (!key) return { miss: 'none' };
+  const cache = caches.default;
+  const resultKey = cacheKey(origin, `yt-song1?k=${encodeURIComponent(key)}${fake ? '&lab=1' : ''}`);
+  const hit = await cache.match(resultKey).catch(() => undefined);
+  if (hit) {
+    const hits = cleanSongHits(await hit.json().catch(() => null));
+    if (hits.length) return { hits, searched: false };
+  }
+  if (!maySearch) return { miss: 'cap' };
+  let hits: SongHit[];
+  if (fake) {
+    if (/nomatch/i.test(song.q)) return { miss: 'none' };
+    hits = labSongHits(key);
+  } else {
+    if (!env.YOUTUBE_API_KEY) return { miss: 'off' };
+    if (await cache.match(cacheKey(origin, 'yt-quota'))) return { miss: 'quota' };
+    if (env.SEARCH_LIMIT && !(await env.SEARCH_LIMIT.limit({ key: ip })).success) return { miss: 'busy' };
+    const verdict = await spendBudget(env, ip, EXPECTED_UNITS.search);
+    if (verdict !== 'ok') return { miss: verdict === 'day' ? 'quota' : 'busy' };
+    const api: ApiKey = { key: env.YOUTUBE_API_KEY, calls: {} };
+    try {
+      const search = await callYouTube(
+        'search',
+        {
+          part: 'snippet',
+          type: 'video',
+          videoEmbeddable: 'true',
+          safeSearch: 'moderate',
+          videoCategoryId: '10',
+          maxResults: '10',
+          q: song.q,
+          fields: 'items(id/videoId,snippet(title,channelTitle,liveBroadcastContent))',
+        },
+        api,
+      );
+      if (!search.ok) {
+        if (search.quota) await cache.put(cacheKey(origin, 'yt-quota'), json({ error: 'quota' }, QUOTA_TTL_S));
+        return { miss: search.quota ? 'quota' : 'failed' };
+      }
+      let items = parseSearchItems(search.body, new Map(), 10);
+      if (items.length) {
+        const videos = await callYouTube('videos', { part: 'contentDetails,player', maxWidth: '100', id: items.map((i) => i.id).join(','), fields: 'items(id,contentDetails/duration,player(embedWidth,embedHeight))' }, api);
+        if (videos.ok) items = parseSearchItems(search.body, parseDurations(videos.body), 10, parseUpright(videos.body));
+      }
+      hits = rankSongResults(items, song.q, song.len).map((r) => ({ id: r.id, title: r.title }));
+    } finally {
+      await recordUsage(env, 'song', api.calls);
+    }
+  }
+  if (!hits.length) return { miss: 'none' };
+  await cache.put(resultKey, new Response(JSON.stringify(hits), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${SONG_TTL_S}` } })).catch(() => {});
+  return { hits, searched: true };
+}
+
+/** A cached or stored hit list, checked again (ids and titles only). */
+export function cleanSongHits(x: unknown): SongHit[] {
+  if (!Array.isArray(x)) return [];
+  const out: SongHit[] = [];
+  for (const h of x.slice(0, SONG_PICKS)) {
+    if (typeof h !== 'object' || h === null) continue;
+    const { id, title } = h as { id?: unknown; title?: unknown };
+    if (isVideoId(id) && typeof title === 'string') out.push({ id, title: title.slice(0, 200) });
+  }
+  return out;
+}
+
+/** Test Lab (local only): made-up but well-formed results for a song, the same for the same song. */
+export function labSongHits(key: string): SongHit[] {
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  let h = 2166136261;
+  for (const c of key) h = Math.imul(h ^ c.codePointAt(0)!, 16777619) >>> 0;
+  return Array.from({ length: SONG_PICKS }, (_, n) => {
+    let x = (h + n * 2654435761) >>> 0;
+    let id = '';
+    for (let i = 0; i < 11; i++) {
+      id += ABC[x % 64];
+      x = Math.imul(x ^ (x >>> 13), 1103515245) >>> 0;
+    }
+    return { id, title: `${key} · lab result ${n + 1}` };
+  });
 }

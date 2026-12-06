@@ -484,8 +484,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   says "No song list found in this picture…", adds nothing); at most `SHOT_LINES_MAX` 50. The box shows the picture, a
   progress bar ("Getting ready…" while loading, then "Reading the song names…"), the lines in an editable textarea (the
   person always sees, fixes or deletes them first), "＋ Another screenshot" (its new lines go below), "Add N to the
-  queue" (disabled at 0 or > 50) and ✕ / Esc / a click outside. "Add" closes the box and hands the lines to the add box
-  as a paste (`handToAddBox`: a paste event on `#media-input`, which MUS3's song list takes). A browser without
+  queue" (disabled at 0 or > 50) and ✕ / Esc / a click outside. "Add" closes the box and hands the lines to MUS3's song
+  list (`handToAddBox` → `takeSongs` in the lazy `ui/song-list.ts`, the entry a paste in the add box uses): they join
+  the queue as songs still to find. A browser without
   WebAssembly / workers says "This browser can't read pictures. Try on a computer, or paste the song names."
   **CSP:** `'wasm-unsafe-eval'` in the room's `script-src` and in `/ocr/*`'s own policy (`default-src 'none'; script-src
   'self' 'wasm-unsafe-eval'; connect-src 'self'`: the worker runs under its response's policy); no new host. Notices:
@@ -500,6 +501,52 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   screenshots, "Add" as one paste, a pasted picture starts nothing, the no-list photo, Esc, the lab hook both ways,
   phones); samples made by `scripts/harness/ocr-list/make-samples.cjs` (synthetic app-like lists, made-up songs in
   `songs.json`, a drawn photo; never real art).
+- **Song lists (card MUS3, 6 Dec 2026):** a pasted list of songs becomes queue items the room finds on YouTube one
+  song ahead. **Parsing** (`@swm/shared/song-list`, pure, unit-tested): `songLinesFrom(text)` → `SongLine[] | null`
+  (≥ 2 song lines, no links; "Artist – Title" with any dash, "Title by Artist" turned around, numbering / bullets
+  dropped, a trailing `m:ss` becomes `len`, tab-separated tables keep their first two text columns; most lines must
+  have an artist–title shape unless every line is short; duplicates by `songKey`; ≤ `SONG_LIST_MAX` 50, ≤
+  `SONG_TEXT_MAX` 120 chars). `songKey` = the cache key (lower case, accents, "(Official Video)" / "[Lyrics]" /
+  "Remastered" / "feat." gone; "(Live)" kept). `rankSongResults` orders a search's results: " - Topic" art tracks +3,
+  the artist's channel +2, live / cover / remix / sped-up etc. −3 unless asked, a known length > 10 s off −4, > 15 min
+  −3, ties in YouTube's order, top `SONG_PICKS` 5. **Client:** the lazy chunk `ui/song-list.ts` (own `TEXT`, EN + TR); the room's chunk only sets `songHold.room`
+  (`ui/lazy.ts`: `send`, `queue`, `state`, `can`) and has a paste stub, `takeSongs` in `room.ts` (a multi-line paste
+  without links, in the link box or anywhere in the room → loads the chunk). **The chunk's `takeSongs(text)` is the
+  one entry point** (MUS5's screenshot box calls it too): a song list is sent as `{t:'songs', list}` with "♪ N songs
+  added" under the box and the phone's ＋ box folds; not a list → the text goes into the box as words. `addSongList`
+  is the sending half. On load the chunk sets `queue.setSongRow` (a song's second line: still to find / looking / why
+  not + "Find", or "From your list: <text>" + "Wrong song?") and `songHold.room.now`, which puts "♪ Wrong song?"
+  beside "Next" in the now-playing bar (what was pasted is its tooltip; no extra line, the video keeps its height).
+  ▶ is off on a song still to find. Room JS cost ≈ 0.26 kB gzip. **Protocol (optional, no bump):** media kind
+  `{kind:'song'}` (server-made only; `cleanMedia` never accepts it), `QueueItem.song: QueueSong {q, len?, pick?, miss?,
+  finding?}` (`miss`: `cap` / `quota` / `busy` / `none` / `failed` / `off`), client messages `{t:'songs', list}` (up
+  to `SONGS_MESSAGE_MAX` 16 000 chars, each `q` through `cleanText`, `len` 1…3600) and `{t:'song', id, op:'find' |
+  'other'}`, error `song_last`, lab op `song-cap`. **Rules** (`room-logic.ts`): `toFind(item)`; a song still to find
+  never starts an empty room, can't be jumped to, and `next` plays the first playable item (songs stay queued);
+  `replaceItem` puts a found song back where it is; `songs` appends as many as fit. **Server** (`room.ts`):
+  `songAhead` after every `apply`: nothing playing → a found item starts; else the first song still to find, unless a
+  playable item comes first (`none` / `failed` are passed by; `cap` / `quota` / `off` / `busy` stop there).
+  `findSong` marks `finding`, asks `songHitsFor` (the room's own `songHits`, ≤ 120 keys, 30 days, storage
+  `songHits` → the shared cache → a search), then the item becomes `{kind:'youtube'}` with the hit's title (`titleAt`,
+  Y2's 30 days) and `song.pick 0`, or keeps `miss`. `songOp`: `find` retries one song; `other` ("Wrong song?") takes
+  result `pick + 1` from the same hits (no new search): a queued one changes in place, the playing one is `load`ed as
+  a new item from 0:00 (not kept in `played`); past the last → `song_last`. Locks: `songs` / `find` / `other` on a
+  queued item are queue edits (`lockQueue`), `other` on the playing one is playback (`hostOnly`). **Search**
+  (`youtube.ts` `youtubeSong`): cache key `yt-song1?k=<songKey>` (30 days, `SONG_TTL_S`; the Cache API may do nothing
+  on `*.workers.dev`, then only the room's own memory saves searches); a miss searches only if the room may (`songDay`,
+  storage, ≤ `SONG_DAY_CAP` 40 searched songs per room and UTC day; cache hits are free and pass the cap), the address
+  may (`SEARCH_LIMIT`, `spendBudget`) and the quota is not used up (`yt-quota`): search.list `videoCategoryId=10`,
+  10 results + videos.list (101 units), usage kind `song`. A local lab server without a key answers `labSongHits`
+  (stable made-up ids, "… · lab result n"; a song with "nomatch" finds nothing) through the same cache and cap.
+  Privacy: `privacy.html` "Song lists" (both languages). Misuse: `safeSearch` moderate + embeddable only, the queue lock
+  covers lists (`not_host`), ≤ 50 per paste, `cleanText` per line, < 2 song lines = nothing queued; `songKey` / the
+  parser cut lines first and use single-space patterns (no polynomial regex, unit-tested on 100 000 spaces). Test Lab
+  hook `music-list-paste`, registered in the lab's chunk (`ui/test-lab.ts`): `songs.paste [n]` (ten classical pieces
+  through `addSongList`), `songs.state`, `songs.wrong`, `songs.skip` (plays the first found lab song), `songs.noise`
+  (random text → nothing queued), `songs.clear` (last first); scenarios `songList` (ten songs, two wrong matches
+  fixed; on a server without search it says so and skips) and `songNoise`;
+  e2e `songs.mjs` (live: waiting, cleaning, refusals, zero searches; lab: one ahead, wrong song, no match, cap +
+  shared cache); harness `scripts/harness/song-list` (paste, play, wrong song, no match; EN computer, TR phone).
 - **A music-service list link explains what to do (card MUS2, 6 Dec 2026):** `musicList` in `@swm/shared/media`
   (`MUSIC_LISTS`: `open.spotify.com/[intl-xx/]playlist|album/…`, `spotify.link/…`, `spotify:playlist|album:…`,
   `[embed.]music.apple.com/[cc|library/]playlist|album/…`, `[listen.]tidal.com/[browse/]playlist|album/…`, `deezer.com/[xx/]playlist|album/…`, `link.deezer.com/…`,
@@ -3204,7 +3251,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   it at `SCENE_FLOOR` (64 px), so that room never buys another stand.
   `fitRows` may keep two stands (`SHORT_H`, or a head on two lines: `HEAD_ONE_LINE`), drops one more while the
   column still overflows (a taller stand further down; `rowCap` keeps that count for the height; the stands never
-  shrink, `.sb-rows { flex-shrink: 0 }`) and adds the column's blocks up
+  shrink, `.sb-rows { flex-shrink: 0 }`; GL11: in a `snug` window a `--fit` under 0.995 counts as that overflow, since
+  the stage has already scaled it away; it is read two frames on, after the stage's refit, so a scale left from a longer
+  list never drops a stand that fits; `rowCap` matches within 2 px; a new count checks again next frame, as it may
+  leave the same stands showing) and adds the column's blocks up
   one by one (a box with room to spare reports its own height as `scrollHeight`: a big busy window showed three stands); `fit` is 312 × 380; the stage also refits when something in the game is shown or hidden (`hidden` in its
   MutationObserver: rows hidden after a scale-down otherwise left the game shrunk). games-sweep `snack` / `snackBusy` (three friends,
   the film playing, every stand at level 30) check `whole`: no "…" and the sign inside the picture, at laptop and

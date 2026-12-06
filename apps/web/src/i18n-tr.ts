@@ -1091,6 +1091,7 @@ export const tr: Record<I18nKey, string> = {
   'queue.move': '{name} sırayı düzenledi',
   'error.rate_limited': 'Biraz yavaşla: çok hızlı gönderiyorsun.',
   'error.queue_full': 'Sıra dolu (en fazla 100 video).',
+  'error.song_last': 'Bu şarkı için başka YouTube sonucu yok.',
   inviteButton: 'Davet et',
   together: 'Birlikte',
   peopleCount: '{n} kişi',

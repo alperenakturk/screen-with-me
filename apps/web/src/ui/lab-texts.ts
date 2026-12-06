@@ -74,6 +74,30 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Chat: delete my newest message for everyone', tr: 'Sohbet: en yeni mesajımı herkesten sil' },
     help: { en: 'Deletes your newest message without asking (as "🗑 Delete for everyone" does) and writes which one and how many lines read "deleted" here into the log.', tr: 'En yeni mesajını sormadan siler ("🗑 Herkesten sil" gibi) ve hangisini sildiğini ve burada kaç satırın "sildi" dediğini kayda yazar.' },
   },
+  'songs.paste': {
+    title: { en: 'Song list: paste ten songs', tr: 'Şarkı listesi: on şarkı yapıştır' },
+    help: { en: 'Pastes ten classical pieces as a song list (a number after it: fewer). The room finds the next one on YouTube; a local lab server answers made-up matches, live searches for real (one song ahead).', tr: 'On klasik eseri şarkı listesi olarak yapıştırır (arkasına bir sayı: daha az). Oda sıradakini YouTube\'da bulur; yerel test sunucusu uydurma sonuç verir, canlıda gerçekten arar (bir şarkı önden).' },
+  },
+  'songs.state': {
+    title: { en: 'Song list: show the state', tr: 'Şarkı listesi: durumu göster' },
+    help: { en: 'Writes how many lab songs are queued, still to find, why any were not found, and which result of the playing one plays.', tr: 'Sırada kaç test şarkısı olduğunu, kaçının bulunacağını, bulunamayanların nedenini ve çalanın kaçıncı sonucunun çaldığını yazar.' },
+  },
+  'songs.wrong': {
+    title: { en: 'Song list: press “Wrong song?”', tr: 'Şarkı listesi: “Yanlış şarkı mı?”ya bas' },
+    help: { en: 'The playing song from a list switches to the search’s next result (no new search) and starts again from 0:00.', tr: 'Listeden çalan şarkı aramanın bir sonraki sonucuna geçer (yeni arama yok) ve 0:00\'dan başlar.' },
+  },
+  'songs.skip': {
+    title: { en: 'Song list: play the found song now', tr: 'Şarkı listesi: bulunan şarkıyı şimdi çal' },
+    help: { en: 'Plays the first lab song that is found (▶ on its row): the one after it is found ahead.', tr: 'Bulunan ilk test şarkısını çalar (satırındaki ▶): ondan sonraki önden bulunur.' },
+  },
+  'songs.noise': {
+    title: { en: 'Song list: paste random text', tr: 'Şarkı listesi: rastgele metin yapıştır' },
+    help: { en: 'Pastes chat-like lines, a link and a single line through the same paste step: none is a song list, so nothing is queued (added: 0).', tr: 'Sohbet gibi satırları, bir linki ve tek bir satırı aynı yapıştırma adımından geçirir: hiçbiri şarkı listesi değildir, sıraya bir şey girmez (added: 0).' },
+  },
+  'songs.clear': {
+    title: { en: 'Song list: take the lab songs out', tr: 'Şarkı listesi: test şarkılarını çıkar' },
+    help: { en: 'Removes the lab’s songs from the queue.', tr: 'Test şarkılarını sıradan çıkarır.' },
+  },
   'queue.playlist': {
     title: { en: 'Queue: add a fixture YouTube Music album', tr: 'Sıra: örnek bir YouTube Music albümü ekle' },
     help: { en: 'Adds three fixture songs to the queue the way a pasted playlist or album link does (no YouTube call) and writes how many went in.', tr: 'Yapıştırılan bir çalma listesi ya da albüm linki gibi sıraya üç örnek şarkı ekler (YouTube\'a sorulmaz) ve kaçının girdiğini yazar.' },

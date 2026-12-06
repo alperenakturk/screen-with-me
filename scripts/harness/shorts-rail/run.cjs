@@ -93,6 +93,8 @@ const box = (page, sel) =>
     await page.click('#shorts-feed');
     await page.waitForSelector('#feed-window');
     await page.waitForTimeout(300);
+    // The drawer slides in (0.18 s `feed-in`): on a slow runner it was still 1 px into its slide when measured.
+    await page.waitForFunction(() => (document.querySelector('#feed-window')?.getAnimations({ subtree: true }) ?? []).every((a) => a.playState !== 'running'), null, { timeout: 3000 }).catch(() => {});
     const feed = await box(page, '#feed-window');
     check(feed.r <= width && feed.b <= height && feed.y >= 0, `${name}: the ♾ window stays on screen`, feed);
     // 0.9.93.1: the rail's square-button rule used to squeeze the windows' own buttons into 48 px squares.

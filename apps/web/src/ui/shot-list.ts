@@ -207,15 +207,11 @@ export function pickFrom(picker: HTMLInputElement): void {
 }
 
 /**
- * "Add": the lines go to the add box as a paste there, the way a person pasting them would (MUS3's song list takes a
- * paste of several lines).
+ * "Add": the lines go to MUS3's song list (`takeSongs` in its lazy chunk, the same entry a paste in the add box uses):
+ * they join the queue as songs still to find. Not a song list there (one line): the text waits in the add box.
  */
 function handToAddBox(text: string): void {
-  const box = document.querySelector<HTMLInputElement>('#media-input');
-  const data = new DataTransfer();
-  data.setData('text/plain', text);
-  box?.focus();
-  box?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  void loadChunk(() => import('./song-list.ts')).then((m) => m?.takeSongs(text));
 }
 
 /**

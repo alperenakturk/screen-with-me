@@ -14,6 +14,7 @@ export function itemTitle(item: QueueItem): string {
   const title = item.title ?? lateTitles.get(item.id);
   if (title) return title;
   if (item.media.kind === 'test') return t('syncTestTitle');
+  if (item.media.kind === 'song') return item.song?.q ?? '♪';
   if (item.media.kind === 'tiktok') return item.media.user ? `TikTok · @${item.media.user}` : 'TikTok';
   if (item.media.kind === 'vimeo') return `Vimeo · ${item.media.id}`;
   if (item.media.kind === 'soundcloud') return `SoundCloud · ${item.media.track}`;
@@ -39,7 +40,7 @@ export function formatTime(seconds: number): string {
 /** Videonun açılabilir linki (izleme sonu kartında başlığa tıklanınca). Test sayacının linki yok. */
 export function mediaUrl(media: QueueItem['media']): string | null {
   if (media.kind === 'youtube') return `https://www.youtube.com/watch?v=${media.id}`;
-  if (media.kind === 'test') return null;
+  if (media.kind === 'test' || media.kind === 'song') return null;
   if (media.kind === 'tiktok') return media.user ? `https://www.tiktok.com/@${media.user}/video/${media.id}` : `https://www.tiktok.com/embed/v2/${media.id}`;
   if (media.kind === 'vimeo') return `https://vimeo.com/${media.id}${media.hash ? `/${media.hash}` : ''}`;
   if (media.kind === 'soundcloud') return soundcloudPage(media);

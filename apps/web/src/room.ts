@@ -110,7 +110,7 @@ import { debugHooks, debugTap, setDebugRoom, type RoomLab } from './debug-lab.ts
 import { icon } from './ui/icons.ts';
 import type { createTvRemote } from './ui/tv-remote.ts';
 import type { createPhoneRoom } from './ui/phone-room.ts';
-import { loadChunk } from './ui/lazy.ts';
+import { loadChunk, songHold, type SongRoom } from './ui/lazy.ts';
 import { createWakeLock } from './ui/wake-lock.ts';
 import { frameOwner } from './ui/frame-owner.ts';
 import { createBlocks } from './ui/blocks.ts';
@@ -1043,10 +1043,21 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const host = members.find((m) => m.id === hostId);
     return !!me?.pk && !me.tv && me.pk === host?.pk;
   };
-  const queue = createQueuePanel(app, send, {
+  const queueCan = {
     play: () => amHost() || !roomSettings.hostOnly,
     edit: () => amHost() || !roomSettings.lockQueue,
-  });
+  };
+  const queue = createQueuePanel(app, send, queueCan);
+  // Card MUS3: song lists live in the lazy chunk ui/song-list.ts; the room only hands it its context.
+  const songCtx: SongRoom = (songHold.room = { send, queue, state: () => roomState, can: queueCan });
+  const songChunk = () => loadChunk(() => import('./ui/song-list.ts'));
+  /** The short note under the link box ("✓ Added to the queue"). */
+  function doneNote(text: string, ms: number): void {
+    const done = $('#media-done');
+    done.textContent = text;
+    done.hidden = false;
+    setTimeout(() => (done.hidden = true), ms);
+  }
   const chatBadge = $('#chat-badge');
   // SAFE1: "Block for me" (local, per room); the chat keeps their lines but draws none of them.
   const blocks = createBlocks(roomId);
@@ -1875,6 +1886,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       case 'queue': {
         queue.set(message.queue);
+        if (message.queue.some((i) => i.song)) void songChunk();
         // Card VS2: a person changed the queue: the spare cues the new next Short. Not on a move to the next one (no
         // `change`): its state comes right after and takes the spare as it is.
         if (message.change) spareMod?.prepare();
@@ -2512,7 +2524,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 ? await (await import('./players/radio.ts')).createRadioPlayer(slot, media.url, onError)
               : media.kind === 'twitch' || media.kind === 'live'
                 ? await (await import('./players/twitch.ts')).createStreamPlayer(slot, media, onError)
-              : media.kind === 'test'
+              : media.kind === 'test' || media.kind === 'song'
                 ? (await import('./players/test.ts')).createTestPlayer(slot)
                 : createHtml5Player(slot, media.url, onError, media.poster);
     } catch {
@@ -3504,10 +3516,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (item) {
       nowTitleEl.textContent = itemTitle(item);
       nowTitleEl.title = itemTitle(item);
+      if (item.song) void songChunk();
       // Son odalarda oda adı yerine en son oynayan görünsün.
     }
     skipEl.disabled = queue.length === 0;
     fullscreen.setSkipEnabled(queue.length > 0);
+    songCtx.now?.(item);
   }
 
   function skip(): void {
@@ -4703,7 +4717,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    * way as through the link box (0.9.93.1): no need to find the box first. A dropped link used to navigate the tab
    * away from the room. Not on the film page (no link box there).
    */
+  /** Card MUS3: several pasted lines without links may be a song list: the song chunk's `takeSongs` decides. */
+  function takeSongs(text: string): boolean {
+    if (isShell || !/\S\s*\n\s*\S/.test(text) || parseMediaList(text).items.length) return false;
+    void songChunk().then((m) => m?.takeSongs(text));
+    return true;
+  }
+  mediaInput.addEventListener('paste', (event) => {
+    if (takeSongs(event.clipboardData?.getData('text/plain') ?? '')) event.preventDefault();
+  });
   function takeLink(text: string): boolean {
+    if (takeSongs(text)) return true;
     if (isShell || (!parseMediaInput(text) && !parsePlaylist(text) && parseMediaList(text).items.length < 2 && !isTikTokShortLink(text))) return false;
     mediaInput.value = text.trim();
     mediaForm.requestSubmit(mediaForm.querySelector<HTMLButtonElement>('button[value=enqueue]'));
@@ -4840,10 +4864,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function addMany(list: (Media | string)[], skipped: number, mode: 'load' | 'enqueue', anchor: HTMLElement = mediaInput): void {
     mediaInput.value = '';
     setAdding(false);
-    const done = $('#media-done');
-    done.textContent = t(skipped ? 'queuedManySkipped' : 'queuedMany', { n: list.length, skipped });
-    done.hidden = false;
-    setTimeout(() => (done.hidden = true), 4000);
+    doneNote(t(skipped ? 'queuedManySkipped' : 'queuedMany', { n: list.length, skipped }), 4000);
     void (async () => {
       let sent = 0;
       let failed = 0;
@@ -4890,10 +4911,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     mediaInput.value = '';
     setAdding(false);
-    const done = $('#media-done');
-    done.textContent = t(take.length < items.length ? 'playlist.full' : 'playlist.adding', { n: take.length });
-    done.hidden = false;
-    setTimeout(() => (done.hidden = true), 5000);
+    doneNote(t(take.length < items.length ? 'playlist.full' : 'playlist.adding', { n: take.length }), 5000);
     void (async () => {
       for (const [i, item] of take.entries()) {
         if (i > 0) await new Promise((resolve) => setTimeout(resolve, 300));
@@ -4948,10 +4966,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       }
       // Sıraya eklendiyse (video oynarken) sessiz kalmasın: kısa bir onay.
       if (mode === 'enqueue' && roomState?.item) {
-        const done = $('#media-done');
-        done.textContent = t('queuedNote');
-        done.hidden = false;
-        setTimeout(() => (done.hidden = true), 2500);
+        doneNote(t('queuedNote'), 2500);
       }
     };
     // YouTube ya da video dosyası değil, bir web sayfası: eklentisi yoksa önce ne gerektiğini anlat.

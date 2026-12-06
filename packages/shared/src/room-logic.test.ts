@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QueueItem } from './protocol.ts';
-import { applyRoomAction, freshItem, freshRoom, initialRoom, setItemTitle, type RoomData } from './room-logic.ts';
+import { applyRoomAction, freshItem, freshRoom, initialRoom, replaceItem, setItemTitle, toFind, type RoomData } from './room-logic.ts';
 
 const now = 2_000_000;
 const item = (id: string): QueueItem => ({ id, media: { kind: 'youtube', id: 'dQw4w9WgXcQ' }, title: id, by: 'Ali' });
@@ -192,5 +192,44 @@ describe('stored YouTube titles (card Y2: at most 30 days)', () => {
   it('setItemTitle records when the title was looked up', () => {
     const room = { state: { item: yt(null), paused: true, position: 0, rate: 1, updatedAt: now }, queue: [] };
     expect(setItemTitle(room, room.state.item!.id, 'New', now)?.state.item).toMatchObject({ title: 'New', titleAt: now });
+  });
+});
+
+describe('song lists (card MUS3)', () => {
+  const song = (id: string, q = id): QueueItem => ({ id, media: { kind: 'song' }, title: null, by: 'Alex', song: { q } });
+
+  it('a song still to find never starts an empty room and is never jumped to', () => {
+    const empty = roomWith(null, []);
+    const added = applyRoomAction(empty, { t: 'enqueue', item: song('s1') }, now);
+    expect(added.data.state.item).toBeNull();
+    expect(ids(added.data)).toEqual(['s1']);
+    const jump = applyRoomAction({ ...roomWith('a', []), queue: [song('s1')] }, { t: 'jump', id: 's1' }, now);
+    expect(jump.stateAction).toBeNull();
+  });
+
+  it('"next" plays the first item that can play; songs still to find stay in the queue', () => {
+    const room = { ...roomWith('a', []), queue: [song('s1'), item('b'), song('s2')] };
+    const next = applyRoomAction(room, { t: 'next', from: 'a' }, now);
+    expect(next.data.state.item?.id).toBe('b');
+    expect(ids(next.data)).toEqual(['s1', 's2']);
+    const only = applyRoomAction({ ...roomWith('a', []), queue: [song('s1')] }, { t: 'next', from: 'a' }, now);
+    expect(only.queueEnded).toBe(true);
+    expect(ids(only.data)).toEqual(['s1']);
+  });
+
+  it('a pasted list goes to the end of the queue, as many as fit', () => {
+    const full = { ...roomWith('a', []), queue: Array.from({ length: 99 }, (_, i) => item(`q${i}`)) };
+    const added = applyRoomAction(full, { t: 'songs', items: [song('s1'), song('s2')] }, now);
+    expect(ids(added.data).slice(-1)).toEqual(['s1']);
+    expect(added.change?.kind).toBe('add');
+    expect(applyRoomAction(added.data, { t: 'songs', items: [song('s3')] }, now).error).toBe('queue_full');
+  });
+
+  it('replaceItem puts a found song where it is (playing or queued), or says it is gone', () => {
+    const room = { ...roomWith('a', []), queue: [song('s1')] };
+    const found: QueueItem = { ...song('s1'), media: { kind: 'youtube', id: 'dQw4w9WgXcQ' }, title: 'Found' };
+    expect(replaceItem(room, found)?.queue[0]).toBe(found);
+    expect(toFind(replaceItem(room, found)!.queue[0])).toBe(false);
+    expect(replaceItem(room, { ...found, id: 'gone' })).toBeNull();
   });
 });

@@ -8,6 +8,7 @@
 // - the log keeps no browser ids, IP hashes, tokens or image data (`redact`); the bug text is shown before it is copied;
 // - nothing here talks to the server by itself: commands use the room's own paths.
 import { el } from '../dom.ts';
+import { loadChunk } from './lazy.ts';
 import { lang } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import {
@@ -30,7 +31,6 @@ import { createVideoLab } from './lab-video.ts';
 import { createScenarios } from './lab-scenarios.ts';
 import { createTestRound, ROUND_PREFIX } from './lab-round.ts';
 import { createMedia } from './lab-media.ts';
-import { loadChunk } from './lazy.ts';
 import COVERAGE from './lab-coverage.json';
 import { both, errorText, peerWords, say } from './lab-text.ts';
 import { confirmDialog, kickDialog } from './confirm.ts';
@@ -615,6 +615,11 @@ export function mountDebugPanel(): void {
     debugHooks.register('ocr-list', () => ({ commands: [{ id: 'ocr.sample', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labSample(arg) ?? 'no chunk' }] })),
     debugHooks.register('music-list-link', () => ({ commands: [{ id: 'music.link', tab: 'video', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.run() ?? 'no chunk' }] })),
   ];
+  // ♪ Song lists (card MUS3): the song chunk's own lab commands (kept out of the room's chunk for its JS budget).
+  const songLab = async (c: string, arg?: string) => (await loadChunk(() => import('./song-list.ts')))?.lab(c, arg) ?? 'no chunk';
+  const unregisterSongs = debugHooks.register('music-list-paste', () => ({
+    commands: ['paste', 'state', 'wrong', 'skip', 'noise', 'clear'].map((c) => ({ id: `songs.${c}`, tab: 'friends' as const, run: (arg?: string) => songLab(c, arg), ...(c === 'paste' ? { undo: () => songLab('clear', 'wait') } : {}) })),
+  }));
 
   // ---- head, tabs, body, foot ----
   const closeButton = words(el('button', { type: 'button', class: 'icon-btn debug-close' }, '✕'), (t) => t.close, 'aria-label');
@@ -1124,6 +1129,7 @@ export function mountDebugPanel(): void {
     media.close();
     unregisterMedia();
     for (const off of unregisterMusic) off();
+    unregisterSongs();
     clearInterval(timer);
     clearInterval(sampler);
     sampler = 0;

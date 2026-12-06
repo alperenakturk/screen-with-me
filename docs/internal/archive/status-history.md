@@ -2344,3 +2344,46 @@ Flake: video-start "slow buffer first frame" 3× → CI card. Branch claude/nx4-
   fr2 works end to end with a file video (the film-page part stays the owner's). FAIL: Esc after a Quiz answer still
   pops the table out (gl4d, gc2a) → GL6; Snack Bar / Five Frames over the chat on a portrait tablet only with mouse
   emulation (gl5t; a touch profile did not, real iPad decides). Findings → QA4 (lane A) and GL6.
+
+<!-- Moved from STATUS.md by the Planner on 6 Dec 2026 (STATUS.md size limit). -->
+## Owner's decisions (28 Nov 2026)
+- **GL2 picks → card GL3:** Sea Battle lobby: a cleaner right panel (ship tray in the empty right area, a nicer score
+  and "Play vs bot"); Classics picker: two rows of three big cards at 1920+; Quiz: the score box ends after the last
+  name, the jokers go big into the bottom-right space with a short explanation, and every growing player list shows the
+  top N then "…" and your own rank. **General rule: no big empty spaces in the UI.**
+- **KeePass folder renamed to Seatlit** (done by the owner; `CLAUDE.md` §1 / §5 updated).
+
+## Owner's decisions (30 Nov 2026)
+- **FR2:** the end-of-film rating offer stays off for YouTube (films and file / film-page videos only).
+- **NAME-a (30 Nov):** keep the name Seatlit with a plain sub-line ("Seatlit · watch together") wherever the name
+  alone does not say what it does (store, link previews). Blind name tests (3 fresh assistants): warm and easy, but
+  "seat" reads as ticket booking; Turkish readers think of the SEAT car brand and may say "se-at-lit". A local
+  session researches alternatives that meet the same rules (report `docs/internal/inbox/<date>-name-ideas.md`);
+  the domain is bought after that report.
+- **Money (30 Nov):** running costs stay ≈ 0 $ until the store and real users; the main cost is the owner's AI plan
+  (a development cost). Income order: GitHub Sponsors after the store and regular users, a supporter pack (cosmetic
+  extras, never limiting the free product) from ≈ 1 000 monthly users; the TURN card waits for that. Tax (GVK 20/B,
+  a financial advisor) and payment platforms usable from Turkey: research later, when the owner opens it.
+- **Balcony Snack Bar on a phone:** stays light (no night look), 30 Nov.
+- **Saved rooms keep their owner (HOST1):** the host key never moves for good in a saved room; acting host only.
+- **Name:** the owner asks friends and tells the Planner himself when he decides (1 Dec: don't re-ask); leaning to Movimigo (`research/name-ideas-round1.md`, `name-ideas-international.md`, `name-ideas-migo.md`);
+  the domain waits.
+- **Loop and room settings (2 Dec):** anyone may use loop; "Everyone can use loop" is on by default and the host
+  may turn it off; only important settings stay host-only (ROOM2).
+- **Film-page rail (2 Dec):** stays as it is (no 📷 / 🎮; cameras and games live in the room tab, ALT2 / ALT3).
+- **EXT-FS (2 Dec):** when a film site puts its bare video in full screen, the room's rail and chat stay visible (A).
+- **Chat reactions (2 Dec, Planner):** the host's "Disable emojis" turns off flying emojis only, not reactions on
+  messages; the owner may ask to change it.
+- **P-LEGAL-B (1 Dec): no click-to-load gate** for TikTok / Twitch / Kick / SoundCloud players; the privacy page
+  discloses them; one question for the lawyer.
+- **R8-21 (1 Dec):** watchers keep seeing Sea Battle ships and Duel letters live (option B); the owner: a stranger
+  joining the room is noticed anyway. The cheat risk is written in the games reference.
+- **FR3 (1 Dec):** the film rating results card takes design A (verdict tiles).
+- **Own camera mirrored (CAM11):** like Meet / Zoom, my own front-camera preview is a mirror; others see me unmirrored.
+- **NX3: none.** No creator-host adapters (Bunny, Gumlet, Cloudflare Stream, Wistia) and no Dailymotion: the
+  extension is enough; closed, not a 1.0 item.
+
+## Local hand-test round 6 (1 Dec 2026, live 0.9.97.266, processed by the Planner)
+- PASS 6 (gl4d, gc2a, qa4, t98-5, makehost, gfit1). FAIL ec1 (file video end: no end card, ghost pause) and partial
+  failures (SoundCloud ghost seek, Sea Battle placing at 1000×680) → cards QA6 (lane A) and GL7 (Game Studio). The board
+  was cleaned the same day: obsolete or superseded items dropped, tablet checks merged into one item.
