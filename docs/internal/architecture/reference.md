@@ -1258,6 +1258,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`site` job: armed in voice, a "tab switch" — the page's handler run on a real click — opens it with two avatars and
   my tile, mic and camera in place, free / frame / full screen act in the room tab, a tile goes back, the setting, leaving
   voice closes it); `film-tab.mjs` `facesCheck` now expects my tile (corner) and the window to stay after Jo's camera goes.
+  **Card CAM-FILM B1 (the owner's pick, 6 Dec 2026, `design/film-cameras.md`): smaller and in the room's look.** The
+  window asks for 320 × 248 with a camera on and 320 × 80 with none (Chrome may keep a bigger minimum or the size the
+  person gave it); a page's colour tokens (`--bg`, `--surface`, `--surface-2`, `--text`, `--accent`, `--ok`,
+  `--danger`) are copied into its `<style>` at open (`TOKENS`), so it follows the room's theme, not Google's greys.
+  No bar strip: the tiles fill the window (4 px gaps); with nobody's camera on, `body.faces` draws one row of 52 px
+  faces (names in the title only). Only three round 34 px buttons (`mic`, `cam`, `back` ↩) in a glass pill over the
+  tiles' bottom, shown while the pointer is in the window and 2 s after it leaves (`body.hover`,
+  `BAR_LINGER_MS`) and always while focus is inside (`:focus-within`); frame / free window / full screen left the
+  window (they are in the room tab, one click away). Kept without hover: the red `.pip-mute` badge (`--danger`) and
+  the speaker's `--ok` glow. `cam.call`'s `buttons` now lists those three. Harness `cam-call`: three buttons, the asked
+  size (headless Chromium gives the window the page's size, so `requestWindow`'s options are checked), the faces row,
+  buttons hidden without hover, the room's colours, my red badge while muted.
   **Card CAM14 (owner, 2 Dec 2026): a ✕ is remembered, and the window opens beside a playing film too.** (1) `cam-pip.ts`
   tells a ✕ from the other closes: `close()` (voice ended, "↩ Room" / a tile) marks `byUs`; on `pagehide` of any other
   close it looks 0.6 s later whether the room tab is still hidden (Chrome closes its automatic window when the room tab

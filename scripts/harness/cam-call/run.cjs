@@ -1,11 +1,11 @@
 // Card CAM12 (owner, 30 Nov 2026): the Meet-like call window. Two computers in voice (Alex, Sam), real fake media.
 //  1. In voice with no camera, Chrome's automatic picture-in-picture is armed (the `enterpictureinpicture` handler is
 //     set); "switching tabs" (the handler run on a click, as Chrome does) opens the call window with a tile for each
-//     person: avatars (no camera), my own tile too; the bar has mic, camera, full screen and "back to the room".
+//     person: avatars (no camera), my own tile too. CAM-FILM B1: 320 wide, a row of faces with no camera, the room's
+//     colours, three buttons (mic, camera, back to the room) shown only while the pointer is in the window.
 //  2. The window's 🎙 mutes me in place (the room's own mic button follows) and unmutes again.
-//  3. The window's 📷 turns my camera on in place: my tile shows my picture; with the cameras in the frame (an empty
-//     room) the bar offers "free window"; pressing it puts the cameras in their free window in the room tab; "frame"
-//     puts them back; "full screen" makes the room tab full screen with the cameras; a click on a tile goes back.
+//  3. The window's 📷 turns my camera on in place: my tile shows my picture; B1: no place / full screen buttons in
+//     the window (they are in the room tab); a click on a tile goes back.
 //  4. Settings → "Open the call window when I switch tabs" off disarms it; on arms it again.
 //  5. Leaving voice closes the window and disarms it (CAM14: the silent keeper stops).
 //  6. Card CAM14 (owner, 2 Dec 2026): armed, the room page keeps the browser's media session (a silent sound of its
@@ -124,7 +124,13 @@ const join = async (page) => {
   });
   check(!!armed, '1. in voice (no camera): the call window is armed for a tab switch', await call(alex.page));
 
-  // 1. The "tab switch": Chrome runs the handler, the window opens with everyone.
+  // 1. The "tab switch": Chrome runs the handler, the window opens with everyone. (The size the page asks for is noted:
+  // headless Chromium gives the window the page's own size whatever is asked.)
+  await alex.page.evaluate(() => {
+    const api = window.documentPictureInPicture;
+    const ask = api.requestWindow.bind(api);
+    api.requestWindow = (o) => ((window.__pipAsk = o), ask(o));
+  });
   await alex.page.click('#test-tab-switch');
   const open = await until(async () => {
     const s = await call(alex.page);
@@ -133,21 +139,34 @@ const join = async (page) => {
   check(!!open, '1. a tab switch opens the call window with a tile for each person', await call(alex.page));
   const s1 = await call(alex.page);
   check(s1.faces === 2 && s1.cams === 0 && s1.me, '1. cameras off: both show their avatar, my own tile is there', s1);
-  check(['mic', 'cam', 'fs', 'back'].every((b) => s1.buttons?.includes(b)) && !s1.buttons?.includes('frame') && !s1.buttons?.includes('free'), '1. the bar: mic, camera, full screen, back (no place buttons with no camera)', s1.buttons);
+  check([...(s1.buttons ?? [])].sort().join() === 'back,cam,mic', '1. B1: three buttons: mic, camera, back to the room', s1.buttons);
   const pipLook = await alex.page.evaluate(() => {
     const w = window.documentPictureInPicture?.window;
     if (!w) return null;
-    const bar = w.document.querySelector('.pip-bar')?.getBoundingClientRect();
-    const tiles = [...w.document.querySelectorAll('.pip-tile')].map((t) => t.getBoundingClientRect());
-    return { w: w.innerWidth, h: w.innerHeight, bar: bar && Math.round(bar.height), overlap: tiles.some((t) => bar && t.bottom > bar.top + 1), img: !!w.document.querySelector('.pip-face img')?.naturalWidth };
+    const d = w.document;
+    const bar = d.querySelector('.pip-bar');
+    const faces = [...d.querySelectorAll('.pip-face')].map((f) => Math.round(f.getBoundingClientRect().width));
+    const btn = d.querySelector('.pip-btn')?.getBoundingClientRect();
+    const hidden = w.getComputedStyle(bar).opacity === '0';
+    d.body.classList.add('hover');
+    return { w: window.__pipAsk?.width, h: window.__pipAsk?.height, facesRow: d.body.classList.contains('faces'), faces, btn: btn && Math.round(btn.width), hidden, bg: w.getComputedStyle(d.body).backgroundColor,
+      roomBg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), img: !!d.querySelector('.pip-face img')?.naturalWidth };
   });
-  check(!!pipLook && pipLook.bar >= 40 && !pipLook.overlap, '1. the tiles sit above the bar, nothing under it', pipLook);
+  check(!!pipLook && pipLook.w === 320 && pipLook.h === 80 && pipLook.facesRow && pipLook.faces.every((f) => f === 52), '1. B1: no camera on: it asks for 320 × 80, a row of 52 px faces', pipLook);
+  check(!!pipLook && pipLook.hidden && pipLook.btn === 34, '1. B1: the 34 px round buttons show only while the pointer is in the window', pipLook);
+  check(!!pipLook && pipLook.bg !== 'rgb(32, 33, 36)' && !!pipLook.roomBg, '1. B1: the room\'s colours, not Google\'s grey', pipLook);
   check(!!pipLook?.img, '1. the drawn avatar picture loads inside the window', pipLook);
 
   // 2. Mic in place.
   await call(alex.page, 'mic');
   const muted = await until(() => alex.page.evaluate(() => document.getElementById('voice-mic').classList.contains('muted-mic')), 4000);
   check(!!muted, '2. the window\'s mic button mutes me (the room\'s mic follows)');
+  const badge = await until(() => alex.page.evaluate(() => {
+    const d = window.documentPictureInPicture?.window?.document;
+    const b = d?.querySelector('.pip-tile.mine .pip-mute');
+    return b && b.getClientRects().length > 0 ? window.documentPictureInPicture.window.getComputedStyle(b).backgroundColor : null;
+  }), 4000);
+  check(!!badge, '2. B1: my muted mic shows as a red badge on my tile, without hover', badge);
   await call(alex.page, 'mic');
   check(!!(await until(() => alex.page.evaluate(() => !document.getElementById('voice-mic').classList.contains('muted-mic')), 4000)), '2. and unmutes me again');
 
@@ -158,28 +177,14 @@ const join = async (page) => {
     return s.cams >= 1 ? s : null;
   });
   check(!!camOn, '3. the window\'s camera button turns my camera on; my tile shows my picture', await call(alex.page));
-  const placed = await until(async () => {
-    const s = await call(alex.page);
-    return s.buttons?.includes('free') ? s : null;
-  });
-  const at = () => alex.page.evaluate(() => (document.querySelector('#voice-cams.in-frame') ? 'frame' : document.querySelector('#voice-cams:not([hidden])') ? 'free' : 'none'));
-  check(!!placed && (await at()) === 'frame', '3. cameras in the frame (empty room): the window offers "free window"', { placed, at: await at() });
-  await call(alex.page, 'free');
-  check((await until(async () => ((await at()) === 'free' ? 'free' : null), 4000)) === 'free', '3. "free window" in the call window puts the cameras in their free window in the room tab', await at());
-  // `back` closes the window once the room tab shows; open it again for the next press.
-  await reopen(alex.page);
   const s3 = await call(alex.page);
-  check(s3.buttons?.includes('frame'), '3. with the cameras free, the window offers "frame"', s3.buttons);
-  await call(alex.page, 'frame');
-  check((await until(async () => ((await at()) === 'frame' ? 'frame' : null), 4000)) === 'frame', '3. "frame" puts them back in the frame', await at());
-  // Full screen from the window: the room tab goes full screen with the cameras.
-  await reopen(alex.page);
-  await alex.page.evaluate(() => (document.getElementById('test-press').dataset.arg = 'fs'));
-  await alex.page.click('#test-press');
-  const fs = await until(() => alex.page.evaluate(() => document.fullscreenElement?.id ?? null), 4000);
-  check(fs === 'theater' && (await at()) === 'frame', '3. "full screen" in the window: the room tab goes full screen with the cameras', { fs, at: await at() });
-  await alex.page.evaluate(() => document.exitFullscreen?.().catch(() => {}));
-  await until(() => alex.page.evaluate(() => !document.fullscreenElement), 3000);
+  check([...(s3.buttons ?? [])].sort().join() === 'back,cam,mic' && !s3.buttons?.includes('free') && !s3.buttons?.includes('frame'), '3. B1: with a camera on, still only mic, camera, back (the places are in the room tab)', s3.buttons);
+  const camLook = await alex.page.evaluate(() => {
+    const d = window.documentPictureInPicture?.window?.document;
+    return d ? { facesRow: d.body.classList.contains('faces'), muted: d.querySelectorAll('.pip-mute').length } : null;
+  });
+  check(!!camLook && !camLook.facesRow, '3. B1: a camera on: tiles, not the faces row', camLook);
+  const at = () => alex.page.evaluate(() => (document.querySelector('#voice-cams.in-frame') ? 'frame' : document.querySelector('#voice-cams:not([hidden])') ? 'free' : 'none'));
   // A click on a tile goes back to the room (the window closes once the room shows).
   await reopen(alex.page);
   await alex.page.evaluate(() => window.documentPictureInPicture.window?.document.querySelector('.pip-tile')?.click());
