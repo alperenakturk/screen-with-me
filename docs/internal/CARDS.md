@@ -38,6 +38,14 @@ Two sessions never edit the same lines; the Planner splits work by files.
 (each session's state: `STATUS.md` "Task queue")
 
 ## Ready
+### GL11. Snack Bar text under 13 px at 1366 breaks the games CI job (lane A2 report, 6 Dec 2026; Game Studio)
+- Why: the CI `games` job fails on clean `main` ("Games sweep" → laptop/en/snack: `.sb-pill.sb-state` 12.7 px,
+  `.sb-level` 12.8 px, `.sb-tag-long` 12.7 px in a 300×418 window), so every code PR that runs it is red (MUS3, MUS5).
+- Done when: the sweep passes at every size and language without lowering the 13 px floor or skipping the check; the
+  cause is named (likely GL9's snug-window scaling); the Snack Bar Test Lab hook still opens the snug window.
+- Tests: `scripts/harness/games-sweep/run.cjs` (all sizes), the games job green on the PR and on `main`.
+- Owner's pick: none needed (a broken check).
+
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
   every room. The video and Shorts feeds (SH2), search and the Sources picker all depend on it. YouTube grants more

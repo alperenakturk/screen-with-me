@@ -1,0 +1,1 @@
+- Snack Bar's text stays readable in a small window: a stand gives way instead of the whole game shrinking.
