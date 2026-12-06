@@ -49,7 +49,7 @@ const alex = await person('Alex', 'wizard');
 const sam = await person('Sam', 'elf');
 const ready = (b) => b.evaluate(`!document.getElementById('live-card').hidden && document.getElementById('people-count')?.textContent === '2'`);
 check(!!(await until(async () => (await ready(alex)) && (await ready(sam)), 20000)), 'yayın kartı görünüyor');
-check((await alex.evaluate(`document.getElementById('live-limit').textContent`)).includes('4'), 'yayın yokken sınır görünüyor (en fazla 4 izleyici)');
+check((await alex.evaluate(`document.getElementById('live-menu-note').textContent`)).includes('4'), 'yayın yokken sınır görünüyor (en fazla 4 izleyici)');
 
 // 0.9.90.8: no separate camera stream any more; a screen stream can carry my camera in its corner.
 check(!!(await alex.evaluate(`!document.getElementById('live-camera') && !document.getElementById('live-with-cam-row').hidden`)), '"Kamerayla yayın" yok, yerine ekran yayınında "kameram da köşede görünsün"');
@@ -85,7 +85,7 @@ const dragBy = async (b, x, y, dx, dy) => {
 // The lab's log line starts with its icon; the JSON follows (as game-window-head's phoneGames.state).
 const labView = (b) => b.evaluate(`window.__swmLab.run('stream.view').then((l) => l.text)`).then((t) => JSON.parse(String(t).replace(/^\S+\s/, ''))).catch(() => null);
 const controls = await sam.evaluate(`[...document.querySelectorAll('#live-window .live-bar button')].filter((x) => !x.hidden).map((x) => x.id)`);
-check(JSON.stringify(controls) === JSON.stringify(['live-pop', 'live-mode', 'live-close']), 'ST1 + SLOT1: izleyicide "Pencereye al", ⛶ Tam ekran ve ✕', JSON.stringify(controls));
+check(JSON.stringify(controls) === JSON.stringify(['live-mute', 'live-pop', 'live-mode', 'live-close']), 'ST1 + SLOT1 + STREAM-CARD: izleyicide yayının sesi, "Pencereye al", ⛶ Tam ekran ve ✕', JSON.stringify(controls));
 // SLOT1 (owner, 23 Nov 2026): the stream I watch opens in the video's place (my frame), my video is unloaded meanwhile;
 // "⧉ Pencereye al" makes it the free window (ST1's checks below), my frame then asks "Katılır mısın?".
 const inFrame = await rect(sam);
