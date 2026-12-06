@@ -511,8 +511,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   replaces it): "🎵 Seatlit can't open <service> lists from a link.", **📷 From a screenshot** (primary, MUS5's picker),
   **Paste the song names** (MUS5's box, empty: `openShotList(null)`) and "Or move the list to YouTube Music and paste that link." (`TEXT` EN
   + TR, `music-link.css`). In the chat the lazy `chat-extras.ts` `decorate` adds the same card (no ✕) under a message
-  whose text has such a link (`musicListIn`). The buttons dispatch `swm-music` (`shot` / `names`) on `document`,
-  synchronously inside the click; `room.ts` listens (`shotPick.click()` keeps the user gesture, or `shot(null)`). Test
+  whose text has such a link (`musicListIn`). The buttons act by themselves, so `room.ts` carries no code for them:
+  📷 clicks the room's `#shot-pick` synchronously inside the click (the user gesture a file picker needs), "Paste the song
+  names" loads `ui/shot-list.ts` and calls `openShotList(null)`. Test
   Lab `music-list-link` → `music.link` (`ui/music-lab.ts`, registered by the lab, `ui/test-lab.ts`: each service's made-up sample link
   through the add box, the YouTube Music form, a chat line). Tests: `media.test.ts` (every link form, the ones that are
   not), harness `scripts/harness/music-link/run.cjs` (CI `site`: computer EN, phone TR, the four services, the

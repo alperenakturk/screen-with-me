@@ -4713,8 +4713,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Its lines go to the add box as a paste (MUS3's song list takes them). Nothing else starts the reader.
   const shotPick = $<HTMLInputElement>('#shot-pick');
   $('#media-shot').addEventListener('click', () => shotPick.click());
-  // Card MUS2: the music-list card's buttons (add box or chat).
-  document.addEventListener('swm-music', (event) => ((event as CustomEvent).detail === 'shot' ? shotPick.click() : void loadChunk(() => import('./ui/shot-list.ts')).then((m) => m?.openShotList(null))));
   shotPick.addEventListener('change', () => {
     const file = shotPick.files?.[0];
     shotPick.value = '';

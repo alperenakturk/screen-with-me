@@ -2,12 +2,13 @@
  * Card MUS2 (lazy): a Spotify / Apple Music / TIDAL / Deezer playlist or album link can't be opened from the link (MUS1:
  * Spotify's 2026 API rules, no scraping). Instead of a dead end the add box, and a chat message with such a link,
  * show one short card with the ways that work: "📷 From a screenshot" (card MUS5, the main way), "Paste the song
- * names" (the same box, empty) and the YouTube Music tip. The card's buttons tell the room through `swm-music`
- * events (`shot` / `names`), so the chat's lazy chunk needs no room code.
+ * names" (the same box, empty) and the YouTube Music tip. The buttons act by themselves (the room's 📷 picker, the
+ * box's chunk), so the room carries no code for them (its JS budget).
  */
 import { musicList } from '@swm/shared/media';
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
+import { loadChunk } from './lazy.ts';
 import './music-link.css';
 
 const TEXT = {
@@ -44,9 +45,10 @@ export function musicListIn(text: string): string | null {
 export function musicCard(service: string, onClose?: () => void): HTMLElement {
   const act = (what: 'shot' | 'names') => {
     const button = el('button', { type: 'button', class: what === 'shot' ? 'btn primary' : 'btn', 'data-music': what }, tx(what));
-    // Synchronous, inside the click: the room opens the file picker in the same user gesture.
     button.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('swm-music', { detail: what }));
+      // 📷: the room's own picker, clicked synchronously inside this click (a browser opens a file picker only then).
+      if (what === 'shot') document.querySelector<HTMLInputElement>('#shot-pick')?.click();
+      else void loadChunk(() => import('./shot-list.ts')).then((m) => m?.openShotList(null));
       onClose?.();
     });
     return button;
