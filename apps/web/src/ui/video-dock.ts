@@ -41,6 +41,8 @@ let node: Element | null = null;
 /** Where the spot goes: above the message box while the chat shows (the side panel's chat tab, or a tablet's chat
  * column), else under the side panel's open tab. Null: no visible place at least 200 px wide. */
 function where(): { before: HTMLElement } | { into: HTMLElement } | null {
+  // The room's full screen shows only the video's place: no side panel there.
+  if (document.fullscreenElement) return null;
   const form = document.querySelector<HTMLElement>('.room > .side #chat-form');
   if (form && form.offsetWidth >= MIN) return { before: form };
   const card = document.querySelector<HTMLElement>('.room > .side .tabs-card');
@@ -68,7 +70,9 @@ function placeSpot(framed = false): boolean {
   if (!at) {
     if (!options.corner) return false;
     s.classList.add('corner');
-    if (s.parentElement !== document.body) document.body.append(s);
+    // In the room's full screen only its element shows: the window goes inside it.
+    const host = document.fullscreenElement ?? document.body;
+    if (s.parentElement !== host) host.append(s);
     return true;
   }
   s.classList.remove('corner');

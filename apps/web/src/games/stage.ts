@@ -321,7 +321,8 @@ export function createGameStage(opts: StageOptions) {
    * window keeps to the space beside the player (under it when there is none). The phone's small preview is the owner's
    * call and stays as it is.
    */
-  const overYoutube = () => theater.classList.contains('yt-rail') && !isPhoneLayout();
+  // DOCK2: my YouTube video docked beside my table is not in the video's place: nothing of the table is over it.
+  const overYoutube = () => theater.classList.contains('yt-rail') && !isPhoneLayout() && dockedBy() !== 'game';
   /** The YouTube player's box on the screen: the whole theater, since the player widens when the rail beside it rests. */
   const playerBox = (): DOMRect | null => {
     const r = theater.getBoundingClientRect();
@@ -1140,9 +1141,8 @@ export function createGameStage(opts: StageOptions) {
     if (cinema !== wasCinema) {
       wasCinema = cinema;
       // Cinema mode turned on over YouTube with a game open: the game goes away (a dot on 🎮), as in fullscreen.
-      // QA2: a side game too (its free window would sit over the video). DOCK2: not my table while my video plays
-      // beside it (its corner window): nothing of the table is over the player then.
-      if (cinema && ((overYoutube() && dockedBy() !== 'game') || (!current && !!solo)) && !stage.hidden && !narrow.matches) return minimize('put away: cinema mode over the video');
+      // QA2: a side game too (its free window would sit over the video).
+      if (cinema && (overYoutube() || (!current && !!solo)) && !stage.hidden && !narrow.matches) return minimize('put away: cinema mode over the video');
       if (!stage.hidden) place();
     }
     const now = shortsView();

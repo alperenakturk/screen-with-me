@@ -2342,8 +2342,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   plays on in sync, the same player node, nothing over it (`html.video-docked .theater` z 801; the corner window's view
   lets the player show through and only its bar takes clicks). Not in a phone's Games tab. When it can't dock (nothing
   loaded, the Shorts view, full screen) the claim unloads the video as before (YouTube too, so nothing is over a playing
-  YouTube player). Big mode over YouTube no longer puts the table away while my video is docked (`dockedBy() ===
-  'game'`). Leaving the place (🪟, Esc, ✕, Leave, close) releases the frame: with the video beside it, straight back to
+  YouTube player). While my video is docked beside my table, `overYoutube()` (games/stage.ts) is false: nothing of the
+  table is over it, so big mode and the room's full screen keep the table in place (the corner window goes inside the
+  full-screen element; no side panel there). Leaving the place (🪟, Esc, ✕, Leave, close) releases the frame: with the video beside it, straight back to
   `video` (`release('video')`, still playing, no "Join in?"); with the video closed, "Join in?". Test Lab `dock.game`
   (frame owner, table, mode, big, dock state, `sameNode`). Something else taking my frame (a stream, the camera stage, Join in) moves
   my table to its 🪟 frame (`onLost` → `setTableMode('frame')`, not in the Shorts view). `autoPause` (a pause for

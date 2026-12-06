@@ -273,7 +273,7 @@ async function runState(browser, kinds, size, video, side) {
           continue;
         }
         check(!m.offScreen && m.cut.length === 0, `${label}: nothing cut off`, m.offScreen ? { box: m.box } : m.cut);
-        // GW3 + SLOT1: a table in the video's place sits inside the player's box (my video unloaded under it), never in the
+        // GW3 + SLOT1: a table in the video's place sits inside the player's box (DOCK2: my video docked beside it), never in the
         // browser's full screen.
         if (m.mode === 'stage' && !SOLO.includes(kind)) check(!m.fullscreen && m.inPlayer, `${label}: the table is in the video's place, not full screen`, { game: m.box, player: m.player, fullscreen: m.fullscreen });
         // GP1 (owner via the Planner, 16 Nov 2026; CLAUDE.md §7): a table's 🪟 pressed over YouTube where no readable frame
