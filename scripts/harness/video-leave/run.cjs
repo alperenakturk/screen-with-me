@@ -98,8 +98,9 @@ const SIZES = [
     check(!!box && box.name === 'Leave the video' && /only/.test(box.title) && box.w >= 24, `${size}: "Leave the video" shows on the rail with its name`, box);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/video-leave-rail-${size}.png` });
     if (box) {
+      // A real click (Playwright waits until the button stands still: a rail resting at the edge slides in first).
       await page.mouse.move(box.x, box.y, { steps: 4 });
-      await page.mouse.click(box.x, box.y);
+      await page.click('#dock-leave', { timeout: 5000 }).catch((e) => console.log(`(click: ${e.message.split('\n')[0]})`));
     }
     check(await until(async () => (await frame(page)).owner === 'none', 5000), `${size}: a click leaves the video (the frame is free)`);
     const f1 = await frame(page);
