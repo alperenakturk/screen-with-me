@@ -123,8 +123,9 @@ STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.
   keep the picture-in-picture window, made simpler (Design: fewer buttons; the browser's own address bar can't go).
 - Done when: the embed harness with the film server shows cameras in the overlay; voice untouched; Test Lab hook
   `cams.film`; Design's spec followed.
-- Owner's pick (6 Dec 2026, `design/film-cameras.md`): A1, the cameras in the side panel where the faces are (2
-  columns; in full screen a column left of the rail, above the film's controls); B1, the small window 320 px wide in
+- Owner's pick (6 Dec 2026, `design/film-cameras.md`): A1 at first, then replaced the same day: no fixed place; the
+  cameras use the free window as in the room (movable, resizable, remembered; default spot off the film's controls
+  and the chat); B1, the small window 320 px wide in
   the room's colours with 3 buttons (mic, camera, back to the room) on hover and a red badge for a muted mic.
 
 ### STREAM-CARD. A clean stream card with the stream's own volume (owner, 6 Dec 2026; Design, then lane B)
