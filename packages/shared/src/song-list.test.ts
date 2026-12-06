@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TITLE_MAX_AGE_MS } from './room-logic.ts';
-import { freshSongMemory, rankSongResults, songCacheAt, songFromLine, songKey, songLinesFrom, songMemoryDue, SONG_LIST_MAX } from './song-list.ts';
+import { freshSongMemory, rankSongResults, SONG_MAX_AGE_MS, songCacheAt, songFromLine, songKey, songLinesFrom, songMemoryDue, SONG_LIST_MAX } from './song-list.ts';
 import type { SearchResult } from './youtube-search.ts';
 
 describe('songFromLine (card MUS3)', () => {
@@ -101,6 +101,10 @@ describe('rankSongResults', () => {
     const ranked = rankSongResults(Array.from({ length: 8 }, (_, i) => r(String(i), 'Song', 'Ch')), 'A – Song');
     expect(ranked.map((x) => x.id[0])).toEqual(['0', '1', '2', '3', '4']);
   });
+});
+
+it('the song memory keeps YouTube data as long as a title (30 days)', () => {
+  expect(SONG_MAX_AGE_MS).toBe(TITLE_MAX_AGE_MS);
 });
 
 describe('songCacheAt (card YT-SONG30, gap 1: a copy keeps the time YouTube answered)', () => {

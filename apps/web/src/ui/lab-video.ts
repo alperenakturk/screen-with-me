@@ -220,7 +220,7 @@ export function createVideoLab() {
       where: { en: 'test server only', tr: 'sadece test sunucusu' },
       available: () => (local() ? inRoom() : { en: 'not a local test server', tr: 'yerel test sunucusu değil' }),
       run: () => {
-        need().ageImages();
+        need().labOp('age-images');
         return { en: 'asked the room', tr: 'odaya söylendi' };
       },
     },
@@ -237,7 +237,7 @@ export function createVideoLab() {
       run: async () => {
         const lines = () => [...document.querySelectorAll('#chat-list .chat-line, .chat-panel .chat-line')].map((l) => l.textContent ?? '').filter((t) => t.includes('Lab: song memory'));
         const seen = lines().length;
-        need().ageSongs();
+        need().labOp('age-songs');
         const end = Date.now() + 5000;
         while (lines().length <= seen) {
           if (Date.now() > end) throw labFail({ en: 'the room did not answer', tr: 'oda cevap vermedi' });
