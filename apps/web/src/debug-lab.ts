@@ -60,8 +60,9 @@ export interface RoomLab {
   flood(count: number): void;
   /** The room's connection address (`…/api/rooms/<id>/ws`), for extra test connections. */
   socketUrl(): string;
-  /** IMG2: the room's chat images run out now (a local lab server only; others refuse). */
-  ageImages(): void;
+  /** A server lab op (a local lab server only; others refuse): IMG2 `age-images` (the chat images run out now),
+   * YT-SONG30 `age-songs` (the room's song memory turns 31 days old and its alarm runs). */
+  labOp(op: 'age-images' | 'age-songs'): void;
   // 🧪 Scenarios (DL5): what the room shows, and the room's own UI paths.
   /** `left`: seconds left of the sync test at the room's time (null for any other item). */
   playback(): { item: boolean; paused: boolean; left: number | null };

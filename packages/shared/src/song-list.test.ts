@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { rankSongResults, songFromLine, songKey, songLinesFrom, SONG_LIST_MAX } from './song-list.ts';
+import { TITLE_MAX_AGE_MS } from './room-logic.ts';
+import { freshSongMemory, rankSongResults, SONG_MAX_AGE_MS, songCacheAt, songFromLine, songKey, songLinesFrom, songMemoryDue, SONG_LIST_MAX } from './song-list.ts';
 import type { SearchResult } from './youtube-search.ts';
 
 describe('songFromLine (card MUS3)', () => {
@@ -99,5 +100,51 @@ describe('rankSongResults', () => {
   it('keeps at most five, in YouTube order on ties', () => {
     const ranked = rankSongResults(Array.from({ length: 8 }, (_, i) => r(String(i), 'Song', 'Ch')), 'A – Song');
     expect(ranked.map((x) => x.id[0])).toEqual(['0', '1', '2', '3', '4']);
+  });
+});
+
+it('the song memory keeps YouTube data as long as a title (30 days)', () => {
+  expect(SONG_MAX_AGE_MS).toBe(TITLE_MAX_AGE_MS);
+});
+
+describe('songCacheAt (card YT-SONG30, gap 1: a copy keeps the time YouTube answered)', () => {
+  const now = Date.UTC(2026, 11, 6);
+  const day = 86_400_000;
+  const hits = [{ id: 'abcdefghijk', title: 'Song' }];
+  it('reads the time of the search from the cached body, not the time of the copy', () => {
+    expect(songCacheAt({ at: now - 20 * day, hits }, now)).toBe(now - 20 * day);
+  });
+  it('a body 20 days old leaves 10 days, so the title stays at most 30 days from the search', () => {
+    const at = songCacheAt({ at: now - 20 * day, hits }, now)!;
+    expect(now + 10 * day - at).toBe(TITLE_MAX_AGE_MS);
+  });
+  it('an old bare list, a missing or future time, or one past 30 days is searched again', () => {
+    expect(songCacheAt(hits, now)).toBeNull();
+    expect(songCacheAt({ hits }, now)).toBeNull();
+    expect(songCacheAt({ at: 'x', hits }, now)).toBeNull();
+    expect(songCacheAt({ at: now + day, hits }, now)).toBeNull();
+    expect(songCacheAt({ at: now - TITLE_MAX_AGE_MS - 1, hits }, now)).toBeNull();
+    expect(songCacheAt(null, now)).toBeNull();
+  });
+});
+
+describe('freshSongMemory (card YT-SONG30, gap 2: the alarm forgets old song lookups)', () => {
+  const now = Date.UTC(2026, 11, 6);
+  const day = 86_400_000;
+  const hits = [{ id: 'abcdefghijk', title: 'Song' }];
+  it('drops entries YouTube answered more than 30 days ago and keeps the rest', () => {
+    const memory = { old: { at: now - 31 * day, hits }, edge: { at: now - TITLE_MAX_AGE_MS, hits }, fresh: { at: now - day, hits } };
+    expect(Object.keys(freshSongMemory(memory, now))).toEqual(['edge', 'fresh']);
+  });
+  it('is the same object when nothing goes (no storage write)', () => {
+    const memory = { fresh: { at: now - day, hits } };
+    expect(freshSongMemory(memory, now)).toBe(memory);
+  });
+  it('drops an entry of unknown age', () => {
+    expect(freshSongMemory({ bad: { at: Number.NaN, hits } }, now)).toEqual({});
+  });
+  it('wakes the room when the oldest entry turns 30 days old', () => {
+    expect(songMemoryDue({ a: { at: now - day }, b: { at: now - 5 * day } })).toBe(now - 5 * day + TITLE_MAX_AGE_MS);
+    expect(songMemoryDue({})).toBeNull();
   });
 });

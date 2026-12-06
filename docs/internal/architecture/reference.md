@@ -528,7 +528,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   playable item comes first (`none` / `failed` are passed by; `cap` / `quota` / `off` / `busy` stop there).
   `findSong` marks `finding`, asks `songHitsFor` (the room's own `songHits`, ≤ 120 keys, 30 days, storage
   `songHits` → the shared cache → a search), then the item becomes `{kind:'youtube'}` with the hit's title (`titleAt`,
-  Y2's 30 days) and `song.pick 0`, or keeps `miss`. `songOp`: `find` retries one song; `other` ("Wrong song?") takes
+  Y2's 30 days) and `song.pick 0`, or keeps `miss`. **30 days from YouTube's answer (card YT-SONG30, III.E.4.d):**
+  `SongAnswer.at` is when YouTube answered; the shared cache body is `{at, hits}` (`songCacheAt` in
+  `@swm/shared/song-list`: an old bare list, a future time or one past 30 days → searched again), and both
+  `songHits[key].at` and the item's `titleAt` (`findSong`, `songOp`) take that time, never the copy's. `pruneSongMemory`
+  (`freshSongMemory`) drops entries past 30 days from memory and storage in the alarm and in `freshenTitles`;
+  `scheduleAlarm` wakes the room at `songMemoryDue` (the oldest entry + 30 days) + 50 ms, so a saved room nobody uses
+  forgets them too. Lab op `age-songs` (local lab server only) moves every entry 31 days back, runs `alarm()` and
+  answers in the chat "Lab: song memory N → M"; Test Lab `limits.ageSongs` (🎬, hook `video`) fails unless M is 0. `songOp`: `find` retries one song; `other` ("Wrong song?") takes
   result `pick + 1` from the same hits (no new search): a queued one changes in place, the playing one is `load`ed as
   a new item from 0:00 (not kept in `played`); past the last → `song_last`. Locks: `songs` / `find` / `other` on a
   queued item are queue edits (`lockQueue`), `other` on the playing one is playback (`hostOnly`). **Search**

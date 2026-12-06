@@ -220,8 +220,33 @@ export function createVideoLab() {
       where: { en: 'test server only', tr: 'sadece test sunucusu' },
       available: () => (local() ? inRoom() : { en: 'not a local test server', tr: 'yerel test sunucusu değil' }),
       run: () => {
-        need().ageImages();
+        need().labOp('age-images');
         return { en: 'asked the room', tr: 'odaya söylendi' };
+      },
+    },
+    {
+      id: 'limits.ageSongs',
+      title: { en: 'Found songs turn 31 days old', tr: 'Bulunan şarkılar 31 günlük olsun' },
+      help: {
+        en: 'Local lab server only (card YT-SONG30): the room\'s memory of songs found on YouTube turns 31 days old and the room\'s alarm runs: it must forget them (YouTube lets us keep its data 30 days). Paste a song list first (♪ Song list) so there is something to forget. The room answers in the chat: "song memory N → 0".',
+        tr: 'Sadece yerel test sunucusunda (YT-SONG30): odanın YouTube\'da bulduğu şarkıların hafızası 31 günlük olur ve odanın alarmı çalışır: onları unutmalı (YouTube verisini 30 gün tutabiliriz). Önce bir şarkı listesi yapıştır (♪ Şarkı listesi) ki unutulacak bir şey olsun. Oda sohbette cevap verir: "song memory N → 0".',
+      },
+      tab: 'video',
+      where: { en: 'test server only', tr: 'sadece test sunucusu' },
+      available: () => (local() ? inRoom() : { en: 'not a local test server', tr: 'yerel test sunucusu değil' }),
+      run: async () => {
+        const lines = () => [...document.querySelectorAll('#chat-list .chat-line, .chat-panel .chat-line')].map((l) => l.textContent ?? '').filter((t) => t.includes('Lab: song memory'));
+        const seen = lines().length;
+        need().labOp('age-songs');
+        const end = Date.now() + 5000;
+        while (lines().length <= seen) {
+          if (Date.now() > end) throw labFail({ en: 'the room did not answer', tr: 'oda cevap vermedi' });
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        const m = /song memory (\d+) → (\d+)/.exec(lines().at(-1)!);
+        if (!m) throw labFail({ en: 'no count in the answer', tr: 'cevapta sayı yok' });
+        if (m[2] !== '0') throw labFail({ en: `${m[2]} song(s) still kept after 31 days`, tr: `31 gün sonra ${m[2]} şarkı hâlâ tutuluyor` });
+        return { en: `forgot ${m[1]} song(s), kept 0`, tr: `${m[1]} şarkı unutuldu, 0 kaldı` };
       },
     },
     {

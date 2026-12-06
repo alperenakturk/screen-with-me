@@ -626,7 +626,8 @@ export type ClientMessage =
   /** `age-images` (QUOTA1a / IMG2): the room's chat images run out now, as if their time had passed. */
   /** `recap-gap` (RC1): the session's last activity moves 4 h back, so the next activity starts a new session. */
   /** `song-cap` (MUS3): the room's songs for today are used up now (a new song can't be searched; cached ones still play). */
-  | { t: 'lab'; op: 'tipjar' | 'age-images' | 'chat-fill' | 'recap-gap' | 'recap-together' | 'recap-photo' | 'song-cap' }
+  /** `age-songs` (YT-SONG30): the room's song memory turns 31 days old and the room's alarm runs (it must forget it). */
+  | { t: 'lab'; op: 'tipjar' | 'age-images' | 'chat-fill' | 'recap-gap' | 'recap-together' | 'recap-photo' | 'song-cap' | 'age-songs' }
   /** Window Garden: a cutting of a bloomed plant for someone in the room (side games 2, pick 8). */
   | { t: 'gift'; to: string; plant: string }
   /** Sesli sohbete katıl / ayrıl / mikrofonu aç-kapa. `track`: yayın hazır olunca adı. */
@@ -1365,7 +1366,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case 'feed-played':
       return { t: 'feed-played' };
     case 'lab':
-      return m.op === 'tipjar' || m.op === 'age-images' || m.op === 'chat-fill' || m.op === 'recap-gap' || m.op === 'recap-together' || m.op === 'recap-photo' || m.op === 'song-cap' ? { t: 'lab', op: m.op } : null;
+      return m.op === 'tipjar' || m.op === 'age-images' || m.op === 'chat-fill' || m.op === 'recap-gap' || m.op === 'recap-together' || m.op === 'recap-photo' || m.op === 'song-cap' || m.op === 'age-songs' ? { t: 'lab', op: m.op } : null;
     case 'ping':
       return isTimestamp(m.c) ? { t: 'ping', c: m.c } : null;
     case 'load':

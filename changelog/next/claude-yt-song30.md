@@ -1,0 +1,2 @@
+- Song lists: a song's YouTube match is now forgotten 30 days after YouTube found it, even when the room got it from another room's earlier search, and a saved room forgets old matches on its own instead of waiting for the next song.
+- Privacy policy: says what the extension's "Details for a bug report" trail keeps (its last 24 steps with tabs, until the browser closes, shown only in its toolbar window).
