@@ -37,19 +37,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
-### MUS1. Research: a whole music playlist into the room in one paste (owner, 6 Dec 2026; Research)
-- Why: the owner wants to paste a Spotify (or other) playlist link, or a screenshot of one, and have the room play the
-  songs as a flow with a friend, instead of adding songs one by one. ROADMAP "Big services" asks for a research note
-  first (terms, APIs), and new sources are frozen until 1.0 (council review), so this decides what is possible and when.
-- Done when: `docs/internal/research/music-playlists.md` answers: reading a playlist's track list (Spotify Web API under
-  its 2024–2026 rules, Deezer / Apple Music / YouTube Music / SoundCloud, scraping and its terms); matching tracks to
-  YouTube videos within our YouTube quota (`YTQ1`); playing in Spotify itself (Web Playback SDK, embed, the extension
-  on the Spotify web player, Spotify's developer terms); a screenshot or plain-text list → song names (plain parsing,
-  in-browser OCR or a small model on the user's GPU, Cloudflare Workers AI) with size, licence, privacy and cost; a
-  ranked recommendation with proposed build cards (each with its Test Lab hook) and the owner's question as text.
-- Tests: none (research note); the docs CI checks.
-- Owner's pick: after the note (which route, before or after 1.0).
-
 ## Ready
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
@@ -81,6 +68,60 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Owner's pick: "important and urgent" (Planner chat, 15 Nov 2026).
 
 ## Proposed
+### MUS2. A music-service playlist link explains what to do (Research MUS1, 6 Dec 2026; lane A)
+- Why: today a pasted Spotify / Apple Music / Deezer / Tidal playlist link is a dead end. We can't read those lists
+  (MUS1: Spotify's 2026 API rules; scraping is forbidden), but YouTube Music playlists already play (CR2).
+- What: `media.ts` recognises `open.spotify.com/playlist|album/…`, `music.apple.com/…/playlist|album/…`,
+  `deezer.com/…/playlist|album/…`, `link.deezer.com/…`, `tidal.com/…/playlist|album/…` as `musicList` (no new
+  player kind). The add box and a chat link show one short card: "Seatlit can't open <service> lists. Move it to
+  YouTube Music and paste that link, or paste the song names." (EN + TR texts). No API call, no key. Optional: the
+  list's name and picture via Spotify oEmbed through the Worker (cached) — only if `connect-src` / `img-src` changes
+  are accepted (`i.scdn.co`); default off.
+- Done when: each service's link shows the card in the add box and in chat (computer + phone); YouTube Music links
+  still queue as before; Test Lab hook `music-list-link` pastes each service's sample link and checks the card;
+  `media.test.ts` cases for every link form.
+- Tests: unit (link forms), the add-box harness, `check-texts.mjs`.
+- Owner's pick: none (copy follows the glossary).
+
+### MUS3. Paste a song list, the room finds each song on YouTube (Research MUS1, 6 Dec 2026; lane A + server)
+- Why: the owner's wish ("a flow with a friend instead of adding songs one by one") for any service, without
+  touching Spotify's API.
+- What: a pasted text of ≥ 2 lines that look like songs ("Artist – Title", "Title by Artist", numbered) becomes a
+  queue of "songs to find" (text items, ≤ 50, `cleanText`). The server matches the **next** song only (search.list
+  with the Music category, prefer " - Topic" / the artist's channel, length check when known), caches the match by
+  normalised text for 30 days (Cache API first), and counts it in the quota counters (Y3). Per-room cap (e.g. 40
+  matches a day) and the per-address limit; when the quota or cap is used up, the song stays as text with "find
+  later". The playing song shows "matched: <video title>" and a "wrong song?" button (next result from the cached
+  page). Protocol: an optional new queue item field, no version bump. Privacy: the song names are sent to YouTube's
+  search like a typed search (check `privacy.html` covers it).
+- Done when: a 10-song list plays through with one search per song at most and zero for cached songs; the cap and
+  quota states show plainly; Test Lab hook `music-list-paste` (fake search answers on `SWM_LAB_SERVER`) and scenario
+  "list of 10, two wrong matches fixed"; works on computer and phone.
+- Tests: unit (parser, normaliser), `sync-engine.test.ts` unchanged, a server e2e with a fake YouTube, the quota
+  counter test.
+- Owner's pick: before 1.0 with a low cap, or after YTQ1's extra quota (recommended: after YTQ1).
+
+### MUS4. A Deezer playlist link fills the song list (Research MUS1, 6 Dec 2026; server)
+- Why: Deezer is the one big service whose playlists can be read without a key.
+- What: `api.deezer.com/playlist/{id}/tracks` via the Worker (cached a day, per-address limit, ≤ 100 songs), artist
+  + title + length → MUS3's song list. Re-read Deezer's API terms and guidelines first; attribution "from Deezer".
+- Done when: a public Deezer playlist link queues its songs as MUS3 items; private / unknown lists say so; Test Lab
+  hook `deezer-list` with a fake Deezer answer.
+- Tests: unit (answer parsing), server e2e with a fake Deezer.
+- Owner's pick: build it or not (after MUS3).
+
+### MUS5. A screenshot of a playlist becomes a song list (Research MUS1, 6 Dec 2026; lane A)
+- Why: covers Spotify, Apple Music and any app without touching their APIs; the owner's "AI" idea, done with OCR on
+  the device.
+- What: "📷 From a screenshot" in the add box opens a picture; Tesseract.js (Apache-2.0, self-hosted, a lazy chunk,
+  EN + TR data) reads it in the browser; the lines go into an editable box; "Add" sends them to MUS3. The image never
+  leaves the device. CSP: `'wasm-unsafe-eval'` for the room only (security review line), no new hosts;
+  `third-party-notices.txt` line; size budget unchanged (lazy).
+- Done when: a sample Spotify / Apple Music / YouTube Music screenshot (EN and TR UI) gives ≥ 90 % correct lines on
+  a laptop; phone works or says "use a computer"; Test Lab hook `ocr-list` runs a bundled sample image.
+- Tests: a harness with sample images, the size budget, the CSP check.
+- Owner's pick: build it or not (after MUS3).
+
 ### GL10. Side games first-look leftovers and old game harnesses (GL9, 2 Dec 2026; Game Studio)
 - Why: empty bands below the side games at desktop and on a phone; Five Frames' cells off-centre (phone, laptop,
   desktop); the upright tablet's free window leaves an empty band on its left; Snack Bar on the upright tablet sits at a

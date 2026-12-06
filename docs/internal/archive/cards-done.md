@@ -4119,3 +4119,17 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
   sweep check `pixel/en/duelOver`).
 - Owner's pick: none needed.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/932 (0.9.97.286), https://github.com/alperenakturk/screen-with-me/pull/934 (0.9.97.285). Short tier `#game-stage.snug` for the three side games (≥ 13 px at 1366 × 657, under the tabs), catalog `fit` 250, grip clear (`gameWindow.clear`), shots size `laptop-short`; Duel end letters on a phone (sweep `GAMES=duelOver SIZES=pixel`). Follow-ups: GL10, CI14.
+
+### MUS1. Research: a whole music playlist into the room in one paste (owner, 6 Dec 2026; Research)
+- Why: the owner wants to paste a Spotify (or other) playlist link, or a screenshot of one, and have the room play the
+  songs as a flow with a friend, instead of adding songs one by one. ROADMAP "Big services" asks for a research note
+  first (terms, APIs), and new sources are frozen until 1.0 (council review), so this decides what is possible and when.
+- Done when: `docs/internal/research/music-playlists.md` answers: reading a playlist's track list (Spotify Web API under
+  its 2024–2026 rules, Deezer / Apple Music / YouTube Music / SoundCloud, scraping and its terms); matching tracks to
+  YouTube videos within our YouTube quota (`YTQ1`); playing in Spotify itself (Web Playback SDK, embed, the extension
+  on the Spotify web player, Spotify's developer terms); a screenshot or plain-text list → song names (plain parsing,
+  in-browser OCR or a small model on the user's GPU, Cloudflare Workers AI) with size, licence, privacy and cost; a
+  ranked recommendation with proposed build cards (each with its Test Lab hook) and the owner's question as text.
+- Tests: none (research note); the docs CI checks.
+- Owner's pick: after the note (which route, before or after 1.0).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/942 (docs only). Note: `docs/internal/research/music-playlists.md`; proposed cards MUS2–MUS5 copied to `CARDS.md` Proposed.
