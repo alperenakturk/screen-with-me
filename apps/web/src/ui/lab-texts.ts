@@ -358,6 +358,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Open "What are we watching?"', tr: '"Ne izliyoruz?" penceresini aç' },
     help: { en: 'Opens the big source picker where ⠿ would open it (the video\'s place on a computer, with a loaded video moved to the side panel; the side panel\'s place on a film page; a sheet on a phone).', tr: 'Büyük kaynak seçiciyi ⠿ düğmesinin açacağı yerde açar (bilgisayarda videonun yeri, yüklü video yan panele geçer; film sayfasında yan panelin yeri; telefonda alttan açılan pencere).' },
   },
+  'dock.game': {
+    title: { en: 'Table in the video\'s place: my video beside it', tr: 'Videonun yerinde masa: videom yanında' },
+    help: { en: 'With my table open, writes who holds my frame, the table\'s mode, big mode, and where my video plays meanwhile (card DOCK2: the side panel\'s lower part, or a corner window in big mode; at least 200 × 200 for YouTube) and whether it is still the same player (never re-created).', tr: 'Masam açıkken çerçevemin kimde olduğunu, masanın modunu, büyük modu ve videomun bu sırada nerede oynadığını (DOCK2: yan panelin alt kısmı, büyük modda köşe penceresi; YouTube için en az 200 × 200) ve hâlâ aynı oynatıcı olup olmadığını (asla yeniden yaratılmaz) yazar.' },
+  },
   'sources.dock': {
     title: { en: 'Sources picker over a playing video: the video in the side panel', tr: 'Oynayan videonun üstünde kaynak seçici: video yan panelde' },
     help: { en: 'Opens "What are we watching?" over the loaded video (card SRC-DOCK) and writes where it opened, the video\'s spot in the side panel, the player\'s box (a frame player at least 200 × 200) and whether it is the same player as before (never re-created). Closes it again unless the argument has "open".', tr: '"Ne izliyoruz?"u yüklü videonun üstünde açar (SRC-DOCK) ve nerede açıldığını, videonun yan paneldeki yerini, oynatıcının kutusunu (çerçeveli oynatıcı en az 200 × 200) ve öncekiyle aynı oynatıcı olup olmadığını (asla yeniden yaratılmaz) yazar. Argümanda "open" yoksa yeniden kapatır.' },

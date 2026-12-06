@@ -1,16 +1,63 @@
-/* Card SRC-DOCK (ui/video-dock.ts): while something (the Sources picker) covers the video's place, the loaded video
-   is drawn over an empty spot in the side panel (above the message box on the chat tab, under the open tab otherwise). Layout only: `#player`
-   stays where it is in the page, fixed over the spot (video-dock.ts sets its box each frame). Nothing of ours over it. */
+/* Cards SRC-DOCK + DOCK2 (ui/video-dock.ts): while something (the Sources picker, a table game) takes the video's
+   place, the loaded video is drawn over an empty spot in the side panel (above the message box on the chat tab, under
+   the open tab otherwise), or in big mode over a small window in the corner of the video's place. Layout only:
+   `#player` stays where it is in the page, fixed over the spot's view (video-dock.ts sets its box each frame). Nothing
+   of ours over it: DOCK2's bar (a name and ✕) sits above the picture. */
 .video-dock {
   flex: none;
   width: 100%;
   border-top: 1px solid var(--border);
   background: #000;
 }
+.video-dock.empty {
+  display: none;
+}
+.video-dock-view {
+  background: #000;
+}
+.video-dock-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 4px 2px 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+.video-dock-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.video-dock-close {
+  min-width: 28px;
+  min-height: 28px;
+}
+/* DOCK2's big mode: a small window in the bottom-right corner of the video's place, over the table (never the other
+   way round). Its view lets the player (drawn just above it) show through; only the bar takes clicks. */
+.video-dock.corner {
+  position: fixed;
+  z-index: 802;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+.video-dock.corner .video-dock-view {
+  background: transparent;
+}
+.video-dock.corner .video-dock-bar {
+  pointer-events: auto;
+}
 /* The player's frame (.player-wrap) paints as its own layer, so the fixed player can't rise above the side panel by
-   itself: the video's place is lifted while docked (it doesn't overlap the side panel; the picker stays on top in it),
-   above the cameras' free window too (.voice-cams.floating, 800), which may stand over the side panel: nothing of ours
-   covers the docked video (YouTube). A click outside the picker (but in the side panel) closes it and drops this. */
+   itself: the video's place is lifted while docked (it doesn't overlap the side panel; the picker or the table stays
+   on top in it), above the cameras' free window too (.voice-cams.floating, 800), which may stand over the side panel:
+   nothing of ours covers the docked video (YouTube). */
 html.video-docked .theater {
   z-index: 801;
 }

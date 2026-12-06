@@ -11,6 +11,11 @@
  *
  * One owner at a time: a new claim replaces the old one, whose `onLost` runs (it should move to a free window or close).
  * room.ts applies the state (unloads / reloads the player, shows the prompt); the owners only claim and release.
+ *
+ * Card DOCK2 (owner, 6 Dec 2026): a `game` claim may keep my video playing beside it (ui/video-dock.ts docks it in the
+ * side panel or a corner first, then the table claims; room.ts keeps a docked video loaded). Its `beside` drops that
+ * video ("Close the video" / the dock's ✕ then unloads only the video; the table keeps the frame); its release may hand
+ * the frame straight back to the video (`release(claim, 'video')`, no "Join in?").
  */
 export type FrameKind = 'video' | 'game' | 'camera' | 'stream' | 'none';
 export type FrameGuest = 'game' | 'camera' | 'stream';
@@ -18,14 +23,16 @@ export type FrameGuest = 'game' | 'camera' | 'stream';
 export interface Claim {
   kind: FrameGuest;
   onLost?: () => void;
+  /** DOCK2: my video plays beside this claim: drop it (true when there was one). */
+  beside?: () => boolean;
 }
 
 let owner: FrameKind = 'video';
 let claim: Claim | null = null;
 const listeners = new Set<(kind: FrameKind, was: FrameKind) => void>();
 
-function set(next: FrameKind): void {
-  if (next === owner) return;
+function set(next: FrameKind, again = false): void {
+  if (next === owner && !again) return;
   const was = owner;
   owner = next;
   for (const fn of [...listeners]) fn(next, was);
@@ -44,26 +51,28 @@ export const frameOwner = {
    * Puts `kind` into my frame (stops and unloads my video). Returns the release function: it frees the frame only if
    * this claim still holds it. `onLost` runs when another kind takes the frame from this claim.
    */
-  claim(kind: FrameGuest, onLost?: () => void): () => void {
-    const mine: Claim = { kind, onLost };
+  claim(kind: FrameGuest, onLost?: () => void, beside?: () => boolean): (next?: 'none' | 'video') => void {
+    const mine: Claim = { kind, onLost, beside };
     const before = claim;
     claim = mine;
     if (before && before !== mine) before.onLost?.();
     set(kind);
-    return () => frameOwner.release(mine);
+    return (next) => frameOwner.release(mine, next);
   },
   /**
    * Frees the frame: `kind` (or a claim from `claim()`) releases only if it holds the frame. The frame then waits on
    * "join in?" (`none`); room.ts goes straight back to `video` when the room has nothing to watch.
    */
-  release(which?: FrameGuest | Claim): void {
+  release(which?: FrameGuest | Claim, next: 'none' | 'video' = 'none'): void {
     if (!claim) return;
     if (which && (typeof which === 'string' ? claim.kind !== which : claim !== which)) return;
     claim = null;
-    set('none');
+    set(next);
   },
   /** "Close the video": stop watching here (the room's playback is not changed). */
   closeVideo(): void {
+    // DOCK2: my video plays beside a table: only the video goes; the table keeps the frame (room.ts unloads it).
+    if (claim?.beside?.()) return set(owner, true);
     const had = claim;
     claim = null;
     had?.onLost?.();

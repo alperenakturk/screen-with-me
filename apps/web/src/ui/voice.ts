@@ -634,21 +634,10 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         run: async () => {
           if (!camWindow.inFrame()) (await camWindow.lab())!.labFrame(2, renderCams);
           await new Promise((r) => requestAnimationFrame(r));
-          if (!camWindow.inFrame()) throw labFail({ en: 'the cameras could not take the frame', tr: 'kameralar çerçeveye geçemedi' });
-          const dock = document.getElementById('fs-dock');
-          const buttons = [...(dock?.querySelectorAll<HTMLElement>('button') ?? [])].filter((b) => !b.hidden && b.getBoundingClientRect().width > 0);
-          // Only the cameras count (the Test Lab's own drawer may lie over the rail while this runs).
-          const covered = buttons.filter((b) => {
-            const r = b.getBoundingClientRect();
-            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-            return !!hit && !b.contains(hit) && camsBox.contains(hit);
-          });
-          const above = !!dock && Number(getComputedStyle(dock).zIndex) > Number(getComputedStyle(camsBox).zIndex);
-          if (covered.length || !above) {
-            const ids = covered.map((b) => b.id).join(', ') || '-';
-            throw labFail({ en: `rail blocked: covered ${ids}, rail above the cameras: ${above}`, tr: `sütun engelli: kapalı ${ids}, sütun kameraların üstünde: ${above}` });
-          }
-          return { en: `all ${buttons.length} rail buttons clickable, the rail above the cameras`, tr: `sütunun ${buttons.length} düğmesinin hepsi tıklanabilir, sütun kameraların üstünde` };
+          // (The check itself lives in the camera window's lazy lab chunk, for the room's JS budget.)
+          const out = (await camWindow.lab())!.labRail(camWindow.inFrame(), camsBox);
+          if (!out.ok) throw labFail(out.text);
+          return out.text;
         },
       },
       {

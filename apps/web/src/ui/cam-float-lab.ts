@@ -249,6 +249,27 @@ export function camFloatLab(k: CamFloatKit) {
      * tile, a neighbour's control) and no two tiles' controls overlap; then opens the first other camera's menu and
      * returns its items (it stays open, like a click).
      */
+    /**
+     * Test Lab `cam.rail` (CAM9a, moved from ui/voice.ts for the room's JS budget): with the cameras in the frame, every
+     * rail button is clickable and the rail lies above the cameras (only the cameras count: the Test Lab's own drawer
+     * may lie over the rail while this runs).
+     */
+    labRail(inFrame: boolean, cams: HTMLElement): { ok: boolean; text: LabText } {
+      if (!inFrame) return { ok: false, text: { en: "the cameras could not take the frame", tr: "kameralar çerçeveye geçemedi" } };
+      const dock = document.getElementById("fs-dock");
+      const buttons = [...(dock?.querySelectorAll<HTMLElement>("button") ?? [])].filter((b) => !b.hidden && b.getBoundingClientRect().width > 0);
+      const covered = buttons.filter((b) => {
+        const r = b.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!hit && !b.contains(hit) && cams.contains(hit);
+      });
+      const above = !!dock && Number(getComputedStyle(dock).zIndex) > Number(getComputedStyle(cams).zIndex);
+      if (covered.length || !above) {
+        const ids = covered.map((b) => b.id).join(", ") || "-";
+        return { ok: false, text: { en: `rail blocked: covered ${ids}, rail above the cameras: ${above}`, tr: `sütun engelli: kapalı ${ids}, sütun kameraların üstünde: ${above}` } };
+      }
+      return { ok: true, text: { en: `all ${buttons.length} rail buttons clickable, the rail above the cameras`, tr: `sütunun ${buttons.length} düğmesinin hepsi tıklanabilir, sütun kameraların üstünde` } };
+    },
     labTileMenu(): { tiles: number; bad: string[]; items: string[] } {
       const bad: string[] = [];
       const shown = tilesNow();
