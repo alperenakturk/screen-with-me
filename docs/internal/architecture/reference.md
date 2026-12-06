@@ -759,7 +759,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     message or a resize moves the spot; the box is corrected by what it really got). The player node, its iframe /
     `<video>` / canvas are never moved or re-created (a moved iframe reloads), so it plays on in sync. Height 16:9 of
     the panel's width; a player in a frame (YouTube, Vimeo, Twitch, TikTok) at least 200 px (YouTube's 200 × 200
-    minimum; letterboxed). `html.video-docked .theater { z-index: 46 }` (sources.css): `.player-wrap` paints as its own
+    minimum; letterboxed). `html.video-docked .theater { z-index: 801 }` (video-dock.css; above the cameras' free window, 800): `.player-wrap` paints as its own
     layer, so the fixed player can't rise above the side panel alone; the picker stays on top inside the theater and
     nothing of ours is over the docked player. A hidden side panel (cinema) is shown for the time. While docked a
     click in the side panel doesn't close the picker (tabs and chat stay usable) and Esc from there (a tab, an empty

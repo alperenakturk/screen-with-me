@@ -421,6 +421,14 @@ const SCENARIOS: Scenario[] = [
       en: 'A fake friend joins and the sync test plays; ⠿ opens "What are we watching?" in the video\'s place (card SRC-DOCK): the video plays on in the side panel (the same player, nothing over it), still in sync with the friend; closing the picker puts it back in its place.',
       tr: 'Sahte bir arkadaş girer ve senkron testi oynar; ⠿ "Ne izliyoruz?"u videonun yerinde açar (SRC-DOCK): video yan panelde oynamaya devam eder (aynı oynatıcı, üstünde hiçbir şey yok), arkadaşla hâlâ senkron; seçici kapanınca yerine döner.',
     },
+    // A phone shows the picker as a sheet, a film page keeps the side panel's place: nothing docks there.
+    // An item with nothing in our frame (a film page, a link card) has no player to dock either.
+    needs: (room) =>
+      document.documentElement.classList.contains('ph-room') || document.documentElement.classList.contains('shell')
+        ? { en: 'only on a computer or tablet room page', tr: 'yalnızca bilgisayar ya da tablet oda sayfasında' }
+        : room.playback().item && !document.querySelector('#player .slot:not(.spare) > *')
+          ? { en: 'what is loaded has no player in the frame to move', tr: 'yüklü olanın çerçevede taşınacak oynatıcısı yok' }
+          : true,
     steps: [
       { title: A_FRIEND_JOINS, run: async (ctx) => (await addFriends(ctx, 1))[0]!.name },
       { title: A_VIDEO_PLAYS, run: (ctx) => withVideo(ctx) },
