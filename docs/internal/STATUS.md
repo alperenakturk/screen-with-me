@@ -229,6 +229,9 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 ## Ideas waiting for the owner's pick
 Claude's and the sessions' ideas that came up mid-task (`CLAUDE.md` §4: never built without a card). The full list
 with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `archive/status-history.md`.
+- **Snack Bar / Garden leftovers (GL11 report, 6 Dec):** the `snack-bar` and `garden` harnesses (not in CI) fail some
+  checks locally (second tab, Start over, badge wall, phone note; Garden's wide window), not compared with main; the
+  first look saw an empty band and an off-centre game in Snack Bar's tablet / phone layouts. Candidates for GL10.
 - **Small leftovers (1 Dec night):** TR "▶ Başlat" on the "Up next" card → "Sıradakini başlat"; the phone end card's
   backdrop is not blurred; the old `room-more` harness (not in CI) has 4 stale failures; `contrast` (19 min) and
   `games-more` (16–19.5 min) near their 25-min limit; Quiz category chip cut to "Tra…" at 1000×680.

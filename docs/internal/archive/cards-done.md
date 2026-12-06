@@ -4143,3 +4143,12 @@ Security and Research suggestions: `docs/internal/cards-proposed.md`.
 - Tests: unit (answer parsing), server e2e with a fake Deezer.
 - Owner's pick: build it or not (after MUS3).
 - Dropped (Planner, 6 Dec 2026, under the owner's "you decide"): Deezer's developer terms (27 Oct 2026) reserve the API for approved developers (I/II), forbid combining its metadata with audiovisual content (III.2), linking it to other brands (III.1) and local copies (III.4). Deezer links get MUS2's help card; MUS3 (paste) and MUS5 (screenshot) cover Deezer users.
+
+### GL11. Snack Bar text under 13 px at 1366 breaks the games CI job (lane A2 report, 6 Dec 2026; Game Studio)
+- Why: the CI `games` job fails on clean `main` ("Games sweep" → laptop/en/snack: `.sb-pill.sb-state` 12.7 px,
+  `.sb-level` 12.8 px, `.sb-tag-long` 12.7 px in a 300×418 window), so every code PR that runs it is red (MUS3, MUS5).
+- Done when: the sweep passes at every size and language without lowering the 13 px floor or skipping the check; the
+  cause is named (likely GL9's snug-window scaling); the Snack Bar Test Lab hook still opens the snug window.
+- Tests: `scripts/harness/games-sweep/run.cjs` (all sizes), the games job green on the PR and on `main`.
+- Owner's pick: none needed (a broken check).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/952 (0.9.97.287). Cause: GL9's snug window; with CI fonts two stands grew to 61 px (the day's ⭐ tag, a locked stand's two-line note), the stage scaled the game to 0.979 and `fitRows` saw no overflow. A snug `--fit` under 0.995 now drops a stand behind "+N more", read after the stage's refit.
