@@ -135,6 +135,10 @@ jobs:
       - name: Store listing
         run: node scripts/store-listing.mjs --check
 
+      # Card STORE5: the YouTube audit pack and the store form guide name the product and the site only by placeholders.
+      - name: Day-of-name placeholders
+        run: node scripts/day-of-name.mjs --check
+
       # Card PWA1: the home-screen app's manifest (English, icons and screenshots at their sizes, shortcut, share target).
       - name: App manifest
         run: node scripts/check-manifest.mjs

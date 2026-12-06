@@ -79,7 +79,9 @@ The owner picks the domain later. `example.app` below stands for it.
 7. **By hand, the same day** (Developer, in the switch PR or right after it):
    - `README.md` + `README.tr.md` links; CLAUDE.md "Live" line and the address at the top.
    - `store/src/shots.html` (`SITE_URL` text in the screenshots), then `npm run store`.
-   - `docs/internal/web-store.md`, `store-checklist.md`, `youtube-audit.md`: homepage, support, privacy and terms URLs.
+   - `docs/internal/web-store.md` and `docs/internal/youtube-audit/`: nothing to edit; they use `{SITE}` / `{NAME}` /
+     `{CONTACT}` placeholders, filled by `node scripts/day-of-name.mjs` (card STORE5). The full order of the day,
+     both submissions included: the top of `docs/internal/youtube-audit/README.md`.
    - `apps/web/public/*.html`: the contact e-mail once §4 is done.
 
 ## 3. What happens to people's saves

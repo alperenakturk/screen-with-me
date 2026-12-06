@@ -1,8 +1,15 @@
-# Chrome Web Store: form guide (card STORE4, 1 Dec 2026)
+# Chrome Web Store: form guide (card STORE4, 1 Dec 2026; re-run by STORE5, 6 Dec 2026)
 
 Everything the Chrome Web Store (and Edge Add-ons) form asks for, for **today's extension**: the tab model (the room
 stays in its own tab, the film opens in a new tab with our room layer over it; ALT3), the call window (CAM12) and the
-two-extensions guard (EXT-FIX). The field-by-field check that this is complete and true is `store-checklist.md`.
+two-extensions guard (EXT-FIX), the plain "Chrome blocks us here" notice and the bug-report trail (EXT-FIX2), the
+service-worker restart fixes (EXT-REVIEW) and the film site's own full screen (EXT-FS). The field-by-field check that
+this is complete and true is `store-checklist.md`.
+
+**Placeholders:** `{NAME}` (the product name, `store/listing.mjs` `PRODUCT`), `{SITE}` (the address,
+`site.config.json`) and `{CONTACT}` (the privacy policy's e-mail) are filled by
+`node scripts/day-of-name.mjs docs/internal/web-store.md`: paste from its output, never from this file. CI
+(`day-of-name.mjs --check`) refuses a name or an address written here by hand.
 
 Developer dashboard: chrome.google.com/webstore/devconsole → **New item** → upload the zip → fill in the tabs below.
 
@@ -28,7 +35,7 @@ Paste from `store/listing-en.txt` (English, the main language) and, after **Add 
 
 | Field | English | Turkish |
 |---|---|---|
-| Title | from the zip (`Seatlit – Watch Videos Together in Sync`) | from the zip (`Seatlit – Videoları Birlikte, Aynı Anda İzle`) |
+| Title | from the zip (`{NAME} – Watch Videos Together in Sync`) | from the zip (`{NAME} – Videoları Birlikte, Aynı Anda İzle`) |
 | Summary | from the zip (≤ 132 characters) | from the zip (≤ 132 characters) |
 | Description | `store/listing-en.txt` "Description" | `store/listing-tr.txt` "Description" |
 | Category | **Entertainment** (the dashboard may group it under "Lifestyle"; if not offered: Social & Communication) | the same item-wide setting |
@@ -54,10 +61,17 @@ colour-gradient demo video on a local `films.example` page; Alex, Sam, Jo and Mi
 `store/src/shots.html` only draws the browser window and headline around them. To renew them after a UI change:
 `docs/internal/store-checklist.md` §2.
 
+**To re-capture before submitting (STORE5, 6 Dec 2026):** all five, because the room changed after the 1 Dec captures
+(CAM14 call window polish, CHAT1 mentions and message reactions in the chat, ROOM2 / QA7 rail and film-help changes,
+EXT-FS full screen) and the invite box must show `{SITE}`, not the workers.dev address. Shot 1 should show a chat line
+with a reaction under it (CHAT1); shot 3 the polished call window (CAM14); keep 2, 4 and 5 as they are. Run
+`scripts/store-capture.mjs` after the own domain is in `site.config.json` (so the invite address is the final one), then
+`npm run store`, then a fresh first look (QA1 style) of the images.
+
 **Extra fields:**
 - Official URL: leave empty (it needs a verified own domain).
-- Homepage URL: `https://screen-with-me.swm-server.workers.dev/`
-- Support URL: `https://screen-with-me.swm-server.workers.dev/help.html` (FAQ, feedback form, abuse e-mail; terms
+- Homepage URL: `{SITE}/`
+- Support URL: `{SITE}/help.html` (FAQ, feedback form, abuse e-mail; terms
   linked in its footer)
 - Mature content: No.
 
@@ -66,19 +80,19 @@ colour-gradient demo video on a local `films.example` page; Alex, Sam, Jo and Mi
 **Single purpose description:**
 
 ```
-Seatlit has a single purpose: watch parties. When the user's room (on the Seatlit website) opens a film page in a new tab, the extension keeps that tab's HTML5 video in sync (play, pause, position, speed) for everyone in the room and shows the room (chat, reactions, voice controls) around the video. It does nothing in any other tab.
+{NAME} has a single purpose: watch parties. When the user's room (on the {NAME} website) opens a film page in a new tab, the extension keeps that tab's HTML5 video in sync (play, pause, position, speed) for everyone in the room and shows the room (chat, reactions, voice controls) around the video. It does nothing in any other tab.
 ```
 
 **Permission justifications** (the manifest asks for exactly these: `storage`, `scripting`, host `<all_urls>`):
 
 `storage`:
 ```
-Keeps the website's own settings on the user's computer (chrome.storage.local) so the room shown in the film tab uses the same settings as the website: nickname and avatar, a random browser ID, language, theme and screen settings, saved rooms and the last room, custom emojis, the chosen microphone, camera and speaker and similar room preferences. chrome.storage.session remembers which tab is a room's film tab, so this survives the service worker restarting. Nothing in it is sent anywhere by the extension.
+Keeps the website's own settings on the user's computer (chrome.storage.local) so the room shown in the film tab uses the same settings as the website: nickname and avatar, a random browser ID, language, theme and screen settings, saved rooms and the last room, custom emojis, the chosen microphone, camera and speaker and similar room preferences. chrome.storage.session (cleared when the browser closes) remembers which tab is a room's film tab, so this survives the service worker restarting, and keeps the extension's last 24 steps with those tabs (time, tab number, the site's host name) that the toolbar window shows under "Details for a bug report" for the user to screenshot. Nothing in it is sent anywhere by the extension.
 ```
 
 `scripting`:
 ```
-Two uses, both with files inside the package (never remote code): (1) right after installation, the packaged site-bridge.js is injected into Seatlit website tabs that were already open, so a room page that asked the user to install the extension notices it without a reload; (2) only in a film tab that the user's room opened, the packaged fullscreen-guard.js is injected into that tab's frames, so the film site's own fullscreen button shows the room's fullscreen (video plus chat and controls) instead of the bare video. No other tab or site gets either script.
+Two uses, both with files inside the package (never remote code): (1) right after installation, the packaged site-bridge.js is injected into {NAME} website tabs that were already open, so a room page that asked the user to install the extension notices it without a reload; (2) only in a film tab that the user's room opened, the packaged fullscreen-guard.js is injected into that tab's frames, so the film site's own fullscreen button shows the room's fullscreen (video plus chat and controls) instead of the bare video. No other tab or site gets either script.
 ```
 
 Host permission (`<all_urls>`):
@@ -111,10 +125,16 @@ section of `apps/web/public/privacy.html`:
 | ☑ Web history | the film page's address goes to the people in the room; the room keeps recently played videos and the recap's watched videos (≤ 90 days) | "Room state", "Session recap", "Saved room" |
 | ☐ Health, financial, authentication | none | |
 
+Checked again on 6 Dec 2026 (STORE5): nothing new is collected. The bug-report trail (EXT-FIX2: tab numbers and the
+host names of the room's film tabs, 24 lines) stays in `chrome.storage.session` on the computer and is only shown in
+the toolbar window; the store counts data as collected only when it leaves the device, so no box changes. Song lists
+(MUS3) and the screenshot reader (MUS5) are website features: the song names are room data like any queue item
+("Room state"), and a screenshot is read on the device and never uploaded.
+
 The three statements: tick all (nothing is sold or transferred to third parties outside the approved uses; nothing is
 used outside the single purpose; nothing is used for creditworthiness or lending).
 
-**Privacy policy URL:** `https://screen-with-me.swm-server.workers.dev/privacy.html`
+**Privacy policy URL:** `{SITE}/privacy.html`
 
 ## 3. Distribution tab
 
@@ -124,9 +144,9 @@ regions**.
 ## 4. Test instructions (note to the reviewer)
 
 ```
-No login is needed. The room you will see over the video page is our public website (https://screen-with-me.swm-server.workers.dev) in a cross-origin iframe inside the extension's own packaged page (shell.html). The website never runs in the extension's context; it can only send a fixed set of typed messages (layout, pick a video, fullscreen, voice controls, reopen a closed pop-up), which the packaged code checks by origin and type. The extension itself makes no network requests and runs no remote code.
+No login is needed. The room you will see over the video page is our public website ({SITE}) in a cross-origin iframe inside the extension's own packaged page (shell.html). The website never runs in the extension's context; it can only send a fixed set of typed messages (layout, pick a video, fullscreen, voice controls, reopen a closed pop-up), which the packaged code checks by origin and type. The extension itself makes no network requests and runs no remote code.
 
-1. Open https://screen-with-me.swm-server.workers.dev, press "Create room", enter a nickname and pick an avatar.
+1. Open {SITE}, press "Create room", enter a nickname and pick an avatar.
 2. Paste https://plyr.io/ (an open video player demo page), https://videojs.com/ or https://www.jwplayer.com/developers/web-player-demos into the link box and press "Play now".
 3. Press "Go to the film and watch together", then "Open the film" in the short question. The page opens in a new tab with the room around the video; the room itself stays in its first tab.
 4. Open the invite link (🔗 Invite → Copy) in a second window and do the same there.
@@ -149,7 +169,7 @@ own store avoids it (`browser-support.md`).
    website = the home page, support = the help page.
 4. Store listing: English and Turkish from `store/listing-en.txt` / `listing-tr.txt`; the same screenshots; small
    promo tile `store/promo-small.png`; store logo `store/edge-logo-300.png` (300×300). Search terms: `watch party`,
-   `watch together`, `sync video`, `group watch`, `video chat`, `movie night`, `Seatlit`.
+   `watch together`, `sync video`, `group watch`, `video chat`, `movie night`, `{NAME}`.
 5. Notes for certification: the same reviewer note as §4.
 6. Review takes a few business days; later updates upload the new zip in both dashboards.
 
