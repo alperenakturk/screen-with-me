@@ -26,7 +26,7 @@ HOW IT WORKS
 1. Create a room on the website (no account needed) and send the invite link.
 2. Paste the link of the page with the video. Everyone gets a "Go to the film" button.
 3. The film page opens in a new tab with your room around the video. Press play: you are watching together.
-There is nothing to set up. The extension's button only says whether this tab is in a room and takes you back to it.
+There is nothing to set up. The extension's button says whether this tab is in a room, takes you back to it and shows details for a bug report.
 
 WHAT YOU GET
 • Tight sync: play, pause, seek and speed happen for everyone at once
@@ -36,6 +36,7 @@ WHAT YOU GET
 • Chat, emoji reactions and pinned moments over the video, also in fullscreen
 • Voice and cameras: they run in your room's tab; when you switch to the film tab, a small call window with everyone's faces and your mic and camera buttons floats on top (you can turn it off)
 • The host can lock the controls and remove people; anyone can block someone for themselves or report them
+• Paste a list of songs: the room finds each one on YouTube when its turn comes
 • YouTube (with search), Vimeo, TikTok, SoundCloud, Twitch, Kick, web radio and direct video links play right on the website, no extension needed
 • While you wait: board and card games, Sea Battle, Draw & Guess and a quiz to play together, plus themes and avatars
 
@@ -63,7 +64,7 @@ NASIL ÇALIŞIR
 1. Sitede oda kur (hesap gerekmez) ve davet linkini gönder.
 2. Videonun olduğu sayfanın linkini yapıştır. Herkese "Filme git" düğmesi çıkar.
 3. Film sayfası yeni sekmede, videonun etrafında odanla açılır. Oynat: birlikte izliyorsunuz.
-Kurulacak bir şey yok. Eklentinin düğmesi sadece bu sekmenin bir odada olup olmadığını söyler ve seni odana geri götürür.
+Kurulacak bir şey yok. Eklentinin düğmesi bu sekmenin bir odada olup olmadığını söyler, seni odana geri götürür ve hata raporu için ayrıntıları gösterir.
 
 NELER VAR
 • Sıkı senkron: oynatma, durdurma, sarma ve hız herkeste aynı anda
@@ -73,6 +74,7 @@ NELER VAR
 • Videonun üstünde sohbet, emoji tepkileri ve pinlenen anlar; tam ekranda da
 • Ses ve kameralar odanın sekmesinde çalışır; film sekmesine geçince herkesin yüzü ve mikrofon / kamera düğmelerinle küçük bir görüşme penceresi üstte durur (kapatılabilir)
 • Oda yöneticisi kontrolleri kilitleyebilir ve kişileri odadan çıkarabilir; herkes birini kendisi için engelleyebilir ya da bildirebilir
+• Bir şarkı listesi yapıştır: oda her şarkıyı sırası gelince YouTube'da bulur
 • YouTube (aramayla), Vimeo, TikTok, SoundCloud, Twitch, Kick, internet radyosu ve doğrudan video linkleri sitede eklentisiz oynar
 • Beklerken: masa ve kart oyunları, Amiral Battı, Çiz-Bil ve bilgi yarışması, ayrıca temalar ve avatarlar
 

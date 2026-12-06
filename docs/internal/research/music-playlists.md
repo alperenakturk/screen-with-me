@@ -224,3 +224,21 @@ are two ways to fill it. The quota is the real limit, so MUS3 waits for YTQ1 unl
 Spotify Web API reading, Spotify playback in the room (SDK, embed, extension on the Spotify web player), scraping
 open.spotify.com, Cloudflare Workers AI vision, a GPU vision model. Reasons in §1, §3 and §4. Revisit only if Spotify
 changes its developer rules (a "Big services" research note after 1.0).
+
+## Addendum: Deezer's developer terms (lane A, 6 Dec 2026; MUS4 dropped)
+Read at developers.deezer.com/termsofuse ("Last updated: 27 October 2026"), verbatim:
+- "Access to the DEEZER API and to the DEEZER Plugins (altogether hereinafter the "Services") is reserved to Developers
+  who have been expressly selected and approved by DEEZER in accordance with Section II below"
+- III.1: "… neither the Services nor the Content may be directly or indirectly associated with any third-party
+  trademark, brand name or logo without DEEZER's prior written consent."
+- III.2: "No combination with visual or audiovisual content: The Developer shall not combine any Content with visual or
+  audiovisual images."
+- III.4: "No creation of Content database, no local copy. The Developer is not authorised to extract Content in order to
+  make a separate database or to enable its users to do so. The Developer is not authorised either to make any local
+  copy of any Content available through the Services …"
+- XI: "Any use of the Services for purposes other than those approved by DEEZER under Section II must be submitted for
+  DEEZER's prior review and written approval, granted or withheld at DEEZER's sole discretion."
+
+The keyless call still answers (`api.deezer.com/playlist/{id}/tracks` → `data[].title`, `title_short`, `duration`,
+`artist.name`, `isrc`; an unknown list → `{"error":{"type":"DataException","message":"no data","code":800}}`), but using
+it breaks the terms above. Deezer links get MUS2's help card instead.
