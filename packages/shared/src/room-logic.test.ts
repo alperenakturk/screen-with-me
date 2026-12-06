@@ -111,6 +111,24 @@ describe('next', () => {
     expect(applyRoomAction(roomWith('x', []), { t: 'prev', from: 'b', item: item('a') }, now).stateAction).toBeNull();
   });
 
+  it('ROOM-IDLE: a place past the end empties the room when nothing is queued, plays the next one otherwise', () => {
+    const empty = applyRoomAction(roomWith('a', []), { t: 'next', from: 'a', end: true, past: true }, now);
+    expect(empty.stateAction).toBe('next');
+    expect(empty.data.state).toMatchObject({ item: null, paused: true, position: 0, updatedAt: now });
+    // A paused room past the end (it paused itself while empty) empties too; a plain "next" would change nothing there.
+    const left = roomWith('a', []);
+    const paused = applyRoomAction({ ...left, state: { ...left.state, paused: true, position: 9999 } }, { t: 'next', from: 'a', past: true }, now);
+    expect(paused.data.state.item).toBeNull();
+    const next = applyRoomAction(roomWith('a', ['b']), { t: 'next', from: 'a', past: true }, now);
+    expect(next.data.state.item?.id).toBe('b');
+    // "Auto next" off (`hold`, set by the server): the room empties and the queue stays.
+    const held = applyRoomAction(roomWith('a', ['b']), { t: 'next', from: 'a', past: true, hold: true }, now);
+    expect(held.data.state.item).toBeNull();
+    expect(ids(held.data)).toEqual(['b']);
+    // Only for the item it is about.
+    expect(applyRoomAction(roomWith('a', []), { t: 'next', from: 'x', past: true }, now).stateAction).toBeNull();
+  });
+
   it('pauses at the end when the queue is empty', () => {
     const update = applyRoomAction(roomWith('a', []), { t: 'next', from: 'a' }, now);
     expect(update.stateAction).toBe('pause');

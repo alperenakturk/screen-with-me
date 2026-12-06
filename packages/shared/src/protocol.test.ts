@@ -32,6 +32,9 @@ describe('parseClientMessage', () => {
     });
     expect(parse({ t: 'move', id: 'abc', to: 3 })).toEqual({ t: 'move', id: 'abc', to: 3 });
     expect(parse({ t: 'next', from: 'abc' })).toEqual({ t: 'next', from: 'abc' });
+    // ROOM-IDLE: `past` is kept only as true; anything else is dropped.
+    expect(parse({ t: 'next', from: 'abc', end: true, past: true })).toEqual({ t: 'next', from: 'abc', end: true, past: true });
+    expect(parse({ t: 'next', from: 'abc', past: 'yes' })).toEqual({ t: 'next', from: 'abc' });
     expect(parse({ t: 'react', emoji: '🔥' })).toEqual({ t: 'react', emoji: '🔥' });
     expect(parse({ t: 'chat', text: ' selam\n\nnasılsın ' })).toEqual({ t: 'chat', text: 'selam nasılsın' });
   });

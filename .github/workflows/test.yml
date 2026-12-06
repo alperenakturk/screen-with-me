@@ -528,6 +528,11 @@ jobs:
           node scripts/harness/reaction-table/run.cjs http://localhost:8787 http://localhost:5300/video.webm
           node scripts/harness/saved-title/run.cjs http://localhost:8787
 
+      # Card ROOM-IDLE: a room that paused itself while everyone was away comes back with "▶ Continue" (plays for
+      # everyone), and a room whose place ran past its video's end empties or plays the next one (1366, 1920, a tablet).
+      - name: Room left empty
+        run: node scripts/harness/room-idle/run.cjs http://localhost:8787 http://localhost:5300/video.webm
+
 
       # Card SRC1: the ⠿ Sources picker (YouTube, Vimeo, search the web) on a computer (EN) and a phone (TR); Vimeo's
       # answers are stubbed in the browser, and without the secret the real route says "not available yet".

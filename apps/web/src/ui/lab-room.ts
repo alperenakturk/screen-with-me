@@ -1,0 +1,66 @@
+/**
+ * Room lab commands kept out of the room's chunk (the room's JS budget, card ROOM-IDLE): registered by the lab
+ * (ui/test-lab.ts) under the room's hook names, they read the room through `debugRoom().lab` and the page.
+ *
+ * - `rail.speed` (card UI2, moved here unchanged): the room's rate, the ready speeds and ± steps this video allows, the
+ *   speed picker and ⋯ menu, the rail's pin.
+ * - `room.idle` (card ROOM-IDLE): the room pauses as if everyone had left (`{t:'lab', op:'idle-now'}`, a lab server
+ *   only), then writes whether the room is paused and marked idle and whether "▶ Continue" shows. `past`: the playing
+ *   room's place moves 12 hours on (`idle-past`): the room must move on or empty by itself. `fast`: this room pauses
+ *   itself 3 s after the last person leaves (for leaving and coming back by hand).
+ */
+import { fitRate, PRESET_RATES, stepRateFor } from '@swm/shared/protocol';
+import { debugRoom, labFail } from '../debug-lab.ts';
+
+export function railSpeed(): string {
+  const state = debugRoom()?.lab?.state() ?? null;
+  const media = state?.item?.media;
+  const menu = document.getElementById('dock-more-pop');
+  let pin: string | null = null;
+  try {
+    pin = localStorage.getItem('opt:railAuto');
+  } catch {
+    /* private mode */
+  }
+  return JSON.stringify({
+    rate: state?.rate ?? null,
+    kind: media?.kind ?? null,
+    ready: PRESET_RATES.map((r) => fitRate(media, r)),
+    up: stepRateFor(media, state?.rate ?? 1, 1),
+    down: stepRateFor(media, state?.rate ?? 1, -1),
+    pickerOpen: !document.getElementById('dock-more-picker')?.hidden,
+    menuHeight: menu && !menu.hidden ? Math.round(menu.getBoundingClientRect().height) : null,
+    railPin: pin === '1' ? 'off (waits for the edge)' : 'on (fixed)',
+  });
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function roomIdle(arg?: string): Promise<string> {
+  const room = debugRoom()?.lab;
+  if (!room) throw labFail({ en: 'not in a room', tr: 'odada değilsin' });
+  const word = arg?.trim() ?? '';
+  if (word === 'fast') {
+    room.labOp('idle-fast');
+    return 'this room pauses itself 3 s after the last person leaves';
+  }
+  const before = room.state();
+  if (!before?.item) throw labFail({ en: 'nothing plays in the room', tr: 'odada bir şey oynamıyor' });
+  room.labOp(word === 'past' ? 'idle-past' : 'idle-now');
+  let state = room.state();
+  for (let i = 0; i < 60; i++) {
+    await sleep(150);
+    state = room.state();
+    const done = word === 'past' ? state?.item?.id !== before.item.id : !!state?.idle;
+    if (done) break;
+  }
+  const card = document.getElementById('frame-idle');
+  return JSON.stringify({
+    item: state?.item?.id ?? null,
+    movedOn: state?.item?.id !== before.item.id,
+    paused: state?.paused ?? null,
+    idle: !!state?.idle,
+    position: state ? Math.round(state.position) : null,
+    continue: !!card && card.getClientRects().length > 0,
+  });
+}

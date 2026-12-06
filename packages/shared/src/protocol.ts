@@ -304,6 +304,11 @@ export interface PlaybackState {
   rate: number;
   /** Sunucu saatine göre milisaniye. */
   updatedAt: number;
+  /**
+   * Card ROOM-IDLE: the room paused itself because everyone had left (the server's alarm, after a grace): whoever comes
+   * back sees "▶ Continue" in the frame. Gone with the next play / pause / seek / item.
+   */
+  idle?: true;
 }
 
 /** Bağlantının nereden geldiği: sitedeki oda sayfası mı, eklentiyle film sayfası mı. */
@@ -627,7 +632,9 @@ export type ClientMessage =
   /** `recap-gap` (RC1): the session's last activity moves 4 h back, so the next activity starts a new session. */
   /** `song-cap` (MUS3): the room's songs for today are used up now (a new song can't be searched; cached ones still play). */
   /** `age-songs` (YT-SONG30): the room's song memory turns 31 days old and the room's alarm runs (it must forget it). */
-  | { t: 'lab'; op: 'tipjar' | 'age-images' | 'chat-fill' | 'recap-gap' | 'recap-together' | 'recap-photo' | 'song-cap' | 'age-songs' }
+  /** `idle-*` (card ROOM-IDLE): `idle-fast` this room's idle grace becomes 3 s; `idle-now` the room pauses as if everyone
+   * had left (`idle`); `idle-past` a playing room's place moves 12 hours on (a room left playing). */
+  | { t: 'lab'; op: 'tipjar' | 'age-images' | 'chat-fill' | 'recap-gap' | 'recap-together' | 'recap-photo' | 'song-cap' | 'age-songs' | 'idle-fast' | 'idle-now' | 'idle-past' }
   /** Window Garden: a cutting of a bloomed plant for someone in the room (side games 2, pick 8). */
   | { t: 'gift'; to: string; plant: string }
   /** Sesli sohbete katıl / ayrıl / mikrofonu aç-kapa. `track`: yayın hazır olunca adı. */
@@ -667,7 +674,14 @@ export type ClientMessage =
    * Sıradakine geç. `from`, geçilecek (şu an oynayan) öğenin ID'si; aynı anda gelen istekler bir kez uygulanır.
    * `end`: video kendiliğinden bitti (oda "döngü"deyse Shorts sıradakine geçmez, başa sarar).
    */
-  | { t: 'next'; from: string; end?: true }
+  /**
+   * `end`: the player reached the item's end. `past` (card ROOM-IDLE): the room's place is past the item's end (it was left
+   * playing for hours): with nothing queued the room empties instead of stopping on the item.
+   */
+  | { t: 'next'; from: string; end?: true; past?: true;
+      /** Server only (never read from a client): with `past` in a room whose "auto next" is off, the room empties
+       * and keeps its queue instead of starting the next item. */
+      hold?: true }
   /** Bir önceki videoya dön (Shorts'ta ↑): şu an oynayan, sıranın başına geri girer. */
   | { t: 'prev'; from: string }
   | { t: 'play'; position: number; at: number }
@@ -1366,7 +1380,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case 'feed-played':
       return { t: 'feed-played' };
     case 'lab':
-      return m.op === 'tipjar' || m.op === 'age-images' || m.op === 'chat-fill' || m.op === 'recap-gap' || m.op === 'recap-together' || m.op === 'recap-photo' || m.op === 'song-cap' || m.op === 'age-songs' ? { t: 'lab', op: m.op } : null;
+      return m.op === 'tipjar' || m.op === 'age-images' || m.op === 'chat-fill' || m.op === 'recap-gap' || m.op === 'recap-together' || m.op === 'recap-photo' || m.op === 'song-cap' || m.op === 'age-songs' || m.op === 'idle-fast' || m.op === 'idle-now' || m.op === 'idle-past' ? { t: 'lab', op: m.op } : null;
     case 'ping':
       return isTimestamp(m.c) ? { t: 'ping', c: m.c } : null;
     case 'load':
@@ -1391,7 +1405,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return { t: 'move', id: m.id, to: m.to as number };
     case 'next':
       if (!isItemId(m.from)) return null;
-      return m.end === true ? { t: 'next', from: m.from, end: true } : { t: 'next', from: m.from };
+      return { t: 'next', from: m.from, ...(m.end === true ? { end: true as const } : {}), ...(m.past === true ? { past: true as const } : {}) };
     case 'prev':
       return isItemId(m.from) ? { t: 'prev', from: m.from } : null;
     case 'play':

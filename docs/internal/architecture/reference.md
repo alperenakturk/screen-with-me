@@ -1451,6 +1451,46 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Sleep resilience (DO):** the "everyone ready" state (`WaitTracker.snapshot`) and `emptySince` are written to
   storage; a single alarm covers both the 12 s wait and the 24 h room deletion (`scheduleAlarm`). Never rely on
   in-memory `setTimeout`.
+- **A room left empty (card ROOM-IDLE, owner 6 Dec 2026):** the owner came back to a room 12 hours later: "Now playing:
+  …" on a black player that never started, also after a reload. Cause: a playing room whose only connection had gone
+  silent (a frozen background tab, a sleeping phone: the socket stays open, nothing more is heard) never counted as
+  empty, because stale connections (`STALE_MS`, 150 s) were only dropped when someone sent a message or joined; so
+  `emptySince` stayed null, nothing paused it, and its place ran hours past the video's end. Real YouTube loaded beyond
+  its end can stay black without ever saying "ended" (the engine then retried play forever); a file ends, the room
+  stops on it past the end, and a reload does the same again.
+  Fix, server (`apps/server/src/room.ts`): while the room plays, `scheduleAlarm` adds `firstStaleAt()` (the least
+  recently heard connection + `STALE_MS` + 1 s) and the alarm runs `pruneStale` then (through `shut`, so a late close
+  event does not run the leave twice); a play / pause starting or stopping the room reschedules, and so does every join
+  into a playing room (a connection counts only once it has a name). When the silent ones were the last in,
+  `emptySince` becomes the moment the last one was last heard, or the last real leave (`lastLeftAt`) if later. Then `freezeIfLongEmpty` runs from the alarm too (as well as at a join): empty for
+  `IDLE_PAUSE_MS` (2 min, so a reload never counts; the lab's `idle-fast` makes it 3 s for that room, `labIdleFast`)
+  while playing → paused at `expectedPosition(state, emptySince)` with `PlaybackState.idle: true` (optional field, no
+  protocol bump); tables close as before. Any play / pause / seek / item (`apply`, a `stateAction`) drops `idle`, and
+  so does every pause or play the room makes itself (`noIdle`: the scheduled start, the "everyone ready" wait, a
+  recap show). `next` with `past` counts only when the room's place is ≥ `PAST_MIN_S` (60 s) into the item and, in a
+  host-only room, from the host (`pastAllowed`; otherwise a plain `next`); with "auto next" off the server adds `hold`
+  (never read from a client) and the room empties keeping its queue.
+  Client: the room's engine has `pastEnd` on (`SyncEngine` option; never in the extension, where an ad or a preview may
+  be the video for a while): with the server's clock known, my player never having played this item (a natural end,
+  even one a throttled tab notices late, keeps its "Video ended"), the player at its own end (not an ad or an old
+  length) and the room's place more than `PAST_END_S` (60 s) past that length, for `PAST_HOLD_MS` (3 s) → the normal
+  "ended" path steps aside (`pastLike`) and `onEnded(id, true)` goes once per item → `{t:'next', from, end,
+  past}`; `room-logic` `next` with `past` and nothing queued empties the room (`item: null`), with something queued plays
+  it. "▶ Continue": `room.ts` `idleCard()` loads `ui/idle-card.ts` (lazy, its own EN / TR `TEXT` and CSS) while the
+  state is `idle`, paused, with an item that is not a film page, my frame shows the video and not in the shell (read
+  again once the chunk is in): a card centred in the video's place, left of the rail ("The room paused while everyone
+  was away." + a 44 px button; a guest in a host-only room gets "The host can continue it." instead); a press sends
+  `play` at the paused place, for everyone. It shows only while paused, so it is never over a playing YouTube player.
+  Known leftovers: a saved room's `history` for a dropped silent connection keeps the drop time; a knocker who was
+  never let in still keeps the room from counting as empty. Lab: `room.idle` (`ui/lab-room.ts`, registered by the lab: `idle-now` pauses the
+  room as the alarm would; `past` = `idle-past`, the playing room's place moves 12 h on; `fast` = `idle-fast`; writes
+  paused / idle / Continue shown). `rail.speed` moved to `ui/lab-room.ts` too (the room's JS budget; `RoomLab.state()`).
+  Tests: e2e `idle.mjs` (a reload inside the grace changes nothing; lab: past the grace the room is paused where it was,
+  idle; play drops the mark; `next past` empties or moves on; live: the ops are refused) and `idle-ghost.mjs` (local:
+  a silent connection, 156 s later the room is paused near where it was last heard and the connection is gone); unit
+  `room-logic.test.ts`, `protocol.test.ts`, `sync-engine.test.ts` (ROOM-IDLE); harness `room-idle` (Continue at 1366 /
+  1920 / tablet, beside the rail, plays for everyone; a place past the end empties the room or plays the next one,
+  also after a reload).
 - **HTTP fallback for networks without WebSockets (0.9.92, owner's phone hotspot, `docs/internal/hotspot-connection.md`):**
   every room / game connection goes through `openSocket` (`packages/shared/src/socket.ts`): a WebSocket first; not
   open within 6 s (`WS_OPEN_MS`) or failed before opening → `HttpSocket` on the same address with `?http=open|send|poll|
@@ -2224,7 +2264,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`#game-invite`), "▶ Videoya dön" minimizes it (connection stays open, a blinking dot on 🎮), a grey chat line.
   Game pages are mountable pieces: `mountMatch` / `mountDraw` / `mountQuiz` (the returned function closes the
   connection and timers; name/avatar/cid come from the room). In Shorts, while a game is open, the wheel doesn't
-  change the video (the arrows: the key router, card KB1 in the Keyboard section). In a room empty for more than 1 min the game closes (`freezeIfLongEmpty`). Old `/oyun…` URLs fall
+  change the video (the arrows: the key router, card KB1 in the Keyboard section). In a room empty for more than 2 min the game closes (`freezeIfLongEmpty`, ROOM-IDLE). Old `/oyun…` URLs fall
   back to the home page. Test: `scripts/e2e/roomgame.mjs`.
   **Games quality (card BHG):** a tab remembers the table or side game it has open and whether it is minimized
   (`sessionStorage` `swm:table:<path>`, `rememberAt` in `stage.ts`) and reopens it from the entry list after a reload;
@@ -5081,8 +5121,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   changes, the old one's position + pins are written to `history` (`titleKey` → record, at most 30), also when the
   last person leaves; when the same video opens again (>15 s) it starts from there and its pins come back, the `state`
   message carries `resumed`. A video skipped with "Next" counts from the start. Turning saving off deletes `history`.
-  Every room: a room that stayed empty for more than 1 min while playing opens paused where the last person left
-  (`freezeIfLongEmpty`). Listed under "Kaydedilen odaların" on the home page.
+  Every room: a room that stayed empty for more than 2 min while playing pauses where the last person left, from its
+  alarm (`freezeIfLongEmpty`, card ROOM-IDLE in "Sleep resilience"). Listed under "Kaydedilen odaların" on the home page.
 - **Speed picker (card UI2):** one picker everywhere (`room.ts` `speedPicker`): in the rail's ⋯ (behind the
   "⏩ Speed · 1×" row; open, `#dock-more-pop.picking` hides the menu's other rows so it fits a short video, and it
   closes again with the menu), the rail's own ⏩ pop `#dock-speed-pop` and the toolbar's

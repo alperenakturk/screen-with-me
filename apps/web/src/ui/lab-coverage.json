@@ -3,8 +3,8 @@
   "areas": {
     "lab": {
       "title": { "en": "Test Lab, fake friends and stand-ins", "tr": "Test Panosu, sahte arkadaşlar ve yerine geçenler" },
-      "files": ["apps/web/src/debug-lab.ts", "apps/web/src/ui/test-lab.ts", "apps/web/src/ui/lab-friends.ts", "apps/web/src/ui/lab-round.ts", "apps/web/src/ui/lab-scenarios.ts", "apps/web/src/ui/lab-text.ts", "apps/web/src/ui/lab-texts.ts", "apps/web/src/ui/lab-video.ts", "apps/web/src/ui/lab-media.ts", "apps/web/src/ui/rail-sweep.ts"],
-      "hooks": ["lab", "friends", "scenarios", "round", "media", "rail-sweep"]
+      "files": ["apps/web/src/debug-lab.ts", "apps/web/src/ui/test-lab.ts", "apps/web/src/ui/lab-friends.ts", "apps/web/src/ui/lab-round.ts", "apps/web/src/ui/lab-scenarios.ts", "apps/web/src/ui/lab-text.ts", "apps/web/src/ui/lab-texts.ts", "apps/web/src/ui/lab-video.ts", "apps/web/src/ui/lab-media.ts", "apps/web/src/ui/rail-sweep.ts", "apps/web/src/ui/lab-room.ts"],
+      "hooks": ["lab", "friends", "scenarios", "round", "media", "rail-sweep", "room-idle"]
     },
     "join": {
       "title": { "en": "Joining a room, name and avatar, first tips", "tr": "Odaya katılma, ad ve avatar, ilk ipuçları" },
@@ -13,8 +13,8 @@
     },
     "sync": {
       "title": { "en": "Sync, players and the connection", "tr": "Senkron, oynatıcılar ve bağlantı" },
-      "files": ["apps/web/src/players/hls.ts", "apps/web/src/players/html5.ts", "apps/web/src/players/lab.ts", "apps/web/src/players/radio.ts", "apps/web/src/players/soundcloud.ts", "apps/web/src/players/test.ts", "apps/web/src/players/tiktok.ts", "apps/web/src/players/twitch.ts", "apps/web/src/players/vimeo.ts", "apps/web/src/players/youtube.ts", "apps/web/src/media-info.ts", "apps/web/src/ui/start-timing.ts", "apps/web/src/ui/wake-lock.ts", "apps/web/src/diag.ts"],
-      "hooks": ["players", "autoplay", "video"]
+      "files": ["apps/web/src/players/hls.ts", "apps/web/src/players/html5.ts", "apps/web/src/players/lab.ts", "apps/web/src/players/radio.ts", "apps/web/src/players/soundcloud.ts", "apps/web/src/players/test.ts", "apps/web/src/players/tiktok.ts", "apps/web/src/players/twitch.ts", "apps/web/src/players/vimeo.ts", "apps/web/src/players/youtube.ts", "apps/web/src/media-info.ts", "apps/web/src/ui/start-timing.ts", "apps/web/src/ui/wake-lock.ts", "apps/web/src/diag.ts", "apps/web/src/ui/idle-card.ts"],
+      "hooks": ["players", "autoplay", "video", "room-idle"]
     },
     "chat": {
       "title": { "en": "Chat, private messages and pins", "tr": "Sohbet, özel mesajlar ve pinler" },
@@ -143,6 +143,7 @@
     "MUS5": "ocr-list",
     "MUS2": "music-list-link",
     "MUS6": "ocr-paste",
-    "RAIL-ALWAYS": "rail-sweep"
+    "RAIL-ALWAYS": "rail-sweep",
+    "ROOM-IDLE": "room-idle"
   }
 }

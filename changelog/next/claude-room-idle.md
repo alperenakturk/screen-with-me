@@ -1,0 +1,2 @@
+- A room everyone left no longer comes back hours later as a black video that never starts: after two minutes empty it pauses where it was, and whoever comes back sees that video with a clear "▶ Continue" for everyone.
+- A room whose video ran out while nobody was watching moves on to the next one, or shows the empty room, instead of a dead player.

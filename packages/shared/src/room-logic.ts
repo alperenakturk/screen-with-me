@@ -178,7 +178,10 @@ export function applyRoomAction(data: RoomData, action: RoomAction, now: number)
       // Card MUS3: a song still to find never plays: the first item that can play goes; the songs stay in the queue.
       const item = queue.find((q) => !toFind(q));
       const rest = queue.filter((q) => q !== item);
-      if (!item) {
+      if (!item || (action.past && action.hold)) {
+        // Card ROOM-IDLE: the room's place is long past this item's end (left playing for hours): the room empties (and
+        // with "auto next" off keeps its queue for someone to start).
+        if (action.past) return { data: { state: { item: null, paused: true, position: 0, rate: state.rate, updatedAt: now }, queue }, stateAction: 'next', queueChanged: false, change: null, error: null };
         // Sıra bitti: son konumda dur.
         if (state.paused) return unchanged(data);
         return {

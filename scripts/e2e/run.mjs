@@ -42,7 +42,7 @@ async function paceConnects() {
 // pass on that retry is reported as a warning to look into. No retry locally.
 const live = !/localhost|127\.0\.0\.1/.test(base);
 let failed = 0;
-const FILES = ['room.mjs', 'page.mjs', 'avatar.mjs', 'host.mjs', 'handover.mjs', 'wait.mjs', 'pins.mjs', 'stickers.mjs', 'chatimage.mjs', 'uploads.mjs', 'modes.mjs', 'saved.mjs', 'room-wipe.mjs', 'recap.mjs', 'film-rate.mjs', 'vote-flood.mjs', 'shorts.mjs', 'voice.mjs', 'live.mjs', 'xox.mjs', 'draw.mjs', 'quiz.mjs', 'quiz-tournament.mjs', 'roomgame.mjs', 'poker.mjs', 'search.mjs', 'songs.mjs', 'tv.mjs', 'fallback.mjs', 'countdown.mjs', 'shorts-start.mjs', 'feedback.mjs', 'move.mjs', 'gamestream.mjs', 'links.mjs', 'abuse.mjs', 'people.mjs', 'knock.mjs', 'closed-ghost.mjs', 'proto-cid.mjs', 'private.mjs', 'chat-history.mjs', 'chat-delete.mjs', 'chat-react.mjs', 'sidegames.mjs', 'classics.mjs', 'classics-switch.mjs', 'sea.mjs', 'duel.mjs', 'duel-many.mjs', 'sea-many.mjs', 'game-seats.mjs', 'ghost.mjs', 'lab-server.mjs', 'lab-check.mjs', 'quota.mjs', 'join-burst.mjs'];
+const FILES = ['room.mjs', 'page.mjs', 'avatar.mjs', 'host.mjs', 'handover.mjs', 'wait.mjs', 'pins.mjs', 'stickers.mjs', 'chatimage.mjs', 'uploads.mjs', 'modes.mjs', 'saved.mjs', 'room-wipe.mjs', 'recap.mjs', 'film-rate.mjs', 'vote-flood.mjs', 'shorts.mjs', 'voice.mjs', 'live.mjs', 'xox.mjs', 'draw.mjs', 'quiz.mjs', 'quiz-tournament.mjs', 'roomgame.mjs', 'poker.mjs', 'search.mjs', 'songs.mjs', 'tv.mjs', 'fallback.mjs', 'countdown.mjs', 'shorts-start.mjs', 'feedback.mjs', 'move.mjs', 'gamestream.mjs', 'links.mjs', 'abuse.mjs', 'people.mjs', 'knock.mjs', 'closed-ghost.mjs', 'proto-cid.mjs', 'private.mjs', 'chat-history.mjs', 'chat-delete.mjs', 'chat-react.mjs', 'sidegames.mjs', 'classics.mjs', 'classics-switch.mjs', 'sea.mjs', 'duel.mjs', 'duel-many.mjs', 'sea-many.mjs', 'game-seats.mjs', 'ghost.mjs', 'idle.mjs', 'idle-ghost.mjs', 'lab-server.mjs', 'lab-check.mjs', 'quota.mjs', 'join-burst.mjs'];
 
 // Card QA1: on CI's unpaced local server (SWM_E2E_UNPACED, never live) up to SWM_E2E_PARALLEL files run at once; each
 // file uses its own rooms, and most of the suite's time is waiting (ghost.mjs alone waits 90 s of silence). Files that
@@ -87,7 +87,9 @@ if (parallel > 1) {
     });
   const shared = RUN.filter((f) => !SOLO.has(f));
   // The longest first, so one slow file doesn't end the run alone.
-  shared.sort((a, b) => (b === 'ghost.mjs') - (a === 'ghost.mjs'));
+  // ROOM-IDLE's idle-ghost.mjs waits 170 s: it starts first too.
+  const long = (f) => Number(f === 'ghost.mjs' || f === 'idle-ghost.mjs');
+  shared.sort((a, b) => long(b) - long(a));
   let next = 0;
   await Promise.all(
     Array.from({ length: parallel }, async () => {
