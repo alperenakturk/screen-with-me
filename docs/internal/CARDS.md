@@ -39,56 +39,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (owner, 6 Dec 2026): MUS3 done (0.9.97.289); session 2 = MUS5 then MUS2 (add box, lazy
-OCR chunk, link card). MUS5's screenshot box only puts its lines into the add box; MUS3 owns turning pasted lines into
-songs. MUS4 dropped (Deezer's terms).
-
-### MUS5. A screenshot of a playlist becomes a song list (Research MUS1, 6 Dec 2026; lane A)
-- Why: covers Spotify, Apple Music and any app without touching their APIs; the owner's "AI" idea, done with OCR on
-  the device.
-- What: "📷 From a screenshot" in the add box opens a picture; Tesseract.js (Apache-2.0, self-hosted, a lazy chunk,
-  EN + TR data) reads it in the browser; the lines go into an editable box; "Add" sends them to MUS3. The image never
-  leaves the device. CSP: `'wasm-unsafe-eval'` for the room only (security review line), no new hosts;
-  `third-party-notices.txt` line; size budget unchanged (lazy).
-- Done when: a sample Spotify / Apple Music / YouTube Music screenshot (EN and TR UI) gives ≥ 90 % correct lines on
-  a laptop; phone works or says "use a computer"; Test Lab hook `ocr-list` runs a bundled sample image.
-- Tests: a harness with sample images, the size budget, the CSP check.
-- Owner's pick: owner 6 Dec 2026: before 1.0. This is the Spotify / Apple Music / Deezer route (their lists can't be read from a link).
-
-### MUS2. A music-service playlist link explains what to do (Research MUS1, 6 Dec 2026; lane A)
-- Why: today a pasted Spotify / Apple Music / Deezer / Tidal playlist link is a dead end. We can't read those lists
-  (MUS1: Spotify's 2026 API rules; scraping is forbidden), but YouTube Music playlists already play (CR2).
-- What: `media.ts` recognises `open.spotify.com/playlist|album/…`, `music.apple.com/…/playlist|album/…`,
-  `deezer.com/…/playlist|album/…`, `link.deezer.com/…`, `tidal.com/…/playlist|album/…` as `musicList` (no new
-  player kind). The add box and a chat link show one short card: "Seatlit can't open <service> lists from a link.
-  Add a screenshot of the list, paste the song names, or paste a YouTube Music link." with a "📷 From a screenshot"
-  button that opens MUS5 (owner, 6 Dec 2026) (EN + TR texts). No API call, no key. Optional: the
-  list's name and picture via Spotify oEmbed through the Worker (cached) — only if `connect-src` / `img-src` changes
-  are accepted (`i.scdn.co`); default off.
-- Done when: each service's link shows the card in the add box and in chat (computer + phone); YouTube Music links
-  still queue as before; Test Lab hook `music-list-link` pastes each service's sample link and checks the card;
-  `media.test.ts` cases for every link form.
-- Tests: unit (link forms), the add-box harness, `check-texts.mjs`.
-- Owner's pick: owner 6 Dec 2026: before 1.0, after MUS5; Deezer links too (MUS4 dropped); the card offers "📷 From a screenshot" (MUS5) and "paste the song names" (MUS3).
-
-### YT-SONG30. No YouTube data from song lists is kept past 30 days (STORE5 report, 6 Dec 2026; lane A server)
-- Why: YouTube's Developer Policies III.E.4.d: API data is kept "not longer than 30 calendar days", then deleted or
-  refreshed; no exception for IDs. STORE5's self-check (rule 5) found two song-list gaps, and the YouTube form says we
-  follow the rule (Planner, 6 Dec 2026: the form waits for this fix).
-  1. The clock restarts on a copy: `songHitsFor` / `findSong` / `songOp` stamp `at = Date.now()` / `titleAt =
-     Date.now()` even when the hits come from the 30-day shared cache, so a title can stay about 60 days.
-  2. Old entries stay: `songHits` drops entries older than 30 days only when a new hit is stored; a saved room that
-     never looks up another song keeps them.
-- What: keep the time YouTube answered inside the cached body and carry it into `songHits[key].at` and `titleAt`;
-  prune `songHits` in `freshenTitles` (the alarm path, no bare timers).
-  Also (STORE5, small): one line in `privacy.html` "What stays on your device" (EN + TR, dated "Changes" line) about
-  the extension's bug-report trail: the last 24 steps (tab number + site host), session storage, cleared when the
-  browser closes, only shown in the toolbar window.
-- Done when: a unit test for each gap; `docs/internal/youtube-audit/self-check.md` rule 5 turns ✅; Test Lab hook or
-  scenario that ages a room's song memory past 30 days and checks it is dropped; the feature's reference section
-  updated.
-- Tests: unit tests, `npm run e2e` songs, `node scripts/check-yt-audit.mjs`.
-- Owner's pick: none needed (a rule we already promise to follow).
+Run order (6 Dec 2026): nothing in Ready for a building lane; YTQ1 and the store wait for the name.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
