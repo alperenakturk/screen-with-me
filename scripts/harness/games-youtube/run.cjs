@@ -95,12 +95,24 @@ const where = (page) =>
       // CI5 (flake, 1024×640 sea on #688: the frame asked for came out "stage"): the request could land while the table
       // was still settling into the video's place and be undone by it. Ask until the frame is there (it only sets the
       // mode, so asking again is harmless).
-      await until(async () => {
-        if ((await where(page)).mode === 'float') return true;
-        await page.evaluate(() => window.__swmLab.run('games.frame', 'frame'));
-        return (await where(page)).mode === 'float';
-      });
+      const askFrame = () =>
+        until(async () => {
+          if ((await where(page)).mode === 'float') return true;
+          await page.evaluate(() => window.__swmLab.run('games.frame', 'frame'));
+          return (await where(page)).mode === 'float';
+        });
+      await askFrame();
       await joinIn();
+      // DOCK2: the frame goes straight back to the video (no "Join in?" that used to move a late-settling table out again),
+      // so the same CI5 race is answered here too: a table still settling may take the place back once; ask again.
+      await askFrame();
+      // The frame holds (three reads in a row), so a late settle can't undo it under the checks below.
+      let held = 0;
+      await until(async () => {
+        held = (await where(page)).mode === 'float' ? held + 1 : 0;
+        if (!held) await askFrame();
+        return held >= 3;
+      }, 8000);
       const now = await where(page);
       check(now.shown && now.mode === 'float' && now.onScreen && now.game[2] >= 0.85 * (kind === 'sea' ? 780 : 540), `${label} ${kind}: a frame I placed before stays a frame beside or over the player (my choice), readable, whole on screen`, now);
       if (now.mode !== 'float') continue;
