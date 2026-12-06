@@ -249,6 +249,19 @@ for (const kind of KINDS) {
   // ALT3: the room's side panel (chat, queue, people) is there, the games are not (the room tab keeps them).
   const side = await until(() => oe(`(() => { const vis = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0); const s = document.querySelector('.side'); return s && s.getClientRects().length > 0 && vis(".tab[data-tab='chat']") && vis(".tab[data-tab='queue']") && vis(".tab[data-tab='people']") ? { games: vis('#dock-game, #game-btn, .chat-game-join, #shorts-game'), scroll: document.scrollingElement.scrollHeight > innerHeight + 1 } : null; })()`), 8000);
   check(!!side && !side.games && !side.scroll, 'the film layer has the side panel (chat, queue, people), no games entry and no page scrolling', JSON.stringify(side));
+  // RAIL-ALWAYS: on the film page every button of the rail that shows is the thing under the pointer (nothing of the
+  // layer lies over it). The rail may rest: a mouse move over its place wakes it first, as a person reaching for it.
+  const railHits = await until(() => oe(`(() => {
+    const dock = document.getElementById('fs-dock');
+    if (!dock || getComputedStyle(dock).display === 'none') return null;
+    const r = dock.getBoundingClientRect();
+    for (const type of ['pointermove', 'mousemove']) document.elementFromPoint(r.right - 8, r.top + r.height / 2)?.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: r.right - 8, clientY: r.top + r.height / 2 }));
+    if (getComputedStyle(dock).visibility === 'hidden') return null;
+    const buttons = [...dock.querySelectorAll(':scope > .dock-group > .dock-btn, :scope > .rail-hide')].filter((b) => !b.closest('[hidden]') && b.getBoundingClientRect().width > 4);
+    if (buttons.length < 3) return null;
+    return buttons.map((b) => { const x = b.getBoundingClientRect(); const top = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return b.contains(top) ? b.id + ':ok' : b.id + ':' + (top?.id || top?.className || 'nothing'); }).join(' ');
+  })()`), 8000);
+  check(!!railHits && !/:(?!ok\b)/.test(railHits), 'RAIL-ALWAYS: on the film page every rail button is under the pointer (nothing covers it)', String(railHits));
   const home = await until(() => oe(`document.querySelector('.shell-home')?.textContent || ''`));
   check(/show room|odayı göster/i.test(String(home)) && !/back to|odaya dön/i.test(String(home)), 'its 🏠 is "Show room", not "Back to the room"', String(home));
   // SEC8-4: the overlay keeps its settings in memory only (its storage is the film site's partition), so the room's

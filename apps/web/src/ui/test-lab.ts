@@ -616,6 +616,8 @@ export function mountDebugPanel(): void {
     // Card MUS6: a picture pasted (or `drop`ped) into the link box opens the reader through the room's own path.
     debugHooks.register('ocr-paste', () => ({ commands: [{ id: 'ocr.paste', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labPaste(arg) ?? 'no chunk' }] })),
     debugHooks.register('music-list-link', () => ({ commands: [{ id: 'music.link', tab: 'video', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.run() ?? 'no chunk' }] })),
+    // RAIL-ALWAYS: every rail button that shows takes its click in the frame state I am in now (ui/rail-sweep.ts).
+    debugHooks.register('rail-sweep', () => ({ commands: [{ id: 'rail.sweep', tab: 'video', run: async () => (await loadChunk(() => import('./rail-sweep.ts')))?.run() ?? 'no chunk' }] })),
   ];
   // ♪ Song lists (card MUS3): the song chunk's own lab commands (kept out of the room's chunk for its JS budget).
   const songLab = async (c: string, arg?: string) => (await loadChunk(() => import('./song-list.ts')))?.lab(c, arg) ?? 'no chunk';

@@ -4602,6 +4602,23 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   or a table without covering it, the video still playing), a YouTube player gone under a table and back after Join). Harness
   `frame-empty` (UI6b, games job: an empty room, a table in the place and out again (corner, 🪟) and `frame.close` all
   end on the start view, no "Join in?").
+  **Card RAIL-ALWAYS (owner, 6 Dec 2026): the rail works in every frame state.** The owner's bug: on "Join in?" no rail
+  button responded. Cause: `#frame-join` lies over the whole video's place (`inset: 0`) at z-index 5 and the rail
+  (`.fs-dock`, a child of `.player-wrap` like it) was at 4, so the card took every click meant for the rail (and, as a
+  sibling layer, would have done the same for any later layer above 4). Fix: `.fs-dock` is at z-index 8, above every
+  layer of the video's place (`#frame-join` and `#game-stage` 5, `#live-window` and `#pin-form` 6, `.sound-tap` 7); the
+  emoji layer (`.reactions-layer`, no pointer events) went to 9 so emojis still fly over everything; the intro (10) stays
+  above for its few seconds. CAM9a's own "rail above the cameras in the frame" rule is now covered by the same z-index.
+  Lab `rail.sweep` (registered by the lab, `ui/rail-sweep.ts`, lab chunk): in the state my frame is in now, every rail
+  button that shows must be what `elementFromPoint` finds at its middle; buttons with a window of the rail's own (emojis,
+  ⋯, speed, volume, quick chat) open and close for real, the others' clicks are caught in the capture phase (nothing
+  happens, 🎮 included since it brings an open table back); in the Shorts view the Shorts bar and ▲▼ are swept; a resting
+  rail is woken by a mouse move first, and a View Transition in progress (room ↔ Shorts, ≈ 0.4 s, every hit goes to the
+  root) is waited out. Scenario `railSweep` walks video → "Join in?" → cameras → a table. Harness `rail-always` (games
+  job; 1366, 1920, a tablet: an empty room, the video, "Join in?" also with the rail resting at the edge and a real mouse
+  click on ⋯, a table in the place, cameras in the frame, a stream in the frame at 1366, the Shorts view, the scenario at
+  1920); the film page: `embed/film-tab.mjs` checks the overlay's rail the same way. The harness fails on the old CSS
+  with `#frame-join` named as the cover.
   **Card QA5 (3), 30 Nov 2026:** with an empty frame (`none`: a table closed, or "Close the video") and something playing, pressing "Start now" on a new link asked its own starter "The room is watching … Join in?". The room's `state` message names the action and who did it: `load` by me sets `startedHere`, and `applyState` then joins the frame at once for that new item (a game, camera or stream in my frame keeps it; a friend's new video still asks). Harness `scripts/harness/qa5` part (3) (Test Lab `frame.close`, `frame.state`).
 - **One remote (0.9.92.8, owner's picks 2A / 3A / 4A changed on https://claude.ai/artifact/LP8aB9RzKFZh3N6sAkEDvG):**
   on a computer (not the film page, phones or the Shorts view) the toolbar under the video is hidden whenever the
