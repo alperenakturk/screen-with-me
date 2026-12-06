@@ -114,6 +114,38 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Songs from a screenshot: read the sample', tr: 'Ekran görüntüsünden şarkılar: örneği oku' },
     help: { en: 'Opens "📷 Songs from a screenshot" with a bundled sample screenshot (9 made-up songs) and reads it on this device. Answers how many lines came out right and how long it took, then closes the box ("open" keeps it open, to look at or press "Add"). With "nolist": a picture with no song list in it, which must say "No song list found in this picture" and add nothing.', tr: '"📷 Ekran görüntüsünden şarkılar"ı paketteki örnek ekran görüntüsüyle (9 uydurma şarkı) açar ve bu cihazda okur. Kaç satırın doğru çıktığını ve ne kadar sürdüğünü yazar, sonra kutuyu kapatır ("open" açık bırakır; bakmak ya da "Ekle"ye basmak için). "nolist" ile: içinde şarkı listesi olmayan bir resim; "Bu resimde şarkı listesi bulunamadı" demeli ve hiçbir şey eklememeli.' },
   },
+  'settings.me': {
+    title: { en: 'Settings: Me', tr: 'Ayarlar: Ben' },
+    help: { en: 'Opens Settings at this category, the list of categories beside it', tr: 'Ayarları bu bölümde açar, bölümlerin listesi yanında' },
+  },
+  'settings.view': {
+    title: { en: 'Settings: My screen', tr: 'Ayarlar: Ekranım' },
+    help: { en: 'Opens Settings at this category, the list of categories beside it', tr: 'Ayarları bu bölümde açar, bölümlerin listesi yanında' },
+  },
+  'settings.room': {
+    title: { en: 'Settings: Room (name, people, save)', tr: 'Ayarlar: Oda (ad, kişiler, kaydet)' },
+    help: { en: 'Opens Settings at this category, the list of categories beside it', tr: 'Ayarları bu bölümde açar, bölümlerin listesi yanında' },
+  },
+  'settings.rules': {
+    title: { en: 'Settings: Room rules', tr: 'Ayarlar: Oda kuralları' },
+    help: { en: 'Opens Settings at this category, the list of categories beside it', tr: 'Ayarları bu bölümde açar, bölümlerin listesi yanında' },
+  },
+  'settings.schedule': {
+    title: { en: 'Settings: Film time', tr: 'Ayarlar: Film saati' },
+    help: { en: 'Opens Settings at this category, the list of categories beside it', tr: 'Ayarları bu bölümde açar, bölümlerin listesi yanında' },
+  },
+  'settings.sound': {
+    title: { en: 'Settings: Sound & camera', tr: 'Ayarlar: Ses ve kamera' },
+    help: { en: 'Opens Settings at this category, the list of categories beside it', tr: 'Ayarları bu bölümde açar, bölümlerin listesi yanında' },
+  },
+  'settings.about': {
+    title: { en: 'Settings: About (version, privacy, terms)', tr: 'Ayarlar: Hakkında (sürüm, gizlilik, kurallar)' },
+    help: { en: 'Opens Settings at this category, the list of categories beside it', tr: 'Ayarları bu bölümde açar, bölümlerin listesi yanında' },
+  },
+  'ocr.paste': {
+    title: { en: 'Songs from a screenshot: paste a picture into the box', tr: 'Ekran görüntüsünden şarkılar: kutuya resim yapıştır' },
+    help: { en: 'Pastes the bundled sample screenshot (9 made-up songs) into the link box as Ctrl+V would; the song reader must open and read it. Answers how many lines it read, then closes the box ("open" keeps it open). "drop" drops the picture on the box instead; "nolist" uses a picture with no song list, which must say "No song list found in this picture" and add nothing.', tr: 'Paketteki örnek ekran görüntüsünü (9 uydurma şarkı) Ctrl+V gibi link kutusuna yapıştırır; şarkı okuyucu açılıp okumalı. Kaç satır okuduğunu yazar, sonra kutuyu kapatır ("open" açık bırakır). "drop" resmi kutuya sürükleyip bırakır; "nolist" içinde şarkı listesi olmayan bir resim kullanır, "Bu resimde şarkı listesi bulunamadı" demeli ve hiçbir şey eklememeli.' },
+  },
   'endcard.show': {
     title: { en: 'Show the "Video ended" card', tr: '"Video bitti" kartını göster' },
     help: { en: 'Opens the card people see when a video ends and the next one does not start by itself (a sample title; "Start next" only closes it). Run it again to read what is showing.', tr: 'Bir video bitince ve sıradaki kendiliğinden başlamayınca görünen kartı açar (örnek başlık; "Başlat" yalnızca kapatır). Yeniden çalıştırınca açık olanı yazar.', },
