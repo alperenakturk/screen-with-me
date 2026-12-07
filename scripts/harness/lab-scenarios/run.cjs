@@ -52,8 +52,8 @@ const until = async (fn, ms = 8000) => {
   await page.click('.debug-fab');
   await page.click('.lab-tab[data-tab="scenarios"]');
   const listed = await until(() => page.evaluate(() => [...document.querySelectorAll('.lab-scenario')].map((s) => s.dataset.scenario).join(',') || null));
-  // RAIL-ALWAYS's `railSweep` is listed too; scripts/harness/rail-always runs it (it needs the video file).
-  check(listed === [...SCENARIOS, 'railSweep', 'selfTest'].join(','), '🧪 lists the scenarios (and the self-test)', String(listed));
+  // RAIL-ALWAYS's `railSweep` and QUIET-START's `startQuiet` are listed too; their own harnesses run them.
+  check(listed === [...SCENARIOS, 'railSweep', 'startQuiet', 'selfTest'].join(','), '🧪 lists the scenarios (and the self-test)', String(listed));
 
   // ---- Each one passes, step by step, and leaves the room as it was ----
   for (const id of SCENARIOS) {
