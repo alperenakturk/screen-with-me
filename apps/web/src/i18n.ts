@@ -768,7 +768,7 @@ const en = {
   'live.toFrameHint': 'Put the stream back in the video’s place (your video stops while it is there)',
   'frame.joinIn': 'The room is watching “{title}”. Join in?',
   'frame.join': 'Join in',
-  'frame.close': 'Close the video',
+  'frame.close': 'Leave the video',
   'frame.closeHint': 'Stops the video on your screen only. The others keep watching.',
   'live.hideSelf': 'Hide my stream (viewers still see it)',
   'live.badge': 'Live',

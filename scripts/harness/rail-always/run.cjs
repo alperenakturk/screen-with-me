@@ -101,7 +101,7 @@ async function backToVideo(page) {
 
     // "Join in?": the owner's bug.
     await lab(page, 'frame.close');
-    check(await until(() => page.evaluate(() => !document.getElementById('frame-join').hidden)), `${size}: "Join in?" shows after Close the video`);
+    check(await until(() => page.evaluate(() => !document.getElementById('frame-join').hidden)), `${size}: "Join in?" shows after Leave the video`);
     await sweep(page, `${size} "Join in?"`, 'none');
     // The same with the rail resting at the edge (it must still come and take its clicks).
     if (size !== 'tablet') {

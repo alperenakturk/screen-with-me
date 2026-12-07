@@ -1,0 +1,1 @@
+- "Leave the video" is now a button of its own on the rail beside the video (it was hidden in ⋯): it stops the video on your screen only, the others keep watching, and the video's place asks "Join in?" when you want it back. Meanwhile your cameras can use that place.

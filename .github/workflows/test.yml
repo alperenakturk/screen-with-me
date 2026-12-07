@@ -532,6 +532,10 @@ jobs:
       # take-over, no countdown; "Join in?" on leaving full screen); not in full screen it takes the frame.
       - name: Quiet start in full screen
         run: node scripts/harness/quiet-start/run.cjs http://localhost:8787 http://localhost:5300/video.webm
+      # Card VIDEO-LEAVE: "Leave the video" is a rail button of its own: leave (the room plays on), the cameras in the
+      # freed frame until a new item, Join in back in sync, a stream ending or popped out leaves "Join in?".
+      - name: Leave the video
+        run: node scripts/harness/video-leave/run.cjs http://localhost:8787 http://localhost:5300/video.webm
 
 
       # Card SRC1: the ⠿ Sources picker (YouTube, Vimeo, search the web) on a computer (EN) and a phone (TR); Vimeo's
