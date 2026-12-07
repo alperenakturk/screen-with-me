@@ -622,6 +622,11 @@ export function mountDebugPanel(): void {
     debugHooks.register('ocr-list', () => ({ commands: [{ id: 'ocr.sample', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labSample(arg) ?? 'no chunk' }] })),
     // Card MUS6: a picture pasted (or `drop`ped) into the link box opens the reader through the room's own path.
     debugHooks.register('ocr-paste', () => ({ commands: [{ id: 'ocr.paste', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labPaste(arg) ?? 'no chunk' }] })),
+    // Room commands that only read the page (ui/lab-page.ts, out of the room's chunk): NX5 `film.noext`, `app.staleChunk`,
+    // QUIET-START `start.quiet`.
+    debugHooks.register('film-noext', () => ({ commands: [{ id: 'film.noext', tab: 'status', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.filmNoext() ?? 'no chunk' }] })),
+    debugHooks.register('app', () => ({ commands: [{ id: 'app.staleChunk', tab: 'status', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.staleChunk() ?? 'no chunk' }] })),
+    debugHooks.register('start-quiet', () => ({ commands: [{ id: 'start.quiet', tab: 'video', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.startQuiet() ?? 'no chunk' }] })),
     // VIDEO-LEAVE: the rail's "Leave the video" pressed as a person would (ui/lab-frame.ts, out of the room's chunk).
     debugHooks.register('video-leave', () => ({ commands: [{ id: 'video.leave', tab: 'video', available: () => (['dock-leave', 'frame-join'].some((id) => document.getElementById(id)?.hidden === false) ? true : { en: 'while a video of the room plays in my frame (or "Join in?" shows)', tr: 'odanın bir videosu çerçevemde oynarken (ya da "Katılır mısın?" görünürken)' }), run: async (arg?: string) => (await loadChunk(() => import('./lab-frame.ts')))?.videoLeave(arg) ?? 'no chunk' }] })),
     debugHooks.register('music-list-link', () => ({ commands: [{ id: 'music.link', tab: 'video', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.run() ?? 'no chunk' }] })),
