@@ -459,12 +459,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Songs from a screenshot (card MUS5, 6 Dec 2026):** the Spotify / Apple Music route (their lists can't be read from a
   link). **Card MUS6 (6 Dec 2026):** the door is the last item of the search-source menu (`source-pick.ts`, "▶ YouTube
   ▾"): "📷 Songs from a screenshot" (`.src-pick-shot`, `role=menuitem`, no check mark; a second line `.src-pick-hint`
-  "A playlist picture → its songs queued"; i18n `srcpick.shot` / `srcpick.shotHint`), which clicks the file
+  "A playlist picture → its songs queued", 13 px; i18n `srcpick.shot` / `srcpick.shotHint`), which clicks the file
   picker `#shot-pick` (`image/*`) inside the click (the gesture a picker needs); the old `#media-shot` button of the add
   box is gone. A picture **pasted** (Ctrl+V / Cmd+V) or **dropped** into the link box `#media-input` opens the same box
   with that picture (`shotIn` in `room.ts`: the first `image/*` file of the clipboard / drop; not in the film page's
   shell). **Only these start the reader** (owner, 6 Dec 2026): nothing on page load, no background work; a picture
-  pasted elsewhere on the room or a chat image never does. Test Lab `ocr.paste` (hook `ocr-paste`; `drop`, `nolist`,
+  pasted elsewhere on the room or a chat image never does. Card MUS-UI (6 Dec 2026): on a phone the source menu spans
+  the whole box (`html.phone .src-pick-pop`); Vimeo's "not available yet" row reads in the text at 75 % (13 px), not a
+  55 % fade; the screenshot box's hint and count are 14 px at 85 %, and in a phone room the box ends above the tab bar.
+  Test Lab `addbox.layout` (hook `addbox-layout`, in the lazy `music-lab.ts`): the menu, the card and the box each
+  whole on screen, the card not over the video's place, the box above the tab bar, small texts ≥ 13 px. Test Lab `ocr.paste` (hook `ocr-paste`; `drop`, `nolist`,
   `open`) fires a real paste / drop event at the box. `room.ts` holds only that stub; the picked file goes to the lazy
   chunk `ui/shot-list.ts` (its box, `TEXT` EN + TR, `shot-list.css`), which loads `ui/shot-read.ts` (Tesseract.js
   7.0.0, Apache-2.0, its ESM build `tesseract.js/dist/tesseract.esm.min.js`, typed by `ui/tesseract-esm.d.ts`).
@@ -567,7 +571,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   forbid combining its metadata with video and keyless use, 6 Dec 2026); a YouTube Music list still queues (CR2); a Spotify track stays a page. The add
   box's submit checks it before `parsePlaylist` (so a link pasted anywhere, `takeLink`, ends there too) and loads the
   lazy `ui/music-link.ts`: `showAddBoxCard` puts one card under `#media-form` (`.music-card.in-add`, ✕, a new link
-  replaces it): "🎵 Seatlit can't open <service> lists from a link.", **📷 From a screenshot** (primary, MUS5's picker; MUS6 keeps it on this card while the add box's own 📷 moved into the source menu),
+  replaces it; card MUS-UI: a full-width row in the page's flow, `#media-form:has(> .music-card.in-add)` wraps, so it
+  never lies over the video's place; its tip 14 px): "🎵 Seatlit can't open <service> lists from a link.", **📷 From a screenshot** (primary, MUS5's picker; MUS6 keeps it on this card while the add box's own 📷 moved into the source menu),
   **Paste the song names** (MUS5's box, empty: `openShotList(null)`) and "Or move the list to YouTube Music and paste that link." (`TEXT` EN
   + TR, `music-link.css`). In the chat the lazy `chat-extras.ts` `decorate` adds the same card (no ✕) under a message
   whose text has such a link (`musicListIn`). The buttons act by themselves, so `room.ts` carries no code for them:
