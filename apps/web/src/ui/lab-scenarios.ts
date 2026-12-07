@@ -143,6 +143,17 @@ async function railOk(ctx: Ctx, frame: string): Promise<string> {
   return say({ en: `${json.buttons.length} buttons`, tr: `${json.buttons.length} düğme` });
 }
 
+/** QUIET-START: the page's own report (`start.quiet` reads the same). */
+function quietNow(): { quiet: boolean; frame: string | null; waiting: string | null; countdown: boolean; joinIn: boolean } {
+  const html = document.documentElement;
+  const full = !!(document.fullscreenElement || document.querySelector('.fake-fs'));
+  const frame = html.dataset.frame ?? null;
+  return { quiet: full && (frame === 'stream' || frame === 'camera' || (frame === 'game' && !document.querySelector('.video-dock'))), frame, waiting: html.dataset.quiet ?? null, countdown: !!document.querySelector('.player-wrap .countdown'), joinIn: document.getElementById('frame-join')?.hidden === false };
+}
+
+/** The scenario whose ▶ Run button is being clicked right now (only during that click). */
+let ranByClick: string | null = null;
+
 const A_FRIEND_JOINS = { en: 'a fake friend joins', tr: 'sahte bir arkadaş girer' };
 const A_VIDEO_PLAYS = { en: 'a video plays', tr: 'bir video oynar' };
 
@@ -532,6 +543,55 @@ const SCENARIOS: Scenario[] = [
     ],
   },
   {
+    // QUIET-START (owner, 6 Dec 2026): a video someone starts does not interrupt my full screen.
+    id: 'startQuiet',
+    title: { en: 'A new video waits while I am in full screen', tr: 'Tam ekrandayken yeni video bekler' },
+    help: {
+      en: 'My cameras go into the frame and the room goes full screen (run it with a click: the browser asks for one); a fake friend starts the sync test: nothing takes my frame and no countdown shows; leaving full screen, my cameras go to their window and the frame asks "Join in?".',
+      tr: 'Kameralarım çerçeveye girer ve oda tam ekran olur (tıklayarak çalıştır: tarayıcı bunu ister); sahte bir arkadaş senkron testini başlatır: çerçevemi hiçbir şey almaz, geri sayım çıkmaz; tam ekrandan çıkınca kameralarım penceresine geçer ve çerçeve "Katılır mısın?" diye sorar.',
+    },
+    needs: () => {
+      if (!document.getElementById('dock-exit') || getComputedStyle(document.getElementById('fs-dock')!).display === 'none') return { en: 'on the room page of a computer', tr: 'bilgisayarda oda sayfasında' };
+      // Full screen needs my click: its own ▶ Run button's (a command typed or run by a script has none).
+      return ranByClick === 'startQuiet' ? true : { en: 'run it with its ▶ Run button (full screen needs a click)', tr: '▶ Çalıştır düğmesiyle çalıştır (tam ekran bir tıklama ister)' };
+    },
+    steps: [
+      {
+        title: { en: 'full screen with my cameras in the frame', tr: 'çerçevede kameralarımla tam ekran' },
+        run: async (ctx) => {
+          // Full screen first, while the Run click still counts as my gesture.
+          document.getElementById('dock-exit')!.click();
+          ctx.cleanup(() => void (document.fullscreenElement && document.exitFullscreen().catch(() => {})));
+          ctx.cleanup(() => void ctx.command('cam.frame', 'off').then(() => ctx.command('cam.arrive', 'off')).then(() => ctx.command('frame.join')));
+          await ctx.command('cam.frame', '2');
+          await ctx.until(() => !!document.fullscreenElement || !!document.querySelector('.fake-fs'), { en: 'the browser refused full screen (run the scenario with a click)', tr: 'tarayıcı tam ekranı reddetti (senaryoyu tıklayarak çalıştır)' }, 4000);
+          await ctx.until(() => quietNow().quiet, { en: 'my cameras did not take the frame in full screen', tr: 'kameralarım tam ekranda çerçeveye geçmedi' }, 4000);
+        },
+      },
+      { title: A_FRIEND_JOINS, run: async (ctx) => (await addFriends(ctx, 1))[0]!.name },
+      {
+        title: { en: 'they start a video: my frame keeps my cameras, no countdown', tr: 'bir video başlatır: çerçevem kameralarımda kalır, geri sayım yok' },
+        run: async (ctx) => {
+          ctx.inRoom()[0]!.send({ t: 'load', media: { kind: 'test' } });
+          const q = await ctx.until(() => (quietNow().waiting ? quietNow() : null), { en: 'the new video did not wait for me', tr: 'yeni video beni beklemedi' }, 8000);
+          await sleep(1500);
+          const after = quietNow();
+          if (after.frame !== 'camera' || after.countdown) throw labFail({ en: `frame ${after.frame}, countdown ${after.countdown}`, tr: `çerçeve ${after.frame}, geri sayım ${after.countdown}` });
+          return say({ en: `waits: ${q.waiting}`, tr: `bekliyor: ${q.waiting}` });
+        },
+      },
+      {
+        title: { en: 'leaving full screen: "Join in?", my cameras in their window', tr: 'tam ekrandan çıkınca: "Katılır mısın?", kameralarım penceresinde' },
+        run: async (ctx) => {
+          if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+          else document.getElementById('dock-exit')!.click();
+          await ctx.until(() => quietNow().frame === 'none' && quietNow().joinIn, { en: '"Join in?" did not show', tr: '"Katılır mısın?" görünmedi' }, 5000);
+          if (!document.querySelector('#voice-cams:not([hidden]):not(.in-frame)')) throw labFail({ en: 'my cameras are not in their window', tr: 'kameralarım penceresinde değil' });
+        },
+      },
+    ],
+  },
+  {
     id: 'selfTest',
     title: { en: 'Lab self-test: a scenario that fails on purpose', tr: 'Pano kendini dener: bilerek bozulan senaryo' },
     help: {
@@ -649,7 +709,12 @@ export function createScenarios(friends: ScenarioFriends, command: (id: string, 
       const r = results.get(s.id);
       const button = el('button', { type: 'button', class: 'btn debug-small lab-scenario-run', 'data-scenario': s.id }, running === s.id ? '…' : say({ en: '▶ Run', tr: '▶ Çalıştır' }));
       (button as HTMLButtonElement).disabled = running !== null;
-      button.addEventListener('click', () => run(`scenario.${s.id}`));
+      button.addEventListener('click', () => {
+        // QUIET-START: the scenarios that need my gesture (full screen) run only from this click.
+        ranByClick = s.id;
+        run(`scenario.${s.id}`);
+        ranByClick = null;
+      });
       box.append(
         el(
           'section',

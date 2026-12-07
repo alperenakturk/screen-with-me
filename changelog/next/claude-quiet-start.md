@@ -1,0 +1,2 @@
+- A video someone starts no longer interrupts you in full screen with a stream, a game or the cameras: no countdown, nothing taken from you, just the line in the chat; when you leave full screen the video's place asks "Join in?".
+- Outside full screen, a new video now takes the video's place from a game or a stream too (not only from the cameras); they go on in their small window.

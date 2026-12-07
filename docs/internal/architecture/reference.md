@@ -4719,6 +4719,28 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   click on ⋯, a table in the place, cameras in the frame, a stream in the frame at 1366, the Shorts view, the scenario at
   1920); the film page: `embed/film-tab.mjs` checks the overlay's rail the same way. The harness fails on the old CSS
   with `#frame-join` named as the cover.
+  **Card QUIET-START (owner, 6 Dec 2026): a new video does not interrupt someone in full screen.** The owner watched a
+  friend's stream full screen and saw "everyone starts, 3, 2, 1" for a video that never started on his screen. Rules
+  (owner's answer, 6 Dec): *quiet* = the browser's full screen (any element: the room's theater, the stream's own ⛶) or
+  the room's own `.fake-fs`, while a game, a stream or my cameras hold my frame and my video is really away (`quiet()`
+  in room.ts: `away`; with DOCK2 a table that keeps my video docked beside it is not away, so a new video simply plays
+  in the dock; in the room's full screen the table does not dock it, so the rule holds there). Quiet, a video
+  someone else starts (a new item, or the room's paused one played) takes nothing (no `camsLeaveFrame`) and shows no
+  countdown (the `state` handler skips `showCountdown`); only the chat line tells it; `html[data-quiet]` holds the
+  item. Leaving full screen (`fullscreenchange`, and `onActive` for the fake one; `quietEnd`): if that item still
+  plays and my video is still away, `frameOwner.closeVideo()` sends the guest to its window (its `onLost`) and the
+  frame asks "Join in?" (never with a docked video: `closeVideo` would stop it). Not quiet, a new item now takes the
+  frame from a game (when my video is away, not docked) or a stream too (CAM13 widened: `camsLeaveFrame(fresh)`; the
+  room's paused item played still moves only the cameras), each to its free window, with the countdown. My own start in full screen takes the frame (QA5 (3)). Any countdown goes when my frame stops showing
+  the video (`runCountdown(() => 0)` in the unload), never a "3, 2, 1" over a game, a stream or the cameras. Lab
+  `start.quiet` (`ui/lab-page.ts`, with `film.noext` and `app.staleChunk` moved there for the room's JS budget) and the
+  scenario `startQuiet` (only from its ▶ Run click, since full screen needs one: my cameras, ⛶, a fake friend's sync
+  test waits, leaving full screen → "Join in?"); harness `quiet-start` (site-more job; 1366 / 1920 / tablet: a table
+  with my video docked: a new video plays in the dock, the table stays; full screen first, then a table (not docked
+  there) or my cameras: the next video waits, no countdown, "Join in?" after; a stream in the frame gives way with
+  the countdown, in its own full screen the next one waits; the scenario). Note: the rail's ⛶ needs
+  the video (`NEEDS_VIDEO`), so full screen with a table starts from the video; the table's free window can open over
+  the rail at 1366 (reported to the Planner).
   **Card QA5 (3), 30 Nov 2026:** with an empty frame (`none`: a table closed, or "Close the video") and something playing, pressing "Start now" on a new link asked its own starter "The room is watching … Join in?". The room's `state` message names the action and who did it: `load` by me sets `startedHere`, and `applyState` then joins the frame at once for that new item (a game, camera or stream in my frame keeps it; a friend's new video still asks). Harness `scripts/harness/qa5` part (3) (Test Lab `frame.close`, `frame.state`).
 - **One remote (0.9.92.8, owner's picks 2A / 3A / 4A changed on https://claude.ai/artifact/LP8aB9RzKFZh3N6sAkEDvG):**
   on a computer (not the film page, phones or the Shorts view) the toolbar under the video is hidden whenever the

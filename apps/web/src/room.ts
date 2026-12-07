@@ -1827,7 +1827,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         lastBy = message.by;
         startedHere = message.action === 'load' && message.by.id === myId;
         void applyState(message.state);
-        showCountdown(message.state);
+        // QUIET-START: no "3, 2, 1" over someone else's full screen.
+        if (!quiet()) showCountdown(message.state);
         pins.reset(message.state.item?.id ?? null);
         const { action, by, state } = message;
         // QA6 (1): the video ended with nothing queued: everyone gets "Video ended" (not only the one whose player
@@ -2269,12 +2270,31 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     $('.room').classList.toggle('frame-away', away);
     document.documentElement.dataset.frame = owner;
   }
-  /** CAM13: my cameras hold my frame and a video starts: they go to their free window, the video comes back. */
-  function camsLeaveFrame(): boolean {
-    if (frameOwner.current() !== 'camera') return false;
+  /**
+   * CAM13: my cameras hold my frame and a video starts: they go to their free window, the video comes back. QUIET-START
+   * (owner, 6 Dec 2026) widens it: a new item also takes the frame from a game or a stream (`all`), each to its window.
+   */
+  function camsLeaveFrame(all = false): boolean {
+    const owner = frameOwner.current();
+    // DOCK2: a table with my video docked beside it keeps the frame (the new video simply plays in the dock).
+    if (owner !== 'camera' && !(all && away && (owner === 'game' || owner === 'stream'))) return false;
     frameOwner.join();
     return true;
   }
+  /**
+   * QUIET-START: full screen (the browser's, or the room's own on a phone) while a game, a stream or my cameras hold my
+   * frame. A video someone else starts then takes nothing and counts nothing down (the chat line tells it); leaving
+   * full screen hands the frame back to it: the guest goes to its window and the frame asks "Join in?".
+   */
+  const quiet = () => !!(document.fullscreenElement || document.querySelector('.fake-fs')) && away && frameOwner.current() !== 'none';
+  const html = document.documentElement;
+  const quietEnd = () => {
+    if (!html.dataset.quiet || document.fullscreenElement || document.querySelector('.fake-fs')) return;
+    // Only while my video is really away (DOCK2: `closeVideo` would stop a video docked beside a table).
+    if (roomState?.item?.id === html.dataset.quiet && away && frameOwner.current() !== 'none') frameOwner.closeVideo();
+    delete html.dataset.quiet;
+  };
+  document.addEventListener('fullscreenchange', quietEnd);
   frameOwner.onChange((owner) => {
     // Card QA3 (2): emojis still flying over the video's place would cross a table taking it.
     if (owner === 'game') for (const float of document.querySelectorAll('.player-wrap .reactions-layer > .r-float')) float.remove();
@@ -2283,7 +2303,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (nowAway !== away) {
       away = nowAway;
       if (away) {
-        // Unload: the player goes, the engine stops listening, the room is told I'm ready (nobody waits for me).
+        // Unload: the player goes, the engine stops listening, the room is told I'm ready (nobody waits for me). The
+        // video's countdown goes with it (QUIET-START: never a "3, 2, 1" over a game, a stream or the cameras).
+        runCountdown(() => 0);
         mediaToken++;
         engine.detach();
         closeCurrent();
@@ -2391,7 +2413,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card CAM13 (owner, 30 Nov 2026): the frame belongs to the video (SLOT1). A video starting (a new one, or the
     // room's paused one played) while my cameras hold my frame moves them to their free window by themselves and the
     // video loads here; they go back only by my own 🖼. `join()` runs their onLost and applies this state again.
-    if (was && state.item && (state.item.id !== before?.id || (was.paused && !state.paused)) && camsLeaveFrame()) return;
+    // QUIET-START (owner, 6 Dec 2026): in full screen with something else in my frame, someone else's new video or play
+    // waits quietly (`data-quiet`, until I leave full screen); otherwise a new item takes the frame from a game or a
+    // stream too, not only from the cameras.
+    const fresh = state.item?.id !== before?.id;
+    if (was && state.item && (fresh || (was.paused && !state.paused))) {
+      if (!mine && quiet()) html.dataset.quiet = state.item.id;
+      else if (camsLeaveFrame(fresh)) return;
+    }
     renderFrame();
     if (away) {
       if (itemId !== currentItemId) {
@@ -3071,23 +3100,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let shellCompat = 0;
   let shellStore = false;
   // 🐞 Test Lab (card NX5): the film page card without the extension: shown, which line, the button and the link.
-  debugHooks.register('film-noext', () => ({
-    commands: [
-      {
-        id: 'film.noext',
-        tab: 'status',
-        run: () =>
-          JSON.stringify({
-            shown: !externalEl.hidden && !$('#external-noext').hidden,
-            installable: canInstallExtension(),
-            text: $('#external-noext-text').dataset.i18n ?? '',
-            button: !$('#external-get').hidden,
-            open: !$('#external-open').hidden,
-            host: $('#external-host').textContent,
-          }),
-      },
-    ],
-  }));
   // 🐞 Test Lab (card EXT9-1): where the film tab is, the address the extension sent it to (`via`), whether that is the
   // room's film page, and the extension's version in the overlay (none = older than EXT9-1, can't follow a moved film).
   debugHooks.register('film-follow', () => ({
@@ -3619,20 +3631,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   voice.onSpeak((speak) => seats.speak(speak));
   // Card GR1: a chunk that is gone after a deploy shows "Seatlit was updated · ↻ Refresh" (main.ts), never a reload.
-  debugHooks.register('app', () => ({
-    commands: [
-      {
-        id: 'app.staleChunk',
-        tab: 'status',
-        run: () => {
-          const note = document.getElementById('update-note');
-          if (note) return JSON.stringify({ note: note.textContent, inRoom: true });
-          dispatchEvent(new Event('vite:preloadError', { cancelable: true }));
-          return 'sent';
-        },
-      },
-    ],
-  }));
   // Card SH1: the Shorts view in the Test Lab (the start of the latest Short comes with SH1 2).
   debugHooks.register('shorts', () => ({
     commands: [
@@ -4203,7 +4201,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Our bar is the remote only for Shorts and the sync test; everything else keeps its own controls (option A) and
     // gets the dock in fullscreen.
     ownControls: () => current?.own === true,
-    onActive: () => reportLayout(),
+    onActive: () => {
+      reportLayout();
+      quietEnd();
+    },
     landscape: () => !isShortItem(roomState?.item),
     send,
     onSkip: skip,
