@@ -34,6 +34,20 @@ const dock = async (page) => {
   return JSON.parse(line.slice(line.indexOf('{')));
 };
 
+/** The table drawn and the window settled: the same box in three reads in a row (it is re-checked 4× a second). */
+async function settled(page) {
+  let last = '';
+  let same = 0;
+  let d = null;
+  for (const end = Date.now() + 8000; Date.now() < end && same < 3; await wait(250)) {
+    d = await dock(page);
+    const now = JSON.stringify([d.docked, d.spot, d.strip, d.tallerChat]);
+    same = d.docked && now === last ? same + 1 : 0;
+    last = now;
+  }
+  return d;
+}
+
 async function one(browser, size, kind, link) {
   const { label, big, ...opts } = size;
   const ctx = await browser.newContext(opts);
@@ -51,16 +65,13 @@ async function one(browser, size, kind, link) {
     await page.fill('#media-input', link);
     await page.click('#media-form button[value=load]');
     await page.waitForFunction(() => !!document.querySelector('#player .slot:not(.spare) > *'), null, { timeout: 15000 });
-    await wait(800);
     await lab(page, `games.open.${kind}`);
     await page.waitForFunction(() => !!document.querySelector('.video-dock'), null, { timeout: 10000 }).catch(() => {});
     if (big) {
-      await wait(800);
+      await page.waitForFunction(() => !!document.querySelector('#game-stage .game-big'), null, { timeout: 10000 });
       await page.evaluate(() => document.querySelector('#game-stage .game-big')?.click());
     }
-    // The table draws, the window settles (checked a few times a second).
-    await wait(2000);
-    const d = await dock(page);
+    const d = await settled(page);
     const what = `${label} · ${kind} · ${link === YT ? 'YouTube' : 'video file'}`;
     check(d.docked && d.covers === 0 && d.onScreen, `${what}: the docked video covers nothing of the table (controls, pictures, words) and is on screen${d.corner ? ` (corner${d.strip ? `, ${d.strip} strip` : ''})` : ' (side panel)'}`, d);
     // Independent of the Test Lab: the window's box against the rail's buttons and the table's whole box.
