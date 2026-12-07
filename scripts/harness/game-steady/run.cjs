@@ -3,12 +3,12 @@
 // `games.openSteady` opens the game and watches its first 3 s frame by frame (`apps/web/src/games/steady.ts`); for the
 // reload the same file is put into the page before it loads, so the table coming back is watched from its first frame.
 // The Duel is also watched as its race starts (Sam joins from this script), on a reload during the race, and on a
-// reload in the 🪟 frame.
+// reload with an old 🪟 frame mode saved (GW-BIG: ignored, the video's place).
 // Fails on any part that moves or resizes by more than 2 px, or comes or goes, after the game first showed.
 //
 //   npm run dev, then: node scripts/harness/game-steady/run.cjs [site]
 //   GAMES=word,duel SIZES=laptop LANGS=en narrows the run; CPU=4 slows the page's CPU four times (a slow laptop);
-//   FRAME=1 reloads every table in the 🪟 frame too (the Duel always).
+//   FRAME=1 reloads every table with an old frame mode saved too (the Duel always).
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -125,16 +125,14 @@ const brief = (r) => (r.shown < 0 ? 'the game never showed' : r.jumps.slice(0, 6
           const back = await steadyOf(page);
           check(back.steady, `${label}: comes back steady after a reload (shown after ${back.shown} ms)`, brief(back));
         }
-        // (A phone has one placement, no 🪟 frame.)
+        // GW-BIG: a table has no 🪟 frame any more: with an old frame mode saved, a reload still brings it back steady
+        // in the video's place. (A phone has its own placements.)
         if (size !== 'phone' && (game === 'duel' || (tables && process.env.FRAME))) {
-          // The table in the 🪟 frame (a free window), reloaded: a reload keeps the mode.
-          await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'games.frame'), null, { timeout: 20000 });
-          await lab('games.frame', 'frame');
-          await page.waitForFunction(() => document.querySelector('#game-stage')?.classList.contains('float'), null, { timeout: 10000 }).catch(() => {});
+          await page.evaluate(() => localStorage.setItem('gameMode', 'frame'));
           await page.goto(`${SITE}/r/${room}?debug=1&steady=1#back`);
-          const framed = await steadyOf(page);
-          const view = await page.evaluate(() => document.querySelector('#game-stage')?.classList.contains('float'));
-          check(framed.steady && view, `${label}: comes back steady in the 🪟 frame after a reload`, `${view ? '' : 'not in the frame; '}${brief(framed)}`);
+          const placed = await steadyOf(page);
+          const view = await page.evaluate(() => document.querySelector('#game-stage')?.classList.contains('stage'));
+          check(placed.steady && view, `${label}: comes back steady in the video's place after a reload (an old frame mode ignored)`, `${view ? '' : 'not in the video\'s place; '}${brief(placed)}`);
         }
         sam?.close();
         await ctx.close();

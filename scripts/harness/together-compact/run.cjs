@@ -157,7 +157,7 @@ const buttons = (page) =>
     check(errors.length === 0, `${tag}: no page errors`, errors);
     await ctx.close();
   }
-  // Card ROOM2 (8): a table (in the video's place, then in the 🪟 frame) leaves the Together card as it is too.
+  // Card ROOM2 (8): a table (in the video's place, then in big mode) leaves the Together card as it is too.
   {
     const { ctx, page, errors } = await enter(browser, { width: 1366, height: 768 }, 'en');
     await until(() => page.evaluate(() => !!document.querySelector('.debug-fab')));
@@ -167,14 +167,21 @@ const buttons = (page) =>
     const full = await page.evaluate(() => document.getElementById('together').getBoundingClientRect().height);
     await page.evaluate(() => window.__swmLab.run('games.open.xox'));
     await until(() => page.evaluate(() => !!document.querySelector('#game-stage:not([hidden]) .game-body *')));
-    for (const mode of ['place', 'frame']) {
-      await page.evaluate((m) => window.__swmLab.run('games.frame', m), mode);
+    // GW-BIG: a table plays in the video's place or ⤢ big mode (no 🪟 frame any more).
+    for (const mode of ['place', 'big']) {
+      // Big mode hides the side panel (and the card with it): the card is checked once the table leaves big mode.
+      if (mode === 'big') {
+        await page.evaluate(() => document.querySelector('#game-stage .game-big')?.click());
+        await until(() => page.evaluate(() => document.documentElement.classList.contains('cinema-on')));
+        await page.evaluate(() => document.querySelector('#game-stage .game-big')?.click());
+        await until(() => page.evaluate(() => !document.documentElement.classList.contains('cinema-on')));
+      }
       const card = await until(() => page.evaluate((f) => {
         const c = document.getElementById('together');
         const h = c.getBoundingClientRect().height;
         return h >= f - 1 ? { compact: c.classList.contains('compact'), h } : null;
       }, full));
-      check(!!card && !card.compact, `1366 table (${mode}): the Together card keeps its full size`, card);
+      check(!!card && !card.compact, `1366 table (${mode === 'big' ? 'after big mode' : mode}): the Together card keeps its full size`, card);
     }
     check(errors.length === 0, '1366 table: no page errors', errors);
     await ctx.close();

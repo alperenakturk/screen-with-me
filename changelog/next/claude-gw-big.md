@@ -1,0 +1,3 @@
+- Table games (Classics, Sea Battle, Draw & Guess, Quiz, Last Heart) now always play in the video's place on a computer or tablet, or bigger with ⤢. The small floating table window and its 🪟 button are gone; your video keeps playing beside the table.
+- Opening a table while watching Shorts switches you to the room view and opens it in the video's place; put the table away and you are back in the Shorts view. Pressing 📱 Shorts view while at a table puts the table away (🎮 brings it back).
+- Side games (Snack Bar, Window Garden, Five Frames) keep their small windows, and phones keep their layouts.
