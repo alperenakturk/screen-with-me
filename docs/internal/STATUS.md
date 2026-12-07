@@ -182,6 +182,12 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   matching run only on the person's action; safe search, queue lock, 50-song cap, no image leaves the device. Note:
   `docs/internal/research/music-playlists.md`.
 
+## Owner's decisions (7 Dec 2026)
+- **A new video while a table is in the frame:** the table keeps the frame and the new video plays docked beside it
+  (current behaviour, QUIET-START / DOCK2 / GW-BIG; no card).
+- **An iPhone stream filled with ⛶:** kept as is (iOS has no element full screen): a new video still takes the frame
+  and the stream goes to its small window (no card).
+
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 > **The Planner reminds the owner of these in the Planner chat** (owner, 3 Dec: "remind me as always", reminders live
 > here, not in his calendar or his own planner). Remind at the dates below and at every summary until done.
@@ -212,7 +218,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Domain:** buy seatlit.com (+ .app) after the local name-ideas report (NAME-a, 30 Nov; `custom-domain.md`); then the
   handles and the move.
 - **NX3:** closed 30 Nov (none).
-- **Open: VPN / TURN timing** (asked 23 Nov 2026; the Planner asks again at every reply): a after the store, a
+- **VPN / TURN timing** (asked 23 Nov 2026; closed with NX3 on 30 Nov: no Cloudflare card, so none for now): a after the store, a
   fallback-only relay with a budget brake (needs a card on Cloudflare; recommended) / b after 1.0 / c never.
 - **Cloudflare Realtime card:** Cloudflare asks for a card even for the free quota and has no spending cap, so voice
   stays peer-to-peer. With a card: Worker secrets `REALTIME_APP_ID` + `REALTIME_APP_SECRET`, the code switches to SFU

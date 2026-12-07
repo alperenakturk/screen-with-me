@@ -40,7 +40,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 ## Ready
 Run order (7 Dec 2026): no building session open; room JS is at its 148 kB budget, so the next room card moves code out
-first. Open owner's questions: a new video while a table is in the frame; an iPhone stream filled with ⛶ (QUIET-START).
+first. Both 7 Dec owner's questions answered: keep as is (`STATUS.md`).
 YTQ1 and the store wait for the name.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
