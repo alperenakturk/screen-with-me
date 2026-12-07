@@ -622,6 +622,11 @@ export function mountDebugPanel(): void {
     debugHooks.register('ocr-list', () => ({ commands: [{ id: 'ocr.sample', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labSample(arg) ?? 'no chunk' }] })),
     // Card MUS6: a picture pasted (or `drop`ped) into the link box opens the reader through the room's own path.
     debugHooks.register('ocr-paste', () => ({ commands: [{ id: 'ocr.paste', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./shot-list.ts')))?.labPaste(arg) ?? 'no chunk' }] })),
+    // Room commands that only read the page (ui/lab-page.ts, out of the room's chunk): NX5 `film.noext`, `app.staleChunk`,
+    // QUIET-START `start.quiet`.
+    debugHooks.register('film-noext', () => ({ commands: [{ id: 'film.noext', tab: 'status', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.filmNoext() ?? 'no chunk' }] })),
+    debugHooks.register('app', () => ({ commands: [{ id: 'app.staleChunk', tab: 'status', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.staleChunk() ?? 'no chunk' }] })),
+    debugHooks.register('start-quiet', () => ({ commands: [{ id: 'start.quiet', tab: 'video', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.startQuiet() ?? 'no chunk' }] })),
     debugHooks.register('music-list-link', () => ({ commands: [{ id: 'music.link', tab: 'video', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.run() ?? 'no chunk' }] })),
     // Card MUS-UI: the source menu, the music-link card and the screenshot box: whole on screen, over nothing.
     debugHooks.register('addbox-layout', () => ({ commands: [{ id: 'addbox.layout', tab: 'screen', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.layout() ?? 'no chunk' }] })),
