@@ -229,6 +229,9 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 ## Ideas waiting for the owner's pick
 Claude's and the sessions' ideas that came up mid-task (`CLAUDE.md` §4: never built without a card). The full list
 with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `archive/status-history.md`.
+- **Room first-look leftovers (ROOM-POLISH, 7 Dec):** the invite text breaks early and its link is cut on phone /
+  tablet; Sea Battle on a phone: Ready is not the main colour, large gaps; Classics at 1366 shows its cards in one row
+  with ~11 px text; "Show room activity (1)" sits next to the line it already shows.
 - **Small leftovers (1 Dec night):** TR "▶ Başlat" on the "Up next" card → "Sıradakini başlat"; the phone end card's
   backdrop is not blurred; the old `room-more` harness (not in CI) has 4 stale failures; `contrast` (19 min) and
   `games-more` (16–19.5 min) near their 25-min limit; Quiz category chip cut to "Tra…" at 1000×680.
