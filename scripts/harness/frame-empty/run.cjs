@@ -3,8 +3,8 @@
 // video, at 1366 × 768:
 //   - the start view shows at first;
 //   - a table in the video's place takes the frame (start view hidden);
-//   - the table leaves (− to the corner, or 🪟 to its free window): the frame is the video's place again and the start
-//     view is back, no "Join in?" (there is nothing to join);
+//   - the table leaves (put away, or closed; GW-BIG: no 🪟 free window for a table any more): the frame is the video's
+//     place again and the start view is back, no "Join in?" (there is nothing to join);
 //   - the Test Lab's `frame.close` with no video does the same.
 //
 //   npm run build, a local server (wrangler dev), then: node scripts/harness/frame-empty/run.cjs [site]
@@ -77,9 +77,9 @@ const backToStart = async (page, label) => {
   await backToStart(page, 'the table goes to the corner');
 
   await openTable(page);
-  await page.evaluate(() => document.querySelector('#game-stage .game-mode')?.click());
-  await backToStart(page, 'the table goes to its 🪟 free window');
+  check(!(await page.evaluate(() => !!document.querySelector('#game-stage .game-mode'))), 'GW-BIG: the table has no 🪟 button');
   await page.evaluate(() => document.querySelector('#game-stage .game-minimize')?.click());
+  await backToStart(page, 'the table put away again');
 
   await lab(page, 'frame.close');
   await backToStart(page, '"Leave the video" with no video');

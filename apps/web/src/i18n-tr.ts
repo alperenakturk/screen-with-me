@@ -113,8 +113,6 @@ export const tr: Record<I18nKey, string> = {
   'game.menuTitle': 'Odada oyun aç',
   'game.change': 'Başka oyun',
   'game.minimize': 'Videoya dön',
-  'game.toPlace': 'Videonun yerinde',
-  'game.toFrame': 'Çerçeve',
   'game.bigger': 'Büyüt',
   'game.smaller': 'Küçült',
   'game.pausedForGame': 'Video oyun için durduruldu',

@@ -1,5 +1,6 @@
 // Game proportions (card PROP, owner 10 Nov 2026: "in the video's place the games look out of proportion; I want the
-// same experience in both modes"). GW3: for a table the "stage" rows are the video's place. Every game, in both placements ("in the video's place" and the free window), on a
+// same experience in both modes"). GW-BIG: a table's rows are the video's place (`stage`) and ⤢ big mode (`big`; it has no
+// free window any more, checked); a side game's are its free window (`float`). Every game, in its placements, on a
 // laptop, a desktop, a wide screen and a tablet both ways: the game uses its box in proportion. On the screen (after
 // the window's scale) the game's usual text is at least 14 px and grows with a big box, nothing is under 12 px, and
 // the game's content covers most of its box (no giant empty bands). Prints a table and saves a screenshot per case.
@@ -45,7 +46,7 @@ const GAMES = {
   duelPlay: { table: 'duel', play: true },
   seaPlay: { table: 'sea', play: true },
 };
-const MODES = ['float', 'stage'];
+const MODES = ['float', 'stage', 'big'];
 
 let fails = 0;
 const problems = [];
@@ -147,23 +148,30 @@ async function putBoard(page, g) {
 }
 
 /**
- * Puts the game window in a placement with the head's switch (the way a person does). GW3: a table's two modes are the
- * video's place (class `stage`) and the 🪟 frame (`float`), switched with the head's ▣ / 🪟 button.
+ * Puts the game window in a placement (the way a person does). GW-BIG (owner, 6 Dec 2026): a table plays only in the
+ * video's place (`stage`) or ⤢ big mode (`big`: the room's cinema mode, the head's ⤢; a mouse only, so not on a touch
+ * tablet); it has no free window (`float`) any more, which is checked here. A side game has the free window (and the
+ * narrow screens' switch).
  */
-async function placeIn(page, mode) {
-  const table = await page.evaluate(() => {
-    const b = document.querySelector('#game-stage .game-mode');
-    return !!b && !b.hidden;
-  });
-  if (table) {
-    const cls = mode === 'stage' ? 'stage' : 'float';
-    await page.evaluate((cls) => {
-      if (!document.getElementById('game-stage')?.classList.contains(cls)) document.querySelector('#game-stage .game-mode')?.click();
-    }, cls);
-    await page.waitForFunction((c) => document.getElementById('game-stage')?.classList.contains(c), cls, { timeout: 4000 }).catch(() => {});
-    await wait(700);
-    return page.evaluate((c) => document.getElementById('game-stage')?.classList.contains(c), cls);
+async function placeIn(page, mode, isTable) {
+  if (isTable) {
+    const cinema = () => page.evaluate(() => document.documentElement.classList.contains('cinema-on'));
+    const want = mode === 'big';
+    if (mode === 'float') {
+      const where = await page.evaluate(() => document.getElementById('game-stage')?.dataset.place);
+      check(where === 'stage', `GW-BIG: a table is never a free window (it is "${where}")`);
+      return false;
+    }
+    if ((await cinema()) !== want) {
+      const shown = await page.evaluate(() => !document.querySelector('#game-stage .game-big')?.hidden);
+      if (!shown) return false;
+      await page.click('#game-stage .game-big');
+      await page.waitForFunction((w) => document.documentElement.classList.contains('cinema-on') === w, want, { timeout: 4000 }).catch(() => {});
+      await wait(700);
+    }
+    return (await cinema()) === want && (await page.evaluate(() => document.getElementById('game-stage')?.classList.contains('stage')));
   }
+  if (mode === 'big') return false;
   const ok = await page.evaluate((m) => {
     const b = document.querySelector(`#game-stage .game-place-btn.place-${m}`);
     if (!b || b.disabled) return false;
@@ -226,7 +234,7 @@ async function placeIn(page, mode) {
       }
       for (const mode of pick('MODES', MODES)) {
         const label = `${size}/${game}/${mode}`;
-        if (!(await placeIn(page, mode))) {
+        if (!(await placeIn(page, mode, !!g.table))) {
           rows.push({ label, note: 'placement not offered' });
           continue;
         }
@@ -262,7 +270,7 @@ async function placeIn(page, mode) {
         const tier = Math.min(m.w, m.h) < 420 || (size === 'tablet' && mode === 'stage' && Math.min(m.w, m.h) < 600) ? 11 : 11.5;
         check(m.median >= (big ? 16 : tier), `${label}: the game's usual text is a good size on the screen (${m.median} px in ${m.w}×${m.h})`);
         check(m.min >= 8.5, `${label}: no text is tiny on the screen (${m.min} px)`);
-        if (mode === 'stage') {
+        if (mode !== 'float') {
           // 0.9.97.115 (owner: "the How to play card is cut at the bottom"): every card of the game's "How to play" fits
           // the window here, its buttons visible.
           const cut = await page.evaluate(async () => {

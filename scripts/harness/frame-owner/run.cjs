@@ -4,10 +4,10 @@
 //     it in the side panel (the same player, never under the table); the Test Lab's `frame.state` says `game`; Sam's
 //     video keeps playing and is not paused (the room's playback untouched). The docked video's ✕ (= "Close the video")
 //     unloads only the video; the table keeps the frame.
-//   - Alex puts the table in its 🪟 frame: with the video closed the frame shows "The room is watching … Join in?";
-//     Join loads the room's video again and it plays at the room's time. With the video still beside the table it just
-//     goes back to its place, still playing (no "Join in?").
-//   - Mixed states: Sam's table in the video's place, Alex's in the 🪟 frame: each frame follows its own owner.
+//   - Alex puts the table away (✕; GW-BIG: a table has no 🪟 frame any more): with the video closed the frame shows
+//     "The room is watching … Join in?"; Join loads the room's video again and it plays at the room's time. With the
+//     video still beside the table it just goes back to its place, still playing (no "Join in?").
+//   - Mixed states: Sam's table in the video's place, Alex's put away: each frame follows its own owner.
 //   - "Leave the video" (the rail's own button, VIDEO-LEAVE) unloads Alex's video only; Join brings it back.
 //   - Card CAM8: cameras that come on go into an empty frame; with a video or a table in the frame they open in a free
 //     window beside it (not over the video or the rail) and the video keeps playing.
@@ -16,7 +16,7 @@
 //     their window and the video plays at the room's time; taking the cameras out releases the frame ("Join in?",
 //     and the camera window keeps clear of its button).
 //   - A YouTube video (fake player): a table in the place leaves no YouTube iframe on Alex's screen.
-//   - The Shorts view: no "Join in?", the frame comes back by itself.
+//   - The Shorts view: no "Join in?", the frame comes back by itself; a table opened there leaves it (GW-BIG).
 //
 //   npm run build, a local server (wrangler dev --var SWM_LAB_SERVER:1), a film server (scripts/harness/embed/
 //   film-server.mjs, http://localhost:5300/video.webm), then:
@@ -123,7 +123,6 @@ const openTable = async (page) => {
   await page.evaluate(() => document.querySelector('#game-stage .htp:not([hidden]) .htp-skip')?.click());
   await until(() => page.evaluate(() => !document.querySelector('#game-stage .htp:not([hidden])')), 3000);
 };
-const toFrame = (page) => page.evaluate(() => document.querySelector('#game-stage .game-mode')?.click());
 const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-stage .game-minimize')?.click());
 
 (async () => {
@@ -208,8 +207,8 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   const a1c = await frame(alex.page);
   check(a1c.owner === 'game' && !a1c.player && !(await alex.page.evaluate(() => !!document.querySelector('.video-dock'))), 'DOCK2: the docked video\'s ✕ unloads only the video; the table keeps the frame', a1c);
 
-  // 2. Alex's table to the 🪟 frame (the video closed): "Join in?" shows; Join loads and syncs the room's video.
-  await toFrame(alex.page);
+  // 2. Alex puts the table away (the video closed): "Join in?" shows; Join loads and syncs the room's video.
+  await leaveTable(alex.page);
   await until(async () => (await frame(alex.page)).owner === 'none', 5000);
   const a2 = await frame(alex.page);
   const prompt = await alex.page.evaluate(() => {
@@ -251,7 +250,7 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
     // wait-ok: samples one second apart (does Alex's time move at all?).
     samples: await (async () => { const out = []; for (let i = 0; i < 3; i++) { out.push(await times()); await wait(1000); } return out; })(),
   });
-  check((await frame(alex.page)).owner === 'video', 'Alex: the frame is the video again (the table stays in its 🪟 frame)');
+  check((await frame(alex.page)).owner === 'video', 'Alex: the frame is the video again (the table stays put away)');
   // GL1: with the video back the rail waits for the edge again (the saved choice); then back to the default.
   const g3 = await railPin(alex.page);
   check(!g3.game && !g3.fixed && g3.edgeMode, 'GL1: the video back in the frame → the rail waits for the edge again', g3);
@@ -260,7 +259,7 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
     dispatchEvent(new Event('swm-railpin'));
   });
 
-  // 3. Mixed: Sam's table in the place, Alex's in the 🪟 frame.
+  // 3. Mixed: Sam's table in the place, Alex's put away.
   // CI13: Sam's own table, as the room opens it. This step also pressed the invite card still showing for Alex's table
   // (from step 1), so Sam opened Alex's table first and Sam's own a moment later, when the room answered; on a slow
   // runner that answer came after Sam had put the table away below, and it took Sam's frame back for the rest of the
@@ -269,7 +268,7 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   await until(async () => (await frame(sam.page)).owner === 'game' && (await sam.page.evaluate(() => !/Alex/.test(document.querySelector('#game-stage .game-stage-title-text')?.textContent ?? 'Alex'))), 8000);
   const mixed = [await frame(alex.page), await frame(sam.page)];
   const samDocked = await sam.page.evaluate(() => !!document.querySelector('.video-dock'));
-  check(mixed[0].owner === 'video' && mixed[0].player && mixed[1].owner === 'game' && mixed[1].player && samDocked, 'mixed: Alex watches (table in the 🪟 frame), Sam\'s table holds Sam\'s frame with Sam\'s video beside it', { mixed, samDocked });
+  check(mixed[0].owner === 'video' && mixed[0].player && mixed[1].owner === 'game' && mixed[1].player && samDocked, 'mixed: Alex watches (table put away), Sam\'s table holds Sam\'s frame with Sam\'s video beside it', { mixed, samDocked });
   await leaveTable(sam.page);
   await until(async () => (await frame(sam.page)).owner === 'video', 5000);
   const samBack = await frame(sam.page);
@@ -336,7 +335,6 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   check(b1.owner === 'video' && b1.player && (await until(() => playing(alex.page), 5000)), 'CAM8: the frame stays the video and it keeps playing', b1);
   await lab(alex.page, 'cam.arrive', 'off');
   // A table in the frame: the same (a free window, the table keeps the frame).
-  await alex.page.evaluate(() => localStorage.setItem('gameMode', 'place'));
   await openTable(alex.page);
   await until(async () => (await frame(alex.page)).owner === 'game', 5000);
   const withGame = await lab(alex.page, 'cam.arrive', '2').catch((e) => `error: ${e.message}`);
@@ -352,7 +350,6 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   await alex.page.evaluate(() => (document.querySelector('#media-form button[value="load"]') ?? document.querySelector('#media-form button')).click());
   const yt = await until(() => alex.page.evaluate(() => document.getElementById('theater').classList.contains('yt-rail')), 15000);
   check(yt, 'Alex: the YouTube video loads');
-  await alex.page.evaluate(() => localStorage.setItem('gameMode', 'place'));
   await openTable(alex.page);
   await until(async () => (await frame(alex.page)).owner === 'game', 5000);
   const ytAway = await alex.page.evaluate(() => {
@@ -399,8 +396,8 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   check(moved2 && viaLab2.owner === 'video', 'CAM13: the Test Lab hook moves cameras in the frame out', viaLab2);
   await lab(alex.page, 'cam.frame', 'off');
 
-  // 6. Shorts view (rule 4): a closed video comes back by itself there (no "Join in?"), and a table opened there is a
-  // free frame that never takes the frame: I play and watch at once.
+  // 6. Shorts view (rule 4): a closed video comes back by itself there (no "Join in?"). GW-BIG: a table opened there
+  // takes me to the room view and into the video's place, the Short playing on docked beside it (DOCK2).
   await lab(alex.page, 'frame.close');
   await alex.page.fill('#media-input', 'https://www.youtube.com/shorts/aqz-KE-bpKQ');
   await alex.page.evaluate(() => (document.querySelector('#media-form button[value="load"]') ?? document.querySelector('#media-form button')).click());
@@ -410,10 +407,10 @@ const leaveTable = (page) => page.evaluate(() => document.querySelector('#game-s
   const inShorts = await frame(alex.page);
   check(inShorts.owner === 'video' && !inShorts.prompt, 'Alex: in the Shorts view the frame watches again (no "Join in?")', inShorts);
   await openTable(alex.page);
-  await until(() => alex.page.evaluate(() => document.getElementById('game-stage').dataset.place === 'float'), 5000);
+  await until(async () => (await frame(alex.page)).owner === 'game' && (await alex.page.evaluate(() => !document.documentElement.classList.contains('shorts-view') && !!document.querySelector('.video-dock'))), 8000);
   const shortsGame = await frame(alex.page);
-  const shortsPlace = await alex.page.evaluate(() => document.getElementById('game-stage').dataset.place);
-  check(shortsGame.owner === 'video' && shortsPlace === 'float', 'Alex: a table in the Shorts view is a free frame, the Short keeps playing', { shortsGame, shortsPlace });
+  const shortsPlace = await alex.page.evaluate(() => ({ place: document.getElementById('game-stage').dataset.place, shorts: document.documentElement.classList.contains('shorts-view'), docked: !!document.querySelector('.video-dock') }));
+  check(shortsGame.owner === 'game' && shortsGame.player && shortsPlace.place === 'stage' && !shortsPlace.shorts && shortsPlace.docked, 'GW-BIG: a table opened in the Shorts view goes to the room view, in the video\'s place, the Short playing docked beside it', { shortsGame, shortsPlace });
 
   for (const p of [alex, sam]) check(!p.errors.length, 'no page errors', p.errors.slice(0, 2));
   await browser.close();

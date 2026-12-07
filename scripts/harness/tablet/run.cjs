@@ -196,7 +196,7 @@ async function gameChecks(page, where, chatSel) {
     return { place: s.dataset.place, inVideo: !!s.parentElement?.classList.contains('player-wrap'), apart, fs: !!document.fullscreenElement, onScreen: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 };
   }, chatSel);
   // GW3: a table opens in the video's place or in its 🪟 frame, clear of the chat either way, never full screen.
-  check((t.place === 'stage' ? t.inVideo : t.place === 'float') && t.apart && t.onScreen && !t.fs, `${where}, sea: a table opens in the video's place or its frame, clear of the chat, whole on screen (${t.place})`, t);
+  check(t.place === 'stage' && t.inVideo && t.apart && t.onScreen && !t.fs, `${where}, sea: a table opens in the video's place (GW-BIG: never a frame), clear of the chat, whole on screen (${t.place})`, t);
   await page.evaluate(() => document.querySelector('#game-stage .game-end')?.click());
   await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelector('.dialog-backdrop:not([hidden]) .btn.primary')?.click());
