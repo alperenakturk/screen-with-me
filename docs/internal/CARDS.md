@@ -40,8 +40,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 ## Ready
 Run order (owner, 6 Dec 2026): lane A: SRC-DOCK → DOCK2 → MUS-UI. Lane A2: RAIL-ALWAYS → ROOM-IDLE → VIDEO-LEAVE →
-QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` before each PR). Lane B: CAM-FILM →
-STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.md`). YTQ1 and the store wait for the name.
+QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` before each PR). Lane B: STREAM-CARD. Game Studio: GW-BIG after DOCK2 (`cards-games.md`). YTQ1 and the store wait for the name.
 
 ### SRC-DOCK. The Sources picker opens in the video's place; a playing video moves to the side panel meanwhile (owner, 6 Dec 2026; lane A)
 - Why: today the ⠿ picker opens in the video's frame only when nothing plays; with a YouTube item (or a film page) it
@@ -66,13 +65,6 @@ STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.
 - Tests: the Sources harness at the four sizes, a sync check while docked, `scripts/shots.cjs` first look (QA1).
 - Owner's pick: owner 6 Dec 2026 (sketch: the video in the lower part of the side panel); a small video in a corner
   is the fallback only if the panel spot fails.
-
-### RAIL-ALWAYS. The rail works in every frame state (owner, 6 Dec 2026; lane A2; bug)
-- Why: on "The room is watching “X”. Join in?" the rail beside the video (emoji, games, mic, camera, ⋯, ⛶, side
-  panel) did not respond (owner's screenshot, The Strokes); it happened before too. The rail must always work.
-- Done when: the cause is found and named; every rail button works with the frame owner `video`, `none` (Join in),
-  `game`, `camera`, `stream`, an empty room, the Shorts view and the film page, at 1366 / 1920 / tablet; Test Lab
-  scenario `rail.sweep` clicks each button in each state; a harness in CI.
 
 ### ROOM-IDLE. A room left empty does not come back as a dead video (owner, 6 Dec 2026; lane A2 + server; bug)
 - Why: everyone left; 12 hours later the room still showed "Now playing: Coldplay …" on a black player that never
@@ -113,20 +105,6 @@ STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.
 - Done when: each table in the frame and in big mode with a playing YouTube and a direct video, at 1366 / 1920 /
   tablet; no reload of the player; Test Lab hook `dock.game`.
 
-### CAM-FILM. Cameras on the film page look like the room's, not a browser window (owner + a friend, 6 Dec 2026; lane B)
-- Why: on the film tab the cameras open in the browser's picture-in-picture window (site address on top, big bar);
-  a friend: "it takes so much room". With our extension the film page already carries our overlay, so the cameras can
-  show there in the room's own camera look, the way they do over YouTube in the room.
-- What: on a film page in the extension's shell, cameras show inside our overlay (the room's camera tiles, movable,
-  never over the film's controls); no picture-in-picture there. Voice stays in the room tab (§7): the overlay shows
-  video only (research the lightest way first, e.g. a receive-only connection from the shell). Other tabs (no shell)
-  keep the picture-in-picture window, made simpler (Design: fewer buttons; the browser's own address bar can't go).
-- Done when: the embed harness with the film server shows cameras in the overlay; voice untouched; Test Lab hook
-  `cams.film`; Design's spec followed.
-- Owner's pick (6 Dec 2026, `design/film-cameras.md`): A1, the cameras in the side panel where the faces are (2
-  columns; in full screen a column left of the rail, above the film's controls); B1, the small window 320 px wide in
-  the room's colours with 3 buttons (mic, camera, back to the room) on hover and a red badge for a muted mic.
-
 ### STREAM-CARD. A clean stream card with the stream's own volume (owner, 6 Dec 2026; Design, then lane B)
 - Why: the card in the voice panel ("● X is live · 👁 1/4 · Stop watching · Stop stream") looks odd and unpolished.
 - What: Design proposes 2–3 clean layouts (who is live, viewers, watch / stop, stop my stream) using the design basics
@@ -143,6 +121,9 @@ STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.
   frame (computer / tablet); on a phone the open source menu covers the row's right-hand buttons and the screenshot
   box's bottom overlaps the tab bar; the screenshot box's hint and count are small / low contrast; Vimeo's "not
   available yet" is faint; stray pixel dots by the frame edges.
+- Also (RAIL-ALWAYS / CAM-FILM first looks): a free stream window in the Shorts view can sit over the Shorts bar's 💬
+  and 😀; on a 480–580 px player the end card's right edge goes under the rail; at 800×544 full screen the rail
+  shows a scrollbar.
 - Done when: each fixed at 1366 / 1920 / tablet / phone (contrast ≥ 4.5:1 for the texts); QA1 first look clean on
   these screens; Test Lab hook `addbox.layout` (opens the menu, the card and the box, checks no overlap).
 
@@ -196,6 +177,9 @@ STREAM-CARD (Design specs first). Game Studio: GW-BIG after DOCK2 (`cards-games.
 - Seen 6 Dec 2026 (lane A, MUS3; each passed on re-run): cam-call "the drawn avatar picture loads inside the window", Sea
   Battle "a held R … sends one place", lab-video "the drift correction jumps back in step"; shorts-rail "big 2560×1440: the
   ♾ window stays on screen" fixed in #947 (the harness waits for the drawer's slide-in).
+- Seen 6 Dec 2026 (lane B, CAM-FILM): film-tab "the overlay joins again" fails about one run in two in a cloud
+  container, on untouched `main` too (the same race as above); offline-reload "Connection lost" failed once (#972),
+  passed on re-run; site-more phone-sideways "watching" note once (#963).
 ### EXT-SHADOW. The overlay in a closed shadow root (EXT-REVIEW P1, 2 Dec 2026; lane B)
 - Why: ad blockers' hide rules and page CSS can hide or bend the overlay iframe; a custom element in a closed shadow
   root with no inline style is out of their reach. No visible change.

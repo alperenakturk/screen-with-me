@@ -459,12 +459,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Songs from a screenshot (card MUS5, 6 Dec 2026):** the Spotify / Apple Music route (their lists can't be read from a
   link). **Card MUS6 (6 Dec 2026):** the door is the last item of the search-source menu (`source-pick.ts`, "▶ YouTube
   ▾"): "📷 Songs from a screenshot" (`.src-pick-shot`, `role=menuitem`, no check mark; a second line `.src-pick-hint`
-  "A playlist picture → its songs queued"; i18n `srcpick.shot` / `srcpick.shotHint`), which clicks the file
+  "A playlist picture → its songs queued", 13 px; i18n `srcpick.shot` / `srcpick.shotHint`), which clicks the file
   picker `#shot-pick` (`image/*`) inside the click (the gesture a picker needs); the old `#media-shot` button of the add
   box is gone. A picture **pasted** (Ctrl+V / Cmd+V) or **dropped** into the link box `#media-input` opens the same box
   with that picture (`shotIn` in `room.ts`: the first `image/*` file of the clipboard / drop; not in the film page's
   shell). **Only these start the reader** (owner, 6 Dec 2026): nothing on page load, no background work; a picture
-  pasted elsewhere on the room or a chat image never does. Test Lab `ocr.paste` (hook `ocr-paste`; `drop`, `nolist`,
+  pasted elsewhere on the room or a chat image never does. Card MUS-UI (6 Dec 2026): on a phone the source menu spans
+  the whole box (`html.phone .src-pick-pop`); Vimeo's "not available yet" row reads in the text at 75 % (13 px), not a
+  55 % fade; the screenshot box's hint and count are 14 px at 85 %, and in a phone room the box ends above the tab bar.
+  Test Lab `addbox.layout` (hook `addbox-layout`, in the lazy `music-lab.ts`): the menu, the card and the box each
+  whole on screen, the card not over the video's place, the box above the tab bar, small texts ≥ 13 px. Test Lab `ocr.paste` (hook `ocr-paste`; `drop`, `nolist`,
   `open`) fires a real paste / drop event at the box. `room.ts` holds only that stub; the picked file goes to the lazy
   chunk `ui/shot-list.ts` (its box, `TEXT` EN + TR, `shot-list.css`), which loads `ui/shot-read.ts` (Tesseract.js
   7.0.0, Apache-2.0, its ESM build `tesseract.js/dist/tesseract.esm.min.js`, typed by `ui/tesseract-esm.d.ts`).
@@ -567,7 +571,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   forbid combining its metadata with video and keyless use, 6 Dec 2026); a YouTube Music list still queues (CR2); a Spotify track stays a page. The add
   box's submit checks it before `parsePlaylist` (so a link pasted anywhere, `takeLink`, ends there too) and loads the
   lazy `ui/music-link.ts`: `showAddBoxCard` puts one card under `#media-form` (`.music-card.in-add`, ✕, a new link
-  replaces it): "🎵 Seatlit can't open <service> lists from a link.", **📷 From a screenshot** (primary, MUS5's picker; MUS6 keeps it on this card while the add box's own 📷 moved into the source menu),
+  replaces it; card MUS-UI: a full-width row in the page's flow, `#media-form:has(> .music-card.in-add)` wraps, so it
+  never lies over the video's place; its tip 14 px): "🎵 Seatlit can't open <service> lists from a link.", **📷 From a screenshot** (primary, MUS5's picker; MUS6 keeps it on this card while the add box's own 📷 moved into the source menu),
   **Paste the song names** (MUS5's box, empty: `openShotList(null)`) and "Or move the list to YouTube Music and paste that link." (`TEXT` EN
   + TR, `music-link.css`). In the chat the lazy `chat-extras.ts` `decorate` adds the same card (no ✕) under a message
   whose text has such a link (`musicListIn`). The buttons act by themselves, so `room.ts` carries no code for them:
@@ -1277,6 +1282,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`site` job: armed in voice, a "tab switch" — the page's handler run on a real click — opens it with two avatars and
   my tile, mic and camera in place, free / frame / full screen act in the room tab, a tile goes back, the setting, leaving
   voice closes it); `film-tab.mjs` `facesCheck` now expects my tile (corner) and the window to stay after Jo's camera goes.
+  **Card CAM-FILM B1 (the owner's pick, 6 Dec 2026, `design/film-cameras.md`): smaller and in the room's look.** The
+  window asks for 320 × 248 with a camera on and 320 × 80 with none (Chrome may keep a bigger minimum or the size the
+  person gave it); a page's colour tokens (`--bg`, `--surface`, `--surface-2`, `--text`, `--accent`, `--ok`,
+  `--danger`) are copied into its `<style>` at open (`TOKENS`), so it follows the room's theme, not Google's greys.
+  No bar strip: the tiles fill the window (4 px gaps); with nobody's camera on, `body.faces` draws one row of 52 px
+  faces (names in the title only). Only three round 34 px buttons (`mic`, `cam`, `back` ↩) in a glass pill over the
+  tiles' bottom, shown while the pointer is in the window and 2 s after it leaves (`body.hover`,
+  `BAR_LINGER_MS`) and always while focus is inside (`:focus-within`); frame / free window / full screen left the
+  window (they are in the room tab, one click away). Kept without hover: the red `.pip-mute` badge (`--danger`) and
+  the speaker's `--ok` glow. `cam.call`'s `buttons` now lists those three. Harness `cam-call`: three buttons, the asked
+  size (headless Chromium gives the window the page's size, so `requestWindow`'s options are checked), the faces row,
+  buttons hidden without hover, the room's colours, my red badge while muted.
   **Card CAM14 (owner, 2 Dec 2026): a ✕ is remembered, and the window opens beside a playing film too.** (1) `cam-pip.ts`
   tells a ✕ from the other closes: `close()` (voice ended, "↩ Room" / a tile) marks `byUs`; on `pagehide` of any other
   close it looks 0.6 s later whether the room tab is still hidden (Chrome closes its automatic window when the room tab
@@ -1334,9 +1351,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   when they aren't; the room tab closes its call window (`pip.close()`, not a ✕, so nothing is remembered) only when
   it is Chrome's automatic one (cam-float `pip.byChrome`, set by `open(auto)`), the room tab is at the back and the
   overlay says it is visible with cameras drawn (checked every 300 ms); a window opened by a click stays; other tabs
-  keep the automatic one. Nothing reopens it if the cameras then stop on the film tab (no click to open it with). **Layout:** for now the room's camera window as the shell already draws it
-  (a placeholder); size, position, moving / hiding and the simpler picture-in-picture window for other tabs come from
-  Design (`docs/internal/design/film-cameras.md`) after the owner's pick. Test Lab `cams.film` (room tab: `peer`,
+  keep the automatic one. Nothing reopens it if the cameras then stop on the film tab (no click to open it with). **Layout (the owner, 6 Dec 2026, replacing the A1 side-panel pick):** no fixed
+  place: the room's own free camera window (cam-float), movable, resizable, folded and remembered as in the room over
+  YouTube, with a place of its own on the film page (`camFloat:spot:film` / `camFloat:fsSpot:film`, `spotKey`: the
+  room's spot is often over the side panel, where the film page has its chat). Its default spot (no saved one) is the
+  film's bottom right, above the film's own controls (`FILM_BAR` 96 px, `FILM_BAR_FS` 120 px in full screen),
+  clear of the "Not the film?" card at the top left; CAM8's move beside the video (`offVideo`, over the side panel)
+  doesn't run on the film page. The lab's round reset clears the film keys too. Test Lab `cams.film` (room tab: `peer`,
   `state`, `slots`, `sending`, `members`, `offers`, `shown`, `pipClosed`; overlay, when its lab is on: `state`,
   `members`, `playing`, `tiles`, `restarts`). Harness `film-tab.mjs` `facesCheck`: Jo's camera on → a playing tile in
   the overlay, the room tab sends one camera and hears it shown, no `<audio>` and no audio track in the overlay, no
@@ -2374,9 +2395,19 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   in CI over `apps/web/src/games` and the shared games; `game-window-head` W1 checks no button, key or double click
   makes anything full screen). **SLOT1 (owner, 23 Nov 2026; it replaced 0.9.97.114's "the video's place pauses the
   room's video for everyone"):** my table in the video's place takes **my** frame (`syncPlaced` →
-  `frameOwner.claim('game')`, see "Frame owner" below): my video stops and unloads on my screen only (YouTube too, so
-  nothing is over a playing YouTube player), the room and the others keep playing; leaving it (🪟, Esc, ✕, Leave, close)
-  releases the frame, which offers "Join in?". Something else taking my frame (a stream, the camera stage, Join in) moves
+  `frameOwner.claim('game')`, see "Frame owner" below), the room and the others keep playing. **Card DOCK2 (owner,
+  6 Dec 2026):** my video no longer unloads: `syncPlaced` docks it first (`dockVideo('game', { corner: true, bar })`,
+  ui/video-dock.ts, see "⠿ Sources picker" → Dock) in the side panel's lower part, or in ⤢ big mode (no side panel) in
+  a corner window of the video's place (320 px wide; 354 × 200 for a player in a frame), with a bar above the picture
+  ("Now playing" + ✕ = `frameOwner.closeVideo()`, which then unloads only the video; the table keeps the frame). It
+  plays on in sync, the same player node, nothing over it (`html.video-docked .theater` z 801; the corner window's view
+  lets the player show through and only its bar takes clicks). Not in a phone's Games tab. When it can't dock (nothing
+  loaded, the Shorts view, full screen) the claim unloads the video as before (YouTube too, so nothing is over a playing
+  YouTube player). While my video is docked beside my table, `overYoutube()` (games/stage.ts) is false: nothing of the
+  table is over it, so big mode and the room's full screen keep the table in place (the corner window goes inside the
+  full-screen element; no side panel there). Leaving the place (🪟, Esc, ✕, Leave, close) releases the frame: with the video beside it, straight back to
+  `video` (`release('video')`, still playing, no "Join in?"); with the video closed, "Join in?". Test Lab `dock.game`
+  (frame owner, table, mode, big, dock state, `sameNode`). Something else taking my frame (a stream, the camera stage, Join in) moves
   my table to its 🪟 frame (`onLost` → `setTableMode('frame')`, not in the Shorts view). `autoPause` (a pause for
   everyone) is left only for a phone's Games tab (`in-tab`); `pausedForPlace` stays false in `games.frame`. ⤢
   `.game-big` (`game.bigger` / `game.smaller`, only in the video's place on a computer) is the place made big: it
@@ -4671,8 +4702,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the room view, and each person's frame has one owner, local to that screen (nothing goes to the server, no protocol
   field): `video` (default), `game`, `camera`, `stream`, or `none`. `frameOwner.claim(kind, onLost?)` returns the release
   function; one claim at a time (a new claim runs the old one's `onLost`, which moves it out to a free window);
-  `release(kind)`; `closeVideo()`; `join()` (frees any guest, back to `video`); `onChange(fn)`; `current()` /
-  `watching()`. room.ts applies it: any owner but `video` sets `away` → `engine.detach()`, `closeCurrent()` (the player
+  `release(kind, next = 'none')` (DOCK2: `'video'` hands the frame straight back); `closeVideo()` (DOCK2: while a
+  game claim has my video beside it — its `beside` callback undocks — only the video goes: the listeners run again
+  with the same owner and room.ts unloads it); `join()` (frees any guest, back to `video`); `onChange(fn)`; `current()` /
+  `watching()`. room.ts applies it: any owner but `video` (and, DOCK2, but `game` while `.video-dock` is up) sets `away` → `engine.detach()`, `closeCurrent()` (the player
   is destroyed: no sound, no YouTube iframe, `.yt-rail` goes), `{t:'ready', ready:true}` (nobody waits for me), wake lock
   off; `applyState` keeps the room's state but builds no player while away. Owner `none` with an item shows
   `#frame-join` (`.frame-join`, room.css): "The room is watching “X”. Join in?" (`frame.joinIn`, `frame.join`); Join →
@@ -4700,10 +4733,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `frame` / `free` / `none`, item), `frame.close`, `frame.join`, `frame.videoStarts` (CAM13, below); `cam.frame [n|off]` puts drawn cameras into / out of
   the frame; `cam.arrive [n|off]` (CAM8) has drawn cameras come on with no forced place and reports where they went and
   whether the window covers the video or the rail. Harness
-  `frame-owner` (two people: Alex's table in the place unloads Alex's video while Sam keeps playing, 🪟 → Join in →
+  `frame-owner` (two people: Alex's table in the place, Alex's video docked beside it (DOCK2: same node, in the side
+  panel, not under the table) while Sam keeps playing, the dock's ✕ unloads only the video, 🪟 → Join in →
   in sync again, mixed owners, Close the video, the camera stage in the frame (Alex unloaded, Sam playing, Join →
   in sync, cameras out → "Join in?" not covered; CAM8: cameras that come on into an empty frame, beside a playing video
-  or a table without covering it, the video still playing), a YouTube player gone under a table and back after Join). Harness
+  or a table without covering it, the video still playing), a YouTube player docked beside a table (≥ 200 × 200, not
+  covered) and back in its place after it; Sam's table with Sam's video beside it, closed → straight back). Harness
   `frame-empty` (UI6b, games job: an empty room, a table in the place and out again (corner, 🪟) and `frame.close` all
   end on the start view, no "Join in?").
   **Card RAIL-ALWAYS (owner, 6 Dec 2026): the rail works in every frame state.** The owner's bug: on "Join in?" no rail

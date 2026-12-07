@@ -60,20 +60,27 @@ const where = (page) =>
       await until(ytLoaded, 10000);
       await wait(700);
     };
-    // SLOT1: a table opens in the video's place (every time, GFIT1) and takes my frame: no YouTube player under it.
+    // SLOT1: a table opens in the video's place (every time, GFIT1) and takes my frame. DOCK2: my YouTube player plays
+    // on beside it (the side panel, or a corner window), never under it.
     await page.evaluate(() => window.__swmLab.run('games.open.classics'));
     await until(async () => (await where(page)).shown);
     await wait(700);
     const full = await where(page);
     check(full.shown && full.mode === 'stage' && full.inPlace && !full.fs && full.game[2] < viewport.width - 100, `${label} classics: a table opens in the video's place, not full screen`, full);
-    check((await frame()) === 'game' && !(await page.evaluate(() => !!document.querySelector('#player iframe'))), `${label} classics: my YouTube player is unloaded under the table`);
-    // 🪟: a frame at a readable size; my frame asks "Join in?".
+    const beside = await page.evaluate(() => {
+      const f = document.querySelector('#player iframe')?.getBoundingClientRect();
+      const g = document.getElementById('game-stage').getBoundingClientRect();
+      return { iframe: !!f, docked: !!document.querySelector('.video-dock'), w: f && Math.round(f.width), h: f && Math.round(f.height), under: !!f && f.left < g.right - 1 && g.left < f.right - 1 && f.top < g.bottom - 1 && g.top < f.bottom - 1 };
+    });
+    check((await frame()) === 'game' && beside.iframe && beside.docked && !beside.under && beside.w >= 200 && beside.h >= 200, `${label} classics: my YouTube player plays on beside the table (DOCK2), never under it`, beside);
+    // 🪟: the table to its frame; my video goes back to its place, still loaded (no "Join in?"), and the table window
+    // is beside the player or tucked away, never over it (YTG).
     await page.evaluate(() => window.__swmLab.run('games.frame', 'frame'));
-    await until(async () => (await where(page)).mode === 'float');
+    await until(async () => (await frame()) === 'video');
     await wait(700);
     const chosen = await where(page);
-    check(chosen.mode === 'float' && chosen.onScreen && chosen.game[2] >= 0.85 * 540, `${label} classics: 🪟 opens the frame at a readable size`, chosen);
-    check((await frame()) === 'none' && (await page.evaluate(() => !document.getElementById('frame-join').hidden)), `${label} classics: my frame offers "Join in?"`);
+    check((await frame()) === 'video' && (await ytLoaded()) && (await page.evaluate(() => document.getElementById('frame-join').hidden)), `${label} classics: 🪟 gives my frame back to the YouTube video at once (no "Join in?")`);
+    check(!chosen.shown || (!chosen.overlap && chosen.onScreen), `${label} classics: the table's frame is beside the YouTube player or tucked away, never over it`, chosen);
     // Join in: YouTube is back; the table never sits over it (beside it, or tucked away when no readable frame fits).
     await page.evaluate(() => localStorage.removeItem('gameFloat:at:classics'));
     await joinIn();
@@ -88,12 +95,24 @@ const where = (page) =>
       // CI5 (flake, 1024×640 sea on #688: the frame asked for came out "stage"): the request could land while the table
       // was still settling into the video's place and be undone by it. Ask until the frame is there (it only sets the
       // mode, so asking again is harmless).
-      await until(async () => {
-        if ((await where(page)).mode === 'float') return true;
-        await page.evaluate(() => window.__swmLab.run('games.frame', 'frame'));
-        return (await where(page)).mode === 'float';
-      });
+      const askFrame = () =>
+        until(async () => {
+          if ((await where(page)).mode === 'float') return true;
+          await page.evaluate(() => window.__swmLab.run('games.frame', 'frame'));
+          return (await where(page)).mode === 'float';
+        });
+      await askFrame();
       await joinIn();
+      // DOCK2: the frame goes straight back to the video (no "Join in?" that used to move a late-settling table out again),
+      // so the same CI5 race is answered here too: a table still settling may take the place back once; ask again.
+      await askFrame();
+      // The frame holds (three reads in a row), so a late settle can't undo it under the checks below.
+      let held = 0;
+      await until(async () => {
+        held = (await where(page)).mode === 'float' ? held + 1 : 0;
+        if (!held) await askFrame();
+        return held >= 3;
+      }, 8000);
       const now = await where(page);
       check(now.shown && now.mode === 'float' && now.onScreen && now.game[2] >= 0.85 * (kind === 'sea' ? 780 : 540), `${label} ${kind}: a frame I placed before stays a frame beside or over the player (my choice), readable, whole on screen`, now);
       if (now.mode !== 'float') continue;

@@ -28,6 +28,7 @@ import { gameLive } from './live.ts';
 import { debugHooks } from '../debug-lab.ts';
 import { loadChunk, whenIdle } from '../ui/lazy.ts';
 import { frameOwner } from '../ui/frame-owner.ts';
+import { dockedBy, dockState, dockVideo, undockVideo } from '../ui/video-dock.ts';
 import type { WindowLab } from './lab-tools.ts';
 import './stage.css';
 
@@ -320,7 +321,8 @@ export function createGameStage(opts: StageOptions) {
    * window keeps to the space beside the player (under it when there is none). The phone's small preview is the owner's
    * call and stays as it is.
    */
-  const overYoutube = () => theater.classList.contains('yt-rail') && !isPhoneLayout();
+  // DOCK2: my YouTube video docked beside my table is not in the video's place: nothing of the table is over it.
+  const overYoutube = () => theater.classList.contains('yt-rail') && !isPhoneLayout() && dockedBy() !== 'game';
   /** The YouTube player's box on the screen: the whole theater, since the player widens when the rail beside it rests. */
   const playerBox = (): DOMRect | null => {
     const r = theater.getBoundingClientRect();
@@ -471,7 +473,7 @@ export function createGameStage(opts: StageOptions) {
    * Join in?". Something else taking my frame (a stream, the camera stage, Join in) moves my table to its 🪟 frame.
    * Never in the Shorts view (games are free frames there) and never in a phone's Games tab (the video stays on top).
    */
-  let frameRelease: (() => void) | null = null;
+  let frameRelease: ((next?: 'none' | 'video') => void) | null = null;
   /** PH5b: my phone game gave the frame away (a stream took it); it stays out until the game closes. */
   let tabYielded = false;
   /** Kept for the Test Lab's `games.frame` (always false since SLOT1: the room's video is never paused for a table). */
@@ -488,15 +490,25 @@ export function createGameStage(opts: StageOptions) {
     if (!inTabGame) tabYielded = false;
     const inPlace = (inTabGame && !tabYielded) || (mode === 'stage' && !stage.hidden && !!current && !shortsView() && !stage.classList.contains('in-tab'));
     if (inPlace && !frameRelease) {
-      frameRelease = frameOwner.claim('game', () => {
-        frameRelease = null;
-        if (stage.classList.contains('in-tab')) tabYielded = true;
-        else if (mode === 'stage' && !stage.hidden && current && !shortsView()) setTableMode('frame');
-      });
+      // DOCK2 (owner, 6 Dec 2026): my video keeps playing beside the table (the side panel's lower part; in big mode a
+      // corner window), docked before the claim so room.ts keeps it loaded. Not in a phone's Games tab (the video stays
+      // on top there), and when it can't dock the claim unloads it as before (SLOT1).
+      if (!stage.classList.contains('in-tab') && frameOwner.watching()) dockVideo('game', { corner: true, bar: { name: t('nowPlaying'), close: t('frame.closeHint'), onClose: () => frameOwner.closeVideo() } });
+      frameRelease = frameOwner.claim(
+        'game',
+        () => {
+          frameRelease = null;
+          undockVideo('game');
+          if (stage.classList.contains('in-tab')) tabYielded = true;
+          else if (mode === 'stage' && !stage.hidden && current && !shortsView()) setTableMode('frame');
+        },
+        () => undockVideo('game'),
+      );
     } else if (!inPlace && frameRelease) {
       const release = frameRelease;
       frameRelease = null;
-      release();
+      // DOCK2: a video playing beside the table goes back to its place, still playing (no "Join in?").
+      release(undockVideo('game') ? 'video' : 'none');
     }
   }
   /** Switches my table between the video's place and the 🪟 frame (remembered for the next table). */
@@ -2050,6 +2062,17 @@ export function createGameStage(opts: StageOptions) {
   // look at the lab loads the chunk, which registers the real commands in place of this empty entry.
   if (labIsOn()) loadWindowLab();
   else debugHooks.register('gameWindow', () => (loadWindowLab(), { commands: [] }));
+  // DOCK2: my table in the video's place (or big mode) and my video beside it: where it plays, the same player node.
+  debugHooks.register('dock-game', () => ({
+    commands: [
+      {
+        id: 'dock.game',
+        tab: 'games',
+        available: () => (current ? true : { en: 'no table open', tr: 'açık masa yok' }),
+        run: () => JSON.stringify({ frame: frameOwner.current(), table: current?.kind ?? null, mode, big: cinemaOn(), ...dockState() }),
+      },
+    ],
+  }));
   // GD1: how many people the room counts at my table (0 while I sit there = the room would close it as empty).
   debugHooks.register('game.at', () => ({
     status: () =>

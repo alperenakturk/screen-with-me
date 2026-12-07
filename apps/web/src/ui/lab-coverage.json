@@ -24,7 +24,7 @@
     "queue": {
       "title": { "en": "Queue, search and sources", "tr": "Sıra, arama ve kaynaklar" },
       "files": ["apps/web/src/ui/queue.ts", "apps/web/src/ui/search.ts", "apps/web/src/ui/search-list.ts", "apps/web/src/ui/source-pick.ts", "apps/web/src/ui/sources.ts", "apps/web/src/ui/sources-pop.ts", "apps/web/src/ui/video-dock.ts", "apps/web/src/ui/result-row.ts", "apps/web/src/ui/vimeo-results.ts", "apps/web/src/ui/yt-logo.ts", "apps/web/src/ui/radio.ts", "apps/web/src/ui/shot-list.ts", "apps/web/src/ui/shot-read.ts", "apps/web/src/ui/song-list.ts", "apps/web/src/ui/music-link.ts", "apps/web/src/ui/music-lab.ts"],
-      "hooks": ["playlist", "search", "search-source", "sources", "ocr-list", "ocr-paste", "music-list-paste", "music-list-link"]
+      "hooks": ["playlist", "search", "search-source", "sources", "ocr-list", "ocr-paste", "music-list-paste", "music-list-link", "addbox-layout"]
     },
     "people": {
       "title": { "en": "People, host, kick and safety", "tr": "Kişiler, yönetici, çıkarma ve güvenlik" },
@@ -95,7 +95,7 @@
     "games": {
       "title": { "en": "Games: hall, tables and side games", "tr": "Oyunlar: salon, masalar ve yan oyunlar" },
       "files": ["apps/web/src/games/*.ts"],
-      "hooks": ["games", "gameWindow", "game.at", "game.drop", "table.draw", "table.duel", "table.classics", "table.poker", "table.quiz", "table.sea", "snackBar", "windowGarden", "fiveFrames"]
+      "hooks": ["games", "gameWindow", "game.at", "dock-game", "game.drop", "table.draw", "table.duel", "table.classics", "table.poker", "table.quiz", "table.sea", "snackBar", "windowGarden", "fiveFrames"]
     },
     "tv": {
       "title": { "en": "TV version (shelved trial)", "tr": "TV sürümü (rafta deneme)" },
@@ -146,6 +146,8 @@
     "MUS6": "ocr-paste",
     "SRC-DOCK": "sources",
     "RAIL-ALWAYS": "rail-sweep",
+    "DOCK2": "dock-game",
+    "MUS-UI": "addbox-layout",
     "ROOM-IDLE": "room-idle"
   }
 }
