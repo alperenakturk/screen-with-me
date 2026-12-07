@@ -123,3 +123,18 @@
     flex: 1 1 auto;
   }
 }
+
+/* Card MUS-UI: the hint under the box and the song count read at 14 px in a strong enough colour (≥ 4.5:1 on the
+   dialog), not the faint small type. */
+.shot-dialog .shot-status,
+.shot-dialog .shot-count {
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+  font-size: 14px;
+}
+
+/* Card MUS-UI: a phone room's tab bar stays clear: the box ends above it (its bottom used to lie over the tab names). */
+html.ph-room .shot-dialog {
+  height: auto;
+  max-height: calc(100dvh - 32px - 64px - env(safe-area-inset-bottom));
+  margin-bottom: calc(64px + env(safe-area-inset-bottom));
+}

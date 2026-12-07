@@ -628,6 +628,8 @@ export function mountDebugPanel(): void {
     debugHooks.register('app', () => ({ commands: [{ id: 'app.staleChunk', tab: 'status', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.staleChunk() ?? 'no chunk' }] })),
     debugHooks.register('start-quiet', () => ({ commands: [{ id: 'start.quiet', tab: 'video', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.startQuiet() ?? 'no chunk' }] })),
     debugHooks.register('music-list-link', () => ({ commands: [{ id: 'music.link', tab: 'video', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.run() ?? 'no chunk' }] })),
+    // Card MUS-UI: the source menu, the music-link card and the screenshot box: whole on screen, over nothing.
+    debugHooks.register('addbox-layout', () => ({ commands: [{ id: 'addbox.layout', tab: 'screen', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.layout() ?? 'no chunk' }] })),
     // RAIL-ALWAYS: every rail button that shows takes its click in the frame state I am in now (ui/rail-sweep.ts); a
     // covered one is a red line, `rail.sweep json` only reports (the scenario and the harness read its JSON).
     debugHooks.register('rail-sweep', () => ({ commands: [{ id: 'rail.sweep', tab: 'video', available: railHere, run: async (arg?: string) => (await loadChunk(() => import('./rail-sweep.ts')))?.run(arg !== 'json') ?? 'no chunk' }] })),

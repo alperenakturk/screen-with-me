@@ -1388,12 +1388,12 @@ html .room .player-wrap > #player-error.on-player::before {
   color: var(--accent-hover);
 }
 .src-pick-off {
-  color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
-/* Vimeo "not available yet": still listed (a pick says why), but it reads as off. */
+/* Vimeo "not available yet": still listed (a pick says why), but it reads as off. Card MUS-UI: a quieter colour, not a
+   55 % fade (its words were too faint to read). */
 .src-pick-item:has(.src-pick-off:not(:empty)) {
-  opacity: 0.55;
+  color: color-mix(in srgb, var(--text) 75%, transparent);
 }
 .src-pick-off:empty {
   display: none;
@@ -1409,7 +1409,7 @@ html .room .player-wrap > #player-error.on-player::before {
 }
 .src-pick-hint {
   color: color-mix(in srgb, var(--text) 75%, transparent);
-  font-size: 12px;
+  font-size: 13px;
 }
 .src-pick-foot {
   margin: 6px 4px 2px;
@@ -4584,31 +4584,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   display: none;
 }
 
-.live-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.live-status {
-  flex-basis: 100%;
-  color: var(--muted);
-}
-
-.live-quality {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--chrome-text);
-}
-
-.live-quality select {
-  padding: 3px 6px;
-  border-radius: 8px;
-  font: inherit;
-}
-
 .live-window {
   position: absolute;
   /* Place and width come from ui/live-float.ts (dragged, resized, remembered). */
@@ -6492,12 +6467,6 @@ html.is-touch:not(.has-mouse) .game-stage-head {
   }
 }
 
-/* Yayın düğmeleri yan yana sığsın */
-.live-row .btn {
-  font-size: 13px;
-  padding: 6px 10px;
-}
-
 /* ---- Odaya bağlanılamıyor uyarısı ve bağlantı testi sayfası ---- */
 .net-hint {
   position: fixed;
@@ -7439,8 +7408,8 @@ html.in-room .topbar-right > .lang {
   gap: 8px;
 }
 
-/* TG2: the voice icons and Share in one row of the narrow side panel (a stream's line still takes its own place). */
-html:not(.phone) .together-actions:not(:has(.live-card.active)) {
+/* TG2: the voice icons and Share in one row of the narrow side panel (a stream has its own card under it). */
+html:not(.phone) .together-actions {
   flex-wrap: nowrap;
   gap: 4px;
 }
@@ -7459,99 +7428,7 @@ html:not(.phone) .together-actions :is(.voice-on .small-btn, .live-share) {
 }
 
 .together-actions .live-card.active {
-  flex-basis: 100%;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-
-/* Card R23 (owner, 4 Nov 2026): while someone streams, the stream's line and buttons sit in the empty space right of the
-   faces (a second grid column), not in a full-width row under the voice buttons that pushed the chat down. Computers and
-   tablets; the phone room has its own strip. */
-html:not(.phone) .together-card:has(.live-card.active) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) min(54%, 230px);
-  column-gap: 10px;
-  row-gap: 10px;
-  align-items: start;
-}
-
-html:not(.phone) .together-card:has(.live-card.active) > * {
-  grid-column: 1 / -1;
-}
-
-html:not(.phone) .together-card:has(.live-card.active) > .together-strip {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-html:not(.phone) .together-card:has(.live-card.active) > .together-actions {
-  display: contents;
-}
-
-html:not(.phone) .together-card:has(.live-card.active) .together-actions > .voice-row {
-  grid-column: 1 / -1;
-}
-
-html:not(.phone) .together-actions .live-card.active {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: center;
-  min-width: 0;
-  padding: 0 0 0 10px;
-  border-top: 0;
-  border-left: 1px solid var(--border);
-}
-
-html:not(.phone) .live-card.active .live-row {
-  gap: 6px;
-}
-
-html:not(.phone) .live-card.active .live-status {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-/* Line 1: the status and the viewers; line 2: the buttons (and the quality for my own screen). */
-html:not(.phone) .live-card.active .live-status {
-  flex: 1 1 calc(100% - 64px);
-}
-
-html:not(.phone) .live-card.active .voice-limit {
-  order: 1;
-  flex: none;
-  margin-left: auto;
-  font-size: 12px;
-}
-
-html:not(.phone) .live-card.active .live-row > :is(button, label) {
-  order: 2;
-}
-
-html:not(.phone) .live-card.active .small-btn {
-  padding: 4px 10px;
-  font-size: 13px;
-}
-
-html:not(.phone) .live-card.active .live-quality {
-  order: 3;
-  flex: 1 1 100%;
-  min-width: 0;
-}
-
-html:not(.phone) .live-card.active .live-quality > span {
   display: none;
-}
-
-html:not(.phone) .live-card.active .live-quality select {
-  width: 100%;
-  min-width: 0;
-  font-size: 13px;
 }
 
 .live-share-wrap {
@@ -7559,7 +7436,6 @@ html:not(.phone) .live-card.active .live-quality select {
 }
 
 .live-share-wrap[hidden],
-.live-row[hidden],
 .live-menu[hidden] {
   display: none;
 }
@@ -11296,6 +11172,12 @@ html.ph-room:not([data-ph-tab='room']) .room :is(.together-strip, .ph-cams:not(.
 /* A phone's box is narrow: the chip keeps its icon and ▾ (the name stays in its label for screen readers). */
 html.phone .src-pick-name {
   display: none;
+}
+/* Card MUS-UI: the menu spans the whole box on a phone (the row's buttons used to peek out cut beside it). */
+html.phone .src-pick-pop {
+  inset-inline-end: 0;
+  width: auto;
+  max-width: none;
 }
 
 .ph-panel #media-form > .btn {

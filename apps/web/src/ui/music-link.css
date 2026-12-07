@@ -11,16 +11,15 @@
   background: rgb(255 255 255 / 0.04);
 }
 
-/* In the add box it floats under the box like the search results, so the room's layout never moves. */
+/* In the add box (card MUS-UI, 6 Dec 2026): a full-width row under the box, in the page's flow, so it never lies over
+   the video's place (it used to float over its top, and over a playing player). It stays until ✕ or a new link. */
+#media-form:has(> .music-card.in-add) {
+  flex-wrap: wrap;
+}
 .music-card.in-add {
-  position: absolute;
-  z-index: 40;
-  top: 100%;
-  left: 0;
-  right: 0;
-  margin-top: 6px;
+  order: 99;
+  flex: 1 0 100%;
   background: var(--surface);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
 }
 
 .music-card.in-add .music-card-text {
@@ -36,9 +35,10 @@
   text-wrap: balance;
 }
 
+/* Card MUS-UI: readable, not a faded small line. */
 .music-card-tip {
-  font-size: 13px;
-  opacity: 0.85;
+  font-size: 14px;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
 }
 
 .music-card-actions {

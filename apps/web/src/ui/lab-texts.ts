@@ -150,6 +150,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Settings: About (version, privacy, terms)', tr: 'Ayarlar: Hakkında (sürüm, gizlilik, kurallar)' },
     help: { en: 'Opens Settings at this category, the list of categories beside it', tr: 'Ayarları bu bölümde açar, bölümlerin listesi yanında' },
   },
+  'addbox.layout': {
+    title: { en: 'Add box: menu, music card and screenshot box fit', tr: 'Ekleme kutusu: menü, müzik kartı ve ekran görüntüsü kutusu sığıyor' },
+    help: { en: 'Opens the search-source menu ("▶ YouTube ▾"), the "can\'t open Spotify lists" card (a sample link) and the empty "Songs from a screenshot" box one after the other, and checks each is whole on screen: the card in the page under the box, not over the video\'s place; the box above a phone\'s tab bar; the small texts at least 13 px. Closes each again.', tr: 'Arama kaynağı menüsünü ("▶ YouTube ▾"), "Spotify listeleri açılamıyor" kartını (örnek bir link) ve boş "Ekran görüntüsünden şarkılar" kutusunu sırayla açar ve her birinin ekranda tam durduğunu denetler: kart sayfada kutunun altında, videonun yerinin üstünde değil; kutu telefonun sekme çubuğunun üstünde; küçük yazılar en az 13 px. Her birini yeniden kapatır.' },
+  },
   'ocr.paste': {
     title: { en: 'Songs from a screenshot: paste a picture into the box', tr: 'Ekran görüntüsünden şarkılar: kutuya resim yapıştır' },
     help: { en: 'Pastes the bundled sample screenshot (9 made-up songs) into the link box as Ctrl+V would; the song reader must open and read it. Answers how many lines it read, then closes the box ("open" keeps it open). "drop" drops the picture on the box instead; "nolist" uses a picture with no song list, which must say "No song list found in this picture" and add nothing.', tr: 'Paketteki örnek ekran görüntüsünü (9 uydurma şarkı) Ctrl+V gibi link kutusuna yapıştırır; şarkı okuyucu açılıp okumalı. Kaç satır okuduğunu yazar, sonra kutuyu kapatır ("open" açık bırakır). "drop" resmi kutuya sürükleyip bırakır; "nolist" içinde şarkı listesi olmayan bir resim kullanır, "Bu resimde şarkı listesi bulunamadı" demeli ve hiçbir şey eklememeli.' },

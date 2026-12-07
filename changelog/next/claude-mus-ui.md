@@ -1,0 +1,3 @@
+- The "can't open this playlist from a link" card now sits under the link box instead of over the video.
+- On a phone, the search-source menu spans the whole box and the "Songs from a screenshot" box stays above the tab bar.
+- Easier to read: Vimeo's "not available yet", the screenshot box's hint and song count, and the menu's hint line.

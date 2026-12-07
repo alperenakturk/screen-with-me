@@ -87,12 +87,13 @@ const hint = (page) => page.evaluate(() => [...document.querySelectorAll('.hint-
   await alex.page.click('#live-screen');
   const streaming = await until(async () => sentLiveOn(alex), 10000);
   if (streaming) {
-    const watch = await until(() => sam.page.evaluate(() => !document.getElementById('live-watch').hidden), 8000);
-    if (watch) {
-      await sam.page.click('#live-watch');
-      await sam.page.waitForTimeout(1500);
-      check(!sam.sent.some((m) => /"t":"live-watch"/.test(m) && /"on":true/.test(m)), 'blocked chunks: watching a stream sends nothing to the room');
-    } else check(false, 'Sam sees "Watch" for Alex\'s stream');
+    // Card STREAM-CARD: the stream card (and its Watch) is part of the stream's chunk, so a blocked chunk shows none.
+    const listed = await until(() => sam.page.evaluate(() => document.getElementById('live-card')?.classList.contains('active')), 8000);
+    check(!!listed, 'Sam\'s page knows Alex streams');
+    await sam.page.evaluate(() => document.getElementById('live-watch')?.click());
+    await sam.page.waitForTimeout(1500); // wait-ok: a watch request would go out at once; this checks none does
+    check(!(await sam.page.evaluate(() => !!document.getElementById('stream-card'))), 'blocked chunks: no stream card without its chunk');
+    check(!sam.sent.some((m) => /"t":"live-watch"/.test(m) && /"on":true/.test(m)), 'blocked chunks: watching a stream sends nothing to the room');
   } else console.log('     (no screen capture in this browser: the watch check is skipped)');
 
   await browser.close();
