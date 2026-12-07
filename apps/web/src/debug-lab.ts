@@ -202,8 +202,9 @@ export function lazyLabHooks(name: string, load: () => Promise<LabFactory | null
       .finally(() => labLoading.delete(p));
     labLoading.add(p);
   };
+  // The stub always comes first, so the hook keeps its place in the lab's list (the order the room registers in).
+  debugHooks.register(name, () => (go(), {}));
   if (session(KEY) === '1') go();
-  else debugHooks.register(name, () => (go(), {}));
 }
 
 /** For the lab: resolves once the lazy hooks in flight have registered. */
