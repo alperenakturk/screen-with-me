@@ -4420,3 +4420,19 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   answer (lazy ones load on first call); a note in `OPTIMIZATION.md`.
 - Tests: size budget in CI, the full harness set, first look on the room page.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/988 (0.9.97.305). Room JS 164.3 → 147.9 kB (budget 165 → 148), CSS 37.7 → 35.2 kB (budget 38). Lazy-only English texts → `i18n-more.ts` (`check-texts.mjs` enforces its import); voice / camera and room Test Lab hooks load through `lazyLabHooks`. Note in `OPTIMIZATION.md`.
+
+### ROOM-POLISH. Small copy and look leftovers from the 6 Dec first looks (Planner, 7 Dec 2026; lane A)
+- Why: QA1 on SRC-DOCK, DOCK2, MUS-UI and RAIL-ALWAYS saw small faults outside those cards.
+- What: my own table says "started by Alex" instead of "you"; "Join in?" wording when I am alone in the room; the
+  YouTube tile keeps its ✓ while another kind of video plays (it marks the search source: make that clear); tile
+  subtitles drop on tablet / phone; TR "Herhangi bir film sayfası" tight in its tile; TR table-head labels and the TR
+  queue toggle wrap at tablet width; dim rail icons below the divider; "Leave cinema mode" vs "⤢ Bigger" naming; a
+  focus ring on a game card without a mouse; the screenshot thumbnail is small; the phone dialog's backdrop dims the
+  chat row only lightly.
+- Also (6–7 Dec first looks): a free stream window in the Shorts view can sit over the Shorts bar's 💬 and 😀; on a
+  480–580 px player the end card's right edge goes under the rail; at 800×544 full screen the rail shows a scrollbar;
+  an iPhone stream filled by its own ⛶ is not real full screen, so a new video still takes it (QUIET-START); the
+  `yt-room` harness (not in CI) fails on `main`: the rail's 😀 emoji isn't found with the side panel hidden; Sea
+  Battle's setup card is tight to the box foot at 1366.
+- Done when: each fixed or answered in the PR; QA1 first look clean on those screens; Test Lab hook `polish.copy`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/989 (0.9.97.306). Fixed: "started by you"; alone in the room "“X” is still playing in this room. Watch it?" / "▶ Watch"; the ✓ tile reads "In the search box", tile lines kept on tablet / phone; a table's ⤢ uses the "Cinema mode" names; TR queue toggle shortened; Sea Battle's setup card, the end card and the Shorts-view stream window kept clear; bigger screenshot preview, darker phone backdrop; `yt-room` passes. Answered: the 800×544 rail scrollbar not reproduced; 📌 at 80 % on purpose; the "focus ring" was the mouse hover; TR table head does not wrap. Test Lab `polish.copy`. Room JS 148.0 / 148 kB.

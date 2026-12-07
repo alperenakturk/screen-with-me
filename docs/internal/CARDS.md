@@ -39,23 +39,9 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (7 Dec 2026): one lane A session: ROOM-POLISH (DOCK-FIX and JS1 done, 0.9.97.305). Open owner's question: a new video while a table is in the frame (QUIET-START). YTQ1 and the store wait
-for the name.
-
-### ROOM-POLISH. Small copy and look leftovers from the 6 Dec first looks (Planner, 7 Dec 2026; lane A)
-- Why: QA1 on SRC-DOCK, DOCK2, MUS-UI and RAIL-ALWAYS saw small faults outside those cards.
-- What: my own table says "started by Alex" instead of "you"; "Join in?" wording when I am alone in the room; the
-  YouTube tile keeps its ✓ while another kind of video plays (it marks the search source: make that clear); tile
-  subtitles drop on tablet / phone; TR "Herhangi bir film sayfası" tight in its tile; TR table-head labels and the TR
-  queue toggle wrap at tablet width; dim rail icons below the divider; "Leave cinema mode" vs "⤢ Bigger" naming; a
-  focus ring on a game card without a mouse; the screenshot thumbnail is small; the phone dialog's backdrop dims the
-  chat row only lightly.
-- Also (6–7 Dec first looks): a free stream window in the Shorts view can sit over the Shorts bar's 💬 and 😀; on a
-  480–580 px player the end card's right edge goes under the rail; at 800×544 full screen the rail shows a scrollbar;
-  an iPhone stream filled by its own ⛶ is not real full screen, so a new video still takes it (QUIET-START); the
-  `yt-room` harness (not in CI) fails on `main`: the rail's 😀 emoji isn't found with the side panel hidden; Sea
-  Battle's setup card is tight to the box foot at 1366.
-- Done when: each fixed or answered in the PR; QA1 first look clean on those screens; Test Lab hook `polish.copy`.
+Run order (7 Dec 2026): no building session open; room JS is at its 148 kB budget, so the next room card moves code out
+first. Open owner's questions: a new video while a table is in the frame; an iPhone stream filled with ⛶ (QUIET-START).
+YTQ1 and the store wait for the name.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
