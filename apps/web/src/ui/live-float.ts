@@ -157,7 +157,10 @@ export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; the
    */
   function clearOfPlayer(left: number, top: number, width: number): { left: number; top: number; width: number } {
     if (where() !== 'free' || !overYoutube()) return { left, top, width };
-    const p = theater.getBoundingClientRect();
+    // ROOM-POLISH: in the Shorts view the Shorts bar beside (or under) the video is kept clear too: its 💬 and 😀.
+    const t0 = theater.getBoundingClientRect();
+    const bar = document.documentElement.classList.contains('shorts-view') ? document.getElementById('shorts-bar')?.getBoundingClientRect() : undefined;
+    const p = bar && bar.width > 0 ? { left: Math.min(t0.left, bar.left), top: Math.min(t0.top, bar.top), right: Math.max(t0.right, bar.right), bottom: Math.max(t0.bottom, bar.bottom), width: Math.max(t0.right, bar.right) - Math.min(t0.left, bar.left) } : t0;
     const covers = (l: number, t: number, w: number) => p.width >= 2 && !(l >= p.right || p.left >= l + w || t >= p.bottom || p.top >= t + (w * 9) / 16);
     if (!covers(left, top, width)) return { left, top, width };
     const clamp = (o: { left: number; top: number; width: number }) => ({

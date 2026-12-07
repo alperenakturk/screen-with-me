@@ -51,3 +51,9 @@ html.phone body::before {
 html.phone[data-theme='neon'] {
   --scene: none;
 }
+
+/* ROOM-POLISH: on a phone a dialog covers a light chat row and tab bar right under it; 60 % black left them reading as
+   part of the dialog, so the backdrop is darker there. */
+html.phone .dialog-backdrop {
+  background: rgb(0 0 0 / 0.72);
+}

@@ -41,7 +41,8 @@ const TEXT = {
     'chip.music': 'Music',
     'chip.link': 'From a link',
     coming: 'Coming',
-    current: 'In use',
+    current: 'The search box searches here',
+    inBox: 'In the search box',
     'youtube.name': 'YouTube',
     'youtube.line': 'Search videos',
     'shorts.name': 'Shorts feed',
@@ -85,7 +86,8 @@ const TEXT = {
     'chip.music': 'Müzik',
     'chip.link': 'Linkten',
     coming: 'Yakında',
-    current: 'Kullanılıyor',
+    current: 'Arama kutusu burada arar',
+    inBox: 'Arama kutusunda',
     'youtube.name': 'YouTube',
     'youtube.line': 'Video ara',
     'shorts.name': 'Shorts akışı',
@@ -309,8 +311,9 @@ export function createPicker(deps: PickerDeps): Picker {
       ...shownTiles().map((tile) => {
         const name = tx(`${tile.id}.name` as Key);
         const off = tile.id === 'vimeo' && deps.vimeoOn() === false;
-        const line = off ? tx('vimeo.off') : tx(`${tile.id}.line` as Key);
         const on = SOURCE_OF[tile.id] === current;
+        // ROOM-POLISH: the ✓ tile's line says what the ✓ means (the search box's source, not what plays now).
+        const line = off ? tx('vimeo.off') : on ? tx('inBox') : tx(`${tile.id}.line` as Key);
         const b = el(
           'button',
           {
@@ -325,7 +328,7 @@ export function createPicker(deps: PickerDeps): Picker {
           tile.kind === 'coming' ? el('span', { class: 'srcp-soon', 'aria-hidden': 'true' }, tx('coming')) : el('span', { class: 'srcp-line' }, line),
         );
         if (tile.kind === 'source') b.setAttribute('aria-pressed', String(on));
-        if (on) b.append(el('span', { class: 'srcp-check', 'aria-hidden': 'true' }, '✓'));
+        if (on) b.append(el('span', { class: 'srcp-check', 'aria-hidden': 'true', title: tx('current') }, '✓'));
         if (off) b.classList.add('off');
         b.addEventListener('click', () => act(tile));
         return el('div', { role: 'listitem', class: 'srcp-cell' }, b);

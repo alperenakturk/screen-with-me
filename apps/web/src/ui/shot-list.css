@@ -16,9 +16,10 @@
   flex: 1;
 }
 
+/* ROOM-POLISH: big enough to check the songs against it (110 px read as an icon); a narrow box keeps it small. */
 .shot-thumb {
-  width: 110px;
-  max-height: 240px;
+  width: clamp(110px, 28%, 180px);
+  max-height: min(360px, 50dvh);
   object-fit: contain;
   object-position: top;
   border-radius: 8px;

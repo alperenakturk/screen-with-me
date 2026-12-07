@@ -2503,6 +2503,14 @@ html.phone .external.noext .external-box {
   animation: r-in 0.3s ease-out;
 }
 
+/* ROOM-POLISH: with the rail out beside the video, a card centred on the player stays left of it (a 480–580 px player
+   put its right edge under the rail). */
+html:not(.phone) .theater.side-rail.dock-mode:is(:not(.dock-idle), :has(.fs-dock:hover, .dock-pop:not([hidden]))) .player-wrap > .end-card,
+html.is-touch:not(.phone, .has-mouse) .theater.side-rail.dock-mode .player-wrap > .end-card {
+  left: calc(50% - var(--rail-w) / 2);
+  width: min(440px, calc(100% - 32px - var(--rail-w)));
+}
+
 .end-card h3 {
   margin: 4px 0;
 }

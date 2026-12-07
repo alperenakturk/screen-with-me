@@ -740,6 +740,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `srcpick.*` (EN + TR). Test Lab `search.source` (state; an argument picks a source). Harness `srcpick/run.cjs` (CI
   `site`: laptop keyboard only, Vimeo picked → Vimeo's stubbed results, Esc, reload → YouTube; iPhone 13 in Turkish:
   inside the box, the list on screen, a tap picks Radio). Shots `search-source`.
+- **Card ROOM-POLISH (7 Dec 2026), small copy and look fixes:** my own table's head says "· started by you"
+  (`game.byYou`; short form `you`); a table's ⤢ is titled "Cinema mode" / "Leave cinema mode" like the room's own
+  (`game.bigger` / `game.smaller`); the Sources picker's ✓ (the search box's source; it read as "playing now") comes with
+  that tile's line "In the search box" (`inBox`) and the title "The search box searches here"; each tile keeps its
+  line (one line, ellipsis) down to a 63 px content box (badge 28 px, line 11.5 px under 84 px; a phone's sheet shows
+  them too), names are one line and shrink with the tile (`clamp(12.5px, 8.6cqw, 15px)`); TR queue toggle "Bitince sıradakine geç"; Sea Battle's setup card's gaps give way
+  in a short box so it ends above the box's foot; a card centred on the player (`.end-card`) stays left of the rail;
+  the screenshot songs' thumbnail is `clamp(110px, 28%, 180px)` wide; a phone's dialog backdrop is 72 % black; the
+  stream's free window in the Shorts view keeps clear of the Shorts bar too (`live-float.ts` `clearOfPlayer`). Test Lab
+  `polish.copy` (lab-page.ts) writes these facts as JSON.
 - **⠿ Sources picker (card SRC1, 0.9.97.136; card SRC2 "What are we watching?", 17 Nov 2026):** a ⠿ button after the
   link box (`#media-sources`, computer room and the phone's 🔍 Search tab, since `#media-form` moves there) and the
   empty room's "🔍 Search a video" (`#empty-sources` in step 2 on a computer, `#empty-search` on a phone after the
@@ -4785,7 +4795,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `watching()`. room.ts applies it: any owner but `video` (and, DOCK2, but `game` while `.video-dock` is up) sets `away` → `engine.detach()`, `closeCurrent()` (the player
   is destroyed: no sound, no YouTube iframe, `.yt-rail` goes), `{t:'ready', ready:true}` (nobody waits for me), wake lock
   off; `applyState` keeps the room's state but builds no player while away. Owner `none` with an item shows
-  `#frame-join` (`.frame-join`, room.css): "The room is watching “X”. Join in?" (`frame.joinIn`, `frame.join`); Join →
+  `#frame-join` (`.frame-join`, room.css): "The room is watching “X”. Join in?" (`frame.joinIn`, `frame.join`; card
+  ROOM-POLISH: alone in the room (a TV and my own other connections don't count) "“X” is still playing in this room. Watch it?" /
+  "▶ Watch", `frame.joinInAlone`, `frame.joinAlone`, redrawn when the people change, its text set only when it changes); Join →
   `frameOwner.join()` → `currentItemId = null`, `applyState(roomState)`: a fresh player that the engine syncs to the
   room's time. `none` with nothing playing goes back to `video` by itself, at once (card UI6b: the `onChange` handler joins in a microtask when the room has no item, and coming back sets `#empty` from `roomState.item` because `applyState` returns early for no video → no video), so the classic start view (`#empty`: mascot, invite, Search a video) shows, never a dark frame. "Leave the video" (card VIDEO-LEAVE, 6 Dec 2026: a rail
   button of its own, `#dock-leave` after ⏭ with the `leave` icon, `aria-label` `frame.close`, title `frame.close: frame.

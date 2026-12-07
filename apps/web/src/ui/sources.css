@@ -183,14 +183,24 @@
 
 .srcp-name {
   font-weight: 700;
-  font-size: 15px;
+  /* ROOM-POLISH: a long name (TR "Herhangi bir film sayfası") gets smaller with a narrow tile instead of touching its edges. */
+  font-size: clamp(12.5px, 8.6cqw, 15px);
   line-height: 1.2;
+  max-width: 100%;
+  /* One line (the full name is in the tile's label), so a tile's height never depends on its words. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .srcp-line {
   font-size: 12.5px;
   line-height: 1.25;
   color: var(--muted);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The search lens is a small character in most fonts: drawn bigger. */
@@ -198,18 +208,19 @@
   font-size: 30px;
 }
 
-/* The pick: a ✓ glyph (not colour alone). Coming: a word under the name. */
+/* The search box's source: a ✓ glyph (not colour alone); its tile's line says "In the search box" (ROOM-POLISH: the
+   ✓ alone read as "playing now"). Coming: a word under the name. */
 .srcp-check {
   position: absolute;
-  top: 6px;
-  right: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  top: 5px;
+  right: 6px;
   display: grid;
   place-items: center;
   width: 20px;
   height: 20px;
   border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
   background: var(--accent);
   color: var(--on-accent, #fff);
 }
@@ -228,8 +239,26 @@
   opacity: 0.6;
 }
 
-/* Small tiles: the line goes, then the badge shrinks (the line stays in the tile's name for screen readers). */
-@container (max-height: 96px) {
+/* Small tiles: the badge shrinks first and the line gets smaller (ROOM-POLISH: it used to go at 96 px, so a tablet's
+   and a phone's tiles lost it), then the line goes (it stays in the tile's name for screen readers). */
+@container (max-height: 84px) {
+  .srcp-badge {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+
+  .srcp-badge[data-glyph='lens'] {
+    font-size: 22px;
+  }
+
+  .srcp-line {
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+}
+
+@container (max-height: 63px) {
   .srcp-line {
     display: none;
   }
@@ -319,10 +348,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(4, minmax(64px, 104px));
   gap: 8px;
-}
-
-.srcp[data-place='sheet'] .srcp-line {
-  display: none;
 }
 
 /* A sideways phone: 6 a row, two rows. */

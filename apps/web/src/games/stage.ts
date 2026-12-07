@@ -1375,8 +1375,11 @@ export function createGameStage(opts: StageOptions) {
     if (current) {
       titleIcon.replaceChildren(gameIcon(current.kind));
       // R10: the game's name never shrinks; only "· started by …" gets cut in a narrow window (the tooltip has it all).
-      const by = t('game.by', { name: current.by.name });
-      titleText.replaceChildren(el('span', { class: 'game-stage-title-name' }, titleOf(current.kind)), el('span', { class: 'game-stage-title-by', 'data-full': `\u00a0· ${by}`, 'data-short': `\u00a0· ${current.by.name}` }, `\u00a0· ${by}`));
+      // ROOM-POLISH: my own table says "started by you", not my name.
+      const mine = current.by.id === meId();
+      const by = mine ? t('game.byYou') : t('game.by', { name: current.by.name });
+      const short = mine ? by : current.by.name;
+      titleText.replaceChildren(el('span', { class: 'game-stage-title-name' }, titleOf(current.kind)), el('span', { class: 'game-stage-title-by', 'data-full': `\u00a0· ${by}`, 'data-short': `\u00a0· ${short}` }, `\u00a0· ${by}`));
       title.title = `${titleOf(current.kind)} · ${by}`;
       endButton.node.hidden = !canClose(current);
     } else if (solo) {

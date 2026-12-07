@@ -648,6 +648,8 @@ export function mountDebugPanel(): void {
     debugHooks.register('addbox-layout', () => ({ commands: [{ id: 'addbox.layout', tab: 'screen', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.layout() ?? 'no chunk' }] })),
     // RAIL-ALWAYS: every rail button that shows takes its click in the frame state I am in now (ui/rail-sweep.ts); a
     // covered one is a red line, `rail.sweep json` only reports (the scenario and the harness read its JSON).
+    // ROOM-POLISH: the copy and look leftovers' facts (my table's "started by", "Join in?" alone, the Sources search mark …).
+    debugHooks.register('polish', () => ({ commands: [{ id: 'polish.copy', tab: 'screen', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.polishCopy() ?? 'no chunk' }] })),
     debugHooks.register('rail-sweep', () => ({ commands: [{ id: 'rail.sweep', tab: 'video', available: railHere, run: async (arg?: string) => (await loadChunk(() => import('./rail-sweep.ts')))?.run(arg !== 'json') ?? 'no chunk' }] })),
     // Kept out of the room's chunk (its JS budget): `rail.speed` (UI2) and `room.idle` (ROOM-IDLE), ui/lab-room.ts.
     debugHooks.register('join', () => ({ commands: [{ id: 'join.links', tab: 'screen', run: async () => (await loadChunk(() => import('./lab-room.ts')))?.joinLinks() ?? 'no chunk' }] })),
