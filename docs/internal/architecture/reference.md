@@ -4724,14 +4724,20 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (owner's answer, 6 Dec): *quiet* = the browser's full screen (any element: the room's theater, the stream's own ⛶) or
   the room's own `.fake-fs`, while a game, a stream or my cameras hold my frame and my video is really away (`quiet()`
   in room.ts: `away`; with DOCK2 a table that keeps my video docked beside it is not away, so a new video simply plays
-  in the dock; in the room's full screen the table does not dock it, so the rule holds there). Quiet, a video
+  in the dock; in the browser's full screen the table does not dock it, so the rule holds there; in the room's own
+  `fake-fs` (tablets, phones) it docks in the corner and the new video plays there). Quiet, a video
   someone else starts (a new item, or the room's paused one played) takes nothing (no `camsLeaveFrame`) and shows no
-  countdown (the `state` handler skips `showCountdown`); only the chat line tells it; `html[data-quiet]` holds the
-  item. Leaving full screen (`fullscreenchange`, and `onActive` for the fake one; `quietEnd`): if that item still
-  plays and my video is still away, `frameOwner.closeVideo()` sends the guest to its window (its `onLost`) and the
+  countdown; only the chat line tells it; `html[data-quiet]` holds the item (only where the frame would have been
+  taken: a new item, or a play only with the cameras in the frame, as CAM13; cleared when my frame shows the video
+  again). The countdown now shows only while my frame shows the video or "Join in?" (`frameOwner.current()` is `video`
+  or `none`): never over a game, a stream or the cameras, a table with my video docked beside it included. Leaving full screen (`fullscreenchange`, and `onActive` for the fake one; `quietEnd`): if that item still
+  plays (not paused) and my video is still away, `frameOwner.closeVideo()` sends the guest to its window (its `onLost`) and the
   frame asks "Join in?" (never with a docked video: `closeVideo` would stop it). Not quiet, a new item now takes the
   frame from a game (when my video is away, not docked) or a stream too (CAM13 widened: `camsLeaveFrame(fresh)`; the
-  room's paused item played still moves only the cameras), each to its free window, with the countdown. My own start in full screen takes the frame (QA5 (3)). Any countdown goes when my frame stops showing
+  room's paused item played still moves only the cameras), each to its free window, with the countdown; not on a
+  phone's layout (its Games tab keeps its game, PH5b). Known leftovers (reported): taking the frame from a table saves
+  its 🪟 placement for later tables (the games' own `onLost`), and an iPhone's stream filled by its own ⛶ (no element
+  full screen) is not "quiet". My own start in full screen takes the frame (QA5 (3)). Any countdown goes when my frame stops showing
   the video (`runCountdown(() => 0)` in the unload), never a "3, 2, 1" over a game, a stream or the cameras. Lab
   `start.quiet` (`ui/lab-page.ts`, with `film.noext` and `app.staleChunk` moved there for the room's JS budget) and the
   scenario `startQuiet` (only from its ▶ Run click, since full screen needs one: my cameras, ⛶, a fake friend's sync

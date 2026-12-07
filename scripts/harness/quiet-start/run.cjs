@@ -89,11 +89,13 @@ const newVideo = (sam) =>
     await until(async () => c.state?.item?.media.url === url, 5000);
     sam.last = c.state?.item?.id ?? null;
   });
+/** Whether a countdown shows over the video's place within 10 s (the new video's state arrives well inside that). */
 const sawCountdown = (page) => page.evaluate(() => new Promise((resolve) => {
   if (document.querySelector('.player-wrap .countdown')) return resolve(true);
   const o = new MutationObserver(() => document.querySelector('.player-wrap .countdown') && (o.disconnect(), resolve(true)));
   o.observe(document.querySelector('.player-wrap'), { childList: true });
-  setTimeout(() => (o.disconnect(), resolve(false)), 4000);
+  // wait-ok: "no countdown" checks need a window in which nothing happens; a countdown resolves at once.
+  setTimeout(() => (o.disconnect(), resolve(false)), 10000);
 }));
 async function openTable(page) {
   // The games' lab commands come with the games chunk, a moment after the room opens.
@@ -153,39 +155,34 @@ const SIZES = [
     await openTable(page);
     const docked = async () => page.evaluate(() => !!document.querySelector('.video-dock') && !!document.querySelector('#player video'));
     check((await frame(page)).owner === 'game' && (await until(docked, 8000)), `${size}: the table is in the video's place, my video docked beside it`, await frame(page));
+    const countedDocked = sawCountdown(page);
     await newVideo(sam);
     const playsDocked = async () => {
       const f = await frame(page);
       return f.owner === 'game' && f.player && !f.prompt && f.item === sam.lastItem();
     };
     check(await until(playsDocked, 10000), `${size}: a new video plays in the dock; the table keeps the frame`, await frame(page));
+    check(!(await countedDocked), `${size}: no countdown over the table (the video counts in the dock)`);
     await closeTable(page);
     await backToVideo(page);
     check(await roomFull(page), `${size}: the room goes full screen (the rail's ⛶)`);
     await openTable(page);
-    // In the room's full screen DOCK2 may or may not dock my video beside the table: docked, the new video plays in the
-    // dock; not docked (my video away), the owner's full-screen rule holds: it waits, no countdown, "Join in?" after.
-    if (await page.evaluate(() => !!document.querySelector('.video-dock'))) {
-      check((await quietState(page)).quiet === false, `${size}: full screen, a table, my video docked: not "quiet"`, await quietState(page));
-      await newVideo(sam);
-      check(await until(playsDocked, 10000), `${size}: full screen: the new video plays in the dock`, await frame(page));
-      await leaveFull(page);
-    } else {
-      check((await quietState(page)).quiet, `${size}: full screen with a table (my video away) is "quiet"`, await quietState(page));
-      const counted = sawCountdown(page);
-      await newVideo(sam);
-      check(await until(async () => (await quietState(page)).waiting !== null, 6000), `${size}: full screen with a table: Sam's new video waits`, await quietState(page));
-      check(!(await counted) && (await frame(page)).owner === 'game', `${size}: no countdown, the table keeps the frame`);
-      await leaveFull(page);
-      check(
-        await until(async () => {
-          const q = await quietState(page);
-          return !q.full && q.joinIn && q.waiting === null;
-        }, 6000),
-        `${size}: leaving full screen: the table in its window, "Join in?" in the frame`,
-        await quietState(page),
-      );
-    }
+    // In the browser's full screen DOCK2 does not dock (video-dock.ts): my video is away, the owner's full-screen rule
+    // holds: the new video waits, no countdown, "Join in?" after.
+    check(!(await page.evaluate(() => !!document.querySelector('.video-dock'))) && (await quietState(page)).quiet, `${size}: full screen with a table (my video away, not docked) is "quiet"`, await quietState(page));
+    const counted = sawCountdown(page);
+    await newVideo(sam);
+    check(await until(async () => (await quietState(page)).waiting !== null, 6000), `${size}: full screen with a table: Sam's new video waits`, await quietState(page));
+    check(!(await counted) && (await frame(page)).owner === 'game', `${size}: no countdown, the table keeps the frame`);
+    await leaveFull(page);
+    check(
+      await until(async () => {
+        const q = await quietState(page);
+        return !q.full && q.joinIn && q.waiting === null;
+      }, 6000),
+      `${size}: leaving full screen: the table in its window, "Join in?" in the frame`,
+      await quietState(page),
+    );
     await closeTable(page);
     await backToVideo(page);
 

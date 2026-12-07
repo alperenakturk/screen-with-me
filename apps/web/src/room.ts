@@ -1827,8 +1827,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         lastBy = message.by;
         startedHere = message.action === 'load' && message.by.id === myId;
         void applyState(message.state);
-        // QUIET-START: no "3, 2, 1" over someone else's full screen.
-        if (!quiet()) showCountdown(message.state);
+        // QUIET-START: the "3, 2, 1" only over the video's place showing the video (or "Join in?"), never over a game, a
+        // stream or the cameras (a table with my video docked beside it included), so never in a quiet full screen.
+        if (['video', 'none'].includes(frameOwner.current())) showCountdown(message.state);
         pins.reset(message.state.item?.id ?? null);
         const { action, by, state } = message;
         // QA6 (1): the video ended with nothing queued: everyone gets "Video ended" (not only the one whose player
@@ -2277,7 +2278,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function camsLeaveFrame(all = false): boolean {
     const owner = frameOwner.current();
     // DOCK2: a table with my video docked beside it keeps the frame (the new video simply plays in the dock).
-    if (owner !== 'camera' && !(all && away && (owner === 'game' || owner === 'stream'))) return false;
+    // Phones keep their own Games tab (PH5b): a new item never takes the frame from a game or a stream there.
+    if (owner !== 'camera' && !(all && away && !isPhoneLayout() && (owner === 'game' || owner === 'stream'))) return false;
     frameOwner.join();
     return true;
   }
@@ -2291,11 +2293,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const quietEnd = () => {
     if (!html.dataset.quiet || document.fullscreenElement || document.querySelector('.fake-fs')) return;
     // Only while my video is really away (DOCK2: `closeVideo` would stop a video docked beside a table).
-    if (roomState?.item?.id === html.dataset.quiet && away && frameOwner.current() !== 'none') frameOwner.closeVideo();
+    if (roomState?.item?.id === html.dataset.quiet && !roomState.paused && away && frameOwner.current() !== 'none') frameOwner.closeVideo();
     delete html.dataset.quiet;
   };
   document.addEventListener('fullscreenchange', quietEnd);
   frameOwner.onChange((owner) => {
+    // QUIET-START: back to the video (Join in, 🖼 back), nothing waits for me any more.
+    if (owner === 'video') delete html.dataset.quiet;
     // Card QA3 (2): emojis still flying over the video's place would cross a table taking it.
     if (owner === 'game') for (const float of document.querySelectorAll('.player-wrap .reactions-layer > .r-float')) float.remove();
     // DOCK2: a table holding my frame keeps my video playing beside it while it is docked (games/stage.ts).
@@ -2418,8 +2422,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // stream too, not only from the cameras.
     const fresh = state.item?.id !== before?.id;
     if (was && state.item && (fresh || (was.paused && !state.paused))) {
-      if (!mine && quiet()) html.dataset.quiet = state.item.id;
-      else if (camsLeaveFrame(fresh)) return;
+      // Quiet only where the frame would have been taken (a new item; a play only from the cameras, as CAM13).
+      if (!mine && quiet()) {
+        if (fresh || frameOwner.current() === 'camera') html.dataset.quiet = state.item.id;
+      } else if (camsLeaveFrame(fresh)) return;
     }
     renderFrame();
     if (away) {

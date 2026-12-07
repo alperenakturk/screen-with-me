@@ -41,6 +41,6 @@ export function startQuiet(): string {
     quiet: full && (frame === 'stream' || frame === 'camera' || (frame === 'game' && !document.querySelector('.video-dock'))),
     waiting: html.dataset.quiet ?? null,
     countdown: !!document.querySelector('.player-wrap .countdown'),
-    joinIn: !$('frame-join')?.hidden,
+    joinIn: $('frame-join')?.hidden === false,
   });
 }
