@@ -324,8 +324,19 @@ const box = (page, selector) =>
   const video2 = await box(alex, '.player');
   check(top && video2 && top.w > 0 && (top.t >= video2.b - 1 || top.b <= video2.t + 1), 'cinema mode: the note is not on the video', JSON.stringify({ top, video2 }));
   await alex.evaluate(() => document.querySelectorAll('.r-float').forEach((n) => n.remove()));
+  // ROOM-POLISH: the rail rests in cinema mode (an emoji then rises from the video's edge); the mouse at the right edge
+  // (its strip, outside YouTube's frame) brings it out, so the emoji rises from its 😀.
+  const edgeStrip = await box(alex, '#rail-edge');
+  await alex.mouse.move(edgeStrip.x, edgeStrip.y, { steps: 4 });
+  check(await alex.waitForFunction(() => !document.getElementById('theater')?.classList.contains('dock-idle'), null, { timeout: 5000 }).then(() => true, () => false), 'cinema mode: the mouse at the right edge brings the rail out');
+  // By now the test video may have ended: its "Video ended" card is a dialog (for both) that keeps the keys, and closing
+  // it gives the focus back to the chat box, which would take the digit as text.
+  for (const p of [sam, alex]) {
+    await p.evaluate(() => document.querySelector('.end-backdrop .end-close')?.click());
+    await p.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  }
   await sam.keyboard.press('2');
-  await alex.waitForTimeout(400);
+  await alex.waitForFunction(() => !!document.querySelector('.r-float'), null, { timeout: 5000 }).catch(() => {});
   const float2 = await box(alex, '.r-float.r-from');
   const video3 = await box(alex, '.player');
   check(float2 && video3 && float2.x >= video3.r, 'side panel hidden: the emoji rises from the rail\'s 😀, beside the video', JSON.stringify({ float2, video3 }));

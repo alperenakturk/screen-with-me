@@ -368,6 +368,8 @@ const en = {
   'live.failed': "Couldn't connect the stream with {name} (some school/work networks and mobile carriers block it).",
   'frame.joinIn': 'The room is watching “{title}”. Join in?',
   'frame.join': 'Join in',
+  'frame.joinInAlone': '“{title}” is still playing in this room. Watch it?',
+  'frame.joinAlone': 'Watch',
   'frame.close': 'Leave the video',
   'frame.closeHint': 'Stops the video on your screen only. The others keep watching.',
   'live.hideSelf': 'Hide my stream (viewers still see it)',

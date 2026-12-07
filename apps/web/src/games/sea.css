@@ -461,7 +461,8 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
     /* First look: the panel's blocks stand together in the card's middle (no dead band above Shuffle / Turn). */
     grid-template-rows: minmax(0, 1fr) auto auto auto auto auto minmax(0, 1fr);
     grid-template-areas: 'seas .' 'seas score' 'seas bar' 'seas ref' 'seas themes' 'seas actions' 'seas .';
-    justify-content: center; row-gap: 14px;
+    /* ROOM-POLISH: the gaps give way in a short box (1366 × 768), so the card ends above the box's foot. */
+    justify-content: center; row-gap: clamp(6px, 1.8cqh, 14px);
   }
   #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-dock-bg {
     display: block; grid-column: 2; grid-row: 1 / -1; border: 1px solid var(--border); border-radius: 18px;
@@ -469,6 +470,8 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
     box-shadow: 0 12px 30px rgb(0 0 0 / 0.28);
   }
   #game-stage .sea[data-phase='place']:not(.watching, .many) > :is(.sea-scoreboard, .sea-bar, .sea-ref, .sea-side-themes, .sea-actions) { margin-inline: 16px; }
+  /* ROOM-POLISH (1366 first look): the card's last block keeps the card's own 16 px from its foot when the card is full. */
+  #game-stage .sea[data-phase='place']:not(.watching, .many) > .sea-actions { margin-bottom: clamp(8px, 2cqh, 16px); }
   /* The board and its head: "My sea · Robin" (the boats moved to the panel). */
   #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-head .sea-themes { display: none; }
   #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-head :is(.sea-name, .sea-avatar) { display: revert; }
@@ -479,7 +482,7 @@ html.phone .sea-head:has(.sea-themes) .sea-themes { margin-inline: auto; }
   /* The scoreboard: me | – | the other seat, a face, the name and the wins under each. */
   #game-stage .sea[data-phase='place']:not(.watching, .many) .sea-scoreboard:not([hidden]) {
     grid-area: score; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
-    margin-top: 16px; padding: 12px 8px; border-radius: 14px; background: var(--surface-2);
+    margin-top: clamp(8px, 2cqh, 16px); padding: clamp(6px, 1.6cqh, 12px) 8px; border-radius: 14px; background: var(--surface-2);
   }
   #game-stage .sea .sea-sb-side { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
   #game-stage .sea .sea-sb-side .sea-avatar { width: 40px; height: 40px; }

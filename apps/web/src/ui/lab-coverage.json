@@ -4,7 +4,7 @@
     "lab": {
       "title": { "en": "Test Lab, fake friends and stand-ins", "tr": "Test Panosu, sahte arkadaşlar ve yerine geçenler" },
       "files": ["apps/web/src/debug-lab.ts", "apps/web/src/lab-hooks-room.ts", "apps/web/src/ui/test-lab.ts", "apps/web/src/ui/lab-friends.ts", "apps/web/src/ui/lab-round.ts", "apps/web/src/ui/lab-scenarios.ts", "apps/web/src/ui/lab-text.ts", "apps/web/src/ui/lab-texts.ts", "apps/web/src/ui/lab-video.ts", "apps/web/src/ui/lab-media.ts", "apps/web/src/ui/rail-sweep.ts", "apps/web/src/ui/lab-page.ts", "apps/web/src/ui/lab-frame.ts", "apps/web/src/ui/lab-room.ts"],
-      "hooks": ["lab", "friends", "scenarios", "round", "media", "rail-sweep", "start-quiet", "video-leave", "room-idle"]
+      "hooks": ["lab", "friends", "scenarios", "round", "media", "rail-sweep", "start-quiet", "video-leave", "room-idle", "polish"]
     },
     "join": {
       "title": { "en": "Joining a room, name and avatar, first tips", "tr": "Odaya katılma, ad ve avatar, ilk ipuçları" },
@@ -154,6 +154,7 @@
     "QUIET-START": "start-quiet",
     "VIDEO-LEAVE": "video-leave",
     "ROOM-IDLE": "room-idle",
+    "ROOM-POLISH": "polish",
     "JS1": "none: no behaviour change (lazy chunks only); the moved Test Lab hooks still answer through lazyLabHooks (lab-sweep, test-lab and the cam / voice harnesses run them)"
   }
 }

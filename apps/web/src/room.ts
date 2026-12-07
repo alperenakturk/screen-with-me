@@ -2427,8 +2427,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const item = roomState?.item ?? null;
     const owner = frameOwner.current();
     joinCard.hidden = owner !== 'none' || !item;
-    if (item) joinText.textContent = t('frame.joinIn', { title: itemTitle(item) });
-    joinButton.textContent = `▶ ${t('frame.join')}`;
+    // ROOM-POLISH: alone in the room, "the room is watching … Join in?" read oddly: it is my own video, still playing.
+    // (A TV and my own other tabs or film page are not other people.) Texts change only when they differ: the card is a
+    // status line a screen reader would read again.
+    const mine = members.find((m) => m.id === myId);
+    const self = mine ? personOf(mine) : null;
+    const alone = !members.some((m) => m.id !== myId && !m.tv && personOf(m) !== self);
+    const words = item ? t(alone ? 'frame.joinInAlone' : 'frame.joinIn', { title: itemTitle(item) }) : joinText.textContent;
+    if (joinText.textContent !== words) joinText.textContent = words;
+    const label = `▶ ${t(alone ? 'frame.joinAlone' : 'frame.join')}`;
+    if (joinButton.textContent !== label) joinButton.textContent = label;
     // "Leave the video" only while a video of the room plays in my frame (a page on the film page has its own tab).
     closeVideoButton.hidden = owner !== 'video' || !item || item.media.kind === 'page';
     closeVideoButton.setAttribute('aria-label', t('frame.close'));
@@ -5024,6 +5032,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     members = next;
     hostId = nextHost;
     renderMembers();
+    if (!joinCard.hidden) renderFrame();
     // QA6 (5): a friend renamed while I write to them privately: the bar and the box say the new name.
     chat.privateMembers(members);
     tvRoom?.members(members);
