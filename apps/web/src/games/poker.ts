@@ -43,6 +43,8 @@ import { resultCard, resultStub, showPointsResult } from './result.ts';
 import poker1Art from './art/tutorial/poker-1-life.svg?raw';
 import poker2Art from './art/tutorial/poker-2-hand.svg?raw';
 import poker3Art from './art/tutorial/poker-3-moves.svg?raw';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 type State = Extract<PokerServerMessage, { t: 'state' }>;
 /** GP1: a hand's id across games: every game counts its hands from 1 again, so a rematch's hand 1 must not read as the

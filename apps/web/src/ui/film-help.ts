@@ -1,6 +1,8 @@
 import { debugHooks } from '../debug-lab.ts';
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /**
  * Card EXT9-2 (owner's evening, 23 Nov 2026: a betting banner filled the film's place; friends only got out through

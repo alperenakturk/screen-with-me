@@ -5,7 +5,7 @@
 import { FEEDBACK_TEXT_MAX, type FeedbackAnswer, type FeedbackInfo, type FeedbackKind } from '@swm/shared/feedback';
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
-import { createMascot } from '@swm/shared/logo';
+import { createMascot } from '@swm/shared/mascot';
 import './feedback.css';
 
 const TEXT = {

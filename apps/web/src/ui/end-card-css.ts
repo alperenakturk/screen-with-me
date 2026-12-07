@@ -2,6 +2,8 @@
 import './end-card.css';
 import { el } from '../dom.ts';
 import { lang, t } from '../i18n.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /** Card QA6 (1): this chunk's own texts (the room page's JS budget), EN and TR alike (`check-game-text.mjs`). */
 const TEXT = {

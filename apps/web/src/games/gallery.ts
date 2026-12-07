@@ -26,6 +26,8 @@ import { el } from '../dom.ts';
 import { lang, t } from '../i18n.ts';
 import { load } from '../storage.ts';
 import { icon } from '../ui/icons.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /** The site's version, from the footer (index.html's `.footer-version`, the one place it is written). */
 const SITE_VERSION = (document.querySelector('.footer-version')?.textContent ?? '').trim().replace(/^v/, '');

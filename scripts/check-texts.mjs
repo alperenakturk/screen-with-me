@@ -151,7 +151,45 @@ for (const [base, en] of loneEn) {
   const tr = siblingTr.get(base);
   if (!tr) continue;
   tables++;
-  compare(en.node, tr, `${en.name} + ${relative(process.cwd(), `${base}-tr.ts`)}`, en.src);
+  // Card JS1: the lazy chunks' English (`<name>-more.ts`, its own top-level `en`) is part of the same table.
+  const more = loneEn.get(`${base}-more`);
+  const node = more ? { ...en.node, properties: [...en.node.properties, ...more.node.properties] } : en.node;
+  compare(node, tr, `${en.name}${more ? ` + ${more.name}` : ''} + ${relative(process.cwd(), `${base}-tr.ts`)}`, en.src);
+}
+
+// Card JS1: the site's texts that only lazy chunks use live in i18n-more.ts, which adds them to `t()` when it loads.
+// Every file that names one of its keys (a quoted key, or a `…${x}…` template that can make one) must import it, so
+// the text is there whenever that file runs; a file of the room page's first download importing it would only make
+// the room heavier (the size budget catches that).
+{
+  const moreFile = 'apps/web/src/i18n-more.ts';
+  const moreKeys = [...members(loneEn.get(moreFile.replace(/\.ts$/, '')).node, '').keys()];
+  for (const file of files) {
+    if (!file.startsWith('apps/web/src/') || /\/i18n(-tr|-more)?\.ts$/.test(file)) continue;
+    const src = readFileSync(file, 'utf8');
+    if (/^import\s+'(\.\/|\.\.\/)+i18n-more\.ts';/m.test(src)) continue;
+    const templates = [...src.matchAll(/`([^`]*\$\{[^`]*)`/g)].map((m) => {
+      const parts = m[1].split(/\$\{[^}]*\}/);
+      return parts[0] || parts[parts.length - 1] ? new RegExp(`^${parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+?')}$`) : null;
+    }).filter(Boolean);
+    const named = moreKeys.find((k) => new RegExp(`['"\`]${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`).test(src) || templates.some((r) => r.test(k)));
+    if (named) problems.push(`${file}: names "${named}" from i18n-more.ts without \`import '…/i18n-more.ts';\` (or move that key back to i18n.ts)`);
+  }
+  // An HTML page's `data-i18n…` is translated by i18n.ts alone: its keys stay there.
+  const pages = [];
+  const walkHtml = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walkHtml(path);
+      else if (name.endsWith('.html')) pages.push(path);
+    }
+  };
+  walkHtml('apps/web/public');
+  for (const name of readdirSync('apps/web')) if (name.endsWith('.html')) pages.push(join('apps/web', name));
+  for (const page of pages) {
+    const html = readFileSync(page, 'utf8');
+    for (const m of html.matchAll(/data-i18n(?:-[\w-]+)?="([^"]+)"/g)) if (moreKeys.includes(m[1])) problems.push(`${page}: data-i18n "${m[1]}" is in i18n-more.ts (a page's texts stay in i18n.ts)`);
+  }
 }
 for (const base of siblingTr.keys()) {
   if (!loneEn.has(base)) problems.push(`${relative(process.cwd(), `${base}-tr.ts`)}: a Turkish table without its English one`);

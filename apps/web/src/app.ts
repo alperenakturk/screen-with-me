@@ -5,13 +5,11 @@ import { lang, setLang, translate, warmLang, type Lang } from './i18n.ts';
 import { applyTheme, currentTheme, openThemeDialog, registerThemeLab, warmThemePreviews } from './themes.ts';
 import { applyFont, currentFont, registerFontLab } from './fonts.ts';
 import { readTvLabSwitch, tvLab } from './tv-lab.ts';
-import { checkExtensionVersion } from './ext-update.ts';
 import { startDebugLab } from './debug-lab.ts';
-import { startDialogFocus } from './ui/dialog-focus.ts';
 // Card UX7: our own confirm dialog lives in the first chunk, which the home page and the room share (no extra file).
 import './ui/confirm.ts';
 import { isShell, replaceRemovedAvatars } from './storage.ts';
-import { startTurnNote } from './ui/turn-note.ts';
+import { loadChunk } from './ui/lazy.ts';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 document.documentElement.lang = lang();
@@ -22,7 +20,7 @@ applyFont(currentFont(), { remember: false });
 registerFontLab();
 registerThemeLab();
 // PH4: a phone held sideways shows only the video; anything else asks to turn it upright.
-if (!isShell) startTurnNote();
+if (!isShell) void loadChunk(() => import('./ui/turn-note.ts')).then((m) => m?.startTurnNote());
 
 // Geri tuşuyla dönülünce tarayıcı sayfayı önbellekten "donmuş" haliyle getirebilir (bağlantı
 // kapalı, "Sayfaya gidiliyor…" yazısı takılı kalır). Öyleyse sayfayı tazele.
@@ -62,7 +60,8 @@ markLang();
 readTvLabSwitch();
 // Hidden test panel (card 12): `?debug=1` once in a tab; nothing loads or is recorded otherwise.
 startDebugLab(isShell);
-startDialogFocus();
+// Card JS1: a lazy chunk started at once (it only matters once a dialog opens).
+void loadChunk(() => import('./ui/dialog-focus.ts')).then((m) => m?.startDialogFocus());
 const tvPage = /^\/(tv|tv-test|tv-testi)(\/\d{6})?\/?$/.test(location.pathname);
 if (tvPage && !tvLab()) history.replaceState(null, '', '/');
 
@@ -98,7 +97,8 @@ if (/^\/(connection|baglanti|connection-test)\/?$/.test(location.pathname)) {
   });
 }
 translate();
-checkExtensionVersion();
+// Card JS1: a lazy chunk (it waits for the bridge's mark anyway).
+void loadChunk(() => import('./ext-update-check.ts')).then((m) => m?.checkExtensionVersion());
 
 // "Move to another device": the other device's QR leads here (`/#move=<code>`) and opens the receive window.
 function openMoveFromHash(): void {

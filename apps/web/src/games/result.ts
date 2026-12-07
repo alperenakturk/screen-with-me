@@ -10,6 +10,8 @@ import { lang } from '../i18n.ts';
 import { podium } from './ui.ts';
 import { t } from '../i18n.ts';
 import { setStubPose, stubArt } from './stub.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 export type Outcome = 'win' | 'lose' | 'draw' | 'over';
 

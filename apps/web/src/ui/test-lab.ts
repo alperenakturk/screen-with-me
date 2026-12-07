@@ -18,6 +18,7 @@ import {
   debugOff,
   labFail,
   debugRoom,
+  labHooksLoaded,
   setDebugTap,
   setPeerWords,
   type LabCommand,
@@ -312,6 +313,12 @@ function hooks(): { name: string; hooks: LabHooks }[] {
 /** The hook (registration name) each command came from, for its area. */
 const hookOf = new Map<string, string>();
 
+/** A command by id; one not there yet may be in a lazy hooks chunk still loading (JS1): it waits for those once. */
+async function findCommand(id: string): Promise<LabCommand | undefined> {
+  const find = () => allCommands().find((x) => x.id === id);
+  return find() ?? (await labHooksLoaded(), find());
+}
+
 function allCommands(): LabCommand[] {
   const list: LabCommand[] = [];
   const ids = new Set<string>();
@@ -588,8 +595,8 @@ export function mountDebugPanel(): void {
   ];
   const unregisterOwn = debugHooks.register('lab', () => ({ commands: own }));
   // 👥 Fake friends (DL2): ordinary clients in this room, all gone when the lab is turned off or the tab closes.
-  const runById = (id: string, arg?: string): Promise<unknown> => {
-    const c = allCommands().find((x) => x.id === id);
+  const runById = async (id: string, arg?: string): Promise<unknown> => {
+    const c = await findCommand(id);
     return c ? runCommand(c, arg).then((line) => (line.dir === 'error' ? Promise.reject(new Error(line.text)) : line.text)) : Promise.reject(new Error(`no command ${id}`));
   };
   const friends = createFriends(roomIdInPath(), addLog, runById);
@@ -1173,5 +1180,5 @@ export function mountDebugPanel(): void {
   }
   offButton.addEventListener('click', turnOff);
   // For the lab's harness (and the owner's console): the same safe paths as the buttons.
-  (window as unknown as { __swmLab?: unknown }).__swmLab = { run: (id: string, arg?: string) => { const c = allCommands().find((x) => x.id === id); return c ? runCommand(c, arg) : Promise.reject(new Error(`no command ${id}`)); }, undo: (id: string) => { const c = allCommands().find((x) => x.id === id); return c ? runCommand(c, undefined, 'undo') : Promise.reject(new Error(`no command ${id}`)); }, list: () => allCommands().map((c) => ({ id: c.id, tab: c.tab, title: say(c.title), help: say(c.help), where: c.where ? say(c.where) : null, available: availability(c), undo: !!c.undo })), log: () => log.slice(), bugText: () => bugText(tx), status: () => hookStatus(), manifest, results: () => Object.fromEntries(results), clearResults: () => { results.clear(); try { sessionStorage.removeItem(RESULTS_KEY); } catch { /* none */ } }, open: (view?: string) => { setOpen(true); if (view && (TABS as string[]).includes(view)) show(view as View); }, media: () => media.state(), sync: () => { const r = debugRoom(); return r ? { drift: r.drift, jumps: r.jumps } : null; } };
+  (window as unknown as { __swmLab?: unknown }).__swmLab = { run: async (id: string, arg?: string) => { const c = await findCommand(id); return c ? runCommand(c, arg) : Promise.reject(new Error(`no command ${id}`)); }, undo: async (id: string) => { const c = await findCommand(id); return c ? runCommand(c, undefined, 'undo') : Promise.reject(new Error(`no command ${id}`)); }, list: () => allCommands().map((c) => ({ id: c.id, tab: c.tab, title: say(c.title), help: say(c.help), where: c.where ? say(c.where) : null, available: availability(c), undo: !!c.undo })), log: () => log.slice(), bugText: () => bugText(tx), status: () => hookStatus(), manifest, results: () => Object.fromEntries(results), clearResults: () => { results.clear(); try { sessionStorage.removeItem(RESULTS_KEY); } catch { /* none */ } }, open: (view?: string) => { setOpen(true); if (view && (TABS as string[]).includes(view)) show(view as View); }, media: () => media.state(), sync: () => { const r = debugRoom(); return r ? { drift: r.drift, jumps: r.jumps } : null; } };
 }

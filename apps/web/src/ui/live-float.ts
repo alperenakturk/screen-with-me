@@ -4,6 +4,8 @@ import { load, save } from '../storage.ts';
 import { isPhone } from '../device.ts';
 import { frameOwner } from './frame-owner.ts';
 import './live-float.css';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /** A saved place and width, as a share of the container (the video box, or the window when free). */
 interface Spot {

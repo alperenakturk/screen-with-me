@@ -52,6 +52,8 @@ import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
 import { tableDrawn } from './answered.ts';
 import { GAME_CLOCK_EVERY, GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, keepaliveTicks } from '@swm/shared/keepalive';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 type State = Extract<DrawServerMessage, { t: 'state' }>;
 

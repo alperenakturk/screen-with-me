@@ -106,7 +106,7 @@ import { flashHint } from './ui/hint.ts';
 import { createToasts } from './ui/toasts.ts';
 import { playSound, runningAudio, setFilmPlaying, unlockAudio } from './sound.ts';
 import { clearTvLink, tvLab, tvLink } from './tv-lab.ts';
-import { debugHooks, debugTap, setDebugRoom, type RoomLab } from './debug-lab.ts';
+import { debugHooks, debugTap, lazyLabHooks, setDebugRoom, type RoomLab } from './debug-lab.ts';
 import { icon, setIcon } from './ui/icons.ts';
 import type { createTvRemote } from './ui/tv-remote.ts';
 import type { createPhoneRoom } from './ui/phone-room.ts';
@@ -946,22 +946,224 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let roomState: PlaybackState | null = null;
   // PWA1: screen wake lock while the video plays; `pwa.state` in the Test Lab reports it with the installed-app checks.
   const wakeLock = createWakeLock();
-  debugHooks.register('pwa', () => ({
-    commands: [
-      {
-        id: 'pwa.state',
-        tab: 'status',
-        run: async () => {
-          const manifest = (await fetch('/manifest.webmanifest').then((r) => r.json()).catch(() => null)) as { share_target?: { action?: string } } | null;
-          return JSON.stringify({
-            installed: matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true,
-            wakeLock: wakeLock.state,
-            shareTarget: manifest?.share_target?.action ?? null,
-          });
-        },
+  /** Card JS1: this room's Test Lab hooks are the lazy lab-hooks-room.ts; `name` is the hook's name there. */
+  function labHooksFrom(name: string) {
+    return async () => {
+      const m = await loadChunk(() => import('./lab-hooks-room.ts'));
+      const hooks = m?.ROOM_HOOKS[name];
+      return hooks ? () => hooks(labContext()) : null;
+    };
+  }
+  /** What those hooks read (and the one value a hook sets), live: a getter per name. */
+  function labContext() {
+    return {
+      get $() {
+        return $;
       },
-    ],
-  }));
+      get LAB_TRACKS() {
+        return LAB_TRACKS;
+      },
+      get altBlocked() {
+        return altBlocked;
+      },
+      get altClosedFor() {
+        return altClosedFor;
+      },
+      get altFilmFor() {
+        return altFilmFor;
+      },
+      get altFilmOpen() {
+        return altFilmOpen;
+      },
+      get altVoiceLast() {
+        return altVoiceLast;
+      },
+      get altVoiceSent() {
+        return altVoiceSent;
+      },
+      get amHost() {
+        return amHost;
+      },
+      get autoplayEl() {
+        return autoplayEl;
+      },
+      get camsLeaveFrame() {
+        return camsLeaveFrame;
+      },
+      get clock() {
+        return clock;
+      },
+      get current() {
+        return current;
+      },
+      get emptyEl() {
+        return emptyEl;
+      },
+      get engine() {
+        return engine;
+      },
+      get feed() {
+        return feed;
+      },
+      get feedButton() {
+        return feedButton;
+      },
+      get feedLocked() {
+        return feedLocked;
+      },
+      get film() {
+        return film;
+      },
+      get goTrail() {
+        return goTrail;
+      },
+      get isShortItem() {
+        return isShortItem;
+      },
+      get joinCard() {
+        return joinCard;
+      },
+      get labQueueBefore() {
+        return labQueueBefore;
+      },
+      get lastReaction() {
+        return lastReaction;
+      },
+      get listedName() {
+        return listedName;
+      },
+      get loadingNote() {
+        return loadingNote;
+      },
+      get mayLoop() {
+        return mayLoop;
+      },
+      get memberLines() {
+        return memberLines;
+      },
+      get members() {
+        return members;
+      },
+      get motion() {
+        return motion;
+      },
+      get onRoomPage() {
+        return onRoomPage;
+      },
+      get openFeed() {
+        return openFeed;
+      },
+      get owner() {
+        return owner;
+      },
+      get ownerAway() {
+        return ownerAway;
+      },
+      get panelShown() {
+        return panelShown;
+      },
+      get queue() {
+        return queue;
+      },
+      get queuePlaylistItems() {
+        return queuePlaylistItems;
+      },
+      get rateChunk() {
+        return rateChunk;
+      },
+      get rateLab() {
+        return rateLab;
+      },
+      get recapReady() {
+        return recapReady;
+      },
+      get recapSec() {
+        return recapSec;
+      },
+      get recapShowId() {
+        return recapShowId;
+      },
+      get recapStage() {
+        return recapStage;
+      },
+      get recapStatus() {
+        return recapStatus;
+      },
+      get resetChunk() {
+        return resetChunk;
+      },
+      get roomId() {
+        return roomId;
+      },
+      get roomSettings() {
+        return roomSettings;
+      },
+      get roomState() {
+        return roomState;
+      },
+      get send() {
+        return send;
+      },
+      get settingsDialog() {
+        return settingsDialog;
+      },
+      get settingsKnown() {
+        return settingsKnown;
+      },
+      get shellCompat() {
+        return shellCompat;
+      },
+      get shellExtVersion() {
+        return shellExtVersion;
+      },
+      get shellPage() {
+        return shellPage;
+      },
+      get shellStore() {
+        return shellStore;
+      },
+      get shellVia() {
+        return shellVia;
+      },
+      get shortStart() {
+        return shortStart;
+      },
+      get shortsOn() {
+        return shortsOn;
+      },
+      get shortsPanel() {
+        return shortsPanel;
+      },
+      get shortsPanelOpen() {
+        return shortsPanelOpen;
+      },
+      get shortsUnread() {
+        return shortsUnread;
+      },
+      get soundTapEl() {
+        return soundTapEl;
+      },
+      get tableInFrame() {
+        return tableInFrame;
+      },
+      get tipsChunk() {
+        return tipsChunk;
+      },
+      get voice() {
+        return voice;
+      },
+      get wakeLock() {
+        return wakeLock;
+      },
+      get wentFor() {
+        return wentFor;
+      },
+      set labQueueBefore(v: typeof labQueueBefore) {
+        labQueueBefore = v;
+      },
+    };
+  }
+  lazyLabHooks('pwa', labHooksFrom('pwa'));
   setFilmPlaying(() => !!roomState?.item && !roomState.paused);
   const joinFilter = new JoinFilter();
 
@@ -1053,17 +1255,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** Card QA27a: the member-change lines written so far (Test Lab `members.lines`). */
   const memberLines = { joined: 0, left: 0, host: 0 };
   // Card CH1: the chat kept until the room is deleted, in the Test Lab (and a lab-only fill to try it).
-  debugHooks.register('chat-history', () => ({
-    commands: [
-      {
-        // Card QA27a: how many "joined / left / host changed" lines this page wrote (another person's reload: none).
-        id: 'members.lines',
-        tab: 'status',
-        run: () => JSON.stringify(memberLines),
-      },
-      // chat.history, chat.gameInvite, chat.fill and chat.delete live in the lazy ui/chat-extras.ts (CHAT1, JS budget).
-    ],
-  }));
+  lazyLabHooks('chat-history', labHooksFrom('chat-history'));
   // SAFE1: the same two actions in the People tab / the phone's People sheet and in the person menu.
   const safety = {
     isBlocked: (member: Member) => blocks.has(member),
@@ -1182,15 +1374,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const resetChunk = () => loadChunk(() => import('./ui/browser-reset.ts'));
   const resetButton = $<HTMLButtonElement>('#settings-reset');
   resetButton.addEventListener('click', () => void resetChunk().then((m) => m?.askAndReset(resetButton)));
-  debugHooks.register('browser-data', () => ({
-    commands: [
-      {
-        id: 'settings.resetState',
-        tab: 'status',
-        run: async () => JSON.stringify((await resetChunk())?.storedCounts() ?? null),
-      },
-    ],
-  }));
+  lazyLabHooks('browser-data', labHooksFrom('browser-data'));
   // Room rules in two groups (card SIMP1, Planner's pick C: nine switches scrolled on a phone): ▶️ Playback / 🏠 In the room.
   {
     const box = $('.rules-box');
@@ -1203,15 +1387,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   // Test Lab (card SIMP1): open Settings at each category, so a test can check what moved where in two clicks (their
   // titles live in ui/lab-texts.ts, the lab's lazy chunk).
-  debugHooks.register('settings', () => ({
-    commands: (['me', 'view', 'room', 'rules', 'schedule', 'sound', 'about'] as SettingsSection[]).map((section) => ({
-      id: `settings.${section}`,
-      tab: 'screen',
-      available: () => section !== 'schedule' || amHost() || { en: 'only the host has Film time', tr: 'Film saati yalnızca yöneticide' },
-      run: () => settingsDialog.open(section),
-      undo: () => settingsDialog.close(),
-    })),
-  }));
+  lazyLabHooks('settings', labHooksFrom('settings'));
   const moreItems = (desktop: boolean) =>
     roomMoreItems({
       openSettings: (section) => settingsDialog.open(section),
@@ -1692,12 +1868,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   };
   // QA4: Test Lab `tips.show` (forget "seen" and run the three tips again) and `tips.state`.
   const tipsChunk = () => loadChunk(() => import('./ui/first-tips.ts'));
-  debugHooks.register('first-tips', () => ({
-    commands: [
-      { id: 'tips.show', tab: 'screen' as const, run: async () => ((await tipsChunk())?.labShowTips() ?? 'no chunk'), undo: async () => (await tipsChunk())?.labStopTips() },
-      { id: 'tips.state', tab: 'status' as const, run: async () => JSON.stringify((await tipsChunk())?.tipsState() ?? null) },
-    ],
-  }));
+  lazyLabHooks('first-tips', labHooksFrom('first-tips'));
 
   /** R12: one card per person waiting at the door (host only): who it is, Let in / Refuse. */
   function drawKnocks(list: KnockEntry[]): void {
@@ -2342,16 +2513,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   addEventListener('langchange', renderFrame);
   // 🐞 Test Lab: the frame's owner and the two actions (two clients can hold different owners). `cams` (card CAM6): the
   // camera stage is in my frame (`cam.frame` puts drawn cameras there, `cam.frame off` takes them out).
-  debugHooks.register('frame', () => ({
-    commands: [
-      { id: 'frame.state', tab: 'video', run: () => JSON.stringify({ owner: frameOwner.current(), player: !!current, prompt: !joinCard.hidden, start: !emptyEl.hidden, cams: !!document.querySelector('#voice-cams.in-frame:not([hidden])'), camsAt: document.querySelector('#voice-cams:not([hidden])') ? (document.querySelector('#voice-cams.in-frame') ? 'frame' : 'free') : 'none', item: roomState?.item?.id ?? null, room: roomState && { position: roomState.position, updatedAt: roomState.updatedAt, paused: roomState.paused }, now: clock.now(), time: current?.player.getTime() ?? null }) },
-      { id: 'frame.close', tab: 'video', run: () => frameOwner.closeVideo() },
-      { id: 'frame.join', tab: 'video', run: () => frameOwner.join() },
-      // CAM13: as if a video started now (after `cam.frame N`): the cameras leave the frame for their free window
-      // (true = they moved; `frame.state` tells where they are).
-      { id: 'frame.videoStarts', tab: 'video', run: () => String(camsLeaveFrame()) },
-    ],
-  }));
+  lazyLabHooks('frame', labHooksFrom('frame'));
 
   /** Card VS2: the next Short waits cued in a spare player (`ui/shorts-spare.ts`, lazy with the Shorts view). */
   let spareMod: ShortsSpare | null = null;
@@ -3106,38 +3268,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // 🐞 Test Lab (card NX5): the film page card without the extension: shown, which line, the button and the link.
   // 🐞 Test Lab (card EXT9-1): where the film tab is, the address the extension sent it to (`via`), whether that is the
   // room's film page, and the extension's version in the overlay (none = older than EXT9-1, can't follow a moved film).
-  debugHooks.register('film-follow', () => ({
-    commands: [
-      {
-        id: 'ext.follow',
-        tab: 'status',
-        run: () => {
-          const item = roomState?.item;
-          const roomUrl = item?.media.kind === 'page' ? item.media.url : null;
-          return JSON.stringify({
-            shell: isShell,
-            page: shellPage,
-            via: shellVia,
-            onRoomPage: roomUrl !== null && shellPage !== null && onRoomPage(shellPage, shellVia, roomUrl),
-            extension: isShell ? shellExtVersion : (document.documentElement.dataset.swmExtension ?? null),
-            compat: isShell ? shellCompat : extensionCompat(),
-            siteCompat: EXT_COMPAT,
-            // Card EXT-FIX: more than one Seatlit extension answered here ("Go to the film" is held back).
-            many: !isShell && extensionsMany(),
-            kind: isShell ? 'overlay' : (document.documentElement.dataset.swmKind ?? null),
-            trail: goTrail,
-            // Card EXT-FIX2: why the film tab has no room layer (policy / access / none), or null.
-            blocked: altBlocked,
-            store: isShell ? shellStore : document.documentElement.dataset.swmStore === '1',
-            wentFor,
-            // Card STORE3 / SEC6-3: the overlay's address. With use_dynamic_url it is a per-session host, not the
-            // extension's id (chrome://extensions shows the id): a site can't probe for the extension.
-            shellOrigin: isShell ? (location.ancestorOrigins?.[0] ?? null) : null,
-          });
-        },
-      },
-    ],
-  }));
+  lazyLabHooks('film-follow', labHooksFrom('film-follow'));
 
   /** Card ALT1: the film's window / tab opened or closed: the room shows the film card or "Open the film again". */
   /** Card EXT-FIX2: why the film tab has no room layer, and what to do (a lazy chunk; nothing to load while all is well). */
@@ -3196,16 +3327,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     });
   }
   // 🐞 Test Lab (card ALT2): what the film window's overlay shows of my voice and the last command it sent here.
-  debugHooks.register('ext-alt-layer', () => ({
-    commands: [
-      {
-        id: 'ext.altLayer',
-        tab: 'status',
-        run: () =>
-          `{"voice":${JSON.stringify(voice.remoteState())},"sent":${altVoiceSent || null},"lastCommand":${JSON.stringify(altVoiceLast)}}`,
-      },
-    ],
-  }));
+  lazyLabHooks('ext-alt-layer', labHooksFrom('ext-alt-layer'));
   // Card ALT3: the "open the film?" question and the Test Lab's `ext.firstSteps` (a small chunk; fails closed: no
   // question, no film window).
   const firstSteps = () => loadChunk(() => import('./ui/first-steps.ts'));
@@ -3213,23 +3335,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const askAltOpen = (): Promise<boolean> => firstSteps().then((m) => (m ? m.askAltOpen(roomId) : false));
   // 🐞 Test Lab (card ALT1): which extension is here (overlay / Alt 1 window / Alt 2 tab) and whether the film's own
   // window / tab is open.
-  debugHooks.register('ext-kind', () => ({
-    commands: [
-      {
-        id: 'ext.kind',
-        tab: 'status',
-        run: () =>
-          JSON.stringify({
-            kind: hasExtension() ? (isShell ? 'overlay' : extKind()) : null,
-            extension: document.documentElement.dataset.swmExtension ?? null,
-            filmOpen: altFilmOpen,
-            filmFor: altFilmFor,
-            closedFor: altClosedFor,
-            playing: film !== null,
-          }),
-      },
-    ],
-  }));
+  lazyLabHooks('ext-kind', labHooksFrom('ext-kind'));
 
   /**
    * The extension couldn't take this tab to the film. Almost always the extension was updated or reloaded while
@@ -3581,29 +3687,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const feedLocked = () => roomSettings.feedHostOnly === true && !amHost();
   // Card FD1: Test Lab `feed.start` opens the drawer, picks ▶ Videos · 🔥 Popular (or the kind / pool given) and starts
   // it through the drawer's own button; `feed.drawer` writes the open drawer's state.
-  debugHooks.register('feedStart', () => ({
-    commands: [
-      {
-        id: 'feed.start',
-        tab: 'screen',
-        run: async (arg?: string) => {
-          const [k, pool] = (arg ?? 'videos popular').split(/\s+/);
-          const kind: FeedKind = k === 'shorts' ? 'shorts' : 'videos';
-          openFeed(kind);
-          const m = await loadChunk(() => import('./ui/feed-window.ts'));
-          await new Promise((r) => setTimeout(r, 50));
-          const before = m?.feedWindowLab().state();
-          const ok = m?.feedWindowLab().pickAndStart(kind, (POOL_KINDS as readonly string[]).includes(pool ?? '') ? (pool as PoolKind) : 'popular');
-          return JSON.stringify({ started: ok === true, locked: feedLocked(), drawer: before });
-        },
-      },
-      {
-        id: 'feed.drawer',
-        tab: 'status',
-        run: async () => JSON.stringify((await loadChunk(() => import('./ui/feed-window.ts')))?.feedWindowLab().state() ?? null),
-      },
-    ],
-  }));
+  lazyLabHooks('feedStart', labHooksFrom('feedStart'));
   const feedRow = createFeedRow($('#feed-row'), feed, openFeed, { locked: feedLocked });
   function renderFeed(): void {
     const info = feed.info;
@@ -3636,39 +3720,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   voice.onSpeak((speak) => seats.speak(speak));
   // Card GR1: a chunk that is gone after a deploy shows "Seatlit was updated · ↻ Refresh" (main.ts), never a reload.
   // Card SH1: the Shorts view in the Test Lab (the start of the latest Short comes with SH1 2).
-  debugHooks.register('shorts', () => ({
-    commands: [
-      {
-        id: 'shorts.state',
-        tab: 'status',
-        run: () =>
-          JSON.stringify({
-            view: shortsOn ? 'shorts' : isShortItem(roomState?.item) ? 'room' : 'none',
-            wayBack: !$('#shorts-enter').hidden,
-            speakers: [...voice.speakers()].map((id) => members.find((m) => m.id === id)?.name ?? id),
-            rings: document.querySelectorAll('.seat-av[data-speak]').length,
-            // Card SH1 (2): where this Short started moving in this tab, in seconds (0 = from its very start; null =
-            // not started yet).
-            start: shortStart && shortStart.item === roomState?.item?.id ? shortStart.offset : null,
-            // Card ROOM2: the circles' size (s / m / l) and its pixels; may I switch loop.
-            seats: document.documentElement.dataset.seats,
-            seatPx: document.querySelector<HTMLElement>('.room.shorts .seat-av')?.offsetWidth ?? null,
-            loop: mayLoop(),
-          }),
-      },
-      // Card SHW1: the wheel / swipe gestures seen, the moves they made and the last slide.
-      {
-        id: 'shorts.slide',
-        tab: 'status',
-        run: () =>
-          JSON.stringify({
-            view: shortsOn,
-            playing: roomState?.item?.media.kind === 'youtube' ? roomState.item.media.id : null,
-            ...motion?.report(),
-          }),
-      },
-    ],
-  }));
+  lazyLabHooks('shorts', labHooksFrom('shorts'));
 
   /** Upright videos open the Shorts view: YouTube Shorts and every TikTok (0.9.91.18). */
   function isShortItem(item: QueueItem | null | undefined): boolean {
@@ -3943,55 +3995,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     shortsUnread++;
     drawShortsPanel();
   }).observe($('#chat-list'), { childList: true });
-  debugHooks.register('shorts-chat', () => ({
-    commands: [
-      {
-        id: 'shorts.chat',
-        tab: 'status',
-        run: () => {
-          const box = (node: Element | null) => {
-            const r = node?.getBoundingClientRect();
-            return r && r.width ? { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } : null;
-          };
-          const panel = box(shortsPanel);
-          const player = box($('.player-wrap'));
-          return JSON.stringify({
-            open: shortsPanelOpen,
-            shown: panelShown(),
-            unread: shortsUnread,
-            panel,
-            overPlayer: !!panel && !!player && panel.x < player.x + player.w && panel.x + panel.w > player.x && panel.y < player.y + player.h && panel.y + panel.h > player.y,
-          });
-        },
-      },
-    ],
-  }));
+  lazyLabHooks('shorts-chat', labHooksFrom('shorts-chat'));
   // Card FD1b: Test Lab `shorts.tidy` writes the Shorts view's layout (rail groups, labels, "N left", no feed pill (UI4),
   // anything overlapping); `shorts.note` flashes a sample note from ♾ the way a feed's note shows.
-  debugHooks.register('shorts-tidy', () => ({
-    commands: [
-      {
-        id: 'shorts.tidy',
-        tab: 'status',
-        run: async () => (await loadChunk(() => import('./ui/shorts-lab.ts')))?.shortsTidy(shortsOn) ?? 'no chunk',
-      },
-      {
-        id: 'shorts.note',
-        tab: 'screen',
-        run: () => {
-          flashHint(feedButton, t('feed.end', { topic: feed.info?.label ?? t('feed.short') }), 5000);
-          return 'shown';
-        },
-      },
-      {
-        // UI4: presses the Shorts view's ⋯ More as a person would (the rail's on a computer, the bar's on a phone) and
-        // writes the menu that opened: its rows and whether it fits the window.
-        id: 'shorts.more',
-        tab: 'screen',
-        run: async () => (await loadChunk(() => import('./ui/shorts-lab.ts')))?.shortsMore() ?? 'no chunk',
-      },
-    ],
-  }));
+  lazyLabHooks('shorts-tidy', labHooksFrom('shorts-tidy'));
   $('#shorts-input').addEventListener('keydown', (event) => {
     if (event.key === 'Escape') $('#shorts-input').blur();
   });
@@ -4082,42 +4089,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   soundTapEl.addEventListener('click', sawGesture);
   // 🐞 Test Lab (card SRC3-fix1): the "Start watching" prompt. No argument: reads it; "block": acts as if the browser
   // had refused to play (the prompt shows, the "Loading the video" note must not); one click on it must play for good.
-  debugHooks.register('autoplay', () => ({
-    commands: [
-      {
-        id: 'player.autoplay',
-        tab: 'video',
-        available: () => (current ? true : { en: 'no video plays here', tr: 'burada video oynamıyor' }),
-        run: (arg?: string) => {
-          const want = arg?.trim();
-          // Card AP1: "refuse-sound" / "refuse-all" act as the browser's rule until the next click or key.
-          const blocked =
-            want === 'block' ? engine.labBlockAutoplay() : want === 'refuse-sound' || want === 'refuse-all' ? engine.labRefuseAutoplay(want === 'refuse-all' ? 'all' : 'sound') : null;
-          return JSON.stringify({
-            ...(blocked !== null ? { blocked } : {}),
-            kind: roomState?.item?.media.kind ?? null,
-            prompt: !autoplayEl.hidden,
-            engineBlocked: engine.isAutoplayBlocked(),
-            // Card AP1: the video plays muted because sound was refused, and the "Tap for sound" pill it shows.
-            engineMuted: engine.isAutoplayMuted(),
-            soundPill: !soundTapEl.hidden,
-            loadingNote,
-            started: engine.hasStarted(),
-            paused: current?.player.isPaused() ?? null,
-            muted: current?.player.isMuted?.() ?? null,
-            // Part 2: the player's frame (host) and its color scheme ("light" = a letterbox is never white).
-            frame: (() => {
-              const f = document.querySelector<HTMLIFrameElement>('#player .slot:not(.spare) iframe');
-              return f ? { host: f.src ? new URL(f.src).host : '', scheme: getComputedStyle(f).colorScheme } : null;
-            })(),
-            // Part 3: the picture's own ratio and the one the box took (null: 16:9 box).
-            picture: current?.player.getAspect?.() ?? null,
-            boxRatio: Number($('#theater').style.getPropertyValue('--video-ar')) || null,
-          });
-        },
-      },
-    ],
-  }));
+  lazyLabHooks('autoplay', labHooksFrom('autoplay'));
 
   // Filmde motor film çerçevesinde çalışır: hız isteği oraya gider.
   // YouTube 2x'ten hızlı oynatmıyor: orada en fazla 2x istenir.
@@ -4369,23 +4341,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function tableInFrame(): boolean {
     return !!document.querySelector('#game-stage:not([hidden]):not(.float)');
   }
-  debugHooks.register('reaction-place', () => ({
-    commands: [
-      {
-        id: 'reactions.place',
-        tab: 'games',
-        run: () => {
-          // Any emoji still flying over the video's place while a table is there would cross its play area.
-          const stage = document.getElementById('game-stage')?.getBoundingClientRect();
-          const over = tableInFrame() && !!stage && [...document.querySelectorAll('.r-float')].some((f) => {
-            const r = f.getBoundingClientRect();
-            return r.width > 0 && r.left < stage.right && r.right > stage.left && r.top < stage.bottom && r.bottom > stage.top;
-          });
-          return JSON.stringify({ last: lastReaction, tableInFrame: tableInFrame(), overTable: over });
-        },
-      },
-    ],
-  }));
+  lazyLabHooks('reaction-place', labHooksFrom('reaction-place'));
   function reactionAnchor(by: Member): HTMLElement {
     const visible = (node: HTMLElement | null) => (node && node.getBoundingClientRect().width > 0 ? node : null);
     if (fullscreen.isActive() || roomEl.classList.contains('cinema')) {
@@ -4738,9 +4694,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   drawTabTitle();
   addEventListener('langchange', drawTabTitle);
   // Card QA3 (3): the tab's title, where its name came from (the saved list before the room answered, or the room).
-  debugHooks.register('tab-title', () => ({
-    commands: [{ id: 'room.tabTitle', tab: 'status', run: () => JSON.stringify({ title: document.title, roomAnswered: settingsKnown, listedName }) }],
-  }));
+  lazyLabHooks('tab-title', labHooksFrom('tab-title'));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || !hiddenUnread) return;
     hiddenUnread = 0;
@@ -4892,30 +4846,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Card CR2: three fixture songs as if a YouTube Music album link had been pasted (no YouTube call).
   const LAB_TRACKS = ['aqz-KE-bpKQ', 'dQw4w9WgXcQ', 'jNQXAC9IVRw'];
   let labQueueBefore = new Set<string>();
-  debugHooks.register('playlist', () => ({
-    commands: [
-      {
-        id: 'queue.playlist',
-        tab: 'friends',
-        run: () => {
-          labQueueBefore = new Set(queue.items.map((item) => item.id));
-          const n = queuePlaylistItems(
-            LAB_TRACKS.map((id, i) => ({ id, title: `Lab album · Track ${i + 1}` })),
-            'enqueue',
-          );
-          return JSON.stringify({ queued: n });
-        },
-        // The sweep runs every command: once the fixture tracks are in (they go 300 ms apart), take them out again so
-        // later scenarios see the room as it was.
-        undo: async () => {
-          const added = () => queue.items.filter((item) => !labQueueBefore.has(item.id) && item.media.kind === 'youtube' && LAB_TRACKS.includes(item.media.id));
-          for (let waited = 0; added().length < LAB_TRACKS.length && waited < 3000; waited += 100) await new Promise((resolve) => setTimeout(resolve, 100));
-          for (const item of added()) send({ t: 'dequeue', id: item.id });
-          return JSON.stringify({ removed: added().length });
-        },
-      },
-    ],
-  }));
+  lazyLabHooks('playlist', labHooksFrom('playlist'));
 
   /** `fromList`: "＋ Queue" on a results list (card SR2): the box keeps its words and the list stays open. */
   function addMedia(media: Media, mode: 'load' | 'enqueue', title?: string, fromList = false): void {
@@ -5388,12 +5319,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const rateLab = (id: string) => async (arg?: string) => (await rateChunk())?.labRun(id, { host: amHost(), start: () => send({ t: 'rate-start' }), offer: offerFilmRate, button: !$('#dock-rate').hidden }, arg) ?? 'no chunk';
   // QA4: Test Lab `room.owner`: the real host (host key) against the acting host, and this room's saved-list row.
   // HOST1: `ownerAway` (a saved room's owner is away: the acting host only stands in for them).
-  debugHooks.register('room-owner', () => ({
-    commands: [{ id: 'room.owner', tab: 'status' as const, run: () => JSON.stringify({ owner, actingHost: amHost(), ownerAway, saved: roomSettings.saved === true, row: savedRooms().find((r) => r.id === roomId) ?? null }) }],
-  }));
-  debugHooks.register('film-rate', () => ({
-    commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'rate.tie', 'rate.demo', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rateLab(id), ...(id === 'rate.tie' || id === 'rate.demo' ? { undo: async () => (await rateChunk())?.labUndoTie() } : {}) })),
-  }));
+  lazyLabHooks('room-owner', labHooksFrom('room-owner'));
+  lazyLabHooks('film-rate', labHooksFrom('film-rate'));
   const recapChunk = () => loadChunk(() => import('./ui/recap.ts'));
   /** Seconds watched together, with the time since the server's last word while the room plays with two or more. */
   const recapSec = () => {
@@ -5493,44 +5420,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   // Card RC1: Test Lab `recap.show` (the host shows a recap now: the lab server skips the 30 min together and two
   // people) and `recap.state` (status, readiness, the stage's scene).
-  debugHooks.register('recap', () => ({
-    commands: [
-      {
-        id: 'recap.show',
-        tab: 'screen',
-        run: () => {
-          if (!amHost()) return 'not host';
-          send({ t: 'recap-show', lab: true });
-          return 'asked';
-        },
-      },
-      {
-        // RC2: this session counts 2 h together now (lab server only): the ✨ button shows.
-        id: 'recap.button',
-        tab: 'screen',
-        run: () => {
-          send({ t: 'lab', op: 'recap-together' });
-          return 'asked';
-        },
-      },
-      {
-        id: 'recap.state',
-        tab: 'status',
-        run: () =>
-          JSON.stringify({
-            status: recapStatus,
-            sec: Math.round(recapSec()),
-            ready: recapReady(),
-            show: recapShowId,
-            stage: recapStage?.state() ?? null,
-            button: !$('#dock-recap').hidden || !$('#shorts-recap').hidden,
-            // RC4: what the button does for me (host: show to everyone; guest: ask the host), the stage really on screen.
-            role: amHost() ? 'show' : 'ask',
-            visible: !!recapStage?.state().visible,
-          }),
-      },
-    ],
-  }));
+  lazyLabHooks('recap', labHooksFrom('recap'));
   $<HTMLInputElement>('#opt-loopall').addEventListener('change', (event) => {
     send({ t: 'settings', loopHostOnly: !(event.target as HTMLInputElement).checked });
   });

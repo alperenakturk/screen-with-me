@@ -63,6 +63,7 @@
     "./connection": "./src/connection.ts",
     "./keepalive": "./src/keepalive.ts",
     "./logo": "./src/logo.ts",
+    "./mascot": "./src/mascot.ts",
     "./qr": "./src/qr.ts",
     "./recap": "./src/recap.ts",
     "./recap-photo": "./src/recap-photo.ts",

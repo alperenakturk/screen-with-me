@@ -719,3 +719,18 @@ html.is-touch:not(.has-mouse) .rc-btn {
     animation: none;
   }
 }
+
+/* ==== Card JS1 (7 Dec 2026): rules that lived in room.css but style only what this chunk draws (each selector names
+   a class only this chunk's code uses), moved here in their order, so the room page's first stylesheet is lighter. ==== */
+
+
+.recap-past {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}

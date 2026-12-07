@@ -72,3 +72,546 @@ html.phone .ph-games-wrap .hub-wait-title { display: none; }
 .hub-wait-tab, .hub-wait-card, .hub-wait-count, .hub-wait-strip, .hub-wait-label { background: var(--surface-2); animation: hub-wait 1.2s ease-in-out infinite alternate; }
 @keyframes hub-wait { from { opacity: 0.55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hub-wait-tab, .hub-wait-card, .hub-wait-count, .hub-wait-strip, .hub-wait-label { animation: none; } }
+
+/* ==== Card JS1 (7 Dec 2026): the game window's rules that lived in room.css (every selector names #game-stage,
+   .game-stage… or .game-fit), moved here with their order kept, so the room page's first stylesheet is lighter. ==== */
+
+
+/* ---- Quiz extras: topic, joker, streaks, true / false ---- */
+/* QZ4: on a phone the Quiz lobby after a game (podium + four settings rows, the Level row new) keeps its full size:
+   a lower podium there (the result card shows the full one). */
+html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .game-podium-avatar {
+  width: 36px;
+  height: 36px;
+}
+
+html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-1 .game-podium-avatar {
+  width: 44px;
+  height: 44px;
+}
+
+html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .game-podium-step {
+  height: 18px;
+}
+
+html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-1 .game-podium-step {
+  height: 32px;
+}
+
+html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-2 .game-podium-step {
+  height: 24px;
+}
+
+.game-stage-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.game-stage-title-icon .ico {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.game-stage-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* GP1: the name and the phone's "Video paused for the game" line take turns (stage.ts `titleNote`). */
+.game-stage-title-text[hidden] {
+  display: none;
+}
+
+/* R10: a table's title is the game's name (never cut) and "· started by …" (cut first) side by side. In a window too narrow for the
+   name beside the icons, the head wraps and the title takes its own row (stage.ts `head-wrap`). */
+.game-stage.head-wrap .game-stage-head {
+  flex-wrap: wrap;
+}
+
+.game-stage.head-wrap .game-stage-title {
+  flex: 1 0 100%;
+}
+.game-stage-title-text:has(.game-stage-title-name) {
+  display: flex;
+  min-width: 0;
+}
+.game-stage-title-name {
+  flex: none;
+}
+.game-stage-title-by {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.game-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.game-stage[hidden] {
+  display: none;
+}
+
+/* The head's buttons show their words whenever they fit (QA2; stage.ts `fitHeadLabels`), else icons only. */
+.game-stage {
+  container: gstage / inline-size;
+}
+
+.game-stage:not(.head-labels) .game-head-text {
+  display: none;
+}
+
+.game-stage.head-short:not(.head-labels) .game-head-short {
+  display: inline;
+}
+
+html.is-touch:not(.has-mouse) .game-stage-head .btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* (The head keeps its height: less padding around the taller buttons, so the game below keeps its size.) */
+html.is-touch:not(.has-mouse) .game-stage-head {
+  padding-block: 1px;
+}
+
+/* GW5: the head's own words and buttons ask the head's width (in its own pixels: a free window's head is zoomed with
+   the window, so it answers the design size at any size), not the stage's. */
+.game-stage-head {
+  container: ghead / inline-size;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* Sweep-2 #4: the title takes the free width (the buttons go icon-only first), so it is no longer cut by them. */
+.game-stage-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-stage-gap {
+  display: none;
+}
+
+.game-stage-head .btn {
+  flex: none;
+}
+
+.game-stage-head .game-end:hover {
+  border-color: var(--danger, #e5484d);
+  color: var(--danger, #e5484d);
+}
+
+.game-stage-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The game itself: as big as the frame divided by its scale, scaled back down (stage.ts `refit`), so it always fits
+   without scrollbars. Container queries see the game's own size. */
+.game-fit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  overflow: hidden;
+  transform-origin: 0 0;
+  container: game / size;
+}
+
+.game-stage-loading {
+  text-align: center;
+}
+
+/* XOX / Dört Taş: solda oyuncular ve durum, sağda tahta (yüksekliğe sığar) */
+.game-stage .xox-page:not(.draw-page) {
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: repeat(3, auto) 1fr;
+  grid-template-areas: 'players board' 'status board' 'actions board' 'watchers board';
+  gap: 10px 18px;
+  align-content: start;
+}
+
+.game-stage .xox-players {
+  grid-area: players;
+}
+
+.game-stage .xox-status {
+  grid-area: status;
+}
+
+.game-stage .xox-actions {
+  grid-area: actions;
+}
+
+.game-stage .xox-emojis {
+  grid-area: emojis;
+}
+
+.game-stage .xox-watchers {
+  grid-area: watchers;
+  align-self: start;
+}
+
+.game-stage .xox-watchers ul {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.game-stage .xox-board-wrap {
+  grid-area: board;
+  align-self: center;
+}
+
+.game-stage .xox-board {
+  width: min(100cqh - 4px, 52cqw, 420px);
+}
+
+.game-stage .xox-cell {
+  font-size: clamp(28px, 9cqh, 76px);
+}
+
+.game-stage .four-board {
+  width: min((100cqh - 4px) * 7 / 6, 54cqw, 560px);
+}
+
+/* Çiz-Bil ve Bilgi yarışması: sol taraf yüksekliğe sığar, sağda oyuncular ve tahminler */
+.game-stage .draw-page {
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.game-stage .draw-main {
+  flex: 1;
+  min-height: 0;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+.game-stage .draw-page:not(.quiz-page) .draw-left {
+  flex: 0 1 auto;
+  width: min(100cqw - 290px, (100cqh - 120px) * 4 / 3);
+}
+
+.game-stage .draw-side {
+  flex: 1 1 260px;
+  max-width: none;
+  min-height: 0;
+}
+
+.game-stage .draw-feed {
+  flex: 1;
+  height: auto;
+  min-height: 80px;
+}
+
+.game-stage .quiz-main {
+  overflow: hidden;
+}
+
+.game-stage .quiz-body {
+  min-height: 0;
+  flex: 1;
+}
+
+/* Lobby and podium (BHG): no canvas, the card sits in the column at its own height and the column is wider, so the
+   game is never shrunk below 13 px text to fit a 4:3 canvas it doesn't use. */
+.game-stage .draw-page.draw-lobby:not(.quiz-page) .draw-left {
+  width: min(100cqw - 290px, 640px);
+}
+
+/* Small game windows (side / float / phones): XOX and Connect Four stack players, status, board and emojis; the
+   watchers list is left out and the board fits the height left. */
+@container game (max-width: 560px) {
+  .game-stage .xox-page:not(.draw-page) {
+    height: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'players' 'status' 'board' 'actions';
+    gap: 8px;
+  }
+
+  .game-stage .xox-watchers {
+    display: none;
+  }
+
+  .game-stage .xox-board-wrap {
+    justify-self: center;
+    align-self: start;
+  }
+
+  .game-stage .xox-board {
+    width: min(100cqw - 8px, 100cqh - 170px, 420px);
+    min-width: 180px;
+  }
+
+  .game-stage .four-board {
+    width: min(100cqw - 8px, (100cqh - 170px) * 7 / 6, 560px);
+    min-width: 210px;
+  }
+
+  .game-stage .xox-cell {
+    font-size: clamp(24px, 12cqw, 64px);
+  }
+
+  .game-stage .xox-status {
+    font-size: 15px;
+    text-align: center;
+  }
+
+  .game-stage .xox-emojis {
+    justify-content: center;
+  }
+}
+
+/* Telefonda video küçük: sahne sayfanın gövdesine taşınır ve bütün ekranı kaplar (üst çubuğun da üstünde) */
+.game-stage.full {
+  position: fixed;
+  z-index: 1100;
+}
+
+/* Free window (0.9.91.10): anywhere on the page (fixed), or inside the fullscreen view while there is one; stage.ts
+   sets its spot and size. Smaller than the game needs, the whole window is scaled down (`transform`) so the game
+   keeps its layout instead of getting squeezed. */
+.game-stage.float {
+  position: fixed;
+  inset: auto;
+  z-index: 950;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgb(0 0 0 / 0.55);
+  overflow: hidden;
+}
+
+.game-stage.float .game-stage-head {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.game-stage.float .game-stage-head:active {
+  cursor: grabbing;
+}
+
+.game-stage.float .game-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: block;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 0 52%, var(--muted) 52% 58%, transparent 58% 68%, var(--muted) 68% 74%, transparent 74%);
+  opacity: 0.7;
+}
+
+.game-stage.float .game-resize:hover {
+  opacity: 1;
+}
+
+/* Card GP: a side game's narrow window keeps its full title ("🍿 Snack Bar · just you"): 36 px head buttons, 4 px apart.
+   GW5: a side game's free window is always laid out at its smallest size (320 px) and scaled, so always. */
+.game-stage.float.solo-game .game-stage-head {
+  gap: 4px;
+  padding: 8px 10px;
+}
+
+.game-stage.float.solo-game .game-stage-head .btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* QA7: a side game's home under the side panel's tabs on a short computer screen (1366 × 768: the tabs no longer step
+   aside) has a slimmer head, so the game keeps nearly its own size there (stage.ts `tight`). */
+.game-stage.float.solo-game.tight .game-stage-head {
+  padding-block: 0;
+}
+
+.game-stage.float.solo-game.tight .game-stage-head .btn {
+  width: 32px;
+  height: 32px;
+}
+
+/* Narrow screens: under the video (the rest of the screen) */
+.game-stage.below {
+  position: fixed;
+  inset: var(--game-top, 40vh) 0 0;
+  z-index: 1100;
+  border-top: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ==== Games on a phone: since PH2 (0.9.97.130) they play inside the Games tab (`ph-game-tab`, end of this file); the
+   whole screen (`full`, `ph-game`) is left only for a phone-narrow window outside the phone room (the TV). */
+html.phone .game-stage .game-place {
+  display: none;
+}
+
+html.phone .game-stage.full {
+  inset: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+html.ph-game .game-stage-head {
+  min-height: calc(64px + env(safe-area-inset-top));
+  padding: calc(6px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+  gap: 6px;
+}
+html.phone #game-stage .htp-open {
+  width: 44px;
+  height: 44px;
+}
+html.phone #game-stage .wg-album-cell {
+  min-width: 44px;
+}
+html.phone #game-stage .mt .mt-bar {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+html.phone #game-stage .mt .cl-bot {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+html.phone #game-stage .mt .mt-score {
+  padding: 3px 8px;
+}
+/* Window Garden's bar keeps its three 44 px buttons on screen: the pills give way (with "…") instead. */
+html.phone #game-stage .wg-bar {
+  gap: 4px;
+}
+html.phone #game-stage .wg-bar .wg-pill {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* PH5b (first look): a game on the whole screen keeps its foot clear of the phone's home bar. */
+html.ph-game-tab .room .game-stage.in-tab {
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
+}
+
+/* Sweep-2 #9: on a phone the XOX / Connect Four board already takes the full width; the page stood at the top and left
+   an empty band under it. The players, status, board and actions sit in the middle of the height instead. */
+html.ph-game .game-stage .xox-page:not(.draw-page) {
+  height: 100%;
+  align-content: center;
+}
+html.ph-room .game-stage.in-tab {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 0 0;
+}
+/* The game's own layout spaces itself in the tab (every pixel of height counts there). */
+#game-stage.in-tab .game-fit {
+  padding: 0;
+}
+.game-stage.in-tab .game-stage-head {
+  min-height: 52px;
+  padding: 4px max(8px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+  gap: 6px;
+}
+html.ph-game-tab .game-stage-head .ph-game-chat {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
+}
+
+/* QA-G1: a side game's window over the chat's lines (an upright tablet) hides them, so none shows half under it. */
+html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-list,
+html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-events {
+  visibility: hidden;
+}
+
+/* ==== Card JS1 (7 Dec 2026): rules that lived in room.css but style only what this chunk draws (each selector names
+   a class only this chunk's code uses), moved here in their order, so the room page's first stylesheet is lighter. ==== */
+
+
+.game-btn.game-on {
+  color: var(--accent);
+}
+
+.game-btn.game-new::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* Solo games on the side (Snack Bar): an emoji until the games gallery gives them covers. */
+.hub-glyph {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.game-invite-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.game-invite-text .ico {
+  width: 18px;
+  height: 18px;
+}
+
+/* QA-G7 (25 Nov sweep): on a touch tablet ↩ / ⏹ keep a short word when the full ones don't fit (stage.ts `head-short`),
+   and the head's buttons are 44 px (CLAUDE.md §7: game controls on touch; a tablet plays like a phone). */
+.game-head-short,
+.game-stage.head-labels .game-head-short {
+  display: none;
+}
+/* 0.9.97.128: the game head's ⋯ sheet ("Leave table", "Close table") opens on the page, so it sits above the game
+   stage (z-index 1100 on a phone); at the sheets' 980 every table's lobby covered it. */
+html.phone .live-menu.game-more-pop:not([hidden]) {
+  z-index: 1150 !important;
+}

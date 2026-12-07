@@ -1,5 +1,6 @@
 import { avatarText } from '@swm/shared/protocol';
-import { createLogo, createMascot, logoSvg } from '@swm/shared/logo';
+import { createLogo, logoSvg } from '@swm/shared/logo';
+import { createMascot } from '@swm/shared/mascot';
 import { chooseFacts, RECAP_SCENE_MS, STICKER_MARK, type Fact, type Recap, type RecapPerson, type RecapShow } from '@swm/shared/recap';
 import type { ClientMessage, ServerMessage } from '@swm/shared/protocol';
 import type { PhotoMember, PhotoPose } from '@swm/shared/recap-photo';
@@ -9,6 +10,8 @@ import { lang, t, type I18nKey } from '../i18n.ts';
 import { runningAudio, soundsOn, soundVolume } from '../sound.ts';
 import { loadChunk } from './lazy.ts';
 import './recap.css';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /**
  * Card RC1 (owner's picks: look A "night stage", flow A "host shows, guests ask", music A): the session recap plays in

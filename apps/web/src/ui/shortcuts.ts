@@ -1,6 +1,8 @@
 import { el } from '../dom.ts';
 import { t, type I18nKey } from '../i18n.ts';
 import { pttLabel } from './ptt-key.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /** One row of the card: the keys ('–' and '/' are separators) and what they do (checked against the room's handlers). */
 const ROWS: ReadonlyArray<readonly [keys: string[], what: I18nKey]> = [

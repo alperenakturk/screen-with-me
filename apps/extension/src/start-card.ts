@@ -4,7 +4,7 @@
 // It sits just under the room's overlay (one z-index lower): it shows through the hole over the video, and a window
 // of the site (⚙️, "Odaya dön"…) covers it. On the same z-index it was above the overlay and hid those windows.
 
-import { createMascot } from '@swm/shared/logo';
+import { createMascot } from '@swm/shared/mascot';
 import { langReady, t } from './i18n.ts';
 
 let host: HTMLElement | null = null;

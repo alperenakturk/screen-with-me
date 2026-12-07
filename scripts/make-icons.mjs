@@ -14,7 +14,8 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { logoSvg, mascotSvg } from '../packages/shared/src/logo.ts';
+import { logoSvg } from '../packages/shared/src/logo.ts';
+import { mascotSvg } from '../packages/shared/src/mascot.ts';
 import { squeezePng } from './png-squeeze.mjs';
 
 const require = createRequire(import.meta.url);

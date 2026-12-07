@@ -10,6 +10,8 @@ import { ROOM_ID_PATTERN } from '@swm/shared/protocol';
 import { HttpSocket, openSocket, type SwmSocket } from '@swm/shared/socket';
 import { el } from './dom.ts';
 import { t } from './i18n.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import './i18n-more.ts';
 
 interface Row {
   label: string;

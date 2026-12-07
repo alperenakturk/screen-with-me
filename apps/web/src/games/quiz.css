@@ -221,3 +221,270 @@
 /* GL6: my row's name only takes its own width, so "(you)" stands right after it and the free space goes after both. */
 #game-stage .quiz-page .quiz-players .draw-player.me:has(.quiz-you) > .draw-pname { flex: 0 1 auto; }
 #game-stage .quiz-page .quiz-players .draw-player.me:has(.quiz-you) > .quiz-you { margin-inline-end: auto; }
+
+/* ==== Card JS1 (7 Dec 2026): rules that lived in room.css but style only what this chunk draws (each selector names
+   a class only this chunk's code uses), moved here in their order, so the room page's first stylesheet is lighter. ==== */
+
+
+/* ---- Quiz and podium touches ---- */
+.quiz-options.fresh .quiz-option {
+  animation: quiz-in 0.28s ease-out both;
+}
+
+.quiz-options.fresh .quiz-option:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.quiz-options.fresh .quiz-option:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.quiz-options.fresh .quiz-option:nth-child(4) {
+  animation-delay: 0.15s;
+}
+
+.quiz-option.correct {
+  animation: quiz-right 0.6s ease-out;
+}
+
+.quiz-body {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.quiz-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.quiz-intro,
+.quiz-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* A wide, short box (the video's place): what the game is on the left, the setup on the right. */
+@container game (min-aspect-ratio: 7 / 4) {
+  .quiz-center {
+    flex-direction: row;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .quiz-intro,
+  .quiz-setup {
+    flex: 1 1 0;
+  }
+}
+
+.quiz-body .quiz-center h3,
+.quiz-body .quiz-question {
+  margin: 4px 0 0;
+  font-size: clamp(20px, 3vw, 28px);
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.quiz-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .quiz-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.quiz-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.15s, background 0.15s;
+}
+
+.quiz-option:not(:disabled):hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.quiz-option:disabled {
+  cursor: default;
+}
+
+.quiz-letter {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: #fff;
+}
+
+.opt-0 .quiz-letter {
+  background: #e0454f;
+}
+
+.opt-1 .quiz-letter {
+  background: #2f80ed;
+}
+
+.opt-2 .quiz-letter {
+  background: #e3a008;
+}
+
+.opt-3 .quiz-letter {
+  background: #27ae60;
+}
+
+.quiz-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.quiz-option.picked {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+}
+
+.quiz-option.correct {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 28%, var(--surface-2));
+}
+
+.quiz-option.wrong {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 22%, var(--surface-2));
+}
+
+.quiz-pickers {
+  display: flex;
+  gap: 2px;
+}
+
+.quiz-picker {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  background: var(--surface);
+}
+
+.quiz-note {
+  margin: 0;
+  min-height: 1.4em;
+  text-align: center;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.quiz-note.good {
+  color: var(--ok);
+}
+
+.quiz-cat {
+  justify-self: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.quiz-cat:empty {
+  display: none;
+}
+
+.quiz-top-right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quiz-joker {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--text);
+  font: 800 13px inherit;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.quiz-joker:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* QZ3: after my answer ×2 is the joker still to press (until the reveal): it glows. */
+.quiz-joker.ready {
+  background: color-mix(in srgb, var(--warn) 40%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 55%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .quiz-joker.ready {
+    animation: quiz-joker-ready 1.2s ease-in-out infinite alternate;
+  }
+}
+
+.quiz-option.gone {
+  opacity: 0.18;
+  filter: grayscale(1);
+}
+
+.quiz-options.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.quiz-streak,
+.quiz-joker-used {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--warn);
+}
+
+.quiz-joker-used {
+  color: var(--muted);
+}
+
+.quiz-body .quiz-center {
+  justify-content: safe center;
+}

@@ -11,6 +11,8 @@ import { el } from '../dom.ts';
 import { avatarNode } from './avatar.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 export interface TvRoomDeps {
   theater: HTMLElement;
