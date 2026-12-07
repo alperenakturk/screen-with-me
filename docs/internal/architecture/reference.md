@@ -2426,7 +2426,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   table is over it, so big mode and the room's full screen keep the table in place (the corner window goes inside the
   full-screen element; no side panel there). Leaving the place (🪟, Esc, ✕, Leave, close) releases the frame: with the video beside it, straight back to
   `video` (`release('video')`, still playing, no "Join in?"); with the video closed, "Join in?". Test Lab `dock.game`
-  (frame owner, table, mode, big, dock state, `sameNode`). Something else taking my frame (a stream, the camera stage, Join in) moves
+  (frame owner, table, mode, big, dock state, `sameNode`, DOCK-FIX's `covers` / `onScreen` / `strip` / `tallerChat`). **Card DOCK-FIX (7 Dec
+  2026):** the docked video never covers anything of the table and stays on screen. An upright tablet's chat column is
+  too short for it under a table, so the table gives up that height once (`setTallerChat` → `--dock-taller-chat`,
+  video-dock.css trims tablet.css's `72dvh − 150px` box) and the video docks above the chat's box as on a computer. The
+  corner window (big mode) gets `avoid: frame` (the table's `.game-stage-body`) from `stage.ts`; `cornerSpot` (checked
+  every 250 ms; a kept spot only looks at what is near it) keeps it inside that box, on screen and clear of the rail,
+  and away from the table's content (`content`: buttons, links, fields, tab stops, canvases, pictures, panels and cards
+  with a background or border, the line boxes of its words; not the ground filling the area, nothing hidden,
+  see-through or under 2 px; 8 px clear): the bottom-right corner first, then the other corners, at full size, then
+  halfway, then the floor (200 px wide; a frame player stays 356 × 200); a spot still free is kept. When no corner is
+  free the area gives up a strip (`setStrip`: a right or bottom margin on `.game-stage-body`, whichever leaves the game
+  more room; the game re-fits) and the window sits in it, until the screen or the area's full size changes (⤢) or the
+  video undocks. Known limit: a strip taken in one phase of a game (setup) stays for the later ones. Harness `dock-fix`
+  (every table at 1366 / 1920 big, 1920, both tablet orientations, a video file and YouTube; the rail's buttons and,
+  in the side panel, the table's box checked from the page too). Something else taking my frame (a stream, the camera stage, Join in) moves
   my table away (GW-BIG; it was its 🪟 frame before). `autoPause` (a pause for
   everyone) is left only for a phone's Games tab (`in-tab`); `pausedForPlace` stays false in `games.frame`. ⤢
   `.game-big` (`game.bigger` / `game.smaller`, only in the video's place on a computer) is the place made big: it

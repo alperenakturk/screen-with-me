@@ -68,3 +68,8 @@ html.video-docked #player.docked {
   overflow: hidden;
   background: #000;
 }
+/* DOCK-FIX: an upright tablet's table (tablet.css: 72dvh − 150 px) gives up the height its chat column needs to hold
+   the docked video above the message box (video-dock.ts `setTallerChat`), so the video never sits over the table. */
+html.tablet-up.video-docked.in-room:not(.shorts-view, .shell, .tv-mode) .theater:not(:fullscreen, .fake-fs) > .player-wrap:has(#game-stage.stage:not([hidden])) {
+  height: calc(72dvh - 150px - var(--dock-taller-chat, 0px));
+}
