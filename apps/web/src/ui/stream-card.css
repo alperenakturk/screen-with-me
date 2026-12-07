@@ -1,0 +1,321 @@
+/* Card STREAM-CARD (owner's pick A): the stream's own row under the voice buttons (ui/stream-card.ts, a lazy chunk). */
+.stream-card {
+  container-type: inline-size;
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.stream-card[hidden],
+.stream-card [hidden] {
+  display: none !important;
+}
+
+.sc-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sc-live {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.sc-live > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sc-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.sc-what {
+  flex: none;
+  white-space: nowrap;
+}
+
+.sc-count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.sc-count .ico {
+  width: 15px;
+  height: 15px;
+}
+
+.sc-count.near {
+  color: var(--warn);
+}
+
+.sc-count.full {
+  color: var(--danger);
+}
+
+.sc-count-word,
+.sc-preview .sc-label {
+  display: none;
+}
+
+@container (min-width: 340px) {
+  .sc-count-word,
+  .sc-preview .sc-label {
+    display: inline;
+  }
+}
+
+.sc-what::before {
+  content: '·';
+  margin-right: 8px;
+}
+
+.sc-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sc-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.sc-btn:not(.primary) {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.sc-btn .ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.sc-icon {
+  padding: 0;
+  width: 32px;
+}
+
+.sc-wide {
+  flex: 1 1 auto;
+}
+
+.sc-btn.is-full {
+  opacity: 0.45;
+  filter: saturate(0.4);
+}
+
+.sc-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sc-sound {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sc-sound.off .sc-slider {
+  opacity: 0.45;
+}
+
+.sc-slider {
+  flex: 1 1 auto;
+  min-width: 48px;
+  accent-color: var(--accent);
+}
+
+.sc-quality {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sc-select {
+  width: 100%;
+  min-height: 32px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.sc-end {
+  color: var(--danger) !important;
+  border-color: color-mix(in srgb, var(--danger) 60%, var(--border)) !important;
+}
+
+.stream-card.mine .sc-end .sc-label {
+  display: inline;
+}
+
+.sc-more-wrap {
+  position: relative;
+  flex: none;
+}
+
+.sc-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: max-content;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+
+.sc-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sc-menu-item:hover,
+.sc-menu-item:focus-visible {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.sc-menu-item .ico {
+  width: 16px;
+  height: 16px;
+}
+
+.live-mute .ico {
+  width: 18px;
+  height: 18px;
+}
+
+.live-mute:disabled {
+  opacity: 0.5;
+}
+
+/* Phone: one line, 44 px targets, no slider (the phone's volume keys do that). */
+html.phone .stream-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 0;
+  min-height: 52px;
+}
+
+html.phone .sc-line {
+  flex: 1 1 auto;
+}
+
+html.phone .sc-what,
+html.phone .sc-slider,
+html.phone .sc-quality,
+html.phone .sc-btn .sc-label {
+  display: none;
+}
+
+html.phone .sc-controls {
+  flex: none;
+}
+
+html.phone .sc-sound {
+  flex: none;
+}
+
+html.phone .sc-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+html.phone .sc-icon {
+  width: 44px;
+}
+
+html.phone .sc-watch.sc-wide .sc-label,
+html.phone .sc-end::after {
+  display: inline;
+}
+
+html.phone .stream-card.mine .sc-end .sc-label {
+  display: none;
+}
+
+html.phone .sc-end::after {
+  content: attr(data-short);
+}
+
+/* Watching: the sound first (it takes the width), then Stop watching, then ⋯ (spec A). */
+.stream-card.watching .sc-watch {
+  order: 1;
+}
+
+.sc-more-wrap {
+  order: 2;
+}
+
+html.phone .sc-count-word {
+  display: none;
+}
+
+/* The phone room lays its parts out by `order` (room.css): the card sits right under the faces strip, Room tab only. */
+html.ph-room .room .stream-card {
+  order: 3;
+  margin: 0;
+  padding: 4px max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
+  border-top: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+html.ph-room:not([data-ph-tab='room']) .room .stream-card {
+  display: none;
+}

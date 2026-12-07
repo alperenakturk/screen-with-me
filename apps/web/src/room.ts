@@ -629,20 +629,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                   <p id="live-menu-note" class="muted small live-menu-note"></p>
                 </div>
               </div>
-              <div class="live-row" id="live-row">
-                <span id="live-status" class="live-status small"></span>
-                <button id="live-watch" type="button" class="btn small-btn primary" hidden></button>
-                <button id="live-preview" type="button" class="btn small-btn" data-i18n="live.showSelf" hidden></button>
-                <button id="live-stop" type="button" class="btn small-btn" data-i18n="live.stop" hidden></button>
-                <button id="live-kill" type="button" class="btn small-btn" data-i18n="live.kill" hidden></button>
-                <label class="live-quality small" id="live-quality-row" hidden><span data-i18n="live.quality"></span>
-                  <select id="live-quality">
-                    <option value="text" data-i18n="live.quality.text"></option>
-                    <option value="motion" data-i18n="live.quality.motion"></option>
-                  </select>
-                </label>
-                <span id="live-limit" class="voice-limit muted small"></span>
-              </div>
             </div>
           </div>
           <div id="sound-pop" class="sound-pop" role="dialog" data-i18n-title="voice.sound" data-island hidden>

@@ -1,5 +1,4 @@
 import { LIVE_MAX_VIEWERS, type ClientMessage, type LiveKind, type Member, type Signal } from '@swm/shared/protocol';
-import { isDeaf } from './deafen.ts';
 import type { LiveP2p, LiveQuality } from '@swm/shared/live-p2p';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
@@ -43,26 +42,16 @@ export function createLive(
   setIcon(withCamRow.querySelector('.live-menu-icon')!, 'cam');
   withCamBox.checked = load('opt:liveCam') === '1';
   withCamBox.addEventListener('change', () => save('opt:liveCam', withCamBox.checked ? '1' : '0'));
-  const watchButton = root.querySelector<HTMLButtonElement>('#live-watch')!;
-  const stopButton = root.querySelector<HTMLButtonElement>('#live-stop')!;
-  const status = root.querySelector<HTMLElement>('#live-status')!;
-  const limit = root.querySelector<HTMLElement>('#live-limit')!;
   const win = root.querySelector<HTMLElement>('#live-window')!;
   const video = root.querySelector<HTMLVideoElement>('#live-video')!;
   // ROOM2: the stream's <video> is in the page only while a stream shows. An idle hidden <video> at 0,0 got a browser
   // speed extension's "1.00" badge drawn over the logo (owner's Shorts screenshot).
   video.remove();
-  // Card VC1: 🎧 deafened silences the stream I watch too (my own preview is always silent).
-  addEventListener('deafchange', () => (video.muted = video.dataset.mine === '1' || isDeaf()));
   const title = root.querySelector<HTMLElement>('#live-title')!;
   const closeButton = root.querySelector<HTMLButtonElement>('#live-close')!;
-  const killButton = root.querySelector<HTMLButtonElement>('#live-kill')!;
   const hideSelfButton = root.querySelector<HTMLButtonElement>('#live-hide-self')!;
-  const previewButton = root.querySelector<HTMLButtonElement>('#live-preview')!;
   // 0.9.91.15 (owner): the streamer doesn't have to watch their own screen; remembered in this browser.
   let selfHidden = load('opt:liveSelfHidden') === '1';
-  const qualityRow = root.querySelector<HTMLElement>('#live-quality-row')!;
-  const qualitySelect = root.querySelector<HTMLSelectElement>('#live-quality')!;
   // Boştayken tek "🖥️ Paylaş ▾" düğmesi: basınca ekran / kamera seçenekleri ve sınır notu küçük menüde.
   const shareWrap = root.querySelector<HTMLElement>('#live-share-wrap')!;
   const shareButton = root.querySelector<HTMLButtonElement>('#live-share')!;
@@ -73,14 +62,11 @@ export function createLive(
   addEventListener('langchange', shareTitle);
   const menu = root.querySelector<HTMLElement>('#live-menu')!;
   const menuNote = root.querySelector<HTMLElement>('#live-menu-note')!;
-  const row = root.querySelector<HTMLElement>('#live-row')!;
   const setMenu = (open: boolean) => {
     menu.hidden = !open;
     shareButton.setAttribute('aria-expanded', String(open));
   };
-  const savedQuality = load('opt:liveQuality');
-  qualitySelect.value = savedQuality === 'text' ? 'text' : 'motion';
-  const quality = (): LiveQuality => (qualitySelect.value === 'text' ? 'text' : 'motion');
+  const quality = (): LiveQuality => (load('opt:liveQuality') === 'text' ? 'text' : 'motion');
   /** Yayını sadece yönetici açabilir. */
   let hostOnly = false;
 
@@ -103,6 +89,8 @@ export function createLive(
   let engine: Engine | null = null;
   let live: LiveP2p | null = null;
   let float: ReturnType<Engine['createLiveFloat']> | null = null;
+  /** Card STREAM-CARD: the stream's own row under the voice buttons (in the chunk; owns `#live-video`'s sound). */
+  let view: ReturnType<Engine['createStreamCard']> | null = null;
   let loading: Promise<LiveP2p> | null = null;
   function ensure(): Promise<LiveP2p> {
     loading ??= (async () => {
@@ -120,6 +108,16 @@ export function createLive(
           // SLOT1: a stream I watch goes into the video's place; my own preview and the Shorts view keep the window.
           canFrame: () => !live?.broadcasting && !document.documentElement.classList.contains('shorts-view'),
         });
+        view = m.createStreamCard(card.parentElement!, video, {
+          watch: onWatch,
+          stop: () => {
+            live?.stop();
+            render();
+          },
+          kill: () => send({ t: 'live-stop' }),
+          showSelf: () => setSelfHidden(false),
+          quality: onQuality,
+        });
         live = makeLive(m);
         live.sync(members, myId());
       render();
@@ -129,7 +127,7 @@ export function createLive(
   }
   const warm = () => void ensure().catch(() => {});
   whenIdle(warm);
-  for (const button of [shareButton, watchButton]) {
+  for (const button of [shareButton]) {
     button.addEventListener('pointerenter', warm, { once: true });
     button.addEventListener('focus', warm, { once: true });
     button.addEventListener('touchstart', warm, { once: true, passive: true });
@@ -154,13 +152,13 @@ export function createLive(
     onEnded: () => render(),
     onFailed: (memberId) => {
       const who = members.find((m) => m.id === memberId)?.name ?? '';
-      flashHint(card, t('live.failed', { name: who }), 7000);
+      flashHint(view?.element ?? card, t('live.failed', { name: who }), 7000);
     },
     // The browser forbids direct connections (see `ice-watch.ts`): say how to fix it, once per page.
     onBlocked: () => {
       if (toldBlocked) return;
       toldBlocked = true;
-      flashHint(card, t('voice.blocked'), 15000);
+      flashHint(view?.element ?? card, t('voice.blocked'), 15000);
     },
   });
   // 🐞 Test Lab: each stream connection's state (ids shortened; read only), and ST1's `stream.view`.
@@ -197,7 +195,6 @@ export function createLive(
     const watching = live?.isWatching ?? false;
     const mine = host?.id === me && broadcasting !== null;
     const viewers = members.filter((m) => m.watching).length;
-    const full = viewers >= LIVE_MAX_VIEWERS;
     const idle = !host;
     const locked = hostOnly && !isHost();
     // Boşta ve paylaşamıyorsa (film sayfası, ekran paylaşımı olmayan telefon) kart hiç görünmez.
@@ -209,41 +206,34 @@ export function createLive(
     }
     card.classList.toggle('active', !idle);
     shareWrap.hidden = !idle;
-    row.hidden = idle;
     if (!idle) setMenu(false);
     screenButton.hidden = !canShare;
     withCamRow.hidden = !canShare || !canCamera;
     // Yönetici kilitlediyse düğme soluk (basınca nedeni).
     shareButton.classList.toggle('is-full', locked);
     menuNote.textContent = t('live.limitIdle', { max: LIVE_MAX_VIEWERS });
-    stopButton.hidden = !mine;
-    killButton.hidden = !host || mine || !isHost();
-    // Kalite sadece kendi ekran yayınım sürerken (varsayılan: son seçilen).
-    qualityRow.hidden = !(mine && broadcasting === 'screen');
-    watchButton.hidden = !host || mine;
-    watchButton.textContent = watching ? t('live.unwatch') : t('live.watch');
-    watchButton.classList.toggle('primary', !watching);
-    watchButton.classList.toggle('is-full', !watching && full);
-    // Card R23: while streaming the status sits beside the faces in a narrow column: a short line, the full one as its title.
-    status.title = '';
-    if (idle) status.textContent = isShell ? t('live.shellIdle') : locked ? t('live.hostOnly') : t('live.idle');
-    else {
-      status.textContent = `🔴 ${mine ? t('live.youShort') : t('live.theyShort', { name: host.name })}`;
-      status.title = mine ? t(host.live === 'camera' ? 'live.youCamera' : 'live.youScreen') : t(host.live === 'camera' ? 'live.theyCamera' : 'live.theyScreen', { name: host.name });
-    }
-    // Sınır hep görünür.
-    // R23: beside the faces the count is short ("👁 2/4"); the full line is its title.
-    limit.textContent = idle ? t('live.limitIdle', { max: LIVE_MAX_VIEWERS }) : `👁 ${viewers}/${LIVE_MAX_VIEWERS}`;
-    limit.title = idle ? t('live.limitTitle', { max: LIVE_MAX_VIEWERS }) : `${t('live.viewers', { n: viewers, max: LIVE_MAX_VIEWERS })} · ${t('live.limitTitle', { max: LIVE_MAX_VIEWERS })}`;
-    limit.classList.toggle('full', !idle && full);
-    limit.classList.toggle('near', !idle && !full && LIVE_MAX_VIEWERS - viewers === 1);
+    const own = mine ? live?.preview : watching ? incoming : null;
+    view?.render({
+      shown: available && !idle,
+      name: host?.name ?? '',
+      kind: host?.live === 'camera' ? 'camera' : 'screen',
+      mine,
+      watching,
+      viewers,
+      max: LIVE_MAX_VIEWERS,
+      canKill: !!host && !mine && isHost(),
+      selfHidden,
+      quality: quality(),
+      sound: own ? own.getAudioTracks().length > 0 : null,
+      sentence: !host ? '' : mine ? t(host.live === 'camera' ? 'live.youCamera' : 'live.youScreen') : t(host.live === 'camera' ? 'live.theyCamera' : 'live.theyScreen', { name: host.name }),
+      limitTitle: t('live.limitTitle', { max: LIVE_MAX_VIEWERS }),
+    });
 
     // Pencere: yayıncıya kendi önizlemesi (sessiz), izleyiciye yayın.
     const stream = mine ? (selfHidden ? null : (live?.preview ?? null)) : watching ? incoming : null;
     const shown = !!stream && win.hidden;
     win.hidden = !stream;
     hideSelfButton.hidden = !mine;
-    previewButton.hidden = !mine || !selfHidden;
     if (shown) float?.apply();
     // ST1: the rail's "📺 Stream" (YouTube fullscreen) goes with the window.
     else if (!stream) float?.syncRail();
@@ -251,7 +241,7 @@ export function createLive(
     if (stream && video.srcObject !== stream) {
       video.srcObject = stream;
       video.dataset.mine = mine ? '1' : '';
-      video.muted = mine || isDeaf();
+      view?.render();
       void video.play().catch(() => {});
     }
     if (!stream) {
@@ -300,11 +290,7 @@ export function createLive(
     setMenu(false);
     void start('screen', shareButton);
   });
-  stopButton.addEventListener('click', () => {
-    live?.stop();
-    render();
-  });
-  watchButton.addEventListener('click', () => {
+  function onWatch(watchButton: HTMLElement): void {
     if (live?.isWatching) {
       live.stopWatching();
       render();
@@ -323,21 +309,19 @@ export function createLive(
         render();
       })
       .catch(() => flashHint(watchButton, t('live.startFailed'), 6000));
-  });
-  killButton.addEventListener('click', () => send({ t: 'live-stop' }));
-  qualitySelect.addEventListener('change', () => {
-    save('opt:liveQuality', quality());
+  }
+  function onQuality(next: LiveQuality): void {
+    save('opt:liveQuality', next);
     // With my camera in the corner the picture follows the real screen's frames: the frame rate is set there.
     if (engine) void composed?.screen.applyConstraints({ frameRate: { ideal: engine.FPS[quality()], max: engine.FPS[quality()] } }).catch(() => {});
     void live?.setQuality(quality());
-  });
+  }
   const setSelfHidden = (hidden: boolean) => {
     selfHidden = hidden;
     save('opt:liveSelfHidden', hidden ? '1' : '0');
     render();
   };
   hideSelfButton.addEventListener('click', () => setSelfHidden(true));
-  previewButton.addEventListener('click', () => setSelfHidden(false));
   closeButton.addEventListener('click', () => {
     if (live?.broadcasting) live.stop();
     else live?.stopWatching();
@@ -374,11 +358,11 @@ export function createLive(
     error(code: 'live_busy' | 'live_full' | 'live_host' | 'live_stopped'): void {
       if (code === 'live_busy' || code === 'live_host' || code === 'live_stopped') {
         live?.stop();
-        flashHint(card, t(code === 'live_busy' ? 'live.busy' : code === 'live_host' ? 'live.hostOnly' : 'live.stopped'), 6000);
+        flashHint(view?.element ?? card, t(code === 'live_busy' ? 'live.busy' : code === 'live_host' ? 'live.hostOnly' : 'live.stopped'), 6000);
       } else {
         live?.stopWatching();
         const viewers = members.filter((m) => m.watching).length;
-        flashHint(watchButton, t('live.fullHint', { n: viewers, max: LIVE_MAX_VIEWERS }), 7000);
+        flashHint(view?.watch ?? card, t('live.fullHint', { n: viewers, max: LIVE_MAX_VIEWERS }), 7000);
       }
       render();
     },
