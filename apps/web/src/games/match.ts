@@ -44,6 +44,8 @@ import { silence } from './silent.ts';
 import { watchLink } from './link-watch.ts';
 import { tableDrawn } from './answered.ts';
 import { GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, TABLE_CLOCK_EVERY, keepaliveTicks } from '@swm/shared/keepalive';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 const MARKS: readonly [Mark, Mark] = ['X', 'O'];
 type State = Extract<GameServerMessage, { t: 'state' }>;

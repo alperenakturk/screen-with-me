@@ -186,3 +186,150 @@
 @container game (min-width: 900px) {
   .draw-theme { max-width: 18em; }
 }
+
+/* ==== Card JS1 (7 Dec 2026): rules that lived in room.css but style only what this chunk draws (each selector names
+   the game window or a class only this chunk's code uses), moved here in their order. Only rules that no later rule
+   of the same specificity could override moved, so what wins is unchanged; the others stay in room.css. ==== */
+
+
+.draw-left {
+  flex: 999 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.draw-hint {
+  font: 800 22px/1.2 ui-monospace, 'SF Mono', Menlo, monospace;
+  letter-spacing: 0.08em;
+  white-space: pre;
+  text-align: center;
+}
+
+.draw-canvas-wrap {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+
+#draw-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  touch-action: none;
+}
+
+#draw-canvas.can-draw {
+  cursor: crosshair;
+}
+
+.draw-reveal {
+  font-size: 36px !important;
+  color: var(--warn);
+}
+
+.draw-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.draw-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.draw-colors,
+.draw-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.draw-colors {
+  display: grid;
+  grid-template-columns: repeat(10, 24px);
+  gap: 4px;
+}
+
+.draw-tool-pick {
+  display: flex;
+  gap: 6px;
+}
+
+.draw-tool {
+  width: 38px;
+  height: 34px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+#draw-canvas.filling {
+  cursor: cell;
+}
+
+.draw-size {
+  width: 40px;
+  height: 34px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.draw-feed {
+  height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 14px;
+}
+
+.draw-line.system {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.draw-line.correct {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.draw-line.close {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.draw-line.secret {
+  color: color-mix(in srgb, var(--ok) 70%, var(--text));
+}
+
+/* ---- Draw & Guess: this round's points ---- */
+.draw-gains {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  width: min(100%, 320px);
+}
+
+.draw-page.draw-lobby #draw-canvas {
+  display: none;
+}

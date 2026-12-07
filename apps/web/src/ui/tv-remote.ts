@@ -11,6 +11,8 @@ import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import { flashHint } from './hint.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 export interface TvRemoteDeps {
   send: (message: ClientMessage) => void;

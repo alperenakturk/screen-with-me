@@ -7,7 +7,8 @@
 // batch, Game Studio's iPad test: it covered the rail, so a tap on 🎮 in its first seconds did nothing); it goes by itself.
 
 import { playIntroSound, playIntroSoundOn } from './intro-sound.ts';
-import { createLogo, createMascot } from './logo.ts';
+import { createLogo } from './logo.ts';
+import { createMascot } from './mascot.ts';
 
 /** Total time (ms); the element removes itself at the end. */
 export const INTRO_MS = 2700;

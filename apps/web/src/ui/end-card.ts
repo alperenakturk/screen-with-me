@@ -1,6 +1,8 @@
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { loadChunk } from './lazy.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 const AUTO_CLOSE_MS = 60_000;
 

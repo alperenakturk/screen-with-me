@@ -5,6 +5,8 @@ import { debugHooks } from '../debug-lab.ts';
 import { flashHint } from './hint.ts';
 import { switchNote, watchCamVideo } from './cam-watch.ts';
 import type { SettingsSection } from './room-more.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /**
  * The room on a phone: an app screen (PH1, owner's pick A of `docs/internal/design/phone-room.md`, 13 Nov 2026).

@@ -72,6 +72,8 @@ async function sweep(browser, device, lang) {
   check(!!(await until(() => page.evaluate(() => !!window.__swmLab && !!document.querySelector('.debug-fab')))), `${tag}: the lab survives a reload of the room`);
   await wait(3500); // past the intro
   // Card BUD1: commands registered in the room's own chunk get their title and help from the lab chunk (ui/lab-texts.ts).
+  // JS1: the lazy hooks chunks (voice, the room's own) registered before the list is read.
+  await page.evaluate(() => window.__swmLab.ready?.());
   const untitled = await page.evaluate(() => window.__swmLab.list().filter((c) => !c.help || c.title === c.id).map((c) => c.id));
   check(untitled.length === 0, `${tag}: every command has its title and help line`, untitled);
 

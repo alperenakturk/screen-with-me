@@ -4,6 +4,8 @@ import { load, save } from '../storage.ts';
 import { confirmDialog } from './confirm.ts';
 import type { FilmFaces } from './film-cams.ts';
 import { loadChunk } from './lazy.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /**
  * Card ALT3 (the tab model): before "Go to the film" opens the film's own tab, the room asks (never a redirect without

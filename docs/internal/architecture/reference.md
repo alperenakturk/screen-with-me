@@ -2050,6 +2050,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `phoneRoom.state` (📱 Screen tab) logs `{ on, tab, typing, sheet, unread, visible }`. Harnesses: `phone` (text and
   role selectors), `phone-sideways`, `settings`, `room-more`, `shorts-rail`, `home`, `test-lab`, `lab-sweep`,
   `feedback`, `tv`, `yt-attrib`.
+- **Room chunk, card JS1 (7 Dec 2026):** 164.3 → 147.8 kB JS (budget 148), CSS 37.7 → 35.2 kB (budget 38).
+  **Texts:** the English texts only lazy chunks name live in `i18n-more.ts` (its own top-level `en`, the same
+  `I18nKey`); every file that names one imports it (`import './i18n-more.ts';`), which calls `i18n.ts` `addTexts` as
+  its chunk loads; `t()` reads Turkish, then `en`, then those. `check-texts.mjs` compares `en` + the `-more` table with
+  `i18n-tr.ts` and fails a file that names a `-more` key (quoted, or a `…${x}…` template that can make one) without
+  the import, or an HTML page whose `data-i18n` names one. A new text the room page uses goes into `i18n.ts`; one only
+  a lazy chunk uses may go into `i18n-more.ts`. **Lazy lab hooks:** `debug-lab.ts` `lazyLabHooks(name, load)` keeps a
+  feature's hooks in a chunk (`ui/voice-lab-hooks.ts`, `lab-hooks-room.ts`; their state comes through a getter
+  context, `voice.ts` / `room.ts` `labContext()`): with the lab on in the tab it loads at once, otherwise on the lab's
+  first look; `__swmLab.run` / `undo` (and the fake friends' runs) wait for one still loading, `__swmLab.ready()`
+  resolves once all have registered. **Also lazy:** the mascot's drawing (`@swm/shared/mascot`, out of the logo
+  module every page draws), the confirm dialog (`ui/confirm-dialog.ts`, fetched at idle; `confirm.ts` keeps the
+  types and the loader), the extension version check (`ext-update-check.ts`; `ext-update.ts` keeps the marks' readers),
+  the phone's turn note and the dialog focus trap (started by `app.ts`). **CSS:** room.css rules whose selectors name
+  the game window (`#game-stage`, `.game-stage…`, `.game-fit`) or a class only one lazy chunk's code uses (Classics,
+  Quiz, Draw & Guess, the recap) moved to that chunk's stylesheet, in their order, only where no later rule of the same
+  specificity (in room.css, phone / tablet CSS or any lazy stylesheet) could override them on the same element; the
+  rest stay (the games hall's art classes are built outside its chunk, so its rules stay too). Unused selectors went.
 - **Room chunk (card SZ, lane B):** the room page's static JS went from 145.0 to 136.6 kB gzipped (budget 145) by
   moving what is needed only after a press, or only in the shell, into lazy chunks: `ui/voice-ext.ts` (loaded by
   `renderRoom` before the room starts, only in the shell, passed to `createVoice` as `Ext`; `isExt(client)` replaces

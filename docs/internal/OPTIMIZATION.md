@@ -19,6 +19,22 @@ Reusable guides from this work: `docs/internal/playbooks/` (AI team) and `docs/i
   163.2 kB with QA5's fixes; the budget stays 165. Measuring: `vite build --sourcemap`, then sum the mapped bytes per
   source file (and per top-level block of `room.ts`): Test Lab hook bodies in `room.ts` (recap, shorts-tidy,
   browser-data, autoplay: ≈ 7 kB minified) are the next candidates.
+- **Room JS and CSS, card JS1 (7 Dec 2026):** 164.3 → 147.9 kB JS (budget 165 → 148) and 37.7 → 35.2 kB CSS (budget
+  38, 2.8 kB free), no behaviour change. JS: English texts only lazy chunks name moved to `i18n-more.ts` (each user
+  imports it; `check-texts.mjs` fails a file that names one of its keys without the import) −8.3 kB; the voice /
+  camera Test Lab hooks (`ui/voice-lab-hooks.ts`) and the room's own (`lab-hooks-room.ts`, its state through a getter
+  context) behind `debug-lab.ts` `lazyLabHooks` (loads at once with the lab on, else on the lab's first look;
+  `__swmLab.run` waits for one in flight) −4.6 kB; the mascot's drawing out of the eager logo module
+  (`shared/mascot.ts`) −1.3 kB; the confirm dialog (`ui/confirm-dialog.ts`), the extension version check
+  (`ext-update-check.ts`), the phone's turn note and the dialog focus trap loaded lazily −2.4 kB. CSS: room.css rules
+  whose every selector names `#game-stage` / `.game-stage…` / `.game-fit`, or a class only one lazy chunk's code uses
+  (Classics, Quiz, Draw & Guess, the recap), moved to that chunk's stylesheet in their order, but only where no later
+  rule of the same specificity (room.css, phone / tablet CSS, any lazy stylesheet) could override them on the same
+  element (a lazy stylesheet loads last, so such a rule would start winning); unused selectors went. The games hall's
+  rules stay (its art classes are built outside its chunk). Measured with `vite build --sourcemap` and per-file / per-line
+  byte sums; checked by game / hall screenshots before and after (only video frames and Sea Battle's random ships
+  differ). Next candidates: `cam-float.ts` (5.9 kB, the camera window built at voice start), `ui/live.ts` (1.9 kB),
+  `ptt-key.ts` + `talk-window.ts` (1.7 kB), `themes.ts` data (2.2 kB).
 
 ## Goals
 1. **Safer:** no anonymous person can take the whole site down by using up the free Cloudflare quotas.

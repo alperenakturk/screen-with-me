@@ -1,6 +1,8 @@
 import type { Media } from '@swm/shared/protocol';
 import type { PlayerAdapter, PlayerEvent } from '@swm/shared/player';
 import { createTwitchControl } from '@swm/shared/twitch-player';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /**
  * Twitch and Kick in their own embed players (cards SRC3, SRC4; `docs/internal/research/competitors/no-extension-sources.md`).

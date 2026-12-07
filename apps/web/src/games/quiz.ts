@@ -56,6 +56,8 @@ import { capRows, langChoices, lobbyPlayers, podium, settingsPanel } from './ui.
 import { silence } from './silent.ts';
 import { hasMouse } from '../device.ts';
 import { GAME_CLOCK_EVERY, GAME_KEEPALIVE_MS, KEEPALIVE, KEEPALIVE_ACK, keepaliveTicks } from '@swm/shared/keepalive';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 type State = Extract<QuizServerMessage, { t: 'state' }>;
 const LETTERS = ['A', 'B', 'C', 'D'];

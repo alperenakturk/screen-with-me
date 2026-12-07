@@ -8,6 +8,8 @@ import { newRoomId } from '@swm/shared/room-id';
 import { el } from './dom.ts';
 import { t } from './i18n.ts';
 import { loadYouTubeApi } from './players/youtube.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import './i18n-more.ts';
 
 type State = boolean | null | 'warn';
 

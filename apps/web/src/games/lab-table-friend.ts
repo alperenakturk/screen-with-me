@@ -14,6 +14,8 @@ import { DUEL_PROTOCOL_VERSION } from '@swm/shared/games/duel';
 import { POKER_PROTOCOL_VERSION } from '@swm/shared/games/poker';
 import { QUIZ_PROTOCOL_VERSION } from '@swm/shared/games/quiz';
 import { SEA_PROTOCOL_VERSION } from '@swm/shared/games/sea';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /** The tables a friend can sit at (Classics: play Stub). */
 export const FRIEND_TABLES = ['quiz', 'draw', 'poker', 'duel', 'sea'] as const;

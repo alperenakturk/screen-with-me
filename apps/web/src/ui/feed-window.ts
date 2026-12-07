@@ -14,6 +14,8 @@ import { el } from '../dom.ts';
 import { lang, t } from '../i18n.ts';
 import type { LazyFeed as RoomFeed } from './feed-lazy.ts';
 import { ytLogo } from './yt-logo.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 export const loaded = true;
 

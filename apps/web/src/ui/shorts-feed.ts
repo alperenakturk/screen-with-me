@@ -3,6 +3,8 @@ import { freshIds } from '@swm/shared/feed';
 import type { ClientMessage, Media, QueueItem } from '@swm/shared/protocol';
 import { feedSearchParams, parseSearchAnswer, POOL_RESULTS, wordsRequest } from '@swm/shared/youtube-search';
 import { lang, t } from '../i18n.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /**
  * The room's feeds (0.9.91 ♾ Shorts; card SH2 adds ▶ videos, the Queue row, steering and the room's memory). The feed

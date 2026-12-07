@@ -5,7 +5,7 @@
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 import { isPhoneLayout } from '../device.ts';
-import { confirmDialog } from './confirm.ts';
+import { confirmDialog } from './confirm-dialog.ts';
 
 const TEXT = {
   en: {

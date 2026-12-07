@@ -3,7 +3,7 @@
   "areas": {
     "lab": {
       "title": { "en": "Test Lab, fake friends and stand-ins", "tr": "Test Panosu, sahte arkadaşlar ve yerine geçenler" },
-      "files": ["apps/web/src/debug-lab.ts", "apps/web/src/ui/test-lab.ts", "apps/web/src/ui/lab-friends.ts", "apps/web/src/ui/lab-round.ts", "apps/web/src/ui/lab-scenarios.ts", "apps/web/src/ui/lab-text.ts", "apps/web/src/ui/lab-texts.ts", "apps/web/src/ui/lab-video.ts", "apps/web/src/ui/lab-media.ts", "apps/web/src/ui/rail-sweep.ts", "apps/web/src/ui/lab-page.ts", "apps/web/src/ui/lab-frame.ts", "apps/web/src/ui/lab-room.ts"],
+      "files": ["apps/web/src/debug-lab.ts", "apps/web/src/lab-hooks-room.ts", "apps/web/src/ui/test-lab.ts", "apps/web/src/ui/lab-friends.ts", "apps/web/src/ui/lab-round.ts", "apps/web/src/ui/lab-scenarios.ts", "apps/web/src/ui/lab-text.ts", "apps/web/src/ui/lab-texts.ts", "apps/web/src/ui/lab-video.ts", "apps/web/src/ui/lab-media.ts", "apps/web/src/ui/rail-sweep.ts", "apps/web/src/ui/lab-page.ts", "apps/web/src/ui/lab-frame.ts", "apps/web/src/ui/lab-room.ts"],
       "hooks": ["lab", "friends", "scenarios", "round", "media", "rail-sweep", "start-quiet", "video-leave", "room-idle"]
     },
     "join": {
@@ -28,12 +28,12 @@
     },
     "people": {
       "title": { "en": "People, host, kick and safety", "tr": "Kişiler, yönetici, çıkarma ve güvenlik" },
-      "files": ["apps/web/src/ui/people.ts", "apps/web/src/ui/seats.ts", "apps/web/src/ui/presence.ts", "apps/web/src/ui/blocks.ts", "apps/web/src/ui/report.ts", "apps/web/src/ui/confirm.ts", "apps/web/src/ui/confirm-more.ts", "apps/web/src/ui/dialog-focus.ts"],
+      "files": ["apps/web/src/ui/people.ts", "apps/web/src/ui/seats.ts", "apps/web/src/ui/presence.ts", "apps/web/src/ui/blocks.ts", "apps/web/src/ui/report.ts", "apps/web/src/ui/confirm.ts", "apps/web/src/ui/confirm-dialog.ts", "apps/web/src/ui/confirm-more.ts", "apps/web/src/ui/dialog-focus.ts"],
       "hooks": ["people-where", "room-owner", "safety", "friends"]
     },
     "voice": {
       "title": { "en": "Voice and cameras", "tr": "Ses ve kameralar" },
-      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-place.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts", "apps/web/src/ui/film-cams.ts"],
+      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/voice-lab-hooks.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-place.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts", "apps/web/src/ui/film-cams.ts"],
       "hooks": ["voice", "voice-links", "ptt", "media", "cams-film"]
     },
     "stream": {
@@ -58,7 +58,7 @@
     },
     "film": {
       "title": { "en": "Film page and the extension (site side)", "tr": "Film sayfası ve eklenti (site tarafı)" },
-      "files": ["apps/web/src/ext-update.ts", "apps/web/src/ui/film-help.ts", "apps/web/src/ui/film-blocked.ts", "apps/web/src/ui/shell-visible.ts", "apps/web/src/ui/first-steps.ts", "apps/web/src/ui/move-device.ts", "apps/web/src/players/shell.ts"],
+      "files": ["apps/web/src/ext-update.ts", "apps/web/src/ext-update-check.ts", "apps/web/src/ui/film-help.ts", "apps/web/src/ui/film-blocked.ts", "apps/web/src/ui/shell-visible.ts", "apps/web/src/ui/first-steps.ts", "apps/web/src/ui/move-device.ts", "apps/web/src/players/shell.ts"],
       "hooks": ["film-help", "film-noext", "film-follow", "ext-alt-layer", "ext-kind", "ext-faces-pip", "ext-first-steps", "media"]
     },
     "extension": {
@@ -84,7 +84,7 @@
     },
     "site": {
       "title": { "en": "Home page, invite, help and feedback", "tr": "Ana sayfa, davet, yardım ve geri bildirim" },
-      "files": ["apps/web/src/home.ts", "apps/web/src/site.ts", "apps/web/src/domain-move.ts", "apps/web/src/ui/invite.ts", "apps/web/src/ui/invite-option.ts", "apps/web/src/ui/feedback.ts", "apps/web/src/i18n.ts", "apps/web/src/i18n-tr.ts"],
+      "files": ["apps/web/src/home.ts", "apps/web/src/site.ts", "apps/web/src/domain-move.ts", "apps/web/src/ui/invite.ts", "apps/web/src/ui/invite-option.ts", "apps/web/src/ui/feedback.ts", "apps/web/src/i18n.ts", "apps/web/src/i18n-tr.ts", "apps/web/src/i18n-more.ts"],
       "hooks": ["home", "round"]
     },
     "settings": {
@@ -153,6 +153,7 @@
     "GW-BIG": "games.bigOnly",
     "QUIET-START": "start-quiet",
     "VIDEO-LEAVE": "video-leave",
-    "ROOM-IDLE": "room-idle"
+    "ROOM-IDLE": "room-idle",
+    "JS1": "none: no behaviour change (lazy chunks only); the moved Test Lab hooks still answer through lazyLabHooks (lab-sweep, test-lab and the cam / voice harnesses run them)"
   }
 }

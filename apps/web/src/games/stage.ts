@@ -31,6 +31,8 @@ import { frameOwner } from '../ui/frame-owner.ts';
 import { dockedBy, dockState, dockVideo, undockVideo } from '../ui/video-dock.ts';
 import type { WindowLab } from './lab-tools.ts';
 import './stage.css';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 const ICONS: Record<RoomGameKind, IconName> = { xox: 'game-xox', four: 'game-four', draw: 'game-draw', quiz: 'game-quiz', poker: 'game-poker', classics: 'game-four', sea: 'game-sea', duel: 'game-duel' };
 export const gameIcon = (kind: RoomGameKind): SVGSVGElement => icon(ICONS[kind]);

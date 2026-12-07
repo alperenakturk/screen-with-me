@@ -150,7 +150,7 @@ export interface LabHooks {
   status?: () => [label: LabText, value: LabText][];
 }
 
-type LabFactory = () => LabHooks;
+export type LabFactory = () => LabHooks;
 const labFactories = new Map<string, LabFactory>();
 const labListeners = new Set<() => void>();
 
@@ -179,6 +179,36 @@ export const debugHooks = {
     return () => labListeners.delete(fn);
   },
 };
+
+/** Card JS1: lazy lab hooks still loading (`__swmLab.run` waits for them before it says "no command"). */
+const labLoading = new Set<Promise<unknown>>();
+
+/**
+ * Card JS1 (the room's JS budget): a feature's lab hooks kept in a lazy chunk. `load` resolves to the real factory
+ * (null when the chunk can't load). With the lab on in this tab it loads at once; otherwise the stub's first run (the
+ * lab mounting) loads it. Either way the real factory takes the stub's name.
+ */
+export function lazyLabHooks(name: string, load: () => Promise<LabFactory | null>): void {
+  let started = false;
+  const go = () => {
+    if (started) return;
+    started = true;
+    const p: Promise<void> = load()
+      .then((factory) => {
+        if (factory) debugHooks.register(name, factory);
+      })
+      // A chunk that can't load leaves its stub: the lab says "no command" for those ids, nothing else breaks.
+      .catch(() => {})
+      .finally(() => labLoading.delete(p));
+    labLoading.add(p);
+  };
+  // The stub always comes first, so the hook keeps its place in the lab's list (the order the room registers in).
+  debugHooks.register(name, () => (go(), {}));
+  if (session(KEY) === '1') go();
+}
+
+/** For the lab: resolves once the lazy hooks in flight have registered. */
+export const labHooksLoaded = (): Promise<unknown> => Promise.allSettled(labLoading);
 
 /** The lab's log listens here; with the lab off `debugTap` is a single null check. */
 let tap: ((dir: 'in' | 'out', message: unknown) => void) | null = null;

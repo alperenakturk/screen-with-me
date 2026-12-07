@@ -58,7 +58,7 @@ for (const file of sources) {
 const registered = new Map();
 for (const file of sources) {
   const code = readFileSync(join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
-  for (const m of code.matchAll(/(?:debugHooks\.register|registerSideLab)\(\s*'([^']+)'/g)) registered.set(m[1], file);
+  for (const m of code.matchAll(/(?:debugHooks\.register|registerSideLab|lazyLabHooks)\(\s*'([^']+)'/g)) registered.set(m[1], file);
 }
 const named = new Set();
 for (const [id, area] of Object.entries(map.areas)) {

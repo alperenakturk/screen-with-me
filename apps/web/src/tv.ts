@@ -11,6 +11,8 @@ import { lang, t } from './i18n.ts';
 import { savedRooms } from './saved-rooms.ts';
 import { load, roomIdentity, save, sessionSave } from './storage.ts';
 import { saveTvLink, tvLink } from './tv-lab.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import './i18n-more.ts';
 export { clearTvLink, saveTvLink, tvLab, tvLink, type TvLink } from './tv-lab.ts';
 
 const KEEPALIVE_MS = 30_000;

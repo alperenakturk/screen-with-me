@@ -13,17 +13,6 @@
   }
 }
 
-/* Ana sayfanın üstündeki tema şeridi: girmeden önce temaları denemek için */
-.theme-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 2px 10px;
-  margin: -8px 0 8px;
-  justify-content: center;
-}
-
 .theme-strip-label {
   flex: none;
   color: var(--chrome-text);
@@ -568,14 +557,6 @@
   font-size: 18px;
 }
 
-.check-row {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 14px;
-  cursor: pointer;
-}
-
 /* Card EXT9-2: "Not the film?" over the film's top-left corner on the film page (an island of the overlay). */
 .film-help {
   position: absolute;
@@ -669,13 +650,6 @@ html.shell-peek body > :not(.peek-strip) {
 /* Sadece film sayfasında (kabuk) anlamlı ayarlar */
 html:not(.shell) .shell-only {
   display: none !important;
-}
-
-/* Yönetici ayarlarında seçim kutusu (ör. emoji sıklığı) */
-
-.check-row input {
-  margin-top: 3px;
-  accent-color: var(--accent);
 }
 
 /* Eklenti gerekiyor penceresi. QA26: 480 px so its three buttons (🧩 Get the extension · Add anyway · Cancel) stay on
@@ -1557,11 +1531,6 @@ html .room .player-wrap > #player-error.on-player::before {
   border: 1px solid var(--accent);
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
   max-width: calc(100% - 32px);
-}
-
-/* Telefonda eklenti yok: bilgisayar adımları yerine telefona uygun not */
-.mobile-only {
-  display: none;
 }
 
 @media (pointer: coarse) {
@@ -2534,10 +2503,6 @@ html.phone .external.noext .external-box {
   animation: r-in 0.3s ease-out;
 }
 
-.end-emoji {
-  font-size: 34px;
-}
-
 .end-card h3 {
   margin: 4px 0;
 }
@@ -2546,24 +2511,6 @@ html.phone .external.noext .external-box {
   margin: 0 0 10px;
   font-weight: 600;
   color: #d8d2ff;
-}
-
-.end-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  font-size: 14px;
-}
-
-.end-pins {
-  list-style: none;
-  padding: 0;
-  margin: 12px 0 0;
-  text-align: left;
-  font-size: 13px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .end-actions {
@@ -2836,13 +2783,6 @@ html.phone .feed-qrow :is(.btn, .icon-btn) {
   flex-shrink: 0;
 }
 
-.check-row input {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-}
-
 .settings .btn {
   padding: 7px 12px;
   font-size: 14px;
@@ -2926,17 +2866,6 @@ html :is(.room, .ph-sheet) .chat-panel > .chat-events:not([hidden]) ~ .chat-list
 
 .recap-history:empty {
   display: none;
-}
-
-.recap-past {
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
 }
 
 .recap-open {
@@ -4045,30 +3974,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   gap: 14px;
 }
 
-.xox-players {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 10px;
-}
-
-.xox-player {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 2px solid var(--border);
-  min-width: 0;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.xox-player#seat-1 {
-  flex-direction: row-reverse;
-  text-align: right;
-}
-
 .xox-player.turn {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
@@ -4076,33 +3981,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
 
 .xox-player.away {
   opacity: 0.6;
-}
-
-.xox-mark {
-  font-weight: 800;
-  font-size: 22px;
-}
-
-.mark-X .xox-mark,
-.xox-cell.mark-X {
-  color: #ff7aa8;
-}
-
-.mark-O .xox-mark,
-.xox-cell.mark-O {
-  color: #6fc8ff;
-}
-
-.xox-avatar {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border-radius: 50%;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  font-size: 22px;
-  background: var(--surface-2);
 }
 
 .xox-avatar.vacant {
@@ -4115,33 +3993,9 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   height: 100%;
 }
 
-.xox-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-
 .xox-name small {
   color: var(--muted);
   font-weight: 400;
-}
-
-.xox-vs {
-  font-weight: 800;
-  font-size: 18px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.xox-status {
-  margin: 0;
-  text-align: center;
-  font-size: 18px;
-  font-weight: 700;
-  min-height: 1.4em;
 }
 
 .xox-status.mine {
@@ -4161,26 +4015,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   aspect-ratio: 1;
 }
 
-.xox-cell {
-  border-radius: 16px;
-  border: 2px solid var(--border);
-  background: var(--surface);
-  font: 800 clamp(40px, 13vw, 76px) / 1 system-ui, sans-serif;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: background 0.15s, transform 0.1s, border-color 0.15s;
-}
-
-.xox-cell:not(:disabled):hover {
-  background: var(--surface-2);
-  border-color: var(--accent);
-}
-
-.xox-cell:disabled {
-  cursor: default;
-}
-
 .xox-cell.placed {
   animation: xox-pop 0.25s ease-out;
 }
@@ -4189,33 +4023,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   background: color-mix(in srgb, var(--accent) 28%, var(--surface));
   border-color: var(--accent);
   animation: xox-win 0.9s ease-in-out 2;
-}
-
-.xox-board.done .xox-cell:not(.win) {
-  opacity: 0.55;
-}
-
-/* ---- Dört Taş: mavi tahta, yuvarlak delikler, kırmızı/sarı taşlar; taş sütunun tepesinden düşer ---- */
-.four-board {
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-  width: min(100%, 560px);
-  aspect-ratio: 7 / 6;
-  padding: 10px;
-  box-sizing: border-box;
-  border-radius: 18px;
-  background: linear-gradient(#2d5bd8, #1f3fa8);
-  box-shadow: inset 0 -6px 0 rgb(0 0 0 / 0.25), 0 14px 34px rgb(0 0 0 / 0.35);
-}
-
-.four-board .four-cell {
-  position: relative;
-  border-radius: 50%;
-  border: 0;
-  background: #0d1530;
-  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.55);
-  font: inherit;
-  overflow: visible;
 }
 
 /* Farenin olduğu sütunun boş delikleri belirginleşir; taşlı hücreler rengini korur (XOX'un hover kuralı
@@ -4250,19 +4057,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   animation: xox-win 0.9s ease-in-out 2;
 }
 
-.four-board.done .four-cell:not(.win) {
-  opacity: 0.6;
-}
-
-.four-disc {
-  display: inline-block;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  flex: none;
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.25);
-}
-
 /* Taş, satır sayısı kadar yukarıdan (--drop) düşer */
 @keyframes four-drop {
   from {
@@ -4281,19 +4075,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   from {
     transform: scale(0.6);
   }
-}
-
-/* ---- XOX marks drawn (0.9.91.9): X = two strokes that draw in, O = a ring; a faint preview of my mark on hover ---- */
-.xox-board:not(.four-board) {
-  --x: #ff7aa8;
-  --o: #6fc8ff;
-}
-
-.xox-board:not(.four-board) .xox-cell {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(160deg, var(--surface-2), var(--surface));
-  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.04), inset 0 -3px 0 rgb(0 0 0 / 0.18);
 }
 
 .xox-board:not(.four-board) .xox-cell::before,
@@ -4319,16 +4100,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   opacity: 1;
 }
 
-.xox-board:not(.four-board) .xox-cell.mark-X::before,
-.xox-board.my-turn[data-me='X'] .xox-cell:not(:disabled):hover::before {
-  transform: rotate(45deg);
-}
-
-.xox-board:not(.four-board) .xox-cell.mark-X::after,
-.xox-board.my-turn[data-me='X'] .xox-cell:not(:disabled):hover::after {
-  transform: rotate(-45deg);
-}
-
 /* O: a ring */
 .xox-board:not(.four-board) .xox-cell.mark-O::before,
 .xox-board.my-turn[data-me='O'] .xox-cell:not(:disabled):hover::before {
@@ -4337,24 +4108,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   background: radial-gradient(circle, transparent 54%, var(--o) 56%, var(--o) 98%, transparent 100%);
   filter: drop-shadow(0 0 7px color-mix(in srgb, var(--o) 55%, transparent));
   opacity: 1;
-}
-
-.xox-board.my-turn .xox-cell:not(:disabled):hover::before,
-.xox-board.my-turn .xox-cell:not(:disabled):hover::after {
-  opacity: 0.22 !important;
-}
-
-/* Drawing in: the X strokes grow, the O turns in */
-.xox-board:not(.four-board) .xox-cell.placed.mark-X::before {
-  animation: xox-stroke-a 0.18s ease-out both;
-}
-
-.xox-board:not(.four-board) .xox-cell.placed.mark-X::after {
-  animation: xox-stroke-b 0.18s 0.14s ease-out both;
-}
-
-.xox-board:not(.four-board) .xox-cell.placed.mark-O::before {
-  animation: xox-ring 0.3s ease-out both;
 }
 
 @keyframes xox-stroke-a {
@@ -4376,23 +4129,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   }
 }
 
-.xox-board:not(.four-board) .xox-cell.win.mark-X {
-  background: color-mix(in srgb, var(--x) 22%, var(--surface));
-  border-color: var(--x);
-}
-
-.xox-board:not(.four-board) .xox-cell.win.mark-O {
-  background: color-mix(in srgb, var(--o) 22%, var(--surface));
-  border-color: var(--o);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .xox-board:not(.four-board) .xox-cell.placed::before,
-  .xox-board:not(.four-board) .xox-cell.placed::after {
-    animation: none;
-  }
-}
-
 /* Connect Four: a ghost disc of my color over the column under the mouse */
 .four-board.my-turn[data-me='X'] .four-cell.col-hover:not(.mark-X, .mark-O) {
   background: radial-gradient(circle at 35% 30%, rgb(255 138 138 / 0.35), rgb(224 48 58 / 0.25) 60%, #0d1530 62%);
@@ -4400,14 +4136,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
 
 .four-board.my-turn[data-me='O'] .four-cell.col-hover:not(.mark-X, .mark-O) {
   background: radial-gradient(circle at 35% 30%, rgb(255 241 160 / 0.35), rgb(245 196 0 / 0.25) 60%, #0d1530 62%);
-}
-
-/* Players and score */
-.xox-vs {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-variant-numeric: tabular-nums;
 }
 
 .xox-player.turn.mark-X {
@@ -4423,18 +4151,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
 /* ---- Quiz and podium touches ---- */
 .quiz-options.fresh .quiz-option {
   animation: quiz-in 0.28s ease-out both;
-}
-
-.quiz-options.fresh .quiz-option:nth-child(2) {
-  animation-delay: 0.05s;
-}
-
-.quiz-options.fresh .quiz-option:nth-child(3) {
-  animation-delay: 0.1s;
-}
-
-.quiz-options.fresh .quiz-option:nth-child(4) {
-  animation-delay: 0.15s;
 }
 
 @keyframes quiz-in {
@@ -4487,51 +4203,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   }
 }
 
-.xox-actions {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.xox-actions:has(> :not([hidden])) {
-  min-height: 40px;
-}
-
-.xox-emojis {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.xox-floats {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.xox-float {
-  position: absolute;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  animation: xox-float 2.6s ease-out forwards;
-}
-
-.xox-float-emoji {
-  font-size: 40px;
-}
-
-.xox-float-avatar {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  overflow: hidden;
-}
-
 .xox-float-avatar img {
   width: 100%;
 }
@@ -4565,13 +4236,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .xox-cell.placed,
-  .xox-cell.win {
-    animation: none;
-  }
 }
 
 /* ---- Yayın: "Birlikte" kartının alt bölümü ve pencere (videonun köşesinde) ---- */
@@ -4667,27 +4331,12 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   align-items: flex-start;
 }
 
-.draw-left {
-  flex: 999 1 520px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .draw-top {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 10px;
   min-height: 32px;
-}
-
-.draw-hint {
-  font: 800 22px/1.2 ui-monospace, 'SF Mono', Menlo, monospace;
-  letter-spacing: 0.08em;
-  white-space: pre;
-  text-align: center;
 }
 
 .draw-hint.mine {
@@ -4720,26 +4369,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
 
 .draw-bar i.low {
   background: var(--warn);
-}
-
-.draw-canvas-wrap {
-  position: relative;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: #fff;
-}
-
-#draw-canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  touch-action: none;
-}
-
-#draw-canvas.can-draw {
-  cursor: crosshair;
 }
 
 .draw-overlay {
@@ -4776,69 +4405,18 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   max-width: 460px;
 }
 
-.draw-reveal {
-  font-size: 36px !important;
-  color: var(--warn);
-}
-
-.draw-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
-}
-
 .draw-choices .btn {
   min-height: 48px;
   font-size: 18px;
-}
-
-.draw-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
 }
 
 .draw-tools[hidden] {
   display: none;
 }
 
-.draw-colors,
-.draw-sizes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.draw-colors {
-  display: grid;
-  grid-template-columns: repeat(10, 24px);
-  gap: 4px;
-}
-
-.draw-tool-pick {
-  display: flex;
-  gap: 6px;
-}
-
-.draw-tool {
-  width: 38px;
-  height: 34px;
-  border: 2px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  font-size: 17px;
-  cursor: pointer;
-}
-
 .draw-tool.on {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
-}
-
-#draw-canvas.filling {
-  cursor: cell;
 }
 
 .draw-color {
@@ -4850,17 +4428,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   color: #555;
   font-size: 11px;
   padding: 0;
-  cursor: pointer;
-}
-
-.draw-size {
-  width: 40px;
-  height: 34px;
-  border-radius: 10px;
-  border: 2px solid var(--border);
-  background: var(--surface);
-  display: grid;
-  place-items: center;
   cursor: pointer;
 }
 
@@ -4940,37 +4507,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   font-variant-numeric: tabular-nums;
 }
 
-.draw-feed {
-  height: 240px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px;
-  border-radius: 10px;
-  background: var(--bg);
-  font-size: 14px;
-}
-
-.draw-line.system {
-  color: var(--muted);
-  font-style: italic;
-}
-
-.draw-line.correct {
-  color: var(--ok);
-  font-weight: 700;
-}
-
-.draw-line.close {
-  color: var(--warn);
-  font-weight: 600;
-}
-
-.draw-line.secret {
-  color: color-mix(in srgb, var(--ok) 70%, var(--text));
-}
-
 .draw-form input {
   flex: 1;
   min-width: 0;
@@ -4983,46 +4519,6 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.quiz-body {
-  min-height: 360px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.quiz-center {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  text-align: center;
-}
-
-.quiz-intro,
-.quiz-setup {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-/* A wide, short box (the video's place): what the game is on the left, the setup on the right. */
-@container game (min-aspect-ratio: 7 / 4) {
-  .quiz-center {
-    flex-direction: row;
-    align-items: center;
-    gap: 28px;
-  }
-
-  .quiz-intro,
-  .quiz-setup {
-    flex: 1 1 0;
-  }
 }
 
 .quiz-body .quiz-center h3,
@@ -5048,141 +4544,9 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   }
 }
 
-.quiz-option {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  border: 2px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text);
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 17px;
-  line-height: 1.25;
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.1s, border-color 0.15s, background 0.15s;
-}
-
-.quiz-option:not(:disabled):hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
-}
-
-.quiz-option:disabled {
-  cursor: default;
-}
-
-.quiz-letter {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  color: #fff;
-}
-
-.opt-0 .quiz-letter {
-  background: #e0454f;
-}
-
-.opt-1 .quiz-letter {
-  background: #2f80ed;
-}
-
-.opt-2 .quiz-letter {
-  background: #e3a008;
-}
-
-.opt-3 .quiz-letter {
-  background: #27ae60;
-}
-
-.quiz-text {
-  flex: 1;
-  min-width: 0;
-}
-
 .quiz-option.picked {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
-}
-
-.quiz-option.correct {
-  border-color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 28%, var(--surface-2));
-}
-
-.quiz-option.wrong {
-  border-color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 22%, var(--surface-2));
-}
-
-.quiz-pickers {
-  display: flex;
-  gap: 2px;
-}
-
-.quiz-picker {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  font-size: 15px;
-  background: var(--surface);
-}
-
-.quiz-note {
-  margin: 0;
-  min-height: 1.4em;
-  text-align: center;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.quiz-note.good {
-  color: var(--ok);
-}
-
-.quiz-podium {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: min(100%, 320px);
-}
-
-.quiz-podium li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--surface-2);
-}
-
-.quiz-podium li.place-1 {
-  background: color-mix(in srgb, var(--warn) 25%, var(--surface-2));
-  font-size: 18px;
-}
-
-.quiz-podium b {
-  flex: 1;
-  text-align: left;
-}
-
-.quiz-medal {
-  font-size: 24px;
 }
 
 /* ---- Shared game pieces (games/ui.ts): host settings and the podium ---- */
@@ -5344,80 +4708,10 @@ html.cam-mirror :is(.cam-tile.mine video, .seat-cam.mine, .face-cam.mine, .perso
   height: 38px;
 }
 
-/* ---- Quiz extras: topic, joker, streaks, true / false ---- */
-/* QZ4: on a phone the Quiz lobby after a game (podium + four settings rows, the Level row new) keeps its full size:
-   a lower podium there (the result card shows the full one). */
-html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .game-podium-avatar {
-  width: 36px;
-  height: 36px;
-}
-
-html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-1 .game-podium-avatar {
-  width: 44px;
-  height: 44px;
-}
-
-html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .game-podium-step {
-  height: 18px;
-}
-
-html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-1 .game-podium-step {
-  height: 32px;
-}
-
-html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-2 .game-podium-step {
-  height: 24px;
-}
-
-.quiz-cat {
-  justify-self: center;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.quiz-cat:empty {
-  display: none;
-}
-
-.quiz-top-right {
-  justify-self: end;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.quiz-joker {
-  min-height: 34px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--warn);
-  background: color-mix(in srgb, var(--warn) 18%, transparent);
-  color: var(--text);
-  font: 800 13px inherit;
-  font-family: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.quiz-joker:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 /* QZ3: after my answer ×2 is the joker still to press (until the reveal): it glows. */
 .quiz-joker.ready {
   background: color-mix(in srgb, var(--warn) 40%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 55%, transparent);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .quiz-joker.ready {
-    animation: quiz-joker-ready 1.2s ease-in-out infinite alternate;
-  }
 }
 
 @keyframes quiz-joker-ready {
@@ -5431,40 +4725,11 @@ html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-2 .game-podium-s
   filter: grayscale(1);
 }
 
-.quiz-options.two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.quiz-streak,
-.quiz-joker-used {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--warn);
-}
-
-.quiz-joker-used {
-  color: var(--muted);
-}
-
 .quiz-rules,
 .draw-rules {
   max-width: 520px;
   font-size: 14px;
   line-height: 1.45;
-}
-
-.quiz-body .quiz-center {
-  justify-content: safe center;
-}
-
-/* ---- Draw & Guess: this round's points ---- */
-.draw-gains {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-  width: min(100%, 320px);
 }
 
 .draw-gains li {
@@ -5490,10 +4755,6 @@ html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-2 .game-podium-s
 .game-menu-wrap {
   position: relative;
   display: flex;
-}
-
-.game-btn.game-on {
-  color: var(--accent);
 }
 
 /* Oyun açık ama sahne kapalı: düğmede yanıp sönen nokta */
@@ -5643,12 +4904,6 @@ html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-2 .game-podium-s
 .hub-icon .ico {
   width: 20px;
   height: 20px;
-}
-
-/* Solo games on the side (Snack Bar): an emoji until the games gallery gives them covers. */
-.hub-glyph {
-  font-size: 19px;
-  line-height: 1;
 }
 
 .hub-game.mine {
@@ -5911,58 +5166,19 @@ html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-2 .game-podium-s
   overflow: hidden;
 }
 
-.game-stage-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
 .game-stage-title-icon .ico {
   width: 18px;
   height: 18px;
   color: var(--accent);
 }
 
-.game-stage-title-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* GP1: the name and the phone's "Video paused for the game" line take turns (stage.ts `titleNote`). */
 .game-stage-title-text[hidden] {
   display: none;
 }
-
-/* R10: a table's title is the game's name (never cut) and "· started by …" (cut first) side by side. In a window too narrow for the
-   name beside the icons, the head wraps and the title takes its own row (stage.ts `head-wrap`). */
-.game-stage.head-wrap .game-stage-head {
-  flex-wrap: wrap;
-}
-
-.game-stage.head-wrap .game-stage-title {
-  flex: 1 0 100%;
-}
 .game-stage-title-text:has(.game-stage-title-name) {
   display: flex;
   min-width: 0;
-}
-.game-stage-title-name {
-  flex: none;
-}
-.game-stage-title-by {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.game-invite-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .game-invite-text .ico {
@@ -5984,24 +5200,8 @@ html.phone #game-stage .quiz-page.draw-lobby .quiz-intro .place-2 .game-podium-s
   display: none;
 }
 
-/* The head's buttons show their words whenever they fit (QA2; stage.ts `fitHeadLabels`), else icons only. */
-.game-stage {
-  container: gstage / inline-size;
-}
-
 .game-stage:not(.head-labels) .game-head-text {
   display: none;
-}
-
-/* QA-G7 (25 Nov sweep): on a touch tablet ↩ / ⏹ keep a short word when the full ones don't fit (stage.ts `head-short`),
-   and the head's buttons are 44 px (CLAUDE.md §7: game controls on touch; a tablet plays like a phone). */
-.game-head-short,
-.game-stage.head-labels .game-head-short {
-  display: none;
-}
-
-.game-stage.head-short:not(.head-labels) .game-head-short {
-  display: inline;
 }
 
 html.is-touch:not(.has-mouse) .game-stage-head .btn {
@@ -6009,50 +5209,8 @@ html.is-touch:not(.has-mouse) .game-stage-head .btn {
   min-height: 44px;
 }
 
-/* (The head keeps its height: less padding around the taller buttons, so the game below keeps its size.) */
-html.is-touch:not(.has-mouse) .game-stage-head {
-  padding-block: 1px;
-}
-
-/* GW5: the head's own words and buttons ask the head's width (in its own pixels: a free window's head is zoomed with
-   the window, so it answers the design size at any size), not the stage's. */
-.game-stage-head {
-  container: ghead / inline-size;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-
-/* Sweep-2 #4: the title takes the free width (the buttons go icon-only first), so it is no longer cut by them. */
-.game-stage-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.game-stage-gap {
-  display: none;
-}
-
 .game-stage-head .btn {
   flex: none;
-}
-
-.game-stage-head .game-end:hover {
-  border-color: var(--danger, #e5484d);
-  color: var(--danger, #e5484d);
-}
-
-.game-stage-body {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
 }
 
 /* The game itself: as big as the frame divided by its scale, scaled back down (stage.ts `refit`), so it always fits
@@ -6070,10 +5228,6 @@ html.is-touch:not(.has-mouse) .game-stage-head {
   container: game / size;
 }
 
-.game-stage-loading {
-  text-align: center;
-}
-
 /* XOX / Dört Taş: solda oyuncular ve durum, sağda tahta (yüksekliğe sığar) */
 .game-stage .xox-page:not(.draw-page) {
   max-width: none;
@@ -6086,27 +5240,6 @@ html.is-touch:not(.has-mouse) .game-stage-head {
   grid-template-areas: 'players board' 'status board' 'actions board' 'watchers board';
   gap: 10px 18px;
   align-content: start;
-}
-
-.game-stage .xox-players {
-  grid-area: players;
-}
-
-.game-stage .xox-status {
-  grid-area: status;
-}
-
-.game-stage .xox-actions {
-  grid-area: actions;
-}
-
-.game-stage .xox-emojis {
-  grid-area: emojis;
-}
-
-.game-stage .xox-watchers {
-  grid-area: watchers;
-  align-self: start;
 }
 
 .game-stage .xox-watchers ul {
@@ -6123,20 +5256,8 @@ html.is-touch:not(.has-mouse) .game-stage-head {
   width: min(100cqh - 4px, 52cqw, 420px);
 }
 
-.game-stage .xox-cell {
-  font-size: clamp(28px, 9cqh, 76px);
-}
-
 .game-stage .four-board {
   width: min((100cqh - 4px) * 7 / 6, 54cqw, 560px);
-}
-
-/* Çiz-Bil ve Bilgi yarışması: sol taraf yüksekliğe sığar, sağda oyuncular ve tahminler */
-.game-stage .draw-page {
-  max-width: none;
-  height: 100%;
-  margin: 0;
-  padding: 0;
 }
 
 .game-stage .draw-main {
@@ -6163,23 +5284,10 @@ html.is-touch:not(.has-mouse) .game-stage-head {
   min-height: 80px;
 }
 
-.game-stage .quiz-main {
-  overflow: hidden;
-}
-
-.game-stage .quiz-body {
-  min-height: 0;
-  flex: 1;
-}
-
 /* Lobby and podium (BHG): no canvas, the card sits in the column at its own height and the column is wider, so the
    game is never shrunk below 13 px text to fit a 4:3 canvas it doesn't use. */
 .game-stage .draw-page.draw-lobby:not(.quiz-page) .draw-left {
   width: min(100cqw - 290px, 640px);
-}
-
-.draw-page.draw-lobby #draw-canvas {
-  display: none;
 }
 
 .draw-page.draw-lobby .draw-overlay {
@@ -6243,51 +5351,6 @@ html.is-touch:not(.has-mouse) .game-stage-head {
   }
 }
 
-/* Small game windows (side / float / phones): XOX and Connect Four stack players, status, board and emojis; the
-   watchers list is left out and the board fits the height left. */
-@container game (max-width: 560px) {
-  .game-stage .xox-page:not(.draw-page) {
-    height: auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas: 'players' 'status' 'board' 'actions';
-    gap: 8px;
-  }
-
-  .game-stage .xox-watchers {
-    display: none;
-  }
-
-  .game-stage .xox-board-wrap {
-    justify-self: center;
-    align-self: start;
-  }
-
-  .game-stage .xox-board {
-    width: min(100cqw - 8px, 100cqh - 170px, 420px);
-    min-width: 180px;
-  }
-
-  .game-stage .four-board {
-    width: min(100cqw - 8px, (100cqh - 170px) * 7 / 6, 560px);
-    min-width: 210px;
-  }
-
-  .game-stage .xox-cell {
-    font-size: clamp(24px, 12cqw, 64px);
-  }
-
-  .game-stage .xox-status {
-    font-size: 15px;
-    text-align: center;
-  }
-
-  .game-stage .xox-emojis {
-    justify-content: center;
-  }
-}
-
 /* Telefonda video küçük: sahne sayfanın gövdesine taşınır ve bütün ekranı kaplar (üst çubuğun da üstünde) */
 .game-stage.full {
   position: fixed;
@@ -6343,61 +5406,8 @@ html.is-touch:not(.has-mouse) .game-stage-head {
   overflow: hidden;
 }
 
-.game-stage.float .game-stage-head {
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-
-.game-stage.float .game-stage-head:active {
-  cursor: grabbing;
-}
-
 .game-resize {
   display: none;
-}
-
-.game-stage.float .game-resize {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  display: block;
-  width: 22px;
-  height: 22px;
-  cursor: nwse-resize;
-  touch-action: none;
-  background: linear-gradient(135deg, transparent 0 52%, var(--muted) 52% 58%, transparent 58% 68%, var(--muted) 68% 74%, transparent 74%);
-  opacity: 0.7;
-}
-
-.game-stage.float .game-resize:hover {
-  opacity: 1;
-}
-
-/* Card GP: a side game's narrow window keeps its full title ("🍿 Snack Bar · just you"): 36 px head buttons, 4 px apart.
-   GW5: a side game's free window is always laid out at its smallest size (320 px) and scaled, so always. */
-.game-stage.float.solo-game .game-stage-head {
-  gap: 4px;
-  padding: 8px 10px;
-}
-
-.game-stage.float.solo-game .game-stage-head .btn {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  justify-content: center;
-}
-
-/* QA7: a side game's home under the side panel's tabs on a short computer screen (1366 × 768: the tabs no longer step
-   aside) has a slimmer head, so the game keeps nearly its own size there (stage.ts `tight`). */
-.game-stage.float.solo-game.tight .game-stage-head {
-  padding-block: 0;
-}
-
-.game-stage.float.solo-game.tight .game-stage-head .btn {
-  width: 32px;
-  height: 32px;
 }
 
 /* Narrow screens: under the video (the rest of the screen) */
@@ -7447,11 +6457,6 @@ html:not(.phone) .together-actions :is(.voice-on .small-btn, .live-share) {
 
 .live-share.is-full {
   opacity: 0.55;
-}
-
-.live-caret {
-  font-size: 10px;
-  color: var(--muted);
 }
 
 /* The side panel is its own layer (sticky): while the share menu is open it is lifted over the floating camera
@@ -10412,18 +9417,6 @@ html.in-room .room-title-dot {
   display: none;
 }
 
-/* The camera count in "In voice 1/6 · [camera] 1/4" uses our line icon (0.9.96.23). */
-.voice-limit-cam {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  white-space: nowrap;
-}
-.voice-limit-cam .ico {
-  width: 13px;
-  height: 13px;
-}
-
 /* R12 "Ask before letting people in": the host's cards, top right under the top bar; one per person at the door. */
 .knock-cards {
   position: fixed;
@@ -11472,23 +10465,6 @@ html.sideways.phone .theater:is(:fullscreen, .fake-fs).dock-mode .dock-btn .ico 
   height: 21px;
 }
 
-/* ==== Games on a phone: since PH2 (0.9.97.130) they play inside the Games tab (`ph-game-tab`, end of this file); the
-   whole screen (`full`, `ph-game`) is left only for a phone-narrow window outside the phone room (the TV). */
-html.phone .game-stage .game-place {
-  display: none;
-}
-
-html.phone .game-stage.full {
-  inset: 0;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-html.ph-game .game-stage-head {
-  min-height: calc(64px + env(safe-area-inset-top));
-  padding: calc(6px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
-  gap: 6px;
-}
-
 /* QA2 (Planner's pick 1): the game's name, cut with "…". */
 html:is(.ph-game, .ph-game-tab) .game-stage-head .game-stage-title {
   flex: 1 1 auto;
@@ -11531,10 +10507,6 @@ html.phone #game-stage :is(.btn, .game-chip, .game-setting-select, .sea-tab, .ff
 html.phone #game-stage :is(.btn.small-btn, .game-chip, .ff-lang, .cl-bot-leave) {
   min-width: 44px;
 }
-html.phone #game-stage .htp-open {
-  width: 44px;
-  height: 44px;
-}
 html.phone #game-stage .wg-album-cell {
   min-width: 44px;
 }
@@ -11547,26 +10519,9 @@ html.phone #game-stage .sb .sb-badges-open {
 html:is(.ph-game, .ph-game-tab) .game-stage-head {
   flex-wrap: nowrap;
 }
-html.phone #game-stage .mt .mt-bar {
-  flex-wrap: nowrap;
-  gap: 4px;
-}
-html.phone #game-stage .mt .mt-bar > :is(.htp-head, .mt-score, .mt-watch-open) {
-  flex-shrink: 0;
-}
 html.phone #game-stage .mt .cl-bot {
   flex: 0 1 auto;
   min-width: 0;
-}
-html.phone #game-stage .mt :is(.cl-bot .btn, .mt-watch-open) {
-  padding: 0 8px;
-}
-html.phone #game-stage .mt .mt-score {
-  padding: 3px 8px;
-}
-/* Window Garden's bar keeps its three 44 px buttons on screen: the pills give way (with "…") instead. */
-html.phone #game-stage .wg-bar {
-  gap: 4px;
 }
 html.phone #game-stage .wg-bar .wg-pill {
   min-width: 0;
@@ -11724,11 +10679,6 @@ html.ph-room .room .ph-cams.ph-cams-big:not([hidden]) {
   min-height: 0;
 }
 
-/* PH5b (first look): a game on the whole screen keeps its foot clear of the phone's home bar. */
-html.ph-game-tab .room .game-stage.in-tab {
-  padding-bottom: max(4px, env(safe-area-inset-bottom));
-}
-
 .ph-cam video {
   position: static;
   width: 100%;
@@ -11851,11 +10801,6 @@ html.phone.sideways .game-menu.gallery:not([hidden]) {
 html.phone.sideways .game-menu.gallery .hub-cards {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
-/* 0.9.97.128: the game head's ⋯ sheet ("Leave table", "Close table") opens on the page, so it sits above the game
-   stage (z-index 1100 on a phone); at the sheets' 980 every table's lobby covered it. */
-html.phone .live-menu.game-more-pop:not([hidden]) {
-  z-index: 1150 !important;
-}
 
 /* Sweep-1 #4: the join card on a sideways phone fits the screen (no scroll): the title is smaller and the button sits
    beside the name. QA2-A #9: the room's name and the avatar hint stay (they fit; without them the card didn't say which
@@ -11899,13 +10844,6 @@ html.phone .live-menu.game-more-pop:not([hidden]) {
 /* Sweep-1 #5: "Fullscreen when turned sideways" does nothing on a phone since 0.9.92.8 (tablets only). */
 html.phone .rotate-row {
   display: none;
-}
-
-/* Sweep-2 #9: on a phone the XOX / Connect Four board already takes the full width; the page stood at the top and left
-   an empty band under it. The players, status, board and actions sit in the middle of the height instead. */
-html.ph-game .game-stage .xox-page:not(.draw-page) {
-  height: 100%;
-  align-content: center;
 }
 
 /* THEME10 Balcony (replaces MATINEE2's block; docs/internal/design/theme10.md): the film's card sits in the logo's
@@ -12139,14 +11077,6 @@ html.ph-game-tab .ph-games-wrap,
 .game-stage.in-tab:not(.solo-game) .game-minimize {
   display: none !important;
 }
-html.ph-room .game-stage.in-tab {
-  position: relative;
-  inset: auto;
-  z-index: auto;
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 0 0 0;
-}
 /* PH5b (owner, 24 Nov 2026: "a game takes the whole screen on a phone"): the game holds my frame (my video is unloaded,
    games/stage.ts `syncPlaced`), so neither the video nor the bottom tabs show beside it; the head keeps 💬 and 🎙 and
    ⋯ / ✕ leave the game, which brings the tabs and "join in?" back. */
@@ -12157,24 +11087,9 @@ html.ph-game-tab[data-ph-tab='games'] .room :is(#theater.theater:not(:fullscreen
 #game-stage.in-tab .game-fit {
   padding: 0;
 }
-.game-stage.in-tab .game-stage-head {
-  min-height: 52px;
-  padding: 4px max(8px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
-  gap: 6px;
-}
 /* PH5b: 💬 in a phone game's head opens the chat sheet. */
 .ph-game-chat {
   display: none;
-}
-html.ph-game-tab .game-stage-head .ph-game-chat {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  font-size: 20px;
 }
 
 /* MSG1: a deleted message's line; the ⋯ stays out of sight until ui/chat-menu.css (lazy) styles it. */
@@ -12257,12 +11172,6 @@ html:not(.phone) .together-card.compact:has(#voice-on:not([hidden])) .live-share
    while the menu is open. */
 .side:has(.together-card.compact .live-menu:not([hidden])) {
   z-index: 960;
-}
-
-/* QA-G1: a side game's window over the chat's lines (an upright tablet) hides them, so none shows half under it. */
-html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-list,
-html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-events {
-  visibility: hidden;
 }
 
 /* Card ALT3: the Alt 1 / Alt 2 film window's layer has the room's side panel but no games (hall, tables, side games):

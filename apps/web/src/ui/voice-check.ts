@@ -4,6 +4,8 @@ import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import { confirmDialog } from './confirm.ts';
 import { CAM_KEY, CAM_NAME, MIC_KEY, MIC_NAME, SPEAKER_KEY, SPEAKER_NAME, camErrorKey, canPickSpeaker, chosenName, openCam, openMic, permission } from './voice-devices.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /**
  * Pre-join check (0.9.90.6, rest of camera layout 2): before joining voice a small window shows a camera preview, a

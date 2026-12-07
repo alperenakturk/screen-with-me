@@ -2,6 +2,8 @@ import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import { isPhoneLayout } from '../device.ts';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import '../i18n-more.ts';
 
 /**
  * Three short tips the first time someone enters a room (0.9.91.20, owner's choice for PDF item 1 "first-time

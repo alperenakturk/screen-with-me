@@ -1,5 +1,5 @@
 import { extractRoomId, friendlyRoomName, newRoomId } from '@swm/shared/room-id';
-import { createMascot } from '@swm/shared/logo';
+import { createMascot } from '@swm/shared/mascot';
 import { sharedLink } from '@swm/shared/media';
 import { el } from './dom.ts';
 import { cleanRoomName, ROOM_NAME_MAX } from '@swm/shared/protocol';
@@ -12,6 +12,8 @@ import { THEME_IDS, resolveTheme } from '@swm/shared/themes';
 import { helpHref, lang, t, translate } from './i18n.ts';
 import { confirmDialog } from './ui/confirm.ts';
 import './home.css';
+// JS1: the English texts of this lazy chunk (i18n-more.ts).
+import './i18n-more.ts';
 
 /**
  * The home page (card 15b, the owner's picks 1A "Light beam", 2A a short intro section, 3A no video link box;
