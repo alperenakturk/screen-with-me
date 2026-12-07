@@ -179,17 +179,6 @@ function closeNextCard(): void {
   endCardSeq++;
   endCardMod?.closeNextCard();
 }
-// Card P-LEGAL-A (LEGAL2): the join card's privacy / terms line, visible under the name field (KVKK art. 10: the
-// notice one click away where the name is typed). Test Lab `join.links`: shown, under the name, its links, its size.
-debugHooks.register('join', () => ({
-  commands: [{ id: 'join.links', tab: 'screen', run: () => {
-    const line = document.querySelector<HTMLElement>('.join-legal');
-    const name = document.querySelector<HTMLElement>('#name');
-    if (!line || !name) return 'not on the join card';
-    const r = line.getBoundingClientRect();
-    return JSON.stringify({ visible: r.width > 0 && r.height > 0, underName: r.top >= name.getBoundingClientRect().bottom - 1, links: [...line.querySelectorAll('a')].map((a) => a.getAttribute('href')), font: parseFloat(getComputedStyle(line).fontSize) });
-  } }],
-}));
 debugHooks.register('endCard', () => ({ commands: [{ id: 'endcard.show', tab: 'video', run: async (arg?: string) => (await endCard())?.labShow(arg) ?? 'no chunk' }] }));
 
 export function renderRoom(app: HTMLElement, roomId: string, waited = false): void {
@@ -1515,7 +1504,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card VS1: the fast start; a player that never showed a frame is built anew once, a second time it says so.
     fastStart: true,
     onStuck: () => rebuildStuck(),
-    onEnded: (itemId) => {
+    // ROOM-IDLE: the room's place is past the video's end (left playing for hours): it moves on, or empties.
+    pastEnd: true,
+    onEnded: (itemId, past) => {
+      if (past) return void send({ t: 'next', from: itemId, end: true, past: true });
       // Otomatik devam kapalıysa sıradaki kendiliğinden başlamaz: küçük "Sıradakini başlat" kartı.
       // (İstatistikler video sonunda değil, ayarlardaki oturum özetinde.)
       const item = roomState?.item;
@@ -1558,6 +1550,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (!media) throw new Error(`not a link: ${url}`);
       addMedia(media, 'enqueue');
     },
+    state: () => roomState,
     playback: () => ({
       item: !!roomState?.item,
       paused: roomState?.paused ?? true,
@@ -2250,7 +2243,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     frameOwner.closeVideo();
     if (keys) joinButton.focus();
   });
+  /** ROOM-IDLE: "▶ Continue" over the room's own idle pause, where my frame shows the video (ui/idle-card.ts, lazy). */
+  let idleShown = false;
+  function idleCard(): void {
+    // Read again once the chunk is in: the room may have moved on meanwhile (no card left over a playing room).
+    const on = () => !!roomState?.idle && roomState.paused && !!roomState.item && roomState.item.media.kind !== 'page' && !away && !isShell;
+    // A guest in a host-only room gets the note without the button (their play would be refused).
+    if (on() || idleShown) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => m?.show($('.player-wrap'), (idleShown = on()), roomSettings.hostOnly && !amHost() ? null : () => send({ t: 'play', position: roomState!.position, at: clock.now() })));
+  }
   function renderFrame(): void {
+    idleCard();
     const item = roomState?.item ?? null;
     const owner = frameOwner.current();
     joinCard.hidden = owner !== 'none' || !item;
@@ -2392,6 +2394,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // PWA1: the screen stays on while the room's video plays (not on the film page: the film site's own tab plays).
     if (!isShell) wakeLock.set(!away && !!state.item && !state.paused);
     showRates(state.rate);
+    idleCard();
     $('#speed-label').textContent = `${state.rate}×`;
     fullscreen.setRate(state.rate);
     renderNowPlaying();
@@ -4148,34 +4151,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (menu.hidden && !picker.hidden) setPicking(false);
     }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
   }
-  debugHooks.register('railSpeed', () => ({
-    commands: [
-      {
-        id: 'rail.speed',
-        tab: 'video',
-        run: () => {
-          const media = roomState?.item?.media;
-          const menu = document.getElementById('dock-more-pop');
-          let pin: string | null = null;
-          try {
-            pin = localStorage.getItem('opt:railAuto');
-          } catch {
-            /* private mode */
-          }
-          return JSON.stringify({
-            rate: roomState?.rate ?? null,
-            kind: media?.kind ?? null,
-            ready: PRESET_RATES.map((r) => fitRate(media, r)),
-            up: stepRateFor(media, roomState?.rate ?? 1, 1),
-            down: stepRateFor(media, roomState?.rate ?? 1, -1),
-            pickerOpen: !$('#dock-more-picker').hidden,
-            menuHeight: menu && !menu.hidden ? Math.round(menu.getBoundingClientRect().height) : null,
-            railPin: pin === '1' ? 'off (waits for the edge)' : 'on (fixed)',
-          });
-        },
-      },
-    ],
-  }));
   // Hız düğmesi "⏩ 1×": basınca küçük pencere (hazır hızlar + ince ayar). Dışarı tıklayınca / Esc ile kapanır.
   {
     const button = $<HTMLButtonElement>('#speed-btn');

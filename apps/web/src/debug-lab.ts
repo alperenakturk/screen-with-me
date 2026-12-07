@@ -1,5 +1,6 @@
 // Hidden test panel (card 12). Tiny on purpose: loaded with every page (app.ts); the panel itself (ui/debug-panel.ts)
 // is a lazy chunk that only loads in a tab where it was switched on.
+import type { PlaybackState } from '@swm/shared/protocol';
 
 const KEY = 'swm:debug';
 const ERRORS_KEY = 'swm:debugErrors';
@@ -62,7 +63,9 @@ export interface RoomLab {
   socketUrl(): string;
   /** A server lab op (a local lab server only; others refuse): IMG2 `age-images` (the chat images run out now),
    * YT-SONG30 `age-songs` (the room's song memory turns 31 days old and its alarm runs). */
-  labOp(op: 'age-images' | 'age-songs'): void;
+  labOp(op: 'age-images' | 'age-songs' | 'idle-fast' | 'idle-now' | 'idle-past'): void;
+  /** The room's playback state as this tab knows it (lab commands kept out of the room's chunk read it). */
+  state(): PlaybackState | null;
   // 🧪 Scenarios (DL5): what the room shows, and the room's own UI paths.
   /** `left`: seconds left of the sync test at the room's time (null for any other item). */
   playback(): { item: boolean; paused: boolean; left: number | null };

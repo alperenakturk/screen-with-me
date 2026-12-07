@@ -461,6 +461,95 @@ describe('the end of a video with nothing queued (QA6)', () => {
   });
 });
 
+describe('card ROOM-IDLE: a room whose place is past the video\'s end', () => {
+  let past: [string, boolean | undefined][];
+  beforeEach(() => {
+    engine.destroy();
+    past = [];
+    engine = new SyncEngine({ clock, send: (m) => sent.push(m), wallNow: () => Date.now(), onEnded: (id, p) => past.push([id, p]), pastEnd: true });
+  });
+
+  it('left playing for hours, a video file: it clamps to its end and says "ended"; reported once, as past', async () => {
+    player.seek = (t: number) => {
+      player.time = Math.min(t, 600);
+      player.ended = true;
+      player.paused = true;
+    };
+    player.play = async () => 'ok' as const;
+    engine.receive(state({ position: 600 + 12 * 3600 }));
+    engine.attach(player);
+    await run(6000);
+    expect(past).toEqual([['item1', true]]);
+  });
+
+  it('left playing for hours, YouTube: it sits at its end, black, never playing nor "ended"; reported as past', async () => {
+    player.seek = (t: number) => {
+      player.time = Math.min(t, 600);
+    };
+    player.play = async () => 'ok' as const;
+    engine.receive(state({ position: 600 + 12 * 3600 }));
+    engine.attach(player);
+    await run(6000);
+    expect(past).toEqual([['item1', true]]);
+  });
+
+  it('a video that played to its end here (even noticed late): the normal end, never "past"', async () => {
+    engine.receive(state({ position: 590 }));
+    engine.attach(player);
+    await run(3000);
+    // My player played (it started), then the tab slept past the end.
+    player.time = 600;
+    player.ended = true;
+    player.pause();
+    await run(90_000);
+    expect(past).toEqual([['item1', undefined]]);
+  });
+
+  it('not before the server\'s clock is known (a wrong local clock never ends the room)', async () => {
+    const unsynced = new ServerClock(() => Date.now());
+    engine.destroy();
+    engine = new SyncEngine({ clock: unsynced, send: (m) => sent.push(m), wallNow: () => Date.now(), onEnded: (id, p) => past.push([id, p]), pastEnd: true });
+    engine.receive(state({ paused: true, position: 7200 }));
+    engine.attach(player);
+    await run(6000);
+    expect(past).toEqual([]);
+  });
+
+  it('not while my player is elsewhere than its end (an ad, or a new video still loading on the old length)', async () => {
+    player.getDuration = () => 30;
+    engine.receive(state({ paused: true, position: 900 }));
+    // The player stays where it is (an ad playing, a new video not loaded yet): no seek takes it to its end.
+    player.seek = () => {};
+    player.time = 5;
+    engine.attach(player);
+    await run(6000);
+    expect(past).toEqual([]);
+  });
+
+  it('paused there by the room (idle): reported as past too', async () => {
+    engine.receive(state({ paused: true, position: 7200, idle: true }));
+    engine.attach(player);
+    await run(6000);
+    expect(past).toEqual([['item1', true]]);
+  });
+
+  it('off (the film page): a place past the end reports nothing', async () => {
+    engine.destroy();
+    engine = new SyncEngine({ clock, send: (m) => sent.push(m), wallNow: () => Date.now(), onEnded: (id, p) => past.push([id, p]) });
+    engine.receive(state({ paused: true, position: 7200 }));
+    engine.attach(player);
+    await run(3000);
+    expect(past).toEqual([]);
+  });
+
+  it('a stop at the end, even one reported late (within a minute of it), is not past: nothing is reported', async () => {
+    engine.receive(state({ paused: true, position: 650 }));
+    engine.attach(player);
+    await run(3000);
+    expect(past).toEqual([]);
+  });
+});
+
 describe('our own ← / → keys (card YTK)', () => {
   beforeEach(async () => {
     engine.receive(state({ position: 100 }));

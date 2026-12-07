@@ -40,6 +40,9 @@ Docs: https://developers.cloudflare.com/durable-objects/platform/pricing/ · htt
 
 ### Storage per room (from the code)
 - A room deletes itself 24 h after it empties; a saved room 30 days after (`room.ts` alarm). Game tables 24 h.
+- Card ROOM-IDLE (6 Dec 2026): a room whose video plays wakes from its alarm about every 2.5 min (≈ 24 requests an
+  hour per playing room, a few % of a busy room-hour above) to drop connections that went silent; a paused or empty room
+  does not.
 - Largest parts of one room: custom emojis ≤ `MAX_STICKERS` 24 × `STICKER_MAX_CHARS` 280 000 characters ≈ 6.7 MB,
   chat images ≤ `MAX_CHAT_IMAGES` 12 × 280 000 ≈ 3.4 MB. Everything else (chat 50 messages, queue, 50 pins, 30 played
   items, 30 saved positions, recaps, ≤ 500 admitted browsers, ≤ 200 member ids, ≤ 50 TV tokens) stays well under

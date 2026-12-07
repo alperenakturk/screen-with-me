@@ -83,8 +83,16 @@ export interface SyncEngineOptions {
    * that is over (false: a gesture brought the sound back, or a new player came).
    */
   onAutoplayMuted?: (muted: boolean) => void;
-  /** Oynayan video sona erdiğinde (her öğe için bir kez) çağrılır; arayüz sıradakini ister. */
-  onEnded?: (itemId: string) => void;
+  /**
+   * Oynayan video sona erdiğinde (her öğe için bir kez) çağrılır; arayüz sıradakini ister. `past` (card ROOM-IDLE): the
+   * room's place is past the video's end (left playing for hours, or paused there), not a player that just ended.
+   */
+  onEnded?: (itemId: string, past?: boolean) => void;
+  /**
+   * Card ROOM-IDLE: report a room place past the video's end (`onEnded(id, true)`). Only where the player is surely the
+   * room's own item (the site); never on a film page, where an ad or a preview may be the video for a while.
+   */
+  pastEnd?: boolean;
   /**
    * Hız kilidi: hız sadece requestRate ile (bizim hız menümüzden) değişir. Oynatıcıda
    * başka bir şey hızı değiştirirse (ör. başka bir hız eklentisinin kısayolu) odaya
@@ -109,6 +117,13 @@ export interface SyncEngineOptions {
 /** Hız kilidi başka bir eklentiyle inatlaşmasın: bu sürede en fazla bu kadar geri alınır. */
 const RATE_REVERT_LIMIT = 6;
 const RATE_REVERT_WINDOW_MS = 5000;
+/**
+ * Card ROOM-IDLE: the room's place this far past a video's end means it ended long ago. A minute, not a few seconds: a
+ * room that stopped at the end on a late "ended" (a background tab's timers run once a minute) keeps its "Video ended".
+ */
+const PAST_END_S = 60;
+/** ROOM-IDLE: how long that must hold before the room is told (a moment's wrong length never ends it). */
+const PAST_HOLD_MS = 3000;
 
 type Command = 'play' | 'pause' | 'rate' | 'seek';
 
@@ -154,6 +169,12 @@ export class SyncEngine {
   /** 🐞 Test Lab (card AP1): acts as the browser's autoplay rule until a gesture: refuse sound, or refuse any play. */
   private labRefuse: 'sound' | 'all' | null = null;
   private endedItemId: string | null = null;
+  /** ROOM-IDLE: the item already reported as past its end (once per item). */
+  private pastItemId: string | null = null;
+  /** ROOM-IDLE: this tick found the place past the end (the "ended" path then leaves it to `past`). */
+  private pastLike = false;
+  /** ROOM-IDLE: since when (wall clock) the place has been past the end without a break. */
+  private pastSince: number | null = null;
   private lastPlayAttempt = -Infinity;
   /** "Herkes hazır": sunucuya en son ne dedik, video ne zamandan beri ilerlemiyor. */
   private readyReported = true;
@@ -616,6 +637,27 @@ export class SyncEngine {
     this.lastSample = { wall, time, playing };
     // Video bitmiş değilse (geri sarıldı), bir dahaki bitişte yine "sıradaki" istensin.
     if (!player.isEnded()) this.endedItemId = null;
+    // Card ROOM-IDLE: the room's place is past this video's end (a room left playing for hours, or paused there): it
+    // ended long ago. Only with the server's clock known (a fast local clock must never end the room early), with my
+    // player itself at its end (not an ad or a previous video's length while a new one loads), never having played this
+    // item (a natural end, even one my throttled tab notices late, has its own "ended" path below) and for PAST_HOLD_MS
+    // in a row.
+    const length = player.getDuration();
+    const past = (this.pastLike =
+      this.options.pastEnd === true &&
+      this.options.clock.synced &&
+      !this.started &&
+      Number.isFinite(length) &&
+      length > 1 &&
+      time >= length - 2 &&
+      expectedPosition(state, this.options.clock.now()) > length + PAST_END_S);
+    if (!past || this.pastItemId === state.item.id) this.pastSince = null;
+    else if (this.pastSince === null) this.pastSince = wall;
+    else if (wall - this.pastSince >= PAST_HOLD_MS) {
+      this.pastItemId = state.item.id;
+      this.options.onEnded?.(state.item.id, true);
+      return;
+    }
     // Card VS1: the first moving frame (two samples in a row, playing, a natural step: not a seek).
     const step = last !== null && playing && last.playing ? time - last.time : 0;
     // Card VS2 (fresh-player fix): a player that plays but slowly (a starved machine, choppy decoding) moves less than
@@ -648,7 +690,8 @@ export class SyncEngine {
     }
     if (!state.paused && !playing) {
       if (player.isEnded()) {
-        if (this.endedItemId !== state.item.id) {
+        // ROOM-IDLE: a player loaded past the end says "ended" too; that one is told as `past` above, not here.
+        if (this.endedItemId !== state.item.id && !this.pastLike) {
           this.endedItemId = state.item.id;
           this.options.onEnded?.(state.item.id);
         }

@@ -30,6 +30,7 @@ import {
   type RoomSettings,
   type ChatMessage,
   type ClientMessage,
+  type PlaybackState,
   cleanTitle,
   isPublicMedia,
   type Media,
@@ -113,8 +114,20 @@ const SAVED_CHAT_IMAGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_HISTORY = 30;
 /** Shorts'ta ↑ (bir öncekine dön) için hatırlanan son oynayanlar. */
 const MAX_PLAYED = 30;
-/** Boş oda oynuyorken bundan uzun boş kaldıysa, dönüşte kaldığı yerde durmuş olarak açılır. */
-const FREEZE_AFTER_MS = 60_000;
+/**
+ * Card ROOM-IDLE: a room left empty this long while playing pauses itself (from the alarm) at the place where the last
+ * person was last heard, marked `idle` ("▶ Continue" for whoever comes back). Long enough that a reload never counts.
+ */
+const IDLE_PAUSE_MS = 120_000;
+/** ROOM-IDLE: a state without the room's own idle mark (every play / pause / wait the room makes itself drops it). */
+function noIdle(state: PlaybackState): PlaybackState {
+  const { idle: _idle, ...rest } = state;
+  return rest;
+}
+/** ROOM-IDLE: `next` with `past` counts only once the room's place is at least this far into its item (seconds). */
+const PAST_MIN_S = 60;
+/** The lab's short grace (`{t:'lab', op:'idle-fast'}`), so an e2e can leave a room and come back. */
+const LAB_IDLE_PAUSE_MS = 3_000;
 
 /** Kayıtlı odada bir videonun kaldığı yer ve pinleri. */
 interface HistoryEntry {
@@ -386,6 +399,10 @@ export class Room extends DurableObject<Env> {
   private emptySince: number | null = null;
   /** Hayalet ayıklamanın en son çalıştığı an (bkz. pruneStale). */
   private lastPrune = 0;
+  /** ROOM-IDLE: when a person last really left (a close, not a silent connection dropped); in memory. */
+  private lastLeftAt = 0;
+  /** ROOM-IDLE: the lab shortened this room's idle grace (`idle-fast`; lab servers only). */
+  private labIdleFast = false;
   /** QUOTA1a: the per-connection message ceiling (`limits.ts`). */
   private readonly flood = floodGuard(this.env);
   /** HTTP fallback connections (`fallback.ts`): the same messages and rules as the WebSockets. */
@@ -498,6 +515,7 @@ export class Room extends DurableObject<Env> {
       this.waits.restore(await ctx.storage.get<WaitSnapshot>('waits'));
       this.savedWaits = JSON.stringify(this.waits.snapshot());
       this.emptySince = (await ctx.storage.get<number>('emptySince')) ?? null;
+      this.labIdleFast = (await ctx.storage.get<boolean>('labIdleFast')) ?? false;
       const pins = await ctx.storage.get<typeof this.pins>('pins');
       if (pins && Array.isArray(pins.list)) this.pins = pins;
       this.history = (await ctx.storage.get<Record<string, HistoryEntry>>('history')) ?? {};
@@ -824,6 +842,24 @@ export class Room extends DurableObject<Env> {
           this.broadcast({ t: 'chat', message: { id: newId(), text: `Lab: song memory ${before} → ${after} after 31 days`, by: me, at: Date.now() } });
           return;
         }
+        if (message.op === 'idle-fast') {
+          // ROOM-IDLE: this room pauses itself 3 s after the last person leaves (instead of IDLE_PAUSE_MS).
+          this.labIdleFast = true;
+          await this.ctx.storage.put('labIdleFast', true);
+          return;
+        }
+        if (message.op === 'idle-now' || message.op === 'idle-past') {
+          // ROOM-IDLE: `idle-now` the room pauses as the alarm would after everyone left; `idle-past` a playing room's place
+          // moves 12 hours on (a room left playing for hours), so the players must find it past the end.
+          const state = this.room.state;
+          if (!state.item) return;
+          const now = Date.now();
+          const at = expectedPosition(state, now);
+          this.room = { ...this.room, state: message.op === 'idle-now' ? { ...state, paused: true, position: at, updatedAt: now, idle: true } : { ...state, paused: false, position: at + 12 * 3600, updatedAt: now } };
+          await this.ctx.storage.put('room', this.room);
+          this.broadcast({ t: 'state', state: this.room.state, action: message.op === 'idle-now' ? 'pause' : 'seek', by: SYSTEM });
+          return;
+        }
         if (message.op === 'age-images') {
           // IMG2: the chat images' time is up now (their messages stay, showing the placeholder).
           await this.pruneChatImages(Date.now() + this.chatImageTtl());
@@ -1016,7 +1052,7 @@ export class Room extends DurableObject<Env> {
         await this.ctx.storage.put('recapShow', this.recapShow);
         // The video pauses and stays where it is (the queue does not change); "Back to the video" resumes it.
         if (playing) {
-          this.room = { ...this.room, state: { ...state, paused: true, position: waitPausePosition(state, now), updatedAt: now } };
+          this.room = { ...this.room, state: { ...noIdle(state), paused: true, position: waitPausePosition(state, now), updatedAt: now } };
           await this.ctx.storage.put('room', this.room);
           this.broadcast({ t: 'state', state: this.room.state, action: 'pause', by: me });
         }
@@ -1326,7 +1362,7 @@ export class Room extends DurableObject<Env> {
         // Döngü açıkken biten Shorts sıradakine geçmez, başa sarar ("Sonraki"ye basmak yine geçer).
         const item = this.room.state.item;
         const loop = message.end && this.settings.loop && ((item?.media.kind === 'youtube' && item.media.short) || item?.media.kind === 'tiktok');
-        await this.apply(ws, me, loop ? { t: 'restart', from: message.from } : { t: 'next', from: message.from });
+        await this.apply(ws, me, loop ? { t: 'restart', from: message.from } : { t: 'next', from: message.from, ...(this.pastAllowed(ws, message) ? { past: true as const, ...(this.settings.autoNext === false ? { hold: true as const } : {}) } : {}) });
         return;
       }
       case 'prev': {
@@ -1367,6 +1403,7 @@ export class Room extends DurableObject<Env> {
     }
     // SEC8-1: the room already closed it and ran its leave (`shut`).
     if ((ws.deserializeAttachment() as Attachment | null)?.closed) return;
+    this.lastLeftAt = Date.now();
     await this.onLeave(ws, SEAT_HOLD_CODES.has(code));
   }
 
@@ -1413,6 +1450,11 @@ export class Room extends DurableObject<Env> {
       await this.forgetEverything(now);
       return;
     }
+    // Card ROOM-IDLE: connections that went silent (a frozen background tab, a sleeping phone) leave from the alarm too:
+    // with only those in it, a playing room never counted as empty and went on "playing" for hours (the owner came back
+    // 12 hours later to a video whose place was far past its end). Then the empty room pauses itself after the grace.
+    if (this.playing() && this.openSockets().length) await this.pruneStale(now);
+    await this.freezeIfLongEmpty();
     await this.pruneRecaps(now);
     await this.pruneSongMemory(now);
     // Card FR1: a poll is deleted an hour after it started (privacy.html), whoever is or isn't in the room.
@@ -1461,6 +1503,7 @@ export class Room extends DurableObject<Env> {
     this.waits.restore({ notReady: [], cooldownUntil: [], waitingFor: [], waitingSince: null });
     this.savedWaits = JSON.stringify(this.waits.snapshot());
     this.emptySince = null;
+    this.labIdleFast = false;
     this.tables = [];
     // In-memory records the next write would otherwise put back (security review 2, L8).
     this.tvTokens = {};
@@ -1637,7 +1680,7 @@ export class Room extends DurableObject<Env> {
     const state = this.room.state;
     if (state.item && state.paused) {
       this.statsTick();
-      this.room = { ...this.room, state: { ...state, paused: false, updatedAt: now } };
+      this.room = { ...this.room, state: { ...noIdle(state), paused: false, updatedAt: now } };
       await this.ctx.storage.put('room', this.room);
       this.broadcast({ t: 'state', state: this.room.state, action: 'play', by: SYSTEM });
     }
@@ -1683,18 +1726,20 @@ export class Room extends DurableObject<Env> {
   private async pruneStale(now: number): Promise<void> {
     this.lastPrune = now;
     this.closeUnjoined(now);
+    let lastHeard = 0;
     for (const ws of this.openSockets()) {
       const a = ws.deserializeAttachment() as Attachment | null;
       // QUOTA1a: "heard" = its last message or the runtime's last answer to its free keepalive.
       const heard = heardAt(this.ctx, ws, a?.seen);
       if (!a?.name || heard === undefined || now - heard <= STALE_MS) continue;
-      try {
-        ws.close(4004, 'stale');
-      } catch {
-        // Zaten kapanmış olabilir.
-      }
-      await this.onLeave(ws);
+      lastHeard = Math.max(lastHeard, heard);
+      // ROOM-IDLE: `shut` marks it closed first, so its late close event does not run the leave a second time.
+      await this.shut(ws, () => ws.close(4004, 'stale'));
     }
+    // ROOM-IDLE: silent connections were the last ones in: the room has been empty since the last one was last heard
+    // (not since now), or since the last person really left, if that was later; its video pauses where it was then.
+    const since = Math.max(lastHeard, this.lastLeftAt);
+    if (lastHeard && this.emptySince !== null && since < this.emptySince) await this.setEmptySince(since);
   }
 
   /** Bir sonraki alarmı en yakın işe göre kurar (yoksa kaldırır). */
@@ -1702,6 +1747,13 @@ export class Room extends DurableObject<Env> {
     const times: number[] = [];
     if (this.waits.waitingSince !== null) times.push(this.waits.waitingSince + WAIT_MAX_MS + 50);
     if (this.emptySince !== null) times.push(this.emptySince + this.emptyTtl());
+    // ROOM-IDLE: an empty room that still plays (or has tables) pauses after the grace; a playing room with people in it
+    // checks for silent connections every STALE_MS (an active room prunes on its own messages and pushes this on).
+    if (this.emptySince !== null && (this.playing() || this.tables.length)) times.push(this.emptySince + this.idleMs());
+    else if (this.emptySince === null && this.playing()) {
+      const stale = this.firstStaleAt();
+      if (stale !== null) times.push(stale);
+    }
     const imageDue = this.chatImageDue();
     if (imageDue !== null) times.push(imageDue + 50);
     if (this.settings.startsAt !== undefined) times.push(this.settings.startsAt);
@@ -1867,7 +1919,7 @@ export class Room extends DurableObject<Env> {
     if (resume && state.paused && state.item) {
       this.statsTick();
       const now = Date.now();
-      this.room = { ...this.room, state: { ...state, paused: false, updatedAt: now } };
+      this.room = { ...this.room, state: { ...noIdle(state), paused: false, updatedAt: now } };
       await this.ctx.storage.put('room', this.room);
       this.broadcast({ t: 'state', state: this.room.state, action: 'play', by: SYSTEM });
     }
@@ -1910,20 +1962,52 @@ export class Room extends DurableObject<Env> {
 
   /**
    * Oda oynarken herkes çıktıysa saat ilerlemeye devam eder; dönen kişi videoyu çok ileride
-   * bulurdu. Bir dakikadan uzun boş kaldıysa video, son kişinin çıktığı anda durmuş sayılır.
+   * bulurdu. Card ROOM-IDLE: after IDLE_PAUSE_MS empty (from the alarm, or at the next join at the latest) the video
+   * counts as paused where it was when the last person left, marked `idle` ("▶ Continue" for whoever comes back).
    * (Kısa kopmalarda, ör. sayfa yenileme, oynamaya devam eder.)
    */
   private async freezeIfLongEmpty(): Promise<void> {
-    // Herkes çıkıp bir dakikadan uzun boş kalan odada açık oyunlar da biter (dönen kişi eski oyunu bulmasın).
-    if (this.tables.length && this.emptySince !== null && Date.now() - this.emptySince >= FREEZE_AFTER_MS) {
+    // Herkes çıkıp uzun boş kalan odada açık oyunlar da biter (dönen kişi eski oyunu bulmasın).
+    if (this.tables.length && this.emptySince !== null && Date.now() - this.emptySince >= this.idleMs()) {
       this.tables = [];
       await this.ctx.storage.put('tables', this.tables);
     }
     const state = this.room.state;
-    if (this.emptySince === null || state.paused || !state.item || Date.now() - this.emptySince < FREEZE_AFTER_MS) return;
+    if (this.emptySince === null || state.paused || !state.item || Date.now() - this.emptySince < this.idleMs()) return;
     const position = expectedPosition(state, this.emptySince);
-    this.room = { ...this.room, state: { ...state, paused: true, position, updatedAt: Date.now() } };
+    this.room = { ...this.room, state: { ...state, paused: true, position, updatedAt: Date.now(), idle: true } };
     await this.ctx.storage.put('room', this.room);
+  }
+
+  /** ROOM-IDLE: when the least recently heard connection turns stale (null: nobody in), for the alarm's check. */
+  private firstStaleAt(): number | null {
+    let oldest: number | null = null;
+    for (const ws of this.openSockets()) {
+      const a = ws.deserializeAttachment() as Attachment | null;
+      const heard = a?.name ? heardAt(this.ctx, ws, a.seen) : undefined;
+      if (heard !== undefined && (oldest === null || heard < oldest)) oldest = heard;
+    }
+    return oldest === null ? null : Math.max(Date.now(), oldest + STALE_MS + 1000);
+  }
+
+  /**
+   * ROOM-IDLE: a `next` with `past` (a player found the room's place past the video's end) counts only when the room's
+   * place really is well into the item (a wrong clock or length on one screen cannot empty the room early), and in a
+   * host-only room only from the host (a guest's is a plain `next`, as before).
+   */
+  private pastAllowed(ws: WebSocket, message: Extract<ClientMessage, { t: 'next' }>): boolean {
+    if (!message.past || expectedPosition(this.room.state, Date.now()) < PAST_MIN_S) return false;
+    return !this.settings.hostOnly || this.isHost(ws);
+  }
+
+  /** ROOM-IDLE: the room's video plays (its clock runs). */
+  private playing(): boolean {
+    return !!this.room.state.item && !this.room.state.paused;
+  }
+
+  /** ROOM-IDLE: the idle grace (the lab's 3 s after `idle-fast`). */
+  private idleMs(): number {
+    return this.labIdleFast ? LAB_IDLE_PAUSE_MS : IDLE_PAUSE_MS;
   }
 
   /** Kayıtlı odada bir videonun kaldığı yeri ve pinlerini hatırlar (en yeni MAX_HISTORY tane). */
@@ -2027,6 +2111,9 @@ export class Room extends DurableObject<Env> {
     // Yeni gelen, aslında kopmuş birini odada görmesin.
     await this.pruneStale(Date.now());
     await this.settleHost(ws, attachment);
+    // ROOM-IDLE: the room's alarm watches for silent connections while it plays, this one too (its hello came after
+    // the alarm was last set, when it had no name yet and did not count).
+    if (this.playing()) await this.scheduleAlarm();
     // Odaya ilk giren yönetici olur.
     if (this.hostKey === null) {
       this.hostKey = keyOf(attachment);
@@ -2564,7 +2651,7 @@ export class Room extends DurableObject<Env> {
     if (decision.kind === 'start') {
       this.statsTick();
       // Card SH1 (2): a wait in a video's first seconds holds it at 0:00, so nobody loses the start.
-      this.room = { ...this.room, state: { ...state, paused: true, position: waitPausePosition(state, now), updatedAt: now } };
+      this.room = { ...this.room, state: { ...noIdle(state), paused: true, position: waitPausePosition(state, now), updatedAt: now } };
       await this.ctx.storage.put('room', this.room);
       this.broadcast({ t: 'state', state: this.room.state, action: 'pause', by: SYSTEM });
       this.broadcast({ t: 'waiting', ids: decision.ids });
@@ -2580,7 +2667,7 @@ export class Room extends DurableObject<Env> {
       this.waitTimer = null;
       if (state.paused && state.item !== null) {
         this.statsTick();
-        this.room = { ...this.room, state: { ...state, paused: false, updatedAt: now } };
+        this.room = { ...this.room, state: { ...noIdle(state), paused: false, updatedAt: now } };
         await this.ctx.storage.put('room', this.room);
         this.broadcast({ t: 'state', state: this.room.state, action: 'play', by: SYSTEM });
       }
@@ -2611,6 +2698,13 @@ export class Room extends DurableObject<Env> {
     const before = this.room.state;
     this.statsTick();
     this.room = update.data;
+    // ROOM-IDLE: a play, pause, seek or new item ends the room's own idle pause ("▶ Continue" goes).
+    if (update.stateAction !== null && this.room.state.idle) {
+      const { idle: _idle, ...state } = this.room.state;
+      this.room = { ...this.room, state };
+    }
+    // ROOM-IDLE: the room starts or stops playing: its alarm checks for silent connections only while it plays.
+    if (update.stateAction !== null && this.playing() !== (!!before.item && !before.paused)) await this.scheduleAlarm();
     const actor = ws.deserializeAttachment() as Attachment | null;
     if (update.stateAction !== null && actor && !update.queueEnded) this.stats.action(keyOf(actor), me, update.stateAction);
     if (update.queueEnded && this.room.state.item) {
