@@ -2332,7 +2332,26 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   slot (`.game-head-slot`: "?" How to play, Classics' shelf), and for tables ▣ / 🪟 (GW2 + GW3, below). A side game's free
   window lives inside the video's fullscreen while there is one. **Where a game plays
   (`placeOf`, owner 10 Nov 2026):** the side games always play in the free window, without a switch on a computer
-  (narrow screens keep their below / large pick, `gamePlace:<kind>`). **GW3 (owner, 17 Nov 2026: "only videos ever go
+  (narrow screens keep their below / large pick, `gamePlace:<kind>`). **GW-BIG (owner, 6 Dec 2026, from GW-EVAL `design/games/framed-tables.md`): a table on a computer or
+  tablet plays only in the video's place or ⤢ big mode.** The tables' 🪟 frame (GW3's `.game-mode` button,
+  `setTableMode`, the `gameMode` key, GP1's `frameForced` / `READ_ZOOM` strip beside YouTube) is gone: `place()` sets
+  `mode = 'stage'` for any table on a non-narrow screen (an old saved `gameMode` = `frame` or frame spot is ignored).
+  Something else taking my frame (a stream, the camera stage, Join in) now puts my table away (`onLost`, read in a
+  microtask once the frame has its new owner → `minimize`, a dot on 🎮; no way back to the Shorts then); "Close the
+  video" with nothing docked only empties the frame (`none`), and the table takes it again. **Shorts view:** a table never plays beside a Short. Opening (or bringing back) a table there leaves the
+  Shorts view for me (`exitShorts` presses `#shorts-exit`, room.ts `setShortsOff(true)`; until the class goes the
+  table neither claims nor floats), and the Short docks beside it (DOCK2); when the table goes off my screen (✕, Leave,
+  closed) `place()` presses `#shorts-enter` to go back (`leftShorts`, also in the tab's session, `swm:leftShorts:<path>`,
+  read back on a reload's resume). Pressing 📱 Shorts view while the table shows puts the table away (a capture-phase
+  document click listener on `#shorts-enter`, before room.ts switches the view). A Short that turns the view on by itself while
+  I'm at the table (room.ts `apply`'s `join()` takes the frame) takes me straight back to the room view. Others keep
+  their view. Side games keep their free windows (and `besideShorts`); phones keep their layouts. Lab `games.bigOnly`
+  (`ok`: in the video's place, not floating, not in the Shorts view, no `.game-mode`); `games.frame` now only reports
+  (`mode` always `place`, `big`, `leftShorts`). Harnesses: `games-sweep` checks `games.bigOnly` for every table on a
+  computer or tablet, `game-proportions` measures a table in `stage` and `big` (and fails if one is ever `float`),
+  `games-scale` checks only that a table opens in the place, `games-shorts` the Shorts hand-off (sockets kept). The
+  GW3 / GP1 notes below on the table's frame are history.
+  **GW3 (owner, 17 Nov 2026: "only videos ever go
   fullscreen"; it replaced GW2's ⛶ real full screen):** a table on a computer or tablet plays **in the video's place**
   (mode `stage`: `#game-stage` inside `.player-wrap`, scaled to that box by `refit` from its own or wide shape; the
   side panel, chat, voice and the top bar stay usable beside it; on a computer the rail comes out beside the table as beside the video: hidden at rest, out at the right edge, always on a touch screen, the table making room meanwhile; `games/stage.css`, the window's own lazy stylesheet. Five Frames Duel for 3–6 puts the others' marks in two narrow columns there, so its letters keep 24 px) or in its **🪟 frame** (the free window), switched any
@@ -2368,14 +2387,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   full-screen element; no side panel there). Leaving the place (🪟, Esc, ✕, Leave, close) releases the frame: with the video beside it, straight back to
   `video` (`release('video')`, still playing, no "Join in?"); with the video closed, "Join in?". Test Lab `dock.game`
   (frame owner, table, mode, big, dock state, `sameNode`). Something else taking my frame (a stream, the camera stage, Join in) moves
-  my table to its 🪟 frame (`onLost` → `setTableMode('frame')`, not in the Shorts view). `autoPause` (a pause for
+  my table away (GW-BIG; it was its 🪟 frame before). `autoPause` (a pause for
   everyone) is left only for a phone's Games tab (`in-tab`); `pausedForPlace` stays false in `games.frame`. ⤢
   `.game-big` (`game.bigger` / `game.smaller`, only in the video's place on a computer) is the place made big: it
   presses `#side-toggle` (cinema mode: the side panel goes, the rail's message box is the chat), never the browser's
   full screen. In the video's own
   fullscreen a table is a frame inside that view and ▣ / 🪟 hides (a game never fills the screen); entering it over
-  YouTube still tucks the game away (YTG). **Shorts view:** games are free frames only (`tableHere` is false there, no
-  ▣ / 🪟); the table's mode is kept and comes back in the room view (place → frame in Shorts → place again). The
+  YouTube still tucks the game away (YTG). **Shorts view:** before GW-BIG games were free frames there (place → frame in Shorts → place again); now a table
+  leaves the Shorts view (above). The
   window only moves between parents (`place`): the game's DOM, its socket and the room's socket stay as they are
   (harness `games-shorts`, CI games-more: the same sockets, none closed, across two round trips in each mode at 1366
   and 1920). In Shorts a table's frame may shrink below its smallest size to fit beside the Short and its bar
@@ -4698,10 +4717,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `frameOwner.join()` → `currentItemId = null`, `applyState(roomState)`: a fresh player that the engine syncs to the
   room's time. `none` with nothing playing goes back to `video` by itself, at once (card UI6b: the `onChange` handler joins in a microtask when the room has no item, and coming back sets `#empty` from `roomState.item` because `applyState` returns early for no video → no video), so the classic start view (`#empty`: mascot, invite, Search a video) shows, never a dark frame. "⏏ Close the video" (`#dock-close-video` in
   the rail's ⋯, `frame.close`, title `frame.closeHint`; shown only while my frame plays a room video that is not a film
-  page) → `closeVideo()`; the host's room playback is not changed. **Shorts view (rule 4):** games stay free frames and
-  never claim, the stream keeps its window, and entering the view joins in (`renderShorts` → `apply`), so no prompt
+  page) → `closeVideo()`; the host's room playback is not changed. **Shorts view (rule 4):** side games stay free frames and
+  never claim (a table takes me out of the Shorts view first, GW-BIG), the stream keeps its window, and entering the view joins in (`renderShorts` → `apply`), so no prompt
   there; back in the room view a table whose mode is "the video's place" claims again. Owners: games/stage.ts
-  (`syncPlaced`, tables in the video's place on a computer or tablet; phones keep their layouts), ui/live-float.ts (a
+  (`syncPlaced`, tables in the video's place on a computer or tablet; phones keep their layouts; GW-BIG: a table
+  opened in the Shorts view leaves it for the room view and claims there, the Short docked beside it), ui/live-float.ts (a
   stream I watch), the cameras (`ui/cam-frame.ts`, CAM5 + CAM6: `camFrame()` claims `camera` when the camera stage goes into the
   frame — 🖼 on its bar, ⛶ (the frame, then the room's fullscreen), or cameras arriving into an empty frame (CAM8; a busy frame keeps its owner and they open beside it) — never in
   the Shorts view or on a phone / the film page (`canFrame`); `onLost` puts them back in their window; 🖼 again or the
@@ -4720,13 +4740,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the frame; `cam.arrive [n|off]` (CAM8) has drawn cameras come on with no forced place and reports where they went and
   whether the window covers the video or the rail. Harness
   `frame-owner` (two people: Alex's table in the place, Alex's video docked beside it (DOCK2: same node, in the side
-  panel, not under the table) while Sam keeps playing, the dock's ✕ unloads only the video, 🪟 → Join in →
+  panel, not under the table) while Sam keeps playing, the dock's ✕ unloads only the video, ✕ (table put away) → Join in →
   in sync again, mixed owners, Close the video, the camera stage in the frame (Alex unloaded, Sam playing, Join →
   in sync, cameras out → "Join in?" not covered; CAM8: cameras that come on into an empty frame, beside a playing video
   or a table without covering it, the video still playing), a YouTube player docked beside a table (≥ 200 × 200, not
   covered) and back in its place after it; Sam's table with Sam's video beside it, closed → straight back). Harness
   `frame-empty` (UI6b, games job: an empty room, a table in the place and out again (corner, 🪟) and `frame.close` all
-  end on the start view, no "Join in?").
+  end on the start view, no "Join in?"; GW-BIG: no 🪟 in the table's head).
   **Card RAIL-ALWAYS (owner, 6 Dec 2026): the rail works in every frame state.** The owner's bug: on "Join in?" no rail
   button responded. Cause: `#frame-join` lies over the whole video's place (`inset: 0`) at z-index 5 and the rail
   (`.fs-dock`, a child of `.player-wrap` like it) was at 4, so the card took every click meant for the rail (and, as a

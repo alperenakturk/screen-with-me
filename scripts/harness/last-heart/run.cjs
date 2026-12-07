@@ -5,7 +5,7 @@
 // - the turn, my buttons, the special moves and the feed are in the side column (`.pk-side`), the rivals' bets lie on the
 //   table as chips, the five shared cards are big (≥ 60 px on a laptop, ≥ 30 px on the tablet's short box);
 // - nothing of the table spills out of the game, and no chip in flight sits outside its clipped layer;
-// - 🪟 Frame puts the parts back where the window's layout expects them, and the video's place brings the side back.
+// - GW-BIG: no 🪟 Frame (tables play only in the video's place or ⤢ big mode); big mode keeps the round table.
 //
 //   built site + local server with the lab flag (CI's prepare), a video on :5300 (film-server), then:
 //   node scripts/harness/last-heart/run.cjs [site]       SIZES=laptop narrows it; SHOTS=dir keeps the pictures.
@@ -102,13 +102,17 @@ const measure = (page) =>
       check(m.board >= spec.board, `${size}: the shared cards are big (${m.board} px ≥ ${spec.board})`, m);
       check(m.spill === 0, `${size}: nothing of the table spills out of the game`, m);
       check(m.looseFly === 0, `${size}: flying chips stay in their clipped layer`, m);
-      // A free window: the parts go back; the video's place: the side comes back.
-      await page.locator('#game-stage button', { hasText: 'Frame' }).first().click();
-      await wait(1500);
-      m = await measure(page);
-      check(!m.fill && m.windowParts, `${size}: in a free window the parts are back in the window's layout`, m);
-      await page.locator('#game-stage button', { hasText: /video.s place/ }).first().click();
-      await wait(1500);
+      // GW-BIG: no free window for a table any more (no "Frame" button); ⤢ big mode (a mouse only) keeps the round
+      // table in the bigger place, and leaving it brings the side panel back with the same table.
+      check(!(await page.locator('#game-stage button', { hasText: 'Frame' }).count()), `${size}: no "Frame" button in the head (GW-BIG)`);
+      if (await page.locator('#game-stage .game-big:not([hidden])').count()) {
+        await page.click('#game-stage .game-big');
+        await wait(1500);
+        m = await measure(page);
+        check(m.fill && m.side && m.fit >= 0.99, `${size}: in big mode, the round table still fills the place`, m);
+        await page.click('#game-stage .game-big');
+        await wait(1500);
+      }
       m = await measure(page);
       check(m.fill && m.side && m.fit >= 0.99, `${size}: back in the video's place, the round table again`, m);
       await page.screenshot({ path: path.join(SHOTS, `${size}-back.png`) });

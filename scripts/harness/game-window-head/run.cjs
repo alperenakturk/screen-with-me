@@ -292,15 +292,12 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     await page.evaluate(() => window.__swmLab.run('gameWindow.reset'));
     await wait(300);
     check(near(await box(page), home), `${L}: the Test Lab's "back to its own size and spot" works`, await box(page));
-    // W1 (GW3): a table has ▣ / 🪟 in its head; a side game has none and nothing puts it on the whole screen.
-    const modeShown = () => page.evaluate(() => !!document.querySelector('#game-stage .game-mode') && !document.querySelector('#game-stage .game-mode').hidden);
+    // W1 (GW3 → GW-BIG): no game has ▣ / 🪟 in its head any more (a table plays only in the video's place or big mode),
+    // and nothing puts a game on the whole screen.
+    const modeShown = () => page.evaluate(() => !!document.querySelector('#game-stage .game-mode'));
     await openGame(page, 'classics');
-    check(await modeShown(), `${L} W1: a table's head has ▣ / 🪟`);
+    check(!(await modeShown()) && (await box(page)).mode === 'stage', `${L} W1 (GW-BIG): a table's head has no 🪟, the table is in the video's place`, await box(page));
     // GW3: no head button, key or double click puts a table in the browser's full screen.
-    for (let i = 0; i < 2; i++) {
-      await page.click('#game-stage .game-mode');
-      await wait(300);
-    }
     await page.keyboard.press('f');
     await page.evaluate(() => document.querySelector('#game-stage .game-stage-title').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
     await wait(300);
@@ -401,9 +398,8 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       } else {
         // Until card .113 turns stage.ts STAGE_READY on, a table keeps its free window and the switch; then it plays
         // in the video's place without one. Either way it opens whole on screen, and 🎮 shows the hall.
-        // GFIT1 (owner, 21 Nov 2026): every table opens in the video's place, even when I used the 🪟 frame last time
-        // (the frame mode saved just before opening it, below).
-        check(b.onScreen && b.mode === 'stage' && !b.fs && !switchShown, `${L} ${kind}: a table opens in the video's place (🪟 used last), no placement switch`, { b, switchShown });
+        // GFIT1 / GW-BIG: every table opens in the video's place; a 🪟 frame mode saved before GW-BIG (below) is ignored.
+        check(b.onScreen && b.mode === 'stage' && !b.fs && !switchShown, `${L} ${kind}: a table opens in the video's place (an old saved frame mode ignored), no placement switch`, { b, switchShown });
         await page.evaluate(() => localStorage.setItem('gameMode', 'frame'));
         await page.click('#game-stage .game-hub-open');
         check(!!(await until(() => visible(page, '#game-menu'), 3000)), `${L} ${kind}: 🎮 in the video's place opens the hall, visible`);
