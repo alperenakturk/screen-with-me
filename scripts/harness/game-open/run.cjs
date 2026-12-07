@@ -29,7 +29,7 @@ const SOLO = ['snack', 'garden', 'word'];
   for (const kind of GAMES) {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
     await ctx.addInitScript(() => {
-      for (const [k, v] of Object.entries({ lang: 'en', name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', gameMode: 'frame' })) localStorage.setItem(k, v);
+      for (const [k, v] of Object.entries({ lang: 'en', name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1' })) localStorage.setItem(k, v);
       for (const k of ['sea', 'duel', 'quiz', 'draw', 'poker', 'classics:xox', 'snack', 'garden', 'word']) localStorage.setItem(`${k}:howSeen`, '1');
     });
     const page = await ctx.newPage();
@@ -91,7 +91,7 @@ const SOLO = ['snack', 'garden', 'word'];
   if (process.env.TAP !== '0') {
     const ctx = await browser.newContext({ ...devices['iPad Pro 11 landscape'], viewport: { width: 1180, height: 820 } });
     await ctx.addInitScript(() => {
-      for (const [k, v] of Object.entries({ lang: 'en', name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', gameMode: 'frame', 'classics:xox:howSeen': '1', 'classics:four:howSeen': '1', 'snack:howSeen': '1' })) localStorage.setItem(k, v);
+      for (const [k, v] of Object.entries({ lang: 'en', name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'classics:xox:howSeen': '1', 'classics:four:howSeen': '1', 'snack:howSeen': '1' })) localStorage.setItem(k, v);
     });
     const page = await ctx.newPage();
     await page.goto(`${SITE}/r/gt${Math.random().toString(36).slice(2, 8)}#back`);

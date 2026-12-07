@@ -1,5 +1,6 @@
 // Card GW5 (owner, 17 Nov 2026: "every game must look the same at any size, only bigger or smaller"; "very important"):
-// every game in its free window (side games; tables in their 🪟 frame) at its smallest, a middle and its largest size
+// every game in its free window (side games; GW-BIG: a table has none any more, so a table is only checked to open in
+// the video's place, never a free window) at its smallest, a middle and its largest size
 // (Test Lab `games.scaleCheck`), on a laptop and a big monitor. At each size: the window has the game's own shape, the
 // game's layout is the same (nothing wraps or reflows: one fingerprint of its boxes in its own pixels), the head shows
 // the same words, nothing inside scrolls; at the smallest the text is still ≥ 13 px on the screen and every button
@@ -135,8 +136,12 @@ const sameBoxes = (base, other, skip) => {
         check(h.left >= h.panel - 1, `${size} · ${game}: a snug home stays inside the side panel (FF5)`, h);
         check(fit.smallestText >= 12.8, `${size} · ${game}: a snug home keeps its text ≥ 13 px (GL5)`, fit);
       }
-      const home = SOLO.has(game) && !snugHome ? await page.evaluate(boxes) : null;
-      if (!SOLO.has(game)) await lab('games.frame', 'frame');
+      if (!SOLO.has(game)) {
+        const where = await page.evaluate(() => document.getElementById('game-stage')?.dataset.place);
+        check(where === 'stage', `${size} · ${game}: a table opens in the video's place, never a free window (GW-BIG)`, where);
+        continue;
+      }
+      const home = !snugHome ? await page.evaluate(boxes) : null;
       await page.waitForFunction(() => window.__swmLab.list().some((c) => c.id === 'games.scaleCheck' && c.available === true), null, { timeout: 6000 }).catch(() => {});
       const rows = [];
       for (const s of ['min', 'mid', 'max']) {

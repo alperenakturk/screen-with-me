@@ -366,6 +366,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Table in the video\'s place: my video beside it', tr: 'Videonun yerinde masa: videom yanında' },
     help: { en: 'With my table open, writes who holds my frame, the table\'s mode, big mode, and where my video plays meanwhile (card DOCK2: the side panel\'s lower part, or a corner window in big mode; at least 200 × 200 for YouTube) and whether it is still the same player (never re-created).', tr: 'Masam açıkken çerçevemin kimde olduğunu, masanın modunu, büyük modu ve videomun bu sırada nerede oynadığını (DOCK2: yan panelin alt kısmı, büyük modda köşe penceresi; YouTube için en az 200 × 200) ve hâlâ aynı oynatıcı olup olmadığını (asla yeniden yaratılmaz) yazar.' },
   },
+  'games.bigOnly': {
+    title: { en: 'Table: only in the video\'s place or big mode', tr: 'Masa: sadece videonun yerinde ya da büyük modda' },
+    help: { en: 'Checks my open table on a computer or tablet (card GW-BIG): in the video\'s place (or ⤢ big mode), not a free window, not beside a Short, no 🪟 frame button in its head. Writes ok and what it found.', tr: 'Bilgisayar ya da tablette açık masamı denetler (GW-BIG): videonun yerinde (ya da ⤢ büyük modda), serbest pencere değil, bir Short\'un yanında değil, başlığında 🪟 çerçeve düğmesi yok. ok ve bulduklarını yazar.' },
+  },
   'sources.dock': {
     title: { en: 'Sources picker over a playing video: the video in the side panel', tr: 'Oynayan videonun üstünde kaynak seçici: video yan panelde' },
     help: { en: 'Opens "What are we watching?" over the loaded video (card SRC-DOCK) and writes where it opened, the video\'s spot in the side panel, the player\'s box (a frame player at least 200 × 200) and whether it is the same player as before (never re-created). Closes it again unless the argument has "open".', tr: '"Ne izliyoruz?"u yüklü videonun üstünde açar (SRC-DOCK) ve nerede açıldığını, videonun yan paneldeki yerini, oynatıcının kutusunu (çerçeveli oynatıcı en az 200 × 200) ve öncekiyle aynı oynatıcı olup olmadığını (asla yeniden yaratılmaz) yazar. Argümanda "open" yoksa yeniden kapatır.' },

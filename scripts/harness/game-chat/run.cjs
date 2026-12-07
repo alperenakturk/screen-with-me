@@ -21,7 +21,7 @@ const check = (ok, label, extra = '') => {
   async function person(name, options) {
     const ctx = await browser.newContext(options);
     await ctx.addInitScript((n) => {
-      for (const [k, v] of Object.entries({ lang: 'en', name: n, avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', gameMode: 'frame', 'opt:chatEvents': '0' })) localStorage.setItem(k, v);
+      for (const [k, v] of Object.entries({ lang: 'en', name: n, avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'opt:chatEvents': '0' })) localStorage.setItem(k, v);
       for (const k of ['sea', 'duel', 'quiz', 'draw', 'poker', 'classics:xox']) localStorage.setItem(`${k}:howSeen`, '1');
     }, name);
     const page = await ctx.newPage();
