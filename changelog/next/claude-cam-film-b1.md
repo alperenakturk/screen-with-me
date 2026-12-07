@@ -1,0 +1,1 @@
+- The floating call window on other tabs is smaller now (320 px wide, a single row of faces when no camera is on) and uses the room's colours. Its three buttons (mic, camera, back to the room) appear when you point at it, and a muted mic always shows as a red badge.

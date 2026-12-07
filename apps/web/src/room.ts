@@ -2284,7 +2284,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   frameOwner.onChange((owner) => {
     // Card QA3 (2): emojis still flying over the video's place would cross a table taking it.
     if (owner === 'game') for (const float of document.querySelectorAll('.player-wrap .reactions-layer > .r-float')) float.remove();
-    const nowAway = owner !== 'video';
+    // DOCK2: a table holding my frame keeps my video playing beside it while it is docked (games/stage.ts).
+    const nowAway = owner !== 'video' && !(owner === 'game' && document.querySelector('.video-dock'));
     if (nowAway !== away) {
       away = nowAway;
       if (away) {

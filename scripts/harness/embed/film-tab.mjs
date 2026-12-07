@@ -135,7 +135,24 @@ async function facesCheck(b, room, film, oe) {
   );
   check(!!(await until(() => oe(`${facesVisible} === false`))), 'CAM-FILM: no "📷 Faces on top" in the film tab while the cameras show there');
   const tileBox = await oe(`(() => { const v = [...document.querySelectorAll('.cam-tile:not(.mine)')].find((t) => t.querySelector('video')?.videoWidth > 0); if (!v) return null; const r = v.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), inView: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; })()`);
-  check(!!tileBox && tileBox.inView && tileBox.w >= 80, 'CAM-FILM: the tile is on screen (placeholder until the Design spec)', JSON.stringify(tileBox));
+  check(!!tileBox && tileBox.inView && tileBox.w >= 80, 'CAM-FILM: the tile is on screen', JSON.stringify(tileBox));
+  // The owner's pick (6 Dec 2026): the room's free camera window, by default at the film's bottom right above the film's
+  // own controls (the bottom 96 px of the hole; 120 px in full screen), not over the chat list.
+  const spotOf = `(() => {
+    const w = document.getElementById('voice-cams'), r = w?.getBoundingClientRect(), hole = document.getElementById('player').getBoundingClientRect();
+    const fs = document.getElementById('theater').classList.contains('fake-fs');
+    const chat = document.getElementById('chat-list')?.getBoundingClientRect();
+    if (!r || !r.width) return null;
+    const over = (a) => !!a && a.width > 0 && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top;
+    return { fs, right: Math.round(hole.right - r.right), aboveBand: r.bottom <= hole.bottom - (fs ? 120 : 96) + 1, inHole: r.left >= hole.left - 1 && r.right <= hole.right + 1, overChat: !fs && over(chat) };
+  })()`;
+  const spot = await oe(spotOf);
+  check(!!spot && spot.aboveBand && spot.inHole && !spot.overChat && spot.right < 90, 'CAM-FILM: the free window starts at the film\'s bottom right, above its controls, not over the chat', JSON.stringify(spot));
+  await oe(`document.getElementById('dock-exit').click(); 1`);
+  const fsSpot = await until(async () => { const r = await oe(spotOf); return r?.fs ? r : null; }, 6000);
+  check(!!fsSpot && fsSpot.aboveBand, 'CAM-FILM: in full screen too, above the film\'s controls (120 px)', JSON.stringify(fsSpot));
+  await oe(`document.getElementById('dock-exit').click(); 1`);
+  await until(() => oe(`!document.getElementById('theater').classList.contains('fake-fs')`), 6000);
   await b.shot('faces-note');
   if (process.env.FILM_TAB_SIZE) {
     writeFileSync(`${OUT}-film-cams.png`, Buffer.from((await film.cdp('Page.captureScreenshot', { format: 'png' })).result?.data ?? '', 'base64'));

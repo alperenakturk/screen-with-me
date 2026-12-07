@@ -1388,12 +1388,12 @@ html .room .player-wrap > #player-error.on-player::before {
   color: var(--accent-hover);
 }
 .src-pick-off {
-  color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
-/* Vimeo "not available yet": still listed (a pick says why), but it reads as off. */
+/* Vimeo "not available yet": still listed (a pick says why), but it reads as off. Card MUS-UI: a quieter colour, not a
+   55 % fade (its words were too faint to read). */
 .src-pick-item:has(.src-pick-off:not(:empty)) {
-  opacity: 0.55;
+  color: color-mix(in srgb, var(--text) 75%, transparent);
 }
 .src-pick-off:empty {
   display: none;
@@ -1409,7 +1409,7 @@ html .room .player-wrap > #player-error.on-player::before {
 }
 .src-pick-hint {
   color: color-mix(in srgb, var(--text) 75%, transparent);
-  font-size: 12px;
+  font-size: 13px;
 }
 .src-pick-foot {
   margin: 6px 4px 2px;
@@ -11301,6 +11301,12 @@ html.ph-room:not([data-ph-tab='room']) .room :is(.together-strip, .ph-cams:not(.
 /* A phone's box is narrow: the chip keeps its icon and ▾ (the name stays in its label for screen readers). */
 html.phone .src-pick-name {
   display: none;
+}
+/* Card MUS-UI: the menu spans the whole box on a phone (the row's buttons used to peek out cut beside it). */
+html.phone .src-pick-pop {
+  inset-inline-end: 0;
+  width: auto;
+  max-width: none;
 }
 
 .ph-panel #media-form > .btn {

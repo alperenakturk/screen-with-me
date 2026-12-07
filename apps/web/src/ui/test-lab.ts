@@ -625,6 +625,8 @@ export function mountDebugPanel(): void {
     // VIDEO-LEAVE: the rail's "Leave the video" pressed as a person would (ui/lab-frame.ts, out of the room's chunk).
     debugHooks.register('video-leave', () => ({ commands: [{ id: 'video.leave', tab: 'video', available: () => (['dock-leave', 'frame-join'].some((id) => document.getElementById(id)?.hidden === false) ? true : { en: 'while a video of the room plays in my frame (or "Join in?" shows)', tr: 'odanın bir videosu çerçevemde oynarken (ya da "Katılır mısın?" görünürken)' }), run: async (arg?: string) => (await loadChunk(() => import('./lab-frame.ts')))?.videoLeave(arg) ?? 'no chunk' }] })),
     debugHooks.register('music-list-link', () => ({ commands: [{ id: 'music.link', tab: 'video', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.run() ?? 'no chunk' }] })),
+    // Card MUS-UI: the source menu, the music-link card and the screenshot box: whole on screen, over nothing.
+    debugHooks.register('addbox-layout', () => ({ commands: [{ id: 'addbox.layout', tab: 'screen', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.layout() ?? 'no chunk' }] })),
     // RAIL-ALWAYS: every rail button that shows takes its click in the frame state I am in now (ui/rail-sweep.ts); a
     // covered one is a red line, `rail.sweep json` only reports (the scenario and the harness read its JSON).
     debugHooks.register('rail-sweep', () => ({ commands: [{ id: 'rail.sweep', tab: 'video', available: railHere, run: async (arg?: string) => (await loadChunk(() => import('./rail-sweep.ts')))?.run(arg !== 'json') ?? 'no chunk' }] })),

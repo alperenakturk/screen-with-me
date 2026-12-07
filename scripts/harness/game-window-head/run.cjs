@@ -458,21 +458,21 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
       await wait(1500);
       check((await playing(alex.page)) && (await playing(sam.page)), '114: opening a side game never pauses the video');
       await openGame(alex.page, 'classics');
-      // SLOT1 (owner, 23 Nov 2026; it replaced 114's "pause for everyone"): my table in the video's place unloads MY video
-      // only; Sam keeps watching. Putting the table away offers "Join in?", which loads and plays the video again.
-      const unloaded = await until(() => alex.page.evaluate(() => !document.querySelector('#player video') && document.documentElement.dataset.frame === 'game'), 6000);
-      check(!!unloaded, 'SLOT1: a table in the video\'s place unloads my video (my frame is the game\'s)');
+      // SLOT1 (owner, 23 Nov 2026; it replaced 114's "pause for everyone"): my table in the video's place takes MY frame
+      // only; Sam keeps watching. DOCK2 (6 Dec 2026): my video plays on beside it (docked, the same player); putting
+      // the table away gives the frame straight back to it, still playing (no "Join in?").
+      const docked = await until(() => alex.page.evaluate(() => !!document.querySelector('#player video') && !!document.querySelector('.video-dock') && document.documentElement.dataset.frame === 'game'), 6000);
+      check(!!docked && (await playing(alex.page)), 'SLOT1 + DOCK2: a table in the video\'s place takes my frame; my video plays on beside it');
       // wait-ok: a check that nothing happens to Sam's video for a second.
       await wait(1000);
       check(await playing(sam.page), 'SLOT1: the other person\'s video keeps playing (the room is not paused)');
       await alex.page.evaluate(() => document.querySelector('#game-stage .game-minimize').click());
-      const asked = await until(() => alex.page.evaluate(() => !document.getElementById('frame-join').hidden), 4000);
-      check(!!asked, 'SLOT1: putting the table away shows "The room is watching … Join in?"');
-      await alex.page.evaluate(() => document.getElementById('frame-join-btn').click());
+      const back = await until(() => alex.page.evaluate(() => document.documentElement.dataset.frame === 'video' && !document.querySelector('.video-dock') && document.getElementById('frame-join').hidden), 4000);
+      check(!!back, 'DOCK2: putting the table away gives my frame straight back to the video (no "Join in?")');
       await until(() => alex.page.evaluate(() => !!document.querySelector('#theater video')), 8000);
       await alex.page.evaluate(() => void document.querySelector('#theater video')?.play().catch(() => {}));
       const again = await until(async () => (await playing(alex.page)) && (await playing(sam.page)), 8000);
-      check(!!again, 'SLOT1: Join in loads the video again and it plays for both');
+      check(!!again, 'DOCK2: back in its place, the video plays for both');
     }
     await alex.ctx.close();
     await sam.ctx.close();
