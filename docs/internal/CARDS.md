@@ -39,49 +39,17 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (owner, 6 Dec 2026; 7 Dec): lane A done (next: JS1 alone after the others land, then ROOM-POLISH). Lane A2: RAIL-ALWAYS → ROOM-IDLE → VIDEO-LEAVE →
-QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` before each PR). Lane B: STREAM-CARD. Game Studio: GW-BIG after DOCK2 (`cards-games.md`). YTQ1 and the store wait for the name.
+Run order (7 Dec 2026): one lane A session: DOCK-FIX → JS1 (now that A2, B and Game Studio have landed; run it alone)
+→ ROOM-POLISH. Open owner's question: a new video while a table is in the frame (QUIET-START). YTQ1 and the store wait
+for the name.
 
-### ROOM-IDLE. A room left empty does not come back as a dead video (owner, 6 Dec 2026; lane A2 + server; bug)
-- Why: everyone left; 12 hours later the room still showed "Now playing: Coldplay …" on a black player that never
-  started, even after a reload (re-adding the same link worked).
-- What: find why the player stays black (likely a "playing" state whose position ran hours past the end). Fix: when
-  the last person leaves (after a grace of a few minutes, so a reload does not count; from the alarm), the server
-  pauses the room at the current position. Coming back shows that video paused, with one clear "▶ Continue" in the
-  frame; a press plays it for everyone. A position past the end moves to the next item, or to an empty room.
-- Done when: an e2e leaves a room empty past the grace (lab clock) and comes back to a paused item that plays on
-  "Continue"; a reload inside the grace changes nothing; Test Lab hook `room.idle`.
-
-### VIDEO-LEAVE. A plain way to leave the video (owner, 6 Dec 2026; lane A2)
-- Why: someone who wants to play a game, talk on camera or watch a stream should be able to stop the video on their
-  own screen without starting something else. Today "close video" (`frame.close`) hides in the rail's ⋯.
-- What: a visible rail button (icon + name, e.g. "Leave the video") → `closeVideo()`; the frame shows "Join in?"
-  (the video's place is where you join it back). After leaving, cameras can be put in the frame (🖼 / ⛶) and stay
-  until a new item starts (CAM13; QUIET-START may change that). A stream I watch closing, or going to its small
-  window, leaves "Join in?" in the frame.
-- Done when: leave and join back at 1366 / 1920 / tablet; the room plays on for others; Test Lab hook `video.leave`.
-
-### QUIET-START. A new video does not interrupt someone in full screen (owner, 6 Dec 2026; lane A2)
-- Why: watching a friend's stream full screen, the owner saw "everyone starts, 3, 2, 1" for a video that never
-  started on his screen.
-- What: when my screen is in full screen with something that is not the video (a stream, the cameras, a game), a
-  new item or play does not take the frame and shows no countdown; only the chat line ("X started …"); leaving full
-  screen shows "Join in?". With the frame empty or holding the video: as today (the video, the countdown).
-  Owner's pick (6 Dec 2026): a stream / game / cameras in the frame, not full screen, when a new item starts → the
-  video takes the frame with the countdown; they move to their small (free) window (CAM13 widened to games and
-  streams). DOCK2 still docks a playing video when a game is put in the frame later.
-- Done when: no countdown and no take-over in full screen of each kind; Test Lab scenario `start.quiet`.
-
-### STREAM-CARD. A clean stream card with the stream's own volume (owner, 6 Dec 2026; Design, then lane B)
-- Why: the card in the voice panel ("● X is live · 👁 1/4 · Stop watching · Stop stream") looks odd and unpolished.
-- What: Design proposes 2–3 clean layouts (who is live, viewers, watch / stop, stop my stream) using the design basics
-  (hierarchy, spacing, one accent, icons with names); the owner picks in the Planner's chat; lane B builds it. Add the
-  stream's own volume and mute (the shared tab's sound, apart from the person's voice).
-- Done when: the picked layout at 1366 / 1920 / phone, QA1 first look; volume and mute work for a stream with sound;
-  Test Lab hook `stream.card`.
-- Owner's pick (6 Dec 2026, `design/stream-card.md`): option A, a stream row of its own under the voice buttons ("LIVE
-  Sam · Screen · 👁 1/4", then the stream's volume + "Stop watching"; the host's "stop for everyone" in ⋯); the
-  phone gets the card too; the live-card harness's "chat keeps its height" check (R23) changes on purpose.
+### DOCK-FIX. The docked video never covers a table's buttons (GW-BIG first look, 7 Dec 2026; lane A)
+- Why: on an upright tablet (820×1180) the docked "Now playing" window sits in the table's lower-right corner and
+  covers Sea Battle's Ready / Turn and every lobby's "Start the game"; in big mode at 1366 the corner window overlaps
+  a Classics card and hangs past the table's foot (DOCK2, `ui/video-dock.ts`).
+- Done when: at 1366 / 1920 / both tablet orientations, with each table in the video's place and in big mode, the
+  docked video covers no control of the table and stays on screen (move it, shrink it to the 200 px floor, or put it
+  outside the table); Test Lab `dock.game` checks the overlap; QA1 first look.
 
 ### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
 - Moved up (Planner, 7 Dec 2026), now Ready: room JS is at 164.80 / 165 kB and room CSS at 37.98 / 38 kB: every new card has to move code
@@ -101,6 +69,11 @@ QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` 
   queue toggle wrap at tablet width; dim rail icons below the divider; "Leave cinema mode" vs "⤢ Bigger" naming; a
   focus ring on a game card without a mouse; the screenshot thumbnail is small; the phone dialog's backdrop dims the
   chat row only lightly.
+- Also (6–7 Dec first looks): a free stream window in the Shorts view can sit over the Shorts bar's 💬 and 😀; on a
+  480–580 px player the end card's right edge goes under the rail; at 800×544 full screen the rail shows a scrollbar;
+  an iPhone stream filled by its own ⛶ is not real full screen, so a new video still takes it (QUIET-START); the
+  `yt-room` harness (not in CI) fails on `main`: the rail's 😀 emoji isn't found with the side panel hidden; Sea
+  Battle's setup card is tight to the box foot at 1366.
 - Done when: each fixed or answered in the PR; QA1 first look clean on those screens; Test Lab hook `polish.copy`.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)

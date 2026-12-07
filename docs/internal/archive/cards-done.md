@@ -4342,3 +4342,61 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Done when: each fixed at 1366 / 1920 / tablet / phone (contrast ≥ 4.5:1 for the texts); QA1 first look clean on
   these screens; Test Lab hook `addbox.layout` (opens the menu, the card and the box, checks no overlap).
 - Done: https://github.com/alperenakturk/screen-with-me/pull/981 (0.9.97.299). The music-link card is a full-width row under the link box in the page flow (the 1366 × 768 page grows ~120 px while it shows); the phone's source menu spans the box; the screenshot box ends above the tab bar; faint texts ≥ 13 px at 75–85 %. The "stray dots" are the Night theme's background stars (left). Test Lab `addbox.layout`. The other first-look findings went to ROOM-POLISH.
+
+### ROOM-IDLE. A room left empty does not come back as a dead video (owner, 6 Dec 2026; lane A2 + server; bug)
+- Why: everyone left; 12 hours later the room still showed "Now playing: Coldplay …" on a black player that never
+  started, even after a reload (re-adding the same link worked).
+- What: find why the player stays black (likely a "playing" state whose position ran hours past the end). Fix: when
+  the last person leaves (after a grace of a few minutes, so a reload does not count; from the alarm), the server
+  pauses the room at the current position. Coming back shows that video paused, with one clear "▶ Continue" in the
+  frame; a press plays it for everyone. A position past the end moves to the next item, or to an empty room.
+- Done when: an e2e leaves a room empty past the grace (lab clock) and comes back to a paused item that plays on
+  "Continue"; a reload inside the grace changes nothing; Test Lab hook `room.idle`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/974 (0.9.97.304). The last person leaving a playing room → after a 2-minute grace the alarm pauses it (`state.idle`; stale connections pruned so a closed tab counts as gone); coming back shows the paused video with "▶ Continue" (a guest in a host-only room sees a note); a place > 60 s past the end moves on (`next.past`: next item, or an empty room). ~24 extra alarms an hour per playing-empty room (costs.md). Test Lab `room.idle`; e2e idle.mjs, idle-ghost.mjs; harness room-idle.
+
+### VIDEO-LEAVE. A plain way to leave the video (owner, 6 Dec 2026; lane A2)
+- Why: someone who wants to play a game, talk on camera or watch a stream should be able to stop the video on their
+  own screen without starting something else. Today "close video" (`frame.close`) hides in the rail's ⋯.
+- What: a visible rail button (icon + name, e.g. "Leave the video") → `closeVideo()`; the frame shows "Join in?"
+  (the video's place is where you join it back). After leaving, cameras can be put in the frame (🖼 / ⛶) and stay
+  until a new item starts (CAM13; QUIET-START may change that). A stream I watch closing, or going to its small
+  window, leaves "Join in?" in the frame.
+- Done when: leave and join back at 1366 / 1920 / tablet; the room plays on for others; Test Lab hook `video.leave`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/978 (0.9.97.303). "Leave the video" is its own rail button while the room's video plays in my frame (hidden in the Shorts view and on a sideways phone); the frame shows "Join in?" and can take cameras or a stream; a new item gives the frame back to the video (CAM13). Test Lab `video.leave`; harness video-leave.
+
+### QUIET-START. A new video does not interrupt someone in full screen (owner, 6 Dec 2026; lane A2)
+- Why: watching a friend's stream full screen, the owner saw "everyone starts, 3, 2, 1" for a video that never
+  started on his screen.
+- What: when my screen is in full screen with something that is not the video (a stream, the cameras, a game), a
+  new item or play does not take the frame and shows no countdown; only the chat line ("X started …"); leaving full
+  screen shows "Join in?". With the frame empty or holding the video: as today (the video, the countdown).
+  Owner's pick (6 Dec 2026): a stream / game / cameras in the frame, not full screen, when a new item starts → the
+  video takes the frame with the countdown; they move to their small (free) window (CAM13 widened to games and
+  streams). DOCK2 still docks a playing video when a game is put in the frame later.
+- Done when: no countdown and no take-over in full screen of each kind; Test Lab scenario `start.quiet`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/985 (0.9.97.302). Full screen with a stream / my cameras: a new video takes nothing, no countdown, a chat line; leaving full screen shows "Join in?". Not full screen: the video takes the frame with the countdown, the stream / cameras go to their small window. Tables keep the frame (DOCK2 / GW-BIG; the new video plays docked beside): the owner's pick on tables is still open (7 Dec). Test Lab `start.quiet`, scenario `startQuiet`; harness quiet-start.
+
+### STREAM-CARD. A clean stream card with the stream's own volume (owner, 6 Dec 2026; Design, then lane B)
+- Why: the card in the voice panel ("● X is live · 👁 1/4 · Stop watching · Stop stream") looks odd and unpolished.
+- What: Design proposes 2–3 clean layouts (who is live, viewers, watch / stop, stop my stream) using the design basics
+  (hierarchy, spacing, one accent, icons with names); the owner picks in the Planner's chat; lane B builds it. Add the
+  stream's own volume and mute (the shared tab's sound, apart from the person's voice).
+- Done when: the picked layout at 1366 / 1920 / phone, QA1 first look; volume and mute work for a stream with sound;
+  Test Lab hook `stream.card`.
+- Owner's pick (6 Dec 2026, `design/stream-card.md`): option A, a stream row of its own under the voice buttons ("LIVE
+  Sam · Screen · 👁 1/4", then the stream's volume + "Stop watching"; the host's "stop for everyone" in ⋯); the
+  phone gets the card too; the live-card harness's "chat keeps its height" check (R23) changes on purpose.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/983 (0.9.97.300). Option A as a lazy chunk with its own CSS (room JS 164.3 / 165, CSS 37.7 / 38): the stream row under the voice buttons; watching shows the stream's volume (`opt:liveVolume`; disabled without a sound track or when deafened) + Stop watching + ⋯ (host: stop for everyone); my own stream shows quality + End stream; a one-line card on the phone; R23 changed on purpose. Test Lab `stream.card`.
+
+### GW-BIG. Tables play only in the video's place and big mode (owner, 6 Dec 2026, GW-EVAL option 1; Game Studio, after DOCK2)
+- Why: GW-EVAL (`design/games/framed-tables.md`): in a free frame three tables fall under 13 px on a laptop and cover
+  the chat; beside a Short every table is at half size or less. The owner picked "only big".
+- What: the five tables (Classics, Sea Battle, Draw & Guess, Quiz, Last Heart) open only in the video's place or ⤢ big
+  mode on a computer / tablet; the table's 🪟 frame button and path go (stage.ts); opening a table in the Shorts view
+  switches to the room view and opens it in the video's place; with DOCK2 the video keeps playing docked beside.
+  Side games keep their windows; phones keep their layouts. Update the lab (`games.frame`, `games.place`), the
+  game-proportions and games-sweep modes, the reference ("Frame owner", SLOT1).
+- Done when: no table in a free frame or beside a Short at 1366 / 1920 / tablet; the games sweep green; Test Lab hook
+  `games.bigOnly`; QA1 first look. Later polish (not in this card): head rows differ between tables, Quiz jokers'
+  names, tablet touch sizes (Draw & Guess swatches, Last Heart raise buttons).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/982 (0.9.97.301). The 🪟 frame path is gone (old saved frame modes ignored); a table in the Shorts view switches to the room view with the Short docked beside and returns on close; 📱 at a table puts it away; a stream / camera stage / Join in taking my frame puts the table away. `game.toFrame` / `game.toPlace` removed. Test Lab `games.bigOnly`; 20 harnesses updated.
