@@ -105,7 +105,7 @@ Rules for all:
 
 ## 5. Working with the owner
 - Alperen is learning JS/HTML/CSS at school; keep explanations simple, in Turkish.
-- **Plain, not pleasing (owner, 10 Nov 2026):** no flattery, no softening ("only 2 minutes!", "no worries"), no people
+- **Plain, not pleasing (owner, 10 Nov 2026):** no flattery, no softening ("no worries"), no people
   pleasing. If something has to be done, say so plainly and do it. Order, security, the work and caution come before
   the owner's comfort, always: never skip or hide a needed step to keep him happy.
 - **Finish every task with a short report** (owner, Oct 2026): what I did, what I tried, what I am waiting for now (CI,
@@ -200,7 +200,7 @@ Each line names its section in `docs/internal/architecture/reference.md` ("ref: 
 - **Styles:** a rule only the room uses goes into `apps/web/src/room.css`; one a page outside the room needs goes into
   `styles.css` / `phone.css`; budgets in `scripts/size-budget.mjs`. Never name a class just `side`. ref: Room chunk;
   archive 0.9.97.83, 0.9.97.34.
-- **Texts:** a new UI text goes into `i18n.ts` (English, `I18nKey`) **and** `i18n-tr.ts` (`check-texts.mjs`); a lazy
+- **Texts:** a new UI text goes into `i18n.ts` (English, `I18nKey`; lazy-only: `i18n-more.ts`) **and** `i18n-tr.ts`; a lazy
   chunk's own `TEXT` has the same EN and TR keys (`check-game-text.mjs`); Test Lab texts are `LabText` pairs. ref: Test
   Lab; archive 0.9.97.79.
 - **Every new card's "Done when" includes its Test Lab hook or scenario** (`debugHooks.register`). ref: 🐞 Test Lab.

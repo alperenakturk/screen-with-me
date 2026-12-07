@@ -4400,3 +4400,23 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   `games.bigOnly`; QA1 first look. Later polish (not in this card): head rows differ between tables, Quiz jokers'
   names, tablet touch sizes (Draw & Guess swatches, Last Heart raise buttons).
 - Done: https://github.com/alperenakturk/screen-with-me/pull/982 (0.9.97.301). The 🪟 frame path is gone (old saved frame modes ignored); a table in the Shorts view switches to the room view with the Short docked beside and returns on close; 📱 at a table puts it away; a stream / camera stage / Join in taking my frame puts the table away. `game.toFrame` / `game.toPlace` removed. Test Lab `games.bigOnly`; 20 harnesses updated.
+
+### DOCK-FIX. The docked video never covers a table's buttons (GW-BIG first look, 7 Dec 2026; lane A)
+- Why: on an upright tablet (820×1180) the docked "Now playing" window sits in the table's lower-right corner and
+  covers Sea Battle's Ready / Turn and every lobby's "Start the game"; in big mode at 1366 the corner window overlaps
+  a Classics card and hangs past the table's foot (DOCK2, `ui/video-dock.ts`).
+- Done when: at 1366 / 1920 / both tablet orientations, with each table in the video's place and in big mode, the
+  docked video covers no control of the table and stays on screen (move it, shrink it to the 200 px floor, or put it
+  outside the table); Test Lab `dock.game` checks the overlap; QA1 first look.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/987 (0.9.97.305). Upright tablet: the table gives up height once (`--dock-taller-chat`) so the video docks above the chat's message box; big mode: the corner window stays inside `.game-stage-body`, on screen, clear of the rail and of the table's controls, pictures and words (8 px), trying each corner. Test Lab `dock.game` checks the overlap.
+
+### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
+- Moved up (Planner, 7 Dec 2026), now Ready: room JS is at 164.80 / 165 kB and room CSS at 37.98 / 38 kB: every new card has to move code
+  out first. Run it alone, after A2, STREAM-CARD and GW-BIG land (it touches many room files). Earlier: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
+  CAM7), each step with a dated reason in `scripts/size-budget.mjs`; a heavier first load hurts weak phones.
+- What: measure what each part adds (source map / bundle report); move cold paths into lazy chunks (link parsing for
+  the new sources, dialogs, Test Lab hooks that are not needed at load, rarely used menus); no behaviour change.
+- Done when: the room page JS is ≤ 148 kB and room CSS has ≥ 2 kB free with the budget lowered to match; every harness green; Test Lab hooks still
+  answer (lazy ones load on first call); a note in `OPTIMIZATION.md`.
+- Tests: size budget in CI, the full harness set, first look on the room page.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/988 (0.9.97.305). Room JS 164.3 → 147.9 kB (budget 165 → 148), CSS 37.7 → 35.2 kB (budget 38). Lazy-only English texts → `i18n-more.ts` (`check-texts.mjs` enforces its import); voice / camera and room Test Lab hooks load through `lazyLabHooks`. Note in `OPTIMIZATION.md`.
