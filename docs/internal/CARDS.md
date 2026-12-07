@@ -39,27 +39,8 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (7 Dec 2026): one lane A session: DOCK-FIX → JS1 (now that A2, B and Game Studio have landed; run it alone)
-→ ROOM-POLISH. Open owner's question: a new video while a table is in the frame (QUIET-START). YTQ1 and the store wait
+Run order (7 Dec 2026): one lane A session: ROOM-POLISH (DOCK-FIX and JS1 done, 0.9.97.305). Open owner's question: a new video while a table is in the frame (QUIET-START). YTQ1 and the store wait
 for the name.
-
-### DOCK-FIX. The docked video never covers a table's buttons (GW-BIG first look, 7 Dec 2026; lane A)
-- Why: on an upright tablet (820×1180) the docked "Now playing" window sits in the table's lower-right corner and
-  covers Sea Battle's Ready / Turn and every lobby's "Start the game"; in big mode at 1366 the corner window overlaps
-  a Classics card and hangs past the table's foot (DOCK2, `ui/video-dock.ts`).
-- Done when: at 1366 / 1920 / both tablet orientations, with each table in the video's place and in big mode, the
-  docked video covers no control of the table and stays on screen (move it, shrink it to the 200 px floor, or put it
-  outside the table); Test Lab `dock.game` checks the overlap; QA1 first look.
-
-### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
-- Moved up (Planner, 7 Dec 2026), now Ready: room JS is at 164.80 / 165 kB and room CSS at 37.98 / 38 kB: every new card has to move code
-  out first. Run it alone, after A2, STREAM-CARD and GW-BIG land (it touches many room files). Earlier: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
-  CAM7), each step with a dated reason in `scripts/size-budget.mjs`; a heavier first load hurts weak phones.
-- What: measure what each part adds (source map / bundle report); move cold paths into lazy chunks (link parsing for
-  the new sources, dialogs, Test Lab hooks that are not needed at load, rarely used menus); no behaviour change.
-- Done when: the room page JS is ≤ 148 kB and room CSS has ≥ 2 kB free with the budget lowered to match; every harness green; Test Lab hooks still
-  answer (lazy ones load on first call); a note in `OPTIMIZATION.md`.
-- Tests: size budget in CI, the full harness set, first look on the room page.
 
 ### ROOM-POLISH. Small copy and look leftovers from the 6 Dec first looks (Planner, 7 Dec 2026; lane A)
 - Why: QA1 on SRC-DOCK, DOCK2, MUS-UI and RAIL-ALWAYS saw small faults outside those cards.
