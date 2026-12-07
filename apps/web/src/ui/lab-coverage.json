@@ -147,6 +147,7 @@
     "SRC-DOCK": "sources",
     "RAIL-ALWAYS": "rail-sweep",
     "DOCK2": "dock-game",
+    "DOCK-FIX": "dock-game",
     "STREAM-CARD": "stream-card",
     "MUS-UI": "addbox-layout",
     "GW-BIG": "games.bigOnly",

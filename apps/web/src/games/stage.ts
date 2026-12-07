@@ -457,7 +457,7 @@ export function createGameStage(opts: StageOptions) {
       // DOCK2 (owner, 6 Dec 2026): my video keeps playing beside the table (the side panel's lower part; in big mode a
       // corner window), docked before the claim so room.ts keeps it loaded. Not in a phone's Games tab (the video stays
       // on top there), and when it can't dock the claim unloads it as before (SLOT1).
-      if (!stage.classList.contains('in-tab') && frameOwner.watching()) dockVideo('game', { corner: true, bar: { name: t('nowPlaying'), close: t('frame.closeHint'), onClose: () => frameOwner.closeVideo() } });
+      if (!stage.classList.contains('in-tab') && frameOwner.watching()) dockVideo('game', { corner: true, avoid: frame, bar: { name: t('nowPlaying'), close: t('frame.closeHint'), onClose: () => frameOwner.closeVideo() } });
       frameRelease = frameOwner.claim(
         'game',
         () => {

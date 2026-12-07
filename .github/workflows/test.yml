@@ -801,6 +801,11 @@ jobs:
       - name: Frame owner
         run: node scripts/harness/frame-owner/run.cjs http://localhost:8787 http://localhost:5300/video.webm
 
+      # Card DOCK-FIX: the docked video's corner window never covers a table's control and stays on screen (every table,
+      # 1366 / 1920 big mode, 1920, both tablet orientations, a video file and YouTube).
+      - name: Docked video beside a table
+        run: node scripts/harness/dock-fix/run.cjs http://localhost:8787 http://localhost:5300/video.webm
+
       # Card UI6b: nothing in the frame (no video, the table or the cameras left) shows the start view, never a dark frame.
       - name: Empty frame start view
         run: node scripts/harness/frame-empty/run.cjs http://localhost:8787
