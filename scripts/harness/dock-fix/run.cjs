@@ -65,6 +65,8 @@ async function one(browser, size, kind, link) {
     await page.fill('#media-input', link);
     await page.click('#media-form button[value=load]');
     await page.waitForFunction(() => !!document.querySelector('#player .slot:not(.spare) > *'), null, { timeout: 15000 });
+    // The games' lab commands register a moment after the lab itself (their own chunk).
+    await page.waitForFunction((id) => window.__swmLab.list().some((c) => c.id === id), `games.open.${kind}`, { timeout: 20000 });
     await lab(page, `games.open.${kind}`);
     await page.waitForFunction(() => !!document.querySelector('.video-dock'), null, { timeout: 10000 }).catch(() => {});
     if (big) {
