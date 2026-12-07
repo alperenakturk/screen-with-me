@@ -313,10 +313,17 @@ function hooks(): { name: string; hooks: LabHooks }[] {
 /** The hook (registration name) each command came from, for its area. */
 const hookOf = new Map<string, string>();
 
-/** A command by id; one not there yet may be in a lazy hooks chunk still loading (JS1): it waits for those once. */
+/**
+ * A command by id. One not there yet may be in a hooks chunk still loading (JS1's lazy hooks, the games' lab tools):
+ * it waits for the lazy hooks, then up to 5 s for the id to appear, before the lab says "no command".
+ */
 async function findCommand(id: string): Promise<LabCommand | undefined> {
   const find = () => allCommands().find((x) => x.id === id);
-  return find() ?? (await labHooksLoaded(), find());
+  let found = find();
+  if (found) return found;
+  await labHooksLoaded();
+  for (const end = Date.now() + 5000; !(found = find()) && Date.now() < end; ) await new Promise((r) => setTimeout(r, 100));
+  return found;
 }
 
 function allCommands(): LabCommand[] {
