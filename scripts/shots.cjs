@@ -649,6 +649,36 @@ const SCREENS = {
       await p.waitForFunction(() => !document.getElementById('voice-on').hidden, null, { timeout: 15000 });
     },
   },
+  'stream-offered': {
+    what: 'Card STREAM-CARD (pick A): a friend (Sam) shares a screen, I have not pressed Watch: one row under the voice buttons "LIVE Sam · Screen · 👁 1/4", then one wide "▶ Watch stream" (the only accent-coloured button); nothing cut',
+    room: true,
+    after: async (p) => { await p.waitForFunction(() => !!window.__swmLab && !!document.getElementById('stream-card'), null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('stream.card', 'show:offered')); await wait(300); },
+  },
+  'stream-watching': {
+    what: 'Card STREAM-CARD (pick A): I watch Sam\'s stream and I am the host: line one, then the stream\'s own volume (🔊 + slider, takes the width), "Stop watching" (eye-off; its words from 340 px), ⋯',
+    room: true,
+    after: async (p) => { await p.waitForFunction(() => !!window.__swmLab && !!document.getElementById('stream-card'), null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('stream.card', 'show:watching')); await wait(300); },
+  },
+  'stream-mine': {
+    what: 'Card STREAM-CARD (pick A): I stream my screen: "LIVE You · Screen · sound on · 👁 1/4", then the quality (Smooth) and a red-outlined "■ End stream"',
+    room: true,
+    after: async (p) => { await p.waitForFunction(() => !!window.__swmLab && !!document.getElementById('stream-card'), null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('stream.card', 'show:mine')); await wait(300); },
+  },
+  'stream-full': {
+    what: 'Card STREAM-CARD (pick A): 4 of 4 watch and I have not: the count is red, "▶ Watch stream" is faded',
+    room: true,
+    after: async (p) => { await p.waitForFunction(() => !!window.__swmLab && !!document.getElementById('stream-card'), null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('stream.card', 'show:full')); await wait(300); },
+  },
+  'stream-nosound': {
+    what: 'Card STREAM-CARD (pick A): I watch a stream without sound: the 🔊 is crossed, faded and disabled, the slider faded (title: "This stream has no sound")',
+    room: true,
+    after: async (p) => { await p.waitForFunction(() => !!window.__swmLab && !!document.getElementById('stream-card'), null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('stream.card', 'show:nosound')); await wait(300); },
+  },
+  'stream-host': {
+    what: 'Card STREAM-CARD (pick A): the host\'s ⋯ open over the card: "■ Stop stream for everyone" in red; it is not on the card\'s face',
+    room: true,
+    after: async (p) => { await p.waitForFunction(() => !!window.__swmLab && !!document.getElementById('stream-card'), null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('stream.card', 'show:host')); await p.evaluate(() => window.__swmLab.run('stream.card', 'menu')); await wait(300); },
+  },
   'sound-settings': {
     what: 'Card TG2: the 🔊 sound settings window open under the voice buttons: push-to-talk switch, its key (B), 🪟 Talk window, voices volume, "Microphone, camera and speaker", a note that noise suppression is always on',
     room: true,
@@ -686,6 +716,7 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/chat\.ts$/, ['chat-delete', 'room']],
   [/^apps\/web\/src\/ui\/(ptt-key|talk-window)/, ['sound-settings', 'together', 'room']],
   [/^apps\/web\/src\/ui\/(confirm|people)\.ts$/, ['kick-dialog']],
+  [/^apps\/web\/src\/ui\/(live|stream-card)/, ['stream-offered', 'stream-watching', 'stream-mine', 'stream-full', 'stream-nosound', 'stream-host', 'together', 'room']],
   [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-frame-1', 'camera-frame-2', 'camera-frame-3', 'camera-frame-4', 'camera-frame-5', 'camera-frame-6', 'camera-menu', 'camera-1', 'camera-2', 'camera-3', 'camera-4', 'camera-5', 'camera-6', 'camera-pin', 'camera-strip', 'camera-hover', 'camera-grid', 'camera-refused', 'room']],
   [/^apps\/web\/src\/ui\/together-compact/, ['together', 'together-compact', 'room']],
   [/^apps\/web\/public\/help/, ['help']],

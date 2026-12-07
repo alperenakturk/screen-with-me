@@ -4295,3 +4295,50 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   and the chat); B1, the small window 320 px wide in
   the room's colours with 3 buttons (mic, camera, back to the room) on hover and a red badge for a muted mic.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/972 (0.9.97.296), #975, #977. The room tab forwards the friends' camera pictures (video only) over a local WebRTC link to the film tab's overlay (`cam-film` extension messages, checked at each hop; nothing through our server); the room's free camera window, its own remembered place, default bottom right above the film's play bar; "Faces on top" hides meanwhile; the picture-in-picture window is 320 px with 3 buttons on hover. Test Lab `cams.film`.
+
+### SRC-DOCK. The Sources picker opens in the video's place; a playing video moves to the side panel meanwhile (owner, 6 Dec 2026; lane A)
+- Why: today the ⠿ picker opens in the video's frame only when nothing plays; with a YouTube item (or a film page) it
+  opens over the side panel (`placement()` → `side`, so nothing of ours covers the YouTube player). On the owner's
+  desktop it opened on the right, on his laptop (no video) in the middle: one button, two places ("bu saçma bir
+  olay"). He wants it always in the main area, where people look.
+- What (computer, `placement()` → always `video`): while the picker is open, the playing video leaves the frame and
+  sits in the lower part of the side panel (owner's sketch: the Chat / Queue / People tabs and messages stay on top,
+  shorter; the video below them, 16:9, full panel width; the message box stays usable under it). It keeps playing in
+  sync; nothing of ours covers it (YouTube: the player stays ≥ 200 × 200 and is never overlaid). Closing the picker
+  (✕, Esc, picking a tile) puts the video back in the frame. Move it with layout only, never by moving the iframe /
+  `<video>` node in the DOM (a moved iframe reloads). A hidden side panel is shown for the time. A film page in the
+  extension's shell keeps today's `side` placement (the film is not ours to move). Phone: unchanged (sheet). Check
+  against §7 "the frame belongs to one thing per person": the picker is not a game or stream, so the video is moved,
+  not unloaded; say so in the reference section. If the dock cannot keep 200 × 200 (a narrow window), fall back to
+  today's `side` placement.
+- Done when: at 1366, 1920 and tablet width the picker opens in the frame with and without a playing YouTube / direct
+  video; the video plays on in the side panel without a reload or a sync jump (a second person stays within the usual
+  drift) and returns on close; Test Lab hook `sources.dock` (opens the picker over a playing item, checks the dock size
+  and that the player node was not re-created) and a scenario; room JS ≤ 165 kB with no raise (a lazy chunk or a trim,
+  JS1).
+- Tests: the Sources harness at the four sizes, a sync check while docked, `scripts/shots.cjs` first look (QA1).
+- Owner's pick: owner 6 Dec 2026 (sketch: the video in the lower part of the side panel); a small video in a corner
+  is the fallback only if the panel spot fails.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/968 (0.9.97.297). The picker always opens in the video's place on a computer / tablet; the loaded video moves by layout only (same player node, no reload, 0–18 ms between two browsers) to the side panel's lower part above the message box, full width, ≥ 200 px tall for a framed player; ✕ / Esc / a tile puts it back; a hidden side panel shows for the time; film pages and phones unchanged. Shared `ui/video-dock.ts`; Test Lab `sources.dock`, scenario `scenario.sourcesDock`.
+
+### DOCK2. A game in the frame keeps my video playing beside it (owner, 6 Dec 2026; lane A, after SRC-DOCK)
+- Why: someone may play a table game while the music or video goes on ("maybe he only listens to music").
+- What: a table in the video's place or ⤢ big mode no longer unloads my video: the video docks like SRC-DOCK (the
+  side panel's lower part; in big mode, with no side panel, a small window in the bottom-right corner), ≥ 200 × 200,
+  never covered, in sync; its ✕ = leave the video (VIDEO-LEAVE). A stream still unloads the video (two sounds).
+  CLAUDE.md §7 updated (6 Dec); update "Frame owner" / SLOT1 in the reference.
+- Done when: each table in the frame and in big mode with a playing YouTube and a direct video, at 1366 / 1920 /
+  tablet; no reload of the player; Test Lab hook `dock.game`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/979 (0.9.97.298). A table in the video's place or ⤢ big mode keeps my video playing (1–4 ms between two browsers): the side panel's lower part, or a corner window (318 × 180; YouTube 354 × 200) in big mode / on an upright tablet; a "Now playing" bar with ✕ = `closeVideo()` (the table stays); leaving the table gives the frame back to the playing video with no "Join in?"; a stream still unloads it. `frameOwner.claim(kind, onLost, beside)`, `release(claim, 'video')`. Test Lab `dock.game`.
+
+### MUS-UI. Small overlaps around the add box and the screenshot box (MUS6 first look, 6 Dec 2026; lane A, after DOCK2)
+- Why: QA1 on MUS6 saw older faults, not from that card: the MUS2 music-link card overlaps the top of the empty
+  frame (computer / tablet); on a phone the open source menu covers the row's right-hand buttons and the screenshot
+  box's bottom overlaps the tab bar; the screenshot box's hint and count are small / low contrast; Vimeo's "not
+  available yet" is faint; stray pixel dots by the frame edges.
+- Also (RAIL-ALWAYS / CAM-FILM first looks): a free stream window in the Shorts view can sit over the Shorts bar's 💬
+  and 😀; on a 480–580 px player the end card's right edge goes under the rail; at 800×544 full screen the rail
+  shows a scrollbar.
+- Done when: each fixed at 1366 / 1920 / tablet / phone (contrast ≥ 4.5:1 for the texts); QA1 first look clean on
+  these screens; Test Lab hook `addbox.layout` (opens the menu, the card and the box, checks no overlap).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/981 (0.9.97.299). The music-link card is a full-width row under the link box in the page flow (the 1366 × 768 page grows ~120 px while it shows); the phone's source menu spans the box; the screenshot box ends above the tab bar; faint texts ≥ 13 px at 75–85 %. The "stray dots" are the Night theme's background stars (left). Test Lab `addbox.layout`. The other first-look findings went to ROOM-POLISH.

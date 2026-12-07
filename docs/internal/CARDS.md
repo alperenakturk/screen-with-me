@@ -39,32 +39,8 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (owner, 6 Dec 2026): lane A: SRC-DOCK → DOCK2 → MUS-UI. Lane A2: RAIL-ALWAYS → ROOM-IDLE → VIDEO-LEAVE →
+Run order (owner, 6 Dec 2026; 7 Dec): lane A done (next: JS1 alone after the others land, then ROOM-POLISH). Lane A2: RAIL-ALWAYS → ROOM-IDLE → VIDEO-LEAVE →
 QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` before each PR). Lane B: STREAM-CARD. Game Studio: GW-BIG after DOCK2 (`cards-games.md`). YTQ1 and the store wait for the name.
-
-### SRC-DOCK. The Sources picker opens in the video's place; a playing video moves to the side panel meanwhile (owner, 6 Dec 2026; lane A)
-- Why: today the ⠿ picker opens in the video's frame only when nothing plays; with a YouTube item (or a film page) it
-  opens over the side panel (`placement()` → `side`, so nothing of ours covers the YouTube player). On the owner's
-  desktop it opened on the right, on his laptop (no video) in the middle: one button, two places ("bu saçma bir
-  olay"). He wants it always in the main area, where people look.
-- What (computer, `placement()` → always `video`): while the picker is open, the playing video leaves the frame and
-  sits in the lower part of the side panel (owner's sketch: the Chat / Queue / People tabs and messages stay on top,
-  shorter; the video below them, 16:9, full panel width; the message box stays usable under it). It keeps playing in
-  sync; nothing of ours covers it (YouTube: the player stays ≥ 200 × 200 and is never overlaid). Closing the picker
-  (✕, Esc, picking a tile) puts the video back in the frame. Move it with layout only, never by moving the iframe /
-  `<video>` node in the DOM (a moved iframe reloads). A hidden side panel is shown for the time. A film page in the
-  extension's shell keeps today's `side` placement (the film is not ours to move). Phone: unchanged (sheet). Check
-  against §7 "the frame belongs to one thing per person": the picker is not a game or stream, so the video is moved,
-  not unloaded; say so in the reference section. If the dock cannot keep 200 × 200 (a narrow window), fall back to
-  today's `side` placement.
-- Done when: at 1366, 1920 and tablet width the picker opens in the frame with and without a playing YouTube / direct
-  video; the video plays on in the side panel without a reload or a sync jump (a second person stays within the usual
-  drift) and returns on close; Test Lab hook `sources.dock` (opens the picker over a playing item, checks the dock size
-  and that the player node was not re-created) and a scenario; room JS ≤ 165 kB with no raise (a lazy chunk or a trim,
-  JS1).
-- Tests: the Sources harness at the four sizes, a sync check while docked, `scripts/shots.cjs` first look (QA1).
-- Owner's pick: owner 6 Dec 2026 (sketch: the video in the lower part of the side panel); a small video in a corner
-  is the fallback only if the panel spot fails.
 
 ### ROOM-IDLE. A room left empty does not come back as a dead video (owner, 6 Dec 2026; lane A2 + server; bug)
 - Why: everyone left; 12 hours later the room still showed "Now playing: Coldplay …" on a black player that never
@@ -96,15 +72,6 @@ QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` 
   streams). DOCK2 still docks a playing video when a game is put in the frame later.
 - Done when: no countdown and no take-over in full screen of each kind; Test Lab scenario `start.quiet`.
 
-### DOCK2. A game in the frame keeps my video playing beside it (owner, 6 Dec 2026; lane A, after SRC-DOCK)
-- Why: someone may play a table game while the music or video goes on ("maybe he only listens to music").
-- What: a table in the video's place or ⤢ big mode no longer unloads my video: the video docks like SRC-DOCK (the
-  side panel's lower part; in big mode, with no side panel, a small window in the bottom-right corner), ≥ 200 × 200,
-  never covered, in sync; its ✕ = leave the video (VIDEO-LEAVE). A stream still unloads the video (two sounds).
-  CLAUDE.md §7 updated (6 Dec); update "Frame owner" / SLOT1 in the reference.
-- Done when: each table in the frame and in big mode with a playing YouTube and a direct video, at 1366 / 1920 /
-  tablet; no reload of the player; Test Lab hook `dock.game`.
-
 ### STREAM-CARD. A clean stream card with the stream's own volume (owner, 6 Dec 2026; Design, then lane B)
 - Why: the card in the voice panel ("● X is live · 👁 1/4 · Stop watching · Stop stream") looks odd and unpolished.
 - What: Design proposes 2–3 clean layouts (who is live, viewers, watch / stop, stop my stream) using the design basics
@@ -116,16 +83,25 @@ QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` 
   Sam · Screen · 👁 1/4", then the stream's volume + "Stop watching"; the host's "stop for everyone" in ⋯); the
   phone gets the card too; the live-card harness's "chat keeps its height" check (R23) changes on purpose.
 
-### MUS-UI. Small overlaps around the add box and the screenshot box (MUS6 first look, 6 Dec 2026; lane A, after DOCK2)
-- Why: QA1 on MUS6 saw older faults, not from that card: the MUS2 music-link card overlaps the top of the empty
-  frame (computer / tablet); on a phone the open source menu covers the row's right-hand buttons and the screenshot
-  box's bottom overlaps the tab bar; the screenshot box's hint and count are small / low contrast; Vimeo's "not
-  available yet" is faint; stray pixel dots by the frame edges.
-- Also (RAIL-ALWAYS / CAM-FILM first looks): a free stream window in the Shorts view can sit over the Shorts bar's 💬
-  and 😀; on a 480–580 px player the end card's right edge goes under the rail; at 800×544 full screen the rail
-  shows a scrollbar.
-- Done when: each fixed at 1366 / 1920 / tablet / phone (contrast ≥ 4.5:1 for the texts); QA1 first look clean on
-  these screens; Test Lab hook `addbox.layout` (opens the menu, the card and the box, checks no overlap).
+### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
+- Moved up (Planner, 7 Dec 2026), now Ready: room JS is at 164.80 / 165 kB and room CSS at 37.98 / 38 kB: every new card has to move code
+  out first. Run it alone, after A2, STREAM-CARD and GW-BIG land (it touches many room files). Earlier: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
+  CAM7), each step with a dated reason in `scripts/size-budget.mjs`; a heavier first load hurts weak phones.
+- What: measure what each part adds (source map / bundle report); move cold paths into lazy chunks (link parsing for
+  the new sources, dialogs, Test Lab hooks that are not needed at load, rarely used menus); no behaviour change.
+- Done when: the room page JS is ≤ 148 kB and room CSS has ≥ 2 kB free with the budget lowered to match; every harness green; Test Lab hooks still
+  answer (lazy ones load on first call); a note in `OPTIMIZATION.md`.
+- Tests: size budget in CI, the full harness set, first look on the room page.
+
+### ROOM-POLISH. Small copy and look leftovers from the 6 Dec first looks (Planner, 7 Dec 2026; lane A)
+- Why: QA1 on SRC-DOCK, DOCK2, MUS-UI and RAIL-ALWAYS saw small faults outside those cards.
+- What: my own table says "started by Alex" instead of "you"; "Join in?" wording when I am alone in the room; the
+  YouTube tile keeps its ✓ while another kind of video plays (it marks the search source: make that clear); tile
+  subtitles drop on tablet / phone; TR "Herhangi bir film sayfası" tight in its tile; TR table-head labels and the TR
+  queue toggle wrap at tablet width; dim rail icons below the divider; "Leave cinema mode" vs "⤢ Bigger" naming; a
+  focus ring on a game card without a mouse; the screenshot thumbnail is small; the phone dialog's backdrop dims the
+  chat row only lightly.
+- Done when: each fixed or answered in the PR; QA1 first look clean on those screens; Test Lab hook `polish.copy`.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
@@ -196,15 +172,6 @@ QUIET-START (A and A2 both touch `frame-owner.ts` / `room.ts`: rebase on `main` 
 ### EXT-ID. Pin the overlay to our own extension id (SEC8 R8-14, 1 Dec 2026; lane B, after the store listing)
 - Why: `isShell` trusts any extension origin; pinning needs a fixed id, which only the store gives.
 - Done when: the site accepts the overlay only from the store id (and a dev id from the build); harness; reference.
-
-### JS1. Trim the room page JS back toward 145 kB (Planner, 22 Nov 2026; lane A, after the store review)
-- Why: the room page budget grew 145 → 157 kB in two days (SRC3, KB1, SHW1, NX2, SET1, UX7, CAM5, EXT9, VC2, SLOT1,
-  CAM7), each step with a dated reason in `scripts/size-budget.mjs`; a heavier first load hurts weak phones.
-- What: measure what each part adds (source map / bundle report); move cold paths into lazy chunks (link parsing for
-  the new sources, dialogs, Test Lab hooks that are not needed at load, rarely used menus); no behaviour change.
-- Done when: the room page JS is ≤ 148 kB with the budget lowered to match; every harness green; Test Lab hooks still
-  answer (lazy ones load on first call); a note in `OPTIMIZATION.md`.
-- Tests: size budget in CI, the full harness set, first look on the room page.
 
 ### DM1. Dailymotion links play in sync without the extension (owner, 17 Nov 2026; lane A, after CR2)
 - Why: Dailymotion is the most visited entertainment site in Turkey (research `docs/internal/research/video-sources.md`).

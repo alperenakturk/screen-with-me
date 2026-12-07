@@ -38,8 +38,8 @@
     },
     "stream": {
       "title": { "en": "Streaming a screen or camera", "tr": "Ekran ya da kamera yayını" },
-      "files": ["apps/web/src/ui/live.ts", "apps/web/src/ui/live-compose.ts", "apps/web/src/ui/live-engine.ts", "apps/web/src/ui/live-float.ts"],
-      "hooks": ["live", "media"]
+      "files": ["apps/web/src/ui/live.ts", "apps/web/src/ui/live-compose.ts", "apps/web/src/ui/live-engine.ts", "apps/web/src/ui/live-float.ts", "apps/web/src/ui/stream-card.ts"],
+      "hooks": ["live", "stream-card", "media"]
     },
     "view": {
       "title": { "en": "Room view, fullscreen, rail and frame", "tr": "Oda görünümü, tam ekran, ray ve çerçeve" },
@@ -147,6 +147,8 @@
     "SRC-DOCK": "sources",
     "RAIL-ALWAYS": "rail-sweep",
     "DOCK2": "dock-game",
+    "STREAM-CARD": "stream-card",
+    "MUS-UI": "addbox-layout",
     "MUS-UI": "addbox-layout",
     "VIDEO-LEAVE": "video-leave"
   }

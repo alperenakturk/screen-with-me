@@ -4011,11 +4011,37 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `#dock-stream` "📺" (`live.backToStream`, made by `live-float.ts` in the rail's first group) leaves fullscreen and shows
   it again; other players keep the window inside their fullscreen. The grip and
   fullscreen rules live in `ui/live-float.css`; with no saved place the window first opens over the video's top right (`firstFree`), never over the side panel (loaded with the lazy `live-engine` chunk; room.css stays in its budget).
-  🙈 hides my own preview (`opt:liveSelfHidden`; viewers still get it), "👁 Yayınımı göster" in the stream card brings it
+  🙈 hides my own preview (`opt:liveSelfHidden`; viewers still get it), "Show my stream" (`#live-preview`) in the stream card brings it
   back. Test Lab `stream.view` (🎬 tab): the viewer's mode, box, on screen, over a YouTube player (never). Test:
   `voice/live.mjs` (`SWM_W` / `SWM_H`; run at 1366, 1920 and 1180 × 820): one toggle, a free window, drag, corner resize,
   ⛶ → fullscreen → 🪟 back to the same place, remembered after a reload, inside the room's fullscreen, beside a YouTube
   player, hide my own.
+  **Card STREAM-CARD (owner's pick A, 6 Dec 2026; `design/stream-card.md`; replaces R23's column beside the faces):**
+  while someone streams, `#stream-card` is a row of its own right after `.together-actions` (under the voice buttons),
+  built by `ui/stream-card.ts` + `stream-card.css`, both in the lazy `live-engine` chunk (`createStreamCard`, made in
+  `live.ts` `ensure()`; the room page has no room for it, and nothing streams before that chunk is there). `#live-card`
+  keeps only the idle Share button (`.live-card.active` is hidden; `voice.ts`'s quick stream buttons still read its
+  `hidden`). `live.ts` `render()` passes a `CardState` (who, kind, mine, watching, viewers, `canKill`, quality, whether
+  the watched / sent stream has an audio track). Line one `#live-status`: LIVE badge · name ("You") · Screen / Camera
+  (+ "sound on" / "no sound" for my screen) · `#live-limit` eye + `n/4` (+ "watching" from 340 px, a container query;
+  `near` / `full` colours; the full sentences are titles). Line two: not watching → one wide `#live-watch` "▶ Watch
+  stream" (primary; the same button reads "Stop watching", eye-off, while I watch); watching → the stream's sound
+  (mute + slider), Stop watching, ⋯ (host only, `#live-kill` "Stop stream for everyone" in its menu); mine →
+  `#live-quality` (Smooth / Sharp text, long labels as titles) + red-outlined `#live-stop` "End stream", and
+  `#live-preview` when my preview is hidden. Icons: `icons.ts` play / volume / volume-off plus the card's own eye,
+  eye-off, stop, more (kept out of the room's `icons.ts`). Texts are the chunk's own `TEXT` (EN + TR).
+  **The stream's own sound:** only `#live-video` (`volume`, `muted`), never the voices; remembered as `opt:liveVolume`
+  (`"70"`, `"70m"` = muted); unmute goes back to the last level (≥ 10 %). No audio track → the mute is `volume-off`,
+  disabled, title "This stream has no sound"; 🎧 deafened → shown muted and disabled (`deafchange` re-renders); my own
+  preview is always muted. The stream window's bar has the same mute (`#live-mute`, before `#live-pop`), bound to the
+  same state. **Phone (`html.phone`, `ph-room` order 3 under the faces strip, Room tab only):** one 52 px line: LIVE ·
+  name · eye n/4 left; mute + stop watching (44 px) right, no slider; "▶ Watch" when not watching; "End" for mine. The
+  chat panel is ~85 px shorter while a stream is on (on purpose, owner's pick). Test Lab `stream.card` (🎬 tab, hook
+  `stream-card`): reads the state (idle / offered / watching / mine, full, sound, 🎧, volume, video volume / muted, cut
+  parts); args `volume:<n>`, `mute`, `menu`, `show:<offered|watching|mine|full|nosound|host>` (draws a made-up stream;
+  the first-look screens `stream-*` in `scripts/shots.cjs` use it). Harness `scripts/harness/live-card/run.cjs` (1366,
+  1920, phone: under the voice row, nothing cut, one line on a phone, slider / mute act on `#live-video` and are
+  remembered with a shared tab that has sound, the host's ⋯) and `voice/live.mjs`.
   **Card R1 (0.9.97.8, owner's test round 1: "a game throws people out of the room / the stream, opens only on the
   second press"; root cause: every deploy restarts the room's object and closes every room connection, the owner tested
   while ~10 versions went live):** like voice since 0.9.91.16, a welcome with my old member id keeps the stream
