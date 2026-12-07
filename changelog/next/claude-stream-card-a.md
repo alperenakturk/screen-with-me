@@ -1,0 +1,4 @@
+- A cleaner stream card: while someone streams, a row of its own under the voice buttons says who is live, what they share and how many watch, with one clear "Watch stream" button.
+- The stream now has its own volume and mute, apart from the voices: a slider and a speaker button on the card (and the mute on the stream's own window), remembered in your browser. A stream without sound says so.
+- The host's "Stop stream for everyone" moved into the card's ⋯ menu, so it is not pressed by mistake.
+- Phones get the stream card too: one line under the faces with Watch, mute and stop watching.
