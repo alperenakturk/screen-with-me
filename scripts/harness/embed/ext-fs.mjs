@@ -331,11 +331,12 @@ if (run('G')) {
   } else check(false, 'G: the room’s own full screen opens');
   const same = (k) => film?.[k] && site?.[k] && Math.abs(film[k].x - site[k].x) <= 2 && Math.abs(film[k].w - site[k].w) <= 2 && Math.abs(film[k].h - site[k].h) <= 2;
   check(same('dock'), 'G: the rail has the same place and size as in our own full screen', JSON.stringify({ film: film?.dock, site: site?.dock }));
-  // By design the film page's rail differs in three buttons only: no games there (ALT3, owner 27 Nov), no camera button
-  // (voice and cameras live in the room's tab, ALT2: the mic mirrors it), and the host's ⭐ Rate the film (FR1).
-  const BY_DESIGN = ['dock-game', 'dock-cam', 'dock-rate'];
+  // By design the film page's rail differs in four buttons only: no games there (ALT3, owner 27 Nov), no camera button
+  // (voice and cameras live in the room's tab, ALT2: the mic mirrors it), the host's ⭐ Rate the film (FR1), and
+  // "Leave the video" (VIDEO-LEAVE: the room's own video only; the film page plays in its own tab).
+  const BY_DESIGN = ['dock-game', 'dock-cam', 'dock-rate', 'dock-leave'];
   const rest = (list) => String(list ?? '').split(',').filter((id) => id && !BY_DESIGN.includes(id)).join(',');
-  check(!!film && rest(film.buttons) === rest(site?.buttons), 'G: the rail has the same buttons (apart from games, camera, Rate the film)', JSON.stringify({ film: film?.buttons, site: site?.buttons }));
+  check(!!film && rest(film.buttons) === rest(site?.buttons), 'G: the rail has the same buttons (apart from games, camera, Rate the film, Leave the video)', JSON.stringify({ film: film?.buttons, site: site?.buttons }));
   check(!!film?.toast && !!site?.toast && film.toastFont === site.toastFont && Math.abs(film.toast.x + film.toast.w - (site.toast.x + site.toast.w)) <= 2, 'G: the message bubble is the same (font, right edge)', JSON.stringify({ film: [film?.toast, film?.toastFont], site: [site?.toast, site?.toastFont] }));
   check(same('wrap'), 'G: the film fills the same box beside the rail', JSON.stringify({ film: film?.wrap, site: site?.wrap }));
 }

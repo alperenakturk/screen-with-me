@@ -107,7 +107,7 @@ import { createToasts } from './ui/toasts.ts';
 import { playSound, runningAudio, setFilmPlaying, unlockAudio } from './sound.ts';
 import { clearTvLink, tvLab, tvLink } from './tv-lab.ts';
 import { debugHooks, debugTap, setDebugRoom, type RoomLab } from './debug-lab.ts';
-import { icon } from './ui/icons.ts';
+import { icon, setIcon } from './ui/icons.ts';
 import type { createTvRemote } from './ui/tv-remote.ts';
 import type { createPhoneRoom } from './ui/phone-room.ts';
 import { loadChunk, songHold, type SongRoom } from './ui/lazy.ts';
@@ -468,6 +468,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 <button id="dock-vol" type="button" class="dock-btn" aria-expanded="false" hidden></button>
                 <button id="dock-speed" type="button" class="dock-btn dock-text" aria-expanded="false">1×</button>
                 <button id="dock-skip" type="button" class="dock-btn"></button>
+                <button id="dock-leave" type="button" class="dock-btn" hidden></button>
                 <button id="dock-more" type="button" class="dock-btn dock-more" aria-expanded="false"></button>
                 <button id="dock-full" type="button" class="dock-btn" hidden></button>
                 <button id="dock-exit" type="button" class="dock-btn"></button>
@@ -481,7 +482,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 <div id="dock-more-picker" class="speed-picker" hidden>${speedPicker('dock-speed-opt')}</div>
                 <button type="button" class="dock-more-item" data-press="#sync-all"><span aria-hidden="true">🔄</span><span data-i18n="syncAll"></span></button>
                 <button type="button" class="dock-more-item" data-press="#skip"><span aria-hidden="true">⏭</span><span data-i18n="skip"></span></button>
-                <button type="button" class="dock-more-item" id="dock-close-video" hidden><span aria-hidden="true">⏏</span><span data-i18n="frame.close"></span></button>
                 <button type="button" class="dock-more-item" data-press="#side-toggle"><span aria-hidden="true">🎞</span><span id="dock-more-side"></span></button>
                 <button type="button" class="dock-more-item desk-only" data-press="#profile-keys"><span aria-hidden="true">⌨️</span><span data-i18n="keys.open"></span></button>
               </div>
@@ -2223,7 +2223,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
 
   // ---- Card SLOT1 (owner, 23 Nov 2026): who owns my frame (ui/frame-owner.ts). A game, the camera stage or a stream I
-  // bring into the video's place, or "Close the video", stops and UNLOADS the room's video for me only: no player, no
+  // bring into the video's place, or "Leave the video", stops and UNLOADS the room's video for me only: no player, no
   // sound, no sync (so nothing of ours is ever drawn over a playing YouTube player). The room's playback and the others
   // are not touched. Leaving it shows "The room is watching X. Join in?"; Join loads and syncs the room's video again. ----
   /** The room's video is not loaded in my frame (frameOwner is not `video`). */
@@ -2233,10 +2233,15 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const joinCard = el('div', { id: 'frame-join', class: 'frame-join', role: 'status', hidden: '' }, el('div', { class: 'theme-mascot', 'aria-hidden': 'true' }), joinText, joinButton);
   $('.player-wrap').append(joinCard);
   joinButton.addEventListener('click', () => frameOwner.join());
-  const closeVideoButton = $<HTMLButtonElement>('#dock-close-video');
+  // Card VIDEO-LEAVE (owner, 6 Dec 2026): "Leave the video" is a rail button of its own (it hid in ⋯ before); the frame
+  // then offers "Join in?" and is free for my cameras (🖼 / ⛶) until a new item starts (CAM13).
+  const closeVideoButton = $<HTMLButtonElement>('#dock-leave');
+  setIcon(closeVideoButton, 'leave');
   closeVideoButton.addEventListener('click', () => {
+    // Pressed from the keyboard: focus goes on to "Join in" (the button itself hides).
+    const keys = closeVideoButton.matches(':focus-visible');
     frameOwner.closeVideo();
-    $('#dock-more-pop').hidden = true;
+    if (keys) joinButton.focus();
   });
   /** ROOM-IDLE: "▶ Continue" over the room's own idle pause, where my frame shows the video (ui/idle-card.ts, lazy). */
   let idleShown = false;
@@ -2253,9 +2258,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     joinCard.hidden = owner !== 'none' || !item;
     if (item) joinText.textContent = t('frame.joinIn', { title: itemTitle(item) });
     joinButton.textContent = `▶ ${t('frame.join')}`;
-    // "Close the video" only while a video of the room plays in my frame (a page on the film page has its own tab).
+    // "Leave the video" only while a video of the room plays in my frame (a page on the film page has its own tab).
     closeVideoButton.hidden = owner !== 'video' || !item || item.media.kind === 'page';
-    closeVideoButton.title = t('frame.closeHint');
+    closeVideoButton.setAttribute('aria-label', t('frame.close'));
+    closeVideoButton.title = `${t('frame.close')}: ${t('frame.closeHint')}`;
     $('.room').classList.toggle('frame-away', away);
     document.documentElement.dataset.frame = owner;
   }

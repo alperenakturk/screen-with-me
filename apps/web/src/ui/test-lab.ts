@@ -627,6 +627,8 @@ export function mountDebugPanel(): void {
     debugHooks.register('film-noext', () => ({ commands: [{ id: 'film.noext', tab: 'status', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.filmNoext() ?? 'no chunk' }] })),
     debugHooks.register('app', () => ({ commands: [{ id: 'app.staleChunk', tab: 'status', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.staleChunk() ?? 'no chunk' }] })),
     debugHooks.register('start-quiet', () => ({ commands: [{ id: 'start.quiet', tab: 'video', run: async () => (await loadChunk(() => import('./lab-page.ts')))?.startQuiet() ?? 'no chunk' }] })),
+    // VIDEO-LEAVE: the rail's "Leave the video" pressed as a person would (ui/lab-frame.ts, out of the room's chunk).
+    debugHooks.register('video-leave', () => ({ commands: [{ id: 'video.leave', tab: 'video', available: () => (['dock-leave', 'frame-join'].some((id) => document.getElementById(id)?.hidden === false) ? true : { en: 'while a video of the room plays in my frame (or "Join in?" shows)', tr: 'odanın bir videosu çerçevemde oynarken (ya da "Katılır mısın?" görünürken)' }), run: async (arg?: string) => (await loadChunk(() => import('./lab-frame.ts')))?.videoLeave(arg) ?? 'no chunk' }] })),
     debugHooks.register('music-list-link', () => ({ commands: [{ id: 'music.link', tab: 'video', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.run() ?? 'no chunk' }] })),
     // Card MUS-UI: the source menu, the music-link card and the screenshot box: whole on screen, over nothing.
     debugHooks.register('addbox-layout', () => ({ commands: [{ id: 'addbox.layout', tab: 'screen', run: async () => (await loadChunk(() => import('./music-lab.ts')))?.layout() ?? 'no chunk' }] })),

@@ -118,6 +118,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Quiet start: is my screen "quiet" now?', tr: 'Sessiz başlangıç: ekranım şu an "sessiz" mi?' },
     help: { en: 'Writes whether I am in full screen with a game, a stream or my cameras in my frame (then a video someone starts takes nothing and counts nothing down), which video waits for me to leave full screen, what my frame shows, and whether a countdown or "Join in?" shows.', tr: 'Çerçevemde bir oyun, yayın ya da kameralarım varken tam ekranda olup olmadığımı (o zaman birinin başlattığı video hiçbir şeyi almaz, geri sayım yapmaz), tam ekrandan çıkmamı hangi videonun beklediğini, çerçevemde ne olduğunu ve geri sayım ya da "Katılır mısın?" görünüp görünmediğini yazar.' },
   },
+  'video.leave': {
+    title: { en: 'Leave the video (the rail button)', tr: 'Videodan çık (raydaki düğme)' },
+    help: { en: 'Presses "Leave the video" on the rail as a person would (it shows only while a video of the room plays in my frame), then writes what my frame shows, whether the player is unloaded and whether "Join in?" shows; the room plays on for the others. "join": presses Join in again.', tr: 'Raydaki "Videodan çık"a bir kişi gibi basar (yalnızca odanın bir videosu çerçevemde oynarken görünür), sonra çerçevemde ne olduğunu, oynatıcının kaldırılıp kaldırılmadığını ve "Katılır mısın?"ın görünüp görünmediğini yazar; oda diğerleri için oynamaya devam eder. "join": yeniden Katıl\'a basar.' },
+  },
   'room.idle': {
     title: { en: 'Room: pause as if everyone had left', tr: 'Oda: herkes çıkmış gibi dur' },
     help: { en: 'The room pauses where it is, the way it does by itself when everyone has left (a lab server only), and writes whether it is paused and marked idle and whether "▶ Continue" shows in the frame. "past": the playing room jumps 12 hours on, past the video\'s end (a room left playing): it must move to the next video or empty by itself. "fast": this room pauses itself 3 s after the last person leaves (instead of 2 minutes).', tr: 'Oda olduğu yerde durur, herkes çıkınca kendiliğinden yaptığı gibi (yalnızca lab sunucusunda), ve durup durmadığını, boşta olarak işaretlenip işaretlenmediğini, çerçevede "▶ Devam et"in görünüp görünmediğini yazar. "past": oynayan oda 12 saat ileri, videonun sonunun ötesine atlar (oynarken bırakılan oda): kendiliğinden sıradakine geçmeli ya da boşalmalı. "fast": bu oda son kişi çıktıktan 3 sn sonra kendini durdurur (2 dakika yerine).' },
@@ -399,7 +403,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     help: { en: 'Writes what my frame shows (video, game, camera, stream or none), whether the room\'s player is loaded for me and whether "Join in?" shows. Each person has their own.', tr: 'Çerçevemde ne olduğunu (video, oyun, kamera, yayın ya da hiçbiri), odanın oynatıcısının bende yüklü olup olmadığını ve "Katılır mısın?" sorusunun görünüp görünmediğini yazar. Herkesinki kendine.' },
   },
   'frame.close': {
-    title: { en: 'Close the video (for me only)', tr: 'Videoyu kapat (yalnızca bende)' },
+    title: { en: 'Leave the video (for me only)', tr: 'Videodan çık (yalnızca bende)' },
     help: { en: 'Stops and unloads the room\'s video on this screen only; the room keeps playing for the others and the frame offers "Join in?".', tr: 'Odanın videosunu yalnızca bu ekranda durdurup kaldırır; oda diğerleri için oynamaya devam eder, çerçeve "Katılır mısın?" diye sorar.' },
   },
   'frame.join': {

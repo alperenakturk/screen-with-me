@@ -4755,9 +4755,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   off; `applyState` keeps the room's state but builds no player while away. Owner `none` with an item shows
   `#frame-join` (`.frame-join`, room.css): "The room is watching “X”. Join in?" (`frame.joinIn`, `frame.join`); Join →
   `frameOwner.join()` → `currentItemId = null`, `applyState(roomState)`: a fresh player that the engine syncs to the
-  room's time. `none` with nothing playing goes back to `video` by itself, at once (card UI6b: the `onChange` handler joins in a microtask when the room has no item, and coming back sets `#empty` from `roomState.item` because `applyState` returns early for no video → no video), so the classic start view (`#empty`: mascot, invite, Search a video) shows, never a dark frame. "⏏ Close the video" (`#dock-close-video` in
-  the rail's ⋯, `frame.close`, title `frame.closeHint`; shown only while my frame plays a room video that is not a film
-  page) → `closeVideo()`; the host's room playback is not changed. **Shorts view (rule 4):** side games stay free frames and
+  room's time. `none` with nothing playing goes back to `video` by itself, at once (card UI6b: the `onChange` handler joins in a microtask when the room has no item, and coming back sets `#empty` from `roomState.item` because `applyState` returns early for no video → no video), so the classic start view (`#empty`: mascot, invite, Search a video) shows, never a dark frame. "Leave the video" (card VIDEO-LEAVE, 6 Dec 2026: a rail
+  button of its own, `#dock-leave` after ⏭ with the `leave` icon, `aria-label` `frame.close`, title `frame.close: frame.
+  closeHint`; it was "⏏ Close the video" in the rail's ⋯; shown only while my frame plays a room video that is not a
+  film page) → `closeVideo()`; the host's room playback is not changed; my cameras can then take the frame (🖼 / ⛶)
+  until a new item starts (CAM13); DOCK2's ✕ on the docked video calls the same `closeVideo()`. Hidden in the
+  Shorts view (it always watches) and in a phone's sideways full screen (the owner's 4B column); pressed from the
+  keyboard, focus moves on to "Join in". Lab `video.leave` (`ui/lab-frame.ts`,
+  registered by the lab) presses the rail button (`join`: Join in) and writes the frame, the player and "Join in?";
+  harness `video-leave` (1366 / 1920 / tablet: leave, the room plays on for Sam, join back in sync; computers: the cameras in
+  the freed frame and out again when a new item starts, a stream I watch in the frame ending or popped out leaves "Join
+  in?"). **Shorts view (rule 4):** side games stay free frames and
   never claim (a table takes me out of the Shorts view first, GW-BIG), the stream keeps its window, and entering the view joins in (`renderShorts` → `apply`), so no prompt
   there; back in the room view a table whose mode is "the video's place" claims again. Owners: games/stage.ts
   (`syncPlaced`, tables in the video's place on a computer or tablet; phones keep their layouts; GW-BIG: a table
