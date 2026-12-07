@@ -1,2 +1,2 @@
-- A video someone starts no longer interrupts you in full screen with a stream, a game or the cameras: no countdown, nothing taken from you, just the line in the chat; when you leave full screen the video's place asks "Join in?".
-- Outside full screen, a new video now takes the video's place from a game or a stream too (not only from the cameras); they go on in their small window.
+- A video someone starts no longer interrupts you in full screen with a stream, a game or the cameras: no countdown, nothing taken from you, just the line in the chat; leaving full screen with a stream or the cameras, the video's place asks "Join in?".
+- Outside full screen, a new video now takes the video's place from a stream too (not only from the cameras); the stream goes on in its small window. The "3, 2, 1" never shows over a game, a stream or the cameras.

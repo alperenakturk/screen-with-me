@@ -2259,13 +2259,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   /**
    * CAM13: my cameras hold my frame and a video starts: they go to their free window, the video comes back. QUIET-START
-   * (owner, 6 Dec 2026) widens it: a new item also takes the frame from a game or a stream (`all`), each to its window.
+   * (owner, 6 Dec 2026) widens it: a new item also takes the frame from a stream (`all`), which goes to its small
+   * window. A table keeps the frame (DOCK2 docks my video beside it; GW-BIG: a table has no small window).
    */
   function camsLeaveFrame(all = false): boolean {
     const owner = frameOwner.current();
-    // DOCK2: a table with my video docked beside it keeps the frame (the new video simply plays in the dock).
-    // Phones keep their own Games tab (PH5b): a new item never takes the frame from a game or a stream there.
-    if (owner !== 'camera' && !(all && away && !isPhoneLayout() && (owner === 'game' || owner === 'stream'))) return false;
+    // Phones keep their own layout (PH5b): a new item never takes the frame from a stream there.
+    if (owner !== 'camera' && !(all && away && !isPhoneLayout() && owner === 'stream')) return false;
     frameOwner.join();
     return true;
   }
@@ -2278,8 +2278,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const html = document.documentElement;
   const quietEnd = () => {
     if (!html.dataset.quiet || document.fullscreenElement || document.querySelector('.fake-fs')) return;
-    // Only while my video is really away (DOCK2: `closeVideo` would stop a video docked beside a table).
-    if (roomState?.item?.id === html.dataset.quiet && !roomState.paused && away && frameOwner.current() !== 'none') frameOwner.closeVideo();
+    // A stream or my cameras go to their window and the frame asks "Join in?"; a table keeps the frame (GW-BIG: no
+    // window to go to, and an emptied frame is taken back by it at once).
+    const owner = frameOwner.current();
+    if (roomState?.item?.id === html.dataset.quiet && !roomState.paused && away && (owner === 'stream' || owner === 'camera')) frameOwner.closeVideo();
     delete html.dataset.quiet;
   };
   document.addEventListener('fullscreenchange', quietEnd);
@@ -2408,9 +2410,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // stream too, not only from the cameras.
     const fresh = state.item?.id !== before?.id;
     if (was && state.item && (fresh || (was.paused && !state.paused))) {
-      // Quiet only where the frame would have been taken (a new item; a play only from the cameras, as CAM13).
+      // Quiet only where the frame would have been taken (a new item from a stream; any start from the cameras, CAM13).
       if (!mine && quiet()) {
-        if (fresh || frameOwner.current() === 'camera') html.dataset.quiet = state.item.id;
+        const owner = frameOwner.current();
+        if (owner === 'camera' || (fresh && owner === 'stream')) html.dataset.quiet = state.item.id;
       } else if (camsLeaveFrame(fresh)) return;
     }
     renderFrame();

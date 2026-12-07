@@ -185,11 +185,10 @@ const near = (a, b, d = 3) => Math.abs(a.x - b.x) <= d && Math.abs(a.y - b.y) <=
     await page.click('#game-stage .game-hub-open');
     check(!!(await until(() => visible(page, '#game-menu'), 3000)), `${L} W3: 🎮 in the video's place opens the hall, visible`);
     await page.keyboard.press('Escape');
-    // A video file starting takes the video's place (QUIET-START, owner 6 Dec 2026: a new item takes the frame from a
-    // table, which goes on in its free window); then Snack Bar's free window, dragged over the video.
+    // A video file: the table in the video's place; then Snack Bar's free window, dragged over the video.
     check(!!(await load(page, VIDEO)), `${L}: the room plays a video file`);
     b = await box(page);
-    check(b.mode === 'float' && !b.hidden && !b.fs, `${L} QUIET-START: a video starting takes the place; the table goes on in its free window`, b);
+    check(placed(b), `${L} W2: with a video file the table stays in the video's place`, b);
     await openGame(page, 'snack');
     await wait(300);
     const start = await box(page);
