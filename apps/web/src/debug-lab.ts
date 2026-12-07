@@ -193,10 +193,12 @@ export function lazyLabHooks(name: string, load: () => Promise<LabFactory | null
   const go = () => {
     if (started) return;
     started = true;
-    const p = load()
+    const p: Promise<void> = load()
       .then((factory) => {
         if (factory) debugHooks.register(name, factory);
       })
+      // A chunk that can't load leaves its stub: the lab says "no command" for those ids, nothing else breaks.
+      .catch(() => {})
       .finally(() => labLoading.delete(p));
     labLoading.add(p);
   };
@@ -205,7 +207,7 @@ export function lazyLabHooks(name: string, load: () => Promise<LabFactory | null
 }
 
 /** For the lab: resolves once the lazy hooks in flight have registered. */
-export const labHooksLoaded = (): Promise<unknown> => Promise.all(labLoading);
+export const labHooksLoaded = (): Promise<unknown> => Promise.allSettled(labLoading);
 
 /** The lab's log listens here; with the lab off `debugTap` is a single null check. */
 let tap: ((dir: 'in' | 'out', message: unknown) => void) | null = null;

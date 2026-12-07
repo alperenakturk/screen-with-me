@@ -6,7 +6,7 @@ import { applyTheme, currentTheme, openThemeDialog, registerThemeLab, warmThemeP
 import { applyFont, currentFont, registerFontLab } from './fonts.ts';
 import { readTvLabSwitch, tvLab } from './tv-lab.ts';
 import { startDebugLab } from './debug-lab.ts';
-// Card UX7: our own confirm dialog lives in the first chunk, which the home page and the room share (no extra file).
+// Card UX7: our own confirm dialog's loader (card JS1: the dialog itself is the lazy ui/confirm-dialog.ts, fetched at idle).
 import './ui/confirm.ts';
 import { isShell, replaceRemovedAvatars } from './storage.ts';
 import { loadChunk } from './ui/lazy.ts';

@@ -1,4 +1,4 @@
-import { loadChunk } from './lazy.ts';
+import { loadChunk, whenIdle } from './lazy.ts';
 
 export interface ConfirmOptions {
   icon?: string;
@@ -27,7 +27,10 @@ export interface ConfirmOptions {
  * A small centred dialog in the site's style (card UX7: it replaces every native `confirm()`, `alert()` and `prompt()`).
  * Card JS1: drawn by the lazy ui/confirm-dialog.ts, loaded on the first question; no (false) if it can't load.
  */
-export const confirmDialog = (options: ConfirmOptions): Promise<boolean> => loadChunk(() => import('./confirm-dialog.ts')).then((m) => !!m && m.confirmDialog(options));
+const dialog = () => loadChunk(() => import('./confirm-dialog.ts'));
+export const confirmDialog = (options: ConfirmOptions): Promise<boolean> => dialog().then((m) => !!m && m.confirmDialog(options));
+// Fetched once the page is idle, so the first question opens at once (no gap for a second click before it covers the page).
+whenIdle(() => void dialog());
 
 // Card UX7: the rarer dialogs live in a lazy chunk (ui/confirm-more.ts); these load it when one is needed.
 const more = () => loadChunk(() => import('./confirm-more.ts'));

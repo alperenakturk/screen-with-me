@@ -152,6 +152,7 @@
     "GW-BIG": "games.bigOnly",
     "QUIET-START": "start-quiet",
     "VIDEO-LEAVE": "video-leave",
-    "ROOM-IDLE": "room-idle"
+    "ROOM-IDLE": "room-idle",
+    "JS1": "none: no behaviour change (lazy chunks only); the moved Test Lab hooks still answer through lazyLabHooks (lab-sweep, test-lab and the cam / voice harnesses run them)"
   }
 }

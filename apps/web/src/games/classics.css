@@ -648,7 +648,8 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
 }
 
 /* ==== Card JS1 (7 Dec 2026): rules that lived in room.css but style only what this chunk draws (each selector names
-   a class only this chunk's code uses), moved here in their order, so the room page's first stylesheet is lighter. ==== */
+   the game window or a class only this chunk's code uses), moved here in their order. Only rules that no later rule
+   of the same specificity could override moved, so what wins is unchanged; the others stay in room.css. ==== */
 
 
 .xox-players {
@@ -673,15 +674,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
 .xox-player#seat-1 {
   flex-direction: row-reverse;
   text-align: right;
-}
-
-.xox-player.turn {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-.xox-player.away {
-  opacity: 0.6;
 }
 
 .xox-mark {
@@ -711,16 +703,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   background: var(--surface-2);
 }
 
-.xox-avatar.vacant {
-  background: none;
-  border: 2px dashed var(--border);
-}
-
-.xox-avatar img {
-  width: 100%;
-  height: 100%;
-}
-
 .xox-name {
   flex: 1;
   min-width: 0;
@@ -730,25 +712,12 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   font-weight: 600;
 }
 
-.xox-name small {
-  color: var(--muted);
-  font-weight: 400;
-}
-
 .xox-status {
   margin: 0;
   text-align: center;
   font-size: 18px;
   font-weight: 700;
   min-height: 1.4em;
-}
-
-.xox-status.mine {
-  color: var(--accent);
-}
-
-.xox-board-wrap {
-  position: relative;
 }
 
 .xox-cell {
@@ -769,16 +738,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
 
 .xox-cell:disabled {
   cursor: default;
-}
-
-.xox-cell.placed {
-  animation: xox-pop 0.25s ease-out;
-}
-
-.xox-cell.win {
-  background: color-mix(in srgb, var(--accent) 28%, var(--surface));
-  border-color: var(--accent);
-  animation: xox-win 0.9s ease-in-out 2;
 }
 
 .xox-board.done .xox-cell:not(.win) {
@@ -808,31 +767,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   overflow: visible;
 }
 
-.four-board .four-cell.mark-X,
-.four-disc.mark-X {
-  background: radial-gradient(circle at 35% 30%, #ff8a8a, #e0303a 55%, #a3141f);
-}
-
-.four-board .four-cell.mark-O,
-.four-disc.mark-O {
-  background: radial-gradient(circle at 35% 30%, #fff1a0, #f5c400 55%, #b38600);
-}
-
-.four-board .four-cell.mark-X,
-.four-board .four-cell.mark-O {
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.25);
-}
-
-.four-board .four-cell.placed {
-  animation: four-drop 0.42s cubic-bezier(0.4, 0, 0.9, 0.6);
-}
-
-.four-board .four-cell.win {
-  outline: 4px solid #fff;
-  outline-offset: -4px;
-  animation: xox-win 0.9s ease-in-out 2;
-}
-
 .four-board.done .four-cell:not(.win) {
   opacity: 0.6;
 }
@@ -844,13 +778,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   border-radius: 50%;
   flex: none;
   box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.25);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .four-board .four-cell.placed,
-  .four-board .four-cell.win {
-    animation: none;
-  }
 }
 
 /* ---- XOX marks drawn (0.9.91.9): X = two strokes that draw in, O = a ring; a faint preview of my mark on hover ---- */
@@ -866,29 +793,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.04), inset 0 -3px 0 rgb(0 0 0 / 0.18);
 }
 
-.xox-board:not(.four-board) .xox-cell::before,
-.xox-board:not(.four-board) .xox-cell::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  opacity: 0;
-}
-
-/* X: two rounded bars crossing */
-.xox-board:not(.four-board) .xox-cell.mark-X::before,
-.xox-board:not(.four-board) .xox-cell.mark-X::after,
-.xox-board.my-turn[data-me='X'] .xox-cell:not(:disabled):hover::before,
-.xox-board.my-turn[data-me='X'] .xox-cell:not(:disabled):hover::after {
-  left: 20%;
-  right: 20%;
-  top: calc(50% - 6%);
-  height: 12%;
-  border-radius: 999px;
-  background: var(--x);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--x) 55%, transparent);
-  opacity: 1;
-}
-
 .xox-board:not(.four-board) .xox-cell.mark-X::before,
 .xox-board.my-turn[data-me='X'] .xox-cell:not(:disabled):hover::before {
   transform: rotate(45deg);
@@ -897,16 +801,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
 .xox-board:not(.four-board) .xox-cell.mark-X::after,
 .xox-board.my-turn[data-me='X'] .xox-cell:not(:disabled):hover::after {
   transform: rotate(-45deg);
-}
-
-/* O: a ring */
-.xox-board:not(.four-board) .xox-cell.mark-O::before,
-.xox-board.my-turn[data-me='O'] .xox-cell:not(:disabled):hover::before {
-  inset: 19%;
-  border-radius: 50%;
-  background: radial-gradient(circle, transparent 54%, var(--o) 56%, var(--o) 98%, transparent 100%);
-  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--o) 55%, transparent));
-  opacity: 1;
 }
 
 .xox-board.my-turn .xox-cell:not(:disabled):hover::before,
@@ -942,16 +836,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   .xox-board:not(.four-board) .xox-cell.placed::after {
     animation: none;
   }
-}
-
-.xox-player.turn.mark-X {
-  border-color: #ff7aa8;
-  box-shadow: 0 0 0 4px rgb(255 122 168 / 0.2);
-}
-
-.xox-player.turn.mark-O {
-  border-color: #6fc8ff;
-  box-shadow: 0 0 0 4px rgb(111 200 255 / 0.2);
 }
 
 .xox-actions {
@@ -990,27 +874,6 @@ html.phone #game-stage [data-board='backgammon'] .mt-taken { flex: 0 1 auto; min
   height: 22px;
   border-radius: 50%;
   overflow: hidden;
-}
-
-.xox-float-avatar img {
-  width: 100%;
-}
-
-.xox-watchers h4 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.xox-watchers ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {

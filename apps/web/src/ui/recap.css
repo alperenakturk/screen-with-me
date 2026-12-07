@@ -721,7 +721,8 @@ html.is-touch:not(.has-mouse) .rc-btn {
 }
 
 /* ==== Card JS1 (7 Dec 2026): rules that lived in room.css but style only what this chunk draws (each selector names
-   a class only this chunk's code uses), moved here in their order, so the room page's first stylesheet is lighter. ==== */
+   the game window or a class only this chunk's code uses), moved here in their order. Only rules that no later rule
+   of the same specificity could override moved, so what wins is unchanged; the others stay in room.css. ==== */
 
 
 .recap-past {

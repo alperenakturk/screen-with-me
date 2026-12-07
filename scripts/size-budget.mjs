@@ -78,9 +78,10 @@ const assets = join(dist, 'assets');
 // Card JS1 (7 Dec 2026): cold paths out of the first download, no behaviour change: the English texts only lazy chunks
 // use (i18n-more.ts, −8.3 kB), the voice / camera and room Test Lab hooks (voice-lab-hooks.ts, lab-hooks-room.ts behind
 // debug-lab.ts `lazyLabHooks`, −4.6 kB), the mascot's drawing (shared/mascot.ts, −1.3 kB), the confirm dialog, the
-// extension version check, the phone's turn note and the dialog focus trap (−2.4 kB): 164.3 → 147.8 kB; 165 → 148.
+// extension version check, the phone's turn note and the dialog focus trap (−2.4 kB): 164.3 → 147.9 kB; 165 → 148.
 // The room stylesheet's rules that only style a lazy chunk's own elements (the game window, Classics, Quiz, Draw &
-// Guess, the recap) moved into those chunks' stylesheets: 37.7 → 34.1 kB; the CSS budget stays 38 (≥ 2 kB free).
+// Guess, the recap) moved into those chunks' stylesheets where no later rule could override them, and unused
+// selectors went: 37.7 → 35.2 kB; the CSS budget stays 38 (2.8 kB free).
 const BUDGET = { js: 148, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;

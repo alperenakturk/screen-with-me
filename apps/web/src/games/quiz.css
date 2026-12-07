@@ -223,13 +223,9 @@
 #game-stage .quiz-page .quiz-players .draw-player.me:has(.quiz-you) > .quiz-you { margin-inline-end: auto; }
 
 /* ==== Card JS1 (7 Dec 2026): rules that lived in room.css but style only what this chunk draws (each selector names
-   a class only this chunk's code uses), moved here in their order, so the room page's first stylesheet is lighter. ==== */
+   the game window or a class only this chunk's code uses), moved here in their order. Only rules that no later rule
+   of the same specificity could override moved, so what wins is unchanged; the others stay in room.css. ==== */
 
-
-/* ---- Quiz and podium touches ---- */
-.quiz-options.fresh .quiz-option {
-  animation: quiz-in 0.28s ease-out both;
-}
 
 .quiz-options.fresh .quiz-option:nth-child(2) {
   animation-delay: 0.05s;
@@ -241,10 +237,6 @@
 
 .quiz-options.fresh .quiz-option:nth-child(4) {
   animation-delay: 0.15s;
-}
-
-.quiz-option.correct {
-  animation: quiz-right 0.6s ease-out;
 }
 
 .quiz-body {
@@ -284,29 +276,6 @@
   .quiz-intro,
   .quiz-setup {
     flex: 1 1 0;
-  }
-}
-
-.quiz-body .quiz-center h3,
-.quiz-body .quiz-question {
-  margin: 4px 0 0;
-  font-size: clamp(20px, 3vw, 28px);
-  line-height: 1.25;
-  text-align: center;
-  color: var(--text);
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-.quiz-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-@media (max-width: 560px) {
-  .quiz-options {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -369,11 +338,6 @@
 .quiz-text {
   flex: 1;
   min-width: 0;
-}
-
-.quiz-option.picked {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
 }
 
 .quiz-option.correct {
@@ -453,21 +417,10 @@
   cursor: default;
 }
 
-/* QZ3: after my answer ×2 is the joker still to press (until the reveal): it glows. */
-.quiz-joker.ready {
-  background: color-mix(in srgb, var(--warn) 40%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 55%, transparent);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .quiz-joker.ready {
     animation: quiz-joker-ready 1.2s ease-in-out infinite alternate;
   }
-}
-
-.quiz-option.gone {
-  opacity: 0.18;
-  filter: grayscale(1);
 }
 
 .quiz-options.two {
