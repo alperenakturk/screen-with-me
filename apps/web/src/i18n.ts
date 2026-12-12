@@ -706,7 +706,7 @@ const en = {
   'settings.voiceAsk.d': 'Shows your microphone and camera before you join',
   'settings.camMirror': 'Mirror my video',
   'settings.camMirror.d': 'Your own front camera or webcam shows like a mirror, as in a video call. Others always see you the right way round',
-  'settings.callPip': 'Open the call window when I switch tabs',
+  'settings.callPip': 'Show cameras on other tabs',
   'settings.callPip.d': 'While you are in voice, a small window with everyone in the call floats over other tabs',
   'settings.voiceOnPress': 'Your microphone and camera turn on only when you press "Join voice".',
   'settings.whoSees': 'Who sees what (privacy)',

@@ -6,7 +6,7 @@
 //  2. The window's 🎙 mutes me in place (the room's own mic button follows) and unmutes again.
 //  3. The window's 📷 turns my camera on in place: my tile shows my picture; B1: no place / full screen buttons in
 //     the window (they are in the room tab); a click on a tile goes back.
-//  4. Settings → "Open the call window when I switch tabs" off disarms it; on arms it again.
+//  4. Settings → "Show cameras on other tabs" (CAM12: "Open the call window when I switch tabs") off disarms it; on arms it again.
 //  5. Leaving voice closes the window and disarms it (CAM14: the silent keeper stops).
 //  6. Card CAM14 (owner, 2 Dec 2026): armed, the room page keeps the browser's media session (a silent sound of its
 //     own, `kept`), so a film in an iframe can't take Chrome's automatic window away. Closing the window while the room

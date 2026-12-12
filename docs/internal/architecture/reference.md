@@ -1328,8 +1328,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   off.** CAM14's part (1) is gone: a ✕ closes the window for now only (`cam-pip.ts` no longer tells closes apart, no
   `dismissed` / `byUs`); the handler stays armed, so the next tab switch in voice opens it again. No per-room memory:
   `camPip()` (the lazy chunk, so the room chunk doesn't carry it) removes old `callPipOff:*` keys (`save(key, '')`, an
-  empty value is a removed setting). The one setting is `opt:callPip` (default on): Settings → Sound & camera → "Open
-  the call window when I switch tabs" (`#opt-callpip`) and the cameras' ⋯ item "Show cameras on other tabs"
+  empty value is a removed setting). The one setting is `opt:callPip` (default on): Settings → Sound & camera → "Show
+  cameras on other tabs" (`#opt-callpip`, renamed from CAM12's "Open the call window when I switch tabs": one name for
+  one thing, the Planner's pick B) and the cameras' ⋯ item "Show cameras on other tabs"
   (`.cam-menu-tabs`, `role="menuitemcheckbox"`, `aria-checked`; room.css draws the ✓ as `::before`, hidden but keeping its space while off, so the text stays in line; always offered where Document
   Picture-in-Picture exists) are the same switch: cam-float.ts `setTabs` saves it and fires `swm-callpip`; room.ts's
   settings box follows that event, `syncCall()` re-arms or disarms (and starts / stops the `keepRoute` keeper with it).

@@ -225,7 +225,7 @@ export function createCamWindow(opts: {
   };
   /**
    * CAM-TABS (owner, 12 Dec 2026, like Meet): a ✕ closes the window for now only; the next tab switch opens it again.
-   * One switch turns it off: ⋯ "Show cameras on other tabs" = Settings → "Open the call window when I switch tabs".
+   * One switch turns it off: ⋯ "Show cameras on other tabs" = Settings → Sound & camera, the same words.
    * CAM14's per-room memory (`callPipOff:<room>`) is gone: `cam-pip.ts` removes old keys.
    */
   const tabsOn = () => load('opt:callPip') !== '0';
