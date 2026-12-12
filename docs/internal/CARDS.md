@@ -39,9 +39,27 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (7 Dec 2026): no building session open; room JS is at its 148 kB budget, so the next room card moves code out
+Run order (12 Dec 2026): one lane A session: CAM-TABS. Room JS is at its 148 kB budget, so a room card moves code out
 first. Both 7 Dec owner's questions answered: keep as is (`STATUS.md`).
 YTQ1 and the store wait for the name.
+
+### CAM-TABS. The call window opens on every tab switch, like Meet; one switch in ⋯ turns it off (owner, 12 Dec 2026; lane A)
+- Why: since CAM14 a ✕ on the call window (the cameras over other tabs, `ui/cam-pip.ts`) is remembered per room
+  (`callPipOff:<room>`), so the cameras stop showing on other tabs until "↻ Show cameras on other tabs" in ⋯; the owner
+  wants the opposite default, like Meet: always shown, and a person who doesn't want it turns it off in ⋯.
+- What: (1) a ✕ closes the window for now only: the next time I leave the room tab while in voice it opens again; no
+  per-room memory (old `callPipOff:*` keys are ignored and removed). (2) The camera ⋯ menu always offers one toggle,
+  "Show cameras on other tabs" (✓ when on), the same setting as Settings → Sound & camera → "Open the call window when
+  I switch tabs" (`opt:callPip`, default on, `swm-callpip`): one switch, two places. Off = no automatic window; a
+  pop-out by hand still works. (3) Unchanged: CAM-FILM (the film tab's overlay shows the cameras, so the room tab closes
+  Chrome's automatic window there), the silent keeper (`keepRoute`) only while armed, voice in the room tab.
+- Done when: ✕ then another tab switch opens the window again; the ⋯ toggle and the settings switch stay in step both
+  ways and survive a reload; Test Lab `cam.call` reports the setting and no `off` memory (a `toggle` action); harness
+  `cam-call` part 6 rewritten for the new rule; reference "Card CAM14" paragraph updated; texts in EN + TR; room JS
+  within its 148 kB budget (removing the memory code should pay for the menu item); QA1 first look of the ⋯ menu.
+- Tests: harness `cam-call`, typecheck, unit; owner's hand test (Chrome: in voice, switch tabs → window; ✕; switch
+  again → window again; ⋯ → off → switch → no window).
+- Owner's pick: none needed (owner, 12 Dec 2026, chat).
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
