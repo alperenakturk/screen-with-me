@@ -1,0 +1,2 @@
+- The call window now opens every time you switch tabs while you are in voice, like Meet. Closing it with ✕ hides it only until your next tab switch.
+- The cameras' ⋯ menu always has "Show cameras on other tabs" (✓ when on): the same switch as Settings → Sound & camera, so turning it off in either place stops the window.

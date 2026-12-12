@@ -1304,7 +1304,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the speaker's `--ok` glow. `cam.call`'s `buttons` now lists those three. Harness `cam-call`: three buttons, the asked
   size (headless Chromium gives the window the page's size, so `requestWindow`'s options are checked), the faces row,
   buttons hidden without hover, the room's colours, my red badge while muted.
-  **Card CAM14 (owner, 2 Dec 2026): a ✕ is remembered, and the window opens beside a playing film too.** (1) `cam-pip.ts`
+  **Card CAM14 (owner, 2 Dec 2026): a ✕ is remembered, and the window opens beside a playing film too.** (1, replaced
+  by CAM-TABS below) `cam-pip.ts`
   tells a ✕ from the other closes: `close()` (voice ended, "↩ Room" / a tile) marks `byUs`; on `pagehide` of any other
   close it looks 0.6 s later whether the room tab is still hidden (Chrome closes its automatic window when the room tab
   comes back, so that close finds it shown). Hidden = the person's ✕ → `dismissed()` → cam-float.ts saves
@@ -1323,6 +1324,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   test checks it. Test Lab `cam.call` adds `off` (closed for this room), `kept` (the keeper plays) and `show`. Harness
   `cam-call` part 6: armed → `kept`; closed while the room shows → still armed; ✕ with the page told it is hidden →
   `off`, disarmed, keeper stopped, still off after a reload; `show` and the ⋯ item arm it again.
+  **Card CAM-TABS (owner, 12 Dec 2026): the call window opens on every tab switch, like Meet; one switch turns it
+  off.** CAM14's part (1) is gone: a ✕ closes the window for now only (`cam-pip.ts` no longer tells closes apart, no
+  `dismissed` / `byUs`); the handler stays armed, so the next tab switch in voice opens it again. No per-room memory:
+  `camPip()` (the lazy chunk, so the room chunk doesn't carry it) removes old `callPipOff:*` keys (`save(key, '')`, an
+  empty value is a removed setting). The one setting is `opt:callPip` (default on): Settings → Sound & camera → "Open
+  the call window when I switch tabs" (`#opt-callpip`) and the cameras' ⋯ item "Show cameras on other tabs"
+  (`.cam-menu-tabs`, `role="menuitemcheckbox"`, `aria-checked`; room.css draws the ✓ as `::before`, hidden but keeping its space while off, so the text stays in line; always offered where Document
+  Picture-in-Picture exists) are the same switch: cam-float.ts `setTabs` saves it and fires `swm-callpip`; room.ts's
+  settings box follows that event, `syncCall()` re-arms or disarms (and starts / stops the `keepRoute` keeper with it).
+  Off = no automatic window; a pop-out by hand (⋯ "Pop out") still works. CAM-FILM is unchanged (the film tab's
+  overlay shows the cameras; the room tab closes Chrome's automatic window there). Test Lab `cam.call`: `setting`
+  (the switch), `auto`, `kept`, no `off`; `cam.call toggle` flips the switch (replaces `show`). Harness `cam-call` part
+  6: armed + keeper; ✕ with the page told it is hidden → still armed, keeper on; the next "tab switch" opens it; an old
+  `callPipOff:<room>` = `1` is ignored and removed after a reload; ⋯ shows "✓ Show cameras on other tabs"
+  (menuitemcheckbox, checked); pressing it disarms, stops the keeper and unticks the settings switch; ⋯ then shows it
+  without ✓; off survives a reload; the settings switch on → armed and ⋯ ✓; `toggle` off and on, the switch follows.
+  QA1 shots `camera-menu-tabs` (all sizes) and `camera-menu-tabs-off`. Chrome's automatic picture-in-picture never
+  fires in the cloud container: the owner's hand test checks a real tab switch.
   **Card CAM-FILM (owner + a friend, 6 Dec 2026): the cameras on the film tab itself, in the room's camera look.**
   The picture-in-picture window "takes so much room"; the film tab already carries our overlay, so the friends'
   cameras show there. **The transport (picked after weighing three ways):** (a) the overlay opening its own receive-only

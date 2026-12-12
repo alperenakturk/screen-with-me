@@ -606,12 +606,25 @@ const SCREENS = {
     },
   },
   'camera-menu-tabs': {
-    what: 'Card CAM14: the person closed the call window with ✕ on another tab; the cameras\' ⋯ menu (in the frame) now offers "↻ Show cameras on other tabs" to bring it back',
+    what: 'Card CAM-TABS: the cameras\' ⋯ menu (in the frame) always offers the toggle "✓ Show cameras on other tabs" (the call window on a tab switch, like Meet); the same switch as Settings → Sound & camera',
+    room: true,
+    // The phone has no camera frame and no Document Picture-in-Picture (the item is never offered there).
+    sizes: ['laptop', 'desktop', 'tablet'],
+    after: async (p) => {
+      await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
+      await p.evaluate(() => window.__swmLab.run('cam.frame', '2'));
+      await p.waitForTimeout(300);
+      await p.evaluate(() => document.querySelector('#voice-cams .cam-more')?.click());
+      await p.waitForTimeout(300);
+    },
+  },
+  'camera-menu-tabs-off': {
+    what: 'Card CAM-TABS: the same ⋯ menu after the toggle was turned off: "Show cameras on other tabs" without ✓',
     room: true,
     sizes: ['laptop', 'desktop'],
     after: async (p) => {
       await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 });
-      await p.evaluate(() => localStorage.setItem(`callPipOff:${location.pathname.split('/').pop()}`, '1'));
+      await p.evaluate(() => localStorage.setItem('opt:callPip', '0'));
       await p.evaluate(() => window.__swmLab.run('cam.frame', '2'));
       await p.waitForTimeout(300);
       await p.evaluate(() => document.querySelector('#voice-cams .cam-more')?.click());

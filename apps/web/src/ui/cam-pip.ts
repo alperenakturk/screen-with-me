@@ -2,6 +2,7 @@ import { camFill } from '@swm/shared/cam-grid';
 import { lang, t } from '../i18n.ts';
 import { avatarNode } from './avatar.ts';
 import { icon, type IconName } from './icons.ts';
+import { load, save } from '../storage.ts';
 
 /**
  * The call window (card CAM12, owner 30 Nov 2026: "like Google Meet"; it grew from CAM5 bug c and ALT4's "faces on
@@ -133,18 +134,19 @@ export interface CamPip {
 }
 
 /** `changed` (card ALT4): the window opened or closed (the room tab's note and the film tab's button follow). */
-/**
- * `dismissed` (card CAM14): the person closed the window with its ✕ while on another tab (not the room coming back to
- * the front, not voice ending): the room stops opening it by itself.
- */
-export function camPip(people: () => CallPerson[], controls: CallControls, changed: () => void = () => {}, dismissed: () => void = () => {}): CamPip {
+export function camPip(people: () => CallPerson[], controls: CallControls, changed: () => void = () => {}): CamPip {
+  // CAM-TABS: CAM14's per-room ✕ memory (`callPipOff:<room>`) is gone; old keys are removed (here, off the room chunk).
+  try {
+    // An empty value is a removed setting (storage.ts; the extension's copy forgets it too).
+    for (const key of Object.keys(localStorage)) if (key.startsWith('callPipOff:') && load(key)) save(key, '');
+  } catch {
+    // Storage is closed: nothing was saved either.
+  }
   let win: Window | null = null;
   let grid: HTMLElement | null = null;
   let bar: HTMLElement | null = null;
   const made = new Map<string, HTMLElement>();
   const buttons = new Map<string, HTMLButtonElement>();
-  /** CAM14: this page closed the window itself (voice ended, back to the room): not the person's ✕. */
-  let byUs = false;
   let layoutNow: 'corner' | 'grid' | 'none' = 'none';
 
   /** Back to the room tab (Chrome lets the window bring its opener to the front on a click), then `then` there. */
@@ -375,10 +377,7 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
     w.addEventListener('resize', draw);
     w.addEventListener('pagehide', () => {
       if (win !== w) return;
-      // CAM14: Chrome closes its automatic window when the room tab comes back (the room shows then); a ✕ leaves the
-      // room tab hidden. A moment later, so the tab switch that closed it has shown the room.
-      if (!byUs) setTimeout(() => document.visibilityState === 'hidden' && dismissed(), 600);
-      byUs = false;
+      // CAM-TABS (owner, 12 Dec 2026): a ✕ closes it for now only (no memory); the next tab switch opens it again.
       win = null;
       grid = null;
       bar = null;
@@ -393,9 +392,7 @@ export function camPip(people: () => CallPerson[], controls: CallControls, chang
   }
 
   function close(): void {
-    if (!win) return;
-    byUs = true;
-    win.close();
+    win?.close();
   }
 
   return {

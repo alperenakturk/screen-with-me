@@ -8149,6 +8149,16 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-more,
   background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
+/* CAM-TABS: the ⋯ toggle "Show cameras on other tabs": ✓ while on; off keeps the ✓'s space, so the text stays in line
+   with the other items' icons (aria-checked says it to screen readers; the mark itself has empty alt text). */
+.cam-menu-tabs::before {
+  content: '✓ ' / '';
+}
+
+.cam-menu-tabs[aria-checked='false']::before {
+  visibility: hidden;
+}
+
 /* CAM5 bug b (owner: "a thin line in the middle of a camera when the window moves"): the picture is drawn 1 px past
    the tile on every side and on its own layer, so a moving or rescaled window never shows a seam of the tile's black
    background through it (the tile clips the extra pixel). */
