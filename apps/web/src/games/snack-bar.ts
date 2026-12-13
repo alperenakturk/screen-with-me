@@ -1554,6 +1554,27 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
         },
       },
       {
+        // SNACK-CI: does the game fit its window at its own size? `fit` = the stage's scale (1 = no shrinking; a snug
+        // window must stay 1), the stands shown, and every block of the column with its height (`over`: it overflows).
+        id: 'snack.fit',
+        title: { en: 'Snack Bar: does it fit?', tr: 'Büfe: sığıyor mu?' },
+        help: {
+          en: 'Writes the window\'s scale (1 = the game fits at its own size), whether the window is snug, how many stands show, and the height of each block (head, counter, buy bar, stands, foot), marking one that overflows.',
+          tr: 'Pencerenin ölçeğini (1 = oyun kendi boyunda sığıyor), pencerenin dar olup olmadığını, kaç stant göründüğünü ve her bloğun (üst, tezgâh, satın alma çubuğu, stantlar, alt) yüksekliğini yazar; taşanı işaretler.',
+        },
+        tab: 'games',
+        where,
+        run: () => {
+          const stage = root.closest<HTMLElement>('#game-stage');
+          const fitNow = Math.round((parseFloat(stage ? getComputedStyle(stage).getPropertyValue('--fit') : '') || 1) * 1000) / 1000;
+          const blocks = [...box.children]
+            .filter((c): c is HTMLElement => c instanceof HTMLElement && getComputedStyle(c).display !== 'none' && getComputedStyle(c).position !== 'absolute')
+            .map((c) => `${c.className.split(' ')[0]} ${c.offsetHeight}${c.scrollHeight > c.clientHeight + 1 ? ` over ${c.scrollHeight}` : ''}`);
+          const stands = rows.filter((r) => !r.node.hidden).map((r) => r.node.offsetHeight);
+          return JSON.stringify({ fit: fitNow, snug: !!stage?.classList.contains('snug'), box: [root.clientWidth, root.clientHeight], column: [box.clientHeight, box.scrollHeight], rows: rowRoom, stands, blocks });
+        },
+      },
+      {
         id: 'snackBar.place',
         title: { en: 'Snack Bar: the next cinema place', tr: 'Büfe: sıradaki sinema yeri' },
         help: { en: 'Moves to the next place (lobby, drive-in, rooftop, art house, seaside, planetarium) without the prestige cost.', tr: 'Bedel ödemeden sıradaki yere geçer (lobi, arabalı sinema, çatı, sanat sineması, sahil, planetaryum).' },
