@@ -1341,7 +1341,7 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     let next = Math.max(least, Math.min(STANDS.length, Math.floor((height - others + gap) / rowH)));
     // A count that overflowed at this height stays the most (else the estimate puts the stand back and it flickers).
     // (GL11: within 2 px, as the window's scale coming back to 1 can move the real height by a rounding pixel.)
-    if (rowCap && Math.abs(rowCap.height - Math.round(height)) <= 2 && rowCap.key === capKey()) next = Math.max(2, Math.min(next, rowCap.rows));
+    if (rowCap && Math.abs(rowCap.height - Math.round(height)) <= 2 && rowCap.key === capKey()) next = Math.max(1, Math.min(next, rowCap.rows));
     if (next !== rowRoom) {
       rowRoom = next;
       draw();
@@ -1358,7 +1358,10 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
       rowCap = { height: Math.round(height), rows: rowRoom, key: capKey() };
       draw();
       requestAnimationFrame(fitRows);
-    } else if (stage?.classList.contains('snug') && scale < 0.995 && rowRoom > 2 && !snugCheck) {
+    } else if (stage?.classList.contains('snug') && scale < 0.995 && rowRoom > 1 && !snugCheck) {
+      // SNACK-CI (CI's games job, laptop/tr/snackBusy): at two stands the busy Turkish column could still overflow on
+      // CI's fonts (stands of three lines, a wider badge count), and the window then scaled the whole game to 0.83 (its
+      // buttons under 24 px). A snug window goes down to one stand rather than scale; "+N more" says where the rest are.
       // GL11: in a `snug` window the stage scales the game down to absorb an overflow (`--fit` under 1), so the column
       // no longer overflows here while its text sits under 13 px (CI's DejaVu Sans with today's ⭐ tag and a locked
       // stand's two-line note made two stands 61 px tall): that scale is the overflow. It is read two frames on, after
@@ -1368,7 +1371,7 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
         requestAnimationFrame(() => {
           snugCheck = false;
           const fresh = Math.min(1, parseFloat(getComputedStyle(stage).getPropertyValue('--fit')) || 1);
-          if (!root.isConnected || !stage.classList.contains('snug') || fresh >= 0.995 || rowRoom <= 2) return;
+          if (!root.isConnected || !stage.classList.contains('snug') || fresh >= 0.995 || rowRoom <= 1) return;
           rowRoom--;
           rowCap = { height: Math.round(root.clientHeight * fresh), rows: rowRoom, key: capKey() };
           draw();
@@ -1551,6 +1554,29 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
           persist();
           draw();
           return { en: `popcorn ${game.levels.popcorn} → ${next}`, tr: `mısır ${game.levels.popcorn} → ${next}` };
+        },
+      },
+      {
+        // SNACK-CI: does the game fit its window at its own size? `fit` = the stage's scale (1 = no shrinking; a snug
+        // window must stay 1), the stands shown, and every block of the column with its height (`over`: it overflows).
+        id: 'snack.fit',
+        title: { en: 'Snack Bar: does it fit?', tr: 'Büfe: sığıyor mu?' },
+        help: {
+          en: 'Writes the window\'s scale (1 = the game fits at its own size), whether the window is snug, how many stands show, and the height of each block (head, counter, buy bar, stands, foot), marking one that overflows.',
+          tr: 'Pencerenin ölçeğini (1 = oyun kendi boyunda sığıyor), pencerenin dar olup olmadığını, kaç stant göründüğünü ve her bloğun (üst, tezgâh, satın alma çubuğu, stantlar, alt) yüksekliğini yazar; taşanı işaretler.',
+        },
+        tab: 'games',
+        where,
+        run: () => {
+          const stage = root.closest<HTMLElement>('#game-stage');
+          const fitNow = Math.round((parseFloat(stage ? getComputedStyle(stage).getPropertyValue('--fit') : '') || 1) * 1000) / 1000;
+          const blocks = [...box.children]
+            .filter((c): c is HTMLElement => c instanceof HTMLElement && getComputedStyle(c).display !== 'none' && getComputedStyle(c).position !== 'absolute')
+            .map((c) => `${c.className.split(' ')[0]} ${c.offsetHeight}${c.scrollHeight > c.clientHeight + 1 ? ` over ${c.scrollHeight}` : ''}`);
+          const stands = rows.filter((r) => !r.node.hidden).map((r) => r.node.offsetHeight);
+          // The foot's width and each of its items' (a foot on two lines took the busy column over on CI's fonts).
+          const footItems = [...foot.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !!c.offsetWidth).map((c) => `${c.className.split(' ')[0]} ${c.offsetWidth}`);
+          return JSON.stringify({ fit: fitNow, snug: !!stage?.classList.contains('snug'), box: [root.clientWidth, root.clientHeight], column: [box.clientHeight, box.scrollHeight], rows: rowRoom, stands, blocks, foot: [foot.clientWidth, ...footItems] });
         },
       },
       {

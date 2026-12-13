@@ -39,9 +39,22 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (12 Dec 2026): one lane A session: CAM-TABS. Room JS is at its 148 kB budget, so a room card moves code out
+Run order (12 Dec 2026): one lane A session: SNACK-CI (it unblocks CI) → CAM-TABS. Room JS is at its 148 kB budget, so a room card moves code out
 first. Both 7 Dec owner's questions answered: keep as is (`STATUS.md`).
 YTQ1 and the store wait for the name.
+
+### SNACK-CI. Snack Bar's busy view fits its snug window on CI (lane A report, 12 Dec 2026; lane A, Game Studio's files by the Planner's leave)
+- Why: the `games` job fails on some days only, on `main` too (cdb93a8 passed on 7, 8 and 11 Dec and failed on 9, 10
+  and 12 Dec): `laptop/tr/snackBusy` measures `.htp-open` 23×23 and `.sb-mode` 23 px high. The fixed 28 px button
+  shrinks, so `refit` scales the whole busy Snack Bar to ≈ 0.83: the Turkish busy layout overflows the 300×418 snug
+  window on CI's runner. It does not happen locally with the CI fonts. It blocks every PR (CAM-TABS #997).
+- What: the games job uploads the sweep's shots for that pass (`SHOTS=` + upload-artifact) so CI's busy view can be
+  seen; find the element that overflows (likely a Turkish line that wraps taller, maybe one that changes with the
+  date or random guests); make the busy snug layout fit without scaling (no 24 px floor raised to hide it).
+- Done when: the games job is green three runs in a row on different days' data (or with the date / random lines
+  pinned in the sweep); Test Lab hook `snack.fit` reports the scale (1 at the snug size); no look change at other sizes.
+- Tests: games-sweep in CI, the Snack Bar harnesses; QA1 first look of Snack Bar snug / busy in EN and TR.
+- Owner's pick: none needed.
 
 ### CAM-TABS. The call window opens on every tab switch, like Meet; one switch in ⋯ turns it off (owner, 12 Dec 2026; lane A)
 - Why: since CAM14 a ✕ on the call window (the cameras over other tabs, `ui/cam-pip.ts`) is remembered per room
