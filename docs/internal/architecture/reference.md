@@ -3457,6 +3457,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   GL1: in a game box under 460 px tall the counter picture may shrink to 48 px (spare room for a head that wraps on
   CI's wider font: laptop/tr/snackBusy ended 5 px taller than its column at two stands), while `fitRows` keeps counting
   it at `SCENE_FLOOR` (64 px), so that room never buys another stand.
+  **Card SNACK-CI (12 Dec 2026):** the games job failed on some days at laptop/tr/snackBusy (buttons 23 px): in the snug
+  300 × 418 window the foot's "🎬 New cinema · +N ★" beside the badges wrapped on CI's fonts (foot 63–85 px, not 40), the
+  busy column overflowed at its fewest stands and the stage scaled the game to 0.83–0.87. In a `snug` window that button
+  shows `.sb-prestige-short` ("🎬 +N ★", `newCinemaStarsShort`); the whole label stays its `aria-label` and the long
+  span shows everywhere else. Test Lab `snack.fit`: the stage's `--fit` (1 = fits at its own size), `snug`, the box, the
+  column's client / scroll height, the stands shown and their heights, each block's height (`over` when it overflows).
+  games-sweep logs it for every Snack Bar page (`fit  <label>: …`) and fails a computer's snug Snack Bar whose `fit` is
+  under 1.
   `fitRows` may keep two stands (`SHORT_H`, or a head on two lines: `HEAD_ONE_LINE`), drops one more while the
   column still overflows (a taller stand further down; `rowCap` keeps that count for the height; the stands never
   shrink, `.sb-rows { flex-shrink: 0 }`; GL11: in a `snug` window a `--fit` under 0.995 counts as that overflow, since

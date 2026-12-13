@@ -163,6 +163,8 @@ const TEXT = {
     'newCinema': '🎬 Open a new cinema',
     newCinemaButton: '🎬 New cinema',
     'newCinemaStars': '🎬 New cinema · +{stars} ★',
+    // SNACK-CI: the same button in a snug window (the whole label stays its name).
+    newCinemaStarsShort: '🎬 +{stars} ★',
     'newCinemaWhen': 'Earn {min} in this cinema to open a new one',
     'newCinemaAsk': 'Your coins and stands start over; you get {stars} ★, each one +{bonus} % income for good.',
     'newCinemaYes': 'Open the new cinema',
@@ -336,6 +338,7 @@ const TEXT = {
     'newCinema': '🎬 Yeni sinema aç',
     newCinemaButton: '🎬 Yeni sinema',
     'newCinemaStars': '🎬 Yeni sinema · +{stars} ★',
+    newCinemaStarsShort: '🎬 +{stars} ★',
     'newCinemaWhen': 'Yeni sinema için bu sinemada {min} kazan',
     'newCinemaAsk': 'Paran ve tezgâhların sıfırlanır; {stars} ★ alırsın, her biri gelirine kalıcı +%{bonus} katar.',
     'newCinemaYes': 'Yeni sinemayı aç',
@@ -1217,7 +1220,15 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     badgeButton.textContent = t('badges', { n: game.badges.length, all: BADGES.length });
     badgeButton.title = t('badgesTitle');
     const stars = starsFor(game);
-    prestige.textContent = stars > 0 ? t('newCinemaStars', { stars }) : t('newCinemaButton');
+    // SNACK-CI: a snug window shows the short label (snack-bar.css), so the foot keeps one line on wide fonts.
+    if (stars > 0) {
+      const long = t('newCinemaStars', { stars });
+      prestige.replaceChildren(el('span', { class: 'sb-prestige-long' }, long), el('span', { class: 'sb-prestige-short', 'aria-hidden': 'true' }, t('newCinemaStarsShort', { stars })));
+      prestige.setAttribute('aria-label', long);
+    } else {
+      prestige.textContent = t('newCinemaButton');
+      prestige.removeAttribute('aria-label');
+    }
     prestige.disabled = stars < 1 || blocked;
     prestige.title = stars > 0 ? t('newCinemaAsk', { stars, bonus: Math.round(STAR_BONUS * 100) }) : t('newCinemaWhen', { min: formatCoins(PRESTIGE_MIN) });
   }
