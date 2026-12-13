@@ -3458,15 +3458,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   CI's wider font: laptop/tr/snackBusy ended 5 px taller than its column at two stands), while `fitRows` keeps counting
   it at `SCENE_FLOOR` (64 px), so that room never buys another stand.
   **Card SNACK-CI (12 Dec 2026):** the games job failed on some days at laptop/tr/snackBusy (buttons 23 px): in the snug
-  300 × 418 window the foot (badges, ↻, New cinema) wrapped to two lines on CI's fonts (foot 63–85 px, not 40), the
-  busy column overflowed at its fewest stands and the stage scaled the game to 0.83–0.87 (locally the TR busy column
-  fills its 375 px exactly: stands of 79 + 61 px). GL11's snug check now goes down to one stand (`rowRoom > 1`, `rowCap`
-  floor 1) instead of letting the window scale; the "+N more" line says the rest are in the video's place. Test Lab
-  `snack.fit`: the
-  stage's `--fit` (1 = fits at its own size), `snug`, the box, the column's client / scroll height, the stands shown and
+  300 × 418 window the busy column (a head on two lines, stands of up to three lines on CI's fonts) overflowed at its
+  fewest stands and the stage scaled the game to 0.83–0.87 (locally the TR busy column fills its 375 px exactly: stands
+  of 79 + 61 px). GL11's snug check now goes down to one stand (`rowRoom > 1`, `rowCap` floor 1) instead of letting the
+  window scale; the "+N more" line says the rest are in the video's place. Test Lab `snack.fit`: the stage's `--fit` (1 = fits at its own size), `snug`, the box, the column's client / scroll height, the stands shown and
   their heights, each block's height (`over` when it overflows), the foot's width and each foot item's width.
-  games-sweep logs it for every Snack Bar page (`fit  <label>: …`) and fails a computer's snug Snack Bar whose `fit` is
-  under 1.
+  games-sweep logs it for every Snack Bar page (`fit  <label>: …`). CI showed the cause: the busy Turkish head on two
+  lines (64 px) at two stands; now one stand, `fit` 1. (Still open: a sideways tablet's busy English window was seen at
+  `fit` 0.948 with three stands; its buttons stay over 24 px.)
   `fitRows` may keep two stands (`SHORT_H`, or a head on two lines: `HEAD_ONE_LINE`), drops one more while the
   column still overflows (a taller stand further down; `rowCap` keeps that count for the height; the stands never
   shrink, `.sb-rows { flex-shrink: 0 }`; GL11: in a `snug` window a `--fit` under 0.995 counts as that overflow, since

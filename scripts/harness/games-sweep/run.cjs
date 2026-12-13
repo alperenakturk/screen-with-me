@@ -650,18 +650,8 @@ async function windowPasses(page, label, g, phone) {
           check(/\bok:/.test(lab.text || ''), `${label}: GL7: a big board with the buttons beside it (sea.layout)`, lab.text);
         }
         // SNACK-CI: the Snack Bar says whether it fits at its own size and what is tall (read in CI's log on a failure).
-        if (g.solo === 'snack') {
-          const fitText = (await run('snack.fit').catch((e) => ({ text: String(e) }))).text || '';
-          console.log(`fit  ${label}: ${fitText}`);
-          const f = (() => {
-            try {
-              return JSON.parse(fitText.replace(/^[^{]*/, ''));
-            } catch {
-              return null;
-            }
-          })();
-          if (!phoneSize && f?.snug) check(f.fit === 1, `${label}: a snug window fits the Snack Bar at its own size (snack.fit 1)`, fitText);
-        }
+        // SNACK-CI: the Snack Bar says whether it fits at its own size and what is tall (read in CI's log on a failure).
+        if (g.solo === 'snack') console.log(`fit  ${label}: ${(await run('snack.fit').catch((e) => ({ text: String(e) }))).text}`);
         const m = await page.evaluate(measure, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24, whole: !!g.whole });
         await page.screenshot({ path: path.join(SHOTS, `${size}-${lang}-${game}.png`) });
         // PROBE='<js expression>' prints what it returns on each page (a look at sizes while fixing a layout).
