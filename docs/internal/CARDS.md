@@ -39,40 +39,8 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (12 Dec 2026): one lane A session: SNACK-CI (it unblocks CI) → CAM-TABS. Room JS is at its 148 kB budget, so a room card moves code out
-first. Both 7 Dec owner's questions answered: keep as is (`STATUS.md`).
-YTQ1 and the store wait for the name.
-
-### SNACK-CI. Snack Bar's busy view fits its snug window on CI (lane A report, 12 Dec 2026; lane A, Game Studio's files by the Planner's leave)
-- Why: the `games` job fails on some days only, on `main` too (cdb93a8 passed on 7, 8 and 11 Dec and failed on 9, 10
-  and 12 Dec): `laptop/tr/snackBusy` measures `.htp-open` 23×23 and `.sb-mode` 23 px high. The fixed 28 px button
-  shrinks, so `refit` scales the whole busy Snack Bar to ≈ 0.83: the Turkish busy layout overflows the 300×418 snug
-  window on CI's runner. It does not happen locally with the CI fonts. It blocks every PR (CAM-TABS #997).
-- What: the games job uploads the sweep's shots for that pass (`SHOTS=` + upload-artifact) so CI's busy view can be
-  seen; find the element that overflows (likely a Turkish line that wraps taller, maybe one that changes with the
-  date or random guests); make the busy snug layout fit without scaling (no 24 px floor raised to hide it).
-- Done when: the games job is green three runs in a row on different days' data (or with the date / random lines
-  pinned in the sweep); Test Lab hook `snack.fit` reports the scale (1 at the snug size); no look change at other sizes.
-- Tests: games-sweep in CI, the Snack Bar harnesses; QA1 first look of Snack Bar snug / busy in EN and TR.
-- Owner's pick: none needed.
-
-### CAM-TABS. The call window opens on every tab switch, like Meet; one switch in ⋯ turns it off (owner, 12 Dec 2026; lane A)
-- Why: since CAM14 a ✕ on the call window (the cameras over other tabs, `ui/cam-pip.ts`) is remembered per room
-  (`callPipOff:<room>`), so the cameras stop showing on other tabs until "↻ Show cameras on other tabs" in ⋯; the owner
-  wants the opposite default, like Meet: always shown, and a person who doesn't want it turns it off in ⋯.
-- What: (1) a ✕ closes the window for now only: the next time I leave the room tab while in voice it opens again; no
-  per-room memory (old `callPipOff:*` keys are ignored and removed). (2) The camera ⋯ menu always offers one toggle,
-  "Show cameras on other tabs" (✓ when on), the same setting as Settings → Sound & camera → "Open the call window when
-  I switch tabs" (`opt:callPip`, default on, `swm-callpip`): one switch, two places. Off = no automatic window; a
-  pop-out by hand still works. (3) Unchanged: CAM-FILM (the film tab's overlay shows the cameras, so the room tab closes
-  Chrome's automatic window there), the silent keeper (`keepRoute`) only while armed, voice in the room tab.
-- Done when: ✕ then another tab switch opens the window again; the ⋯ toggle and the settings switch stay in step both
-  ways and survive a reload; Test Lab `cam.call` reports the setting and no `off` memory (a `toggle` action); harness
-  `cam-call` part 6 rewritten for the new rule; reference "Card CAM14" paragraph updated; texts in EN + TR; room JS
-  within its 148 kB budget (removing the memory code should pay for the menu item); QA1 first look of the ⋯ menu.
-- Tests: harness `cam-call`, typecheck, unit; owner's hand test (Chrome: in voice, switch tabs → window; ✕; switch
-  again → window again; ⋯ → off → switch → no window).
-- Owner's pick: none needed (owner, 12 Dec 2026, chat).
+Run order (13 Dec 2026): no building session open; room JS is at its 148 kB budget (44 bytes free), so the next room
+card moves code out first. YTQ1 and the store wait for the name.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across
@@ -127,6 +95,8 @@ YTQ1 and the store wait for the name.
 - Seen 6 Dec 2026 (lane B, CAM-FILM): film-tab "the overlay joins again" fails about one run in two in a cloud
   container, on untouched `main` too (the same race as above); offline-reload "Connection lost" failed once (#972),
   passed on re-run; site-more phone-sideways "watching" note once (#963).
+- Flake (13 Dec, #999): `games-youtube` "in the room's fullscreen the table stays in the video's place" failed once, passed on its re-run.
+
 ### EXT-SHADOW. The overlay in a closed shadow root (EXT-REVIEW P1, 2 Dec 2026; lane B)
 - Why: ad blockers' hide rules and page CSS can hide or bend the overlay iframe; a custom element in a closed shadow
   root with no inline style is out of their reach. No visible change.

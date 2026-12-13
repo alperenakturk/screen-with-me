@@ -235,6 +235,10 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 ## Ideas waiting for the owner's pick
 Claude's and the sessions' ideas that came up mid-task (`CLAUDE.md` §4: never built without a card). The full list
 with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `archive/status-history.md`.
+- **Leftovers (CAM-TABS / SNACK-CI first looks, 13 Dec):** on the tablet the open camera ⋯ menu covers the frame's
+  place-button labels; Settings on the phone is cut by the bottom bar; a sideways tablet's busy EN Snack Bar seen once
+  at fit 0.948 (a scale that stays after the content shrinks); Snack Bar tablet "New badge" toast over the counter art,
+  TR item stats wrap to two lines, "Gelişmeler" tight to its button edge.
 - **Room first-look leftovers (ROOM-POLISH, 7 Dec):** the invite text breaks early and its link is cut on phone /
   tablet; Sea Battle on a phone: Ready is not the main colour, large gaps; Classics at 1366 shows its cards in one row
   with ~11 px text; "Show room activity (1)" sits next to the line it already shows.

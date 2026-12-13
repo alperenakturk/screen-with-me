@@ -4436,3 +4436,36 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   Battle's setup card is tight to the box foot at 1366.
 - Done when: each fixed or answered in the PR; QA1 first look clean on those screens; Test Lab hook `polish.copy`.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/989 (0.9.97.306). Fixed: "started by you"; alone in the room "“X” is still playing in this room. Watch it?" / "▶ Watch"; the ✓ tile reads "In the search box", tile lines kept on tablet / phone; a table's ⤢ uses the "Cinema mode" names; TR queue toggle shortened; Sea Battle's setup card, the end card and the Shorts-view stream window kept clear; bigger screenshot preview, darker phone backdrop; `yt-room` passes. Answered: the 800×544 rail scrollbar not reproduced; 📌 at 80 % on purpose; the "focus ring" was the mouse hover; TR table head does not wrap. Test Lab `polish.copy`. Room JS 148.0 / 148 kB.
+
+### SNACK-CI. Snack Bar's busy view fits its snug window on CI (lane A report, 12 Dec 2026; lane A, Game Studio's files by the Planner's leave)
+- Why: the `games` job fails on some days only, on `main` too (cdb93a8 passed on 7, 8 and 11 Dec and failed on 9, 10
+  and 12 Dec): `laptop/tr/snackBusy` measures `.htp-open` 23×23 and `.sb-mode` 23 px high. The fixed 28 px button
+  shrinks, so `refit` scales the whole busy Snack Bar to ≈ 0.83: the Turkish busy layout overflows the 300×418 snug
+  window on CI's runner. It does not happen locally with the CI fonts. It blocks every PR (CAM-TABS #997).
+- What: the games job uploads the sweep's shots for that pass (`SHOTS=` + upload-artifact) so CI's busy view can be
+  seen; find the element that overflows (likely a Turkish line that wraps taller, maybe one that changes with the
+  date or random guests); make the busy snug layout fit without scaling (no 24 px floor raised to hide it).
+- Done when: the games job is green three runs in a row on different days' data (or with the date / random lines
+  pinned in the sweep); Test Lab hook `snack.fit` reports the scale (1 at the snug size); no look change at other sizes.
+- Tests: games-sweep in CI, the Snack Bar harnesses; QA1 first look of Snack Bar snug / busy in EN and TR.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/999 (0.9.97.307). Cause from CI's own numbers (`snack.fit`, logged by the games sweep): in the snug 300 × 418 window the busy TR head takes two lines and stands up to three on CI's fonts, so two stands overflowed and the stage scaled to 0.83. In a snug window GL11's overflow check now drops to one stand ("+N more") instead of scaling; laptop/tr/snackBusy fit 1. No floor raised; other sizes unchanged.
+
+### CAM-TABS. The call window opens on every tab switch, like Meet; one switch in ⋯ turns it off (owner, 12 Dec 2026; lane A)
+- Why: since CAM14 a ✕ on the call window (the cameras over other tabs, `ui/cam-pip.ts`) is remembered per room
+  (`callPipOff:<room>`), so the cameras stop showing on other tabs until "↻ Show cameras on other tabs" in ⋯; the owner
+  wants the opposite default, like Meet: always shown, and a person who doesn't want it turns it off in ⋯.
+- What: (1) a ✕ closes the window for now only: the next time I leave the room tab while in voice it opens again; no
+  per-room memory (old `callPipOff:*` keys are ignored and removed). (2) The camera ⋯ menu always offers one toggle,
+  "Show cameras on other tabs" (✓ when on), the same setting as Settings → Sound & camera → "Open the call window when
+  I switch tabs" (`opt:callPip`, default on, `swm-callpip`): one switch, two places. Off = no automatic window; a
+  pop-out by hand still works. (3) Unchanged: CAM-FILM (the film tab's overlay shows the cameras, so the room tab closes
+  Chrome's automatic window there), the silent keeper (`keepRoute`) only while armed, voice in the room tab.
+- Done when: ✕ then another tab switch opens the window again; the ⋯ toggle and the settings switch stay in step both
+  ways and survive a reload; Test Lab `cam.call` reports the setting and no `off` memory (a `toggle` action); harness
+  `cam-call` part 6 rewritten for the new rule; reference "Card CAM14" paragraph updated; texts in EN + TR; room JS
+  within its 148 kB budget (removing the memory code should pay for the menu item); QA1 first look of the ⋯ menu.
+- Tests: harness `cam-call`, typecheck, unit; owner's hand test (Chrome: in voice, switch tabs → window; ✕; switch
+  again → window again; ⋯ → off → switch → no window).
+- Owner's pick: none needed (owner, 12 Dec 2026, chat).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/997 (0.9.97.308). A ✕ closes the call window for now only; CAM14's per-room memory removed (old `callPipOff:*` keys deleted). The cameras' ⋯ menu always offers "Show cameras on other tabs" (menuitemcheckbox), the same `opt:callPip` as Settings, which now uses the same words (Planner's pick: one name for one thing). The keeper runs only while armed. Test Lab `cam.call toggle`; harness `cam-call` part 6 rewritten. Room JS 151 508 / 151 552 bytes.
