@@ -251,7 +251,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     // CAM6: out of the frame, the window keeps clear of "Join in" (room.ts's `#frame-join-btn`).
     avoid: () => document.getElementById('frame-join-btn'),
     // CAM12: the call window (everyone in voice, my mic in place; full screen presses the rail's ⛶ in this tab).
-    room: roomId,
     call: {
       // The room tab only: the film tab's overlay is a frame (no window of its own) and mirrors this tab's voice.
       active: () => !isShell && !remote && clientReady && client.active,

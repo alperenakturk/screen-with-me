@@ -123,6 +123,7 @@
     "CAM11": "voice",
     "CAM12": "voice",
     "CAM14": "voice",
+    "CAM-TABS": "voice",
     "EXT-FIX2": "ext-kind",
     "EXT-REVIEW": "none: extension background restarts, covered by the embed harness ext-review.mjs",
     "EXT-FS": "none: the film page's own full screen in the extension's page world, covered by the embed harness ext-fs.mjs",

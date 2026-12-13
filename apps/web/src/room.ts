@@ -1470,6 +1470,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         save(`opt:${key}`, box.checked ? '1' : '0');
         dispatchEvent(new Event(`swm-${id}`));
       });
+      // CAM-TABS: the cameras' ⋯ "Show cameras on other tabs" is the same switch; it follows.
+      addEventListener(`swm-${id}`, () => (box.checked = load(`opt:${key}`) !== '0'));
     }
   }
   /** Hand the host role to someone (0.9.93.2): asked first, it can't be taken back. */

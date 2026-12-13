@@ -6,7 +6,7 @@
 //  2. The window's 🎙 mutes me in place (the room's own mic button follows) and unmutes again.
 //  3. The window's 📷 turns my camera on in place: my tile shows my picture; B1: no place / full screen buttons in
 //     the window (they are in the room tab); a click on a tile goes back.
-//  4. Settings → "Open the call window when I switch tabs" off disarms it; on arms it again.
+//  4. Settings → "Show cameras on other tabs" (CAM12: "Open the call window when I switch tabs") off disarms it; on arms it again.
 //  5. Leaving voice closes the window and disarms it (CAM14: the silent keeper stops).
 //  6. Card CAM14 (owner, 2 Dec 2026): armed, the room page keeps the browser's media session (a silent sound of its
 //     own, `kept`), so a film in an iframe can't take Chrome's automatic window away. Closing the window while the room
@@ -208,48 +208,70 @@ const join = async (page) => {
   });
   check((await call(alex.page)).auto === true, '4. setting on again: armed');
 
-  // 6. CAM14: the keeper, then ✕ from another tab.
+  // 6. CAM14's keeper; CAM-TABS (owner, 12 Dec 2026, like Meet): a ✕ closes it for now only, one switch in ⋯ turns it off.
   check((await call(alex.page)).kept === true, '6. armed: the room page keeps the media session (silent keeper playing)', await call(alex.page));
-  await reopen(alex.page);
-  // Closed while the room tab shows (as Chrome does when I come back): not a ✕.
-  await alex.page.evaluate(() => window.documentPictureInPicture.window?.close());
-  // wait-ok: the ✕ check looks 0.6 s after the close; nothing to wait for when it (rightly) does nothing
-  await alex.page.waitForTimeout(900);
-  const stays = await call(alex.page);
-  check(!stays.off && stays.auto, '6. closed while the room shows (I came back): it stays armed', stays);
   await reopen(alex.page);
   // ✕ while I'm on another tab (headless Chrome never hides a tab: the page is told it is hidden).
   await alex.page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
     window.documentPictureInPicture.window?.close();
   });
-  const dismissed = await until(async () => {
-    const s = await call(alex.page);
-    return s.off && !s.auto ? s : null;
-  }, 4000);
-  check(!!dismissed, '6. ✕ while on another tab: closed for this room, no window on the next tab switch', await call(alex.page));
+  // wait-ok: CAM14 looked 0.6 s after a close; nothing may happen now, so wait past that
+  await alex.page.waitForTimeout(900);
   await alex.page.evaluate(() => delete document.visibilityState);
-  check((await call(alex.page)).kept === false, '6. and the keeper stops', await call(alex.page));
-  await alex.page.reload();
-  await alex.page.waitForSelector('.room');
-  await until(() => alex.page.evaluate(() => !!window.__swmLab));
-  await testButtons(alex.page);
-  await until(() => alex.page.evaluate(() => !document.getElementById('voice-on').hidden), 15000);
-  const reloaded = await call(alex.page);
-  check(reloaded.off === true && !reloaded.auto, '6. still closed for this room after a reload', reloaded);
-  const shown = await call(alex.page, 'show');
-  check(shown.off === false && shown.auto === true, '6. ⋯ "Show cameras on other tabs": armed again', shown);
-  // The ⋯ item itself (offered only while it is closed).
+  const afterX = await call(alex.page);
+  check(afterX.auto === true && afterX.kept === true && afterX.open === false && !('off' in afterX), '6. ✕ on another tab: closed for now only, still armed (no memory)', afterX);
+  await alex.page.click('#test-tab-switch');
+  check(!!(await until(async () => (await call(alex.page)).open, 4000)), '6. the next tab switch opens it again', await call(alex.page));
+  // An old CAM14 memory is ignored and removed after a reload.
   await alex.page.evaluate(() => localStorage.setItem(`callPipOff:${location.pathname.split('/').pop()}`, '1'));
+  const reload = async () => {
+    await alex.page.reload();
+    await alex.page.waitForSelector('.room');
+    await until(() => alex.page.evaluate(() => !!window.__swmLab));
+    await testButtons(alex.page);
+    await until(() => alex.page.evaluate(() => !document.getElementById('voice-on').hidden), 15000);
+  };
+  await reload();
+  const oldKey = await until(() => alex.page.evaluate(() => !Object.keys(localStorage).some((k) => k.startsWith('callPipOff:') && localStorage.getItem(k)) || null), 6000);
+  check(!!oldKey && (await call(alex.page)).auto === true, '6. an old per-room ✕ memory: ignored (armed) and removed', await call(alex.page));
+  // The ⋯ toggle: always offered, ✓ while on, the same switch as Settings.
   await alex.page.evaluate(() => document.getElementById('voice-cam').click());
   await until(() => alex.page.evaluate(() => !!document.querySelector('#voice-cams .cam-tile video')), 15000);
   // wait-ok: the new camera's bar settles before ⋯ is pressed
   await alex.page.waitForTimeout(800);
-  await alex.page.evaluate(() => document.querySelector('#voice-cams .cam-more').click());
-  const item = await alex.page.evaluate(() => document.querySelector('.cam-menu-tabs')?.textContent ?? null);
-  check(item === '↻ Show cameras on other tabs', '6. the ⋯ menu offers "Show cameras on other tabs" while it is closed', item);
-  await alex.page.evaluate(() => document.querySelector('.cam-menu-tabs')?.click());
-  check((await call(alex.page)).auto === true, '6. pressing it arms the window again', await call(alex.page));
+  const menuItem = () => alex.page.evaluate(() => {
+    document.querySelector('#voice-cams .cam-more').click();
+    const b = document.querySelector('.cam-menu-tabs');
+    return b ? { text: b.textContent, role: b.getAttribute('role'), checked: b.getAttribute('aria-checked'), mark: getComputedStyle(b, '::before').visibility } : null;
+  });
+  const onItem = await menuItem();
+  check(onItem?.text === 'Show cameras on other tabs' && onItem.role === 'menuitemcheckbox' && onItem.checked === 'true' && onItem.mark === 'visible', '6. ⋯ offers "✓ Show cameras on other tabs" while on', onItem);
+  await alex.page.evaluate(() => document.querySelector('.cam-menu-tabs').click());
+  const switchedOff = await call(alex.page);
+  const box = () => alex.page.evaluate(() => document.getElementById('opt-callpip').checked);
+  check(switchedOff.auto === false && switchedOff.setting === false && switchedOff.kept === false && (await box()) === false, '6. ⋯ off: no window on a tab switch, keeper stopped, the settings switch follows', { ...switchedOff, box: await box() });
+  const offItem = await menuItem();
+  check(offItem?.text === 'Show cameras on other tabs' && offItem.checked === 'false' && offItem.mark === 'hidden', '6. ⋯ still offers it, without ✓, while off', offItem);
+  await alex.page.keyboard.press('Escape');
+  await reload();
+  check((await call(alex.page)).auto === false && (await box()) === false, '6. off survives a reload', { ...(await call(alex.page)), box: await box() });
+  await alex.page.evaluate(() => {
+    const b = document.getElementById('opt-callpip');
+    b.checked = true;
+    b.dispatchEvent(new Event('change'));
+  });
+  await alex.page.evaluate(() => document.querySelector('#voice-cams .cam-tile video') || document.getElementById('voice-cam').click());
+  await until(() => alex.page.evaluate(() => !!document.querySelector('#voice-cams .cam-tile video')), 15000);
+  // wait-ok: the camera's bar settles before ⋯ is pressed
+  await alex.page.waitForTimeout(800);
+  const backOn = await menuItem();
+  check((await call(alex.page)).auto === true && backOn?.checked === 'true', '6. the settings switch on: armed, and ⋯ shows ✓', { ...(await call(alex.page)), item: backOn });
+  await alex.page.keyboard.press('Escape');
+  const toggled = await call(alex.page, 'toggle');
+  check(toggled.auto === false && toggled.setting === false && (await box()) === false, '6. Test Lab cam.call toggle: off, the switch follows', toggled);
+  const toggledBack = await call(alex.page, 'toggle');
+  check(toggledBack.auto === true && (await box()) === true, '6. toggle again: on', toggledBack);
 
   // 7. CAM14: the place buttons stay under the pointer, right to left.
   if ((await at()) !== 'frame') await alex.page.evaluate(() => window.__swmLab.run('frame.videoStarts'));

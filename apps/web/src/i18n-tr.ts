@@ -1258,7 +1258,7 @@ export const tr: Record<I18nKey, string> = {
   'settings.voiceAsk.d': 'Katılmadan önce mikrofonunu ve kameranı gösterir',
   'settings.camMirror': 'Görüntümü ayna gibi göster',
   'settings.camMirror.d': 'Ön kameran ya da web kameran sana ayna gibi görünür, görüntülü aramadaki gibi. Diğerleri seni her zaman düz görür',
-  'settings.callPip': 'Sekme değiştirince görüşme penceresini aç',
+  'settings.callPip': 'Kameraları diğer sekmelerde göster',
   'settings.callPip.d': 'Sese katıldığında, sesteki herkesi gösteren küçük bir pencere diğer sekmelerin üstünde durur',
   'settings.voiceOnPress': 'Mikrofonun ve kameran yalnızca "Sese katıl"a bastığında açılır.',
   'settings.whoSees': 'Kim neyi görür (gizlilik)',

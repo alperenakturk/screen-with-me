@@ -261,7 +261,7 @@ export function voiceHooks(c: VoiceLabContext): LabHooks {
         },
       },
       {
-        // CAM12: the call window: `cam.call` (state, CAM14: `kept` = the silent keeper plays, `off`), `open` (needs a click: the window), `show`, or a bar button by name
+        // CAM12: the call window: `cam.call` (state, CAM14: `kept` = the silent keeper plays; `setting` = the tab switch setting), `open` (needs a click: the window), CAM-TABS `toggle` (the ⋯ toggle), or a bar button by name
         // (`mic`, `cam`, `frame`, `free`, `fs`, `back`) pressed in the open window.
         id: 'cam.call',
         tab: 'video',
@@ -269,13 +269,13 @@ export function voiceHooks(c: VoiceLabContext): LabHooks {
         run: async (arg?: string) => {
           const word = arg?.trim().toLowerCase() ?? '';
           if (word === 'open' && !(await camWindow.pip.open())) throw labFail({ en: 'the browser did not open the window (it needs a click)', tr: 'tarayıcı pencereyi açmadı (bir tıklama ister)' });
-          // CAM14: `show` = ⋯ "Show cameras on other tabs" (after a ✕); `off` in the answer = closed for this room.
-          if (word === 'show') camWindow.pip.show();
-          const button = word && word !== 'open' && word !== 'show';
+          // CAM-TABS: `toggle` = the ⋯ toggle "Show cameras on other tabs" (the same as the settings switch `setting`).
+          if (word === 'toggle') camWindow.pip.toggle();
+          const button = word && word !== 'open' && word !== 'toggle';
           const pressed = button ? camWindow.pip.lab(word) : null;
           if (button && !pressed) throw labFail({ en: 'the call window is not open (cam.call open)', tr: 'arama penceresi açık değil (cam.call open)' });
           await new Promise((r) => setTimeout(r, 50));
-          const out = JSON.stringify({ auto: camWindow.pip.auto(), setting: load('opt:callPip') !== '0', inCall: c.clientReady && c.client.active, open: camWindow.pip.isOpen(), off: camWindow.pip.off(), ...(camWindow.pip.lab() ?? {}) });
+          const out = JSON.stringify({ auto: camWindow.pip.auto(), setting: load('opt:callPip') !== '0', inCall: c.clientReady && c.client.active, open: camWindow.pip.isOpen(), ...(camWindow.pip.lab() ?? {}) });
           return { en: out, tr: out };
         },
       },

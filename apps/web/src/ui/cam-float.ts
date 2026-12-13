@@ -127,8 +127,6 @@ export function createCamWindow(opts: {
   /** CAM6: what the window must not cover when it leaves the frame (the "Join in" button), if it shows. */
   avoid?: () => HTMLElement | null;
   /** CAM12: the call window's people and my mic (voice.ts); `active` = I am in voice. */
-  /** CAM14: the room (a ✕ on the call window is remembered per room). */
-  room?: string;
   call?: { active: () => boolean; people: () => CallPerson[]; mic: () => { shown: boolean; on: boolean }; pressMic: () => void; fullscreen: () => void };
 }) {
   const { box, theater, wrap } = opts;
@@ -226,24 +224,22 @@ export function createCamWindow(opts: {
     fullscreen: () => (count > 0 && frameAllowed() ? camsFullscreen() : opts.call?.fullscreen()),
   };
   /**
-   * CAM14 (owner, 2 Dec 2026: "we closed it once, it shouldn't come back"): ✕ on the window while I am on another tab
-   * keeps it closed for this room (`callPipOff:<room>`) until ⋯ "Show cameras on other tabs", the settings switch, or
-   * a pop-out by hand.
+   * CAM-TABS (owner, 12 Dec 2026, like Meet): a ✕ closes the window for now only; the next tab switch opens it again.
+   * One switch turns it off: ⋯ "Show cameras on other tabs" = Settings → Sound & camera, the same words.
+   * CAM14's per-room memory (`callPipOff:<room>`) is gone: `cam-pip.ts` removes old keys.
    */
-  const offKey = `callPipOff:${opts.room ?? ''}`;
-  const callOff = () => load(offKey) === '1';
-  function setCallOff(off: boolean): void {
-    save(offKey, off ? '1' : '');
-    syncCall();
+  const tabsOn = () => load('opt:callPip') !== '0';
+  function setTabs(on: boolean): void {
+    save('opt:callPip', on ? '1' : '0');
+    dispatchEvent(new Event('swm-callpip'));
   }
-  const makePip = (mod: typeof import('./cam-pip.ts') | null) => (pipNow ??= mod?.camPip(pipPeople, pipControls, () => pipListener(), () => setCallOff(true)) ?? null);
+  const makePip = (mod: typeof import('./cam-pip.ts') | null) => (pipNow ??= mod?.camPip(pipPeople, pipControls, () => pipListener()) ?? null);
   const pip = {
     supported: pipSupported,
     /** CAM-FILM: the last open was Chrome's automatic one (a tab switch), not a click. */
     byChrome: false,
     async open(auto = false): Promise<boolean> {
       if (!pipNow?.isOpen()) pip.byChrome = auto;
-      if (!auto && callOff()) setCallOff(false);
       // The lazy chunk must not cost the click its user activation: it is preloaded (`warm`) while I am in voice.
       makePip(pipNow ? null : await loadChunk(() => import('./cam-pip.ts')));
       return (await pipNow?.open()) ?? false;
@@ -253,9 +249,8 @@ export function createCamWindow(opts: {
       if (pipSupported && !pipNow) void loadChunk(() => import('./cam-pip.ts')).then(makePip);
     },
     lab: (click?: string) => pipNow?.lab(click) ?? null,
-    /** CAM14: closed with ✕ for this room; `show` opens it on tab switches again (Test Lab). */
-    off: () => callOff(),
-    show: () => setCallOff(false),
+    /** CAM-TABS: the ⋯ toggle (Test Lab `cam.call toggle`). */
+    toggle: () => setTabs(!tabsOn()),
     /** CAM12: Chrome opens the window by itself when I switch tabs (in voice, and the setting allows it). */
     auto: () => pipAuto,
     refresh: () => pipNow?.refresh(),
@@ -277,7 +272,7 @@ export function createCamWindow(opts: {
   let pipAuto = false;
   function syncCall(): void {
     const on = inCall() || count > 0;
-    autoPip(on && load('opt:callPip') !== '0' && !callOff());
+    autoPip(on && tabsOn());
     // CAM14: keep Chrome's media session on this page while a film plays in a frame (`keepRoute`).
     if (pipSupported) void loadChunk(() => import('./cam-pip.ts')).then((mod) => mod?.keepRoute(pipAuto));
     // Card ALT4 → CAM12: the window lives as long as the call (it closes when I leave voice).
@@ -286,8 +281,8 @@ export function createCamWindow(opts: {
     pip.refresh();
     pipListener();
   }
-  // The settings switch turned on again: this room's ✕ is forgotten too.
-  addEventListener('swm-callpip', () => (load('opt:callPip') !== '0' && callOff() ? setCallOff(false) : syncCall()));
+  // The settings switch or the ⋯ toggle changed it.
+  addEventListener('swm-callpip', syncCall);
   function autoPip(on: boolean): void {
     if (on === pipAuto || !pipSupported || !('mediaSession' in navigator)) return;
     pipAuto = on;
@@ -682,6 +677,7 @@ export function createCamWindow(opts: {
         run();
       });
       items.push(b);
+      return b;
     };
     if (inFrame) {
       if (tilesNow().some((tile) => tile.classList.contains('mine')) && count === 2) item(`⤢ ${t(selfBig ? 'cam.selfSmall' : 'cam.selfBig')}`, () => setSelfBig(!selfBig), 'cam-menu-self');
@@ -691,7 +687,12 @@ export function createCamWindow(opts: {
       item(`↺ ${t('cam.reset')}`, resetSpot, 'cam-menu-reset');
     }
     if (pip.supported) item(`⧉ ${t('cam.pip')}`, () => void pip.open(), 'cam-menu-pip');
-    if (pip.supported && callOff()) item(`↻ ${t('cam.showOnTabs')}`, () => setCallOff(false), 'cam-menu-tabs');
+    // CAM-TABS: always offered, ✓ while on (room.css), the same switch as Settings → Sound & camera.
+    if (pip.supported) {
+      const b = item(t('cam.showOnTabs'), () => setTabs(!tabsOn()), 'cam-menu-tabs');
+      b.setAttribute('role', 'menuitemcheckbox');
+      b.setAttribute('aria-checked', String(tabsOn()));
+    }
     if (hiddenCount) item(`👁 ${t('cam.showHidden', { n: hiddenCount })}`, showHidden, 'cam-menu-hidden');
     menu.replaceChildren(...items);
     menu.hidden = false;
