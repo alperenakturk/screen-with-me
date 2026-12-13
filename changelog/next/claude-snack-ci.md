@@ -1,0 +1,1 @@
+- Snack Bar in a very small window: a busy bar shows fewer stands instead of shrinking the whole game, so its buttons stay big enough to hit.

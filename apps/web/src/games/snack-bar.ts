@@ -1341,7 +1341,7 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     let next = Math.max(least, Math.min(STANDS.length, Math.floor((height - others + gap) / rowH)));
     // A count that overflowed at this height stays the most (else the estimate puts the stand back and it flickers).
     // (GL11: within 2 px, as the window's scale coming back to 1 can move the real height by a rounding pixel.)
-    if (rowCap && Math.abs(rowCap.height - Math.round(height)) <= 2 && rowCap.key === capKey()) next = Math.max(2, Math.min(next, rowCap.rows));
+    if (rowCap && Math.abs(rowCap.height - Math.round(height)) <= 2 && rowCap.key === capKey()) next = Math.max(1, Math.min(next, rowCap.rows));
     if (next !== rowRoom) {
       rowRoom = next;
       draw();
@@ -1358,7 +1358,10 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
       rowCap = { height: Math.round(height), rows: rowRoom, key: capKey() };
       draw();
       requestAnimationFrame(fitRows);
-    } else if (stage?.classList.contains('snug') && scale < 0.995 && rowRoom > 2 && !snugCheck) {
+    } else if (stage?.classList.contains('snug') && scale < 0.995 && rowRoom > 1 && !snugCheck) {
+      // SNACK-CI (CI's games job, laptop/tr/snackBusy): at two stands the busy Turkish column could still overflow on
+      // CI's fonts (stands of three lines, a wider badge count), and the window then scaled the whole game to 0.83 (its
+      // buttons under 24 px). A snug window goes down to one stand rather than scale; "+N more" says where the rest are.
       // GL11: in a `snug` window the stage scales the game down to absorb an overflow (`--fit` under 1), so the column
       // no longer overflows here while its text sits under 13 px (CI's DejaVu Sans with today's ⭐ tag and a locked
       // stand's two-line note made two stands 61 px tall): that scale is the overflow. It is read two frames on, after
@@ -1368,7 +1371,7 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
         requestAnimationFrame(() => {
           snugCheck = false;
           const fresh = Math.min(1, parseFloat(getComputedStyle(stage).getPropertyValue('--fit')) || 1);
-          if (!root.isConnected || !stage.classList.contains('snug') || fresh >= 0.995 || rowRoom <= 2) return;
+          if (!root.isConnected || !stage.classList.contains('snug') || fresh >= 0.995 || rowRoom <= 1) return;
           rowRoom--;
           rowCap = { height: Math.round(root.clientHeight * fresh), rows: rowRoom, key: capKey() };
           draw();

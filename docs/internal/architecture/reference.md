@@ -3459,7 +3459,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   it at `SCENE_FLOOR` (64 px), so that room never buys another stand.
   **Card SNACK-CI (12 Dec 2026):** the games job failed on some days at laptop/tr/snackBusy (buttons 23 px): in the snug
   300 × 418 window the foot (badges, ↻, New cinema) wrapped to two lines on CI's fonts (foot 63–85 px, not 40), the
-  busy column overflowed at its fewest stands and the stage scaled the game to 0.83–0.87. Test Lab `snack.fit`: the
+  busy column overflowed at its fewest stands and the stage scaled the game to 0.83–0.87 (locally the TR busy column
+  fills its 375 px exactly: stands of 79 + 61 px). GL11's snug check now goes down to one stand (`rowRoom > 1`, `rowCap`
+  floor 1) instead of letting the window scale; the "+N more" line says the rest are in the video's place. Test Lab
+  `snack.fit`: the
   stage's `--fit` (1 = fits at its own size), `snug`, the box, the column's client / scroll height, the stands shown and
   their heights, each block's height (`over` when it overflows), the foot's width and each foot item's width.
   games-sweep logs it for every Snack Bar page (`fit  <label>: …`) and fails a computer's snug Snack Bar whose `fit` is
