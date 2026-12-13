@@ -116,12 +116,6 @@
   color: var(--sb-gold); font-weight: 700; font-size: 15px; white-space: nowrap;
 }
 .sb-prestige:disabled { border-color: rgba(255, 255, 255, 0.15); color: var(--sb-muted); }
-/* SNACK-CI (CI's games job, laptop/tr/snackBusy): in a snug window "🎬 New cinema · +N ★" beside the badges took the foot
-   to two lines on CI's fonts; the busy column then overflowed at its fewest stands and the game was scaled to 0.83
-   (its buttons under 24 px). There the button reads "🎬 +N ★" (its name and title keep the whole label). */
-.sb-prestige-short { display: none; }
-#game-stage.snug .sb-prestige-long { display: none; }
-#game-stage.snug .sb-prestige-short { display: inline; }
 
 @keyframes sb-note { from { transform: translateY(-6px); opacity: 0; } }
 .sb-elsewhere {

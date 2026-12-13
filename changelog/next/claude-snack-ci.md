@@ -1,1 +1,0 @@
-- Snack Bar in a small window: the "New cinema" button is shorter ("🎬 +N ★"), so the busy bar fits without shrinking.
