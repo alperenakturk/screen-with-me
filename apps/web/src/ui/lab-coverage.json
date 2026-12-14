@@ -152,6 +152,7 @@
     "DOCK-FIX": "dock-game",
     "STREAM-CARD": "stream-card",
     "MUS-UI": "addbox-layout",
+    "NIGHT1": "addbox-layout",
     "GW-BIG": "games.bigOnly",
     "QUIET-START": "start-quiet",
     "VIDEO-LEAVE": "video-leave",

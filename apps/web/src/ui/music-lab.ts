@@ -44,7 +44,7 @@ export async function run(): Promise<string> {
  * Card MUS-UI: `addbox.layout`. Opens the search-source menu, the music-link card (a sample Spotify list link) and the
  * screenshot box (empty) one after the other and checks each is whole on screen and lies over nothing it should not:
  * the menu stays on the screen (a phone: the whole box wide), the card sits in the page's flow above the video's place
- * (not over it), the box ends above a phone's tab bar; the small texts are ≥ 13 px. Each is closed again.
+ * (not over it) and on a computer the room still fits the window (card NIGHT1), the box ends above a phone's tab bar; the small texts are ≥ 13 px. Each is closed again.
  */
 export async function layout(): Promise<string> {
   const frames = (n = 2) => new Promise<void>((r) => { const step = () => (n-- > 0 ? requestAnimationFrame(step) : r()); step(); });
@@ -84,6 +84,11 @@ export async function layout(): Promise<string> {
     out.card = c && { y: Math.round(c.top), h: Math.round(c.height), placeTop: place && Math.round(place.top) };
     if (!card) bad.push('no card');
     else if (overlap(c, place)) bad.push('card over the video\'s place');
+    // Card NIGHT1: on a computer the room still fits the window with the card (it used to push the video's bottom
+    // 126 px off screen at 1920 × 907). A phone's Search tab scrolls by design.
+    const phone = document.documentElement.classList.contains('phone');
+    out.fits = { page: document.documentElement.scrollHeight, window: innerHeight };
+    if (!phone && document.documentElement.scrollHeight > innerHeight + 1) bad.push('the room scrolls with the card');
     card?.remove();
     input.value = '';
   }

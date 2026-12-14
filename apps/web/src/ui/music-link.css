@@ -22,6 +22,15 @@
   background: var(--surface);
 }
 
+/* Card NIGHT1 (15 Dec 2026): the card makes the add box taller, so on a computer its height (`--add-card-h`, set by
+   music-link.ts) joins what lies around the 16:9 picture (room.css `--stage-over`): the video's card gets a little
+   narrower and the room still fits the window, nothing scrolls. As specific as room.css's rule, plus :has(). */
+@media (min-width: 861px) {
+  html.in-room:not(.shell, .shorts-view, .tv-mode, .phone, .tablet-up) main:has(.music-card.in-add) {
+    --stage-over: calc(212px + var(--room-band) - 12px + var(--add-card-h, 0px));
+  }
+}
+
 .music-card.in-add .music-card-text {
   padding-right: 32px;
 }
