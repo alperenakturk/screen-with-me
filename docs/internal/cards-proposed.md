@@ -140,3 +140,109 @@ None of them adds an account, ads, a paywall, re-broadcasting or any DRM workaro
   (`terms.html#abuse`) one tap away in the room; privacy texts updated in both languages; Test Lab hooks for each.
 - Tests: e2e (report reaches the feedback store, block hides messages for one person only), unit for the filter.
 - Owner's pick: needed (before `apps.md` work or any public rooms).
+
+## Proposed: structure review (Research NIGHT1, 15 Dec 2026)
+
+From `research/structure-review-15dec.md` (measurements, risks and first PRs there). None changes behaviour; each is
+argued by a measured cost to the team, the Planner and the owner pick (`CLAUDE.md` §4: nothing is reworked for tidiness
+unless clearly broken). The Windows build bug found on the way (`scripts/ocr-files.mjs:10`) is not a card here: it is a
+fix for tonight.
+
+### STRUCT1. Split `reference.md` into area files in one scripted pass (Research NIGHT1, 15 Dec 2026; 🔎 Research → 🧭 Planner, docs)
+- Why: 637 KB in one file, touched by 567 commits since 15 Nov; the most common merge conflict, too big for any session
+  to read; "split as each area is touched" has not moved in five weeks.
+- What: `scripts/split-reference.mjs` moves the 92 sections verbatim into ≈ 15 area files by the `docs-sprawl.md` §2.2
+  mapping; `reference.md` becomes an index (title → file); CLAUDE.md §2 / §4 / §7 pointers updated by the Planner.
+- Done when: every section lives in one area file; the index finds each §7 "ref:" title; open PRs merged or parked
+  first; Test Lab: none (docs only), the Test Lab section keeps its "adding a hook" steps intact in `test-lab.md`.
+- Tests: the script asserts byte-identical section bodies; `node scripts/check-docs.mjs --against origin/main`.
+
+### STRUCT2. A typed room state seam, then cut `startRoom` into area modules (Research NIGHT1, 15 Dec 2026; 🔨 Developer lane A)
+- Why: `startRoom` in `apps/web/src/room.ts` is one 5 243-line closure (104 inner functions, 109 `let`s) touched by
+  22 % of all code commits; its state can't be named, so lazy hooks get a 67-getter `any` context.
+- What: `room-ctx.ts` `RoomCtx` interface; `labContext()` returns it; then one PR per cluster into `room/messages.ts`,
+  `room/film-tab.ts`, `room/shorts.ts`, `room/add-media.ts`, `room/people.ts`, `room/recap.ts`, each depending only on
+  `RoomCtx`. Pure moves, no logic edits.
+- Done when: `startRoom` only wires modules together; `lab-hooks-room.ts` has no `any`; the room JS budget is not
+  raised; the Test Lab sweep (`scripts/harness/lab-sweep`) passes with every room hook.
+- Tests: typecheck; e2e, `site` and `games` CI jobs unchanged; `size-budget.mjs`; no `sync-engine.test.ts` change needed.
+
+### STRUCT3. Voice and cameras behind one lazy seam (Research NIGHT1, 15 Dec 2026; 🔨 Developer lane A)
+- Why: the room JS budget has 44 bytes left; voice and cameras are ≈ 29 kB (≈ 20 %) of the room's first 148 kB, for
+  a feature most visitors never open.
+- What: eager `ui/voice-door.ts` (join button, who is in voice, a queue for early `rtc` / `signal` / `live-signal`);
+  `voice.ts`, `voice-p2p.ts`, `cam-float.ts`, `live.ts` and the small voice files load as one `loadChunk` chunk on join,
+  when someone is in voice or live, on a resumed voice session, or `whenIdle`.
+- Done when: the room budget goes down by ≥ 15 kB in the same PR series; voice, cameras, streams, the call window and
+  the Alt layer's mirrored voice behave as before; Test Lab hook `voice.loaded` (is the chunk in, and why).
+- Tests: e2e `voice.mjs`, `live.mjs`; harnesses `cam-*`, `deafen`, `hands`, the embed harness; the owner's
+  two-browser voice hand test. First PR: `cam-float.ts` on the first camera tile (−5 to −7 kB).
+
+### STRUCT4. One `TableObject` for the six table Durable Objects (Research NIGHT1, 15 Dec 2026; 🎮 Game Studio)
+- Why: `Draw`, `Duel`, `Game`, `Poker`, `Quiz`, `Sea` each re-implement the same 15 lifecycle members (≈ 540
+  duplicated lines); a ghost, fallback or alarm fix has to land six times. The six web clients repeat their
+  connect / keepalive / close code the same way.
+- What: `apps/server/src/table.ts` `TableObject<Data, Msg>` (fetch + upgrade, admit, message dispatch, close, alarm,
+  one `scheduleAlarm` merging each game's `alarmTimes()`, `secureRandom`); games keep only their rules; class names and
+  bindings unchanged. Then `apps/web/src/games/table-link.ts` for the clients. One game per PR.
+- Done when: all six objects extend `TableObject`; no game file has its own `fetch` / `alarm`; Test Lab `lab-server`
+  table commands still work for each game.
+- Tests: e2e `sea`, `sea-many`, `duel`, `duel-many`, `draw`, `quiz`, `quiz-tournament`, `poker`, `xox`, `classics`,
+  `game-seats`, `ghost`, `closed-ghost`, `idle-ghost`, `fallback`; a unit test for the alarm-time merge.
+
+### STRUCT5. The server Room's messages in per-area handler modules (Research NIGHT1, 15 Dec 2026; 🔨 Developer lane A)
+- Why: `Room.webSocketMessage` (`apps/server/src/room.ts` 638–1398) is one 760-line method for 59 message kinds;
+  protocol, rate-limit and security work for every feature meets there, reachable only by e2e.
+- What: `room-chat.ts`, `room-queue.ts`, `room-host.ts`, `room-voice.ts`, `room-recap.ts`, `room-tv.ts`, each exporting
+  handlers by message kind against a narrow host interface; `webSocketMessage` keeps parse, flood guard and lookup.
+- Done when: `webSocketMessage` is under 100 lines; each handler module has unit tests with a fake host; behaviour and
+  protocol unchanged (no `PROTOCOL_VERSION` bump); Test Lab: existing server powers (`lab-server`) unchanged.
+- Tests: full e2e (`room`, `chat-*`, `private`, `stickers`, `pins`, `vote-flood`, `abuse`, `host`, `handover`,
+  `knock`, `recap`, `film-rate`, `voice`, `tv`); new handler unit tests (needs STRUCT9).
+
+### STRUCT6. Split the append-only tables by area, output byte-identical (Research NIGHT1, 15 Dec 2026; 🔨 Developer lane A)
+- Why: `i18n.ts` (120 commits since 15 Nov), `i18n-tr.ts` (122), `ui/lab-texts.ts` (107) and `room.css` (103, 11 295
+  lines) are append-only; parallel sessions collide on their last lines.
+- What: `room.css` → ordered partials pulled in by `@import` in the same order; `i18n.ts` / `i18n-tr.ts` →
+  `texts/<area>.ts` / `texts/<area>-tr.ts` spread into the same tables; `lab-texts.ts` per area; `check-texts.mjs`
+  learns the spread form.
+- Done when: the built `room-*.css` is byte-identical and the room JS within its budget; no text key lost; Test Lab:
+  `lab-texts` per area still list every hook's title and help in both languages.
+- Tests: before/after diff of the build; `check-texts.mjs`, `check-game-text.mjs`, `size-budget.mjs`.
+
+### STRUCT7. Invariant checks as scripts with a baseline (Research NIGHT1, 15 Dec 2026; 🔨 Developer lane B, ops)
+- Why: CLAUDE.md §7 rules are enforced only by memory; 52 `import()` sites in `apps/web/src` sit outside `loadChunk`
+  (e.g. `room.ts:123`, `142`, `151` chain `.then` onto `import()`).
+- What: `scripts/check-invariants.mjs` + `check-invariants-baseline.json` (fails only on new violations): bare
+  `import()`, timers in Durable Object files (allow-list the commented wait timer), `outline: none` without a
+  `:focus-visible` pair, `(orientation: landscape)`, template `innerHTML`; in CI's checks job.
+- Done when: CI runs it; the three `room.ts` sites use `loadChunk` + a null check; Test Lab: none (a CI check), the
+  existing feedback / invite / TV lab hooks still open their windows.
+- Tests: `scripts/check-invariants.test.mjs` with a fixture per rule.
+
+### STRUCT8. One harness kit (Research NIGHT1, 15 Dec 2026; 🔨 Developer lane B, ops)
+- Why: 164 of 168 harness runners copy `check()`, 73 `until()`, 51 `wait()`; a flake fix lands 73 times; unguarded
+  `SHOTS` paths committed an `undefined/` folder (12 PNGs, 3.6 MB, #405).
+- What: `scripts/harness/kit.cjs` (`check`, `until`, `wait`, `launch` with `CHROME`, `site`, `shot` only when `SHOTS`
+  is set); runners move to it (first the five `SHOTS` writers); `git rm -r undefined/` and ignore it.
+- Done when: no runner writes a screenshot without `shot()`; the output format `ok  ` / `FAIL` is unchanged for
+  `ci-flakes.mjs`; Test Lab: none (test code only).
+- Tests: the migrated runners pass in their CI job; `check-waits.mjs` still counts their waits.
+
+### STRUCT9. Unit tests next to the server and site code (Research NIGHT1, 15 Dec 2026; 🔨 Developer lane A)
+- Why: 10.3 k server lines and 53.7 k site lines have 4 unit-tested files (reached from `packages/shared` via
+  `../../../apps/…`); `npm test` runs only `packages/shared`.
+- What: vitest in `apps/server` (pure modules only, no `workerd`) and `apps/web`; root `npm test` over all workspaces;
+  move `ghost`, `server-errors`, `proto-ids`, `alias-target` tests next to their code; new tests for `limits.ts`,
+  `rate-limit.ts`, `fallback-gate.ts`, `meter.ts`, `titles.ts`, `ui/start-timing.ts`, `ui/ptt-key.ts`,
+  `ui/live-compose.ts`, `media-info.ts`, `games/sea-ships.ts`.
+- Done when: CI's test job runs every workspace; the moved tests pass in place; Test Lab: none (unit tests only).
+- Tests: the new unit tests themselves; the count rises from 1005.
+
+### STRUCT10. One `json()` answer for the server (Research NIGHT1, 15 Dec 2026; 🔨 Developer lane A)
+- Why: `json()` is copied in `radio.ts`, `tiktok.ts`, `vimeo.ts`, `youtube.ts`, plus 18 hand-made JSON responses; the
+  proposed Worker hygiene card (R4-6–R4-8) wants `nosniff` / `no-store` on every `/api/*` answer.
+- What: `apps/server/src/http.ts` `json(body, { maxAge, status })` with `Content-Type`, `X-Content-Type-Options:
+  nosniff`, `Cache-Control`; every JSON answer uses it.
+- Done when: no `new Response(JSON.stringify(` left in `apps/server/src`; Test Lab: none (server headers only).
+- Tests: e2e `links`, `search`, `feedback`, `quota`; an e2e header check on one `/api/*` answer.
