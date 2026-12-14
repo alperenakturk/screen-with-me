@@ -37,6 +37,19 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### NIGHT1. Overnight QA, fixes and proposals (owner, 15 Dec 2026; 🧭 Planner + 🔨 Developer + 🎨 Design + 🔎 Research)
+- Why: the owner, before leaving for the night: run the board's hand tests non-stop with Claude in Chrome and anything
+  else locally, fix the bugs, review the design with the design skills, propose structure changes with the coding
+  skills, tidy the md files and line up the future ideas; decide everything, explain the decisions in the morning.
+  Every PR with green CI merges and goes live (owner's pick, 15 Dec 2026).
+- What: (1) the board's tests, newest group first, in the owner's Chrome (Alex) + the app's own browser (Sam), on the
+  live site and on a local server with test powers; results in `docs/internal/qa/night-15dec.md`; (2) one PR per bug
+  fix; (3) design findings `design/night-review-15dec.md`; (4) structure proposals `research/structure-review-15dec.md`
+  as Proposed cards; (5) md tidy and the ideas list sorted against `ROADMAP.md`; (6) a morning report in
+  `docs/internal/inbox/`. Not tonight: NAME6 (the owner asks people about the name first), anything with his accounts.
+- Done when: the report lists every test run (pass / fail / can't-run-alone), every PR, every decision.
+- Tests: each fix carries its own unit / harness test and Test Lab hook where it touches the room.
+
 
 ## Ready
 Run order (15 Dec 2026, local sessions): NAME6 first (rename to Screen Tonight; domain Fri 18 Dec, store 19–20 Dec). Room JS is at its 148 kB

@@ -6,6 +6,8 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
+- [ ] NIGHT1 (15 Dec 2026 night, card in `CARDS.md`): board tests → fixes → design review → structure proposals →
+  md tidy → morning report in `docs/internal/inbox/`.
 - [ ] Name: **decided, Screen Tonight** (owner, 15 Dec 2026, after NAME5 `research/name-screen-tonight.md`: all
   domains free; US mark STREAMTONIGHT, class 9). Card NAME6 renames the product. Owner's plan, no rush: this week he
   asks people about the name; Fri 18 Dec evening he buys `screentonight.com` + handles `@screentonightapp`; Sat 19 Dec
