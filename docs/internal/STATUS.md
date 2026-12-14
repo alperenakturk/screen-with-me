@@ -6,8 +6,10 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
-- [ ] Name: the owner picked **Screen Tonight** for now (14 Dec 2026), pending card NAME5's full availability check (run
-  it first, locally). No rename, domain or handle work before he confirms after the report.
+- [ ] Name: the owner picked **Screen Tonight** for now (14 Dec 2026). NAME5 report done (15 Dec 2026,
+  `research/name-screen-tonight.md`): 🟡 risky, usable with care (all domains free; US mark STREAMTONIGHT, class 9,
+  registered 17 Nov 2026). Waiting for his pick (A go carefully / B Vidimigo or Lumisofa / C wait). No rename, domain
+  or handle work before he confirms.
 - [ ] Local move (LOCAL1, 14 Dec 2026): the owner sets up his computer (Git, Node.js 24, clone, `npm install`, Claude
   Code in the folder) and types `/resume`; then the cloud Planner session and the daily cloud check are switched off.
 - [ ] Latest live: 0.9.97.308 (CAM-TABS, SNACK-CI); board group "🆕 Önce bunlar: 12 Aralık işleri" has the camera test.
