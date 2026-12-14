@@ -298,6 +298,24 @@ export const ROOM_HOOKS: Record<string, (rc: R) => LabHooks> = {
           return JSON.stringify({ last: rc.lastReaction, tableInFrame: rc.tableInFrame(), overTable: over });
         },
       },
+      {
+        // NIGHT1 (H2, H3): the emoji page buttons and the custom emoji ✕ on screen: name, drawn size and the size that
+        // takes a click (probed through the middle), so the 24 px rule can be read off.
+        id: 'reactions.targets',
+        tab: 'screen',
+        run: () => {
+          const probe = (b: Element) => {
+            const r = b.getBoundingClientRect();
+            let w = 0;
+            let h = 0;
+            for (let x = Math.floor(r.left) - 12; x <= r.right + 12; x++) if (document.elementFromPoint(x, r.top + r.height / 2) === b) w++;
+            for (let y = Math.floor(r.top) - 12; y <= r.bottom + 12; y++) if (document.elementFromPoint(r.left + r.width / 2, y) === b) h++;
+            return { name: b.getAttribute('aria-label'), size: [Math.round(r.width), Math.round(r.height)], hit: [w, h], shown: getComputedStyle(b).display !== 'none' };
+          };
+          const onScreen = (sel: string) => [...document.querySelectorAll(sel)].filter((b) => b.getBoundingClientRect().width > 0).map(probe);
+          return JSON.stringify({ pages: onScreen('.reaction-page, .tray-page'), remove: onScreen('.sticker-x'), hiddenRemove: document.querySelectorAll('.sticker-x').length });
+        },
+      },
     ],
   }),
   'tab-title': (rc: R): LabHooks => ({

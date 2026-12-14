@@ -66,6 +66,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Reactions: where the newest one went (beside a table, never over it)', tr: 'Tepkiler: en yenisi nereye gitti (masanın yanına, asla üstüne değil)' },
     help: { en: "Writes whether the newest reaction rose beside the video's place or over it, whether a table is in the video's place and whether any emoji is flying over it now, into the log.", tr: 'En yeni tepkinin videonun yerinin yanından mı yoksa üstünden mi yükseldiğini, videonun yerinde masa olup olmadığını ve şu an üstünden uçan bir emoji olup olmadığını kayda yazar.' },
   },
+  'reactions.targets': {
+    title: { en: 'Reactions: the size of the page arrows and the ✕ of a custom emoji', tr: 'Tepkiler: sayfa oklarının ve özel emojinin ✕ düğmesinin boyutu' },
+    help: { en: 'Writes the name, the drawn size and the size that takes a click of the ▲▼ page buttons and of every custom emoji ✕ on screen into the log (each should take a click over at least 24 px).', tr: 'Ekrandaki ▲▼ sayfa düğmelerinin ve her özel emoji ✕ düğmesinin adını, çizilen boyutunu ve tıklamayı alan boyutunu kayda yazar (her biri en az 24 px üzerinde tıklama almalı).' },
+  },
   'room.tabTitle': {
     title: { en: "Room: the tab's title and where its name came from", tr: 'Oda: sekmenin başlığı ve adın nereden geldiği' },
     help: { en: "Writes the tab's title, whether the room has answered yet and the saved room's name this browser knew before it did, into the log.", tr: 'Sekmenin başlığını, odanın cevap verip vermediğini ve bu tarayıcının odadan önce bildiği kayıtlı oda adını kayda yazar.' },

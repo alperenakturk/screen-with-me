@@ -49,6 +49,8 @@ async function qrPng(img: HTMLImageElement, size = 512): Promise<Blob | null> {
  */
 export function openInviteDialog(url: string, door?: { on: boolean; set: (on: boolean) => void }): void {
   if (document.querySelector('.invite-dialog')) return;
+  // NIGHT1 (H1): the first-time tips skip "Invite your friends" once this window was shown in this visit.
+  document.documentElement.dataset.invited = '1';
   const message = t('invite.message', { url });
 
   const field = el('input', { class: 'invite-link', readonly: 'readonly', value: url, 'aria-label': t('invite.linkLabel') });

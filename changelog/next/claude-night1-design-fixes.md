@@ -1,0 +1,5 @@
+- The first-time tips no longer cover "Add to queue" or "Play now": the bubble finds a free spot beside the Invite button, and pressing Play now works while it shows.
+- The first-time tips skip what you already did: no "Invite your friends" right after the invite window, no "Paste a link" when the box already holds one or a video plays, no "Join voice" when you are already in voice.
+- The emoji page arrows are easier to hit and screen readers now hear "Previous emojis" and "Next emojis" instead of the same name twice.
+- On phones and tablets the ✕ that removes a custom emoji is always shown (there is no hover on a touch screen), with a bigger area to tap.
+- The pencil badge on your avatar on the join card is easier to read (darker text on the button colour).

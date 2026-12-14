@@ -15,13 +15,22 @@ interface Tip {
   /** First match that is on screen wins. */
   anchors: string[];
   text: 'tips.invite' | 'tips.add' | 'tips.voice';
+  /** NIGHT1 (H1, M3): the step is already done, so its tip is skipped. */
+  done: () => boolean;
 }
 
 // A phone has no first-time tips (PH1, phone essentials: the bottom tabs say it all).
 const TIPS: Tip[] = [
-  { anchors: ['#invite-btn'], text: 'tips.invite' },
-  { anchors: ['#media-input'], text: 'tips.add' },
-  { anchors: ['#voice-join'], text: 'tips.voice' },
+  // The invite window was shown in this visit (by itself in an empty room, or from 🔗 Invite; ui/invite.ts).
+  { anchors: ['#invite-btn'], text: 'tips.invite', done: () => document.documentElement.dataset.invited === '1' },
+  // A link is already in the box, or a video plays.
+  {
+    anchors: ['#media-input'],
+    text: 'tips.add',
+    done: () => !!document.querySelector<HTMLInputElement>('#media-input')?.value.trim() || !!document.querySelector('.room.has-item'),
+  },
+  // In voice (Join is hidden) or joining (Join is disabled).
+  { anchors: ['#voice-join'], text: 'tips.voice', done: () => !!document.querySelector('#voice-join:is([hidden], :disabled)') },
 ];
 
 const KEY = 'tipsSeen';
@@ -37,8 +46,11 @@ let running = false;
 /** Ends the running tips (Test Lab `tips.show`'s undo). */
 let stop: (() => void) | null = null;
 export const labStopTips = (): void => stop?.();
-/** Test Lab `tips.state` (QA4): the bubble on screen, its step and whether it covers a button kept clear. */
-export function tipsState(): { seen: boolean; running: boolean; text: string | null; step: string | null; covers: string[] } {
+/**
+ * Test Lab `tips.state` (QA4): the bubble on screen, its step, the buttons kept clear it covers (NIGHT1: the link row
+ * and the rail too) and the tips skipped because their step is done.
+ */
+export function tipsState(): { seen: boolean; running: boolean; text: string | null; step: string | null; covers: string[]; done: string[] } {
   const bubble = document.querySelector<HTMLElement>('.first-tip');
   return {
     seen: load(KEY) === '1',
@@ -46,6 +58,7 @@ export function tipsState(): { seen: boolean; running: boolean; text: string | n
     text: bubble?.querySelector('p')?.textContent ?? null,
     step: bubble?.querySelector('.first-tip-row span')?.textContent ?? null,
     covers: bubble ? KEEP_CLEAR.filter((sel) => overlaps(bubble.getBoundingClientRect(), document.querySelector(sel))) : [],
+    done: TIPS.filter((tip) => tip.done()).map((tip) => tip.text),
   };
 }
 
@@ -58,8 +71,22 @@ export function labShowTips(): string {
   return 'started (the first bubble shows in about 2 s)';
 }
 
-/** QA4: buttons a tip never sits on (besides the other tips' own anchors): the room's main actions. */
-const KEEP_CLEAR = ['#invite-btn', '#media-input', '#voice-join', '#room-more'];
+/**
+ * QA4: buttons a tip never sits on (besides the other tips' own anchors): the room's main actions. NIGHT1 (H1, M3): the
+ * link row's buttons (a bubble there swallowed the click on "Play now") and the rail beside the video; these five weigh
+ * double in place() (index ≥ 4), keep them last.
+ */
+const KEEP_CLEAR = [
+  '#invite-btn',
+  '#media-input',
+  '#voice-join',
+  '#room-more',
+  '#media-sources',
+  '#media-form .media-search',
+  '#media-form [value="enqueue"]',
+  '#media-form [value="load"]',
+  '#fs-dock',
+];
 const overlaps = (r: DOMRect | { left: number; right: number; top: number; bottom: number }, element: Element | null): boolean => {
   if (!visible(element)) return false;
   const o = element.getBoundingClientRect();
@@ -69,9 +96,11 @@ const overlaps = (r: DOMRect | { left: number; right: number; top: number; botto
 export function showFirstTips(): void {
   if (load(KEY) === '1' || isPhoneLayout() || running) return;
   running = true;
+  /** The next tip to look at (its index in TIPS) and how many bubbles were shown (the "2/3" count). */
+  let at = 0;
   let step = 0;
   let bubble: HTMLElement | null = null;
-  const shown = () => TIPS.filter((tip) => tip.anchors.some((sel) => visible(document.querySelector(sel))));
+  const shown = () => TIPS.slice(at).filter((tip) => !tip.done() && tip.anchors.some((sel) => visible(document.querySelector(sel))));
 
   const finish = () => {
     if (load(KEY) !== '1') save(KEY, '1');
@@ -109,19 +138,34 @@ export function showFirstTips(): void {
     const clampX = (x: number) => Math.min(Math.max(8, x), innerWidth - b.width - 8);
     // QA4: centred under its button first; if that sits on another main button ("Join voice" under Invite at 1366),
     // the bubble slides so its arrow is at one end, then tries the other side. The arrow keeps 10 px from the ends.
-    const lefts = [clampX(mid - b.width / 2), clampX(mid - b.width + 26), clampX(mid - 26), clampX(mid - b.width + 10), clampX(mid - 10)];
+    // NIGHT1 (H1): also right beside each button kept clear, so the bubble can fit in a gap between two of them.
+    const edges = KEEP_CLEAR.map((sel) => document.querySelector(sel)).filter(visible).map((e) => e.getBoundingClientRect());
+    const lefts = [
+      clampX(mid - b.width / 2),
+      clampX(mid - b.width + 26),
+      clampX(mid - 26),
+      clampX(mid - b.width + 10),
+      clampX(mid - 10),
+      ...edges.flatMap((e) => [clampX(e.right + 4), clampX(e.left - 4 - b.width)]),
+    ];
     const tops = fitsBelow ? [r.bottom + 12, r.top - 12 - b.height] : [r.top - 12 - b.height];
-    const clear = (left: number, top: number) => {
+    // NIGHT1 (H1): where no spot is clear (1366 × 768: "Join voice" sits under Invite, the link row beside it), the spot
+    // covering the least wins; the link row and the rail count double, as a bubble there blocks the page's main action.
+    const cost = (left: number, top: number) => {
       const box = { left, right: left + b.width, top, bottom: top + b.height };
-      return top >= 0 && !KEEP_CLEAR.some((sel) => document.querySelector(sel) !== anchor && overlaps(box, document.querySelector(sel)));
+      if (top < 0) return Infinity;
+      return KEEP_CLEAR.reduce((sum, sel, i) => sum + (document.querySelector(sel) !== anchor && overlaps(box, document.querySelector(sel)) ? (i < 4 ? 1 : 2) : 0), 0);
     };
     let pick = { left: lefts[0]!, top: tops[0]! };
+    let best = Infinity;
     search: for (const top of tops) {
       for (const left of lefts) {
         if (mid - left < 10 || mid - left > b.width - 10) continue;
-        if (clear(left, top)) {
+        const c = cost(left, top);
+        if (c < best) {
+          best = c;
           pick = { left, top };
-          break search;
+          if (!c) break search;
         }
       }
     }
@@ -137,13 +181,13 @@ export function showFirstTips(): void {
     const waiting = document.documentElement.classList.contains('invite-pending') || document.querySelector('.dialog-backdrop:not([hidden])');
     if (step === 0 && !bubble && waiting) return void setTimeout(show, 700);
     const tips = shown();
-    if (step >= tips.length) return finish();
+    if (!tips.length) return finish();
     // LAB3: held sideways on a phone the tips' anchors are hidden or cramped; start once it is upright.
     if (!bubble && document.documentElement.classList.contains('phone') && document.documentElement.classList.contains('sideways')) return void setTimeout(show, 700);
-    const tip = tips[step]!;
+    const tip = tips[0]!;
     anchor = tip.anchors.map((sel) => document.querySelector(sel)).find(visible) ?? null;
     if (!anchor) return finish();
-    const last = step === tips.length - 1;
+    const last = tips.length === 1;
     const next = el('button', { type: 'button', class: 'btn primary small-btn' }, t(last ? 'tips.done' : 'tips.next'));
     const close = el('button', { type: 'button', class: 'icon-btn first-tip-close', 'aria-label': t('close') }, '✕');
     bubble?.remove();
@@ -152,11 +196,12 @@ export function showFirstTips(): void {
       'div',
       { class: 'first-tip', role: 'dialog', 'aria-live': 'polite', 'aria-labelledby': 'first-tip-text' },
       el('p', { id: 'first-tip-text' }, t(tip.text)),
-      el('div', { class: 'first-tip-row' }, el('span', { class: 'muted small' }, `${step + 1}/${tips.length}`), next),
+      el('div', { class: 'first-tip-row' }, el('span', { class: 'muted small' }, `${step + 1}/${step + tips.length}`), next),
       close,
     );
     document.body.append(bubble);
     next.addEventListener('click', () => {
+      at = TIPS.indexOf(tip) + 1;
       step++;
       show();
     });

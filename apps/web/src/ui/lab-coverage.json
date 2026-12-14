@@ -131,6 +131,7 @@
     "GL7": "gameWindow",
     "GL8": "gameWindow",
     "QA6": "endCard",
+    "NIGHT1": "first-tips",
     "VC6": "voice",
     "SEC8": "none: server-side hardening, covered by unit and e2e tests",
     "SEC8-2": "none: server-side vote ballots, covered by e2e",
