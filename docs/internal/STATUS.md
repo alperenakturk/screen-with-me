@@ -9,7 +9,8 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
 - [ ] Name: the owner picked **Screen Tonight** for now (14 Dec 2026), pending card NAME5's full availability check (run
   it first, locally). No rename, domain or handle work before he confirms after the report.
 - [ ] Local move (LOCAL1, 14 Dec 2026): the owner sets up his computer (Git, Node.js 24, clone, `npm install`, Claude
-  Code in the folder) and types `/resume`; then the cloud Planner session and the daily cloud check are switched off.
+  Code in the folder) and types `/resume`. The cloud Planner session stays open as a second door (owner, 14 Dec): it
+  pulls before every answer, the local main session leads, and the two never edit the same doc at the same time.
 - [ ] Latest live: 0.9.97.308 (CAM-TABS, SNACK-CI); board group "🆕 Önce bunlar: 12 Aralık işleri" has the camera test.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).

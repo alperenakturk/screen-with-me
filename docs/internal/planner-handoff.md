@@ -25,9 +25,10 @@ SNACK-CI, CAM-TABS (call window on every tab switch, one toggle in ⋯), STORE5,
 - His to-dos (`STATUS.md`): the board's hand tests ("6 Aralık" and "12 Aralık" groups; CAM-TABS needs a friend and
   Chrome), `WIPE_TOKEN`, Cloudflare / Google Cloud checks, legal reading before the store.
 
-**After the owner's first local `/resume` works:** switch off the daily cloud check `trig_01YZe3WWdVSZWtzGr8GNwPNM`
-(disable, don't delete: deleting erases its run history) and archive the cloud Planner session (both from a cloud
-session or claude.ai; a local session may not have those tools; if not, tell the owner where to click).
+**The cloud Planner stays (owner, 14 Dec 2026: "stay online too"):** session_015Fyri4EGtFotG8TasGTBoP and its daily
+check `trig_01YZe3WWdVSZWtzGr8GNwPNM` keep running. The local main session leads; the cloud one pulls `main` before
+every answer, and the two never edit `STATUS.md`, `CARDS.md` or this file at the same time (the one that starts first
+says so in the chat; the other waits or works on a different file).
 
 **Next work after NAME5 (Planner's call):** Proposed `EXT-SHADOW`, `EXT-FIND`, `GL10`, `CI14`; the "Ideas waiting"
 leftovers in `STATUS.md` (7 and 13 Dec first looks). The board Artifact: https://claude.ai/artifact/NWZG7GLH4JzAnZt1rNgrJo
