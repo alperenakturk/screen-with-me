@@ -13,6 +13,11 @@ Turkish; write everything in the repo in English.
    `claude/...` branch, check whether its PR merged (`gh pr view` or `gh api repos/alperenakturk/screen-with-me/pulls?head=alperenakturk:<branch>`);
    if merged, switch to an up-to-date `main`; if open, stay and say so. Run `npm install` only when `package-lock.json`
    changed since the last pull.
+   **Sibling repos (owner, 14 Dec 2026):** the owner's planner `../zihnimin-kivrimlari` and his skills catalogue
+   (alet çantası) `../my-awesome-list` sit next to this folder. If one is there and clean, `git pull --ff-only` it
+   too; if missing, say so (clone with `gh repo clone alperenakturk/<name> ../<name>` only when he agrees). Owner
+   tasks follow `zihnimin-kivrimlari`'s own `CLAUDE.md`; skills come from `my-awesome-list`. Never copy their private
+   data into this public repo.
 2. **Read the state** (in this order, only what is needed):
    - `docs/internal/STATUS.md` "Task queue" (the first unchecked item is where work goes on), "Owner's to-dos",
      "Pending decisions".
