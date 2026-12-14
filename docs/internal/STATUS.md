@@ -6,10 +6,10 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
-- [ ] Name: the owner picked **Screen Tonight** for now (14 Dec 2026). NAME5 report done (15 Dec 2026,
-  `research/name-screen-tonight.md`): 🟡 risky, usable with care (all domains free; US mark STREAMTONIGHT, class 9,
-  registered 17 Nov 2026). Waiting for his pick (A go carefully / B Vidimigo or Lumisofa / C wait). No rename, domain
-  or handle work before he confirms.
+- [ ] Name: **decided, Screen Tonight** (owner, 15 Dec 2026, after NAME5 `research/name-screen-tonight.md`: all
+  domains free; US mark STREAMTONIGHT, class 9). Card NAME6 renames the product. Owner's plan, no rush: this week he
+  asks people about the name; Fri 18 Dec evening he buys `screentonight.com` + handles `@screentonightapp`; Sat 19 Dec
+  Edge / Brave test + Web Store 2FA; Sun 20 Dec store submission (needs NAME6 + new shots first). Tasks are in his planner.
 - [ ] Local move (LOCAL1, 14 Dec 2026): the owner sets up his computer (Git, Node.js 24, clone, `npm install`, Claude
   Code in the folder) and types `/resume`. The cloud Planner session stays open as a second door (owner, 14 Dec): it
   pulls before every answer, the local main session leads, and the two never edit the same doc at the same time.
