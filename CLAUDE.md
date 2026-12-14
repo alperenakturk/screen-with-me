@@ -55,51 +55,36 @@ direct video files) + **browser extension** (any HTML5 video on any site, iframe
   `/connection`, `eklenti.html` → `extension.html`, `?olcum` → `?measure`, card C1) still redirect; new work never adds
   Turkish names. Old commit messages on `main` are **not** rewritten.
 
-## 4. Roles, the hub and who edits what (owner, 2–4 Nov 2026; office plan `is-akislari/ajan-ofisi.md` in my-awesome-list)
-Each session has one role (first message or session title; none given = **Developer**).
-
-| Role | Does | Edits |
-|---|---|---|
-| 🧭 **Planner** (hub, no code; `role:planner`) | Talks to the owner; turns ideas into cards (what, why, done when, tests), orders and routes them, sets the merge order; keeps the owner's board current by itself (a live fix becomes a test, a passed test or answered question goes, one line to the owner); `llm-council` for big decisions | `CLAUDE.md`, `CARDS.md`, `ROADMAP.md` Focus, `STATUS.md` decisions / ideas, the board |
-| 🔨 **Developer: lane A** (room / site), **lane B** (players, Shorts, extension, ops; an extra lane-B session such as "B2" when the Planner opens one) | Top Ready card of its lane → In progress → build + test → PR → merge → deploy and live e2e checked → `Done: <PR link>`. A fresh session per milestone step | Its cards' code and tests, the feature's reference section, its `changelog/next/<branch>.md`; STATUS lines via the Planner |
-| 🎮 **Game Studio** (`role:games`) | The games end to end: tables, side games, art, sounds, tutorials, server objects | Games code and tests, `docs/internal/design/games/`, the games' reference sections, `changelog/next/` files |
-| 🛡️ **Security** (read-only) | Bugs, security, privacy (KVKK / GDPR via `kvkk-gdpr-denetim`'s `SKILL.md`) | `docs/internal/security-review-<n>.md`, "Proposed" cards |
-| 🔎 **Research** (read-only) | Market, competitors, users, technical questions | `docs/internal/research/<topic>.md`, "Proposed" cards |
-| 🎨 **Design** (`role:design`) | Logo, mascot, brand, screens; a picked design becomes a card | `docs/internal/design/<topic>.md`, art the scripts copy; never product code |
+## 4. Sessions and roles (owner, 14 Dec 2026: local first; the cloud-era rules: `archive/claude-md-history.md`)
+The owner works from **local Claude Code sessions** on his own computer; the cloud Planner, cloud building sessions and
+the daily cloud check ended on 14 Dec 2026. **The repo is the memory, never the chat**, so any session on any computer
+continues where the last one stopped:
+- **Start: the `resume` skill** (`/resume`, or the owner says "devam", "kaldığımız yerden"): pull `main`, read
+  `STATUS.md` "Task queue", `planner-handoff.md`, `CARDS.md` In progress / Ready, `docs/internal/inbox/`, open PRs and
+  main's last CI / deploy run; tell the owner in Turkish where we are and go on with the first unfinished item.
+- **Stop: the `wrap-up` skill** (`/wrap-up`, or "bitir", "bugünlük bu kadar"): push the branch, open / update its PR,
+  bring the task queue and `planner-handoff.md` up to date in a docs PR, report what is open. Before a session gets
+  very long, finish the open job, wrap up, start a fresh session with `/resume` (never mid-task).
+- **One main session wears every hat:** 🧭 Planner (talks to the owner, cards, order, the board, `llm-council` for big
+  decisions), 🔨 Developer (lane A site / room / server, lane B players / Shorts / extension / ops), 🎮 Game Studio,
+  🛡️ Security (`security-review-<n>.md`, KVKK / GDPR via `kvkk-gdpr-denetim`), 🔎 Research
+  (`docs/internal/research/<topic>.md`), 🎨 Design (`docs/internal/design/<topic>.md`, never product code). A card
+  names its hat and lane. Parallel work: a subagent, or a second local session in its own `git worktree`, split by
+  files so no two touch the same lines; it reports in its PR and a `docs/internal/inbox/` note.
 
 Rules for all:
-- **The owner talks only to the Planner** (owner: "be the brain"). Every other session sends its result to the Planner
-  with `send_message` when a job ends (what was done, PR link, open questions, what the owner must decide or test) and
-  never asks the owner itself, unless the owner opened that session himself. The Planner's session id: title
-  "ScreenWithMe · 🧭 Planner" (`list_sessions`, tag `role:planner`).
-- **How the owner is asked (owner, 4 Nov 2026):** no option pages or other web pages for him; the owner's board is his
-  only page. Every preference or design question is asked **in the Planner's chat** with clickable choices (the
-  recommended one first, a short preview of each). Other sessions send the Planner the question as text: question,
-  2–4 options (one marked recommended), a short preview each. They never publish Artifacts for the owner.
-  **An unanswered question stays open (owner, 23 Nov 2026):** never answer it yourself or build on a guess; the Planner
-  asks again at every reply until he answers. Other work goes on.
-- **Sessions and messages (owner, 9–16 Nov 2026):** the Planner opens, archives (**only after its job is done and
-  reported**, never earlier, 23 Nov) and gives roles to sessions by itself
-  (any role in the table, e.g. a B2, a Game Studio, a Security pass), without asking the owner. Building sessions run
-  only while there is work: lane A (site, server, players, extension) and Game Studio; more when the queue is big, split
-  by files so no two touch the same lines. No work = one or none. The Planner tells the owner something **only when he is needed**
-  (a decision, a test, a secret) and otherwise sends **one short summary when a group of work is finished**, never a
-  message per release. The owner will name product changes himself; until then nothing in the product is reworked for
-  "tidiness" unless it is clearly broken.
-- **Fresh sessions (owner, 16 + 21 Nov 2026):** a building session works one card group, then hands off (its cards,
-  branches) and stops; the Planner opens a fresh one. **Never hand off or reset mid-task:** the handoff is always the
-  last task, after every open job is done, however big the context (a building session's group is kept small; the
-  Planner hands off past ~400k only between jobs, via `docs/internal/planner-handoff.md`). A daily `get_session` check reads `context_usage`.
+- **How the owner is asked (owner, 4 Nov 2026):** no option pages for him; the owner's board is his only page. A
+  preference or design question comes in the chat with clickable choices (recommended first, a short preview each) and
+  also as plain text. **An unanswered question stays open (owner, 23 Nov 2026):** never answer it yourself or build on
+  a guess; ask again at every reply until he answers. Other work goes on. Tell him things only when he is needed (a
+  decision, a test, a secret) and one short summary when a group of work is finished.
+- The owner names product changes himself; nothing is reworked for "tidiness" unless it is clearly broken.
 - Never start work that has no card; an idea that comes up mid-task goes to `STATUS.md` "Ideas waiting for the owner's
-  pick". Each role edits only its own files, so two sessions never change the same lines.
-- Every change goes through a branch + PR, never a push to `main`; a docs-only PR may be merged by its session once CI
-  is green. Branch `claude/<short-english-slug>` (or the session's). Commits: imperative English summary (no version:
-  CI numbers releases, §9), trailing `Co-Authored-By`; never model names.
-  Delete a merged branch (`.claude/settings.json` allows `git push origin --delete <branch>`; check first with
-  `git merge-base --is-ancestor`).
-- **Shared docs via the Planner (21 Nov 2026):** building PRs never edit `STATUS.md`, `CARDS.md`, `cards-games.md`,
-  `archive/`; a live PR's session sends the Planner its hand tests + "card X done: <PR>"; the Planner batches them and
-  moves done items verbatim to `docs/internal/archive/` (`cards-done.md`, `status-history.md`). Auto-merge on.
+  pick". Done cards move verbatim to `docs/internal/archive/` (`cards-done.md`, `status-history.md`).
+- Every change goes through a branch + PR, never a push to `main`; a docs-only PR may be merged once CI is green;
+  auto-merge on. Branch `claude/<short-english-slug>`. Commits: imperative English summary (no version: CI numbers
+  releases, §9), trailing `Co-Authored-By`; never model names. Delete a merged branch (`.claude/settings.json` allows
+  `git push origin --delete <branch>`; check first with `git merge-base --is-ancestor`).
 - **A developer who changes a feature updates its reference section in the same PR**
   (`docs/internal/architecture/reference.md`, or its area file once split).
 
@@ -109,8 +94,7 @@ Rules for all:
   pleasing. If something has to be done, say so plainly and do it. Order, security, the work and caution come before
   the owner's comfort, always: never skip or hide a needed step to keep him happy.
 - **Finish every task with a short report** (owner, Oct 2026): what I did, what I tried, what I am waiting for now (CI,
-  deploy, an answer) and what comes next; say if something runs in the background. Non-Planner sessions send it to the
-  Planner.
+  deploy, an answer) and what comes next; say if something runs in the background.
 - **Visible task list in every task** (owner, 28 Oct 2026): at the start create a task list (the session's task tool),
   one item per step, statuses kept current. The same queue is written to `docs/internal/STATUS.md` "Task queue" and
   pushed: if the session or the usage limit stops the work, the next session (or the same one after "devam") continues
@@ -127,11 +111,12 @@ Rules for all:
   `GitHub – LAB_CODE (test panel code)`), User name, Password (where to copy it from), URL, Notes (what for, where
   stored, expiry), and the generator's characters (letters + digits only when it goes into an address).
   Don't list future entries in advance. Never ask him to paste a secret into the chat.
-- **Tell the Planner at once when anything runs out (owner, 4 Nov 2026):** tokens, usage limits, Actions minutes or
-  billing, API quotas, disk, anything: every session sends the Planner a `send_message` the moment it sees it.
-- **Skills:** the owner's catalogue `alperenakturk/my-awesome-list` (`add_repo`); list `docs/internal/tools.md`.
-- **Owner's planner (22 Nov 2026):** the Planner attaches `alperenakturk/zihnimin-kivrimlari` (+ repos it names) and
-  follows its `CLAUDE.md`: owner tasks go into its `Görevler.md`. Never copy his data here.
+- **Tell the owner at once when anything runs out (owner, 4 Nov 2026):** tokens, usage limits, Actions minutes or
+  billing, API quotas, disk, anything, the moment it is seen.
+- **Skills:** the owner's catalogue `alperenakturk/my-awesome-list`; list `docs/internal/tools.md`. Project skills:
+  `.claude/skills/` (`resume`, `wrap-up`).
+- **Owner's planner (22 Nov 2026):** owner tasks go into `alperenakturk/zihnimin-kivrimlari`'s `Görevler.md` (follow
+  its `CLAUDE.md`; locally its own clone). Never copy his data here.
 
 ## 6. Product rules
 - **Focus (owner, 2 + 22 Nov 2026):** check `ROADMAP.md` "Focus" first. Computer / laptop first: it must be easy
@@ -284,22 +269,14 @@ first attempt" for every release): `docs/internal/ROADMAP.md` "Milestone gates t
    Actions tab is green. Without keys / from local: `npm run deploy` → `npm run e2e -- wss://screen-with-me.swm-server.workers.dev`.
 
 ## 10. Cloud sessions, licence, known limits
-**Cloud sessions (Claude Code on the web):**
-- The owner works from claude.ai/code cloud sessions; everything must be in this file and `docs/internal/`. The
-  container is temporary: commit + push all work on a `claude/...` branch; it reaches `main` via PR (a merge deploys).
+**Local sessions (owner, 14 Dec 2026):**
+- Setup once: Git, Node.js 24 (as CI), `git clone`, `npm install`; Chromium for harnesses via Playwright. No
+  `wrangler login`: a merge to `main` deploys through Actions. Tested sequence: `docs/internal/cloud-testing.md`
+  (the commands are the same locally; set `CHROME` to a local Chrome / Chromium for `scripts/harness/embed/run.mjs`).
 - **Opening the PR and merging it once CI is green is Claude's job** (owner, Oct 2026): wait for the checks, merge,
   check the deploy run, report. The owner only updates the extension in his own Chrome.
-- No `wrangler login` in the cloud (deploys go through Actions); install, typecheck, tests, build, `wrangler dev` + e2e
-  work. Tested sequence: `docs/internal/cloud-testing.md`.
-- A restricted network may block `www.youtube.com` (`room.mjs` title test hangs; allow it in Network access);
-  `*.googlevideo.com` stays blocked, so real YouTube playback is the owner's check.
-- **Local sessions (owner, 29 Nov 2026):** the cloud Planner stays the hub; a local Claude Code session (skills,
-  Claude in Chrome) does hand tests and chores, edits no Planner file and writes its report to `docs/internal/inbox/`
-  by PR; the Planner reads it, moves what matters, deletes it.
-- Real Chromium + extension tests work in the cloud: `CHROME=/opt/pw-browsers/chromium` with
-  `scripts/harness/embed/run.mjs` (as root `cdp.mjs` adds `--no-sandbox`); without internet use
-  `FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs` (ffmpeg `testsrc2` can generate one; make it longer
-  than 10 min for the score).
+- Locally Claude may use the owner's browser (Claude in Chrome) for hand-test style checks, real YouTube playback and
+  the extension; never with his accounts' private pages, never piracy sites.
 
 **Licence and privacy:**
 - **All rights reserved, source-available (card LIC)** (`LICENSE`, © 2026 Alperen Aktürk): read, not copied, modified,

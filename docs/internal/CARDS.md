@@ -39,8 +39,25 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (13 Dec 2026): no building session open; room JS is at its 148 kB budget (44 bytes free), so the next room
-card moves code out first. YTQ1 and the store wait for the name.
+Run order (14 Dec 2026, local sessions from now on): NAME5 first, then the owner's pick. Room JS is at its 148 kB
+budget (44 bytes free), so the next room card moves code out first. YTQ1 and the store wait for the name.
+
+### NAME5. Full availability check for "Screen Tonight" (owner, 14 Dec 2026; 🔎 Research, local session)
+- Why: the owner picked Screen Tonight for now (10-person vote, 4 of 30) and wants a thorough check, run locally,
+  before anything is renamed or bought: "is this name taken?"
+- What: (1) domains: `screentonight` .com / .app / .net / .tv / .io and close spellings (whois / registrar search,
+  price if parked or for sale); (2) live sites, apps and extensions with the same or a confusable name (web search, App
+  Store, Google Play, Chrome Web Store, Edge Add-ons, Product Hunt, GitHub), "StreamTonight" in detail; (3) handles:
+  Instagram, TikTok, X, YouTube, Threads, Bluesky, GitHub, Reddit (taken and active, taken and empty, free); (4)
+  trademarks: USPTO, EUIPO, WIPO Global Brand Database, TÜRKPATENT, classes 9, 38, 41, 42 (exact and close marks);
+  (5) meaning and sound in English and Turkish ("tonight" = an evening-only feel?), spelling from hearing; (6) the same
+  quick check (domains, handles, trademarks only) for the runners-up Screen Hang, Lumisofa and Vidimigo, as fallbacks.
+  Use the owner's local browser where sites block bots; never sign in to his accounts, never buy anything.
+- Done when: `docs/internal/research/name-screen-tonight.md` with a table per check, sources and dates, a clear
+  go / risky / no-go with reasons, and what a rename would touch (CLAUDE.md §1 "kept on purpose" list stays); the
+  owner gets a short Turkish summary with choices. No code change, so no Test Lab hook (research card).
+- Tests: none (research); the owner's pick decides the next card.
+- Owner's pick: none needed to start; the report ends with his decision.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across

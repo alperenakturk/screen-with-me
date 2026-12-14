@@ -2387,3 +2387,9 @@ Flake: video-start "slow buffer first frame" 3× → CI card. Branch claude/nx4-
 - PASS 6 (gl4d, gc2a, qa4, t98-5, makehost, gfit1). FAIL ec1 (file video end: no end card, ghost pause) and partial
   failures (SoundCloud ghost seek, Sea Battle placing at 1000×680) → cards QA6 (lane A) and GL7 (Game Studio). The board
   was cleaned the same day: obsolete or superseded items dropped, tablet checks merged into one item.
+
+## Task queue lines retired on 14 Dec 2026 (local move, LOCAL1)
+One handoff per lane or role; each session updates only its own lines and deletes them when done.
+- [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
+  for the TURN relay (NX3 closed 30 Nov: none).
+- [ ] Planner: 2 Dec work all live (0.9.97.286: LAB2, EXT-REVIEW, CAM14, ROOM2, CHAT1, EXT-FIX2, EXT-FS, CI13, QA7, GL9); no session running; next: the owner's hand tests on the board, then Proposed EXT-SHADOW, EXT-FIND, GL10, CI14; the owner names the product himself. Planner handoff 10 written 2 Dec (`planner-handoff.md`).
