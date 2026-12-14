@@ -4469,3 +4469,9 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   again → window again; ⋯ → off → switch → no window).
 - Owner's pick: none needed (owner, 12 Dec 2026, chat).
 - Done: https://github.com/alperenakturk/screen-with-me/pull/997 (0.9.97.308). A ✕ closes the call window for now only; CAM14's per-room memory removed (old `callPipOff:*` keys deleted). The cameras' ⋯ menu always offers "Show cameras on other tabs" (menuitemcheckbox), the same `opt:callPip` as Settings, which now uses the same words (Planner's pick: one name for one thing). The keeper runs only while armed. Test Lab `cam.call toggle`; harness `cam-call` part 6 rewritten. Room JS 151 508 / 151 552 bytes.
+
+### LOCAL1. Work moves from cloud sessions to local sessions (owner, 14 Dec 2026; Planner)
+- Why: the owner: "I want to work locally from now on; modular, so 'I'm continuing from here' brings it up to date."
+- Done: CLAUDE.md §4 / §10 rewritten local-first (old text verbatim in `archive/claude-md-history.md`); project skills
+  `.claude/skills/resume` and `.claude/skills/wrap-up`; `planner-handoff.md` handoff 11. The cloud check and Planner
+  are switched off after the owner's first local `/resume`.

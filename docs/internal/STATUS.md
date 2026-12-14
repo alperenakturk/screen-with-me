@@ -5,10 +5,12 @@
 > in the PR that finishes it.
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
-One handoff per lane or role; each session updates only its own lines and deletes them when done.
-- [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
-  for the TURN relay (NX3 closed 30 Nov: none).
-- [ ] Planner: 2 Dec work all live (0.9.97.286: LAB2, EXT-REVIEW, CAM14, ROOM2, CHAT1, EXT-FIX2, EXT-FS, CI13, QA7, GL9); no session running; next: the owner's hand tests on the board, then Proposed EXT-SHADOW, EXT-FIND, GL10, CI14; the owner names the product himself. Planner handoff 10 written 2 Dec (`planner-handoff.md`).
+The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
+- [ ] Name: the owner picked **Screen Tonight** for now (14 Dec 2026), pending card NAME5's full availability check (run
+  it first, locally). No rename, domain or handle work before he confirms after the report.
+- [ ] Local move (LOCAL1, 14 Dec 2026): the owner sets up his computer (Git, Node.js 24, clone, `npm install`, Claude
+  Code in the folder) and types `/resume`; then the cloud Planner session and the daily cloud check are switched off.
+- [ ] Latest live: 0.9.97.308 (CAM-TABS, SNACK-CI); board group "🆕 Önce bunlar: 12 Aralık işleri" has the camera test.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -181,6 +183,13 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   their link shows a card that offers the screenshot route. No scraping, no Spotify playback. The reader and the
   matching run only on the person's action; safe search, queue lock, 50-song cap, no image leaves the device. Note:
   `docs/internal/research/music-playlists.md`.
+
+## Owner's decisions (14 Dec 2026)
+- **Name, for now: Screen Tonight** (10 people, 30 votes: Screen Tonight 4; Screen Hang, Lumisofa, Vidimigo 3 each;
+  "Screen …" family 14, "-migo" family 11, Seatlit 2). Not final: card NAME5 checks it in depth first (known so far:
+  `.com` free; two social handles taken; a close "StreamTonight" iOS app). One open detail: the 10th voter's "3, 14,
+  maybe 11" read as the ranking list's numbers (Screen Tonight, Seatlit, Moviemigo); the owner hasn't confirmed.
+- **Work moves to local sessions** (LOCAL1): CLAUDE.md §4 / §10 rewritten, project skills `resume` and `wrap-up`.
 
 ## Owner's decisions (7 Dec 2026)
 - **A new video while a table is in the frame:** the table keeps the frame and the new video plays docked beside it

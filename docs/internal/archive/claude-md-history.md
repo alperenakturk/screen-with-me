@@ -43,3 +43,74 @@ add-on stores); growth (Instagram/TikTok content, launch posts), donations, comm
 ## Old commit rule (until 16 Nov 2026, card CI3)
 
 Commits carried the version in parentheses for a release (`Fix film-page cover flash (0.9.83)`); since CI3 the CI numbers releases and commits carry no version.
+
+## Cloud-era rules (until 14 Dec 2026, when the owner moved to local sessions)
+Moved verbatim from `CLAUDE.md` §4 and §10.
+
+### 4. Roles, the hub and who edits what (owner, 2–4 Nov 2026; office plan `is-akislari/ajan-ofisi.md` in my-awesome-list)
+Each session has one role (first message or session title; none given = **Developer**).
+
+| Role | Does | Edits |
+|---|---|---|
+| 🧭 **Planner** (hub, no code; `role:planner`) | Talks to the owner; turns ideas into cards (what, why, done when, tests), orders and routes them, sets the merge order; keeps the owner's board current by itself (a live fix becomes a test, a passed test or answered question goes, one line to the owner); `llm-council` for big decisions | `CLAUDE.md`, `CARDS.md`, `ROADMAP.md` Focus, `STATUS.md` decisions / ideas, the board |
+| 🔨 **Developer: lane A** (room / site), **lane B** (players, Shorts, extension, ops; an extra lane-B session such as "B2" when the Planner opens one) | Top Ready card of its lane → In progress → build + test → PR → merge → deploy and live e2e checked → `Done: <PR link>`. A fresh session per milestone step | Its cards' code and tests, the feature's reference section, its `changelog/next/<branch>.md`; STATUS lines via the Planner |
+| 🎮 **Game Studio** (`role:games`) | The games end to end: tables, side games, art, sounds, tutorials, server objects | Games code and tests, `docs/internal/design/games/`, the games' reference sections, `changelog/next/` files |
+| 🛡️ **Security** (read-only) | Bugs, security, privacy (KVKK / GDPR via `kvkk-gdpr-denetim`'s `SKILL.md`) | `docs/internal/security-review-<n>.md`, "Proposed" cards |
+| 🔎 **Research** (read-only) | Market, competitors, users, technical questions | `docs/internal/research/<topic>.md`, "Proposed" cards |
+| 🎨 **Design** (`role:design`) | Logo, mascot, brand, screens; a picked design becomes a card | `docs/internal/design/<topic>.md`, art the scripts copy; never product code |
+
+Rules for all:
+- **The owner talks only to the Planner** (owner: "be the brain"). Every other session sends its result to the Planner
+  with `send_message` when a job ends (what was done, PR link, open questions, what the owner must decide or test) and
+  never asks the owner itself, unless the owner opened that session himself. The Planner's session id: title
+  "ScreenWithMe · 🧭 Planner" (`list_sessions`, tag `role:planner`).
+- **How the owner is asked (owner, 4 Nov 2026):** no option pages or other web pages for him; the owner's board is his
+  only page. Every preference or design question is asked **in the Planner's chat** with clickable choices (the
+  recommended one first, a short preview of each). Other sessions send the Planner the question as text: question,
+  2–4 options (one marked recommended), a short preview each. They never publish Artifacts for the owner.
+  **An unanswered question stays open (owner, 23 Nov 2026):** never answer it yourself or build on a guess; the Planner
+  asks again at every reply until he answers. Other work goes on.
+- **Sessions and messages (owner, 9–16 Nov 2026):** the Planner opens, archives (**only after its job is done and
+  reported**, never earlier, 23 Nov) and gives roles to sessions by itself
+  (any role in the table, e.g. a B2, a Game Studio, a Security pass), without asking the owner. Building sessions run
+  only while there is work: lane A (site, server, players, extension) and Game Studio; more when the queue is big, split
+  by files so no two touch the same lines. No work = one or none. The Planner tells the owner something **only when he is needed**
+  (a decision, a test, a secret) and otherwise sends **one short summary when a group of work is finished**, never a
+  message per release. The owner will name product changes himself; until then nothing in the product is reworked for
+  "tidiness" unless it is clearly broken.
+- **Fresh sessions (owner, 16 + 21 Nov 2026):** a building session works one card group, then hands off (its cards,
+  branches) and stops; the Planner opens a fresh one. **Never hand off or reset mid-task:** the handoff is always the
+  last task, after every open job is done, however big the context (a building session's group is kept small; the
+  Planner hands off past ~400k only between jobs, via `docs/internal/planner-handoff.md`). A daily `get_session` check reads `context_usage`.
+- Never start work that has no card; an idea that comes up mid-task goes to `STATUS.md` "Ideas waiting for the owner's
+  pick". Each role edits only its own files, so two sessions never change the same lines.
+- Every change goes through a branch + PR, never a push to `main`; a docs-only PR may be merged by its session once CI
+  is green. Branch `claude/<short-english-slug>` (or the session's). Commits: imperative English summary (no version:
+  CI numbers releases, §9), trailing `Co-Authored-By`; never model names.
+  Delete a merged branch (`.claude/settings.json` allows `git push origin --delete <branch>`; check first with
+  `git merge-base --is-ancestor`).
+- **Shared docs via the Planner (21 Nov 2026):** building PRs never edit `STATUS.md`, `CARDS.md`, `cards-games.md`,
+  `archive/`; a live PR's session sends the Planner its hand tests + "card X done: <PR>"; the Planner batches them and
+  moves done items verbatim to `docs/internal/archive/` (`cards-done.md`, `status-history.md`). Auto-merge on.
+- **A developer who changes a feature updates its reference section in the same PR**
+  (`docs/internal/architecture/reference.md`, or its area file once split).
+
+
+**Cloud sessions (Claude Code on the web):**
+- The owner works from claude.ai/code cloud sessions; everything must be in this file and `docs/internal/`. The
+  container is temporary: commit + push all work on a `claude/...` branch; it reaches `main` via PR (a merge deploys).
+- **Opening the PR and merging it once CI is green is Claude's job** (owner, Oct 2026): wait for the checks, merge,
+  check the deploy run, report. The owner only updates the extension in his own Chrome.
+- No `wrangler login` in the cloud (deploys go through Actions); install, typecheck, tests, build, `wrangler dev` + e2e
+  work. Tested sequence: `docs/internal/cloud-testing.md`.
+- A restricted network may block `www.youtube.com` (`room.mjs` title test hangs; allow it in Network access);
+  `*.googlevideo.com` stays blocked, so real YouTube playback is the owner's check.
+- **Local sessions (owner, 29 Nov 2026):** the cloud Planner stays the hub; a local Claude Code session (skills,
+  Claude in Chrome) does hand tests and chores, edits no Planner file and writes its report to `docs/internal/inbox/`
+  by PR; the Planner reads it, moves what matters, deletes it.
+- Real Chromium + extension tests work in the cloud: `CHROME=/opt/pw-browsers/chromium` with
+  `scripts/harness/embed/run.mjs` (as root `cdp.mjs` adds `--no-sandbox`); without internet use
+  `FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs` (ffmpeg `testsrc2` can generate one; make it longer
+  than 10 min for the score).
+
+
