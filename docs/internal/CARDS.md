@@ -39,25 +39,22 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (14 Dec 2026, local sessions from now on): NAME5 first, then the owner's pick. Room JS is at its 148 kB
+Run order (15 Dec 2026, local sessions): NAME6 first (rename to Screen Tonight; domain Fri 18 Dec, store 19–20 Dec). Room JS is at its 148 kB
 budget (44 bytes free), so the next room card moves code out first. YTQ1 and the store wait for the name.
 
-### NAME5. Full availability check for "Screen Tonight" (owner, 14 Dec 2026; 🔎 Research, local session)
-- Why: the owner picked Screen Tonight for now (10-person vote, 4 of 30) and wants a thorough check, run locally,
-  before anything is renamed or bought: "is this name taken?"
-- What: (1) domains: `screentonight` .com / .app / .net / .tv / .io and close spellings (whois / registrar search,
-  price if parked or for sale); (2) live sites, apps and extensions with the same or a confusable name (web search, App
-  Store, Google Play, Chrome Web Store, Edge Add-ons, Product Hunt, GitHub), "StreamTonight" in detail; (3) handles:
-  Instagram, TikTok, X, YouTube, Threads, Bluesky, GitHub, Reddit (taken and active, taken and empty, free); (4)
-  trademarks: USPTO, EUIPO, WIPO Global Brand Database, TÜRKPATENT, classes 9, 38, 41, 42 (exact and close marks);
-  (5) meaning and sound in English and Turkish ("tonight" = an evening-only feel?), spelling from hearing; (6) the same
-  quick check (domains, handles, trademarks only) for the runners-up Screen Hang, Lumisofa and Vidimigo, as fallbacks.
-  Use the owner's local browser where sites block bots; never sign in to his accounts, never buy anything.
-- Done when: `docs/internal/research/name-screen-tonight.md` with a table per check, sources and dates, a clear
-  go / risky / no-go with reasons, and what a rename would touch (CLAUDE.md §1 "kept on purpose" list stays); the
-  owner gets a short Turkish summary with choices. No code change, so no Test Lab hook (research card).
-- Tests: none (research); the owner's pick decides the next card.
-- Owner's pick: none needed to start; the report ends with his decision.
+### NAME6. Rename the product to "Screen Tonight" (owner, 15 Dec 2026; 🔨 Developer lane B + 🎨 Design)
+- Why: the owner, after NAME5: "Screen Tonight is okay, let's rename; at least the .com is free." He buys
+  `screentonight.com` on Friday 18 Dec 2026 evening and wants the store submission over the weekend (19–20 Dec), no rush.
+- What: every user-facing "Seatlit" becomes "Screen Tonight" (site texts EN + TR, page titles, extension `manifest`
+  name and popup, `store/listing.mjs`, `web-store.md`, README + README.tr, privacy / terms with a dated "Changes"
+  line in both languages, the YouTube audit pack, `scripts/check-name.mjs` rule); the logo wordmark (Design picks the
+  lettering, the mascot stays); new store screenshots (`npm run store`). CLAUDE.md §1's "kept on purpose" list stays
+  as it is. The domain move (`site.config.json`, `custom-domain.md`) only after the owner has bought the domain.
+- Done when: `check-name.mjs` passes with the new name, the site and extension show Screen Tonight in both languages,
+  the Test Lab shows the name (`debugHooks` hook that lists the product name source), new store shots are in
+  `store/`, and the owner has the step-by-step for the domain (Fri) and the store submission (Sun).
+- Tests: `npm run typecheck && npm test`, name / domain checks, first look at 1366 / phone (§9 2b).
+- Owner's pick: name chosen (15 Dec 2026). Open: ask him the wordmark choice (Design) before shipping.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across

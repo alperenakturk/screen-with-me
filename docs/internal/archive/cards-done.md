@@ -4475,3 +4475,22 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Done: CLAUDE.md §4 / §10 rewritten local-first (old text verbatim in `archive/claude-md-history.md`); project skills
   `.claude/skills/resume` and `.claude/skills/wrap-up`; `planner-handoff.md` handoff 11. The cloud check and Planner
   are switched off after the owner's first local `/resume`.
+
+### NAME5. Full availability check for "Screen Tonight" (owner, 14 Dec 2026; 🔎 Research, local session)
+- Why: the owner picked Screen Tonight for now (10-person vote, 4 of 30) and wants a thorough check, run locally,
+  before anything is renamed or bought: "is this name taken?"
+- What: (1) domains: `screentonight` .com / .app / .net / .tv / .io and close spellings (whois / registrar search,
+  price if parked or for sale); (2) live sites, apps and extensions with the same or a confusable name (web search, App
+  Store, Google Play, Chrome Web Store, Edge Add-ons, Product Hunt, GitHub), "StreamTonight" in detail; (3) handles:
+  Instagram, TikTok, X, YouTube, Threads, Bluesky, GitHub, Reddit (taken and active, taken and empty, free); (4)
+  trademarks: USPTO, EUIPO, WIPO Global Brand Database, TÜRKPATENT, classes 9, 38, 41, 42 (exact and close marks);
+  (5) meaning and sound in English and Turkish ("tonight" = an evening-only feel?), spelling from hearing; (6) the same
+  quick check (domains, handles, trademarks only) for the runners-up Screen Hang, Lumisofa and Vidimigo, as fallbacks.
+  Use the owner's local browser where sites block bots; never sign in to his accounts, never buy anything.
+- Done when: `docs/internal/research/name-screen-tonight.md` with a table per check, sources and dates, a clear
+  go / risky / no-go with reasons, and what a rename would touch (CLAUDE.md §1 "kept on purpose" list stays); the
+  owner gets a short Turkish summary with choices. No code change, so no Test Lab hook (research card).
+- Tests: none (research); the owner's pick decides the next card.
+- Owner's pick: none needed to start; the report ends with his decision.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1005 (`research/name-screen-tonight.md`, 15 Dec 2026):
+  🟡 risky, usable with care. The owner picked Screen Tonight the same night (card NAME6).
