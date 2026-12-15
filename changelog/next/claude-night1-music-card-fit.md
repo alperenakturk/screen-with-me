@@ -1,0 +1,1 @@
+- On a computer, the "can't open Spotify lists from a link" card no longer pushes the bottom of the video off the screen: the video gets a little smaller while the card is open.
