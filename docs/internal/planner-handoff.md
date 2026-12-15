@@ -15,8 +15,18 @@ important part, check every failure case"): every embed harness passes on Window
 an HTTP-error page (404) says so, Brave's camera window, extension FAQ. CI's `game-windows` jump (Snack Bar, Linux
 only) was reproduced under Linux Chromium in WSL (`scratchpad` script; see the report) and fixed.
 
-**Open with the owner (ask again at every reply until answered):** the night picks in `STATUS.md` "Pending decisions";
-the 10th voter's numbers; stop the cloud daily check `trig_01YZe3WWdVSZWtzGr8GNwPNM` or keep it.
+**Open with the owner (ask again at every reply until answered), as asked on 15 Dec:**
+1. "Sinema modunda ⠿ Kaynaklar düğmesine ulaşılamıyor: üst kenar şeridi bağlantı satırını da göstersin mi, yoksa bu adım
+   kalksın mı?" (options: show the link row in the top-edge peek (recommended) / drop the step).
+2. "Yazı tipi listesinde Seatlit en üstte mi olsun?" (Seatlit first (recommended) / keep "my device's font" first).
+3. "YouTube Music listesi 16 sohbet satırı yerine tek satır '16 şarkı eklendi' mi yazsın?" (one line (recommended) / keep).
+4. "60 saniyeden kısa videolar reklam sayılıyor; böyle kalsın mı?" (keep (recommended) / lower to 30 s).
+5. "10. oyu verenin '3, 14, belki 11' sayıları sıralama listesinden mi okundu?" (yes / no, the 22-name list).
+6. "Buluttaki günlük kontrol (trig_01YZe3WWdVSZWtzGr8GNwPNM) dursun mu?" (stop it and archive the cloud Planner
+   (recommended) / keep).
+
+**Live:** 0.9.97.310 (#1009 / #1012 / #1013 / #1014 deploying as the next number at the end of the night). Open PRs: #1017
+(this docs PR, auto-merge), Dependabot ones and #43 / #970 (old). Background: nothing.
 
 **Next (Planner's call):** EXT-SHADOW (overlay in a closed shadow root), GL10, CI14; the tablet first-tip overlap (low);
 NAME6 after the owner's week of asking about the name.
