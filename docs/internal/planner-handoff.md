@@ -4,6 +4,33 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 15 Dec 2026 (night run NIGHT1, local main session)
+
+**Name:** Screen Tonight, decided (owner, 15 Dec); NAME6 renames the product; the owner buys the domain Fri 18 Dec and
+submits to the store Sun 20 Dec (task queue). **The night (card NIGHT1):** PRs #1008–#1014, report
+`docs/internal/qa/night-15dec.md`, inbox note `inbox/2026-12-15-night1.md`. The extension was the focus (owner: "the most
+important part, check every failure case"): every embed harness passes on Windows (Chromium, Edge, Brave); new
+`real-sites.mjs` (legal demo players + local page shapes, the local ones in CI). Fixed: web-component players
+(archive.org), blob frames, closed shadow roots (card EXT-FIND done), "film page didn't open" for a site that is down,
+an HTTP-error page (404) says so, Brave's camera window, extension FAQ. CI's `game-windows` jump (Snack Bar, Linux
+only) was reproduced under Linux Chromium in WSL (`scratchpad` script; see the report) and fixed.
+
+**Open with the owner (ask again at every reply until answered), as asked on 15 Dec:**
+1. "Sinema modunda ⠿ Kaynaklar düğmesine ulaşılamıyor: üst kenar şeridi bağlantı satırını da göstersin mi, yoksa bu adım
+   kalksın mı?" (options: show the link row in the top-edge peek (recommended) / drop the step).
+2. "Yazı tipi listesinde Seatlit en üstte mi olsun?" (Seatlit first (recommended) / keep "my device's font" first).
+3. "YouTube Music listesi 16 sohbet satırı yerine tek satır '16 şarkı eklendi' mi yazsın?" (one line (recommended) / keep).
+4. "60 saniyeden kısa videolar reklam sayılıyor; böyle kalsın mı?" (keep (recommended) / lower to 30 s).
+5. "10. oyu verenin '3, 14, belki 11' sayıları sıralama listesinden mi okundu?" (yes / no, the 22-name list).
+6. "Buluttaki günlük kontrol (trig_01YZe3WWdVSZWtzGr8GNwPNM) dursun mu?" (stop it and archive the cloud Planner
+   (recommended) / keep).
+
+**Live:** 0.9.97.310 (#1009 / #1012 / #1013 / #1014 deploying as the next number at the end of the night). Open PRs: #1017
+(this docs PR, auto-merge), Dependabot ones and #43 / #970 (old). Background: nothing.
+
+**Next (Planner's call):** EXT-SHADOW (overlay in a closed shadow root), GL10, CI14; the tablet first-tip overlap (low);
+NAME6 after the owner's week of asking about the name.
+
 ## State on 14 Dec 2026 (handoff 11: cloud → local; cloud Planner session_015Fyri4EGtFotG8TasGTBoP)
 
 **From now on the owner works locally** (CLAUDE.md §4): one main session wears every hat; start with the `resume`

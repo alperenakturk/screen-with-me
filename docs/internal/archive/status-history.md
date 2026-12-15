@@ -2393,3 +2393,22 @@ One handoff per lane or role; each session updates only its own lines and delete
 - [ ] Planner: owner's open questions, asked again at every reply: the Seatlit domain (+ handles), the Cloudflare card
   for the TURN relay (NX3 closed 30 Nov: none).
 - [ ] Planner: 2 Dec work all live (0.9.97.286: LAB2, EXT-REVIEW, CAM14, ROOM2, CHAT1, EXT-FIX2, EXT-FS, CI13, QA7, GL9); no session running; next: the owner's hand tests on the board, then Proposed EXT-SHADOW, EXT-FIND, GL10, CI14; the owner names the product himself. Planner handoff 10 written 2 Dec (`planner-handoff.md`).
+
+## Owner's decisions of 6 and 7 Dec 2026 (moved verbatim from `STATUS.md` on 15 Dec 2026, card NIGHT1)
+
+### Owner's decisions (6 Dec 2026)
+- **Music lists into the room (MUS1 → MUS2, MUS3, MUS5), before 1.0** (owner: paste a link, the list is pulled in and
+  queued by itself; the method is the Planner's call): a pasted song list, a YouTube Music link, or a screenshot of any
+  app's list (Spotify, Apple Music, Deezer) fills the queue; each song is found on YouTube one song ahead, with a shared
+  match cache and a per-room daily cap until YTQ1 raises the quota. Spotify / Apple Music / Deezer links can't be read
+  (Spotify's Feb 2026 API rules, scraping forbidden; Deezer's developer terms of 27 Oct 2026, so MUS4 is dropped):
+  their link shows a card that offers the screenshot route. No scraping, no Spotify playback. The reader and the
+  matching run only on the person's action; safe search, queue lock, 50-song cap, no image leaves the device. Note:
+  `docs/internal/research/music-playlists.md`.
+
+### Owner's decisions (7 Dec 2026)
+- **A new video while a table is in the frame:** the table keeps the frame and the new video plays docked beside it
+  (current behaviour, QUIET-START / DOCK2 / GW-BIG; no card).
+- **An iPhone stream filled with ⛶:** kept as is (iOS has no element full screen): a new video still takes the frame
+  and the stream goes to its small window (no card).
+

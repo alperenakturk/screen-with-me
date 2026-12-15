@@ -6,16 +6,18 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
-- [ ] NIGHT1 (15 Dec 2026 night, card in `CARDS.md`): board tests → fixes → design review → structure proposals →
-  md tidy → morning report in `docs/internal/inbox/`.
+- [ ] NIGHT1 (15 Dec 2026 night, card in `CARDS.md`): board tests, the extension's failure cases, fixes, design
+  review, structure proposals, md tidy; report `docs/internal/inbox/2026-12-15-night-qa.md`. PRs #1008–#1014 all merged; left:
+  the owner's picks listed in the report, the board hand tests that need a person (voice, camera, a friend).
 - [ ] Name: **decided, Screen Tonight** (owner, 15 Dec 2026, after NAME5 `research/name-screen-tonight.md`: all
   domains free; US mark STREAMTONIGHT, class 9). Card NAME6 renames the product. Owner's plan, no rush: this week he
   asks people about the name; Fri 18 Dec evening he buys `screentonight.com` + handles `@screentonightapp`; Sat 19 Dec
   Edge / Brave test + Web Store 2FA; Sun 20 Dec store submission (needs NAME6 + new shots first). Tasks are in his planner.
-- [ ] Local move (LOCAL1, 14 Dec 2026): the owner sets up his computer (Git, Node.js 24, clone, `npm install`, Claude
-  Code in the folder) and types `/resume`. The cloud Planner session stays open as a second door (owner, 14 Dec): it
-  pulls before every answer, the local main session leads, and the two never edit the same doc at the same time.
-- [ ] Latest live: 0.9.97.308 (CAM-TABS, SNACK-CI); board group "🆕 Önce bunlar: 12 Aralık işleri" has the camera test.
+- [x] Local move (LOCAL1, 14 Dec 2026): done; the main local session runs on the owner's Windows PC (Node 26, npm 11:
+  esbuild / workerd install scripts run once by hand, see the night report). Open: does the cloud Planner's daily check
+  (`trig_01YZe3WWdVSZWtzGr8GNwPNM`) stop now? (asked 15 Dec).
+- [ ] Latest live: 0.9.97.310+ (night NIGHT1: #1009, #1012–#1014 merged 15 Dec; the last batch deploying); board group
+  "🆕 Önce bunlar: 12 Aralık işleri" has the camera test.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -179,28 +181,12 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
-## Owner's decisions (6 Dec 2026)
-- **Music lists into the room (MUS1 → MUS2, MUS3, MUS5), before 1.0** (owner: paste a link, the list is pulled in and
-  queued by itself; the method is the Planner's call): a pasted song list, a YouTube Music link, or a screenshot of any
-  app's list (Spotify, Apple Music, Deezer) fills the queue; each song is found on YouTube one song ahead, with a shared
-  match cache and a per-room daily cap until YTQ1 raises the quota. Spotify / Apple Music / Deezer links can't be read
-  (Spotify's Feb 2026 API rules, scraping forbidden; Deezer's developer terms of 27 Oct 2026, so MUS4 is dropped):
-  their link shows a card that offers the screenshot route. No scraping, no Spotify playback. The reader and the
-  matching run only on the person's action; safe search, queue lock, 50-song cap, no image leaves the device. Note:
-  `docs/internal/research/music-playlists.md`.
-
 ## Owner's decisions (14 Dec 2026)
 - **Name, for now: Screen Tonight** (10 people, 30 votes: Screen Tonight 4; Screen Hang, Lumisofa, Vidimigo 3 each;
   "Screen …" family 14, "-migo" family 11, Seatlit 2). Not final: card NAME5 checks it in depth first (known so far:
   `.com` free; two social handles taken; a close "StreamTonight" iOS app). One open detail: the 10th voter's "3, 14,
   maybe 11" read as the ranking list's numbers (Screen Tonight, Seatlit, Moviemigo); the owner hasn't confirmed.
 - **Work moves to local sessions** (LOCAL1): CLAUDE.md §4 / §10 rewritten, project skills `resume` and `wrap-up`.
-
-## Owner's decisions (7 Dec 2026)
-- **A new video while a table is in the frame:** the table keeps the frame and the new video plays docked beside it
-  (current behaviour, QUIET-START / DOCK2 / GW-BIG; no card).
-- **An iPhone stream filled with ⛶:** kept as is (iOS has no element full screen): a new video still takes the frame
-  and the stream goes to its small window (no card).
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 > **The Planner reminds the owner of these in the Planner chat** (owner, 3 Dec: "remind me as always", reminders live
@@ -229,9 +215,11 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   `docs/internal/design/github/social-preview.png` (check it says Seatlit). Wait for the name pick if it may change.
 
 ## Pending decisions (owner's)
-- **Domain:** buy seatlit.com (+ .app) after the local name-ideas report (NAME-a, 30 Nov; `custom-domain.md`); then the
-  handles and the move.
-- **NX3:** closed 30 Nov (none).
+- **Domain:** superseded by the name Screen Tonight (owner, 15 Dec): `screentonight.com` on Fri 18 Dec (task queue).
+- **Night picks (NIGHT1, asked 15 Dec 2026; report `inbox/2026-12-15-night-qa.md`):** cinema mode's ⠿ Sources step (the
+  top-edge peek also shows the link row, or drop the step); the font list's order (Seatlit first?); a YouTube Music list
+  posts one chat line "added 16 songs" instead of 16 lines?; video clips under 60 s count as ads (video.js demo pages
+  need 🎯 Pick video): keep?
 - **VPN / TURN timing** (asked 23 Nov 2026; closed with NX3 on 30 Nov: no Cloudflare card, so none for now): a after the store, a
   fallback-only relay with a budget brake (needs a card on Cloudflare; recommended) / b after 1.0 / c never.
 - **Cloudflare Realtime card:** Cloudflare asks for a card even for the free quota and has no spending cap, so voice

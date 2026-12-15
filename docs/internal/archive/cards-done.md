@@ -4494,3 +4494,12 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Owner's pick: none needed to start; the report ends with his decision.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1005 (`research/name-screen-tonight.md`, 15 Dec 2026):
   🟡 risky, usable with care. The owner picked Screen Tonight the same night (card NAME6).
+
+### EXT-FIND. Find video in blob / about frames and closed shadow roots (EXT-REVIEW P3, 2 Dec 2026; lane B)
+- Why: some players hide the `<video>` in frames the content script can't reach (`match_origin_as_fallback`) or in
+  closed shadow roots.
+- Done when: harness pages with both cases are found and synced; manifest permissions unchanged or justified in `web-store.md`.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1013 (card NIGHT1, 15 Dec 2026): blob / about frames via
+  `match_origin_as_fallback` (no new permission), closed shadow roots via `chrome.dom.openOrClosedShadowRoot`; pages
+  `/blobframe`, `/closed-shadow` in `real-sites.mjs` (CI `e2e`).
