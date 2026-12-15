@@ -131,12 +131,6 @@ budget (44 bytes free), so the next room card moves code out first. YTQ1 and the
   cosmetic-filter-like hide rule keeps the overlay visible.
 - Owner's pick: none needed.
 
-### EXT-FIND. Find video in blob / about frames and closed shadow roots (EXT-REVIEW P3, 2 Dec 2026; lane B)
-- Why: some players hide the `<video>` in frames the content script can't reach (`match_origin_as_fallback`) or in
-  closed shadow roots.
-- Done when: harness pages with both cases are found and synced; manifest permissions unchanged or justified in `web-store.md`.
-- Owner's pick: none needed.
-
 ### EXT-ID. Pin the overlay to our own extension id (SEC8 R8-14, 1 Dec 2026; lane B, after the store listing)
 - Why: `isShell` trusts any extension origin; pinning needs a fixed id, which only the store gives.
 - Done when: the site accepts the overlay only from the store id (and a dev id from the build); harness; reference.

@@ -4,6 +4,23 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 15 Dec 2026 (night run NIGHT1, local main session)
+
+**Name:** Screen Tonight, decided (owner, 15 Dec); NAME6 renames the product; the owner buys the domain Fri 18 Dec and
+submits to the store Sun 20 Dec (task queue). **The night (card NIGHT1):** PRs #1008–#1014, report
+`docs/internal/qa/night-15dec.md`, inbox note `inbox/2026-12-15-night1.md`. The extension was the focus (owner: "the most
+important part, check every failure case"): every embed harness passes on Windows (Chromium, Edge, Brave); new
+`real-sites.mjs` (legal demo players + local page shapes, the local ones in CI). Fixed: web-component players
+(archive.org), blob frames, closed shadow roots (card EXT-FIND done), "film page didn't open" for a site that is down,
+an HTTP-error page (404) says so, Brave's camera window, extension FAQ. CI's `game-windows` jump (Snack Bar, Linux
+only) was reproduced under Linux Chromium in WSL (`scratchpad` script; see the report) and fixed.
+
+**Open with the owner (ask again at every reply until answered):** the night picks in `STATUS.md` "Pending decisions";
+the 10th voter's numbers; stop the cloud daily check `trig_01YZe3WWdVSZWtzGr8GNwPNM` or keep it.
+
+**Next (Planner's call):** EXT-SHADOW (overlay in a closed shadow root), GL10, CI14; the tablet first-tip overlap (low);
+NAME6 after the owner's week of asking about the name.
+
 ## State on 14 Dec 2026 (handoff 11: cloud → local; cloud Planner session_015Fyri4EGtFotG8TasGTBoP)
 
 **From now on the owner works locally** (CLAUDE.md §4): one main session wears every hat; start with the `resume`
