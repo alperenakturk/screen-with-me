@@ -3,6 +3,7 @@
 The owner's brief for the night: test the board and every feature, fix what breaks, test again, "the extension is the
 most important part, check every possible failure case". Windows 11 PC, local site + server, the owner's Chrome
 (Claude in Chrome), Playwright Chromium, Edge and Brave (Opera is not installed).
+Earlier notes pointed to `docs/internal/inbox/2026-12-15-night-qa.md`, a file that never existed; this is the report.
 
 ## Done (PRs)
 - #1008 Windows: `npm run dev` and the lab coverage check (merged).
