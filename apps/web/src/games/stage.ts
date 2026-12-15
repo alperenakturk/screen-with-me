@@ -1361,7 +1361,8 @@ export function createGameStage(opts: StageOptions) {
         return false;
       }
     });
-    if (document.fonts.status === 'loaded' && missing.length === 0) return;
+    // Even with every face there, the window stays hidden until its size settles: a game's own fitting (Snack Bar's
+    // rows on Linux CI) can still refit it a frame after it first showed.
     for (const font of missing) document.fonts.load(font, text).catch(() => {});
     const seq = ++fontsSeq;
     const until = performance.now() + 800;
