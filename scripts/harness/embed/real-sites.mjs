@@ -2,8 +2,9 @@
 // change) and the local film server's built-frame and web-component pages (CI `e2e`: `local-written,local-srcdoc,
 // local-blob,local-shadow,local-sandboxed,local-strict-csp`). For each page: the room loads it, "Go to the film"
 // opens it in a tab beside the room, and we check that the room's layer comes up on it (overlay frame, joined), that a
-// video is found (the hole), and that play / pause from the room reach the film's <video> (in the page or in one of its frames). A page whose player starts only after a click
-// gets one click on its first play-like button, as a person would. One line per page, a screenshot of each film tab.
+// video is found (the hole), and that play / pause from the room reach the film's <video> (in the page or in one of its
+// frames). A page whose player starts only after a click gets one click on its first play-like button, as a person
+// would. One line per page, a screenshot of each film tab.
 //
 //   npm run dev  (server 8787 + site 5173)
 //   node scripts/harness/embed/real-sites.mjs [site] [server-ws] [only-name,…]
