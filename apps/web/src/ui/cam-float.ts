@@ -527,7 +527,9 @@ export function createCamWindow(opts: {
       top = box.offsetTop;
     }
     box.style.left = `${Math.round(Math.min(Math.max(0, left), Math.max(0, c.w - shown)))}px`;
-    box.style.top = `${Math.round(Math.min(Math.max(0, top), Math.max(0, c.h - height)))}px`;
+    // Floor (card NIGHT1): rounding up put the default window half a pixel into the film's control band on Brave's
+    // odd window sizes.
+    box.style.top = `${Math.floor(Math.min(Math.max(0, top), Math.max(0, c.h - height)))}px`;
     pip.refresh();
   }
 

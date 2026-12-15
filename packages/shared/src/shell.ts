@@ -80,9 +80,10 @@ export type SiteToExt =
 /**
  * Card EXT-FIX2: why the film tab has no room layer. `policy`: the browser is managed and a policy blocks extensions on
  * that site; `access`: Seatlit's site access doesn't include it (Chrome's "on click" / "on specific sites"); `none`:
- * Chrome lets Seatlit in but its page script never started (reload the tab).
+ * Chrome lets Seatlit in but its page script never started (reload the tab); `error` (card NIGHT1): the film page
+ * didn't open at all (the browser shows its own error page: the site is down, or the link is wrong).
  */
-export const FILM_BLOCKED = ['policy', 'access', 'none'] as const;
+export const FILM_BLOCKED = ['policy', 'access', 'none', 'error'] as const;
 export type FilmBlocked = (typeof FILM_BLOCKED)[number];
 
 /**
@@ -136,7 +137,8 @@ export type ExtToSite =
    * Film sekmesinin adresi (odadaki sayfa bu mu?). `strayed`: film sayfası reklam yönlendirmesiyle başka bir siteye
    * gitti (oda hâlâ aynı filmde; site "Filme geri dön" der).
    */
-  | { type: 'page'; url: string; strayed?: boolean; via?: string }
+  /** `status`: the film page's own HTTP answer when it is an error (404, 500 …; card NIGHT1). */
+  | { type: 'page'; url: string; strayed?: boolean; via?: string; status?: number }
   /** Film sayfasında senkronlanacak video bulundu mu? */
   | { type: 'video'; found: boolean }
   /** Tam ekran değişti (Esc ile çıkıldı vb.). */

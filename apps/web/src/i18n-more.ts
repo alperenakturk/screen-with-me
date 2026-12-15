@@ -397,6 +397,7 @@ export const en = {
   'sources.paste': 'Paste and play',
   'sources.pasteManual': 'Paste the video’s link here (press and hold, then Paste).',
   filmStepStart: "Start the video: press play on the film page's player.",
+  filmStepError: 'This page answered with error {code}: the link may be wrong or the film removed. 👁 Show page to look, or send a new link.',
   altAskTitleTab: 'The film opens in a new tab',
   altAskText: 'Your room stays here, with the chat and voice. OK?',
   altAskOpen: '🎬 Open the film',

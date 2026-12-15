@@ -2824,6 +2824,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let peek: '' | 'page' | 'pick' = '';
   /** Kabukta: film sayfası reklam yönlendirmesiyle başka bir siteye gitti (eklenti söyler): "Filme geri dön". */
   let pageStrayed = false;
+  /** Card NIGHT1: the film page's own HTTP error (404, 500 …; 0 = none): the first step says so. */
+  let pageStatus = 0;
   /** Kabukta: film sayfasında reklam oynuyor (eklenti bildirdi; kapanırken işaret kaldırılır). */
   let filmAd = false;
   /** Kabukta: film sayfasında video seçildi (seçim şeridini kapatır). */
@@ -3407,6 +3409,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       shellPage = message.url;
       shellVia = typeof message.via === 'string' ? message.via : null;
       pageStrayed = message.strayed === true;
+      pageStatus = Number(message.status) || 0;
       // Odadaki sayfa bu mu? Yeniden bak: film başlar ya da "Filme git" kartı çıkar.
       if (changed && roomState?.item?.media.kind === 'page') {
         currentItemId = null;
@@ -3618,6 +3621,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         film: () => film !== null,
         since: () => filmSince,
         videoFound: () => videoFound,
+        pageStatus: () => pageStatus,
         layout: () => reportLayout(),
       }) ?? null;
     });
