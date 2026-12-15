@@ -1,6 +1,6 @@
 // Card NIGHT1: the extension against real, legal demo player pages (by hand: it needs the internet and real sites
 // change) and the local film server's built-frame and web-component pages (CI `e2e`: `local-written,local-srcdoc,
-// local-blob,local-shadow,local-sandboxed,local-strict-csp`). For each page: the room loads it, "Go to the film"
+// local-blob,local-shadow,local-sandboxed,local-strict-csp,local-down`). For each page: the room loads it, "Go to the film"
 // opens it in a tab beside the room, and we check that the room's layer comes up on it (overlay frame, joined), that a
 // video is found (the hole), and that play / pause from the room reach the film's <video> (in the page or in one of its
 // frames). A page whose player starts only after a click gets one click on its first play-like button, as a person
@@ -43,6 +43,8 @@ const PAGES = [
   ['local-blob', 'http://localhost:5299/blobframe'],
   ['local-shadow', 'http://localhost:5299/shadow'],
   ['local-sandboxed', 'http://localhost:5299/sandboxed'],
+  // A film link whose site is down: no page script runs on the browser's error page.
+  ['local-down', 'http://localhost:5998/film'],
   ['local-strict-csp', 'http://localhost:5299/strict-csp'],
 ];
 
@@ -163,6 +165,15 @@ async function filmTabs() {
   return (await b.browser('Target.getTargets')).result.targetInfos.filter((t) => t.type === 'page' && /^https?:/.test(t.url) && !t.url.startsWith(origin));
 }
 
+/**
+ * A page passes when the room view shows the film (a marked box in the hole) and play / pause reach it; `local-down`
+ * (a site that is down) passes when the room tab says the film page didn't open, not "reinstall Seatlit".
+ */
+function passed(row) {
+  if (row.name === 'local-down') return row.opened && !row.layer && /didn't open/.test(row.note);
+  return row.opened && row.layer && row.joined && row.video && row.play && row.pause && !!row.box && row.box !== 'none';
+}
+
 const rows = [];
 let asked = false;
 for (const [name, url] of PAGES) {
@@ -201,6 +212,12 @@ for (const [name, url] of PAGES) {
       return;
     }
     row.layer = !!(await until(() => b.evaluate(`!!document.querySelector('iframe[data-swm-shell]')`), 20000));
+    if (!row.layer) {
+      // What the room tab tells its person when the film tab got no layer (a site that is down, a browser error page).
+      await b.useTab(null);
+      row.note += 'room says: ' + String(await b.evaluate(`document.querySelector('.player-wrap')?.innerText.replace(/\\s+/g, ' ').slice(0, 300)`).catch(() => '?')) + '; ';
+      return;
+    }
     const o = await until(() => overlay(), 20000);
     row.joined = !!(o && (await until(() => o.evaluate(`document.documentElement.dataset.swmJoined === '1'`), 20000)));
     row.ms = Date.now() - start;
@@ -281,13 +298,12 @@ for (const [name, url] of PAGES) {
     // wait-ok: the room notices the closed film tab before the next load
     await b.sleep(1500);
   } })();
-  // The room view must show the film: a marked box in the hole after it all.
-  const ok = row.opened && row.layer && row.joined && row.video && row.play && row.pause && !!row.box && row.box !== 'none';
+  const ok = passed(row);
   if (row.frames) for (const fr of row.frames) console.log(`       frame ${fr.depth ?? 0}: ${fr.url} · videos ${fr.videos ?? '?'} · marked ${fr.focus ?? '?'}${fr.unreachable ? ' · unreachable' : ''}`);
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: tab ${row.opened ? '✓' : '✗'} · layer ${row.layer ? '✓' : '✗'} · joined ${row.joined ? '✓' : '✗'}${row.ms ? ` (${row.ms} ms)` : ''} · video ${row.video ? `✓ ${row.video.where}` : '✗'} · play ${row.play ? '✓' : '✗'} · pause ${row.pause ? '✓' : '✗'}${row.box ? ` · hole ${row.box}` : ''}${row.help ? ` · help "${row.help}"` : ''}${row.note ? ` · ${row.note}` : ''}`);
 }
 writeFileSync(`${OUT}.json`, JSON.stringify(rows, null, 2));
-const failed = rows.filter((r) => !(r.opened && r.layer && r.joined && r.video && r.play && r.pause && r.box && r.box !== 'none'));
+const failed = rows.filter((r) => !passed(r));
 console.log(failed.length ? `\n${failed.length} page(s) failed` : '\nall pages passed');
 if (failed.length) process.exitCode = 1;
 sam.close();

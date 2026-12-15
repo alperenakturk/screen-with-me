@@ -6,3 +6,5 @@
   address (before, the video showed in the room view but play and pause never reached it).
 - On film sites whose player is a web component (archive.org and others), the room view now shows the player itself
   instead of a part of the page around it.
+- When a film link's site is down (or the link is wrong), the room now says the film page didn't open, instead of
+  telling you to reinstall the extension.

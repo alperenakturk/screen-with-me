@@ -946,6 +946,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   growth off for the measurement), not kept because it holds the video. Page `/shadow` in `film-server.mjs`.
   Also checked (CI `e2e`, real-sites.mjs local pages): a sandboxed player frame from another address (`/sandboxed`)
   and a film page with a strict CSP of its own plus Trusted Types (`/strict-csp`): the layer, the hole and sync work.
+  A film link whose site is down (`local-down`): Chrome's error page takes no script, `checkReach` reads "showing error
+  page" and sends `blocked: 'error'`; the room tab says the film page didn't open (`ui/film-blocked.ts`), never
+  "reinstall Seatlit".
   **Review 8 (hostile film pages, `scripts/harness/embed/hostile.mjs`, pages `/hostile/<name>` in `film-server.mjs`,
   CI job `checks` step "Hostile film pages"):** SEC8-5 (R8-5): every key and pointer handler the content scripts use for our
   features drops `!event.isTrusted` events (`content.ts` keydown / keyup / mousemove / mousedown / wheel / touchstart,
@@ -1166,7 +1169,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   opened as the plain film page while the room said it played there and the popup said "the room is open over the film
   page". `background.ts` `loaded()` (a shelled tab's `status: 'complete'`) runs `checkReach` 1.5 s later: no top frame
   connected → a test `chrome.scripting.executeScript` tells why (`FILM_BLOCKED`: its error names a policy → `policy`;
-  "cannot access" / permission → `access`; it runs but our script never started → `none`). `Shell.blocked` (persisted)
+  "cannot access" / permission → `access`; "showing error page" → `error` (card NIGHT1: the site is down or the link
+  is wrong); it runs but our script never started → `none`). `Shell.blocked` (persisted)
   rides on the room bridge's `film` message (`filmState`, optional `blocked`; cleared when the top frame connects, e.g.
   site access granted and the tab reloaded). The room tab's film card hides "The film is playing in its own tab" and
   shows `#alt-blocked` (the lazy `ui/film-blocked.ts` with its own `TEXT`: what to do, in plain words); the

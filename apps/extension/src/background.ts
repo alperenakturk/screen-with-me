@@ -822,17 +822,19 @@ async function checkReach(tabId: number): Promise<void> {
   const shell = shells.get(tabId);
   if (!shell || shell.roomTab === null || frames.get(tabId)?.has(0)) return;
   let blocked: FilmBlocked = 'none';
+  let why = '';
   try {
     await chrome.scripting.executeScript({ target: { tabId }, func: () => true });
   } catch (error) {
-    const text = String((error as Error | undefined)?.message ?? error);
-    // "This page cannot be scripted due to an ExtensionsSettings policy." / "Cannot access contents of the page…"
-    blocked = /polic/i.test(text) ? 'policy' : /cannot access|permission/i.test(text) ? 'access' : 'none';
+    why = String((error as Error | undefined)?.message ?? error);
+    // "This page cannot be scripted due to an ExtensionsSettings policy." / "Cannot access contents of the page…" /
+    // card NIGHT1: "Frame with ID 0 is showing error page" (the film's site is down or the link is wrong).
+    blocked = /polic/i.test(why) ? 'policy' : /error page/i.test(why) ? 'error' : /cannot access|permission/i.test(why) ? 'access' : 'none';
   }
   // Connected meanwhile, or the tab moved on: nothing to say.
   if (shells.get(tabId) !== shell || frames.get(tabId)?.has(0) || shell.blocked === blocked) return;
   shell.blocked = blocked;
-  note(`film tab ${tabId}: no page script (${blocked})`);
+  note(`film tab ${tabId}: no page script (${blocked}${why ? `: ${why.slice(0, 80)}` : ''})`);
   await persist();
   filmState(shell);
 }
