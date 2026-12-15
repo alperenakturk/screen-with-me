@@ -834,7 +834,7 @@ async function checkReach(tabId: number): Promise<void> {
   // Connected meanwhile, or the tab moved on: nothing to say.
   if (shells.get(tabId) !== shell || frames.get(tabId)?.has(0) || shell.blocked === blocked) return;
   shell.blocked = blocked;
-  note(`film tab ${tabId}: no page script (${blocked}${why ? `: ${why.slice(0, 80)}` : ''})`);
+  note(`film tab ${tabId}: no page script (${blocked})${why ? ` · ${why.slice(0, 80)}` : ''}`);
   await persist();
   filmState(shell);
 }
