@@ -29,6 +29,8 @@ export interface FilmHelpHost {
   /** Since when the film is open (ms, 0 = not open). */
   since: () => number;
   videoFound: () => boolean;
+  /** Card NIGHT1: the film page's own HTTP error (404, 500 …), 0 when none. */
+  pageStatus: () => number;
   layout: () => void;
 }
 
@@ -46,6 +48,8 @@ export function createFilmHelp(wrap: HTMLElement, host: FilmHelpHost): () => voi
    * there) for FILM_HELP_MS after it was found.
    */
   let stepNow: 1 | 2 = 1;
+  /** Card NIGHT1: step 1 says the page answered with an error (a wrong or removed link) instead of "press play". */
+  let statusNow = 0;
   let foundAt = 0;
   help.hidden = true;
   wrap.append(help);
@@ -55,7 +59,7 @@ export function createFilmHelp(wrap: HTMLElement, host: FilmHelpHost): () => voi
     pick.title = t('pickTitle');
     peek.title = t('peekTitle');
     step.textContent = stepNow === 1 ? '1' : '2';
-    text.textContent = t(stepNow === 1 ? 'filmStepStart' : 'filmHelp');
+    text.textContent = stepNow === 2 ? t('filmHelp') : statusNow ? t('filmStepError', { code: String(statusNow) }) : t('filmStepStart');
     pick.hidden = stepNow === 1;
     help.dataset.step = String(stepNow);
     close.title = t('close');
@@ -84,7 +88,7 @@ export function createFilmHelp(wrap: HTMLElement, host: FilmHelpHost): () => voi
       {
         id: 'ext.filmHelp',
         tab: 'status',
-        run: () => JSON.stringify({ shown: !help.hidden, step: stepNow, closedFor, fullscreen: fullscreen(), since: host.since(), videoFound: host.videoFound() }),
+        run: () => JSON.stringify({ shown: !help.hidden, step: stepNow, status: statusNow, text: text.textContent, closedFor, fullscreen: fullscreen(), since: host.since(), videoFound: host.videoFound() }),
       },
     ],
   }));
@@ -97,8 +101,10 @@ export function createFilmHelp(wrap: HTMLElement, host: FilmHelpHost): () => voi
     if (!found) foundAt = 0;
     else foundAt ||= Date.now();
     const next = found ? 2 : 1;
-    if (next !== stepNow) {
+    const status = host.pageStatus();
+    if (next !== stepNow || status !== statusNow) {
       stepNow = next;
+      statusNow = status;
       label();
       if (!help.hidden) host.layout();
     }

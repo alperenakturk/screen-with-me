@@ -955,6 +955,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   and the room says the film plays in its own tab. `real-sites.mjs` runs `local-down` last and closes error tabs
   between pages; a local server keeps "local links allowed" with each socket (`Attachment.dev`), so a room object that
   slept between two pages doesn't refuse the next local link as `bad_link` (production never allows them).
+  A film link to a page that is there but answers an HTTP error (404 missing, 500 …; `local-missing`): `pushPage`
+  reads the top frame's `performance` navigation entry (`responseStatus`, `chrome.scripting`, no new permission) and
+  sends `status` with the `page` message; the overlay's first step (`ui/film-help.ts`, `filmStepError`) says "This
+  page answered with error 404: the link may be wrong or the film removed" instead of "press play" (Test Lab
+  `ext.filmHelp` shows `status` and the text).
   **Review 8 (hostile film pages, `scripts/harness/embed/hostile.mjs`, pages `/hostile/<name>` in `film-server.mjs`,
   CI job `checks` step "Hostile film pages"):** SEC8-5 (R8-5): every key and pointer handler the content scripts use for our
   features drops `!event.isTrusted` events (`content.ts` keydown / keyup / mousemove / mousedown / wheel / touchstart,

@@ -726,6 +726,7 @@ export const tr: Record<I18nKey, string> = {
   altShowRoom: 'Odayı göster',
   altCloseFilm: '✕ Filmi kapat',
   filmStepStart: "Videoyu başlat: film sayfasındaki oynatıcıda oynat'a bas.",
+  filmStepError: 'Bu sayfa {code} hatası verdi: link yanlış ya da film kaldırılmış olabilir. Bakmak için 👁 Sayfayı göster, ya da yeni bir link gönder.',
   altAskTitleTab: 'Film yeni bir sekmede açılacak',
   altAskText: 'Odan sohbet ve sesle burada kalır. Tamam mı?',
   altAskOpen: '🎬 Filmi aç',

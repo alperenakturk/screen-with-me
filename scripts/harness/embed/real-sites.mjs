@@ -1,10 +1,10 @@
 // Card NIGHT1: the extension against real, legal demo player pages (by hand: it needs the internet and real sites
 // change) and the local film server's built-frame and web-component pages (CI `e2e`: `local-written,local-srcdoc,
-// local-blob,local-shadow,local-closed-shadow,local-sandboxed,local-strict-csp,local-down`). For each page: the room loads it, "Go to the film"
-// opens it in a tab beside the room, and we check that the room's layer comes up on it (overlay frame, joined), that a
-// video is found (the hole), and that play / pause from the room reach the film's <video> (in the page or in one of its
-// frames). A page whose player starts only after a click gets one click on its first play-like button, as a person
-// would. One line per page, a screenshot of each film tab.
+// local-blob,local-shadow,local-closed-shadow,local-sandboxed,local-strict-csp,local-missing,local-down`). For each
+// page: the room loads it, "Go to the film" opens it in a tab beside the room, and we check that the room's layer
+// comes up on it (overlay frame, joined), that a video is found (the hole), and that play / pause from the room reach
+// the film's <video> (in the page or in one of its frames). A page whose player starts only after a click gets one
+// click on its first play-like button, as a person would. One line per page, a screenshot of each film tab.
 //
 //   npm run dev  (server 8787 + site 5173)
 //   node scripts/harness/embed/real-sites.mjs [site] [server-ws] [only-name,…]
@@ -46,6 +46,8 @@ const PAGES = [
   ['local-sandboxed', 'http://localhost:5299/sandboxed'],
   ['local-rtl', 'http://localhost:5299/rtl'],
   ['local-strict-csp', 'http://localhost:5299/strict-csp'],
+  // A film link to a page that is missing (the site answers 404): the first step says so, not "press play".
+  ['local-missing', 'http://localhost:5299/no-such-film'],
   // A film link whose site is down: no page script runs on the browser's error page. Last, so its error tab meets no
   // other page.
   ['local-down', 'http://localhost:5998/film'],
@@ -182,6 +184,7 @@ async function otherTabs() {
  */
 function passed(row) {
   if (row.name === 'local-down') return row.opened && !row.layer && /didn't open/.test(row.note);
+  if (row.name === 'local-missing') return row.opened && row.layer && /error 404/.test(row.help);
   return row.opened && row.layer && row.joined && row.video && row.play && row.pause && !!row.box && row.box !== 'none';
 }
 

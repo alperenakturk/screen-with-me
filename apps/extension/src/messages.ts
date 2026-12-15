@@ -119,7 +119,7 @@ export type ShellPortReply =
   | { type: 'room'; roomId: string }
   | { type: 'reply'; reply: EmbedReply }
   /** `via` (card EXT9-1): the address we sent the tab to, which redirected here. */
-  | { type: 'page'; url: string; strayed?: boolean; via?: string }
+  | { type: 'page'; url: string; strayed?: boolean; via?: string; status?: number }
   | { type: 'video'; found: boolean }
   | { type: 'fullscreen'; on: boolean }
   | { type: 'hole' }

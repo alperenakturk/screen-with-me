@@ -137,7 +137,8 @@ export type ExtToSite =
    * Film sekmesinin adresi (odadaki sayfa bu mu?). `strayed`: film sayfası reklam yönlendirmesiyle başka bir siteye
    * gitti (oda hâlâ aynı filmde; site "Filme geri dön" der).
    */
-  | { type: 'page'; url: string; strayed?: boolean; via?: string }
+  /** `status`: the film page's own HTTP answer when it is an error (404, 500 …; card NIGHT1). */
+  | { type: 'page'; url: string; strayed?: boolean; via?: string; status?: number }
   /** Film sayfasında senkronlanacak video bulundu mu? */
   | { type: 'video'; found: boolean }
   /** Tam ekran değişti (Esc ile çıkıldı vb.). */

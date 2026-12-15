@@ -338,7 +338,15 @@ async function pushPage(shell: Shell): Promise<void> {
   if (!tab?.url) return;
   // Card EXT9-1: `via` = the address we sent the tab to, while it is still on the page that address landed on.
   const via = shell.target && shell.landed && samePathOf(tab.url, shell.landed) ? shell.target : null;
-  post(shell.port, { type: 'page', url: tab.url, ...(shell.strayed ? { strayed: true } : {}), ...(via ? { via } : {}) });
+  // Card NIGHT1: the page's own HTTP answer (a 404 / 500 page has no film: the overlay says so instead of "press play").
+  const status = await chrome.scripting
+    .executeScript({
+      target: { tabId: shell.tabId, frameIds: [0] },
+      func: () => (performance.getEntriesByType('navigation')[0] as (PerformanceEntry & { responseStatus?: number }) | undefined)?.responseStatus ?? 0,
+    })
+    .then((results) => Number(results[0]?.result) || 0)
+    .catch(() => 0);
+  post(shell.port, { type: 'page', url: tab.url, ...(shell.strayed ? { strayed: true } : {}), ...(via ? { via } : {}), ...(status >= 400 && status < 600 ? { status } : {}) });
 }
 
 // ---- Film çerçeveleri ----

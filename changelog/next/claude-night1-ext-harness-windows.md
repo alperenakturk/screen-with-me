@@ -9,3 +9,4 @@
 - When a film link's site is down (or the link is wrong), the room now says the film page didn't open, instead of
   telling you to reinstall the extension.
 - The extension also finds and syncs a film whose player hides its video in a closed web component.
+- When a film link leads to a page that answers with an error (such as 404 Not Found), the film tab now says the link may be wrong instead of asking you to press play.
