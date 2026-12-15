@@ -2576,9 +2576,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Fonts (card NIGHT1): a Turkish "ş" / "ğ" pulls the font's latin-ext file only when it first shows, so a game fitted
   a frame before that file came jumped (CI `game-windows`, laptop/tr/snack after the day's ⭐ special changed; Five
   Frames and Window Garden on a reload with slow font files). `stage.ts` `afterFonts` lays the window out when a game
-  mounts and, while `document.fonts` is loading, keeps `#game-stage[data-fonts]` hidden until the files are in (again if
-  more start), refits, and shows it once the window and the game keep their size two frames (800 ms / 10 frames at
-  most). Checked by hand with `FONTDELAY=400 node scripts/harness/game-steady/run.cjs` (the font files held back).
+  mounts, loads every face its text needs (`document.fonts.check` / `load` per font in use: `status` can read 'loaded'
+  just before a file starts), keeps `#game-stage[data-fonts]` hidden until they are in (again if more start), refits,
+  and on every open shows it only once the window and the game keep their size two frames (800 ms / 10 frames at most;
+  Snack Bar refit a frame after showing under Linux Chromium even with every face there). Checked with
+  `FONTDELAY=400 node scripts/harness/game-steady/run.cjs` (the font files held back) and under Linux Chromium in WSL.
   **GL8 (1 Dec 2026): only the newest open mounts.** `stage.ts` `open()` / `openSolo()` take a number from `openSeq`
   before loading the game's chunk and mount only if it is still the newest open (and the table / side game is still the
   one wanted); an older one returns without mounting. Two opens overlapped while a chunk loaded (the welcome reopening
