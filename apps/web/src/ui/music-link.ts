@@ -78,10 +78,15 @@ export function showAddBoxCard(service: string, form: HTMLElement): HTMLElement 
   // (`--stage-over`, room.css), so the card's height joins that sum (`--add-card-h`, music-link.css) and the room
   // still fits the window instead of pushing the video's bottom off screen. Stops once the card is gone.
   const main = form.closest('main');
-  const fit = new ResizeObserver(() => {
-    if (!card.isConnected) return fit.disconnect();
-    main?.style.setProperty('--add-card-h', `${card.offsetHeight + (parseFloat(getComputedStyle(form).rowGap) || 0)}px`);
-  });
+  // The next frame, and only on a change: setting it inside the callback resized the room under the card at once and
+  // the browser reported a ResizeObserver loop (CI contrast job, lab sweep).
+  const fit = new ResizeObserver(() =>
+    requestAnimationFrame(() => {
+      if (!card.isConnected) return fit.disconnect();
+      const height = `${card.offsetHeight + (parseFloat(getComputedStyle(form).rowGap) || 0)}px`;
+      if (main && main.style.getPropertyValue('--add-card-h') !== height) main.style.setProperty('--add-card-h', height);
+    }),
+  );
   fit.observe(card);
   card.querySelector<HTMLButtonElement>('[data-music=shot]')?.focus({ preventScroll: true });
   // A phone's Search tab scrolls: the whole card comes into view.
