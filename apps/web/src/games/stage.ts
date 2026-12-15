@@ -1334,6 +1334,66 @@ export function createGameStage(opts: StageOptions) {
     });
   };
   new ResizeObserver(queueFit).observe(frame);
+  /**
+   * Card NIGHT1 (CI game-steady, laptop/tr/snack after a day change): a game's window stays hidden until the font files
+   * its text needs have arrived, then the game is fitted and shown (800 ms at most). A Turkish "ş" or "ğ" loads the
+   * latin-ext file only when it first shows (today's ⭐ special put one there), and the game was fitted to the fallback
+   * font a frame before the real one came: the whole game jumped from 0.97 to 1. Five Frames, Window Garden and the
+   * window's own title did the same on a reload with slow font files.
+   */
+  let fontsSeq = 0;
+  const afterFonts = (): void => {
+    if (!document.fonts) return;
+    // Laid out now (hidden is still laid out), so the font files its text needs are asked for.
+    void stage.offsetHeight;
+    // The faces its text needs, asked for by name: a file the layout hasn't asked for yet (Turkish letters → latin-ext)
+    // still counts, where `document.fonts.status` may say 'loaded' a moment before it starts (Linux CI).
+    const text = stage.textContent ?? '';
+    const fonts = new Set<string>();
+    for (const node of [stage, ...stage.querySelectorAll('*')].slice(0, 400)) {
+      const style = getComputedStyle(node);
+      fonts.add(`${style.fontStyle} ${style.fontWeight} 16px ${style.fontFamily}`);
+    }
+    const missing = [...fonts].filter((font) => {
+      try {
+        return !document.fonts.check(font, text);
+      } catch {
+        return false;
+      }
+    });
+    // Even with every face there, the window stays hidden until its size settles: a game's own fitting (Snack Bar's
+    // rows on Linux CI) can still refit it a frame after it first showed.
+    for (const font of missing) document.fonts.load(font, text).catch(() => {});
+    const seq = ++fontsSeq;
+    const until = performance.now() + 800;
+    stage.setAttribute('data-fonts', '');
+    // Waits again while more files start loading (the room's own text arriving while the game waits): 800 ms at most.
+    const wait = (): void => {
+      if (seq !== fontsSeq) return;
+      const waiting = document.fonts.status === 'loading' || missing.some((font) => !document.fonts.check(font, text));
+      if (waiting && performance.now() < until) {
+        void Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, until - performance.now()))]).then(() => requestAnimationFrame(wait));
+        return;
+      }
+      queueFit();
+      // Shown once the window and the game keep their size for two frames (the game's own fitting, e.g. Snack Bar's
+      // rows, runs a frame or two after the refit): ten frames at most.
+      let last = '';
+      let same = 0;
+      const settle = (frames: number): void => {
+        if (seq !== fontsSeq) return;
+        const r = stage.getBoundingClientRect();
+        const g = body.firstElementChild?.getBoundingClientRect();
+        const now = `${r.width},${r.height},${g?.width},${g?.height},${getComputedStyle(stage).getPropertyValue('--fit')}`;
+        same = now === last ? same + 1 : 0;
+        last = now;
+        if (same >= 2 || frames >= 10) stage.removeAttribute('data-fonts');
+        else requestAnimationFrame(() => settle(frames + 1));
+      };
+      requestAnimationFrame(() => settle(0));
+    };
+    wait();
+  };
   // A new phase (lobby → question → podium) changes what has to fit.
   // 0.9.97.134: something shown or hidden too (Snack Bar's `fitRows` hides the stands that do not fit after the window
   // was scaled for more of them: without a new fit the game stayed shrunk, its text under 11 px on an upright tablet).
@@ -1656,6 +1716,7 @@ export function createGameStage(opts: StageOptions) {
     const page = body.firstElementChild;
     page?.setAttribute('data-pending', '');
     setTimeout(() => page?.removeAttribute('data-pending'), 4000);
+    afterFonts();
     queueFit();
     markOpened(table.kind);
     unmount = stop;
@@ -1798,6 +1859,7 @@ export function createGameStage(opts: StageOptions) {
       if (fresh()) stop = m.mountSnackBar(body, soloRoom);
     }
     if (!stop) return;
+    afterFonts();
     queueFit();
     markOpened(kind);
     unmount = stop;

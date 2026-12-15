@@ -2585,6 +2585,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   appearance or disappearance; Lab `games.openSteady` (arg: a game kind, default `word`) opens the game and watches 3 s;
   harness `game-steady` (CI `game-windows`, laptop + phone in Turkish) opens every game, reloads it (the file injected
   before the page loads), runs the Duel's race start and its 🪟 frame reload, with the word list held back 1.5 s.
+  Fonts (card NIGHT1): a Turkish "ş" / "ğ" pulls the font's latin-ext file only when it first shows, so a game fitted
+  a frame before that file came jumped (CI `game-windows`, laptop/tr/snack after the day's ⭐ special changed; Five
+  Frames and Window Garden on a reload with slow font files). `stage.ts` `afterFonts` lays the window out when a game
+  mounts, loads every face its text needs (`document.fonts.check` / `load` per font in use: `status` can read 'loaded'
+  just before a file starts), keeps the game hidden (`#game-stage[data-fonts] .game-fit > *`; the window head with 💬 / 🎙 stays) until they are in (again if more start), refits,
+  and on every open shows it only once the window and the game keep their size two frames (800 ms / 10 frames at most;
+  Snack Bar refit a frame after showing under Linux Chromium even with every face there). Checked with
+  `FONTDELAY=400 node scripts/harness/game-steady/run.cjs` (the font files held back) and under Linux Chromium in WSL.
   **GL8 (1 Dec 2026): only the newest open mounts.** `stage.ts` `open()` / `openSolo()` take a number from `openSeq`
   before loading the game's chunk and mount only if it is still the newest open (and the table / side game is still the
   one wanted); an older one returns without mounting. Two opens overlapped while a chunk loaded (the welcome reopening

@@ -98,10 +98,11 @@ const until = async (fn, ms = 8000) => {
     document.dispatchEvent(new Event('visibilitychange'));
   });
   check(!(await sam.title()).startsWith('('), 'back on the tab the title is clean', await sam.title());
-  const own = await alex.evaluate(() => {
+  // Alex's own line is drawn when the server echoes it back: waited for (CI once read it a moment too early).
+  const own = (await until(() => alex.evaluate(() => {
     const l = [...document.querySelectorAll('#chat-list .chat-line.me')].find((x) => x.textContent.includes('look at this'));
-    return { mention: l?.querySelector('.mention')?.textContent ?? null, mine: l?.classList.contains('mention-me') };
-  });
+    return l?.querySelector('.mention') ? { mention: l.querySelector('.mention').textContent, mine: l.classList.contains('mention-me') } : null;
+  }))) ?? { mention: null };
   check(own.mention === '@Sam' && !own.mine, 'Alex\'s own line shows the mention, not as his', JSON.stringify(own));
   await shot(sam, 'computer-mention-received');
 

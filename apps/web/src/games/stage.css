@@ -25,6 +25,8 @@ html.is-touch:not(.phone, .has-mouse) .theater.side-rail.dock-mode .player-wrap 
 /* GL2: a table's page until it has drawn its first state (answered.ts `tableDrawn`): hidden, so the first layout on
    screen is the final one; the "…" of the loading code stays in its place. */
 #game-stage .game-fit > [data-pending] { visibility: hidden; }
+/* NIGHT1: the window waits for its fonts (stage.ts `afterFonts`). */
+#game-stage[data-fonts] .game-fit > * { visibility: hidden; }
 #game-stage .game-fit:has(> [data-pending])::before { content: '…'; position: absolute; inset: 1em 0 auto; text-align: center; color: var(--muted); }
 @container game (max-width: 720px) {
   #game-stage .game-fit > * { --game-side: 248px; --game-gap: 12px; }
