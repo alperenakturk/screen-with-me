@@ -9333,6 +9333,30 @@ html.cinema-on.cinema-peek:not(.phone, .shell) .topbar {
   animation: cinema-bar 0.25s ease;
 }
 
+/* Owner, 15 Dec 2026 (NIGHT1 pick): the link row (⠿, the link box, its buttons) comes with the top bar, right under
+   it, so a link or a search works without leaving cinema mode. `--peek-top` is the bar's height (room.ts `peek`). */
+html.cinema-on.cinema-peek:not(.phone, .shell):has(.room.cinema:not(.shorts)) #media-form {
+  position: fixed;
+  top: var(--peek-top, 60px);
+  left: 50%;
+  z-index: 32;
+  width: min(880px, 100vw - 40px);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.4);
+  transform: translateX(-50%);
+  animation: cinema-row 0.25s ease;
+}
+
+@keyframes cinema-row {
+  from {
+    opacity: 0;
+  }
+}
+
 html.cinema-on:not(.phone, .shell):has(.room.cinema:not(.shorts)) footer,
 html.cinema-on:not(.cinema-peek, .phone, .shell):has(.room.cinema:not(.shorts)) .topbar {
   visibility: hidden;
@@ -9367,7 +9391,8 @@ html.cinema-on:not(.cinema-peek, .phone, .shell):has(.room.cinema:not(.shorts)) 
 @media (prefers-reduced-motion: reduce) {
   html.cinema-on .room.cinema .theater,
   html.cinema-on .room.cinema .player-wrap,
-  html.cinema-on.cinema-peek .topbar {
+  html.cinema-on.cinema-peek .topbar,
+  html.cinema-on.cinema-peek #media-form {
     animation: none !important;
     transition: none !important;
   }

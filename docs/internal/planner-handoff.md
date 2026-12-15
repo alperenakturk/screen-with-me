@@ -15,7 +15,10 @@ important part, check every failure case"): every embed harness passes on Window
 an HTTP-error page (404) says so, Brave's camera window, extension FAQ. CI's `game-windows` jump (Snack Bar, Linux
 only) was reproduced under Linux Chromium in WSL (`scratchpad` script; see the report) and fixed.
 
-**Open with the owner (ask again at every reply until answered), as asked on 15 Dec:**
+**All six answered the same morning (owner, 15 Dec; `STATUS.md` "Owner's decisions (15 Dec 2026)"):** 1 link row in
+the peek, 2 the default font first, named "Default" (not the product's name), 3 one counting line, 4 keep 60 s, 5 the
+ranking list (closed), 6 the cloud Planner stays for now and then, its daily check is paused. Built in PR
+`claude/night-picks`. The questions as asked:
 1. "Sinema modunda ⠿ Kaynaklar düğmesine ulaşılamıyor: üst kenar şeridi bağlantı satırını da göstersin mi, yoksa bu adım
    kalksın mı?" (options: show the link row in the top-edge peek (recommended) / drop the step).
 2. "Yazı tipi listesinde Seatlit en üstte mi olsun?" (Seatlit first (recommended) / keep "my device's font" first).

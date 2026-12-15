@@ -104,7 +104,7 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   },
   'queue.playlist': {
     title: { en: 'Queue: add a fixture YouTube Music album', tr: 'Sıra: örnek bir YouTube Music albümü ekle' },
-    help: { en: 'Adds three fixture songs to the queue the way a pasted playlist or album link does (no YouTube call) and writes how many went in.', tr: 'Yapıştırılan bir çalma listesi ya da albüm linki gibi sıraya üç örnek şarkı ekler (YouTube\'a sorulmaz) ve kaçının girdiğini yazar.' },
+    help: { en: 'Adds three fixture songs to the queue the way a pasted playlist or album link does (no YouTube call) and writes how many went in; the chat gets one line "… queued 3 videos", not three.', tr: 'Yapıştırılan bir çalma listesi ya da albüm linki gibi sıraya üç örnek şarkı ekler (YouTube\'a sorulmaz) ve kaçının girdiğini yazar; sohbete üç değil tek satır düşer: "… sıraya 3 video ekledi".' },
   },
   'join.links': {
     title: { en: 'Join card: the privacy and terms line', tr: 'Giriş kartı: gizlilik ve şartlar satırı' },

@@ -88,16 +88,19 @@ const history = async (page) => JSON.parse(await lab(page, 'chat.history'));
     await sleep(300);
     await page.screenshot({ path: `${OUT}/chat-history-${label}-bottom.png` });
 
-    // Room activity ("Alex added …" for each of 30 pasted links) never pushes chat out (it used to share one 120-line cap).
+    // Room activity (30 pasted links) never pushes chat out (it used to share one 120-line cap). Since 15 Dec 2026 (owner)
+    // one person's quick adds are one line that counts up ("Alex queued 30 videos"), not 30 lines.
     const before = h.loaded;
     const links = Array.from({ length: 30 }, (_, i) => `https://youtu.be/${('abcdefghij' + i).slice(-11).padStart(11, 'x')}`).join(' ');
     await phoneReady(page);
     if (!(await page.isVisible('#media-input'))) await page.click('#ph-tab-search').catch(() => {});
     await page.fill('#media-input', links);
     await page.click('#media-form button[value=enqueue]').catch(async () => page.press('#media-input', 'Enter'));
-    await page.waitForFunction(() => document.querySelectorAll('#chat-list .chat-system').length >= 10, null, { timeout: 10000 }).catch(() => {});
+    const counted = () => [...document.querySelectorAll('#chat-list .chat-system')].some((l) => /queued (29|30) videos|sıraya (29|30) video/.test(l.textContent));
+    await page.waitForFunction(counted, null, { timeout: 20000 }).catch(() => {});
     h = await history(page);
-    check(h.loaded === before && h.system >= 10, `${label}: room activity does not push chat out`, JSON.stringify(h));
+    const one = await page.evaluate(counted);
+    check(h.loaded === before && one, `${label}: room activity does not push chat out; the 30 adds are one line`, JSON.stringify({ ...h, one }));
     // QA26 (27 Nov sweep): the "Show / Hide activity" pill floats over the chat's corner; the list's scroll area starts
     // below it, so a scrolled message never runs under the pill (it covered a phone's message text).
     if (await page.isVisible('#ph-tab-room')) await page.click('#ph-tab-room');

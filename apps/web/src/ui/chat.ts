@@ -505,6 +505,14 @@ export function createChatPanel(
     system(text: () => string): void {
       push({ kind: 'system', at: Date.now(), text }, false);
     },
+    /** A grey line that counts up (a playlist's "Alex queued 16 videos"): redrawn if it is still the last line. */
+    grow(text: () => string): boolean {
+      const last = lines.at(-1);
+      if (last?.kind !== 'system' || last.text !== text) return false;
+      const span = nodes.get(last)?.firstElementChild;
+      if (span?.lastChild) span.lastChild.textContent = text();
+      return true;
+    },
     /** VC4: a grey line everyone should read (not room activity): shown even while activity lines are hidden. */
     note(text: () => string): void {
       push({ kind: 'system', at: Date.now(), text, note: true }, false);

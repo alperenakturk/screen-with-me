@@ -4839,8 +4839,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Classics table (a room of its own with `?debug=1`, lab `games.open.classics`; card THEME9) at 1366, the tables' end card
   (`endcard`: `quiz.result` over a Quiz lobby, only the card rated; card THEME10) at 1366, 1920 and phone, and the plain themes on a Pixel 7;
   `REPORT_ONLY=1` for audits. **Font (card FONT1, Design's
-  `docs/internal/design/fonts.md`):** `fonts.ts` (`FONTS` device / sidelit (Bricolage + Figtree) / poster (Fraunces +
-  Manrope) / polished (Bricolage + Plus Jakarta Sans) / readable / rounded / easy, `DEFAULT_FONT` sidelit (the id is kept after the Seatlit rename, card NAME4: it is a saved setting; only its label says Seatlit; card NP1,
+  `docs/internal/design/fonts.md`):** `fonts.ts` (`FONTS` sidelit (Bricolage + Figtree) / device / poster (Fraunces +
+  Manrope) / polished (Bricolage + Plus Jakarta Sans) / readable / rounded / easy, `DEFAULT_FONT` sidelit (the id is kept after the Seatlit rename, card NAME4: it is a saved setting; its label is "Default" / "Varsayılan" and it is first in the list, owner 15 Dec 2026, so a rename never touches it; card NP1,
   owner's pick A; a page without `data-font` asks for no text font, so the device-font choice downloads nothing), `localStorage` `font`, `applyFont` sets `data-font` on `<html>` (`device` too) from `app.ts` before the
   page is drawn, `fontchange` event); styles.css has one `@font-face` pair per family (latin + latin-ext by
   `unicode-range`, self-hosted OFL variable cuts in `public/fonts/` with their licences, also in
@@ -5106,7 +5106,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   room reaches the window's foot at 1366 / 1920 / 2560 wide, with and without a video), `test-lab` (sideways tablet).
 - **🎞 Cinema mode (card 14, 0.9.96.7; `room.ts` `side`, CSS `html.cinema-on` in `room.css`, harness `cinema`):** T, the
   rail's ⋯ or `#side-toggle` (the old "hide the side panel") turns the page around the video dark and gives the video the
-  largest 16:9 beside the rail; the top bar comes back at the top edge (`#cinema-edge`, `cinema-peek`), chat lines come in
+  largest 16:9 beside the rail; the top bar comes back at the top edge (`#cinema-edge`, `cinema-peek`) and, since
+  15 Dec 2026 (owner's NIGHT1 pick), the link row with it (`#media-form` fixed under the bar at `--peek-top`; it stays
+  while the mouse or the focus is in it, or the search list / sources window is open; ⠿ leaves cinema mode to show
+  "What are we watching?"; harness `cinema`), chat lines come in
   under the video, 💬 counts unread; per tab (`sessionStorage`), computers only (`cinemaOk`, a mouse). Leaving: T, Esc
   (when no window of ours is open) or, since the YT5 batch, the quiet `#cinema-exit` button ("✕ Leave cinema mode · T",
   bottom-left of the page, clear of the video and the chat lines); the first two times a hint says "press T or Esc to
@@ -5146,7 +5149,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Room actions in chat:** always written but hidden by default; voice join / leave are room actions too (0.9.88); "Show room activity (N)" / "Oda olaylarını göster (N)" (card QA27c) at the top right of the
   chat (`localStorage` `opt:chatEvents`). The old setting was removed. The button shows only once there is a room
   action to show or hide (QA4: a phone, where they are shown by default, said "Hide activity" over an empty chat;
-  `phone/run.cjs` checks).
+  `phone/run.cjs` checks). One person's adds less than 3 s apart (a playlist or album, several pasted links) are one
+  line that counts up, "Alex queued 16 videos" (owner, 15 Dec 2026; `room.ts` `addRun`, `chat.grow` redraws it while it
+  is still the last line; harnesses `playlist`, `chat-history`; Test Lab `queue.playlist` returns the line).
 - **Disable emojis (`settings.noReactions`):** host only; the server drops reactions (host included); site
   `.no-reactions`, extension `.no-react` hide the emoji bar.
 - **Emoji bar:** 8 fixed slots per page (missing ones stay empty so neighbouring buttons don't move); no "+",

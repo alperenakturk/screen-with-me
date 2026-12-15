@@ -7,16 +7,17 @@
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
 - [ ] NIGHT1 (15 Dec 2026 night, card in `CARDS.md`): board tests, the extension's failure cases, fixes, design
-  review, structure proposals, md tidy; report `docs/internal/inbox/2026-12-15-night-qa.md`. PRs #1008–#1014 all merged; left:
-  the owner's picks listed in the report, the board hand tests that need a person (voice, camera, a friend).
+  review, structure proposals, md tidy; report `docs/internal/qa/night-15dec.md`. PRs #1008–#1014 all merged; the owner's
+  picks answered 15 Dec and built in `claude/night-picks`; left: the board hand tests that need a person (voice,
+  camera, a friend) and archive.org's Big Buck Bunny page with the extension in his Chrome.
 - [ ] Name: **decided, Screen Tonight** (owner, 15 Dec 2026, after NAME5 `research/name-screen-tonight.md`: all
   domains free; US mark STREAMTONIGHT, class 9). Card NAME6 renames the product. Owner's plan, no rush: this week he
   asks people about the name; Fri 18 Dec evening he buys `screentonight.com` + handles `@screentonightapp`; Sat 19 Dec
   Edge / Brave test + Web Store 2FA; Sun 20 Dec store submission (needs NAME6 + new shots first). Tasks are in his planner.
 - [x] Local move (LOCAL1, 14 Dec 2026): done; the main local session runs on the owner's Windows PC (Node 26, npm 11:
-  esbuild / workerd install scripts run once by hand, see the night report). Open: does the cloud Planner's daily check
-  (`trig_01YZe3WWdVSZWtzGr8GNwPNM`) stop now? (asked 15 Dec).
-- [ ] Latest live: 0.9.97.310+ (night NIGHT1: #1009, #1012–#1014 merged 15 Dec; the last batch deploying); board group
+  esbuild / workerd install scripts run once by hand, see the night report). The cloud Planner's daily check is paused
+  (15 Dec); the cloud session stays for occasional use.
+- [ ] Latest live: 0.9.97.312 (night NIGHT1 + its report, 15 Dec); board group
   "🆕 Önce bunlar: 12 Aralık işleri" has the camera test.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
@@ -181,11 +182,20 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
+## Owner's decisions (15 Dec 2026, the night picks)
+- **Cinema mode:** the top-edge peek brings the link row (⠿, the link box) under the top bar. **Fonts:** the site's own
+  font is first in the list and called "Default" / "Varsayılan", never the product's name (the name changes).
+  **Chat:** a playlist / several links are one line that counts up ("Alex queued 16 videos"). **Ads:** clips under 60 s
+  still count as ads (kept). All in PR `claude/night-picks`.
+- **Cloud:** the cloud Planner session stays (not archived, for now and then); its daily check
+  `trig_01YZe3WWdVSZWtzGr8GNwPNM` is paused (it deleted inbox notes and edited STATUS for the cloud era; re-enable at
+  claude.ai/code/routines if wanted).
+
 ## Owner's decisions (14 Dec 2026)
 - **Name, for now: Screen Tonight** (10 people, 30 votes: Screen Tonight 4; Screen Hang, Lumisofa, Vidimigo 3 each;
   "Screen …" family 14, "-migo" family 11, Seatlit 2). Not final: card NAME5 checks it in depth first (known so far:
-  `.com` free; two social handles taken; a close "StreamTonight" iOS app). One open detail: the 10th voter's "3, 14,
-  maybe 11" read as the ranking list's numbers (Screen Tonight, Seatlit, Moviemigo); the owner hasn't confirmed.
+  `.com` free; two social handles taken; a close "StreamTonight" iOS app). The 10th voter's "3, 14, maybe 11" came
+  from the ranking list like everyone else's (Screen Tonight, Seatlit, Moviemigo; owner, 15 Dec 2026): closed.
 - **Work moves to local sessions** (LOCAL1): CLAUDE.md §4 / §10 rewritten, project skills `resume` and `wrap-up`.
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
@@ -216,10 +226,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 
 ## Pending decisions (owner's)
 - **Domain:** superseded by the name Screen Tonight (owner, 15 Dec): `screentonight.com` on Fri 18 Dec (task queue).
-- **Night picks (NIGHT1, asked 15 Dec 2026; report `inbox/2026-12-15-night-qa.md`):** cinema mode's ⠿ Sources step (the
-  top-edge peek also shows the link row, or drop the step); the font list's order (Seatlit first?); a YouTube Music list
-  posts one chat line "added 16 songs" instead of 16 lines?; video clips under 60 s count as ads (video.js demo pages
-  need 🎯 Pick video): keep?
 - **VPN / TURN timing** (asked 23 Nov 2026; closed with NX3 on 30 Nov: no Cloudflare card, so none for now): a after the store, a
   fallback-only relay with a budget brake (needs a card on Cloudflare; recommended) / b after 1.0 / c never.
 - **Cloudflare Realtime card:** Cloudflare asks for a card even for the free quota and has no spending cap, so voice

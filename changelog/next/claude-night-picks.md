@@ -1,0 +1,3 @@
+- Cinema mode: moving the mouse to the top edge now brings the link box and ⠿ too, so you can paste a link or search without leaving cinema mode.
+- A playlist, an album or several links added at once now make one chat line that counts up ("Alex queued 16 videos") instead of one line per video.
+- The font list starts with the site's own font, now called "Default"; your device's font comes second.
