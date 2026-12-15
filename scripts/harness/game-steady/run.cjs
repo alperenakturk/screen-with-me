@@ -8,7 +8,8 @@
 //
 //   npm run dev, then: node scripts/harness/game-steady/run.cjs [site]
 //   GAMES=word,duel SIZES=laptop LANGS=en narrows the run; CPU=4 slows the page's CPU four times (a slow laptop);
-//   FRAME=1 reloads every table with an old frame mode saved too (the Duel always).
+//   FRAME=1 reloads every table with an old frame mode saved too (the Duel always); FONTDELAY=400 holds the font files
+//   back 400 ms (card NIGHT1: a Turkish letter's latin-ext file arriving after the game showed made it jump).
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -54,6 +55,7 @@ const brief = (r) => (r.shown < 0 ? 'the game never showed' : r.jumps.slice(0, 6
       for (const game of pick('GAMES', GAMES)) {
         const label = `${size}/${lang}/${game}`;
         const ctx = await browser.newContext({ ...SIZES[size] });
+        if (process.env.FONTDELAY) await ctx.route('**/fonts/**', async (route) => { await new Promise((done) => setTimeout(done, +process.env.FONTDELAY)); await route.continue(); });
         await ctx.addInitScript(
           ([lang, source]) => {
             for (const [k, v] of Object.entries({ lang, name: 'Alex', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'snackBar:howSeen': '1', 'windowGarden:howSeen': '1', 'fiveFrames:howSeen': '1' })) localStorage.setItem(k, v);

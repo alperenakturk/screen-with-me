@@ -2578,7 +2578,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Frames and Window Garden on a reload with slow font files). `stage.ts` `afterFonts` lays the window out when a game
   mounts and, while `document.fonts` is loading, keeps `#game-stage[data-fonts]` hidden until the files are in (again if
   more start), refits, and shows it once the window and the game keep their size two frames (800 ms / 10 frames at
-  most). Checked by hand with `game-steady` and the font files delayed 400 ms.
+  most). Checked by hand with `FONTDELAY=400 node scripts/harness/game-steady/run.cjs` (the font files held back).
   **GL8 (1 Dec 2026): only the newest open mounts.** `stage.ts` `open()` / `openSolo()` take a number from `openSeq`
   before loading the game's chunk and mount only if it is still the newest open (and the table / side game is still the
   one wanted); an older one returns without mounting. Two opens overlapped while a chunk loaded (the welcome reopening
