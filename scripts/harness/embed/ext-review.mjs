@@ -67,8 +67,14 @@ async function stopWorker(b) {
   const id = b.loaded.result?.id;
   const worker = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'service_worker' && t.url.startsWith(`chrome-extension://${id}/`));
   if (!worker) return true;
-  await b.browser('Target.closeTarget', { targetId: worker.targetId });
-  return !!(await until(async () => !(await b.browser('Target.getTargets')).result.targetInfos.some((t) => t.targetId === worker.targetId), 5000));
+  // Card NIGHT1: a busy worker (a film playing, ports talking) now and then ignores the first close (CI, PR #1009):
+  // ask again, three times at most, before calling it a failure.
+  const gone = () => until(async () => !(await b.browser('Target.getTargets')).result.targetInfos.some((t) => t.targetId === worker.targetId), 2500);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await b.browser('Target.closeTarget', { targetId: worker.targetId });
+    if (await gone()) return true;
+  }
+  return false;
 }
 
 /** Runs `expression` in an extension page (the popup, opened in a tab of its own). */

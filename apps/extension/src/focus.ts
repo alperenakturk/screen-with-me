@@ -7,6 +7,8 @@
 // edge of the film. Nothing in the box draws a scrollbar (menus still scroll with the wheel). The box's overflow is
 // left alone: clipping it cut off some players' subtitles.
 
+import { findVideos } from '@swm/shared/video-element';
+
 const MARK = 'data-swm-focus';
 const STYLE_ID = 'swm-focus-style';
 const CSS = `
@@ -38,19 +40,35 @@ export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 export const ROOM_BG =
   'radial-gradient(ellipse 70% 45% at 50% -5%, rgb(139 108 255 / .24), transparent 70%), linear-gradient(#171c40, #0c0e1e 60%)';
 
+/** One step up, across a shadow root to its host (card NIGHT1: players built as web components keep the video there). */
+function up(el: Element): HTMLElement | null {
+  if (el.parentElement) return el.parentElement;
+  const root = el.getRootNode();
+  return root instanceof ShadowRoot ? (root.host as HTMLElement) : null;
+}
+
+/** `box` holds `el`, also when `el` is inside one of its shadow roots (`contains` stops at them). */
+function holds(box: Element, el: Element): boolean {
+  for (let at: Element | null = el; at; at = up(at)) if (at === box) return true;
+  return false;
+}
+
 /**
  * Videonun oynatıcı kutusu: video ile aşağı yukarı aynı büyüklükteki en dıştaki ata (kendi
- * kontrolleri onun içinde olur). Kutu yoksa videonun kendisi.
+ * kontrolleri onun içinde olur). Kutu yoksa videonun kendisi. Card NIGHT1: a video inside a shadow root (archive.org's
+ * player, other web-component players) is boxed by its host or an element around it, never by an element inside the
+ * shadow root: the page's focus rules can't reach in there, so the film stayed hidden in the room view.
  */
 function playerBox(video: HTMLVideoElement): HTMLElement {
   const v = video.getBoundingClientRect();
   let box: HTMLElement = video;
-  for (let el = video.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+  for (let el = up(video); el && el !== document.body && el !== document.documentElement; el = up(el)) {
     const r = el.getBoundingClientRect();
     // Kontrol çubuğu kadar büyük olabilir; başlık/açıklama gibi başka içeriği de saran kutu oynatıcı değildir.
     if (r.width < v.width - 2 || r.height > v.height + 72 || r.width > v.width + 24) break;
     box = el;
   }
+  for (let root = box.getRootNode(); root instanceof ShadowRoot; root = box.getRootNode()) box = root.host as HTMLElement;
   return box;
 }
 
@@ -83,7 +101,7 @@ export function likelyPlayer(preferred: HTMLElement | null = null): HTMLElement 
   if (preferred?.isConnected) return preferred;
   let video: HTMLVideoElement | null = null;
   let bestArea = 160 * 90;
-  for (const candidate of document.querySelectorAll('video')) {
+  for (const candidate of findVideos(document)) {
     const r = candidate.getBoundingClientRect();
     if (r.width * r.height > bestArea) {
       video = candidate;
@@ -111,6 +129,8 @@ export function likelyPlayer(preferred: HTMLElement | null = null): HTMLElement 
 }
 
 let current: HTMLElement | null = null;
+/** The video `current` was measured for (null: a guess made before the video was there). */
+let currentVideo: HTMLVideoElement | null = null;
 let lastInset = '';
 
 /**
@@ -129,12 +149,15 @@ export function applyFocus(on: boolean, video: HTMLVideoElement | null, inset: I
     root.style.removeProperty('--swm-bg');
     root.style.removeProperty('--swm-radius');
   }
-  // Zaten büyütülmüş kutu hâlâ doğruysa yeniden ölçme (büyütülmüşken ölçülen kutu yanlış olur).
+  // Zaten büyütülmüş kutu hâlâ doğruysa yeniden ölçme (büyütülmüşken ölçülen kutu yanlış olur). Card NIGHT1: a box
+  // guessed before the video came (`likelyPlayer`: archive.org's page row around its player) is not kept just because it
+  // holds the video: the video gets its own player box, measured with the guess put back to its place for that moment.
   const keep =
     on &&
     current?.isConnected &&
-    (video ? current === video || current.contains(video) : !preferredFrame || current === preferredFrame);
-  const target = on ? (keep ? current : video ? playerBox(video) : likelyPlayer(preferredFrame)) : null;
+    (video ? current === video || (currentVideo === video && holds(current, video)) : !preferredFrame || current === preferredFrame);
+  const target = on ? (keep ? current : video ? unfocused(() => playerBox(video)) : likelyPlayer(preferredFrame)) : null;
+  if (!keep) currentVideo = target && video ? video : null;
   // Oynatıcının boyutu değişti: kendi yerleşimini (altyazı, kontroller) yeniden hesaplasın. Çoğu oynatıcı
   // pencerenin "resize" olayını dinler; bizim kutuyu büyütmemizi kendiliğinden görmez.
   const insetKey = `${target ? 'on' : 'off'}:${inset.top},${inset.right},${inset.bottom},${inset.left}`;
@@ -161,6 +184,22 @@ export function applyFocus(on: boolean, video: HTMLVideoElement | null, inset: I
   ensureStyle();
   target.setAttribute(MARK, '');
   root.classList.add('swm-focus');
+}
+
+/** Runs `measure` with the current box back in the page's own layout (no reflow is painted in between). */
+function unfocused<T>(measure: () => T): T {
+  const root = document.documentElement;
+  const box = current;
+  const on = root.classList.contains('swm-focus');
+  if (!box || !on) return measure();
+  box.removeAttribute(MARK);
+  root.classList.remove('swm-focus');
+  try {
+    return measure();
+  } finally {
+    root.classList.add('swm-focus');
+    box.setAttribute(MARK, '');
+  }
 }
 
 function ensureStyle(): void {

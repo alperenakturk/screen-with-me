@@ -144,7 +144,7 @@ async function facesCheck(b, room, film, oe) {
     const chat = document.getElementById('chat-list')?.getBoundingClientRect();
     if (!r || !r.width) return null;
     const over = (a) => !!a && a.width > 0 && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top;
-    return { fs, right: Math.round(hole.right - r.right), aboveBand: r.bottom <= hole.bottom - (fs ? 120 : 96) + 1, inHole: r.left >= hole.left - 1 && r.right <= hole.right + 1, overChat: !fs && over(chat) };
+    return { fs, right: Math.round(hole.right - r.right), aboveBand: r.bottom <= hole.bottom - (fs ? 120 : 96) + 1, inHole: r.left >= hole.left - 1 && r.right <= hole.right + 1, overChat: !fs && over(chat), box: [r.left, r.top, r.width, r.height].map(Math.round), hole: [hole.left, hole.top, hole.width, hole.height].map(Math.round), view: [innerWidth, innerHeight] };
   })()`;
   const spot = await oe(spotOf);
   check(!!spot && spot.aboveBand && spot.inHole && !spot.overChat && spot.right < 90, 'CAM-FILM: the free window starts at the film\'s bottom right, above its controls, not over the chat', JSON.stringify(spot));

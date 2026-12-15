@@ -22,6 +22,10 @@ shell-test-*.png
 mixed-test-*.png
 alt-test-*.png
 film-help-*.png
+film-tab-test-*.png
+ext-fs-test-*.png
+real-sites-test-*.png
+real-sites-test.json
 # Gerçek ses testinin ekran görüntüleri (scripts/harness/voice)
 scripts/harness/voice/*.png
 scripts/harness/vimeo/*.png

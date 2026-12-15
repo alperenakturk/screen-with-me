@@ -20,6 +20,11 @@
 //   /hop          302 to the same film on another site (127.0.0.3), like a film site that moved its address (EXT9-1)
 //   /barefs       card EXT-FS: the site's own buttons put the bare <video> in full screen (`requestFullscreen`,
 //                 `webkitRequestFullscreen`, a player box), and keep an "exit" button; the page records what it saw
+//   /written      card NIGHT1: the video in a frame the page makes and fills with document.open / write (w3schools'
+//                 "Try it" pages do this; such a frame has the page's own address and loses its event listeners)
+//   /srcdoc       the video in an <iframe srcdoc>      /blobframe  the video in a frame loaded from a blob: address
+//   /shadow       the video made 1.5 s late inside a web component's open shadow root, beside a text column in one
+//                 row (archive.org's shape: the room view must hold the component, not the row)
 //   /hostile/<n>  a film page whose own script attacks the extension (review 8; hostile.mjs drives `window.__attack`)
 //
 // İnternetsiz ortamda: FILM_VIDEO=/yol/video.webm verilirse video oradan (/video.webm) sunulur.
@@ -183,6 +188,43 @@ function send(res, status, body, headers = {}) {
   res.end(body);
 }
 
+/** Card NIGHT1: the film inside a frame the page builds itself, three ways (about:blank + write, srcdoc, blob:). */
+const inner = `<!doctype html><body style="margin:0;background:#000"><video controls playsinline style="width:100%;height:100%" src="${VIDEO}"></video></body>`;
+const framed = (how) => `<!doctype html><meta charset="utf-8"><title>Film in a built frame (${how})</title>
+<body style="margin:0;background:#222;color:#eee;font-family:sans-serif"><h1 style="margin:8px">Film in a built frame (${how})</h1>
+<div id="wrap" style="width:960px;height:540px"></div>
+<script>
+const inner = ${JSON.stringify(inner)};
+setTimeout(() => {
+  const f = document.createElement('iframe');
+  f.id = 'result';
+  f.style.cssText = 'width:100%;height:100%;border:0';
+  f.allowFullscreen = true;
+  if ('${how}' === 'srcdoc') f.srcdoc = inner;
+  if ('${how}' === 'blob') f.src = URL.createObjectURL(new Blob([inner], { type: 'text/html' }));
+  document.getElementById('wrap').appendChild(f);
+  if ('${how}' === 'written') { const d = f.contentWindow.document; d.open(); d.write(inner); d.close(); }
+}, 400);
+</script></body>`;
+
+/** Card NIGHT1: archive.org's shape, a player component with its video in a shadow root, made after the page. */
+const shadowPage = `<!doctype html><meta charset="utf-8"><title>Film in a web component</title>
+<body style="margin:0;background:#fff;color:#222;font-family:sans-serif">
+<div class="row" style="display:flex;gap:24px;width:1100px;height:620px;padding:16px">
+  <film-player style="display:block;width:760px;height:428px;background:#000"></film-player>
+  <div style="flex:1"><h2>Film details</h2><p>${'A long description of the film. '.repeat(30)}</p></div>
+</div>
+<script>
+customElements.define('film-player', class extends HTMLElement {
+  connectedCallback() {
+    const root = this.attachShadow({ mode: 'open' });
+    setTimeout(() => {
+      root.innerHTML = '<div class="box" style="width:100%;height:100%;position:relative"><video controls playsinline preload="metadata" style="width:100%;height:100%" src="${VIDEO}"></video></div>';
+    }, 1500);
+  }
+});
+</script></body>`;
+
 createServer((req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
   console.log(req.method, path, req.headers['sec-fetch-dest'] ?? '');
@@ -197,6 +239,10 @@ createServer((req, res) => {
   // An image that takes 15 s (holds the page in "loading").
   if (path === '/slow') return void setTimeout(() => send(res, 200, ''), 15000);
   if (path === '/barefs') return send(res, 200, barefs);
+  if (path === '/written') return send(res, 200, framed('written'));
+  if (path === '/shadow') return send(res, 200, shadowPage);
+  if (path === '/srcdoc') return send(res, 200, framed('srcdoc'));
+  if (path === '/blobframe') return send(res, 200, framed('blob'));
   if (path === '/preroll') return send(res, 200, preroll);
   if (path === '/ad') return send(res, 200, adPage);
   if (path.startsWith('/hostile/') && HOSTILE[path.slice(9)]) return send(res, 200, hostile(path.slice(9)));

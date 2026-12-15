@@ -80,6 +80,9 @@ const manifest = {
       js: ['content.js'],
       all_frames: true,
       match_about_blank: true,
+      // Card NIGHT1: also frames a page builds from a blob: (or data:) address, matched by the page that made them (a
+      // player that writes its own frame from a blob ran without us). Our own site stays excluded the same way.
+      match_origin_as_fallback: true,
       // Erken çalışır: katman ve video yerleşimi sayfa çizilirken hazır olsun.
       run_at: 'document_start',
     },

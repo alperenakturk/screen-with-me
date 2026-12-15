@@ -932,7 +932,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Extension rules:** does nothing while not in a room (frames check `storage.session` `sessions`; sleeps if there is
   no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"
-  card (closed shadow DOM).
+  card (closed shadow DOM). **Which frames (card NIGHT1):** `content.js` runs in every frame (`all_frames`), also
+  in frames a page builds itself: `match_about_blank` (about:blank + `document.write`, `srcdoc`) and
+  `match_origin_as_fallback` (a frame loaded from a `blob:` / `data:` address, matched by the page that made it;
+  without it the video in such a frame was found by nobody and play / pause never reached it). Our own site stays out
+  by `exclude_matches` and `ancestorOrigins` as before. `film-server.mjs` pages `/written`, `/srcdoc`, `/blobframe`;
+  `real-sites.mjs` runs them with the real demo pages. A clip under 60 s ranks as an ad (`scoreVideo` × 0.1), so a
+  page whose only "film" is a short demo (w3schools, MDN) follows its own ad video until 🎯 Pick video: by design.
+  **Shadow-DOM players (card NIGHT1):** `focus.ts` `likelyPlayer` looks for videos in open shadow roots too
+  (`findVideos`), and `playerBox` climbs across a shadow root to its host and never marks an element inside one (the
+  page's focus rules can't reach it): archive.org's `<play-av>` is the hole's box, not the page row around it. A box
+  guessed before the video existed is measured again once the video comes (`currentVideo`; `unfocused` takes the
+  growth off for the measurement), not kept because it holds the video. Page `/shadow` in `film-server.mjs`.
   **Review 8 (hostile film pages, `scripts/harness/embed/hostile.mjs`, pages `/hostile/<name>` in `film-server.mjs`,
   CI job `checks` step "Hostile film pages"):** SEC8-5 (R8-5): every key and pointer handler the content scripts use for our
   features drops `!event.isTrusted` events (`content.ts` keydown / keyup / mousemove / mousedown / wheel / touchstart,
@@ -1190,8 +1201,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   "Strayed" (an ad redirect) lasts only while hops come within `REDIRECT_MS` of each other. Content script: an orphaned
   copy (`chrome.runtime.id` gone after an update) and a frame that finds no live room while it still has the overlay
   `sleep()`. The popup's "Back to the room" looks for the room on every site address. Harness
-  `scripts/harness/embed/ext-review.mjs` (CI job `checks`, "Extension background restarts") closes the worker's CDP
-  target: a film tab sent to our site meanwhile, the room tab closed meanwhile, the old film after the room moved on,
+  `scripts/harness/embed/ext-review.mjs` (CI job `e2e`, "Extension background restarts") closes the worker's CDP
+  target (asked up to three times: a busy worker now and then ignores the first close, card NIGHT1): a film tab sent to our site meanwhile, the room tab closed meanwhile, the old film after the room moved on,
   two `go` at once, two restarts while the film plays. Every shell page is the film tab's layer
   (`main.ts` adds `alt-shell`; `alt=1` is still sent). The room never leaves its own
   tab: "Go to the film" asks first (ALT3, below), then sends `go` (+ `name`, the room's name), and the background
@@ -1434,7 +1445,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   for a store install (`extUpdateStore`, `extensionOldStore`, `extensionFollowStore`); the same contract with an older
   release → nothing for a store install, only the quiet dot for an unpacked one. CI (`e2e` job, "Site against the
   previous release's extension"): `scripts/harness/embed/prev-extension.mjs` builds the highest `v*` tag's extension and
-  this one (development builds retargeted to the local server), `mixed.mjs` runs the site against both. Harness
+  this one (development builds retargeted to the local server), `mixed.mjs` runs the site against both. On Windows (card
+  NIGHT1) it links the packages with junctions (a symlink needs an administrator there) and exports the old tag with
+  `git archive` instead of a worktree, leaving out top-level names Windows can't write (an old release carries a stray
+  `http:` screenshot folder). `scripts/harness/embed/real-sites.mjs` (by hand: needs the internet; its local pages in CI `e2e`) runs the real
+  extension against legal demo player pages (Plyr, Video.js, hls.js, Shaka, MediaElement, archive.org, Wikimedia,
+  w3schools, MDN, TED): the film tab, the layer, the join, the video found, play and pause from the room reaching it
+  (videos in shadow roots and frames included), one line per page; the film tab is followed by target, since a page
+  may move to another host (videojs.com → videojs.org). Harness
   `ext-update/run.cjs` covers the wording rules.
 - **Manual video pick (0.9.60, extension `picker.ts`):** in the shell "🎯 Video seç" → the overlay becomes a strip
   (`peek = 'pick'`), every frame draws a "Bunu senkronla" button over its videos (closed shadow DOM); the chosen video
