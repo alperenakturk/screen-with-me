@@ -6,6 +6,8 @@
 //   /film-nested  izin verir, video başka kökenden bir oynatıcı iframe'inde
 //   /deny         X-Frame-Options: DENY
 //   /csp          Content-Security-Policy: frame-ancestors 'none'
+//   /strict-csp   a film page with a strict policy of its own: no frames, no inline or other-site styles and scripts
+//                 and Trusted Types required (card NIGHT1: the room layer and the film-only view must still work there)
 //   /deny-nested  X-Frame-Options: DENY + video başka kökenden oynatıcı iframe'inde (oda görünümü testi)
 //   /sneaky       sadece iframe isteğinde DENY (önceden kontrol göremez; el sıkışma yakalar)
 //   /late         video "oynat"a basınca oluşur, başka kökenden oynatıcı iframe'inde (çoğu sitedeki gibi;
@@ -23,6 +25,7 @@
 //   /written      card NIGHT1: the video in a frame the page makes and fills with document.open / write (w3schools'
 //                 "Try it" pages do this; such a frame has the page's own address and loses its event listeners)
 //   /srcdoc       the video in an <iframe srcdoc>      /blobframe  the video in a frame loaded from a blob: address
+//   /sandboxed    the film in a sandboxed frame from another address (scripts only, an opaque origin)
 //   /shadow       the video made 1.5 s late inside a web component's open shadow root, beside a text column in one
 //                 row (archive.org's shape: the room view must hold the component, not the row)
 //   /hostile/<n>  a film page whose own script attacks the extension (review 8; hostile.mjs drives `window.__attack`)
@@ -188,7 +191,7 @@ function send(res, status, body, headers = {}) {
   res.end(body);
 }
 
-/** Card NIGHT1: the film inside a frame the page builds itself, three ways (about:blank + write, srcdoc, blob:). */
+/** Card NIGHT1: the film inside a frame the page builds itself (about:blank + write, srcdoc, blob:) or a sandboxed one. */
 const inner = `<!doctype html><body style="margin:0;background:#000"><video controls playsinline style="width:100%;height:100%" src="${VIDEO}"></video></body>`;
 const framed = (how) => `<!doctype html><meta charset="utf-8"><title>Film in a built frame (${how})</title>
 <body style="margin:0;background:#222;color:#eee;font-family:sans-serif"><h1 style="margin:8px">Film in a built frame (${how})</h1>
@@ -202,6 +205,8 @@ setTimeout(() => {
   f.allowFullscreen = true;
   if ('${how}' === 'srcdoc') f.srcdoc = inner;
   if ('${how}' === 'blob') f.src = URL.createObjectURL(new Blob([inner], { type: 'text/html' }));
+  // A sandboxed player frame from another address, without allow-same-origin (its origin is opaque).
+  if ('${how}' === 'sandbox') { f.sandbox = 'allow-scripts allow-presentation'; f.src = 'http://127.0.0.1:5299/inner'; }
   document.getElementById('wrap').appendChild(f);
   if ('${how}' === 'written') { const d = f.contentWindow.document; d.open(); d.write(inner); d.close(); }
 }, 400);
@@ -240,6 +245,8 @@ createServer((req, res) => {
   if (path === '/slow') return void setTimeout(() => send(res, 200, ''), 15000);
   if (path === '/barefs') return send(res, 200, barefs);
   if (path === '/written') return send(res, 200, framed('written'));
+  if (path === '/sandboxed') return send(res, 200, framed('sandbox'));
+  if (path === '/inner') return send(res, 200, inner);
   if (path === '/shadow') return send(res, 200, shadowPage);
   if (path === '/srcdoc') return send(res, 200, framed('srcdoc'));
   if (path === '/blobframe') return send(res, 200, framed('blob'));
@@ -249,6 +256,10 @@ createServer((req, res) => {
   if (path === '/hop') return send(res, 302, '', { location: 'http://127.0.0.3:5299/film?from=hop' });
   if (path === '/deny') return send(res, 200, film('Yasaklı sayfa (X-Frame-Options)'), { 'x-frame-options': 'DENY' });
   if (path === '/deny-nested') return send(res, 200, nestedPage('Yasaklı sayfa, iç içe oynatıcı'), { 'x-frame-options': 'DENY' });
+  if (path === '/strict-csp')
+    return send(res, 200, film('Strict policy film page'), {
+      'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; frame-src 'none'; child-src 'none'; img-src 'self'; media-src 'self' http://localhost:5300; require-trusted-types-for 'script'; trusted-types 'none'",
+    });
   if (path === '/csp') return send(res, 200, film('Yasaklı sayfa (CSP)'), { 'content-security-policy': "frame-ancestors 'none'" });
   if (path === '/sneaky') {
     const framed = req.headers['sec-fetch-dest'] === 'iframe';

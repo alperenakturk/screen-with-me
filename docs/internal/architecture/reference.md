@@ -944,6 +944,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   page's focus rules can't reach it): archive.org's `<play-av>` is the hole's box, not the page row around it. A box
   guessed before the video existed is measured again once the video comes (`currentVideo`; `unfocused` takes the
   growth off for the measurement), not kept because it holds the video. Page `/shadow` in `film-server.mjs`.
+  Also checked (CI `e2e`, real-sites.mjs local pages): a sandboxed player frame from another address (`/sandboxed`)
+  and a film page with a strict CSP of its own plus Trusted Types (`/strict-csp`): the layer, the hole and sync work.
   **Review 8 (hostile film pages, `scripts/harness/embed/hostile.mjs`, pages `/hostile/<name>` in `film-server.mjs`,
   CI job `checks` step "Hostile film pages"):** SEC8-5 (R8-5): every key and pointer handler the content scripts use for our
   features drops `!event.isTrusted` events (`content.ts` keydown / keyup / mousemove / mousedown / wheel / touchstart,
