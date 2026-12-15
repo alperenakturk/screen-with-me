@@ -43,6 +43,7 @@ const PAGES = [
   ['local-blob', 'http://localhost:5299/blobframe'],
   ['local-shadow', 'http://localhost:5299/shadow'],
   ['local-sandboxed', 'http://localhost:5299/sandboxed'],
+  ['local-rtl', 'http://localhost:5299/rtl'],
   // A film link whose site is down: no page script runs on the browser's error page.
   ['local-down', 'http://localhost:5998/film'],
   ['local-strict-csp', 'http://localhost:5299/strict-csp'],

@@ -245,6 +245,7 @@ createServer((req, res) => {
   if (path === '/slow') return void setTimeout(() => send(res, 200, ''), 15000);
   if (path === '/barefs') return send(res, 200, barefs);
   if (path === '/written') return send(res, 200, framed('written'));
+  if (path === '/rtl') return send(res, 200, film('Right-to-left film page').replace('<html lang="tr">', '<html lang="ar" dir="rtl">'));
   if (path === '/sandboxed') return send(res, 200, framed('sandbox'));
   if (path === '/inner') return send(res, 200, inner);
   if (path === '/shadow') return send(res, 200, shadowPage);
