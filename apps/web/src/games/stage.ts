@@ -1346,14 +1346,31 @@ export function createGameStage(opts: StageOptions) {
     if (!document.fonts) return;
     // Laid out now (hidden is still laid out), so the font files its text needs are asked for.
     void stage.offsetHeight;
-    if (document.fonts.status === 'loaded') return;
+    // The faces its text needs, asked for by name: a file the layout hasn't asked for yet (Turkish letters → latin-ext)
+    // still counts, where `document.fonts.status` may say 'loaded' a moment before it starts (Linux CI).
+    const text = stage.textContent ?? '';
+    const fonts = new Set<string>();
+    for (const node of [stage, ...stage.querySelectorAll('*')].slice(0, 400)) {
+      const style = getComputedStyle(node);
+      fonts.add(`${style.fontStyle} ${style.fontWeight} 16px ${style.fontFamily}`);
+    }
+    const missing = [...fonts].filter((font) => {
+      try {
+        return !document.fonts.check(font, text);
+      } catch {
+        return false;
+      }
+    });
+    if (document.fonts.status === 'loaded' && missing.length === 0) return;
+    for (const font of missing) document.fonts.load(font, text).catch(() => {});
     const seq = ++fontsSeq;
     const until = performance.now() + 800;
     stage.setAttribute('data-fonts', '');
     // Waits again while more files start loading (the room's own text arriving while the game waits): 800 ms at most.
     const wait = (): void => {
       if (seq !== fontsSeq) return;
-      if (document.fonts.status === 'loading' && performance.now() < until) {
+      const waiting = document.fonts.status === 'loading' || missing.some((font) => !document.fonts.check(font, text));
+      if (waiting && performance.now() < until) {
         void Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, until - performance.now()))]).then(() => requestAnimationFrame(wait));
         return;
       }
