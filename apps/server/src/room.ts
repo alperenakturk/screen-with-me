@@ -162,6 +162,11 @@ interface Attachment {
   refused?: 4001 | 4012 | 4013;
   id: string;
   name: string | null;
+  /**
+   * Opened on a local test server (`devHost`). Kept with the socket, so a room object that slept (hibernation) and woke
+   * on a message still knows it (card NIGHT1: a harness's local film link was refused as `bad_link` after a quiet spell).
+   */
+  dev?: true;
   avatar?: Avatar;
   /** Tarayıcının kalıcı kimliği (varsa). */
   cid?: string;
@@ -627,7 +632,7 @@ export class Room extends DurableObject<Env> {
       server.serializeAttachment({ id: newId().slice(0, 8), name: null, openedAt: now, refused: 4012 } satisfies Attachment);
       this.sendTo(server, { t: 'error', code: 'room_ip_full' });
     } else {
-      const attachment: Attachment = { id: newId().slice(0, 8), name: null, openedAt: now, ...(ip ? { ip } : {}) };
+      const attachment: Attachment = { id: newId().slice(0, 8), name: null, openedAt: now, ...(ip ? { ip } : {}), ...(this.devHost ? { dev: true as const } : {}) };
       server.serializeAttachment(attachment);
       await this.freezeIfLongEmpty();
       this.statsTick(true);
@@ -1382,7 +1387,8 @@ export class Room extends DurableObject<Env> {
       case 'load':
       case 'enqueue': {
         // Security L4: only public addresses go into a room (a local test server may use its own).
-        if (!this.devHost && !isPublicMedia(message.media)) return this.sendTo(ws, { t: 'error', code: 'bad_link' });
+        const dev = this.devHost || (ws.deserializeAttachment() as Attachment | null)?.dev === true;
+        if (!dev && !isPublicMedia(message.media)) return this.sendTo(ws, { t: 'error', code: 'bad_link' });
         // Video beklemeden herkese gider; başlık (biliniyorsa hemen, yoksa) sonradan eklenir.
         const item = this.makeItem(message.media, me, message.title ?? null);
         if (message.t === 'enqueue' && message.feed) item.feed = true;

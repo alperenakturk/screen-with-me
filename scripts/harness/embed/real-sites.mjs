@@ -45,9 +45,10 @@ const PAGES = [
   ['local-closed-shadow', 'http://localhost:5299/closed-shadow'],
   ['local-sandboxed', 'http://localhost:5299/sandboxed'],
   ['local-rtl', 'http://localhost:5299/rtl'],
-  // A film link whose site is down: no page script runs on the browser's error page.
-  ['local-down', 'http://localhost:5998/film'],
   ['local-strict-csp', 'http://localhost:5299/strict-csp'],
+  // A film link whose site is down: no page script runs on the browser's error page. Last, so its error tab meets no
+  // other page.
+  ['local-down', 'http://localhost:5998/film'],
 ];
 
 async function until(fn, ms = 12000) {
@@ -167,6 +168,12 @@ async function frames() {
 async function filmTabs() {
   const origin = new URL(SITE).origin;
   return (await b.browser('Target.getTargets')).result.targetInfos.filter((t) => t.type === 'page' && /^https?:/.test(t.url) && !t.url.startsWith(origin));
+}
+
+/** Every tab but the room's, error pages included (a site that is down leaves a chrome-error:// tab behind). */
+async function otherTabs() {
+  const origin = new URL(SITE).origin;
+  return (await b.browser('Target.getTargets')).result.targetInfos.filter((t) => t.type === 'page' && !t.url.startsWith(origin) && !t.url.startsWith('chrome-extension:') && !t.url.startsWith('devtools:'));
 }
 
 /**
@@ -297,7 +304,7 @@ for (const [name, url] of PAGES) {
     row.note += 'error ' + String(e?.message ?? e).slice(0, 120);
   } finally {
     // Close every film tab (the room tab stays) before the next page.
-    for (const f of await filmTabs()) await b.browser('Target.closeTarget', { targetId: f.targetId });
+    for (const f of await otherTabs()) await b.browser('Target.closeTarget', { targetId: f.targetId });
     await b.useTab(null);
     // wait-ok: the room notices the closed film tab before the next load
     await b.sleep(1500);

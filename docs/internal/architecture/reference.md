@@ -951,7 +951,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   and a film page with a strict CSP of its own plus Trusted Types (`/strict-csp`): the layer, the hole and sync work.
   A film link whose site is down (`local-down`): Chrome's error page takes no script, `checkReach` reads "showing error
   page" and sends `blocked: 'error'`; the room tab says the film page didn't open (`ui/film-blocked.ts`), never
-  "reinstall Seatlit".
+  "reinstall Seatlit". A new film sent while that error tab is still open goes to the same tab (`altGoNow` reuses it)
+  and the room says the film plays in its own tab. `real-sites.mjs` runs `local-down` last and closes error tabs
+  between pages; a local server keeps "local links allowed" with each socket (`Attachment.dev`), so a room object that
+  slept between two pages doesn't refuse the next local link as `bad_link` (production never allows them).
   **Review 8 (hostile film pages, `scripts/harness/embed/hostile.mjs`, pages `/hostile/<name>` in `film-server.mjs`,
   CI job `checks` step "Hostile film pages"):** SEC8-5 (R8-5): every key and pointer handler the content scripts use for our
   features drops `!event.isTrusted` events (`content.ts` keydown / keyup / mousemove / mousedown / wheel / touchstart,

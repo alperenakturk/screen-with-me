@@ -2680,6 +2680,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         // Card ALT1: the film's window / tab is open: it follows the room to this film page by itself.
         if (altFilmFor !== state.item.id) {
           altFilmFor = state.item.id;
+          trail('go sent (the film tab follows)');
           postToExtension({ type: 'go', roomId, url: media.url });
         }
         startFilm(state.item);
