@@ -72,6 +72,7 @@ const visible = (page, sel) => page.evaluate((s) => { const e = document.querySe
   const row = await page.evaluate(() => { const f = document.querySelector('#media-form').getBoundingClientRect(); const bar = document.querySelector('.topbar').getBoundingClientRect(); const s = document.querySelector('#media-sources').getBoundingClientRect(); const hit = document.elementFromPoint(s.left + s.width / 2, s.top + s.height / 2); return { top: Math.round(f.top), bar: Math.round(bar.bottom), sources: hit?.id === 'media-sources' }; });
   check(Math.abs(row.top - row.bar) <= 1 && row.sources, 'the top edge brings the link row under the bar, ⠿ on top', JSON.stringify(row));
   await page.mouse.move(683, row.top + 20);
+  // wait-ok: proves the row stays past the peek's hide delay; there is no state change to wait for.
   await page.waitForTimeout(900);
   check(await visible(page, '.topbar'), '…and the bar and the row stay while the mouse is on the row');
   await page.mouse.move(683, 400);
