@@ -68,7 +68,8 @@ async function snackAt(browser, day) {
   await page.evaluate(() => document.querySelector('#game-menu [data-tab="side"]')?.click());
   await page.waitForSelector('#game-menu:not([hidden]) [data-solo="snack"]', { state: 'visible' });
   await page.evaluate(() => document.querySelector('#game-menu [data-solo="snack"]')?.click());
-  await page.waitForSelector('#game-stage:not([hidden]) .sb-row', { timeout: 8000 });
+  // A shown row (the window stays hidden until it settles; by then the cheapest stands may be folded away).
+  await page.waitForSelector('#game-stage:not([hidden]):not([data-fonts]) .sb-row:not([hidden])', { timeout: 8000 });
   // Measure once the window has settled: the same numbers four times in a row, 150 ms apart (its fit and rows change
   // while it opens).
   const measure = () => page.evaluate(() => {
