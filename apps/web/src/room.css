@@ -9338,7 +9338,8 @@ html.cinema-on.cinema-peek:not(.phone, .shell) .topbar {
 html.cinema-on.cinema-peek:not(.phone, .shell):has(.room.cinema:not(.shorts)) #media-form {
   position: fixed;
   top: var(--peek-top, 60px);
-  left: 50%;
+  /* Over the video's middle: the rail (58 px) sits on the video box's right, so the picture's centre is 29 px left. */
+  left: calc(50% - 29px);
   z-index: 32;
   width: min(880px, 100vw - 40px);
   padding: 10px 12px;
