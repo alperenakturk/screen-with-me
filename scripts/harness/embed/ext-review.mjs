@@ -67,12 +67,16 @@ async function stopWorker(b) {
   const id = b.loaded.result?.id;
   const worker = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'service_worker' && t.url.startsWith(`chrome-extension://${id}/`));
   if (!worker) return true;
-  // Card NIGHT1: a busy worker (a film playing, ports talking) now and then ignores the first close (CI, PR #1009):
-  // ask again, three times at most, before calling it a failure.
+  // Card NIGHT1: with a film playing, the film tab's frames wake the worker again at once, and CI now and then never saw
+  // the old worker gone (PR #1009, #1012). It stopped all the same when the trail has a new "background start" line:
+  // either counts. And a close that was ignored is asked again, three times at most.
+  const starts = async () => (String(await trail(b)).match(/background start/g) ?? []).length;
+  const before = await starts();
   const gone = () => until(async () => !(await b.browser('Target.getTargets')).result.targetInfos.some((t) => t.targetId === worker.targetId), 2500);
   for (let attempt = 0; attempt < 3; attempt++) {
     await b.browser('Target.closeTarget', { targetId: worker.targetId });
     if (await gone()) return true;
+    if ((await starts()) > before) return true;
   }
   return false;
 }
