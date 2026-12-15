@@ -2680,7 +2680,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         // Card ALT1: the film's window / tab is open: it follows the room to this film page by itself.
         if (altFilmFor !== state.item.id) {
           altFilmFor = state.item.id;
-          trail('go sent (the film tab follows)');
           postToExtension({ type: 'go', roomId, url: media.url });
         }
         startFilm(state.item);
@@ -3410,7 +3409,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       shellPage = message.url;
       shellVia = typeof message.via === 'string' ? message.via : null;
       pageStrayed = message.strayed === true;
-      pageStatus = typeof message.status === 'number' && message.status >= 400 && message.status < 600 ? message.status : 0;
+      pageStatus = Number(message.status) || 0;
       // Odadaki sayfa bu mu? Yeniden bak: film başlar ya da "Filme git" kartı çıkar.
       if (changed && roomState?.item?.media.kind === 'page') {
         currentItemId = null;

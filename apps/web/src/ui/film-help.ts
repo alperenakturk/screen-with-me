@@ -101,7 +101,7 @@ export function createFilmHelp(wrap: HTMLElement, host: FilmHelpHost): () => voi
     if (!found) foundAt = 0;
     else foundAt ||= Date.now();
     const next = found ? 2 : 1;
-    const status = host.pageStatus();
+    const status = host.pageStatus() >= 400 ? host.pageStatus() : 0;
     if (next !== stepNow || status !== statusNow) {
       stepNow = next;
       statusNow = status;
