@@ -1,0 +1,1 @@
+- Games no longer jump a few pixels just after they open when the page's Turkish font file arrives a moment late.
