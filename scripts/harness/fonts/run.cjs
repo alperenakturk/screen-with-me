@@ -72,6 +72,8 @@ const FILES = {
   const options = await page.$$eval('#opt-font option', (o) => o.map((x) => [x.value, x.textContent.trim()]));
   check(options.length === 7 && options.every(([, text]) => text.length > 1), 'setting: seven named choices', options);
   check((await page.$eval('#opt-font', (s) => s.value)) === 'sidelit', 'setting: Seatlit is the default');
+  // Owner, 15 Dec 2026: the default font comes first and is not named after the product (the name changes).
+  check(options[0][0] === 'sidelit' && !/Seatlit|Sidelit/i.test(options[0][1]), 'setting: the default font is first, with a plain name', options[0]);
   await page.selectOption('#opt-font', 'device');
   await wait(300);
   const dev = await page.evaluate(() => [document.documentElement.dataset.font, getComputedStyle(document.body).fontFamily]);

@@ -225,8 +225,12 @@ const first = (await alex.evaluate(() => document.querySelector('#xox-board')?.c
 const second = first === alex ? sam : alex;
 const move = async (page, i) => {
   await until(async () => page.evaluate(() => document.querySelector('#xox-board')?.classList.contains('my-turn')));
-  await closeEndCard(page);
-  await page.click(`#xox-board .xox-cell >> nth=${i}`);
+  // The end card can come between closing it and the click (CI flake, 15 Dec 2026): close it and click again.
+  for (let tries = 0; tries < 5; tries++) {
+    await closeEndCard(page);
+    const clicked = await page.click(`#xox-board .xox-cell >> nth=${i}`, { timeout: 3000 }).then(() => true, () => false);
+    if (clicked) break;
+  }
   await sleep(400);
 };
 await move(first, 0);

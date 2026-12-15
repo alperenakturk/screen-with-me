@@ -116,6 +116,8 @@ const SCREENS = {
   // Cinema mode (card 14) is the room's only way to hide the side panel. Computers only: a phone's room is one column
   // and a touch-only tablet doesn't offer it (it needs a mouse for its edges).
   'room-cinema': { what: 'Room playing a video in cinema mode (#side-toggle: the side panel hides, the video fills the page)', room: true, video: true, sizes: ['laptop', 'desktop'], after: (p) => p.evaluate(() => document.querySelector('#side-toggle')?.click()) },
+  // Owner, 15 Dec 2026: the mouse at the top edge in cinema mode brings the top bar and the link row under it.
+  'room-cinema-peek': { what: 'Cinema mode with the mouse at the top edge: the top bar, and right under it the link row (source picker, link box, ⠿, 🔍, Add to queue, Play now) on a dark card centred over the video; nothing cut, all readable', room: true, video: true, sizes: ['laptop', 'desktop'], after: async (p) => { await p.evaluate(() => document.querySelector('#side-toggle')?.click()); await wait(700); await p.mouse.move(600, 2); await wait(600); } },
   // Card SLOT1: my frame without the room's video ("Leave the video" on the rail), and a table in the video's place
   // (my video unloaded under it, ⤢ Bigger in its head).
   'frame-join': { what: 'After "Leave the video" (only for me): the video\'s place says "The room is watching … Join in?" with a Join in button', room: true, video: true, lab: 'frame.close', after: () => wait(500), keepLab: false },

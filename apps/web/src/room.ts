@@ -2035,7 +2035,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         renderNowPlaying();
         renderShorts();
         const change = message.change;
-        if (change) addActivity(() => t(`queue.${change.kind}`, { name: displayName(change.by), title: itemTitle(change.item) }));
+        if (!change) break;
+        // A playlist or several links (one person's adds, under 3 s apart) make one line that counts up (owner, 15 Dec).
+        const now = Date.now();
+        if (change.kind === 'add' && addRun?.by === change.by.id && now - addRun.at < 3000) {
+          addRun.n++;
+          addRun.at = now;
+          if (chat.grow(addRun.text)) break;
+        }
+        const run = { by: change.by.id, n: 1, at: now, text: () => (run.n > 1 ? t('queue.addMany', { name: displayName(change.by), n: run.n }) : t(`queue.${change.kind}`, { name: displayName(change.by), title: itemTitle(change.item) })) };
+        addRun = change.kind === 'add' ? run : null;
+        addActivity(run.text);
         break;
       }
       case 'members':
@@ -2826,6 +2836,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let pageStrayed = false;
   /** Card NIGHT1: the film page's own HTTP error (404, 500 …; 0 = none): the first step says so. */
   let pageStatus = 0;
+  /** The add line that is counting up (a playlist), by member id. */
+  let addRun: { by: string; n: number; at: number; text: () => string } | null = null;
   /** Kabukta: film sayfasında reklam oynuyor (eklenti bildirdi; kapanırken işaret kaldırılır). */
   let filmAd = false;
   /** Kabukta: film sayfasında video seçildi (seçim şeridini kapatır). */
@@ -4391,6 +4403,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       roomEl.classList.toggle('side-hidden', on);
       roomEl.classList.toggle('cinema', on);
       document.documentElement.classList.toggle('cinema-on', on);
+      if (!on) document.documentElement.classList.remove('cinema-peek');
       $('#side-icon').textContent = '🎞';
       const label = t(on ? 'sideShow' : 'sideHide');
       button.title = label;
@@ -4442,10 +4455,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }, true);
     const peek = (on: boolean) => {
       clearTimeout(peekTimer);
-      if (on) document.documentElement.classList.add('cinema-peek');
-      else
+      if (on && sideHidden) {
+        // Owner, 15 Dec 2026 (NIGHT1 pick): the link row (⠿, the link box) comes too, right under the top bar.
+        document.documentElement.style.setProperty('--peek-top', `${topbar?.offsetHeight ?? 60}px`);
+        document.documentElement.classList.add('cinema-peek');
+      } else
         peekTimer = window.setTimeout(() => {
-          if (topbar?.matches(':hover') || document.querySelector('.profile-pop:not([hidden]), .room-more-pop:not([hidden])')) peek(false);
+          if (topbar?.matches(':hover') || linkRow.matches(':hover, :focus-within') || document.querySelector('.profile-pop:not([hidden]), .room-more-pop:not([hidden]), #sources-pop:not([hidden]), .search-results:not([hidden])')) peek(false);
           else document.documentElement.classList.remove('cinema-peek');
         }, 400);
     };
@@ -4453,6 +4469,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     topbar?.addEventListener('mouseenter', () => peek(true));
     topbar?.addEventListener('mouseleave', () => peek(false));
     edge.addEventListener('mouseleave', () => peek(false));
+    const linkRow = $<HTMLFormElement>('#media-form');
+    linkRow.addEventListener('mouseenter', () => sideHidden && peek(true));
+    linkRow.addEventListener('mouseleave', () => peek(false));
+    linkRow.addEventListener('focusout', () => peek(false));
     addEventListener('langchange', render);
     addEventListener('resize', render);
     render();

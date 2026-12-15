@@ -98,6 +98,9 @@ async function settled(page) {
     check(titles.length >= 2 && JSON.stringify(titles) === JSON.stringify(tail) && !!playing && now === playing, `${label}: the album's tracks are in the queue, in the playlist's order, the one before them playing`, JSON.stringify({ titles, now }));
     check(asked.filter((l) => l === ALBUM).length === 1, `${label}: the playlist was asked for once`, JSON.stringify(asked));
     check((await page.inputValue('#media-input')) === '', `${label}: the link box is empty again`);
+    // Owner, 15 Dec 2026: the album makes one chat line that counts up ("Alex queued 4 videos"), not one per track.
+    const adds = await page.evaluate(() => [...document.querySelectorAll('#chat-list .chat-system')].map((l) => l.textContent).filter((s) => /queued|sıraya/.test(s)));
+    check(adds.length === 1 && /queued \d+ videos|sıraya \d+ video ekledi/.test(adds[0]), `${label}: one chat line for the album`, JSON.stringify(adds));
     await page.screenshot({ path: `${OUT}/playlist-${label}.png` });
 
     // Test Lab: three fixture tracks.

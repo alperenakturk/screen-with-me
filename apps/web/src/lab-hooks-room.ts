@@ -339,8 +339,10 @@ export const ROOM_HOOKS: Record<string, (rc: R) => LabHooks> = {
         undo: async () => {
           const added = () => rc.queue.items.filter((item: QueueItem) => !rc.labQueueBefore.has(item.id) && item.media.kind === 'youtube' && rc.LAB_TRACKS.includes(item.media.id));
           for (let waited = 0; added().length < rc.LAB_TRACKS.length && waited < 3000; waited += 100) await new Promise((resolve) => setTimeout(resolve, 100));
+          // Owner, 15 Dec 2026: the adds make one chat line that counts up ("… queued 3 videos"), not three.
+          const line = [...document.querySelectorAll('#chat-list .chat-system')].at(-1)?.textContent ?? null;
           for (const item of added()) rc.send({ t: 'dequeue', id: item.id });
-          return JSON.stringify({ removed: added().length });
+          return JSON.stringify({ removed: added().length, line });
         },
       },
     ],

@@ -152,7 +152,7 @@ export function createTestRound(friends: ScenarioFriends) {
       applyFont(currentFont(), { remember: false });
     },
   });
-  const n3 = fontCycle(['sidelit', 'device'], { en: 'Seatlit (Figtree text) first, then the device\'s font; both read well, Turkish letters too:', tr: 'önce Seatlit (Figtree yazı), sonra cihazın yazı tipi; ikisi de rahat okunur, Türkçe harfler de:' });
+  const n3 = fontCycle(['sidelit', 'device'], { en: 'the default font (Figtree text) first, then the device\'s font; both read well, Turkish letters too:', tr: 'önce varsayılan yazı tipi (Figtree yazı), sonra cihazın yazı tipi; ikisi de rahat okunur, Türkçe harfler de:' });
   const f1 = fontCycle(FONTS, { en: 'the whole site changes at once; Turkish letters look right:', tr: 'bütün site bir anda değişir; Türkçe harfler düzgün görünür:' });
 
   const commands: LabCommand[] = [
