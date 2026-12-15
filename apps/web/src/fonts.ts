@@ -6,7 +6,7 @@ import { load, save } from './storage.ts';
  * choice only sets `data-font` on `<html>`; styles.css maps it to `--font` (text) and `--font-title` (titles). The
  * faces are self-hosted OFL variable fonts (public/fonts, a latin and a latin-ext file each, `unicode-range`), and a
  * browser downloads a face only when a rule uses it, so only the picked font is ever fetched. `device` downloads nothing
- * for the text. The default is `sidelit` (card NP1, owner's font pick A: Bricolage Grotesque titles + Figtree text); it
+ * for the text. The default is `'sidelit'` (card NP1, owner's font pick A: Bricolage Grotesque titles + Figtree text); it
  * comes first in the list and is called "Default", not by the product's name (owner, 15 Dec 2026: the name changes).
  */
 export const FONTS = ['sidelit', 'device', 'poster', 'polished', 'readable', 'rounded', 'easy'] as const;
