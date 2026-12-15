@@ -25,6 +25,7 @@
 //   /written      card NIGHT1: the video in a frame the page makes and fills with document.open / write (w3schools'
 //                 "Try it" pages do this; such a frame has the page's own address and loses its event listeners)
 //   /srcdoc       the video in an <iframe srcdoc>      /blobframe  the video in a frame loaded from a blob: address
+//   /closed-shadow the same with a closed shadow root (card EXT-FIND: only the extension's chrome.dom reaches it)
 //   /sandboxed    the film in a sandboxed frame from another address (scripts only, an opaque origin)
 //   /shadow       the video made 1.5 s late inside a web component's open shadow root, beside a text column in one
 //                 row (archive.org's shape: the room view must hold the component, not the row)
@@ -213,7 +214,7 @@ setTimeout(() => {
 </script></body>`;
 
 /** Card NIGHT1: archive.org's shape, a player component with its video in a shadow root, made after the page. */
-const shadowPage = `<!doctype html><meta charset="utf-8"><title>Film in a web component</title>
+const shadowPage = (mode) => `<!doctype html><meta charset="utf-8"><title>Film in a web component</title>
 <body style="margin:0;background:#fff;color:#222;font-family:sans-serif">
 <div class="row" style="display:flex;gap:24px;width:1100px;height:620px;padding:16px">
   <film-player style="display:block;width:760px;height:428px;background:#000"></film-player>
@@ -222,9 +223,11 @@ const shadowPage = `<!doctype html><meta charset="utf-8"><title>Film in a web co
 <script>
 customElements.define('film-player', class extends HTMLElement {
   connectedCallback() {
-    const root = this.attachShadow({ mode: 'open' });
+    const root = this.attachShadow({ mode: '${mode}' });
     setTimeout(() => {
       root.innerHTML = '<div class="box" style="width:100%;height:100%;position:relative"><video controls playsinline preload="metadata" style="width:100%;height:100%" src="${VIDEO}"></video></div>';
+      // For the harness only: a page script can't look into a closed root, so the page names its own video.
+      window.__filmVideo = root.querySelector('video');
     }, 1500);
   }
 });
@@ -248,7 +251,8 @@ createServer((req, res) => {
   if (path === '/rtl') return send(res, 200, film('Right-to-left film page').replace('<html lang="tr">', '<html lang="ar" dir="rtl">'));
   if (path === '/sandboxed') return send(res, 200, framed('sandbox'));
   if (path === '/inner') return send(res, 200, inner);
-  if (path === '/shadow') return send(res, 200, shadowPage);
+  if (path === '/shadow') return send(res, 200, shadowPage('open'));
+  if (path === '/closed-shadow') return send(res, 200, shadowPage('closed'));
   if (path === '/srcdoc') return send(res, 200, framed('srcdoc'));
   if (path === '/blobframe') return send(res, 200, framed('blob'));
   if (path === '/preroll') return send(res, 200, preroll);

@@ -944,6 +944,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   page's focus rules can't reach it): archive.org's `<play-av>` is the hole's box, not the page row around it. A box
   guessed before the video existed is measured again once the video comes (`currentVideo`; `unfocused` takes the
   growth off for the measurement), not kept because it holds the video. Page `/shadow` in `film-server.mjs`.
+  Closed shadow roots (card EXT-FIND): `video-element.ts` `setShadowReader`; the content script sets
+  `chrome.dom.openOrClosedShadowRoot`, so `findVideos`' deep scan (every fifth scan) and the focus reach a `<video>` a
+  player keeps in a closed root (page `/closed-shadow`, which names its video as `window.__filmVideo` for the harness).
   Also checked (CI `e2e`, real-sites.mjs local pages): a sandboxed player frame from another address (`/sandboxed`)
   and a film page with a strict CSP of its own plus Trusted Types (`/strict-csp`): the layer, the hole and sync work.
   A film link whose site is down (`local-down`): Chrome's error page takes no script, `checkReach` reads "showing error

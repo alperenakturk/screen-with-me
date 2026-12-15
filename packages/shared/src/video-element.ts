@@ -91,15 +91,26 @@ export function scoreVideo(info: VideoInfo): number {
  * içine de bakar (bazı oynatıcılar videoyu orada saklar). Derin tarama pahalı
  * olduğu için sadece gerektiğinde yapılır.
  */
+/**
+ * How a shadow root is reached. A page sees only open ones; the extension's content script sets `chrome.dom
+ * .openOrClosedShadowRoot` here (card NIGHT1 / EXT-FIND), so a player that keeps its <video> in a closed shadow root is
+ * found too.
+ */
+let shadowOf = (el: Element): ShadowRoot | null => el.shadowRoot;
+export function setShadowReader(read: (el: Element) => ShadowRoot | null): void {
+  shadowOf = read;
+}
+
 export function findVideos(root: Document | ShadowRoot | Element, deep = true): HTMLVideoElement[] {
   const direct = [...root.querySelectorAll('video')];
   if (direct.length > 0 || !deep) return direct;
   const found: HTMLVideoElement[] = [];
   const visit = (node: Document | ShadowRoot | Element) => {
     for (const el of node.querySelectorAll('*')) {
-      if (!el.shadowRoot) continue;
-      found.push(...el.shadowRoot.querySelectorAll('video'));
-      visit(el.shadowRoot);
+      const shadow = shadowOf(el);
+      if (!shadow) continue;
+      found.push(...shadow.querySelectorAll('video'));
+      visit(shadow);
     }
   };
   visit(root);

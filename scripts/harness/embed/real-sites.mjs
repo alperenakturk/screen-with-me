@@ -1,6 +1,6 @@
 // Card NIGHT1: the extension against real, legal demo player pages (by hand: it needs the internet and real sites
 // change) and the local film server's built-frame and web-component pages (CI `e2e`: `local-written,local-srcdoc,
-// local-blob,local-shadow,local-sandboxed,local-strict-csp,local-down`). For each page: the room loads it, "Go to the film"
+// local-blob,local-shadow,local-closed-shadow,local-sandboxed,local-strict-csp,local-down`). For each page: the room loads it, "Go to the film"
 // opens it in a tab beside the room, and we check that the room's layer comes up on it (overlay frame, joined), that a
 // video is found (the hole), and that play / pause from the room reach the film's <video> (in the page or in one of its
 // frames). A page whose player starts only after a click gets one click on its first play-like button, as a person
@@ -42,6 +42,7 @@ const PAGES = [
   ['local-srcdoc', 'http://localhost:5299/srcdoc'],
   ['local-blob', 'http://localhost:5299/blobframe'],
   ['local-shadow', 'http://localhost:5299/shadow'],
+  ['local-closed-shadow', 'http://localhost:5299/closed-shadow'],
   ['local-sandboxed', 'http://localhost:5299/sandboxed'],
   ['local-rtl', 'http://localhost:5299/rtl'],
   // A film link whose site is down: no page script runs on the browser's error page.
@@ -118,6 +119,8 @@ const VIDEO = `(() => {
     }
   };
   walk(document);
+  // A closed shadow root is out of a page script's reach: the test page names its video (film-server /closed-shadow).
+  if (window.__filmVideo && !all.includes(window.__filmVideo)) all.push(window.__filmVideo);
   const vs = all.filter((v) => v.getClientRects().length > 0 || v.readyState > 0);
   const v = vs.sort((a, c) => c.clientWidth * c.clientHeight - a.clientWidth * a.clientHeight)[0];
   return v ? { t: Math.round(v.currentTime * 10) / 10, dur: Math.round(v.duration || 0), paused: v.paused, ready: v.readyState, src: (v.currentSrc || '').slice(0, 60), where: location.host, size: v.clientWidth * v.clientHeight } : null;

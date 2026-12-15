@@ -8,3 +8,4 @@
   instead of a part of the page around it.
 - When a film link's site is down (or the link is wrong), the room now says the film page didn't open, instead of
   telling you to reinstall the extension.
+- The extension also finds and syncs a film whose player hides its video in a closed web component.

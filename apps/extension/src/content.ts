@@ -13,7 +13,7 @@ import { FILM_EDGE, isShortcutKey, KNOWN_PLAYER_CONTROLS, type EmbedControl } fr
 import type { PlaybackState } from '@swm/shared/protocol';
 import { holePath, type ShellLayout } from '@swm/shared/shell';
 import { SyncEngine } from '@swm/shared/sync-engine';
-import { describeVideo, findVideos, scoreVideo, wrapVideoElement } from '@swm/shared/video-element';
+import { describeVideo, findVideos, scoreVideo, setShadowReader, wrapVideoElement } from '@swm/shared/video-element';
 import { isSiteOrigin } from './config.ts';
 import { coverMark, LIVE_KEY, siteKey, type Live } from './cover-key.ts';
 import { applyFocus, NO_INSETS, type Insets } from './focus.ts';
@@ -161,6 +161,18 @@ function stopScanning(): void {
 /** Puanları kabaca gruplar; küçük boyut değişimlerinde arka planı rahatsız etmemek için. */
 function bucket(score: number): number {
   return score === 0 ? 0 : Math.round(Math.log2(score) * 2);
+}
+
+// Card NIGHT1 (EXT-FIND): the deep scan reads closed shadow roots too (a player that hides its <video> in one).
+if (typeof chrome !== 'undefined' && chrome.dom?.openOrClosedShadowRoot) {
+  const read = chrome.dom.openOrClosedShadowRoot;
+  setShadowReader((el) => {
+    try {
+      return el instanceof HTMLElement ? read(el) : el.shadowRoot;
+    } catch {
+      return el.shadowRoot;
+    }
+  });
 }
 
 /** Derin (shadow DOM) tarama pahalı: sadece her DEEP_EVERY taramada bir yapılır. */
