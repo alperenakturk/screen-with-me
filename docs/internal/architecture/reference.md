@@ -1641,15 +1641,22 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`room.ts` `renderRoom`): "🍿 Ali seni bekliyor" / "Ali ve 2 kişi…" + "Şu an: <title>" from `GET /api/rooms/:id/info`
   (`count` = people by cid without TVs, `people` = up to 3 names, `playing` = the current item's title or null; names
   are already visible to anyone in the room; with `settings.knock` on, `people` is `[]` and `playing` null, so the
-  link alone shows nothing behind the door: SEC8-8, review 8 R8-12), the avatar is a button next to the name (`openAvatarDialog`), one
+  link alone shows nothing behind the door: SEC8-8, review 8 R8-12), the avatar is a button next to the name (`openAvatarDialog`; its ✎ badge `.join-avatar-edit` uses the primary button's
+  colours, `--accent-btn` / `--on-accent`, ≥ 5.3:1 in every theme: NIGHT1 M2), one
   "Odaya gir". The first time in any room (`localStorage` `tipsSeen`) `ui/first-tips.ts` shows 3 bubbles: 🔗 Davet et
   → the link box (＋ on phones) → 🎙 Sese katıl ("Sonraki" / "Anladım", ✕ / Esc end them; not in the shell / TV).
   Card QA4: one run per tab; Esc ends them only while a bubble shows (the Esc that closed the invite window used to mark
   them seen while the waiting tip still came back); `show()` stops once `tipsSeen` is set and a `storage` event ends
   them in every tab of the browser. A bubble avoids the main buttons (`KEEP_CLEAR`: Invite, the link box, Join voice,
   ⋯): centred under its button first, then slid so the arrow is near one end (≥ 10 px), then above. Test Lab
-  `tips.show` (forget and start again; Undo ends them), `tips.state` (seen, running, the bubble's text and step, what it covers);
-  harness `qa4`.
+  `tips.show` (forget and start again; Undo ends them), `tips.state` (seen, running, the bubble's text and step, what it covers,
+  `done`: the tips skipped now); harness `qa4`.
+  NIGHT1 (H1, M3): `KEEP_CLEAR` also holds the link row's ⠿, 🔍, Add to queue, Play now and the rail `#fs-dock` (a bubble
+  over Play now swallowed its click); `place()` also tries the spots right beside each of them and, when none is clear
+  (1366 × 768: Join voice sits under Invite), takes the one covering least, the link row and the rail counting double.
+  Each tip has a `done()` and is skipped once its step is done: Invite when the invite window was shown in this visit
+  (`ui/invite.ts` sets `html[data-invited]`), the link box when it holds text or a video plays (`.room.has-item`),
+  voice when Join is hidden or disabled; the count ("1/2") counts only the tips still to come.
   LAB3: on a phone held sideways (`html.phone.sideways`) a tip waits hidden (and the first one waits to start) until the
   phone is upright again, so it never covers "Watch fullscreen"; the sideways empty room's box takes the column's full
   height (`.player-wrap` `aspect-ratio: auto`, `100dvh`) and the right column is `min(53%, 380px)` with a 13 px
@@ -2249,7 +2256,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   one `{t:'sticker'}` each (1 MB message limit). Reaction: `{t:'react', sticker}`. UI: 🖼️ always visible at the end of
   the emoji bar (site: panel; extension: the strip switches to custom emojis) — don't bury it between pages. File
   preparation in `sticker-file.ts` (images 160 px webp; GIFs keep their frames but lose comment/XMP blocks,
-  `stripGifMetadata`). **Room-only (0.9.86, owner's decision after security review 1):** nothing is uploaded on join;
+  `stripGifMetadata`). **NIGHT1 (H2, H3):** the bar's ▲▼ (`.reaction-page`, 24 × 19 px, glyph 10 px, an invisible
+  `::before` strip on the outer side makes each take clicks over 24 px) and the tray's ‹ › are named "Previous emojis" /
+  "Next emojis" (`prevReactions` / `nextReactions`, `pageButton()` in `ui/reactions.ts`). A custom emoji's ✕
+  (`.sticker-x`, 17 px circle) takes clicks over 25 px (`::before` ring; 27 px on touch, more would cover the emoji
+  under it and a tap there would delete instead of send) and shows always on `html.is-touch` (no hover there). Test Lab
+  `reactions.targets` writes their names, drawn sizes and click sizes. **Room-only (0.9.86, owner's decision after security review 1):** nothing is uploaded on join;
   adding opens a dialog (preview, "added to this room only", unchecked "Koleksiyonuma da kaydet"). My collection:
   `localStorage` `stickerCollection` (max 12, shared with the extension, never uploaded by itself); tray chips
   Emojiler · Bu odada · Koleksiyonum (tap = add that one to this room); an empty "Bu odada" shows a note and never opens the file picker by

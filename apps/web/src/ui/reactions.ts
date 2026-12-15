@@ -85,6 +85,14 @@ export function createReactions(
     draw();
   }
 
+  /** NIGHT1 (H2): a page button, named by its direction ("Previous emojis" / "Next emojis"). */
+  function pageButton(cls: string, step: number, glyph: string): HTMLElement {
+    const label = t(step < 0 ? 'prevReactions' : 'nextReactions');
+    const button = el('button', { type: 'button', class: cls, title: label, 'aria-label': label }, glyph);
+    button.addEventListener('click', () => turn(step));
+    return button;
+  }
+
   function fire(item: Item): void {
     if (!enabled()) return;
     if ('add' in item) {
@@ -162,16 +170,12 @@ export function createReactions(
         remove.addEventListener('click', () => removeSticker(item.sticker));
         return el('span', { class: 'sticker-wrap' }, button, remove);
       });
-      const up = el('button', { type: 'button', class: 'reaction-page', title: t('moreReactions'), 'aria-label': t('moreReactions') }, '▲');
-      const down = el('button', { type: 'button', class: 'reaction-page', title: t('moreReactions'), 'aria-label': t('moreReactions') }, '▼');
-      up.addEventListener('click', () => turn(-1));
-      down.addEventListener('click', () => turn(1));
       // Yerler sabit: sayfada 8'den az şey varsa kalan yuvalar boş durur (yanındaki düğmeler kaymasın).
       while (buttons.length < SLOTS) buttons.push(el('span', { class: 'reaction-slot' }));
       // 🖼️: GIF / fotoğraf ekle (özel emoji sayfalarına ▲▼ ile gidilir).
       const add = el('button', { type: 'button', class: 'reaction-btn sticker-open', title: t('stickerAdd'), 'aria-label': t('stickerAdd') }, icon('image-add'));
       add.addEventListener('click', () => fire({ add: true }));
-      bar.replaceChildren(...buttons, el('span', { class: 'reaction-pager' }, up, down), add);
+      bar.replaceChildren(...buttons, el('span', { class: 'reaction-pager' }, pageButton('reaction-page', -1, '▲'), pageButton('reaction-page', 1, '▼')), add);
     }
   }
 
@@ -220,10 +224,8 @@ export function createReactions(
       roomEmptyOpen = false;
       draw();
     });
-    const prev = el('button', { type: 'button', class: 'tray-page', title: t('moreReactions'), 'aria-label': t('moreReactions') }, '‹');
-    const next = el('button', { type: 'button', class: 'tray-page', title: t('moreReactions'), 'aria-label': t('moreReactions') }, '›');
-    prev.addEventListener('click', () => turn(-1));
-    next.addEventListener('click', () => turn(1));
+    const prev = pageButton('tray-page', -1, '‹');
+    const next = pageButton('tray-page', 1, '›');
     const add = el('button', { type: 'button', class: 'tray-add', title: t('stickerAdd'), 'aria-label': t('stickerAdd') }, icon('image-add'), t('reactTray.add'));
     add.addEventListener('click', () => fire({ add: true }));
     const head = el(
