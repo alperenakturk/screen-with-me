@@ -8210,7 +8210,14 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-more,
   font-size: 14px;
   line-height: 1.4;
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
-  animation: r-in 0.2s ease-out;
+  /* NIGHT1 (H1): a fade only; sliding in from the left put it over the link row's "Play now" for a moment. */
+  animation: first-tip-in 0.2s ease-out;
+}
+
+@keyframes first-tip-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .first-tip::before {
@@ -8234,6 +8241,15 @@ html.has-mouse .voice-cams.floating .cam-tile:hover .cam-tile-more,
 
 .first-tip p {
   margin: 0 18px 10px 0;
+}
+
+/* NIGHT1 (H1): the tighter bubble first-tips.ts tries where the usual one covers a button. */
+.first-tip.compact {
+  padding: 8px 12px 6px;
+}
+
+.first-tip.compact p {
+  margin-bottom: 4px;
 }
 
 .first-tip-row {

@@ -132,43 +132,57 @@ export function showFirstTips(): void {
     bubble.style.display = sideways ? 'none' : '';
     if (sideways) return;
     const r = anchor.getBoundingClientRect();
-    const b = bubble.getBoundingClientRect();
-    const fitsBelow = r.bottom + 12 + b.height < innerHeight;
     const mid = r.left + r.width / 2;
-    const clampX = (x: number) => Math.min(Math.max(8, x), innerWidth - b.width - 8);
-    // QA4: centred under its button first; if that sits on another main button ("Join voice" under Invite at 1366),
-    // the bubble slides so its arrow is at one end, then tries the other side. The arrow keeps 10 px from the ends.
-    // NIGHT1 (H1): also right beside each button kept clear, so the bubble can fit in a gap between two of them.
     const edges = KEEP_CLEAR.map((sel) => document.querySelector(sel)).filter(visible).map((e) => e.getBoundingClientRect());
-    const lefts = [
-      clampX(mid - b.width / 2),
-      clampX(mid - b.width + 26),
-      clampX(mid - 26),
-      clampX(mid - b.width + 10),
-      clampX(mid - 10),
-      ...edges.flatMap((e) => [clampX(e.right + 4), clampX(e.left - 4 - b.width)]),
-    ];
-    const tops = fitsBelow ? [r.bottom + 12, r.top - 12 - b.height] : [r.top - 12 - b.height];
-    // NIGHT1 (H1): where no spot is clear (1366 × 768: "Join voice" sits under Invite, the link row beside it), the spot
-    // covering the least wins; the link row and the rail count double, as a bubble there blocks the page's main action.
-    const cost = (left: number, top: number) => {
-      const box = { left, right: left + b.width, top, bottom: top + b.height };
-      if (top < 0) return Infinity;
-      return KEEP_CLEAR.reduce((sum, sel, i) => sum + (document.querySelector(sel) !== anchor && overlaps(box, document.querySelector(sel)) ? (i < 4 ? 1 : 2) : 0), 0);
-    };
-    let pick = { left: lefts[0]!, top: tops[0]! };
+    // NIGHT1 (H1): where no spot is clear (1366 × 768: the bubble under Invite fits between the link row and the rail
+    // only above "Join voice"), the bubble is tried compact (less padding: 93 px instead of 107), then wider too, before
+    // the spot covering the least wins; the link row and the rail count double, as a bubble there blocks the page's
+    // main action.
+    let pick = { left: 8, top: r.bottom + 12 };
+    let pickShape = 0;
     let best = Infinity;
-    search: for (const top of tops) {
-      for (const left of lefts) {
-        if (mid - left < 10 || mid - left > b.width - 10) continue;
-        const c = cost(left, top);
-        if (c < best) {
-          best = c;
-          pick = { left, top };
-          if (!c) break search;
+    const shapes = ['', 'min(380px, calc(100vw - 16px))', 'min(460px, calc(100vw - 16px))'].flatMap((width) => [{ width, compact: false }, { width, compact: true }]);
+    const shape = (i: number) => {
+      bubble!.style.width = shapes[i]!.width;
+      bubble!.classList.toggle('compact', shapes[i]!.compact);
+    };
+    for (let i = 0; i < shapes.length && best; i++) {
+      shape(i);
+      const b = bubble.getBoundingClientRect();
+      const fitsBelow = r.bottom + 12 + b.height < innerHeight;
+      const clampX = (x: number) => Math.min(Math.max(8, x), innerWidth - b.width - 8);
+      // QA4: centred under its button first; if that sits on another main button ("Join voice" under Invite at 1366),
+      // the bubble slides so its arrow is at one end, then tries the other side. The arrow keeps 10 px from the ends.
+      // NIGHT1 (H1): also right beside each button kept clear, so the bubble can fit in a gap between two of them.
+      const lefts = [
+        clampX(mid - b.width / 2),
+        clampX(mid - b.width + 26),
+        clampX(mid - 26),
+        clampX(mid - b.width + 10),
+        clampX(mid - 10),
+        ...edges.flatMap((e) => [clampX(e.right + 4), clampX(e.left - 4 - b.width)]),
+      ];
+      const tops = fitsBelow ? [r.bottom + 12, r.top - 12 - b.height] : [r.top - 12 - b.height];
+      const cost = (left: number, top: number) => {
+        const box = { left, right: left + b.width, top, bottom: top + b.height };
+        if (top < 0) return Infinity;
+        return KEEP_CLEAR.reduce((sum, sel, i) => sum + (document.querySelector(sel) !== anchor && overlaps(box, document.querySelector(sel)) ? (i < 4 ? 1 : 2) : 0), 0);
+      };
+      for (const top of tops) {
+        for (const left of lefts) {
+          if (mid - left < 10 || mid - left > b.width - 10) continue;
+          const c = cost(left, top);
+          if (c < best) {
+            best = c;
+            pick = { left, top };
+            pickShape = i;
+          }
+          if (!best) break;
         }
+        if (!best) break;
       }
     }
+    shape(pickShape);
     bubble.classList.toggle('above', pick.top < r.top);
     bubble.style.top = `${Math.round(pick.top)}px`;
     bubble.style.left = `${Math.round(pick.left)}px`;
