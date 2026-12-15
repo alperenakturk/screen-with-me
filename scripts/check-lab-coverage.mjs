@@ -11,8 +11,10 @@
 //   node scripts/check-lab-coverage.mjs [--list]
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+// fileURLToPath, not .pathname: on Windows .pathname gives /C:/… which no fs call opens.
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const MAP_PATH = 'apps/web/src/ui/lab-coverage.json';
 const map = JSON.parse(readFileSync(join(ROOT, MAP_PATH), 'utf8'));
 const errors = [];

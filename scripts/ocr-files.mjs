@@ -5,9 +5,10 @@
 // `/ocr/*` the `'wasm-unsafe-eval'` the worker needs.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const pkg = (name) => require.resolve(`${name}/package.json`, { paths: [new URL('../apps/web/', import.meta.url).pathname] }).replace(/package\.json$/, '');
+const pkg = (name) => require.resolve(`${name}/package.json`, { paths: [fileURLToPath(new URL('../apps/web/', import.meta.url))] }).replace(/package\.json$/, '');
 
 /** Published name under /ocr/ → file on disk. */
 export function ocrFileMap() {
