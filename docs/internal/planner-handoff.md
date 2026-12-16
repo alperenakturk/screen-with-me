@@ -17,7 +17,7 @@ only) was reproduced under Linux Chromium in WSL (`scratchpad` script; see the r
 
 **All six answered the same morning (owner, 15 Dec; `STATUS.md` "Owner's decisions (15 Dec 2026)"):** 1 link row in
 the peek, 2 the default font first, named "Default" (not the product's name), 3 one counting line, 4 keep 60 s, 5 the
-ranking list (closed), 6 the cloud Planner stays for now and then, its daily check is paused. Built in PR
+ranking list (closed), 6 the cloud Planner stays for now and then; its daily check runs again, read-only (owner, 15 Dec). Built in PR
 `claude/night-picks`. The questions as asked:
 1. "Sinema modunda ⠿ Kaynaklar düğmesine ulaşılamıyor: üst kenar şeridi bağlantı satırını da göstersin mi, yoksa bu adım
    kalksın mı?" (options: show the link row in the top-edge peek (recommended) / drop the step).
