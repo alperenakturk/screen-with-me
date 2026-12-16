@@ -15,8 +15,8 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
   asks people about the name; Fri 18 Dec evening he buys `screentonight.com` + handles `@screentonightapp`; Sat 19 Dec
   Edge / Brave test + Web Store 2FA; Sun 20 Dec store submission (needs NAME6 + new shots first). Tasks are in his planner.
 - [x] Local move (LOCAL1, 14 Dec 2026): done; the main local session runs on the owner's Windows PC (Node 26, npm 11:
-  esbuild / workerd install scripts run once by hand, see the night report). The cloud Planner's daily check is paused
-  (15 Dec); the cloud session stays for occasional use.
+  esbuild / workerd install scripts run once by hand, see the night report). The cloud Planner's daily check runs again
+  (owner, 15 Dec: "no need to stop it"), read-only: it never deletes inbox notes or edits STATUS / CARDS / handoff.
 - [ ] Latest live: 0.9.97.312 (night NIGHT1 + its report, 15 Dec); board group
   "🆕 Önce bunlar: 12 Aralık işleri" has the camera test.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
@@ -182,14 +182,21 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
+## Owner's decisions (16 Dec 2026)
+- **Name finalists:** Screen Tonight, Screen Hang, Lumisofa, Movimigo / Moviemigo, Moviemates, Seatlit; every other
+  name is out. His friends' finalist poll so far: Movimigo / Moviemigo 5, Screen Tonight 3, Seatlit 2, the rest 0; he
+  is asking more friends. Screen Tonight stays the working name until he closes the poll. Buy no domain or handle
+  (planned Fri 18 Dec) before that; if Movimigo / Moviemigo wins, a NAME5-style check comes first (known:
+  Instagram "movimigo" taken, a "Cinemigos" app, no trademark search yet; `research/name-ideas-migo.md`).
+
 ## Owner's decisions (15 Dec 2026, the night picks)
 - **Cinema mode:** the top-edge peek brings the link row (⠿, the link box) under the top bar. **Fonts:** the site's own
   font is first in the list and called "Default" / "Varsayılan", never the product's name (the name changes).
   **Chat:** a playlist / several links are one line that counts up ("Alex queued 16 videos"). **Ads:** clips under 60 s
   still count as ads (kept). All in PR `claude/night-picks`.
 - **Cloud:** the cloud Planner session stays (not archived, for now and then); its daily check
-  `trig_01YZe3WWdVSZWtzGr8GNwPNM` is paused (it deleted inbox notes and edited STATUS for the cloud era; re-enable at
-  claude.ai/code/routines if wanted).
+  `trig_01YZe3WWdVSZWtzGr8GNwPNM` runs again (owner, 15 Dec: "no need to stop it"), rewritten read-only: it reads the
+  inbox, PRs and main's runs, keeps the board, and never deletes inbox notes or edits STATUS / CARDS / handoff.
 
 ## Owner's decisions (14 Dec 2026)
 - **Name, for now: Screen Tonight** (10 people, 30 votes: Screen Tonight 4; Screen Hang, Lumisofa, Vidimigo 3 each;
