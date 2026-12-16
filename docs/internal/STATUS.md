@@ -184,8 +184,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 
 ## Owner's decisions (16 Dec 2026)
 - **Name finalists:** Screen Tonight, Screen Hang, Lumisofa, Movimigo / Moviemigo, Moviemates, Seatlit; every other
-  name is out. His friends' finalist poll so far: Movimigo / Moviemigo 5, Screen Tonight 3, Seatlit 2, the rest 0; he
-  is asking more friends. Screen Tonight stays the working name until he closes the poll. Buy no domain or handle
+  name is out. Finalist polls in two friend groups, so far (group 1 + group 2): Movimigo / Moviemigo 7 (5 + 2),
+  Seatlit 6 (2 + 4), Screen Tonight 4 (3 + 1), Screen Hang 1 (0 + 1), Lumisofa 0, Moviemates 0; still open. Screen Tonight stays the working name until he closes the poll. Buy no domain or handle
   (planned Fri 18 Dec) before that; if Movimigo / Moviemigo wins, a NAME5-style check comes first (known:
   Instagram "movimigo" taken, a "Cinemigos" app, no trademark search yet; `research/name-ideas-migo.md`).
 
