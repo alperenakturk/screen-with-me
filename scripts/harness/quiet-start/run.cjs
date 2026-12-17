@@ -223,6 +223,20 @@ const SIZES = [
         check(await counted, `${size}: with its countdown`);
         const view = json(await lab(page, 'stream.view'));
         check(view.mode === 'window', `${size}: the stream goes on in its small window`, view);
+        // Night 17 Dec 2026: the small window opens clear of the rail; its buttons still take a click.
+        const railNow = () => page.evaluate(() => {
+          const win = document.getElementById('live-window')?.getBoundingClientRect();
+          const dock = document.getElementById('fs-dock')?.getBoundingClientRect();
+          if (!win || win.width < 2 || !dock || dock.width < 2) return null;
+          const covered = [...document.querySelectorAll('#fs-dock .dock-btn')].filter((b) => {
+            const r = b.getBoundingClientRect();
+            return r.width > 0 && !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+          }).map((b) => b.id);
+          return { winRight: Math.round(win.right), dockLeft: Math.round(dock.left), covered };
+        });
+        await until(railNow, 4000);
+        const rail = await railNow();
+        check(!!rail && rail.winRight <= rail.dockLeft && rail.covered.length === 0, `${size}: the stream's small window leaves the rail's buttons free`, rail);
         await lab(page, 'stream.frame');
         await until(async () => (await frame(page)).owner === 'stream', 5000);
         await page.click('#live-mode');
