@@ -1,0 +1,2 @@
+- At a Classics table, when it's the turn of someone who left or lost their connection, the status now says they aren't at the table instead of "is thinking…".
+- Quiz: the Singapore population question now asks about 2023, and one Turkish question reads more clearly.

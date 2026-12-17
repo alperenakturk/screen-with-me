@@ -46,7 +46,7 @@ export const Q7_POPULATION: readonly QuizEntry[] = [
   {"c":"world","d":2,"k":"guess","n":35,"en":{"q":"About how many million people lived in Uzbekistan in 2021?"},"tr":{"q":"Özbekistan'ın 2021 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q265
   {"c":"world","d":3,"k":"guess","n":5.3,"en":{"q":"About how many million people lived in Costa Rica in 2024?"},"tr":{"q":"Kosta Rika'nın 2024 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q800
   {"c":"world","d":1,"k":"guess","n":6.4,"en":{"q":"About how many million people lived in Bulgaria in 2024?"},"tr":{"q":"Bulgaristan'ın 2024 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q219
-  {"c":"world","d":2,"k":"guess","n":5.9,"en":{"q":"About how many million people lived in Singapore in 2021?"},"tr":{"q":"Singapur'un 2021 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q334
+  {"c":"world","d":2,"k":"guess","n":5.9,"en":{"q":"About how many million people lived in Singapore in 2023?"},"tr":{"q":"Singapur'un 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q334
   {"c":"world","d":3,"k":"guess","n":6.7,"en":{"q":"About how many million people lived in Nicaragua in 2024?"},"tr":{"q":"Nikaragua'nın 2024 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q811
   {"c":"world","d":2,"k":"guess","n":1.6,"en":{"q":"About how many million people lived in Bahrain in 2023?"},"tr":{"q":"Bahreyn'in 2023 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q398
   {"c":"world","d":3,"k":"guess","n":4.8,"en":{"q":"About how many million people lived in Oman in 2018?"},"tr":{"q":"Umman'ın 2018 yılındaki nüfusu yaklaşık kaç milyondu?"}}, // wd:Q842

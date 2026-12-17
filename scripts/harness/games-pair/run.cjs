@@ -218,8 +218,15 @@ async function classics(browser, board) {
   check(moved && !!both, `${board}: after an ${DROP_MS / 1000} s network drop the game goes on and both see the moves`, JSON.stringify({ moved, a: await state(alex), s: await state(sam) }));
   const errs = [...alex.errors, ...sam.errors];
   check(!errs.length, `${board}: no page errors`, errs.slice(0, 2).join(' | '));
-  await alex.ctx.close();
+  // Night 17 Dec 2026 (board gd1): Sam leaves; on his turn Alex reads that he isn't at the table, never "Sam is thinking…".
   await sam.ctx.close();
+  const away = await until(async () => {
+    await move(alex.page, board);
+    const s = await alex.page.evaluate(() => document.getElementById('xox-status')?.textContent ?? '');
+    return /isn’t at the table/.test(s) ? s : null;
+  }, 15000);
+  check(!!away, `${board}: Sam gone, on his turn Alex reads "Sam isn’t at the table…"`, await alex.page.evaluate(() => document.getElementById('xox-status')?.textContent ?? 'no status'));
+  await alex.ctx.close();
 }
 
 // ---- Sea Battle ----
