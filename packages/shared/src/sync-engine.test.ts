@@ -572,6 +572,17 @@ describe('our own ← / → keys (card YTK)', () => {
     expect(player.time).toBeCloseTo(599.5, 1);
   });
 
+  it('quick presses add up while the player still reports the old time (YouTube), not one jump', async () => {
+    player.seek = () => {}; // the time stays at 100 for now, as YouTube's getCurrentTime() right after seekTo()
+    const start = player.time;
+    for (let i = 0; i < 6; i++) engine.requestSeek(5);
+    expect((sent.at(-1) as { position: number }).position).toBeCloseTo(start + 30, 0);
+    await run(2000);
+    const later = player.time;
+    engine.requestSeek(5); // long after: from the player's own time again
+    expect((sent.at(-1) as { position: number }).position).toBeCloseTo(later + 5, 0);
+  });
+
   it('does nothing without a player', () => {
     engine.detach();
     expect(engine.requestSeek(5)).toBe(false);
