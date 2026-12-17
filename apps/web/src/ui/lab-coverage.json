@@ -153,6 +153,7 @@
     "STREAM-CARD": "stream-card",
     "MUS-UI": "addbox-layout",
     "NIGHT1": "addbox-layout",
+    "NIGHT2": "none: the night's bug fixes reuse existing hooks (dock.game, player.autoplay, ext.altLayer) and are checked by their harnesses (dock-fix, autoplay, film-tab, side-games-polish, quiet-start, cam-laptop, phone-sideways, games-pair) and sync-engine tests",
     "GW-BIG": "games.bigOnly",
     "QUIET-START": "start-quiet",
     "VIDEO-LEAVE": "video-leave",
