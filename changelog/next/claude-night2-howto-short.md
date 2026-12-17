@@ -1,0 +1,1 @@
+- On a short laptop screen, the side games' first "How to play" card fits its window again: its picture shrinks and the Next button is whole.

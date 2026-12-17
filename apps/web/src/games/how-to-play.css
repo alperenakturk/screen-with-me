@@ -25,6 +25,9 @@
 @keyframes htp-in { from { opacity: 0; } }
 .htp-picture { width: 100%; max-width: 420px; }
 .htp-art, .htp-art svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+/* Night 17 Dec 2026 (board gl9): on a short laptop (1366×657) the picture took the height and Next fell under the
+   window's edge and its resize grip. The picture gives way: the words, dots and buttons below it keep ~210 px. */
+.htp-art svg { max-height: max(72px, calc(100cqh - 210px)); }
 .htp-words { display: flex; flex-direction: column; gap: 6px; max-width: 340px; }
 .htp-title { font-size: 17px; font-weight: 800; }
 .htp-line { margin: 0; color: var(--muted); }
