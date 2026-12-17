@@ -16,7 +16,10 @@ createServer((req, res) => {
   if (!file.startsWith(root)) return res.writeHead(403).end();
   let size;
   try {
-    size = statSync(file).size;
+    const stat = statSync(file);
+    // A folder ("/" or a typo) is a 404, not a read that throws EISDIR and stops the server mid-run.
+    if (!stat.isFile()) throw new Error('not a file');
+    size = stat.size;
   } catch {
     return res.writeHead(404).end();
   }

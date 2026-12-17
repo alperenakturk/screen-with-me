@@ -22,7 +22,8 @@ const ROOTS = ['apps/web/src', 'apps/extension/src', 'packages/shared/src'];
 const files = [];
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
+    // Forward slashes on Windows too: the checks below compare paths with 'apps/web/src/…'.
+    const path = join(dir, name).replaceAll('\\', '/');
     if (statSync(path).isDirectory()) walk(path);
     else if (/\.ts$/.test(name) && !/\.(test|d)\.ts$/.test(name)) files.push(path);
   }
