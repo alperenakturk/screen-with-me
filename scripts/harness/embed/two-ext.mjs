@@ -1,4 +1,4 @@
-// Card EXT-FIX: two Seatlit extensions on in one Chrome (an old in-place build left on beside the tab-model one, e.g.
+// Card EXT-FIX: two Moviemigo extensions on in one Chrome (an old in-place build left on beside the tab-model one, e.g.
 // a new zip loaded from another folder). Both site bridges hear the room's "go": the old one took the room's own tab
 // to the film site with its old overlay (owner, 30 Nov 2026, 0.9.97.265). The site now counts the bridges that answer
 // its startup hello, holds "Go to the film" back and says to remove the old one; nothing leaves the room's tab.
@@ -59,7 +59,7 @@ for (const [first, second, label] of [[NEW, OLD, 'new loaded first'], [OLD, NEW,
   const sam = await fakeUser(room, 'Sam');
   sam.send({ t: 'load', media: { kind: 'page', url: `${FILM}/film` } });
   const card = await until(() => b.evaluate(`(() => { const e = document.getElementById('external'); const n = document.getElementById('external-note'); return !e.hidden && !n.hidden ? n.textContent : ''; })()`));
-  check(/two seatlit extensions/i.test(String(card)), 'the film card says two extensions are on and to remove the old one', String(card));
+  check(/two moviemigo extensions/i.test(String(card)), 'the film card says two extensions are on and to remove the old one', String(card));
   check(await b.evaluate(`document.getElementById('external-go').hidden`), '"Go to the film" is held back');
   await b.shot(label === 'new loaded first' ? 'many' : 'many-2');
   const lab = await b.evaluate(`window.__swmLab ? window.__swmLab.run('ext.follow').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e) : 'no lab'`);

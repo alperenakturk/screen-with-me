@@ -1,4 +1,4 @@
-// Card SEC8-7 (review 8 R8-9): keys only this browser session's Seatlit knows, for the marks that make the content
+// Card SEC8-7 (review 8 R8-9): keys only this browser session's Moviemigo knows, for the marks that make the content
 // script cover a film page before its first paint. A page can't forge them, so a site outside a room can't make us
 // react (and so learn the extension is installed).
 //

@@ -1,6 +1,6 @@
 ---
 name: resume
-description: Continue Seatlit work where the last session stopped, from the repo's own memory. Use at the start of a session, or when the owner says "devam", "devam ediyorum", "kaldığımız yerden", "nerede kalmıştık", "güncele gel" or types /resume.
+description: Continue Moviemigo work where the last session stopped, from the repo's own memory. Use at the start of a session, or when the owner says "devam", "devam ediyorum", "kaldığımız yerden", "nerede kalmıştık", "güncele gel" or types /resume.
 ---
 
 # Resume (CLAUDE.md §4)

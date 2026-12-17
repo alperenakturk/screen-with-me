@@ -126,8 +126,8 @@ Counts: 3 high, 8 medium, 11 low. Twelve are bug fixes a developer can just do; 
 ### M6. Help, privacy and terms look like another product
 - **Where:** `/help`, `/privacy`, `/terms`, `/extension`, every size. Their own page styles.
 - **What a person sees:** a neutral grey page (`#0f1014`), the system font (`system-ui`), violet links
-  (`rgb(143 116 255)`), "← Seatlit" as a text link and no logo; the room and home use the night-blue drive-in palette,
-  the Seatlit font and coral / gold accents, and the 🎨 button on these pages doesn't change them.
+  (`rgb(143 116 255)`), "← Moviemigo" as a text link and no logo; the room and home use the night-blue drive-in palette,
+  the Moviemigo font and coral / gold accents, and the 🎨 button on these pages doesn't change them.
 - **Why it matters:** `consistency` (same style across pages); people arrive here from the room's ⓘ and footer links
   and lose the sense of being on the same site.
 - **Proposal:** reuse the site's header (logo + TR/EN) and theme tokens (`--bg`, `--text`, `--accent`, the chosen

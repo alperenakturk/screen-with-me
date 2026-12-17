@@ -4,6 +4,7 @@
 // Run: node docs/internal/design/github/build.mjs → ./banner-en.svg, ./banner-tr.svg, ./social-preview.svg
 //      then (PNG, Chromium): node docs/internal/design/github/build.mjs --png
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const root = new URL('../../../../', import.meta.url);
 const here = new URL('./', import.meta.url);
@@ -42,11 +43,11 @@ const defs = (p) => `<defs>
 </defs>`;
 const stars = (w, h) => [[.06, .18, 1.6], [.32, .1, 1.1], [.46, .86, 1.3], [.58, .08, 1], [.93, .12, 1.4], [.97, .78, 1.1], [.04, .82, 1]]
   .map(([x, y, r]) => `<circle cx="${(x * w).toFixed(0)}" cy="${(y * h).toFixed(0)}" r="${r}" fill="#fff3d6" opacity=".5"/>`).join('');
-const word = (x, y, size) => `<text x="${x}" y="${y}" font-family="'SL Bricolage', ${SANS}" font-weight="800" font-size="${size}" letter-spacing="-0.02em" fill="#fff3d6">Seatlit</text>`;
+const word = (x, y, size) => `<text x="${x}" y="${y}" font-family="'SL Bricolage', ${SANS}" font-weight="800" font-size="${size}" letter-spacing="-0.02em" fill="#fff3d6">Moviemigo</text>`;
 
 function banner(lang) {
   const t = TEXT[lang], p = `b${lang}-`, W = 1280, H = 400;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Seatlit: ${t.s1} ${t.s2}">${defs(p)}
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Moviemigo: ${t.s1} ${t.s2}">${defs(p)}
 <rect width="${W}" height="${H}" rx="24" fill="url(#${p}bg)"/><rect width="${W}" height="${H}" rx="24" fill="url(#${p}glow)"/><rect width="${W}" height="${H}" rx="24" fill="url(#${p}vig)"/>${stars(W, H)}
 <image href="${LOGO}" x="72" y="74" width="84" height="84"/>
 ${word(176, 142, 76)}
@@ -84,7 +85,8 @@ if (process.argv.includes('--png')) {
     await page.goto(new URL(svg, here).href);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300);
-    await page.screenshot({ path: new URL(png, here).pathname, omitBackground: true });
+    // fileURLToPath, not .pathname: on Windows .pathname is /C:/… and the write fails.
+    await page.screenshot({ path: fileURLToPath(new URL(png, here)), omitBackground: true });
   }
   await b.close();
   console.log('✓ PNGs');

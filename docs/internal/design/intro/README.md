@@ -1,4 +1,4 @@
-# Seatlit intro animation: storyboard (design source)
+# Moviemigo intro animation: storyboard (design source)
 
 _Design session, 3 Nov 2026. Replaces today's intro (`packages/shared/src/intro.ts`: the purple face pops, blinks and
 its play mouth turns into pause) with logo D1 + Glowbeam, on the same sound beats (`intro-sound.ts`, variant F:

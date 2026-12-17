@@ -54,7 +54,7 @@ export const langReady: Promise<void> = readValue('lang')
   .catch(() => {});
 
 /** The product's name from the manifest (store/listing.mjs `PRODUCT`, card STORE4: a rename is one line there). */
-const product = (): string => chrome.runtime.getManifest().short_name ?? 'Seatlit';
+const product = (): string => chrome.runtime.getManifest().short_name ?? 'Moviemigo';
 
 export function t(key: Key): string {
   return dict[key].replaceAll('{name}', product());

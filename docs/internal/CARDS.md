@@ -94,22 +94,24 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
-Run order (15 Dec 2026, local sessions): NAME6 first (rename to Screen Tonight; domain Fri 18 Dec, store 19–20 Dec). Room JS is at its 148 kB
+Run order (18 Dec 2026, local sessions): NAME6 first (rename to Moviemigo; the owner buys the domain and submits to the store soon). Room JS is at its 148 kB
 budget (44 bytes free), so the next room card moves code out first. YTQ1 and the store wait for the name.
 
 ### NAME6. Rename the product to "Screen Tonight" (owner, 15 Dec 2026; 🔨 Developer lane B + 🎨 Design)
-- Why: the owner, after NAME5: "Screen Tonight is okay, let's rename; at least the .com is free." He buys
-  `screentonight.com` on Friday 18 Dec 2026 evening and wants the store submission over the weekend (19–20 Dec), no rush.
-- What: every user-facing "Seatlit" becomes "Screen Tonight" (site texts EN + TR, page titles, extension `manifest`
+- **18 Dec 2026: the name is Moviemigo, not Screen Tonight** (owner); everything below reads Moviemigo.
+- Why: the owner closed the finalist vote (18 Dec 2026, after his own research in a cloud chat): "our name is Moviemigo
+  now", change it everywhere (site, GitHub, docs) without asking. He buys `moviemigo.com` soon and submits to the Chrome
+  Web Store.
+- What: every user-facing "Seatlit" becomes "Moviemigo" (site texts EN + TR, page titles, extension `manifest`
   name and popup, `store/listing.mjs`, `web-store.md`, README + README.tr, privacy / terms with a dated "Changes"
   line in both languages, the YouTube audit pack, `scripts/check-name.mjs` rule); the logo wordmark (Design picks the
   lettering, the mascot stays); new store screenshots (`npm run store`). CLAUDE.md §1's "kept on purpose" list stays
   as it is. The domain move (`site.config.json`, `custom-domain.md`) only after the owner has bought the domain.
-- Done when: `check-name.mjs` passes with the new name, the site and extension show Screen Tonight in both languages,
+- Done when: `check-name.mjs` passes with the new name, the site and extension show Moviemigo in both languages,
   the Test Lab shows the name (`debugHooks` hook that lists the product name source), new store shots are in
-  `store/`, and the owner has the step-by-step for the domain (Fri) and the store submission (Sun).
+  `store/`, and the owner has the step-by-step for the domain and the store submission.
 - Tests: `npm run typecheck && npm test`, name / domain checks, first look at 1366 / phone (§9 2b).
-- Owner's pick: name chosen (15 Dec 2026). Open: ask him the wordmark choice (Design) before shipping.
+- Owner's pick: name chosen (18 Dec 2026), "without asking me": the wordmark keeps D1's lettering with the new name.
 
 ### YTQ1. PRIORITY: a bigger YouTube API quota through YouTube's audit (owner, 15 Nov 2026; Research + B2, owner submits)
 - Why: the default quota is 10,000 units a day. One `search.list` costs 100 units, so roughly 100 searches a day across

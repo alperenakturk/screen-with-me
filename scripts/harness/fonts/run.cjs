@@ -1,4 +1,4 @@
-// Card FONT1: the "Font" setting. Checks that the default (Seatlit: Bricolage Grotesque + Figtree, card NP1) downloads
+// Card FONT1: the "Font" setting. Checks that the default (Moviemigo: Bricolage Grotesque + Figtree, card NP1) downloads
 // only its own text font; that the device font downloads none in the room; that each choice applies at once, downloads only its own files (and the latin-ext one only when Turkish letters show) and
 // stays after a reload; that the home titles use the wordmark's family with all Turkish letters; and the Test Lab's
 // font commands.
@@ -44,13 +44,13 @@ const FILES = {
   await page.evaluate(() => document.fonts.ready);
   await wait(500);
   const title = await page.evaluate(() => getComputedStyle(document.querySelector('.hm-slogan')).fontFamily);
-  check(/Seatlit Title/.test(title), 'home: the title uses the wordmark family', title);
+  check(/Moviemigo Title/.test(title), 'home: the title uses the wordmark family', title);
   check(fonts.some((f) => f.startsWith('bricolage-grotesque-latin')), 'home: the title font is downloaded', fonts);
   check(fonts.some((f) => f.startsWith('figtree-latin')), 'home: the default text font (Figtree) is downloaded', fonts);
   check(!fonts.some((f) => /nunito|lexend|atkinson|manrope|plus-jakarta|fraunces/.test(f)), 'home: no other text font', fonts);
   const turkish = await page.evaluate(async () => {
-    await document.fonts.load('800 64px "Seatlit Title"', 'ğĞşŞıİçÇöÖüÜ');
-    return document.fonts.check('800 64px "Seatlit Title"', 'ğĞşŞıİçÇöÖüÜ');
+    await document.fonts.load('800 64px "Moviemigo Title"', 'ğĞşŞıİçÇöÖüÜ');
+    return document.fonts.check('800 64px "Moviemigo Title"', 'ğĞşŞıİçÇöÖüÜ');
   });
   check(turkish, 'home: the title font has every Turkish letter');
 
@@ -64,20 +64,20 @@ const FILES = {
   await wait(3500);
   check(fonts.every((f) => /^(figtree|bricolage)/.test(f)), 'room: only the default font files are downloaded', fonts);
   const body = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
-  check(/^"Seatlit Body"/.test(body), 'room: the body uses the default font (Figtree)', body);
+  check(/^"Moviemigo Body"/.test(body), 'room: the body uses the default font (Figtree)', body);
 
   // The setting: five choices with names.
   await page.evaluate(() => document.querySelector('#settings-open')?.click());
   await page.waitForSelector('#opt-font', { state: 'visible' });
   const options = await page.$$eval('#opt-font option', (o) => o.map((x) => [x.value, x.textContent.trim()]));
   check(options.length === 7 && options.every(([, text]) => text.length > 1), 'setting: seven named choices', options);
-  check((await page.$eval('#opt-font', (s) => s.value)) === 'sidelit', 'setting: Seatlit is the default');
+  check((await page.$eval('#opt-font', (s) => s.value)) === 'sidelit', 'setting: Moviemigo is the default');
   // Owner, 15 Dec 2026: the default font comes first and is not named after the product (the name changes).
-  check(options[0][0] === 'sidelit' && !/Seatlit|Sidelit/i.test(options[0][1]), 'setting: the default font is first, with a plain name', options[0]);
+  check(options[0][0] === 'sidelit' && !/Moviemigo|Seatlit|Sidelit/i.test(options[0][1]), 'setting: the default font is first, with a plain name', options[0]);
   await page.selectOption('#opt-font', 'device');
   await wait(300);
   const dev = await page.evaluate(() => [document.documentElement.dataset.font, getComputedStyle(document.body).fontFamily]);
-  check(dev[0] === 'device' && /system-ui/.test(dev[1]) && !/Seatlit/.test(dev[1]), 'device: the device font is still a choice', dev);
+  check(dev[0] === 'device' && /system-ui/.test(dev[1]) && !/Moviemigo/.test(dev[1]), 'device: the device font is still a choice', dev);
 
   for (const [id, file] of Object.entries(FILES)) {
     fonts = [];
@@ -85,9 +85,9 @@ const FILES = {
     await page.evaluate(() => document.fonts.ready);
     await wait(600);
     const shown = await page.evaluate(() => [document.documentElement.dataset.font, getComputedStyle(document.body).fontFamily]);
-    check(shown[0] === id && shown[1].startsWith('"Seatlit'), `${id}: applies at once`, shown);
-    // Seatlit's Figtree was downloaded with the page already (the default), so a second request is not expected.
-    if (id === 'sidelit') check(await page.evaluate(() => document.fonts.check('16px "Seatlit Body"')), 'seatlit: its font is loaded');
+    check(shown[0] === id && shown[1].startsWith('"Moviemigo'), `${id}: applies at once`, shown);
+    // Moviemigo's Figtree was downloaded with the page already (the default), so a second request is not expected.
+    if (id === 'sidelit') check(await page.evaluate(() => document.fonts.check('16px "Moviemigo Body"')), 'moviemigo: its font is loaded');
     else check(fonts.some((f) => f.startsWith(`${file}-latin`)), `${id}: its font is downloaded`, fonts);
     const title = id === 'poster' ? 'fraunces' : 'bricolage';
     check(fonts.every((f) => f.startsWith(file) || f.startsWith(title)), `${id}: no other font is downloaded`, fonts);

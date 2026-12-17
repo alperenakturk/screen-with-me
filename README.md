@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey" alt="License: all rights reserved"></a>
 </p>
 
-**Seatlit** is a free way to watch a video together with friends, each on their own screen, at the same second.
+**Moviemigo** is a free way to watch a video together with friends, each on their own screen, at the same second.
 There are no accounts and no ads. Send a link and your friends are in the room; when someone pauses, seeks or changes
 the speed, it happens for everyone. Chat, voice, cameras, reactions, games and a shared queue sit around the video.
 

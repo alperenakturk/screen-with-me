@@ -180,7 +180,7 @@ async function otherTabs() {
 
 /**
  * A page passes when the room view shows the film (a marked box in the hole) and play / pause reach it; `local-down`
- * (a site that is down) passes when the room tab says the film page didn't open, not "reinstall Seatlit".
+ * (a site that is down) passes when the room tab says the film page didn't open, not "reinstall Moviemigo".
  */
 function passed(row) {
   if (row.name === 'local-down') return row.opened && !row.layer && /didn't open/.test(row.note);

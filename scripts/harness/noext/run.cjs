@@ -114,7 +114,7 @@ const lab = async (page) => JSON.parse((await page.evaluate(async () => (await w
     const en = p === alex;
     check(c.host === "🌐 example.com" && !c.label, `${p.name}: the site shows once (no "on another site" label)`, c);
     check(
-      en ? c.text === "This video plays on its own site. Get the Seatlit extension to watch it together in sync." : /kendi sitesinde oynar/.test(c.text),
+      en ? c.text === "This video plays on its own site. Get the Moviemigo extension to watch it together in sync." : /kendi sitesinde oynar/.test(c.text),
       `${p.name}: the one line (${en ? "EN" : "TR"})`,
       c.text,
     );
@@ -127,7 +127,7 @@ const lab = async (page) => JSON.parse((await page.evaluate(async () => (await w
   // ---- Where the extension can't be installed: a plain line, no button, "Open the site" ----
   for (const p of [kim, lee]) {
     const c = await card(p.page);
-    check(c.text === "This site needs the Seatlit extension on a computer (Chrome, Edge or Brave).", `${p.name}: "needs the extension on a computer"`, c.text);
+    check(c.text === "This site needs the Moviemigo extension on a computer (Chrome, Edge or Brave).", `${p.name}: "needs the extension on a computer"`, c.text);
     check(c.get === null && c.buttons === 0, `${p.name}: no button`, c);
     check(c.open && c.open.href === FILM && c.open.target === "_blank", `${p.name}: a small "Open the site" link (new tab)`, c.open);
     check(!c.scrolls && c.small.length === 0 && !c.window, `${p.name}: fits, targets ≥ 24 px`, c);

@@ -7,7 +7,7 @@
 // source"; a service is named only if it really works (the website's own players below do). The summary is ≤ 132
 // characters, the title ≤ 75 (Chrome Web Store limits); `node scripts/store-listing.mjs --check` enforces both.
 
-export const PRODUCT = 'Seatlit';
+export const PRODUCT = 'Moviemigo';
 
 /** The site's address for the listing's links comes from site.config.json (CLAUDE.md §7), never written here. */
 import config from '../site.config.json' with { type: 'json' };

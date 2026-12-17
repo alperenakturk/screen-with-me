@@ -150,7 +150,7 @@ const SEAT_HOLD_CODES = new Set([1000, 1001, 1005, 1006]);
 /** Yasaklı listesi en fazla bu kadar kişi tutar (en eskisi düşer). */
 const MAX_BANS = 200;
 /** Oda adına yapılan hareketler (otomatik bekleme) bu "kişi" adına duyurulur. */
-const SYSTEM: Member = { id: SYSTEM_MEMBER_ID, name: 'Seatlit' };
+const SYSTEM: Member = { id: SYSTEM_MEMBER_ID, name: 'Moviemigo' };
 
 /** Her WebSocket bağlantısına iliştirilen bilgi. Sunucu uykuya geçse bile korunur. */
 interface Attachment {

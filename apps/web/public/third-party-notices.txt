@@ -1,4 +1,4 @@
-Third-party notices: Seatlit
+Third-party notices: Moviemigo
 ============================
 
 Fonts. The site's fonts are self-hosted from /fonts/ (never loaded from a font service). Each is licensed under

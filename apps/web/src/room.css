@@ -3183,7 +3183,7 @@ html.shell-film:has(.theater.fake-fs) :is(body > .topbar, .side, .stage > :not(.
   display: none;
 }
 
-/* Card EXT-FIX2: Chrome keeps Seatlit off the film tab's page: why, and what to do. */
+/* Card EXT-FIX2: Chrome keeps Moviemigo off the film tab's page: why, and what to do. */
 .alt-film p.alt-blocked {
   max-width: 34rem;
   padding: 8px 12px;

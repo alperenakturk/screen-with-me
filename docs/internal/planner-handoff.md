@@ -26,8 +26,8 @@ the store); the room-idle candidate fix only if the owner sees it again.
 
 ## State on 15 Dec 2026 (night run NIGHT1, local main session)
 
-**Name:** Screen Tonight, decided (owner, 15 Dec); NAME6 renames the product; the owner buys the domain Fri 18 Dec and
-submits to the store Sun 20 Dec (task queue). **The night (card NIGHT1):** PRs #1008–#1014, report
+**Name (18 Dec update):** Moviemigo, final; NAME6 renamed the product; the owner buys `moviemigo.com` and submits to
+the store soon (task queue). **The night (card NIGHT1):** PRs #1008–#1014, report
 `docs/internal/qa/night-15dec.md`, inbox note `inbox/2026-12-15-night1.md`. The extension was the focus (owner: "the most
 important part, check every failure case"): every embed harness passes on Windows (Chromium, Edge, Brave); new
 `real-sites.mjs` (legal demo players + local page shapes, the local ones in CI). Fixed: web-component players
@@ -41,7 +41,7 @@ ranking list (closed), 6 the cloud Planner stays for now and then; its daily che
 `claude/night-picks`. The questions as asked:
 1. "Sinema modunda ⠿ Kaynaklar düğmesine ulaşılamıyor: üst kenar şeridi bağlantı satırını da göstersin mi, yoksa bu adım
    kalksın mı?" (options: show the link row in the top-edge peek (recommended) / drop the step).
-2. "Yazı tipi listesinde Seatlit en üstte mi olsun?" (Seatlit first (recommended) / keep "my device's font" first).
+2. "Yazı tipi listesinde Moviemigo en üstte mi olsun?" (Moviemigo first (recommended) / keep "my device's font" first).
 3. "YouTube Music listesi 16 sohbet satırı yerine tek satır '16 şarkı eklendi' mi yazsın?" (one line (recommended) / keep).
 4. "60 saniyeden kısa videolar reklam sayılıyor; böyle kalsın mı?" (keep (recommended) / lower to 30 s).
 5. "10. oyu verenin '3, 14, belki 11' sayıları sıralama listesinden mi okundu?" (yes / no, the 22-name list).
@@ -68,10 +68,10 @@ ROOM-IDLE, VIDEO-LEAVE, QUIET-START, STREAM-CARD, CAM-FILM, RAIL-ALWAYS, MUS-UI,
 SNACK-CI, CAM-TABS (call window on every tab switch, one toggle in ⋯), STORE5, GL11.
 
 **Open with the owner:**
-- Name: Screen Tonight for now; NAME5 runs first (card in `CARDS.md`). Then the "day of the name" order in
+- Name: Moviemigo (owner, 18 Dec), renamed by NAME6. Then the "day of the name" order in
   `docs/internal/youtube-audit/README.md`: buy the domain, move, YTQ1 submission, store submission.
 - Not yet confirmed: the 10th voter's numbers "3, 14, maybe 11" were read from the ranking list (Screen Tonight,
-  Seatlit, Moviemigo), not the 22-name list (Sofaduet, Movie With You, Screen With Us). Ask once more.
+  Moviemigo, Moviemigo), not the 22-name list (Sofaduet, Movie With You, Screen With Us). Ask once more.
 - His to-dos (`STATUS.md`): the board's hand tests ("6 Aralık" and "12 Aralık" groups; CAM-TABS needs a friend and
   Chrome), `WIPE_TOKEN`, Cloudflare / Google Cloud checks, legal reading before the store.
 

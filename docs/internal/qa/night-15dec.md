@@ -30,7 +30,7 @@ the room layer came and joined in about 2.8 s; "the page does not open" never ha
 | archive.org (player in a web component) | 🐞 → fixed: the room view showed page text instead of the player |
 | a film in a `blob:` frame the page builds | 🐞 → fixed: found but never synced (`match_origin_as_fallback`) |
 | a film in a closed shadow root (card EXT-FIND) | 🐞 → fixed (`chrome.dom.openOrClosedShadowRoot`) |
-| a film site that is down / a wrong link | 🐞 → fixed: the room said "remove Seatlit and add it again"; now "the film page didn't open" |
+| a film site that is down / a wrong link | 🐞 → fixed: the room said "remove Moviemigo and add it again"; now "the film page didn't open" |
 | a film link to a page that answers 404 / 500 | 🐞 → fixed: the film tab said "press play"; now "this page answered with error 404: the link may be wrong" |
 | a new film sent while that down page's tab is open | ✅ the same tab goes to the new film (a local test server refused it as `bad_link` after the room object slept: test-only, fixed) |
 | about:blank + document.write, srcdoc, sandboxed frame, strict CSP + Trusted Types, right-to-left page | ✅ |

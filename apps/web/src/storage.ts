@@ -171,7 +171,7 @@ function rawRemove(key: string): void {
 }
 
 /**
- * Card EXT-FIX: more than one Seatlit extension answers in this tab (e.g. an old in-place build left on beside the
+ * Card EXT-FIX: more than one Moviemigo extension answers in this tab (e.g. an old in-place build left on beside the
  * tab-model one: each site bridge hears "go", and the old one takes this room's own tab to the film). Every bridge
  * since long before the tab model answers `store-hello` with one `store`, so the startup hello's replies are counted;
  * a second one marks `<html data-swm-ext-many>` (the site's own attribute, never a bridge's) and the room refuses to
@@ -238,7 +238,7 @@ export async function syncStore(): Promise<boolean> {
 }
 
 /**
- * Card SET1: "Reset this browser's Seatlit data" (the lazy chunk `ui/browser-reset.ts` does the rest). From now on this
+ * Card SET1: "Reset this browser's Moviemigo data" (the lazy chunk `ui/browser-reset.ts` does the rest). From now on this
  * page writes nothing (a `pagehide` save would bring a setting back); returns every key this page knows of.
  */
 export function freezeStore(): string[] {

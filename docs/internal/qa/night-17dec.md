@@ -1,6 +1,6 @@
 # Night QA, 17 Dec 2026 (card NIGHT2): every board item tried, test → fix → test
 
-The owner's brief for the night (16 → 17 Dec, until 08:30): go through the whole board ("Seatlit Deneme Panosu"), test
+The owner's brief for the night (16 → 17 Dec, until 08:30): go through the whole board ("Moviemigo Deneme Panosu"), test
 on every device the PC can give (Playwright Chromium / Firefox / WebKit, real Chrome, Edge, Brave, Opera, an Android 16
 emulator with the site in its Chrome), fix what breaks and test again. Five lanes (A, B1, B2, C, D) each took a slice
 of the board; their scratch reports stayed outside the repo, the findings are below.

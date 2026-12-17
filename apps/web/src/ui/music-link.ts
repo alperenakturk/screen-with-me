@@ -13,14 +13,14 @@ import './music-link.css';
 
 const TEXT = {
   en: {
-    cant: "Seatlit can't open {service} playlists from a link.",
+    cant: "Moviemigo can't open {service} playlists from a link.",
     shot: '📷 From a screenshot',
     names: 'Paste the song names',
     tip: 'Or move the list to YouTube Music and paste that link.',
     close: 'Close',
   },
   tr: {
-    cant: 'Seatlit {service} çalma listelerini linkten açamıyor.',
+    cant: 'Moviemigo {service} çalma listelerini linkten açamıyor.',
     shot: '📷 Ekran görüntüsünden',
     names: 'Şarkı adlarını yapıştır',
     tip: "Ya da listeyi YouTube Music'e taşıyıp o linki yapıştır.",

@@ -518,7 +518,7 @@ function openShell(roomId: string, nonce: string): void {
   shellRoom = roomId;
   shell.setAttribute('data-swm-shell', '');
   shell.allow = 'autoplay; clipboard-write';
-  shell.setAttribute('aria-label', chrome.runtime.getManifest().short_name ?? 'Seatlit');
+  shell.setAttribute('aria-label', chrome.runtime.getManifest().short_name ?? 'Moviemigo');
   shell.style.cssText = SHELL_STYLE;
   const frame = shell;
   // Each load of the overlay (a new shell.html document) gets the nonce; only a real load event, not the page's.
@@ -530,7 +530,7 @@ function openShell(roomId: string, nonce: string): void {
   // Oda kimliği adreste/özniteliklerde durmaz: film sitesi katmanın öğesini okuyabilir, kimliği görüp odaya
   // girmesin. shell.html kimliği arka plandan ister (arka plan sekmenin gerçekten odada olduğuna bakar).
   // SEC8-4 (review 8 R8-7): no `src` either. The page could read the per-session address, frame its own copy of the
-  // overlay and recognise Seatlit on later visits; the frame is sent there from here, so the address is in no
+  // overlay and recognise Moviemigo on later visits; the frame is sent there from here, so the address is in no
   // attribute and the page can't read a cross-origin frame's location.
   loadShell(frame);
   guardShell(shell);
@@ -1046,7 +1046,7 @@ if (isTop && !insideOurSite) {
   // flashed for one frame). Removed before any page script runs; it carries no room information.
   // SEC8-7 (review 8 R8-9): only this origin's mark counts (`coverMark`: this browser session's secret). A site that
   // puts `#swm-cover` in its own address, or the flag in its own sessionStorage, outside a room sees nothing happen,
-  // so it can't tell Seatlit is installed. Hashed only when a mark or flag is there at all.
+  // so it can't tell Moviemigo is installed. Hashed only when a mark or flag is there at all.
   if (location.hash.startsWith(COVER_HASH_PREFIX) && location.hash === COVER_HASH_PREFIX + coverMark(location.origin)) {
     history.replaceState(history.state, '', location.href.slice(0, -location.hash.length));
     cover();

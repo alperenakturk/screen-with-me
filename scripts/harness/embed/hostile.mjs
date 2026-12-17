@@ -10,7 +10,7 @@
 //                  address) never gets the room, and the real overlay keeps its connection.
 //          (R8-14) our room page framed directly by the page, with a made-up token, refuses to run.
 //   SEC8-7 (R8-9)  outside any room a page puts `#swm-cover` (old and made-up marks) in its address or the cover flag
-//                  in its sessionStorage: no cover, the address untouched (it can't tell Seatlit is installed).
+//                  in its sessionStorage: no cover, the address untouched (it can't tell Moviemigo is installed).
 //          (R8-8)  a burst of style changes ending in opacity 0, wrapping the overlay in a faded element: the overlay is
 //                  back; a top-layer decoy letting clicks through: a real click on Join voice under it does nothing.
 //

@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Something in Seatlit doesn't work the way it should
+about: Something in Moviemigo doesn't work the way it should
 title: ''
 labels: bug
 ---

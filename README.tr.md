@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-t%C3%BCm%20haklar%C4%B1%20sakl%C4%B1d%C4%B1r-lightgrey" alt="Lisans: tüm hakları saklıdır"></a>
 </p>
 
-**Seatlit**, arkadaşlarınla bir videoyu herkes kendi ekranında, aynı saniyede izlemenin ücretsiz yoludur. Hesap yok,
+**Moviemigo**, arkadaşlarınla bir videoyu herkes kendi ekranında, aynı saniyede izlemenin ücretsiz yoludur. Hesap yok,
 reklam yok. Bir link gönderirsin, arkadaşların odaya gelir; biri durdurduğunda, ileri sardığında ya da hızı
 değiştirdiğinde herkeste olur. Videonun çevresinde sohbet, sesli konuşma, kameralar, tepkiler, oyunlar ve ortak bir
 sıra vardır.

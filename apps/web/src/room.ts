@@ -283,7 +283,7 @@ export function renderRoom(app: HTMLElement, roomId: string, waited = false): vo
         roomName = answer.name;
         joinInfoName.set(roomId, answer.name);
         // Card QA3 (3): the tab says the saved room's own name while the name form is up too.
-        document.title = `${answer.name} · Seatlit`;
+        document.title = `${answer.name} · Moviemigo`;
       }
       info = answer;
       renderCode();
@@ -855,7 +855,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             </div>
           </div>
           <div class="settings-sec" data-sec="about" hidden>
-            <p class="settings-about"><b>Seatlit</b> <span id="settings-version" class="muted"></span></p>
+            <p class="settings-about"><b>Moviemigo</b> <span id="settings-version" class="muted"></span></p>
             <p class="muted small" data-i18n="settings.about"></p>
             <ul class="settings-links">
               <li><a id="about-help" href="/help.html" target="_blank" rel="noopener" data-help-link data-i18n="help"></a></li>
@@ -1372,7 +1372,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     settingsDialog.close();
     openFeedbackDialog($('#about-feedback'));
   });
-  // Card SET1: "Reset this browser's Seatlit data" (a lazy chunk): ask, clear what this site keeps here, reload.
+  // Card SET1: "Reset this browser's Moviemigo data" (a lazy chunk): ask, clear what this site keeps here, reload.
   const resetChunk = () => loadChunk(() => import('./ui/browser-reset.ts'));
   const resetButton = $<HTMLButtonElement>('#settings-reset');
   resetButton.addEventListener('click', () => void resetChunk().then((m) => m?.askAndReset(resetButton)));
@@ -1803,7 +1803,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // changes for the person; the page only notes it (tests, `/connection`).
     onTransport: (transport) => {
       document.documentElement.dataset.swmTransport = transport;
-      if (transport === 'http') console.info('[Seatlit] WebSocket did not open on this network: using the HTTP fallback');
+      if (transport === 'http') console.info('[Moviemigo] WebSocket did not open on this network: using the HTTP fallback');
     },
   });
   const retryButton = el('button', { type: 'button', class: 'btn small-btn primary' }, `⟳ ${t('netHint.retry')}`);
@@ -1829,7 +1829,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   document.body.append(netHint);
   connection.connect();
 
-  // The Seatlit intro (card 6f) while the room gets ready; not again after a reload. Its own small chunk (loaded right
+  // The Moviemigo intro (card 6f) while the room gets ready; not again after a reload. Its own small chunk (loaded right
   // after joining, it starts its sound with the picture), so the room page stays within its size budget.
   // Card R7: it starts with the room's first welcome, so someone who waited at the door (R12) sees it once let in
   // instead of it running out behind the waiting screen. The chunk is fetched now so it starts at once.
@@ -2814,7 +2814,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    */
   const altFilm = (): boolean => !isShell && extKind() !== 'overlay';
   let altFilmOpen = false;
-  /** Card EXT-FIX2: the film tab is open but Chrome keeps Seatlit off its page (no room layer there): why. */
+  /** Card EXT-FIX2: the film tab is open but Chrome keeps Moviemigo off its page (no room layer there): why. */
   let altBlocked: FilmBlocked | null = null;
   let altFilmFor: string | null = null;
   let altClosedFor: string | null = null;
@@ -3207,7 +3207,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // SEC8-4: a tab build from before the bound overlay (EXT_COMPAT 3) opens a film tab whose room layer can't start any
     // more: told to update, and "Go to the film" waits, the same as an in-place build.
     const unbound = !isShell && shellOk && !inPlace && extensionCompat() < EXT_COMPAT;
-    // Card EXT-FIX: two Seatlit extensions answer here (an old in-place one left on): "go" would reach both and the
+    // Card EXT-FIX: two Moviemigo extensions answer here (an old in-place one left on): "go" would reach both and the
     // old one would take this room's tab to the film. Nothing is sent until only one is left.
     const many = !isShell && extensionsMany();
     // EXT9-1b: a store install can't be updated on demand: say Chrome updates it by itself.
@@ -3746,7 +3746,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const seenShorts: string[] = [];
 
   voice.onSpeak((speak) => seats.speak(speak));
-  // Card GR1: a chunk that is gone after a deploy shows "Seatlit was updated · ↻ Refresh" (main.ts), never a reload.
+  // Card GR1: a chunk that is gone after a deploy shows "Moviemigo was updated · ↻ Refresh" (main.ts), never a reload.
   // Card SH1: the Shorts view in the Test Lab (the start of the latest Short comes with SH1 2).
   lazyLabHooks('shorts', labHooksFrom('shorts'));
 
@@ -4729,7 +4729,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let hiddenMention = false;
   function drawTabTitle(): void {
     const name = roomNameNow();
-    const baseTitle = name ? `${name} · Seatlit` : 'Seatlit';
+    const baseTitle = name ? `${name} · Moviemigo` : 'Moviemigo';
     document.title = hiddenUnread ? `(${hiddenMention ? '@ ' : ''}${hiddenUnread}) ${baseTitle}` : baseTitle;
   }
   drawTabTitle();
@@ -4956,7 +4956,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   async function shareInvite(button: HTMLButtonElement, idleText: () => string, text: HTMLElement = button): Promise<void> {
     if (canShare) {
       try {
-        await navigator.share({ title: 'Seatlit', text: t('inviteShareText'), url: inviteUrl });
+        await navigator.share({ title: 'Moviemigo', text: t('inviteShareText'), url: inviteUrl });
         return;
       } catch (error) {
         // Closed, or shared and then the phone came back here (Android reports that as an abort too): nothing else

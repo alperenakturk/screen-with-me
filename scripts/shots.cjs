@@ -166,7 +166,7 @@ const SCREENS = {
   // Card MUS5: "📷 Songs from a screenshot" after reading the bundled sample (the Test Lab's ocr.sample).
   'shot-list': { what: 'Card MUS5: "📷 Songs from a screenshot" after reading a sample playlist screenshot (9 made-up songs): the picture, the song lines in an editable box, "＋ Another screenshot", "Add 9 to the queue"; it opens from the search-source menu ("▶ YouTube ▾" → 📷, card MUS6) or a picture pasted into the link box; no 📷 button in the add-box row', room: true, lab: 'ocr.sample open', after: () => wait(400), keepLab: false },
   // Card MUS2: a Spotify list link in the add box → the "can't open from a link" card under it.
-  'music-card': { what: 'Card MUS2: a Spotify playlist link was pasted in the add box: under it a card says Seatlit can\'t open Spotify lists from a link, with "📷 From a screenshot" (main), "Paste the song names" and a YouTube Music tip, and a ✕', room: true, after: async (p) => { await searchTab(p); await p.fill('#media-input', 'https://open.spotify.com/playlist/0LabSampleList0000000'); await p.click('#media-form button[value=enqueue]'); await p.waitForSelector('.music-card.in-add'); } },
+  'music-card': { what: 'Card MUS2: a Spotify playlist link was pasted in the add box: under it a card says Moviemigo can\'t open Spotify lists from a link, with "📷 From a screenshot" (main), "Paste the song names" and a YouTube Music tip, and a ✕', room: true, after: async (p) => { await searchTab(p); await p.fill('#media-input', 'https://open.spotify.com/playlist/0LabSampleList0000000'); await p.click('#media-form button[value=enqueue]'); await p.waitForSelector('.music-card.in-add'); } },
   'end-card': { what: 'The "Video ended / ▶ Play next / Close" dialog after a video ended (the next one does not start by itself)', room: true, video: true, lab: 'endcard.show', after: () => wait(600), keepLab: false },
   // Card QA6 (1): the same dialog when nothing else is queued ("Nothing else in the queue", "↻ Watch again").
   'end-card-last': { what: 'The "Video ended" dialog when the queue ran out ("Nothing else in the queue", "↻ Watch again" / Close)', room: true, video: true, lab: 'endcard.show last', after: () => wait(600), keepLab: false },
@@ -331,7 +331,7 @@ const SCREENS = {
       [2, 4, 6, 10].map((n) => [
         `photo-${design}-${n}`,
         {
-          what: `Card RC3: the group photo's keepsake in the ${design} design with ${n} people (a 16:9 picture: room name "Friday Film Club", "Seatlit remembers…", the date, time together, what we watched, every name on its plaque / tag / print, the orange date stamp), under it the design chips, ⬇ Save photo and ↻ One more; spots never overlap each other or the caption, names fit`,
+          what: `Card RC3: the group photo's keepsake in the ${design} design with ${n} people (a 16:9 picture: room name "Friday Film Club", "Moviemigo remembers…", the date, time together, what we watched, every name on its plaque / tag / print, the orange date stamp), under it the design chips, ⬇ Save photo and ↻ One more; spots never overlap each other or the caption, names fit`,
           room: true,
           after: async (p) => {
             if (await p.isVisible('#ph-tab-room')) await p.click('#ph-tab-room');
@@ -430,7 +430,7 @@ const SCREENS = {
     },
   },
   'film-noext': {
-    what: 'Card NX5: the film page card without the extension, in the frame: "🌐 example.com" once, one line "This video plays on its own site. Get the Seatlit extension to watch it together in sync." and ONE button "🧩 Get the extension". A phone / tablet (can\'t install it) shows instead "This site needs the Seatlit extension on a computer (Chrome, Edge or Brave)." with no button and a small "Open the site" link',
+    what: 'Card NX5: the film page card without the extension, in the frame: "🌐 example.com" once, one line "This video plays on its own site. Get the Moviemigo extension to watch it together in sync." and ONE button "🧩 Get the extension". A phone / tablet (can\'t install it) shows instead "This site needs the Moviemigo extension on a computer (Chrome, Edge or Brave)." with no button and a small "Open the site" link',
     room: true,
     after: async (p) => {
       await searchTab(p);

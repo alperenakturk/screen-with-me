@@ -87,7 +87,7 @@ async function callGitHub(env: Env, action: UptimeAction, body: string): Promise
         Authorization: `Bearer ${env.FEEDBACK_GITHUB_TOKEN}`,
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'seatlit-uptime',
+        'User-Agent': 'moviemigo-uptime',
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(request.data),
