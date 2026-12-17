@@ -1,0 +1,1 @@
+- Extension: on film pages whose player builds its video a moment late (archive.org and other web-component players), the room view now finds the player and shows it in the room, instead of a part of the page around it.
