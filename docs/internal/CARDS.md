@@ -37,6 +37,14 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
+- Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can
+  give (Android APKs / emulator, Chrome, other browsers installed locally, the extension in a test browser).
+- What: every board item tried in five lanes; one PR per fix; the board marked (🤖 notes, decisions asked); report
+  `docs/internal/qa/night-17dec.md`.
+- Done when: every board item is either passed in automation, fixed, or left for the owner with a note saying why.
+- Tests: each fix carries its own harness or unit check (listed in its PR).
+
 ### NIGHT1. Overnight QA, fixes and proposals (owner, 15 Dec 2026; 🧭 Planner + 🔨 Developer + 🎨 Design + 🔎 Research)
 - Why: the owner, before leaving for the night: run the board's hand tests non-stop with Claude in Chrome and anything
   else locally, fix the bugs, review the design with the design skills, propose structure changes with the coding
