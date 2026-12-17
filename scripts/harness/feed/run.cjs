@@ -154,8 +154,8 @@ async function fakeYouTube(ctx, asked) {
     for (let i = 0; i < 40 && !asked.some((a) => a.includes('/search')); i++) await page.waitForTimeout(200);
     const region = JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('feed.region')).text)).replace(/^▶ /, ''));
     check(
-      region.source?.kind === 'topic' && region.source.q === 'hay' && region.source.pool === 'popular' && region.source.region === 'JP' && region.youtube?.relevanceLanguage === 'ja' && region.youtube?.regionCode === 'JP' && region.youtube?.order === 'viewCount' && region.youtube?.q === 'hay',
-      `${label}: Popular + Japan + "hay" is one query in Japanese, by views (feed.region)`,
+      region.source?.kind === 'topic' && region.source.q === 'hay' && region.source.pool === 'popular' && region.source.region === 'JP' && region.youtube?.relevanceLanguage === 'ja' && region.youtube?.regionCode === 'JP' && region.youtube?.order === undefined && region.youtube?.q === 'hay',
+      `${label}: Popular + Japan + "hay" is one query in Japanese, by relevance, never world view order (feed.region, FC2)`,
       JSON.stringify({ region, willPlay }),
     );
     check(asked.some((a) => /\/search\?long=1&region=JP&cat=popular/.test(a)), `${label}: the request carries the country and the kind`, JSON.stringify(asked.slice(0, 3)));
