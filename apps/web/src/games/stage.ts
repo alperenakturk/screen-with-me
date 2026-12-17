@@ -86,8 +86,8 @@ const SIDE_STICK = 160;
 const zoomKey = (kind: Kind) => `gameFloat:zoom:${kind}`;
 /** Gap kept between the free window and the screen's edges. */
 const EDGE = 8;
-/** `overChat`: a home over the chat's lines (QA-G1: an upright tablet); `roomy`: 1 a no-op step since ROOM2 (QA7 dropped 2, which hid the panel's tabs). */
-type Box = { left: number; top: number; width: number; height: number; overChat?: boolean; roomy?: 0 | 1; tight?: boolean };
+/** `overTabs`: a home over the Queue / People tabs (GL5T: an upright tablet); `roomy`: 1 a no-op step since ROOM2 (QA7 dropped 2, which hid the panel's tabs). */
+type Box = { left: number; top: number; width: number; height: number; overTabs?: boolean; roomy?: 0 | 1; tight?: boolean };
 /** The least zoom at which a strip of the screen still counts as room for the free window (tablets, YouTube). */
 const MIN_ZOOM = 0.45;
 /**
@@ -782,22 +782,23 @@ export function createGameStage(opts: StageOptions) {
       if (panel.top >= video.bottom - 1) {
         const chat = document.querySelector<HTMLElement>('.room .chat-panel')?.getBoundingClientRect();
         const left = chat && chat.width > 1 && chat.left <= panel.left + 1 ? Math.round(chat.right + EDGE) : 0;
-        // QA-G1 (25 Nov sweep: it covered Join voice and the Queue / People tabs): the window keeps clear of that column's
-        // Together card and tabs and of the chat's message box. Of the two spaces left, the one where the game is bigger:
-        // that column under its tabs, or the chat's own area above its message box (like a computer's home, which covers
-        // the chat's lines too). Neither holds it readable (a small tablet): the column's full height, as before.
+        // QA-G1 (25 Nov sweep: it covered Join voice) and GL5T (owner, 17 Dec 2026: "in the Queue / People place"): the
+        // window opens in that column and never over the chat or the Together card (Join voice). Under the Queue / People
+        // tabs while the game is readable there; else from the Together card down, over those tabs (the chat whole).
         if (left && panel.right - left >= minSize[0] * MIN_FIT * 2) {
           const [dw, dh] = sizeOf(kind).size;
           const least = zoomRange(kind).low * SQUEEZE;
           const zoomIn = (b: Box) => Math.min(b.width / dw, b.height / dh);
+          const width = Math.round(panel.right - left);
           const below = tabsBottom({ left, right: panel.right, top: panel.top, bottom: panel.bottom }, panel.bottom);
-          const spaces: Box[] = [];
-          if (below !== null) spaces.push({ left, top: Math.round(below), width: Math.round(panel.right - left), height: Math.round(panel.bottom - below) });
-          if (chat && form && form.height > 1 && form.left < chat.right && form.top > chat.top) spaces.push({ left: Math.round(chat.left), top: Math.round(chat.top), width: Math.round(chat.width), height: Math.round(form.top - EDGE / 2 - chat.top) });
-          const best = spaces.sort((a, b) => zoomIn(b) - zoomIn(a))[0];
-          // Over the chat's lines: `overChat` hides them while it is there (room.css; no line half under the window).
-          if (best && zoomIn(best) >= least - 0.001) return best.left === Math.round(chat?.left ?? -1) ? { ...best, overChat: true } : best;
-          return { left, top: Math.round(panel.top), width: Math.round(panel.right - left), height: Math.round(panel.height) };
+          if (below !== null) {
+            const under: Box = { left, top: Math.round(below), width, height: Math.round(panel.bottom - below) };
+            if (zoomIn(under) >= least - 0.001) return under;
+          }
+          const together = document.getElementById('together')?.getBoundingClientRect();
+          const top = together && together.height > 1 && together.left < panel.right && together.right > left && together.bottom < panel.bottom ? Math.max(panel.top, together.bottom + EDGE / 2) : panel.top;
+          // Over the tabs: `overTabs` hides them and the Queue / People list while it is there (stage.css; nothing half under it).
+          return { left, top: Math.round(top), width, height: Math.round(panel.bottom - top), overTabs: true };
         }
         if (tallEnough) return { left: Math.round(panel.left), top: Math.round(panel.top), width: Math.round(panel.width), height };
       }
@@ -836,9 +837,9 @@ export function createGameStage(opts: StageOptions) {
     // GW2: a table's frame starts at the right edge at its own size (grown with the screen, never past it); the home in
     // the column right of the video is for the small side games (a table squeezed there was unreadable).
     const home = !spot && zoom === undefined && isSoloKind(kind) ? homeBox(kind) : null;
-    stage.classList.toggle('over-chat', !!home?.overChat);
     stage.classList.toggle('roomy', home?.roomy === 1);
     stage.classList.toggle('tight', !!home?.tight);
+    stage.classList.toggle('over-tabs', !!home?.overTabs);
     if (home) {
       // GW5: the home keeps the game's shape too (no empty bands in a tall column): as wide as it gets, its height from
       // that, down at the column's foot (just above the chat's message box), so the panel's top (Together, voice, the

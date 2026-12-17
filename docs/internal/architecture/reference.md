@@ -2786,11 +2786,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fullscreen use `SPOT_HOME`. QA2 (owner's rule "never over the video", 0.9.97.124): tablets line up with the side panel
   too (sideways: the right column like a computer, QA-G1: from under `.side .tabs` down to `#chat-form` (`tabsBottom`),
   with `roomy` / `roomier` when the game's own size needs it (Five Frames at 1180 × 820);
-  upright, QA-G1: clear of `#together` (Join voice), the Queue / People tabs and `#chat-form`: whichever gives the
-  bigger game of the column under the tabs and the chat's lines above `#chat-form` (an iPad: the chat's area, whose lines
-  then hide, `#game-stage.over-chat` in room.css, so none shows half under it); neither
-  readable (`SQUEEZE`, a small tablet): the panel's column beside `.chat-panel`, its full height, as before (CI's
-  `tablet` and `game-window-head` harnesses); the whole
+  upright, QA-G1 + **GL5T** (owner, 17 Dec 2026: "in the Queue / People place"): the column beside `.chat-panel`, never
+  over the chat, `#chat-form` or `#together` (Join voice): under the Queue / People tabs where the game is readable there
+  (`SQUEEZE`), else from the Together card's foot down over those tabs (`overTabs` → `#game-stage.over-tabs`, stage.css
+  hides `.side .tabs` and the Queue / People panels so nothing shows half beside it; a dragged window shows them again)
+  (CI's `tablet` and `game-window-head` harnesses); the whole
   panel only without that column; on a tablet the panel may be 15 % shorter than `minSize`, the game fitted to it); a 1366
   laptop's window keeps its `minSize` width even where that reaches ≈ 4 px over `#media-form`'s edge (a gap to "Play now"
   would shrink its text below 13 px; the Planner's call); a window at
