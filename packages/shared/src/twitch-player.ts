@@ -16,10 +16,16 @@ import type { PlayerAdapter, PlayerEvent } from './player.ts';
  * - `live` (a live channel, card SRC4): play / pause are synced, there is nothing to seek. Twitch's live player goes
  *   back to the live edge when it plays again. The time we report is our own clock (it runs while the player plays),
  *   so the engine never sees a gap and never seeks; a seek only moves that clock.
+ * - Twitch pauses by itself the moment any part of its frame is hidden (a notice of ours over it, a neighbour on the
+ *   same pixel) and refuses a play until nothing is. A pause while the person is not in Twitch's frame
+ *   (`TwitchLink.inFrame`) is that, never a choice: it does not reach the room (it would pause everyone); the play is
+ *   asked again every `TWITCH_RESUME_MS` until Twitch plays; the engine then brings it back to the room's time.
  */
 export const TWITCH_CMD = { pause: 2, play: 3, seek: 4, muted: 10, volume: 11 } as const;
 export const TWITCH_READY_TIMEOUT_MS = 8000;
 export const TWITCH_PLAY_CONFIRM_MS = 4000;
+/** While Twitch has paused by itself (its frame was covered), the play is asked again this often. */
+export const TWITCH_RESUME_MS = 1000;
 /** A gap up to this size right after our own seek is Twitch's segment snap, not a real difference. */
 export const TWITCH_SNAP_SECONDS = 6;
 /** How long a position report far from our seek's target counts as sent before the seek landed. */
@@ -34,6 +40,11 @@ export interface TwitchLink {
   onError(): void;
   /** The frame is gone (the adapter was destroyed). */
   onDestroy(): void;
+  /**
+   * Is the person using Twitch's own frame (it has the focus: they clicked or tapped in it)? Then a pause there is
+   * theirs and goes to the room; otherwise Twitch paused by itself. Left out: every pause is the person's.
+   */
+  inFrame?(): boolean;
 }
 
 export interface TwitchControl {
@@ -65,6 +76,14 @@ export function createTwitchControl(link: TwitchLink, mode: 'vod' | 'live'): Twi
   /** A seek asked while paused: sent with the next play. */
   let held: number | null = null;
   let confirmPlay: (() => void) | null = null;
+  /** The room wants it playing (our play, or a play in Twitch's own bar), until our pause or a pause of the person. */
+  let wantPlay = false;
+  /** Twitch paused by itself while the room plays: the play is asked again every `TWITCH_RESUME_MS`. */
+  let resumeTimer: ReturnType<typeof setInterval> | null = null;
+  const stopResume = () => {
+    if (resumeTimer !== null) clearInterval(resumeTimer);
+    resumeTimer = null;
+  };
   const queued: [number, unknown][] = [];
   let resolveReady: (adapter: PlayerAdapter) => void = () => {};
 
@@ -74,9 +93,24 @@ export function createTwitchControl(link: TwitchLink, mode: 'vod' | 'live'): Twi
     else link.post(command, params);
   };
   const raw = () => (playing ? time + (link.now() - timeAt) / 1000 : time);
+  /** Sends a seek held while Twitch was not playing, right behind a play. */
+  const sendHeld = () => {
+    if (held === null) return;
+    target = held;
+    targetAt = link.now();
+    post(TWITCH_CMD.seek, held);
+    held = null;
+  };
   const markPlaying = () => {
     ended = false;
+    wantPlay = true;
     confirmPlay?.();
+    if (resumeTimer !== null) {
+      // Back after pausing by itself (the engine seeks it back to the room's time, as for any lag).
+      stopResume();
+      sendHeld();
+      return;
+    }
     if (playing) return;
     time = raw();
     playing = true;
@@ -121,7 +155,14 @@ export function createTwitchControl(link: TwitchLink, mode: 'vod' | 'live'): Twi
       case 'playing':
         return markPlaying();
       case 'pause':
+        if (wantPlay && playing && link.inFrame && !link.inFrame()) {
+          // Twitch paused by itself (its frame was covered): ask again until it plays; the room never hears of it.
+          if (resumeTimer === null) resumeTimer = setInterval(() => post(TWITCH_CMD.play), TWITCH_RESUME_MS);
+          return;
+        }
         // Always reported, also after our own "pause": the engine counts the events its commands cause.
+        wantPlay = false;
+        stopResume();
         time = raw();
         timeAt = link.now();
         playing = false;
@@ -131,6 +172,7 @@ export function createTwitchControl(link: TwitchLink, mode: 'vod' | 'live'): Twi
         if (target === null) snap = 0;
         return;
       case 'ended':
+        stopResume();
         playing = false;
         ended = !live;
         return;
@@ -155,6 +197,7 @@ export function createTwitchControl(link: TwitchLink, mode: 'vod' | 'live'): Twi
     setRate: () => {},
     play: () =>
       new Promise((done) => {
+        wantPlay = true;
         if (playing) return done('ok');
         const timer = setTimeout(() => {
           confirmPlay = null;
@@ -166,14 +209,11 @@ export function createTwitchControl(link: TwitchLink, mode: 'vod' | 'live'): Twi
           done('ok');
         };
         post(TWITCH_CMD.play);
-        if (held !== null) {
-          target = held;
-          targetAt = link.now();
-          post(TWITCH_CMD.seek, held);
-          held = null;
-        }
+        sendHeld();
       }),
     pause: () => {
+      wantPlay = false;
+      stopResume();
       if (playing) time = raw();
       timeAt = link.now();
       playing = false;
@@ -186,7 +226,7 @@ export function createTwitchControl(link: TwitchLink, mode: 'vod' | 'live'): Twi
       timeAt = link.now();
       if (live) return;
       snap = 0;
-      if (playing) {
+      if (playing && resumeTimer === null) {
         target = to;
         targetAt = link.now();
         post(TWITCH_CMD.seek, to);
@@ -208,6 +248,7 @@ export function createTwitchControl(link: TwitchLink, mode: 'vod' | 'live'): Twi
     destroy: () => {
       destroyed = true;
       confirmPlay = null;
+      stopResume();
       listeners.clear();
       link.onDestroy();
     },

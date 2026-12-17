@@ -122,6 +122,12 @@ const paste = (page, link) =>
     i.form.querySelector('button[value=load]').click();
   }, link);
 
+/** A real click in the player's frame, as a person on its own bar (the frame takes the focus). */
+async function inFrame(page) {
+  const box = await page.locator('#player iframe').boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 /** A source driven by a fake player: link → both players, play, pause, play, seek reach the other person. */
 async function syncs(label, alex, sam, frameOf) {
   const both = await until(async () => frameOf(alex) && frameOf(sam));
@@ -133,6 +139,9 @@ async function syncs(label, alex, sam, frameOf) {
     return a && b;
   }, 15000);
   check(!!playing, `${label}: the room plays (both players got "play" and move)`);
+  // A person uses the player's own bar: a real click in its frame first (it takes the focus; Twitch tells its own
+  // pauses from the person's by that).
+  await inFrame(alex);
   await frameOf(alex).evaluate(() => window.userPause());
   const paused = await until(() => frameOf(sam).evaluate(() => window.cmds.includes('pause')), 8000);
   check(!!paused, `${label}: Alex pauses in the player → Sam’s player pauses too`);
@@ -172,11 +181,47 @@ async function twitch(browser) {
   const src = await alex.evaluate(() => document.querySelector('#player iframe')?.src ?? '');
   const host = new URL(SITE).hostname;
   check(src.includes('video=v1234567890') && src.includes(`parent=${host}`) && src.includes('autoplay=false'), 'Twitch: the embed names the video and our own host as parent', src);
+  // Twitch refuses to play, and pauses, while any part of its frame is hidden, even by an empty click-through layer or
+  // a neighbour whose edge shares a fraction of a pixel with it (17 Dec 2026: "Start watching" never started a VOD).
+  for (const [width, height] of [[1280, 800], [1100, 760], [940, 700]]) {
+    await alex.setViewportSize({ width, height });
+    await alex.waitForTimeout(600);
+    const over = await alex.evaluate(() => {
+      const frame = document.querySelector('#player iframe');
+      const r = frame.getBoundingClientRect();
+      const [left, top, right, bottom] = [Math.floor(r.left), Math.floor(r.top), Math.ceil(r.right), Math.ceil(r.bottom)];
+      const found = [];
+      for (const e of document.querySelectorAll('body *')) {
+        if (e === frame || e.contains(frame) || e.closest('svg') !== null && e.tagName !== 'svg') continue;
+        const q = e.getBoundingClientRect();
+        const cs = getComputedStyle(e);
+        if (!q.width || !q.height || cs.display === 'none' || cs.visibility === 'hidden') continue;
+        if (q.right > left && q.left < right && q.bottom > top && q.top < bottom) found.push(`${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}.${String(e.className).split(' ')[0]}`);
+      }
+      let clip = null;
+      for (let e = frame.parentElement; e; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.overflow !== 'visible' && cs.borderRadius !== '0px') clip = `${e.className} radius ${cs.borderRadius}`;
+      }
+      return { found, clip };
+    });
+    check(over.found.length === 0 && !over.clip, `Twitch at ${width}×${height}: nothing of ours lies over its frame, touches it or rounds its corners`, JSON.stringify(over));
+  }
+  await alex.setViewportSize({ width: 1280, height: 800 });
   // After the snapped seek, the room settles: no more than a couple of seeks in the next 7 s.
   const before = await frameOf(alex).evaluate(() => window.cmds.filter((c) => c === 'seek').length);
   await alex.waitForTimeout(7000);
   const after = await frameOf(alex).evaluate(() => window.cmds.filter((c) => c === 'seek').length);
   check(after - before <= 1, 'Twitch: a seek that lands on a segment does not make the room jump again and again', `${before} → ${after}`);
+  // Twitch pauses by itself when something covers its frame (the person is in our page): the room must not pause for
+  // everyone; Alex's player is asked to play again.
+  await alex.evaluate(() => document.activeElement?.blur());
+  const samPauses = await frameOf(sam).evaluate(() => window.cmds.filter((c) => c === 'pause').length);
+  const alexPlays = await frameOf(alex).evaluate(() => window.cmds.filter((c) => c === 'play').length);
+  await frameOf(alex).evaluate(() => window.userPause());
+  const replayed = await until(() => frameOf(alex).evaluate((n) => window.cmds.filter((c) => c === 'play').length > n, alexPlays), 5000);
+  const samAfter = await frameOf(sam).evaluate(() => window.cmds.filter((c) => c === 'pause').length);
+  check(!!replayed && samAfter === samPauses, 'Twitch: a pause Twitch makes by itself (its frame covered) is not the room\'s: its player is asked to play again, Sam keeps playing', `replayed ${!!replayed}, Sam's pauses ${samPauses} → ${samAfter}`);
   await alex.context().close();
   await sam.context().close();
 
@@ -195,6 +240,7 @@ async function twitch(browser) {
     check(liveSrc.includes('channel=sample-channel') && liveSrc.includes(`parent=${host}`) && liveSrc.includes('autoplay=false'), 'Twitch live: the embed names the channel and our host; the room starts it', liveSrc);
     const playing = await until(async () => (await frameOf(ana)?.evaluate(() => window.cmds.includes('play'))) && (await frameOf(ben)?.evaluate(() => window.cmds.includes('play'))), 15000);
     check(!!playing, 'Twitch live: the room plays (both players got "play")');
+    await inFrame(ana);
     await frameOf(ana).evaluate(() => window.userPause());
     const paused = await until(() => frameOf(ben).evaluate(() => window.cmds.includes('pause')), 8000);
     check(!!paused, 'Twitch live: Alex pauses in Twitch’s bar → Sam’s player pauses too');

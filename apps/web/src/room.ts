@@ -900,6 +900,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const emptyEl = $('#empty');
   const externalEl = $('#external');
   const autoplayEl = $('#autoplay');
+  /** How long "Start watching" waits before it plays a Twitch video: Twitch must see its frame uncovered first. */
+  const TWITCH_UNCOVER_MS = 300;
   const soundTapEl = $('#sound-tap');
   const playerErrorEl = $('#player-error');
   const nowPlayingEl = $('#now-playing');
@@ -4087,7 +4089,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   autoplayEl.querySelector('button')!.addEventListener('click', () => {
     autoplayEl.hidden = true;
-    engine.resume();
+    // Twitch takes a play only once nothing lies over its frame, and its look lags the page by a frame or more (it
+    // ignored the play while this card still covered it): let it see the card gone first. Other players keep the play
+    // inside the click (iPhones need that for a video file).
+    const media = roomState?.item?.media;
+    if (media && (media.kind === 'twitch' || (media.kind === 'live' && media.site === 'twitch'))) setTimeout(() => engine.resume(), TWITCH_UNCOVER_MS);
+    else engine.resume();
   });
   /**
    * Card AP1: the browser only lets a page play with sound once the person has done something in it. Every click, tap

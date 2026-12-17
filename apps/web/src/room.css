@@ -1669,6 +1669,25 @@ html.phone .external.noext .external-box {
   overflow: hidden;
 }
 
+/* A Twitch frame: Twitch refuses to play, and pauses, while any part of its player is hidden: an empty click-through
+   layer over it (the flying emojis, the logo intro while it loads), a notice ("Sam paused": the room's activity in
+   the chat still says it), the video box's rounded corners clipping it (the frame fills the box when the window is
+   narrow), the rail sliding over it. A pause it makes by itself never reaches the room (`twitch-player.ts`), but the
+   film would stand still while the notice shows. */
+.player-wrap.twitch-on {
+  border-radius: 0;
+}
+
+.player-wrap.twitch-on > :is(.reactions-layer, .action-notice),
+.player-wrap.twitch-on .swm-intro {
+  display: none;
+}
+
+/* ...and the rail beside it: their edges meet on a fraction of a pixel, which Twitch reads as covered. */
+.player-wrap.twitch-on .stream-frame {
+  width: calc(100% - 2px);
+}
+
 .r-float {
   position: absolute;
   bottom: 10%;
@@ -8900,6 +8919,12 @@ html:not(.phone) .theater.side-rail.dock-mode :is(.player, .fs-catcher, .empty, 
 html:not(.phone) .theater.side-rail.dock-mode:is(:not(.dock-idle), :has(.fs-dock:hover, .dock-pop:not([hidden]))) :is(.player, .fs-catcher, .empty, .overlay, .frame-join, .live-window.in-frame),
 html.is-touch:not(.phone, .has-mouse) .theater.side-rail.dock-mode :is(.player, .fs-catcher, .empty, .overlay, .frame-join, .live-window.in-frame) {
   right: var(--rail-w);
+}
+
+/* A Twitch frame never goes under the rail while it rests: Twitch pauses the moment the rail slides over it. */
+html:not(.phone) .theater.side-rail.dock-mode .player-wrap.twitch-on > .player {
+  right: var(--rail-w) !important;
+  transition: none;
 }
 
 html:not(.phone) .theater.side-rail.dock-mode .fs-dock {

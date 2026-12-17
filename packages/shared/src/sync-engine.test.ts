@@ -1460,12 +1460,16 @@ describe('Twitch (card SRC4)', () => {
     commands: string[] = [];
     time = 0;
     playing = false;
+    /** Something lies over the frame: Twitch pauses and refuses every play until it is gone. */
+    covered = false;
+    /** The person is in Twitch's own frame (it has the focus). */
+    inFrame = true;
     control!: TwitchControl;
     private since = 0;
     constructor(readonly mode: 'vod' | 'live') {}
     async attach(): Promise<PlayerAdapter> {
       this.control = createTwitchControl(
-        { post: (c, p) => setTimeout(() => this.command(c, p), 30), now: () => Date.now(), onError: () => {}, onDestroy: () => {} },
+        { post: (c, p) => setTimeout(() => this.command(c, p), 30), now: () => Date.now(), onError: () => {}, onDestroy: () => {}, inFrame: () => this.inFrame },
         this.mode,
       );
       setTimeout(() => this.say('ready'), 100);
@@ -1477,7 +1481,7 @@ describe('Twitch (card SRC4)', () => {
     command(c: number, p: unknown) {
       const name = ({ [TWITCH_CMD.pause]: 'pause', [TWITCH_CMD.play]: 'play', [TWITCH_CMD.seek]: 'seek' } as Record<number, string>)[c] ?? String(c);
       this.commands.push(name);
-      if (name === 'play' && !this.playing) this.userPlay();
+      if (name === 'play' && !this.playing && !this.covered) this.userPlay();
       if (name === 'pause' && this.playing) this.userPause();
       // Twitch seeks only while playing, and lands on a segment boundary.
       if (name === 'seek' && this.playing && this.mode === 'vod') {
@@ -1497,6 +1501,15 @@ describe('Twitch (card SRC4)', () => {
     userPause() {
       this.playing = false;
       this.say('pause');
+    }
+    /** One of our notices slides over the frame (the person is in our page): Twitch pauses by itself. */
+    cover() {
+      this.covered = true;
+      this.inFrame = false;
+      if (this.playing) this.userPause();
+    }
+    plays() {
+      return this.commands.filter((c) => c === 'play').length;
     }
     userSeek(seconds: number) {
       this.time = seconds;
@@ -1572,6 +1585,48 @@ describe('Twitch (card SRC4)', () => {
     await twitch.run(1000);
     expect(sent.map((m) => m.t)).toEqual(['pause', 'play', 'seek']);
     expect((sent[2] as { position: number }).position).toBeGreaterThanOrEqual(899);
+  });
+
+  it('Twitch pausing by itself (its frame covered) does not pause the room, and plays again once uncovered', async () => {
+    const twitch = new FakeTwitch('vod');
+    engine.receive(twitchState({ position: 100 }));
+    const adapter = await Promise.all([twitch.attach(), twitch.run(200)]).then(([a]) => a);
+    engine.attach(adapter);
+    await twitch.run(3000);
+    expect(twitch.playing).toBe(true);
+    twitch.cover();
+    await twitch.run(4000);
+    expect(twitch.playing).toBe(false);
+    expect(sent).toEqual([]);
+    expect(adapter.isPaused()).toBe(false);
+    const asked = twitch.plays();
+    twitch.covered = false;
+    await twitch.run(1500);
+    expect(twitch.playing).toBe(true);
+    expect(twitch.plays()).toBeGreaterThan(asked);
+    // It catches up with the room (it stood still ~4 s) and stays there.
+    await twitch.run(4000);
+    const roomTime = 100 + (Date.now() - 1_000_000) / 1000;
+    expect(Math.abs(twitch.time - roomTime)).toBeLessThan(4.5);
+    expect(sent).toEqual([]);
+  });
+
+  it('a room pause stops asking a covered Twitch to play', async () => {
+    const twitch = new FakeTwitch('vod');
+    engine.receive(twitchState({ position: 100 }));
+    const adapter = await Promise.all([twitch.attach(), twitch.run(200)]).then(([a]) => a);
+    engine.attach(adapter);
+    await twitch.run(3000);
+    twitch.cover();
+    await twitch.run(2000);
+    engine.receive(twitchState({ paused: true, position: 105, updatedAt: Date.now() }));
+    await twitch.run(500);
+    const asked = twitch.plays();
+    twitch.covered = false;
+    await twitch.run(4000);
+    expect(twitch.plays()).toBe(asked);
+    expect(twitch.playing).toBe(false);
+    expect(sent).toEqual([]);
   });
 
   it('a live channel: play / pause go both ways, and nothing is ever seeked', async () => {
