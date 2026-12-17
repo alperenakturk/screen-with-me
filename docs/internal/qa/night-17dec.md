@@ -41,9 +41,29 @@ taste (list below). **Decisions asked on the board:** 5.
   the same build). Not diagnosed; Opera is after the store. Note: the embed harnesses need port 5300 free for the film
   server's player frames (a local video server on 5300 makes case F fail in every browser).
 
+## Follow-up on 17 Dec (day, "try what you could not")
+- **Twitch (src4a, src4b): real bug, fixed in #1037.** On the live site in real Chrome "Start watching" never started
+  a past broadcast. Twitch's embed refuses a play (silently) and pauses by itself while any part of its frame is
+  hidden: tried with the real player in a plain page and in the room, a translucent cover, `opacity`, an empty
+  click-through layer, a rail edge on the same fractional pixel and rounded-corner clipping each stop it. The room now
+  keeps its layers off a Twitch frame, "Start watching" waits 300 ms, and a pause Twitch makes while the person is not
+  in its frame stays local (asked to play again every second) instead of pausing everyone.
+- **Android 16 emulator + live site** (real Chrome on the phone, desktop Chromium with a fake camera as the friend):
+  t98-cam (🔄 to the rear camera, not mirrored, the friend sees it), cam9e (Home and back: the camera returns, still in
+  voice), cam7 (GSM / GPRS: "📶 weak connection" on the friend's tile, gone when the network is good; the phone's own
+  "Your connection is weak" chip did not show in 45 s, the sender adapts its level), vc6 (wifi + data cut for 12 s: the
+  camera heals, nobody leaves voice). All passed. Chrome on Android needs its own mic / camera permission first.
+- **rail2**: with site isolation off (`--disable-site-isolation-trials`) the page gets the leave events and the rail
+  rests over YouTube; with it on, synthetic moves into the cross-origin frame give none. The logic is right; only a
+  real mouse can show it.
+- **Opera film tab**: the shell port connects and is not refused, but in Opera the overlay's Join voice never reaches
+  `shell.html` as `voice-cmd` (Chromium does). Root cause not found; after the store.
+- Still not tried: Kick live (src3, needs a channel that is live), a real TikTok share link (sh1tiktok), fc1 (needs
+  the YouTube key), real tab switch / touchpad / qa7's extension step.
+
 ## Left for the owner (on the board, each with Claude's note)
-Real tab switch opening the call window (cam-tabs, cam12, ptt1-win); weak network / VPN (vc6, cam7, vc3); two real
-phones (t98-cam, cam9e); Twitch play (src4a, src4b, vs2a's Twitch step); Kick live (src3); touchpad / finger scroll
+Real tab switch opening the call window (cam-tabs, cam12, ptt1-win); VPN (vc3); a last look on two real phones
+(t98-cam, cam9e, passed on the emulator); Twitch play after #1037 (src4a, src4b, vs2a's Twitch step); Kick live (src3); touchpad / finger scroll
 (shw1); a real TikTok share link (sh1tiktok); a fast drag of the film tab's camera window (cam-film); the rail over
 YouTube with a real mouse (rail2); room-idle once more; the extension step of qa7; Opera's film tab; reading
 privacy / terms; 2560 screen text size (room1).

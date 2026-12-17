@@ -18,9 +18,11 @@ Brave and Opera (installed tonight). Report `docs/internal/qa/night-17dec.md`. F
 5. "Telefonda Balkon temasında Büfe açık renkli. Uygun mu?" (fine (recommended) / the night look).
 
 **Name:** the finalist vote is open (STATUS "Name finalists"); nothing is bought before it ends.
-**Open:** #1031, #1032, #1033 (auto-merge; #1032's `site` / `site-more` reds looked unrelated: phone sideways note,
-Test Lab pass; rerun after #1033). **Next:** the owner's answers, then fc1 as a card, the Opera film-tab relay (after
-the store), the room-idle candidate fix only if the owner sees it again.
+**Day follow-up (17 Dec):** Twitch never started in the room: Twitch refuses to play while anything covers its frame;
+fixed in #1037 (layers kept off the frame, its own pauses stay local). Android emulator checks t98-cam, cam9e, cam7,
+vc6 passed on live. Report section "Follow-up on 17 Dec". **Next:** the owner's answers; check Twitch on live after
+#1037 (two people, VOD 2960555530); Kick live and a real TikTok link; fc1 as a card; the Opera film-tab relay (after
+the store); the room-idle candidate fix only if the owner sees it again.
 
 ## State on 15 Dec 2026 (night run NIGHT1, local main session)
 
