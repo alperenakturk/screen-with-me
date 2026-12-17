@@ -196,8 +196,13 @@ export function createLiveFloat(opts: { win: HTMLElement; wrap: HTMLElement; the
    * always did, never over the side panel (it hid "Stop watching" and the people there).
    */
   function firstFree(): Spot {
-    const v = wrap.getBoundingClientRect();
-    if (v.width < 2 || !innerWidth || !innerHeight) return DEFAULTS.free;
+    const box = wrap.getBoundingClientRect();
+    if (box.width < 2 || !innerWidth || !innerHeight) return DEFAULTS.free;
+    // Night 17 Dec 2026: the rail beside the video is inside the wrap; the window opens left of it, never over its
+    // buttons (it covered 😀, 📌 and 🎮 on a laptop).
+    const rail = theater.querySelector<HTMLElement>('#fs-dock')?.getBoundingClientRect();
+    const right = rail && rail.width > 0 && rail.left > box.left + box.width / 2 && rail.left < box.right ? rail.left : box.right;
+    const v = { top: box.top, right, width: right - box.left };
     const width = Math.min(Math.max(MIN_WIDTH, v.width * 0.36), v.width * MAX_SHARE);
     return { x: (v.right - width - 12) / innerWidth, y: (v.top + 12) / innerHeight, w: width / innerWidth };
   }

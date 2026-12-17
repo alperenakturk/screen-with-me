@@ -1,0 +1,1 @@
+- A stream that moves to its small window when a new video starts no longer covers the buttons beside the video.

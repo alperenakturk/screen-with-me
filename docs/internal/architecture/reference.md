@@ -4195,7 +4195,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   room's fullscreen on a YouTube player the window hides (`.yt-away`; RMF: nothing of ours over the player) and
   `#dock-stream` "📺" (`live.backToStream`, made by `live-float.ts` in the rail's first group) leaves fullscreen and shows
   it again; other players keep the window inside their fullscreen. The grip and
-  fullscreen rules live in `ui/live-float.css`; with no saved place the window first opens over the video's top right (`firstFree`), never over the side panel (loaded with the lazy `live-engine` chunk; room.css stays in its budget).
+  fullscreen rules live in `ui/live-float.css`; with no saved place the window first opens over the video's top right (`firstFree`), never over the side panel or the rail (`#fs-dock` inside the wrap: it opens left of it; night 17 Dec 2026) (loaded with the lazy `live-engine` chunk; room.css stays in its budget).
   🙈 hides my own preview (`opt:liveSelfHidden`; viewers still get it), "Show my stream" (`#live-preview`) in the stream card brings it
   back. Test Lab `stream.view` (🎬 tab): the viewer's mode, box, on screen, over a YouTube player (never). Test:
   `voice/live.mjs` (`SWM_W` / `SWM_H`; run at 1366, 1920 and 1180 × 820): one toggle, a free window, drag, corner resize,
