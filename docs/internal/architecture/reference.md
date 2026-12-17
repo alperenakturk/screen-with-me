@@ -3554,7 +3554,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   box. Harnesses `game-window-head`, `snack-bar-3`, `snack-bar-ng2` follow the new home. Snack Bar's Upgrades panel
   (`.sb-panel-upgrades`) scrolls inside with a sticky ✕ when the list is long (snack-bar-3 checks it with every stand).
   "How to play" (`how-to-play.css`) in a wide box (`@container game (min-aspect-ratio: 16 / 10)`): picture left at the
-  box's height, words / dots / buttons right; `game-proportions` checks every card fits in the video's place.
+  box's height, words / dots / buttons right; `game-proportions` checks every card fits in the video's place. In a taller box the picture gives way (`max-height: calc(100cqh - 210px)`, ≥ 72 px), so Next stays whole on a short laptop: night 17 Dec 2026, `side-games-polish` checks the three first cards at 1366×657.
   **All three (GP):**
   `SOLO_CATALOG` sizes 400 × 575 / 555 / 635 so `--fit` is 1 at 1366 × 768 (fit 380 × 520 / 500 / 580), text ≥ 13 px
   (15 px body, muted `#b9b0dc`), a solo window's title is just the game's name (`.solo-game`; "just you, on the side"

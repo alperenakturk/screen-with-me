@@ -166,6 +166,24 @@ const measure = (page) =>
     await ctx.close();
   }
 
+  // Night 17 Dec 2026 (board gl9): a short laptop (1366×657, a bookmarks bar): every first card fits its window, Next is
+  // whole and nothing (the resize grip) covers it.
+  for (const kind of ['snack', 'garden', 'word']) {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 657 } });
+    const page = await enter(ctx, { seen: false });
+    await open(page, kind);
+    const fit = await page.evaluate(() => {
+      const stage = document.getElementById('game-stage').getBoundingClientRect();
+      const next = document.querySelector('#game-stage .htp:not([hidden]) [data-how="next"]');
+      if (!next) return { next: false };
+      const r = next.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4);
+      return { inside: r.top >= stage.top && r.bottom <= stage.bottom - 2 && r.bottom <= innerHeight, top: hit === next || next.contains(hit), next: [Math.round(r.top), Math.round(r.bottom)], stage: [Math.round(stage.top), Math.round(stage.bottom)] };
+    });
+    check(fit.inside && fit.top, `${GAMES[kind]} at 1366×657: the first card fits, Next whole and on top`, JSON.stringify(fit));
+    await ctx.close();
+  }
+
   // ---- Five Frames: legend, colours, the turn ----
   for (const [motion, lang] of [['no-preference', 'en'], ['reduce', 'tr']]) {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: motion });
