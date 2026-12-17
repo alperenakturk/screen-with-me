@@ -45,6 +45,21 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Done when: every board item is either passed in automation, fixed, or left for the owner with a note saying why.
 - Tests: each fix carries its own harness or unit check (listed in its PR).
 
+### FC2. The ♾ feed's country with a kind chip (NIGHT2 board fc1, 17 Dec 2026; 🔨 Developer lane B)
+- Why: with Popular or Comedy picked, every country gets the same list (Hindi comedy Shorts, "Wait for the end…");
+  Popular + words gives the same off-topic list everywhere. Without a chip the country works, and the ▶ video chart
+  (`/api/youtube/chart`) is right per country. `feedSearchParams` (`packages/shared/src/youtube-search.ts`) sends
+  `order=viewCount` with `regionCode`; YouTube reads `regionCode` as "viewable in", so view order returns the world's
+  most viewed.
+- What: with a country picked, keep relevance order (as the no-chip search does) and let the chip choose the category;
+  "Popular" with a country takes `relevanceLanguage` + a recent `publishedAfter` window instead of world view order.
+  Check the quota cost stays the same (one `search.list` per refill).
+- Done when: JP / TR / BR / DE each give their own Popular and Comedy Shorts (titles in the country's language), and
+  Popular + "hay" + JP gives Japanese "hay" Shorts; the summary line is unchanged.
+- Tests: unit (`feedSearchParams` for country + chip, country + words, world); a live check with the YouTube key
+  (the local server has none: a deploy preview or the live site after merge).
+- Owner's pick: none needed (the owner said "try it" on 17 Dec).
+
 ### NIGHT1. Overnight QA, fixes and proposals (owner, 15 Dec 2026; 🧭 Planner + 🔨 Developer + 🎨 Design + 🔎 Research)
 - Why: the owner, before leaving for the night: run the board's hand tests non-stop with Claude in Chrome and anything
   else locally, fix the bugs, review the design with the design skills, propose structure changes with the coding

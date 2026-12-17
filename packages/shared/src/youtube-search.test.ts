@@ -184,10 +184,25 @@ describe('Discover pools and "more like this" (0.9.91.17)', () => {
 });
 
 // Card FC1: the country really reaches the request, with its own language, and words + kind + country combine.
-describe('feedSearchParams (FC1)', () => {
-  it('a Japan Shorts pool asks in Japanese, ordered by views (not the page language)', () => {
+describe('feedSearchParams (FC1, FC2)', () => {
+  it('a Japan Popular Shorts pool asks in Japanese by relevance in its window, never world view order (FC2)', () => {
     const p = feedSearchParams({ shape: 'shorts', region: 'JP', pageLang: 'tr', pool: 'popular', publishedAfter: '2026-11-03T00:00:00Z' });
-    expect(p).toEqual({ q: '#shorts', regionCode: 'JP', relevanceLanguage: 'ja', videoDuration: 'short', order: 'viewCount', publishedAfter: '2026-11-03T00:00:00Z' });
+    expect(p).toEqual({ q: '#shorts', regionCode: 'JP', relevanceLanguage: 'ja', videoDuration: 'short', publishedAfter: '2026-11-03T00:00:00Z' });
+  });
+  it('each country with a chip gets its own language and no view order (FC2: JP, TR, BR, DE)', () => {
+    for (const [region, lang] of [['JP', 'ja'], ['TR', 'tr'], ['BR', 'pt'], ['DE', 'de']] as const) {
+      for (const pool of ['popular', 'comedy'] as const) {
+        const p = feedSearchParams({ shape: 'shorts', region, pageLang: 'en', pool });
+        expect(p.order).toBeUndefined();
+        expect(p.relevanceLanguage).toBe(lang);
+        expect(p.regionCode).toBe(region);
+      }
+    }
+  });
+  it('the world keeps the view-ordered chart (Popular and a kind)', () => {
+    expect(feedSearchParams({ shape: 'shorts', region: 'world', pageLang: 'en', pool: 'popular' }).order).toBe('viewCount');
+    expect(feedSearchParams({ shape: 'shorts', region: 'world', pageLang: 'en', pool: 'comedy' })).toMatchObject({ order: 'viewCount', videoCategoryId: '23' });
+    expect(feedSearchParams({ shape: 'shorts', words: 'hay', region: 'world', pageLang: 'en', pool: 'popular' }).order).toBe('viewCount');
   });
   it('each spot-check country gets its language', () => {
     const langOf = (region: string) => feedSearchParams({ shape: 'shorts', region, pageLang: 'en' }).relevanceLanguage;
@@ -204,9 +219,10 @@ describe('feedSearchParams (FC1)', () => {
     const p = feedSearchParams({ shape: 'shorts', words: 'hay', region: 'JP', pageLang: 'tr' });
     expect(p).toEqual({ q: 'hay #shorts', regionCode: 'JP', relevanceLanguage: 'ja', videoDuration: 'short' });
   });
-  it('Popular + Japan + "hay": the most viewed of those', () => {
+  it('Popular + Japan + "hay": Japanese hay Shorts by relevance (FC2)', () => {
     const p = feedSearchParams({ shape: 'shorts', words: 'hay', region: 'JP', pageLang: 'en', pool: 'popular' });
-    expect(p.order).toBe('viewCount');
+    expect(p.order).toBeUndefined();
+    expect(p.relevanceLanguage).toBe('ja');
     expect(p.videoCategoryId).toBeUndefined();
     expect(p.q).toBe('hay #shorts');
   });
@@ -214,7 +230,9 @@ describe('feedSearchParams (FC1)', () => {
     const p = feedSearchParams({ shape: 'videos', words: 'samba', region: 'BR', pageLang: 'en', pool: 'music' });
     expect(p).toEqual({ q: 'samba', regionCode: 'BR', relevanceLanguage: 'pt', videoCategoryId: '10' });
   });
-  it('a kind without words is ordered by views (that kind\'s chart)', () => {
-    expect(feedSearchParams({ shape: 'shorts', region: 'DE', pageLang: 'en', pool: 'animals' })).toMatchObject({ videoCategoryId: '15', order: 'viewCount', relevanceLanguage: 'de' });
+  it('a kind without words in a country: its category in that language, by relevance (FC2)', () => {
+    const p = feedSearchParams({ shape: 'shorts', region: 'DE', pageLang: 'en', pool: 'animals' });
+    expect(p).toMatchObject({ videoCategoryId: '15', relevanceLanguage: 'de' });
+    expect(p.order).toBeUndefined();
   });
 });

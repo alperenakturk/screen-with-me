@@ -136,7 +136,7 @@ export async function youtubeSearch(request: Request, url: URL, env: Env, ipKey:
   if (!env.YOUTUBE_API_KEY) return json({ error: 'off' });
 
   const cache = caches.default;
-  const resultKey = cacheKey(url.origin, `yt-search3?hl=${lang}&q=${encodeURIComponent(query)}${short ? '&short=1' : ''}${long ? '&long=1' : ''}${region ? `&region=${region}` : ''}${cat ? `&cat=${cat}` : ''}${page ? `&page=${page}` : ''}`);
+  const resultKey = cacheKey(url.origin, `yt-search4?hl=${lang}&q=${encodeURIComponent(query)}${short ? '&short=1' : ''}${long ? '&long=1' : ''}${region ? `&region=${region}` : ''}${cat ? `&cat=${cat}` : ''}${page ? `&page=${page}` : ''}`);
   const quotaKey = cacheKey(url.origin, 'yt-quota');
   const cached = await cache.match(resultKey);
   if (cached) return markHit(cached);
@@ -302,7 +302,7 @@ export async function youtubePool(request: Request, url: URL, env: Env, ipKey: (
   if (!isPoolRegionChoice(choice)) return new Response('Bad region', { status: 400 });
   const region = poolRegion(choice, (request as Request & { cf?: { country?: unknown } }).cf?.country, lang);
   const { day, publishedAfter } = poolWindow(Date.now());
-  return cached(request, url, env, ipKey, 'pool', EXPECTED_UNITS.pool, `yt-pool3?kind=${kind}&hl=${lang}&region=${region}&day=${day}${page ? `&page=${page}` : ''}`, (key) =>
+  return cached(request, url, env, ipKey, 'pool', EXPECTED_UNITS.pool, `yt-pool4?kind=${kind}&hl=${lang}&region=${region}&day=${day}${page ? `&page=${page}` : ''}`, (key) =>
     searchShorts(
       {
         // Card FC1: the country's own language, not the page's (regionCode alone gave the world's top Shorts).
@@ -513,7 +513,7 @@ export async function youtubeChart(request: Request, url: URL, env: Env, ipKey: 
   const region = picked === 'world' ? (lang === 'en' ? 'US' : 'TR') : picked;
   const hour = new Date().toISOString().slice(0, 13);
   const category = POOL_CATEGORY[kind];
-  return cached(request, url, env, ipKey, 'chart', EXPECTED_UNITS.chart, `yt-chart1?kind=${kind}&hl=${lang}&region=${region}&hour=${hour}${page ? `&page=${page}` : ''}`, async (key) => {
+  return cached(request, url, env, ipKey, 'chart', EXPECTED_UNITS.chart, `yt-chart2?kind=${kind}&hl=${lang}&region=${region}&hour=${hour}${page ? `&page=${page}` : ''}`, async (key) => {
     const chart = await callYouTube(
       'videos',
       {
