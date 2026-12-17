@@ -45,7 +45,7 @@ It has three parts:
     <td>The games hall. A game opens next to the video, which keeps playing.</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/rating.jpg" alt="The room's rating card: 4.5 stars, who liked it most, watch it again, one word"></td>
+    <td><img src="docs/readme/rating.jpg" alt="The room's rating card: the room's score, everyone's stars, who liked it most and least, watch it again, one word"></td>
     <td align="center"><img src="docs/readme/phone.jpg" width="230" alt="The room on a phone: the video on top, the chat, and tabs for Room, Search, Games and Me"></td>
   </tr>
   <tr>
@@ -66,7 +66,7 @@ It has three parts:
    YouTube (also Shorts and YouTube Music playlists), TikTok, Vimeo, SoundCloud, Twitch, Kick live channels, web radio
    stations, video and audio files, and HLS streams (`.m3u8`). Links go into a shared queue that anyone can reorder
    and vote on; ⠿ opens "What are we watching?" with more sources and topic feeds. A playlist from another music app?
-   📷 reads a screenshot of it on your device (the picture is never uploaded) and lists its songs for the queue.
+   Paste its song list into the link box, or 📷 reads a screenshot of it on your device (the picture is never uploaded) and lists its songs for the queue.
 4. **Any other site: the extension.** Install the extension (from the site's extension page, about a minute), paste
    the page's link in the room and press **Go to the film and watch together**. The first time in a room it asks; then the film opens in
    its own tab next to the room. The extension finds the page's video, keeps it in sync with the room both ways and
@@ -76,8 +76,8 @@ It has three parts:
    Turn on your camera: cameras open in a small window beside the video, in the video's place when nothing else is
    there, or full screen. When you switch to another tab while in voice, a small **call window** floats on top with
    everyone in the call, so you still see and hear your friends while the film plays in its own tab (Chrome and Edge).
-   Voice, cameras and screen sharing go directly between browsers and are encrypted; the room tells you before you
-   join that people in voice can see each other's IP address.
+   Voice, cameras and screen sharing go directly between browsers and are encrypted; because the
+   connection is direct, people in voice can see each other's IP address (Settings → Sound & camera → "Who sees what").
 6. **Play.** 🎮 opens the games hall. Tables to play together: Classics (tic-tac-toe, Four in a Row, draughts, chess,
    backgammon, reversi; against a friend or our bot Stub), Draw & Guess, Quiz, Last Heart, Sea Battle and Five Frames
    Duel. Side games for yourself while you watch: Snack Bar, Window Garden and Five Frames. A game opens next to the
