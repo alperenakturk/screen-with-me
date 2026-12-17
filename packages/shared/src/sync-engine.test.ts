@@ -814,6 +814,35 @@ describe('autoplay: card AP1 (muted start)', () => {
     expect(sent).toEqual([]);
   });
 
+  it('a player that mutes itself when sound is refused (Vimeo) gets the same pill, and a gesture unmutes it', async () => {
+    mutedEngine();
+    const play = player.play.bind(player);
+    player.play = async () => {
+      player.muted = true; // Vimeo's own fallback: it plays, muted, and says nothing was refused
+      return play();
+    };
+    engine.receive(state({ position: 30, updatedAt: Date.now() - 10_000 }));
+    engine.attach(player);
+    await run(3000);
+    expect(player.paused).toBe(false);
+    expect(engine.isAutoplayMuted()).toBe(true);
+    expect(mutedCalls).toEqual([true]);
+    expect(engine.gesture()).toBe(true);
+    expect(player.muted).toBe(false);
+    expect(sent).toEqual([]);
+  });
+
+  it('a person who muted the player themselves gets no pill', async () => {
+    mutedEngine();
+    player.muted = true;
+    engine.receive(state());
+    engine.attach(player);
+    await run(3000);
+    expect(player.paused).toBe(false);
+    expect(engine.isAutoplayMuted()).toBe(false);
+    expect(mutedCalls).toEqual([]);
+  });
+
   it('a gesture brings the sound back and the video keeps playing in step', async () => {
     mutedEngine();
     player.autoplayAllowed = false;

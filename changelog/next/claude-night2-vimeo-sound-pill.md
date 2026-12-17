@@ -1,0 +1,1 @@
+- A Vimeo video that starts muted because the browser refused sound now shows "🔊 Click for sound", like YouTube.

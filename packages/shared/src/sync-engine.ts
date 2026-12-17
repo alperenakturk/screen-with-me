@@ -38,6 +38,8 @@ export const SEEK_DETECT_SECONDS = 0.75;
 export const SETTLE_NEAR_SECONDS = 5;
 /** QA6 (2): while a slow player settles, its play / pause counts only if it still holds this long after. */
 export const SETTLE_CONFIRM_MS = 1500;
+/** Night 17 Dec 2026: how long after a play a player that muted itself (Vimeo, sound refused) is still found muted. */
+export const SELF_MUTE_CHECK_MS = 1500;
 /** Night 17 Dec 2026: ← / → pressed again within this long builds on the last jump's target (YouTube's player still
  * reports the old time for a moment after a seek, so six quick → gave +5 s instead of +30 s). */
 export const KEY_SEEK_CHAIN_MS = 1500;
@@ -528,8 +530,21 @@ export class SyncEngine {
     this.command('play');
     this.lastPlayAttempt = this.wallNow();
     this.firstPlayAt ??= this.lastPlayAttempt;
+    const mutedBefore = player.isMuted?.() ?? false;
     void this.tryPlay(player).then((result) => {
-      if (result !== 'blocked' || this.player !== player) return;
+      if (this.player !== player) return;
+      if (result !== 'blocked') {
+        // Night 17 Dec 2026 (board ap1): Vimeo's player mutes itself when the browser refuses sound and still plays:
+        // the same muted start as ours, so the same pill offers the sound back.
+        if (this.options.mutedFallback && !mutedBefore && player.isMuted) {
+          const check = () => {
+            if (this.player === player && !this.autoMuted && !player.isPaused() && player.isMuted?.()) this.setAutoMuted(true);
+          };
+          check();
+          setTimeout(check, SELF_MUTE_CHECK_MS);
+        }
+        return;
+      }
       // Card AP1: refused with sound: start muted, in step with the room, and let the page offer the sound back.
       if (this.options.mutedFallback && player.setMuted && !(player.isMuted?.() ?? false)) {
         player.setMuted(true);
