@@ -2524,7 +2524,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (frame owner, table, mode, big, dock state, `sameNode`, DOCK-FIX's `covers` / `onScreen` / `strip` / `tallerChat`). **Card DOCK-FIX (7 Dec
   2026):** the docked video never covers anything of the table and stays on screen. An upright tablet's chat column is
   too short for it under a table, so the table gives up that height once (`setTallerChat` → `--dock-taller-chat`,
-  video-dock.css trims tablet.css's `72dvh − 150px` box) and the video docks above the chat's box as on a computer. The
+  video-dock.css trims tablet.css's `72dvh − 150px` box) and the video docks above the chat's box as on a computer (night 17 Dec 2026: the height counts the column's message box and room-activity row, and the messages keep `CHAT_ROOM` = 100 px; the first guess may grow up to `TALLER_MAX` = 400 px; `dock-fix` checks the list ≥ 90 px). The
   corner window (big mode) gets `avoid: frame` (the table's `.game-stage-body`) from `stage.ts`; `cornerSpot` (checked
   every 250 ms; a kept spot only looks at what is near it) keeps it inside that box, on screen and clear of the rail,
   and away from the table's content (`content`: buttons, links, fields, tab stops, canvases, pictures, panels and cards

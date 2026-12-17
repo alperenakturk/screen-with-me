@@ -1,0 +1,1 @@
+- On an upright tablet, chat messages stay readable while a table game is open: the small "Now playing" video no longer fills the whole chat column.
