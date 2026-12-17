@@ -15,7 +15,7 @@ import { mirrorMine } from './cam-mirror.ts';
 import type { CallPerson } from './cam-pip.ts';
 import { camFrame } from './cam-frame.ts';
 import { flashHint } from './hint.ts';
-import { CAM_KEY, CAM_NAME, applySpeaker, camErrorKey, openCam, openMic, rememberDeviceNames } from './voice-devices.ts';
+import { CAM_KEY, CAM_NAME, applySpeaker, camErrorKey, micErrorKey, openCam, openMic, rememberDeviceNames } from './voice-devices.ts';
 import { camStates, markRepairing, markSwitching, switchNote, watchCamVideo } from './cam-watch.ts';
 import { setIcon } from './icons.ts';
 import { isPhoneLayout } from '../device.ts';
@@ -1157,8 +1157,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       setTimeout(() => (hint.hidden = true), 9000);
       client.sync(members, myId());
     } catch (error) {
-      const denied = error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
-      flashHint(joinButton, denied ? t('voice.denied') : t('voice.failed'), 6000);
+      flashHint(joinButton, t(micErrorKey(error)), 9000);
     } finally {
       joinButton.disabled = false;
       render();

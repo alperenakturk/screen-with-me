@@ -1,0 +1,1 @@
+- When your microphone can't start, the room now says why and what to do (another app is using it, no microphone found, or the browser or phone doesn't allow it) instead of "try again in a moment".

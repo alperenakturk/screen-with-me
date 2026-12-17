@@ -3,7 +3,7 @@ import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { load, save } from '../storage.ts';
 import { confirmDialog } from './confirm.ts';
-import { CAM_KEY, CAM_NAME, MIC_KEY, MIC_NAME, SPEAKER_KEY, SPEAKER_NAME, camErrorKey, canPickSpeaker, chosenName, openCam, openMic, permission } from './voice-devices.ts';
+import { CAM_KEY, CAM_NAME, MIC_KEY, MIC_NAME, SPEAKER_KEY, SPEAKER_NAME, camErrorKey, micErrorKey, canPickSpeaker, chosenName, openCam, openMic, permission } from './voice-devices.ts';
 // JS1: the English texts of this lazy chunk (i18n-more.ts).
 import '../i18n-more.ts';
 
@@ -100,8 +100,7 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
     try {
       mic = liveMic ?? (await openMic(micSel.s.value || undefined));
     } catch (error) {
-      const denied = error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
-      note.textContent = t(denied ? 'voice.denied' : 'voice.failed');
+      note.textContent = t(micErrorKey(error));
       return;
     }
     if (closed) return mic === liveMic ? undefined : stop(mic);
