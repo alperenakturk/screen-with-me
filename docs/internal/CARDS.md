@@ -55,6 +55,15 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Done when: every board item is either passed in automation, fixed, or left for the owner with a note saying why.
 - Tests: each fix carries its own harness or unit check (listed in its PR).
 
+### GL5T. Upright tablet side games in the Queue / People place (owner, 17 Dec 2026, board decision gl5t; 🎮 Game Studio, lane A)
+- Why: on an upright iPad the side games (Snack Bar, Five Frames, Window Garden) opened over the chat (messages only as
+  toasts) and, on a small tablet, over Join voice. The owner picked "in the Queue / People place".
+- What: `stage.ts` `homeBox` upright: the column beside the chat, under the tabs when readable, else from the Together
+  card down over the tabs (hidden while covered); never the chat or Join voice.
+- Done when: iPad 820 × 1180 and Android 768 × 1024 keep the chat, the message box and Join voice free with text ≥ 11 px.
+  Test Lab `gameWindow.clear` (existing hook).
+- Tests: harnesses `tablet` and `game-window-head`.
+
 ### NIGHT1. Overnight QA, fixes and proposals (owner, 15 Dec 2026; 🧭 Planner + 🔨 Developer + 🎨 Design + 🔎 Research)
 - Why: the owner, before leaving for the night: run the board's hand tests non-stop with Claude in Chrome and anything
   else locally, fix the bugs, review the design with the design skills, propose structure changes with the coding
