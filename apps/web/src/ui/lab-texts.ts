@@ -40,7 +40,7 @@ export function roomRows(room: DebugRoom | null): [LabText, LabText][] {
 export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: LabText }> = {
   'app.staleChunk': {
     title: { en: 'A missing chunk after an update', tr: 'Güncellemeden sonra eksik parça' },
-    help: { en: 'Acts as if a chunk failed to load: the "Seatlit was updated" note shows, the room stays. Run again to read it.', tr: 'Bir parça yüklenemedi gibi davranır: "Seatlit güncellendi" notu çıkar, oda kalır. Tekrar çalıştırınca okur.' },
+    help: { en: 'Acts as if a chunk failed to load: the "Moviemigo was updated" note shows, the room stays. Run again to read it.', tr: 'Bir parça yüklenemedi gibi davranır: "Moviemigo güncellendi" notu çıkar, oda kalır. Tekrar çalıştırınca okur.' },
   },
   'search.source': {
     title: { en: 'Search box: source (youtube / vimeo / radio / web)', tr: 'Arama kutusu: kaynak (youtube / vimeo / radio / web)' },
@@ -371,8 +371,8 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     help: { en: 'Writes the ⠿ source (YouTube, Vimeo, radio or the web), whether Vimeo search is on at the server, the last search, whether the search box has the focus (on a computer it gets it when an empty room opens; readySkipped: true when a video was loaded or queued, so the keys work at once) (every room opens with YouTube) into the log.', tr: '⠿ kaynağını (YouTube, Vimeo, radyo ya da web), Vimeo aramasının sunucuda açık olup olmadığını, son aramayı, imlecin arama kutusunda olup olmadığını (bilgisayarda boş bir oda açılınca oraya gelir; readySkipped: true ise odada video yüklü ya da sırada vardı, kısayollar hemen çalışır) kayda yazar (her oda YouTube ile açılır).', },
   },
   'settings.resetState': {
-    title: { en: "This browser's Seatlit data", tr: 'Bu tarayıcıdaki Seatlit verisi' },
-    help: { en: 'Writes how many things this site keeps in this browser and their names into the log. After Settings → About → "Reset this browser\'s Seatlit data" only a few new ones are there (e.g. the new browser id).', tr: 'Sitenin bu tarayıcıda tuttuğu kayıtların sayısını ve adlarını kayda yazar. Ayarlar → Hakkında → "Bu tarayıcıdaki Seatlit verilerini sıfırla" sonrasında yalnızca birkaç yeni kayıt olur (ör. yeni tarayıcı kimliği).' },
+    title: { en: "This browser's Moviemigo data", tr: 'Bu tarayıcıdaki Moviemigo verisi' },
+    help: { en: 'Writes how many things this site keeps in this browser and their names into the log. After Settings → About → "Reset this browser\'s Moviemigo data" only a few new ones are there (e.g. the new browser id).', tr: 'Sitenin bu tarayıcıda tuttuğu kayıtların sayısını ve adlarını kayda yazar. Ayarlar → Hakkında → "Bu tarayıcıdaki Moviemigo verilerini sıfırla" sonrasında yalnızca birkaç yeni kayıt olur (ör. yeni tarayıcı kimliği).' },
   },
   'sources.picker': {
     title: { en: '"What are we watching?": where it sits and what it shows', tr: '"Ne izliyoruz?": nerede duruyor, ne gösteriyor' },

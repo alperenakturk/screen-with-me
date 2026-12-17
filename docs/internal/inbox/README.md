@@ -22,7 +22,7 @@ Never put secrets, passwords, card numbers, e-mails or personal data in a report
 
 ## Standing job: "next hand-test round"
 
-When the owner tells a local session "Seatlit: run the next hand-test round" (or "sıradaki test turu"), it does this
+When the owner tells a local session "Moviemigo: run the next hand-test round" (or "sıradaki test turu"), it does this
 without further prompting:
 
 1. Read `CLAUDE.md` (§10 "Local sessions") and this file. Find the last round's number from the git history of this

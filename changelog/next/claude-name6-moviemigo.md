@@ -1,0 +1,1 @@
+- The product is now called Moviemigo: the site, the extension, the store texts and the legal pages say Moviemigo in English and Turkish. Your rooms, links and settings keep working as before.

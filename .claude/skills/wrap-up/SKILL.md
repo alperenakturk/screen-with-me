@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: End a Seatlit work session cleanly so the next session (on any computer) can continue with /resume. Use when the owner says "bitir", "bugünlük bu kadar", "kapatıyorum", "kaydet ve çık" or types /wrap-up, and before a very long session is replaced by a fresh one.
+description: End a Moviemigo work session cleanly so the next session (on any computer) can continue with /resume. Use when the owner says "bitir", "bugünlük bu kadar", "kapatıyorum", "kaydet ve çık" or types /wrap-up, and before a very long session is replaced by a fresh one.
 ---
 
 # Wrap up (CLAUDE.md §4)

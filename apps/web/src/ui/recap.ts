@@ -478,7 +478,7 @@ export function playRecap(box: HTMLElement, options: StageOptions): Stage {
 
   const live = el('div', { class: 'rc-live', 'aria-live': 'polite' });
   const sceneBox = el('div', { class: 'rc-scenes' });
-  const head = el('div', { class: 'rc-head' }, createLogo(document, { animated: !reduced }), el('div', {}, el('b', {}, `Seatlit · ${tx().title}`), el('span', {}, timeText(show.recap.from) === timeText(show.recap.to) ? dateText(show.recap.from) : `${dateText(show.recap.from)} – ${timeText(show.recap.to)}`)));
+  const head = el('div', { class: 'rc-head' }, createLogo(document, { animated: !reduced }), el('div', {}, el('b', {}, `Moviemigo · ${tx().title}`), el('span', {}, timeText(show.recap.from) === timeText(show.recap.to) ? dateText(show.recap.from) : `${dateText(show.recap.from)} – ${timeText(show.recap.to)}`)));
   const strip = el('div', { class: 'rc-strip', role: 'group', 'aria-label': tx().title });
   const frames = facts.map((fact, i) => {
     const b = el('button', { type: 'button', class: `rc-frame rc-bg-${sceneOf(fact)}`, title: fill(tx().frame, { n: i + 1 }), 'aria-label': fill(tx().frame, { n: i + 1 }) }, String(i + 1));
@@ -790,12 +790,12 @@ function downloadImage(recap: Recap): void {
     summaryLines(recap).forEach((line, i) => ctx.fillText(line, 70 + (i % 2) * 540, 270 + Math.floor(i / 2) * 80));
     ctx.fillStyle = '#ffc65a';
     ctx.font = '800 30px system-ui, sans-serif';
-    ctx.fillText('Seatlit', 70, 580);
+    ctx.fillText('Moviemigo', 70, 580);
     canvas.toBlob((blob) => {
       if (!blob) return;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'seatlit-recap.png';
+      a.download = 'moviemigo-recap.png';
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }, 'image/png');

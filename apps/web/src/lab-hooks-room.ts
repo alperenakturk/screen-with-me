@@ -101,7 +101,7 @@ export const ROOM_HOOKS: Record<string, (rc: R) => LabHooks> = {
             extension: isShell ? rc.shellExtVersion : (document.documentElement.dataset.swmExtension ?? null),
             compat: isShell ? rc.shellCompat : extensionCompat(),
             siteCompat: EXT_COMPAT,
-            // Card EXT-FIX: more than one Seatlit extension answered here ("Go to the film" is held back).
+            // Card EXT-FIX: more than one Moviemigo extension answered here ("Go to the film" is held back).
             many: !isShell && extensionsMany(),
             kind: isShell ? 'overlay' : (document.documentElement.dataset.swmKind ?? null),
             trail: rc.goTrail,

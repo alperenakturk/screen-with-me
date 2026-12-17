@@ -1,6 +1,6 @@
 # QA sweep, 25 Nov 2026 (pre-store audit)
 
-A full look at Seatlit on a local build of `main` (`3b4ecd7`, 0.9.97.141) before the Chrome Web Store submission.
+A full look at Moviemigo on a local build of `main` (`3b4ecd7`, 0.9.97.141) before the Chrome Web Store submission.
 Role: 🔎 Research + 🛡️ Security (read-only), asked by the Planner. Nothing in the product was changed; every finding
 ends in a proposed card (end of file). Companion files: `security-review-6.md` (security + KVKK / GDPR) and
 `store-readiness.md` (store review risks).
@@ -53,7 +53,7 @@ Severity: **store** (could hurt the store review or a reviewer's first run) · *
 |---|---|---|---|---|
 | QA-G1 ✔ | bug | Snack Bar, Window Garden, Five Frames · laptop, sideways tablet, upright tablet | The side game's free window covers the side panel: on a laptop the chat box ("Say something…") is hidden, so nobody can chat while a side game is open; at 1180 × 820 it covers the Chat / Queue / People tabs and sticks out ~10 px past the panel; on the upright tablet it hides Join voice, Queue and People. (QA-5 of 22 Nov, still open.) | `games/stage.ts`, `stage.css` |
 | QA-G2 ✔ | bug | Group photo "Lantern night" · all sizes | The red ribbon caption is cut: "…3 h 12 min togeth…" | `ui/recap-photo-draw.ts` |
-| QA-G3 ✔ | bug | Group photo "Scrapbook" · all sizes | The torn-paper caption is cut: "Seatlit remembers… Wednesday, 25 November…" (the year never shows) | `ui/recap-photo-draw.ts` |
+| QA-G3 ✔ | bug | Group photo "Scrapbook" · all sizes | The torn-paper caption is cut: "Moviemigo remembers… Wednesday, 25 November…" (the year never shows) | `ui/recap-photo-draw.ts` |
 | QA-G4 ✔ | bug | Group photo "get ready" · 360 px phone | The picker (designs + Camera / Avatar / Not me + Remember) and the avatar strip take the height; the chat composer is pushed under the bottom tab bar (only the tops of its buttons show). On the other photo screens at 360 px "No messages yet…" is cut by the composer. | `ui/recap-photo.css`, `phone.css` |
 | QA-G5 | bug | Window Garden · every size | The pot card's water line is cut: "25 min of water, then 4× slow…" (TR misses its verb too: "…sonra 4 kat yavaş") | `games/garden.ts` / `.css` |
 | QA-G6 | bug | Five Frames Duel · upright tablet | Mode select reads "Normal mo…" (QA-6 of 22 Nov, still open) | `games/duel.css` |

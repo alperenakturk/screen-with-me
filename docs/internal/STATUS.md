@@ -14,11 +14,10 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
   review, structure proposals, md tidy; report `docs/internal/qa/night-15dec.md`. PRs #1008–#1014 all merged; the owner's
   picks answered 15 Dec and built in `claude/night-picks`; left: the board hand tests that need a person (voice,
   camera, a friend) and archive.org's Big Buck Bunny page with the extension in his Chrome.
-- [ ] Name: **the finalist vote is open** (16 Dec, "Name finalists" below); Screen Tonight stays the working name and no
-  domain or handle is bought before the vote ends. Earlier: Screen Tonight decided (owner, 15 Dec 2026, after NAME5 `research/name-screen-tonight.md`: all
-  domains free; US mark STREAMTONIGHT, class 9). Card NAME6 renames the product. Owner's plan, no rush: this week he
-  asks people about the name; Fri 18 Dec evening he buys `screentonight.com` + handles `@screentonightapp`; Sat 19 Dec
-  Edge / Brave test + Web Store 2FA; Sun 20 Dec store submission (needs NAME6 + new shots first). Tasks are in his planner.
+- [ ] Name: **Moviemigo** (owner, 18 Dec 2026: vote closed, his research done in a cloud chat; "change everything without
+  asking"). Card NAME6 renames the product (site, extension, store texts, docs, GitHub description). Left after it:
+  new store and site screenshots (`npm run store`, `scripts/store-capture.mjs`), the GitHub social preview image, the
+  domain move once he buys `moviemigo.com` (`site.config.json`, `custom-domain.md`), then the Web Store submission.
 - [ ] Latest live: 0.9.97.314 (17 Dec morning; NIGHT2's last PRs follow as the next numbers). The board shows the
   night's results ("🤖 Claude denedi" group, 🤖 notes on what stays with the owner, 5 new decisions).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
@@ -38,7 +37,7 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
   `claude/ci8-rebalance-e2e` if still there); tag `v0.9.97.113` (8ce4385) still missing.
 - [ ] B2: YTQ1 day-of work once the own domain is live: shots + screencast on the live domain, the usage table from the
   owner's JSON, `node scripts/check-yt-audit.mjs https://<own domain>` (pack: `docs/internal/youtube-audit/`; the
-  Seatlit domain once bought).
+  Moviemigo domain once bought).
 
 ## Owner's hand tests (things only the owner can try; ask Claude "what should I test?" and it reads this list)
 One ordered list, most useful first. Tick on the owner's board (`CLAUDE.md` §2) or tell the Planner. The board holds
@@ -123,8 +122,8 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - [ ] 33. [GC2c/e, 0.9.97.232] Five Frames in Turkish: zübük, küvöz, evden, gelip accepted, küvez refused; Draw & Guess
   with one English and one Turkish player, same theme: the same kinds of words, and a guess in the other language counts.
 - [ ] 34. [NAME4, 0.9.97.230] The site name and tab title say Seatlit; Settings → Font: the first choice is "Seatlit",
-  your own pick kept; reload the extension: "Seatlit – Watch Videos Together in Sync", the popup "Seatlit'i aç"; the
-  recap photo saves as `seatlit-….png`; a link preview says Seatlit (its cache may lag; an old phone home-screen app
+  your own pick kept; reload the extension: "Moviemigo – Watch Videos Together in Sync", the popup "Moviemigo'yu aç"; the
+  recap photo saves as `moviemigo-….png`; a link preview says Moviemigo (its cache may lag; an old phone home-screen app
   may keep the old name until re-added).
 - [ ] 35. [SRC4, 0.9.97.230] Two browsers: a Twitch past broadcast plays, pauses and seeks for both; a Twitch live
   channel paused with Twitch's own button pauses the friend, play resumes at live; a Kick past-broadcast link: the
@@ -179,10 +178,14 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - [ ] 37. The site without the extension in Firefox, Safari (Mac) and on an iPhone: room, YouTube, chat, a game, voice +
   camera, screen share (Firefox: picture only), fullscreen, "Add to Home Screen".
 - [ ] 38. On your own phone: the 20 no-code release tests of `is-akislari/yayina-hazirlik.md` part C (in the owner's
-  guide repo); Claude turns them into a Seatlit list when asked.
+  guide repo); Claude turns them into a Moviemigo list when asked.
 - [ ] 39. Real YouTube / TikTok (the cloud can't play them): ♾ → 🎲 Discover chips and ✨ More like this; the Shorts view's
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
+
+## Owner's decisions (18 Dec 2026)
+- **Name: Moviemigo**, final (closes the finalist vote below). Kept on purpose as before: the live address, the repo
+  name, storage keys, `swm` prefixes, the extension id, the font id `sidelit`.
 
 ## Owner's decisions (16 Dec 2026)
 - **Name finalists:** Screen Tonight, Screen Hang, Lumisofa, Movimigo / Moviemigo, Moviemates, Seatlit; every other
@@ -202,7 +205,7 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 
 ## Owner's decisions (14 Dec 2026)
 - **Name, for now: Screen Tonight** (10 people, 30 votes: Screen Tonight 4; Screen Hang, Lumisofa, Vidimigo 3 each;
-  "Screen …" family 14, "-migo" family 11, Seatlit 2). Not final: card NAME5 checks it in depth first (known so far:
+  "Screen …" family 14, "-migo" family 11, Moviemigo 2). Not final: card NAME5 checks it in depth first (known so far:
   `.com` free; two social handles taken; a close "StreamTonight" iOS app). The 10th voter's "3, 14, maybe 11" came
   from the ranking list like everyone else's (Screen Tonight, Seatlit, Moviemigo; owner, 15 Dec 2026): closed.
 - **Work moves to local sessions** (LOCAL1): CLAUDE.md §4 / §10 rewritten, project skills `resume` and `wrap-up`.
@@ -227,14 +230,14 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   third-party players load without a click (P-LEGAL-B)).
 - [ ] Chrome Web Store + Edge submission (STORE4 #874, 1 Dec): only after the Planner says "ready" (EXT-SEC live, name
   picked). Steps: `docs/internal/web-store.md` and `docs/internal/store-checklist.md`; the Planner gives them in Turkish.
-- [ ] GitHub by hand (GH1, 1 Dec): repo → ⚙ About: description "Seatlit: watch any video together with friends, in
+- [ ] GitHub by hand (GH1, 1 Dec): repo → ⚙ About: description "Moviemigo: watch any video together with friends, in
   sync. Free, no accounts. A website + a browser extension for any HTML5 video. Source-available.", website the live
   address, topics watch-party, video-sync, watch-together, synchronized-playback, chrome-extension, browser-extension,
   cloudflare-workers, durable-objects, websocket, webrtc, typescript, youtube; Settings → Social preview: upload
-  `docs/internal/design/github/social-preview.png` (check it says Seatlit). Wait for the name pick if it may change.
+  `docs/internal/design/github/social-preview.png` (check it says Moviemigo). Wait for the name pick if it may change.
 
 ## Pending decisions (owner's)
-- **Domain:** superseded by the name Screen Tonight (owner, 15 Dec): `screentonight.com` on Fri 18 Dec (task queue).
+- **Domain:** `moviemigo.com`, the owner buys it soon (18 Dec); then the move (`custom-domain.md`).
 - **VPN / TURN timing** (asked 23 Nov 2026; closed with NX3 on 30 Nov: no Cloudflare card, so none for now): a after the store, a
   fallback-only relay with a budget brake (needs a card on Cloudflare; recommended) / b after 1.0 / c never.
 - **Cloudflare Realtime card:** Cloudflare asks for a card even for the free quota and has no spending cap, so voice

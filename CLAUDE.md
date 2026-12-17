@@ -1,4 +1,4 @@
-# CLAUDE.md — Seatlit (formerly Sidelit)
+# CLAUDE.md — Moviemigo (formerly Seatlit, Sidelit)
 
 **Talk to the owner (Alperen) in Turkish, always, in every session and every reply. Everything written to the repo
 stays English.**
@@ -7,18 +7,19 @@ This file holds the rules and a map, nothing else. **It never records what a rel
 `CHANGELOG.md`, how a feature works goes to `docs/internal/architecture/`. Only the Planner edits this file, and only
 when a rule or the map changes. Hard limit 30 KB (`scripts/check-docs.mjs` in CI).
 
-## 1. What Seatlit is
+## 1. What Moviemigo is
 A free, account-free tool for watching a video on any site together with friends, in sync: **website** (YouTube /
 direct video files) + **browser extension** (any HTML5 video on any site, iframes included) + **Cloudflare server**.
 
 - Live: https://screen-with-me.swm-server.workers.dev · Repo: github.com/alperenakturk/screen-with-me (public since
   Nov 2026, source-available, all rights reserved).
-- **Renamed to Seatlit on 23 Nov 2026 (owner, card NAME4; Sidelit 3 Nov, card 6c).** Logo D1 "night gold" + mascot
+- **Renamed to Moviemigo on 18 Dec 2026 (owner, card NAME6; Seatlit 23 Nov, NAME4; Sidelit 3 Nov, 6c).** Logo D1 "night gold" + mascot
   N1 Glowbeam: `docs/internal/design/logo-sidelit.md`. **Kept on purpose** (nothing a user saved may break): the live
   address `screen-with-me.swm-server.workers.dev`, the repo name, storage keys, message `source` strings
   (`screenwithme-site` …), `swm` prefixes, the protocol, the extension id, the publisher e-mail, old session titles
   ("ScreenWithMe · 🧭 Planner", "ScreenWithMe · 🎨 Design"), the font id `sidelit`.
-  Anywhere else the product is **Seatlit** (`node scripts/check-name.mjs` in CI).
+  Anywhere else the product is **Moviemigo** (`node scripts/check-name.mjs` in CI). Domain `moviemigo.com`: the owner
+  buys it; until then the live address above (`site.config.json`).
 
 ## 2. Map: where things live
 
@@ -106,7 +107,7 @@ Rules for all:
   legal commitments, the product name, slogans.
 - Move in safe steps; test every change, ship it, commit it.
 - **Secrets go into the owner's KeePass (owner, 7 Nov 2026):** the owner keeps every password, token and secret in
-  KeePass, in a folder per project (`Seatlit`; renamed from Sidelit on 28 Nov). Whenever a step asks him to create or save a secret, give him every
+  KeePass, in a folder per project (`Moviemigo`; was `Seatlit`, renamed 18 Dec). Whenever a step asks him to create or save a secret, give him every
   KeePass field at that moment, one per line (owner, 17 Nov): Title (`Where – What for`, e.g.
   `GitHub – LAB_CODE (test panel code)`), User name, Password (where to copy it from), URL, Notes (what for, where
   stored, expiry), and the generator's characters (letters + digits only when it goes into an address).

@@ -1,6 +1,6 @@
 // Eklenti simgesine tıklanınca açılan küçük pencere. Ayar yok: eklentinin tek işi, odada açılan
 // film sayfasının üstüne sitenin oda görünümünü getirmek. Burada sadece kısa bilgi ve tek düğme var:
-// odadaki bir film sekmesindeysek odayı ayrı sekmede aç, değilse "Seatlit'i aç".
+// odadaki bir film sekmesindeysek odayı ayrı sekmede aç, değilse "Moviemigo'yu aç".
 
 import { SITE_URL, isSiteOrigin, sitePatterns } from './config.ts';
 import { langReady, t } from './i18n.ts';
@@ -11,7 +11,7 @@ const action = document.querySelector<HTMLButtonElement>('#action')!;
 const action2 = document.querySelector<HTMLButtonElement>('#action2')!;
 document.querySelector('#version')!.textContent = `v${chrome.runtime.getManifest().version}`;
 // Card STORE4: the name comes from the manifest (store/listing.mjs), so a rename is one line.
-document.querySelector('#product')!.textContent = chrome.runtime.getManifest().short_name ?? 'Seatlit';
+document.querySelector('#product')!.textContent = chrome.runtime.getManifest().short_name ?? 'Moviemigo';
 
 /** The origin of a tab's address, or null when it has none or it isn't one. */
 function originOfTab(url: string | undefined): string | null {
@@ -34,7 +34,7 @@ async function main(): Promise<void> {
   const onSite = isSiteOrigin(originOfTab(tab?.url));
 
   if (shell && tab?.id !== undefined) {
-    // Card EXT-FIX2: Chrome keeps Seatlit off this page (managed policy, site access): say so, not "the room is open".
+    // Card EXT-FIX2: Chrome keeps Moviemigo off this page (managed policy, site access): say so, not "the room is open".
     const blocked = shell.blocked;
     text.textContent = t(blocked === 'policy' ? 'popupBlockedPolicy' : blocked === 'access' ? 'popupBlockedAccess' : blocked === 'none' ? 'popupBlockedNone' : blocked === 'error' ? 'popupBlockedError' : 'popupInRoom');
     action.textContent = t('popupBack');

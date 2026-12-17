@@ -1,4 +1,4 @@
-// 🐞 Seatlit Test Lab (card DL, DL1; grows from card 12's test panel). Only loads in a tab where `?debug=1` switched it
+// 🐞 Moviemigo Test Lab (card DL, DL1; grows from card 12's test panel). Only loads in a tab where `?debug=1` switched it
 // on (debug-lab.ts); a normal visit never downloads this file. A drawer on the right (on a phone a bottom sheet; in
 // fullscreen on the left, so the rail stays free) with tabs, a command box (Ctrl+K) and "🐞 This is a bug".
 //
@@ -50,7 +50,7 @@ const TEXT = {
     notRun: 'not run yet',
     summary: 'This tab: {ok} worked · {fail} failed · {none} not run',
     summaryFound: 'Found: {ok} worked · {fail} failed · {none} not run',
-    mapIntro: 'Every part of Seatlit and the hooks that test it. A part with no hook says why. CI fails when a new file or card is left out (scripts/check-lab-coverage.mjs).',
+    mapIntro: 'Every part of Moviemigo and the hooks that test it. A part with no hook says why. CI fails when a new file or card is left out (scripts/check-lab-coverage.mjs).',
     mapHooks: 'hooks',
     mapCommands: 'commands here now',
     mapGap: 'Not covered yet:',
@@ -91,7 +91,7 @@ const TEXT = {
     clear: 'Clear',
     bug: '🐞 This is a bug',
     bugTitle: 'Bug report',
-    bugHead: 'Seatlit bug report',
+    bugHead: 'Moviemigo bug report',
     bugLog: 'Log, last 2 minutes',
     bugConn: 'Connection test',
     bugNote: 'This is exactly the text that will be copied: versions, the room\'s state, errors and the last 2 minutes of the log. No names, browser ids or chat images.',
@@ -131,7 +131,7 @@ const TEXT = {
     notRun: 'henüz çalışmadı',
     summary: 'Bu sekme: {ok} oldu · {fail} olmadı · {none} çalışmadı',
     summaryFound: 'Bulunanlar: {ok} oldu · {fail} olmadı · {none} çalışmadı',
-    mapIntro: 'Seatlit\'in her bölümü ve onu deneyen komut grupları. Komutu olmayan bölüm nedenini söyler. Yeni bir dosya ya da kart dışarıda kalırsa CI durur (scripts/check-lab-coverage.mjs).',
+    mapIntro: 'Moviemigo\'nun her bölümü ve onu deneyen komut grupları. Komutu olmayan bölüm nedenini söyler. Yeni bir dosya ya da kart dışarıda kalırsa CI durur (scripts/check-lab-coverage.mjs).',
     mapHooks: 'komut grubu',
     mapCommands: 'komut şu an burada',
     mapGap: 'Henüz kapsanmıyor:',
@@ -172,7 +172,7 @@ const TEXT = {
     clear: 'Temizle',
     bug: '🐞 Bu bir hata',
     bugTitle: 'Hata raporu',
-    bugHead: 'Seatlit hata raporu (Seatlit bug report)',
+    bugHead: 'Moviemigo hata raporu (Moviemigo bug report)',
     bugLog: 'Kayıt, son 2 dakika (Log, last 2 minutes)',
     bugConn: 'Bağlantı testi (Connection test)',
     bugNote: 'Kopyalanacak yazı tam olarak bu: sürümler, odanın durumu, hatalar ve kaydın son 2 dakikası. Ad, tarayıcı kimliği ya da sohbet resmi yok.',
@@ -347,7 +347,7 @@ const commandArea = (command: LabCommand): string => areaOf(hookOf.get(command.i
 export function manifest(): unknown {
   const commands = allCommands();
   return {
-    lab: 'Seatlit Test Lab',
+    lab: 'Moviemigo Test Lab',
     page: location.pathname,
     language: lang(),
     howTo: 'run: __swmLab.run(id, arg?) resolves with the log line {dir: "lab"|"error", text}; or click [data-lab-run="<id>"] in the drawer. Row state: [data-lab-command="<id>"][data-lab-state] = idle | ok | fail, text in data-lab-result.',

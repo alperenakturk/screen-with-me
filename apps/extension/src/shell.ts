@@ -52,7 +52,7 @@ function openSite(roomId: string): void {
   // instead of "Back to the room", the side panel without games).
   next.src = `${SITE_URL}/r/${roomId}?shell=1&alt=1#swm=${token}`;
   next.allow = 'autoplay; clipboard-write';
-  next.title = chrome.runtime.getManifest().short_name ?? 'Seatlit';
+  next.title = chrome.runtime.getManifest().short_name ?? 'Moviemigo';
   // Every load is a new document: it must prove it is ours (a `pong` with the token) or the frame is opened again.
   next.addEventListener('load', () => {
     if (frame !== next) return;

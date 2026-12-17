@@ -134,7 +134,7 @@ if (framedElsewhere()) {
   link.href = location.href;
   link.target = '_blank';
   link.rel = 'noopener';
-  link.textContent = 'Seatlit ↗';
+  link.textContent = 'Moviemigo ↗';
   document.body.replaceChildren(link);
 } else if (!isShell && onAlias()) {
   // An older address of the site (card R3-3): carry this browser's saves to the main address once and go there.

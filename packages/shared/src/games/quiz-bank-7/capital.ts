@@ -1,4 +1,4 @@
-// Quiz questions, seventh bank (card WD1): capital questions. Facts from Wikidata (CC0), written for Seatlit by
+// Quiz questions, seventh bank (card WD1): capital questions. Facts from Wikidata (CC0), written for Moviemigo by
 // scripts/quiz-import (build.mjs, then a review pass, then emit.mjs). Each line names its Wikidata source.
 import type { QuizEntry } from '../quiz-questions.ts';
 

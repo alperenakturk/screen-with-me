@@ -147,13 +147,13 @@ console.log('\n— A) The overlay frame before it is ours (no console error) —
     const trail = await popupTrail(b);
     check(/go from room tab \d+ → 127\.0\.0\.1:5299/.test(trail) && /new film tab \d+/.test(trail) && /film tab \d+ reused/.test(trail) && !/ROOM TAB/.test(trail), 'the popup\'s bug-report details: go → new film tab → reused for the second film, the room tab never left', trail);
     // Something else (here the harness, like a page script or another extension) takes the room tab to a film address:
-    // the trail says it wasn't Seatlit.
+    // the trail says it wasn't Moviemigo.
     await b.navigate(`${FILM}/film`);
     const after = String(await until(async () => {
       const t = await popupTrail(b);
       return /ROOM TAB/.test(t) ? t : null;
     }, 8000));
-    check(/ROOM TAB \d+ went to 127\.0\.0\.1:5299 \(not sent by Seatlit\)/.test(after), 'a room tab taken elsewhere shows in the trail as "not sent by Seatlit"', after);
+    check(/ROOM TAB \d+ went to 127\.0\.0\.1:5299 \(not sent by Moviemigo\)/.test(after), 'a room tab taken elsewhere shows in the trail as "not sent by Moviemigo"', after);
   }
   sam.close();
   b.close();
@@ -173,7 +173,7 @@ if (policySet) {
     const { b, room, sam, film } = await start(ext, 'B');
     if (film) {
       const note = await until(() => b.evaluate(`(() => { const n = document.getElementById('alt-blocked'); return n && !n.hidden ? n.textContent : ''; })()`), 10000);
-      check(/managed/i.test(String(note)), 'the room says the browser is managed and keeps Seatlit off that site', String(note));
+      check(/managed/i.test(String(note)), 'the room says the browser is managed and keeps Moviemigo off that site', String(note));
       // wait-ok: the film card's start animation fades out first (the shot is for the first look)
       await b.sleep(4000);
       await b.shot('blocked-policy');

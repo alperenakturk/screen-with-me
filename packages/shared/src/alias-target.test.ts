@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { aliasTarget } from '../../../apps/web/src/alias-target.ts';
 
-const MAIN = 'https://seatlit.example';
+const MAIN = 'https://moviemigo.example';
 
 describe('aliasTarget (SEC8-6)', () => {
   it('keeps the page and its query on the main address', () => {

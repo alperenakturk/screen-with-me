@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ENDPOINT = 'https://query.wikidata.org/sparql';
 // A generic client name (no personal details), as Wikidata's policy asks of automated clients.
-const AGENT = 'SeatlitQuizImport/1.0 (offline question-bank builder)';
+const AGENT = 'MoviemigoQuizImport/1.0 (offline question-bank builder)';
 
 const wanted = process.argv.slice(2);
 const families = fs

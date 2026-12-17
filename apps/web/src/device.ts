@@ -56,7 +56,7 @@ export function isIOSSafari(): boolean {
 }
 
 /**
- * Card NX5: this browser can install the Seatlit extension: a computer (not a phone, tablet or iOS device) running a
+ * Card NX5: this browser can install the Moviemigo extension: a computer (not a phone, tablet or iOS device) running a
  * Chromium browser (Chrome, Edge, Brave, Opera). Firefox and Safari can't run it (docs/internal/browser-support.md).
  */
 export function canInstallExtension(): boolean {

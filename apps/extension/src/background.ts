@@ -98,7 +98,7 @@ interface Shell {
   nonce: string | null;
   /**
    * Card EXT-FIX2: the film tab is open but its page never got our page script, so it has no room layer (a managed
-   * browser's policy, Seatlit's site access, …). The room tab says what to do; cleared once the top frame connects.
+   * browser's policy, Moviemigo's site access, …). The room tab says what to do; cleared once the top frame connects.
    */
   blocked: FilmBlocked | null;
   /**
@@ -696,7 +696,7 @@ function tabUpdated(tabId: number, info: chrome.tabs.OnUpdatedInfo): void {
   // Card EXT-FIX2: a room tab (it had our site's bridge) left our site: by us (we sent it there just now) or not.
   if (info.url && roomTabs.has(tabId) && /^https?:/.test(info.url) && !isSiteOrigin(originOf(info.url))) {
     roomTabs.delete(tabId);
-    note(`ROOM TAB ${tabId} went to ${hostOf(info.url)} (${Date.now() - (sentAt.get(tabId) ?? 0) < 5000 ? 'sent by Seatlit' : 'not sent by Seatlit'})`);
+    note(`ROOM TAB ${tabId} went to ${hostOf(info.url)} (${Date.now() - (sentAt.get(tabId) ?? 0) < 5000 ? 'sent by Moviemigo' : 'not sent by Moviemigo'})`);
   }
   if (info.url && opened.has(tabId)) void checkOpened(tabId, info.url);
   const shell = shells.get(tabId);
@@ -803,7 +803,7 @@ async function isRoomTab(tabId: number): Promise<boolean> {
   return isSiteOrigin(originOf(tab?.pendingUrl || tab?.url || ''));
 }
 
-/** Card ALT1: tells the room tab its film tab is open (EXT-FIX2: and whether Chrome keeps Seatlit off its page). */
+/** Card ALT1: tells the room tab its film tab is open (EXT-FIX2: and whether Chrome keeps Moviemigo off its page). */
 function filmState(shell: Shell): void {
   if (shell.roomTab === null) return;
   post(bridges.get(shell.roomTab), { type: 'film', open: true, ...(shell.blocked ? { blocked: shell.blocked } : {}) });

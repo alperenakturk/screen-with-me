@@ -40,7 +40,7 @@ import './recap-photo.css';
 const TEXT = {
   en: {
     region: 'Group photo',
-    remembers: 'Seatlit remembers…',
+    remembers: 'Moviemigo remembers…',
     ourNight: 'Our movie night',
     together: '{time} together',
     watched: 'We watched “{title}”',
@@ -74,7 +74,7 @@ const TEXT = {
   },
   tr: {
     region: 'Grup fotoğrafı',
-    remembers: 'Seatlit hatırlıyor…',
+    remembers: 'Moviemigo hatırlıyor…',
     ourNight: 'Film gecemiz',
     together: 'Birlikte {time}',
     watched: 'İzlediklerimiz: “{title}”',

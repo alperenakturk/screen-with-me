@@ -16,7 +16,7 @@ for clipped text, buttons off screen, page-wide scroll and targets under 24 px.
 Severity: **bug** (broken or against a §6 / §7 rule) · **ux** · **polish**. Setup artifacts were dropped: empty
 YouTube thumbnails and a black YouTube player (YouTube blocked here, CI4 stand-in), the Test Lab camera window over
 the empty frame (`camera-grid` / `camera-5` force the window; real cameras go into an empty frame since CAM8, as
-answered in #756), no camera window on phones (phones use the camera row), a "Seatlit was updated" note in a few
+answered in #756), no camera window on phones (phones use the camera row), a "Moviemigo was updated" note in a few
 shots (the site was rebuilt while the shots ran).
 
 ## Fixed tonight
@@ -48,7 +48,7 @@ All PRs below are merged (13 fix PRs, plus the SEC6 docs PR #782); each has a ha
 | Q27-15 | polish | home · laptop | "Games in the room: XOX, Draw & Guess, quiz": EN readers know "Tic-tac-toe"; "quiz" lower-case | Copy |
 | Q27-16 | polish | search chips, sources | "Shorts feed" is 📱 in the results chips but ♾ in the sources grid and the Queue; dropdown "Web" vs tile "Search the web" | Copy / icon pick |
 | Q27-17 | polish | Queue | Phone heading "UP NEXT", computer tab "Queue" (glossary: queue) | Copy |
-| Q27-18 | polish | recap summary · sideways and 360 px phone | The "Seatlit · Session recap" badge sits over the sign's top-left bulbs | Recap art |
+| Q27-18 | polish | recap summary · sideways and 360 px phone | The "Moviemigo · Session recap" badge sits over the sign's top-left bulbs | Recap art |
 | Q27-19 | polish | voice card | "Leave voice" is an icon only on a computer, "🚪 Leave voice" on a phone; the phone card has no deafen / 🔊 settings | Design / phone scope (§6) |
 | Q27-20 | polish | Turkish wording | "Hareketleri gizle / göster" for room activity ("hareket" reads as body movement; "Oda olaylarını…"?); home intro mixes "izle" with "birbirinizi gör"; "🏠 Odada" rules chip is vague; key cap "Space" (→ "Boşluk"); TR queue toggle "…sıradakine otomatik / geç" leaves "geç" alone on a tablet | Copy (Planner); not changed tonight |
 | Q27-22 | polish | door card · laptop | The host's "Sam wants to join · Let in · Refuse" card sits over the toolbar's right end ("Şimdi aç" cut) and the top of the Together card until answered | Transient card; position pick |

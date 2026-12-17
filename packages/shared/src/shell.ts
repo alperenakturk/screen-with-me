@@ -79,8 +79,8 @@ export type SiteToExt =
 
 /**
  * Card EXT-FIX2: why the film tab has no room layer. `policy`: the browser is managed and a policy blocks extensions on
- * that site; `access`: Seatlit's site access doesn't include it (Chrome's "on click" / "on specific sites"); `none`:
- * Chrome lets Seatlit in but its page script never started (reload the tab); `error` (card NIGHT1): the film page
+ * that site; `access`: Moviemigo's site access doesn't include it (Chrome's "on click" / "on specific sites"); `none`:
+ * Chrome lets Moviemigo in but its page script never started (reload the tab); `error` (card NIGHT1): the film page
  * didn't open at all (the browser shows its own error page: the site is down, or the link is wrong).
  */
 export const FILM_BLOCKED = ['policy', 'access', 'none', 'error'] as const;
@@ -157,7 +157,7 @@ export type ExtToSite =
   /** `compat` / `store` (EXT9-1b): its `EXT_COMPAT` and whether it came from the Web Store (Chrome updates it). */
   | { type: 'caps'; voice: boolean; cam?: boolean; version?: string; compat?: number; store?: boolean }
   /** Card ALT1 (Alt 1 / Alt 2 only): the film's separate window / tab is open (or was closed). */
-  /** `blocked` (card EXT-FIX2): the film tab is open but Chrome keeps Seatlit off its page, so it has no room layer. */
+  /** `blocked` (card EXT-FIX2): the film tab is open but Chrome keeps Moviemigo off its page, so it has no room layer. */
   | { type: 'film'; open: boolean; blocked?: FilmBlocked }
   /** Card ALT2 (Alt 1 / Alt 2 only): a voice button was pressed in the film window's overlay. */
   | { type: 'voice-cmd'; cmd: AltVoiceCommand }
