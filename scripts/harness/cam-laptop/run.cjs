@@ -84,6 +84,8 @@ async function person(browser, room, name, viewport, saved = {}) {
     MediaDevices.prototype.getUserMedia = function (c) {
       const fail = window.__camFail;
       if (fail && c && c.video) return Promise.reject(new DOMException(fail[1], fail[0]));
+      const micFail = window.__micFail;
+      if (micFail && c && c.audio) return Promise.reject(new DOMException(micFail[1], micFail[0]));
       return real.call(this, c);
     };
   }, saved);
@@ -168,6 +170,22 @@ const join = async (page) => {
     // ---- 2. The rail's 📷 before joining voice ----
     await alex.page.evaluate(() => document.getElementById('voice-leave').click());
     await until(() => alex.page.evaluate(() => document.getElementById('voice-on').hidden));
+    // Night 17 Dec 2026: a refused microphone says why and how too (a phone's Chrome without the system permission, or
+    // a mic another app holds, said "try again in a moment").
+    const micReasons = [
+      ['NotAllowedError', 'Permission denied by system', /Privacy/],
+      ['NotReadableError', 'Could not start audio source', /Another app/],
+      ['NotFoundError', 'Requested device not found', /No microphone/],
+    ];
+    for (const [name, message, want] of micReasons) {
+      await alex.page.evaluate((f) => (window.__micFail = f), [name, message]);
+      await alex.page.evaluate(() => document.getElementById('voice-join').click());
+      const n = await until(() => note(alex.page, '#voice-join'), 4000);
+      check(!!n && want.test(n.text) && n.inside, `${w}: mic refused (${message}): the message says why and how`, n);
+      await alex.page.waitForTimeout(300);
+      await alex.page.mouse.click(5, h - 5);
+    }
+    await alex.page.evaluate(() => (window.__micFail = null));
     await alex.page.evaluate(() => (window.__camFail = ['NotAllowedError', 'Permission denied']));
     const railShown = await alex.page.evaluate(() => document.getElementById('dock-cam')?.getBoundingClientRect().width > 0);
     if (railShown) {

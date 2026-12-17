@@ -80,6 +80,22 @@ export function camErrorKey(error: unknown): I18nKey {
   return 'voice.camDenied';
 }
 
+/**
+ * Night 17 Dec 2026: why the microphone didn't open, in plain words (a phone's Chrome without the system permission, or
+ * a mic another app holds, said "try again in a moment" before, which never helped).
+ */
+export function micErrorKey(error: unknown): I18nKey {
+  const name = error instanceof DOMException || error instanceof Error ? error.name : '';
+  const message = error instanceof Error ? error.message : '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    if (/system/i.test(message)) return 'voice.micBlockedSystem';
+    return isPhone() ? 'voice.micBlockedPhone' : 'voice.denied';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') return 'voice.micBusy';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') return 'voice.micNone';
+  return 'voice.failed';
+}
+
 export const openMic = (id?: string) => open('audio', AUDIO, MIC_KEY, id);
 export const openCam = (id?: string) => open('video', CAM_CONSTRAINTS, CAM_KEY, id);
 

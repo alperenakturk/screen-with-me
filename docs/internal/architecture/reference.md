@@ -3993,7 +3993,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   it sat in the page's top-left corner): `camFailed` names the reason from the browser's error (`camErrorKey` in
   `voice-devices.ts`: `voice.camBlocked` / `camBlockedPhone` / `camBlockedSystem` ("Permission denied by system") /
   `camBusy` (`NotReadableError`) / `camNone`, else `camDenied`) for 12 s next to the 📷 pressed (`camFrom`; else the
-  card's, a quick 📷 on screen, the join button); the pre-join window's preview says the same. (3) Someone who left voice
+  card's, a quick 📷 on screen, the join button); the pre-join window's preview says the same. A refused microphone says why the same way (night 17 Dec 2026: an Android Chrome without the system permission said "try again in a moment"): `micErrorKey` (`voice.denied` / `micBlockedPhone` / `micBlockedSystem` / `micBusy` / `micNone`, else `voice.failed`) for the join button and the check window; `cam-laptop` checks three refusals. (3) Someone who left voice
   and joined again waited ~11 s for the others' voice and camera when the other side made the offers: that side kept
   the dead connection (`connectionState` says "connected" for seconds) until it failed and was retried. `P2pVoice.peer`
   watches the DTLS transport: the other side's goodbye (`state` "closed") closes the connection at once (no call from
