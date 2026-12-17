@@ -6,10 +6,10 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
-- [ ] NIGHT2 (17 Dec 2026 night, card in `CARDS.md`): every board item tried, report `docs/internal/qa/night-17dec.md`.
-  PRs #1023–#1033 (#1031 Vimeo pill, #1032 tablet chat, #1033 film-tab check: auto-merge, check they landed and main's
-  e2e is green). Next: the owner's 5 board decisions (room left alone, tablet side games, Five Frames row, phone 🔊,
-  Balkon), then his hand tests (list in the report); fc1 (feed country with a kind chip) needs a card + the YouTube key.
+- [ ] NIGHT2 (17 Dec 2026, card in `CARDS.md`, report `docs/internal/qa/night-17dec.md`): left: the owner's hand
+  tests on the board, his pick on gl5t (tablet side games: Queue / People column or the chat's place), fc1 = card FC2.
+  His picks 17 Dec: a room left alone keeps pausing with ▶ Resume (idle3); Five Frames' picker stays on its own row
+  (gph1c); Balkon's Snack Bar stays light on a phone (theme10); phone 🔊 "as Discord does" = card VOL1.
 - [ ] NIGHT1 (15 Dec 2026 night, card in `CARDS.md`): board tests, the extension's failure cases, fixes, design
   review, structure proposals, md tidy; report `docs/internal/qa/night-15dec.md`. PRs #1008–#1014 all merged; the owner's
   picks answered 15 Dec and built in `claude/night-picks`; left: the board hand tests that need a person (voice,
@@ -18,8 +18,7 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
   asking"). Card NAME6 renames the product (site, extension, store texts, docs, GitHub description). Left after it:
   new store and site screenshots (`npm run store`, `scripts/store-capture.mjs`), the GitHub social preview image, the
   domain move once he buys `moviemigo.com` (`site.config.json`, `custom-domain.md`), then the Web Store submission.
-- [ ] Latest live: 0.9.97.314 (17 Dec morning; NIGHT2's last PRs follow as the next numbers). The board shows the
-  night's results ("🤖 Claude denedi" group, 🤖 notes on what stays with the owner, 5 new decisions).
+- [ ] Latest live: 0.9.97.319 (17 Dec night). The board lists only the owner's own tests now.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -188,9 +187,10 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   name, storage keys, `swm` prefixes, the extension id, the font id `sidelit`.
 
 ## Owner's decisions (16 Dec 2026)
-- **Name finalists:** Screen Tonight, Screen Hang, Lumisofa, Movimigo / Moviemigo, Moviemates, Seatlit; every other
-  name is out. Finalist polls in two friend groups, so far (group 1 + group 2): Movimigo / Moviemigo 7 (5 + 2),
-  Seatlit 6 (2 + 4), Screen Tonight 4 (3 + 1), Screen Hang 1 (0 + 1), Lumisofa 0, Moviemates 0; still open. Screen Tonight stays the working name until he closes the poll. Buy no domain or handle
+- **Name finalists (closed 18 Dec: Moviemigo, above):** Movimigo / Moviemigo, Seatlit, Screen Tonight, Screen Hang; every other name is out (Lumisofa
+  and Moviemates removed 17 Dec). Finalist votes so far (two friend groups + 5 more, 17 Dec): Movimigo / Moviemigo 9,
+  Seatlit 7, Screen Tonight 6, Screen Hang 1. All four checked one by one:
+  `research/name-finalists.md` (17 Dec; Seatlit cleanest, Movimigo / Moviemigo usable, Screen Tonight risky). Screen Tonight stays the working name until he closes the poll. Buy no domain or handle
   (planned Fri 18 Dec) before that; if Movimigo / Moviemigo wins, a NAME5-style check comes first (known:
   Instagram "movimigo" taken, a "Cinemigos" app, no trademark search yet; `research/name-ideas-migo.md`).
 

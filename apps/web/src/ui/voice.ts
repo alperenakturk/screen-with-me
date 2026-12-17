@@ -15,6 +15,7 @@ import { mirrorMine } from './cam-mirror.ts';
 import type { CallPerson } from './cam-pip.ts';
 import { camFrame } from './cam-frame.ts';
 import { flashHint } from './hint.ts';
+import { applyVolume, releaseVolume } from './voice-gain.ts';
 import { CAM_KEY, CAM_NAME, applySpeaker, camErrorKey, micErrorKey, openCam, openMic, rememberDeviceNames } from './voice-devices.ts';
 import { camStates, markRepairing, markSwitching, switchNote, watchCamVideo } from './cam-watch.ts';
 import { setIcon } from './icons.ts';
@@ -442,7 +443,9 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     if (client.active) tickLevel();
   }, 80);
   const onRemote = (memberId: string, stream: MediaStream | null) => {
-    audios.get(memberId)?.remove();
+    const old = audios.get(memberId);
+    if (old) releaseVolume(old);
+    old?.remove();
     audios.delete(memberId);
     if (!stream) {
       meter.watch(memberId, null);
@@ -477,7 +480,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       get clientReady() { return clientReady; },
       get deaf() { return deaf; },
       setLabCam: (fn: (() => Promise<MediaStream>) | null) => (labCam = fn),
-      camWindow, pressCam, camsBox, onLinkNotice, myId, leaveButton, joinVoice, micWanted, remember, render, rememberCam, crowdKey, crowdNote, renderCams, isShell, switchCamera, recoverCam, setDeaf, audios, labPicture,
+      camWindow, pressCam, camsBox, onLinkNotice, myId, leaveButton, joinVoice, micWanted, remember, render, rememberCam, crowdKey, crowdNote, renderCams, isShell, switchCamera, recoverCam, setDeaf, audios, labPicture, applyVolumes,
     };
     return () => m.voiceHooks(context);
   });
@@ -639,6 +642,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
         const label = m.id === me ? t('voice.me') : m.name;
         const title = [m.name, ...(m.voice ? [t('voice.inVoice')] : []), ...(mark ? [t('where.film')] : [])].join(' · ');
         const person = el('button', { type: 'button', class: 'together-person', title }, face, el('span', { class: 'together-name' }, label));
+        // VOL1: the phone's People sheet opens this menu for people in voice.
+        person.toggleAttribute('data-in-voice', !!m.voice);
         // Discord-style menu: volume / mute for me, pin the camera, hide myself, host: remove from the room.
         // CAM5: a face whose camera I hid brings it back (the other way back is 👁 N on the cameras).
         person.addEventListener('click', () => {
@@ -898,9 +903,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     applyVolumes();
   });
   function setVolume(audio: HTMLAudioElement, memberId: string): void {
-    const volume = volumeOf(memberId);
-    audio.volume = volume;
-    audio.muted = volume === 0;
+    // VOL1: through a gain where the browser ignores `audio.volume` (iPhone / iPad).
+    applyVolume(audio, volumeOf(memberId));
   }
   function applyVolumes(): void {
     for (const [memberId, audio] of audios) setVolume(audio, memberId);

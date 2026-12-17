@@ -9674,6 +9674,11 @@ html.phone :is(.profile-pop, .live-menu, .speed-pop, .game-menu:not(.ph-games-wr
   animation: sheet-up 0.18s ease-out;
 }
 
+/* VOL1: in the People sheet, a person in voice opens their menu (volume, mute for me) from their picture or name. */
+html.phone li.ph-person-open :is(.person-avatar, .person-name-box) {
+  cursor: pointer;
+}
+
 /* Bigger targets inside the sheets. */
 html.phone :is(.game-menu, .live-menu, .person-pop) :is(button, label) {
   min-height: 44px;

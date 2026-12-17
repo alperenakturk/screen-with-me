@@ -424,8 +424,8 @@ html.ph-game-tab .game-stage-head .ph-game-chat {
   font-size: 20px;
 }
 
-/* QA-G1: a side game's window over the chat's lines (an upright tablet) hides them, so none shows half under it. */
-html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-list,
-html:has(#game-stage.over-chat:not([hidden])) .room .chat-panel .chat-events {
+/* GL5T (owner, 17 Dec 2026: an upright tablet's side game opens in the Queue / People place): a window over that column's
+   tabs hides them and the Queue / People list, so none shows half beside it; the chat and Join voice stay. */
+html:has(#game-stage.over-tabs:not([hidden])) .room .side :is(.tabs, .tab-panel:not(.chat-panel)) {
   visibility: hidden;
 }

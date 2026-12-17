@@ -1,0 +1,1 @@
+- On an upright tablet, Snack Bar, Five Frames and Window Garden now open in the Queue / People place: the chat and Join voice stay in view.

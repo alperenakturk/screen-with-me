@@ -664,6 +664,10 @@ jobs:
       # room at once, but not while YouTube's volume is being dragged). The second needs YouTube.
       - name: Deafen in voice
         run: node scripts/harness/deafen/run.cjs http://localhost:8787
+      # Card VOL1: on a phone, someone in voice in the People sheet opens their menu (volume, "Mute for me"); the slider
+      # changes how loud they play, on the plain <audio> and on the iPhone path (Web Audio gain, Test Lab `gain on`).
+      - name: Phone friend volume
+        run: node scripts/harness/phone-volume/run.cjs http://localhost:8787
       # Card CI4: the one step that still loads real YouTube (it clicks inside YouTube's own player). Every other
       # harness uses scripts/harness/fake-youtube.cjs, so a slow YouTube never fails a required step; this one reports
       # but doesn't block (a red ✗ here means: look at it, re-run if YouTube was slow).
