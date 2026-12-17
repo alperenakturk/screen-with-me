@@ -10,6 +10,7 @@ import { load, save } from '../storage.ts';
 import type { createCamWindow } from './cam-float.ts';
 import { camStates } from './cam-watch.ts';
 import { loadChunk } from './lazy.ts';
+import { forceGainRoute, gainRouteOn, volumeState } from './voice-gain.ts';
 
 /** What the hooks read and do in voice.ts (live values are getters). */
 export interface VoiceLabContext {
@@ -40,6 +41,7 @@ export interface VoiceLabContext {
   recoverCam: () => Promise<'live' | 'reopened' | 'failed'>;
   setDeaf: (on: boolean) => void;
   audios: Map<string, HTMLAudioElement>;
+  applyVolumes: () => void;
 }
 
 export function voiceHooks(c: VoiceLabContext): LabHooks {
@@ -352,6 +354,19 @@ export function voiceHooks(c: VoiceLabContext): LabHooks {
           if (want === 'on' || want === 'off') setDeaf(want === 'on');
           const others = c.members.filter((m) => m.voice?.deaf && m.id !== myId()).map((m) => m.name);
           const text = JSON.stringify({ deaf: c.deaf, inVoice: c.client.active, mic: c.client.active && c.client.micEnabled, voices: audios.size, voicesMuted: audios.size > 0 && [...audios.values()].every((a) => a.muted), deafened: others });
+          return { en: text, tr: text };
+        },
+      },
+      {
+        // Card VOL1: each friend's volume as it plays here (`route` = the iPhone gain path's level, null = the plain
+        // <audio>); "gain on" tries the iPhone path on any browser, "gain off" goes back.
+        id: 'voice.volumes',
+        tab: 'status',
+        run: (arg?: string) => {
+          const want = arg?.trim().toLowerCase();
+          if (want === 'gain on' || want === 'gain off') forceGainRoute(want === 'gain on', c.applyVolumes);
+          const name = (id: string) => c.members.find((m) => m.id === id)?.name ?? id.slice(0, 4);
+          const text = JSON.stringify({ gainPath: gainRouteOn(), voices: [...audios].map(([id, a]) => ({ who: name(id), ...volumeState(a) })) });
           return { en: text, tr: text };
         },
       },

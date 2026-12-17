@@ -3862,7 +3862,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   face in the "Birlikte" card or a camera tile (a still click, not a drag: `onTileClick`) opens the **person menu**
   (`.person-pop`, an island in the shell; on myself (0.9.88): mic / camera on-off, leave or join voice, "change my name and
   avatar"): volume for me 0–100 % and "mute for me" (`localStorage` `voiceSound`, by
-  person = name + avatar; in the shell sent to offscreen as `{op:'volume'}`, old extensions ignore it), "📌 show
+  person = name + avatar; in the shell sent to offscreen as `{op:'volume'}`, old extensions ignore it; **VOL1**, owner 17 Dec
+  2026 "as Discord does": on a phone the faces open the People sheet, and there a person in voice (picture or name,
+  `li.ph-person-open`, `.person-name-box` role button, `phone-room.ts` `markPeople`, both in voice: the face's
+  `data-in-voice`) closes the sheet and opens this menu as a bottom sheet; iPhone / iPad Safari ignore `audio.volume`, so
+  `ui/voice-gain.ts` plays a turned-down voice through a Web Audio gain with its `<audio>` muted, built only for a level
+  between 0 and 1 and full volume while the engine waits for a tap; Test Lab `voice.volumes` (`gain on` / `gain off`
+  tries that path anywhere), harness `phone-volume`), "📌 show
   their camera big" (`.cam-tile.pinned`, first and full width; this tab only), "🙈 hide myself" on my own tile
   (`opt:hideSelfCam`, others still see me), and for the host "🚪 remove from the room" (same kick + confirm as the
   people list). In the shell the floating window is `data-island` (visible over the hole); while

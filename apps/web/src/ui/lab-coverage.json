@@ -33,7 +33,7 @@
     },
     "voice": {
       "title": { "en": "Voice and cameras", "tr": "Ses ve kameralar" },
-      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/voice-lab-hooks.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-place.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts", "apps/web/src/ui/film-cams.ts"],
+      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-gain.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/voice-lab-hooks.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-place.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts", "apps/web/src/ui/film-cams.ts"],
       "hooks": ["voice", "voice-links", "ptt", "media", "cams-film"]
     },
     "stream": {
@@ -153,6 +153,7 @@
     "STREAM-CARD": "stream-card",
     "MUS-UI": "addbox-layout",
     "NIGHT1": "addbox-layout",
+    "VOL1": "voice",
     "NIGHT2": "none: the night's bug fixes reuse existing hooks (dock.game, player.autoplay, ext.altLayer) and are checked by their harnesses (dock-fix, autoplay, film-tab, side-games-polish, quiet-start, cam-laptop, phone-sideways, games-pair) and sync-engine tests",
     "GW-BIG": "games.bigOnly",
     "QUIET-START": "start-quiet",
