@@ -4,6 +4,24 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 17 Dec 2026 (night run NIGHT2, local main session)
+
+**The night (card NIGHT2):** every board item tried in five lanes plus Android 16 (emulator), Firefox, WebKit, Edge,
+Brave and Opera (installed tonight). Report `docs/internal/qa/night-17dec.md`. Fixes #1023–#1032 (+ #1033, a check
+#1027 added that turned main's e2e red in Turkish). The owner's board (Artifact) is updated: passed items moved to the
+"🤖 Claude denedi" group, notes on the rest, five decisions asked:
+1. "Boş kalan oda: herkes çıkınca oda videoyu bitirmiyor, durduğu yerde bekletiyor; dönünce '▶ Devam et' çıkıyor.
+   Böyle kalsın mı, yoksa video süresi dolunca sıradakine mi geçsin?" (keep (recommended) / move to the next).
+2. "Dik tablette yan oyunlar … nereye açılsın?" (over the Queue / People column (recommended) / keep over the chat).
+3. "Telefonda Beş Kare: kelime seçici 🔥'ün altında kendi satırında. Böyle kalsın mı?" (keep (recommended) / beside 🔥).
+4. "Telefonda arkadaşların sesini kısıp açan 🔊 yok. Eklensin mi?" (no need (recommended) / add).
+5. "Telefonda Balkon temasında Büfe açık renkli. Uygun mu?" (fine (recommended) / the night look).
+
+**Name:** the finalist vote is open (STATUS "Name finalists"); nothing is bought before it ends.
+**Open:** #1031, #1032, #1033 (auto-merge; #1032's `site` / `site-more` reds looked unrelated: phone sideways note,
+Test Lab pass; rerun after #1033). **Next:** the owner's answers, then fc1 as a card, the Opera film-tab relay (after
+the store), the room-idle candidate fix only if the owner sees it again.
+
 ## State on 15 Dec 2026 (night run NIGHT1, local main session)
 
 **Name:** Screen Tonight, decided (owner, 15 Dec); NAME6 renames the product; the owner buys the domain Fri 18 Dec and
