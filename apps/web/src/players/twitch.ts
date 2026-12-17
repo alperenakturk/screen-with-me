@@ -36,14 +36,24 @@ export function createStreamPlayer(container: HTMLElement, media: StreamMedia, o
   frame.title = media.kind === 'live' && media.site === 'kick' ? 'Kick' : 'Twitch';
   frame.className = 'stream-frame';
   container.append(frame);
+  // Twitch's embed plays only while no part of its frame is hidden (an empty click-through layer over it, a rounded
+  // corner clipping it, the rail's edge on the same pixel) and pauses the moment one is: `twitch-on` on the video's
+  // place keeps the room's own layers off it (`room.css`).
+  const twitch = !(media.kind === 'live' && media.site === 'kick');
+  if (twitch) frame.dataset.twitch = '';
+  const wrap = twitch ? container.closest('.player-wrap') : null;
+  wrap?.classList.add('twitch-on');
+  const unmark = () => {
+    if (!wrap?.querySelector('iframe.stream-frame[data-twitch]')) wrap?.classList.remove('twitch-on');
+  };
   const url = streamEmbedUrl(media, location.hostname);
-  if (media.kind === 'twitch' && 'video' in media) return twitchPlayer(frame, url, 'vod', onError);
-  if (media.kind === 'live' && media.site === 'twitch') return twitchPlayer(frame, url, 'live', onError);
-  return Promise.resolve(follower(frame, url));
+  if (media.kind === 'twitch' && 'video' in media) return twitchPlayer(frame, url, 'vod', onError, unmark);
+  if (media.kind === 'live' && media.site === 'twitch') return twitchPlayer(frame, url, 'live', onError, unmark);
+  return Promise.resolve(follower(frame, url, unmark));
 }
 
 /** Clips and Kick live channels: the frame plays while the room plays; the reported time is the engine's own. */
-function follower(frame: HTMLIFrameElement, url: string): PlayerAdapter {
+function follower(frame: HTMLIFrameElement, url: string, unmark: () => void): PlayerAdapter {
   // The engine counts the events its commands cause: each command reports its own.
   const listeners = new Set<(event: PlayerEvent) => void>();
   let playing = false;
@@ -83,12 +93,15 @@ function follower(frame: HTMLIFrameElement, url: string): PlayerAdapter {
     onEvent: (listener) => {
       listeners.add(listener);
     },
-    destroy: () => frame.remove(),
+    destroy: () => {
+      frame.remove();
+      unmark();
+    },
   };
 }
 
 /** A past broadcast (synced) or a Twitch live channel (play / pause synced): the shared state machine on the frame. */
-function twitchPlayer(frame: HTMLIFrameElement, url: string, mode: 'vod' | 'live', onError: () => void): Promise<PlayerAdapter> {
+function twitchPlayer(frame: HTMLIFrameElement, url: string, mode: 'vod' | 'live', onError: () => void, unmark: () => void): Promise<PlayerAdapter> {
   frame.src = url;
   const onMessage = (event: MessageEvent) => {
     if (event.origin !== TWITCH_ORIGIN || event.source !== frame.contentWindow) return;
@@ -99,9 +112,12 @@ function twitchPlayer(frame: HTMLIFrameElement, url: string, mode: 'vod' | 'live
       post: (command, params) => frame.contentWindow?.postMessage({ namespace: 'twitch-embed-player-proxy', eventName: command, params }, TWITCH_ORIGIN),
       now: () => performance.now(),
       onError,
+      // A click or tap in Twitch's own frame moves the focus there.
+      inFrame: () => document.activeElement === frame,
       onDestroy: () => {
         removeEventListener('message', onMessage);
         frame.remove();
+        unmark();
       },
     },
     mode,

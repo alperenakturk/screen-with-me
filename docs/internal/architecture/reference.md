@@ -894,6 +894,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Kick's player reads only `autoplay` / `muted`; the room's play / pause, Space / K, still drive it). The frame stays `about:blank` until the room plays,
     then opens with autoplay (everyone's clip starts together; live is live) and goes blank on pause; it reports the
     engine's own time back, so it never shows a gap. No "ended" (the room does not move on by itself).
+  **Twitch plays only while no part of its frame is hidden** (17 Dec 2026: "Start watching" never started a VOD):
+  it refuses a play, without a word, and pauses by itself while anything lies over it (an empty click-through layer
+  counts), a rounded corner clips it, or a neighbour's edge shares a fraction of a pixel with it. So the frame gets
+  `data-twitch` and the video's place `.player-wrap.twitch-on` (`room.css`): no flying-emoji layer, logo intro or
+  action notice over it, no rounded corners, 2 px clear of the rail, never under a resting rail. "Start watching"
+  waits `TWITCH_UNCOVER_MS` (300 ms, `room.ts`) after hiding itself before it plays. A pause while the person is not
+  in Twitch's frame (`TwitchLink.inFrame`: the frame has the focus after a click or tap in it) is Twitch's own: it
+  never reaches the room, and the play is asked again every `TWITCH_RESUME_MS` (1 s) until Twitch plays; the engine
+  then seeks it back to the room's time. Scenarios: "Twitch pausing by itself …", "a room pause stops asking …";
+  harness `players/run.cjs` (nothing over or touching the frame at 1280, 1100, 940 px; a pause by itself stays
+  local).
   `parent` is the page's own host name, so it works on workers.dev and on any later domain. Twitch's player needs at
   least 400 × 300 px (narrow upright phones may show its "too small" note); Twitch / Kick show their own ads and
   mature-content click-throughs. Titles: none from the server (no keyless service); the queue shows `Twitch · <n>` /

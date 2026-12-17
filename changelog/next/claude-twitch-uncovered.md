@@ -1,0 +1,1 @@
+- Twitch videos start again when you press "Start watching", and a notice or the rail over the video no longer pauses Twitch for everyone in the room.
