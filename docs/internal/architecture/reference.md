@@ -2114,7 +2114,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   and tablets keep them): ⏩ Speed, camera size presets (hidden: `.person-pop-sizes`), ✨ Recap, setting ⏰ Film time,
   editing 👑 Room rules, the font, the Shorts ⋯ ♾ Feed and 🔁 Loop, the first-time tips, starting a screen share
   (watching one stays). **Sideways with a video:** `.ph-turn` = ⛶ Watch fullscreen · `#ph-side-chat` 💬 (the chat
-  sheet, with an unread count) · `#ph-side-mic` 🎙; the tabs and the input row hide. Before the first video sideways
+  sheet, with an unread count) · `#ph-side-mic` 🎙 (it presses `#strip-mic` and copies its `aria-label` and `.off`: Join voice / Mute / Unmute, 🔇 while muted; night 17 Dec 2026); the tabs and the input row hide. Before the first video sideways
   keeps the strip, chat, tabs and a slimmer input row (38 px, no 🔗). **Shorts:** `#ph-shorts-chat` carries the same
   unread count (`.ph-unread`); opening the chat clears it. "Fast": no shadow or grip on sheets, one 44 px radius-10
   button shape, sheets as `.ph-row` lists. **Touch note:** `.touch-note` (`touchNote` text) under "Enter room" and
