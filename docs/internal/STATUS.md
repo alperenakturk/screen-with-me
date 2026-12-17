@@ -19,9 +19,6 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
   domains free; US mark STREAMTONIGHT, class 9). Card NAME6 renames the product. Owner's plan, no rush: this week he
   asks people about the name; Fri 18 Dec evening he buys `screentonight.com` + handles `@screentonightapp`; Sat 19 Dec
   Edge / Brave test + Web Store 2FA; Sun 20 Dec store submission (needs NAME6 + new shots first). Tasks are in his planner.
-- [x] Local move (LOCAL1, 14 Dec 2026): done; the main local session runs on the owner's Windows PC (Node 26, npm 11:
-  esbuild / workerd install scripts run once by hand, see the night report). The cloud Planner's daily check runs again
-  (owner, 15 Dec: "no need to stop it"), read-only: it never deletes inbox notes or edits STATUS / CARDS / handoff.
 - [ ] Latest live: 0.9.97.314 (17 Dec morning; NIGHT2's last PRs follow as the next numbers). The board shows the
   night's results ("🤖 Claude denedi" group, 🤖 notes on what stays with the owner, 5 new decisions).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store

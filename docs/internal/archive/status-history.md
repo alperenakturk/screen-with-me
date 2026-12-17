@@ -2412,3 +2412,8 @@ One handoff per lane or role; each session updates only its own lines and delete
 - **An iPhone stream filled with ⛶:** kept as is (iOS has no element full screen): a new video still takes the frame
   and the stream goes to its small window (no card).
 
+
+## Task queue line moved out on 17 Dec 2026 (NIGHT2 wrap-up, STATUS.md over 30 KB)
+- [x] Local move (LOCAL1, 14 Dec 2026): done; the main local session runs on the owner's Windows PC (Node 26, npm 11:
+  esbuild / workerd install scripts run once by hand, see the night report). The cloud Planner's daily check runs again
+  (owner, 15 Dec: "no need to stop it"), read-only: it never deletes inbox notes or edits STATUS / CARDS / handoff.
