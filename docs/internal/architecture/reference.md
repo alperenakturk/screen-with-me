@@ -210,7 +210,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   delegated through `allow="autoplay"`, and the Test Lab's pretend rule covers their engine path).
   **What happens now:** `SyncEngine` option `mutedFallback` (the site; the extension keeps the old behaviour, the film
   page's own video is not ours to mute): a `play()` that comes back `'blocked'` is tried **once more muted**
-  (`setMuted(true)`), so the video runs in step with the room, and `onAutoplayMuted(true)` shows the pill
+  (`setMuted(true)`), so the video runs in step with the room, and `onAutoplayMuted(true)` shows the pill (also when a play comes back `'ok'` but a player that was not muted is muted now or `SELF_MUTE_CHECK_MS` later: Vimeo mutes itself when sound is refused; night 17 Dec 2026)
   `#sound-tap` (with a mouse "🔊 Click for sound" / "🔊 Ses için tıkla", `soundClick`; on touch "🔊 Tap for sound" /
   "🔊 Ses için dokun", `soundTap`; `hasMouse()` asked each time it shows, Planner's pick A; `room.css .sound-tap`: top centre over the video,
   clear of the player's own bar at the bottom, which would otherwise take the tap). One tap unmutes. Only a browser
@@ -2825,7 +2825,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   hall sheet takes the full height with six cards a row. Test Lab: `gameWindow.reset`, `gameWindow.hall`,
   `gameWindow.autoPause`, `gameWindow.more` (the phone head's ⋯) and a 📊 status line (placement, home, where the hall
   opened, head words, the last automatic pause). Harness: `scripts/harness/game-window-head` (CI `games-more`).
-  Game engines: kind `xox` | `four` (`games/match.ts`). Two-player board games share a shape (`games/board.ts`
+  Game engines: kind `xox` | `four` (`games/match.ts`; a seat kept for someone who left or lost the link reads "· offline", and on their turn the status says `awayTurn` "… isn’t at the table · waiting for them to come back", never "is thinking": night 17 Dec 2026, `games-pair` checks every board). Two-player board games share a shape (`games/board.ts`
   `BoardState`, rules `GAME_RULES`: `xox.ts`, `four.ts`: 7×6, pieces drop into a column, four in a row wins;
   `move.cell` is the column in Connect Four). The first arrival sets the kind; another kind cannot join that code
   (`kind`). Version 2: state `{t:'state', kind, game}` (old saved `xox` field is still read). Separate Durable Object
@@ -3554,7 +3554,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   box. Harnesses `game-window-head`, `snack-bar-3`, `snack-bar-ng2` follow the new home. Snack Bar's Upgrades panel
   (`.sb-panel-upgrades`) scrolls inside with a sticky ✕ when the list is long (snack-bar-3 checks it with every stand).
   "How to play" (`how-to-play.css`) in a wide box (`@container game (min-aspect-ratio: 16 / 10)`): picture left at the
-  box's height, words / dots / buttons right; `game-proportions` checks every card fits in the video's place.
+  box's height, words / dots / buttons right; `game-proportions` checks every card fits in the video's place. In a taller box the picture gives way (`max-height: calc(100cqh - 210px)`, ≥ 72 px), so Next stays whole on a short laptop: night 17 Dec 2026, `side-games-polish` checks the three first cards at 1366×657.
   **All three (GP):**
   `SOLO_CATALOG` sizes 400 × 575 / 555 / 635 so `--fit` is 1 at 1366 × 768 (fit 380 × 520 / 500 / 580), text ≥ 13 px
   (15 px body, muted `#b9b0dc`), a solo window's title is just the game's name (`.solo-game`; "just you, on the side"

@@ -246,3 +246,18 @@ fix for tonight.
   nosniff`, `Cache-Control`; every JSON answer uses it.
 - Done when: no `new Response(JSON.stringify(` left in `apps/server/src`; Test Lab: none (server headers only).
 - Tests: e2e `links`, `search`, `feedback`, `quota`; an e2e header check on one `/api/*` answer.
+
+### FC2. The ♾ feed's country with a kind chip (NIGHT2 board fc1, 17 Dec 2026; 🔨 Developer lane B)
+- Why: with Popular or Comedy picked, every country gets the same list (Hindi comedy Shorts, "Wait for the end…");
+  Popular + words gives the same off-topic list everywhere. Without a chip the country works, and the ▶ video chart
+  (`/api/youtube/chart`) is right per country. `feedSearchParams` (`packages/shared/src/youtube-search.ts`) sends
+  `order=viewCount` with `regionCode`; YouTube reads `regionCode` as "viewable in", so view order returns the world's
+  most viewed.
+- What: with a country picked, keep relevance order (as the no-chip search does) and let the chip choose the category;
+  "Popular" with a country takes `relevanceLanguage` + a recent `publishedAfter` window instead of world view order.
+  Check the quota cost stays the same (one `search.list` per refill).
+- Done when: JP / TR / BR / DE each give their own Popular and Comedy Shorts (titles in the country's language), and
+  Popular + "hay" + JP gives Japanese "hay" Shorts; the summary line is unchanged.
+- Tests: unit (`feedSearchParams` for country + chip, country + words, world); a live check with the YouTube key
+  (the local server has none: a deploy preview or the live site after merge).
+- Owner's pick: none needed.
