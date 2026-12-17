@@ -37,6 +37,16 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### VOL1. A friend's volume on a phone, as Discord does (owner, 17 Dec 2026, board decision tg2; 🔨 Developer lane A)
+- Why: the owner, asked whether phones need the 🔊 voices volume: "do it as Discord does". Discord's phone app opens a
+  person's own volume and "mute" when they are tapped. Our phone faces open the People sheet, which had no volume, and
+  iPhone / iPad Safari ignore `audio.volume`, so the computer's slider would do nothing there.
+- What: in the phone People sheet a person in voice (picture or name) opens their person menu (volume 0–100 %, Mute
+  for me, …) as a bottom sheet; a voice turned down on iPhone / iPad plays through a Web Audio gain (`ui/voice-gain.ts`).
+- Done when: the phone menu opens from the sheet only when both are in voice; the slider changes the voice on the plain
+  path and on the gain path; nothing changes on a computer. Test Lab `voice.volumes` (`gain on` / `gain off`).
+- Tests: harness `phone-volume` (CI site job beside `deafen`); the owner's real iPhone on the board.
+
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
 - Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can
   give (Android APKs / emulator, Chrome, other browsers installed locally, the extension in a test browser).

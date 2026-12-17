@@ -409,6 +409,54 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     true,
   );
 
+  // Card VOL1 (owner, 17 Dec 2026: "as Discord does"): in the People sheet, tapping someone in voice (their picture or
+  // name) opens their menu with their own volume and "Mute for me", as their face does on a computer. Both of us must
+  // be in voice. The rows are redrawn on every change, so they are marked again each time.
+  const faceOf = (id: string) => root.querySelector<HTMLElement>(`#voice-people .voice-face[data-voice-id="${CSS.escape(id)}"]`)?.closest<HTMLElement>('.together-person') ?? null;
+  const inVoice = (id: string | null) => !!id && faceOf(id)?.hasAttribute('data-in-voice') === true;
+  const memberList = $('#members');
+  function markPeople(): void {
+    const open = html.classList.contains('ph-room') && inVoice(deps.myId());
+    for (const row of memberList?.querySelectorAll<HTMLElement>('li.person[data-id]') ?? []) {
+      const on = open && inVoice(row.dataset.id!);
+      row.classList.toggle('ph-person-open', on);
+      const name = row.querySelector<HTMLElement>('.person-name-box');
+      if (!name) continue;
+      if (on) {
+        name.setAttribute('role', 'button');
+        name.tabIndex = 0;
+        name.setAttribute('aria-label', `${row.querySelector('.person-name')?.textContent ?? ''}: ${t('voice.volume')}`);
+      } else {
+        for (const a of ['role', 'tabindex', 'aria-label']) name.removeAttribute(a);
+      }
+    }
+  }
+  function openPerson(row: HTMLElement): void {
+    const id = row.dataset.id!;
+    const face = faceOf(id);
+    if (!face) return;
+    closeSheet();
+    lastFace = id;
+    toPerson = true;
+    face.click();
+    toPerson = false;
+  }
+  if (memberList) new MutationObserver(markPeople).observe(memberList, { childList: true });
+  if ($('#voice-people')) new MutationObserver(markPeople).observe($('#voice-people')!, { childList: true });
+  memberList?.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    const row = target.closest<HTMLElement>('li.ph-person-open');
+    if (!row || target.closest('button')) return;
+    openPerson(row);
+  });
+  memberList?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const row = (event.target as Element).closest<HTMLElement>('li.ph-person-open');
+    if (!row || !(event.target as Element).matches('.person-name-box')) return;
+    event.preventDefault();
+    openPerson(row);
+  });
+
   // The one input row: 🔗 invites, 🎙 📷 are voice's own quick buttons, 😀 opens the reactions (with 🖼 in them).
   const inviteButton = $<HTMLButtonElement>('#chat-invite');
   inviteButton?.addEventListener('click', () => invite(inviteButton));

@@ -258,6 +258,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Voice: 🎧 deafen (on / off)', tr: 'Ses: 🎧 sesleri kapat (on / off)' },
     help: { en: 'With "on" or "off" deafens or undeafens me; then writes whether I am deafened, in voice, my mic, whether every voice is silent here and who else is deafened into the log.', tr: '"on" ya da "off" ile benim için sesleri kapatır ya da açar; sonra seslerimin kapalı olup olmadığını, seste olup olmadığımı, mikrofonumu, buradaki bütün seslerin kısık olup olmadığını ve başka kimin seslerini kapattığını kayda yazar.' },
   },
+  'voice.volumes': {
+    title: { en: 'Voice: each friend\'s volume here (gain on / off)', tr: 'Ses: her arkadaşın buradaki ses düzeyi (gain on / off)' },
+    help: { en: 'Writes how loud each friend plays here, whether their sound is muted and, on iPhone / iPad, the level of their own volume path into the log. "gain on" tries the iPhone path on this browser, "gain off" goes back.', tr: 'Her arkadaşın burada ne kadar yüksek çaldığını, sesinin kısık olup olmadığını ve iPhone / iPad\'de kendi ses yolunun düzeyini kayda yazar. "gain on" iPhone yolunu bu tarayıcıda dener, "gain off" geri döner.' },
+  },
   'voice.selfTwoTabs': {
     title: { en: 'Voice: never hear myself (two tabs)', tr: 'Ses: kendimi asla duymam (iki sekme)' },
     help: { en: 'Open the room in two tabs and join voice in both. Writes my other connections in the room, which of them are in voice, and whether this tab is linked to or plays any of them into the log ("ok": true = I never hear myself).', tr: 'Odayı iki sekmede aç, ikisinde de sese katıl. Odadaki diğer bağlantılarımı, hangilerinin seste olduğunu ve bu sekmenin onlardan birine bağlı olup olmadığını ya da sesini çalıp çalmadığını kayda yazar ("ok": true = kendimi asla duymam).' },
