@@ -56,6 +56,10 @@ let checkedAt = 0;
 const CHECK_MS = 250;
 /** DOCK-FIX: the height an upright tablet's table gave up so the chat column holds the docked video (px). */
 let tallerChat = 0;
+/** Night 17 Dec 2026: the height an upright tablet's chat messages keep beside the docked video (px). */
+const CHAT_ROOM = 100;
+/** The most height an upright tablet's table gives up to its chat column (px). */
+const TALLER_MAX = 400;
 /** The clear space the window keeps from what it avoids. */
 const CLEAR = 8;
 const grow = (b: Box, by: number): Box => ({ left: b.left - by, top: b.top - by, right: b.right + by, bottom: b.bottom + by });
@@ -206,12 +210,20 @@ function placeSpot(framed = false): boolean {
     // that is below the screen (or the panel is too short for the spot), the spot would be too.
     const anchor = 'before' in at ? at.before : at.into;
     const box = anchor.getBoundingClientRect();
-    const panel = anchor.closest('.tabs-card, .chat-panel')?.getBoundingClientRect();
-    const short = panel ? sideHeight(anchor.offsetWidth, framed) + 120 - panel.height : 0;
+    const column = anchor.closest<HTMLElement>('.tabs-card, .chat-panel');
+    const panel = column?.getBoundingClientRect();
+    // Night 17 Dec 2026 (board ipad1): on an upright tablet the column also holds the message box and "Show room
+    // activity" (~150 px), so 120 px left the messages 16 px: they count too, and the messages keep `CHAT_ROOM` (100 px: about three lines).
+    const tabletUp = document.documentElement.classList.contains('tablet-up');
+    const list = tabletUp ? column?.querySelector<HTMLElement>('#chat-list') : null;
+    const others = panel && list ? panel.height - list.offsetHeight - (column!.contains(s) ? s.offsetHeight : 0) : 0;
+    const short = panel ? sideHeight(anchor.offsetWidth, framed) + (list ? others + CHAT_ROOM : 120) - panel.height : 0;
     // DOCK-FIX: an upright tablet's chat column is too short for it under a table: the table gives up that height once
     // (tablet.css's box, here as a variable), so the video sits above the chat's box as on a computer, not over the
     // table. Still short after that (the table at its smallest), the corner window takes over.
-    if (short > 0 && !tallerChat && options.avoid && box.bottom <= innerHeight + 1 && document.documentElement.classList.contains('tablet-up')) setTallerChat(Math.ceil(short));
+    // The first guess can fall a little short (the column's parts settle after the table shrinks): it grows, up to
+    // TALLER_MAX, before the corner window takes over.
+    if (short > 0.5 && tallerChat + short <= TALLER_MAX && options.avoid && box.bottom <= innerHeight + 1 && tabletUp) setTallerChat(Math.ceil(tallerChat + short));
     else if (box.bottom > innerHeight + 1 || short > 0.5) at = null;
   }
   if (!at) {

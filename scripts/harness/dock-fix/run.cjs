@@ -86,6 +86,11 @@ async function one(browser, size, kind, link) {
     check(!!boxes.win && !boxes.rail.some((b) => meet(boxes.win, b)), `${what}: the docked video is over none of the rail's buttons`, boxes);
     if (!boxes.corner) check(!meet(boxes.win, boxes.stage), `${what}: in the side panel it is outside the table`, boxes);
     if (label === 'tablet upright') check(!boxes.corner, `${what}: an upright tablet docks it above the chat's box (the table gives up the height)`, d);
+    // Night 17 Dec 2026 (board ipad1): the docked video above the chat's box leaves the messages room to be read.
+    if (label === 'tablet upright' && !boxes.corner) {
+      const list = await page.evaluate(() => Math.round(document.getElementById('chat-list')?.getBoundingClientRect().height ?? 0));
+      check(list >= 90, `${what}: the chat's messages keep room beside the docked video (${list} px ≥ 90)`, list);
+    }
     if (link === YT) check(d.player && d.player.w >= 200 && d.player.h >= 200, `${what}: the frame player keeps at least 200 × 200`, d.player);
     check(!errors.length, `${what}: no page errors`, errors);
   } catch (e) {
