@@ -70,6 +70,8 @@ async function enter(page, room, name, { tips = false, lang = 'en' } = {}) {
     ([seen, l]) => {
       localStorage.setItem('lang', l);
       if (seen) localStorage.setItem('tipsSeen', '1');
+      localStorage.setItem('opt:ipNotice:voice', '1');
+      localStorage.setItem('opt:voiceCheck', 'skip');
     },
     [!tips, lang],
   );
@@ -88,7 +90,8 @@ const DEVICES = [
 ];
 
 (async () => {
-  const browser = await chromium.launch();
+  // A fake microphone: the sideways 🎙 joins voice for real (night 17 Dec 2026).
+  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 
   for (const [label, dev] of DEVICES) {
     const up = dev.viewport;
@@ -133,7 +136,7 @@ const DEVICES = [
     const friend = await browser.newContext();
     const fp = await friend.newPage();
     await enter(fp, room, 'Sam');
-    const ctx = await browser.newContext({ ...dev });
+    const ctx = await browser.newContext({ ...dev, permissions: ['microphone'] });
     const page = await ctx.newPage();
     await enter(page, room, 'Alex', { tips: true, lang });
     if (label === 'Galaxy S5') check(!(await until(() => tipShown(page), 3000)), 'phone: no first-time tip');
@@ -156,6 +159,16 @@ const DEVICES = [
     await page.keyboard.press('Escape');
     await page.evaluate(() => document.querySelector('.ph-backdrop:not([hidden])')?.click());
     await wait(300);
+    // Night 17 Dec 2026 (real Android): the sideways 🎙 said "Join voice" while I was in voice. It says what the strip's
+    // mic says: Join voice, then (pressed) Mute.
+    if (label === 'Galaxy S5') {
+      const sideMic = () => page.evaluate(() => ({ text: document.querySelector('#ph-side-mic')?.textContent.trim(), strip: document.querySelector('#strip-mic')?.getAttribute('aria-label') }));
+      const before = await sideMic();
+      check(/Join voice|Sese katıl/.test(before.text), `${label} sideways: 🎙 "Join voice" before voice`, before);
+      await page.click('#ph-side-mic');
+      const after = await until(async () => { const m = await sideMic(); return m.text && !/Join voice|Sese katıl/.test(m.text) ? m : null; }, 8000);
+      check(!!after && after.text.endsWith(after.strip), `${label} sideways: in voice, 🎙 says what the mic does now (not "Join voice")`, after ?? (await sideMic()));
+    }
 
     // ---- (3) Everything else sideways: the note ----
     for (const tab of ['games', 'search', 'me']) {

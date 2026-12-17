@@ -824,8 +824,21 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
   // PH1: with a video, the sideways column also holds 💬 (the chat as a sheet, with a count) and 🎙 (voice's own).
   const sideChat = el('button', { type: 'button', class: 'btn ph-turn-chat', id: 'ph-side-chat' }, '💬 ', el('span', { 'data-i18n': 'phone.chat' }, t('phone.chat')), unreadBadge());
   sideChat.addEventListener('click', () => openShortsChat());
-  const sideMic = el('button', { type: 'button', class: 'btn ph-turn-mic', id: 'ph-side-mic' }, '🎙 ', el('span', { 'data-i18n': 'voice.join' }, t('voice.join')));
+  const sideMicIcon = el('span', { 'aria-hidden': 'true' }, '🎙');
+  const sideMicText = el('span', {}, t('voice.join'));
+  const sideMic = el('button', { type: 'button', class: 'btn ph-turn-mic', id: 'ph-side-mic' }, sideMicIcon, ' ', sideMicText);
   sideMic.addEventListener('click', () => $<HTMLButtonElement>('#strip-mic')?.click());
+  // Night 17 Dec 2026 (real Android): the sideways 🎙 said "Join voice" while I was in voice. It presses the strip's mic,
+  // so it says what that one says (Join voice / Mute / Unmute) and shows 🔇 while my mic is off.
+  const stripMic = $<HTMLButtonElement>('#strip-mic');
+  const drawSideMic = () => {
+    sideMicText.textContent = stripMic?.getAttribute('aria-label') || t('voice.join');
+    const off = !!stripMic?.classList.contains('off');
+    sideMicIcon.textContent = off ? '🔇' : '🎙';
+    sideMic.classList.toggle('off', off);
+  };
+  if (stripMic) new MutationObserver(drawSideMic).observe(stripMic, { attributes: true, attributeFilter: ['aria-label', 'class'] });
+  drawSideMic();
   const turn = el('div', { class: 'ph-turn' }, turnFs, sideChat, sideMic, turnText);
   roomBox?.append(turn);
   // BH13: a video that can't be played here (the player's error card) has nothing to watch fullscreen.

@@ -1,0 +1,1 @@
+- On a phone held sideways, the 🎙 button beside the video now says what it will do (Join voice, Mute or Unmute) instead of always "Join voice".
