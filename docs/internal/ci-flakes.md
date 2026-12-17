@@ -87,6 +87,17 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
 <!-- Fixes: written by hand, kept by scripts/ci-flakes.mjs -->
 ## Fixes
 
+- **games-more · games-youtube "1366×768: in the room's fullscreen the table stays in the video's place, made big"**
+  (CI14; seen once on 13 Dec in #999, then on every run of #1039 and #1041 on 17 Dec, both PRs off the games code). A
+  harness race. The check opens Classics and then Sea Battle (`games.open.sea`), and it waited only for "a table
+  shown in the video's place". That was still Classics, because the switch waits for the room's "opened" answer. So
+  the harness went fullscreen first, and the switch landed inside fullscreen. There the video beside the table can't
+  dock (`dockVideo` refuses in fullscreen), so `place()` from `setTables` saw a game over YouTube and left
+  fullscreen. That is the YTG rule, on purpose (a game brought up in fullscreen over YouTube leaves fullscreen).
+  Locally it failed 4 runs in 6 with six runs in parallel; a wrapped `exitFullscreen` showed the caller
+  (`setTables` → `place`) and the dock already gone. The harness now waits until the stage's title names the table
+  it opened; then 6 parallel runs in 6 passed.
+
 - **games · games-resume "reversi: I can make a move against Stub" + "the move plays a sound → []"** (card CI13,
   2 Dec 2026; #920's job 143170228511; the GL7 session saw the same twice). Not reversi's: a harness race on any
   Classics board. The shelf's boxes stay disabled until the table's state gives me my seat, and the harness picked the
