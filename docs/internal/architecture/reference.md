@@ -1256,7 +1256,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `room-show`, and presses its own join with its check window). No offscreen voice page; `welcome`, `caps` and
   `rejoin` do nothing in the mirror. (3) The overlay is a second connection with the same browser id (`cid`, the
   site's shared storage): People and the counts show **people, not connections** (`room.ts` `onePerPerson`: one row
-  per `personOf`, keeping my own or the host's connection, voice / stream from either; `isAlone` too). (4) The room
+  per `personOf`, keeping my own connection first, else the host's, voice / stream from either, `client: 'ext'` from either so the 🎬 Film page label shows; People gets the host row's kept id, so the host is "(you)" with host buttons in the film tab too: night 17 Dec 2026, `film-tab` checks both; `isAlone` too). (4) The room
   tab keeps its "The film is playing in its own window" card; its bridge only says `hello` / `film-show` /
   `film-close` / `room-show` and hears `film` open / closed (the overlay plays the film). Closing the film's window /
   tab ends that shell (`film` closed → "Open the film again") and touches neither the room nor voice. Test Lab

@@ -1,0 +1,1 @@
+- People now shows who has the film open (🎬 Film page) when someone watches in the film tab, and the host keeps their host buttons in the film tab's People.

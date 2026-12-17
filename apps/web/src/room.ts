@@ -5105,15 +5105,23 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
    * window, or an old site tab + film tab) are one row in People and count once; the row keeps my own (or the host's)
    * connection, else the first, with voice / stream from either.
    */
+  /**
+   * One People row per person (their room tab and film tab are two connections). Night 17 Dec 2026: the row is my own
+   * connection when it is mine (else the host's), and someone with a film tab open counts as on the film page (the
+   * merge dropped `client: 'ext'`, so no "🎬 Film page" ever showed; and the film tab's People kept the room tab's
+   * connection, so the host there was not "(you)" and had no host buttons).
+   */
   function onePerPerson(): Member[] {
     const byPerson = new Map<string, Member>();
+    const rank = (m: Member) => (m.id === myId ? 2 : m.id === hostId ? 1 : 0);
     for (const m of members) {
       const key = personOf(m);
       const seen = byPerson.get(key);
       if (!seen) byPerson.set(key, m);
       else {
-        const [keep, other] = m.id === myId || m.id === hostId ? [m, seen] : [seen, m];
-        byPerson.set(key, { ...keep, voice: keep.voice ?? other.voice, live: keep.live ?? other.live });
+        const [keep, other] = rank(m) > rank(seen) ? [m, seen] : [seen, m];
+        const client = keep.client === 'ext' || other.client === 'ext' ? 'ext' : keep.client;
+        byPerson.set(key, { ...keep, voice: keep.voice ?? other.voice, live: keep.live ?? other.live, client });
       }
     }
     return [...byPerson.values()];
@@ -5121,7 +5129,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   function renderMembers(): void {
     const persons = onePerPerson();
-    people.set(persons, hostId, myId);
+    // The host's row may be the host's other connection (my film tab when I host from the room tab): name that row.
+    const host = members.find((m) => m.id === hostId);
+    const hostRow = host ? persons.find((p) => personOf(p) === personOf(host))?.id ?? hostId : hostId;
+    people.set(persons, hostRow, myId);
     seats.setMembers(members, myId);
     voice.members(members);
     live.members(members);
