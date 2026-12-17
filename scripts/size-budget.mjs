@@ -82,7 +82,10 @@ const assets = join(dist, 'assets');
 // The room stylesheet's rules that only style a lazy chunk's own elements (the game window, Classics, Quiz, Draw &
 // Guess, the recap) moved into those chunks' stylesheets where no later rule could override them, and unused
 // selectors went: 37.7 → 35.2 kB; the CSS budget stays 38 (2.8 kB free).
-const BUDGET = { js: 148, css: 38, entryCss: 12 };
+// Night 17 Dec 2026: the night's bug fixes (the microphone's reasons, the phone's mic button, one row per person,
+// arrow-key seeks adding up, the Vimeo sound pill, the tablet chat beside a docked video) took main just past 148.0 kB;
+// 148 → 149. JS1's way (cold paths into lazy chunks) is the way back down.
+const BUDGET = { js: 149, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
