@@ -142,10 +142,10 @@ async function gameChecks(page, where, chatSel) {
     const topOk = s.t >= c.t - 2 || (!!g.link && g.link.r > s.l && s.t >= g.link.b - 1 && s.t <= g.link.b + 12);
     const rightOk = s.r >= c.r - 2 && s.r <= Math.min(c.r + 8, g.vw - 8) + 1;
     if (sideways) check(clear(g.form) && clear(g.link?.r > s.l ? g.link : null) && rightOk && topOk, `${where}, ${kind}: the window lines up with the side panel (beside or under the link row where that reaches it) and leaves the message box free`, { stage: s, panel: c, form: g.form, link: g.link });
-    // QA-G1 (25 Nov sweep): upright it keeps clear of the message box, the Together card (Join voice) and the Queue /
-    // People tabs: under the tabs, or over the chat's lines above the message box (whichever holds the game bigger), or,
-    // where neither holds it readable (a small tablet), the column beside the chat as before (the chat whole).
-    else check(clear(g.form) && (clear(c) || (clear(g.together) && clear(g.tabs))), `${where}, ${kind}: the window never covers the message box, and the chat or Join voice and the tabs`, { stage: s, chat: c, form: g.form, tabs: g.tabs, together: g.together });
+    // QA-G1 + GL5T (owner, 17 Dec 2026: 'in the Queue / People place'): upright it opens in the column beside the chat,
+    // under the Queue / People tabs where the game is readable there, else from the Together card down over those tabs;
+    // never over the chat, its message box or the Together card (Join voice).
+    else check(clear(g.form) && clear(c) && clear(g.together), `${where}, ${kind}: the window keeps the chat, the message box and Join voice free`, { stage: s, chat: c, form: g.form, tabs: g.tabs, together: g.together });
     check(s.t >= g.bar - 1, `${where}, ${kind}: the window leaves the top bar free`, { stage: s, bar: g.bar });
     check(s.l >= 0 && s.t >= 0 && s.r <= g.vw && s.b <= g.vh, `${where}, ${kind}: the window is whole on screen`, { stage: s, vw: g.vw, vh: g.vh });
     // Sized to the space: it touches the free strip's limit on one side (it can't grow without covering the chat or leaving the screen).
@@ -153,9 +153,9 @@ async function gameChecks(page, where, chatSel) {
       { w: g.vw, h: c.t - g.bar }, { w: g.vw, h: g.vh - c.b }, { w: c.l, h: g.vh - g.bar }, { w: g.vw - c.r, h: g.vh - g.bar },
     ].filter((b) => s.w <= b.w && s.h <= b.h).map((b) => Math.min(b.w - s.w, b.h - s.h));
     // GW5: a side game keeps its shape, so in the column beside the chat it may be as tall as that column and narrower.
-    // (QA-G1: over the chat's lines it is as tall as the space above the message box.)
-    const overChat = !clear(c) && !!g.form && Math.abs(s.b - g.form.t) <= 8 && Math.abs(s.t - c.t) <= 2;
-    if (!sideways) check(overChat || (room && room.length && Math.min(...room) <= 20) || s.w >= OWN_WIDTH[kind] - 2 || (!!c && Math.abs(s.h - c.h) <= 2), `${where}, ${kind}: the window is as big as the space beside the chat allows`, { stage: s, chat: c, spare: room });
+    // (GL5T: in the Queue / People column it is as tall as that column, under the tabs or under the Together card.)
+    const inColumn = !!c && Math.abs(s.b - c.b) <= 8 && [g.tabs?.b, g.together?.b].some((y) => y !== undefined && Math.abs(s.t - y) <= 8);
+    if (!sideways) check(inColumn || (room && room.length && Math.min(...room) <= 20) || s.w >= OWN_WIDTH[kind] - 2 || (!!c && Math.abs(s.h - c.h) <= 2), `${where}, ${kind}: the window is as big as the space beside the chat allows`, { stage: s, chat: c, spare: room });
     check(g.minText >= 11, `${where}, ${kind}: its text stays readable (≥ 11 px)`, g.minText >= 11 ? g.minText : { minText: g.minText, fit: g.fit, blocks: g.blocks });
     check(g.sh <= g.vh + 1, `${where}, ${kind}: the page never scrolls`, { sh: g.sh, vh: g.vh });
     if (kind === 'snack') {

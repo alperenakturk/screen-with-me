@@ -37,6 +37,16 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### VOL1. A friend's volume on a phone, as Discord does (owner, 17 Dec 2026, board decision tg2; 🔨 Developer lane A)
+- Why: the owner, asked whether phones need the 🔊 voices volume: "do it as Discord does". Discord's phone app opens a
+  person's own volume and "mute" when they are tapped. Our phone faces open the People sheet, which had no volume, and
+  iPhone / iPad Safari ignore `audio.volume`, so the computer's slider would do nothing there.
+- What: in the phone People sheet a person in voice (picture or name) opens their person menu (volume 0–100 %, Mute
+  for me, …) as a bottom sheet; a voice turned down on iPhone / iPad plays through a Web Audio gain (`ui/voice-gain.ts`).
+- Done when: the phone menu opens from the sheet only when both are in voice; the slider changes the voice on the plain
+  path and on the gain path; nothing changes on a computer. Test Lab `voice.volumes` (`gain on` / `gain off`).
+- Tests: harness `phone-volume` (CI site job beside `deafen`); the owner's real iPhone on the board.
+
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
 - Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can
   give (Android APKs / emulator, Chrome, other browsers installed locally, the extension in a test browser).
@@ -59,6 +69,15 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: unit (`feedSearchParams` for country + chip, country + words, world); a live check with the YouTube key
   (the local server has none: a deploy preview or the live site after merge).
 - Owner's pick: none needed (the owner said "try it" on 17 Dec).
+
+### GL5T. Upright tablet side games in the Queue / People place (owner, 17 Dec 2026, board decision gl5t; 🎮 Game Studio, lane A)
+- Why: on an upright iPad the side games (Snack Bar, Five Frames, Window Garden) opened over the chat (messages only as
+  toasts) and, on a small tablet, over Join voice. The owner picked "in the Queue / People place".
+- What: `stage.ts` `homeBox` upright: the column beside the chat, under the tabs when readable, else from the Together
+  card down over the tabs (hidden while covered); never the chat or Join voice.
+- Done when: iPad 820 × 1180 and Android 768 × 1024 keep the chat, the message box and Join voice free with text ≥ 11 px.
+  Test Lab `gameWindow.clear` (existing hook).
+- Tests: harnesses `tablet` and `game-window-head`.
 
 ### NIGHT1. Overnight QA, fixes and proposals (owner, 15 Dec 2026; 🧭 Planner + 🔨 Developer + 🎨 Design + 🔎 Research)
 - Why: the owner, before leaving for the night: run the board's hand tests non-stop with Claude in Chrome and anything
@@ -145,7 +164,7 @@ budget (44 bytes free), so the next room card moves code out first. YTQ1 and the
 - Seen 6 Dec 2026 (lane B, CAM-FILM): film-tab "the overlay joins again" fails about one run in two in a cloud
   container, on untouched `main` too (the same race as above); offline-reload "Connection lost" failed once (#972),
   passed on re-run; site-more phone-sideways "watching" note once (#963).
-- Flake (13 Dec, #999): `games-youtube` "in the room's fullscreen the table stays in the video's place" failed once, passed on its re-run.
+- Flake (13 Dec, #999): `games-youtube` "in the room's fullscreen the table stays in the video's place" failed once, passed on its re-run. Fixed 18 Dec (a harness race: fullscreen asked for before the Sea Battle switch landed; `ci-flakes.md` "Fixes").
 
 ### EXT-SHADOW. The overlay in a closed shadow root (EXT-REVIEW P1, 2 Dec 2026; lane B)
 - Why: ad blockers' hide rules and page CSS can hide or bend the overlay iframe; a custom element in a closed shadow

@@ -2786,11 +2786,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   fullscreen use `SPOT_HOME`. QA2 (owner's rule "never over the video", 0.9.97.124): tablets line up with the side panel
   too (sideways: the right column like a computer, QA-G1: from under `.side .tabs` down to `#chat-form` (`tabsBottom`),
   with `roomy` / `roomier` when the game's own size needs it (Five Frames at 1180 × 820);
-  upright, QA-G1: clear of `#together` (Join voice), the Queue / People tabs and `#chat-form`: whichever gives the
-  bigger game of the column under the tabs and the chat's lines above `#chat-form` (an iPad: the chat's area, whose lines
-  then hide, `#game-stage.over-chat` in room.css, so none shows half under it); neither
-  readable (`SQUEEZE`, a small tablet): the panel's column beside `.chat-panel`, its full height, as before (CI's
-  `tablet` and `game-window-head` harnesses); the whole
+  upright, QA-G1 + **GL5T** (owner, 17 Dec 2026: "in the Queue / People place"): the column beside `.chat-panel`, never
+  over the chat, `#chat-form` or `#together` (Join voice): under the Queue / People tabs where the game is readable there
+  (`SQUEEZE`), else from the Together card's foot down over those tabs (`overTabs` → `#game-stage.over-tabs`, stage.css
+  hides `.side .tabs` and the Queue / People panels so nothing shows half beside it; a dragged window shows them again)
+  (CI's `tablet` and `game-window-head` harnesses); the whole
   panel only without that column; on a tablet the panel may be 15 % shorter than `minSize`, the game fitted to it); a 1366
   laptop's window keeps its `minSize` width even where that reaches ≈ 4 px over `#media-form`'s edge (a gap to "Play now"
   would shrink its text below 13 px; the Planner's call); a window at
@@ -3862,7 +3862,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   face in the "Birlikte" card or a camera tile (a still click, not a drag: `onTileClick`) opens the **person menu**
   (`.person-pop`, an island in the shell; on myself (0.9.88): mic / camera on-off, leave or join voice, "change my name and
   avatar"): volume for me 0–100 % and "mute for me" (`localStorage` `voiceSound`, by
-  person = name + avatar; in the shell sent to offscreen as `{op:'volume'}`, old extensions ignore it), "📌 show
+  person = name + avatar; in the shell sent to offscreen as `{op:'volume'}`, old extensions ignore it; **VOL1**, owner 17 Dec
+  2026 "as Discord does": on a phone the faces open the People sheet, and there a person in voice (picture or name,
+  `li.ph-person-open`, `.person-name-box` role button, `phone-room.ts` `markPeople`, both in voice: the face's
+  `data-in-voice`) closes the sheet and opens this menu as a bottom sheet; iPhone / iPad Safari ignore `audio.volume`, so
+  `ui/voice-gain.ts` plays a turned-down voice through a Web Audio gain with its `<audio>` muted, built only for a level
+  between 0 and 1 and full volume while the engine waits for a tap; Test Lab `voice.volumes` (`gain on` / `gain off`
+  tries that path anywhere), harness `phone-volume`), "📌 show
   their camera big" (`.cam-tile.pinned`, first and full width; this tab only), "🙈 hide myself" on my own tile
   (`opt:hideSelfCam`, others still see me), and for the host "🚪 remove from the room" (same kick + confirm as the
   people list). In the shell the floating window is `data-island` (visible over the hole); while

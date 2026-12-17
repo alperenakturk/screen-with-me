@@ -83,9 +83,13 @@ const where = (page) =>
       // A 🪟 frame spot saved before GW-BIG is ignored: the table opens in the video's place, YouTube docked beside it.
       await page.evaluate((k) => localStorage.setItem(`gameFloat:at:${k}`, JSON.stringify({ x: 1, y: 0.5 })), kind);
       await page.evaluate((k) => window.__swmLab.run(`games.open.${k}`), kind);
+      // The new table must really be the one shown: switching Classics → Sea Battle waits for the server's 'opened', and
+      // a fullscreen asked for before that lands would see the switch, which leaves fullscreen over YouTube on purpose (YTG).
+      const title = { classics: 'Classics', sea: 'Sea Battle' }[kind];
       const now = await until(async () => {
         const x = await where(page);
-        return x.shown && x.mode === 'stage' ? x : null;
+        const name = await page.evaluate(() => document.querySelector('#game-stage .game-stage-title-name')?.textContent ?? '');
+        return x.shown && x.mode === 'stage' && name === title ? x : null;
       });
       const big = await page.evaluate(async () => {
         const line = (await window.__swmLab.run('games.bigOnly')).text;

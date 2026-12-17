@@ -1,0 +1,1 @@
+- On a phone, tap someone in voice in the People list to set how loud they are for you or mute them for you, as on a computer. The volume now works on iPhone and iPad too.
