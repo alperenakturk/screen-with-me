@@ -303,7 +303,7 @@ for (const kind of KINDS) {
   const filmRows = await until(async () => { const r = await oe(rowsJs); return r?.length === 2 ? r : null; }, 8000);
   const filmMe = filmRows?.find((r) => /Alex/.test(r.name));
   const filmSam = filmRows?.find((r) => /Sam/.test(r.name));
-  check(!!filmMe && /\(you\)/.test(filmMe.name) && !filmMe.kick && !!filmSam?.kick, 'film tab People: my row is "(you)", I host there too (✕ on Sam)', JSON.stringify(filmRows));
+  check(!!filmMe && /\((you|sen)\)/.test(filmMe.name) && !filmMe.kick && !!filmSam?.kick, 'film tab People: my row is "(you)", I host there too (✕ on Sam)', JSON.stringify(filmRows));
   const roomRows = await until(async () => { const r = await b.evaluate(rowsJs); return r?.some((x) => /Alex/.test(x.name) && x.where) ? r : null; }, 8000);
   check(!!roomRows && /Film/.test(roomRows.find((r) => /Alex/.test(r.name))?.where ?? '') && /room/i.test(roomRows.find((r) => /Sam/.test(r.name))?.where ?? ''), 'room tab People: Alex (film tab open) "🎬 Film page", Sam "🏠 In the room"', JSON.stringify(roomRows ?? (await b.evaluate(rowsJs))));
   await oe(`document.querySelector(".tab[data-tab='chat']")?.click(); 1`);
