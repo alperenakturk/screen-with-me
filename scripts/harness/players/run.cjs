@@ -185,7 +185,7 @@ async function twitch(browser) {
   // a neighbour whose edge shares a fraction of a pixel with it (17 Dec 2026: "Start watching" never started a VOD).
   for (const [width, height] of [[1280, 800], [1100, 760], [940, 700]]) {
     await alex.setViewportSize({ width, height });
-    await alex.waitForTimeout(600);
+    await alex.waitForTimeout(600); // wait-ok: the room lays itself out again after a resize (the rail slides, 0.22 s)
     const over = await alex.evaluate(() => {
       const frame = document.querySelector('#player iframe');
       const r = frame.getBoundingClientRect();
