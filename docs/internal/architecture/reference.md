@@ -2825,7 +2825,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   hall sheet takes the full height with six cards a row. Test Lab: `gameWindow.reset`, `gameWindow.hall`,
   `gameWindow.autoPause`, `gameWindow.more` (the phone head's ⋯) and a 📊 status line (placement, home, where the hall
   opened, head words, the last automatic pause). Harness: `scripts/harness/game-window-head` (CI `games-more`).
-  Game engines: kind `xox` | `four` (`games/match.ts`). Two-player board games share a shape (`games/board.ts`
+  Game engines: kind `xox` | `four` (`games/match.ts`; a seat kept for someone who left or lost the link reads "· offline", and on their turn the status says `awayTurn` "… isn’t at the table · waiting for them to come back", never "is thinking": night 17 Dec 2026, `games-pair` checks every board). Two-player board games share a shape (`games/board.ts`
   `BoardState`, rules `GAME_RULES`: `xox.ts`, `four.ts`: 7×6, pieces drop into a column, four in a row wins;
   `move.cell` is the column in Connect Four). The first arrival sets the kind; another kind cannot join that code
   (`kind`). Version 2: state `{t:'state', kind, game}` (old saved `xox` field is still read). Separate Durable Object

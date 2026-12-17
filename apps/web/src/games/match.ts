@@ -113,6 +113,8 @@ const TEXT = {
     reversiText: 'Put a disc so it closes a line of the other colour; every closed line turns over. No move? You pass. The most discs at the end wins.',
     reversiLine: 'Close a line, turn it over',
     rvPassed: '{name} has no move and passes',
+    // Night 17 Dec 2026 (board gd1): the player whose turn it is left the table or lost the link (the seat waits).
+    awayTurn: '{name} isn’t at the table · waiting for them to come back',
     rvDiscs: '{n} discs',
     seeBoard: 'See the board',
     sayTake: 'Nice capture!',
@@ -197,6 +199,7 @@ const TEXT = {
     reversiText: 'Taşını, karşı rengin bir sırasını kapatacak yere koy; kapanan her sıra döner. Hamlen yoksa pas geçersin. Sonunda taşı çok olan kazanır.',
     reversiLine: 'Sırayı kapat, taşları çevir',
     rvPassed: '{name} oynayamıyor, pas geçti',
+    awayTurn: '{name} masada değil · dönmesi bekleniyor',
     rvDiscs: '{n} taş',
     seeBoard: 'Tahtaya bak',
     sayTake: 'Güzel aldın!',
@@ -758,6 +761,7 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
     else if (kind === 'chess' && chess.check) status.textContent = myTurn ? tc('youCheck') : `${tc('check')} ${t('games.theirTurn', { name: nameOf(game.turn) })}`;
     else if (myTurn && kind === 'dama' && dama.chain !== null) status.textContent = t('classics.chain');
     else if (myTurn && kind === 'dama' && mustCapture(dama)) status.textContent = t('classics.mustCapture');
+    else if (!myTurn && seats[game.turn === 'X' ? 0 : 1]?.online === false) status.textContent = tc('awayTurn', { name: nameOf(game.turn) });
     else status.textContent = myTurn ? t('games.yourTurn') : t('games.theirTurn', { name: nameOf(game.turn) });
     status.classList.toggle('mine', myTurn);
     status.title = status.textContent ?? '';
