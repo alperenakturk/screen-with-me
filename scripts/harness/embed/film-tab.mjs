@@ -297,6 +297,17 @@ for (const kind of KINDS) {
   // ALT3: the room's side panel (chat, queue, people) is there, the games are not (the room tab keeps them).
   const side = await until(() => oe(`(() => { const vis = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0); const s = document.querySelector('.side'); return s && s.getClientRects().length > 0 && vis(".tab[data-tab='chat']") && vis(".tab[data-tab='queue']") && vis(".tab[data-tab='people']") ? { games: vis('#dock-game, #game-btn, .chat-game-join, #shorts-game'), scroll: document.scrollingElement.scrollHeight > innerHeight + 1 } : null; })()`), 8000);
   check(!!side && !side.games && !side.scroll, 'the film layer has the side panel (chat, queue, people), no games entry and no page scrolling', JSON.stringify(side));
+  // Night 17 Dec 2026 (board ext9c / tab4): People is one row per person. In the film tab the host's row is "(you)"
+  // and the host has the ✕ on Sam's row; in the room tab Alex (with his film tab open) shows "🎬 Film page".
+  const rowsJs = `(() => { document.querySelector(".tab[data-tab='people']")?.click(); return [...document.querySelectorAll('#members .person')].map((li) => ({ name: li.querySelector('.person-name')?.textContent, where: li.querySelector('.where-badge')?.textContent ?? null, kick: !!li.querySelector('.kick') })); })()`;
+  const filmRows = await until(async () => { const r = await oe(rowsJs); return r?.length === 2 ? r : null; }, 8000);
+  const filmMe = filmRows?.find((r) => /Alex/.test(r.name));
+  const filmSam = filmRows?.find((r) => /Sam/.test(r.name));
+  check(!!filmMe && /\(you\)/.test(filmMe.name) && !filmMe.kick && !!filmSam?.kick, 'film tab People: my row is "(you)", I host there too (✕ on Sam)', JSON.stringify(filmRows));
+  const roomRows = await until(async () => { const r = await b.evaluate(rowsJs); return r?.some((x) => /Alex/.test(x.name) && x.where) ? r : null; }, 8000);
+  check(!!roomRows && /Film/.test(roomRows.find((r) => /Alex/.test(r.name))?.where ?? '') && /room/i.test(roomRows.find((r) => /Sam/.test(r.name))?.where ?? ''), 'room tab People: Alex (film tab open) "🎬 Film page", Sam "🏠 In the room"', JSON.stringify(roomRows ?? (await b.evaluate(rowsJs))));
+  await oe(`document.querySelector(".tab[data-tab='chat']")?.click(); 1`);
+  await b.evaluate(`document.querySelector(".tab[data-tab='chat']")?.click(); 1`);
   // RAIL-ALWAYS: on the film page every button of the rail that shows is the thing under the pointer (nothing of the
   // layer lies over it). The rail may rest: a mouse move over its place wakes it first, as a person reaching for it.
   const railHits = await until(() => oe(`(() => {
