@@ -309,9 +309,11 @@ export interface FeedQuery {
 
 /**
  * Card FC1: the `search.list` selection for a feed, every pick combined in one query: words (`q`), the country
- * (`regionCode` + its language as `relevanceLanguage`), a kind chip (`videoCategoryId`; Popular = no category, ordered
- * by views) and the shape. Without words a kind is ordered by views (a chart of that kind); with words a category keeps
- * YouTube's relevance order and Popular sorts those words' videos by views.
+ * (`regionCode` + its language as `relevanceLanguage`), a kind chip (`videoCategoryId`; Popular = no category) and the
+ * shape. For the world, without words a kind is ordered by views (a chart of that kind) and Popular sorts words' videos
+ * by views. Card FC2: with a country it stays in YouTube's relevance order, because `regionCode` only means "viewable
+ * in", so view order gave every country the world's most viewed; relevance is what `relevanceLanguage` steers (the
+ * pool's recent `publishedAfter` window keeps it fresh). Still one `search.list` call.
  */
 export function feedSearchParams(query: FeedQuery): Record<string, string> {
   const words = query.words?.trim() || null;
@@ -323,7 +325,7 @@ export function feedSearchParams(query: FeedQuery): Record<string, string> {
   if (query.shape === 'shorts') out.videoDuration = 'short';
   const category = query.pool ? POOL_CATEGORY[query.pool] : null;
   if (category) out.videoCategoryId = category;
-  if (!words || query.pool === 'popular') out.order = 'viewCount';
+  if (query.region === 'world' && (!words || query.pool === 'popular')) out.order = 'viewCount';
   if (query.publishedAfter) out.publishedAfter = query.publishedAfter;
   return out;
 }

@@ -1,0 +1,1 @@
+- The Shorts feed's country now really counts with a kind picked: Popular or Comedy in Japan, Brazil or Germany brings that country's own Shorts instead of the same world list.
