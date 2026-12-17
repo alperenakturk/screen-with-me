@@ -1,0 +1,1 @@
+- On YouTube, pressing → (or ←) several times quickly now jumps the full amount (six presses: 30 seconds) instead of only once.

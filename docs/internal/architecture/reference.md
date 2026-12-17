@@ -4282,7 +4282,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (4) a focused tab list, radio group, slider or grid keeps its arrows, Space, Enter, Home, End; a button reached with
   Tab (`tabbing`: a Tab since the last mouse press or move) keeps Space and Enter; (5) the room's keys (`addRoomKey`,
   `room.ts`): `play` Space / K (everywhere a video shows: room view, fullscreen, Shorts, with a side game or chat open;
-  `fullscreen.playPause`), `seek` ← / → (5 s, YTK rules: not in Shorts, the film page or a TV), `shorts` ↑ / ↓ and
+  `fullscreen.playPause`), `seek` ← / → (5 s, YTK rules: not in Shorts, the film page or a TV; `SyncEngine.requestSeek` builds a press within `KEY_SEEK_CHAIN_MS` on the last jump's target, since YouTube reports the old time for a moment: night 17 Dec 2026), `shorts` ↑ / ↓ and
   Page Up / Down (card SHW1 adds its slide inside this key), `cinema` T. A claimed key is `preventDefault` +
   `stopImmediatePropagation`, so a letter typed into Five Frames never also opens cinema mode. Keys nobody claims
   (Enter, 1–8, P, M, push-to-talk, ?, Esc) go on to their own listeners as before. No game needs a click or the focus

@@ -38,6 +38,9 @@ export const SEEK_DETECT_SECONDS = 0.75;
 export const SETTLE_NEAR_SECONDS = 5;
 /** QA6 (2): while a slow player settles, its play / pause counts only if it still holds this long after. */
 export const SETTLE_CONFIRM_MS = 1500;
+/** Night 17 Dec 2026: ← / → pressed again within this long builds on the last jump's target (YouTube's player still
+ * reports the old time for a moment after a seek, so six quick → gave +5 s instead of +30 s). */
+export const KEY_SEEK_CHAIN_MS = 1500;
 /**
  * Card QA5 (4): for this long after our own seek, a jump that lands on its target (or back on where the player was
  * before it) is the player taking that seek late, not the person seeking (SoundCloud's widget: "Sam seeked to 0:07").
@@ -159,6 +162,8 @@ export class SyncEngine {
   private lastSample: { wall: number; time: number; playing: boolean } | null = null;
   private driftCooldownUntil = 0;
   private nudgeRate: number | null = null;
+  /** The last ← / → jump: where it went and when (`wallNow`). */
+  private keySeek: { target: number; at: number } | null = null;
   /** Hız kilidinin son geri almaları (inatlaşma sınırı için). */
   private rateReverts: number[] = [];
   private pauseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -370,7 +375,12 @@ export class SyncEngine {
     if (player === null || this.state === null || this.state.item === null) return false;
     const duration = player.getDuration();
     const end = duration > 1 ? duration - 0.5 : Infinity;
-    const target = Math.max(0, Math.min(end, player.getTime() + delta));
+    const wall = this.wallNow();
+    const now = player.getTime();
+    // The player may not show the last jump yet: a quick next press counts from where that jump went.
+    const chained = this.keySeek !== null && wall - this.keySeek.at < KEY_SEEK_CHAIN_MS && Math.abs(now - this.keySeek.target) > SEEK_DETECT_SECONDS;
+    const target = Math.max(0, Math.min(end, (chained ? this.keySeek!.target : now) + delta));
+    this.keySeek = { target, at: wall };
     this.seekTo(target);
     this.localChange('seek', { position: target });
     return true;
