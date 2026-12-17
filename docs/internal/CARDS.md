@@ -130,7 +130,7 @@ budget (44 bytes free), so the next room card moves code out first. YTQ1 and the
 - Seen 6 Dec 2026 (lane B, CAM-FILM): film-tab "the overlay joins again" fails about one run in two in a cloud
   container, on untouched `main` too (the same race as above); offline-reload "Connection lost" failed once (#972),
   passed on re-run; site-more phone-sideways "watching" note once (#963).
-- Flake (13 Dec, #999): `games-youtube` "in the room's fullscreen the table stays in the video's place" failed once, passed on its re-run.
+- Flake (13 Dec, #999): `games-youtube` "in the room's fullscreen the table stays in the video's place" failed once, passed on its re-run. Fixed 18 Dec (a harness race: fullscreen asked for before the Sea Battle switch landed; `ci-flakes.md` "Fixes").
 
 ### EXT-SHADOW. The overlay in a closed shadow root (EXT-REVIEW P1, 2 Dec 2026; lane B)
 - Why: ad blockers' hide rules and page CSS can hide or bend the overlay iframe; a custom element in a closed shadow
