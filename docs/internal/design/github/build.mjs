@@ -4,6 +4,7 @@
 // Run: node docs/internal/design/github/build.mjs → ./banner-en.svg, ./banner-tr.svg, ./social-preview.svg
 //      then (PNG, Chromium): node docs/internal/design/github/build.mjs --png
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const root = new URL('../../../../', import.meta.url);
 const here = new URL('./', import.meta.url);
@@ -84,7 +85,8 @@ if (process.argv.includes('--png')) {
     await page.goto(new URL(svg, here).href);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300);
-    await page.screenshot({ path: new URL(png, here).pathname, omitBackground: true });
+    // fileURLToPath, not .pathname: on Windows .pathname is /C:/… and the write fails.
+    await page.screenshot({ path: fileURLToPath(new URL(png, here)), omitBackground: true });
   }
   await b.close();
   console.log('✓ PNGs');
