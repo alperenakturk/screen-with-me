@@ -4,6 +4,22 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 18 Dec 2026 (rename to Moviemigo + launch-ready pass, local main session)
+- **Name: Moviemigo** (owner, 18 Dec; NAME6 #1045). Repo name, live address, storage keys, extension id kept on purpose.
+  GitHub description and topics updated; README + new shots #1047; banners and social preview redrawn (the owner
+  uploads `docs/internal/design/github/social-preview.png` in Settings → Social preview by hand).
+- **Launch-ready pass (owner: "as if it launches tomorrow"):** English copy #1049, Turkish copy #1051 + #1052,
+  privacy review applied #1050 (Workers invocation logs off), archive.org extension fix #1048 (real-sites.mjs: plyr,
+  hls.js, MediaElement, archive.org, TED, Wikimedia pass in real Chrome; video.js demos are sub-60 s clips by design).
+- **Board:** only the owner's own hand tests remain (everything Claude tried was removed, 18 Dec).
+- **Open question to the owner (ask again until answered):** the invite link preview (og:title / og:description in
+  `apps/web/index.html`) is English for everyone since #1049 ("I saved you a seat 🍿 · Moviemigo"). Options: keep
+  English (English-first rule) / back to Turkish.
+- **Owner's to-dos:** after the deploy, Cloudflare → Workers → screen-with-me → Logs: confirm no line carries an IP
+  (closes CF-8); a test mail to the contact inbox; buy `moviemigo.com`; then new store shots and the store submission
+  (`docs/internal/launch/linkedin-and-store-draft.md` is a draft, nothing decided). Lawyer items: #1050 body (L1–L12).
+- **Next step:** new store screenshots after the domain move; NAME6 stays in Ready until then.
+
 ## State on 17 Dec 2026 (night run NIGHT2, local main session)
 
 **The night (card NIGHT2):** every board item tried in five lanes plus Android 16 (emulator), Firefox, WebKit, Edge,

@@ -2417,3 +2417,12 @@ One handoff per lane or role; each session updates only its own lines and delete
 - [x] Local move (LOCAL1, 14 Dec 2026): done; the main local session runs on the owner's Windows PC (Node 26, npm 11:
   esbuild / workerd install scripts run once by hand, see the night report). The cloud Planner's daily check runs again
   (owner, 15 Dec: "no need to stop it"), read-only: it never deletes inbox notes or edits STATUS / CARDS / handoff.
+
+<!-- Moved from STATUS.md on 18 Dec 2026 (superseded: the name is Moviemigo). -->
+## Owner's decisions (14 Dec 2026)
+- **Name, for now: Screen Tonight** (10 people, 30 votes: Screen Tonight 4; Screen Hang, Lumisofa, Vidimigo 3 each;
+  "Screen …" family 14, "-migo" family 11, Moviemigo 2). Not final: card NAME5 checks it in depth first (known so far:
+  `.com` free; two social handles taken; a close "StreamTonight" iOS app). The 10th voter's "3, 14, maybe 11" came
+  from the ranking list like everyone else's (Screen Tonight, Seatlit, Moviemigo; owner, 15 Dec 2026): closed.
+- **Work moves to local sessions** (LOCAL1): CLAUDE.md §4 / §10 rewritten, project skills `resume` and `wrap-up`.
+

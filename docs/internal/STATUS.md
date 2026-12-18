@@ -7,7 +7,7 @@
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
 - [ ] NIGHT2 (17 Dec 2026, card in `CARDS.md`, report `docs/internal/qa/night-17dec.md`): left: the owner's hand
-  tests on the board, his pick on gl5t (tablet side games: Queue / People column or the chat's place), fc1 = card FC2.
+  tests on the board (18 Dec: only what needs a person is left on it). gl5t, FC2, VOL1 done (archive/cards-done.md).
   His picks 17 Dec: a room left alone keeps pausing with ▶ Resume (idle3); Five Frames' picker stays on its own row
   (gph1c); Balkon's Snack Bar stays light on a phone (theme10); phone 🔊 "as Discord does" = card VOL1.
 - [ ] NIGHT1 (15 Dec 2026 night, card in `CARDS.md`): board tests, the extension's failure cases, fixes, design
@@ -18,7 +18,12 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
   asking"). Card NAME6 renames the product (site, extension, store texts, docs, GitHub description). Left after it:
   new store and site screenshots (`npm run store`, `scripts/store-capture.mjs`), the GitHub social preview image, the
   domain move once he buys `moviemigo.com` (`site.config.json`, `custom-domain.md`), then the Web Store submission.
-- [ ] Latest live: 0.9.97.319 (17 Dec night). The board lists only the owner's own tests now.
+  18 Dec launch-ready pass done: README + shots (#1047), English copy (#1049), Turkish copy (#1051, #1052), privacy
+  review applied (#1050: Workers invocation logs off; owner confirms once in the dashboard: Workers → Logs, no IP),
+  archive.org player fix (#1048). Draft launch notes (LinkedIn, store images; nothing decided):
+  `docs/internal/launch/linkedin-and-store-draft.md`. Open owner question: invite link preview (og tags) English for
+  everyone since #1049, or back to Turkish? Lawyer / owner items L1–L12: #1050 body.
+- [ ] Latest live: 0.9.97.324+ (18 Dec night). The board lists only the owner's own tests now.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
@@ -202,13 +207,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
 - **Cloud:** the cloud Planner session stays (not archived, for now and then); its daily check
   `trig_01YZe3WWdVSZWtzGr8GNwPNM` runs again (owner, 15 Dec: "no need to stop it"), rewritten read-only: it reads the
   inbox, PRs and main's runs, keeps the board, and never deletes inbox notes or edits STATUS / CARDS / handoff.
-
-## Owner's decisions (14 Dec 2026)
-- **Name, for now: Screen Tonight** (10 people, 30 votes: Screen Tonight 4; Screen Hang, Lumisofa, Vidimigo 3 each;
-  "Screen …" family 14, "-migo" family 11, Moviemigo 2). Not final: card NAME5 checks it in depth first (known so far:
-  `.com` free; two social handles taken; a close "StreamTonight" iOS app). The 10th voter's "3, 14, maybe 11" came
-  from the ranking list like everyone else's (Screen Tonight, Seatlit, Moviemigo; owner, 15 Dec 2026): closed.
-- **Work moves to local sessions** (LOCAL1): CLAUDE.md §4 / §10 rewritten, project skills `resume` and `wrap-up`.
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 > **The Planner reminds the owner of these in the Planner chat** (owner, 3 Dec: "remind me as always", reminders live

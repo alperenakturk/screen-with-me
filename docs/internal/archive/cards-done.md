@@ -4503,3 +4503,49 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1013 (card NIGHT1, 15 Dec 2026): blob / about frames via
   `match_origin_as_fallback` (no new permission), closed shadow roots via `chrome.dom.openOrClosedShadowRoot`; pages
   `/blobframe`, `/closed-shadow` in `real-sites.mjs` (CI `e2e`).
+
+### VOL1. A friend's volume on a phone, as Discord does (owner, 17 Dec 2026, board decision tg2; 🔨 Developer lane A)
+- Why: the owner, asked whether phones need the 🔊 voices volume: "do it as Discord does". Discord's phone app opens a
+  person's own volume and "mute" when they are tapped. Our phone faces open the People sheet, which had no volume, and
+  iPhone / iPad Safari ignore `audio.volume`, so the computer's slider would do nothing there.
+- What: in the phone People sheet a person in voice (picture or name) opens their person menu (volume 0–100 %, Mute
+  for me, …) as a bottom sheet; a voice turned down on iPhone / iPad plays through a Web Audio gain (`ui/voice-gain.ts`).
+- Done when: the phone menu opens from the sheet only when both are in voice; the slider changes the voice on the plain
+  path and on the gain path; nothing changes on a computer. Test Lab `voice.volumes` (`gain on` / `gain off`).
+- Tests: harness `phone-volume` (CI site job beside `deafen`); the owner's real iPhone on the board.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1039 (live 0.9.97.320+).
+
+### FC2. The ♾ feed's country with a kind chip (NIGHT2 board fc1, 17 Dec 2026; 🔨 Developer lane B)
+- Why: with Popular or Comedy picked, every country gets the same list (Hindi comedy Shorts, "Wait for the end…");
+  Popular + words gives the same off-topic list everywhere. Without a chip the country works, and the ▶ video chart
+  (`/api/youtube/chart`) is right per country. `feedSearchParams` (`packages/shared/src/youtube-search.ts`) sends
+  `order=viewCount` with `regionCode`; YouTube reads `regionCode` as "viewable in", so view order returns the world's
+  most viewed.
+- What: with a country picked, keep relevance order (as the no-chip search does) and let the chip choose the category;
+  "Popular" with a country takes `relevanceLanguage` + a recent `publishedAfter` window instead of world view order.
+  Check the quota cost stays the same (one `search.list` per refill).
+- Done when: JP / TR / BR / DE each give their own Popular and Comedy Shorts (titles in the country's language), and
+  Popular + "hay" + JP gives Japanese "hay" Shorts; the summary line is unchanged.
+- Tests: unit (`feedSearchParams` for country + chip, country + words, world); a live check with the YouTube key
+  (the local server has none: a deploy preview or the live site after merge).
+- Owner's pick: none needed (the owner said "try it" on 17 Dec).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1041 (live 0.9.97.322; JP / BR Popular pools checked on live, 18 Dec).
+
+### GL5T. Upright tablet side games in the Queue / People place (owner, 17 Dec 2026, board decision gl5t; 🎮 Game Studio, lane A)
+- Why: on an upright iPad the side games (Snack Bar, Five Frames, Window Garden) opened over the chat (messages only as
+  toasts) and, on a small tablet, over Join voice. The owner picked "in the Queue / People place".
+- What: `stage.ts` `homeBox` upright: the column beside the chat, under the tabs when readable, else from the Together
+  card down over the tabs (hidden while covered); never the chat or Join voice.
+- Done when: iPad 820 × 1180 and Android 768 × 1024 keep the chat, the message box and Join voice free with text ≥ 11 px.
+  Test Lab `gameWindow.clear` (existing hook).
+- Tests: harnesses `tablet` and `game-window-head`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1040 (live 0.9.97.320+).
+
+### LANG1 / LANG2 / LEGAL3 / EXT-ARCH. Launch-ready pass (owner, 18 Dec 2026: "as if it launches tomorrow"; 🧭 Planner + 🛡️ Security + 🔨 Developer)
+- What: a full English copy pass (LANG1), a full Turkish copy pass (LANG2), the pre-launch KVKK / GDPR review applied
+  (LEGAL3: Workers invocation logs off, privacy policy true to the code in both languages), and the extension finding a
+  player that builds its video late (EXT-ARCH: archive.org).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1049 (LANG1), https://github.com/alperenakturk/screen-with-me/pull/1051 and
+  https://github.com/alperenakturk/screen-with-me/pull/1052 (LANG2), https://github.com/alperenakturk/screen-with-me/pull/1050 (LEGAL3),
+  https://github.com/alperenakturk/screen-with-me/pull/1048 (EXT-ARCH). Review report: owner and lawyer items (L1–L12)
+  listed in #1050's body.
