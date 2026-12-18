@@ -79,7 +79,7 @@ const TEXT = {
     again: 'Yine izler miydin?',
     next: 'Sıradaki filmi kim seçsin?',
     word: 'Filmi tek kelimeyle anlat',
-    wordHint: 'ör. sürükleyici',
+    wordHint: 'örn. sürükleyici',
     yes: '👍 Evet',
     maybe: '🤔 Belki',
     no: '👎 Hayır',

@@ -107,7 +107,7 @@ const TEXT = {
     step3: 'Ülke',
     regionAuto: 'Benim ülkem',
     regionWorld: 'Dünya',
-    willPlay: 'Oynayacak: {what}, herkes için',
+    willPlay: 'Herkes için oynayacak: {what}',
     pickFirst: 'Videoların nereden geleceğini seç.',
     replaces: 'Bu, {name} adlı kişinin akışının yerine geçer.',
     startBtn: '▶ Akışı başlat',

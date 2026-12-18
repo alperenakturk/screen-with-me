@@ -54,7 +54,7 @@ GOOD TO KNOW
   },
   tr: {
     title: `${PRODUCT} – Videoları Birlikte, Aynı Anda İzle`,
-    summary: `Her sitede ortak izleme: oynat, durdur ve sarma herkeste aynı anda; sohbet, tepkiler ve sesli sohbetle. Ücretsiz, hesap yok.`,
+    summary: `Her sitede birlikte izle: oynatma, durdurma ve sarma herkeste aynı anda; sohbet, tepkiler ve sesli sohbetle. Ücretsiz, hesap yok.`,
     category: 'Eğlence',
     description: `Arkadaşlarınla videoyu aynı anda, neredeyse her sitede izle.
 
@@ -63,7 +63,7 @@ ${PRODUCT} sitesinde bir oda kur ve davet linkini gönder. Videonun olduğu sayf
 NASIL ÇALIŞIR
 1. Sitede oda kur (hesap gerekmez) ve davet linkini gönder.
 2. Videonun olduğu sayfanın linkini yapıştır. Herkese "Filme git" düğmesi çıkar.
-3. Film sayfası yeni sekmede, videonun etrafında odanla açılır. Oynat: birlikte izliyorsunuz.
+3. Film sayfası yeni sekmede, videonun etrafında odanla açılır. Oynat'a bas: artık birlikte izliyorsunuz.
 Kurulacak bir şey yok. Eklentinin düğmesi bu sekmenin bir odada olup olmadığını söyler, seni odana geri götürür ve hata raporu için ayrıntıları gösterir.
 
 NELER VAR
@@ -78,7 +78,7 @@ NELER VAR
 • YouTube (aramayla), Vimeo, TikTok, SoundCloud, Twitch, Kick, internet radyosu ve doğrudan video linkleri sitede eklentisiz oynar
 • Beklerken: masa ve kart oyunları, Amiral Battı, Çiz-Bil ve bilgi yarışması, ayrıca temalar ve avatarlar
 
-GİZLİLİK ÖNCE
+GİZLİLİK ÖN PLANDA
 • Hesap yok, reklam yok, üçüncü taraf analiz ya da takip yok
 • Odan bir film sekmesi açana kadar hiçbir şey yapmaz; diğer sekmelerde boşta bekler
 • Herkes videoyu kendi tarayıcısında oynatır; video sunucumuzdan hiç geçmez

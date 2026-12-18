@@ -84,7 +84,7 @@ const TEXT = {
     how3Line: 'Diğerleri tahminlerini sohbete yazar: ne kadar erken bilirlerse o kadar çok puan alırlar. Sen bilen her oyuncu için puan alırsın (hızlı bilinirse daha çok), herkes bilirse bir de ödül: iyi çiz! Herkes sırayla çizer.',
     endWin: 'Odanın en iyi ressamı!',
     endLose: 'Çizimler harikaydı. Bir tur daha?',
-    endDraw: 'Berabere! Yeniden oynayıp kapatın.',
+    endDraw: 'Berabere! Bir tur daha oynayıp kazananı belirleyin.',
     endOver: 'Ne sergiydi!',
     refAll: 'Herkes bildi!',
     refTough: 'Zor bir kelimeydi!',

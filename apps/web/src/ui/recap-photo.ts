@@ -79,7 +79,7 @@ const TEXT = {
     together: 'Birlikte {time}',
     watched: 'İzlediklerimiz: “{title}”',
     more: '{line} ve {n} tane daha',
-    also: 'Bizimle ayrıca: {names}',
+    also: 'Aramızda ayrıca: {names}',
     admit: 'HERKES GİREBİLİR',
     oneNight: 'TEK GECELİK',
     best: 'en güzel gece ♥',
