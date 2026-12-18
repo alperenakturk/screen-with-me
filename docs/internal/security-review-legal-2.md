@@ -37,6 +37,11 @@ already listed). `third-party-notices.txt`: complete (8 self-hosted OFL fonts, w
 
 ## 1. Data map (what the code really keeps)
 
+**This section is the record of processing activities (GDPR art. 30; the KVKK data inventory, "veri envanteri").**
+Keep it true to the code: a change that collects or keeps new data updates this table together with `privacy.html`
+(CLAUDE.md §7 Privacy). Controller: the owner (contact: the privacy page's e-mail address). Refreshed 18 Dec 2026
+(LEGAL3, #1050; N7 of the pre-launch review).
+
 Legend: **Basis** GDPR art. 6(1)(b) = service the person asks for / KVKK 5(2)(c); (f) = legitimate interest / KVKK
 5(2)(f). Shown = where the privacy page says it.
 
@@ -78,7 +83,9 @@ TV tokens, film rating (1 h), feed memory (30 d). Confirmed in code.
 | `TvLink`, `MoveLink` | 6-digit pairing / move codes; move data passes through in memory | 10 min / one use | device, voice |
 | YouTube usage book (`usage.ts`) | per-day request and unit counts | 90 d (`USAGE_DAYS`) | services |
 | Caches (YouTube, Vimeo, radio, TikTok short links, oEmbed titles) | answers by words / link | 24 h / 24 h / 1 h / 7 d; titles 30 d in a saved room | services / retention |
-| Cloudflare Workers Logs (`observability.enabled`) | time, path, status, errors (search words in bodies, not paths) | ≤ 7 d (plan) | technical data |
+| Cloudflare Workers Logs (`observability.logs`, `invocation_logs: false` since LEGAL3) | only our own console lines: time, path, errors; never an IP address, a name or typed text (search words in bodies, not paths) | ≤ 7 d (plan) | technical data |
+| Feedback and reports (GitHub issues in a private repository; GitHub, Inc.) | message, type, optional e-mail address, technical details; a report: what was reported | until answered or handled, then the whole issue is deleted by hand (no automatic deletion) | feedback, report |
+| E-mails to the contact address (Gmail; Google) | the message and the sender's address | until the matter is closed, then deleted by hand (unless needed for a legal claim) | contact, retention |
 
 ### 1.3 Client (`localStorage` unless noted)
 
@@ -89,7 +96,7 @@ cameras / tile places (by name + avatar), side-game progress incl. `sideFilms` (
 Garden album (film title + names), blocks per room, photo design / pose, votes (`myVotes`), feedback draft and
 `diagLast` (sessionStorage), Test Lab pass (`swm:labPass`, 30 d) and errors (`swm:debugErrors`, sessionStorage).
 All listed on the page (a generic "screen settings" covers the `opt:*` UI switches). Settings → About → "Reset this
-browser's Seatlit data" clears them (and the extension's copy). Never sent unless the page says so.
+browser's Moviemigo data" clears them (and the extension's copy). Never sent unless the page says so.
 
 ### 1.4 Extension (`apps/extension/build.mjs`, `src/`)
 
