@@ -1,0 +1,1 @@
+- A room link copied in a Turkish room now shows its preview (in WhatsApp, Telegram and the like) in Turkish; other links keep the English preview.

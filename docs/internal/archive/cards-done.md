@@ -4549,3 +4549,8 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   https://github.com/alperenakturk/screen-with-me/pull/1052 (LANG2), https://github.com/alperenakturk/screen-with-me/pull/1050 (LEGAL3),
   https://github.com/alperenakturk/screen-with-me/pull/1048 (EXT-ARCH). Review report: owner and lawyer items (L1–L12)
   listed in #1050's body.
+
+### OG1. The invite preview in the inviter's language (owner, 19 Dec 2026: "Turkish in Turkish, English in English"; 🔨 Developer lane A)
+- Why: link previews read the page's og tags without scripts, so since LANG1 every invite previewed in English.
+- Done when: a link copied in a Turkish room previews in Turkish, others in English; e2e `preview.mjs`; reference.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/OG1PR.
