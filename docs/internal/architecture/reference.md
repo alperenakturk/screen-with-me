@@ -963,6 +963,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   measures the videos through `focus.ts` `asPageShows` (our focus rule off for that synchronous measure): a player that
   builds its `<video>` later outside the guessed box (archive.org's JW Player in `<play-av>`) looked hidden to
   `describeVideo`, scored 0 and was never picked. Checked by hand with `real-sites.mjs archive-org`.
+  A review (18 Dec) asked whether a video that leaves the DOM after it was in the hole keeps `currentVideo` pointing at
+  it, so a new `<video>` built outside the old box would look hidden: the page `/rebuild` (CI `e2e`, `local-rebuild`)
+  swaps its video one second after the film plays. It failed in CI (the hole kept the old box, the new video looked
+  hidden): `asPageShows` now measures as the page shows it once `currentVideo` has left the page. Also noted, not
+  reproduced: a top frame with its own videos whose hole holds a sub-frame (`currentVideo` null) turns the focus rule
+  off and on at every scan (`SCAN_MS`), two layouts a second; a cost to watch if a page shows it.
   Closed shadow roots (card EXT-FIND): `video-element.ts` `setShadowReader`; the content script sets
   `chrome.dom.openOrClosedShadowRoot`, so `findVideos`' deep scan (every fifth scan) and the focus reach a `<video>` a
   player keeps in a closed root (page `/closed-shadow`, which names its video as `window.__filmVideo` for the harness).

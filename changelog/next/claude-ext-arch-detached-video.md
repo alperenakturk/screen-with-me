@@ -1,0 +1,1 @@
+- On a film page whose player throws its video away and builds a new one (an ad handing over to the film, the next episode), the room view now finds the new video.

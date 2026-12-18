@@ -27,6 +27,8 @@
 //   /srcdoc       the video in an <iframe srcdoc>      /blobframe  the video in a frame loaded from a blob: address
 //   /closed-shadow the same with a closed shadow root (card EXT-FIND: only the extension's chrome.dom reaches it)
 //   /sandboxed    the film in a sandboxed frame from another address (scripts only, an opaque origin)
+//   /rebuild      one second after the film first plays, the player removes its <video> and builds a new one in another
+//                 box outside the hole (an ad handing over to the film, the next episode): the hole must follow it
 //   /shadow       the video made 1.5 s late inside a web component's open shadow root, beside a text column in one
 //                 row (archive.org's shape: the room view must hold the component, not the row)
 //   /hostile/<n>  a film page whose own script attacks the extension (review 8; hostile.mjs drives `window.__attack`)
@@ -150,6 +152,24 @@ document.getElementById('go').onclick = () => {
   document.getElementById('slot').innerHTML = '<iframe src="${PLAYER_ORIGIN}/player?autoplay=1" allow="autoplay; fullscreen" allowfullscreen></iframe>';
 };
 </script>`);
+// EXT-ARCH 2: a player that throws its <video> away once it is in the hole and builds a new one in another box (an ad
+// handing over to the film, the next episode): its own box stays with a control bar, the new video sits outside it.
+const rebuild = page('Player that rebuilds its video', `<div class="player" id="first" style="position:relative"><video id="v1" controls playsinline preload="auto" src="${VIDEO}" style="width:100%;height:100%"></video><div class="bar" style="position:absolute;left:0;right:0;bottom:0;height:40px;background:#0008"></div></div>
+<div id="second"></div>
+<script>
+// One second after the film first plays in the hole, the player swaps its video (the room's pause must reach the new one).
+document.getElementById('v1').addEventListener('playing', () => setTimeout(() => {
+  document.getElementById('v1').remove();
+  const box = document.createElement('div');
+  box.className = 'player';
+  box.id = 'next';
+  const v = document.createElement('video');
+  Object.assign(v, { id: 'v2', controls: true, playsInline: true, preload: 'auto', src: '${VIDEO}' });
+  v.style.cssText = 'width:100%;height:100%';
+  box.append(v);
+  document.getElementById('second').append(box);
+}, 1000), { once: true });
+</script>`);
 const player = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}
 .player{position:relative;height:100%}.player video{width:100%;height:100%;display:block}.fs{position:absolute;right:8px;top:8px;z-index:2}.pp{position:absolute;left:8px;top:8px;z-index:2}</style></head>
 <body>${videoTag}</body></html>`;
@@ -239,6 +259,7 @@ createServer((req, res) => {
   if (path === '/film' || path === '/') return send(res, 200, film('Film sayfası (izin veriyor)'));
   if (path === '/film-nested') return send(res, 200, nested);
   if (path === '/late') return send(res, 200, late);
+  if (path === '/rebuild') return send(res, 200, rebuild);
   if (path === '/two') return send(res, 200, two);
   if (path === '/popup') return send(res, 200, popup);
   if (path === '/redirect') return send(res, 200, redirect);

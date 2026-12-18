@@ -321,7 +321,7 @@ jobs:
         run: |
           curl -s -o /dev/null http://127.0.0.1:5299/film || (FILM_VIDEO=/tmp/film.webm node scripts/harness/embed/film-server.mjs > film-server-frames.log 2>&1 &)
           CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
-            node scripts/harness/embed/real-sites.mjs http://localhost:8787 ws://localhost:8787 local-written,local-srcdoc,local-blob,local-shadow,local-closed-shadow,local-sandboxed,local-strict-csp,local-missing,local-down
+            node scripts/harness/embed/real-sites.mjs http://localhost:8787 ws://localhost:8787 local-written,local-srcdoc,local-blob,local-shadow,local-closed-shadow,local-rebuild,local-sandboxed,local-strict-csp,local-missing,local-down
 
       # Card R12 / BH5 / UX7: "Ask before letting people in", removed and refused people, and the kick question in our
       # own dialog (names the person, Esc keeps them, Enter removes them, Tab stays inside, never a native dialog).

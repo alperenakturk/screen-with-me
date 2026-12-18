@@ -1,6 +1,6 @@
 // Card NIGHT1: the extension against real, legal demo player pages (by hand: it needs the internet and real sites
 // change) and the local film server's built-frame and web-component pages (CI `e2e`: `local-written,local-srcdoc,
-// local-blob,local-shadow,local-closed-shadow,local-sandboxed,local-strict-csp,local-missing,local-down`). For each
+// local-blob,local-shadow,local-closed-shadow,local-rebuild,local-sandboxed,local-strict-csp,local-missing,local-down`). For each
 // page: the room loads it, "Go to the film" opens it in a tab beside the room, and we check that the room's layer
 // comes up on it (overlay frame, joined), that a video is found (the hole), and that play / pause from the room reach
 // the film's <video> (in the page or in one of its frames). A page whose player starts only after a click gets one
@@ -45,6 +45,7 @@ const PAGES = [
   ['local-closed-shadow', 'http://localhost:5299/closed-shadow'],
   ['local-sandboxed', 'http://localhost:5299/sandboxed'],
   ['local-rtl', 'http://localhost:5299/rtl'],
+  ['local-rebuild', 'http://localhost:5299/rebuild'],
   ['local-strict-csp', 'http://localhost:5299/strict-csp'],
   // A film link to a page that is missing (the site answers 404): the first step says so, not "press play".
   ['local-missing', 'http://localhost:5299/no-such-film'],
