@@ -111,7 +111,7 @@
             recently played videos, pins, the session recap, the ban list if the host removes you, a TV link (see
             <a href="#voice">Voice</a>) and game tables. While you wait at the door of a room with "Ask before letting
             people in", the host sees your name and avatar.</li>
-          <li><b>Browser ID:</b> a random code your browser creates on its first visit. It is not an account and is
+          <li><b>Browser ID:</b> a random code your browser creates the first time you open a room or a game. It is not an account and is
             never shown to other people (the others' screens tell people apart by a scrambled code made from it with a
             random key of that room, which can't be turned back into the ID or matched across rooms). The room uses it
             to tell people apart: so the host keeps the host role after a reload, and in a saved room keeps the room for
@@ -162,28 +162,35 @@
             pasted song list. Nothing is read unless you pick a picture or put one into the link box.</li>
           <li><b>Technical data:</b> your IP address reaches Cloudflare, who runs our server, as with every website. To
             stop abuse (for example opening rooms in a loop or filling our storage with images) our server counts new
-            connections, uploads and searches per address, but never with the address itself: it uses a short code made
+            connections, uploads and searches per address (on newer IPv6 connections, per home or phone line: the first
+            half of the address), but never with the address itself: it uses a short code made
             from it with a secret random key that changes every day (HMAC-SHA-256); the old key is thrown away, so after
             the day nobody, not even we, can tell which address a code belonged to. The code is kept in memory with
             your connection; only for image uploads our server keeps, until the end of the day, how many bytes each code
             uploaded across all rooms (at most 10 MB of images per address and 150 MB for everyone a day), and, when your
             network blocks the room's live connection and the room falls back to ordinary requests, how many such backup
             sessions each code has open (a random session number with an end time, at most 30 minutes). Room
-            information requests and connection tests are limited too (at most 60 a minute per address). Our server's own technical logs (time, the address requested, the answer's
-            status, errors) are kept at most 7 days; search words travel inside requests, never in their address, so
-            they never appear in these logs.</li>
+            information requests and connection tests are limited too (at most 60 a minute per address). Our server's
+            own technical logs (time, the address requested, errors; never your IP address, your name or what you
+            write) are kept at most 7 days; search words travel inside requests, never in their address, so they never
+            appear in these logs.</li>
         </ul>
         <p>All of a room's data on our server is deleted 24 hours after the last person leaves (30 days if the host
           saved the room). We don't use your data for advertising, profiling or automated decisions, and we don't sell
           it.</p>
+        <p><b>How we collect it:</b> automatically, through the website, the extension and our server while you use
+          them, and from what you type, pick or send in a room. You don't have to give us anything: any name and avatar
+          will do and everything else is optional, but a room can't work without a name and the browser ID, so without
+          them you can't join one. No law obliges you to give us data.</p>
 
         <h2 id="legal-basis">Legal bases</h2>
         <div class="table-wrap"><table>
           <tr><th>Purpose</th><th>Data</th><th>Legal basis</th></tr>
           <tr><td>Running a room you join: syncing the video, chat, images, emojis, queue, pins, recap, saved rooms, games, voice and streams</td><td>name, avatar, browser ID, room content, messages, images</td><td>Providing the service you ask for: GDPR art. 6(1)(b); KVKK art. 5(2)(c)</td></tr>
+          <tr><td>Playing a video, track or stream from another service that you or your room picked (YouTube, TikTok, Vimeo, SoundCloud, Twitch, Kick, a film site): your browser loads that service's own player</td><td>your IP address and what that player collects (see <a href="#services">Other services we use</a>)</td><td>Providing the service you ask for: GDPR art. 6(1)(b); KVKK art. 5(2)(c). The service decides on its own cookies.</td></tr>
           <tr><td>Keeping the service safe and working: abuse limits, bans, technical logs, fair use of the YouTube search limit, counting our use of the YouTube API</td><td>daily changing IP code, browser ID, technical logs</td><td>Our legitimate interest in a secure, working free service: GDPR art. 6(1)(f); KVKK art. 5(2)(f)</td></tr>
           <tr><td>Handling a report about someone in a room</td><td>the room ID, the reported person's shown name, their last chat lines, the reason and your optional note</td><td>Keeping rooms safe from abuse: GDPR art. 6(1)(f); KVKK art. 5(2)(f)</td></tr>
-          <tr><td>Answering feedback</td><td>your message, optional e-mail address and technical details</td><td>You send it to ask us something: GDPR art. 6(1)(b) and (f); KVKK art. 5(2)(c) and (f)</td></tr>
+          <tr><td>Answering feedback and e-mails you send us</td><td>your message, your e-mail address (optional in the feedback form) and technical details</td><td>You send it to ask us something: GDPR art. 6(1)(b) and (f); KVKK art. 5(2)(c) and (f)</td></tr>
           <tr><td>Dealing with a legal claim or an authority's request</td><td>what is needed for it</td><td>GDPR art. 6(1)(c) and (f); KVKK art. 5(2)(ç) and (e)</td></tr>
         </table></div>
         <p>We don't process special categories of data (such as health or biometric data): your camera picture and voice
@@ -196,7 +203,8 @@
             emojis they see.</li>
           <li><b>Before joining:</b> anyone who has a room's link sees, on the join screen, how many people are inside,
             up to 3 of their names, the room's saved name and the title of what is playing. Share room links only with
-            people you want in the room; the host can turn on "Ask before letting people in".</li>
+            people you want in the room; the host can turn on "Ask before letting people in". With it on, the join
+            screen shows only how many people are inside and the room's saved name.</li>
           <li>People in voice with you can see your public IP address (see <a href="#voice">Voice</a>).</li>
           <li>Others could record their own screen or speakers; we can't prevent that. Only watch and talk with people you
             trust.</li>
@@ -303,10 +311,11 @@
 
         <h2 id="games">Games</h2>
         <ul>
-          <li>Games played together in a room (Classics, Draw &amp; Guess, Quiz, Poker) keep the board or round, the
+          <li>Games played together in a room (Classics, Sea Battle, Draw &amp; Guess, Quiz, Last Heart and Five Frames
+            Duel) keep the board or round (in Five Frames Duel also the words guessed in the current game), the
             score, the players' names, avatars and browser IDs (so a player who reloads keeps their seat and points;
-            IDs are never shown). Guesses and the short messages typed in a game go to the other players and are not
-            stored; a drawing exists only while its round is played. A game's data is deleted 24 hours after the last
+            IDs are never shown). Draw &amp; Guess guesses and the short messages typed in a game go to the other
+            players and are not stored; a drawing exists only while its round is played. A game's data is deleted 24 hours after the last
             player leaves.</li>
           <li>Side games (Snack Bar, Window Garden, Five Frames) keep their progress only on your device (see above).
             Two things go through the room: a Snack Bar serve while the film plays drops a coin in the room's shared tip
@@ -329,7 +338,7 @@
             applies. Video pictures come from YouTube's image server (i.ytimg.com).</li>
           <li><b>YouTube search</b> (the link box, "🎲 Discover", "✨ More like this", following a channel) uses the
             YouTube API Services: our server sends YouTube only the words you typed, a video id, a channel link or a
-            category, with the page language and, for Discover, the country (by default your country as Cloudflare sees
+            category, with the page language and, for Discover and the Shorts and video feeds, the country (by default your country as Cloudflare sees
             it from your connection, used only for that request and never stored). It never sends your name, your room
             or anything that identifies you, and you don't sign in to YouTube. Answers are kept up to 24 hours by the
             words, not by person. By using the search you agree to the
@@ -371,6 +380,9 @@
             nothing there ourselves, and what Google receives is covered by its own
             <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">privacy policy</a>. Which source you
             picked is not stored: every room opens with YouTube search.</li>
+          <li><b>Invite → WhatsApp</b> only opens WhatsApp with the invite text; we send nothing there ourselves, and
+            what WhatsApp receives is covered by its own
+            <a href="https://www.whatsapp.com/legal/privacy-policy" target="_blank" rel="noopener">privacy policy</a>.</li>
           <li><b>♪ TikTok</b> (⠿ → TikTok) only opens TikTok in a new tab (or its app) with your words as a TikTok search; we
             send nothing there ourselves, and what TikTok receives is covered by its own
             <a href="https://www.tiktok.com/legal/privacy-policy" target="_blank" rel="noopener">privacy policy</a>. Back in
@@ -393,13 +405,14 @@
           applies). Technical details (site and extension version, browser, operating system, window size, connection
           type, the last connection test's short result) are added only if you tick that box, and you see the exact lines
           before sending. Nothing about your room and no IP address is stored with it; to limit abuse our server counts
-          messages per daily changing IP code for an hour. We use your e-mail only to answer you and delete it when the
-          issue is closed, at the latest after 90 days. You can ask us to delete a message at any time.</p>
+          messages per daily changing IP code for an hour. We use your e-mail only to answer you. Nothing deletes
+          feedback automatically: we delete it by hand (the whole issue, not only closing it) once we have answered or
+          dealt with it. You can ask us to delete a message at any time.</p>
         <p id="report"><b>Reporting someone in a room:</b> "🚩 Report" in a person's menu sends us the room ID, that
           person's shown name, the last few chat lines they sent there (at most five), the reason you pick and your
           optional note, the same way as feedback (the same private repository, the same limits). It never includes your
           or their browser ID, IP address or e-mail. We look at a report within 72 hours (see the
-          <a href="terms.html#abuse">Terms</a>) and delete it once it is handled, at the latest after 90 days. "🔇 Block
+          <a href="terms.html#abuse">Terms</a>) and delete it by hand once it is handled. "🔇 Block
           for me" sends nothing: it only hides that person's messages and emojis on your own screen.</p>
 
         <h2 id="sharing">Who receives data</h2>
@@ -408,6 +421,7 @@
           <li>the other people in your room, as described in <a href="#seen-by-others">What others in a room see</a>;</li>
           <li>Cloudflare, Inc., which runs our server and website for us (a processor that acts on our instructions);</li>
           <li>GitHub, Inc., which stores the feedback and reports you send;</li>
+          <li>Google, which hosts our e-mail inbox above (what you send us by e-mail);</li>
           <li>Google (YouTube), TikTok, Vimeo, SoundCloud, Twitch, Kick and Apple, only what is described under
             <a href="#services">Other services we use</a> (their own players, loaded in your browser, are run by them
             under their own policies);</li>
@@ -416,11 +430,13 @@
 
         <h2 id="transfers">Transfers abroad</h2>
         <p>Cloudflare runs its network in many countries, so your connection may be handled outside Turkey and the EU,
-          including in the United States. GitHub, Google, Vimeo, Twitch and Apple are based in the United States, Kick in Australia, and TikTok
-          operates worldwide. For transfers to these processors we rely on the safeguards they offer, such as standard
+          including in the United States. The services that hold data for us, Cloudflare, GitHub and Google (our e-mail
+          inbox), are based in the United States; for them we rely on the safeguards they offer, such as standard
           contractual clauses in their data processing terms and, for those certified, the EU–U.S. Data Privacy
-          Framework; for transfers from Turkey, on the conditions of KVKK article 9. You can ask us for details at the
-          address above.</p>
+          Framework, and for transfers from Turkey on the conditions of KVKK article 9. The services whose players or
+          pictures your browser loads (Google / YouTube, Vimeo, Twitch and Apple in the United States, SoundCloud in
+          Germany, Kick in Australia, TikTok worldwide) receive your IP address directly from your browser and decide on
+          it themselves, under their own policies. You can ask us for details at the address above.</p>
 
         <h2 id="retention">How long we keep it</h2>
         <div class="table-wrap"><table>
@@ -440,10 +456,11 @@
           <tr><td>Cached answers of YouTube, Vimeo and web radio searches / TikTok short links</td><td>24 hours / 24 hours / 1 hour / a week (by words or link, never by person)</td></tr>
           <tr><td>Videos found for a song of a pasted song list</td><td>30 days (by the song's name, never by person)</td></tr>
           <tr><td>YouTube API usage numbers</td><td>90 days</td></tr>
-          <tr><td>Feedback e-mail address</td><td>until the issue is closed, at most 90 days</td></tr>
-          <tr><td>A report about someone in a room</td><td>until it is handled, at most 90 days</td></tr>
+          <tr><td>Feedback (with its e-mail address, if you gave one)</td><td>until we have answered or dealt with it; then we delete it by hand (nothing deletes it automatically)</td></tr>
+          <tr><td>A report about someone in a room</td><td>until it is handled; then we delete it by hand</td></tr>
+          <tr><td>E-mails you send us (requests, reports)</td><td>until the matter is closed; then we delete them by hand, unless we need them for a legal claim</td></tr>
           <tr><td>Move-to-device code</td><td>10 minutes or one use; the data is never stored</td></tr>
-          <tr><td>Private messages, voice, camera, streams, drawings, guesses, group photos</td><td>never stored</td></tr>
+          <tr><td>Private messages, voice, camera, streams, drawings, Draw &amp; Guess guesses, group photos</td><td>never stored</td></tr>
           <tr><td>What stays on your device</td><td>until you clear it or remove the extension</td></tr>
         </table></div>
 
@@ -457,10 +474,12 @@
 
         <h2 id="rights">Your rights and how to use them</h2>
         <p>Under KVKK article 11 and GDPR articles 15–22 you can ask us: whether we process your data and to see it
-          (access); to correct it; to delete it; to restrict its use; to receive it in a portable format; to object to its
-          use based on our legitimate interest; to learn who received it, including abroad; and to be compensated if you
-          are harmed by unlawful processing. You also have the right not to be subject to decisions made only by
-          automated means; we make none.</p>
+          (access); why we process it and whether it is used for that purpose; to correct it; to delete it; to have
+          those who received it told of a correction or deletion; to restrict its use; to receive it in a portable
+          format; to object to its use based on our legitimate interest; to learn who received it, in Turkey and abroad;
+          and to be compensated if you are harmed by unlawful processing. You also have the right not to be subject to
+          decisions made only by automated means, and to object to a result against you that comes only from automated
+          analysis of your data; we make no such decisions.</p>
         <p>Write to <a href="mailto:screenwithme.app@gmail.com">screenwithme.app@gmail.com</a>. Because there are no
           accounts, tell us what helps us find the data: the room link or code, the name you used and roughly when. We
           answer free of charge within 30 days and may ask for something that shows the data is yours (for example, that
@@ -477,8 +496,20 @@
         <h2 id="changes">Changes to this policy</h2>
         <p>When this policy changes we update the date at the top and list the change here.</p>
         <ul>
-          <li><b>18 December 2026:</b> the product's name changed from Seatlit to Moviemigo; nothing else in this policy
-            changed (same address, same data, same rules).</li>
+          <li><b>18 December 2026:</b> checked against the code and the law again before launch. Cloudflare's own
+            per-request logs, which could hold IP addresses, are turned off, so our server's logs hold no IP address
+            (<a href="#data">What we use and why</a>). New: how we collect data and that giving it is up to you; a legal
+            basis for playing other services' players; your rights listed in full as KVKK article 11 words them
+            (<a href="#legal-basis">Legal bases</a>, <a href="#rights">Your rights</a>). Transfers abroad now tell apart
+            the services that hold data for us from the players your browser loads, with SoundCloud added; our e-mail
+            inbox is at Google. Feedback, reports and e-mails are deleted by hand once dealt with: nothing deletes them
+            automatically, so the earlier "at most 90 days" is no longer promised (<a href="#feedback">Feedback</a>,
+            <a href="#sharing">Who receives data</a>, <a href="#transfers">Transfers abroad</a>,
+            <a href="#retention">How long we keep it</a>). Also: the games list (Sea Battle, Last Heart, Five Frames Duel),
+            the join screen with "Ask before letting people in", when the browser ID is made, the country for the Shorts
+            and video feeds, IPv6 limits per line, and Invite → WhatsApp.</li>
+          <li><b>18 December 2026:</b> the product's name changed from Seatlit to Moviemigo; the new name alone
+            changes nothing else (same address, same data, same rules).</li>
           <li><b>6 December 2026:</b> the extension's trail for bug reports: its last 24 steps with tabs, kept until the
             browser closes and shown only in its toolbar window (<a href="#device">What stays on your device</a>).</li>
           <li><b>6 December 2026:</b> song lists: when a pasted song is next, our server sends YouTube only the song's
@@ -619,7 +650,7 @@
             listesi, pinler, oturum özeti, yönetici seni çıkarırsa yasak listesi, TV bağlantısı (bkz. <a href="#voice-tr">Ses</a>)
             ve oyun masaları. "İçeri almadan önce sor" açık bir odanın kapısında beklerken yönetici adını ve avatarını
             görür.</li>
-          <li><b>Tarayıcı kimliği:</b> tarayıcının ilk ziyarette oluşturduğu rastgele bir kod. Hesap değildir ve başka
+          <li><b>Tarayıcı kimliği:</b> tarayıcının bir odayı ya da oyunu ilk açtığında oluşturduğu rastgele bir kod. Hesap değildir ve başka
             kişilere hiç gösterilmez (diğerlerinin ekranı kişileri, ondan o odanın rastgele bir anahtarıyla üretilmiş
             karıştırılmış bir kodla ayırır; bu kod kimliğe geri çevrilemez, odalar arasında eşleştirilemez). Oda kişileri
             ayırt etmek için kullanır: yönetici sayfayı yenileyince yöneticiliğini kaybetmesin, kayıtlı bir odada da oda
@@ -672,27 +703,34 @@
             odaya gider. Bir resim seçmedikçe ya da link kutusuna koymadıkça hiçbir şey okunmaz.</li>
           <li><b>Teknik bilgiler:</b> her web sitesinde olduğu gibi IP adresin, sunucumuzu çalıştıran Cloudflare'e ulaşır.
             Kötüye kullanımı durdurmak için (ör. döngüyle oda açmak ya da depolamamızı resimlerle doldurmak) sunucumuz
-            yeni bağlantıları, yüklemeleri ve aramaları adrese göre sayar, ama adresin kendisiyle hiç değil: her gün
+            yeni bağlantıları, yüklemeleri ve aramaları adrese göre sayar (yeni IPv6 bağlantılarında ev ya da telefon
+            hattı başına: adresin ilk yarısı), ama adresin kendisiyle hiç değil: her gün
             değişen gizli ve rastgele bir anahtarla adresten üretilmiş kısa bir kodu kullanır (HMAC-SHA-256); eski
             anahtar atılır, böylece gün bitince hiç kimse, biz de dahil, bir kodun hangi adrese ait olduğunu bulamaz. Kod
             bağlantınla birlikte bellekte tutulur; yalnızca resim yüklemeleri için sunucumuz gün bitene kadar her kodun
             tüm odalarda kaç bayt yüklediğini tutar (günde adres başına en fazla 10 MB, herkes için toplam 150 MB resim); ağın
             odanın canlı bağlantısını engelleyip oda sıradan isteklerle çalıştığında da her kodun kaç yedek oturumu açık
             olduğunu tutar (bitiş saatiyle rastgele bir oturum numarası, en fazla 30 dakika).
-            Oda bilgisi istekleri ve bağlantı testleri de sınırlıdır (adres başına dakikada en fazla 60). Sunucumuzun kendi teknik kayıtları (zaman, istenen adres, cevabın
-            durumu, hatalar) en fazla 7 gün tutulur; arama kelimeleri isteğin adresinde değil içinde gider, bu yüzden bu
+            Oda bilgisi istekleri ve bağlantı testleri de sınırlıdır (adres başına dakikada en fazla 60). Sunucumuzun
+            kendi teknik kayıtları (zaman, istenen adres ve hatalar; IP adresin, adın ya da yazdıkların bunlarda hiç yer
+            almaz) en fazla 7 gün tutulur; arama kelimeleri isteğin adresinde değil içinde gider, bu yüzden bu
             kayıtlarda hiç görünmez.</li>
         </ul>
         <p>Bir odanın sunucumuzdaki bütün bilgileri, odada kimse kalmadıktan 24 saat sonra (yönetici odayı kaydettiyse 30
           gün sonra) silinir. Bilgilerini reklam, profil çıkarma ya da otomatik kararlar için kullanmayız ve satmayız.</p>
+        <p><b>Nasıl topluyoruz:</b> sen kullanırken web sitesi, eklenti ve sunucumuz aracılığıyla otomatik olarak ve
+          odada yazdığın, seçtiğin ya da gönderdiğin şeylerden. Bize hiçbir şey vermek zorunda değilsin: herhangi bir ad
+          ve avatar yeterlidir, geri kalan her şey isteğe bağlıdır; ama bir oda ad ve tarayıcı kimliği olmadan
+          çalışamaz, bu yüzden bunlar olmadan bir odaya giremezsin. Hiçbir kanun seni bize veri vermeye zorlamaz.</p>
 
         <h2 id="legal-basis-tr">Hukuki sebepler</h2>
         <div class="table-wrap"><table>
           <tr><th>Amaç</th><th>Bilgiler</th><th>Hukuki sebep</th></tr>
           <tr><td>Girdiğin odayı çalıştırmak: videoyu senkronlamak, sohbet, resimler, emojiler, sıra, pinler, özet, kayıtlı odalar, oyunlar, ses ve yayın</td><td>ad, avatar, tarayıcı kimliği, oda içeriği, mesajlar, resimler</td><td>İstediğin hizmeti sunmak: KVKK md. 5/2-c; GDPR md. 6/1-b</td></tr>
+          <tr><td>Senin ya da odanın seçtiği başka bir hizmetteki videoyu, parçayı ya da yayını oynatmak (YouTube, TikTok, Vimeo, SoundCloud, Twitch, Kick, bir film sitesi): tarayıcın o hizmetin kendi oynatıcısını yükler</td><td>IP adresin ve o oynatıcının topladıkları (bkz. <a href="#services-tr">Kullandığımız diğer hizmetler</a>)</td><td>İstediğin hizmeti sunmak: KVKK md. 5/2-c; GDPR md. 6/1-b. Kendi çerezlerine o hizmet karar verir.</td></tr>
           <tr><td>Hizmeti güvenli ve çalışır tutmak: kötüye kullanım sınırları, yasaklar, teknik kayıtlar, YouTube arama hakkının adil kullanımı, YouTube API kullanımımızın sayılması</td><td>her gün değişen IP kodu, tarayıcı kimliği, teknik kayıtlar</td><td>Güvenli ve çalışan ücretsiz bir hizmetteki meşru menfaatimiz: KVKK md. 5/2-f; GDPR md. 6/1-f</td></tr>
           <tr><td>Odadaki biri hakkındaki bir bildirimle ilgilenmek</td><td>oda kimliği, bildirilen kişinin ekranda görünen adı, sohbetteki son satırları, sebep ve isteğe bağlı notun</td><td>Odaları kötüye kullanıma karşı güvende tutmak: KVKK md. 5/2-f; GDPR md. 6/1-f</td></tr>
-          <tr><td>Geri bildirime cevap vermek</td><td>mesajın, isteğe bağlı e-posta adresin ve teknik bilgiler</td><td>Bize bir şey sormak için gönderirsin: KVKK md. 5/2-c ve f; GDPR md. 6/1-b ve f</td></tr>
+          <tr><td>Geri bildirime ve bize gönderdiğin e-postalara cevap vermek</td><td>mesajın, e-posta adresin (geri bildirim formunda isteğe bağlı) ve teknik bilgiler</td><td>Bize bir şey sormak için gönderirsin: KVKK md. 5/2-c ve f; GDPR md. 6/1-b ve f</td></tr>
           <tr><td>Hukuki bir talep ya da bir makamın isteğiyle ilgilenmek</td><td>bunun için gereken</td><td>KVKK md. 5/2-ç ve e; GDPR md. 6/1-c ve f</td></tr>
         </table></div>
         <p>Özel nitelikli kişisel veri (sağlık ya da biyometrik veri gibi) işlemeyiz: kamera görüntün ve sesin yalnızca
@@ -705,7 +743,8 @@
             gördüğü resimleri ve emojileri kaydedebilir.</li>
           <li><b>Odaya girmeden önce:</b> bir odanın linkine sahip olan herkes giriş ekranında içeride kaç kişi olduğunu,
             en fazla 3 kişinin adını, odanın kayıtlı adını ve oynayan şeyin başlığını görür. Oda linklerini yalnızca odada
-            görmek istediğin kişilerle paylaş; yönetici "İçeri almadan önce sor"u açabilir.</li>
+            görmek istediğin kişilerle paylaş; yönetici "İçeri almadan önce sor"u açabilir. Bu açıkken giriş ekranı
+            yalnızca içeride kaç kişi olduğunu ve odanın kayıtlı adını gösterir.</li>
           <li>Seninle seste olanlar genel IP adresini görebilir (bkz. <a href="#voice-tr">Ses</a>).</li>
           <li>Odadakiler kendi ekranlarını ya da hoparlörlerini kaydedebilir; bunu engelleyemeyiz. Sadece güvendiğin
             kişilerle izle ve konuş.</li>
@@ -807,10 +846,11 @@
 
         <h2 id="games-tr">Oyunlar</h2>
         <ul>
-          <li>Odada birlikte oynanan oyunlar (Klasikler, Çiz-Bil, Bilgi Yarışması, Poker) tahtayı ya da turu, skoru,
+          <li>Odada birlikte oynanan oyunlar (Klasikler, Amiral Battı, Çiz-Bil, Bilgi Yarışması, Son Kalp ve Beş Kare
+            Düellosu) tahtayı ya da turu (Beş Kare Düellosu'nda ayrıca o oyunda tahmin edilen kelimeleri), skoru,
             oyuncuların adlarını, avatarlarını ve tarayıcı kimliklerini tutar (sayfayı yenileyen oyuncu yerini ve puanını
-            kaybetmesin diye; kimlikler hiç gösterilmez). Tahminler ve oyunda yazılan kısa mesajlar diğer oyunculara gider,
-            saklanmaz; bir çizim sadece turu oynanırken vardır. Oyunun verisi son oyuncu çıktıktan 24 saat sonra silinir.</li>
+            kaybetmesin diye; kimlikler hiç gösterilmez). Çiz-Bil'deki tahminler ve oyunda yazılan kısa mesajlar diğer
+            oyunculara gider, saklanmaz; bir çizim sadece turu oynanırken vardır. Oyunun verisi son oyuncu çıktıktan 24 saat sonra silinir.</li>
           <li>Kenar oyunları (Büfe, Pencere Bahçesi, Beş Kare) ilerlemelerini sadece cihazında tutar (bkz. yukarı). İki şey
             odadan geçer: film oynarken Büfe'de yaptığın bir servis odanın ortak bahşiş kavanozuna bir jeton atar (oda
             yalnızca kavanozun ne kadar dolu olduğunu bellekte sayar, kimin attığını değil) ve Pencere Bahçesi'nden
@@ -831,7 +871,7 @@
             geçerlidir. Video resimleri YouTube'un resim sunucusundan (i.ytimg.com) gelir.</li>
           <li><b>YouTube araması</b> (link kutusu, "🎲 Keşfet", "✨ Bunun gibi", bir kanalı takip etmek) YouTube API
             Hizmetlerini kullanır: sunucumuz YouTube'a sadece yazdığın kelimeleri, bir video kimliğini, bir kanal linkini ya
-            da bir kategoriyi, sayfanın dilini ve Keşfet için ülkeyi gönderir (varsayılan olarak Cloudflare'in bağlantından
+            da bir kategoriyi, sayfanın dilini ve Keşfet ile Shorts ve video akışları için ülkeyi gönderir (varsayılan olarak Cloudflare'in bağlantından
             gördüğü ülken; yalnızca o istek için kullanılır, hiç saklanmaz). Adını, odanı ya da seni tanıtan hiçbir şeyi
             göndermez, YouTube'a giriş de yapmazsın. Cevaplar kişiye göre değil kelimelere göre en fazla 24 saat tutulur.
             Aramayı kullanarak <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Hizmet Şartları</a>'nı
@@ -871,6 +911,10 @@
             şey göndermeyiz, Google'ın aldıkları kendi
             <a href="https://policies.google.com/privacy?hl=tr" target="_blank" rel="noopener">gizlilik politikasına</a> tabidir.
             Hangi kaynağı seçtiğin saklanmaz: her oda YouTube aramasıyla açılır.</li>
+          <li><b>Davet → WhatsApp</b> yalnızca davet metniyle WhatsApp'ı açar; oraya biz hiçbir şey göndermeyiz,
+            WhatsApp'ın aldıkları kendi
+            <a href="https://www.whatsapp.com/legal/privacy-policy" target="_blank" rel="noopener">gizlilik politikasına</a>
+            tabidir.</li>
           <li><b>♪ TikTok</b> (⠿ → TikTok) yalnızca kelimelerinle TikTok araması olarak TikTok'u yeni bir sekmede (ya da
             uygulamasında) açar; oraya biz hiçbir şey göndermeyiz, TikTok'un aldıkları kendi
             <a href="https://www.tiktok.com/legal/privacy-policy" target="_blank" rel="noopener">gizlilik politikasına</a>
@@ -895,13 +939,14 @@
           son bağlantı testinin kısa sonucu) yalnızca o kutuyu işaretlersen eklenir ve göndermeden önce tam olarak hangi
           satırların gideceğini görürsün. Odanla ilgili hiçbir şey ve IP adresi saklanmaz; kötüye kullanımı sınırlamak için
           sunucumuz bir saat boyunca her gün değişen IP koduna göre mesajları sayar. E-postanı yalnızca sana cevap vermek
-          için kullanırız ve kayıt kapanınca, en geç 90 gün sonra sileriz. Bir mesajın silinmesini istediğin zaman
+          için kullanırız. Geri bildirimi kendiliğinden silen bir şey yoktur: cevap verdikten ya da ilgilendikten sonra
+          onu elle sileriz (kaydı yalnızca kapatmayız, tamamen sileriz). Bir mesajın silinmesini istediğin zaman
           isteyebilirsin.</p>
         <p id="report-tr"><b>Odadaki birini bildirmek:</b> Bir kişinin menüsündeki "🚩 Bildir"; oda kimliğini, o kişinin
           ekranda görünen adını, orada sohbete yazdığı son birkaç satırı (en fazla beş), seçtiğin sebebi ve isteğe bağlı
           notunu geri bildirimle aynı yoldan (aynı gizli depo, aynı sınırlar) bize gönderir. Senin ya da onun tarayıcı
           kimliğini, IP adresini ya da e-postasını asla içermez. Bir bildirime 72 saat içinde bakarız (bkz.
-          <a href="terms.html#abuse">Koşullar</a>) ve ele alındıktan sonra, en geç 90 gün içinde sileriz. "🔇 Benim için
+          <a href="terms.html#abuse">Koşullar</a>) ve ele alındıktan sonra elle sileriz. "🔇 Benim için
           engelle" hiçbir şey göndermez: o kişinin mesajlarını ve emojilerini yalnızca senin ekranında gizler.</p>
 
         <h2 id="sharing-tr">Bilgiler kimlere gider</h2>
@@ -910,6 +955,7 @@
           <li>odandaki diğer kişiler, <a href="#seen-by-others-tr">Odadakiler neleri görür</a> bölümünde anlatıldığı gibi;</li>
           <li>sunucumuzu ve web sitemizi bizim için çalıştıran Cloudflare, Inc. (talimatlarımızla çalışan veri işleyen);</li>
           <li>gönderdiğin geri bildirimleri ve bildirimleri saklayan GitHub, Inc.;</li>
+          <li>yukarıdaki e-posta kutumuzu barındıran Google (bize e-postayla gönderdiklerin);</li>
           <li>Google (YouTube), TikTok, Vimeo, SoundCloud, Twitch, Kick ve Apple, yalnızca <a href="#services-tr">Kullandığımız diğer hizmetler</a>
             bölümünde anlatılanlar (tarayıcında yüklenen kendi oynatıcılarını kendi politikalarıyla onlar çalıştırır);</li>
           <li>yalnızca kanun bizi zorunlu tutarsa bir makam ya da mahkeme.</li>
@@ -917,10 +963,13 @@
 
         <h2 id="transfers-tr">Yurt dışına aktarım</h2>
         <p>Cloudflare ağını birçok ülkede çalıştırır; bu yüzden bağlantın Türkiye ve AB dışında, ABD dahil, işlenebilir.
-          GitHub, Google, Vimeo, Twitch ve Apple ABD, Kick Avustralya merkezlidir; TikTok dünya çapında çalışır. Bu veri işleyenlere aktarımlarda
-          onların sunduğu güvencelere (veri işleme şartlarındaki standart sözleşme hükümleri ve sertifikalı olanlar için
-          AB–ABD Veri Gizliliği Çerçevesi gibi), Türkiye'den aktarımlarda KVKK'nın 9. maddesindeki şartlara dayanırız.
-          Ayrıntıları yukarıdaki adresten isteyebilirsin.</p>
+          Bizim için veri tutan hizmetler, yani Cloudflare, GitHub ve Google (e-posta kutumuz), ABD merkezlidir; onlara
+          aktarımlarda sundukları güvencelere (veri işleme şartlarındaki standart sözleşme hükümleri ve sertifikalı
+          olanlar için AB–ABD Veri Gizliliği Çerçevesi gibi), Türkiye'den aktarımlarda KVKK'nın 9. maddesindeki şartlara
+          dayanırız. Oynatıcılarını ya da resimlerini tarayıcının yüklediği hizmetler (ABD'de Google / YouTube, Vimeo,
+          Twitch ve Apple, Almanya'da SoundCloud, Avustralya'da Kick, dünya çapında TikTok) IP adresini doğrudan
+          tarayıcından alır ve onun hakkında kendi politikalarıyla kendileri karar verir. Ayrıntıları yukarıdaki
+          adresten isteyebilirsin.</p>
 
         <h2 id="retention-tr">Ne kadar tutuyoruz</h2>
         <div class="table-wrap"><table>
@@ -940,10 +989,11 @@
           <tr><td>Önbellekteki YouTube, Vimeo ve web radyosu arama cevapları / TikTok kısa linkleri</td><td>24 saat / 24 saat / 1 saat / bir hafta (kelimeye ya da linke göre, kişiye göre hiç değil)</td></tr>
           <tr><td>Yapıştırılan bir şarkı listesindeki şarkı için bulunan videolar</td><td>30 gün (şarkının adına göre, kişiye göre hiç değil)</td></tr>
           <tr><td>YouTube API kullanım sayıları</td><td>90 gün</td></tr>
-          <tr><td>Geri bildirim e-posta adresi</td><td>kayıt kapanana kadar, en fazla 90 gün</td></tr>
-          <tr><td>Odadaki biri hakkında bir bildirim</td><td>ele alınana kadar, en fazla 90 gün</td></tr>
+          <tr><td>Geri bildirim (verdiysen e-posta adresinle birlikte)</td><td>cevap verene ya da ilgilenene kadar; sonra elle sileriz (kendiliğinden silen bir şey yoktur)</td></tr>
+          <tr><td>Odadaki biri hakkında bir bildirim</td><td>ele alınana kadar; sonra elle sileriz</td></tr>
+          <tr><td>Bize gönderdiğin e-postalar (talepler, bildirimler)</td><td>konu kapanana kadar; sonra hukuki bir talep için gerekmedikçe elle sileriz</td></tr>
           <tr><td>Cihaza taşıma kodu</td><td>10 dakika ya da bir kullanım; veri hiç saklanmaz</td></tr>
-          <tr><td>Özel mesajlar, ses, kamera, yayınlar, çizimler, tahminler, grup fotoğrafları</td><td>hiç saklanmaz</td></tr>
+          <tr><td>Özel mesajlar, ses, kamera, yayınlar, çizimler, Çiz-Bil tahminleri, grup fotoğrafları</td><td>hiç saklanmaz</td></tr>
           <tr><td>Cihazında kalanlar</td><td>sen silene ya da eklentiyi kaldırana kadar</td></tr>
         </table></div>
 
@@ -957,10 +1007,13 @@
 
         <h2 id="rights-tr">Hakların ve nasıl kullanırsın</h2>
         <p>KVKK'nın 11. maddesi ve GDPR'ın 15–22. maddeleri uyarınca bize şunları sorabilir ve isteyebilirsin: verilerinin
-          işlenip işlenmediğini öğrenmek ve görmek; düzeltilmelerini; silinmelerini; kullanımlarının sınırlanmasını;
-          taşınabilir bir biçimde almayı; meşru menfaatimize dayanan kullanıma itiraz etmeyi; yurt içinde ve yurt dışında
-          kimlere aktarıldığını öğrenmeyi; kanuna aykırı işlenmeleri yüzünden zarara uğrarsan zararın giderilmesini. Yalnızca
-          otomatik yollarla verilen kararlara tabi olmama hakkın da vardır; böyle bir karar vermeyiz.</p>
+          işlenip işlenmediğini öğrenmek ve görmek; işlenme amacını ve amacına uygun kullanılıp kullanılmadığını
+          öğrenmek; düzeltilmelerini; silinmelerini; düzeltme ya da silmenin, verilerin aktarıldığı kişilere
+          bildirilmesini; kullanımlarının sınırlanmasını; taşınabilir bir biçimde almayı; meşru menfaatimize dayanan
+          kullanıma itiraz etmeyi; yurt içinde ve yurt dışında kimlere aktarıldığını öğrenmeyi; kanuna aykırı işlenmeleri
+          yüzünden zarara uğrarsan zararın giderilmesini. Yalnızca otomatik yollarla verilen kararlara tabi olmama ve
+          verilerinin yalnızca otomatik sistemlerle analiz edilmesi sonucunda aleyhine çıkan bir sonuca itiraz etme
+          hakkın da vardır; böyle kararlar vermeyiz.</p>
         <p><a href="mailto:screenwithme.app@gmail.com">screenwithme.app@gmail.com</a> adresine yaz. Hesap olmadığı için
           bilgileri bulmamıza yardım edecekleri söyle: oda linki ya da kodu, kullandığın ad ve aşağı yukarı ne zaman.
           Ücretsiz olarak 30 gün içinde cevap veririz ve bilgilerin sana ait olduğunu gösteren bir şey isteyebiliriz (ör.
@@ -977,8 +1030,21 @@
         <h2 id="changes-tr">Bu politikadaki değişiklikler</h2>
         <p>Bu politika değişince en üstteki tarihi güncelleriz ve değişikliği buraya yazarız.</p>
         <ul>
-          <li><b>18 Aralık 2026:</b> ürünün adı Seatlit'ten Moviemigo'ya değişti; bu politikada başka bir şey değişmedi
-            (aynı adres, aynı veriler, aynı kurallar).</li>
+          <li><b>18 Aralık 2026:</b> yayından önce kodla ve kanunla yeniden karşılaştırıldı. Cloudflare'in IP
+            adreslerini de tutabilen istek başına kayıtları kapatıldı; böylece sunucumuzun kayıtlarında IP adresi yer
+            almaz (<a href="#data-tr">Neleri, neden kullanıyoruz</a>). Yeni: verileri nasıl topladığımız ve vermenin
+            sana kalmış olduğu; başka hizmetlerin oynatıcılarını oynatmanın hukuki sebebi; KVKK'nın 11. maddesindeki
+            hakların eksiksiz listesi (<a href="#legal-basis-tr">Hukuki sebepler</a>, <a href="#rights-tr">Hakların</a>).
+            Yurt dışına aktarım artık bizim için veri tutan hizmetleri tarayıcının yüklediği oynatıcılardan ayırıyor ve
+            SoundCloud'u da sayıyor; e-posta kutumuz Google'dadır. Geri bildirimler, bildirimler ve e-postalar
+            ilgilenildikten sonra elle silinir: kendiliğinden silen bir şey olmadığı için önceki "en fazla 90 gün" sözü
+            artık verilmiyor (<a href="#feedback-tr">Geri bildirim</a>, <a href="#sharing-tr">Bilgiler kimlere gider</a>,
+            <a href="#transfers-tr">Yurt dışına aktarım</a>, <a href="#retention-tr">Ne kadar tutuyoruz</a>). Ayrıca:
+            oyun listesi (Amiral Battı, Son Kalp, Beş Kare Düellosu), "İçeri almadan önce sor" açıkken giriş ekranı,
+            tarayıcı kimliğinin ne zaman oluştuğu, Shorts ve video akışları için ülke, IPv6'da hat başına sınırlar ve
+            Davet → WhatsApp.</li>
+          <li><b>18 Aralık 2026:</b> ürünün adı Seatlit'ten Moviemigo'ya değişti; yeni ad tek başına başka hiçbir
+            şeyi değiştirmez (aynı adres, aynı veriler, aynı kurallar).</li>
           <li><b>6 Aralık 2026:</b> eklentinin hata raporu izi: sekmelerle attığı son 24 adım, tarayıcı kapanana kadar
             tutulur ve yalnızca araç çubuğu penceresinde görünür (<a href="#device-tr">Cihazında kalanlar</a>).</li>
           <li><b>6 Aralık 2026:</b> şarkı listeleri: yapıştırılan bir şarkının sırası gelince sunucumuz YouTube'a yalnızca

@@ -71,7 +71,7 @@ To renew after a UI change: build the site, start the local server with the lab 
 | Data boxes | ✅ each matches a `privacy.html` section on `main` (6 Dec 2026); nothing new collected by the extension since 1 Dec (§0) |
 | ✅ (was ❓ on 1 Dec) `privacy.html` "Permissions" names both `scripting` uses | the site bridge after install and the fullscreen helper in a room's film tab (EN + TR, LEGAL2) |
 | ✅ (was ❓ on 1 Dec) `privacy.html` "Browser extension" says key presses, clicks and mouse moves over the film go to our own room layer on the same page | matches "User activity" in the store form |
-| ⚠️ the bug-report trail (EXT-FIX2) is not in `privacy.html` | it never leaves the computer (session storage, cleared when the browser closes) and is only shown to the user; one line under "What stays on your device" would make the policy complete: proposed to the Planner (LEGAL card), not a store blocker |
+| ✅ (was ⚠️ on 6 Dec) the bug-report trail (EXT-FIX2) is in `privacy.html` | "What stays on your device", EN + TR, since 6 Dec 2026 (re-checked in LEGAL3, 18 Dec) |
 
 ## 5. Tests run for this card (STORE5, 6 Dec 2026, `main` at `ed57ed6`)
 

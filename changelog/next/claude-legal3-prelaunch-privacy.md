@@ -1,0 +1,2 @@
+- Our server no longer keeps Cloudflare's per-request logs, which could hold IP addresses; its own logs (at most 7 days) never hold your IP address, your name or what you write.
+- The privacy policy, in English and Turkish, was checked against the code and the law again before launch: how we collect data and that giving it is up to you, your rights listed in full, a legal basis for other services' players, clearer transfers abroad (SoundCloud added), our e-mail inbox at Google, every game played together, and feedback, reports and e-mails deleted by hand once dealt with.

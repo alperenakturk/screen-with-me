@@ -156,7 +156,7 @@ const constant = (file, name) => Number(new RegExp(`const ${name} = ([\\d_ *]+);
       ytCache: n('apps/server/src/youtube.ts', 'RESULT_TTL_S') / 3600,
       tiktok: n('apps/server/src/tiktok.ts', 'RESULT_TTL_S') / 86_400,
     };
-    const same = ['draw', 'quiz', 'poker'].every((f) => n(`apps/server/src/${f}.ts`, 'EMPTY_TTL_MS') / 3_600_000 === nums.game);
+    const same = ['draw', 'quiz', 'poker', 'sea', 'duel'].every((f) => n(`apps/server/src/${f}.ts`, 'EMPTY_TTL_MS') / 3_600_000 === nums.game);
     check(same, 'privacy: every game object keeps its data as long as the one the policy names', nums.game);
     const day = (d, en) => (d === 7 ? (en ? 'a week' : 'bir hafta') : null);
     const expect = {

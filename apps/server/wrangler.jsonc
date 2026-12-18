@@ -84,5 +84,8 @@
   // Card UPTIME2: the uptime check inside the Worker (src/uptime.ts), every 15 minutes; GitHub's cron is best-effort.
   "triggers": { "crons": ["*/15 * * * *"] },
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
-  "observability": { "enabled": true }
+  // Card LEGAL3 (CF-8): Workers Logs keep our own console lines (structured, no IP, name or message text) for at most
+  // 7 days, as the privacy policy says. Cloudflare's per-request invocation logs are off: they store each request's
+  // headers (CF-Connecting-IP among them) and its `cf` location fields, which the policy does not allow.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }
