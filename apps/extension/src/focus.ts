@@ -186,6 +186,26 @@ export function applyFocus(on: boolean, video: HTMLVideoElement | null, inset: I
   root.classList.add('swm-focus');
 }
 
+/**
+ * Card EXT-ARCH: runs `measure` on the page as it shows itself, while the room view holds only a guess (a box picked
+ * before any video was there, or the blank page). Our focus rule hides everything outside the guessed box, so a player
+ * that builds its <video> later somewhere else (archive.org's JW Player inside its web component) looked hidden, scored 0
+ * and was never picked: the hole kept showing the page row. Once a video is in the hole this does nothing.
+ */
+export function asPageShows<T>(measure: () => T): T {
+  const root = document.documentElement;
+  if (currentVideo || !root.classList.contains('swm-focus')) return measure();
+  const box = current;
+  box?.removeAttribute(MARK);
+  root.classList.remove('swm-focus');
+  try {
+    return measure();
+  } finally {
+    root.classList.add('swm-focus');
+    box?.setAttribute(MARK, '');
+  }
+}
+
 /** Runs `measure` with the current box back in the page's own layout (no reflow is painted in between). */
 function unfocused<T>(measure: () => T): T {
   const root = document.documentElement;

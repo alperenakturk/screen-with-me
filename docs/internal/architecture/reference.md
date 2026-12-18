@@ -955,6 +955,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   page's focus rules can't reach it): archive.org's `<play-av>` is the hole's box, not the page row around it. A box
   guessed before the video existed is measured again once the video comes (`currentVideo`; `unfocused` takes the
   growth off for the measurement), not kept because it holds the video. Page `/shadow` in `film-server.mjs`.
+  Card EXT-ARCH (18 Dec 2026): while the hole holds only a guess (no video yet, or the blank page), `content.ts` `scan`
+  measures the videos through `focus.ts` `asPageShows` (our focus rule off for that synchronous measure): a player that
+  builds its `<video>` later outside the guessed box (archive.org's JW Player in `<play-av>`) looked hidden to
+  `describeVideo`, scored 0 and was never picked. Checked by hand with `real-sites.mjs archive-org`.
   Closed shadow roots (card EXT-FIND): `video-element.ts` `setShadowReader`; the content script sets
   `chrome.dom.openOrClosedShadowRoot`, so `findVideos`' deep scan (every fifth scan) and the focus reach a `<video>` a
   player keeps in a closed root (page `/closed-shadow`, which names its video as `window.__filmVideo` for the harness).
