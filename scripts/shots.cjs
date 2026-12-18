@@ -387,7 +387,7 @@ const SCREENS = {
     },
   },
   'rate-offer': {
-    what: 'Card FR2: the end of a long film (faked): a calm card at the bottom for the host, "🎟️ The film is over — rate it together?" with "No thanks" and "⭐ Rate it"; no dimmed backdrop, the room stays usable',
+    what: 'Card FR2: the end of a long film (faked): a calm card at the bottom for the host, "🎟️ The film is over. Rate it together?" with "No thanks" and "⭐ Rate it"; no dimmed backdrop, the room stays usable',
     room: true,
     after: async (p) => {
       await p.evaluate(() => window.__swmLab.run('rate.filmEnded'));
@@ -586,7 +586,7 @@ const SCREENS = {
   // Card CAM14: the place buttons' names are tags under them (no button grows or pushes another); the camera count is
   // a pill inside the corner; after a ✕ on the call window, ⋯ offers "Show cameras on other tabs".
   'camera-place-tag': {
-    what: 'Card CAM14: 2 cameras in the frame, the pointer on ⛶: its name "Full screen" shows as a small tag under the button and no button moved or grew; the camera count at the top left is a pill set in from the corner, not glued to the edge',
+    what: 'Card CAM14: 2 cameras in the frame, the pointer on ⛶: its name "Fullscreen" shows as a small tag under the button and no button moved or grew; the camera count at the top left is a pill set in from the corner, not glued to the edge',
     room: true,
     sizes: ['laptop', 'desktop'],
     after: async (p) => {

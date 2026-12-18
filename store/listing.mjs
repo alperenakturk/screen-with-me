@@ -30,10 +30,10 @@ There is nothing to set up. The extension's button says whether this tab is in a
 
 WHAT YOU GET
 • Tight sync: play, pause, seek and speed happen for everyone at once
-• Works with standard HTML5 video players, also inside frames and in players that load late
-• Picked up the wrong video (a trailer or a preview)? Choose the right one with one click
+• Works with standard HTML5 video players, including players inside frames and players that load late
+• Wrong video picked up (a trailer or a preview)? Choose the right one with one click
 • "Everyone ready": if someone's video is still loading, the room waits for them
-• Chat, emoji reactions and pinned moments over the video, also in fullscreen
+• Chat, emoji reactions and pinned moments over the video, even in fullscreen
 • Voice and cameras: they run in your room's tab; when you switch to the film tab, a small call window with everyone's faces and your mic and camera buttons floats on top (you can turn it off)
 • The host can lock the controls and remove people; anyone can block someone for themselves or report them
 • Paste a list of songs: the room finds each one on YouTube when its turn comes

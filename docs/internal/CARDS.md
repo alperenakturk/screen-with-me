@@ -131,6 +131,10 @@ budget (44 bytes free), so the next room card moves code out first. YTQ1 and the
   notices a main merge without a Tests run (e.g. the next run or a scheduled check dispatches it).
 - Owner's pick: none needed.
 
+- 18 Dec 2026: the guard is in: `monitor.yml` job `missing-run` starts Tests on main for a commit with none (15 min).
+  The re-join race did not happen locally (4 runs, 3 at once); film-tab now prints the room tab's answer
+  (Test Lab `ext.altLayer`) when it fails. Left: the cause, from that line on its next failure.
+
 - Seen 6 Dec 2026 (lane A, MUS3; each passed on re-run): cam-call "the drawn avatar picture loads inside the window", Sea
   Battle "a held R … sends one place", lab-video "the drift correction jumps back in step"; shorts-rail "big 2560×1440: the
   ♾ window stays on screen" fixed in #947 (the harness waits for the drawer's slide-in).

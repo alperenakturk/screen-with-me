@@ -1,5 +1,5 @@
 // Card QA5: room leftovers from the fifth hand-test round, through the real site.
-//   (2) The end-of-film offer ("The film is over — rate it together?") goes when the room moves on, also for a host whose
+//   (2) The end-of-film offer ("The film is over. Rate it together?") goes when the room moves on, also for a host whose
 //       frame is away on "Join in?" (Test Lab `rate.filmEnded`, `film.rate.state`, `frame.close`).
 //   (3) The host's frame is empty (the video closed, as after a table closed) and they press "Start now" on a new link:
 //       the video they started plays for them at once, with no "The room is watching … Join in?" (Test Lab
