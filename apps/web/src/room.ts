@@ -2008,13 +2008,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (by.id === SYSTEM_MEMBER_ID) break;
         const item = state.item;
         if (by.id !== myId && (action === 'play' || action === 'pause' || action === 'seek' || action === 'rate')) {
-          showActionNotice(by, t(`action.${action}`, { name: displayName(by), title: '', time: formatTime(state.position), rate: state.rate }));
+          showActionNotice(by, t(`action.${action}`, { name: displayName(by), title: '', time: formatTime(state.position), rate: state.rate.toLocaleString(lang()) }));
         }
         addActivity(() => {
           const title = item ? itemTitle(item) : '';
           return action === 'next'
             ? t('action.next', { title })
-            : t(`action.${action}`, { name: displayName(by), title, time: formatTime(state.position), rate: state.rate });
+            : t(`action.${action}`, { name: displayName(by), title, time: formatTime(state.position), rate: state.rate.toLocaleString(lang()) });
         });
         break;
       }
