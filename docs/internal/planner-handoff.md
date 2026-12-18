@@ -22,8 +22,8 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
 - **Night of 18 Dec (after the pass):** #1036 date sweep fixed (#1054, CI15: a playing room waits for the server's
   clock before it seeks or plays); CI14 guard (#1055: Uptime starts Tests for a main commit with none) + a diagnostics
   line for the film-tab re-join flake; N7 (#1056: the LEGAL2 data map is the record of processing). GL10 re-checked
-  (card). A review of #1048: the hole following a player that rebuilds its video was not reproduced; page `/rebuild`
-  joins CI (#1057).
+  (card). A review of #1048: a player that rebuilds its video outside the hole left it unpicked; page `/rebuild`
+  reproduced it in CI and `asPageShows` now checks `currentVideo?.isConnected` (#1057).
 - **Files in the owner's checkout, for him to decide (nothing deleted):** a tracked folder `undefined/` (12 theme
   screenshots, gece / matinee / sinema hall, garden and snack how-to, phone backgammon) came into the repo with commit
   `ccc86892` (#1005, 15 Dec): an ad hoc screenshot script whose output folder variable was undefined wrote
