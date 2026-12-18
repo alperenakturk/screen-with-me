@@ -194,7 +194,9 @@ export function applyFocus(on: boolean, video: HTMLVideoElement | null, inset: I
  */
 export function asPageShows<T>(measure: () => T): T {
   const root = document.documentElement;
-  if (currentVideo || !root.classList.contains('swm-focus')) return measure();
+  // A video that was in the hole and left the page (a player swapping an ad for the film, the next episode) is no video
+  // in the hole any more: the new one, built outside the old box, must be measured as the page shows it (page /rebuild).
+  if (currentVideo?.isConnected || !root.classList.contains('swm-focus')) return measure();
   const box = current;
   box?.removeAttribute(MARK);
   root.classList.remove('swm-focus');
