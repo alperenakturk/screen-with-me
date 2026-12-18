@@ -82,3 +82,29 @@ jobs:
       - name: Voice matches the privacy page
         if: steps.check.outputs.up == 'true'
         run: node scripts/check-voice-privacy.mjs --live "$(node scripts/site-config.mjs origin)"
+
+  # Card CI14: GitHub once created no push run of Tests for a merge to main (#932), so nothing deployed it until a run
+  # was started by hand. Every 30 minutes: if main's newest commit is over 15 minutes old and has no Tests run at all,
+  # start one on main (workflow_dispatch tests, deploys and runs the live e2e as a push run would).
+  missing-run:
+    if: github.repository == 'alperenakturk/screen-with-me'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Start Tests for a main commit that has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          at=$(gh api "repos/$GH_REPO/commits/main" --jq .commit.committer.date)
+          age=$(( $(date +%s) - $(date -d "$at" +%s) ))
+          runs=$(gh run list --workflow test.yml --branch main --commit "$sha" --limit 5 --json databaseId --jq length)
+          echo "main $sha, $age s old, $runs Tests run(s)"
+          if [ "$runs" = 0 ] && [ "$age" -gt 900 ]; then
+            gh workflow run test.yml --ref main
+            echo "::warning::main's newest commit ($sha) had no Tests run after 15 minutes; started one."
+          fi

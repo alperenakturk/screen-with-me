@@ -5192,6 +5192,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Since 0.9.97.129 a pick only moves `aria-checked` in place (`renderAvatarPicker`): the grid is not redrawn, so its
   scroll and the focus stay where they were (owner's phone bug; `avatar-picker` harness in CI's `site-more` job).
 - **Avatar lists have no pages:** with many avatars in a tab the grid scrolls (no ‹ ›; the user didn't want them).
+- **CI14, a main merge with no Tests run:** `.github/workflows/monitor.yml` job `missing-run` (every 30 min) starts
+  `test.yml` on main by `workflow_dispatch` when main's newest commit is over 15 minutes old and has no Tests run at
+  all (GitHub once created none for #932, so nothing deployed it). Its own token has `actions: write` only for that.
 - **CI (`.github/workflows/test.yml`):** **The jobs today (checked 30 Nov 2026, card GH1):** `settle` → `changes` →
   `checks` (push + PR) and the test jobs `e2e`, `site` + `site-more` (split in two halves of ~10 min, card CI12,
   1 Dec 2026), `games`, `games-more`, `game-windows` (+ the state matrix),
