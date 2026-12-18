@@ -511,6 +511,10 @@ export class SyncEngine {
       player.setRate(state.rate);
     }
 
+    // Card CI15: a playing room's place depends on the server's clock. Until the first clock sample is in (usually well
+    // under a second after connecting), a wrong local clock (days off) would seek past the video's end and end the room
+    // for everyone: wait instead. The tick asks again every TICK_MS while the room plays and the player does not.
+    if (!state.paused && !this.options.clock.synced) return;
     const target = expectedPosition(state, this.options.clock.now());
     const gap = target - player.getTime();
     if (Math.abs(gap) > seekThreshold && !this.lateStart(state, player, gap)) this.seekTo(target);

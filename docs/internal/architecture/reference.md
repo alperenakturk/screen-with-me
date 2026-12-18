@@ -172,6 +172,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - Every command to the player goes through `command()`; expected events are counted. Within the window (1 s) only
     **expected** events are swallowed; every unexpected event comes from the user.
   - `enforce()` only commands what is really different (an unchanged message opens no window).
+  - **CI15:** `enforce()` leaves a playing room alone (no seek, no play) until the server's clock is known
+    (`clock.synced`); before the first sample a local clock days off would seek past the end and end the room for
+    everyone. The tick asks again every `TICK_MS` while the room plays and the player does not, so ROOM-IDLE's past-end
+    check still sees a fresh player that never started.
   - Pause: sent **immediately** on a normal `<video>`; only for `seekNoise` players (YouTube) we wait 300 ms, and a
     message arriving during that wait does not restart playback.
   - Seeks are detected from unexpected jumps in time (YouTube has no seek event).
