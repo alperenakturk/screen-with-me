@@ -505,6 +505,22 @@ describe('card ROOM-IDLE: a room whose place is past the video\'s end', () => {
     expect(past).toEqual([['item1', undefined]]);
   });
 
+  it('a local clock days ahead does not seek a playing room past its end before the clock is known (CI15)', async () => {
+    const DAY = 86_400_000;
+    const ahead = new ServerClock(() => Date.now() + 55 * DAY);
+    engine.destroy();
+    engine = new SyncEngine({ clock: ahead, send: (m) => sent.push(m), wallNow: () => Date.now(), onEnded: (id, p) => past.push([id, p]), pastEnd: true });
+    engine.receive(state({ position: 10 }));
+    engine.attach(player);
+    await run(1000);
+    expect(player.getTime()).toBeLessThan(60);
+    expect(sent.some((m) => m.t === 'next')).toBe(false);
+    // The first sample comes in: the engine finds the room's real place.
+    ahead.addSample(Date.now() + 55 * DAY, Date.now());
+    await run(8000);
+    expect(Math.abs(player.getTime() - 19)).toBeLessThan(1.5);
+  });
+
   it('not before the server\'s clock is known (a wrong local clock never ends the room)', async () => {
     const unsynced = new ServerClock(() => Date.now());
     engine.destroy();

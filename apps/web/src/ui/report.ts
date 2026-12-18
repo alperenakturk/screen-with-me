@@ -19,7 +19,7 @@ const TEXT = {
     other: 'Something else',
     note: 'Anything to add? (optional)',
     see: 'See what is sent',
-    sent: 'Room, their shown name and their last {n} chat lines. Never your or their browser ID or internet address.',
+    sent: 'The room, their display name and their last {n} chat lines. Never your or their browser ID or internet address.',
     abuseLink: 'How we handle reports (72 hours)',
     blockTip: 'To stop seeing them right away, use 🔇 Block for me in their menu.',
     cancel: 'Cancel',
