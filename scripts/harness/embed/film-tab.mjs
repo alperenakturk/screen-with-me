@@ -370,7 +370,11 @@ for (const kind of KINDS) {
   await b.evaluate(`document.getElementById('voice-leave').click(); 1`);
   check(!!(await until(ov2.joinShown)), 'room tab leaves voice → the overlay offers "Join voice" again');
   await ov2.click('voice-join');
-  check(!!(await until(rv.inVoice)), 'the overlay joins again');
+  // Card CI14: this check failed about one run in two in a cloud container (6 Dec 2026) and never locally. On a failure
+  // print what the room tab did with the overlay's join (Test Lab ext.altLayer: lastCommand { cmd, ok }) and its voice.
+  const rejoined = !!(await until(rv.inVoice));
+  const rejoinWhy = rejoined ? '' : String(await b.evaluate(`window.__swmLab ? window.__swmLab.run('ext.altLayer').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e) : 'no lab'`)).slice(0, 400);
+  check(rejoined, 'the overlay joins again', rejoinWhy);
   await ov2.click('voice-leave');
   check(!!(await until(async () => !(await rv.inVoice()))), 'overlay "Leave voice" → the room tab leaves voice');
   await ov2.click('voice-join');
