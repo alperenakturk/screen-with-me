@@ -1,0 +1,1 @@
+- Clearer, more natural Turkish texts across the site, the games, the help and extension pages, the extension and the Turkish store listing.

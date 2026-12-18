@@ -228,7 +228,7 @@ const TEXT = {
     how_backgammon2: 'Eve topla',
     how_backgammon2Line: '15 pulun hepsini evine getir, sonra ilk sen topla. Kalan yol: pullarının daha ne kadar gideceği.',
     how_reversi1: 'Sırayı kapat',
-    how_reversi1Line: 'Taşını, karşı renk seninkiyle onun arasında kalacak yere koy: o taşlar döner.',
+    how_reversi1Line: 'Taşını, karşı rengin taşları seninkilerin arasında kalacak yere koy: o taşlar döner.',
     how_reversi2: 'Çok taş kazanır',
     how_reversi2Line: 'Hamlen yoksa pas geçersin. Kimse oynayamayınca taşı çok olan kazanır.',
   },

@@ -56,7 +56,7 @@ const TEXT = {
     intro: 'Oyunlardaki ilerlemen, kayıtlı odaların, emoji koleksiyonun ve adın diğer tarayıcına bir kez gider. Sunucumuzda hiçbir şey kalmaz.',
     send: 'Bu cihazdan gönder',
     get: 'Bu cihaza al',
-    codeIs: 'Diğer cihazla QR kodu okut ya da orada {site} üzerinde herhangi bir oda aç: profil resmi → 📲 Taşı → Al, ve bu kodu yaz:',
+    codeIs: 'Diğer cihazla QR kodu okut ya da orada {site} üzerinde herhangi bir oda aç: profil resmi → 📲 Taşı → Al, sonra bu kodu yaz:',
     waiting: 'Diğer cihaz bekleniyor… (kod 10 dakika geçerli)',
     asking: 'Bir cihaz kodunu yazdı. Eşyalarını ona gönderelim mi?',
     yes: 'Gönder',
