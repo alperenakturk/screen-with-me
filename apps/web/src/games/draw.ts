@@ -65,7 +65,7 @@ const TEXT = {
     how1: 'Pick a word',
     how1Line: 'On your turn, choose one of three words; only you see it.',
     how2: 'Draw it',
-    how2Line: 'You have 80 seconds. Draw with the pen and colours: no letters, no numbers! Letters of the word show as hints while time runs.',
+    how2Line: 'You have 80 seconds. Draw with the pen and colors: no letters, no numbers! Letters of the word appear as hints as time runs down.',
     how3: 'Guess in the chat',
     how3Line: 'The others type their guesses in the chat: the sooner, the more they score. You score for every player who gets it (more for fast guesses) plus a bonus when everyone does, so draw well! Everyone draws in turn.',
     endWin: 'The best artist in the room!',

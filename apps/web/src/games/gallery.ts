@@ -45,7 +45,7 @@ const TEXT = {
     'games.snack.short': 'Run the room’s snack bar while the film plays.',
     'garden.growing': '{n} growing',
     'games.snack.text': 'Run the room’s snack bar: it earns only while the video plays, more with friends. Your save stays in this browser.',
-    'games.garden.text': 'A little garden on the window sill: plants grow only while the film plays, seeds come when a film ends or after a long evening with friends, every plant goes into your album.',
+    'games.garden.text': 'A little garden on the windowsill: plants grow only while the film plays; seeds come when a film ends or after a long evening with friends; every plant goes into your album.',
     'games.garden.short': 'Plants grow over watched minutes. Water now and then.',
     'games.word.short': 'One word a day, the same for everyone. 7 tries.',
     'games.word.text': 'Find the five-letter word of the day in 7 tries; English or Turkish, the same word for everyone.',

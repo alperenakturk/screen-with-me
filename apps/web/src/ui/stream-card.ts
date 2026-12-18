@@ -40,7 +40,7 @@ const TEXT = {
     smoothLong: 'Smooth (games, motion)',
     sharpLong: 'Sharp text (slides, sites)',
     card: 'Stream',
-    full: 'Full: {n}/{max} watch already',
+    full: 'Full: {n}/{max} already watching',
   },
   tr: {
     live: 'CANLI',

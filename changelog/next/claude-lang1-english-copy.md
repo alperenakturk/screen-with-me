@@ -1,0 +1,2 @@
+- Clearer, more natural English across the room, games, help page and store listing: fixed grammar and punctuation, consistent terms and American spelling.
+- Invite links shared in chat apps now show an English preview ("I saved you a seat 🍿").

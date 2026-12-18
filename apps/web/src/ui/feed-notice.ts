@@ -14,7 +14,7 @@ const TEXT = {
     steeredMe: 'You steered the {kind}',
     shorts: 'Shorts feed',
     videos: 'video feed',
-    line: 'New videos come by themselves as the queue runs low. Pause or stop it in the Queue.',
+    line: 'New videos come by themselves as the queue runs low. Pause or stop it in the Queue tab.',
     close: 'Close',
     someone: 'Someone',
   },
