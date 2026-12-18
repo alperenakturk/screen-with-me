@@ -118,6 +118,11 @@ budget (44 bytes free), so the next room card moves code out first. YTQ1 and the
 - Done when: each fixed or answered with a reason; the old harnesses pass and join the games job, or are deleted with a
   reason in the reference; first look.
 - Owner's pick: none needed (owner's rule 28 Nov: no big empty spaces).
+- Checked 18 Dec 2026 (local, built main): `garden` still fails "a wide, low window: the sill beside the pot's card" (the
+  sill goes under it at 796 × 460); `snack-bar` fails two: one stand row with an empty band under "+3 more" in the
+  smallest free window (900 × 560; GL11 lets a snug window go down to one stand, so the check or the reserve is out of
+  date), and the badge wall with decorations clipped (grid 241 × 162 in 240 × 137: 41 badges in nine columns, a fixed
+  30 px glyph in a ~26 px cell). `garden` writes its screenshots over the tracked `scripts/harness/garden/*.png`.
 
 ### CI14. Extension voice re-join flake and a missing push run (GL9, 2 Dec 2026; lane B)
 - Why: #934's e2e failed once on "the overlay joins again" (extension voice re-join; passed on rerun); GitHub created

@@ -19,6 +19,17 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   (closes CF-8); a test mail to the contact inbox; buy `moviemigo.com`; then new store shots and the store submission
   (`docs/internal/launch/linkedin-and-store-draft.md` is a draft, nothing decided). Lawyer items: #1050 body (L1–L12).
 - **Next step:** new store screenshots after the domain move; NAME6 stays in Ready until then.
+- **Night of 18 Dec (after the pass):** #1036 date sweep fixed (#1054, CI15: a playing room waits for the server's
+  clock before it seeks or plays); CI14 guard (#1055: Uptime starts Tests for a main commit with none) + a diagnostics
+  line for the film-tab re-join flake; N7 (#1056: the LEGAL2 data map is the record of processing). GL10 re-checked
+  (card).
+- **Files in the owner's checkout, for him to decide (nothing deleted):** a tracked folder `undefined/` (12 theme
+  screenshots, gece / matinee / sinema hall, garden and snack how-to, phone backgammon) came into the repo with commit
+  `ccc86892` (#1005, 15 Dec): an ad hoc screenshot script whose output folder variable was undefined wrote
+  `undefined/<theme>-<screen>.png`; no script in the repo writes those names now. Proposal: `git rm -r undefined` in a
+  PR. The root `*.png` files (`real-sites-test-*`, `ext-fs-test-*`, `film-tab-test-*`, `film-help-*`) are the
+  extension harnesses' screenshots, git-ignored. `scripts/harness/garden/garden-*.png` show as modified because the
+  garden harness writes over these tracked files.
 
 ## State on 17 Dec 2026 (night run NIGHT2, local main session)
 
