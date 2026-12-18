@@ -21,9 +21,9 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
   18 Dec launch-ready pass done: README + shots (#1047), English copy (#1049), Turkish copy (#1051, #1052), privacy
   review applied (#1050: Workers invocation logs off; owner confirms once in the dashboard: Workers → Logs, no IP),
   archive.org player fix (#1048). Draft launch notes (LinkedIn, store images; nothing decided):
-  `docs/internal/launch/linkedin-and-store-draft.md`. Open owner question: invite link preview (og tags) English for
-  everyone since #1049, or back to Turkish? Lawyer / owner items L1–L12: #1050 body.
-- [ ] Latest live: 0.9.97.324+ (18 Dec night). The board lists only the owner's own tests now.
+  `docs/internal/launch/linkedin-and-store-draft.md`. Invite preview: owner 19 Dec "Turkish in Turkish,
+  English in English" = card OG1 (a Turkish room's link previews in Turkish). Lawyer / owner items L1–L12: #1050 body.
+- [ ] Latest live: 0.9.97.327+ (19 Dec). The board lists only the owner's own tests now.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [x] CI11's pair-signal refill (L2, 2 → 6/s, burst 40) checked 18 Dec: review 8 (§1 voice signalling) already covers

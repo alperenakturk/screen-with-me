@@ -166,6 +166,22 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
+/** Card OG1: the invite preview's Turkish texts (the English ones are in apps/web/index.html). */
+const OG_TR = { title: 'Sana bir koltuk ayırdım 🍿 · Moviemigo', description: 'Linke tıkla, odaya gir, film başlasın.' };
+
+/** Card OG1: the room page from the static files, its og title and line in Turkish for a `?lang=tr` link. */
+async function roomPage(request: Request, assets: Fetcher, url: URL): Promise<Response> {
+  const page = await assets.fetch(request);
+  if (url.searchParams.get('lang') !== 'tr' || !page.headers.get('content-type')?.includes('text/html')) return page;
+  const content = (value: string) => ({ element: (meta: Element) => void meta.setAttribute('content', value) });
+  return new HTMLRewriter()
+    .on('meta[property="og:title"]', content(OG_TR.title))
+    .on('meta[name="twitter:title"]', content(OG_TR.title))
+    .on('meta[property="og:description"]', content(OG_TR.description))
+    .on('meta[name="twitter:description"]', content(OG_TR.description))
+    .transform(page);
+}
+
 /**
  * Security R4-8: the `_headers` file only covers the static files, so every `/api/*` answer gets `nosniff` here, and
  * `Cache-Control: no-store` unless it chose its own (answers are per person / per moment; the caches we use live in the
@@ -181,6 +197,11 @@ function withApiHeaders(request: Request, response: Response): Response {
 
 async function route(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    // Card OG1: a room link copied in a Turkish room carries `?lang=tr`. Link previews (WhatsApp, Telegram, Discord…)
+    // read the page's og tags without running its scripts, so the invite's title and line are written here in that
+    // language; every other room link gets the page as it is (English).
+    if (url.pathname.startsWith('/r/') && env.ASSETS) return roomPage(request, env.ASSETS, url);
 
     if (url.pathname === '/api/health') return new Response('ok');
 
