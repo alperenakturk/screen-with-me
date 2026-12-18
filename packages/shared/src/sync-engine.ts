@@ -511,9 +511,12 @@ export class SyncEngine {
       player.setRate(state.rate);
     }
 
+    // Card CI15: a playing room's place depends on the server's clock. Until the first clock sample is in, a wrong local
+    // clock (days off) would seek past the video's end and end the room for everyone; the drift check seeks once synced.
     const target = expectedPosition(state, this.options.clock.now());
     const gap = target - player.getTime();
-    if (Math.abs(gap) > seekThreshold && !this.lateStart(state, player, gap)) this.seekTo(target);
+    const placeKnown = state.paused || this.options.clock.synced;
+    if (placeKnown && Math.abs(gap) > seekThreshold && !this.lateStart(state, player, gap)) this.seekTo(target);
 
     if (state.paused) {
       if (!player.isPaused()) {

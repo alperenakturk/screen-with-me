@@ -1,0 +1,1 @@
+- Joining a playing room on a computer whose clock is far off no longer jumps the video to its end (which could end the video for everyone).
