@@ -157,7 +157,7 @@ Alerts (owner, no code), all **open** unless he confirms:
 | Item | What we did | State |
 |---|---|---|
 | Workers Logs | `observability.enabled: true`; structured JSON lines for errors | done |
-| What invocation logs hold | Cloudflare enriches them (request, metadata; maybe IP / geo / headers). Policy says "time, address requested, status, errors, ≤ 7 days". Open one log (Worker → Logs), list its fields, then fix the policy or set `observability.logs.invocation_logs: false` and log one IP-free line per request (CF-8) | open; check in the dashboard |
+| What invocation logs hold | Cloudflare's docs: per request the URL, method, headers (incl. `cf-connecting-ip`) and `cf` fields, ≤ 7 days. The policy promises logs without IPs, so `observability.logs.invocation_logs: false` (LEGAL3, 18 Dec 2026); our own structured console lines stay (CF-8) | done in code; owner confirms once in the dashboard (Worker → Logs) that only our own lines arrive |
 | Traces | optional `observability.traces` with low sampling | open (off) |
 | Search words | sent in request bodies, never in URLs, so they never reach logs | done |
 | Uptime inside Cloudflare | cron `*/15 * * * *` → in-process checks of the home page (`ASSETS`), `/api/version` and a fixed test room; repeated failure opens / edits / closes one `outage` issue in a private repo (≤ 1 GitHub call per run) | done; the owner watching that repo for issues: open |
@@ -185,7 +185,8 @@ Alerts (owner, no code), all **open** unless he confirms:
    environment secret; deploy via Actions with `--secrets-file` from a temp file; no credentials in agent sessions.
 10. Usage notifications at 50 % / 80 %; bookmark Metrics, DO metrics and Billable usage.
 11. One cron uptime check inside the Worker plus one outside check; alerts as a single issue in a private repo.
-12. Open one invocation log and make the privacy policy match its fields (or turn invocation logs off).
+12. Turn invocation logs off (`observability.logs.invocation_logs: false`: they keep every request's headers, IP
+    included) unless the privacy policy names their fields; then open the Logs view once and check what arrives.
 13. Write the rollback and breach steps before launch and rehearse one rollback.
 14. Own domain early (before any store listing names an address): Registrar, custom-domain routes, Always HTTPS,
     TLS 1.2, DNSSEC, HSTS, one rate-limiting rule, a method-allowlist WAF rule, then `workers_dev` / `preview_urls`

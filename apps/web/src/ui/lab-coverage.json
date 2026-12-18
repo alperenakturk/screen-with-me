@@ -109,6 +109,7 @@
     "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts"]
   },
   "cards": {
+    "LEGAL3": "none: policy text and a log setting; the help harness checks both languages",
     "CAM-FILM": "cams-film",
     "NAME6": "none: a text change; scripts/check-name.mjs in CI fails on any old name a person sees",
     "FC2": "feedRegion",

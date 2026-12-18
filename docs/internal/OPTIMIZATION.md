@@ -7,7 +7,7 @@ analysis (report `docs/internal/docs-sprawl.md`). This file is the plan; each pa
 
 ## State on 21 Nov 2026
 Done: DOCS1 (#358), QUOTA1a + IMG2 (#359), QUOTA2 + ERR1 (#361), QUOTA3 (#388), DOCS2 (#410, #418).
-**Still open:** owner's Cloudflare usage alerts (step 1); CF-8 log check; CF-4 batched wake read; ROOMCAP leftovers
+**Still open:** owner's Cloudflare usage alerts (step 1); CF-8 owner's one-time dashboard check (invocation logs off since LEGAL3); CF-4 batched wake read; ROOMCAP leftovers
 (IP block on kick, join attempts per minute); HYG1 (after 1.0); the 0.9.98 test round; `reference.md` split into area
 files; the PR area-file warning; STATUS ≈ 28 KB and ROADMAP ≈ 31 KB still over their ≈ 15 KB targets.
 Reusable guides from this work: `docs/internal/playbooks/` (AI team) and `docs/internal/playbooks/github.md`.
@@ -53,7 +53,7 @@ Reusable guides from this work: `docs/internal/playbooks/` (AI team) and `docs/i
 | CF-5 | Low | Image budget (400 MB/day kept 30 days) can exceed the Free 5 GB storage; 20 addresses can use up the site-wide daily image budget. | **IMG2:** lower the daily total, shorter image life outside saved rooms, a storage total alarm. **Done** in QUOTA1a #359. |
 | CF-6 | Low | Bare timers start storage work / broadcasts without error handling (`room.ts` 12 s timer duplicates its alarm; bot timers). | Alarms only, or try/catch around timer bodies. **Done** ERR1 #361. |
 | CF-7 | Low | No top-level try/catch in the Worker's `fetch`; DO `.retryable` / `.overloaded` errors unhandled; failures are Cloudflare's HTML 1101 with no structured log. | **ERR1:** one wrapper: JSON error, structured log line, one retry for `.retryable`. **Done** #361. |
-| CF-8 | Low | Workers invocation logs may hold more (IP, location, headers) than the privacy policy lists. | Owner opens one log in the dashboard; policy or log settings follow. **Open.** |
+| CF-8 | Low | Workers invocation logs may hold more (IP, location, headers) than the privacy policy lists. | Owner opens one log in the dashboard; policy or log settings follow. **Done in code** (LEGAL3, 18 Dec 2026): `wrangler.jsonc` sets `observability.logs.invocation_logs: false` (Cloudflare's docs: invocation logs hold request headers incl. `cf-connecting-ip` and `cf` fields); our own structured console lines stay, ≤ 7 days; the policy sentence now says "never your IP address". **Owner: confirm once** after the deploy in the dashboard (Workers → screen-with-me → Logs) that only our own lines arrive and none carries an IP. |
 | CF-9–12 | Info | Stale generated types; internal objects via `fetch()` instead of RPC; `LAB_CODE` without a minimum length; `/info` forwards client-sent internal headers. | One small hygiene card (**HYG1**). CF-12 done (#361); rest open, after 1.0. |
 
 **Owner decision (money):** Workers **Paid** ($5 / month) raises the DO limits from "stop for the day" to "pay per
