@@ -61,7 +61,7 @@ const TEXT = {
     againShort: 'Watch it again?',
     resultsBy: 'How the room rated it',
     inOneWord: 'In one word',
-    offer: 'The film is over — rate it together?',
+    offer: 'The film is over. Rate it together?',
     offerStart: '⭐ Rate it',
     offerNo: 'No thanks',
     why: 'Why? Tell each other in the chat',

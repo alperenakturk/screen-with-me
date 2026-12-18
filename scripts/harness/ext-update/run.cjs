@@ -121,7 +121,7 @@ async function page0Compat() {
     const unpackedSame = await visit({ swmExtension: '0.9.90', swmCompat: String(compat) });
     check(unpackedSame.dot && !unpackedSame.bubble && !unpackedSame.old, 'unpacked, same contract, older release: the quiet dot only, no bubble', JSON.stringify(unpackedSame));
     const storeOld = await visit({ swmExtension: '0.9.90', swmCompat: String(compat - 1), swmStore: '1' });
-    check(storeOld.dot && /Chrome updates it by itself/.test(storeOld.bubble) && storeOld.old, 'store install, older contract: "Chrome updates it by itself"', JSON.stringify(storeOld));
+    check(storeOld.dot && /Chrome will update it by itself/.test(storeOld.bubble) && storeOld.old, 'store install, older contract: "Chrome will update it by itself"', JSON.stringify(storeOld));
   }
 
   await browser.close();
