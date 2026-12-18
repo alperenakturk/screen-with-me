@@ -26,7 +26,8 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
 - [ ] Latest live: 0.9.97.324+ (18 Dec night). The board lists only the owner's own tests now.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
-- [ ] Planner: next Security pass: one-line check of CI11's pair-signal refill change (L2, 2 → 6 per second, burst 40).
+- [x] CI11's pair-signal refill (L2, 2 → 6/s, burst 40) checked 18 Dec: review 8 (§1 voice signalling) already covers
+  6/s; the person (12/s) and connection (10/s) limits and the size caps (SDP 20,000, candidate 1,000) still bound it.
 - [ ] Planner: put each finished card's hand tests on the owner's board in batches (🌙 group first); 0.9.98 after the
   evening set.
 - [ ] Planner: CI flakes watch (CI8 #725 rebalanced the jobs): frame-owner "Sam: closing the table leaves Join in?" (needs a diagnostics line), game-windows
