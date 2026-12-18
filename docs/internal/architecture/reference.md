@@ -955,6 +955,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   page's focus rules can't reach it): archive.org's `<play-av>` is the hole's box, not the page row around it. A box
   guessed before the video existed is measured again once the video comes (`currentVideo`; `unfocused` takes the
   growth off for the measurement), not kept because it holds the video. Page `/shadow` in `film-server.mjs`.
+  Card EXT-ARCH (18 Dec 2026): while the hole holds only a guess (no video yet, or the blank page), `content.ts` `scan`
+  measures the videos through `focus.ts` `asPageShows` (our focus rule off for that synchronous measure): a player that
+  builds its `<video>` later outside the guessed box (archive.org's JW Player in `<play-av>`) looked hidden to
+  `describeVideo`, scored 0 and was never picked. Checked by hand with `real-sites.mjs archive-org`.
   Closed shadow roots (card EXT-FIND): `video-element.ts` `setShadowReader`; the content script sets
   `chrome.dom.openOrClosedShadowRoot`, so `findVideos`' deep scan (every fifth scan) and the focus reach a `<video>` a
   player keeps in a closed root (page `/closed-shadow`, which names its video as `window.__filmVideo` for the harness).
@@ -1886,6 +1890,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `.catch(logError)` (no floating promise; the alarm still covers the wait). `/api/rooms/:id/info|unsave` drops every
     client-sent `X-SWM-*` header before the room. Test Lab: "Make one server request fail" (`limits.serverError`, local
     lab route `/api/lab/fail`). Tests: unit `server-errors.test.ts`, e2e `quota.mjs`.
+  - **Logs (CF-8, LEGAL3, 18 Dec 2026):** `wrangler.jsonc` keeps Workers Logs on for our own `console.*` lines but sets
+    `observability.logs.invocation_logs: false`: Cloudflare's per-request invocation logs store the request headers
+    (`cf-connecting-ip` among them) and `cf` location fields, which `privacy.html` ("never your IP address", ≤ 7 days)
+    does not allow. A new log line never carries an IP, a room id in clear, a name or typed text.
 - **Avatars (`protocol.ts` `AVATAR_PAGES`):** 2 pages since card R20 (0.9.97.30): themed drawn characters and "Genres"
   (our own archetypes, Design's `avatars-3`; the parody pages were removed after the IP audit). Before: parody film / series / anime / game. Animal emojis were removed in 0.9.57 (those who had one get a random themed character). Since card R27
   the picker (site `ui/avatar.ts`) has no tabs: one grid of `AVATAR_GRID`, every avatar in a fixed seeded shuffle (the same on every open and device); the random pick for newcomers stays themed (`randomAvatar`, `AVATAR_PAGES[0]`).

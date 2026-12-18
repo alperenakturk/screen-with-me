@@ -16,7 +16,7 @@ import { SyncEngine } from '@swm/shared/sync-engine';
 import { describeVideo, findVideos, scoreVideo, setShadowReader, wrapVideoElement } from '@swm/shared/video-element';
 import { isSiteOrigin } from './config.ts';
 import { coverMark, LIVE_KEY, siteKey, type Live } from './cover-key.ts';
-import { applyFocus, NO_INSETS, type Insets } from './focus.ts';
+import { applyFocus, asPageShows, NO_INSETS, type Insets } from './focus.ts';
 import { PORT_NAME, PROBE, SHELL_KEY_SOURCE, type BackgroundMessage, type FrameMessage } from './messages.ts';
 import { startPicking, stopPicking } from './picker.ts';
 import { askToStart, clearStart } from './start-card.ts';
@@ -184,8 +184,9 @@ function scan(): void {
   let bestScore = 0;
   let largest = { w: 0, h: 0 };
   const videos = findVideos(document, scanCount++ % DEEP_EVERY === 0);
-  for (const video of videos) {
-    const info = describeVideo(video);
+  const infos = videos.length ? asPageShows(() => videos.map(describeVideo)) : [];
+  for (const [i, video] of videos.entries()) {
+    const info = infos[i]!;
     if (info.width * info.height > largest.w * largest.h) largest = { w: Math.round(info.width), h: Math.round(info.height) };
     const score = inAdFrame ? 0 : scoreVideo(info);
     if (score > bestScore) {

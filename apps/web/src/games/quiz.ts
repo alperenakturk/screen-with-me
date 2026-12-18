@@ -150,9 +150,9 @@ const TEXT = {
   },
   tr: {
     how1: 'Hızlı cevapla',
-    how1Line: 'Süre bitmeden dört cevaptan birini seç; ne kadar hızlı, o kadar puan.',
+    how1Line: 'Süre bitmeden dört cevaptan birini seç; ne kadar hızlıysan o kadar çok puan.',
     how2: 'Kim bildi, gör',
-    how2Line: 'Cevabından emin misin? Görünmeden ×2’ye bas: doğruysa puanın iki katı. Sonra doğru cevap yanar, herkesin seçtiğiyle birlikte.',
+    how2Line: 'Cevabından emin misin? Doğru cevap görünmeden ×2’ye bas: doğruysa puanın iki katı. Sonra doğru cevap yanar, herkesin seçtiğiyle birlikte.',
     how3: 'Kürsüye çık',
     how3Line: 'On sorunun sonunda puanı en çok olan kazanır.',
     endWin: 'Odanın en keskin zekâsı!',
@@ -193,7 +193,7 @@ const TEXT = {
     'roundNone': '{n}. turda kimse puan alamadı',
     'wins': '🏆 {n} tur kazandı',
     'podium': '🏆{wins} · {points} puan',
-    'rulesTourFinale': '3 soruluk {rounds} tur; herkes sırayla konu seçer. Turu en çok puanı alan kazanır. Sonra 5 soruluk final: yalnızca en yakın sayı tahmini puan alır, 200 (eşit yakın tahminlerde hızlı olan daha çok alır).',
+    'rulesTourFinale': '3 soruluk {rounds} tur; herkes sırayla konu seçer. Turu en çok puanı alan kazanır. Sonra 5 soruluk final: yalnızca en yakın sayı tahmini 200 puan alır (eşit yakın tahminlerde hızlı olan daha çok alır).',
     'rulesWinPoints': 'En çok puanı olan kazanır (eşitlikte kazanılan tur sayısı).',
     'rulesWinTrophies': 'En çok tur kazanan kazanır (eşitlikte puan).',
     'winBy': 'Kazanma',
@@ -212,7 +212,7 @@ const TEXT = {
     'guessNone': 'Bu sefer en yakın sen değilsin',
     'refExact': 'Tam isabet! Birebir doğru!',
     'finale': '🏁 Final · {i}/{n}',
-    'finaleTag': '🏁 Final: yalnızca en yakın {points} alır',
+    'finaleTag': '🏁 Final: yalnızca en yakın tahmin {points} puan alır',
   },
 } as const;
 const tx = (key: keyof (typeof TEXT)['en']): string => (lang() === 'tr' ? TEXT.tr : TEXT.en)[key];

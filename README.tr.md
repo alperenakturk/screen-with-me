@@ -46,7 +46,7 @@ sıra vardır.
     <td>Oyun salonu. Oyun videonun yanında açılır, video oynamaya devam eder.</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/rating.jpg" alt="Odanın puan kartı: 4,5 yıldız, en çok kim beğendi, tekrar izler misin, tek kelime"></td>
+    <td><img src="docs/readme/rating.jpg" alt="Odanın puan kartı: odanın puanı, herkesin yıldızı, en çok ve en az kim beğendi, tekrar izler misin, tek kelime"></td>
     <td align="center"><img src="docs/readme/phone.jpg" width="230" alt="Telefonda oda: üstte video, sohbet ve Oda, Ara, Oyunlar, Ben sekmeleri"></td>
   </tr>
   <tr>
@@ -67,7 +67,7 @@ sıra vardır.
    YouTube (Shorts ve YouTube Music çalma listeleri de), TikTok, Vimeo, SoundCloud, Twitch, Kick canlı kanalları, web
    radyoları, video ve ses dosyaları ve HLS yayınları (`.m3u8`). Linkler, herkesin sırasını değiştirip oy verebildiği
    ortak sıraya girer; ⠿ daha fazla kaynak ve konu akışlarıyla "Ne izliyoruz?" ekranını açar. Başka bir müzik
-   uygulamasından bir liste mi? 📷 onun ekran görüntüsünü cihazında okur (resim hiçbir yere yüklenmez) ve şarkılarını
+   uygulamasından bir liste mi? Şarkı listesini link kutusuna yapıştır ya da 📷 onun ekran görüntüsünü cihazında okur (resim hiçbir yere yüklenmez) ve şarkılarını
    sıra için listeler.
 4. **Başka her site: eklenti.** Eklentiyi kur (sitenin eklenti sayfasından, bir dakika kadar), sayfanın linkini odaya
    yapıştır ve **Filme git ve birlikte izle**'ye bas. Bir odada ilk seferde sorar; sonra film, odanın yanında kendi sekmesinde açılır.
@@ -78,8 +78,8 @@ sıra vardır.
    düzeyi). Kameranı aç: kameralar videonun yanında küçük bir pencerede, başka bir şey yoksa videonun yerinde ya da tam
    ekranda açılır. Sesteyken başka bir sekmeye geçince, görüşmedeki herkesle küçük bir **görüşme penceresi** üstte
    kalır; film kendi sekmesinde oynarken de arkadaşlarını görür ve duyarsın (Chrome ve Edge). Ses, kameralar ve ekran
-   paylaşımı tarayıcılar arasında doğrudan ve şifreli gider; oda, katılmadan önce sesteki kişilerin birbirinin IP
-   adresini görebileceğini söyler.
+   paylaşımı tarayıcılar arasında doğrudan ve şifreli gider; bağlantı doğrudan olduğu için
+   sesteki kişiler birbirinin IP adresini görebilir (Ayarlar → Ses ve kamera → "Kim neyi görür").
 6. **Oyna.** 🎮 oyun salonunu açar. Birlikte oynanan masalar: Klasikler (XOX, Dört Taş, dama, satranç, tavla, reversi;
    bir arkadaşa ya da botumuz Stub'a karşı), Çiz-Bil, Bilgi yarışması, Son Kalp, Amiral Battı ve Beş Kare Düellosu.
    İzlerken kendin için yan oyunlar: Büfe, Pencere Bahçesi ve Beş Kare. Oyun videonun yanında açılır, video
