@@ -188,6 +188,10 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
+## Owner's decisions (20 Dec 2026)
+- **No move to React for now** (asked whether React is better long-term): the site stays plain TypeScript; the
+  framework-free `packages/shared` is what a phone app reuses; React Native is a candidate for that app after 1.0.
+
 ## Owner's decisions (18 Dec 2026)
 - **Name: Moviemigo**, final (closes the finalist vote below). Kept on purpose as before: the live address, the repo
   name, storage keys, `swm` prefixes, the extension id, the font id `sidelit`.
@@ -199,15 +203,6 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   `research/name-finalists.md` (17 Dec; Seatlit cleanest, Movimigo / Moviemigo usable, Screen Tonight risky). Screen Tonight stays the working name until he closes the poll. Buy no domain or handle
   (planned Fri 18 Dec) before that; if Movimigo / Moviemigo wins, a NAME5-style check comes first (known:
   Instagram "movimigo" taken, a "Cinemigos" app, no trademark search yet; `research/name-ideas-migo.md`).
-
-## Owner's decisions (15 Dec 2026, the night picks)
-- **Cinema mode:** the top-edge peek brings the link row (⠿, the link box) under the top bar. **Fonts:** the site's own
-  font is first in the list and called "Default" / "Varsayılan", never the product's name (the name changes).
-  **Chat:** a playlist / several links are one line that counts up ("Alex queued 16 videos"). **Ads:** clips under 60 s
-  still count as ads (kept). All in PR `claude/night-picks`.
-- **Cloud:** the cloud Planner session stays (not archived, for now and then); its daily check
-  `trig_01YZe3WWdVSZWtzGr8GNwPNM` runs again (owner, 15 Dec: "no need to stop it"), rewritten read-only: it reads the
-  inbox, PRs and main's runs, keeps the board, and never deletes inbox notes or edits STATUS / CARDS / handoff.
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 > **The Planner reminds the owner of these in the Planner chat** (owner, 3 Dec: "remind me as always", reminders live
