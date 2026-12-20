@@ -5114,6 +5114,14 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   not while a dialog is open). **Unread in the tab title:** chat from others while `document.hidden` → "(n) title",
   cleared on `visibilitychange` (`drawTabTitle`, `baseTitle` from `renderSaved`). Test: `scripts/harness/invite/run.cjs`
   (22 checks).
+  **Card OG1 (owner, 19 Dec 2026: "Turkish in Turkish, English in English"): the invite preview in the inviter's
+  language.** Link previews (WhatsApp, Telegram, Discord…) read the og tags of `apps/web/index.html` without running
+  scripts, so they were one language for everyone. `room.ts` `inviteUrl()` adds `?lang=tr` to a link copied, shared,
+  shown as a QR code or put in the film-time invite while the room is in Turkish; `wrangler.jsonc` sends `/r/*` through
+  the Worker (`run_worker_first`) and `src/index.ts` `roomPage` returns the static page, its `og:title` /
+  `og:description` (and `twitter:*` if present) rewritten with `HTMLRewriter` to `OG_TR` for `?lang=tr`; any other
+  link gets the page untouched (headers, CSP included). The joining page itself ignores the parameter (its language is
+  the visitor's own). Each room page load is now one Worker request (free plan: 100,000 a day). e2e `preview.mjs`.
 - **QA2-A (B2's full sweep, room / site; Planner's decisions 6, 7, 8, 10, 11, 13, 14):** the computer room fills the
   window's height (`room.css` "QA2-A #8": `main` is a flex column, `.room` / `.theater` / `.player-wrap` grow; the
   card's 16:9 width uses `100dvh − var(--stage-over)`: 212 px, the real overhead now that the footer is hidden, set on

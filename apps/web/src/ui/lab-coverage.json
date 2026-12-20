@@ -113,6 +113,7 @@
     "LEGAL3": "none: policy text and a log setting; the help harness checks both languages",
     "CAM-FILM": "cams-film",
     "CI15": "none: a sync-engine scenario (sync-engine.test.ts) and the nightly date sweep",
+    "OG1": "none: the preview is read by other apps without scripts; e2e preview.mjs checks both languages on the server",
     "LANG2": "none: copy edits only; check-game-text and the i18n type keep EN/TR in step",
     "NAME6": "none: a text change; scripts/check-name.mjs in CI fails on any old name a person sees",
     "FC2": "feedRegion",

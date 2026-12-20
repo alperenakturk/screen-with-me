@@ -4950,13 +4950,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
 
   // ---- Davet linki: üst çubukta "🔗 Davet et" (basınca link kopyalanır; telefonda paylaşım menüsü) ----
-  const inviteUrl = `${location.origin}/r/${roomId}`;
+  // Card OG1: a link copied in Turkish says so (`?lang=tr`): its preview in WhatsApp and the like is then Turkish too.
+  const inviteUrl = () => `${location.origin}/r/${roomId}${lang() === 'tr' ? '?lang=tr' : ''}`;
   // Telefonda (dokunmatik + paylaşım menüsü varsa) "Paylaş": WhatsApp vb. doğrudan açılır.
   const canShare = canShareSheet();
   async function shareInvite(button: HTMLButtonElement, idleText: () => string, text: HTMLElement = button): Promise<void> {
     if (canShare) {
       try {
-        await navigator.share({ title: 'Moviemigo', text: t('inviteShareText'), url: inviteUrl });
+        await navigator.share({ title: 'Moviemigo', text: t('inviteShareText'), url: inviteUrl() });
         return;
       } catch (error) {
         // Closed, or shared and then the phone came back here (Android reports that as an abort too): nothing else
@@ -4965,10 +4966,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       }
     }
     try {
-      await navigator.clipboard.writeText(inviteUrl);
+      await navigator.clipboard.writeText(inviteUrl());
     } catch {
       // No clipboard: on a computer the link is shown to copy by hand; a phone already had its share sheet.
-      if (!canShare) void copyTextDialog(t('invite'), inviteUrl);
+      if (!canShare) void copyTextDialog(t('invite'), inviteUrl());
       return;
     }
     text.textContent = t('copied');
@@ -4981,7 +4982,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const inviteLabel = () => t('inviteButton');
   const emptyInviteLabel = () => t(canShare ? 'share' : 'copyInvite');
   const inviteText = el('span', { class: 'invite-text' }, inviteLabel());
-  const copyEl = el('button', { type: 'button', id: 'invite-btn', class: 'btn primary small-btn invite-btn', title: inviteUrl }, icon('link'), inviteText);
+  const copyEl = el('button', { type: 'button', id: 'invite-btn', class: 'btn primary small-btn invite-btn', title: inviteUrl() }, icon('link'), inviteText);
   document.querySelector('.topbar-right')?.prepend(copyEl);
   // Card 6 (owner's pick C): "⋯ More" right of Invite holds the room's less-used things (the phone's ⋯ has the same).
   if (!tv) {
@@ -5001,7 +5002,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // 0.9.93.1: 🔗 Invite opens the invite window (link, copy, share, WhatsApp, QR); ⋯ → Invite on a phone presses it too.
   // R12: the host also gets "Ask before letting people in" in the invite window.
   const door = () => (amHost() ? { on: roomSettings.knock === true, set: (on: boolean) => send({ t: 'settings', knock: on }) } : undefined);
-  copyEl.addEventListener('click', () => openInvite(inviteUrl, door()));
+  copyEl.addEventListener('click', () => openInvite(inviteUrl(), door()));
   /**
    * Alone in the room on entering it (not after a reload, the film page or a TV): the invite window opens by itself
    * once the opening animation is over (owner: "like other watch sites, even a QR code"). "Show this when I'm alone in
@@ -5020,7 +5021,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       document.documentElement.classList.remove('invite-pending');
       // Someone came in meanwhile, or another window is already open (name, avatar, a confirm): not now.
       if (members.some((m) => m.id !== myId && !m.tv) || document.querySelector('.dialog-backdrop:not([hidden])')) return;
-      openInvite(inviteUrl, door());
+      openInvite(inviteUrl(), door());
     });
   }
   const emptyInviteEl = $<HTMLButtonElement>('#empty-invite');
@@ -5546,7 +5547,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   $('#schedule-invite').addEventListener('click', async () => {
     const at = roomSettings.startsAt;
     if (at === undefined) return;
-    const text = t('schedule.inviteText', { time: scheduleTime(at), url: inviteUrl });
+    const text = t('schedule.inviteText', { time: scheduleTime(at), url: inviteUrl() });
     const button = $<HTMLButtonElement>('#schedule-invite');
     try {
       await navigator.clipboard.writeText(text);

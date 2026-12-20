@@ -12,9 +12,8 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   privacy review applied #1050 (Workers invocation logs off), archive.org extension fix #1048 (real-sites.mjs: plyr,
   hls.js, MediaElement, archive.org, TED, Wikimedia pass in real Chrome; video.js demos are sub-60 s clips by design).
 - **Board:** only the owner's own hand tests remain (everything Claude tried was removed, 18 Dec).
-- **Open question to the owner (ask again until answered):** the invite link preview (og:title / og:description in
-  `apps/web/index.html`) is English for everyone since #1049 ("I saved you a seat 🍿 · Moviemigo"). Options: keep
-  English (English-first rule) / back to Turkish.
+- **Answered 19 Dec:** the invite preview follows the inviter's language (owner: "Turkish in Turkish, English in
+  English"), card OG1.
 - **Owner's to-dos:** after the deploy, Cloudflare → Workers → screen-with-me → Logs: confirm no line carries an IP
   (closes CF-8); a test mail to the contact inbox; buy `moviemigo.com`; then new store shots and the store submission
   (`docs/internal/launch/linkedin-and-store-draft.md` is a draft, nothing decided). Lawyer items: #1050 body (L1–L12).
