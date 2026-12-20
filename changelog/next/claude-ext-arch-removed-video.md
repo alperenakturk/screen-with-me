@@ -1,0 +1,1 @@
+- A film site that replaces its video while it plays (an ad handing over to the film, the next episode) no longer pauses the room for everyone.
