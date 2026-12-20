@@ -9,7 +9,9 @@ export function wrapVideoElement(video: HTMLVideoElement): PlayerAdapter & { rea
   const listeners = new Set<(event: PlayerEvent) => void>();
   const handlers: [string, () => void][] = (['play', 'pause', 'ratechange'] as const).map((type) => [
     type,
-    () => listeners.forEach((listener) => listener(type)),
+    // EXT-ARCH: a video the page removed (a player swapping an ad for the film, the next episode) is paused by the
+    // browser; that pause is not the person's and must not pause the room. The new video takes over from the room.
+    () => video.isConnected && listeners.forEach((listener) => listener(type)),
   ]);
   for (const [type, handler] of handlers) video.addEventListener(type, handler);
 

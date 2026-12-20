@@ -278,6 +278,14 @@ for (const [name, url] of PAGES) {
       sam.send({ t: 'play', position: playAt });
       await b.useTab(host, 5000);
       row.play = !!(await until(async () => { const v = await videoState(); return v && !v.paused && v.t >= playAt - 1 ? v : null; }, 15000));
+      if (row.play && name === 'local-rebuild') {
+        // The page swaps its video a second after the film plays: the new one must play on (the old one's pause, the
+        // browser's when it left the page, must not pause the room), so the first video playing is not enough here.
+        // wait-ok: past the page's one-second swap, then the until-loop asks for the new video playing
+        await b.sleep(1500);
+        row.play = !!(await until(async () => { const v = await videoState(); return v && !v.paused && v.t >= playAt + 1 ? v : null; }, 8000));
+        if (!row.play) row.note += `the swapped-in video did not play on (${JSON.stringify(await videoState())}); `;
+      }
       await b.useTab(null);
       sam.send({ t: 'pause', position: pauseAt });
       await b.useTab(host, 5000);

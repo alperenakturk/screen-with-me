@@ -969,6 +969,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   hidden): `asPageShows` now measures as the page shows it once `currentVideo` has left the page. Also noted, not
   reproduced: a top frame with its own videos whose hole holds a sub-frame (`currentVideo` null) turns the focus rule
   off and on at every scan (`SCAN_MS`), two layouts a second; a cost to watch if a page shows it.
+  The same page then failed on main's nightly run (19-20 Dec): the browser pauses a playing `<video>` the page removes,
+  and that pause reached the engine as the person's, so the room paused for everyone and the new video waited.
+  `video-element.ts` `wrapVideoElement` passes on no event of a video that is no longer on the page
+  (`isConnected`; unit test in `video-element.test.ts`). The harness had passed only when it caught the old video's
+  one second of play; `local-rebuild` now also asks the swapped-in video to play on.
   Closed shadow roots (card EXT-FIND): `video-element.ts` `setShadowReader`; the content script sets
   `chrome.dom.openOrClosedShadowRoot`, so `findVideos`' deep scan (every fifth scan) and the focus reach a `<video>` a
   player keeps in a closed root (page `/closed-shadow`, which names its video as `window.__filmVideo` for the harness).

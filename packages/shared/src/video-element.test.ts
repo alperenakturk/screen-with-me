@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scoreVideo, type VideoInfo } from './video-element.ts';
+import { scoreVideo, wrapVideoElement, type VideoInfo } from './video-element.ts';
 
 const video = (patch: Partial<VideoInfo>): VideoInfo => ({
   width: 1280,
@@ -37,5 +37,23 @@ describe('scoreVideo', () => {
 
   it('still counts a video whose length is not known yet', () => {
     expect(scoreVideo(video({ duration: Number.NaN }))).toBeGreaterThan(0);
+  });
+});
+
+describe('wrapVideoElement', () => {
+  // EXT-ARCH: a player that removes its playing <video> (an ad handing over to the film, the next episode) makes the
+  // browser pause the removed one. That pause is not the person's: it must not reach the engine (it paused the room).
+  it('passes on a play / pause of a video on the page, not the pause of a video that left the page', () => {
+    const element = Object.assign(new EventTarget(), { isConnected: true }) as unknown as HTMLVideoElement & { isConnected: boolean };
+    const player = wrapVideoElement(element);
+    const seen: string[] = [];
+    player.onEvent((event) => seen.push(event));
+    element.dispatchEvent(new Event('pause'));
+    element.dispatchEvent(new Event('play'));
+    expect(seen).toEqual(['pause', 'play']);
+    element.isConnected = false;
+    element.dispatchEvent(new Event('pause'));
+    expect(seen).toEqual(['pause', 'play']);
+    player.release();
   });
 });

@@ -2426,3 +2426,12 @@ One handoff per lane or role; each session updates only its own lines and delete
   from the ranking list like everyone else's (Screen Tonight, Seatlit, Moviemigo; owner, 15 Dec 2026): closed.
 - **Work moves to local sessions** (LOCAL1): CLAUDE.md §4 / §10 rewritten, project skills `resume` and `wrap-up`.
 
+
+## Owner's decisions (15 Dec 2026, the night picks)
+- **Cinema mode:** the top-edge peek brings the link row (⠿, the link box) under the top bar. **Fonts:** the site's own
+  font is first in the list and called "Default" / "Varsayılan", never the product's name (the name changes).
+  **Chat:** a playlist / several links are one line that counts up ("Alex queued 16 videos"). **Ads:** clips under 60 s
+  still count as ads (kept). All in PR `claude/night-picks`.
+- **Cloud:** the cloud Planner session stays (not archived, for now and then); its daily check
+  `trig_01YZe3WWdVSZWtzGr8GNwPNM` runs again (owner, 15 Dec: "no need to stop it"), rewritten read-only: it reads the
+  inbox, PRs and main's runs, keeps the board, and never deletes inbox notes or edits STATUS / CARDS / handoff.
