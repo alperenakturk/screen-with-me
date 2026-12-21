@@ -103,8 +103,14 @@ async function unnamed(page) {
   check(await alex.page.evaluate(() => getComputedStyle(document.querySelector('#game-stage .sea-theirs')).display === 'none'), 'placing shows only my sea');
 
   // Placing by taps: pick a ship, then tap water until a spot fits (ships may not touch).
+  // The 2-cell boat, grabbed by its last cell: the fleet is random, and the ship that happened to hold the last ship cell
+  // (often the 5-cell carrier) has no free spot in its own direction in about one fleet out of 2,000 (CI hit it on
+  // 20 Dec 2026: every water tap said "no room"). Checked with the game's own rules: the 2-cell boat always had one.
   const before = await cellsWith(alex.page, 'mine', 'ship');
-  const pickCell = before[before.length - 1];
+  const boat = await alex.page.evaluate(() => document.querySelector('#game-stage .sea-mine .sea-ship[data-len="2"]')?.dataset.key ?? '');
+  const [, boatFirst, , boatDir] = boat.split(':');
+  const pickCell = Number(boatFirst) + (boatDir === 'd' ? 10 : 1);
+  check(before.includes(pickCell), 'the 2-cell boat is on my sea', boat);
   await alex.page.click(`#game-stage .sea-mine .sea-cell[data-cell="${pickCell}"]`);
   check(await alex.page.evaluate((c) => document.querySelector(`#game-stage .sea-mine .sea-cell[data-cell="${c}"]`).classList.contains('picked'), pickCell), 'a tap picks a ship');
   let moved = -1;

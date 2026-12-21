@@ -259,8 +259,7 @@ with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `a
 - **Small leftovers (1 Dec night):** TR "▶ Başlat" on the "Up next" card → "Sıradakini başlat"; the phone end card's
   backdrop is not blurred; the old `room-more` harness (not in CI) has 4 stale failures; `contrast` (19 min) and
   `games-more` (16–19.5 min) near their 25-min limit; Quiz category chip cut to "Tra…" at 1000×680.
-- **Small leftovers (lane A reports, 30 Nov):** lab-video's drift check should wait for the room to play before
-  `video.drift` (one CI flake); in the feed drawer, room buttons peek out cut off at the edge (FD1 layout).
+- **Small leftovers (lane A reports, 30 Nov):** in the feed drawer, room buttons peek out cut off at the edge (FD1 layout).
 - **Room first-look leftovers (QA4, 30 Nov):** Leave voice is icon-only on computers (easy to mix up with Share);
   Settings > Room says "Give it a name to keep it" while a generated name shows; the phone empty room's mascot sits
   alone in a corner; room activity shown by default on the phone but hidden on the computer; "4 watching" on home has

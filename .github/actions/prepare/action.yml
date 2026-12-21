@@ -60,9 +60,18 @@ runs:
         bash scripts/ci-playwright.sh
 
     # Card CI3, the nightly date sweep only (SWM_TEST_DAYS set by the workflow): every later node process loads the
-    # preload that moves the browser pages' clock. Here, after the checkout, so the file exists for every step that
-    # reads NODE_OPTIONS (an action's own node too).
+    # preload that moves the browser pages' clock. Here, after the checkout, so the file exists.
+    # GitHub refuses NODE_OPTIONS in $GITHUB_ENV: that step only logged an error and stayed green, so the nights of
+    # mid-Dec 2026 ran on the real date. Every later bash step sources BASH_ENV, which exports it for its node processes.
     - name: Move the pages' clock (date sweep)
       if: env.SWM_TEST_DAYS != ''
       shell: bash
-      run: echo "NODE_OPTIONS=--require $GITHUB_WORKSPACE/scripts/harness/forced-date.cjs" >> "$GITHUB_ENV"
+      run: |
+        printf 'export NODE_OPTIONS="--require %s/scripts/harness/forced-date.cjs"\n' "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/date-sweep.sh"
+        echo "BASH_ENV=$RUNNER_TEMP/date-sweep.sh" >> "$GITHUB_ENV"
+
+    # A sweep that silently runs on today's date tests nothing: fail here instead (the shift is never 0 in a sweep).
+    - name: Check the pages' clock is moved (date sweep)
+      if: env.SWM_TEST_DAYS != ''
+      shell: bash
+      run: node -e "const d = require('./scripts/harness/forced-date.cjs'); if (!/forced-date/.test(process.env.NODE_OPTIONS ?? '') || !(d.shiftMs() > 0)) { console.error('the date sweep is not on'); process.exit(1); } console.log('date sweep: pages', d.shiftMs() / 86400000, 'days ahead')"

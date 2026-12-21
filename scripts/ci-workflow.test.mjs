@@ -108,15 +108,19 @@ test('CI3: main waits for a quiet main first; only that job may cancel a run, an
 test('CI3: the nightly date sweep tests on another day, in its own group, and never deploys', () => {
   const text = readFileSync(FILE, 'utf8');
   assert.match(text, /schedule:\n\s+- cron: '[^']+'/);
-  assert.match(text, /group: ci-\$\{\{ github\.workflow \}\}-\$\{\{ github\.event_name == 'schedule' && 'date-sweep' \|\|/, 'never in main\'s group');
-  assert.match(text, /SWM_TEST_DAYS: \$\{\{ github\.event_name == 'schedule' && 'sweep' \|\| '' \}\}/);
+  assert.match(text, /group: ci-\$\{\{ github\.workflow \}\}-\$\{\{ \(github\.event_name == 'schedule' \|\| inputs\.sweep\) && 'date-sweep' \|\|/, 'never in main\'s group');
+  assert.match(text, /SWM_TEST_DAYS: \$\{\{ \(github\.event_name == 'schedule' \|\| inputs\.sweep\) && 'sweep' \|\| '' \}\}/);
   assert.doesNotMatch(text, /^\s+NODE_OPTIONS:/m, 'NODE_OPTIONS only through prepare (after the checkout), never for the checkout itself');
-  assert.match(cond('deploy'), /github\.event_name != 'schedule'/);
+  assert.match(cond('deploy'), /github\.event_name != 'schedule' && !inputs\.sweep/, 'a hand-started sweep never deploys either');
   assert.match(cond('date-sweep'), /github\.event_name == 'schedule'/);
   assert.match(all['date-sweep'].block, /issues: write/);
   const prepare = readFileSync(join(dirname(FILE), '..', 'actions', 'prepare', 'action.yml'), 'utf8');
   assert.match(prepare, /if: env\.SWM_TEST_DAYS != ''/);
-  assert.match(prepare, /NODE_OPTIONS=--require \$GITHUB_WORKSPACE\/scripts\/harness\/forced-date\.cjs/);
+  // GitHub refuses NODE_OPTIONS in GITHUB_ENV (the nights of mid-Dec 2026 ran on the real date): BASH_ENV exports it.
+  assert.doesNotMatch(prepare, /NODE_OPTIONS=[^\n]*>> \"\$GITHUB_ENV\"/, 'never NODE_OPTIONS through GITHUB_ENV');
+  assert.match(prepare, /export NODE_OPTIONS=\"--require %s\/scripts\/harness\/forced-date\.cjs\"/);
+  assert.match(prepare, /BASH_ENV=\$RUNNER_TEMP\/date-sweep\.sh\" >> \"\$GITHUB_ENV\"/);
+  assert.match(prepare, /the date sweep is not on/, 'a sweep that is not on fails instead of testing today');
 });
 
 test('CI3b: CI numbers the release before the build, the tag job tags that number, a PR may not set one', () => {
