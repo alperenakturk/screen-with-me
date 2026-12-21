@@ -74,4 +74,5 @@ runs:
     - name: Check the pages' clock is moved (date sweep)
       if: env.SWM_TEST_DAYS != ''
       shell: bash
-      run: node -e "const d = require('./scripts/harness/forced-date.cjs'); if (!/forced-date/.test(process.env.NODE_OPTIONS ?? '') || !(d.shiftMs() > 0)) { console.error('the date sweep is not on'); process.exit(1); } console.log('date sweep: pages', d.shiftMs() / 86400000, 'days ahead')"
+      run: |
+        node -e "const d = require('./scripts/harness/forced-date.cjs'); if (!/forced-date/.test(process.env.NODE_OPTIONS ?? '') || !(d.shiftMs() > 0)) { console.error('the date sweep is not on'); process.exit(1); } console.log('date sweep: pages', d.shiftMs() / 86400000, 'days ahead')"
