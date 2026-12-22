@@ -1054,8 +1054,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `WIPE_TOKEN` (≥ 32 chars, `wipe.ts`, compared with `sameText`, guesses limited by `ROOM_INFO_LIMIT`; unset = 403) →
   the room object's `/__wipe` (only the Worker can call it, header `X-SWM-Wipe`) marks every connection `closed`,
   closes it with 4014 `room_deleted`, then `forgetEverything` (the same as the empty-room deletion: `deleteAll` + the
-  in-memory records) and `deleteAlarm`. Runbook: `docs/internal/breach-plan.md`; e2e `room-wipe.mjs` (the local CI
-  server has a throwaway token; live checks the refusals only). Nothing a closed or closing
+  in-memory records, SEC9-3 included: a running recap show, photo poses, `endedItem`, tip jar, titles, `lateRateIps`,
+  `lead`, wait cooldowns) and `deleteAlarm`. The room's game tables are separate objects and expire on their own
+  (24 h). Runbook: `docs/internal/breach-plan.md`; e2e `room-wipe.mjs` (the local CI server has a throwaway token and
+  lab powers: a recap show running at the wipe must be gone for a newcomer; live checks the refusals only). Nothing a closed or closing
   connection sends is acted on, in the room or a game (SEC8-1, see "Kicks and the same browser").
   Ids used as keys of plain objects (`CLIENT_ID`, item ids) never take an `Object.prototype` name (`__proto__`,
   `constructor` …: the `NOT_PROTO` look-ahead in `protocol.ts`, SEC8-3); the game objects file a person with

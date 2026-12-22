@@ -7,6 +7,8 @@ const base = process.argv[2] ?? 'ws://localhost:8787';
 const http = base.replace(/^ws/, 'http');
 const room = 'wipe' + Math.random().toString(36).slice(2, 8);
 const TOKEN = process.env.WIPE_TOKEN ?? '';
+/** A local lab server (as in CI): the host's Test Lab may show the recap at once, to check the wipe forgets a running show. */
+const LAB = process.env.LAB_SERVER === '1' && /^ws:\/\/(localhost|127\.0\.0\.1)/.test(base);
 const ok = (c, m) => {
   if (!c) throw new Error('FAIL: ' + m);
   console.log('ok  ' + m);
@@ -50,6 +52,13 @@ if (!TOKEN) {
   console.log('(no WIPE_TOKEN here: the wipe itself is checked on the local CI server)');
   alex.ws.close();
 } else {
+  // SEC9-3 (review 9): a recap show running at the time of the wipe (its names and stats live in memory too).
+  let showing = false;
+  if (LAB) {
+    alex.send({ t: 'recap-show', lab: true });
+    showing = !!(await alex.wait((m) => m.t === 'recap-show', 'recap show').catch(() => null));
+    ok(showing, 'The host shows the recap (Test Lab, at once)');
+  }
   const res = await wipe(TOKEN);
   const body = await res.json();
   ok(res.status === 200 && body.wiped === true && body.closed >= 1, `With the key the room is deleted now (${body.closed} connection closed)`);
@@ -61,6 +70,7 @@ if (!TOKEN) {
   const welcome = await sam.wait((m) => m.t === 'welcome', 'sam welcome');
   const chat = sam.inbox.filter((m) => m.t === 'chat').length + (welcome.chat?.length ?? 0);
   ok(chat === 0 && welcome.settings?.saved !== true && !welcome.settings?.name, 'A newcomer finds an empty room: no chat, not saved, no name');
+  if (showing) ok(!welcome.recapShow && !sam.inbox.some((m) => m.t === 'recap-show'), 'SEC9-3: the recap show running before the wipe is gone too (no names or stats of the deleted session)');
   sam.ws.close();
 }
 console.log('room-wipe: all ok');
