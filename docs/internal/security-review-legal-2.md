@@ -138,6 +138,10 @@ ICE, `ask`, `heal`) are relayed, never stored. `getStats()` stays local.
 
 ## 3. Gaps that need code (proposed cards, "Proposed")
 
+> **22 Dec 2026:** A, C, D and E are done (`room.ts` join card, `scripts/check-voice-privacy.mjs`, `wipe.ts`,
+> `background.ts` `TRUSTED_CONTEXTS`); B is still the owner's pick. D had a gap (a running recap show and other
+> in-memory records survived a wipe): fixed by SEC9-3, see §7.
+
 - **P-LEGAL-A. Privacy link visible on the join card (lane A, small).** Move the "🔒 Privacy · Terms" line out of the
   collapsed ⓘ so the notice is one click away where the name is typed (KVKK art. 10 "at the time of collection").
   Done when: the line shows under the name field at every size, help harness checks it; Test Lab hook `join.links`.
@@ -172,18 +176,22 @@ ICE, `ask`, `heal`) are relayed, never stored. `getStats()` stays local.
 
 ## 5. Store data-use answers (for STORE4)
 
+> **22 Dec 2026: superseded.** The current answers (more boxes ticked: PII, communications, location, activity,
+> website content, web history) are in `docs/internal/web-store.md` "Data usage"; use that file, not this section.
+> Product names below updated (Seatlit → Moviemigo, 18 Dec 2026).
+
 What the Chrome Web Store "Privacy practices" form should say (it is about **what the extension itself** collects or
 transmits; the website's room data is covered by the linked privacy policy):
 
-- **Single purpose:** "Keeps an HTML5 video on any website in sync for everyone in a Seatlit room, and shows the room
+- **Single purpose:** "Keeps an HTML5 video on any website in sync for everyone in a Moviemigo room, and shows the room
   over the video page."
 - **Permission justifications:**
-  - `storage`: "Keeps the user's Seatlit settings (name, theme, language, sound and camera options) so the room over
+  - `storage`: "Keeps the user's Moviemigo settings (name, theme, language, sound and camera options) so the room over
     the film page uses the same ones, and remembers which tab is the film tab of which room while the browser is open."
-  - `scripting`: "Right after install, tells an already open Seatlit tab that the extension is there; in a room's
+  - `scripting`: "Right after install, tells an already open Moviemigo tab that the extension is there; in a room's
     film tab, injects a small packaged helper that keeps the room layer visible when the film goes fullscreen."
   - Host permission `<all_urls>`: "The video to sync can be on any website and inside frames on that site; the
-    extension finds it and controls play, pause, position and speed only in a tab the user opened from a Seatlit room.
+    extension finds it and controls play, pause, position and speed only in a tab the user opened from a Moviemigo room.
     On other tabs it does nothing."
 - **Remote code:** No, I am not using remote code. (All scripts are in the package; the overlay is our website in an
   iframe, which is a page, not injected code.)
@@ -212,3 +220,57 @@ transmits; the website's room data is covered by the linked privacy policy):
    as an individual, and whether a standard contract notice is needed; (b) VERBİS exemption; (c) GDPR art. 27 EU
    representative not appointed; (d) minors 13–16 with no age check; (e) the terms' liability and governing-law
    clauses for EU consumers; (f) whether the privacy page as written is a valid aydınlatma metni.
+
+## 7. Status on 22 Dec 2026 (SEC9, before the store submission)
+
+A read-only pass checked this review, `privacy.html` and `terms.html` against the code on `main` (0ea850f8). The
+retention numbers, services, CSP hosts, STUN-only voice, self-hosted fonts and the two languages (sections, list items,
+table rows, change lines) all match the code.
+
+**Fixed in this PR**
+- Deleting a room on request also clears what the room held only in memory: a running recap show (names and
+  per-person stats), its photo poses, the last ended video, tip jar, titles and the late-poll address list (SEC9-3,
+  e2e `room-wipe.mjs`).
+- `privacy.html` (EN + TR, change line of 22 Dec):
+  - the cameras of the people in voice can show in the film tab's room layer (CAM-FILM, a local link inside the
+    computer);
+  - the scrambled `swm-live` mark of film sites is kept until the layer closes or the browser starts;
+  - "no list of the sites you visit" replaces "no browsing history" (the store form ticks Web history);
+  - game tables keep their players' names up to 24 h after the last one leaves and are not part of a room wipe.
+
+**Still open: developer (cards)**
+- `breach-plan.md`: the list of secrets to rotate misses `VIMEO_TOKEN`, `WIPE_TOKEN`, `LAB_CODE` and
+  `TAG_TOKEN`; it still sends sessions to "the Planner" (cloud era).
+- `packages/shared/src/feedback.ts`: its issue template ("remove this address … after 90 days") and the policy (the
+  whole issue is deleted by hand) should say the same thing.
+- `terms.html` says room content is "never published outside the room": add "except what the join screen shows to
+  people with the link".
+- A wipe does not reach the room's game tables. They expire on their own and the policy now says so. Optional: pass
+  the wipe on to the table objects.
+
+**Still open: the owner**
+- P-LEGAL-B: whether third-party players load only after a click.
+- A maximum keeping time for feedback and e-mails.
+- N9: a privacy link in the extension popup.
+- L11: a "who sees what" note at Join voice.
+- L10: a contact address on the product's own domain.
+- CF-8: check Workers Logs in the Cloudflare dashboard.
+- Send a test mail to the contact inbox, and turn on 2-step verification.
+
+**Questions for a lawyer** (not decided here; L1–L12 from PR #1050 and §6.3)
+1. KVKK art. 9 (after Law 7499): the owner is a private individual on Cloudflare's, GitHub's and Google's self-serve
+   terms. Which transfer route applies? Must a standard contract be notified to the Authority, and by when?
+2. Is a private individual running a free service exempt from VERBİS under the current Board criteria?
+3. Does GDPR art. 27(2)(a) ("occasional", low risk) fit an always-on service open to EU users, or is an EU
+   representative needed? Does DSA art. 13 apply?
+4. There is no age check. Is "13+, under 16 with a parent's permission" enough under KVKK, Turkish rules on minors
+   and GDPR art. 8 (member states set the age between 13 and 16)?
+5. Is plain e-mail an acceptable channel for rights requests under the KVKK application communiqué, or is a postal,
+   KEP or registered e-mail address required?
+6. Does Law 5651 make the owner a hosting provider (yer sağlayıcı)? If so, which identity details must the site show,
+   and how long must traffic data be kept? For comparison: logs are kept 7 days without IP, and IP codes change daily.
+7. Third-party players (YouTube's IFrame API, TikTok, Twitch, Kick, SoundCloud) may set cookies. Is "the service you
+   asked for" a sufficient legal basis for people who did not pick the video? Is there joint controllership?
+8. Are the Turkish courts (Istanbul) and the liability clause valid against EU consumers?
+9. Does `privacy.html` as written meet KVKK art. 10 and the aydınlatma communiqué, with one page for both languages?
+10. How long may rights-request e-mails be kept as proof that a request was answered?

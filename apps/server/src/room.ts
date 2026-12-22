@@ -1518,6 +1518,19 @@ export class Room extends DurableObject<Env> {
     this.counted = null;
     this.personSalt = null;
     this.admitted = {};
+    // SEC9-3 (review 9): the recap show (names and per-person stats), its photo and the other session records in memory.
+    this.recapShow = null;
+    this.recapAsks.clear();
+    this.photoPoses.clear();
+    this.photoPoseAt.clear();
+    this.photoAgainAt = 0;
+    this.endedItem = null;
+    this.tipJar = { fill: 0, boost: null };
+    this.titles.clear();
+    this.lateRateIps = null;
+    this.lead = null;
+    this.waitCooldowns.clear();
+    this.lastReaction.clear();
   }
 
   /**

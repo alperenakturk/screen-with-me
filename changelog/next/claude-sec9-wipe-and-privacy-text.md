@@ -1,0 +1,1 @@
+- Privacy: deleting a room on request now also clears what the room held in memory, and the privacy policy describes the film tab's cameras and game tables more exactly.

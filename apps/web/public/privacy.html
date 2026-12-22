@@ -57,7 +57,7 @@
       <!-- ===================== ENGLISH ===================== -->
       <div data-lang-block="en">
         <h1>Privacy policy</h1>
-        <p class="muted">Last updated: 18 December 2026 · <a href="#changes">Changes</a></p>
+        <p class="muted">Last updated: 22 December 2026 · <a href="#changes">Changes</a></p>
 
         <div class="card">
           <b>In short:</b> no accounts, no ads, no tracking, no cookies of ours. Videos play in your own browser; our
@@ -254,7 +254,8 @@
             check whether this tab joined a room. On other tabs and sites they read nothing and send nothing.</li>
           <li>In the tab you joined a room with, they find the video on the page and use only its state (playing or
             not, position, speed, its place on the page) to keep it in sync; when you open a page in the room, its
-            address and title are shared with the room. The extension does not collect browsing history.</li>
+            address and title are shared with the room. The extension does not collect a list of the sites you visit: only
+            the address and title of the page you open in a room go to that room.</li>
           <li>On the film page the extension shows our own website (the room page) as a layer over the page; the room
             connection is the website's. The film site cannot read this layer.</li>
           <li>While you watch in the room view, a tab the film page opens to another site right after you click on it
@@ -271,7 +272,12 @@
             and are never sent to us or anyone else.</li>
           <li>While your browser is open, the extension remembers which tab is the film tab of which room (the room code,
             the film site's address and the tab numbers), so it keeps working after Chrome pauses it; this is erased when
-            the browser closes and is never sent anywhere.</li>
+            the browser closes and is never sent anywhere. The only exception is a scrambled mark of which film sites have a
+            room layer open (never the room or the address), so the layer comes back after Chrome pauses the extension; it
+            is cleared when the layer closes or the browser starts again, and is never sent anywhere.</li>
+          <li>In the film tab, the cameras of the people in voice with you are shown in the room layer: your room tab passes
+            their pictures (never sound) to it over a direct link inside your own computer. Nothing more goes through our
+            server, and the film site cannot see them.</li>
         </ul>
 
         <h2 id="voice">Voice, camera and streams</h2>
@@ -486,7 +492,8 @@
           you are still in that room). Much of it you control yourself: leaving a room and clearing your browser's site
           data removes what is on your device, the host can remove emojis and turn saving off, and a room deletes itself
           24 hours after it is empty. If you ask us to delete a room, we delete it at once: everything the room stored
-          on our server goes, and anyone still in it is disconnected.</p>
+          on our server goes, and anyone still in it is disconnected. A game table played in it is separate: it keeps its
+          players' names for at most 24 hours after the last player leaves, then deletes itself.</p>
 
         <h2 id="complaint">Complaints</h2>
         <p>If you are not happy with our answer, or get none within 30 days, you can complain to the Turkish Personal
@@ -496,6 +503,11 @@
         <h2 id="changes">Changes to this policy</h2>
         <p>When this policy changes we update the date at the top and list the change here.</p>
         <ul>
+          <li><b>22 December 2026:</b> checked against the code again before the store submission. The extension section now
+            says that the cameras of the people in voice with you can show in the film tab's room layer (a direct link inside your computer) and
+            that a scrambled mark of film sites with a room layer is kept until the layer closes; deleting a room on
+            request now also clears what the room held in memory, and this policy says that game tables delete
+            themselves on their own (<a href="#extension">The extension</a>, <a href="#rights">Your rights</a>).</li>
           <li><b>18 December 2026:</b> checked against the code and the law again before launch. Cloudflare's own
             per-request logs, which could hold IP addresses, are turned off, so our server's logs hold no IP address
             (<a href="#data">What we use and why</a>). New: how we collect data and that giving it is up to you; a legal
@@ -596,7 +608,7 @@
       <!-- ===================== TÜRKÇE ===================== -->
       <div data-lang-block="tr" hidden>
         <h1>Gizlilik politikası</h1>
-        <p class="muted">Son güncelleme: 18 Aralık 2026 · <a href="#changes-tr">Değişiklikler</a></p>
+        <p class="muted">Son güncelleme: 22 Aralık 2026 · <a href="#changes-tr">Değişiklikler</a></p>
 
         <div class="card">
           <b>Kısaca:</b> Hesap yok, reklam yok, takip yok, bizim çerezimiz yok. Videolar senin tarayıcında oynar;
@@ -793,7 +805,8 @@
             bu sekmenin bir odaya katılıp katılmadığına bakar. Diğer sekme ve sitelerde hiçbir şey okumaz, göndermez.</li>
           <li>Odaya katıldığın sekmede sayfadaki videoyu bulur ve senkron tutmak için sadece durumunu kullanır (oynuyor mu,
             konum, hız, sayfadaki yeri); odada bir sayfa açtığında o sayfanın adresi ve başlığı odayla paylaşılır.
-            Eklenti gezinti geçmişini toplamaz.</li>
+            Eklenti ziyaret ettiğin sitelerin listesini toplamaz: yalnızca odada açtığın sayfanın adresi ve başlığı o odaya
+            gider.</li>
           <li>Film sayfasında eklenti, sitemizin kendisini (oda sayfası) sayfanın üstünde bir katman olarak gösterir; oda
             bağlantısı sitenin bağlantısıdır. Film sitesi bu katmanın içini okuyamaz.</li>
           <li>Oda görünümünde izlerken, film sayfasına tıkladığın anda sayfanın başka bir siteye açtığı sekme (genelde
@@ -808,7 +821,13 @@
             başka birine hiç gönderilmez.</li>
           <li>Tarayıcın açık kaldıkça eklenti, Chrome onu duraklattıktan sonra da çalışabilsin diye hangi sekmenin hangi
             odanın film sekmesi olduğunu hatırlar (oda kodu, film sitesinin adresi ve sekme numaraları); bu, tarayıcı
-            kapanınca silinir ve hiçbir yere gönderilmez.</li>
+            kapanınca silinir ve hiçbir yere gönderilmez. Tek istisna, hangi film sitelerinde oda görünümünün açık olduğunu
+            gösteren karıştırılmış (geri çevrilemez) bir işarettir (oda ya da adres asla değil): Chrome eklentiyi duraklatınca
+            oda görünümü geri gelebilsin diye tutulur; oda görünümü kapanınca ya da tarayıcı yeniden açılınca silinir ve hiçbir
+            yere gönderilmez.</li>
+          <li>Film sekmesinde, seninle seste olanların kameraları oda görünümünde gösterilir: oda sekmen görüntülerini (sesi
+            asla) kendi bilgisayarının içindeki doğrudan bir bağlantıyla ona iletir. Sunucumuzdan bunun için fazladan hiçbir
+            şey geçmez ve film sitesi onları göremez.</li>
         </ul>
 
         <h2 id="voice-tr">Ses, kamera ve yayın</h2>
@@ -1020,7 +1039,8 @@
           hâlâ o odada olduğun). Çoğunu kendin de yönetebilirsin: odadan çıkıp tarayıcının site verilerini silmek
           cihazındakileri kaldırır, yönetici emojileri kaldırıp kaydı kapatabilir ve bir oda boşaldıktan 24 saat sonra
           kendini siler. Bir odanın silinmesini istersen onu hemen sileriz: odanın sunucumuzda tuttuğu her şey gider ve
-          içinde kalan herkesin bağlantısı kesilir.</p>
+          içinde kalan herkesin bağlantısı kesilir. Odada oynanan bir oyun masası ayrıdır: oyuncuların adlarını son oyuncu
+          çıktıktan en fazla 24 saat sonra kendiliğinden siler.</p>
 
         <h2 id="complaint-tr">Şikâyet</h2>
         <p>Cevabımızdan memnun kalmazsan ya da 30 gün içinde cevap alamazsan Kişisel Verileri Koruma Kurulu'na
@@ -1030,6 +1050,12 @@
         <h2 id="changes-tr">Bu politikadaki değişiklikler</h2>
         <p>Bu politika değişince en üstteki tarihi güncelleriz ve değişikliği buraya yazarız.</p>
         <ul>
+          <li><b>22 Aralık 2026:</b> mağazaya göndermeden önce kodla yeniden karşılaştırıldı. Eklenti bölümü artık
+            arkadaşlarının kameralarının film sekmesindeki oda görünümünde görünebileceğini (bilgisayarının içinde doğrudan
+            bir bağlantı) ve oda görünümü olan film sitelerinin karıştırılmış bir işaretinin oda görünümü kapanana kadar
+            tutulduğunu söylüyor; istek üzerine oda silmek artık odanın bellekte tuttuklarını da temizliyor ve bu politika
+            oyun masalarının kendiliğinden silindiğini söylüyor (<a href="#extension-tr">Tarayıcı eklentisi</a>,
+            <a href="#rights-tr">Hakların</a>).</li>
           <li><b>18 Aralık 2026:</b> yayından önce kodla ve kanunla yeniden karşılaştırıldı. Cloudflare'in IP
             adreslerini de tutabilen istek başına kayıtları kapatıldı; böylece sunucumuzun kayıtlarında IP adresi yer
             almaz (<a href="#data-tr">Neleri, neden kullanıyoruz</a>). Yeni: verileri nasıl topladığımız ve vermenin
