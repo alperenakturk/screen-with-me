@@ -4366,9 +4366,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   A vote that changes nothing writes nothing and broadcasts nothing; a real change is limited to one a second per
   person (`voteLimit`, 3 burst) (SEC8-2, review 8 R8-2: every vote used to send everyone the whole queue, ~239 KB
   full). SEC9-1 (review 9): every queue change (`enqueue`, `dequeue`, `move`, `songs`, `song`, `vote`) also passes
-  `queueEditLimit` (per person, `keyOf`: 8 burst, 1 / s) and `queueEditIpLimit` (per IP hash: 10 burst, 1 / s), on top
+  `queueEditLimit` (per person, `keyOf`: 60 burst, 2 / s) and `queueEditIpLimit` (per IP hash: 80 burst, 2 / s; the burst
+  fits a pasted list or a 50-item playlist, which the site sends one add every 300 ms), on top
   of the per-connection `commandLimit`; they are not forgotten when a connection leaves. A refused change gets
-  `rate_limited`. e2e `vote-flood.mjs` (part 3: four connections editing for 10 s reach the host ≤ 22 times).
+  `rate_limited`. e2e `vote-flood.mjs` (part 3: once the burst is used, four connections editing reach the host ≤ 26 times in 10 s);
+  harness `chat-history` still pastes 30 links in one go.
 - **Scheduled start / "Film saati" (`settings.startsAt`, server time):** the single alarm checks this too; when the
   time comes the plan is cleared and a paused video plays as `SYSTEM`. Countdown banner on the site (says when no video
   is picked yet). 0.9.87: Settings → Film saati has quick picks (15 / 30 / 60 min rounded to 5 min, tonight 21:00), a

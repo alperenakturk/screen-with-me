@@ -424,11 +424,12 @@ export class Room extends DurableObject<Env> {
   private readonly voteLimit = new RateLimiter(3, 1);
   /**
    * SEC9-1 (review 9): a queue change (add, remove, move, songs, vote) writes the queue and sends everyone all of it, so
-   * it is paced per person (browser key) and per address (IP hash) as well as per connection. A burst for pasting a few
-   * links or reordering, then about one a second.
+   * it is paced per person (browser key) and per address (IP hash) as well as per connection. The burst fits what the
+   * site sends at once (a pasted list or a playlist of up to 50, one add every 300 ms, and a reorder); after it, two
+   * a second.
    */
-  private readonly queueEditLimit = new RateLimiter(8, 1);
-  private readonly queueEditIpLimit = new RateLimiter(10, 1);
+  private readonly queueEditLimit = new RateLimiter(60, 2);
+  private readonly queueEditIpLimit = new RateLimiter(80, 2);
   /**
    * SEC8-2 (review 8, R8-11): the addresses (IP hashes) that answered the running film poll as someone not in the room
    * when it started; one such late answer per address, so a new browser id per reconnect can't stuff it. Memory only
