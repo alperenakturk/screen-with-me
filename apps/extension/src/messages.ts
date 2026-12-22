@@ -69,6 +69,8 @@ export type BackgroundMessage =
    * port that says it, once, so a copy of shell.html the film page frames itself never gets the room.
    */
   | { type: 'shell-open'; roomId: string; nonce: string }
+  /** SEC9-2 (review 9): our own shell.html took the nonce and joined (the top frame stops waiting for it). */
+  | { type: 'shell-bound' }
   /**
    * Katmanın hâli tüm çerçevelere: `active` videolu çerçeve mi. Üst çerçeve `hole`'a göre videoyu
    * yerleştirir; ara çerçeveler videolu iç çerçeveyi kendi alanlarına büyütür.

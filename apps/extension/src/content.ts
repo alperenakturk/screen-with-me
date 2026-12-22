@@ -509,9 +509,12 @@ function frameIsPages(frame: HTMLIFrameElement): boolean {
 function openShell(roomId: string, nonce: string): void {
   if (!isTop) return;
   shellNonce = nonce;
+  if (refusedRoom === roomId) return;
   if (shell?.isConnected && shellRoom === roomId) {
-    // A new nonce for the same overlay (the background restarted): its shell.html reconnects with it.
+    // A new nonce for the same overlay (the background restarted, or its port dropped): its shell.html reconnects
+    // with it; if it doesn't (the frame is not ours any more), `expectBind` loads ours again.
     giveNonce();
+    expectBind();
     return;
   }
   shell?.remove();
@@ -524,7 +527,9 @@ function openShell(roomId: string, nonce: string): void {
   const frame = shell;
   // Each load of the overlay (a new shell.html document) gets the nonce; only a real load event, not the page's.
   frame.addEventListener('load', (event) => {
-    if (event.isTrusted && frame === shell) giveNonce();
+    if (!event.isTrusted || frame !== shell) return;
+    giveNonce();
+    expectBind();
   });
   // <html>'e eklenir: odak modunda <body> gizlenir.
   document.documentElement.append(shell);
@@ -638,7 +643,46 @@ function guardShell(frame: HTMLIFrameElement): void {
   shellGuard.observe(frame, { attributes: true });
 }
 
+/**
+ * SEC9-2 (review 9): the overlay frame must always hold our own shell.html. Every load of the frame ends with our
+ * shell.html joining (`shell-bound` from the background) within `BIND_MS`; if it doesn't, the overlay is loaded
+ * again. If that keeps happening (`HIJACK_LIMIT` times a minute) the layer is removed for this room until the tab is
+ * reloaded: only our own page ever sits in the overlay's place.
+ */
+const BIND_MS = 5000;
+const HIJACK_LIMIT = 3;
+let bindTimer: ReturnType<typeof setTimeout> | null = null;
+let hijacks: number[] = [];
+/** The room whose overlay could not stay loaded here (SEC9-2): no layer for it in this tab any more. */
+let refusedRoom: string | null = null;
+function expectBind(): void {
+  if (bindTimer !== null) clearTimeout(bindTimer);
+  bindTimer = setTimeout(() => {
+    bindTimer = null;
+    const frame = shell;
+    if (!frame || !shellRoom) return;
+    const now = Date.now();
+    hijacks = [...hijacks.filter((at) => now - at < 60_000), now];
+    if (hijacks.length >= HIJACK_LIMIT) {
+      console.warn('Moviemigo: the room layer could not stay loaded on this page; it is closed in this tab.');
+      refusedRoom = shellRoom;
+      setLayout(null, false);
+      removeShell();
+      uncover();
+      return;
+    }
+    loadShell(frame);
+    send({ type: 'shell-again' });
+  }, BIND_MS);
+}
+function shellBound(): void {
+  if (bindTimer !== null) clearTimeout(bindTimer);
+  bindTimer = null;
+}
+
 function removeShell(): void {
+  if (bindTimer !== null) clearTimeout(bindTimer);
+  bindTimer = null;
   shellGuard?.disconnect();
   shellGuard = null;
   placeGuard?.disconnect();
@@ -910,6 +954,9 @@ function onMessage(message: BackgroundMessage): void {
       break;
     case 'shell-open':
       openShell(message.roomId, message.nonce);
+      break;
+    case 'shell-bound':
+      shellBound();
       break;
     case 'shell-layout':
       setLayout(message.layout, message.active, message.fromSite);

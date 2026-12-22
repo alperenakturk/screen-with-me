@@ -65,6 +65,34 @@ alex.send({ t: 'rate-answer', id: poll.id, stars: 4 });
 sam.send({ t: 'rate-answer', id: poll.id, stars: 5 });
 const done = await alex.wait((x) => x.t === 'rate' && x.rate?.results, 'results');
 ok(done.rate.results.votes === 3, `The results count 3 answers (the 2 people here + 1 late), not 5 (${done.rate.results.votes})`);
+// ---- (3) Queue edits from many connections (card SEC9-1) ----
+// Every queue change sends everyone the whole queue. One person with four connections and four browser ids, moving
+// an item back and forth and toggling a vote as fast as each connection may (4 a second each), for 10 s: the room
+// paces queue changes per person and per address, so Alex gets about 20 queue messages, not ~160.
+const queued = alex.inbox.filter((m) => m.t === 'queue').at(-1)?.queue ?? down.queue;
+const ids = queued.map((x) => x.id);
+const robins = [];
+for (let i = 0; i < 4; i++) {
+  const r = client({ name: 'Robin', cid: `sec9Robin${i}0000` });
+  await r.wait((m) => m.t === 'welcome', 'robin welcome');
+  robins.push(r);
+}
+await sleep(300); // wait-ok: the four joins' own messages settle before counting
+alex.inbox.length = 0;
+const until = Date.now() + 10_000;
+for (let tick = 0; Date.now() < until; tick++) {
+  for (const r of robins) {
+    r.send(tick % 2 ? { t: 'move', id: ids[0], to: ids.length - 1 } : { t: 'move', id: ids[0], to: 0 });
+    r.send({ t: 'vote', id: ids[ids.length - 1], up: tick % 2 === 0 });
+  }
+  await sleep(250); // wait-ok: the flood's own pace (each connection's own limit allows 4 a second)
+}
+await sleep(1500); // wait-ok: the last answers arrive
+const floods = alex.inbox.filter((m) => m.t === 'queue').length;
+ok(floods > 0 && floods <= 22, `Four connections editing the queue for 10 s: ${floods} queue messages reach Alex (at most 22, paced per person and address)`);
+const limited = robins.some((r) => r.inbox.some((m) => m.t === 'error' && m.code === 'rate_limited'));
+ok(limited, 'The extra queue changes are refused as too fast');
+for (const r of robins) await r.close();
 await alex.close();
 await sam.close();
 console.log('vote-flood: all ok');

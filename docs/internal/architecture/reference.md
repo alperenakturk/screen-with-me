@@ -1002,6 +1002,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     background gives a `swm-shell` port the room only if its first message is that `hello`; each nonce works once, so a
     copy of shell.html the film page frames itself never gets the room and never replaces the real port. After a
     background restart the top frame reconnects and its new nonce goes to the same overlay, which reconnects with it.
+  - *Bind check (SEC9-2, review 9):* when a port binds with its nonce the background tells the top frame
+    `shell-bound`. After every trusted `load` of the overlay iframe and every re-issued nonce the top frame waits
+    `BIND_MS` (5 s) for it (`expectBind`); without it the frame does not hold our shell.html, so `loadShell` + `shell-again`
+    load ours again. `HIJACK_LIMIT` (3) misses in a minute remove the layer for that room in that tab (`refusedRoom`,
+    until a reload). Harness `hostile.mjs` part `hijack`.
   - *No address in the page:* the overlay iframe has no `src`; `loadShell` sends its (blank) frame to
     `chrome.runtime.getURL('shell.html')` with `contentWindow.location.replace`, so the per-session address is in no
     attribute or timing entry (the film site can't frame a copy or recognise Moviemigo by it). The content script never
@@ -4360,7 +4365,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `QueueItem.votes`); the queue is ordered by votes (ties by insertion order). My votes: site `localStorage` `myVotes`.
   A vote that changes nothing writes nothing and broadcasts nothing; a real change is limited to one a second per
   person (`voteLimit`, 3 burst) (SEC8-2, review 8 R8-2: every vote used to send everyone the whole queue, ~239 KB
-  full). e2e `vote-flood.mjs`.
+  full). SEC9-1 (review 9): every queue change (`enqueue`, `dequeue`, `move`, `songs`, `song`, `vote`) also passes
+  `queueEditLimit` (per person, `keyOf`: 8 burst, 1 / s) and `queueEditIpLimit` (per IP hash: 10 burst, 1 / s), on top
+  of the per-connection `commandLimit`; they are not forgotten when a connection leaves. A refused change gets
+  `rate_limited`. e2e `vote-flood.mjs` (part 3: four connections editing for 10 s reach the host ≤ 22 times).
 - **Scheduled start / "Film saati" (`settings.startsAt`, server time):** the single alarm checks this too; when the
   time comes the plan is cleared and a paused video plays as `SYSTEM`. Countdown banner on the site (says when no video
   is picked yet). 0.9.87: Settings → Film saati has quick picks (15 / 30 / 60 min rounded to 5 min, tonight 21:00), a
