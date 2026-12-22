@@ -36,6 +36,8 @@ const until = async (fn, ms = 8000) => {
   // My own room connections only (the fake friends' sockets go to the same address): a socket is mine once its hello
   // carries my name.
   const sent = [];
+  // What the room told me (my sockets only): the drift check waits for the room to play again after the stall.
+  const received = [];
   const sockets = [];
   page.on('websocket', (ws) => {
     if (!/\/api\/rooms\//.test(ws.url())) return;
@@ -52,6 +54,9 @@ const until = async (fn, ms = 8000) => {
       }
       if (mine) sent.push(frame);
       else if (mine === null) early.push(frame);
+    });
+    ws.on('framereceived', (f) => {
+      if (mine) received.push({ at: Date.now(), data: String(f.payload) });
     });
   });
   const room = `lv${Math.random().toString(36).slice(2, 7)}`;
@@ -100,6 +105,15 @@ const until = async (fn, ms = 8000) => {
   check(!!ready, 'after its time "ready" again');
 
   // ---- Drift: corrected ----
+  // The stall paused the room for everyone; it plays on only when the server hears my "ready" and answers with a playing
+  // state. A drift made before that answer is undone by the room's own resume (the engine lines my video up with the
+  // new state), which is no drift jump: CI saw "no jump" when the drift ran in the same millisecond as "ready".
+  const resumed = await until(async () => {
+    const playing = received.some((r) => /"t":"state"/.test(r.data) && /"paused":false/.test(r.data) && sent.some((s) => s.at <= r.at && s.at >= stallAt && /"ready":true/.test(s.data)));
+    const banner = await page.evaluate(() => { const b = document.getElementById('waiting-banner'); return !b || b.hidden; });
+    return playing && banner ? true : null;
+  }, 8000);
+  check(!!resumed, 'the room plays on after the stall (a playing state from the server)');
   const jumpsBefore = (await page.evaluate(() => window.__swmLab.sync?.() ?? { jumps: 0 })).jumps;
   const drifted = await run('video.drift', '3');
   check(drifted.dir !== 'error', 'drift +3 s runs with a video', JSON.stringify(drifted));
