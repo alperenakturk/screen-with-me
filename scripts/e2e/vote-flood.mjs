@@ -92,7 +92,9 @@ for (let tick = 0; Date.now() < until; tick++) {
 }
 await sleep(1500); // wait-ok: the last answers arrive
 const late = arrivals.filter((at) => at >= until - 10_000).length;
-ok(late > 0 && late <= 26, `Four connections editing the queue, after the burst: ${late} queue messages reach Alex in 10 s (at most 26, paced per person and address)`);
+// The flood ran (its burst reached Alex); after the burst at most about two a second (none is fine too: many of the
+// late changes that get through change nothing, so nothing is sent).
+ok(arrivals.length > late && late <= 26, `Four connections editing the queue, after the burst: ${late} queue messages reach Alex in 10 s (at most 26, paced per person and address; ${arrivals.length} in all)`);
 const limited = robins.some((r) => r.inbox.some((m) => m.t === 'error' && m.code === 'rate_limited'));
 ok(limited, 'The extra queue changes are refused as too fast');
 for (const r of robins) await r.close();
