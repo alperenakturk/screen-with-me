@@ -76,14 +76,16 @@ const mode = (page, m) => page.evaluate((x) => document.querySelector(`#game-sta
 
 
 const SEASONS = ['cocoa', 'lemonade', 'cotton-candy', 'caramel-apple'];
-const weekNow = () => Math.floor((Math.floor(Date.now() / 86_400_000) + 3) / 7);
+// The page's clock, not this script's: the nightly date sweep moves only the pages' clock (forced-date.cjs).
+const pageNow = () => Date.now() + require('../forced-date.cjs').shiftMs();
+const weekNow = () => Math.floor((Math.floor(pageNow() / 86_400_000) + 3) / 7);
 
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   // A version 2 save from before NG2 (no `season` field): it must load as it is.
   const old = {
-    v: 2, coins: 5e6, earned: 5e6, lifetime: 5e6, watched: 0, stars: 0, cinemas: 0, seen: Date.now(),
+    v: 2, coins: 5e6, earned: 5e6, lifetime: 5e6, watched: 0, stars: 0, cinemas: 0, seen: pageNow(),
     levels: { popcorn: 49, soda: 12, nachos: 3, candy: 0, 'second-counter': 0, hotdog: 0, 'ice-cream': 0, arcade: 0 },
     stats: { served: 5, customers: 0, together: 0, voiceServed: 0, films: 0, watched: 0 }, badges: ['first-sale'], film: null,
     receipts: [], decor: ['marquee'], recipes: [], staff: [],
