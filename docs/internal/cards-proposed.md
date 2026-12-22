@@ -132,6 +132,15 @@ owner decide whether a card here becomes Ready; then it moves back to `CARDS.md`
   a `watching: false` failure prints which of `watching()`'s conditions failed (no item, another tab, player error,
   a game, a dialog); the harness passes 10 times in a row locally.
 
+### Test: classics-switch waits for a board before Glowbeam moves (CI, 22 Dec 2026; Game Studio)
+- Severity: test flake (PR #1066, e2e: "backgammon on the table" after "backgammon → xox"; the switch itself is
+  unrelated to that PR)
+- Why: `scripts/e2e/classics-switch.mjs` `onBoard()` asks for a fresh board that has not started, but Glowbeam may
+  start it (its own first move or roll) before the check looks.
+- Done when: `onBoard()` accepts a fresh game Glowbeam has opened (no winner, at most Glowbeam's first move), or
+  the bot waits for the person's first move after a switch if that is the intended rule (Game Studio decides); the
+  file passes 10 times in a row locally.
+
 ### More players without the extension: which services and how (Research first; owner's idea, 2 Nov 2026)
 - Why: Watch2Gether's search box has a source picker (YouTube, Vimeo, Dailymotion, SoundCloud-like audio, podcasts,
   web radio…); embeds play on our site for everyone without the extension.
