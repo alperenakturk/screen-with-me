@@ -105,10 +105,13 @@ const SNACK = JSON.stringify({ v: 1, coins: 1234, earned: 5000 });
     check(new URL(page.url()).origin === MAIN, 'a second alias visit still moves to the main address', page.url());
     check(!second.some((u) => u.includes('#handoff=')), 'the second visit carries nothing', second);
 
+    // The alias page stamps the handoff with its own clock, so the test stamps it with the page's clock too (the nightly
+    // date sweep moves the pages' clock, not this script's: a real-time stamp looked days old there).
+    const pageNow = () => Date.now() + require('../forced-date.cjs').shiftMs();
     // A crafted handoff opened directly (no alias referrer) writes nothing.
     const fresh = await browser.newContext();
     const p2 = await fresh.newPage();
-    const crafted = encodeURIComponent(JSON.stringify({ at: Date.now(), move: JSON.stringify({ v: 1, at: 1, items: { name: 'Mallory' } }), extra: { 'opt:sounds': '0' }, hash: '#theme' }));
+    const crafted = encodeURIComponent(JSON.stringify({ at: pageNow(), move: JSON.stringify({ v: 1, at: 1, items: { name: 'Mallory' } }), extra: { 'opt:sounds': '0' }, hash: '#theme' }));
     await p2.goto(`${MAIN}/#handoff=${crafted}`);
     await p2.waitForFunction(() => !location.hash.startsWith('#handoff='), null, { timeout: 8000 }).catch(() => {});
     const fake = await p2.evaluate(() => ({ name: localStorage.getItem('name'), sounds: localStorage.getItem('opt:sounds'), hash: location.hash }));
@@ -145,11 +148,11 @@ const SNACK = JSON.stringify({ v: 1, coins: 1234, earned: 5000 });
       await ctx.close();
       return value;
     };
-    const freshTake = await tryHandoff(handoffUrl(Date.now(), { 'opt:test': 'yes' }));
+    const freshTake = await tryHandoff(handoffUrl(pageNow(), { 'opt:test': 'yes' }));
     check(freshTake.v === 'yes' && freshTake.hash === '', 'a fresh handoff from the alias is taken and cleared', freshTake);
-    const oldTake = await tryHandoff(handoffUrl(Date.now() - 10 * 60_000, { 'opt:test': 'yes' }));
+    const oldTake = await tryHandoff(handoffUrl(pageNow() - 10 * 60_000, { 'opt:test': 'yes' }));
     check(oldTake.v === null && oldTake.hash === '', 'a handoff older than two minutes writes nothing (and is cleared)', oldTake);
-    const bigTake = await tryHandoff(handoffUrl(Date.now(), { 'opt:test': 'yes', 'opt:big': 'x'.repeat(1_300_000) }));
+    const bigTake = await tryHandoff(handoffUrl(pageNow(), { 'opt:test': 'yes', 'opt:big': 'x'.repeat(1_300_000) }));
     check(bigTake.v === null && bigTake.hash === '', 'an oversized handoff writes nothing (and is cleared)', bigTake.v);
 
     check(!errors.some((e) => /handoff|domain/i.test(e)), 'no page errors from the move', errors);
