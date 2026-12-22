@@ -632,6 +632,8 @@ chrome.runtime.onConnect.addListener((port) => {
           shell.port = port;
           // Odanın kimliği sadece buradan gider: adres çubuğunda/çerçeve öğesinde yok (film sitesi okuyamasın).
           post(port, { type: 'room', roomId: shell.roomId });
+          // SEC9-2: the top frame waits for this after every load of its overlay; without it the frame is not ours.
+          post(frames.get(tabId)?.get(0)?.port, { type: 'shell-bound' });
         }
         return handleShell(shell, port, message);
       })

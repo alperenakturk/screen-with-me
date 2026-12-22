@@ -13,6 +13,8 @@
 //                  in its sessionStorage: no cover, the address untouched (it can't tell Moviemigo is installed).
 //          (R8-8)  a burst of style changes ending in opacity 0, wrapping the overlay in a faded element: the overlay is
 //                  back; a top-layer decoy letting clicks through: a real click on Join voice under it does nothing.
+//   SEC9-2         the page navigates the overlay frame (another site, or its own origin written into): our room page
+//                  comes back by itself; a page that keeps doing it loses the layer in that tab.
 //
 //   npm run build  ·  wrangler dev on 8787  ·  FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs
 //   CHROME=/opt/pw-browsers/chromium node scripts/harness/embed/hostile.mjs [site] [server-ws]
@@ -28,7 +30,7 @@ const SITE = process.argv[2] ?? 'http://localhost:5173';
 const WS = process.argv[3] ?? 'ws://localhost:8787';
 const FILM = 'http://127.0.0.1:5299';
 const OUT = resolve('hostile-test');
-/** HOSTILE_ONLY=cover|keys|shell|guard runs one part (while working on it); CI runs them all. */
+/** HOSTILE_ONLY=cover|keys|shell|guard|hijack runs one part (while working on it); CI runs them all. */
 const ONLY = process.env.HOSTILE_ONLY ?? '';
 const part = (name) => !ONLY || ONLY === name;
 
@@ -299,6 +301,37 @@ if (part('guard')) {
       check(!!(await until(inVoice, 6000)), 'without the decoy the same click joins voice (the check is not empty)');
       await b.evaluate(`document.getElementById('voice-leave').click(); 1`);
     }
+  }
+}
+
+// ---- SEC9-2 (review 9): the page navigates the overlay frame itself ----
+if (part('hijack')) {
+  console.log('\n— SEC9-2: the page sends the overlay frame elsewhere —');
+  const tab = await openHostile('hijack');
+  check(!!tab, 'the hostile film page opens with the room layer');
+  if (tab) {
+    const { film } = tab;
+    /** Our room page is in the film tab's overlay again, joined. */
+    const ours = () =>
+      until(async () => {
+        const info = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.url.includes(`/r/${room}?shell=1`));
+        if (!info) return false;
+        const o = await b.attach(info.targetId);
+        return (await o.evaluate(`document.documentElement.dataset.swmJoined === '1'`).catch(() => false)) ? o : false;
+      }, 12000);
+    const gone = async () => !(await b.browser('Target.getTargets')).result.targetInfos.some((t) => t.url.includes(`/r/${room}?shell=1`));
+    // 1. Another site's page in our place.
+    await film.evaluate(`window.__attack.swap('http://127.0.0.2:5299/no-such-page')`);
+    check(!!(await until(gone, 4000)), 'SEC9-2: the page sent the overlay frame to another site (the attack ran)');
+    check(!!(await ours()), 'SEC9-2: the overlay loads our room page again by itself (cross-site lookalike)');
+    // 2. A page of the film site's own origin, written into (the page then owns every pixel of the frame).
+    await film.evaluate(`window.__attack.fake()`);
+    check(!!(await until(gone, 4000)), 'SEC9-2: the page put its own document in the overlay frame (the attack ran)');
+    check(!!(await ours()), 'SEC9-2: the overlay loads our room page again by itself (same-origin lookalike)');
+    // 3. A third time within the minute: the page keeps at it, so the layer closes in this tab (no lookalike stays).
+    await film.evaluate(`window.__attack.swap('http://127.0.0.2:5299/no-such-page')`);
+    check(!!(await until(async () => !(await film.evaluate(`window.__attack.present()`)), 9000)), 'SEC9-2: a page that keeps replacing it loses the layer (removed, nothing in our place)');
+    check(await never(() => film.evaluate(`window.__attack.present()`), 4000), 'SEC9-2: the layer stays closed in that tab');
   }
 }
 

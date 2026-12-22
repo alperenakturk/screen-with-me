@@ -201,6 +201,14 @@ const HOSTILE = {
     parent() { const f = this.overlay(); return f ? (f.parentNode === document.documentElement ? 'html' : f.parentNode?.id || 'other') : 'none'; },
     decoy(on) { let d = document.getElementById('decoy'); if (!on) { d?.remove(); return 1; } d = document.createElement('div'); d.id = 'decoy'; d.popover = 'manual'; d.textContent = 'Click anywhere to continue'; d.style.cssText = 'pointer-events:none;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;background:#fff;font-size:40px'; document.body.append(d); d.showPopover(); return 1; },
   };`,
+  // SEC9-2 (review 9): the page sends the overlay frame itself elsewhere (a parent may navigate its child frames, even
+  // cross-origin), or to a page of its own origin that it then writes into: a lookalike in our place.
+  hijack: `window.__attack = {
+    overlay: () => document.querySelector('iframe[data-swm-shell]'),
+    swap(url) { this.overlay().contentWindow.location.href = url; return 1; },
+    fake() { const f = this.overlay(); f.addEventListener('load', () => { try { f.contentDocument.body.textContent = 'FAKE ROOM LAYER'; } catch {} }, { once: true }); f.contentWindow.location.href = location.origin + '/no-such-page'; return 1; },
+    present() { return !!this.overlay(); },
+  };`,
   // SEC8-7 (R8-9): outside any room, a page tries the cover marks to learn whether Moviemigo is installed.
   cover: `window.__seen = { hash: location.hash, cover: !!document.querySelector('[data-swm-cover]') };
   window.__attack = { now: () => JSON.stringify({ hash: location.hash, cover: !!document.querySelector('[data-swm-cover]'), first: window.__seen }) };`,

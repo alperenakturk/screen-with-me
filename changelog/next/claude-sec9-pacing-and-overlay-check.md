@@ -1,0 +1,2 @@
+- Queue changes (adding, moving, voting) are paced a little more evenly per person, so a busy room stays smooth for everyone.
+- Extension: the room layer over a film page checks that it is really its own after every load, and reloads itself if not.

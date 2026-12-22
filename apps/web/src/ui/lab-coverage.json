@@ -141,6 +141,7 @@
     "QA6": "endCard",
     "VC6": "voice",
     "SEC8": "none: server-side hardening, covered by unit and e2e tests",
+    "SEC9": "none: server pacing and the extension overlay check, covered by e2e and the embed harness",
     "SEC8-2": "none: server-side vote ballots, covered by e2e",
     "SEC8-3": "none: protocol id validation, covered by unit tests",
     "SEC8-4": "none: extension shell binding, covered by the embed harness",

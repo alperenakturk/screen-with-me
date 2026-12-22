@@ -2,7 +2,7 @@
 // queue (a full queue is ~239 KB; any guest could send 4 a second to everyone). (2) The film poll can't be stuffed by
 // reconnecting with a new browser id: someone who was not in the room at the start answers once per address.
 const base = process.argv[2] ?? 'ws://localhost:8787';
-const room = 'sec8vote' + Math.random().toString(36).slice(2, 8);
+let room = 'sec8vote' + Math.random().toString(36).slice(2, 8);
 const ok = (c, m) => {
   if (!c) throw new Error('FAIL: ' + m);
   console.log('ok  ' + m);
@@ -65,7 +65,55 @@ alex.send({ t: 'rate-answer', id: poll.id, stars: 4 });
 sam.send({ t: 'rate-answer', id: poll.id, stars: 5 });
 const done = await alex.wait((x) => x.t === 'rate' && x.rate?.results, 'results');
 ok(done.rate.results.votes === 3, `The results count 3 answers (the 2 people here + 1 late), not 5 (${done.rate.results.votes})`);
+// ---- (3) Queue edits from many connections (card SEC9-1) ----
+// Every queue change sends everyone the whole queue. One person with four connections and four browser ids moves an
+// item back and forth and toggles a vote as fast as each connection may (4 a second each) for 22 s. The room paces
+// queue changes per person and per address: once the burst is used (a pasted list's worth), Alex gets about two queue
+// messages a second, not one per connection's command (~7 a second before).
+const queued = alex.inbox.filter((m) => m.t === 'queue').at(-1)?.queue ?? down.queue;
+const ids = queued.map((x) => x.id);
+const robins = [];
+for (let i = 0; i < 4; i++) {
+  const r = client({ name: 'Robin', cid: `sec9Robin${i}0000` });
+  await r.wait((m) => m.t === 'welcome', 'robin welcome');
+  robins.push(r);
+}
+await sleep(300); // wait-ok: the four joins' own messages settle before counting
+const arrivals = [];
+alex.ws.addEventListener('message', (e) => JSON.parse(e.data).t === 'queue' && arrivals.push(Date.now()));
+const from = Date.now();
+const until = from + 22_000;
+for (let tick = 0; Date.now() < until; tick++) {
+  for (const r of robins) {
+    r.send(tick % 2 ? { t: 'move', id: ids[0], to: ids.length - 1 } : { t: 'move', id: ids[0], to: 0 });
+    r.send({ t: 'vote', id: ids[ids.length - 1], up: tick % 2 === 0 });
+  }
+  await sleep(250); // wait-ok: the flood's own pace (each connection's own limit allows 4 a second)
+}
+await sleep(1500); // wait-ok: the last answers arrive
+const late = arrivals.filter((at) => at >= until - 10_000).length;
+// The flood ran (its burst reached Alex); after the burst at most about two a second (none is fine too: many of the
+// late changes that get through change nothing, so nothing is sent).
+ok(arrivals.length > late && late <= 26, `Four connections editing the queue, after the burst: ${late} queue messages reach Alex in 10 s (at most 26, paced per person and address; ${arrivals.length} in all)`);
+const limited = robins.some((r) => r.inbox.some((m) => m.t === 'error' && m.code === 'rate_limited'));
+ok(limited, 'The extra queue changes are refused as too fast');
+for (const r of robins) await r.close();
 await alex.close();
 await sam.close();
+
+// ---- (4) A pasted list still goes in whole (card SEC9-1) ----
+// The site sends a pasted list or a playlist (up to 50) as one add every 300 ms: in a fresh room all 50 land and none is
+// refused.
+room = 'sec9paste' + Math.random().toString(36).slice(2, 8);
+const kim = client({ name: 'Kim', cid: 'sec9PasteKim01' });
+await kim.wait((m) => m.t === 'welcome', 'kim welcome');
+const vids = Array.from({ length: 50 }, (_, i) => ('sec9paste' + String(i).padStart(2, '0')).slice(-11));
+for (const id of vids) {
+  kim.send({ t: 'enqueue', media: { kind: 'youtube', id } });
+  await sleep(300); // wait-ok: the site's own pace for a pasted list (room.ts addMany / queuePlaylistItems)
+}
+const full = await kim.wait((m) => m.t === 'queue' && m.queue.length === 49, 'all 50 in (one playing, 49 queued)', 8000).catch(() => null);
+ok(!!full && !kim.inbox.some((m) => m.t === 'error' && m.code === 'rate_limited'), 'A pasted list of 50 links goes in whole, none refused as too fast');
+await kim.close();
 console.log('vote-flood: all ok');
 process.exit(0);
