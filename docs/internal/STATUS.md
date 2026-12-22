@@ -23,7 +23,10 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
   archive.org player fix (#1048). Draft launch notes (LinkedIn, store images; nothing decided):
   `docs/internal/launch/linkedin-and-store-draft.md`. Invite preview: owner 19 Dec "Turkish in Turkish,
   English in English" = card OG1 (a Turkish room's link previews in Turkish). Lawyer / owner items L1–L12: #1050 body.
-- [ ] Latest live: 0.9.97.327+ (19 Dec). The board lists only the owner's own tests now.
+- [ ] SEC9 (owner, 22 Dec: last check before the store): red nights fixed (#1063), review 9 + fixes (#1064, #1066),
+  wipe + privacy text (#1065), date-sweep harnesses (#1067); `security-review-9.md`, low cards in `cards-proposed.md`,
+  lawyer questions in `security-review-legal-2.md` §7. Left: his 10 hand tests (voice, camera, phone, Edge, Brave) to
+  the board; the lawyer. Latest live: 0.9.97.333 (22 Dec; #1067 deploying).
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [x] CI11's pair-signal refill (L2, 2 → 6/s, burst 40) checked 18 Dec: review 8 (§1 voice signalling) already covers

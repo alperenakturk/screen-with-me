@@ -37,14 +37,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
-### SEC9. Security review 9 before the store submission (owner, 22 Dec 2026; 🛡️ Security + 🔨 Developer)
-- Why: the owner's final check before the Chrome Web Store submission: review everything since review 8 (`6747277`)
-  by area (server and room protocol, games, site, extension), check that R8 findings are really closed, fix High and
-  Medium findings with tests; Low findings become cards.
-- Done when: the fixes are live with their tests (e2e `vote-flood.mjs`, harness `hostile.mjs` part `hijack`),
-  `docs/internal/security-review-9.md` is in the repo (only after the fixes are live), and the Low findings are cards.
-  Test Lab: none (server pacing and the extension's overlay check, covered by e2e and the embed harness).
-
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
 - Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can
   give (Android APKs / emulator, Chrome, other browsers installed locally, the extension in a test browser).

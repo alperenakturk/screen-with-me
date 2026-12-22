@@ -4554,3 +4554,12 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Why: link previews read the page's og tags without scripts, so since LANG1 every invite previewed in English.
 - Done when: a link copied in a Turkish room previews in Turkish, others in English; e2e `preview.mjs`; reference.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1059.
+
+### SEC9. Security review 9 before the store submission (owner, 22 Dec 2026; 🛡️ Security + 🔨 Developer)
+- Why: the owner's final check before the Chrome Web Store submission: review everything since review 8 (`6747277`)
+  by area (server and room protocol, games, site, extension), check that R8 findings are really closed, fix High and
+  Medium findings with tests; Low findings become cards.
+- Done when: the fixes are live with their tests (e2e `vote-flood.mjs`, harness `hostile.mjs` part `hijack`),
+  `docs/internal/security-review-9.md` is in the repo (only after the fixes are live), and the Low findings are cards.
+  Test Lab: none (server pacing and the extension's overlay check, covered by e2e and the embed harness).
+- Done: #1063 (nights, 0.9.97.331), #1064 (pacing + overlay check), #1065 (wipe + privacy text), #1066 (Vite), #1067 (date sweep harnesses), this report PR (live 0.9.97.333).

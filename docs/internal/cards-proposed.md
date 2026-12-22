@@ -39,6 +39,108 @@ owner decide whether a card here becomes Ready; then it moves back to `CARDS.md`
   harness `tv/run.cjs`.
 - Owner's pick: none needed (part of the TV version after 1.0).
 
+### Security: room server tidy-ups from review 9 (S9-2, S9-4, S9-6, S9-7, S9-9; lane A)
+- Severity: low / info (`docs/internal/security-review-9.md`)
+- Why: a few small server gaps:
+  - a room's `/info` can store a row in an object that has no alarm to delete it;
+  - guest-allowed settings write and broadcast even when nothing changed;
+  - client `X-SWM-*` headers are stripped on one path, not on all of them;
+  - `SWM_LAB_OPEN` is not tied to localhost like the other lab switches;
+  - a replaced connection runs `onLeave` twice.
+- Done when:
+  - `/info` writes nothing to an empty object, or it schedules the alarm;
+  - a settings message that changes nothing writes and sends nothing;
+  - every Worker → object path drops client `X-SWM-*` headers;
+  - `SWM_LAB_OPEN` works only on localhost;
+  - `onLeave` runs once.
+- Tests: e2e (settings no-op sends nothing; `/info` on a fresh id leaves no row on the lab server); unit for the
+  header strip. Test Lab: none (server only).
+
+### Security: game tables from review 9 (G9-1, G9-2, G9-3, G9-5, G9-6; Game Studio)
+- Severity: low / info
+- Why: smaller game gaps:
+  - Quiz still sends a question id with the question (card SEC8-11 meant to remove it);
+  - the Duel's daily first word can be worked out ahead of time;
+  - Draw's undo limit counts per connection, not per person;
+  - a connected Sea Battle / Duel player can stall a turn for ever;
+  - SEC8-1's closed-socket drop has no e2e in the games.
+- Done when:
+  - Quiz sends no `qid` until the reveal;
+  - the daily word's seed is secret on the server;
+  - Draw's `undoLimit` is keyed by person;
+  - an idle turn ends after a set time (owner picks the time);
+  - an e2e checks that a closed game socket's move is dropped.
+- Tests: the games e2e and harnesses; Test Lab hook per game where it applies.
+- Owner's pick: the idle-turn time.
+
+### Security: room page hardening from review 9 (W9-1, W9-3, W9-4, W9-5; lane A)
+- Severity: low / info
+- Why:
+  - the hidden-click guard of the room layer (`ui/shell-visible.ts`) fails open if its chunk does not load;
+  - the whole room page carries `'wasm-unsafe-eval'` that only the OCR worker needs;
+  - the R8-16 / R8-17 headers have no regression test;
+  - a `/r/<id>#back` link skips the join card for a returning visitor.
+- Done when:
+  - the guard fails closed (buttons inert until it is loaded) and counts unobserved buttons as hidden;
+  - `'wasm-unsafe-eval'` only on the worker's own policy;
+  - `scripts/e2e/preview.mjs` asserts the headers;
+  - `#back` is honoured only for a room this browser was in.
+- Tests: `hostile.mjs` guard part, the preview e2e, the room harness. Test Lab: `polish` / existing hooks.
+
+### Security: extension tidy-ups from review 9 (E9-2, E9-5, E9-6, E9-7, E9-9, EXT-ID; lane B)
+- Severity: low / info
+- Why:
+  - the overlay's inner site frame gets the same "is it ours" check as the outer frame (SEC9-2);
+  - while a room is open, tabs that are not film tabs still connect briefly before going quiet;
+  - the film page can see a few room-view marks on `<html>`;
+  - `shell.js` need not be web-accessible;
+  - content scripts can read `chrome.storage.local` (the site settings, browser id included).
+- Done when:
+  - shell.ts reloads a re-navigated inner frame at once and reports repeats (like `HIJACK_LIMIT`);
+  - non-film tabs read the local `swm-live` flag before connecting;
+  - the `<html>` marks carry nothing about the room's layout;
+  - `web_accessible_resources` lists only `shell.html`;
+  - the site settings move behind the background (not readable by content scripts).
+- Tests: `hostile.mjs` (new inner-frame part), `film-tab.mjs`, the CI local film pages.
+
+### Privacy leftovers from the 22 Dec check (lane A + ops)
+- Severity: low
+- Why: `security-review-legal-2.md` §7 "Still open: developer":
+  - `breach-plan.md` is missing four secrets and the current session process;
+  - the feedback issue template and the policy word the e-mail deletion differently;
+  - `terms.html` "never published outside the room" leaves out the join screen;
+  - a room wipe does not reach its game tables.
+- Done when:
+  - the four texts are aligned (both languages, a dated change line where the policy or terms change);
+  - optionally, the wipe is passed on to the table objects.
+- Tests: the help harness (both languages); e2e `room-wipe.mjs` if the wipe reaches tables.
+
+### Ops: wrangler's local test server dependency (npm audit, `ws` via miniflare)
+- Severity: low (development only: the live Worker runs on Cloudflare, nothing of wrangler ships)
+- Why: `npm audit` reports `ws` < 8.22.3 (memory exhaustion via automatic pong replies) through `wrangler` →
+  `miniflare`.
+- Done when: wrangler moves to a release whose miniflare uses a fixed `ws` (or an `overrides` entry), and CI's
+  server-backed jobs stay green.
+- Tests: the full CI.
+
+### Test: phone-sideways checks its own wait for the video (CI, 22 Dec 2026; lane A)
+- Severity: test flake (first seen in PR #1065, CI run 50937801147, iPhone 13 EN: "sideways with a video: no note",
+  the lab hook said `watching: false`; not in the 60 runs before it)
+- Why: `scripts/harness/phone-sideways/run.cjs` part (2) waits for `.room.has-item` with `until` but ignores the
+  result, so a slow video start (or a dialog, or a player error) fails later checks with no hint of which.
+- Done when: the wait is a check of its own (`the friend's test video reaches Alex's room`) with a longer limit, and
+  a `watching: false` failure prints which of `watching()`'s conditions failed (no item, another tab, player error,
+  a game, a dialog); the harness passes 10 times in a row locally.
+
+### Test: classics-switch waits for a board before Glowbeam moves (CI, 22 Dec 2026; Game Studio)
+- Severity: test flake (PR #1066, e2e: "backgammon on the table" after "backgammon → xox"; the switch itself is
+  unrelated to that PR)
+- Why: `scripts/e2e/classics-switch.mjs` `onBoard()` asks for a fresh board that has not started, but Glowbeam may
+  start it (its own first move or roll) before the check looks.
+- Done when: `onBoard()` accepts a fresh game Glowbeam has opened (no winner, at most Glowbeam's first move), or
+  the bot waits for the person's first move after a switch if that is the intended rule (Game Studio decides); the
+  file passes 10 times in a row locally.
+
 ### More players without the extension: which services and how (Research first; owner's idea, 2 Nov 2026)
 - Why: Watch2Gether's search box has a source picker (YouTube, Vimeo, Dailymotion, SoundCloud-like audio, podcasts,
   web radio…); embeds play on our site for everyone without the extension.
