@@ -45,7 +45,8 @@ Two sessions never edit the same lines; the Planner splits work by files.
   phones (throwaway); (5) a design document he approves. Product code (`apps/mobile`) gets its own cards after that.
 - Done when: his answers are written in §13, the direction is picked, the designs are approved, the proof's pass / fail list is filled in.
 - Tests: the proof's four device tests (§12); the app's own test hooks come with the first product card.
-- Owner's pick: §13 and `design/mobile-app.md` §8. Unanswered questions stay open.
+- State: (1), (2) and the direction done (23 Dec 2026); first designs drawn, waiting for his picks (`design/mobile-app.md` §10).
+- Owner's pick: §13 and `design/mobile-app.md` §9-§10. Unanswered questions stay open.
 
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
 - Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can

@@ -20,7 +20,7 @@ after he has approved a design document.
 | Shorts like Reels? | **Yes, full width and almost full height.** Everything of ours sits in the strip under the video, never on it. The swipe starts in the strip | YouTube's written yes to a swipe on the picture |
 | Films from other sites? | **Not inside the app.** Possible, but against the stores' written rules, and the penalty is the whole developer account. The phone becomes the second screen; the countdown start gets better | A Safari extension later: that way is allowed |
 | Login? | **None in version 1.** A secret on the phone keeps host rights and bans across restarts (not across a reinstall). Saved rooms are the friend groups | People ask for a friends list, and a lawyer has answered the Turkish question |
-| What is in version 1? | One thing done well: your room, YouTube and Shorts in sync, voice, chat. Cameras come in 1.1 | – |
+| What is in version 1? | One thing done well: your room, YouTube and Shorts in sync, voice, cameras, chat (owner, 23 Dec) | – |
 | Which store first? | Android first (installable builds from week one), iPhone right behind it from the same code | The owner has an iPhone and an Apple account early |
 | When? | Friends can install test builds early. The public day on Google Play is about five weeks after the first closed-test build; how long that build takes is estimated in the design document, not guessed here | – |
 
@@ -32,7 +32,7 @@ after he has approved a design document.
   (a complete `URL`, `crypto.getRandomValues`): 85 %. The type check, the bundler and 985 of 1,014 shared tests agree [TEST]. Flutter,
   Kotlin or Swift reuse none of it.
 - **It is a real app.** The screens are the phone's own views. Of the website, only texts, art and rules carry over: no page, no CSS.
-- **It works from Windows.** Changes appear on a real iPhone without a Mac; iPhone builds run in the cloud. A Mac helps but is not needed; a paid Apple account and an iPhone are.
+- **It works from Windows.** Changes appear on a real iPhone without a Mac; iPhone builds run in the cloud. A Mac helps but is not needed; an iPhone is, and a paid Apple account for anyone else's iPhone.
 - **The server needs no change for a prototype** that joins, syncs and chats [READ]. A store release needs some (§12).
 - **Known weak points:** the voice library still uses React Native's old module system, which a later version will drop; timers stop in the
   background on Android; crashes in Swift / Kotlin parts are hard to read without a Mac. Jitsi Meet ships the same mix (React Native, the same
@@ -104,19 +104,19 @@ one on Android.
 
 | Version 1 | Next | Not in the app |
 |---|---|---|
-| Create, join, saved rooms ("our room" first) | Cameras (1.1): at most 4, on weak phones 2 | Any-site films, protected services |
+| Create, join, saved rooms ("our room" first) | "Tonight's ticket": a keepsake of the evening, on the phone only | Any-site films, protected services |
 | Invite by share sheet, QR and links that open the app **or** the browser | "Sam opened your room" notification, only when asked for | Public rooms, meeting strangers |
 | One box: search or paste; "share to Moviemigo" from other apps | "I left you 5 Shorts" with reactions at the right second | Radio, SoundCloud, themes with scenes, floating windows, tips, TV mode |
 | YouTube in sync, waiting for each other, queue | Chat pictures, pins, speed | The poker-style game (a gambling rating) |
-| Shorts with a shared swipe | Draw & Guess and Quiz (1.2), then the board games | Streaks, points, rewards for watching |
-| Voice that survives a locked screen; separate volumes for film and friends | Countdown start, own files | Login, ads, tracking, a payment wall on voice |
+| Shorts with a shared swipe | Games: the owner decides later (our proposal: Draw & Guess and Quiz first) | Streaks, points, rewards for watching |
+| Voice that survives a locked screen; cameras, at most 4, on weak phones 2; separate volumes for film and friends | Countdown start, own files | Login, ads, tracking, a payment wall on voice |
 | Chat, message reactions, one row of emojis | "Bed mode": sleep timer, dim controls | |
 | Remove, ban, knock, report; a block that covers chat, voice and camera | | |
 | Terms before the first join, word filter, delete my data | | |
 | Phone as second screen of a film on the computer | Safari extension, home-screen widget | |
 | Screens that adapt to phone, tablet and foldable; dark and light; English and Turkish | Polished two-column tablet extras | |
 
-**Order inside version 1**, so that every step is usable by itself: room + YouTube + chat → safety tools → voice → Shorts → polish. If time runs short, the public release
+**Order inside version 1**, so that every step is usable by itself: room + YouTube + chat → safety tools → voice → Shorts → cameras → polish. If time runs short, the public release
 waits; nothing unsafe goes out early.
 
 What people complain about in rival apps, in order: it does not play or sync (at least 45 % of low reviews), money (17 %), login mazes, voice, ads. Working every
@@ -124,7 +124,8 @@ time beats every idea on this list.
 
 ## 7. Login and backend (`mobile-app/login-backend.md`)
 
-- **Version 1: no accounts.** The phone keeps one secret in its key store (Keychain / Keystore). Every room sees a different badge made from it, so host rights
+- **Version 1: no accounts, but room for them** (owner, 23 Dec): every person is an id made from the phone's secret, never the name, so that an account can later adopt it.
+  The phone keeps one secret in its key store (Keychain / Keystore). Every room sees a different badge made from it, so host rights
   and bans survive a restart while nobody can follow a person from room to room. Deleting the app deletes the secret, on purpose: a new install is a new person.
   Moving to a new phone: scan a QR code first.
 - **Friends:** a saved room *is* the group. Later, "tell me when this room opens" stores a notification address inside that one room.
@@ -188,13 +189,14 @@ The owner opens every account himself; Claude signs up for nothing.
 
 ## 12. Plan
 
-0. **Start now, because they take time:** the owner opens the Google Play account and, as soon as he has an iPhone or iPad for the identity check, the Apple one; a
-   lawyer gets the open legal questions; ten pairs of friends try the site's shared Shorts for a week.
+0. **They take time:** store accounts (the owner opens both during the break; an Apple enrolment that gets stuck delays every iPhone friend); a lawyer gets the open legal
+   questions before the public release; ten pairs of friends try the site's shared Shorts for a week.
 1. **Answers** (the questions below), then the design direction, then the first designs for phone and tablet.
 2. **One-week proof on real phones** (throwaway code; pass / fail limits in `mobile-app/voice-camera.md` §7 and `mobile-app/stack.md`).
    - Android, at once: film volume and echo on the loudspeaker during a call · voice with the website, screen locked for 15 minutes · Shorts on a cheap phone · two
      phones on mobile data.
-   - iPhone, as soon as the Apple account works: film volume on the loudspeaker first, then the same list. If the film stays too quiet, version 1 recommends headphones or
+   - iPhone, from the owner's Mac with a free Apple account (allowed for "on-device testing using Xcode", the build stops after 7 days; developer.apple.com/support/compare-memberships,
+     23 Dec 2026): film volume on the loudspeaker first, then the same list. If the film stays too quiet, version 1 recommends headphones or
      push-to-talk on iPhone.
 3. **Design document** with an estimate per step, approved by the owner; then `apps/mobile` grows in small PRs in the order of §6.
 4. **Builds for friends** (Google's internal test, no waiting) from the day the first-tester list in `mobile-app/security.md` is done: report, block, remove, join
@@ -213,20 +215,21 @@ and the Chrome store release continue in their own session.
 
 ## 13. Open questions (owner; an unanswered one stays open)
 
-Asked in the chat, most decisive first. Answers get written here with their date.
+Asked in the chat. An open question stays open.
 
-| # | Question | Our proposal | His answer |
-|---|---|---|---|
-| 1 | Which devices can he test on: iPhone, iPad, Mac, Android phone and tablet? | An iPhone is needed for the riskiest test | open |
-| 2 | What should exist at the end of the mid-year break? | The app on his friends' phones (internal test); the public release follows when the stores allow it | open |
-| 3 | Is version 1 as in §6 right: rooms, YouTube, Shorts, voice, chat; cameras in 1.1, games in 1.2? | Yes | open |
-| 4 | No login in version 1; a saved room is the friend group? | Yes | open |
-| 5 | Films from other sites: the phone as second screen plus a better countdown, no browser in the app? | Yes | open |
-| 6 | Who may install it at first, 18+ or 13+, and in which countries? | 18+, without the US and Brazil, until a lawyer has answered | open |
-| 7 | Store fees now ($25 Google, $99 a year Apple), the domain, and $5 a month for the server at the public release, with a spending limit? | Google now, Apple as soon as an iPhone is at hand | open |
-| 8 | A relay server for voice on mobile data (free up to 1,000 GB a month, needs a card, our own cap)? | Yes, for voice only | open |
-| 9 | He spoke of releasing it "together with the API": did he mean the APK (the installable Android file)? | Probably APK | open |
-| 10 | The design direction | `../design/mobile-app.md` §8, asked after these | open |
+| # | Question | His answer (23 Dec 2026) |
+|---|---|---|
+| 1 | Which devices can he test on? | Android phone, iPhone, a tablet, and his own Mac, always at hand |
+| 2 | What should exist at the end of the mid-year break? | The app working on his friends' phones; the public release follows when the stores allow it |
+| 3 | What is in version 1? | Rooms, invites, YouTube, Shorts, voice, chat **and cameras**. Games: to be talked about later |
+| 4 | Login in version 1? | No account, but **build it so that accounts can be added**; whether they come is decided later |
+| 5 | Films from other sites? | The phone is the second screen. He asked whether that is safe and explainable to users and stores: yes, with neutral store texts (no film or service names, no "any film" promise); no reviewer decision can be guaranteed |
+| 6 | The one-week proof on real phones (throwaway code)? | Yes, at the same time as the designs |
+| 7 | Store accounts and fees? | Both later, most likely during the break. Until then: Android friends get the APK file, the iPhone test runs from his Mac with a free Apple account (the build stops after 7 days). iPhone friends need the paid account. (His "together with the API" is read as the APK; not asked separately) |
+| 8 | The design direction | See `../design/mobile-app.md` §9 |
+
+Still open, to be asked when they matter: who may install it in public (18+ or 13+) and in which countries; the lawyer; the relay server for voice on mobile data (after the
+proof shows how often it is needed); the domain; the $5 server plan with a spending limit (before the public release).
 
 ## 14. What nobody has checked yet
 

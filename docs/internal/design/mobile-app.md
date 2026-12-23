@@ -204,6 +204,56 @@ Costs are relative [GUESS]. All share the room skeleton of section 3; the first 
 
 Show him the same three phone screens per direction (home, Short, Short with chat open) with the same content.
 
+## 9. The owner's picks (23 Dec 2026)
+
+| Question | Pick |
+|---|---|
+| First screen | **The last room**, one tap to go back; "New room" and "Join with a link" below |
+| Look | **Ours on the first screen and in the room** (A with E's ticket): the home is the logo blown up, its light falls on the last room; in the room the light falls on whoever speaks. Inner pages such as settings stay in the phone's own style |
+| Stub | All three: empty and waiting moments, invitations as tickets you tear, a guide on first use. Never while a video plays |
+| Who swipes | Everyone; the strip says who did |
+| Chat during a Short | In the strip; a tap opens it and the video shrinks and plays on. He asked to follow what other apps do |
+| After the evening | A ticket stub: date, people, what was watched; on the phone only, deletable, shareable |
+
+**What other apps do with chat** (their App Store pictures, 23 Dec 2026, looked at one by one): Hearo, Wever, Teleparty, Turtle, Watch Together, Sync Player and Twitch all put the
+video on top and the chat right under it; Hearo and Watch Together show it with the keyboard open too. Instagram's comments come up from below and cover the lower half of the reel. We take Instagram's movement and the
+others' place: the panel comes up from below, the video moves up and shrinks, nothing covers it. Most rivals are black or purple with service logos on the first screen; night plus one
+warm light looks like none of them.
+
+## 10. First designs (23 Dec 2026)
+
+Pictures in `mobile-app/`; all drawn from one page, `mobile-app/screens.html` (`node docs/internal/design/mobile-app/render.mjs <Chromium>` makes them again). Drawn at 390 x 844,
+1180 x 820 and 820 x 1180 points. The video pictures are our own stand-ins for the YouTube player.
+
+| Picture | Shows |
+|---|---|
+| `phone-1-enter` | First use, the invitation ticket, name and face |
+| `phone-2-home-room` | The last room, the room by voice, the room with cameras |
+| `phone-3-shorts` | A Short with the strip, the same Short with the chat open |
+| `phone-4-find-stub` | Finding something to watch, the ticket after the evening |
+| `tablet-1-home` … `tablet-4-upright` | Home, room and Short on a tablet lying down, the room upright |
+| `choice-1-room`, `choice-2-shorts-cameras` | The two pairs the owner is asked about |
+
+**Decided while drawing**
+- Microphone and camera sit with the people, never beside the message field: there they read as "send a photo" and "record a voice message".
+- "Leave" is a word, not a bare arrow, and it closes your microphone. Locking the phone or changing apps keeps you in the room.
+- In a full-width Short the strip holds the faces with the last message (a tap opens the chat), "Next" and the microphone. "Previous", "Leave", "Queue" and "Invite" are one tap away, in the
+  view with the chat. Swiping up or down on the strip does the same as the two buttons; nothing depends on a gesture alone.
+- The light, or a gold ring where there is no room for it, always means **talking**. Who swiped is said in words.
+- People keep their seats, the light moves. Nobody talks: no light. Two talk: the louder one gets the light, the other a ring. Someone who is away is dimmer and says "away".
+- "Play now" replaces what everyone is watching, so a tap on a picture never does it alone: "Play now" and "Add to queue" appear below.
+- "Sam and Alex are here" on the first screen needs a small answer from the server (who is in my saved rooms); without it the line is left out.
+- More people than fit: five faces and "+3"; cameras three in a row, then two rows, at most four live. Long room names get smaller, then two lines, then "…".
+- "Throw it away" asks once more.
+- On the first screen the triangle and its light are one big target: "Back to the room".
+
+**To draw next, after his picks:** eight people, an empty room, the keyboard in the room, lost connection, "Sam paused", a phone lying down, a small phone (375 x 667), reporting and
+blocking someone, settings, cameras on a tablet, a hint for the first swipe.
+
+A fresh reviewer went through the first round and named 14 things to fix; they are worked into the pictures or the list above. The others in the room stay dimmed, as the owner
+picked, but less (68 % instead of 55 %), because 55 % read as "offline".
+
+
 ## What could not be checked
 
 - Discord's and Instagram's own pages did not open here; those rows rest on search excerpts. No official layout documents found for Rave or Teleparty; I did not install the apps.
@@ -237,5 +287,5 @@ Show him the same three phone screens per direction (home, Short, Short with cha
 - S41 A List Apart / Hoober (excerpts) · S42 developers.google.com/youtube/terms/developer-policies-guide (14 Sep 2026) · S43 HIG /onboarding
 - S44 androidauthority.com, digitaltrends.com, Dec 2026 (excerpts) · S45 developer.android.com/topic/google-play-instant
 - S46 App Clip docs, "Choosing the right functionality for your App Clip" · S47 HIG /app-clips · S48 dev.to/grivn, deferred deep linking on iOS (vendor article, opened)
-- **Design skills:** `ui-ux-pro-max` 2.15.0 (its search script needs Python, not installed, so I read its CSV files directly): cinema palette = dark plus spotlight gold, 8 px gaps, "no gesture-only actions", full-screen swipes must not break back. `frontend-design` 1.1.1: the list of generated-look traits. The skills give rules of thumb, not evidence.
+- **Design skills:** `ui-ux-pro-max` 2.15.0 (read from its CSV files, its search script was not used): cinema palette = dark plus spotlight gold, 8 px gaps, "no gesture-only actions", full-screen swipes must not break back. `frontend-design` 1.1.1: the list of generated-look traits. The skills give rules of thumb, not evidence.
 - **[REPO]** docs/internal/design: logo-sidelit, mascot-3, phone-room, phone-simplify, tablet, home-neon-people, neon2, theme10, fonts; docs/internal/research: youtube-overlay-rail, mobile-app, tiktok-shorts; architecture/reference.md (Shorts).
