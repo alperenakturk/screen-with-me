@@ -7,7 +7,7 @@ packaged site, then wrapper) and the order in `../apps.md`. Not legal advice._
 
 Marks used here and in the notes: **[READ]** primary page or source code opened · **[TEST]** measured or run by us ·
 **[WEAK]** secondary source or search excerpt · **[GUESS]** our inference.
-**Status: proposals.** Nothing is built. The owner's answers are recorded in "Open questions" below; product code starts only
+**Status: proposals; the design document that waits for the owner's approval is `../design/mobile-app-spec.md`** (where the two differ, that one counts). Nothing is built. The owner's answers are recorded in "Open questions" below; product code starts only
 after he has approved a design document.
 
 ## 1. The positions in one screen
@@ -104,8 +104,8 @@ one on Android.
 
 | Version 1 | Next | Not in the app |
 |---|---|---|
-| Create, join, saved rooms ("our room" first) | "Tonight's ticket": a keepsake of the evening, on the phone only | Any-site films, protected services |
-| Invite by share sheet, QR and links that open the app **or** the browser | "Sam opened your room" notification, only when asked for | Public rooms, meeting strangers |
+| Create, join, saved rooms ("our room" first) | One person on a computer and a phone counts as one | Any-site films, protected services |
+| Invite by share sheet, QR and links that open the app **or** the browser; "tonight's ticket", a keepsake of the evening on the phone only (his pick, last step) | "Sam opened your room" notification, only when asked for | Public rooms, meeting strangers |
 | One box: search or paste; "share to Moviemigo" from other apps | "I left you 5 Shorts" with reactions at the right second | Radio, SoundCloud, themes with scenes, floating windows, tips, TV mode |
 | YouTube in sync, waiting for each other, queue | Chat pictures, pins, speed | The poker-style game (a gambling rating) |
 | Shorts with a shared swipe | Games: the owner decides later (our proposal: Draw & Guess and Quiz first) | Streaks, points, rewards for watching |
