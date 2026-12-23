@@ -1,0 +1,241 @@
+# What makes a social video app feel real, and five directions (23 Dec 2026)
+
+Marks: **[READ]** primary page opened · **[WEAK]** secondary, single source or search excerpt · **[GUESS]** my inference or arithmetic · **[REPO]** our own docs. `S..` = source list at the end. Nothing here is chosen for the owner.
+
+## Verdict
+
+1. **"Real app" is mostly behaviour:** system bars and sheets, back gesture, a keyboard that never hides the video, haptics, share sheet, a room you can leave and return to, every window size. Apple's advice this year: native controls, brand in the content [READ S1, S2].
+2. **A full-screen YouTube Short is possible without covering it.** On a normal tall phone a full-width 9:16 player leaves about 60-130 pt free below. That is one row: faces, message field, one reaction button [GUESS, computed].
+3. **"Phones are taller than 9:16" is not always true now.** The foldable iPhone's outer screen is wider, so its free space is at the sides [READ size S3, layout GUESS].
+4. **Swiping on the YouTube player itself is a grey area** (a rule about touch events on the player). The free strip must be able to do the whole job alone [READ S4].
+5. **Do not open the tablet app on a feed.** Instagram tried Reels-first on iPad in Sept 2025 and went back in May 2026 [WEAK S5, news site opened].
+6. **iPhone has no free, exact way to carry a room link through an install.** Our strength: the link already works in the browser. Android can do it with the Play Install Referrer [READ S6].
+7. Five directions: **Usher's Torch**, **The Couch**, **Good Guest**, **Swipe Together**, **Ticket Stub**. The deciding question: does the first screen show people, videos, or a room button?
+8. In our repo: the current mascot is **Stub**, the ticket with a torch, not Glowbeam (the logo doc is outdated); the phone mockups still use the retired purple accent [REPO].
+
+## 1. Platform state of the art, December 2026
+
+| Topic | iPhone / iPad | Android | For us |
+|---|---|---|---|
+| Material | Liquid Glass is for controls and navigation, not for the content layer; use sparingly [READ S7]. The opt-out key is ignored when building with the iOS 27 SDK [READ S8] | Material 3 Expressive: Google's 46 studies, 18,000+ people: key elements found up to 4x faster; but breaking familiar patterns or dropping labels hurt [READ S9] | Glass comes free on system bars. Do not draw our own glass cards |
+| Tab bar | Navigation, not actions; few tabs, single-word labels; an accessory slot by the bar (Music's mini player) [READ S10] | Bottom bar on compact width, rail on wider [READ S11] | The accessory slot is a natural **"your room is running" bar** |
+| Sheets | Detents (medium, large, custom); a non-modal sheet leaves the parent usable; grabber is tappable [READ S12] | Same idea in Material | Chat = non-modal sheet, but it must **push** the video, not cover it |
+| Edges, back | Safe areas | Edge-to-edge forced from target 35, no opt-out at 36; predictive back on by default at 36 [READ S13] | Back in a room = shrink to the mini bar, never a silent exit |
+| Live status | Live Activity: clear start and end, up to 8 h, no ads; push payload 4 KB [READ S14] | Live Updates: ongoing, user-started, time-bound. Chat messages and quick app access are named as wrong uses [READ S15] | iOS: running room or film-time countdown. Android: only a running voice call; otherwise a widget |
+| Haptics | Documented meanings, consistent, optional [READ S16] | "Less is more" [READ S17] | Few, and switchable off |
+| Windows | Every iPad app must handle free resizing [READ S18] | At target 37, orientation and size locks are ignored from 600 dp up; games exempt; Play needs 37 in Aug 2027 [READ S19] | Lay out by width class, never by device name |
+| Foldables | iPhone Duo: compact layout outside, regular inside; system puts bars at the side; do not build one layout per pose [READ S20] | Tabletop posture: video on the upper half, controls below [READ S21] | Same two-part room works for both. Google Play makes foldable quality mandatory in April 2027 |
+
+**One look or two?** Mixed is the common answer:
+- Apple's WWDC26 brand talk: do not make the app identical across platforms; native navigation, custom parts only where they matter most. NYT Cooking uses each platform's own share icon [READ S2].
+- Google's iOS apps mix Material content with Liquid Glass bars [WEAK S24].
+- **Partiful** (React Native, Google Play best app 2024) keeps one brand look on both. Copying iOS blur to Android gave white flashes and slow screens, so they switched to **linear gradients**; Live Activities needed Swift code [READ S25].
+- Personality wins prizes: iPhone App of the Year 2026 is the colourful (Not Boring) Camera; setlog, a closed friends-only video app, won a Cultural Impact award [READ S26].
+
+## 2. Reference apps: what exactly to learn
+
+| App | Learn this | Avoid / note |
+|---|---|---|
+| **TikTok Shared Feed** (Dec 2025) | Starts from a private chat by invitation; 15 videos a day; afterwards a shared history of what both liked [READ S27] | It is **not live**. Ours is; that is the difference to show |
+| **Instagram Blend** (Apr 2025) | Lives inside the chat; shows whom a reel was picked for [WEAK S28] | Also not live |
+| **Instagram on iPad** | Comments beside a full-size reel [WEAK] | Reels-first home was abandoned after 8 months [WEAK S5] |
+| **YouTube Shorts** (June 2026) | Clear Screen mode hides all icons and text; tap to pause [READ S29] | So "only the video plus one row" looks current, not poor |
+| **Twitch** | Portrait full-screen view, a switch to the classic split (video above chat), rotating gives full-screen landscape [READ S30]. Home feed starts muted, added during testing [READ S31] | Twitch may draw on its own player; we may not draw on YouTube's |
+| **Discord** | Tap shows call controls at the bottom; swipe up opens the call's text chat; Activities behind one button [WEAK, site unreachable] | Many layers; our owner wants the phone "much more basic" [REPO] |
+| **FaceTime SharePlay** | Join with no extra step, show **who** pressed pause, easy leave and rejoin [READ S32]. Volume and captions stay personal [WEAK S33] | Needs Apple devices |
+| **Locket** | Home-screen widget with friends' content instead of nagging pushes; a yearly recap in a Live Activity brought over 1M shares in a week [WEAK S34, news site opened] | Built by 15 people |
+| **Airbuds / setlog** | Friends' activity, sticker reactions, weekly recap; setlog: groups up to 12, no follower counts [WEAK S35] | Both live on daily content we lack |
+| **Rave** | Demand for this category exists | "Clunky", public rooms by default, account needed [READ S36, undated review]; recent store reviews: videos fail, crowd vote-to-skip [READ S37] |
+| **Teleparty** | Reviewers miss captions: **captions in one tap is a cheap advantage** [READ S38] | Freezing, disconnects |
+| **Prime Video, Netflix on the foldable iPhone** | Film on the upper half, details below; clips continue from outer to inner screen [READ S40] | |
+
+**One-handed reach:** thumbs do about 75% of phone interactions; bottom and top-right corners are the least accurate spots [WEAK S41]. So: message, react and next in the lower middle; leave and settings at the top. No study from 2024 on was found.
+
+## 3. The constraint puzzle
+
+**The rules.** YouTube's functionality page (3 Dec 2026) forbids any visual element in front of any part of the player and sets 200x200 px as the minimum [READ S4]. YouTube's policy **guide** (14 Sep 2026) accepts overlays for consent or playback controls such as mute or play, if they do not clash with YouTube's own controls [READ S42]. The two disagree; the safe design does not lean on the exception. Chat, faces and flying emojis over the player are out in both.
+
+**Free space** (my arithmetic, typical safe areas, 52 pt row kept; all [GUESS]):
+
+| Screen (pt / dp) | Full-width 9:16 player | Free below, above the home bar | Result |
+|---|---|---|---|
+| iPhone 402x874 | 402x715 | 63 | One row fits |
+| iPhone Max 440x956 | 440x782 | 78 | One row fits |
+| Android 360x780 | 360x640 | 88 | One comfortable row |
+| Android 412x915 | 412x732 | 127 | Faces row plus message row |
+| Old small iPhone 375x667 | shrinks to 335x595 | row only | 20 pt margins each side |
+| Foldable iPhone, outer 466x678 | shrinks to 316x562 | row | 75 pt each side: put faces and arrows there |
+| iPad upright 834x1210 | 622x1106 | row | 106 pt each side |
+| iPad sideways 1210x834 | 411x730 | row | about 800 pt left for chat, faces, queue |
+
+**Layout ideas that respect the rule**
+1. **Start the player below the status bar**, full width, square corners, black behind. It reads as full screen; the clock and camera hole never sit on it.
+2. **The lip.** Pull up the row under the video: the video shrinks but stays whole, chat grows beneath. With chat at 45% the Short is about 236x419; with keyboard and two chat lines about 205x364 [GUESS]. On smaller phones the **player box** can keep full width and drop to 200-240 tall: the Short is small inside it, but the size rule holds.
+3. **Reactions beside, not over.** Emojis rise in the strip or side margins, or the sender's face hops with the emoji on it.
+4. **Colour bleed.** No YouTube rule found against colouring our own background. Use a flat colour or soft gradient picked from the thumbnail, never the blurred thumbnail itself, because thumbnails must not be altered [READ S42, conclusion GUESS].
+5. **Faces strip.** Small circles; a ring = speaking; "Sam skipped" tells who swiped.
+6. **Landscape.** Phones held sideways have under 480 dp of height, so two full panes are impractical [READ S11]. 16:9 video at full height leaves a narrow side column: chat **or** faces.
+7. **Touch and sound.** A light tick when a new Short lands, another when a friend reacts, nothing for chat. All switchable off.
+8. **Direct files** are free of YouTube's rule: chat could float over them, but two behaviours may confuse.
+
+**Who catches the swipe?** YouTube bans using "touch events on a YouTube player to initiate any action" for the user, with opening a window or subscribing as examples [READ S4].
+
+| Option | Feel | Risk |
+|---|---|---|
+| A. Swipe on the strip and margins, plus up/down buttons | Slightly less like Reels; thumb already rests there | None seen |
+| B. A, plus the parent page also follows a swipe that starts on the player, with touches still reaching it | Like Reels | Grey: it is the person's own action, but the wording is broad [GUESS] |
+| C. Invisible layer over the player that eats touches | Like Reels | Worst: breaks taps on YouTube's controls and sits in front of the player |
+
+Our web version already uses A on phones [REPO]. If A is complete, B can be added or removed without redesign.
+
+## 4. Tablet and foldable
+
+- **Room, sideways, 16:9:** video about 850x478, side panel 360 wide (chat / queue / people), faces and controls in the 300 pt below the video [GUESS].
+- **Room, upright:** video on top (834x469), below it chat and a second column. Matches option B in our tablet note [REPO].
+- **Shorts, sideways:** Short at 411x730, faces and chat columns beside it.
+- **Home:** list-detail: rooms and people left, chosen room's preview, invite and queue right [READ pattern S11]. On iPad the tab bar sits at the top and can become a sidebar [READ S10].
+- **Table mode:** tablet flat between two people; one button turns pieces and controls to face each player. Fits chess and backgammon, not games with hidden hands [GUESS].
+- **Half-folded phone:** film on the upper half, chat and faces (or a game board) on the lower half.
+- **Split view / free windows:** under 600 dp width the phone layout, above it the tablet layout. Playback position and typed text survive the change.
+
+## 5. Core flows
+
+| Flow | What good looks like | Facts |
+|---|---|---|
+| First launch | One screen: pick a face, type a name, agree to the terms, done. Teach inside the first room. Ask for microphone or notifications only when used | HIG: fast, optional, ask in context [READ S43]. Terms before use: `research/mobile-app/apple.md` |
+| Create a room | One button in thumb reach; the share sheet opens over the new room | |
+| Invite | System share sheet first; large QR code for people beside you; link copies in one tap | Android "Tap to Share" reached first non-Pixel phones in Dec 2026, Android to Android only [WEAK S44]. Two iPhones held together can start SharePlay [WEAK S33] |
+| Open a link, app installed | Straight into the room | Universal Links / App Links |
+| Open a link, **no app** | The website opens and they are **in the room**; a quiet "open in the app" line. Never a store wall | See below |
+| Share from YouTube into the app | Choose "play now in [room]" or "new room" | Standard share extension / intent; docs not re-read |
+| Back into a running room | Mini bar in the app, Live Activity on iPhone, call notification on Android while voice is on | YouTube must stop when not visible |
+| Notifications | Only "a friend started a room" and "film time in 10 minutes"; both off until asked | |
+
+**Link through an install**
+- **Android:** Play Install Referrer keeps the referring link for 90 days, read once at first start; free [READ S6]. Play Instant is dead since Dec 2025 [READ S45]; Firebase Dynamic Links since Aug 2025 [WEAK].
+- **iPhone:** App Clips are alive: 10, 15 or 25 MB by iOS version, 100 MB only if started from links and **not from QR codes** [READ S46]. But Apple says to avoid web views in them [READ S47], and the YouTube player is one. Reading a copied link triggers a permission prompt; the system paste button avoids it [WEAK S48]. Fingerprint matching is prohibited by Apple [WEAK S48].
+- **Practical answer:** browser first, plus a short room code and a "Paste link" button on the app's first screen.
+
+## 6. Five directions
+
+Costs are relative [GUESS]. All share the room skeleton of section 3; the first screen, the character and the parts we draw ourselves differ.
+
+**A. Usher's Torch** (calm dark cinema)
+- *Idea:* the lights are off and one warm light shows where to look.
+- *Home:* near-empty night screen; the last room or "Create room" stands in the light cone; recent rooms dim below.
+- *Room:* interface dims itself seconds after play, returns on touch. The torch marks whoever speaks or skips.
+- *Colour, type, motion:* night blue-violet, cream text, gold for one thing per screen; Bricolage titles, Figtree text; slow fades, light sweeps left to right.
+- *Logo, mascot:* closest to the logo. Stub holds the torch in empty and waiting moments.
+- *Strong:* film feel, good contrast, little new art. *Weak:* dark plus gold is the stock cinema palette (design-skill data), so only the **light behaviour** makes it ours; can feel lonely.
+- *Resembles:* Apple TV, Letterboxd mood. *Cost:* low to medium.
+
+**B. The Couch** (friends first)
+- *Idea:* you open the app to see who is there, not what is on.
+- *Home:* big faces of recent people on a couch or cinema row; a lit seat means they are in a room now; tap a face to knock or join.
+- *Room:* faces are large: they bounce, wear reactions, lean in when speaking. A home-screen widget shows who is watching.
+- *Colour, type, motion:* each room has its own two-colour paint; rounded, heavy Bricolage; springy, short motion.
+- *Logo, mascot:* logo eyes appear on empty seats; Stub is a friend who keeps your seat.
+- *Strong:* closest to why people come; best use of voice, cameras and games. *Weak:* "who is there now" needs a friends memory and we have **no accounts**; empty on day one; presence needs server and privacy work.
+- *Resembles:* Locket, Airbuds, Partiful. *Cost:* high.
+
+**C. Good Guest** (near-native)
+- *Idea:* looks like Apple made it on iPhone and Google made it on Android.
+- *Home:* system list of rooms, large title, system tabs, one gold button.
+- *Room:* video, system sheet for chat, system buttons, system icons.
+- *Colour, type, motion:* light and dark follow the phone; system fonts, Bricolage only in titles; system motion.
+- *Logo, mascot:* icon, empty screens and stickers only.
+- *Strong:* "real app" at once, best accessibility, survives OS updates best. *Weak:* least memorable; two looks to test; gold fails on white, so light mode needs dark ink on gold.
+- *Resembles:* Slack, Gentler Streak (Apple's own examples). *Cost:* lowest to build and keep.
+
+**D. Swipe Together** (feed first)
+- *Idea:* the app opens playing; swipe alone, tap one button and friends swipe with you.
+- *Home:* a full-screen Short with one row: faces, invite, message.
+- *Room:* the same screen with more faces; films and games in a second tab.
+- *Colour, type, motion:* black, colour bleeding from each video; almost no type; fast, physical paging.
+- *Logo, mascot:* logo tiny; Stub only as the loading moment between videos.
+- *Strong:* shows the unique feature in seconds; ideal store video. *Weak:* no source for an endless feed (TikTok has no trending API [REPO]); YouTube wants independent value, not a copy of itself [READ S42]; the Instagram iPad reversal; a Turkish rule on swipe-fed video for ages 15-17 is an open question (`research/mobile-app/google-play.md` §9).
+- *Resembles:* Reels, TikTok, Twitch. *Cost:* medium screens, high risk.
+
+**E. Ticket Stub** (an object you hold)
+- *Idea:* every room is a ticket: you print it, send it, tear it to enter, keep the stub.
+- *Home:* a small stack of tickets; the running one sticks out and glows; pull to print a new one.
+- *Room:* opens by tearing (with a haptic); quiet and dark inside; the ticket edge is the chat lip. Afterwards: a stub with date, faces and what you watched.
+- *Colour, type, motion:* coloured card stock (night, gold, one ink per room), not a cream page; bold condensed numerals; paper physics.
+- *Logo, mascot:* Stub **is** a ticket, so the mascot explains the idea. Invitation image, QR and stub are shareable pictures.
+- *Strong:* most our own; the invite advertises itself; stubs give a reason to return. *Weak:* a metaphor can slow daily use (one-tap entry must stay); much art and motion; stubs store history, so the privacy text changes.
+- *Resembles:* Partiful invitations, (Not Boring) apps, Wallet passes. *Cost:* medium to high, but can be added step by step.
+
+| | Real-app feel | Memorable | Works with no friends yet | Fits "much more basic" | Cost | Main risk |
+|---|---|---|---|---|---|---|
+| A Torch | good | medium | good | high | low-mid | looks like other cinema apps |
+| B Couch | good | high | poor | medium | high | needs friends memory |
+| C Guest | best | low | good | highest | lowest | forgettable |
+| D Swipe | good | medium | best | high | mid | feed source, rules |
+| E Ticket | good | highest | good | medium | mid-high | decoration over speed |
+
+**Combinations that hold together** [GUESS]: C's bars with A's room; A with E only for invitations and stubs. B and D each want to own the first screen, so they do not mix.
+
+**Generic look to avoid** (frontend-design skill): near-black with one bright accent, cream page with serif and terracotta, identical rounded cards. A and E come close to the first two unless the light and the object do real work. The owner already rejected a magenta-cyan grid [REPO].
+
+## 7. Rules for every direction
+
+- **Targets:** 44x44 pt on iPhone (28 absolute minimum) [READ S22]; 48 dp on Android; 8 px gaps (design-skill data).
+- **Contrast:** 4.5:1 text, 3:1 large text and icons [READ S22, S23]. Computed: gold on night 10-13:1, cream on night 14.6:1, ink on gold 11.9:1 pass; **gold on white 1.6:1 and white on the old purple 3.4:1 fail**.
+- **One hand:** message, react, next, mic in the lower half.
+- **No gesture-only actions:** each swipe, pull or tear has a visible button and a screen-reader action.
+- **System gestures win:** nothing on the screen edges or the home bar.
+- **Large text:** to 200% without cut words; the faces strip gives way before the message field does.
+- **Reduced motion:** fades instead of paging, tearing, bouncing; haptics have their own switch.
+- **Screen readers:** announce "Sam skipped to the next video"; do not read every emoji. **Never colour alone:** speaking = ring plus icon.
+- **Real icons, not emoji,** in the tab bar (current mockups use emoji there [REPO]).
+
+## 8. Questions for the owner, most decisive first
+
+1. When you open the app, what do you want to see first: **your friends, a playing video, or one big "Create room" button?** (B / D / A, C, E)
+2. Should it look **like the phone's own apps**, or be recognisable as ours in a screenshot without the logo? (C against the rest)
+3. **How loud is Stub?** Only in empty screens, a guide who talks, or the ticket idea everywhere? (A / B / E)
+4. During a Short: only video plus **one row**, chat pulled up, video shrinking then?
+5. Is **swiping below the video** good enough, or is swiping on the picture worth a grey risk with YouTube?
+6. Who may swipe: anyone, taking turns, or only the host? (It decides what the faces row shows.)
+7. Dark only, or light mode too? (Light costs a second palette in every direction.)
+8. Gold replaces purple in the app: yes?
+9. Tablet in the first release: a real two-column layout, or a tidy enlarged phone first? (Store rules push towards real layouts.)
+10. Should the app remember evenings (stubs, recap), or forget everything when the room ends?
+
+Show him the same three phone screens per direction (home, Short, Short with chat open) with the same content.
+
+## What could not be checked
+
+- Discord's and Instagram's own pages did not open here; those rows rest on search excerpts. No official layout documents found for Rave or Teleparty; I did not install the apps.
+- BeReal, Bigo, Plex, Apple TV: no solid 2026 design source found, so no advice from them. Whether TikTok, Reels or Shorts shrink the video when comments open: searched, not found.
+- m3.material.io needs JavaScript, so Material facts come from design.google and developer.android.com; the 48 dp target was not re-read.
+- YouTube's view of swipe option B: only YouTube can answer.
+- Overlay rules of TikTok, Twitch and Vimeo.
+- All pixel layouts are arithmetic, not tested on devices; the foldable iPhone's point size assumes a 3x scale.
+- Turkish law and store dates: `research/mobile-app/google-play.md` and `apple.md`.
+
+## Sources (read 23 Dec 2026 unless noted; HIG = developer.apple.com/design/human-interface-guidelines, AD = developer.android.com)
+
+- S1 HIG /branding (changed 9 Sep 2026) · S2 developer.apple.com/videos/play/wwdc2026/251 · S3 apple.com/iphone-duo/specs
+- S4 developers.google.com/youtube/terms/required-minimum-functionality (3 Dec 2026)
+- S5 9to5mac.com, 8 May 2026, Instagram iPad redesign (news site, page opened)
+- S6 developer.android.com/google/play/installreferrer/library · S7 HIG /materials (9 Sep 2025)
+- S8 developer.apple.com/documentation/bundleresources/information-property-list/uidesignrequirescompatibility
+- S9 design.google/library/expressive-material-design-google-research · S10 HIG /tab-bars (8 Jun 2026)
+- S11 AD window size classes and canonical layouts · S12 HIG /sheets (24 Mar 2026) · S13 AD edge-to-edge, predictive back, Android 16 behaviour changes
+- S14 HIG /live-activities (13 Oct 2026) and ActivityKit docs · S15 AD Live Updates · S16 HIG /playing-haptics · S17 AD haptics design principles
+- S18 HIG /multitasking, /windows, /designing-for-ipados · S19 developer.android.com/blog/posts/prepare-your-app-for-the-resizability-and-orientation-changes-in-android-17 (13 Feb 2026)
+- S20 HIG /designing-for-iphone-duo (9 Sep 2026) · S21 AD foldables · S22 HIG /accessibility, /buttons, /typography · S23 AD accessibility design
+- S24 9to5google.com/2026/09/26/material-3-liquid-glass · S25 swmansion.com/case-studies/partiful
+- S26 apple.com/newsroom/2026/12/apple-reveals-the-winners-of-the-2026-app-store-awards (3 Dec 2026)
+- S27 TikTok newsroom, 8 Dec 2025 and 15 Jan 2026 · S28 TechCrunch and others, Apr 2025 (excerpts)
+- S29 blog.youtube/news-and-events/youtube-shorts-experience-updates-features (25 Jun 2026)
+- S30 Twitch blog, 17 Jun 2026 · S31 Twitch blog, 29 Jul 2024 · S32 HIG /shareplay (9 Sep 2026) · S33 support.apple.com iPhone guide, SharePlay (excerpts)
+- S34 TechCrunch, 3 Nov 2025, Locket (page opened) · S35 App Store texts, Vogue Singapore, koukoku.jp 10 Nov 2026 (excerpts)
+- S36 commonsensemedia.org/app-reviews/rave-watch-together (page opened; no date seen) · S37, S38 Google Play listings of Rave and Teleparty (a few visible reviews, not a sample)
+- S40 apple.com/newsroom/2026/10/developers-bring-incredible-new-app-experiences-to-iphone-duo
+- S41 A List Apart / Hoober (excerpts) · S42 developers.google.com/youtube/terms/developer-policies-guide (14 Sep 2026) · S43 HIG /onboarding
+- S44 androidauthority.com, digitaltrends.com, Dec 2026 (excerpts) · S45 developer.android.com/topic/google-play-instant
+- S46 App Clip docs, "Choosing the right functionality for your App Clip" · S47 HIG /app-clips · S48 dev.to/grivn, deferred deep linking on iOS (vendor article, opened)
+- **Design skills:** `ui-ux-pro-max` 2.15.0 (its search script needs Python, not installed, so I read its CSV files directly): cinema palette = dark plus spotlight gold, 8 px gaps, "no gesture-only actions", full-screen swipes must not break back. `frontend-design` 1.1.1: the list of generated-look traits. The skills give rules of thumb, not evidence.
+- **[REPO]** docs/internal/design: logo-sidelit, mascot-3, phone-room, phone-simplify, tablet, home-neon-people, neon2, theme10, fonts; docs/internal/research: youtube-overlay-rail, mobile-app, tiktok-shorts; architecture/reference.md (Shorts).

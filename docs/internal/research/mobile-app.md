@@ -1,247 +1,249 @@
-# Research: a phone app for Sidelit (PWA → Play → App Store → native)
+# The mobile app: decisions, evidence and plan (App Store + Google Play)
 
-_Research session, 13 Nov 2026, Job 11 from the Planner. The owner: "Others built an app, we can build an app too.
-Research this properly." Read-only. Not legal advice. From this cloud session apps.apple.com, Google Play pages, app
-trackers and competitor sites could not be opened (blocked hosts); store ratings come from search excerpts and are
-marked WEAK. Official policy text was read directly where it opened (developers.google.com, developer.apple.com) and
-is quoted. Earlier notes: `docs/internal/apps.md` (store path, 29 Oct), `research/market-and-competitors-2026.md`._
+_23 Dec 2026, card APP1. The owner asked for "a real mobile app for the App Store and Google Play, phone and tablet", not
+the website in a wrapper. This page holds the positions and the plan; the evidence, with sources and dates, is in the area
+notes listed at the end. It replaces the study of 13 Nov 2026 (`../archive/mobile-app-2026-11.md`: installed site, then
+packaged site, then wrapper) and the order in `../apps.md`. Not legal advice._
 
-## Verdict in five lines
-1. **The app in the screenshots is most likely Teleparty's phone app** (WEAK; see §1). Its "Browse" tab shows
-   YouTube's own mobile site in a web view: that pattern does not fit YouTube's rules for us (§3.1). We play YouTube
-   only in the official embedded player; keep it that way.
-2. **Phone watch-party apps are not doing well:** Teleparty iOS ~1.7–2.8★ (WEAK), Rave thrown off the App Store
-   (Aug 2025), Kosmi iOS too few ratings to show, Scener's app can't host. An app is a channel, not a moat.
-3. **Cheapest real step: a better PWA** (wake lock, share target, push on Android, English manifest, install hint).
-   Same code, no review, works today.
-4. **Then Google Play via a Trusted Web Activity** (one-time $25, our own domain required, 12 testers × 14 days for a
-   new personal account). Then **iOS via Capacitor** ($99 / year, needs report / block for chat first: guideline 1.2).
-5. **Truly native: not before real users ask for something the web can't do** (background voice, SharePlay-like
-   system features). Not for 1.0.
+Marks used here and in the notes: **[READ]** primary page or source code opened · **[TEST]** measured or run by us ·
+**[WEAK]** secondary source or search excerpt · **[GUESS]** our inference.
+**Status: proposals.** Nothing is built. The owner's answers are recorded in "Open questions" below; product code starts only
+after he has approved a design document.
 
-## 1. Who builds phone watch-party apps
+## 1. The positions in one screen
 
-**The screenshots.** Bottom tabs Profile / Browse / Party, a "Free user" badge, an activity feed ("created the
-party 🎉"), an input row starting with an invite button. Teleparty's own support page says "on mobile go to the party
-tab; click the invite button in the bottom left corner" (search excerpt of
-[teleparty.com/support](https://teleparty.com/support)), and Teleparty sells Premium ($6.59 / month,
-`market-and-competitors-2026.md`), which matches "Free user". **Probably Teleparty's iOS / Android app (WEAK: the
-store page could not be opened).** Teleparty has two iOS listings ("Teleparty - Watch Party" id1620026075, iOS 17.6+,
-free with in-app purchases, 16+; "Teleparty - Watch TV Together" id6471985961) and an Android app
-(`com.teleparty.android`, called an open beta on one support page).
-
-| App | Phone apps | What you can watch on a phone, and how | Store rating (WEAK) | Repeated complaints |
-|---|---|---|---|---|
-| **Teleparty** | iOS + Android | services in an **in-app browser** (the screenshot's "Browse"); each person needs their own subscription | iOS ~2.5★ / 960 or 1.7★ / 300 (two trackers), ~2.8★ in another | video won't play, can't host after cancelling Premium, billing ([App Store reviews via search](https://apps.apple.com/us/app/teleparty-watch-party/id1620026075?see-all=reviews&platform=iphone), [mwm.ai](https://mwm.ai/apps/teleparty-watch-party/1620026075)) |
-| **Rave** (WeMesh) | Android (iOS removed Aug 2025, suing Apple since May 2026) | YouTube, Drive, own library; streaming services through their sites inside the app | Android 4.47★ / ~101 K (older snapshot) | few content options, clunky UI, privacy / moderation ([MacRumors](https://macrumors.com/2026/05/07/apple-rave-app-store-lawsuit/), [AppleInsider](https://appleinsider.com/articles/26/05/07/shareplay-is-not-why-co-streaming-app-rave-was-kicked-off-the-app-store), [Common Sense](https://www.commonsensemedia.org/app-reviews/rave-watch-together)) |
-| **Kosmi** | iOS | web rooms; screen share for anything else | too few ratings to show; ~55 K downloads | "screen sharing unusable", "completely broken" ([App Store](https://apps.apple.com/us/app/kosmi/id1547460222), [mwm.ai](https://spark.mwm.ai/en/apps/kosmi/1547460222)) |
-| **Hearo** | iOS + Android | services in an **in-app browser**, voice / text chat | iOS ~4.3★ average (tracker) | Netflix: "video format unsupported" / "watch it in the Netflix app" ([App Store](https://apps.apple.com/app/id1385627895), [justuseapp](https://justuseapp.com/en/app/1385627895/hearo-super-watch-parties/reviews)) |
-| **Scener** | iOS (join only) | hosting needs the desktop extension | — | dormant since 2023 |
-| **Discord** | iOS + Android | Watch Together = YouTube in the official player inside an Activity; streams = screen share | big app, not comparable | ads, lag (see market doc) |
-| **SharePlay** | Apple only | native apps that adopt it | — | Apple-only |
-| Web-only (W2G, SyncUp, WatchAlong…) | none, mobile web | YouTube embed in the phone browser | — | ads (W2G) |
-
-**Patterns.** (a) **In-app browser of the streaming site** (Teleparty, Hearo, Rave): works for services that allow
-playback in a mobile web view and breaks for DRM-heavy ones (Netflix on a phone web view often refuses; Hearo's
-reviews). (b) **Own player with the official YouTube embed** (Discord, the web-only tools, us). (c) **Screen share**
-(Kosmi, Discord). Nobody solves "Netflix on a phone in sync" well; the complaints are about exactly that.
-
-## 2. Our options, cheapest first
-Effort assumes one owner + AI sessions, the site as it is (app-like phone room since 0.9.92.x, `device.ts`,
-`phone.css`, `manifest.webmanifest`, `sw.js`).
-
-### (i) A better PWA (cost 0, days)
-What a PWA can do in 2026:
-
-| Capability | Android (Chrome) | iOS / iPadOS (Safari, home-screen app) |
+| Question | Position | Would change it |
 |---|---|---|
-| Install | install prompt + menu | Share → Add to Home Screen only (we can show a hint) |
-| Push notifications | ✅ | ✅ since 16.4, **only for home-screen apps**, permission only after a tap; no images / action buttons ([magicbell](https://www.magicbell.com/blog/pwa-ios-limitations-safari-support-complete-guide), WEAK). The EU removal in the 17.4 beta was reversed before release ([TechCrunch](https://techcrunch.com/2024/03/01/apple-reverses-decision-about-blocking-web-apps-on-iphones-in-the-eu/)) |
-| Keep the screen on (Wake Lock) | ✅ | ✅ in Safari; in home-screen apps fixed in **Safari / iOS 18.4** ([release notes](https://developer.apple.com/documentation/safari-release-notes/safari-18_4-release-notes), [WebKit 254545](https://webkit.org/b/254545)) |
-| Fullscreen | element fullscreen ✅ | no element fullscreen on iPhone (our `.pseudo-fs` covers it); standalone has no browser bar anyway |
-| Background audio (voice while the screen is off / app switched) | partly (tab keeps running for a while) | **no**: WebRTC and media pause when the app goes to the background (WEAK, common knowledge, not verified here) |
-| Share target ("Share → Sidelit" from the YouTube app) | ✅ `share_target` in the manifest | ❌ |
-| Picture-in-picture from the home-screen app | ✅ | broken in home-screen apps ([WebKit 303885](https://bugs.webkit.org/show_bug.cgi?id=303885)) |
+| Which technology? | **React Native with Expo** (SDK 58), in this repo as `apps/mobile`, using `packages/shared` directly | Voice in the background fails on real phones, also with the second voice library; then Flutter. (A quiet film or a failing swipe would fail in Flutter too: then the design changes, not the technology) |
+| One app or two? | One code base for iPhone, iPad, Android phones, tablets and foldables; system bars, sheets and back gesture of each platform | – |
+| How big? | **APK about 50 MB, download from Google Play about 25 MB** (§3: 48 and 22 measured without our own screens and pictures) | – |
+| Shorts like Reels? | **Yes, full width and almost full height.** Everything of ours sits in the strip under the video, never on it. The swipe starts in the strip | YouTube's written yes to a swipe on the picture |
+| Films from other sites? | **Not inside the app.** Possible, but against the stores' written rules, and the penalty is the whole developer account. The phone becomes the second screen; the countdown start gets better | A Safari extension later: that way is allowed |
+| Login? | **None in version 1.** A secret on the phone keeps host rights and bans across restarts (not across a reinstall). Saved rooms are the friend groups | People ask for a friends list, and a lawyer has answered the Turkish question |
+| What is in version 1? | One thing done well: your room, YouTube and Shorts in sync, voice, chat. Cameras come in 1.1 | – |
+| Which store first? | Android first (installable builds from week one), iPhone right behind it from the same code | The owner has an iPhone and an Apple account early |
+| When? | Friends can install test builds early. The public day on Google Play is about five weeks after the first closed-test build; how long that build takes is estimated in the design document, not guessed here | – |
 
-**Our gaps today** (from the files): the manifest says `"lang": "tr"` (English first: should be `en`), no
-`screenshots` (Chrome's richer install sheet), no `shortcuts`, no `share_target`, no wake lock while a video plays,
-no push, no "add to home screen" hint on iOS. All are small. Push needs a small Worker part (VAPID keys, storing a
-subscription per browser; no account needed) and a privacy-policy line.
-**Updates:** instant (the site). **Review risk:** none.
+## 2. Technology
 
-### (ii) Android: Trusted Web Activity on Google Play (cost $25 once, ~1 week + a 2-week test)
-- A TWA is Chrome without its bar, showing our PWA; generated with **Bubblewrap** (Google's CLI) or **PWABuilder**
-  (GUI on top of Bubblewrap). The site must pass Chrome's PWA checks, and **Digital Asset Links**
-  (`/.well-known/assetlinks.json` with the signing-key fingerprint, Play's key and the upload key differ) must be on
-  **our own domain**; if verification fails it opens as a Custom Tab with a URL bar
-  ([Chrome TWA quick start](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start/),
-  [Android TWA overview](https://developer.android.com/develop/ui/views/layout/webapps/trusted-web-activities)).
-- **Cost:** Google Play developer account, one-time **$25**. New **personal** accounts must run a closed test with
-  **12 testers for 14 days** before production (third-party guides agree, WEAK; Google's page not reachable here);
-  Google's developer identity verification applies. An organisation account avoids the 12-tester rule but needs a
-  D-U-N-S number.
-- **Play policy:** the spam policy targets apps that wrap **someone else's** site without permission
-  ([Spam](https://support.google.com/googleplay/android-developer/answer/9899034)); wrapping our own site is the
-  intended TWA use. The IP policy forbids apps that "encourage or facilitate infringement, such as unauthorized
-  streaming" ([Intellectual Property](https://support.google.com/googleplay/android-developer/answer/9888072)): our
-  neutral wording and "YouTube only in its official player" matter here. Selling anything digital would need Play
-  Billing (we sell nothing).
-- **Updates:** the site updates the app; a new Play build only for icon / name / manifest changes.
-- **What it adds over the PWA:** a store listing (discovery, trust), the Play badge on the site. Same features.
+**Choice: Expo SDK 58 / React Native 0.88, TypeScript.** Details and scores: `mobile-app/stack.md`; reuse: `mobile-app/code-audit.md`.
 
-### (iii) Capacitor (or similar) for Android + iOS (cost $99 / year for Apple + $25; 3–6 weeks for the first iOS release)
-- A native shell with a WKWebView / Android WebView; MIT licence. Load the live site (one codebase, no app update for
-  site changes) or bundle the files (then absolute API / WebSocket addresses).
-- **iOS needs:** Apple Developer Program **$99 / year**
-  ([Apple](https://developer.apple.com/programs/whats-included/)); a Mac or a cloud build service; microphone and
-  camera usage texts; privacy labels; `playsinline` for YouTube; the "audio" background mode only if voice should keep
-  running with the screen locked (and then Apple asks why).
-- **Native extras that make it "an app"** (guideline 4.2): push (APNs), universal links (`/r/ROOM` opens the app),
-  keep-awake, the native share sheet, a share extension ("Share → Sidelit" from the YouTube app), background voice.
-- **Review risks (Apple, quoted below):** 4.2 "repackaged website", 1.2 user content (report / block / filter /
-  contact), 5.2.2 / 5.2.3 third-party content. Rooms with voice, cameras, games and sync are real features, but a
-  reviewer who sees "it is the same as the website" can still reject; native extras above are the answer. Rave shows
-  that social video rooms get extra scrutiny.
-- **Updates:** site changes go live without review if the shell loads the live site. Apple tolerates this for web
-  content but **not for changing the app's purpose**; new native features need a new build and review.
+- **It keeps our craft.** Of 16,311 shared lines that matter to a client, 8,304 run unchanged and 5,568 need small additions
+  (a complete `URL`, `crypto.getRandomValues`): 85 %. The type check, the bundler and 985 of 1,014 shared tests agree [TEST]. Flutter,
+  Kotlin or Swift reuse none of it.
+- **It is a real app.** The screens are the phone's own views. Of the website, only texts, art and rules carry over: no page, no CSS.
+- **It works from Windows.** Changes appear on a real iPhone without a Mac; iPhone builds run in the cloud. A Mac helps but is not needed; a paid Apple account and an iPhone are.
+- **The server needs no change for a prototype** that joins, syncs and chats [READ]. A store release needs some (§12).
+- **Known weak points:** the voice library still uses React Native's old module system, which a later version will drop; timers stop in the
+  background on Android; crashes in Swift / Kotlin parts are hard to read without a Mac. Jitsi Meet ships the same mix (React Native, the same
+  voice library, shared YouTube) and is the reference to read; it also got a report of a very quiet film.
+- **Where the sync engine runs:** in the app, not in the video's web page. The page stamps its own times, the app drops late reports (`mobile-app/code-audit.md` §3).
+- **Own lock file for `apps/mobile`:** its packages must never be installed in the job that deploys the site.
+- **Second choice: Flutter.** Good, but the room logic would be written twice and its web views are the weak spot on Android.
+  **Not Capacitor:** that is the wrapper the owner does not want, with weak background voice on iPhone.
 
-### (iv) Truly native (Swift / Kotlin, or React Native / Flutter) — months, not now
-Only native gives: background voice that survives everything, CallKit-like voice, system-level share, SharePlay,
-Picture-in-Picture of our own player, a native YouTube embed tuned per platform. For a one-person team it doubles the
-product (two more codebases next to the site, the extension and the server). Every feature today is web-first and
-tested by our harnesses; native code would not be. **Not before 1.0, and only for a concrete feature users ask for.**
+**How stores with both platforms do it** (`mobile-app/stack.md` §6, `../design/mobile-app.md` §1): one code base, native navigation and sheets per platform,
+the brand in the content. Bluesky, Discord and Jitsi use React Native; Partiful (React Native) was Google Play's best app of 2024. Zulip left React Native
+for Flutter and is happier: a fair warning.
 
-| | Effort | Money | Review | Updates |
-|---|---|---|---|---|
-| (i) PWA polish | days | 0 | none | instant |
-| (ii) Play TWA | ~1 week + 14-day test | $25 once | low | instant (site) |
-| (iii) Capacitor iOS (+ Android) | 3–6 weeks first time | $99 / year (+ $25) | medium (4.2, 1.2) | site instant, native parts per review |
-| (iv) Native | months | same fees | medium | every change through review |
+## 3. Size
 
-## 3. The rules that decide it
+Built and measured on 23 Dec 2026 as release versions for today's Android phones (64-bit ARM), code shrinking on [TEST]:
 
-### 3.1 YouTube (developers.google.com, read directly)
-- **Only the official embedded player.** In a web view, "use one of the OS-provided WebView types" (Android `WebView`
-  / Custom Tabs, iOS `WKWebView` / `SFSafariViewController`); the app must send its identity: the HTTP `Referer` with
-  **the app's store ID as the domain** (header or `baseUrl`), or `origin` in `SFSafariViewController`
-  ([Required Minimum Functionality](https://developers.google.com/youtube/terms/required-minimum-functionality)).
-  Google's own iOS helper library is exactly this: the IFrame player in a web view
-  ([iOS helper](https://developers.google.com/youtube/data/guides/ios_youtube_helper)). → A Capacitor / TWA app with our
-  current player is the allowed shape; we must add the app-ID Referer in a Capacitor shell (a TWA is Chrome, the
-  site's own Referer stays).
-- **Size and overlays:** viewport ≥ **200 × 200 px**, 480 × 270 recommended for 16:9; "You must not display overlays,
-  frames, or other visual elements in front of any part of a YouTube embedded player, including player controls";
-  autoplay only when more than half of the player is visible; one autoplaying player per screen (same page). Our rule
-  "nothing of ours over the YouTube player" already matches.
-- **Background play is forbidden:** Developer Policies III.I.9: must not "create, include, or promote features that
-  play content, including audio or video components, from a background player"; III.I.7: must not "separate, isolate,
-  or modify the audio or video components"
-  ([Developer Policies](https://developers.google.com/youtube/terms/developer-policies)). → An app may keep **our
-  voice chat** in the background, never the YouTube sound.
-- **"Browse YouTube inside the app" like the screenshot:** no sentence of the API terms names web views of youtube.com,
-  but III.F.1 "must not change or interfere with user interfaces in YouTube Applications", III.I.4 / III.I.6 (must not
-  "modify, build upon, or block any portion or functionality of a YouTube player"), III.E.6 (no scraping), and
-  YouTube's own Terms (no access by automated means; the older text: no access "through any technology or means other
-  than the video playback pages of the Service itself, the Embeddable Player, or other explicitly authorized means"
-  ([2017 archive](https://web-wp.archive.org/web/20170811164130/https:/www.youtube.com/t/terms); current
-  [terms](https://www.youtube.com/t/terms) not opened here)). Syncing youtube.com in a web view means injecting a
-  script that drives YouTube's own page: a modification of a YouTube Application. **Do not do it.** Practical blocker
-  too: Google sign-in is refused inside embedded web views (`disallowed_useragent`, since 2021
-  ([Google](https://developers.googleblog.com/2021/06/upcoming-security-changes-to-googles-oauth-2.0-authorization-endpoint.html))),
-  so people can't use their own YouTube account there. → Our replacement for "Browse": **our search (YouTube Data API,
-  with "Results from YouTube" + Terms link, card Y1) and Shorts / Discover feeds**, which we already have, plus a
-  "Share → Sidelit" path from the real YouTube app (Android share target / iOS share extension).
-- **Apps must be remotely updatable** (III.B.1 "Non-website API Clients, like mobile apps … must be capable of being
-  remotely updated"): a shell that loads the live site satisfies it.
-- **Charging:** III.F.3.1 "must not charge users to watch content in an embedded YouTube player" (we don't).
-- The YouTube API audit (store-and-youtube-audit.md) will ask about every client: list the apps in the form when we
-  apply.
+| Android | APK (the installable file) | Download from Google Play, about |
+|---|---|---|
+| Empty Expo app | 20.7 MB | 9 MB |
+| **Expo app with every library we are likely to need** (voice and video calls, web view, lists, animation, images, push, video files, key store) plus our shared code | **48.4 MB** | **22 MB** |
+| Empty Capacitor app (the wrapper; it uses the phone's own web view) | 1.1 MB | 1 MB |
 
-### 3.2 Apple App Store Review Guidelines ([read directly](https://developer.apple.com/app-store/review/guidelines/))
-- **4.2:** "Your app should include features, content, and UI that elevate it beyond a repackaged website. If your app
-  is not particularly useful, unique, or 'app-like,' it doesn't belong on the App Store." 4.2.2: not "web clippings,
-  content aggregators, or a collection of links". Forum reports: reviewers apply "if it runs in a browser as web
-  pages, it's not enough", and push / sharing alone were judged "not robust enough" once (WEAK, anecdotal,
-  [forums](https://developer.apple.com/forums/thread/113837)).
-- **4.7:** HTML5 / JS mini apps and games not in the binary are allowed; "You are responsible for all such software …"
-  (our games are fine; they are our own code from our site).
-- **5.2.2:** "If your app uses, accesses, monetizes access to, or displays content from a third-party service, ensure
-  that you are specifically permitted to do so under the service's terms of use. Authorization must be provided upon
-  request." **5.2.3:** no saving / converting / downloading media from YouTube etc.; "Streaming of audio/video content
-  may also violate Terms of Use". → The official YouTube embed under the API terms is our permission; a youtube.com
-  web view would not be. Film pages (any site) stay desktop + extension only; the app says so (as the phone site does).
-- **1.2 user content:** "a method for filtering objectionable material", "a mechanism to report offensive content and
-  timely responses", "the ability to block abusive users", "published contact information". We have host kick / ban
-  and private rooms; **missing: report, block-for-me, a filter** (chat, images, custom emojis, names). Needed before
-  an iOS submission; useful on the web too.
-- **5.1.1(v):** "If your app supports account creation, you must also offer account deletion within the app." We have
-  no accounts; if they ever come, deletion inside the app is required.
-- **2.5.6:** web browsing must use WebKit (any iOS shell does).
-- **4.8** login services: not relevant without accounts.
+"Download" is the sum of the compressed parts in the store package; Google shows the exact number only after an upload. The voice library alone is 12.6 MB
+of the APK and 6 MB of the download. Our own screens, pictures and sounds are not in it yet.
 
-### 3.3 Google Play
-See §2 (ii): own site in a TWA is fine; the spam policy hits wrapping others' sites; the IP policy forbids
-facilitating unauthorized streaming; the same user-content expectations (report / block) appear in Play's UGC policy
-(not opened here; same direction as Apple 1.2).
+- **Expect an APK of about 50-55 MB and a download of about 25-30 MB** [GUESS from the table]. Goal: the Play download stays under 40 MB.
+- **Never hand out one APK for all processor types:** Bluesky's and Mattermost's all-in-one files weigh about 250 MB. Friends get the 64-bit ARM file or the store's test link.
+- **iPhone: not measured**, that needs a cloud build with an Apple account. The iPhone files of two React Native chat apps weigh 47 MB (Mattermost 2.47.1) and 67 MB
+  (Rocket.Chat 4.78.1).
+- For comparison, 64-bit ARM APKs (GitHub releases, Dec 2026): Notesnook 41 MB (React Native), LocalSend 45 and Immich 71 (Flutter), Element X 117 (native).
 
-### 3.4 Our own invariants (unchanged by an app)
-No accounts (no sign-in, no Sign in with Apple, no deletion flow needed), no DRM bypass, never name piracy sites, the
-extension stays desktop only (film pages are not in any app), nothing of ours over the YouTube player, no YouTube
-sound in the background, free and no ads (so no Play Billing / in-app purchase).
+## 4. YouTube and Shorts (`mobile-app/youtube.md`)
 
-## 4. Recommendation
+- **Allowed:** the official player at full width (390 × 693 on a 390 × 844 iPhone: all of the width, 82 % of the height); two players sliding past each
+  other while only one plays; loading the next one without playing it; sound without a tap.
+- **Not allowed:** anything in front of any part of the player (faces, chat, emojis, an invisible touch layer), zooming or cropping it, playing it in the
+  background or in a small floating window, our own ads next to it, rewards for watching.
+- **The swipe:** YouTube forbids using touches *on the player* to start actions for the user. A swipe that starts in our strip is safe, even if the finger then
+  travels over the video. A swipe that starts on the picture is grey. Build it so that it feels right with the strip and two small buttons, ask YouTube about the
+  other way in the audit form, and leave that code out of store builds until YouTube says yes (Apple treats a dormant switch as a hidden feature).
+- **Tried on an Android 16 emulator** (throwaway app, 23 Dec 2026, not a phone) [TEST]: the official player filled the full width (411 × 742) above a strip
+  of 96, with nothing over it; a Short started by itself **with sound**, no tap; the next one started 1–6 s after the swipe on this slow emulator. Swipes from
+  the strip worked in 12 of 14 tries upwards (one miss while the app was still loading, one unexplained) and in 4 of 4 quick flicks downwards. Slow short pulls
+  downwards were lost, because the strip is low: the design needs a "previous" button and a lighter trigger. Swipes on the picture (the grey way) worked 3 of 3.
+  Taps still reached YouTube's own controls. Going to the home screen stopped the video. Smoothness was not judged: an emulator cannot show it.
+- **Where Shorts come from:** YouTube has no Shorts feed for developers, and searches are limited to 100 a day for the whole product. So: chosen
+  channels, playlists, pasted links and "share to Moviemigo" from the YouTube app.
+- **The app must identify itself** to the player with its app id, and must stop YouTube by itself when it goes to the background, because our voice call
+  keeps the app awake.
+- **TikTok** can be synced as a guest in the queue (non-commercial). **Instagram Reels cannot** (no player to command).
+- **Honest warning:** of 1,445 recent reviews of rival apps, one mentions Shorts. Synced swiping makes us different; that people want it is unproven. The
+  site already has it: ten pairs of friends can try it for a week now, before any app work (`mobile-app/users-and-ideas.md`).
 
-**Before 1.0 (now → store submission):**
-1. **PWA polish card** (first concrete step, no money, no domain needed): manifest `lang: en` + `screenshots` +
-   `shortcuts` (Create room, Join with a code); `share_target` so "Share → Sidelit" from the YouTube / TikTok app on
-   Android opens the link in a room (new or last); Screen Wake Lock while a video plays in a room (release on pause /
-   leave); an iOS "Add to Home Screen" hint on the phone home after the first room. Harness: the phone harness checks
-   the manifest fields and the wake-lock call with a stub.
-2. **Report + block-for-me in the room** (Apple 1.2, Play UGC, good for the web anyway): report a message / image /
-   name to us (reuses the feedback path, no data kept beyond the report), "hide this person for me" (chat, emojis,
-   camera). Planner + owner decide the wording.
-3. Keep "no YouTube web view, no background YouTube sound" written in CLAUDE.md as rules.
+## 5. Films from other sites (`mobile-app/outside-films.md`)
 
-**Right after 1.0 (own domain exists):**
-4. **Google Play TWA** (`assetlinks.json` on the domain, Bubblewrap, $25, 12 testers × 14 days: the six testers on
-   the Thanks page + friends).
-5. **Web push** for invites / film time (Android PWA + TWA + iOS home-screen apps), Worker part + privacy line.
+Possible, not automatically punished, but against the rules (Apple 5.2.2, Google "Device and Network Abuse"). Apple removed Rave in Aug 2025 and closed its
+developer account in Dec 2025; Juno and Musi fell after YouTube's complaints. One account carries our whole product, so: no in-app browser for other sites.
+What we do instead: **(1)** version 1: the film plays on the computer or TV and the phone is chat, voice and play / pause for the same room; **(2)** next: a countdown start
+for people who watch in their own film app; **(3)** next: own files, pasted video links and free legal sources; **(4)** later a Safari extension on iPhone and a Firefox
+one on Android.
 
-**Later (1.x), only if Play shows demand:**
-6. **iOS via Capacitor** loading the live site: app-ID Referer for YouTube, push via APNs, universal links, share
-   extension, voice in the background (our voice only). $99 / year, a Mac / cloud build. Submit with a demo room and
-   the 1.2 tools in place.
-7. Native only for a specific feature the web can't give.
+## 6. What goes in, what stays out (`mobile-app/features.md`, 152 rows)
 
-**Owner decisions (to the Planner):** spend $25 (Play) after the domain; $99 / year (Apple) later or not; whether
-push notifications are wanted at all (a new data type: a push subscription per browser).
+60 keep · 24 redesign · 28 later · 37 drop · 3 impossible (film pages of any site, protected services, YouTube in a floating window).
 
-## 5. Patterns from the screenshots we can use on the phone site now (patterns only, our own look)
-- **A bottom tab bar on the phone: Room / Search / Me.** Room = today's phone room; Search = our YouTube search +
-  Shorts Discover + podcasts as one screen (replaces "Browse" legally); Me = name, avatar, theme, sounds, language,
-  move to another device, help. Today these hide behind ⋯ and ＋ sheets; three tabs make them findable with the
-  thumb. Fits `phone-room.ts` (sheets → tab panels).
-- **One input row with every action:** invite · message box · 📷 · 🎙 · 😀 (and ＋ for images / video). We already have
-  😀 and ＋ beside the box and 🎙 / 📷 in the faces strip; one row lowers thumb travel. Keep it on one line at 360 px.
-- **Room events in the feed** ("Alex created the room", "started playing …") as quiet centred lines: we have them as
-  hidden room actions; on a phone, showing the first few by default makes a fresh room feel alive.
-- **A profile screen with a few switches** (sounds, notifications if push comes, "fullscreen when turned"): our
-  ⚙️ My screen rows, moved to the Me tab on phones.
-- Not to take: the "Free user" / Premium badge, in-app web browsing of video sites, sign-in.
+| Version 1 | Next | Not in the app |
+|---|---|---|
+| Create, join, saved rooms ("our room" first) | Cameras (1.1): at most 4, on weak phones 2 | Any-site films, protected services |
+| Invite by share sheet, QR and links that open the app **or** the browser | "Sam opened your room" notification, only when asked for | Public rooms, meeting strangers |
+| One box: search or paste; "share to Moviemigo" from other apps | "I left you 5 Shorts" with reactions at the right second | Radio, SoundCloud, themes with scenes, floating windows, tips, TV mode |
+| YouTube in sync, waiting for each other, queue | Chat pictures, pins, speed | The poker-style game (a gambling rating) |
+| Shorts with a shared swipe | Draw & Guess and Quiz (1.2), then the board games | Streaks, points, rewards for watching |
+| Voice that survives a locked screen; separate volumes for film and friends | Countdown start, own files | Login, ads, tracking, a payment wall on voice |
+| Chat, message reactions, one row of emojis | "Bed mode": sleep timer, dim controls | |
+| Remove, ban, knock, report; a block that covers chat, voice and camera | | |
+| Terms before the first join, word filter, delete my data | | |
+| Phone as second screen of a film on the computer | Safari extension, home-screen widget | |
+| Screens that adapt to phone, tablet and foldable; dark and light; English and Turkish | Polished two-column tablet extras | |
 
-## Proposed cards (for the Planner)
-1. **PWA polish** (§4.1): manifest (en, screenshots, shortcuts, share target), wake lock while playing, iOS install
-   hint. Done when: Android "Share → Sidelit" opens a room with the link; the screen stays on while a video plays;
-   phone harness checks.
-2. **Report and block-for-me** (§4.2): Apple 1.2 / Play UGC prerequisite.
-3. **Phone bottom tabs Room / Search / Me + one action row** (§5): Design first (option page in text to the Planner),
-   then the Developer.
-4. **After the domain: Google Play TWA** (§4.4) and **web push** (§4.5).
-5. **Later: iOS Capacitor shell** (§4.6), only after Play numbers.
+**Order inside version 1**, so that every step is usable by itself: room + YouTube + chat → safety tools → voice → Shorts → polish. If time runs short, the public release
+waits; nothing unsafe goes out early.
 
-## What could not be checked
-Store pages and live ratings (apps.apple.com, Google Play, trackers blocked), Teleparty's app itself (to confirm the
-screenshots), Google's own page for the 12-tester rule, current YouTube Terms text, and background audio of WebRTC in
-iOS home-screen apps (needs a real iPhone: the owner can test by joining voice in the home-screen app and locking the
-screen). The owner's `agent-reach` skill can read recent Reddit / app-review threads ("teleparty app iphone",
-"watch party app android 2026") to firm up §1.
+What people complain about in rival apps, in order: it does not play or sync (at least 45 % of low reviews), money (17 %), login mazes, voice, ads. Working every
+time beats every idea on this list.
+
+## 7. Login and backend (`mobile-app/login-backend.md`)
+
+- **Version 1: no accounts.** The phone keeps one secret in its key store (Keychain / Keystore). Every room sees a different badge made from it, so host rights
+  and bans survive a restart while nobody can follow a person from room to room. Deleting the app deletes the secret, on purpose: a new install is a new person.
+  Moving to a new phone: scan a QR code first.
+- **Friends:** a saved room *is* the group. Later, "tell me when this room opens" stores a notification address inside that one room.
+- **Libraries:** own code on Web Crypto and `expo-secure-store`; `expo-notifications` for push. If a profile is ever needed: passkeys with Better Auth on
+  Cloudflare D1. Never e-mail or phone login, contact upload or public profiles.
+- **Why not "just add Google login":** it brings Apple's second-login rule, deletion duties, Google's automatic sign-in restore from April 2027 and, in Turkey,
+  the open question of the age check at account creation.
+- **Server cost:** the Cloudflare free plan stops every room when its day is used up. Move to the $5 plan **with a spending limit** before the public
+  release (owner's decision). `load-test.md` and `costs.md` have two outdated numbers; the note lists them.
+
+## 8. Voice and camera (`mobile-app/voice-camera.md`)
+
+- Our own voice code can be reused almost as it is. Two libraries are tried in the proof: `react-native-webrtc` and LiveKit's version of it (without LiveKit's service),
+  the only one that can ask the iPhone to lower the film less.
+- **The biggest technical risk of the whole app:** on an iPhone the system lowers every other sound during a call, so the film may become too quiet on the
+  loudspeaker. Several developers report exactly this. It is the first test on a real iPhone, before any design depends on it.
+- On mobile data some pairs of phones cannot reach each other directly; without a relay server they hear nothing. Plan Cloudflare's relay (1,000 GB a month free)
+  with our own monthly cap, for voice only (owner's decision: it needs a card on the account).
+- Cameras: at most 4, always started by the person; not in a store build until the heat and battery test passes.
+
+## 9. Security (`mobile-app/security.md`: threat model, MUST / NEVER lists, ranked risks)
+
+**Must:** limits and checks stay on the server; the video page is treated as hostile (it gets a video id, returns a few checked numbers, and never the microphone);
+our own small player page bundled in the app; keys in the key store and out of backups; a "join this room?" screen before anyone sees your address; a minimum version and an off
+switch from the first build; new packages wait seven days and run no install scripts; an own domain before public links; an **app id chosen once and for ever**
+(its last word must not be a real internet ending such as `.app`).
+**Never:** a secret in the app or repo; a browser for any site with a bridge to our code; certificate pinning; self-made cryptography; unsigned updates over the
+air; ads, trackers, session replay; a public room list; the Test Lab in a store build.
+
+## 10. The stores (`mobile-app/apple.md`, `mobile-app/google-play.md`)
+
+| | Google Play | App Store |
+|---|---|---|
+| Fee | $25 once, no prepaid cards | $99 a year, no student waiver |
+| Shown publicly | Legal name and country; the full address too once the app earns money there | Legal name |
+| Needs | An Android 10+ phone for the identity check | An iPhone or iPad; a Mac is not needed |
+| Testers | Internal test at once (100 people); then **12 people opted in for 14 days in a row** before the public release may be asked for | TestFlight: 100 internal, 10,000 external |
+| Realistic public day | about 5 weeks after **both** the account and an installable build exist (for example both on 14 Jan → about 16 Feb; best 3, bad 8 weeks) | February at the earliest; enrolment from Turkey often gets stuck, so it starts first [WEAK] |
+| Must have | Terms before writing, report, block, a filter; honest forms; no hidden features; no donation link; neutral texts without film names | the same, plus proof that we may show each service; reports answered in 24 hours (we promise 72, aim for 24) |
+| Coming gates | Feb 2027 memory rules, April 2027 foldable layouts (otherwise no updates), Aug 2027 Android 17 | April 2027 iOS 27 SDK and free window sizes on iPad |
+
+**Law, for a lawyer:** Turkey's rules for under-15s on "social networks" (in force since 1 Nov 2026) have no size limit in the clause we read. Whether an account-free,
+invite-only tool is covered is open. The same rules limit swipe-fed video for accounts of 15-17-year-olds, so the question matters for Shorts. Until there is an answer: no
+accounts, no public profiles, and Google Play's audience set to 18+ (proposal; the site's terms say 13+, and Apple's likely rating is 13+, so all three need one line
+that fits).
+**Countries at first:** Google Play without the US and Brazil, whose age-check laws ask for extra work; the same question for Apple, where the US is the biggest
+English-speaking market (owner's decision).
+
+## 11. What it costs
+
+| Item | Money |
+|---|---|
+| Google Play account | $25 once |
+| Apple Developer Program | $99 a year |
+| Domain `moviemigo.com` (needed for links that open the app) | about $10–15 a year |
+| Cloudflare paid plan with a spending limit | $5 a month, from the public release |
+| Expo cloud builds | free: 15 iPhone + 15 Android builds a month; Android also builds on the owner's PC |
+| Relay for voice, push, crash reports from the store consoles | free at our size |
+
+The owner opens every account himself; Claude signs up for nothing.
+
+## 12. Plan
+
+0. **Start now, because they take time:** the owner opens the Google Play account and, as soon as he has an iPhone or iPad for the identity check, the Apple one; a
+   lawyer gets the open legal questions; ten pairs of friends try the site's shared Shorts for a week.
+1. **Answers** (the questions below), then the design direction, then the first designs for phone and tablet.
+2. **One-week proof on real phones** (throwaway code; pass / fail limits in `mobile-app/voice-camera.md` §7 and `mobile-app/stack.md`).
+   - Android, at once: film volume and echo on the loudspeaker during a call · voice with the website, screen locked for 15 minutes · Shorts on a cheap phone · two
+     phones on mobile data.
+   - iPhone, as soon as the Apple account works: film volume on the loudspeaker first, then the same list. If the film stays too quiet, version 1 recommends headphones or
+     push-to-talk on iPhone.
+3. **Design document** with an estimate per step, approved by the owner; then `apps/mobile` grows in small PRs in the order of §6.
+4. **Builds for friends** (Google's internal test, no waiting) from the day the first-tester list in `mobile-app/security.md` is done: report, block, remove, join
+   screen, minimum version, off switch.
+5. **Closed test** with 18–25 invited people; public release on Google Play about five weeks later; TestFlight in parallel once the Apple account exists.
+
+**Tests:** `packages/shared` keeps its unit tests; the server's fake-user tests cover the protocol; the app adds screen tests on an Android emulator in its own CI job
+(tool picked with the first product card).
+
+**Touches outside `apps/mobile`, to be told to the owner before each:** on the server a word filter, a service ban list, a small report store, a minimum app version with an
+off switch, relay passwords with a monthly cap, the `Origin` rule for feedback and unsave, and accepting two protocol versions at once (an installed app cannot reload like a
+page); on the site two static files for app links; in shared code the message handling that sits in `apps/web/src/room.ts` today.
+
+**This reorders the owner's earlier plan:** `ROADMAP.md` "Focus" (computer first, features frozen) and his note of 20 Dec 2026 ("an app after 1.0"). The site's 1.0
+and the Chrome store release continue in their own session.
+
+## 13. Open questions (owner; an unanswered one stays open)
+
+Asked in the chat, most decisive first. Answers get written here with their date.
+
+| # | Question | Our proposal | His answer |
+|---|---|---|---|
+| 1 | Which devices can he test on: iPhone, iPad, Mac, Android phone and tablet? | An iPhone is needed for the riskiest test | open |
+| 2 | What should exist at the end of the mid-year break? | The app on his friends' phones (internal test); the public release follows when the stores allow it | open |
+| 3 | Is version 1 as in §6 right: rooms, YouTube, Shorts, voice, chat; cameras in 1.1, games in 1.2? | Yes | open |
+| 4 | No login in version 1; a saved room is the friend group? | Yes | open |
+| 5 | Films from other sites: the phone as second screen plus a better countdown, no browser in the app? | Yes | open |
+| 6 | Who may install it at first, 18+ or 13+, and in which countries? | 18+, without the US and Brazil, until a lawyer has answered | open |
+| 7 | Store fees now ($25 Google, $99 a year Apple), the domain, and $5 a month for the server at the public release, with a spending limit? | Google now, Apple as soon as an iPhone is at hand | open |
+| 8 | A relay server for voice on mobile data (free up to 1,000 GB a month, needs a card, our own cap)? | Yes, for voice only | open |
+| 9 | He spoke of releasing it "together with the API": did he mean the APK (the installable Android file)? | Probably APK | open |
+| 10 | The design direction | `../design/mobile-app.md` §8, asked after these | open |
+
+## 14. What nobody has checked yet
+
+- No code of ours has run on a real phone, and nothing on an iPhone (only on an Android emulator, §4).
+- The film's volume during a call, echo on loudspeaker, heat with cameras, voice between two phones on mobile data.
+- How YouTube reads its touch rule for swipes; only YouTube can say.
+- Whether the Turkish rules cover an account-free tool; whether the game rules cover our table games.
+
+## 15. Evidence
+
+| Note | Holds |
+|---|---|
+| `mobile-app/stack.md` | Frameworks compared, scores, iPhone work from Windows, what others use |
+| `mobile-app/code-audit.md` | What of our code runs in an app, joining from a native client, game by game |
+| `mobile-app/features.md` | All 152 features: keep, redesign, later, drop, impossible; the owner's earlier phone wishes |
+| `mobile-app/youtube.md` | Player rules, Shorts layouts in points, identity, quota, TikTok, Instagram |
+| `mobile-app/outside-films.md` | Nine ways to watch other sites' films, precedents, verdicts |
+| `mobile-app/voice-camera.md` | Libraries, two sounds on one phone, relay, limits, device tests |
+| `mobile-app/login-backend.md` | Identity levels, libraries, push, server cost, reports |
+| `mobile-app/security.md` | Threat model, web view, dependencies, privacy, MUST / NEVER |
+| `mobile-app/apple.md`, `mobile-app/google-play.md` | Store rules, calendars, checklists |
+| `mobile-app/users-and-ideas.md` | 1,445 reviews counted, rivals, 22 ideas, what not to build |
+| `../design/mobile-app.md` | Platform patterns, layout arithmetic, five design directions, questions |
