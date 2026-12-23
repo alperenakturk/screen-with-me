@@ -1,6 +1,6 @@
 # The Moviemigo app, version 1: design document
 
-_23 Dec 2026, card APP1. **Status: waiting for the owner's approval.** No product code before it. Why each choice was made, with sources:
+_23 Dec 2026, card APP1. **Status: approved by the owner on 23 Dec 2026** ("I approve, start"). Step 0 is planned in `mobile-app-plan-0.md`. Why each choice was made, with sources:
 `../research/mobile-app.md` and its folder. How every screen looks: `mobile-app.md` §9-§10 and the pictures in `mobile-app/`. This page says what gets built, from
 which parts, in which order. Lines marked **(my call)** are Claude's choices, not the owner's; he can change any of them while reading._
 
