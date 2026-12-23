@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+.bundle/
+.shots/
+# Made by `node scripts/android.mjs` (expo prebuild) from app.config.ts; never edited by hand.
+/android/
+/ios/
+expo-env.d.ts

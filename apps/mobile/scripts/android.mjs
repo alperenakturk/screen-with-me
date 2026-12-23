@@ -1,0 +1,62 @@
+// Builds the Android file from nothing: `node scripts/android.mjs release|dev [--abi arm64-v8a|x86_64] [--no-prebuild]`.
+//   release: what other people get. dev: the same, plus the diagnostics page (APP_VARIANT=development).
+// The folder `android/` is made new by Expo from app.config.ts and is never edited by hand.
+// On Windows everything runs on a free drive letter that points at the repository (see short-drive.cjs); this script
+// removes only the letter it made. Needs Java 17 and the Android SDK (ANDROID_HOME, else the usual folder).
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, copyFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const args = process.argv.slice(2);
+const variant = args[0];
+const abi = args.includes('--abi') ? args[args.indexOf('--abi') + 1] : 'arm64-v8a';
+if (!['release', 'dev'].includes(variant) || !['arm64-v8a', 'x86_64'].includes(abi)) {
+  console.error('usage: node scripts/android.mjs release|dev [--abi arm64-v8a|x86_64] [--no-prebuild]');
+  process.exit(2);
+}
+
+const windows = process.platform === 'win32';
+const root = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
+const env = {
+  ...process.env,
+  CI: '1',
+  EXPO_NO_TELEMETRY: '1',
+  NODE_ENV: 'production',
+  APP_VARIANT: variant === 'dev' ? 'development' : 'release',
+};
+env.ANDROID_HOME ||= windows ? join(process.env.LOCALAPPDATA ?? '', 'Android', 'Sdk') : join(homedir(), 'Android', 'Sdk');
+if (!existsSync(env.ANDROID_HOME)) { console.error(`No Android SDK at ${env.ANDROID_HOME}`); process.exit(1); }
+
+let drive = null;
+let home = root;
+if (windows) {
+  drive = [...'PQRSTUVWXYZ'].map((l) => `${l}:`).find((l) => !existsSync(`${l}\\`));
+  if (!drive) { console.error('No free drive letter'); process.exit(1); }
+  execFileSync('subst.exe', [drive, root]);
+  home = `${drive}\\`;
+  Object.assign(env, { SHORT_DRIVE: drive, SHORT_DRIVE_TARGET: root, NODE_OPTIONS: `--require ${drive}/apps/mobile/scripts/short-drive.cjs` });
+}
+
+const app = join(home, 'apps', 'mobile');
+const run = (command, params, cwd) => {
+  const { status, error } = spawnSync(command, params, { cwd, env, stdio: 'inherit', shell: windows && command.endsWith('.bat') });
+  if (error || status !== 0) throw new Error(`${command} ended with ${error?.message ?? status}`);
+};
+
+try {
+  if (!args.includes('--no-prebuild')) run(process.execPath, [join(app, 'node_modules', 'expo', 'bin', 'cli'), 'prebuild', '--platform', 'android', '--no-install', '--clean'], app);
+  const android = join(app, 'android');
+  run(windows ? join(android, 'gradlew.bat') : join(android, 'gradlew'), ['assembleRelease', `-PreactNativeArchitectures=${abi}`, '--console=plain', '--max-workers=6',
+    ...(windows ? ['--init-script', join(app, 'scripts', 'windows.init.gradle')] : [])], android);
+  const out = join(app, '.bundle', `moviemigo-${variant}-${abi}.apk`);
+  mkdirSync(join(app, '.bundle'), { recursive: true });
+  copyFileSync(join(android, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'), out);
+  console.log(`✓ ${join('apps', 'mobile', '.bundle', `moviemigo-${variant}-${abi}.apk`)} ${(statSync(out).size / 1e6).toFixed(1)} MB`);
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+} finally {
+  if (drive) execFileSync('subst.exe', [drive, '/D']);
+}
