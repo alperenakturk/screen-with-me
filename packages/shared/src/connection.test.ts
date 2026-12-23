@@ -176,6 +176,37 @@ describe('RoomConnection after a flood close (QUOTA1a)', () => {
   });
 });
 
+describe('RoomConnection.setAway (card APP3)', () => {
+  const aways = (s: FakeSocket) => s.sent.filter((m) => m.t === 'away').map((m) => (m as { on?: boolean }).on);
+  const hello = (s: FakeSocket) => s.sent.find((m) => m.t === 'hello') as { away?: boolean } | undefined;
+
+  it('tells the server once for each change', async () => {
+    const conn = connect();
+    await vi.advanceTimersByTimeAsync(5);
+    conn.setAway(true);
+    conn.setAway(true);
+    conn.setAway(false);
+    conn.setAway(false);
+    expect(aways(FakeSocket.all[0]!)).toEqual([true, false]);
+    conn.close();
+  });
+
+  it('a connection that opens while away says so in its hello, one that opens after coming back does not', async () => {
+    const conn = connect();
+    await vi.advanceTimersByTimeAsync(5);
+    expect(hello(FakeSocket.all[0]!)).not.toHaveProperty('away');
+    conn.setAway(true);
+    FakeSocket.all[0]!.closeWith(1006);
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(hello(FakeSocket.all[1]!)?.away).toBe(true);
+    conn.setAway(false);
+    FakeSocket.all[1]!.closeWith(1006);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(hello(FakeSocket.all[2]!)).not.toHaveProperty('away');
+    conn.close();
+  });
+});
+
 /** Hiç açılmayan bağlantı (bazı mobil ağlarda el sıkışma asılı kalıyor); kapatılınca "close" olur. */
 class HangingSocket extends FakeSocket {
   constructor(url: string) {

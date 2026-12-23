@@ -141,6 +141,21 @@ describe('openSocket', () => {
     again.close();
   });
 
+  it('APP3: a real leave and "away" say so over the fallback too, a page that goes away stays as it was', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) => {
+      if (input.includes('http=close')) urls.push(input);
+      return server.fetch(input, init);
+    });
+    for (const code of [undefined, 1000, 4100, 4101]) {
+      const socket = new HttpSocket('ws://test/api/rooms/abc/ws');
+      await vi.advanceTimersByTimeAsync(10);
+      socket.close(code);
+      await vi.advanceTimersByTimeAsync(10);
+    }
+    expect(urls.map((u) => new URL(u).searchParams.get('code'))).toEqual([null, null, '4100', '4101']);
+  });
+
   it('QUOTA2: never sends the keepalive over the fallback, a recent poll answer answers it', async () => {
     const socket = new HttpSocket('ws://test/api/rooms/abc/ws');
     const messages: string[] = [];

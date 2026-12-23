@@ -175,7 +175,8 @@ export class HttpSocket extends Emitter implements SwmSocket {
     if (sid) {
       // Must reach the room even while the tab is closing or reloading (a WebSocket's TCP close does that by itself):
       // a beacon is made for this; a keepalive request where there is none or it is refused.
-      const url = fallbackUrl(this.url, 'close', sid);
+      // Our own codes (a real leave, "away") go along; the server takes only those it knows.
+      const url = fallbackUrl(this.url, 'close', sid) + (code >= 4100 ? `&code=${code}` : '');
       let queued = false;
       try {
         queued = typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(url);

@@ -53,8 +53,7 @@ export const FLOOD_FIRST_MS = 10_000;
 export const FLOOD_WINDOW_MS = 120_000;
 export const FLOOD_MAX_MS = 120_000;
 
-/** Card QA27a: a connection closed with this code left for good (no held seat on the server). */
-export const LEFT_CLOSE_CODE = 4100;
+export { AWAY_CLOSE_CODE, LEFT_CLOSE_CODE } from './protocol.ts';
 
 /**
  * Sunucuyla WebSocket bağlantısı. Bağlantı koparsa kendiliğinden, giderek
@@ -85,6 +84,8 @@ export class RoomConnection {
   private offlineUntil = 0;
   private latencyMs = 0;
   private forced: Transport | null = null;
+  /** Card APP3: the app is out of sight (`setAway`). */
+  private away = false;
 
   constructor(private readonly options: RoomConnectionOptions) {
     this.memberId = options.handover === false ? null : takeHandover(options.roomId);
@@ -99,6 +100,17 @@ export class RoomConnection {
   setIdentity(name: string, avatar?: Avatar): void {
     this.options.name = name;
     this.options.avatar = avatar;
+  }
+
+  /**
+   * Card APP3 (the phone app): out of sight, or back. The server hears it now, and any connection that opens while away
+   * says it in its hello, so a locked phone that changes networks is never "back" for a moment. Without voice the app
+   * then closes with `AWAY_CLOSE_CODE` and `connect`s again on return.
+   */
+  setAway(on: boolean): void {
+    if (this.away === on) return;
+    this.away = on;
+    this.send({ t: 'away', on });
   }
 
   send(message: ClientMessage): boolean {
@@ -162,7 +174,8 @@ export class RoomConnection {
 
   /**
    * `code`: 1000 for a page that goes away (a reload may come back: the server holds the seat 10 s, card QA27a);
-   * `LEFT_CLOSE_CODE` for a real leave (the TV remote's Leave, a Test Lab friend leaving), which the server lets go at once.
+   * `LEFT_CLOSE_CODE` for a real leave (the TV remote's Leave, a Test Lab friend leaving), which the server lets go at
+   * once; `AWAY_CLOSE_CODE` for the phone app going out of sight (the seat waits ten minutes).
    */
   close(code = 1000): void {
     // A reload (or a quick trip to the film page) comes back as the same member: its hello carries `prev` and the
@@ -208,7 +221,7 @@ export class RoomConnection {
       this.options.onStatus?.('open');
       const { name, avatar, cid, client, tv } = this.options;
       const prev = this.memberId;
-      this.send({ t: 'hello', v: PROTOCOL_VERSION, name, ...(avatar ? { avatar } : {}), ...(cid ? { cid } : {}), ...(client ? { client } : {}), ...(prev ? { prev } : {}), ...(tv ? { tv } : {}) });
+      this.send({ t: 'hello', v: PROTOCOL_VERSION, name, ...(avatar ? { avatar } : {}), ...(cid ? { cid } : {}), ...(client ? { client } : {}), ...(prev ? { prev } : {}), ...(tv ? { tv } : {}), ...(this.away ? { away: true as const } : {}) });
       for (const delay of INITIAL_PINGS_MS) this.timers.push(setTimeout(() => this.ping(), delay));
       this.lastHeard = Date.now();
       this.lastPingAt = 0;
