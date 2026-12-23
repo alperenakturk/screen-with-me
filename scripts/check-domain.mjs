@@ -50,6 +50,8 @@ if (!process.argv.includes('--live')) {
     ...files(join(ROOT, 'packages/shared/src'), (p) => /\.ts$/.test(p) && !/\.test\.ts$/.test(p)),
     ...files(join(ROOT, '.github/workflows'), (p) => /\.ya?ml$/.test(p)),
     join(ROOT, 'scripts/monitor.mjs'),
+    ...files(join(ROOT, 'apps/mobile/src'), (p) => /\.tsx?$/.test(p) && !/\.test\.ts$/.test(p)),
+    join(ROOT, 'apps/mobile/app.config.ts'),
   ];
   const named = [];
   for (const file of scanned) {

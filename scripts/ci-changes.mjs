@@ -88,7 +88,8 @@ async function main() {
   else if (event === 'push') base = await mainBase();
   let out = { code: true, web: true, mobile: true, apk: true };
   if (base && hasCommit(base) && (base === 'HEAD^1' || isAncestor(base))) {
-    const list = git('diff', '--name-only', base, 'HEAD');
+    // Without following renames: a file moved out of the site's code is a change of the site too.
+    const list = git('diff', '--name-only', '--no-renames', base, 'HEAD');
     const files = list ? list.split('\n') : [];
     console.log(`changes since ${base}:\n${list || '(none)'}`);
     out = decide(files);

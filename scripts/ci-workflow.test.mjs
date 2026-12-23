@@ -4,6 +4,7 @@
 // before `npm ci`): the jobs are read by indentation, which is enough for these few lines.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,8 +51,21 @@ test('the phone app has its own jobs: gated by the summary job, no secret, never
   assert.match(all.mobile.block, /working-directory: \. [^\n]*\n\s+run: node scripts\/check-name\.mjs && node scripts\/check-domain\.mjs/, 'the checks run from the root');
   assert.match(all['mobile-apk'].block, /node scripts\/check-apk\.mjs \.bundle\/moviemigo-release-x86_64\.apk/);
   for (const output of ['mobile', 'apk']) assert.match(all.changes.block, new RegExp(`${output}: \\$\\{\\{ steps\\.diff\\.outputs\\.${output} \\}\\}`));
-  assert.match(all.test.block, /\[ "\$MOBILE" != true \] \|\| \[ "\$MOBILE_CHECKS" = success \]/, 'the app changed: its checks must have run');
   for (const job of ['deploy', 'live-e2e', 'tag']) assert.doesNotMatch(all[job].block, /apps\/mobile/, `${job} never touches the app`);
+});
+
+test('the summary script: a fault of the phone app stops its PR, but never a release of the site (card APP2)', () => {
+  const script = all.test.block.match(/run: \|\n([\s\S]*?)\n {6}- name:/)[1];
+  const good = { CHANGES: 'success', CODE: 'true', CHECKS: 'success', MOBILE: 'true', MOBILE_CHECKS: 'success', APK_BUILD: 'success', RESULTS: 'success skipped success', EVENT: 'pull_request' };
+  const passes = (over) => spawnSync('bash', ['-e', '-c', script], { env: { PATH: process.env.PATH, ...good, ...over } }).status === 0;
+  assert.ok(passes({}));
+  assert.ok(passes({ MOBILE: 'false', MOBILE_CHECKS: 'skipped', APK_BUILD: 'skipped' }));
+  for (const fault of [{ MOBILE_CHECKS: 'failure' }, { MOBILE_CHECKS: 'skipped' }, { MOBILE_CHECKS: 'cancelled' }, { APK_BUILD: 'failure' }, { APK_BUILD: 'cancelled' }]) {
+    assert.ok(!passes(fault), `a PR with ${JSON.stringify(fault)}`);
+    assert.ok(passes({ ...fault, EVENT: 'push' }), `a push with ${JSON.stringify(fault)}`);
+  }
+  for (const fault of [{ CHANGES: 'failure' }, { CHECKS: 'failure' }, { CHECKS: 'skipped' }, { RESULTS: 'success failure skipped' }])
+    for (const EVENT of ['push', 'pull_request']) assert.ok(!passes({ ...fault, EVENT }), `the site: ${EVENT} ${JSON.stringify(fault)}`);
 });
 
 test('the app is not a workspace of the site: its packages are never installed in the job that deploys (card APP2)', () => {

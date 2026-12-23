@@ -6,5 +6,6 @@ Two rules of `CLAUDE.md` need a line that only the Planner may write:
 
 For the site's sessions:
 - `apps/web/public/app-config.json` is read by the app. `min` above a build's number locks that build out, so only the app's sessions change it.
+- A failed app job stops its PR; after a push to `main` it only warns, so it never holds back a release of the site.
 - The root `workspaces` list names its folders now (`apps/web`, `apps/server`, `apps/extension`); a new site package has to be added there.
 - A change in `packages/shared` also runs the app's checks (job `mobile`).

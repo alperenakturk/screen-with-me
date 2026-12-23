@@ -132,6 +132,17 @@ test('pull request: only its own change (first parent .. HEAD)', async () => {
   assert.equal(await run(dir, { EVENT: 'pull_request' }, []), 'code=false\nweb=false\n');
 });
 
+test('a file moved from the site into the phone app or the docs is a change of the site (card APP2)', async () => {
+  for (const to of ['apps/mobile/src/index.ts', 'docs/index.ts']) {
+    const { dir } = repo();
+    const git = (...x) => execFileSync('git', x, { cwd: dir, encoding: 'utf8' }).trim();
+    mkdirSync(dirname(join(dir, to)), { recursive: true });
+    git('mv', 'apps/server/src/index.ts', to);
+    git('commit', '-qm', 'moved');
+    assert.equal((await outputs(dir, { EVENT: 'pull_request' }, [])).code, 'true', to);
+  }
+});
+
 test('codeTreeKey: the code files only; a docs change keeps the key, a code change moves it', () => {
   const ls = (doc, code) => [
     `100644 blob ${doc}\tdocs/internal/STATUS.md`,

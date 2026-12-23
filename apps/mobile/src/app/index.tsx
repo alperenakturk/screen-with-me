@@ -3,7 +3,7 @@ import { Link } from 'expo-router';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../texts/index.ts';
-import { FirstLight } from '../ui/first-light.tsx';
+import { FirstLight, lightReach } from '../ui/first-light.tsx';
 import { Ground } from '../ui/ground.tsx';
 import { color, font, size } from '../ui/theme.ts';
 
@@ -11,21 +11,25 @@ import { color, font, size } from '../ui/theme.ts';
 export default function First() {
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const middle = Math.round(insets.top + (height - insets.top - insets.bottom) * 0.44);
-  // The dark words can only be read on the light. Its longest word (Turkish) needs a little over six times the letter
-  // size; with a large text setting the sentence moves out of the light and becomes cream.
+  const at = (share: number) => Math.round(insets.top + (height - insets.top - insets.bottom) * share);
   const left = Math.max(196, width * 0.52);
-  const title = Math.min(size.title, Math.max(20, (Math.min(360, width - left - 16)) / 6.3));
-  const large = fontScale > 1.2;
+  // The longest word of the title (Turkish) needs a little over six times the letter size.
+  const title = Math.min(size.title, Math.max(16, Math.min(360, width - left - 16) / 6.3));
+  // Dark words can only be read on the light. Where the sentence does not fit into it (large text, a low window), the
+  // light becomes smaller and the sentence stands under it, in cream.
+  let middle = at(0.44);
+  let open = Math.min(300, middle - 60);
+  const under = fontScale > 1.15 || lightReach(left, width, open) < 130;
+  if (under) { middle = at(0.36); open = Math.min(150, middle - 60); }
   return (
     <Ground>
-      <FirstLight width={width} height={height} middle={middle} />
+      <FirstLight width={width} height={height} middle={middle} open={open} />
       <Text style={[styles.name, { top: insets.top + 16 }]} accessibilityRole="header">Moviemigo</Text>
-      <View style={[styles.words, { top: middle - 74, left }]}>
+      <View style={[styles.words, { top: middle - (under ? 62 : 74), left }]}>
         <Text style={[styles.title, { fontSize: title, lineHeight: title * 1.07 }]} maxFontSizeMultiplier={1}>{t('first.title')}</Text>
-        {!large && <Text style={styles.body}>{t('first.body')}</Text>}
+        {!under && <Text style={styles.body}>{t('first.body')}</Text>}
       </View>
-      {large && <Text style={[styles.body, styles.below, { bottom: insets.bottom + 64 }]}>{t('first.body')}</Text>}
+      {under && <Text style={[styles.body, styles.below, { top: middle + open + 12 }]}>{t('first.body')}</Text>}
       {Constants.expoConfig?.extra?.development === true && (
         <Link href={'/dev' as '/'} style={[styles.dev, { bottom: insets.bottom + 12 }]}>Diagnostics</Link>
       )}

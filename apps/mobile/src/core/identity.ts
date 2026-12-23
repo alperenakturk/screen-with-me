@@ -41,31 +41,35 @@ function newSecret(random: (n: number) => Uint8Array): Uint8Array {
   return bytes;
 }
 
-const loading = new WeakMap<SecretStore, Promise<Identity>>();
+const known = new WeakMap<SecretStore, Promise<Identity>>();
 
-/** The phone's identity; made on the first start. Two calls at the same moment get the same one. */
+/** The phone's identity; made on the first start. One answer for as long as the app runs, however often it is asked. */
 export function loadIdentity(secret: SecretStore, plain: PlainStore, random: (n: number) => Uint8Array): Promise<Identity> {
-  const running = loading.get(secret);
-  if (running) return running;
-  const next = load(secret, plain, random).finally(() => loading.delete(secret));
-  loading.set(secret, next);
+  const before = known.get(secret);
+  if (before) return before;
+  const next = load(secret, plain, random);
+  known.set(secret, next);
+  next.catch(() => known.delete(secret));
   return next;
 }
 
 async function load(secret: SecretStore, plain: PlainStore, random: (n: number) => Uint8Array): Promise<Identity> {
+  // The app's own notes may fail too (a full phone). Nobody loses their identity over that.
+  const noted = (key: string, otherwise: string | null) => { try { return plain.get(key); } catch { return otherwise; } };
+  const note = (key: string, value: string) => { try { plain.set(key, value); } catch { /* The next start tries again. */ } };
   let kept: string | null = null;
-  const failed = Number(plain.get(FAILED) ?? 0);
+  const failed = Number(noted(FAILED, null) ?? 0);
   try {
-    if (plain.get(INSTALLED) === null) await secret.remove();
+    if (noted(INSTALLED, 'unknown') === null) await secret.remove();
     kept = await secret.get();
   } catch {
     // Locked or broken for the moment. Writing a new secret now would take the old one's host rights away for good.
     if (failed + 1 < GIVE_UP_AFTER) {
-      plain.set(FAILED, String(failed + 1));
+      note(FAILED, String(failed + 1));
       return identityFrom(newSecret(random), false);
     }
   }
-  if (failed) plain.set(FAILED, '0');
+  if (failed) note(FAILED, '0');
   if (kept !== null && HEX.test(kept)) return identityFrom(fromHex(kept), true);
   const made = newSecret(random);
   try {
@@ -79,6 +83,7 @@ async function load(secret: SecretStore, plain: PlainStore, random: (n: number) 
 
 /** "Delete my Moviemigo data", the phone's part. Throws if the key store kept the secret: then it is not done. */
 export async function forgetPhone(secret: SecretStore, plain: PlainStore): Promise<void> {
+  known.delete(secret);
   try {
     await secret.remove();
   } finally {

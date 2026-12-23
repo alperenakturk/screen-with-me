@@ -89,26 +89,59 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
   });
 });
 
+describe('little room', () => {
+  const typing = (width: number, height: number, top: number, keyboard: number, over: Partial<LayoutInput> = {}) => roomLayout(drawn({ width, height, insets: { ...NONE, top }, keyboard, people: 4, ...over }));
+
+  it('typing: faces and buttons go before the video or the message field would be covered', () => {
+    for (const l of [typing(1024, 600, 24, 280), typing(320, 568, 20, 253)]) {
+      expect(l.faces).toBe('none');
+      expect([l.faceArea, l.tools]).toEqual([null, null]);
+      expect(l.composer).not.toBeNull();
+      expect(l.apart).toBe(false);
+    }
+    expect(typing(390, 844, 54, 336).faceArea).not.toBeNull();
+  });
+
+  it('typing without room for the field under the video: it opens on a page of its own, the rest stays as it was', () => {
+    const l = typing(360, 520, 24, 300);
+    expect(l).toEqual({ ...typing(360, 520, 24, 0), apart: true });
+    expect(typing(844, 390, 0, 200).apart).toBe(true);
+    expect(typing(360, 520, 24, 0).apart).toBe(false);
+  });
+
+  it('a very narrow window: the Short left, one column with faces and buttons beside it', () => {
+    const l = typing(280, 653, 24, 0, { view: 'short-chat' });
+    expect(l.video).toMatchObject({ x: 0, w: 200 });
+    expect(l.tools!.w).toBeGreaterThanOrEqual(l.button);
+    expect(l.faceArea!.w).toBeGreaterThanOrEqual(l.faceSize);
+  });
+
+  it('large text: the chat shows at least one whole line or is left out', () => {
+    for (let height = 560; height < 760; height++) {
+      const { chat } = typing(320, height, 20, 290, { view: 'short-chat', textScale: 2 });
+      if (chat) expect(chat.h).toBeGreaterThanOrEqual(48);
+    }
+  });
+});
+
 describe('every window', () => {
   it('nothing touches the video or anything else, nothing leaves the window, the video is never too small', () => {
     const wrong: string[] = [];
     let seen = 0;
-    for (let width = 320; width <= 1400; width += 20)
+    for (let width = 260; width <= 1400; width += 20)
       for (let height = 320; height <= 1400; height += 20)
         for (const view of ['room', 'short', 'short-chat'] as const)
-          for (const keyboard of [0, 300])
+          for (const keyboard of [0, 250, 330, 430])
             for (const textScale of [1, 1.3, 2])
               for (const people of [1, 3, 8])
                 for (const insets of [NONE, { top: 54, right: 0, bottom: 34, left: 0 }]) {
-                  // A keyboard that leaves less than 380 points is not used: the message field opens on its own page there.
-                  if (keyboard && height - keyboard - insets.top < 380) continue;
                   const input = { width, height, insets, keyboard, textScale, people, view };
                   const l = roomLayout(input);
                   const all = parts(l);
                   const say = (what: string) => { if (wrong.length < 12) wrong.push(`${what} ${JSON.stringify(input)} ${JSON.stringify(l)}`); };
                   seen++;
                   if (l.video.w < 200 || l.video.h < 200) say('video too small');
-                  if (l.button < 48 || l.faceSize < 44) say('too small to touch');
+                  if (l.button < 48 || l.faceSize < 44 || (l.tools && (l.tools.w < l.button || l.tools.h < l.button))) say('too small to touch');
                   for (const [name, r] of all) {
                     if (r.w <= 0 || r.h <= 0 || !Object.values(r).every(Number.isInteger)) say(`${name} is not a place`);
                     if (r.x < insets.left || r.y < 0 || r.x + r.w > width || r.y + r.h > height) say(`${name} leaves the window`);
@@ -116,10 +149,11 @@ describe('every window', () => {
                   }
                   for (let i = 0; i < all.length; i++) for (let k = i + 1; k < all.length; k++) if (touch(all[i]![1], all[k]![1])) say(`${all[i]![0]} touches ${all[k]![0]}`);
                   if (l.panel && touch(l.panel, l.video)) say('the sheet touches the video');
-                  if (l.composer && l.composer.y + l.composer.h > height - Math.max(keyboard, insets.bottom)) say('message field under the keyboard');
-                  if (keyboard && l.kind !== 'phone-side' && view !== 'short' && !l.composer) say('no message field while typing');
+                  if (l.composer && l.composer.y + l.composer.h > height - Math.max(l.apart ? 0 : keyboard, insets.bottom)) say('message field under the keyboard');
+                  if (keyboard && (view !== 'short' || l.kind.startsWith('tablet')) && !l.composer && !l.apart) say('no message field while typing');
+                  if (l.apart && (!keyboard || (l.kind !== 'phone-side' && height - keyboard - insets.top >= 340))) say('a page of its own without need');
                   if (l.strip && l.strip.y + l.strip.h > height - insets.bottom) say('strip on the home bar');
-                  if (l.kind !== 'phone-side' && !l.faceArea && !l.strip) say('no faces');
+                  if (l.kind !== 'phone-side' && !l.faceArea && !l.strip && (!keyboard || height - keyboard - insets.top >= 400)) say('no faces');
                 }
     expect(wrong).toEqual([]);
     expect(seen).toBeGreaterThan(50_000);

@@ -32,9 +32,14 @@ if (!existsSync(env.ANDROID_HOME)) { console.error('No Android SDK there: set AN
 let drive = null;
 let home = root;
 if (windows) {
-  drive = [...'PQRSTUVWXYZ'].map((l) => `${l}:`).find((l) => !existsSync(`${l}\\`));
-  if (!drive) { console.error('No free drive letter'); process.exit(1); }
-  execFileSync('subst.exe', [drive, root]);
+  // A build that was stopped with Ctrl+C could not take its letter back; the next one uses it and then does.
+  const letters = execFileSync('subst.exe', { encoding: 'utf8' }).split(/\r?\n/).map((line) => /^([A-Z]:)\\: => (.+)$/.exec(line));
+  drive = letters.find((m) => m?.[2].toLowerCase() === root.toLowerCase())?.[1];
+  if (!drive) {
+    drive = [...'PQRSTUVWXYZ'].map((l) => `${l}:`).find((l) => !existsSync(`${l}\\`));
+    if (!drive) { console.error('No free drive letter'); process.exit(1); }
+    execFileSync('subst.exe', [drive, root]);
+  }
   home = `${drive}\\`;
   Object.assign(env, { SHORT_DRIVE: drive, SHORT_DRIVE_TARGET: root, NODE_OPTIONS: `--require ${drive}/apps/mobile/scripts/short-drive.cjs` });
 }

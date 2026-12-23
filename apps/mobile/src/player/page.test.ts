@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { playerPage } from './page.ts';
 
 const good = { videoId: 'aqz-KE-bpKQ', start: 12.4, key: '0123456789abcdef0123456789abcdef', appId: 'com.moviemigo.devclient' };
@@ -29,6 +29,49 @@ it('lets only YouTube\'s script and our own run, only YouTube\'s player in, and 
   for (const name of ['base-uri', 'form-action']) expect(rules[name]).toEqual(["'none'"]);
   expect(rules['connect-src']).toBeUndefined();
   expect(policy).not.toMatch(/unsafe|\*|http:|data:/);
+});
+
+/** Runs the page's own script with a YouTube that only remembers what it was told. */
+function run(options = good) {
+  const script = playerPage(options).match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)![1]!;
+  const sent: { t: string; video?: string; time?: number }[] = [];
+  const player = {
+    url: '', time: 0, state: 5,
+    loadVideoById: vi.fn(({ videoId, startSeconds }: { videoId: string; startSeconds: number }) => { player.next = { videoId, startSeconds }; }),
+    next: null as null | { videoId: string; startSeconds: number },
+    playVideo: vi.fn(), pauseVideo: vi.fn(), seekTo: vi.fn(),
+    getVideoUrl: () => player.url, getCurrentTime: () => player.time, getDuration: () => 100, getPlaybackRate: () => 1, getPlayerState: () => player.state,
+  };
+  let events!: Record<string, (event?: { data: number }) => void>;
+  const window = { ReactNativeWebView: { postMessage: (text: string) => sent.push(JSON.parse(text)) } } as Record<string, any>;
+  const YT = { Player: function (_: string, config: { videoId: string; events: typeof events }) { events = config.events; player.url = `https://www.youtube.com/watch?t=12&v=${config.videoId}`; return player; } };
+  new Function('window', 'YT', 'location', 'setInterval', script)(window, YT, { origin: 'https://com.moviemigo.devclient' }, () => 0);
+  window.onYouTubeIframeAPIReady();
+  return { window, player, sent, ready: () => events.onReady!(), change: () => events.onStateChange!() };
+}
+
+it('a video asked for before YouTube is ready is not lost', () => {
+  const page = run();
+  page.window.app.load('M7lc1UVf-VE', 30);
+  expect(page.player.loadVideoById).not.toHaveBeenCalled();
+  page.ready();
+  expect(page.player.loadVideoById).toHaveBeenCalledWith({ videoId: 'M7lc1UVf-VE', startSeconds: 30 });
+  const again = run();
+  again.ready();
+  expect(again.player.loadVideoById).not.toHaveBeenCalled();
+});
+
+it('every state says which video it is about, as YouTube names it', () => {
+  const page = run();
+  page.ready();
+  page.player.time = 50;
+  page.window.app.load('M7lc1UVf-VE', 0);
+  page.change();
+  expect(page.sent.at(-1)).toMatchObject({ t: 'state', video: 'aqz-KE-bpKQ', time: 50 });
+  page.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
+  page.player.time = 0;
+  page.change();
+  expect(page.sent.at(-1)).toMatchObject({ t: 'state', video: 'M7lc1UVf-VE', time: 0 });
 });
 
 it('only one file of the app may open a web page', () => {

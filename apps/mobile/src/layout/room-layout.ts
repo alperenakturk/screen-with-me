@@ -41,14 +41,18 @@ export interface RoomLayout {
   panel: Rect | null;
   chat: Rect | null;
   composer: Rect | null;
+  /** Somebody types and the field does not fit under the video: it opens on a page of its own, over nothing; this is the room without a keyboard. */
+  apart: boolean;
 }
 
 /** YouTube's smallest allowed player, each way. */
 export const VIDEO_MIN = 200;
 const TABLET_WIDTH = 600;
 const LYING_HEIGHT = 480;
-/** The chat is left out rather than shown as a line nobody can read. */
-const CHAT_MIN = 24;
+/** Below this, between the phone's own edges, large buttons, the smallest player and the message field no longer fit under each other. */
+const USABLE_HEIGHT = 392;
+/** One line at normal text size. The chat is left out rather than shown as a line nobody can read. */
+const LINE = 24;
 /** Three people have room for big faces; from four on, the chat matters more. */
 const BIG_FACES_MAX = 3;
 
@@ -56,7 +60,7 @@ const rect = (x: number, y: number, w: number, h: number): Rect => ({ x: Math.ro
 const between = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const bottom = (r: Rect) => r.y + r.h;
 const right = (r: Rect) => r.x + r.w;
-const chatOrNot = (x: number, y: number, w: number, h: number) => (h >= CHAT_MIN ? rect(x, y, w, h) : null);
+const chatOrNot = (f: Frame, x: number, y: number, w: number, h: number) => (h >= f.line ? rect(x, y, w, h) : null);
 
 interface Frame {
   /** Width between the phone's own edges; everything is placed in it and moved right by `left` at the end. */
@@ -66,15 +70,33 @@ interface Frame {
   floor: number;
   typing: boolean;
   bigText: boolean;
+  /** Typing in a low window: without faces and buttons. */
+  bare: boolean;
+  line: number;
   button: number;
   field: number;
   people: number;
 }
 
-type Placed = Omit<RoomLayout, 'kind' | 'button'>;
+type Placed = Omit<RoomLayout, 'kind' | 'button' | 'apart'>;
 const EMPTY = { top: null, faceArea: null, tools: null, strip: null, panel: null, chat: null, composer: null } as const;
 
+const touch = (a: Rect, b: Rect) => a.x < right(b) && b.x < right(a) && a.y < bottom(b) && b.y < bottom(a);
+/** Nothing on anything else, nothing without a size, nothing above the window's usable part (the field is placed from below). */
+function fits(l: RoomLayout, top: number): boolean {
+  const all = [l.top, l.video, l.faceArea, l.tools, l.strip, l.chat, l.composer].filter((r) => r !== null);
+  return all.every((a, i) => a.w > 0 && a.h > 0 && a.y >= top && all.slice(i + 1).every((b) => !touch(a, b))) && !(l.panel && touch(l.panel, l.video));
+}
+
 export function roomLayout(input: LayoutInput): RoomLayout {
+  const full = place(input, false);
+  // A phone has no message field beside a Short.
+  if (input.keyboard <= 0 || (input.view === 'short' && !full.composer)) return full;
+  if (full.composer) for (const l of [full, place(input, true)]) if (fits(l, input.insets.top)) return l;
+  return { ...place({ ...input, keyboard: 0 }, false), apart: true };
+}
+
+function place(input: LayoutInput, bare: boolean): RoomLayout {
   const { height, insets, keyboard, view } = input;
   const width = input.width - insets.left - insets.right;
   const typing = keyboard > 0;
@@ -82,13 +104,13 @@ export function roomLayout(input: LayoutInput): RoomLayout {
   const tablet = width >= TABLET_WIDTH;
   const button = bigText ? 56 : 48;
   const frame = (margin: number): Frame => ({
-    width, typing, bigText, button, top: insets.top, field: bigText ? 62 : 52, people: input.people,
+    width, typing, bigText, bare, button, line: LINE * Math.max(1, input.textScale), top: insets.top, field: bigText ? 62 : 52, people: input.people,
     floor: height - (typing ? keyboard + 8 : insets.bottom + margin),
   });
 
   let kind: RoomLayout['kind'];
   let placed: Placed;
-  if (height < LYING_HEIGHT) {
+  if (height < LYING_HEIGHT || height - insets.top - insets.bottom < USABLE_HEIGHT) {
     kind = 'phone-side';
     placed = lying(width, height - insets.top - insets.bottom, insets.top, view);
   } else if (!tablet) {
@@ -99,10 +121,12 @@ export function roomLayout(input: LayoutInput): RoomLayout {
     placed = view !== 'room' ? tabletShort(frame(20)) : kind === 'tablet-wide' ? tabletWide(frame(20)) : tabletTall(frame(20));
   }
 
+  if (bare) placed = { ...placed, faces: 'none', faceArea: null, tools: null };
   const move = (r: Rect | null) => (r ? { ...r, x: r.x + insets.left } : null);
   return {
     kind, button, faces: placed.faces, faceSize: placed.faceSize, video: move(placed.video)!, top: move(placed.top), faceArea: move(placed.faceArea),
     tools: move(placed.tools), strip: move(placed.strip), panel: move(placed.panel), chat: move(placed.chat), composer: move(placed.composer),
+    apart: false,
   };
 }
 
@@ -127,8 +151,8 @@ function phoneRoom(f: Frame): Placed {
   const video = rect((f.width - w) / 2, y, w, h);
   const below = bottom(video);
 
-  const chatFor = (from: number) => chatOrNot(24, from, f.width - 48, composer.y - chatGap - from);
-  if (!f.typing && !f.bigText && f.people <= BIG_FACES_MAX) {
+  const chatFor = (from: number) => chatOrNot(f, 24, from, f.width - 48, composer.y - chatGap - from);
+  if (!f.typing && !f.bigText && f.people <= BIG_FACES_MAX && f.width >= 320) {
     const tools = rect(16, below + 181, f.width - 32, f.button);
     const chat = chatFor(bottom(tools) + 16);
     if (chat && chat.h >= 96) return { ...EMPTY, faces: 'big', faceSize: 88, video, top, faceArea: rect(16, below, f.width - 32, 171), tools, chat, composer };
@@ -138,7 +162,7 @@ function phoneRoom(f: Frame): Placed {
   const toolsWidth = buttons * f.button + (buttons - 1) * 6;
   const faceArea = rect(16, below + 13, f.width - 32 - toolsWidth - 8, row);
   const tools = rect(f.width - 16 - toolsWidth, below + 13 + (row - f.button) / 2, toolsWidth, f.button);
-  return { ...EMPTY, faces: 'small', faceSize: f.bigText ? 52 : 46, video, top, faceArea, tools, chat: chatFor(bottom(faceArea) + (f.typing ? 16 : 24)), composer };
+  return { ...EMPTY, faces: 'small', faceSize: f.bigText ? 52 : 46, video, top, faceArea, tools, chat: chatFor(f.bare ? below + 10 : bottom(faceArea) + (f.typing ? 16 : 24)), composer };
 }
 
 function phoneShort(f: Frame): Placed {
@@ -160,23 +184,27 @@ function phoneShortChat(f: Frame): Placed {
   const full = between(f.width - 2 * (f.button + 8), VIDEO_MIN, 212);
   const h = between((full * 16) / 9, VIDEO_MIN, Math.max(VIDEO_MIN, composer.y - y - 43 - 60 - chatGap));
   const w = between((h * 9) / 16, VIDEO_MIN, full);
-  const video = rect((f.width - w) / 2, y, w, h);
+  // Too narrow for a column on each side: the Short stands left, faces over buttons in one column beside it.
+  const narrow = (f.width - w) / 2 - 4 < f.button;
+  const video = rect(narrow ? 0 : (f.width - w) / 2, y, w, h);
   const side = video.x - 4;
   const panelTop = bottom(video) + 13;
+  const column = { x: right(video) + 4, w: f.width - right(video) - 4 };
+  const half = Math.floor((h - 8) / 2);
   return {
     ...EMPTY, faces: 'column', faceSize: 50, video, top, composer,
-    faceArea: rect(0, video.y + 8, side, h - 8),
-    tools: rect(right(video) + 4, video.y + 8, f.width - right(video) - 4, h - 8),
+    faceArea: narrow ? rect(column.x, y + 8, column.w, half - 4) : rect(0, y + 8, side, h - 8),
+    tools: narrow ? rect(column.x, y + 8 + half + 4, column.w, half - 4) : rect(column.x, y + 8, column.w, h - 8),
     // The sheet reaches the window's edge under the message field.
     panel: rect(0, panelTop, f.width, bottom(composer) - panelTop),
-    chat: chatOrNot(24, panelTop + 30, f.width - 48, composer.y - chatGap - panelTop - 30),
+    chat: chatOrNot(f, 24, panelTop + 30, f.width - 48, composer.y - chatGap - panelTop - 30),
   };
 }
 
 /** Chat and message field inside a raised sheet. */
 function sheet(panel: Rect, f: Frame, from = panel.y + 22): Pick<Placed, 'panel' | 'chat' | 'composer'> {
   const composer = rect(panel.x + 16, bottom(panel) - (f.typing ? 10 : 16) - f.field, panel.w - 32, f.field);
-  return { panel, composer, chat: chatOrNot(panel.x + 22, from, panel.w - 44, composer.y - 14 - from) };
+  return { panel, composer, chat: chatOrNot(f, panel.x + 22, from, panel.w - 44, composer.y - 14 - from) };
 }
 
 function tabletWide(f: Frame): Placed {

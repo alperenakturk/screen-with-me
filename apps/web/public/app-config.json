@@ -1,1 +1,1 @@
-{ "min": 0, "off": [] }
+{ "min": { "android": 0, "ios": 0 }, "off": [] }

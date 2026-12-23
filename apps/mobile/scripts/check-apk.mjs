@@ -35,8 +35,9 @@ const files = unpack(zip);
 const text = (wanted) => [...files].filter(([name]) => wanted(name)).map(([, bytes]) => bytes.toString('latin1')).join('\n');
 const manifest = aapt('xmltree', '--file', 'AndroidManifest.xml', file);
 const resources = aapt('resources', file);
-const rules = /xml\/no_backup_rules\s+\(file\) (\S+)|resource 0x\w+ xml\/no_backup_rules[^\n]*\n\s*\(\) \(file\) (\S+)/.exec(resources);
-const rulesFile = rules?.[1] ?? rules?.[2];
+// The file the manifest really points at, whatever its name.
+const rulesId = /:dataExtractionRules\(0x[0-9a-f]+\)=@(0x[0-9a-f]+)/.exec(manifest)?.[1];
+const rulesFile = rulesId && new RegExp(`resource ${rulesId} xml/[^\\n]*\\n\\s*\\(\\) \\(file\\) (\\S+)`).exec(resources)?.[1];
 const permissions = [...manifest.matchAll(/E: uses-permission[^\n]*\n(?:\s+A: [^\n]*\n)*?\s+A: [^\n]*:name\(0x[0-9a-f]+\)="([^"]+)"/g)].map((m) => m[1]);
 const script = text((name) => name === 'assets/index.android.bundle');
 if (!script || !permissions.length) { console.error('✗ this is not an app of ours, or this script cannot read it any more'); process.exit(1); }

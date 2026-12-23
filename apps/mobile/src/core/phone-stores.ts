@@ -13,7 +13,7 @@ export const phoneSecret: SecretStore = {
   remove: () => SecureStore.deleteItemAsync(KEY, OPTIONS),
 };
 
-/** The app's own folder; left out of every backup (plugins/with-no-backup.js). */
+/** The app's own folder. Android leaves it out of every backup (plugins/with-no-backup.js); iPhone does not yet, so no room may be kept here before it does. */
 export const phoneStore: PlainStore = {
   get: (key) => Storage.getItemSync(key),
   set: (key, value) => Storage.setItemSync(key, value),

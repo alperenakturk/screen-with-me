@@ -5,7 +5,7 @@ const KEY = '0123456789abcdef0123456789abcdef';
 const ORIGIN = 'https://com.moviemigo.devclient';
 let clock = 1_000_000;
 let gate: MessageGate;
-const state = { t: 'state', state: 1, time: 12.5, duration: 60, rate: 1, at: clock };
+const state = { t: 'state', video: 'aqz-KE-bpKQ', state: 1, time: 12.5, duration: 60, rate: 1, at: clock };
 const text = (message: object, key: unknown = KEY) => JSON.stringify({ key, ...message });
 
 beforeEach(() => { clock = 1_000_000; gate = createMessageGate({ key: KEY, origin: ORIGIN, now: () => clock }); });
@@ -36,11 +36,15 @@ describe('messages from the player\'s page', () => {
   });
 
   it('refuses numbers that make no sense', () => {
-    for (const wrong of [{ time: -1 }, { time: 1e9 }, { time: '3' }, { time: null }, { duration: -1 }, { duration: 1e12 }, { rate: 0 }, { rate: 99 }, { state: 4 }, { state: 1.5 }, { state: '1' }, { at: clock - 61_000 }, { at: clock + 61_000 }, { at: null }])
+    for (const wrong of [{ time: -1 }, { time: 2e9 }, { time: '3' }, { time: null }, { duration: -1 }, { duration: 1e12 }, { video: 'short' }, { video: null }, { video: 'aqz-KE-bpKQ"' }, { rate: 0 }, { rate: 99 }, { state: 4 }, { state: 1.5 }, { state: '1' }, { at: clock - 61_000 }, { at: clock + 61_000 }, { at: null }])
       expect(gate.read(text({ ...state, ...wrong }), ORIGIN), JSON.stringify(wrong)).toBeNull();
     // JSON has no NaN; a page can still write a number that overflows.
     expect(gate.read(text(state).replace('12.5', '1e999'), ORIGIN)).toBeNull();
     for (const code of [-1, 1000, 1.5, '150', undefined]) expect(gate.read(text({ t: 'error', code }), ORIGIN)).toBeNull();
+  });
+
+  it('takes a channel that has been live for years, and a video that ended', () => {
+    for (const fine of [{ time: 1.4e8, duration: 1.4e8 }, { state: 0, time: 60 }, { duration: 0 }]) expect(gate.read(text({ ...state, ...fine }), ORIGIN)).toEqual({ ...state, ...fine });
   });
 
   it('stops a flood: at most forty in a second, refused ones count too', () => {
@@ -48,6 +52,17 @@ describe('messages from the player\'s page', () => {
     for (let i = 0; i < 20; i++) gate.read('nonsense', ORIGIN);
     expect(gate.read(text({ t: 'blocked' }), ORIGIN)).toBeNull();
     clock += 1001;
+    expect(gate.read(text({ t: 'blocked' }), ORIGIN)).toEqual({ t: 'blocked' });
+  });
+
+  it('a stranger who floods cannot silence our own page', () => {
+    for (let i = 0; i < 500; i++) gate.read(text({ t: 'blocked' }), 'https://ads.example');
+    expect(gate.read(text({ t: 'ready' }), ORIGIN)).toEqual({ t: 'ready' });
+  });
+
+  it('goes on when the phone\'s clock is set back', () => {
+    for (let i = 0; i < 50; i++) gate.read(text({ t: 'blocked' }), ORIGIN);
+    clock -= 3_600_000;
     expect(gate.read(text({ t: 'blocked' }), ORIGIN)).toEqual({ t: 'blocked' });
   });
 });

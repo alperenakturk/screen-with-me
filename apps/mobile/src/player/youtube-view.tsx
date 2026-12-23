@@ -5,9 +5,9 @@ import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-nati
 import { WebView } from 'react-native-webview';
 import { t } from '../texts/index.ts';
 import { color, font, size } from '../ui/theme.ts';
-import { mayLoad, outsideAddress } from './addresses.ts';
+import { frameMayLoad, outsideAddress } from './addresses.ts';
 import { createMessageGate, type PlayerMessage } from './messages.ts';
-import { playerPage, VIDEO_ID } from './page.ts';
+import { MAX_SECONDS, playerPage, VIDEO_ID } from './page.ts';
 
 /** The only file of the app that opens web pages (page.test.ts looks). Nothing of ours ever lies over the player. */
 
@@ -15,6 +15,17 @@ const APP_ID = Platform.select({ ios: Constants.expoConfig?.ios?.bundleIdentifie
 const ORIGIN = `https://${APP_ID}`;
 /** No sign of life from YouTube for this long: say so instead of staying black. */
 const READY_MS = 15_000;
+/** One tap may open one page, however often the advert behind it asks. */
+const OUTSIDE_MS = 1500;
+let openedOutside = -Infinity;
+
+const isOurs = (url: string) => url === ORIGIN || url === `${ORIGIN}/`;
+function openOutside(url: unknown) {
+  const address = outsideAddress(url);
+  if (!address || Math.abs(Date.now() - openedOutside) < OUTSIDE_MS) return;
+  openedOutside = Date.now();
+  Linking.openURL(address).catch(() => {});
+}
 
 /** `timeout`: YouTube did not answer. `load`: the page did not open, or another one took its place. `process`: the phone ended the web view. */
 export type PlayerFailure = 'timeout' | 'load' | 'process';
@@ -30,10 +41,8 @@ export interface LockedPageProps {
 /** A web view with everything shut that a player does not need. The Android walls are in plugins/safe-webview.js. */
 export function LockedPage({ html, onData, onFailed, ref }: LockedPageProps) {
   const source = useMemo(() => ({ html, baseUrl: ORIGIN }), [html]);
-  const openOutside = (url: unknown) => {
-    const address = outsideAddress(url);
-    if (address) Linking.openURL(address).catch(() => {});
-  };
+  /** The page that has begun to load. Ours loads once; whatever begins after it has taken its place. */
+  const begun = useRef('');
   return (
     <WebView<object>
       ref={ref}
@@ -43,12 +52,15 @@ export function LockedPage({ html, onData, onFailed, ref }: LockedPageProps) {
       originWhitelist={['*']}
       onShouldStartLoadWithRequest={(request) => {
         // Android asks only about links tapped in the page (safe-webview.js); the page itself is never asked about.
-        if (Platform.OS !== 'android' && mayLoad(request.url, request.isTopFrame, APP_ID)) return true;
+        if (Platform.OS !== 'android' && (request.isTopFrame === false ? frameMayLoad(request.url) : isOurs(request.url))) return true;
         if (Platform.OS === 'android' || request.navigationType === 'click') openOutside(request.url);
         return false;
       }}
       onOpenWindow={(event) => openOutside(event.nativeEvent.targetUrl)}
-      onLoadStart={(event) => { if (!mayLoad(event.nativeEvent.url, true, APP_ID)) onFailed('load'); }}
+      onLoadStart={(event) => {
+        if (begun.current === html || !isOurs(event.nativeEvent.url)) onFailed('load');
+        begun.current = html;
+      }}
       onMessage={(event) => onData(event.nativeEvent.data, event.nativeEvent.url)}
       onError={() => onFailed('load')}
       onRenderProcessGone={() => onFailed('process')}
@@ -90,13 +102,15 @@ export interface YouTubeViewProps {
 }
 
 const newKey = () => Array.from(getRandomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
-const seconds = (value: number) => (Number.isFinite(value) && value > 0 ? Math.min(value, 1e8) : 0);
+const seconds = (value: number) => (Number.isFinite(value) && value > 0 ? Math.min(value, MAX_SECONDS) : 0);
 
 /** YouTube's player. Fills its parent, which must be at least 200 × 200 (room-layout.ts sees to it). */
 export function YouTubeView({ videoId, start = 0, onMessage, onFailed, ref }: YouTubeViewProps) {
   const web = useRef<WebView<object>>(null);
   /** What the page shows now; `load` changes it without a new page, "Try again" begins from here. */
   const current = useRef({ videoId, start });
+  /** The video that was just left: YouTube may still speak of it, and its time must not count as the new one's. */
+  const left = useRef('');
   const [page, setPage] = useState(1);
   const [failed, setFailed] = useState(false);
   const callbacks = useRef({ onMessage, onFailed });
@@ -122,6 +136,7 @@ export function YouTubeView({ videoId, start = 0, onMessage, onFailed, ref }: Yo
   const run = useCallback((code: string) => web.current?.injectJavaScript(`window.app && window.app.${code}; true;`), []);
   const load = useCallback((id: string, from: number) => {
     if (!VIDEO_ID.test(id)) return;
+    left.current = id === current.current.videoId ? '' : current.current.videoId;
     current.current = { videoId: id, start: seconds(from) };
     run(`load(${JSON.stringify(id)}, ${seconds(from)})`);
   }, [run]);
@@ -152,7 +167,11 @@ export function YouTubeView({ videoId, start = 0, onMessage, onFailed, ref }: Yo
         const message = gate.read(data, from);
         if (!message) return;
         if (message.t === 'ready') clearTimeout(waiting.current);
-        if (message.t === 'state') current.current.start = message.time;
+        if (message.t === 'state') {
+          if (message.video === left.current) return;
+          left.current = '';
+          current.current.start = message.time;
+        }
         callbacks.current.onMessage(message);
       }}
     />

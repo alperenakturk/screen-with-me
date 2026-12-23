@@ -12,6 +12,8 @@ const secretStore = (value: string | null = null) => {
   const store = { value, get: vi.fn(async () => store.value), set: vi.fn(async (next: string) => { store.value = next; }), remove: vi.fn(async () => { store.value = null; }) };
   return store satisfies SecretStore;
 };
+/** The app was closed and opened again: the same phone, a new process. */
+const start = (secret: SecretStore, plain: PlainStore, from = random) => loadIdentity({ ...secret }, plain, from);
 const random = (n: number) => new Uint8Array(randomBytes(n));
 const KEY = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
 const expected = (key: string, room: string) => createHmac('sha256', Buffer.from(key, 'hex')).update(`room:${room}`).digest('base64url').slice(0, 32);
@@ -27,8 +29,8 @@ describe('identity', () => {
 
   it('is the same person after a restart', async () => {
     const [secret, plain] = [secretStore(), plainStore()];
-    const first = (await loadIdentity(secret, plain, random)).roomClientId('a1b2c3d4');
-    expect((await loadIdentity(secret, plain, random)).roomClientId('a1b2c3d4')).toBe(first);
+    const first = (await start(secret, plain)).roomClientId('a1b2c3d4');
+    expect((await start(secret, plain)).roomClientId('a1b2c3d4')).toBe(first);
     expect(secret.set).toHaveBeenCalledTimes(1);
   });
 
@@ -48,17 +50,17 @@ describe('identity', () => {
     expect(now.roomClientId('a1b2c3d4')).toMatch(CLIENT_ID);
     expect(secret.set).not.toHaveBeenCalled();
     expect(secret.remove).not.toHaveBeenCalled();
-    expect((await loadIdentity(secret, plain, random)).roomClientId('a1b2c3d4')).toBe(expected(KEY, 'a1b2c3d4'));
+    expect((await start(secret, plain)).roomClientId('a1b2c3d4')).toBe(expected(KEY, 'a1b2c3d4'));
   });
 
   it('a key store that stays broken: after five starts in a row the phone gets a new lasting identity', async () => {
     const [secret, plain] = [secretStore(KEY), plainStore({ installed: '1' })];
-    const start = async (broken: boolean) => { if (broken) secret.get.mockRejectedValueOnce(new Error('cannot decrypt')); return (await loadIdentity(secret, plain, random)).lasting; };
-    for (let i = 0; i < 4; i++) expect(await start(true)).toBe(false);
-    expect(await start(false), 'one good start begins the count again').toBe(true);
-    for (let i = 0; i < 4; i++) expect(await start(true)).toBe(false);
+    const next = async (broken: boolean) => { if (broken) secret.get.mockRejectedValueOnce(new Error('cannot decrypt')); return (await start(secret, plain)).lasting; };
+    for (let i = 0; i < 4; i++) expect(await next(true)).toBe(false);
+    expect(await next(false), 'one good start begins the count again').toBe(true);
+    for (let i = 0; i < 4; i++) expect(await next(true)).toBe(false);
     expect(secret.value).toBe(KEY);
-    expect(await start(true)).toBe(true);
+    expect(await next(true)).toBe(true);
     expect(secret.value).not.toBe(KEY);
   });
 
@@ -67,6 +69,33 @@ describe('identity', () => {
     secret.set.mockRejectedValueOnce(new Error('full'));
     expect((await loadIdentity(secret, plain, random)).lasting).toBe(false);
     expect(plain.data.size).toBe(0);
+    expect((await start(secret, plain)).lasting).toBe(true);
+  });
+
+  it('a key store that cannot be read: however often the app asks, it is one person and one start', async () => {
+    const [secret, plain] = [secretStore(KEY), plainStore({ installed: '1' })];
+    secret.get.mockRejectedValue(new Error('locked'));
+    const ids = new Set<string>();
+    for (let i = 0; i < 8; i++) ids.add((await loadIdentity(secret, plain, random)).roomClientId('a1b2c3d4'));
+    expect(ids.size).toBe(1);
+    expect(secret.value).toBe(KEY);
+  });
+
+  it('a full phone: the own notes cannot be written or read, the identity is there all the same', async () => {
+    const secret = secretStore(KEY);
+    const noted = plainStore({ installed: '1', 'identity-failed': '1' });
+    const full = { ...noted, set: () => { throw new Error('disk full'); } };
+    expect((await start(secret, full)).roomClientId('a1b2c3d4')).toBe(expected(KEY, 'a1b2c3d4'));
+    secret.get.mockRejectedValueOnce(new Error('locked'));
+    expect((await start(secret, full)).lasting).toBe(false);
+    const broken = { ...full, get: () => { throw new Error('broken'); } };
+    expect((await start(secret, broken)).roomClientId('a1b2c3d4')).toBe(expected(KEY, 'a1b2c3d4'));
+    expect(secret.remove, 'without its notes the app does not throw the key away').not.toHaveBeenCalled();
+  });
+
+  it('a failed attempt is not remembered', async () => {
+    const [secret, plain] = [secretStore(), plainStore()];
+    await expect(loadIdentity(secret, plain, () => new Uint8Array(32))).rejects.toThrow();
     expect((await loadIdentity(secret, plain, random)).lasting).toBe(true);
   });
 

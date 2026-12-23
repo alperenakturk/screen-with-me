@@ -4,6 +4,11 @@
 export const PERMISSIONS = ['android.permission.INTERNET'];
 /** For the hostile page: it must fail although the app itself may use them. */
 const DEV_PERMISSIONS = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.CAMERA', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'];
+/** Stands in every page of src/dev, so its absence shows that a file has no test tools. */
+export const DEV_MARK = 'HOSTILE PAGE';
+/** One word for each wall of plugins/safe-webview.js, as it stands in the finished code; and what stood there before. */
+export const WALLS = ['refused: permission', 'refused: dialog', 'refused: place', 'refused: file', 'refused: window', 'refused: leaving our page', 'refused: a web view without senders'];
+const WITHOUT_WALLS = ['setDownloadListener', 'defaulting to allow loading', 'android.webkit.resource.AUDIO_CAPTURE'];
 const SECRETS = [/AIza[\w-]{35}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----\s*[A-Za-z0-9+/]{40}/, /gh[pousr]_[A-Za-z0-9]{36}/, /github_pat_\w{60}/, /sk-[A-Za-z0-9_-]{40}/, /AKIA[A-Z0-9]{16}/, /eyJ[\w-]{20,}\.eyJ[\w-]{20,}\.[\w-]{20,}/];
 
 /**
@@ -24,11 +29,20 @@ export function problems({ manifest, permissions, backupRules, code, script, all
   say(attribute('debuggable') === 'true', 'is debuggable');
   say(attribute('allowBackup') !== 'false', 'does not switch backups off');
   say(!attribute('dataExtractionRules'), 'has no rules for copies to another phone');
-  for (const part of ['cloud-backup', 'device-transfer', 'cross-platform-transfer']) say(!backupRules.includes(part), `its backup rules leave out ${part}`);
+  // Each part must leave out the app's whole folder ("root") and may take nothing in.
+  for (const part of ['cloud-backup', 'device-transfer', 'cross-platform-transfer']) {
+    const rules = backupRules.split(/^    E: /m).find((text) => text.startsWith(`${part} `)) ?? '';
+    say(!/E: exclude [^\n]*\n\s+A: domain="root"[^\n]*\n\s+A: path="\."/.test(rules), `its rules let ${part} copy the app's folder`);
+  }
+  say(backupRules.includes('E: include'), 'its backup rules take something in');
   say(attribute('usesCleartextTraffic') === 'true', 'allows connections without encryption');
+  say(attribute('networkSecurityConfig'), 'has a network security file; nobody has decided one');
 
-  say(!code.includes('MoviemigoWeb'), 'the walls of plugins/safe-webview.js are not in it');
-  say(dev !== script.includes('HOSTILE PAGE'), dev ? 'the diagnostics page is missing' : 'test tools are in it');
-  for (const secret of SECRETS) { const found = secret.exec(all)?.[0]; say(found, `something that looks like a secret: ${found?.slice(0, 8)}…`); }
+  for (const wall of WALLS) say(!code.includes(wall), `a wall of plugins/safe-webview.js is missing (${wall})`);
+  for (const old of WITHOUT_WALLS) say(code.includes(old), `the library's own code is still in it (${old})`);
+  // A program with any letter outside Latin-1 may keep its texts with two bytes a letter.
+  const plain = script.replaceAll('\0', '');
+  say(dev !== plain.includes(DEV_MARK), dev ? 'the diagnostics page is missing' : 'test tools are in it');
+  for (const secret of SECRETS) { const found = (secret.exec(all) ?? secret.exec(plain))?.[0]; say(found, `something that looks like a secret: ${found?.slice(0, 8)}…`); }
   return wrong;
 }

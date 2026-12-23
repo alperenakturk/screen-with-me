@@ -1077,14 +1077,21 @@ jobs:
           CHECKS: ${{ needs.checks.result }}
           MOBILE: ${{ needs.changes.outputs.mobile }}
           MOBILE_CHECKS: ${{ needs.mobile.result }}
-          RESULTS: ${{ needs.mobile.result }} ${{ needs.mobile-apk.result }} ${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.site.result }} ${{ needs.site-more.result }} ${{ needs.contrast.result }} ${{ needs.games.result }} ${{ needs.games-more.result }} ${{ needs.game-windows.result }}
+          APK_BUILD: ${{ needs.mobile-apk.result }}
+          EVENT: ${{ github.event_name }}
+          RESULTS: ${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.site.result }} ${{ needs.site-more.result }} ${{ needs.contrast.result }} ${{ needs.games.result }} ${{ needs.games-more.result }} ${{ needs.game-windows.result }}
         run: |
-          echo "changes: $CHANGES · checks, e2e, site, site-more, contrast (+ Test Lab sweep), games, games-more, game-windows (+ state matrix), first mobile, mobile-apk: $RESULTS"
+          echo "changes: $CHANGES · checks, e2e, site, site-more, contrast (+ Test Lab sweep), games, games-more, game-windows (+ state matrix): $RESULTS · mobile: $MOBILE_CHECKS · mobile-apk: $APK_BUILD"
           [ "$CHANGES" = success ] || { echo "::error::The change detection did not succeed."; exit 1; }
           # CI3: code changed, so `checks` must have run; a skip here means a job up the chain skipped them all.
           [ "$CODE" != true ] || [ "$CHECKS" = success ] || { echo "::error::Code changed but checks ended as $CHECKS."; exit 1; }
-          # Card APP2: the same for the phone app's own checks.
-          [ "$MOBILE" != true ] || [ "$MOBILE_CHECKS" = success ] || { echo "::error::The phone app changed but its checks ended as $MOBILE_CHECKS."; exit 1; }
+          # Card APP2: the same for the phone app's own checks, on a PR. After a push they only warn: `deploy` waits for this
+          # job, and a fault of the app must never keep a repair of the site from going live.
+          app() { if [ "$EVENT" = push ]; then echo "::warning::$1"; else echo "::error::$1"; exit 1; fi; }
+          [ "$MOBILE" != true ] || [ "$MOBILE_CHECKS" = success ] || app "The phone app changed but its checks ended as $MOBILE_CHECKS."
+          for r in "$MOBILE_CHECKS" "$APK_BUILD"; do
+            case "$r" in success|skipped) ;; *) app "A job of the phone app ended as $r." ;; esac
+          done
           for r in $RESULTS; do
             case "$r" in success|skipped) ;; *) echo "::error::A test job ended as $r."; exit 1 ;; esac
           done

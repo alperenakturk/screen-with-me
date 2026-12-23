@@ -5,12 +5,13 @@
 export interface PageOptions { videoId: string; start: number; key: string; appId: string }
 
 export const VIDEO_ID = /^[\w-]{11}$/;
-const MAX_START = 1e8;
+/** Many years, because a live channel counts from its start. */
+export const MAX_SECONDS = 1e9;
 
 /** Our page's key is only in this script: other frames cannot read it, and a page that replaces ours does not have it. */
 export function playerPage({ videoId, start, key, appId }: PageOptions): string {
   if (typeof videoId !== 'string' || !VIDEO_ID.test(videoId)) throw new Error('not a video id');
-  if (typeof start !== 'number' || !(start >= 0 && start <= MAX_START)) throw new Error('not a start time');
+  if (typeof start !== 'number' || !(start >= 0 && start <= MAX_SECONDS)) throw new Error('not a start time');
   if (!/^[0-9a-f]{32}$/.test(key)) throw new Error('not a page key');
   if (!/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}$/.test(appId)) throw new Error('not an app id');
   const policy = [
@@ -33,19 +34,27 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
   const bridge = window.ReactNativeWebView;
   const send = (message) => bridge.postMessage(JSON.stringify({ key: '${key}', ...message }));
   let player = null;
+  let wanted = ${JSON.stringify(videoId)};
+  let early = null;
   const report = () => {
     if (!player) return;
-    send({ t: 'state', state: player.getPlayerState(), time: Math.max(0, player.getCurrentTime() || 0), duration: Math.max(0, player.getDuration() || 0), rate: player.getPlaybackRate() || 1, at: Date.now() });
+    const named = /[?&]v=([\\w-]{11})(?:&|#|$)/.exec(player.getVideoUrl() || '');
+    send({ t: 'state', video: named ? named[1] : wanted, state: player.getPlayerState(), time: Math.max(0, player.getCurrentTime() || 0), duration: Math.max(0, player.getDuration() || 0), rate: player.getPlaybackRate() || 1, at: Date.now() });
   };
   window.onYouTubeIframeAPIReady = () => {
     const made = new YT.Player('player', {
       host: 'https://www.youtube-nocookie.com',
-      videoId: ${JSON.stringify(videoId)},
+      videoId: wanted,
       width: '100%',
       height: '100%',
       playerVars: { playsinline: 1, rel: 0, fs: 0, controls: 1, iv_load_policy: 3, start: ${Math.floor(start)}, origin: location.origin },
       events: {
-        onReady: () => { player = made; send({ t: 'ready' }); report(); },
+        onReady: () => {
+          player = made;
+          send({ t: 'ready' });
+          if (early) player.loadVideoById(early);
+          report();
+        },
         onStateChange: report,
         onPlaybackRateChange: report,
         onError: (event) => send({ t: 'error', code: event.data }),
@@ -58,7 +67,12 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
     play: () => player && player.playVideo(),
     pause: () => player && player.pauseVideo(),
     seek: (seconds) => { if (player) { player.seekTo(seconds, true); report(); } },
-    load: (id, startSeconds) => player && player.loadVideoById({ videoId: id, startSeconds }),
+    // Asked for before YouTube is ready, the newest one is kept until it is.
+    load: (id, startSeconds) => {
+      wanted = id;
+      early = { videoId: id, startSeconds };
+      if (player) player.loadVideoById(early);
+    },
   };
 })();
 </script>
