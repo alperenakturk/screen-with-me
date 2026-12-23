@@ -16,11 +16,14 @@ const PICTURES = {
   'phone-5-shorts-faces': [['shortA', 'shortTalk', 'shortMany'], 1330, 916],
   'phone-6-room-states': [['roomChat', 'roomTyping', 'roomMany'], 1330, 916],
   'phone-7-moments': [['roomEmpty', 'paused', 'lost'], 1330, 916],
-  'phone-8-safety': [['person', 'report', 'reportSent'], 1330, 916],
+  'phone-8-safety': [['person', 'report', 'reportNote', 'reportSent'], 1764, 916],
   'phone-9-first-times': [['voice', 'shortHint', 'queue'], 1330, 916],
-  'phone-10-sideways': [['land'], 916, 462],
+  'phone-10-sideways': [['land', 'landChat', 'landPaused', 'landLost'], 1804, 896],
   'phone-11-small': [['smallRoom', 'smallShort', 'smallPerson'], 1285, 739],
-  'phone-12-settings': [['settings'], 462, 916],
+  'phone-12-settings': [['settings', 'settingsLight', 'settingsDroid'], 1330, 916],
+  'phone-13-people': [['cams4', 'cams10', 'people'], 1330, 916],
+  'phone-14-large-text': [['roomBig', 'shortBig'], 896, 916],
+  'phone-15-small-sheets': [['smallVoice', 'smallReport', 'smallReport2'], 1285, 739],
   'tablet-1-home': [['tHome'], 1252, 892],
   'tablet-2-room': [['tRoom'], 1252, 892],
   'tablet-3-shorts': [['tShort'], 1252, 892],
@@ -34,7 +37,7 @@ const run = promisify(execFile);
 const wanted = Object.entries(PICTURES).filter(([name]) => !only.length || only.includes(name));
 
 async function draw([name, [screens, width, height]]) {
-  const page = new URL(`file:///${here.replace(/\\/g, '/').replace(/^\//, '')}/screens.html?s=${screens.join(',')}`);
+  const page = new URL(`file:///${here.replace(/\\/g, '/').replace(/^\//, '')}/screens.html?s=${screens.join(',')}&w=${width}`);
   const profile = mkdtempSync(path.join(tmpdir(), 'app-designs-')); // one each, so that they can run side by side
   try {
     await run(chrome, ['--headless', '--allow-file-access-from-files', '--hide-scrollbars', '--force-device-scale-factor=1.25', `--user-data-dir=${profile}`,
