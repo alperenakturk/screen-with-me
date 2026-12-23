@@ -220,12 +220,12 @@ Asked in the chat. An open question stays open.
 | # | Question | His answer (23 Dec 2026) |
 |---|---|---|
 | 1 | Which devices can he test on? | Android phone, iPhone, a tablet, and his own Mac, always at hand |
-| 2 | What should exist at the end of the mid-year break? | The app working on his friends' phones; the public release follows when the stores allow it |
+| 2 | What should exist at the end of the mid-year break? | The app working on his friends' phones, possibly as an APK he hands out during the break; the public release follows when the stores allow it |
 | 3 | What is in version 1? | Rooms, invites, YouTube, Shorts, voice, chat **and cameras**. Games: to be talked about later |
 | 4 | Login in version 1? | No account, but **build it so that accounts can be added**; whether they come is decided later |
 | 5 | Films from other sites? | The phone is the second screen. He asked whether that is safe and explainable to users and stores: yes, with neutral store texts (no film or service names, no "any film" promise); no reviewer decision can be guaranteed |
 | 6 | The one-week proof on real phones (throwaway code)? | Yes, at the same time as the designs |
-| 7 | Store accounts and fees? | Both later, most likely during the break. Until then: Android friends get the APK file, the iPhone test runs from his Mac with a free Apple account (the build stops after 7 days). iPhone friends need the paid account. (His "together with the API" is read as the APK; not asked separately) |
+| 7 | Store accounts and fees? | Both later, most likely during the break. Until then: Android friends get the APK file, the iPhone test runs from his Mac with a free Apple account (the build stops after 7 days). iPhone friends need the paid account. ("Together with the API" meant the APK; he confirmed it on 23 Dec 2026) |
 | 8 | The design direction | See `../design/mobile-app.md` §9 |
 
 Still open, to be asked when they matter: who may install it in public (18+ or 13+) and in which countries; the lawyer; the relay server for voice on mobile data (after the
