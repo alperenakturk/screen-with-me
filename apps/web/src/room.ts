@@ -5046,7 +5046,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   function setMembers(next: Member[], nextHost: string | null, announce: boolean): void {
     // APP3: a host's phone that locks and unlocks moves the role for a while; the chat tells it only once they are gone.
-    const host = next.find((m) => m.away && (m.owner || m.id === hostTold))?.id ?? nextHost;
+    // An away stand-in keeps it only until the owner is back.
+    const host = next.find((m) => m.away && (m.owner || (ownerAway && m.id === hostTold)))?.id ?? nextHost;
     if (!announce) joinFilter.seed(next);
     else {
       membersSounds(next);

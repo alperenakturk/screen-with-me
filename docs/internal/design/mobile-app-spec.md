@@ -143,7 +143,7 @@ time, so version 1 adds "away":
 - someone who is away without voice and loses the connection keeps the ten minutes too: the closing word may never arrive from a lift. In voice a lost connection stays what it is today (10 seconds);
 - whoever stands in for an away host cannot remove them;
 - the invite ticket counts away people: sending the link from the phone's share window puts the app in the background, and the friend who opens it must still see who invites;
-- away seats have limits (never more people than a full room; per address no more than it may have connections), so a stranger with the link cannot fill the list with ghosts;
+- away seats have limits (never more people than a full room; per address no more than it may have connections; once the room object has slept, seats from before count for every address, so from about 12 locked phones on a later one may get the short seat, never the host), so a stranger with the link cannot fill the list with ghosts;
 - **for the app:** it keeps its member id and sends it (`prev`) with every new connection, also after it was closed and opened again; a private message to someone whose phone is locked without voice is refused, not kept, and the app says so.
 
 ### 6.4 When something goes wrong

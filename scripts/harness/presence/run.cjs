@@ -112,15 +112,18 @@ const check = (ok, label, extra = '') => {
   // A room of Olly's: Olly's phone locks, Alex stands in.
   const room2 = `where${Math.random().toString(36).slice(2, 8)}`;
   await join('Olly', 'web', { cid: `olly${room2}` }, room2);
-  await alex.goto(`${SITE}/r/${room2}`);
-  // A name is kept per room: a new room may ask for it again.
-  await alex.waitForSelector('.room, #name', { state: 'visible' });
-  if (await alex.isVisible('#name')) {
-    await alex.fill('#name', 'Alex');
-    await alex.click('#name-form button.primary');
-  }
-  await alex.waitForSelector('.room');
-  await alex.click('.tab[data-tab="people"]');
+  const enter = async (id) => {
+    await alex.goto(`${SITE}/r/${id}`);
+    // A name is kept per room: a new room may ask for it again.
+    await alex.waitForSelector('.room, #name', { state: 'visible' });
+    if (await alex.isVisible('#name')) {
+      await alex.fill('#name', 'Alex');
+      await alex.click('#name-form button.primary');
+    }
+    await alex.waitForSelector('.room');
+    await alex.click('.tab[data-tab="people"]');
+  };
+  await enter(room2);
   await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 2);
   const guest = (await lines()).length;
   await tell('Olly', { t: 'away', on: true });
@@ -141,6 +144,25 @@ const check = (ok, label, extra = '') => {
   await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 1).catch(() => {});
   const said = (await lines()).slice(guest);
   check(said.length === 2 && said.some((l) => l.includes('You are now the host')), 'the away host is gone for good: Alex reads that they are the host now', JSON.stringify(said));
+
+  // A saved room: the owner is out, Sam stands in and locks the phone, the owner comes back: the chat says so at once,
+  // not when Sam unlocks minutes later.
+  const room3 = `${room}-saved`;
+  await join('Olly', 'web', { cid: 'olly-saved-room-key' }, room3);
+  await tell('Olly', { t: 'settings', saved: true });
+  await join('Sam', 'web', { cid: 'sam-saved-room-key' }, room3);
+  await enter(room3);
+  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 3);
+  await pat.evaluate(() => window.__ws.Olly.close(4100));
+  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 2);
+  const saved = (await lines()).length;
+  await tell('Sam', { t: 'away', on: true });
+  await away('Sam', true);
+  check((await lines()).length === saved, 'the stand-in locks the phone: the chat stays quiet', JSON.stringify(await lines()));
+  await join('Olly', 'web', { cid: 'olly-saved-room-key' }, room3);
+  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 3);
+  const back = (await lines()).slice(saved);
+  check(back.some((l) => l.includes('Olly is now the host')), 'the owner is back while the stand-in is away: the chat says so at once', JSON.stringify(back));
 
   await browser.close();
   console.log(fails ? `\n${fails} check(s) failed` : '\nall checks passed');
