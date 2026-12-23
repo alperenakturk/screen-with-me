@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>First designs of the mobile app (card APP1)</title>
+<!-- One source for every picture in this folder. ?s=<screen,screen> draws them side by side; render.mjs makes the PNGs.
+     Drawn at phone points (390 x 844, tablet 1180 x 820). Nothing of ours ever covers a video. -->
+<style>
+@font-face{font-family:T;src:url(../../../../apps/web/public/fonts/bricolage-grotesque-latin.woff2);font-weight:200 800}
+@font-face{font-family:B;src:url(../../../../apps/web/public/fonts/figtree-latin.woff2);font-weight:300 900}
+:root{--top:#22174f;--night:#08061a;--raise:#2a1f59;--line:#7467a8;--cream:#fff3d6;--gold:#ffc65a;--amber:#ff9b45;--ink:#140d33;--soft:#c3b9e4}
+*{box-sizing:border-box;margin:0}
+body{background:#c6cad8;font:400 17px/1.35 B,sans-serif;color:var(--cream);padding:36px;display:flex;gap:44px;align-items:flex-start;width:max-content}
+.p{position:relative;width:390px;height:844px;border-radius:50px;overflow:hidden;box-shadow:0 0 0 7px #1c1b26;background:linear-gradient(150deg,var(--top),var(--night) 72%)}
+.p.tab{width:1180px;height:820px;border-radius:30px}.p.up{width:820px;height:1180px;border-radius:30px}
+.p.dark{background:linear-gradient(180deg,#0b0820,#1b1242 46%,var(--night))}
+.p>*,.abs{position:absolute}
+.sb{left:0;right:0;top:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:14px 34px 0;font-weight:600;font-size:16px}
+.sb i{width:26px;height:12px;border:1.6px solid;border-radius:4px;position:relative}.sb i:after{content:"";position:absolute;inset:1.6px 7px 1.6px 1.6px;background:currentColor;border-radius:1.5px}
+.hb{left:50%;margin-left:-69px;bottom:8px;width:138px;height:5px;border-radius:3px;background:var(--cream);opacity:.85}
+.ti{font:800 28px/1.05 T;letter-spacing:-.2px}
+.av{display:inline-block;border-radius:50%;overflow:hidden;background:var(--raise);flex:none;vertical-align:top}.av img{width:100%;height:100%;display:block}
+.dim{opacity:.68}.lit{box-shadow:0 0 0 4px var(--cream)}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.b{display:grid;place-items:center;border-radius:99px;font-weight:700;height:54px;padding:0 24px;white-space:nowrap}
+.b.gold{background:var(--gold);color:var(--ink)}.b.cream{background:var(--cream);color:var(--ink)}.b.ink{background:var(--ink);color:var(--cream)}.b.out{border:2px solid var(--line)}.b.outc{border:2px solid var(--cream)}
+.c{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--raise);flex:none}.c.on{background:var(--cream);color:var(--ink)}
+.f{height:52px;border-radius:26px;background:var(--raise);color:var(--soft);display:flex;align-items:center;gap:12px;padding:0 20px;flex:1;min-width:0}
+.row{display:flex;align-items:center;gap:12px}
+.chat{display:grid;gap:13px;align-content:end}.chat b{color:var(--gold);margin-right:8px}
+.nm{font-weight:600;font-size:15px;margin-top:7px;text-align:center}
+.cam{border-radius:18px;overflow:hidden;background:var(--raise)}.cam img{position:absolute;left:50%;bottom:-16%;width:88%;transform:translateX(-50%);border-radius:50%}
+.cam span{position:absolute;left:10px;bottom:8px;font-weight:700;font-size:14px;background:rgba(8,6,26,.72);padding:3px 10px;border-radius:12px}
+.m{color:var(--soft);font-size:15px}
+</style>
+<body><script>(() => {
+const A='../../../../apps/web/public/avatars/', S='../mascot-3/svg/stub-';
+const I={mic:'<path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/>',smile:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500q3.500 3.500 7 0M9 9.500v.1M15 9.500v.1"/>',plus:'<path d="M12 5v14M5 12h14"/>',link:'<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17"/>',back:'<path d="M15 5l-7 7 7 7"/>',cam:'<rect x="3" y="7" width="12" height="10" rx="2.500"/><path d="M15 11l6-3v8l-6-3"/>',gear:'<circle cx="12" cy="12" r="6.300"/><circle cx="12" cy="12" r="2.300"/><path stroke-width="3" d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/>',chat:'<path d="M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>',camoff:'<rect x="3" y="7" width="12" height="10" rx="2.500"/><path d="M15 11l6-3v8l-6-3M4 3l16 18"/>',list:'<path d="M4 6h16M4 12h16M4 18h9"/>',up:'<path d="M6 15l6-6 6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',search:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>',share:'<path d="M12 15V4M8 7.500L12 4l4 3.500M6 11v8h12v-8"/>',send:'<path d="M5 12h14M13 6l6 6-6 6"/>',undo:'<path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const ic=(n,s='')=>`<svg class="ic" viewBox="0 0 24 24" style="${s}">${I[n]}</svg>`;
+const who={Alex:'astronaut',Sam:'detective',Kim:'fairy',Max:'robot',Cousins:'chef',Study:'pirate'};
+const av=(n,z,s='',c='')=>`<span class="av ${c}" style="width:${z}px;height:${z}px;${s}"><img src="${A}${who[n]||n}.svg"></span>`;
+const off=(z)=>`<span style="position:absolute;right:-4px;top:${z*.68}px;width:${Math.max(24,z*.32)}px;height:${Math.max(24,z*.32)}px;border-radius:50%;background:var(--night);color:var(--cream);display:grid;place-items:center"><svg viewBox="0 0 24 24" style="width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round">${I.mic}<path d="M4 3l16 18"/></svg></span>`;
+const stack=(ns,z,ring)=>`<span style="display:flex">${ns.map((n,i)=>av(n,z,(i?`margin-left:-${z*.2}px;`:'')+`box-shadow:0 0 0 3px ${ring}`)).join('')}</span>`;
+const stub=(n,z,s='')=>`<img src="${S}${n}.svg" class="abs" style="width:${z}px;height:${z}px;${s}">`;
+const sb='<div class="sb"><span>9:41</span><i></i></div>',hb='<div class="hb"></div>';
+const at=(l,t,h,s='')=>`<div style="left:${l}px;top:${t}px;${s}">${h}</div>`;
+const grad=(id,dir)=>`<linearGradient id="${id}" ${dir}><stop stop-color="#fff3d6"/><stop offset=".5" stop-color="#ffc65a"/><stop offset="1" stop-color="#ff9b45"/></linearGradient>`;
+let uid=0;
+// The two video stand-ins (drawn, so no third-party picture is in the repo)
+const wide=(l,t,w)=>{const h=w*9/16;return `<svg style="left:${l}px;top:${t}px" width="${w}" height="${h}" viewBox="0 0 390 219"><defs><linearGradient id="s${++uid}" x2="0" y2="1"><stop stop-color="#3c8fb5"/><stop offset=".62" stop-color="#f3c9a0"/></linearGradient></defs><rect width="390" height="220" fill="url(#s${uid})"/><circle cx="292" cy="92" r="21" fill="#fff0cf"/><path d="M0 150l62-52 44 34 58-68 72 78 46-32 108 66v44H0z" fill="#2f6076"/><path d="M0 182l70-34 82 30 96-38 142 44v36H0z" fill="#1d3f52"/><g transform="translate(96 26)"><path d="M0 24a24 24 0 1 1 48 0c0 15-14 24-18 34H18C14 48 0 39 0 24z" fill="#e2563f"/><path d="M15 24a9 24 0 1 1 18 0c0 15-5 24-6 34h-6C20 48 15 39 15 24z" fill="#ffd9a0"/><rect x="18" y="63" width="12" height="9" rx="2" fill="#6b3a22"/></g><rect x="14" y="203" width="362" height="3" rx="1.500" fill="#fff" opacity=".45"/><rect x="14" y="203" width="148" height="3" rx="1.500" fill="#fff"/><circle cx="162" cy="204.500" r="5" fill="#fff"/></svg>`;};
+const tall=(l,t,w)=>{const h=w*16/9;return `<svg style="left:${l}px;top:${t}px" width="${w}" height="${h}" viewBox="0 0 390 693"><defs><linearGradient id="s${++uid}" x2="0" y2="1"><stop stop-color="#7fd3e6"/><stop offset="1" stop-color="#ffe3c2"/></linearGradient></defs><rect width="390" height="694" fill="url(#s${uid})"/><path d="M0 560q100-40 200-8t190-14v156H0z" fill="#f08a6b"/><path d="M0 610q120-30 210 0t180-16v100H0z" fill="#d9644e"/><g transform="translate(20 66) scale(.89)"><path d="M151 430h88l-34 176q-10 20-20 0z" fill="#d99a55"/><path d="M158 466l68 60M152 440l70 64M232 440l-64 58M224 482l-50 46" stroke="#b8763a" stroke-width="4"/><g><circle cx="195" cy="398" r="52" fill="#fff6e8"/><circle cx="188" cy="326" r="48" fill="#f79ab5"/><circle cx="203" cy="260" r="44" fill="#8fd3a8"/><circle cx="190" cy="200" r="40" fill="#7b4a32"/><circle cx="200" cy="146" r="35" fill="#ffd65c"/><circle cx="194" cy="100" r="29" fill="#f2f0ff"/></g><circle cx="196" cy="66" r="11" fill="#d92b3a"/></g><circle cx="46" cy="74" r="17" fill="#fff"/><g fill="#fff" font-family="B" font-weight="700"><text x="72" y="72" font-size="17">Six scoops, one cone</text><text x="72" y="90" font-size="13" font-weight="500">Ice cream lab</text></g><rect x="26" y="640" width="338" height="3" rx="1.500" fill="#fff" opacity=".6"/><rect x="26" y="640" width="120" height="3" rx="1.500" fill="#fff"/><circle cx="146" cy="641.500" r="5.500" fill="#fff"/></svg>`;};
+const lines=(a)=>a.map(([n,t])=>`<div><b>${n}</b>${t}</div>`).join('');
+const beamDown=(l,t,top,bot,h)=>`<svg style="left:${l-bot/2}px;top:${t}px" width="${bot}" height="${h}"><defs>${grad('d'+(++uid),'x2="0" y2="1"')}</defs><path d="M${(bot-top)/2} 0H${(bot+top)/2}L${bot} ${h}H0z" fill="url(#d${uid})"/></svg>`;
+const beamHome=(w,h,x0,y,open,gap=66)=>`<defs>${grad('h'+(++uid),`x1="${x0-24}" x2="${w}" gradientUnits="userSpaceOnUse"`)}</defs><path d="M${x0} ${y-gap/2}L${w} ${y-open}V${y+open}L${x0} ${y+gap/2}z" fill="url(#h${uid})"/>`;
+const ticket=(w,h,cut,id)=>`<svg class="abs" style="left:0;top:0" width="${w}" height="${h}"><defs>${grad(id,'x2=".9" y2="1"')}</defs><path d="M22 0H${w-22}Q${w} 0 ${w} 22V${cut-15}A15 15 0 0 0 ${w} ${cut+15}V${h-22}Q${w} ${h} ${w-22} ${h}H22Q0 ${h} 0 ${h-22}V${cut+15}A15 15 0 0 0 0 ${cut-15}V22Q0 0 22 0z" fill="url(#${id})"/><path d="M26 ${cut}H${w-26}" stroke="#8a4a12" stroke-width="2.500" stroke-dasharray="3 8" stroke-linecap="round"/></svg>`;
+const tb=(t,n)=>`<span class="row" style="height:48px;gap:7px;padding:0 9px;font-weight:700;font-size:16px;white-space:nowrap">${n?ic(n,'width:20px;height:20px'):''}${t}</span>`;
+const top=(w=390)=>`<div class="row" style="left:4px;width:${w-10}px;top:${w>390?10:54}px;height:48px;gap:0">${tb('Leave','back')}<b style="font:750 ${w>390?22:19}px T;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:${w>390?10:4}px">Friday crew</b>${w>390?tb('Add','plus'):''}${tb('Queue 3')}${tb('Invite')}</div>`;
+const pill=(n,t,on,st='')=>`<div class="b" style="height:48px;padding:0 15px 0 12px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:16px;${on?'background:var(--cream);color:var(--ink)':'background:var(--raise)'};${st}">${ic(n,'width:22px;height:22px')}${t}</div>`;
+const round=(n,on,z=48)=>`<div class="c ${on?'on':''}" style="width:${z}px;height:${z}px">${ic(n)}</div>`;
+const tools=(t,cam)=>`<div class="row" style="left:16px;right:16px;top:${t}px;gap:8px;justify-content:space-between">${pill('mic','Mic on',1)}${cam?pill('cam','Camera on',1):pill('camoff','Camera off',0)}${pill('plus','Add',0)}</div>`;
+const composer=(bg='var(--raise)')=>`<div class="row" style="left:16px;right:16px;bottom:38px;gap:9px"><div class="f" style="background:${bg}">Message</div><div class="c" style="background:${bg}">${ic('smile')}</div></div>`;
+const camTile=(n,l,t,w,h,lit)=>`<div class="cam" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px;background:${{Sam:'#5e87a0',Alex:'#4a3a8c',Kim:'#a0628f'}[n]};${lit?'box-shadow:0 0 0 4px var(--cream)':''}"><img src="${A}${who[n]}.svg" style="width:${Math.round(h*.82)}px;bottom:-4%"><span style="left:7px;bottom:7px">${n==='Kim'?'You':n}</span></div>`;
+const ring='box-shadow:0 0 0 3px #0f0b28,0 0 0 6px var(--gold)';
+const keyboard=`<div style="left:0;right:0;top:508px;bottom:0;background:#191433;padding:12px 5px"><div class="m" style="text-align:center"></div>${['qwertyuiop','asdfghjkl','zxcvbnm'].map(k=>`<div style="display:flex;gap:6px;justify-content:center;margin-bottom:11px">${[...k].map(c=>`<span style="width:32px;height:43px;border-radius:7px;background:#3a3166;display:grid;place-items:center;font-size:21px">${c}</span>`).join('')}</div>`).join('')}<div style="display:flex;gap:6px;justify-content:center"><span style="width:88px;height:43px;border-radius:7px;background:#2a2350;display:grid;place-items:center;font-size:16px">123</span><span style="width:188px;height:43px;border-radius:7px;background:#3a3166"></span><span style="width:88px;height:43px;border-radius:7px;background:#2a2350;display:grid;place-items:center;font-size:16px">done</span></div></div>`;
+const T1=[['Sam','press play already'],['You','wait, go back 10 seconds'],['Alex','that balloon is so low'],['Sam','told you it would happen'],['Alex','ok who picked this one'],['You','me, and I am proud of it']];
+const T0=[['Alex','is everyone here'],['You','yes!!'],...T1];
+const T2=[['Alex','that is a lot of ice cream'],['You','no way, six?'],['Sam','watch the fourth one'],['Alex','it is leaning'],['You','IT IS LEANING']];
+
+const X={
+home:`<div class="p">${sb}${at(26,70,'Moviemigo','font:800 23px T')}<div style="right:22px;top:62px;width:44px;height:44px;display:grid;place-items:center">${ic('gear')}</div>
+<svg style="left:0;top:110px" width="390" height="490">${beamHome(390,490,84,229,242)}<path d="M26 170L88 229L26 288z" fill="#fff" stroke="#fff" stroke-width="16" stroke-linejoin="round"/></svg>
+${at(202,236,'Friday<br>crew','color:var(--ink);font:800 41px/.93 T;letter-spacing:-.5px')}${at(204,320,stack(['Alex','Sam','Kim'],44,'#ffb552'))}${at(202,370,'Sam and Alex are here','color:var(--ink);font-weight:700;font-size:15px')}
+<div class="b ink" style="left:200px;top:398px;height:48px;padding:0 19px;font-size:16px">Back to the room</div>
+<div style="left:26px;top:604px;display:grid;gap:14px"><div class="row" style="height:44px">${av('Cousins',40)}<span>Cousins</span></div><div class="row" style="height:44px">${av('Study',40)}<span>Study break</span></div></div>
+<div class="row" style="left:22px;right:22px;bottom:42px"><div class="b outc" style="flex:1;padding:0">New room</div><div class="b out" style="flex:1;padding:0">Join with a link</div></div>${hb}</div>`,
+first:`<div class="p">${sb}${at(26,70,'Moviemigo','font:800 23px T')}
+<svg style="left:0;top:110px" width="390" height="560">${beamHome(390,560,84,260,300)}<path d="M26 201L88 260L26 319z" fill="#fff" stroke="#fff" stroke-width="16" stroke-linejoin="round"/></svg>
+${stub('happy',128,'left:222px;top:190px')}
+${at(204,318,'Pick a seat<br>next to a<br>friend.','color:var(--ink);font:800 29px/1.02 T;letter-spacing:-.3px')}
+${at(204,416,'Open a room, send<br>the ticket, watch<br>together.','color:var(--ink);font-weight:600;font-size:16px;line-height:1.3')}
+<div style="left:22px;right:22px;bottom:42px;display:grid;gap:12px"><div class="b gold">Open your first room</div><div class="b out">Join with a link</div></div>${hb}</div>`,
+name:`<div class="p">${sb}<div style="left:10px;top:54px;width:48px;height:48px;display:grid;place-items:center">${ic('back')}</div>
+${beamDown(195,0,80,230,186)}${at(151,76,av('Kim',88,'','lit'))}
+<div style="left:22px;right:22px;top:200px"><div class="ti" style="text-align:center">Who is coming in?</div>
+<div style="display:flex;justify-content:space-between;margin:16px 6px 0">${['Alex','Sam','Kim','Max','Cousins'].map(n=>av(n,54,n==='Kim'?'box-shadow:0 0 0 3px var(--night),0 0 0 6px var(--gold)':'')).join('')}</div>
+<div style="margin-top:16px;font-weight:600;font-size:15px">Your name <span class="m" style="font-weight:400">(only this room sees it)</span></div><div class="f" style="margin-top:6px;height:48px;border-radius:16px;border:2px solid var(--line);color:var(--cream);font-size:18px;font-weight:600">Kim<span style="width:2px;height:22px;background:var(--gold);margin-left:-10px"></span></div>
+<div class="m" style="margin:10px 0;font-size:14px;text-align:center;line-height:1.3">By joining, you agree to the <u>terms</u>. Be kind:<br>nothing hurtful or sexual.</div><div class="b gold" style="height:50px">Come in</div></div>
+${keyboard}${hb}</div>`,
+ticket:`<div class="p">${sb}<div style="left:0;right:0;top:92px;text-align:center"><div class="ti">Alex sent you a ticket</div></div>
+<div style="left:35px;top:160px;width:320px;height:470px;color:var(--ink)">${ticket(320,470,330,'tk')}
+<div class="abs" style="left:28px;top:30px;right:28px"><div style="font:800 50px/.92 T;letter-spacing:-1px">Friday<br>crew</div><div style="font-weight:700;font-size:19px;margin-top:20px">I saved you a seat 🍿</div>
+<div class="row" style="margin-top:26px;gap:8px">${av('Alex',58)}${av('Sam',58)}<span style="width:58px;height:58px;border-radius:50%;border:2.500px dashed var(--ink);display:grid;place-items:center;font:800 17px T">You</span></div></div>
+${stub('waiting',92,'right:14px;top:14px')}
+<div class="abs" style="left:28px;right:28px;top:352px;display:flex;align-items:center;justify-content:space-between"><div><div style="font:800 25px T">Tear to come in</div><div style="font-weight:600;font-size:15px;margin-top:3px">Swipe along the dotted line</div></div><span style="width:56px;height:56px;border-radius:50%;background:var(--ink);color:var(--cream);display:grid;place-items:center">${ic('send')}</span></div></div>
+<div style="left:22px;right:22px;bottom:42px"><div class="b outc">Just come in</div></div>${hb}</div>`,
+room:`<div class="p dark">${sb}${top()}${wide(0,102,390)}${beamDown(195,321,40,190,166)}
+<div style="left:36px;top:376px"><span class="dim">${av('Alex',68)}</span>${off(68)}<div class="nm dim">Alex</div></div><div style="left:151px;top:350px">${av('Sam',88,'','lit')}<div class="nm" style="font-weight:800;font-size:17px;color:var(--ink)">Sam</div></div><div class="dim" style="left:286px;top:376px">${av('Kim',68)}<div class="nm">You</div></div>
+${tools(502)}
+<div class="chat" style="left:24px;right:24px;top:566px;height:170px">${lines(T1.slice(-4))}</div>${composer()}${hb}</div>`,
+roomChat:`<div class="p dark">${sb}${top()}${wide(0,102,390)}${beamDown(50,321,30,88,80)}
+<div class="row" style="left:24px;right:16px;top:337px;height:52px;gap:12px"><span class="lit" style="border-radius:50%;height:52px">${av('Sam',52)}</span><span style="position:relative"><span class="dim">${av('Alex',52)}</span>${off(52)}</span><span class="dim">${av('Kim',52)}</span><span style="margin-left:auto;display:flex;gap:7px">${round('mic',1)}${round('camoff',0)}${round('plus',0)}</span></div>
+<div class="chat" style="left:24px;right:24px;top:426px;height:310px">${lines(T0)}</div>${composer()}${hb}</div>`,
+cams:`<div class="p dark">${sb}${top()}${wide(0,102,390)}${beamDown(73,321,58,122,20)}
+${camTile('Sam',16,341,114,150,1)}${camTile('Alex',138,341,114,150)}${camTile('Kim',260,341,114,150)}
+${tools(504,1)}
+<div class="chat" style="left:24px;right:24px;top:566px;height:170px">${lines(T1.slice(-4))}</div>${composer()}${hb}</div>`,
+shortA:`<div class="p dark">${tall(0,47,390)}<div class="sb" style="background:#000;height:47px;padding-top:6px"><span>9:41</span><i></i></div>
+<div class="row" style="left:12px;right:12px;top:752px;height:52px;gap:8px"><div class="row" style="flex:1;min-width:0;height:52px;border-radius:26px;background:var(--raise);padding:0 10px 0 7px;gap:9px">${stack(['Sam','Alex','Kim'],34,'#2a1f59')}<div style="min-width:0"><div style="font-weight:700;font-size:14px;line-height:1.2;white-space:nowrap">Sam swiped</div><div class="m" style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25">Alex: six?!</div></div></div>${pill('down','Next',0,'height:52px;border-radius:26px')}${round('mic',1,52)}</div>${hb}</div>`,
+shortCamA:`<div class="p dark">${tall(0,47,390)}<div class="sb" style="background:#000;height:47px;padding-top:6px"><span>9:41</span><i></i></div>
+<div class="row" style="left:16px;right:12px;top:754px;height:48px;gap:9px">${[['Sam','#5e87a0'],['Alex','#4a3a8c'],['Kim','#a0628f']].map(([n,c],k)=>`<span style="width:48px;height:48px;border-radius:50%;overflow:hidden;background:${c};flex:none;${k?'':ring}"><img src="${A}${who[n]}.svg" style="width:48px"></span>`).join('')}<span style="margin-left:auto;display:flex;gap:7px">${round('chat',0)}${pill('down','Next',0,'padding:0 12px 0 8px;gap:4px')}${round('mic',1)}</span></div>${hb}</div>`,
+shortCamB:`<div class="p dark">${sb}${top()}${tall(12,104,232)}
+${camTile('Sam',258,108,120,130,1)}${camTile('Alex',258,247,120,130)}${camTile('Kim',258,386,120,130)}
+<div class="chat" style="left:24px;right:24px;top:534px;height:128px">${lines(T2.slice(-3))}</div>
+<div class="row" style="left:16px;right:16px;top:678px;gap:8px">${pill('up','Previous',0,'flex:1;height:52px;border-radius:26px')}${pill('down','Next',0,'flex:1;height:52px;border-radius:26px')}${round('mic',1,52)}</div>${composer()}${hb}</div>`,
+shortChat:`<div class="p dark">${sb}${top()}${tall(89,104,212)}
+<div style="left:0;width:84px;top:118px;display:grid;gap:14px;justify-items:center">${av('Sam',50,ring)}<span style="position:relative">${av('Alex',50)}${off(50)}</span>${av('Kim',50)}</div>
+<div style="right:0;width:89px;top:112px;display:grid;gap:12px;justify-items:center;font-weight:600;font-size:14px;text-align:center">${[['up','Previous'],['down','Next'],['mic','Mic on',1]].map(([n,t,o])=>`<div style="display:grid;justify-items:center;gap:5px">${round(n,o,52)}${t}</div>`).join('')}</div>
+<div style="left:0;right:0;top:494px;bottom:0;background:var(--raise);border-radius:28px 28px 0 0"></div><div style="left:173px;top:503px;width:44px;height:5px;border-radius:3px;background:var(--line)"></div>
+<div class="chat" style="left:24px;right:24px;top:524px;height:210px">${lines(T2)}</div>${composer('var(--night)')}${hb}</div>`,
+find:`<div class="p dark">${sb}<div style="left:24px;top:68px;font-size:25px" class="ti">What are we watching?</div><div style="right:10px;top:56px;width:48px;height:48px;display:grid;place-items:center">${ic('x')}</div><div style="left:16px;right:16px;top:114px;display:flex"><div class="f" style="border:2px solid var(--line);color:var(--cream)">${ic('search')}ice cream</div></div>
+<div class="row" style="left:16px;right:10px;top:178px;gap:8px"><div class="b cream" style="height:48px;padding:0 20px">Shorts</div><div class="b out" style="height:48px;padding:0 20px">Videos</div><span style="margin-left:auto">${tb('Paste a link','link')}</span></div>
+<div style="left:16px;right:16px;top:242px;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px">${['Six scoops, one cone','Fastest cone in town','Rolled, not scooped','It melted'].map((t,i)=>`<div><div style="height:166px;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:${['#8ed6e4','#f4b6a0','#b9a5ec','#f2d06b'][i]};${i?'':'box-shadow:0 0 0 4px var(--gold)'}"><svg width="172" height="156" viewBox="0 10 172 190"><path d="M62 118h48l-20 72q-4 8-8 0z" fill="#d99a55"/>${['#fff6e8','#f79ab5','#7b4a32'].slice(0,3-(i%3)).map((c,k)=>`<circle cx="${86+(k%2?-3:3)}" cy="${104-k*31}" r="${27-k*2}" fill="${c}"/>`).join('')}</svg></div><div style="font-weight:600;font-size:15px;line-height:1.25;margin-top:8px">${t}</div></div>`).join('')}</div>
+<div style="left:0;right:0;bottom:0;height:176px;background:var(--raise);border-radius:28px 28px 0 0"></div><div class="row" style="left:22px;right:22px;top:682px">${stack(['Alex','Sam','Kim'],38,'#2a1f59')}<div style="font-size:15px;line-height:1.3"><b>Six scoops, one cone</b><br>Plays for all three of you</div></div>
+<div class="row" style="left:16px;right:16px;bottom:40px;gap:10px"><div class="b gold" style="flex:1;padding:0">Play now</div><div class="b out" style="flex:1;padding:0">Add to queue</div></div>${hb}</div>`,
+stubEnd:`<div class="p">${sb}<div style="left:26px;right:26px;top:84px" class="ti">That was Friday.</div>
+<div style="left:35px;top:146px;width:320px;height:452px;color:var(--ink)">${ticket(320,452,314,'te')}
+<div class="abs" style="left:28px;right:28px;top:28px"><div style="font:800 72px/.85 T;letter-spacing:-2px">18</div><div style="font:750 21px/1.15 T;margin-top:8px">December<br>Friday crew</div><div class="row" style="gap:8px;margin-top:22px">${av('Alex',54)}${av('Sam',54)}${av('Kim',54)}</div><div style="font-weight:600;margin-top:18px;line-height:1.35">1 h 42 min together<br>2 videos and 31 Shorts</div></div>
+${stub('win',96,'right:16px;top:16px')}
+<div class="abs" style="left:28px;right:28px;top:336px"><div style="font-weight:700">You stayed longest on this one</div><div class="row" style="margin-top:10px"><span style="width:44px;height:58px;border-radius:8px;background:#8ed6e4;display:grid;place-items:center"><svg width="26" height="44"><path d="M5 20h16l-6 22q-2 3-4 0z" fill="#b8763a"/><circle cx="13" cy="15" r="9" fill="#f79ab5"/><circle cx="13" cy="6" r="6" fill="#fff6e8"/></svg></span><span style="font-weight:600;line-height:1.3">Six scoops, one cone<br>Ice cream lab</span></div></div></div>
+<div style="left:26px;right:26px;top:618px;text-align:center" class="m">Kept on this phone only.</div>
+<div style="left:22px;right:22px;bottom:42px;display:grid;gap:12px"><div class="b gold">Share the ticket</div><div class="row"><div class="b" style="flex:1;padding:0;color:var(--soft);font-weight:600">Throw it away</div><div class="b out" style="flex:1;padding:0">Done</div></div></div>${hb}</div>`,
+tHome:`<div class="p tab"><div style="left:40px;top:34px;font:800 26px T">Moviemigo</div><div style="right:34px;top:26px;width:48px;height:48px;display:grid;place-items:center">${ic('gear')}</div>
+<svg style="left:0;top:0" width="1180" height="820">${beamHome(1180,820,196,372,292,120)}<path d="M74 258L198 372L74 486z" fill="#fff" stroke="#fff" stroke-width="30" stroke-linejoin="round"/></svg>
+${at(620,228,'Friday<br>crew','color:var(--ink);font:800 104px/.88 T;letter-spacing:-3px')}${at(626,432,stack(['Alex','Sam','Kim'],76,'#ffbb55'))}<div class="b ink" style="left:880px;top:441px;height:58px;padding:0 30px;font-size:19px">Back to the room</div>
+<div style="left:40px;bottom:46px;display:flex;gap:30px;align-items:center"><div class="row">${av('Cousins',48)}<span>Cousins</span></div><div class="row">${av('Study',48)}<span>Study break</span></div></div>
+<div class="row" style="right:40px;bottom:42px"><div class="b" style="background:var(--night);border:2px solid var(--cream)">New room</div><div class="b" style="background:var(--night);border:2px solid var(--line)">Join with a link</div></div></div>`,
+tRoom:`<div class="p tab dark">${top(1180)}
+${wide(20,68,800)}${beamDown(420,518,90,300,250)}<div style="left:180px;top:596px"><span class="dim">${av('Alex',104)}</span>${off(104)}<div class="nm dim" style="font-size:17px">Alex</div></div><div style="left:350px;top:556px">${av('Sam',140,'','lit')}<div class="nm" style="font-weight:800;font-size:20px;color:var(--ink)">Sam</div></div><div class="dim" style="left:556px;top:596px">${av('Kim',104)}<div class="nm" style="font-size:17px">You</div></div>
+<div style="left:20px;top:688px;display:grid;gap:10px">${pill('mic','Mic on',1)}${pill('camoff','Camera off',0)}</div>
+<div style="left:840px;right:20px;top:68px;bottom:20px;background:var(--raise);border-radius:26px"></div><div class="chat" style="left:862px;right:42px;top:90px;height:620px;gap:16px">${lines(T0)}</div><div class="row" style="left:856px;right:36px;bottom:36px;gap:9px"><div class="f" style="background:var(--night)">Message</div><div class="c" style="background:var(--night)">${ic('smile')}</div></div></div>`,
+tShort:`<div class="p tab dark">${top(1180)}${tall(392,68,412)}
+<div style="left:60px;top:96px;width:280px;display:grid;gap:20px"><div class="row" style="gap:18px">${av('Sam',92,'box-shadow:0 0 0 4px #150f33,0 0 0 8px var(--gold)')}<b style="font-size:19px">Sam</b></div><div class="row" style="gap:18px"><span style="position:relative"><span class="dim">${av('Alex',92)}</span>${off(92)}</span><b class="dim" style="font-size:19px">Alex</b></div><div class="row dim" style="gap:18px">${av('Kim',92)}<b style="font-size:19px">You</b></div></div>
+<div style="left:40px;width:312px;bottom:20px;display:grid;gap:10px"><div class="m" style="text-align:center;margin-bottom:4px">Sam swiped to this one</div><div class="row" style="gap:10px">${pill('up','Previous',0,'flex:1;height:56px;border-radius:28px')}${pill('down','Next',0,'flex:1;height:56px;border-radius:28px')}</div><div class="row" style="gap:10px">${pill('mic','Mic on',1,'flex:1')}${pill('camoff','Camera off',0,'flex:1')}</div></div>
+<div style="left:840px;right:20px;top:68px;bottom:20px;background:var(--raise);border-radius:26px"></div><div class="chat" style="left:862px;right:42px;top:90px;height:620px;gap:16px">${lines(T2)}</div><div class="row" style="left:856px;right:36px;bottom:36px;gap:9px"><div class="f" style="background:var(--night)">Message</div><div class="c" style="background:var(--night)">${ic('smile')}</div></div></div>`,
+tUp:`<div class="p up dark">${top(820)}
+${wide(0,74,820)}
+${beamDown(170,535,60,250,232)}<div style="left:108px;top:568px">${av('Sam',124,'','lit')}<div class="nm" style="font-weight:800;font-size:19px;color:var(--ink)">Sam</div></div>
+<div class="row" style="left:60px;top:800px;gap:18px"><span style="position:relative"><span class="dim">${av('Alex',92)}</span>${off(92)}</span><b class="dim" style="font-size:19px">Alex</b></div><div class="dim row" style="left:60px;top:912px;gap:18px">${av('Kim',92)}<b style="font-size:19px">You</b></div>
+<div class="row" style="left:20px;bottom:36px;gap:8px">${pill('mic','Mic on',1)}${pill('camoff','Camera off',0)}</div>
+<div style="left:330px;right:20px;top:555px;bottom:20px;background:var(--raise);border-radius:26px"></div><div class="chat" style="left:356px;right:46px;top:576px;height:494px;gap:16px">${lines(T0)}</div><div class="row" style="left:350px;right:40px;bottom:40px;gap:9px"><div class="f" style="background:var(--night)">Message</div><div class="c" style="background:var(--night)">${ic('smile')}</div></div></div>`,
+};
+document.body.innerHTML=(new URLSearchParams(location.search).get('s')||'home').split(',').map(k=>X[k]||'').join('');
+})();</script></body>
+</html>
