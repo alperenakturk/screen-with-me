@@ -1,0 +1,55 @@
+import { cleanRoomName, isAvatar, ROOM_ID_PATTERN, type Avatar } from '@swm/shared/protocol';
+import type { PlainStore } from './stores.ts';
+
+/** A room this phone has been in. Its id opens the room, so the list never leaves the phone (no backup, no log). */
+export interface SavedRoom {
+  id: string;
+  name: string | null;
+  /** When we were last in it. */
+  at: number;
+  /** Who I was there: with it the room gives me my seat back after the app was closed and opened again. */
+  me?: string;
+  /** Somebody else's face, for the list on the first screen. */
+  face?: Avatar;
+}
+
+export interface SavedRooms {
+  /** Newest first. */
+  list(): SavedRoom[];
+  seen(room: SavedRoom): void;
+  forget(id: string): void;
+}
+
+const KEY = 'rooms';
+const MOST = 20;
+const MEMBER_ID = /^[\w-]{1,64}$/;
+
+function read(plain: PlainStore): SavedRoom[] {
+  let data: unknown;
+  try { data = JSON.parse(plain.get(KEY) ?? '[]'); } catch { return []; }
+  if (!Array.isArray(data)) return [];
+  return data.flatMap((raw: unknown): SavedRoom[] => {
+    if (typeof raw !== 'object' || raw === null) return [];
+    const { id, name, at, me, face } = raw as Record<string, unknown>;
+    if (typeof id !== 'string' || !ROOM_ID_PATTERN.test(id) || typeof at !== 'number' || !Number.isFinite(at)) return [];
+    return [{
+      id, at, name: cleanRoomName(name),
+      ...(typeof me === 'string' && MEMBER_ID.test(me) ? { me } : {}),
+      ...(isAvatar(face) ? { face } : {}),
+    }];
+  }).slice(0, MOST);
+}
+
+export function savedRooms(plain: PlainStore): SavedRooms {
+  let rooms = read(plain);
+  const keep = (next: SavedRoom[]) => {
+    rooms = next;
+    // A full phone: the list counts until the app is closed.
+    try { plain.set(KEY, JSON.stringify(next)); } catch { /* see above */ }
+  };
+  return {
+    list: () => rooms,
+    seen: (room) => keep([room, ...rooms.filter((r) => r.id !== room.id)].sort((a, b) => b.at - a.at).slice(0, MOST)),
+    forget: (id) => keep(rooms.filter((r) => r.id !== id)),
+  };
+}

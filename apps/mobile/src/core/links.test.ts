@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { inviteLink, readLink, readRoom } from './links.ts';
+
+const ORIGIN = 'https://rooms.example.com';
+
+describe('readRoom', () => {
+  it('reads our links however they were copied, and a bare code', () => {
+    for (const text of [
+      'https://rooms.example.com/r/abc123',
+      '  https://rooms.example.com/r/abc123?from=mail#x ',
+      'rooms.example.com/r/abc123',
+      'http://ROOMS.example.com/r/abc123/',
+      'Come and watch: https://rooms.example.com/r/abc123 🍿',
+      'abc123',
+    ]) expect(readRoom(text, ORIGIN), text).toBe('abc123');
+  });
+
+  it('refuses links that only look like ours', () => {
+    for (const text of [
+      'https://www.reddit.com/r/friends',
+      'https://rooms.example.com.evil.net/r/abc123',
+      'https://evil.net/https://rooms.example.com/r/abc123',
+      'https://evil.net/?u=rooms.example.com/r/abc123',
+      'https://rooms.example.com@evil.net/r/abc123',
+      'https://rooms.example.com:8443/r/abc123',
+      'https://rooms.example.com/help',
+      'https://rooms.example.com/r/ab',
+      'https://rooms.example.com/r/%2e%2e%2fadmin',
+      'ftp://rooms.example.com/r/abc123',
+      'javascript:alert(1)//rooms.example.com/r/abc123',
+      'come over', '', '   ', 'a'.repeat(5000),
+    ]) expect(readRoom(text, ORIGIN), text.slice(0, 80)).toBeNull();
+  });
+
+  it('writes a link it can read', () => {
+    expect(inviteLink(ORIGIN, 'abc123')).toBe('https://rooms.example.com/r/abc123');
+    expect(readRoom(inviteLink(ORIGIN, 'a_B-9'), ORIGIN)).toBe('a_B-9');
+  });
+});
+
+describe('readLink', () => {
+  it('knows videos, Shorts, our rooms, other pages and plain words apart', () => {
+    expect(readLink('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL1', ORIGIN)).toEqual({ kind: 'video', id: 'dQw4w9WgXcQ', short: false });
+    expect(readLink('https://youtu.be/dQw4w9WgXcQ?t=4', ORIGIN)).toEqual({ kind: 'video', id: 'dQw4w9WgXcQ', short: false });
+    expect(readLink('https://youtube.com/shorts/dQw4w9WgXcQ?feature=share', ORIGIN)).toEqual({ kind: 'video', id: 'dQw4w9WgXcQ', short: true });
+    expect(readLink('Look at this https://youtube.com/shorts/dQw4w9WgXcQ', ORIGIN)).toEqual({ kind: 'video', id: 'dQw4w9WgXcQ', short: true });
+    expect(readLink('https://rooms.example.com/r/abc123', ORIGIN)).toEqual({ kind: 'room', id: 'abc123' });
+    expect(readLink('https://www.reddit.com/r/friends', ORIGIN)).toEqual({ kind: 'other' });
+    expect(readLink('https://vimeo.com/76979871', ORIGIN)).toEqual({ kind: 'other' });
+    expect(readLink('https://www.youtube.com/playlist?list=PL1234567890', ORIGIN)).toEqual({ kind: 'other' });
+    expect(readLink('  ice   cream ', ORIGIN)).toEqual({ kind: 'words', text: 'ice cream' });
+  });
+
+  it('searches for words that happen to look like a code or an address', () => {
+    // Eleven letters are a video's id on the site; here they are far more often a word.
+    expect(readLink('documentary', ORIGIN)).toEqual({ kind: 'words', text: 'documentary' });
+    expect(readLink('St. Vincent', ORIGIN)).toEqual({ kind: 'words', text: 'St. Vincent' });
+    expect(readLink('mr.beast', ORIGIN)).toEqual({ kind: 'words', text: 'mr.beast' });
+  });
+
+  it('has nothing to say to an empty box', () => {
+    for (const text of ['', '   ', '\u200b\n']) expect(readLink(text, ORIGIN)).toBeNull();
+  });
+});
