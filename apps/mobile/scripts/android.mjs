@@ -27,7 +27,7 @@ const env = {
   APP_VARIANT: variant === 'dev' ? 'development' : 'release',
 };
 env.ANDROID_HOME ||= windows ? join(process.env.LOCALAPPDATA ?? '', 'Android', 'Sdk') : join(homedir(), 'Android', 'Sdk');
-if (!existsSync(env.ANDROID_HOME)) { console.error(`No Android SDK at ${env.ANDROID_HOME}`); process.exit(1); }
+if (!existsSync(env.ANDROID_HOME)) { console.error('No Android SDK there: set ANDROID_HOME'); process.exit(1); }
 
 let drive = null;
 let home = root;

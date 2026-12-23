@@ -38,3 +38,6 @@ const media = async (name, want) => {
   const form = document.createElement('form'); form.method = 'post'; form.action = 'https://example.com/'; document.body.append(form); form.submit();
 })();
 </script></body></html>`;
+
+/** Eats memory until the phone ends the web view's process; the app itself must go on. */
+export const greedyPage = '<!doctype html><script>const all = []; setInterval(() => { for (let i = 0; i < 20; i++) all.push(new Array(1e6).fill(i + Math.random())); }, 10);</script>';

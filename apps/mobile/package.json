@@ -41,5 +41,8 @@
     "@types/react": "19.3.4",
     "typescript": "6.0.3",
     "vitest": "5.0.5"
+  },
+  "overrides": {
+    "react-dom": "$react"
   }
 }
