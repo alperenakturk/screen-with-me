@@ -1,0 +1,50 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { color, font, pairs } from './theme.ts';
+
+const light = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
+
+const FONTS = fileURLToPath(new URL('../../assets/fonts/', import.meta.url));
+
+/** The characters a font file can draw (its `cmap`, formats 4 and 12), and its own name. */
+function readFont(file: string): { has(char: string): boolean; name: string } {
+  const b = readFileSync(FONTS + file);
+  const table = (tag: string) => { for (let i = 0; i < b.readUInt16BE(4); i++) if (b.toString('latin1', 12 + i * 16, 16 + i * 16) === tag) return b.readUInt32BE(20 + i * 16); throw new Error(tag); };
+  const cmap = table('cmap');
+  const ranges: [number, number][] = [];
+  for (let i = 0; i < b.readUInt16BE(cmap + 2); i++) {
+    const o = cmap + b.readUInt32BE(cmap + 8 + i * 8);
+    if (b.readUInt16BE(o) === 12) for (let g = 0; g < b.readUInt32BE(o + 12); g++) ranges.push([b.readUInt32BE(o + 16 + g * 12), b.readUInt32BE(o + 20 + g * 12)]);
+    if (b.readUInt16BE(o) === 4) { const n = b.readUInt16BE(o + 6) / 2; for (let s = 0; s < n; s++) ranges.push([b.readUInt16BE(o + 16 + n * 2 + s * 2), b.readUInt16BE(o + 14 + s * 2)]); }
+  }
+  const names = table('name');
+  let name = '';
+  for (let i = 0; i < b.readUInt16BE(names + 2); i++) {
+    const r = names + 6 + i * 12;
+    if (b.readUInt16BE(r) !== 3 || b.readUInt16BE(r + 6) !== 6) continue;
+    const start = names + b.readUInt16BE(names + 4) + b.readUInt16BE(r + 10);
+    for (let k = 0; k < b.readUInt16BE(r + 8); k += 2) name += String.fromCharCode(b.readUInt16BE(start + k));
+  }
+  return { has: (char) => ranges.some(([from, to]) => char.codePointAt(0)! >= from && char.codePointAt(0)! <= to), name };
+}
+
+describe('theme', () => {
+  it('keeps every text readable on its ground (4.5:1)', () => {
+    for (const [text, ground] of pairs) expect(contrast(color[text], color[ground]), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('has a file for every font, named as the font names itself, with the Turkish letters', () => {
+    const files = readdirSync(FONTS).filter((f) => f.endsWith('.ttf'));
+    expect(files.sort()).toEqual(Object.values(font).map((name) => `${name}.ttf`).sort());
+    for (const file of files) {
+      const { has, name } = readFont(file);
+      expect(name).toBe(file.replace('.ttf', ''));
+      for (const char of 'AaZz09ĞğÜüŞşİıÖöÇç’“”…') expect(has(char), `${char} in ${file}`).toBe(true);
+    }
+  });
+});

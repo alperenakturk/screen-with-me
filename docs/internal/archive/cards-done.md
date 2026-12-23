@@ -4563,3 +4563,13 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   `docs/internal/security-review-9.md` is in the repo (only after the fixes are live), and the Low findings are cards.
   Test Lab: none (server pacing and the extension's overlay check, covered by e2e and the embed harness).
 - Done: #1063 (nights, 0.9.97.331), #1064 (pacing + overlay check), #1065 (wipe + privacy text), #1066 (Vite), #1067 (date sweep harnesses), this report PR (live 0.9.97.333).
+
+### APP2. The ground of the phone app: step 0 (owner, 23 Dec 2026; 🔨 Developer, own session)
+- Why: every later step stands on it: an app that starts, its colours, fonts, places, identity, off switches and a player no page can abuse.
+- What: `design/mobile-app-plan-0.md`, tasks 1-8, three pull requests. Outside `apps/mobile` only the workspace list, the change detector, two CI jobs and
+  one small public file (`apps/web/public/app-config.json`).
+- Done when: it builds on the owner's computer and in CI; the hostile page gets nothing; a change in `apps/mobile` alone releases nothing on the site.
+- Tests: unit tests of layout, identity, switches and player messages; the hostile page on the emulator; the finished file checked. A diagnostics page in
+  development builds takes the place of the Test Lab hook (spec §7, §11).
+- Owner's pick: none needed (spec approved).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1078 (one pull request instead of three). Not checked: iPhone (never compiled), real phones.

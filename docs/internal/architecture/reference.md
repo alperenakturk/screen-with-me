@@ -5303,6 +5303,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   restarts objects under a shard.
   `tag` needs `deploy` and `live-e2e`; `tag-live.mjs` `wentLive` counts a commit live when its deploy and every shard
   passed (older runs had no shards).
+  **The phone app (card APP2):** `apps/mobile` is not a workspace and not "code" of the site: a change only there runs
+  `mobile` (and `mobile-apk` when the app itself changed), neither the site's jobs nor a deploy; `packages/shared`,
+  `site.config.json` and the workflow run both. `test` fails if `mobile` had to run and did not (after a push it only warns: the
+  app never holds back a release of the site). More: `mobile.md`.
   **Card CI3: the release train** (16 Nov 2026; before it a PR was updated from main, re-ran its ≈ 10 min CI and waited
   for its own ≈ 13 min deploy before the next could start: three ready PRs ≈ an hour).
   - *Green PRs merge as they are.* A green PR whose files don't overlap main's newer changes is merged without

@@ -4,6 +4,7 @@
 // before `npm ci`): the jobs are read by indentation, which is enough for these few lines.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,6 +38,39 @@ test('the jobs are found', () => {
 test('the summary job `test` always reports and waits for every test job', () => {
   assert.match(cond('test'), /\balways\(\)/);
   for (const job of ['changes', 'checks', 'e2e', 'site', 'site-more', 'contrast', 'games', 'games-more', 'game-windows']) assert.match(all.test.needs, new RegExp(`\\b${job}\\b`));
+});
+
+test('the phone app has its own jobs: gated by the summary job, no secret, never in the way of a deploy (card APP2)', () => {
+  assert.equal(cond('mobile'), "needs.changes.outputs.mobile == 'true'");
+  assert.equal(cond('mobile-apk'), "needs.changes.outputs.apk == 'true' && github.event_name != 'push'");
+  for (const job of ['mobile', 'mobile-apk']) {
+    assert.match(all.test.needs, new RegExp(`\\b${job}\\b`));
+    assert.doesNotMatch(all[job].block, /secrets\./, `${job} sees no secret`);
+    assert.match(all[job].block, /working-directory: apps\/mobile/);
+  }
+  assert.match(all.mobile.block, /working-directory: \. [^\n]*\n\s+run: node scripts\/check-name\.mjs && node scripts\/check-domain\.mjs/, 'the checks run from the root');
+  assert.match(all['mobile-apk'].block, /node scripts\/check-apk\.mjs \.bundle\/moviemigo-release-x86_64\.apk/);
+  for (const output of ['mobile', 'apk']) assert.match(all.changes.block, new RegExp(`${output}: \\$\\{\\{ steps\\.diff\\.outputs\\.${output} \\}\\}`));
+  for (const job of ['deploy', 'live-e2e', 'tag']) assert.doesNotMatch(all[job].block, /apps\/mobile/, `${job} never touches the app`);
+});
+
+test('the summary script: a fault of the phone app stops its PR, but never a release of the site (card APP2)', () => {
+  const script = all.test.block.match(/run: \|\n([\s\S]*?)\n {6}- name:/)[1];
+  const good = { CHANGES: 'success', CODE: 'true', CHECKS: 'success', MOBILE: 'true', MOBILE_CHECKS: 'success', APK_BUILD: 'success', RESULTS: 'success skipped success', EVENT: 'pull_request' };
+  const passes = (over) => spawnSync('bash', ['-e', '-c', script], { env: { PATH: process.env.PATH, ...good, ...over } }).status === 0;
+  assert.ok(passes({}));
+  assert.ok(passes({ MOBILE: 'false', MOBILE_CHECKS: 'skipped', APK_BUILD: 'skipped' }));
+  for (const fault of [{ MOBILE_CHECKS: 'failure' }, { MOBILE_CHECKS: 'skipped' }, { MOBILE_CHECKS: 'cancelled' }, { APK_BUILD: 'failure' }, { APK_BUILD: 'cancelled' }]) {
+    assert.ok(!passes(fault), `a PR with ${JSON.stringify(fault)}`);
+    assert.ok(passes({ ...fault, EVENT: 'push' }), `a push with ${JSON.stringify(fault)}`);
+  }
+  for (const fault of [{ CHANGES: 'failure' }, { CHECKS: 'failure' }, { CHECKS: 'skipped' }, { RESULTS: 'success failure skipped' }])
+    for (const EVENT of ['push', 'pull_request']) assert.ok(!passes({ ...fault, EVENT }), `the site: ${EVENT} ${JSON.stringify(fault)}`);
+});
+
+test('the app is not a workspace of the site: its packages are never installed in the job that deploys (card APP2)', () => {
+  const { workspaces } = JSON.parse(readFileSync(join(dirname(FILE), '..', '..', 'package.json'), 'utf8'));
+  assert.deepEqual(workspaces, ['packages/*', 'apps/web', 'apps/server', 'apps/extension']);
 });
 
 test('deploy runs despite skipped test jobs, but only after the tests passed, never in a cancelled run', () => {

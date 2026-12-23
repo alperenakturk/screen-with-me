@@ -48,14 +48,13 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - State (23 Dec 2026): (1), (2), (3) done, the direction approved and all main screens drawn (`design/mobile-app.md` §9-§10); (4) runs in its own session: the test app is built and rehearsed on an emulator, the owner's phones are still to be connected (`research/mobile-app/device-test.md`); (5) is written and checked by two fresh readers, `design/mobile-app-spec.md`: **approved by the owner on 23 Dec 2026**. Its steps 0-2 need no phone result; each step gets a card when it starts (APP2 = step 0).
 - Owner's pick: §13 and `design/mobile-app.md` §9-§10. Unanswered questions stay open.
 
-### APP2. The ground of the phone app: step 0 (owner, 23 Dec 2026; 🔨 Developer, own session)
-- Why: every later step stands on it: an app that starts, its colours, fonts, places, identity, off switches and a player no page can abuse.
-- What: `design/mobile-app-plan-0.md`, tasks 1-8, three pull requests. Outside `apps/mobile` only the workspace list, the change detector, two CI jobs and
-  one small public file (`apps/web/public/app-config.json`).
-- Done when: it builds on the owner's computer and in CI; the hostile page gets nothing; a change in `apps/mobile` alone releases nothing on the site.
-- Tests: unit tests of layout, identity, switches and player messages; the hostile page on the emulator; the finished file checked. A diagnostics page in
-  development builds takes the place of the Test Lab hook (spec §7, §11).
-- Owner's pick: none needed (spec approved).
+### APP3. The room: step 1 of the phone app (owner, 23 Dec 2026; 🔨 Developer, own session)
+- Why: the first step a person can use: open or join a room and watch YouTube together on phone and tablet.
+- What: spec `design/mobile-app-spec.md` §12 step 1; first a plan `design/mobile-app-plan-1.md`. Small server and site additions ("away", faces in `/info`,
+  §7): the owner is told before they are touched.
+- Done when: two phones and a browser watch together for 30 minutes; locking the phone and coming back works, and a host who locks the phone is still host.
+- Tests: unit tests, the app against a real local server, a run on the emulator with a browser; the app's diagnostics page takes the place of the Test Lab hook.
+- Owner's pick: none open for this step.
 
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
 - Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can
