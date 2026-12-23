@@ -156,4 +156,4 @@ interface YouTubeViewHandle { play(): void; pause(): void; seek(seconds: number)
 
 ## Order and pull requests
 
-Tasks 1 + 2 in one pull request (the job needs an app), 3 + 4 + 5 in the second, 6 + 7 + 8 in the third. The iPhone part is written and bundled but not compiled: that needs the owner's Mac, first at step 1.
+One pull request with a commit per group of tasks (planned were three; the parts were ready at the same time, and every merge that touches the site's files releases the site once). The iPhone part is written and bundled but not compiled: that needs the owner's Mac, first at step 1.
