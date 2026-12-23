@@ -200,7 +200,7 @@ Expo SDK 58 release builds for the size measurement. Each of these cost a failed
 ## What could not be checked
 - When this note was written nothing had been built or run. **Later the same day** the release build with react-native-webrtc 155.0.2 on Expo 58 succeeded, point 5 passed in
   Hermes on an Android 16 emulator (link parsing, clock, chess, Turkish lower case, lookbehind, `\p{…}`), and point 3 worked there in both ways (`../mobile-app.md` §4). Points 1, 2 and 4
-  still need real phones.
+  still need real phones; on the emulator point 1 passed for voice and one camera (`device-test.md`).
 - YouTube iframes in a pager: no benchmark found. Stacks of Rave, Teleparty, Kosmi, Hearo: not found. AppBrain refused the request.
 - Codemagic, error 153, Capacitor background microphone and Flutter jank reports: from search excerpts, not opened.
 - `react-native-webrtc` 155 on Expo 58: no confirmed success or failure report found.

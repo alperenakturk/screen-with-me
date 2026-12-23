@@ -192,7 +192,8 @@ The owner opens every account himself; Claude signs up for nothing.
 0. **They take time:** store accounts (the owner opens both during the break; an Apple enrolment that gets stuck delays every iPhone friend); a lawyer gets the open legal
    questions before the public release; ten pairs of friends try the site's shared Shorts for a week.
 1. **Answers** (the questions below), then the design direction, then the first designs for phone and tablet.
-2. **One-week proof on real phones** (throwaway code; pass / fail limits in `mobile-app/voice-camera.md` §7 and `mobile-app/stack.md`).
+2. **One-week proof on real phones** (throwaway code; pass / fail limits in `mobile-app/voice-camera.md` §7 and `mobile-app/stack.md`). **Results so far:
+   `mobile-app/device-test.md`** (23 Dec 2026: the test app is built and voice with the website works on an emulator; no real phone tested yet).
    - Android, at once: film volume and echo on the loudspeaker during a call · voice with the website, screen locked for 15 minutes · Shorts on a cheap phone · two
      phones on mobile data.
    - iPhone, from the owner's Mac with a free Apple account (allowed for "on-device testing using Xcode", the build stops after 7 days; developer.apple.com/support/compare-memberships,
@@ -233,7 +234,7 @@ proof shows how often it is needed); the domain; the $5 server plan with a spend
 
 ## 14. What nobody has checked yet
 
-- No code of ours has run on a real phone, and nothing on an iPhone (only on an Android emulator, §4).
+- No code of ours has run on a real phone, and nothing on an iPhone (only on an Android emulator, §4 and `mobile-app/device-test.md`).
 - The film's volume during a call, echo on loudspeaker, heat with cameras, voice between two phones on mobile data.
 - How YouTube reads its touch rule for swipes; only YouTube can say.
 - Whether the Turkish rules cover an account-free tool; whether the game rules cover our table games.
@@ -248,6 +249,7 @@ proof shows how often it is needed); the domain; the $5 server plan with a spend
 | `mobile-app/youtube.md` | Player rules, Shorts layouts in points, identity, quota, TikTok, Instagram |
 | `mobile-app/outside-films.md` | Nine ways to watch other sites' films, precedents, verdicts |
 | `mobile-app/voice-camera.md` | Libraries, two sounds on one phone, relay, limits, device tests |
+| `mobile-app/device-test.md` | Pass / fail list of the test app, emulator findings, what the real app needs |
 | `mobile-app/login-backend.md` | Identity levels, libraries, push, server cost, reports |
 | `mobile-app/security.md` | Threat model, web view, dependencies, privacy, MUST / NEVER |
 | `mobile-app/apple.md`, `mobile-app/google-play.md` | Store rules, calendars, checklists |
