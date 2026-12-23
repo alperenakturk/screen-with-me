@@ -618,6 +618,12 @@ export function labUndoTie(): void {
   tieSaved = null;
 }
 
+/** Undo of `rate.fill`: closes the poll for everyone (host). Left open, its results would come up later, when the ones who never answered leave. */
+export function labEndRate(): void {
+  if (poll && !poll.results) ctx?.showNow();
+  ctx?.closeAll();
+}
+
 /** Test Lab `rate.fill`: answers every question of the open poll (4 stars, the first person, "yes", "Lab") and sends. */
 function labFill(): string {
   if (!poll || view !== 'ask') return 'no questions open';

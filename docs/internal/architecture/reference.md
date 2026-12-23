@@ -4667,7 +4667,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   extension) or Vimeo (never YouTube, TikTok, SoundCloud, radio, streams), at least 40 minutes long (`RATE_FILM_MIN_S`),
   no poll is running, and the player reached the end (≤ 2 s left, or `onEnded`) or the room is paused in the last 3 %
   (credits). A poll starting closes it. Test Lab `rate.filmEnded` (fakes the end for the host), `rate.fill` (answers
-  the open questions and sends), `film.rate.state` adds `offer`; shots `rate-word`, `rate-offer`; privacy.html
+  the open questions and sends; Undo closes the poll for everyone), `film.rate.state` adds `offer`; shots `rate-word`, `rate-offer`; privacy.html
   (both languages, 30 Nov) says the scores show with names.
   **Card QA6 (4), 1 Dec 2026:** `people` (the names one can pick) has one entry per person: two tabs of one browser were listed twice ("Liked it most: Alex, Alex"). `rate-start` keeps `pids` (person key → their id in `people`, server only) and an answer's `by.id` is that id, so the results match whichever tab answered. Test Lab `film.rate.state` → `people`. Harness `qa6` part (4).
   **Card QA5 (2), 30 Nov 2026:** a co-host on "Join in?" (frame away) kept the old "The film is over — rate it together?" two items later: only the watching path of `applyState` removed `.fr-offer`. Both paths now call `movedOn()` when the item changes (closes the "Video ended" card and the offer, and cancels an offer whose chunk is still loading: `offerFilmRate` remembers the item in `rateOfferFor`). Harness `scripts/harness/qa5` part (2) (Test Lab `frame.close`, `rate.filmEnded`, `film.rate.state`).
