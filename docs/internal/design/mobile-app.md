@@ -216,7 +216,7 @@ Show him the same three phone screens per direction (home, Short, Short with cha
 | After the evening | A ticket stub: date, people, what was watched; on the phone only, deletable, shareable |
 | The first designs as a whole | "The direction is right, go on" |
 | The room: big faces or long chat? | **It changes by itself:** big faces and the light normally; small faces and a long chat while you type or when more than three people are in |
-| Faces and cameras during a Short | On a phone the Short **stays full width** and never shrinks for faces. He would like round faces that float and can be moved; if that is a problem, at the bottom, only the people talking at that moment, at most three. More settings are fine, and a tablet may do it differently |
+| Faces and cameras during a Short | On a phone the Short **stays full width** and never shrinks for faces. He would like round faces that float and can be moved; if that is a problem, at the bottom, only the people talking at that moment, at most three. More settings are fine, and a tablet may do it differently. **Shown the drawing of §10 (`phone-5`, `tablet-6`): "Let it be like this"** |
 
 **What other apps do with chat** (their App Store pictures, 23 Dec 2026, looked at one by one): Hearo, Wever, Teleparty, Turtle, Watch Together, Sync Player and Twitch all put the
 video on top and the chat right under it; Hearo and Watch Together show it with the keyboard open too. Instagram's comments come up from below and cover the lower half of the reel. We take Instagram's movement and the
@@ -237,10 +237,13 @@ Pictures in `mobile-app/`; all drawn from one page, `mobile-app/screens.html` (`
 | `phone-5-shorts-faces` | Faces during a Short: nobody talks, two talk, eight people |
 | `phone-6-room-states` | The room with small faces, while typing, with eight people and a long name |
 | `phone-7-moments` | Empty room, someone paused, connection lost |
-| `phone-8-safety` | The menu of a person, reporting, after the report |
+| `phone-8-safety` | The menu of a person, reporting in two steps, after the report |
 | `phone-9-first-times` | Before the first talk, the hint for the first swipe, the queue |
-| `phone-10-sideways`, `phone-11-small` | A phone lying down; a 375 x 667 phone: room, Short, the menu of a person |
-| `phone-12-settings` | Settings |
+| `phone-10-sideways` | A phone lying down: watching, with the chat, paused, connection lost |
+| `phone-11-small`, `phone-15-small-sheets` | A 375 x 667 phone: room, Short, the menu of a person; before the first talk, reporting |
+| `phone-12-settings` | Settings on an iPhone (dark and light) and on Android |
+| `phone-13-people` | Four cameras, ten people with cameras, the list of everyone |
+| `phone-14-large-text` | The room and a Short with the phone's text size turned up |
 | `tablet-1-home` … `tablet-6-shorts-faces` | Home, room, Short, the room upright, cameras, faces you place beside a Short |
 
 **Faces during a Short: why they do not float over the video on a phone.** YouTube forbids any element of ours in front of any part of its player and names no exception for faces, for
@@ -264,13 +267,16 @@ A full-width Short leaves about 100 points below it, so his second wish is the d
 - People keep their seats, the light moves. Nobody talks: no light. Two talk: the louder one gets the light, the other a ring. Someone who is away is dimmer and says "away".
 - "Play now" replaces what everyone is watching, so a tap on a picture never does it alone: "Play now" and "Add to queue" appear below.
 - "Sam and Alex are here" on the first screen needs a small answer from the server (who is in my saved rooms); without it the line is left out.
-- More people than fit: five faces and "+3"; cameras three in a row, then two rows, at most four live. Long room names get smaller, then two lines, then "…".
+- More people than fit: the faces that fit and "+4". Long room names get smaller, then two lines, then "…".
 - "Throw it away" asks once more.
 - On the first screen the triangle and its light are one big target: "Back to the room".
 - The menu of a person, reporting and the queue open below the video, never over it. Their words are the site's own.
-- Reporting: no reason is chosen beforehand and "Send report" waits for one; writing a note is its own step above the keyboard. The picture has two reasons the site does not have ("A child may
-  be at risk", "Someone is in danger"). **The server refuses a reason it does not know, so `packages/shared/src/feedback.ts` must learn them first**; until then the app shows the site's four.
-- "Remove from the room" is only in the host's menu and asks once more. Blocking happens at once and offers "Undo".
+- Reporting has two steps on every phone: a tap on the reason, then the note, "Block for me too" and "Send report". For the two about danger, "Call the emergency number" stands above the
+  note, before anything is sent. While you write, the room's top row goes away, the video moves up and "Send" sits in the title line, so the keyboard covers nothing. There are two reasons the site does not
+  have ("A child may be at risk", "Someone is in danger"). **The server refuses a reason it does not know, so `packages/shared/src/feedback.ts` must learn them first**; until then the app shows the site's four.
+- "Remove from the room" is only in the host's menu and asks once more. Blocking happens at once and offers "Undo"; blocked people
+  stay in the list of everyone, marked "blocked". "You no longer see or hear Alex" is said after a report only if its switch was on. Whoever has already left the room reports through
+  "Help and report a problem" in the settings.
 - The X in the queue takes a video out: your own, or any if you are the host. Nobody else sees it.
 - A "+4" and the faces that overlap are one button: it opens the list of everyone, where each person can be muted, blocked or reported.
 - Before the first talk the sheet says that listening shows your internet address too; "Not now, just chat" keeps you out of voice. "Voices go straight from phone to phone" is true only
@@ -280,8 +286,16 @@ A full-width Short leaves about 100 points below it, so his second wish is the d
 - On a tablet a face never lands on the video, the chat or a button; it slides to the nearest free place.
 - Settings open from the first screen and from your own face in a room.
 
-**Not drawn yet:** the same pages in Android's own style, light mode, large text, the games; the phone lying down with chat open, paused, without connection, and its way
-out; cameras of four to ten people; the list of everyone; reporting and the voice question on a 375 x 667 phone.
+- **Lying down:** watching shows only the video, the faces and two buttons; the way out, the queue and the invitation are in the view with the chat. "Leave" stands with the queue there, never in the corner of the
+  chat, where it reads as "back". A tap on a face opens that person's menu in the same place as the chat. One reads and reacts there, writing needs
+  the phone upright: with a keyboard the video would be about 180 points high and YouTube asks for at least 200.
+- **Cameras:** three in a row, four as two rows of two, never more than four live. With more people the four are you and the last three who talked; the rest are "6 more".
+  Whoever starts to talk takes the place of the one who has been silent longest; nobody loses a place within five seconds of getting it.
+- **Large text:** words that no longer fit go to a second line; a sheet that no longer fits becomes two steps; a long room name gets "…". "Next" stays a word, a bare arrow
+  reads as "close". Nothing else is cut and nothing covers the video.
+- **Light mode** exists only on the settings page, which looks like the phone's own. The rest is a cinema and stays dark.
+
+**Not drawn yet:** the games (the owner talks about them later).
 
 A fresh reviewer went through the first round and named 14 things to fix; they are worked into the pictures or the list above. The others in the room stay dimmed, as the owner
 picked, but less (68 % instead of 55 %), because 55 % read as "offline". A second fresh reviewer named 13 things in the new pictures; they are fixed there, or stand
