@@ -152,7 +152,7 @@ _24 Dec 2026, card APP3. For whoever builds it: task by task, test first, tick t
 
 ### Task 1: Close the package warnings
 **Files:** `apps/mobile/package.json`, `package-lock.json`.
-- [ ] `overrides`: `domutils` 4.1.2, `css-what` 8.1.0, the fixed `minimatch`; `npm audit` clean, tests, types, both bundles still work.
+- [x] `overrides`: `domutils` 4.1.2, `css-what` 8.1.0, the fixed `minimatch`; `npm audit` clean, tests, types, both bundles still work.
 
 ### Task 2: Links, saved rooms, profile, the site's answers
 **Files:** create `src/core/links.ts`, `saved-rooms.ts`, `profile.ts`, `site-api.ts`, each with a test.
@@ -161,7 +161,7 @@ _24 Dec 2026, card APP3. For whoever builds it: task by task, test first, tick t
 - `savedRooms(plain): { list(): SavedRoom[]; seen(room: SavedRoom): void; forget(id): void }`, at most 20, newest first; `SavedRoom = { id; name: string | null; at: number; me?: string; face?: string }` (`me` = member id for `prev`)
 - `profile(plain): { get(): { name; avatar } | null; set(name, avatar): void }`; name through the shared `cleanName` (at most 32 characters)
 - `createSiteApi(origin, fetch): { info(id): Promise<RoomInfo | null>; search(words, { short, page }): Promise<SearchAnswer> }`; answers are checked and copied, 8 s limit
-- [ ] Tests first (review focus 5; broken storage; strange answers), then the code.
+- [x] Tests first (review focus 5; broken storage; strange answers), then the code.
 
 ### Task 3: Store, bridge, session
 **Files:** create `src/core/room-store.ts`, `src/core/room-session.ts`, `src/player/bridge.ts` with tests; modify `src/player/page.ts` (`load(id, start, play)`, `loaded` in a state, a report each second while not playing), `messages.ts`; `packages/shared/src/connection.ts` (`prev?`).
@@ -169,14 +169,13 @@ _24 Dec 2026, card APP3. For whoever builds it: task by task, test first, tick t
 - `createRoomStore(now): { get(): RoomState; receive(m: ServerMessage): void; link(l: LinkState): void; subscribe(f): () => void }`; `RoomState` never changes in place. Unknown messages change nothing.
 - `createBridge(io: { run(command: PlayerCommand): void; now(): number }): Bridge` = `PlayerAdapter` + `{ message(m: PlayerMessage): void; load(id, start, play): void }`
 - `createRoomSession(options): RoomSession` = `{ store; engine; send(m); player(bridge | null); away(on); leave(); retry(); member(): string | null }`
-- [ ] Bridge: time runs on between reports for at most 1.5 s, a report older than 1 s moves no clock, a report about another video is ignored, `play()` answers `ok` / `blocked`, a lost first `play` is sent once more.
-- [ ] Session: `not_host` and `rate_limited` put the player back; `join_busy` tries again (5 times, 2-3 s apart); `kicked`, `room_full`, `version` end the connection and say so; `welcome` as owner of a new room saves it.
-- [ ] `scripts/room-check.mts`: two app sessions and one fake site user against the local server: join, chat, queue, play, seek, next, reaction, door, away and back, host kept, killed and opened again within ten minutes. Runs in CI's e2e job next to `away.mjs`.
+- [x] Bridge: time runs on between reports for at most 1.5 s, a report older than 1 s moves no clock, a report about another video is ignored, `play()` answers `ok` / `blocked`, a lost first `play` is sent once more.
+- [x] Session: `not_host` and `rate_limited` put the player back; `join_busy` tries again (5 times, 2-3 s apart); `kicked`, `room_full`, `version` end the connection and say so; `welcome` as owner of a new room saves it.
+- [x] `test/room.check.ts` (`npm run room`): two app sessions and one fake site user against the local server: join, chat, queue, play, seek, next, reaction, door, away and back, host kept, killed and opened again within ten minutes. Runs in CI's `mobile` job, also when the server changes.
 
 ### Task 4: Away and back
-**Files:** create `src/core/lifecycle.ts` with a test.
-**Interfaces:** `createLifecycle({ session, player, inVoice(): boolean }): { state(next: 'active' | 'inactive' | 'background'): void }`
-- [ ] Background: engine lets go, player pauses, `away`, without voice close with `AWAY_CLOSE_CODE`. Active: connect or "back", engine takes the player again. `inactive` (iPhone's control centre) does nothing. The same state twice does nothing.
+Became a part of the session: `session.away(on)`, tested there; the screen only passes the phone's word on.
+- [x] Background: engine lets go, player pauses, `away`, without voice close with `AWAY_CLOSE_CODE`. Active: connect or "back", engine takes the player again. `inactive` (iPhone's control centre) does nothing. The same state twice does nothing.
 
 ### Task 5: Pieces
 **Files:** create `src/ui/{button,icon,face,ticket,light,sheet,stub,text-field}.tsx`, `src/ui/avatars.ts` (made by `scripts/avatars.mjs` from the site's drawings), `src/texts`.

@@ -2,7 +2,7 @@
 
 What is built, how it works, how to build and test it. Why it looks and behaves this way: `../design/mobile-app-spec.md`
 (approved 23 Dec 2026), the pictures `../design/mobile-app/`, the research `../research/mobile-app.md`.
-State: step 0 "Ground" (card APP2). It has no room yet; Android is built and tried on an emulator, the iPhone part is
+State: step 1 "Room" (card APP3) is being built: the app's room works without a screen, tested against the real server. Android is built and tried on an emulator, the iPhone part is
 written and bundled but **never compiled** (needs a Mac).
 
 ## Where things are
@@ -14,8 +14,35 @@ written and bundled but **never compiled** (needs a Mac).
 | Places | `src/layout/room-layout.ts` | One function gives every rectangle of a room for any window; the test runs it over thousands of windows: nothing touches the video, the player is never under 200 × 200. Typing in a low window: first faces and buttons go, then `apart` says that the message field opens on a page of its own. Smallest window looked at: 260 × 320 |
 | Identity | `src/core/identity.ts` | One secret in the phone's key store; per room `HMAC-SHA256(secret, "room:" + id)`, first 32 characters = the room's `cid` (`../research/mobile-app/login-backend.md` §4a). One answer for as long as the app runs. A key store that cannot be read gives an identity for now and writes nothing; after five such starts in a row a new lasting one |
 | Off switches | `src/core/app-config.ts` | Reads `/app-config.json` of the site: `min` = oldest build that may be used, one for `android` and one for `ios` (CI refuses a number above `app.config.ts`), `off` = parts switched off. No answer or a strange one = the last good one |
-| Player | `src/player/` | `page.ts` our page around YouTube's player; `messages.ts` what it may tell the app; `addresses.ts` where it may go; `youtube-view.tsx` the only file that opens web pages |
+| Links | `src/core/links.ts` | What somebody typed or pasted: our room (only our own address, other sites have `/r/…` too), a YouTube video, another page, or words to search for |
+| Remembered | `src/core/saved-rooms.ts`, `profile.ts` | At most 20 rooms with who I was there; name and face. Never sent anywhere |
+| Questions to our server | `src/core/site-api.ts` | Who is in a room (`/info`), YouTube search. Answers are checked and copied, 8 seconds at most |
+| Room | `src/core/room-store.ts`, `room-session.ts` | See "The room" |
+| Player | `src/player/` | `page.ts` our page around YouTube's player; `messages.ts` what it may tell the app; `bridge.ts` makes it look like a player to the shared engine; `addresses.ts` where it may go; `youtube-view.tsx` the only file that opens web pages |
 | Phone's own storage | `src/core/phone-stores.ts` | Behind the small interfaces of `stores.ts`, so the logic is tested without a phone |
+
+## The room
+`room-session.ts` is being in one room. It owns the shared `RoomConnection`, `ServerClock` and `SyncEngine`, a store and the
+bridge to the player. Screens read `session.store` and call the session; no screen sees a message of the server.
+- **Store** (`room-store.ts`): messages in, one readable state out, never changed in place. It writes the small lines between
+  the chat messages itself (came, left, host, removed, who started a video; not for Shorts, not for a locked phone) and
+  keeps them and the private messages over a new connection, because the room does not send those again.
+- **Bridge** (`bridge.ts`): the page reports four times a second while it plays, once a second otherwise. Between two reports
+  the clock runs on here, at most 1.5 s. Reports older than a second, or about another video, move nothing. A page that was
+  silent and comes back is a fresh start for the engine, not somebody's jump. After `load` the engine gets the player when
+  the page first speaks of the new video, after 4 s at the latest.
+- **Which video is up** is decided in one place (`settle`), called after every change of room, page or visibility. A video that
+  does not start is asked for twice more, then `player.problem` says "stuck"; YouTube's refusals (2, 100, 101, 150) say
+  "refused". Then nobody waits for this phone.
+- **Refused by the room** (`not_host`, `rate_limited`): the engine gets the room's state **as of now**. With the state as it
+  came it would take it for a late echo of the time before my change and stay where I moved it (for two seconds).
+- **"Play for everyone"** asks the room, not the own player: everybody starts together, however long this phone loads.
+- **Away and back** (`session.away`, from the phone's "background" / "active"; the iPhone's "inactive" counts as here): the
+  engine lets go first, then the player is paused, so our own pause never reaches the room. Without voice the line closes
+  with `AWAY_CLOSE_CODE`; the server keeps the seat ten minutes. The seat's id is kept with the room (`onSeat`) and
+  brought along as `prev` after a restart of the app.
+- **Checked against a real server:** `npm run room` (`test/room.check.ts`; address in `ROOM_SERVER`): phones with a stand-in
+  for YouTube's page and a friend on the website, in seven real rooms at once, about 15 seconds.
 
 ## The player's walls
 The web view is treated as a stranger, because adverts and redirects run in it.
@@ -35,6 +62,7 @@ Proof: the hostile page (`src/dev/hostile-page.ts`) in a development build, resu
 ```bash
 cd apps/mobile && npm ci                      # its own packages and lock file, not part of the site's workspaces
 npm test && npm run typecheck && npm run bundle
+npm run room                                  # needs a local server on :8787 (or ROOM_SERVER=http://…)
 node scripts/android.mjs release --abi x86_64 # .bundle/moviemigo-release-x86_64.apk; phones need arm64-v8a
 node scripts/check-apk.mjs .bundle/moviemigo-release-x86_64.apk
 node scripts/android.mjs dev --abi x86_64     # with the diagnostics page; check-apk.mjs … --dev
@@ -45,7 +73,7 @@ node scripts/android.mjs dev --abi x86_64     # with the diagnostics page; check
 - Packages: exact versions, at least a week old, no install scripts (`.npmrc`).
 - The build is signed with the public debug key: good for trying, **not for giving to anybody**. The real key comes with
   step 2 (first file for friends) and never enters the repository.
-- CI: job `mobile` (types, tests, name and address checks, both bundles) and, when the app itself changed, `mobile-apk`
+- CI: job `mobile` (types, tests, name and address checks, both bundles, the room check; also when the server changes) and, when the app itself changed, `mobile-apk`
   (builds and looks into the finished file). A change only in `apps/mobile` neither tests nor releases the site.
 
 ## Diagnostics instead of Test Lab
@@ -57,8 +85,6 @@ the hostile page, both languages. Every other build does not contain it (`metro.
   the file picker (`runOpenPanelWith`, only from iOS 18.4) and the place (never give that build a location text). To try:
   the hostile page as a whole, a "click" made by a script (`a.click()`), whether YouTube accepts our address (error 153).
 - **Before rooms are saved (step 1):** the app's own store must be left out of iPhone backups (`Documents/SQLite`); Android does it.
-- **Before voice keeps the app awake (step 3):** pause the player ourselves when the app goes to the background
-  (spec §6.2). Today the system does it: 0 sounds six seconds after leaving, measured on the emulator.
 - The first screen is only its light and words. Half a screen with text at 200 % is tight; step 1 builds the real one.
 - `com.moviemigo.devclient` is a stand-in; the owner picks the final app id before the first public file (spec §14). Then change it in
   `app.config.ts`, `scripts/check-apk.mjs` and `src/app/dev.tsx`. The last word must not be a real internet ending.
