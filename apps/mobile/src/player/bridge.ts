@@ -60,12 +60,13 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
   const state = () => report?.state ?? -1;
   const stopWaiting = () => { if (opening) clearTimeout(opening); opening = null; };
   const opened = () => { stopWaiting(); onOpened(); };
-  function expect(id: string, at: number, play: boolean) {
+  function expect(id: string, at: number) {
     answer?.('ok');
     stopWaiting();
     video = id;
     start = at;
-    wants = play;
+    // Even when the page starts it by itself: the engine has to ask too, or it never notices that nothing comes.
+    wants = false;
     report = null;
     shownAt = now();
     opening = setTimeout(opened, OPEN_MS);
@@ -100,12 +101,12 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
     view(next: PlayerView | null, videoId: string = '', at: number = 0) {
       page = next;
       first = true;
-      if (next) expect(videoId, at, false);
+      if (next) expect(videoId, at);
       else { answer?.('ok'); stopWaiting(); report = null; wants = false; }
     },
     show(id, at, play) {
       if (!page) return;
-      expect(id, at, play);
+      expect(id, at);
       page.load(id, at, play);
     },
     message(m) {

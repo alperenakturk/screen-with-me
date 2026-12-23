@@ -51,7 +51,7 @@ describe('opening', () => {
     bridge.show(B, 3, true);
     line = true;
     bridge.message(state({ video: A, state: 0, time: 600 }));
-    expect([bridge.getTime(), bridge.isEnded(), bridge.isPaused()]).toEqual([3, false, false]);
+    expect([bridge.getTime(), bridge.isEnded(), bridge.isPaused()]).toEqual([3, false, true]);
     expect(heard.lost).not.toHaveBeenCalled();
   });
 
@@ -66,7 +66,9 @@ describe('opening', () => {
     bridge.message(state({ state: 0, time: 600 }));
     expect([bridge.isEnded(), bridge.getTime()]).toEqual([false, 0]);
     bridge.message(state({ state: 3, time: 0 }));
-    expect([bridge.isEnded(), bridge.isPaused()]).toEqual([false, false]);
+    expect([bridge.isEnded(), bridge.isPaused()]).toEqual([false, true]);
+    void bridge.play();
+    expect(bridge.isPaused()).toBe(false);
   });
 
   it('a silent page is opened all the same after four seconds, so the engine can ask again', async () => {

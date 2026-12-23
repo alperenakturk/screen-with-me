@@ -13,6 +13,16 @@ export type LinkState = 'connecting' | 'open' | 'reconnecting' | 'closed';
 export type Place = 'joining' | 'door' | 'in' | 'ended';
 export type Ended = 'removed' | 'full' | 'outdated';
 
+/** This phone's own player; the room knows nothing of it. */
+export interface PlayerState {
+  /** The phone wants a tap on the video before it plays with sound. */
+  blocked: boolean;
+  /** `refused`: YouTube does not let this video play here. `stuck`: it does not start. */
+  problem: 'refused' | 'stuck' | null;
+  /** The video ended and the room does not go on by itself: somebody has to start the next one. */
+  over: boolean;
+}
+
 export type ChatLine =
   | { kind: 'said'; id: string; at: number; who: Member; text: string; picture: boolean; deleted: boolean; to: Member | null }
   /** Small lines between the messages. `opened`: who started a video (`null` = it was next in the queue). */
@@ -49,6 +59,7 @@ export interface RoomState {
   tables: readonly RoomGame[];
   /** The newest reactions; `key` tells two of the same kind apart. */
   reactions: readonly { key: number; by: string; emoji: string }[];
+  player: PlayerState;
   /** The server's last "no"; `key` changes each time, so the same one can be shown again. */
   notice: { key: number; code: ErrorCode } | null;
 }
@@ -57,6 +68,7 @@ export interface RoomStore {
   get(): RoomState;
   receive(message: ServerMessage): void;
   link(link: LinkState): void;
+  player(part: Partial<PlayerState>): void;
   subscribe(listener: () => void): () => void;
 }
 
@@ -69,6 +81,7 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], playback: null, last: null,
   finished: false, queue: [], settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], tables: [], reactions: [], notice: null,
+  player: { blocked: false, problem: null, over: false },
 };
 
 const said = (m: ChatMessage): ChatLine => ({
@@ -182,6 +195,10 @@ export function createRoomStore(now: () => number): RoomStore {
       if (part) change(part);
     },
     link(link) { if (link !== state.link) change({ link }); },
+    player(part) {
+      const next = { ...state.player, ...part };
+      if (next.blocked !== state.player.blocked || next.problem !== state.player.problem || next.over !== state.player.over) change({ player: next });
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
