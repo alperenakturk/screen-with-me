@@ -99,12 +99,13 @@ const until = async (fn, ms = 8000) => {
   check(mapAreas.length === m.areas.length, '🗺 lists every area', mapAreas.length);
   check(await page.$eval('.lab-map-area[data-lab-area="tv"]', (e) => e.classList.contains('gap') && !!e.querySelector('.lab-gap')), '🗺 an area without hooks says why');
   await page.click('[data-lab-tab="ai"]');
-  const json = await page.$eval('[data-lab-manifest]', (e) => e.textContent);
+  // Counted at the same moment: a part of the room that loads later brings its own command (265, then 266).
+  const [json, now] = await page.evaluate(() => [document.querySelector('[data-lab-manifest]').textContent, window.__swmLab.manifest().commands.length]);
   let parsed = null;
   try {
     parsed = JSON.parse(json);
   } catch {}
-  check(!!parsed && parsed.commands.length === m.commands.length, '🤖 tab shows the manifest as JSON (readable page text)');
+  check(!!parsed && parsed.commands.length === now && now >= m.commands.length, '🤖 tab shows the manifest as JSON (readable page text)', `${parsed?.commands.length} shown, ${now} there`);
   check(!json.includes('harness-lab-code'), 'the lab code is in no manifest');
 
   // ---- results survive a reload ----
