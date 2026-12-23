@@ -7,7 +7,7 @@ packaged site, then wrapper) and the order in `../apps.md`. Not legal advice._
 
 Marks used here and in the notes: **[READ]** primary page or source code opened · **[TEST]** measured or run by us ·
 **[WEAK]** secondary source or search excerpt · **[GUESS]** our inference.
-**Status: proposals; the design document that waits for the owner's approval is `../design/mobile-app-spec.md`** (where the two differ, that one counts). Nothing is built. The owner's answers are recorded in "Open questions" below; product code starts only
+**Status: proposals; the design document the owner approved on 23 Dec 2026 is `../design/mobile-app-spec.md`** (where the two differ, that one counts). The owner's answers are recorded in "Open questions" below; product code starts only
 after he has approved a design document.
 
 ## 1. The positions in one screen
