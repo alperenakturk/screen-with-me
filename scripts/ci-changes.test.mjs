@@ -12,12 +12,33 @@ import { codeTreeKey, decide, hasTested, lastGoodSha, testedKey } from './ci-cha
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'ci-changes.mjs');
 
 test('decide: docs-only, code, web', () => {
-  assert.deepEqual(decide(['docs/a.md', 'README.md', 'apps/web/notes.md']), { code: false, web: false });
-  assert.deepEqual(decide(['docs/a.md', 'apps/server/src/index.ts']), { code: true, web: false });
-  assert.deepEqual(decide(['packages/shared/src/x.ts']), { code: true, web: true });
-  assert.deepEqual(decide(['.github/workflows/test.yml']), { code: true, web: true });
-  assert.deepEqual(decide(['.github/actions/prepare/action.yml']), { code: true, web: true });
-  assert.deepEqual(decide([]), { code: false, web: false });
+  const needs = (...files) => { const { code, web } = decide(files); return { code, web }; };
+  assert.deepEqual(needs('docs/a.md', 'README.md', 'apps/web/notes.md'), { code: false, web: false });
+  assert.deepEqual(needs('docs/a.md', 'apps/server/src/index.ts'), { code: true, web: false });
+  assert.deepEqual(needs('packages/shared/src/x.ts'), { code: true, web: true });
+  assert.deepEqual(needs('.github/workflows/test.yml'), { code: true, web: true });
+  assert.deepEqual(needs('.github/actions/prepare/action.yml'), { code: true, web: true });
+  assert.deepEqual(needs(), { code: false, web: false });
+});
+
+test('decide: the phone app never releases the site (card APP2)', () => {
+  assert.deepEqual(decide(['apps/mobile/src/ui/theme.ts']), { code: false, web: false, mobile: true, apk: true });
+  assert.deepEqual(decide(['apps/mobile/package-lock.json']), { code: false, web: false, mobile: true, apk: true });
+  assert.deepEqual(decide(['apps/mobile/README.md', 'docs/a.md']), { code: false, web: false, mobile: false, apk: false });
+  assert.deepEqual(decide(['apps/mobile/src/a.ts', 'apps/web/src/a.ts']), { code: true, web: true, mobile: true, apk: true });
+  // What the app reads from outside its folder: its checks run, the long native build does not.
+  assert.deepEqual(decide(['packages/shared/src/x.ts']), { code: true, web: true, mobile: true, apk: false });
+  assert.deepEqual(decide(['site.config.json']), { code: true, web: true, mobile: true, apk: false });
+  assert.deepEqual(decide(['apps/web/public/app-config.json']), { code: true, web: true, mobile: true, apk: false });
+  assert.deepEqual(decide(['.github/workflows/test.yml']), { code: true, web: true, mobile: true, apk: true });
+  assert.deepEqual(decide(['apps/server/src/index.ts']), { code: true, web: false, mobile: false, apk: false });
+});
+
+test('the site\'s fingerprint ignores the phone app (card APP2)', () => {
+  const site = '100644 blob aaa\tapps/web/src/a.ts';
+  const key = codeTreeKey(site);
+  assert.equal(codeTreeKey(`${site}\n100644 blob bbb\tapps/mobile/src/a.ts`), key);
+  assert.notEqual(codeTreeKey(`${site}\n100644 blob bbb\tapps/server/src/a.ts`), key);
 });
 
 test('lastGoodSha skips this run, cancelled / failed runs and PR runs', () => {
@@ -133,7 +154,7 @@ test('main: the code a green PR run tested (its cache exists) is proven; any oth
   const runs = [{ id: 1, head_branch: 'main', event: 'push', status: 'completed', conclusion: 'success', head_sha: a }];
   const tree = (await outputs(dir, { EVENT: 'push' }, runs)).tree;
   const hit = await outputs(dir, { EVENT: 'push' }, runs, [{ key: testedKey(tree), ref: 'refs/pull/7/merge' }]);
-  assert.deepEqual(hit, { code: 'true', web: 'false', tree, proven: 'true' });
+  assert.deepEqual(hit, { code: 'true', web: 'false', mobile: 'false', apk: 'false', tree, proven: 'true' });
   const miss = await outputs(dir, { EVENT: 'push' }, runs, [{ key: testedKey('0'.repeat(40)), ref: 'refs/pull/8/merge' }]);
   assert.equal(miss.proven, 'false', 'a combination no PR tested: main runs the PR test jobs');
   void b;

@@ -39,6 +39,24 @@ test('the summary job `test` always reports and waits for every test job', () =>
   for (const job of ['changes', 'checks', 'e2e', 'site', 'site-more', 'contrast', 'games', 'games-more', 'game-windows']) assert.match(all.test.needs, new RegExp(`\\b${job}\\b`));
 });
 
+test('the phone app has its own jobs: gated by the summary job, no secret, never in the way of a deploy (card APP2)', () => {
+  assert.equal(cond('mobile'), "needs.changes.outputs.mobile == 'true'");
+  assert.equal(cond('mobile-apk'), "needs.changes.outputs.apk == 'true' && github.event_name != 'push'");
+  for (const job of ['mobile', 'mobile-apk']) {
+    assert.match(all.test.needs, new RegExp(`\\b${job}\\b`));
+    assert.doesNotMatch(all[job].block, /secrets\./, `${job} sees no secret`);
+    assert.match(all[job].block, /working-directory: apps\/mobile/);
+  }
+  for (const output of ['mobile', 'apk']) assert.match(all.changes.block, new RegExp(`${output}: \\$\\{\\{ steps\\.diff\\.outputs\\.${output} \\}\\}`));
+  assert.match(all.test.block, /\[ "\$MOBILE" != true \] \|\| \[ "\$MOBILE_CHECKS" = success \]/, 'the app changed: its checks must have run');
+  for (const job of ['deploy', 'live-e2e', 'tag']) assert.doesNotMatch(all[job].block, /apps\/mobile/, `${job} never touches the app`);
+});
+
+test('the app is not a workspace of the site: its packages are never installed in the job that deploys (card APP2)', () => {
+  const { workspaces } = JSON.parse(readFileSync(join(dirname(FILE), '..', '..', 'package.json'), 'utf8'));
+  assert.deepEqual(workspaces, ['packages/*', 'apps/web', 'apps/server', 'apps/extension']);
+});
+
 test('deploy runs despite skipped test jobs, but only after the tests passed, never in a cancelled run', () => {
   const c = cond('deploy');
   assert.match(c, /!cancelled\(\)/, 'a status function, so skipped jobs up the chain do not skip the deploy');

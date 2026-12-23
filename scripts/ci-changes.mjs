@@ -1,6 +1,9 @@
-// CI diet: what a change needs. Prints `code=true|false` and `web=true|false` (also into $GITHUB_OUTPUT).
-//   code: anything besides docs (`docs/**`, `*.md`) changed: run the tests (and deploy on main).
+// CI diet: what a change needs. Prints `code`, `web`, `mobile` and `apk` as true|false (also into $GITHUB_OUTPUT).
+//   code: anything besides docs (`docs/**`, `*.md`) and the phone app changed: run the tests (and deploy on main).
 //   web:  the site, the shared code, the harnesses or the workflows changed: run the browser harnesses too.
+//   mobile (card APP2): the phone app, or something it reads from outside its folder, changed: run the app's checks.
+//   apk:  the app itself or a workflow changed: also build the Android file (long).
+// The phone app is not the site: a change in `apps/mobile` alone tests and releases nothing of the site.
 // The range: a PR = its merge commit's first parent .. HEAD (the PR's own change). main = the last successful run on
 // main .. HEAD, not just this push: on main the concurrency group keeps only one pending run, so a newer push cancels an
 // older pending one, and a docs-only push after a cancelled code push must still deploy that code. A successful run
@@ -15,15 +18,20 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
-export const isCode = (file) => !/^docs\/|\.md$/.test(file);
+export const isCode = (file) => !/^docs\/|^apps\/mobile\/|\.md$/.test(file);
+const isApp = (file) => /^apps\/mobile\//.test(file) && !/\.md$/.test(file);
+const isWorkflow = (file) => /^\.github\/(workflows|actions)\//.test(file);
+/** The app's folder, and what it reads outside it: the shared code, the site's address, its switches file. */
+export const isMobile = (file) => isApp(file) || isWorkflow(file) || /^(packages\/shared\/|site\.config\.json$|apps\/web\/public\/app-config\.json$)/.test(file);
+export const isApk = (file) => isApp(file) || isWorkflow(file);
 export const isWeb = (file) => /^(apps\/web\/|packages\/shared\/|scripts\/harness\/|\.github\/workflows\/|\.github\/actions\/|site\.config\.json$|scripts\/site-config\.)/.test(file);
 
 /** What a list of changed files needs. */
 export function decide(files) {
-  return { code: files.some(isCode), web: files.some((f) => isCode(f) && isWeb(f)) };
+  return { code: files.some(isCode), web: files.some((f) => isCode(f) && isWeb(f)), mobile: files.some(isMobile), apk: files.some(isApk) };
 }
 
-/** The code's fingerprint from `git ls-tree -r HEAD`: every code file's path and blob hash, docs left out. */
+/** The site's fingerprint from `git ls-tree -r HEAD`: every code file's path and blob hash; docs and the phone app left out. */
 export function codeTreeKey(lsTree) {
   const lines = lsTree.split('\n').filter((l) => l && isCode(l.slice(l.indexOf('\t') + 1)));
   return createHash('sha256').update(lines.join('\n')).digest('hex').slice(0, 40);
@@ -78,7 +86,7 @@ async function main() {
   let base = null;
   if (event === 'pull_request') base = 'HEAD^1';
   else if (event === 'push') base = await mainBase();
-  let out = { code: true, web: true };
+  let out = { code: true, web: true, mobile: true, apk: true };
   if (base && hasCommit(base) && (base === 'HEAD^1' || isAncestor(base))) {
     const list = git('diff', '--name-only', base, 'HEAD');
     const files = list ? list.split('\n') : [];
@@ -90,8 +98,8 @@ async function main() {
   const tree = codeTreeKey(git('ls-tree', '-r', 'HEAD'));
   // Only main asks: a PR, a manual run and a docs-only push never skip on it.
   const tested = event === 'push' && out.code ? await proven(tree) : false;
-  console.log(`code=${out.code} web=${out.web} tree=${tree} proven=${tested}${tested ? ' (a green PR run tested exactly this code)' : ''}`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `code=${out.code}\nweb=${out.web}\ntree=${tree}\nproven=${tested}\n`);
+  console.log(`code=${out.code} web=${out.web} mobile=${out.mobile} apk=${out.apk} tree=${tree} proven=${tested}${tested ? ' (a green PR run tested exactly this code)' : ''}`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `code=${out.code}\nweb=${out.web}\nmobile=${out.mobile}\napk=${out.apk}\ntree=${tree}\nproven=${tested}\n`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

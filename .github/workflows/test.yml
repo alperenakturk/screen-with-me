@@ -78,6 +78,8 @@ jobs:
     outputs:
       code: ${{ steps.diff.outputs.code }}
       web: ${{ steps.diff.outputs.web }}
+      mobile: ${{ steps.diff.outputs.mobile }}
+      apk: ${{ steps.diff.outputs.apk }}
       tree: ${{ steps.diff.outputs.tree }}
       proven: ${{ steps.diff.outputs.proven }}
     steps:
@@ -1003,8 +1005,66 @@ jobs:
   # The ruleset's required check: green when every test job passed or was skipped on purpose (docs-only, a push to
   # main, no site change); red when one failed or was cancelled, or the change detection itself failed. `always()`, so
   # a failed job can never make this one "skipped" (which a required check would count as success).
+  # Card APP2: the phone app (apps/mobile). It has its own lock file and is not a workspace of the site, so its packages
+  # never meet the site's build or the deploy keys. `mobile` = everything that needs no Android tools.
+  mobile:
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      # The site's own rules that also cover this folder; a change of the app alone skips the `checks` job.
+      - name: Name and address checks
+        run: node ../../scripts/check-name.mjs && node ../../scripts/check-domain.mjs
+      - name: JavaScript bundle (Android and iPhone)
+        run: npm run bundle
+
+  # The Android file itself, built from nothing as on the owner's computer. Not on a push: the pull request built it.
+  mobile-apk:
+    needs: changes
+    if: needs.changes.outputs.apk == 'true' && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - name: Cache Gradle
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/app.config.ts') }}
+          restore-keys: gradle-
+      - name: Build the release file (one processor type)
+        run: node scripts/android.mjs release --abi x86_64
+      - name: Look into the finished file (permissions, backups, test tools, secrets, web page walls)
+        run: node scripts/check-apk.mjs .bundle/moviemigo-release-x86_64.apk
+
   test:
-    needs: [changes, checks, e2e, site, site-more, contrast, games, games-more, game-windows]
+    needs: [changes, checks, e2e, site, site-more, contrast, games, games-more, game-windows, mobile, mobile-apk]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1014,12 +1074,16 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
           CHECKS: ${{ needs.checks.result }}
-          RESULTS: ${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.site.result }} ${{ needs.site-more.result }} ${{ needs.contrast.result }} ${{ needs.games.result }} ${{ needs.games-more.result }} ${{ needs.game-windows.result }}
+          MOBILE: ${{ needs.changes.outputs.mobile }}
+          MOBILE_CHECKS: ${{ needs.mobile.result }}
+          RESULTS: ${{ needs.mobile.result }} ${{ needs.mobile-apk.result }} ${{ needs.checks.result }} ${{ needs.e2e.result }} ${{ needs.site.result }} ${{ needs.site-more.result }} ${{ needs.contrast.result }} ${{ needs.games.result }} ${{ needs.games-more.result }} ${{ needs.game-windows.result }}
         run: |
-          echo "changes: $CHANGES · checks, e2e, site, site-more, contrast (+ Test Lab sweep), games, games-more, game-windows (+ state matrix): $RESULTS"
+          echo "changes: $CHANGES · checks, e2e, site, site-more, contrast (+ Test Lab sweep), games, games-more, game-windows (+ state matrix), first mobile, mobile-apk: $RESULTS"
           [ "$CHANGES" = success ] || { echo "::error::The change detection did not succeed."; exit 1; }
           # CI3: code changed, so `checks` must have run; a skip here means a job up the chain skipped them all.
           [ "$CODE" != true ] || [ "$CHECKS" = success ] || { echo "::error::Code changed but checks ended as $CHECKS."; exit 1; }
+          # Card APP2: the same for the phone app's own checks.
+          [ "$MOBILE" != true ] || [ "$MOBILE_CHECKS" = success ] || { echo "::error::The phone app changed but its checks ended as $MOBILE_CHECKS."; exit 1; }
           for r in $RESULTS; do
             case "$r" in success|skipped) ;; *) echo "::error::A test job ended as $r."; exit 1 ;; esac
           done
