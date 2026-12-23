@@ -13,12 +13,20 @@ const PICTURES = {
   'phone-2-home-room': [['home', 'room', 'cams'], 1330, 916],
   'phone-3-shorts': [['shortA', 'shortChat'], 896, 916],
   'phone-4-find-stub': [['find', 'stubEnd'], 896, 916],
-  'choice-1-room': [['room', 'roomChat'], 896, 916],
-  'choice-2-shorts-cameras': [['shortCamA', 'shortCamB'], 896, 916],
+  'phone-5-shorts-faces': [['shortA', 'shortTalk', 'shortMany'], 1330, 916],
+  'phone-6-room-states': [['roomChat', 'roomTyping', 'roomMany'], 1330, 916],
+  'phone-7-moments': [['roomEmpty', 'paused', 'lost'], 1330, 916],
+  'phone-8-safety': [['person', 'report', 'reportSent'], 1330, 916],
+  'phone-9-first-times': [['voice', 'shortHint', 'queue'], 1330, 916],
+  'phone-10-sideways': [['land'], 916, 462],
+  'phone-11-small': [['smallRoom', 'smallShort', 'smallPerson'], 1285, 739],
+  'phone-12-settings': [['settings'], 462, 916],
   'tablet-1-home': [['tHome'], 1252, 892],
   'tablet-2-room': [['tRoom'], 1252, 892],
   'tablet-3-shorts': [['tShort'], 1252, 892],
   'tablet-4-upright': [['tUp'], 892, 1252],
+  'tablet-5-cameras': [['tCams'], 1252, 892],
+  'tablet-6-shorts-faces': [['tFloat'], 1252, 892],
 };
 const [chrome, ...only] = process.argv.slice(2);
 if (!chrome) throw new Error('give the path of a Chromium binary');
