@@ -187,8 +187,20 @@ Mac becomes available **and** the app becomes mostly custom-drawn games rather t
 If 1 or 2 fails, try Stream's fork; if that fails too, repeat the same spike in Flutter. If 3 fails, it probably fails everywhere: change the
 Shorts design, not the framework.
 
+### Building on a Windows computer: what went wrong on 23 Dec 2026 [TEST]
+
+Expo SDK 58 release builds for the size measurement. Each of these cost a failed or crawling build:
+
+- **Paths too long:** the native part of `react-native-gesture-handler` fails with "mkdir … No such file or directory" even with Windows long paths on. What helped: a
+  very short project path and `externalNativeBuild { cmake { arguments "-DCMAKE_OBJECT_PATH_MAX=240" } }` in the app's `defaultConfig`. In the real app this belongs in a
+  config plugin, or Android builds run on Linux in CI.
+- **A drive letter made with `subst`** breaks the build ("different roots"), because Node returns the real path. Use a real short folder instead.
+- **The shrinking step (R8) crawls** when Gradle's code cache is full: set `-XX:ReservedCodeCacheSize=512m` next to at least 4 GB of heap. Without it the full build took 11 minutes.
+
 ## What could not be checked
-- Nothing was built or run: no app, simulator or device. Every "works" about our own code is from reading source and types.
+- When this note was written nothing had been built or run. **Later the same day** the release build with react-native-webrtc 155.0.2 on Expo 58 succeeded, point 5 passed in
+  Hermes on an Android 16 emulator (link parsing, clock, chess, Turkish lower case, lookbehind, `\p{…}`), and point 3 worked there in both ways (`../mobile-app.md` §4). Points 1, 2 and 4
+  still need real phones.
 - YouTube iframes in a pager: no benchmark found. Stacks of Rave, Teleparty, Kosmi, Hearo: not found. AppBrain refused the request.
 - Codemagic, error 153, Capacitor background microphone and Flutter jank reports: from search excerpts, not opened.
 - `react-native-webrtc` 155 on Expo 58: no confirmed success or failure report found.

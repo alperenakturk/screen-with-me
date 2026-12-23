@@ -54,7 +54,10 @@ Built and measured on 23 Dec 2026 as release versions for today's Android phones
 |---|---|---|
 | Empty Expo app | 20.7 MB | 9 MB |
 | **Expo app with every library we are likely to need** (voice and video calls, web view, lists, animation, images, push, video files, key store) plus our shared code | **48.4 MB** | **22 MB** |
+| Flutter app with a similar set of libraries, most of them not called by any code yet, so a lower limit | 28 MB | 14 MB |
 | Empty Capacitor app (the wrapper; it uses the phone's own web view) | 1.1 MB | 1 MB |
+
+Flutter is smaller, by perhaps 10 MB in the end [GUESS]. That is no reason to write the room logic twice (§2).
 
 "Download" is the sum of the compressed parts in the store package; Google shows the exact number only after an upload. The voice library alone is 12.6 MB
 of the APK and 6 MB of the download. Our own screens, pictures and sounds are not in it yet.
