@@ -266,7 +266,7 @@ A full-width Short leaves about 100 points below it, so his second wish is the d
 - The light, or a gold ring where there is no room for it, always means **talking**. Who swiped is said in words.
 - People keep their seats, the light moves. Nobody talks: no light. Two talk: the louder one gets the light, the other a ring. Someone who is away is dimmer and says "away".
 - "Play now" replaces what everyone is watching, so a tap on a picture never does it alone: "Play now" and "Add to queue" appear below.
-- "Sam and Alex are here" on the first screen needs a small answer from the server (who is in my saved rooms); without it the line is left out.
+- "Sam and Alex are here" on the first screen comes from the server's room lookup (`/info`: up to three names; the faces need one more field there). A link does not say who sent it, so the ticket's title becomes "You have a ticket".
 - More people than fit: the faces that fit and "+4". Long room names get smaller, then two lines, then "…".
 - "Throw it away" asks once more.
 - On the first screen the triangle and its light are one big target: "Back to the room".
@@ -295,7 +295,7 @@ A full-width Short leaves about 100 points below it, so his second wish is the d
   reads as "close". Nothing else is cut and nothing covers the video.
 - **Light mode** exists only on the settings page, which looks like the phone's own. The rest is a cinema and stays dark.
 
-**Not drawn yet:** the games (the owner talks about them later).
+**Not drawn yet:** the games (the owner talks about them later) and the small screens listed in `mobile-app-spec.md` §4. What gets built, from which parts and in which order: `mobile-app-spec.md`.
 
 A fresh reviewer went through the first round and named 14 things to fix; they are worked into the pictures or the list above. The others in the room stay dimmed, as the owner
 picked, but less (68 % instead of 55 %), because 55 % read as "offline". A second fresh reviewer named 13 things in the new pictures; they are fixed there, or stand
