@@ -1,0 +1,243 @@
+import { afterAll, describe, expect, it as test } from 'vitest';
+import { RoomConnection } from '@swm/shared/connection';
+import { ServerClock } from '@swm/shared/clock';
+import { expectedPosition, type ClientMessage, type ServerMessage } from '@swm/shared/protocol';
+import { createRoomSession, type RoomSession, type RoomSessionOptions } from '../src/core/room-session.ts';
+import type { RoomState } from '../src/core/room-store.ts';
+import { FakePage } from './fake-page.ts';
+
+/**
+ * Phones (the app's own code, only YouTube's page is played by a stand-in) and a friend on the website in real rooms on
+ * a real server. It looks at what each of them sees, never at messages.
+ */
+const SERVER = process.env.ROOM_SERVER ?? 'http://localhost:8787';
+const A = 'aqz-KE-bpKQ';
+const B = 'M7lc1UVf-VE';
+const C = 'dQw4w9WgXcQ';
+const it = test.concurrent;
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const random = () => Math.random().toString(36).slice(2, 10);
+const ends: (() => void)[] = [];
+afterAll(() => { for (const end of ends) end(); });
+
+async function until(what: string, ready: () => unknown, ms = 8000) {
+  const began = Date.now();
+  while (!ready()) {
+    if (Date.now() - began > ms) throw new Error(`never happened: ${what}`);
+    await sleep(25);
+  }
+  return Date.now() - began;
+}
+
+interface Phone {
+  session: RoomSession;
+  readonly room: RoomState;
+  page: FakePage | null;
+  seat: string;
+  cid: string;
+  /** Seconds between this phone's video and where the room is. */
+  readonly gap: number;
+  lines(): string[];
+}
+
+function phone(roomId: string, name: string, extra: Partial<RoomSessionOptions> = {}): Phone {
+  const cid = extra.cid ?? `app${name}${random()}${random()}`.slice(0, 32);
+  const p = { page: null as FakePage | null, seat: '', cid } as Phone;
+  let clock!: ServerClock;
+  const session = createRoomSession({
+    origin: SERVER, roomId, name, avatar: 'chef', cid, onSeat: (id) => { p.seat = id; },
+    connect: (options) => { clock = options.clock; return new RoomConnection(options); }, ...extra,
+  });
+  p.session = session;
+  Object.defineProperty(p, 'room', { get: () => session.store.get() });
+  Object.defineProperty(p, 'gap', { get: () => Math.abs((p.page?.time ?? NaN) - expectedPosition(session.store.get().playback!, clock.now())) });
+  p.lines = () => p.room.lines.map((l) => (l.kind === 'said' ? `${l.who.name}: ${l.text}` : `${l.kind} ${l.who?.name ?? ''}`.trim()));
+  // The screen: YouTube's page stands as long as a YouTube video is on. It needs half a second to load.
+  session.store.subscribe(() => {
+    const first = session.store.get().place === 'in' ? session.first() : null;
+    if (first && !p.page) {
+      const page = new FakePage((m) => session.message(m), first.videoId, first.start);
+      page.delay = 300;
+      p.page = page;
+      session.view(page, first.videoId, first.start);
+      setTimeout(() => page.ready(), 500);
+    } else if (!first && p.page) { p.page.close(); p.page = null; session.view(null); }
+  });
+  ends.push(() => { p.page?.close(); session.leave(); });
+  return p;
+}
+
+/** A friend on the website. */
+function site(roomId: string, name: string) {
+  const got: ServerMessage[] = [];
+  const line = new RoomConnection({ serverUrl: SERVER, roomId, name, cid: `web${name}${random()}${random()}`.slice(0, 32), client: 'web', clock: new ServerClock(), handover: false, onMessage: (m) => got.push(m) });
+  line.connect();
+  ends.push(() => line.close(4100));
+  return {
+    got, send: (m: ClientMessage) => line.send(m),
+    id: () => (got.find((m) => m.t === 'welcome') as Extract<ServerMessage, { t: 'welcome' }> | undefined)?.you ?? '',
+    last: <T extends ServerMessage['t']>(t: T) => got.filter((m): m is Extract<ServerMessage, { t: T }> => m.t === t).at(-1),
+  };
+}
+const inside = (...phones: Phone[]) => until('everybody is in', () => phones.every((p) => p.room.place === 'in'));
+const youtube = (id: string) => ({ kind: 'youtube' as const, id });
+
+describe('phones in a room', () => {
+  it('a new room, chat, a private word, reactions, somebody leaves', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex', { create: 'Friday crew' });
+    await inside(alex);
+    await until('the room is saved with its name', () => alex.room.settings.saved && alex.room.settings.name === 'Friday crew');
+    expect([alex.room.owner, alex.room.hostId]).toEqual([true, alex.seat]);
+    const kim = phone(id, 'Kim');
+    await inside(kim);
+    const sam = site(id, 'Sam');
+    await until('three people', () => alex.room.members.length === 3 && kim.room.members.length === 3);
+    expect([kim.room.owner, kim.room.hostId]).toEqual([false, alex.seat]);
+    kim.session.send({ t: 'chat', text: 'hello 🍿' });
+    await until('hello', () => alex.lines().includes('Kim: hello 🍿') && kim.lines().includes('Kim: hello 🍿'));
+    sam.send({ t: 'chat', text: 'only you', to: kim.seat });
+    await until('the private word', () => kim.lines().includes('Sam: only you'));
+    expect(kim.room.lines.at(-1)).toMatchObject({ kind: 'said', to: { id: kim.seat } });
+    sam.send({ t: 'react', emoji: '😂' });
+    await until('the laugh', () => alex.room.reactions.some((r) => r.emoji === '😂' && r.by === sam.id()));
+    expect(alex.lines()).not.toContain('Sam: only you');
+    kim.session.leave();
+    await until('Kim is gone at once', () => alex.room.members.length === 2, 2000);
+    expect(alex.lines().at(-1)).toBe('left Kim');
+  });
+
+  it('watching: phones and the website stay together through play, pause, a jump and the next video', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex');
+    await inside(alex);
+    const kim = phone(id, 'Kim');
+    const sam = site(id, 'Sam');
+    await inside(kim);
+    await until('Sam is in', () => sam.id());
+    const together = (what: string) => until(what, () => [alex, kim].every((p) => p.page?.state === 1 && p.gap < 1), 12_000);
+
+    kim.session.send({ t: 'enqueue', media: youtube(A) });
+    await together('the first video plays everywhere');
+    expect(alex.lines()).toContain('opened Kim');
+    await sleep(3000);
+    expect([alex.gap < 1, kim.gap < 1]).toEqual([true, true]);
+
+    const { item, position, updatedAt } = sam.last('state')!.state;
+    sam.send({ t: 'pause', position: position + (Date.now() - updatedAt) / 1000, at: Date.now() });
+    await until('both stop', () => [alex, kim].every((p) => p.page!.state === 2 && p.gap < 1));
+    expect(kim.room.last).toMatchObject({ action: 'pause', by: { name: 'Sam' } });
+    kim.session.play();
+    await together('Kim starts it again for everybody');
+    expect(alex.room.last).toMatchObject({ action: 'play', by: { name: 'Kim' } });
+
+    await sleep(1500);
+    alex.page!.jump(200);
+    await until('Alex jumps, all follow', () => kim.page!.time > 199 && kim.gap < 1 && alex.gap < 1);
+    sam.send({ t: 'enqueue', media: youtube(B) });
+    sam.send({ t: 'enqueue', media: youtube(C) });
+    await until('the queue', () => alex.room.queue.length === 2);
+    alex.session.send({ t: 'vote', id: alex.room.queue[1]!.id, up: true });
+    await until('one vote', () => kim.room.queue.some((q) => (q.votes ?? 0) > 0));
+    alex.session.send({ t: 'dequeue', id: alex.room.queue.find((q) => q.media.kind === 'youtube' && q.media.id === C)!.id });
+    await until('one left', () => kim.room.queue.length === 1);
+    kim.session.send({ t: 'next', from: item!.id });
+    await until('the next video', () => [alex, kim].every((p) => p.page!.video === B));
+    await together('the next video plays everywhere');
+    await sleep(2500);
+    expect([alex.page!.state, kim.page!.state, sam.last('state')!.state.paused]).toEqual([1, 1, false]);
+  });
+
+  it('only the host steers: what a guest does in the player is undone at once', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex');
+    await inside(alex);
+    const kim = phone(id, 'Kim');
+    await inside(kim);
+    alex.session.send({ t: 'settings', hostOnly: true });
+    alex.session.send({ t: 'load', media: youtube(A) });
+    await until('it plays', () => [alex, kim].every((p) => p.page?.state === 1 && p.gap < 1), 12_000);
+    await sleep(2500);
+    kim.page!.become(2);
+    await until('Kim is told', () => kim.room.notice?.code === 'not_host');
+    await until('and plays on', () => kim.page!.state === 1 && kim.gap < 1, 1500);
+    kim.page!.jump(300);
+    await until('a jump too', () => kim.gap < 1 && kim.page!.time < 100, 3000);
+    expect([alex.page!.state, alex.gap < 1]).toEqual([1, true]);
+  });
+
+  it('a room with a door: the newcomer waits, the host lets them in, or not', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex');
+    await inside(alex);
+    alex.session.send({ t: 'settings', knock: true });
+    await until('the door', () => alex.room.settings.knock);
+    const kim = phone(id, 'Kim');
+    await until('Kim waits', () => kim.room.place === 'door' && kim.room.hostHere && alex.room.knocks.length === 1);
+    expect(kim.room.members).toEqual([]);
+    alex.session.send({ t: 'knock-answer', id: alex.room.knocks[0]!.id, allow: true });
+    await inside(kim);
+    const max = phone(id, 'Max');
+    await until('Max waits', () => alex.room.knocks.length === 1);
+    alex.session.send({ t: 'knock-answer', id: alex.room.knocks[0]!.id, allow: false });
+    await until('Max is refused', () => max.room.ended === 'removed');
+  });
+
+  it('a locked phone keeps its place and its role, and comes back to where the room is', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex');
+    await inside(alex);
+    const kim = phone(id, 'Kim');
+    await inside(kim);
+    kim.session.send({ t: 'load', media: youtube(A) });
+    await until('it plays', () => [alex, kim].every((p) => p.page?.state === 1 && p.gap < 1), 12_000);
+    await sleep(1500);
+    const seat = alex.seat;
+    alex.session.away(true);
+    await until('Kim sees the moon', () => kim.room.members.some((m) => m.id === seat && m.away));
+    expect(alex.page!.state).toBe(2);
+    await sleep(3000);
+    expect([kim.page!.state, kim.room.playback!.paused, kim.gap < 1]).toEqual([1, false, true]);
+    alex.session.away(false);
+    await until('Alex is back', () => alex.page!.state === 1 && alex.gap < 1 && kim.room.members.every((m) => !m.away));
+    expect([alex.seat, alex.room.hostId, kim.room.hostId]).toEqual([seat, seat, seat]);
+    // Nothing of it was worth a line in the chat.
+    expect(kim.lines()).toEqual(['opened Kim']);
+
+    // Locked and unlocked in a hurry.
+    for (let i = 0; i < 4; i++) { alex.session.away(true); await sleep(150); alex.session.away(false); await sleep(150); }
+    await until('one Alex, here', () => alex.room.link === 'open' && kim.room.members.length === 2 && kim.room.members.every((m) => !m.away) && alex.page!.state === 1 && alex.gap < 1);
+    await sleep(1500);
+    expect([alex.seat, kim.room.members.length, kim.page!.state, kim.lines()]).toEqual([seat, 2, 1, ['opened Kim']]);
+  });
+
+  it('an app that was closed and opened again gets its seat and its room back', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex', { create: 'Friday crew' });
+    await inside(alex);
+    const kim = phone(id, 'Kim');
+    await inside(kim);
+    // Locked first; then the phone throws the app out of its memory, and nothing more comes from it.
+    alex.session.away(true);
+    await until('away', () => kim.room.members.some((m) => m.id === alex.seat && m.away));
+    const again = phone(id, 'Alex', { cid: alex.cid, prev: alex.seat });
+    await inside(again);
+    await until('Kim sees one Alex', () => kim.room.members.length === 2 && kim.room.members.every((m) => !m.away));
+    expect([again.seat, again.room.owner, kim.room.hostId]).toEqual([alex.seat, true, alex.seat]);
+    expect(kim.lines()).toEqual([]);
+  });
+
+  it('removed by the host: over, and the door stays shut', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex');
+    await inside(alex);
+    const kim = phone(id, 'Kim');
+    await inside(kim);
+    alex.session.send({ t: 'kick', id: kim.seat });
+    await until('Kim is out', () => kim.room.ended === 'removed');
+    await until('Alex reads it', () => alex.lines().includes('removed Kim') && alex.room.members.length === 1);
+    expect(alex.lines()).not.toContain('left Kim');
+    const again = phone(id, 'Kim', { cid: kim.cid });
+    await until('no way back', () => again.room.ended === 'removed');
+  });
+});

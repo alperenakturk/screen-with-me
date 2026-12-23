@@ -149,9 +149,13 @@ export function createRoomStore(now: () => number): RoomStore {
       case 'knock-wait': return { place: 'door', hostHere: m.hostHere };
       case 'members': return people(m.members, m.hostId, m.ownerAway === true);
       case 'owner': return { owner: m.value };
-      case 'kicked':
+      case 'kicked': {
+        // The new list of people may come first; then "left" already stands there.
+        const left = state.lines.findLast((l) => (l.kind === 'left' || l.kind === 'came') && l.who.id === m.who.id);
+        if (left?.kind === 'left') return { lines: state.lines.map((l) => (l === left ? { ...line('removed', m.who), at: l.at } : l)) };
         removed.add(m.who.id);
         return withLines([line('removed', m.who)]);
+      }
       case 'state': {
         const { item } = m.state;
         const opened = item && item.id !== state.playback?.item?.id && !isShortMedia(item.media);

@@ -75,6 +75,11 @@ describe('people', () => {
     store.receive({ t: 'kicked', who: sam, by: alex });
     store.receive({ t: 'members', members: [alex], hostId: 'a' });
     expect(kinds()).toEqual(['removed:Sam']);
+    // The server's own order: first the list without them, then why.
+    store.receive({ t: 'members', members: [alex, kim], hostId: 'a' });
+    store.receive({ t: 'members', members: [alex], hostId: 'a' });
+    store.receive({ t: 'kicked', who: kim, by: alex });
+    expect(kinds()).toEqual(['removed:Sam', 'came:Kim', 'removed:Kim']);
   });
 
   it('a new connection is not news', () => {

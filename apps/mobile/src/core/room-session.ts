@@ -213,7 +213,11 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       settle();
     },
     message: (message) => bridge.message(message),
-    play: () => void bridge.play(),
+    play() {
+      const { playback, finished } = store.get();
+      // The room first: everybody starts at the same moment, however long this phone needs to load.
+      if (!gone && playback?.item && playback.paused) line.send({ t: 'play', position: finished ? 0 : playback.position, at: clock.now() });
+    },
     again() {
       tries = 0;
       shown = null;

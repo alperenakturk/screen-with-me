@@ -120,14 +120,20 @@ describe('watching along', () => {
     expect(line.sent.at(-1)).toMatchObject({ t: 'pause' });
     line.says({ t: 'state', state: playing(item('i1'), page.time, true), action: 'pause', by: alex });
     session.play();
-    await later(500);
-    expect(line.sent.at(-1)).toMatchObject({ t: 'play' });
+    expect(line.sent.at(-1)).toMatchObject({ t: 'play', position: session.store.get().playback!.position });
     line.says({ t: 'state', state: playing(item('i1'), page.time), action: 'play', by: alex });
     await later(2000);
     page.jump(200);
     await later(1000);
     expect(line.sent.at(-1)).toMatchObject({ t: 'seek' });
     expect(Math.abs((line.sent.at(-1) as { position: number }).position - 200)).toBeLessThan(1);
+  });
+
+  it('a video that is over starts again from its beginning', async () => {
+    await watching();
+    line.says({ t: 'state', state: playing(item('i1'), 600, true), action: 'pause', by: { id: 'system', name: '' }, ended: true });
+    session.play();
+    expect(line.sent.at(-1)).toMatchObject({ t: 'play', position: 0 });
   });
 
   it.each(['not_host', 'rate_limited'] as const)('a pause the room refuses (%s) is undone within a second', async (code) => {
