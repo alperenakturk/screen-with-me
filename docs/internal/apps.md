@@ -1,5 +1,8 @@
 # Phone apps: the path to the App Store and Google Play
 
+> **Superseded on 23 Dec 2026** by `research/mobile-app.md` (card APP1): a native app instead of a packaged site. Kept for the
+> phone site's own facts (`phone.css`, `device.ts`, the installed site).
+
 Owner's wish (29 Oct 2026): build the phone version so that later work is easy and an Apple release goes smoothly.
 This page says what is ready, what a store app needs and in which order. Nothing here is decided: money (developer
 accounts), the final name and the domain are the owner's calls (ROADMAP §4, §6, §7).

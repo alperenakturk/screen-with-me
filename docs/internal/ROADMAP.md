@@ -326,6 +326,7 @@ implement, test, ship.
   music-only: check whether its terms allow synced listening control from an extension before building anything.
 - **Apps:** PWA first (exists since 0.9.70); a native mobile app only if it brings something the PWA can't (owner
   decides after real usage data). Browser add-on stores: Edge, Firefox (separate manifest), Safari (needs a Mac build). Research: `browser-support.md`.
+  **23 Dec 2026 (owner):** a native phone and tablet app starts now, next to the store work: card APP1, `research/mobile-app.md`.
 - **Growth:** launch posts (Product Hunt, Reddit, Show HN once public), Instagram/TikTok content, Discord community;
   growth plan in `BUYUME.md`.
 - **Donations:** after the first real users (GitHub Sponsors / Patreon…), never inside a room.

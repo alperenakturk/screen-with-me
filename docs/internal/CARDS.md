@@ -37,6 +37,16 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### APP1. A real phone and tablet app: research, design direction, first designs (owner, 23 Dec 2026; 🔎 Research + 🎨 Design)
+- Why: the owner wants a real app for the App Store and Google Play ("not the web in an app version"), phone and tablet, Shorts full
+  screen like Reels; hoped for during his mid-year break. It comes before 1.0 now, next to the store work.
+- What: (1) positions with evidence: `research/mobile-app.md` + its folder; (2) his answers to the open questions there (§13); (3) the design
+  direction (`design/mobile-app.md` §8), then first designs of the main screens on phone and tablet; (4) the one-week proof on real
+  phones (throwaway); (5) a design document he approves. Product code (`apps/mobile`) gets its own cards after that.
+- Done when: his answers are written in §13, the direction is picked, the designs are approved, the proof's pass / fail list is filled in.
+- Tests: the proof's four device tests (§12); the app's own test hooks come with the first product card.
+- Owner's pick: §13 and `design/mobile-app.md` §8. Unanswered questions stay open.
+
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
 - Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can
   give (Android APKs / emulator, Chrome, other browsers installed locally, the extension in a test browser).
