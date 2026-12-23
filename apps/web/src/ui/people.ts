@@ -52,18 +52,19 @@ export function createPeoplePanel(root: HTMLElement, send: (message: ClientMessa
         report.addEventListener('click', () => safety?.report(member));
         return el(
           'li',
-          { class: isMe ? 'person me' : 'person', 'data-id': member.id },
+          { class: `person${isMe ? ' me' : ''}${member.away ? ' away' : ''}`, 'data-id': member.id },
           avatarNode(member.avatar, 'person-avatar'),
-          // Card EXT9-3: where they are ("🎬 Film page" / "🏠 Room") as a small line under the name, so the name keeps its room.
+          // Card EXT9-3 + APP3: where they are ("🎬 Film page" / "🏠 Room" / "🌙 Away") as a small line under the name, so the name keeps its room.
           el('span', { class: 'person-name-box' }, el('span', { class: 'person-name' }, isMe ? `${member.name} (${t('you')})` : member.name), whereBadge(member, members)),
           member.id === hostId ? el('span', { class: 'host-badge', title: t('host') }, '👑') : '',
           member.ad ? el('span', { class: 'host-badge ad-badge', title: t('inAdTitle') }, `📺 ${t('inAd')}`) : '',
           member.live ? el('span', { class: 'host-badge', title: t('live.badge') }, '🔴') : '',
           member.voice ? el('span', { class: 'host-badge', title: t('voice.inVoice') }, member.voice.mic ? '🎙' : '🔇') : '',
-          iAmHost && !isMe && !member.tv ? crown : '',
+          // APP3: nobody hands the room to someone who is away, and whoever stands in for an away host can't remove them.
+          iAmHost && !isMe && !member.tv && !member.away ? crown : '',
           safety && !isMe && !member.tv ? block : '',
           safety && !isMe && !member.tv ? report : '',
-          iAmHost && !isMe ? kick : '',
+          iAmHost && !isMe && !member.owner ? kick : '',
         );
       }),
     );

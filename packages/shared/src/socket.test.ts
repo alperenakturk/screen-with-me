@@ -147,13 +147,15 @@ describe('openSocket', () => {
       if (input.includes('http=close')) urls.push(input);
       return server.fetch(input, init);
     });
-    for (const code of [undefined, 1000, 4100, 4101]) {
+    // Going back to a WebSocket is no leave: the server must never read it as one (the seat waits for the new connection).
+    for (const code of [undefined, 1000, 4100, 4101, UPGRADE_CODE]) {
       const socket = new HttpSocket('ws://test/api/rooms/abc/ws');
       await vi.advanceTimersByTimeAsync(10);
       socket.close(code);
       await vi.advanceTimersByTimeAsync(10);
     }
-    expect(urls.map((u) => new URL(u).searchParams.get('code'))).toEqual([null, null, '4100', '4101']);
+    expect(urls.map((u) => new URL(u).searchParams.get('code'))).toEqual([null, null, '4100', '4101', null]);
+    expect([4100, 4101]).not.toContain(UPGRADE_CODE);
   });
 
   it('QUOTA2: never sends the keepalive over the fallback, a recent poll answer answers it', async () => {

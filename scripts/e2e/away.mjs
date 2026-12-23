@@ -208,6 +208,32 @@ async function ticket() {
   ok(door.people.length === 0 && door.faces.length === 0 && door.count === 1, 'with "Ask before letting people in" neither names nor faces', door);
 }
 
+/** The same words over the HTTP fallback (a network where WebSockets never open): the close request carries the code. */
+async function overHttp() {
+  const room = newRoom('h');
+  const alex = await client(room, 'Alex');
+  const at = (op, sid = '') => `${http}/api/rooms/${room}/ws?http=${op}${sid && `&sid=${sid}`}`;
+  const join = async (name) => {
+    const { sid } = await (await fetch(at('open'), { method: 'POST' })).json();
+    await fetch(at('send', sid), { method: 'POST', body: JSON.stringify([JSON.stringify({ t: 'hello', v: 3, name, cid: `away${name}${room}`.slice(0, 32) })]) });
+    const m = await alex.wait((x) => x.t === 'members' && x.members.some((p) => p.name === name), `${name} in`);
+    return { sid, id: m.members.find((p) => p.name === name).id };
+  };
+  const [sam, max, eve] = [await join('Sam'), await join('Max'), await join('Eve')];
+  const close = (who, code) => fetch(at('close', who.sid) + (code ? `&code=${code}` : ''), { method: 'POST' });
+  await close(sam, AWAY);
+  await alex.wait((m) => m.t === 'members' && row(m, sam.id)?.away, 'Sam away over HTTP');
+  ok(true, 'plain requests: "away" keeps the seat');
+  await close(max, LEFT);
+  await alex.wait((m) => m.t === 'members' && !row(m, max.id), 'Max left over HTTP', 3000);
+  ok(true, 'plain requests: a real leave leaves at once');
+  // A code nobody may give themselves (4003 = removed by the host) counts as an ordinary close: a reload's seat.
+  alex.drain();
+  await close(eve, 4003);
+  await sleep(1500); // wait-ok: nothing may arrive: the seat is held 10 s
+  ok(!alex.inbox.some((m) => m.t === 'members' && !row(m, eve.id)), 'plain requests: any other code is an ordinary close');
+}
+
 /** Lab: the seat runs out; the host's 20 s start only then. */
 async function seatEnds() {
   const room = newRoom('e');
@@ -261,7 +287,7 @@ async function onlyAway() {
 }
 
 try {
-  const parts = [seats(), lostWord(), voice(), ticket(), ...(lab ? [seatEnds(), onlyAway()] : [])];
+  const parts = [seats(), lostWord(), voice(), ticket(), overHttp(), ...(lab ? [seatEnds(), onlyAway()] : [])];
   console.log(lab ? 'local lab server: with the parts that need the seat to run out' : 'not a lab server: without the parts that need the seat to run out');
   await Promise.all(parts);
   if (!lab) {

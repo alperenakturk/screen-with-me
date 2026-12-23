@@ -8,7 +8,7 @@ import { el } from '../dom.ts';
 import { percent, t } from '../i18n.ts';
 import { playSound } from '../sound.ts';
 import { load, postToExtension, save } from '../storage.ts';
-import { whereMark } from './presence.ts';
+import { whereMark, whereWord } from './presence.ts';
 import { avatarNode } from './avatar.ts';
 import { createCamWindow } from './cam-float.ts';
 import { mirrorMine } from './cam-mirror.ts';
@@ -636,11 +636,12 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
           if (m.voice.deaf) badge.title = t('voice.deafened');
           face.append(badge);
         }
-        // Card EXT9-3: a small 🎬 on the face of someone on the film page (ui/presence.ts).
+        // Card EXT9-3 + APP3: a small 🎬 on the face of someone on the film page, 🌙 on an away one (ui/presence.ts).
         const mark = whereMark(m, members);
         if (mark) face.append(mark);
+        face.classList.toggle('away', !!m.away);
         const label = m.id === me ? t('voice.me') : m.name;
-        const title = [m.name, ...(m.voice ? [t('voice.inVoice')] : []), ...(mark ? [t('where.film')] : [])].join(' · ');
+        const title = [m.name, ...(m.voice ? [t('voice.inVoice')] : []), ...(mark ? [whereWord(m, members)] : [])].join(' · ');
         const person = el('button', { type: 'button', class: 'together-person', title }, face, el('span', { class: 'together-name' }, label));
         // VOL1: the phone's People sheet opens this menu for people in voice.
         person.toggleAttribute('data-in-voice', !!m.voice);
@@ -1001,8 +1002,9 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       items.push(button(`👤 ${t('voice.editMe')}`, () => document.querySelector<HTMLElement>('.topbar-right .profile-btn')?.click()));
     }
     if (!isMe && !member.tv && room.messagePrivately) items.push(button(`🔒 ${t('chat.private')}`, () => room.messagePrivately!(member)));
-    if (!isMe && room.isHost() && room.makeHost && !member.tv) items.push(button(`👑 ${t('makeHost')}`, () => room.makeHost!(member)));
-    if (!isMe && room.isHost()) items.push(button(`🚪 ${t('voice.kick')}`, () => room.kick(member), 'danger'));
+    if (!isMe && room.isHost() && room.makeHost && !member.tv && !member.away) items.push(button(`👑 ${t('makeHost')}`, () => room.makeHost!(member)));
+    // APP3: whoever stands in for an away host can't remove them (the server refuses it too).
+    if (!isMe && room.isHost() && !member.owner) items.push(button(`🚪 ${t('voice.kick')}`, () => room.kick(member), 'danger'));
     // SAFE1 (owner, 13 Nov 2026): for everyone, not only the host.
     if (!isMe && room.toggleBlock && room.isBlocked) {
       const blocked = room.isBlocked(member);

@@ -3677,7 +3677,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     queueItems: () => queue.items,
     current: () => roomState?.item ?? null,
     myId: () => myId,
-    memberIds: () => members.map((m) => m.id),
+    // APP3: an away person's page never takes a feed over (the server hands it to someone present).
+    memberIds: () => members.filter((m) => !m.away).map((m) => m.id),
     canAdd: () => !(roomSettings.lockQueue && !amHost()),
     send,
     note: (text) => flashHint(shortsOn ? feedButton : mediaInput, text, 5000),
@@ -5050,8 +5051,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       for (const m of next) if (!before.has(m.id) && m.id !== myId) memberLines.joined++, addActivity(() => t('joined', { name: withAvatar(m) }));
       // Atılan kişi için ayrıca "ayrıldı" yazma ("çıkardı" satırı zaten var).
       for (const m of members) if (!after.has(m.id) && !kickedIds.has(m.id)) memberLines.left++, addActivity(() => t('left', { name: withAvatar(m) }));
-      if (nextHost !== hostId && nextHost === myId) memberLines.host++, addActivity(() => t('youAreHostNow'));
-      else if (nextHost !== hostId && hostId !== null && nextHost) {
+      // APP3: a host's phone that locks and unlocks moves the role for a while; the chat keeps quiet about it.
+      const forNow = next.some((m) => m.id === hostId && m.away) || members.some((m) => m.id === nextHost && m.away);
+      if (nextHost !== hostId && nextHost === myId && !forNow) memberLines.host++, addActivity(() => t('youAreHostNow'));
+      else if (nextHost !== hostId && hostId !== null && nextHost && !forNow) {
         const host = next.find((m) => m.id === nextHost);
         if (host) memberLines.host++, addActivity(() => t('hostChanged', { name: withAvatar(host) }));
       }
@@ -5105,7 +5108,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   /** Odada benden başka kimse yok: senkron düğmeleri (herkesi eşitle, senkron testi) 2+ kişiyle anlamlı. */
   function isAlone(): boolean {
-    return onePerPerson().length < 2;
+    return onePerPerson().filter((m) => !m.away).length < 2;
   }
 
   /**
@@ -5129,7 +5132,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       else {
         const [keep, other] = rank(m) > rank(seen) ? [m, seen] : [seen, m];
         const client = keep.client === 'ext' || other.client === 'ext' ? 'ext' : keep.client;
-        byPerson.set(key, { ...keep, voice: keep.voice ?? other.voice, live: keep.live ?? other.live, client });
+        const { away, ...row } = keep;
+        byPerson.set(key, { ...row, voice: keep.voice ?? other.voice, live: keep.live ?? other.live, client, ...(away && other.away ? { away } : {}) });
       }
     }
     return [...byPerson.values()];
@@ -5380,7 +5384,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const recapSec = () => {
     if (!recapStatus) return 0;
     const s = roomState;
-    const extra = s?.item && !s.paused && members.length >= 2 ? Math.max(0, (clock.now() - recapStatus.at) / 1000) : 0;
+    const extra = s?.item && !s.paused && members.filter((m) => !m.away).length >= 2 ? Math.max(0, (clock.now() - recapStatus.at) / 1000) : 0;
     return recapStatus.sec + extra;
   };
   const recapReady = () => !!recapStatus && !recapStatus.shown && !recapStage && recapSec() >= RECAP_READY_MS / 1000;

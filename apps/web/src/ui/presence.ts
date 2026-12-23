@@ -6,25 +6,40 @@ import { t } from '../i18n.ts';
  * Card EXT9-3: where each person is, in plain words: on the film page (their tab is on the film site, the room view
  * around the video, `client: 'ext'`) or in the room (our site). The server only relays that coarse kind, never an
  * address. Said only while someone is on a film page; otherwise everyone is simply in the room and nothing is shown.
+ * Card APP3: someone whose phone is locked or shows another app is "away" (they keep their place, nobody waits for them);
+ * that is said whenever it is so.
  */
-export type Where = 'film' | 'room';
+export type Where = 'away' | 'film' | 'room';
+
+const MARKS = { away: '🌙', film: '🎬', room: '🏠' } as const;
+const WORDS = { away: 'where.away', film: 'where.film', room: 'where.room' } as const;
+const TITLES = { away: 'where.awayTitle', film: 'where.filmTitle', room: 'where.roomTitle' } as const;
 
 export function whereOf(member: Member, members: readonly Member[]): Where | null {
-  if (member.tv || !members.some((m) => m.client === 'ext')) return null;
+  if (member.tv) return null;
+  if (member.away) return 'away';
+  if (!members.some((m) => m.client === 'ext')) return null;
   return member.client === 'ext' ? 'film' : 'room';
 }
 
-/** The People row's small label: "🎬 Film" / "🏠 Room" (plain words, its title says the whole sentence). */
+/** The People row's small label: "🌙 Away" / "🎬 Film" / "🏠 Room" (plain words, its title says the whole sentence). */
 export function whereBadge(member: Member, members: readonly Member[]): HTMLElement | '' {
   const where = whereOf(member, members);
   if (!where) return '';
-  const title = t(where === 'film' ? 'where.filmTitle' : 'where.roomTitle', { name: member.name });
-  return el('span', { class: `where-badge where-${where}`, title, 'aria-label': title }, `${where === 'film' ? '🎬' : '🏠'} ${t(where === 'film' ? 'where.film' : 'where.room')}`);
+  const title = t(TITLES[where], { name: member.name });
+  return el('span', { class: `where-badge where-${where}`, title, 'aria-label': title }, `${MARKS[where]} ${t(WORDS[where])}`);
 }
 
-/** The together card's avatar mark: a small 🎬 on the face of someone on a film page (nothing for the room). */
+/** The together card's avatar mark: a small 🎬 on the face of someone on a film page, 🌙 on an away one (nothing for the room). */
 export function whereMark(member: Member, members: readonly Member[]): HTMLElement | null {
-  if (whereOf(member, members) !== 'film') return null;
-  const title = t('where.filmTitle', { name: member.name });
-  return el('span', { class: 'where-mark', title, 'aria-label': title }, '🎬');
+  const where = whereOf(member, members);
+  if (!where || where === 'room') return null;
+  const title = t(TITLES[where], { name: member.name });
+  return el('span', { class: 'where-mark', title, 'aria-label': title }, MARKS[where]);
+}
+
+/** The same in the face's own title ("Sam · Away"); empty when nothing is marked. */
+export function whereWord(member: Member, members: readonly Member[]): string {
+  const where = whereOf(member, members);
+  return where && where !== 'room' ? t(WORDS[where]) : '';
 }

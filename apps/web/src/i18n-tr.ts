@@ -898,6 +898,8 @@ export const tr: Record<I18nKey, string> = {
   pinRemove: 'Pini kaldır',
   'where.film': 'Film sayfasında',
   'where.room': 'Odada',
+  'where.away': 'Uzakta',
+  'where.awayTitle': '{name} uzakta: telefonu kilitli ya da başka bir uygulamada. Oda onu beklemiyor',
   'where.filmTitle': '{name} film sayfasında',
   'where.roomTitle': '{name} odada',
   inAd: 'reklamda',

@@ -481,6 +481,8 @@ const en = {
   pinRemove: 'Remove pin',
   'where.film': 'Film page',
   'where.room': 'In the room',
+  'where.away': 'Away',
+  'where.awayTitle': "{name} is away: their phone is locked or shows another app. The room isn't waiting for them",
   'where.filmTitle': '{name} is on the film page',
   'where.roomTitle': '{name} is in the room',
   inAd: 'in an ad',

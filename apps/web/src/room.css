@@ -508,7 +508,13 @@
   color: var(--text);
 }
 
-/* Card EXT9-3: 🎬 on a together-card face (someone on the film page), top right like a sticker. */
+/* Card APP3: the face of someone away (phone locked, another app) steps back; the words beside it stay readable. */
+.person.away .person-avatar,
+.voice-face.away .voice-avatar {
+  opacity: 0.55;
+}
+
+/* Card EXT9-3: 🎬 on a together-card face (someone on the film page), 🌙 (someone away), top right like a sticker. */
 .where-mark {
   position: absolute;
   right: -3px;

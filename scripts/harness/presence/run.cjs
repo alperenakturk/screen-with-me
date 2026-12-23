@@ -2,6 +2,8 @@
 // in the room. Alex is on the site; Sam joins the way the film page's overlay does (`client: 'ext'`, a WebSocket from
 // a second tab). Alex sees "🎬 Film page" by Sam and "🏠 In the room" by himself, a 🎬 on Sam's together-card face, in English
 // and in Turkish; nothing when nobody is on a film page. The server relays only that coarse kind, never an address.
+// Card APP3: someone away (the phone app, screen locked) shows "🌙 Away" there and a 🌙 on their face, the chat says
+// nothing about it, nobody can hand them the room, and whoever stands in for an away host has no "remove" for them.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787)
 //   NODE_PATH=$(npm root -g) node scripts/harness/presence/run.cjs [http://localhost:8787]
 const { chromium } = require('playwright');
@@ -35,16 +37,16 @@ const check = (ok, label, extra = '') => {
   // A second person on the site: nobody is on a film page, nothing is said.
   const pat = await browser.newContext().then((c) => c.newPage());
   await pat.goto(`${SITE}/`);
-  const join = (name, client) =>
+  const join = (name, client, extra = {}, into = room) =>
     pat.evaluate(
-      ([room, name, client]) =>
+      ([room, name, client, extra]) =>
         new Promise((resolve) => {
           const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/rooms/${room}/ws`);
-          ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: 3, name, client }));
+          ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: 3, name, client, ...extra }));
           ws.onmessage = (e) => JSON.parse(e.data).t === 'welcome' && resolve(true);
           (window.__ws ??= {})[name] = ws;
         }),
-      [room, name, client],
+      [into, name, client, extra],
     );
   await join('Pat', 'web');
   await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 2);
@@ -74,6 +76,64 @@ const check = (ok, label, extra = '') => {
   await pat.evaluate(() => window.__ws.Sam.close());
   await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 2 && !document.querySelector('.where-badge, .where-mark')).catch(() => {});
   check((await badges()).every(([, b]) => b === null) && (await marks()).length === 0, 'Sam gone: no labels, no 🎬 mark', JSON.stringify(await badges()));
+
+  // Card APP3: away.
+  const tell = (name, message) => pat.evaluate(([name, message]) => window.__ws[name].send(JSON.stringify(message)), [name, message]);
+  const row = (name) =>
+    alex.evaluate((name) => {
+      const li = [...document.querySelectorAll('#members .person')].find((p) => p.querySelector('.person-name')?.textContent === name);
+      return li && { where: li.querySelector('.where-badge')?.textContent ?? null, title: li.querySelector('.where-badge')?.title ?? null, dim: li.classList.contains('away'), crown: !!li.querySelector('.make-host'), kick: !!li.querySelector('.kick'), host: !!li.querySelector('.host-badge') };
+    }, name);
+  const lines = () => alex.evaluate(() => [...document.querySelectorAll('li.chat-system')].map((e) => e.textContent.trim()).filter((x) => /host of this room\.$| left$| joined$/.test(x)));
+  const away = (name, on) => alex.waitForFunction(([name, on]) => [...document.querySelectorAll('#members .person')].some((p) => p.querySelector('.person-name')?.textContent === name && p.classList.contains('away') === on), [name, on]).catch(() => {});
+  await alex.evaluate(() => localStorage.setItem('lang', 'en'));
+  await alex.reload();
+  await alex.waitForSelector('.room');
+  await alex.click('.tab[data-tab="people"]');
+  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 2);
+  const here = await row('Pat');
+  check(here.where === null && here.crown && here.kick, 'nobody away: no label, the host has both buttons', JSON.stringify(here));
+  const quiet = (await lines()).length;
+  await tell('Pat', { t: 'away', on: true });
+  await away('Pat', true);
+  const gone = await row('Pat');
+  check(gone.where === '🌙 Away' && gone.dim && !gone.crown && gone.kick, 'Pat locks the phone: "🌙 Away", no 👑 button, ✕ stays', JSON.stringify(gone));
+  check(JSON.stringify(await marks()) === '["Pat"]', "together card: a 🌙 on Pat's face only", JSON.stringify(await marks()));
+  await alex.screenshot({ path: `${OUT}/presence-away.png` });
+  await tell('Pat', { t: 'away', on: false });
+  await away('Pat', false);
+  check((await row('Pat')).where === null && (await marks()).length === 0 && (await lines()).length === quiet, 'back: the label is gone and the chat never spoke of it', JSON.stringify(await lines()));
+
+  // The other way round, so "quiet" above means something: someone really new does get a line.
+  await join('Max', 'web');
+  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 3);
+  check((await lines()).length === quiet + 1, 'someone who really joins still gets their line', JSON.stringify(await lines()));
+
+  // A room of Olly's: Olly's phone locks, Alex stands in.
+  const room2 = `where${Math.random().toString(36).slice(2, 8)}`;
+  await join('Olly', 'web', { cid: `olly${room2}` }, room2);
+  await alex.goto(`${SITE}/r/${room2}`);
+  // A name is kept per room: a new room may ask for it again.
+  await alex.waitForSelector('.room, #name', { state: 'visible' });
+  if (await alex.isVisible('#name')) {
+    await alex.fill('#name', 'Alex');
+    await alex.click('#name-form button.primary');
+  }
+  await alex.waitForSelector('.room');
+  await alex.click('.tab[data-tab="people"]');
+  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 2);
+  const guest = (await lines()).length;
+  await tell('Olly', { t: 'away', on: true });
+  await away('Olly', true);
+  const owner = await row('Olly');
+  check(owner.where === '🌙 Away' && !owner.host && !owner.crown && !owner.kick && (await alex.isVisible('#bans')), 'the host locks the phone: Alex stands in, but has no "remove" and no 👑 for them', JSON.stringify(owner));
+  await alex.click('.together-person:has(.where-mark)');
+  const menu = await alex.evaluate(() => [...document.querySelectorAll('.person-pop-item')].map((b) => b.textContent));
+  check(menu.length > 0 && !menu.some((x) => /👑|🚪/.test(x)), 'their menu has neither', JSON.stringify(menu));
+  await alex.keyboard.press('Escape');
+  await tell('Olly', { t: 'away', on: false });
+  await away('Olly', false);
+  check((await row('Olly')).host && !(await alex.isVisible('#bans')) && (await lines()).length === guest, 'unlocked: Olly is the host again and the chat stayed quiet both times', JSON.stringify(await lines()));
 
   await browser.close();
   console.log(fails ? `\n${fails} check(s) failed` : '\nall checks passed');

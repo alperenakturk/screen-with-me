@@ -39,7 +39,7 @@ export const CLOSING = 2;
 export const CLOSED = 3;
 
 /** Close code of a fallback connection that steps aside because WebSockets work again (reconnect right away). */
-export const UPGRADE_CODE = 4100;
+export const UPGRADE_CODE = 4102;
 /** A WebSocket that has not opened by then is given up for the HTTP fallback. */
 export const WS_OPEN_MS = 6_000;
 /** How long the tab remembers that it needed the fallback. */
@@ -175,8 +175,9 @@ export class HttpSocket extends Emitter implements SwmSocket {
     if (sid) {
       // Must reach the room even while the tab is closing or reloading (a WebSocket's TCP close does that by itself):
       // a beacon is made for this; a keepalive request where there is none or it is refused.
-      // Our own codes (a real leave, "away") go along; the server takes only those it knows.
-      const url = fallbackUrl(this.url, 'close', sid) + (code >= 4100 ? `&code=${code}` : '');
+      // Our own codes (a real leave, "away") go along; the server takes only those it knows. Never `UPGRADE_CODE`: that
+      // is this side's own word for "reconnect at once", the person has not left.
+      const url = fallbackUrl(this.url, 'close', sid) + (code >= 4100 && code !== UPGRADE_CODE ? `&code=${code}` : '');
       let queued = false;
       try {
         queued = typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(url);

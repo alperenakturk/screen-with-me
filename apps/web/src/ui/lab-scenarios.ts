@@ -81,6 +81,9 @@ const shown = (selector: string) => {
 };
 const stamp = () => Math.random().toString(36).slice(2, 6);
 
+/** How many "joined / left / host changed" lines my chat wrote so far (`members.lines`, without the log's mark). */
+const memberLines = async (ctx: Ctx) => String(await ctx.command('members.lines')).replace(/^[^{]*/, '');
+
 /** Friends join and the room shows them; resolves with the new ones. */
 async function addFriends(ctx: Ctx, count: number): Promise<FakeFriend[]> {
   // LAB2: a scenario's friends are its own; fake friends added before (at most MAX_FRIENDS) leave first when there is no
@@ -484,6 +487,44 @@ const SCENARIOS: Scenario[] = [
             const t = document.getElementById('theater')?.getBoundingClientRect();
             return !document.querySelector('.video-dock') && p && t && p.left >= t.left - 1 && p.right <= t.right + 1;
           }, { en: 'the video stayed in the side panel', tr: 'video yan panelde kaldı' }, 3000);
+        },
+      },
+    ],
+  },
+  {
+    id: 'away',
+    title: { en: "A friend's phone locks and unlocks", tr: 'Arkadaşımın telefonu kilitlenir ve açılır' },
+    help: {
+      en: 'A fake friend goes away like the phone app does when the screen locks: People shows "🌙 Away", the chat stays quiet, and after 4 s they are back as the same person.',
+      tr: 'Sahte bir arkadaş, ekranı kilitlenen telefon uygulaması gibi uzaklaşır: Kişiler "🌙 Uzakta" yazar, sohbet sessiz kalır, 4 sn sonra aynı kişi olarak döner.',
+    },
+    steps: [
+      {
+        title: A_FRIEND_JOINS,
+        run: async (ctx) => {
+          const f = (await addFriends(ctx, 1))[0]!;
+          ctx.memo.id = f.memberId!;
+          return f.name;
+        },
+      },
+      {
+        title: { en: 'their phone locks: "🌙 Away", still in the list', tr: 'telefonu kilitlenir: "🌙 Uzakta", hâlâ listede' },
+        run: async (ctx) => {
+          ctx.memo.lines = await memberLines(ctx);
+          const friend = ctx.inRoom().find((f) => f.memberId === ctx.memo.id);
+          if (!friend) throw labFail({ en: 'the fake friend is gone', tr: 'sahte arkadaş yok' });
+          friend.awayFor(4);
+          await ctx.until(() => !!document.querySelector(`#members .person.away[data-id="${ctx.memo.id}"] .where-away`), { en: 'People does not say "away"', tr: 'Kişiler "uzakta" demiyor' }, 3000);
+          if (!ctx.room.members().some((m) => m.id === ctx.memo.id)) throw labFail({ en: 'they left the list', tr: 'listeden çıktı' });
+        },
+      },
+      {
+        title: { en: 'back as the same person, the chat stayed quiet', tr: 'aynı kişi olarak döner, sohbet sessiz kaldı' },
+        run: async (ctx) => {
+          await ctx.until(() => !document.querySelector('#members .person.away'), { en: 'still away', tr: 'hâlâ uzakta' }, 10_000);
+          if (!ctx.inRoom().some((f) => f.memberId === ctx.memo.id)) throw labFail({ en: 'came back as someone new', tr: 'yeni biri olarak döndü' });
+          const lines = await memberLines(ctx);
+          if (lines !== ctx.memo.lines) throw labFail({ en: `the chat spoke: ${lines}`, tr: `sohbete yazıldı: ${lines}` });
         },
       },
     ],
