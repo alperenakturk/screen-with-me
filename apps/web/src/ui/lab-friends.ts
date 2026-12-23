@@ -92,6 +92,7 @@ export class FakeFriend {
   /** LAB2: run once when this friend leaves for good (their voice closes). */
   readonly leaving = new Set<() => void>();
   private back: ReturnType<typeof setTimeout> | undefined;
+  private away = false;
   private stall: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -135,6 +136,8 @@ export class FakeFriend {
     }
     switch (message.t) {
       case 'welcome':
+        // Removed while "away" (see `leave`): back only to say goodbye.
+        if (this.status === 'gone') return this.conn.close(LEFT_CLOSE_CODE);
         this.voiceMode = message.voiceMode ?? 'p2p';
         this.memberId = message.you;
         this.state = message.state;
@@ -244,11 +247,13 @@ export class FakeFriend {
   awayFor(seconds: number): void {
     this.conn.setAway(true);
     this.conn.close(AWAY_CLOSE_CODE);
+    this.away = true;
     this.status = 'reconnecting';
     this.changed();
     clearTimeout(this.back);
     this.back = setTimeout(() => {
       if (this.status === 'gone') return;
+      this.away = false;
       this.conn.setAway(false);
       this.conn.connect();
     }, seconds * 1000);
@@ -260,7 +265,9 @@ export class FakeFriend {
     clearTimeout(this.back);
     clearTimeout(this.stall);
     this.status = 'gone';
-    this.conn.close(LEFT_CLOSE_CODE);
+    // Card APP3: away with the connection closed, nothing can say "left": the seat would stay for ten minutes.
+    if (this.away) this.conn.connect();
+    else this.conn.close(LEFT_CLOSE_CODE);
   }
 }
 

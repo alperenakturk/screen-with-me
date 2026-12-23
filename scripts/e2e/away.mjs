@@ -6,7 +6,9 @@
 //   4. they do not run the Shorts feed;
 //   5. the host can remove them although their connection is closed.
 // The invite ticket (`/info`) still shows who is inviting while their phone shows the messaging app.
+// A phone's old connection that ends late, a friend at the door, a full room and a dead connection must not break these.
 // The parts that need the seat to run out or the idle pause run on a local lab server only (`away-fast`, `idle-fast`).
+import { rawClient } from './raw-socket.mjs';
 const base = process.argv[2] ?? 'ws://localhost:8787';
 const http = base.replace(/^ws/, 'http');
 const lab = process.env.LAB_SERVER === '1' && /^ws:\/\/(localhost|127\.0\.0\.1)/.test(base);
@@ -19,6 +21,8 @@ const ok = (c, m, detail) => {
   console.log('ok  ' + m);
 };
 const all = [];
+const cidOf = (name, room) => `away${name}${room}`.slice(0, 32);
+const FIRST = new Set(['welcome', 'knock-wait']);
 async function client(room, name, extra = {}) {
   const ws = new WebSocket(`${base}/api/rooms/${room}/ws`);
   const inbox = [];
@@ -28,7 +32,7 @@ async function client(room, name, extra = {}) {
     inbox.push(m);
     seen.push(m);
   });
-  ws.addEventListener('open', () => ws.send(JSON.stringify({ t: 'hello', v: 3, name, cid: `away${name}${room}`.slice(0, 32), ...extra })));
+  ws.addEventListener('open', () => ws.send(JSON.stringify({ t: 'hello', v: 3, name, cid: cidOf(name, room), ...extra })));
   const wait = async (pred, label, ms = 10_000) => {
     for (let i = 0; i < ms / 50; i++) {
       const idx = inbox.findIndex(pred);
@@ -40,7 +44,7 @@ async function client(room, name, extra = {}) {
   const closed = new Promise((r) => ws.addEventListener('close', (e) => r(e.code)));
   const c = { ws, wait, inbox, seen, closed, drain: () => inbox.splice(0).length, send: (m) => ws.send(JSON.stringify(m)), close: (code) => (ws.close(code), closed) };
   all.push(c);
-  c.welcome = await wait((m) => m.t === 'welcome' || (m.t === 'error' && m.code === 'kicked'), 'welcome');
+  c.welcome = await wait((m) => FIRST.has(m.t) || (m.t === 'error' && ['kicked', 'room_full'].includes(m.code)), 'welcome');
   c.id = c.welcome.you;
   return c;
 }
@@ -208,6 +212,51 @@ async function ticket() {
   ok(door.people.length === 0 && door.faces.length === 0 && door.count === 1, 'with "Ask before letting people in" neither names nor faces', door);
 }
 
+/** 4 by closing the connection (no voice), and the film rating: nobody waits for an away person's answer. */
+async function feedAndRating() {
+  const room = newRoom('f');
+  const alex = await client(room, 'Alex');
+  const sam = await client(room, 'Sam');
+  const max = await client(room, 'Max');
+  sam.send({ t: 'feed', feed: { kind: 'shorts', label: 'space', source: { kind: 'topic', q: 'space' }, paused: false } });
+  await alex.wait((m) => m.t === 'feed' && m.feed?.by === sam.id, 'Sam runs the feed');
+  // A vote of someone away still counts (one of someone who left does not: fallback.mjs).
+  alex.send({ t: 'load', media: VIDEO });
+  await alex.wait((m) => m.t === 'state' && m.state.item?.media.id === VIDEO.id, 'loaded');
+  alex.send({ t: 'enqueue', media: SHORT });
+  const item = (await alex.wait((m) => m.t === 'queue' && m.queue.length === 1, 'queued')).queue[0].id;
+  sam.send({ t: 'vote', id: item, up: true });
+  await alex.wait((m) => m.t === 'queue' && m.queue[0]?.votes === 1, "Sam's vote");
+  await sam.close(AWAY);
+  max.send({ t: 'vote', id: item, up: true });
+  await alex.wait((m) => m.t === 'queue' && m.queue[0]?.votes === 2, 'both votes');
+  ok(true, "an away person's vote still counts");
+  const handed = await alex.wait((m) => m.t === 'feed', 'feed handed on');
+  ok(handed.feed.by === alex.id, 'the runner locks the phone (connection closed): the host runs the feed');
+  max.send({ t: 'voice', on: true, mic: false });
+  max.send({ t: 'away', on: true });
+  await alex.wait((m) => m.t === 'members' && row(m, max.id)?.away, 'Max away in voice');
+  alex.send({ t: 'rate-start' });
+  const poll = (await alex.wait((m) => m.t === 'rate' && m.rate, 'poll')).rate;
+  ok(poll.waiting === 1 && poll.people.some((p) => p.id === max.id), 'the film rating waits for the people who are there; the away one can still be picked', poll);
+  alex.send({ t: 'rate-answer', id: poll.id, stars: 4 });
+  await alex.wait((m) => m.t === 'rate' && m.rate?.results, 'results', 3000);
+  ok(true, 'everyone who is there has answered: the results come out');
+  for (const how of ['goes away', 'leaves']) {
+    const eve = await client(room, 'Eve');
+    alex.drain();
+    alex.send({ t: 'rate-start' });
+    const next = (await alex.wait((m) => m.t === 'rate' && m.rate && !m.rate.results, 'next poll')).rate;
+    alex.send({ t: 'rate-answer', id: next.id, stars: 4 });
+    await alex.wait((m) => m.t === 'rate' && m.rate?.answered === 1, 'one answer');
+    if (how === 'leaves') await eve.close(LEFT);
+    else eve.send({ t: 'away', on: true });
+    await alex.wait((m) => m.t === 'rate' && m.rate?.results, `results after Eve ${how}`, 3000);
+    ok(true, `the last one without an answer ${how}: the results come out`);
+    if (how !== 'leaves') await eve.close(LEFT);
+  }
+}
+
 /** The same words over the HTTP fallback (a network where WebSockets never open): the close request carries the code. */
 async function overHttp() {
   const room = newRoom('h');
@@ -215,7 +264,7 @@ async function overHttp() {
   const at = (op, sid = '') => `${http}/api/rooms/${room}/ws?http=${op}${sid && `&sid=${sid}`}`;
   const join = async (name) => {
     const { sid } = await (await fetch(at('open'), { method: 'POST' })).json();
-    await fetch(at('send', sid), { method: 'POST', body: JSON.stringify([JSON.stringify({ t: 'hello', v: 3, name, cid: `away${name}${room}`.slice(0, 32) })]) });
+    await fetch(at('send', sid), { method: 'POST', body: JSON.stringify([JSON.stringify({ t: 'hello', v: 3, name, cid: cidOf(name, room) })]) });
     const m = await alex.wait((x) => x.t === 'members' && x.members.some((p) => p.name === name), `${name} in`);
     return { sid, id: m.members.find((p) => p.name === name).id };
   };
@@ -232,6 +281,92 @@ async function overHttp() {
   await close(eve, 4003);
   await sleep(1500); // wait-ok: nothing may arrive: the seat is held 10 s
   ok(!alex.inbox.some((m) => m.t === 'members' && !row(m, eve.id)), 'plain requests: any other code is an ordinary close');
+}
+
+/** A burst of other commands must not cost the word "away" (or "back"): the phone says it once. */
+async function afterBurst() {
+  const room = newRoom('b');
+  const alex = await client(room, 'Alex');
+  const sam = await client(room, 'Sam');
+  for (let i = 0; i < 25; i++) alex.send({ t: 'ready', ready: true });
+  alex.send({ t: 'away', on: true });
+  await sam.wait((m) => m.t === 'members' && row(m, alex.id)?.away, 'away after a burst', 3000);
+  for (let i = 0; i < 25; i++) alex.send({ t: 'ready', ready: true });
+  alex.send({ t: 'away', on: false });
+  await sam.wait((m) => m.t === 'members' && !row(m, alex.id)?.away, 'back after a burst', 3000);
+  ok(true, 'after a burst of other commands "away" and "back" still count');
+}
+
+/** Local: Wi-Fi drops, the phone connects again and is locked; only then does the old connection end. */
+async function lateEnd(how) {
+  const room = newRoom('w');
+  const old = await rawClient(base, room, { name: 'Alex', cid: cidOf('Alex', room) });
+  const sam = await client(room, 'Sam');
+  const alex = await client(room, 'Alex', { prev: old.id });
+  ok(alex.id === old.id && alex.welcome.hostId === old.id, `(${how}) the phone changed networks: same person, still host`);
+  await alex.close(AWAY);
+  await sam.wait((m) => m.t === 'members' && row(m, alex.id)?.away, 'Alex away');
+  sam.drain();
+  if (how === 'drop') old.drop();
+  else old.echo(4005);
+  await sleep(21_500); // wait-ok: past the reload seat (10 s) and the 20 s after which a one-time room's host loses the role
+  ok(!sam.inbox.some((m) => m.t === 'members' && !row(m, alex.id)?.away), `(${how}) the old connection ends late: the seat is untouched`);
+  const eve = await client(room, 'Eve');
+  const back = await client(room, 'Alex', { prev: alex.id });
+  ok(row(eve.welcome, alex.id)?.away && back.welcome.owner && back.welcome.hostId === alex.id, `(${how}) and the room is still theirs`);
+  old.drop();
+}
+
+/** Local: with every place taken, the away host's place stays theirs. */
+async function fullRoom() {
+  const room = newRoom('p');
+  const alex = await client(room, 'Alex');
+  const join = async (from, to) => {
+    for (let i = from; i < to; i += 8) await Promise.all(Array.from({ length: Math.min(8, to - i) }, (_, k) => client(room, `P${i + k}`)));
+  };
+  await join(0, 40);
+  await alex.close(AWAY);
+  await join(40, 49);
+  const extra = await client(room, 'Extra');
+  ok(extra.welcome.code === 'room_full', '49 people and an away host: the room is full for a newcomer', extra.welcome.t);
+  const back = await client(room, 'Alex', { prev: alex.id });
+  ok(back.id === alex.id && back.welcome.owner === true && back.welcome.members.length === 50, 'the away host comes back to their place');
+}
+
+/** Lab: a friend waiting at the door is not somebody watching. */
+async function atTheDoor(order) {
+  const room = newRoom('d');
+  const alex = await client(room, 'Alex');
+  alex.send({ t: 'lab', op: 'idle-fast' });
+  alex.send({ t: 'settings', knock: true });
+  alex.send({ t: 'load', media: VIDEO });
+  await alex.wait((m) => m.t === 'state' && m.state.item, 'loaded');
+  alex.send({ t: 'seek', position: 40, at: Date.now() });
+  alex.send({ t: 'play', position: 40, at: Date.now() });
+  await alex.wait((m) => m.t === 'state' && !m.state.paused && Math.round(m.state.position) === 40, 'playing');
+  if (order === 'before') await client(room, 'Sam');
+  await alex.close(AWAY);
+  if (order === 'after') await client(room, 'Sam');
+  await sleep(6000); // wait-ok: twice the lab's 3 s grace: the room must have paused itself
+  const s = (await client(room, 'Alex', { prev: alex.id })).welcome.state;
+  ok(s.paused && s.idle && s.position < 42, `(lab) a friend knocks ${order} the only person locks the phone: the video still pauses where it was`, s);
+}
+
+/** Lab: an away phone in voice whose network died goes, also from a paused room (else the room would never be deleted). */
+async function deadAway() {
+  const room = newRoom('n');
+  const alex = await client(room, 'Alex');
+  const sam = await rawClient(base, room, { name: 'Sam', cid: cidOf('Sam', room) });
+  const online = async () => (await (await fetch(`${http}/api/rooms/${room}/info`)).json()).count;
+  alex.send({ t: 'lab', op: 'away-fast' });
+  sam.send({ t: 'voice', on: true, mic: true });
+  sam.send({ t: 'away', on: true });
+  await alex.wait((m) => m.t === 'members' && row(m, sam.id)?.away, 'Sam away');
+  await alex.close(LEFT);
+  ok((await online()) === 1, '(lab) only an away phone in voice is left');
+  await sleep(8000); // wait-ok: past the lab's 5 s of silence
+  ok((await online()) === 0, '(lab) it has been silent for too long: it has left, also from a paused room');
+  sam.drop();
 }
 
 /** Lab: the seat runs out; the host's 20 s start only then. */
@@ -287,9 +422,10 @@ async function onlyAway() {
 }
 
 try {
-  const parts = [seats(), lostWord(), voice(), ticket(), overHttp(), ...(lab ? [seatEnds(), onlyAway()] : [])];
+  const parts = [seats(), lostWord(), voice(), ticket(), overHttp(), feedAndRating(), afterBurst(), ...(lab ? [seatEnds(), onlyAway(), lateEnd('drop'), lateEnd('echo'), fullRoom(), atTheDoor('before'), atTheDoor('after'), deadAway()] : [])];
   console.log(lab ? 'local lab server: with the parts that need the seat to run out' : 'not a lab server: without the parts that need the seat to run out');
-  await Promise.all(parts);
+  const failed = (await Promise.allSettled(parts)).filter((p) => p.status === 'rejected').map((p) => p.reason);
+  if (failed.length) throw new AggregateError(failed, failed.map((e) => e.message).join('\n'));
   if (!lab) {
     const room = newRoom('x');
     const alex = await client(room, 'Alex');

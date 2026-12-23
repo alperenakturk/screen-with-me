@@ -21,7 +21,7 @@ const en = {
   'error.join_busy_end': 'Lots of people are joining right now. Reload the page in a moment.',
   'error.room_ip_full': 'Too many connections to this room come from your network. Close a tab or two of this room and try again.',
   'error.flood': 'Your page sent too much at once, so the room reconnected it. If it keeps happening, reload the page.',
-  'error.private_gone': "They aren't in the room anymore, so the private message wasn't sent.",
+  'error.private_gone': "They can't be reached right now, so the private message wasn't sent.",
   'safety.block': 'Block for me',
   'safety.unblock': 'Unblock',
   'safety.report': 'Report',

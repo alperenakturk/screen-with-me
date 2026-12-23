@@ -1582,6 +1582,41 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   "{name} is on the film page"), the together card a small 🎬 on that person's face (`.where-mark`), and the site's film
   card's existing "🎬 Still watching the film: …" line now really fills. Test Lab `people.where`; harness
   `scripts/harness/presence/run.cjs` (CI job `e2e`, next to safety).
+- **Away (card APP3, 24 Dec 2026; only the phone app says it, spec `design/mobile-app-spec.md` §6.3):** a phone that is
+  locked or shows another app. Client `{t:'away', on}` (`RoomConnection.setAway`, which also puts `away: true` into the
+  hello of any connection opened meanwhile); without voice the app then closes with `AWAY_CLOSE_CODE` 4101 and connects
+  again on return, in voice the connection stays. The server relays `Member.away`, and `Member.owner` on the away real
+  host only. Optional additions, no protocol bump.
+  **Four lists in `room.ts`:** `joined()` = connected; `seated()` = connected or any seat held (member list);
+  `inside()` = connected or away with the connection closed (votes, `/info`: a page that just closed does not count);
+  `present()` = connected and not away. Whatever needs eyes on the room asks `present()`: `hostId`, `settleHost`, the
+  "everyone ready" wait, the start of a Short, the countdown, the film rating, the runner of a feed, the shared minutes.
+  New code picks one of the four on purpose.
+  **Seat:** `seatFor` gives an away seat (`AWAY_SEAT_MS`, 10 min) for code 4101, and for someone away and not in voice
+  whose connection drops or goes silent; in voice a drop is today's 10 s; 4100 leaves at once. Away seats and people
+  together stay ≤ `MAX_MEMBERS`, and one address's away seats + connections ≤ `ROOM_IP_CONNECTIONS` (counted in memory by
+  the address hash, which is never stored; a seat from before the object slept counts for every address); past either
+  the seat is a reload's, except the host's, which is always an away seat. A newcomer finds the room full when people and
+  away seats make `MAX_MEMBERS` (`join`; `admit` counts connections only). The host's 20 s (`hostGoneAt`) start when the
+  away seat ends. A connection replaced by `prev` goes through `shut`: a dead one can end minutes later, and a second
+  leave would take the seat of its person, away by then. "away" has its own rate limit (`awayLimit`): a burst of other
+  commands must not swallow the one word a phone says.
+  **Only away people left:** `awaySince` (storage; `idleSince()` = it or `emptySince`): the room pauses after
+  `IDLE_PAUSE_MS` like an empty one, and says so to whoever is still connected. Somebody waiting at the door is not
+  somebody watching (`someoneHere`). While `awaySince` is set the alarm looks for dead connections every `STALE_MS`, in a
+  paused room too: an away phone in voice whose network died would keep the room from ever being deleted. Deletion keeps
+  using `emptySince` (connections). **Film rating:** the results come out when everyone present has answered, asked after
+  each answer and when someone leaves or goes away (`settleRate`). **Feed:** `handFeed` gives it to the acting host or the person here longest. **Removing:** the host can
+  remove an away person whose connection is closed (`kickSeat`, by member id); a stand-in can't remove the away host.
+  **Plain requests:** `?http=close&code=4100|4101`; any other code counts as an ordinary close. A fallback connection
+  that goes back to a WebSocket closes with its own `UPGRADE_CODE` 4102, which is never sent (it was 4100, "left").
+  **Site:** "🌙 Away" / "🌙 Uzakta" in People and a 🌙 on the face (`presence.ts`), no 👑 button for anyone away and no ✕
+  for the away host, no chat line when the role only rests with someone else meanwhile (`setMembers`, `hostTold`; the line comes when the
+  away host is gone for good), no 3-2-1 for someone alone with away people. A private message to someone away whose
+  connection is closed is not kept: `private_gone` ("They can't be reached right now"). Test Lab
+  `friends.away [n] [seconds]` and the scenario `away`; lab server op `away-fast` (seats of 3 s, an away
+  connection counts as dead after 5 s). e2e `away.mjs` (`raw-socket.mjs`: a phone whose network died), harness
+  `presence`.
 - **Shared settings (`storage.ts` + extension `store.ts`):** every `save()` on the site also goes to the extension with
   its write time (`__at`) (in the extension each setting has its own key: `site:<key>`; the old single object
   `siteStore` is read-only. With a single object, two quick read-modify-writes overwrote each other: the name got
@@ -1634,7 +1669,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   everyone while the host's seat is held). The same browser coming back (`takeSeat` in `join`) takes the seat; with
   the same member id (`prev`) it keeps its old `joinedAt`, so the others see nothing (no "left / is host / joined"
   lines). A seat nobody took is let go by the alarm (`releaseSeats`: members, bans, knocks sent) and the normal lines
-  follow. Voice, a stream, a table and an ad break are not held. e2e: `handover.mjs` (end).
+  follow. Voice, a stream, a table and an ad break are not held. e2e: `handover.mjs` (end). A longer seat for a locked
+  phone: "Away (card APP3)".
 - **Sleep resilience (DO):** the "everyone ready" state (`WaitTracker.snapshot`) and `emptySince` are written to
   storage; a single alarm covers both the 12 s wait and the 24 h room deletion (`scheduleAlarm`). Never rely on
   in-memory `setTimeout`.
@@ -1691,7 +1727,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   objects' `scheduleAlarm` include `nextDue()`, `open` calls the `schedule` handler), never from a bare `setInterval`:
   the room's leave run from a timer long after the last request reset the live object now and then (every socket 1006); a restart → `410` → reconnect with `prev`). Limits (0.9.93.8, security review 2 H1): `send` bodies read as a stream up to `SEND_BODY_BYTES`, ≤ 11 M characters queued per session (one full join with every emoji + chat image fits), ≤ 24 M per object (`HUB_BYTES`); `hello` is accepted once per connection (`bad_message` after), votes count only people in the room (≤ `MAX_MEMBERS`). Once needed, the tab prefers it (`sessionStorage`
   `swm:http`, 30 min); the room's socket probes `/api/probe` (Worker-only WebSocket, says "ok") after 1, 2, 4 … 10 min
-  and closes with `UPGRADE_CODE` 4100 to reconnect over a WebSocket. A closing page hands its member id to the next
+  and closes with `UPGRADE_CODE` 4102 to reconnect over a WebSocket. A closing page hands its member id to the next
   page of the tab (`swm:prev:<room>`, 30 s) so a reload replaces the old connection at once; the fallback's close goes
   as a beacon. The room's alarm never deletes a room with `emptySince === null` (starts counting instead). The site
   marks `<html data-swm-transport="ws|http">`. The TV pairing socket stays WebSocket-only. Tests: e2e `fallback.mjs`,
@@ -1711,8 +1747,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   only look at "silent for long": Chrome throttles background-tab timers to once a minute).
 - **First-time path (0.9.91.20, PDF item 1, owner chose "one screen" + "3 tips"):** the join step is one card
   (`room.ts` `renderRoom`): "🍿 Ali seni bekliyor" / "Ali ve 2 kişi…" + "Şu an: <title>" from `GET /api/rooms/:id/info`
-  (`count` = people by cid without TVs, `people` = up to 3 names, `playing` = the current item's title or null; names
-  are already visible to anyone in the room; with `settings.knock` on, `people` is `[]` and `playing` null, so the
+  (`count` = people by cid without TVs, `people` = up to 3 names, the ones here longest first, `faces` = their avatars in
+  the same order or null (card APP3, for the app's invite ticket), away people included even with their connection
+  closed: whoever sends the link from the phone's share window has just left the app, `playing` = the current item's
+  title or null; names are already visible to anyone in the room; with `settings.knock` on, `people` and `faces` are `[]` and `playing` null, so the
   link alone shows nothing behind the door: SEC8-8, review 8 R8-12), the avatar is a button next to the name (`openAvatarDialog`; its ✎ badge `.join-avatar-edit` uses the primary button's
   colours, `--accent-btn` / `--on-accent`, ≥ 5.3:1 in every theme: NIGHT1 M2), one
   "Odaya gir". The first time in any room (`localStorage` `tipsSeen`) `ui/first-tips.ts` shows 3 bubbles: 🔗 Davet et
@@ -3808,7 +3846,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   with the fake friends and the 🎬 accidents: `basics` (a friend joins, writes, pauses / plays the sync test, leaves),
   `wait` (a stuck friend: the room waits and plays on), `knock` (host only: the door on, a friend knocks, Let in on their
   card), `private` (a private line reaches the first of two friends only), `reconnect` (my connection drops while a friend
-  writes: back with the same member id, the line arrives), `selfTest` (fails on purpose). A scenario stops at its first ✗
+  writes: back with the same member id, the line arrives), `away` (a friend's phone locks: "🌙 Away", no chat line, back as
+  the same person; last, because its 4 s would end the 12 s sync test before `sourcesDock`), `selfTest` (fails on purpose). A scenario stops at its first ✗
   (the rest "–"), a failed one is a red log line, and it always cleans up (its friends leave, a setting goes back).
   A scenario that needs a playing video (`withVideo`) starts a fresh sync test when the current one has less than
   `TEST_RUNWAY_S` (8 s) left at the room's time (`playback().left`): one played past its 12 s end can't play on.

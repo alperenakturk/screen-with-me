@@ -23,7 +23,7 @@ export const tr: Record<I18nKey, string> = {
   'error.join_busy_end': 'Şu an çok kişi aynı anda giriyor. Biraz sonra sayfayı yenile.',
   'error.room_ip_full': 'Bu odaya senin ağından çok fazla bağlantı var. Bu odanın bir iki sekmesini kapatıp yeniden dene.',
   'error.flood': 'Sayfan bir anda çok fazla şey gönderdi, oda bağlantıyı yeniden kurdu. Tekrar olursa sayfayı yenile.',
-  'error.private_gone': 'Bu kişi artık odada değil; özel mesaj gitmedi.',
+  'error.private_gone': 'Bu kişiye şu an ulaşılamıyor; özel mesaj gitmedi.',
   'safety.block': 'Benim için engelle',
   'safety.unblock': 'Engeli kaldır',
   'safety.report': 'Bildir',

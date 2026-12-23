@@ -134,6 +134,13 @@ const check = (ok, label, extra = '') => {
   await tell('Olly', { t: 'away', on: false });
   await away('Olly', false);
   check((await row('Olly')).host && !(await alex.isVisible('#bans')) && (await lines()).length === guest, 'unlocked: Olly is the host again and the chat stayed quiet both times', JSON.stringify(await lines()));
+  // Away and then gone for good: now the chat says who the host is.
+  await tell('Olly', { t: 'away', on: true });
+  await away('Olly', true);
+  await pat.evaluate(() => window.__ws.Olly.close(4100));
+  await alex.waitForFunction(() => document.querySelectorAll('#members .person').length === 1).catch(() => {});
+  const said = (await lines()).slice(guest);
+  check(said.length === 2 && said.some((l) => l.includes('You are now the host')), 'the away host is gone for good: Alex reads that they are the host now', JSON.stringify(said));
 
   await browser.close();
   console.log(fails ? `\n${fails} check(s) failed` : '\nall checks passed');

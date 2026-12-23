@@ -50,10 +50,10 @@ _24 Dec 2026, card APP3. For whoever builds it: task by task, test first, tick t
 
 **Produces:** `{ t: 'away'; on: boolean }`; `hello.away?: true`; `Member.away?: true`, `Member.owner?: true`; `AWAY_CLOSE_CODE = 4101`; `RoomConnection.setAway(on: boolean)`; lab op `away-fast`.
 
-- [ ] Tests: `parseClientMessage` takes `{t:'away',on:true|false}`, refuses other values, keeps `hello.away` only when it is `true`.
-- [ ] Tests: `setAway(true)` sends the message once when connected, says nothing when unchanged, and the next `hello` (after a drop) carries `away: true`; after `setAway(false)` it does not.
-- [ ] Tests: closing a plain-request connection with 4101 puts `code=4101` in the address; 1000 adds nothing.
-- [ ] The server's `close` operation takes `code` only from the list {4100, 4101}, anything else is 1000.
+- [x] Tests: `parseClientMessage` takes `{t:'away',on:true|false}`, refuses other values, keeps `hello.away` only when it is `true`.
+- [x] Tests: `setAway(true)` sends the message once when connected, says nothing when unchanged, and the next `hello` (after a drop) carries `away: true`; after `setAway(false)` it does not.
+- [x] Tests: closing a plain-request connection with 4101 puts `code=4101` in the address; 1000 adds nothing.
+- [x] The server's `close` operation takes `code` only from the list {4100, 4101}, anything else is 1000.
 
 ### Task 2: The seat, the role, removing
 
@@ -61,13 +61,13 @@ _24 Dec 2026, card APP3. For whoever builds it: task by task, test first, tick t
 
 **Produces:** `present(except?)`, `setAway(ws, attachment, on)`, `holdSeat` that answers `'away' | 'reload' | null`, `AWAY_SEAT_MS = 600_000` (lab `away-fast`: 3 s).
 
-- [ ] E2E, fake users: a guest closes with 4101 → still in the list with `away`, after 12 s too; comes back with `prev` → same id, no `away`, the others never saw them leave.
-- [ ] The host closes with 4101 → `hostId` is the guest who has been there longest, `isHost` powers work for that guest; the away host carries `owner: true`; a newcomer after 21 s does not take the role; the host is back → `hostId` is theirs again, `owner` message still true. One-time room.
-- [ ] The stand-in tries to remove the away host → `not_host`, no ban. The host removes an away guest → gone from the list, listed as removed, their return is refused with `kicked`.
-- [ ] `4100` leaves at once, also after "away".
-- [ ] Lab: the seat runs out after 3 s → the person has left; the host's 20 s start only then.
-- [ ] Voice: `{t:'away',on:true}` with an open connection → `away` in the list, voice kept, not host; `on:false` → back.
-- [ ] The seat in storage has no address hash.
+- [x] E2E, fake users: a guest closes with 4101 → still in the list with `away`, after 12 s too; comes back with `prev` → same id, no `away`, the others never saw them leave.
+- [x] The host closes with 4101 → `hostId` is the guest who has been there longest, `isHost` powers work for that guest; the away host carries `owner: true`; a newcomer after 21 s does not take the role; the host is back → `hostId` is theirs again, `owner` message still true. One-time room.
+- [x] The stand-in tries to remove the away host → `not_host`, no ban. The host removes an away guest → gone from the list, listed as removed, their return is refused with `kicked`.
+- [x] `4100` leaves at once, also after "away".
+- [x] Lab: the seat runs out after 3 s → the person has left; the host's 20 s start only then.
+- [x] Voice: `{t:'away',on:true}` with an open connection → `away` in the list, voice kept, not host; `on:false` → back.
+- [x] The seat in storage has no address hash.
 
 ### Task 3: Nobody present
 
@@ -75,40 +75,40 @@ _24 Dec 2026, card APP3. For whoever builds it: task by task, test first, tick t
 
 **Produces:** `awaySince` (storage; only written while away people are the only ones connected), `idleSince()`, `someoneHere(except?)`.
 
-- [ ] E2E (lab `idle-fast`): two people, one in voice goes away, the other leaves → after the grace the room is paused where it was, `idle: true`, and the away person's open connection is told.
-- [ ] They come back (`on:false`) → the state they have is the paused one; a play goes on from there.
-- [ ] The 24-hour deletion still counts from the last **connection**, and the alarm never fires in a loop while an away connection stays open.
+- [x] E2E (lab `idle-fast`): two people, one in voice goes away, the other leaves → after the grace the room is paused where it was, `idle: true`, and the away person's open connection is told.
+- [x] They come back (`on:false`) → the state they have is the paused one; a play goes on from there.
+- [x] The 24-hour deletion still counts from the last **connection**, and the alarm never fires in a loop while an away connection stays open.
 
 ### Task 4: Nobody waits for them
 
 **Files:** `room.ts` + `away.mjs`.
 
-- [ ] E2E: a guest is stuck (`ready:false`) and the room waits; they go away → the room plays on at once. While away their `ready:false` pauses nothing.
-- [ ] E2E: a Short with one present and one away person in voice starts as if alone (no wait for the second player).
-- [ ] E2E: the runner of a Shorts feed goes away → everyone gets `feed` with `by` = the stand-in host; both ways of going away.
-- [ ] The film poll closes when everyone **present** has answered.
+- [x] E2E: a guest is stuck (`ready:false`) and the room waits; they go away → the room plays on at once. While away their `ready:false` pauses nothing.
+- [x] E2E: a Short with one present and one away person in voice starts as if alone (no wait for the second player).
+- [x] E2E: the runner of a Shorts feed goes away → everyone gets `feed` with `by` = the stand-in host; both ways of going away.
+- [x] The film poll closes when everyone **present** has answered.
 
 ### Task 5: The site
 
 **Files:** `people.ts`, `presence.ts`, `room.ts`, `room.css`, `i18n.ts`, `i18n-tr.ts`, `lab-friends.ts`, `lab-scenarios.ts`, `lab-coverage.json`.
 
-- [ ] People shows "🌙 Away" / "🌙 Uzakta" under the name (the place of the film-page line) and the face a little dimmer.
-- [ ] No ✕ and no 👑 button on the away owner, no 👑 button on any away person.
-- [ ] No "X is now the host" line and no line for me when the role only moves because someone went away or came back.
-- [ ] A feed is never taken over by an away person's id (`memberIds` leaves them out); "alone" and the shared-minutes counter count present people.
-- [ ] Test Lab: `friends.away` (a fake friend goes away for 5 s and comes back) and a scenario that checks the label, the quiet chat and the return.
+- [x] People shows "🌙 Away" / "🌙 Uzakta" under the name (the place of the film-page line) and the face a little dimmer.
+- [x] No ✕ and no 👑 button on the away owner, no 👑 button on any away person.
+- [x] No "X is now the host" line and no line for me when the role only moves because someone went away or came back.
+- [x] A feed is never taken over by an away person's id (`memberIds` leaves them out); "alone" and the shared-minutes counter count present people.
+- [x] Test Lab: `friends.away` (a fake friend goes away for 5 s and comes back) and a scenario that checks the label, the quiet chat and the return.
 
 ### Task 6: Faces in the invite answer
 
 **Files:** `room.ts`, `scripts/e2e/away.mjs`.
 
-- [ ] `/info` carries `faces: (Avatar | null)[]`, same order and length as `people`; with "Ask before letting people in" on, both are empty.
-- [ ] An away host alone in the room is in `people`, `faces` and `count`.
+- [x] `/info` carries `faces: (Avatar | null)[]`, same order and length as `people`; with "Ask before letting people in" on, both are empty.
+- [x] An away host alone in the room is in `people`, `faces` and `count`.
 
 ### Task 7: Out to everyone
 
-- [ ] `reference.md` (host handover, held seats, a room left empty, feed, `/info`), `changelog/next/claude-room-away.md`, spec §6.3 / §7 with the additions above, card, spec check (`check-docs`, `check-lab-coverage`).
-- [ ] Pictures of People at 1366, 1920, tablet and phone, looked at by a fresh reviewer; one fresh reviewer for the code and its safety.
+- [x] `reference.md` (host handover, held seats, a room left empty, feed, `/info`), `changelog/next/claude-room-away.md`, spec §6.3 / §7 with the additions above, card, spec check (`check-docs`, `check-lab-coverage`).
+- [x] Pictures of People at 1366, 1920, tablet and phone, looked at by a fresh reviewer; one fresh reviewer for the code and its safety.
 - [ ] Pull request, green CI, merged, main's live run looked at once.
 
 ---

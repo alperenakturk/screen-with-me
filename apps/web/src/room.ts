@@ -917,6 +917,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** Bu odanın önceki oturum özetleri (ayarlarda listelenir). */
   let recaps: Recap[] = [];
   let hostId: string | null = null;
+  /** Card APP3: the host as the chat last told it (whoever stands in for an away host is not told). */
+  let hostTold: string | null = null;
   const kickedIds = new Set<string>();
   /** "Herkes hazır": oda kimleri bekliyor, yönetici özelliği açtı mı. */
   let waitingIds: string[] = [];
@@ -4754,7 +4756,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card SH1 (2): a Short's short lead-in is silent (nothing of ours over the YouTube player); only a countdown
     // video shows the numbers.
     // Card VS1: alone the hold is a silent lead-in (my player loads), not a "3-2-1".
-    const people = members.filter((m) => !m.tv).length;
+    const people = members.filter((m) => !m.tv && !m.away).length;
     runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || people < 2 ? 0 : state.updatedAt - clock.now()));
   }
   /** The 3-2-1 over the video's place until `left()` (ms) reaches 0; shown over the video's place. */
@@ -5043,6 +5045,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
 
   function setMembers(next: Member[], nextHost: string | null, announce: boolean): void {
+    // APP3: a host's phone that locks and unlocks moves the role for a while; the chat tells it only once they are gone.
+    const host = next.find((m) => m.away && (m.owner || m.id === hostTold))?.id ?? nextHost;
     if (!announce) joinFilter.seed(next);
     else {
       membersSounds(next);
@@ -5051,12 +5055,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       for (const m of next) if (!before.has(m.id) && m.id !== myId) memberLines.joined++, addActivity(() => t('joined', { name: withAvatar(m) }));
       // Atılan kişi için ayrıca "ayrıldı" yazma ("çıkardı" satırı zaten var).
       for (const m of members) if (!after.has(m.id) && !kickedIds.has(m.id)) memberLines.left++, addActivity(() => t('left', { name: withAvatar(m) }));
-      // APP3: a host's phone that locks and unlocks moves the role for a while; the chat keeps quiet about it.
-      const forNow = next.some((m) => m.id === hostId && m.away) || members.some((m) => m.id === nextHost && m.away);
-      if (nextHost !== hostId && nextHost === myId && !forNow) memberLines.host++, addActivity(() => t('youAreHostNow'));
-      else if (nextHost !== hostId && hostId !== null && nextHost && !forNow) {
-        const host = next.find((m) => m.id === nextHost);
-        if (host) memberLines.host++, addActivity(() => t('hostChanged', { name: withAvatar(host) }));
+      if (host !== hostTold && host === myId) memberLines.host++, addActivity(() => t('youAreHostNow'));
+      else if (host !== hostTold && hostTold !== null) {
+        const who = next.find((m) => m.id === host);
+        if (who) memberLines.host++, addActivity(() => t('hostChanged', { name: withAvatar(who) }));
       }
       // Voice join / leave go into the room activity like play / pause (owner's feedback, 0.9.88). Someone who leaves
       // the room while in voice only gets the "left" line.
@@ -5068,6 +5070,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     members = next;
     hostId = nextHost;
+    hostTold = host;
     renderMembers();
     if (!joinCard.hidden) renderFrame();
     // QA6 (5): a friend renamed while I write to them privately: the bar and the box say the new name.
