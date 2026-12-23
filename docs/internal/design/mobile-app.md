@@ -214,6 +214,9 @@ Show him the same three phone screens per direction (home, Short, Short with cha
 | Who swipes | Everyone; the strip says who did |
 | Chat during a Short | In the strip; a tap opens it and the video shrinks and plays on. He asked to follow what other apps do |
 | After the evening | A ticket stub: date, people, what was watched; on the phone only, deletable, shareable |
+| The first designs as a whole | "The direction is right, go on" |
+| The room: big faces or long chat? | **It changes by itself:** big faces and the light normally; small faces and a long chat while you type or when more than three people are in |
+| Faces and cameras during a Short | On a phone the Short **stays full width** and never shrinks for faces. He would like round faces that float and can be moved; if that is a problem, at the bottom, only the people talking at that moment, at most three. More settings are fine, and a tablet may do it differently |
 
 **What other apps do with chat** (their App Store pictures, 23 Dec 2026, looked at one by one): Hearo, Wever, Teleparty, Turtle, Watch Together, Sync Player and Twitch all put the
 video on top and the chat right under it; Hearo and Watch Together show it with the keyboard open too. Instagram's comments come up from below and cover the lower half of the reel. We take Instagram's movement and the
@@ -231,8 +234,26 @@ Pictures in `mobile-app/`; all drawn from one page, `mobile-app/screens.html` (`
 | `phone-2-home-room` | The last room, the room by voice, the room with cameras |
 | `phone-3-shorts` | A Short with the strip, the same Short with the chat open |
 | `phone-4-find-stub` | Finding something to watch, the ticket after the evening |
-| `tablet-1-home` … `tablet-4-upright` | Home, room and Short on a tablet lying down, the room upright |
-| `choice-1-room`, `choice-2-shorts-cameras` | The two pairs the owner is asked about |
+| `phone-5-shorts-faces` | Faces during a Short: nobody talks, two talk, eight people |
+| `phone-6-room-states` | The room with small faces, while typing, with eight people and a long name |
+| `phone-7-moments` | Empty room, someone paused, connection lost |
+| `phone-8-safety` | The menu of a person, reporting, after the report |
+| `phone-9-first-times` | Before the first talk, the hint for the first swipe, the queue |
+| `phone-10-sideways`, `phone-11-small` | A phone lying down; a 375 x 667 phone: room, Short, the menu of a person |
+| `phone-12-settings` | Settings |
+| `tablet-1-home` … `tablet-6-shorts-faces` | Home, room, Short, the room upright, cameras, faces you place beside a Short |
+
+**Faces during a Short: why they do not float over the video on a phone.** YouTube forbids any element of ours in front of any part of its player and names no exception for faces, for
+Shorts or for things the user moves (Required Minimum Functionality, "Overlays and frames", read again 23 Dec 2026); it can take the API key away, and then no video plays for anyone.
+A full-width Short leaves about 100 points below it, so his second wish is the design:
+- The people talking now come up in the strip as round faces or cameras, at most three, 44 to 50 points, beside a chat button, "Next" and the
+  microphone, which keep their places. Nobody talks for three seconds: the strip goes back to
+  the small faces with the last message (that is the chat button then). A drag moves the faces to the other end of the strip.
+- Only on a short old phone (375 x 667) is the Short a little narrower (327 points): at full width it would fill the whole screen and leave no room for the strip.
+- Setting "Faces during Shorts": who is talking (normal), everyone (small, then "+N"), nobody.
+- **Tablet:** there is free room left and right of the Short, so the faces do float: drag them where you like, pinch for the size, whoever talks gets the ring. Dropped on the video, they
+  slide back beside it. The places are remembered on the tablet.
+- For a video that is not YouTube's (our own files, later) the rule does not exist; there faces may float over the picture on a phone too.
 
 **Decided while drawing**
 - Microphone and camera sit with the people, never beside the message field: there they read as "send a photo" and "record a voice message".
@@ -246,12 +267,25 @@ Pictures in `mobile-app/`; all drawn from one page, `mobile-app/screens.html` (`
 - More people than fit: five faces and "+3"; cameras three in a row, then two rows, at most four live. Long room names get smaller, then two lines, then "…".
 - "Throw it away" asks once more.
 - On the first screen the triangle and its light are one big target: "Back to the room".
+- The menu of a person, reporting and the queue open below the video, never over it. Their words are the site's own.
+- Reporting: no reason is chosen beforehand and "Send report" waits for one; writing a note is its own step above the keyboard. The picture has two reasons the site does not have ("A child may
+  be at risk", "Someone is in danger"). **The server refuses a reason it does not know, so `packages/shared/src/feedback.ts` must learn them first**; until then the app shows the site's four.
+- "Remove from the room" is only in the host's menu and asks once more. Blocking happens at once and offers "Undo".
+- The X in the queue takes a video out: your own, or any if you are the host. Nobody else sees it.
+- A "+4" and the faces that overlap are one button: it opens the list of everyone, where each person can be muted, blocked or reported.
+- Before the first talk the sheet says that listening shows your internet address too; "Not now, just chat" keeps you out of voice. "Voices go straight from phone to phone" is true only
+  without a relay server; if one comes (`research/mobile-app.md` §13), the sentence changes with it.
+- "Video volume" is only shown where the proof on real phones shows that the player obeys it.
+- The swipe area of the strip stays clear of the phone's own gesture at the bottom edge.
+- On a tablet a face never lands on the video, the chat or a button; it slides to the nearest free place.
+- Settings open from the first screen and from your own face in a room.
 
-**To draw next, after his picks:** eight people, an empty room, the keyboard in the room, lost connection, "Sam paused", a phone lying down, a small phone (375 x 667), reporting and
-blocking someone, settings, cameras on a tablet, a hint for the first swipe.
+**Not drawn yet:** the same pages in Android's own style, light mode, large text, the games; the phone lying down with chat open, paused, without connection, and its way
+out; cameras of four to ten people; the list of everyone; reporting and the voice question on a 375 x 667 phone.
 
 A fresh reviewer went through the first round and named 14 things to fix; they are worked into the pictures or the list above. The others in the room stay dimmed, as the owner
-picked, but less (68 % instead of 55 %), because 55 % read as "offline".
+picked, but less (68 % instead of 55 %), because 55 % read as "offline". A second fresh reviewer named 13 things in the new pictures; they are fixed there, or stand
+in the lists above.
 
 
 ## What could not be checked
