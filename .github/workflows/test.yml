@@ -1029,7 +1029,8 @@ jobs:
         run: npm test
       # The site's own rules that also cover this folder; a change of the app alone skips the `checks` job.
       - name: Name and address checks
-        run: node ../../scripts/check-name.mjs && node ../../scripts/check-domain.mjs
+        working-directory: . # both read paths from the root; from here they would look at nothing and pass
+        run: node scripts/check-name.mjs && node scripts/check-domain.mjs
       - name: JavaScript bundle (Android and iPhone)
         run: npm run bundle
 

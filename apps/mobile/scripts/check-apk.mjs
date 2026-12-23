@@ -51,4 +51,4 @@ const wrong = problems({
 console.log(`${file}: ${(zip.length / 1e6).toFixed(1)} MB, ${files.size} files, permissions: ${permissions.join(', ')}`);
 for (const line of wrong) console.error(`✗ ${line}`);
 if (wrong.length) process.exit(1);
-console.log('✓ no test tools, no secrets, no backups, no permission nobody decided, web page walls in place');
+console.log(`✓ ${dev ? 'diagnostics page in it' : 'no test tools'}, no secrets, no backups, no permission nobody decided, web page walls in place`);

@@ -47,6 +47,8 @@ test('the phone app has its own jobs: gated by the summary job, no secret, never
     assert.doesNotMatch(all[job].block, /secrets\./, `${job} sees no secret`);
     assert.match(all[job].block, /working-directory: apps\/mobile/);
   }
+  assert.match(all.mobile.block, /working-directory: \. [^\n]*\n\s+run: node scripts\/check-name\.mjs && node scripts\/check-domain\.mjs/, 'the checks run from the root');
+  assert.match(all['mobile-apk'].block, /node scripts\/check-apk\.mjs \.bundle\/moviemigo-release-x86_64\.apk/);
   for (const output of ['mobile', 'apk']) assert.match(all.changes.block, new RegExp(`${output}: \\$\\{\\{ steps\\.diff\\.outputs\\.${output} \\}\\}`));
   assert.match(all.test.block, /\[ "\$MOBILE" != true \] \|\| \[ "\$MOBILE_CHECKS" = success \]/, 'the app changed: its checks must have run');
   for (const job of ['deploy', 'live-e2e', 'tag']) assert.doesNotMatch(all[job].block, /apps\/mobile/, `${job} never touches the app`);
