@@ -21,8 +21,8 @@ import { appendFileSync } from 'node:fs';
 export const isCode = (file) => !/^docs\/|^apps\/mobile\/|\.md$/.test(file);
 const isApp = (file) => /^apps\/mobile\//.test(file) && !/\.md$/.test(file);
 const isWorkflow = (file) => /^\.github\/(workflows|actions)\//.test(file);
-/** The app's folder, and what it reads outside it: the shared code, the site's address, its switches file. */
-export const isMobile = (file) => isApp(file) || isWorkflow(file) || /^(packages\/shared\/|site\.config\.json$|apps\/web\/public\/app-config\.json$)/.test(file);
+/** The app's folder, and what it lives on outside it: the shared code, the server, the site's address, its switches file. */
+export const isMobile = (file) => isApp(file) || isWorkflow(file) || /^(packages\/shared\/|apps\/server\/|site\.config\.json$|apps\/web\/public\/app-config\.json$)/.test(file);
 export const isApk = (file) => isApp(file) || isWorkflow(file);
 export const isWeb = (file) => /^(apps\/web\/|packages\/shared\/|scripts\/harness\/|\.github\/workflows\/|\.github\/actions\/|site\.config\.json$|scripts\/site-config\.)/.test(file);
 

@@ -1033,6 +1033,12 @@ jobs:
         run: node scripts/check-name.mjs && node scripts/check-domain.mjs
       - name: JavaScript bundle (Android and iPhone)
         run: npm run bundle
+      # Last, because it needs the site built and a local server: two phones and a website friend in real rooms.
+      - uses: ./.github/actions/prepare
+        with:
+          server: 'true'
+      - name: The app's room against a local server
+        run: npm run room
 
   # The Android file itself, built from nothing as on the owner's computer. Not on a push: the pull request built it.
   mobile-apk:

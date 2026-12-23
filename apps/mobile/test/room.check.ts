@@ -178,7 +178,7 @@ describe('phones in a room', () => {
     alex.session.send({ t: 'knock-answer', id: alex.room.knocks[0]!.id, allow: true });
     await inside(kim);
     const max = phone(id, 'Max');
-    await until('Max waits', () => alex.room.knocks.length === 1);
+    await until('Max waits', () => alex.room.knocks.length === 1 && alex.room.knocks[0]!.name === 'Max');
     alex.session.send({ t: 'knock-answer', id: alex.room.knocks[0]!.id, allow: false });
     await until('Max is refused', () => max.room.ended === 'removed');
   });
