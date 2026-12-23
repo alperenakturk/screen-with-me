@@ -1,0 +1,201 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakePage } from '../../test/fake-page.ts';
+import { createBridge, type Bridge } from './bridge.ts';
+import type { PlayerMessage } from './messages.ts';
+
+const A = 'aqz-KE-bpKQ';
+const B = 'M7lc1UVf-VE';
+let bridge: Bridge;
+let page: FakePage;
+/** Off: the page is still there, but its words do not arrive. */
+let line = true;
+const heard = { opened: vi.fn(), lost: vi.fn(), refused: vi.fn(), events: [] as string[] };
+const state = (part: Partial<Extract<PlayerMessage, { t: 'state' }>>): PlayerMessage => ({ t: 'state', video: A, state: 1, time: 10, duration: 600, rate: 1, loaded: 0.1, at: Date.now(), ...part });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(1_000_000);
+  line = true;
+  heard.events = [];
+  for (const f of [heard.opened, heard.lost, heard.refused]) f.mockReset();
+  bridge = createBridge({ now: () => Date.now(), onOpened: heard.opened, onLost: heard.lost, onRefused: heard.refused });
+  bridge.onEvent((e) => heard.events.push(e));
+  page = new FakePage((m) => { if (line) bridge.message(m); }, A, 12);
+  bridge.view(page, A, 12);
+});
+afterEach(() => { page.close(); bridge.destroy(); vi.useRealTimers(); });
+const later = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+describe('opening', () => {
+  it('is open once the page speaks about the wanted video', () => {
+    expect(bridge.getTime()).toBe(12);
+    expect(heard.opened).not.toHaveBeenCalled();
+    page.ready();
+    expect(heard.opened).toHaveBeenCalledTimes(1);
+    expect([bridge.isPaused(), bridge.isEnded(), bridge.getTime(), bridge.getDuration()]).toEqual([true, false, 12, 600]);
+  });
+
+  it('opens another video at the right second, playing or only ready', () => {
+    page.ready();
+    bridge.show(B, 90, true);
+    expect(page.video).toBe(B);
+    expect(heard.opened).toHaveBeenCalledTimes(2);
+    expect([bridge.isPaused(), bridge.getTime()]).toEqual([false, 90]);
+    bridge.show(A, 5, false);
+    expect([bridge.isPaused(), bridge.getTime()]).toEqual([true, 5]);
+  });
+
+  it('takes nothing about the video before', () => {
+    page.ready();
+    line = false;
+    bridge.show(B, 3, true);
+    line = true;
+    bridge.message(state({ video: A, state: 0, time: 600 }));
+    expect([bridge.getTime(), bridge.isEnded(), bridge.isPaused()]).toEqual([3, false, false]);
+    expect(heard.lost).not.toHaveBeenCalled();
+  });
+
+  it('the same video once more does not begin with its old end', () => {
+    page.ready();
+    page.jump(600);
+    page.become(0);
+    expect(bridge.isEnded()).toBe(true);
+    line = false;
+    bridge.show(A, 0, true);
+    line = true;
+    bridge.message(state({ state: 0, time: 600 }));
+    expect([bridge.isEnded(), bridge.getTime()]).toEqual([false, 0]);
+    bridge.message(state({ state: 3, time: 0 }));
+    expect([bridge.isEnded(), bridge.isPaused()]).toEqual([false, false]);
+  });
+
+  it('a silent page is opened all the same after four seconds, so the engine can ask again', async () => {
+    page.ready();
+    heard.opened.mockClear();
+    line = false;
+    bridge.show(B, 0, true);
+    await later(3900);
+    expect(heard.opened).not.toHaveBeenCalled();
+    await later(200);
+    expect(heard.opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when the player went to a video nobody asked for (a tap on a suggestion)', async () => {
+    page.ready();
+    await later(5000);
+    page.video = B;
+    page.report();
+    expect(heard.lost).toHaveBeenCalledTimes(1);
+    expect(bridge.getTime()).toBe(12);
+  });
+
+  it('a video asked for while the page was still loading is asked for again', () => {
+    bridge.show(B, 0, true);
+    // The page knew nothing of it: its script was not there yet.
+    page.close();
+    page = new FakePage((m) => bridge.message(m), A);
+    page.ready();
+    expect(heard.lost).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the time', () => {
+  beforeEach(() => { page.ready(); void bridge.play(); });
+
+  it('runs on between two reports', async () => {
+    await later(1000);
+    line = false;
+    await later(120);
+    expect(bridge.getTime()).toBeCloseTo(13.12, 2);
+    page.rate(2);
+  });
+
+  it('stands still when the page has been silent for a second and a half, and says so when it is back', async () => {
+    await later(1000);
+    line = false;
+    await later(5000);
+    expect(bridge.getTime()).toBeCloseTo(14.5, 1);
+    heard.opened.mockClear();
+    line = true;
+    page.report();
+    // Not a jump of a person: the engine begins afresh with it.
+    expect(heard.opened).toHaveBeenCalledTimes(1);
+    expect(bridge.getTime()).toBeCloseTo(18, 1);
+  });
+
+  it('a report from long ago, or from the future, moves nothing', () => {
+    bridge.message(state({ time: 300, at: Date.now() - 1500 }));
+    bridge.message(state({ time: 300, at: Date.now() + 1500 }));
+    expect(bridge.getTime()).toBeCloseTo(12, 1);
+  });
+
+  it('never runs past the end', async () => {
+    page.jump(599.9);
+    line = false;
+    await later(1000);
+    expect(bridge.getTime()).toBe(600);
+  });
+});
+
+describe('commands', () => {
+  beforeEach(() => page.ready());
+
+  it('tells the engine what a person does in the player', async () => {
+    page.become(1);
+    page.become(2);
+    page.rate(1.5);
+    expect(heard.events).toEqual(['play', 'pause', 'ratechange']);
+    expect(bridge.isPaused()).toBe(true);
+  });
+
+  it('loading counts as what was asked for last', async () => {
+    page.delay = 3000;
+    void bridge.play();
+    expect(bridge.isPaused()).toBe(false);
+    bridge.pause();
+    expect(bridge.isPaused()).toBe(true);
+    page.become(3);
+    expect(bridge.isPaused()).toBe(true);
+  });
+
+  it('play says ok once it plays', async () => {
+    page.delay = 700;
+    const asked = bridge.play();
+    await later(1200);
+    expect(await asked).toBe('ok');
+    expect(page.asked.play).toBe(1);
+  });
+
+  it('play says blocked when the phone wants a tap', async () => {
+    page.refuseSound = true;
+    expect(await bridge.play()).toBe('blocked');
+    expect(bridge.isPaused()).toBe(true);
+  });
+
+  it('sends a play that got lost once more, and only once', async () => {
+    const real = page.play.bind(page);
+    let calls = 0;
+    page.play = () => { if (++calls > 1) real(); };
+    const asked = bridge.play();
+    await later(1200);
+    expect([calls, await asked]).toEqual([2, 'ok']);
+  });
+
+  it('gives no answer for ever: after five seconds it is ok', async () => {
+    page.play = () => {};
+    const asked = bridge.play();
+    await later(5300);
+    expect(await asked).toBe('ok');
+  });
+
+  it('passes on what YouTube refuses', () => {
+    bridge.message({ t: 'error', code: 150 });
+    expect(heard.refused).toHaveBeenCalledWith(150);
+  });
+
+  it('does nothing without a page', () => {
+    bridge.view(null);
+    expect(() => { void bridge.play(); bridge.pause(); bridge.seek(3); bridge.setRate(2); bridge.show(B, 0, true); }).not.toThrow();
+    expect(page.asked).toEqual({ play: 0, pause: 0, seek: 0, load: 0 });
+  });
+});

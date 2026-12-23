@@ -45,7 +45,7 @@ export default function Diagnostics() {
           button('Play', () => player.current?.play()),
           button('Pause', () => player.current?.pause()),
           button('To 2:00', () => player.current?.seek(120)),
-          button('Other video', () => player.current?.load('M7lc1UVf-VE', 30)),
+          button('Other video', () => player.current?.load('M7lc1UVf-VE', 30, true)),
         ]}
       </View>
       <Text style={styles.text}>{show === 'hostile' ? `arrived=${arrived} accepted=${accepted} refused=${gate.refused} failed=${failure}` : `failed=${failure} ${JSON.stringify(last)}`}</Text>

@@ -89,7 +89,9 @@ export interface YouTubeViewHandle {
   play(): void;
   pause(): void;
   seek(seconds: number): void;
-  load(videoId: string, start: number): void;
+  rate(rate: number): void;
+  /** `play: false`: only get it ready. */
+  load(videoId: string, start: number, play: boolean): void;
 }
 
 export interface YouTubeViewProps {
@@ -134,16 +136,17 @@ export function YouTubeView({ videoId, start = 0, onMessage, onFailed, ref }: Yo
   }, [page, fail]);
 
   const run = useCallback((code: string) => web.current?.injectJavaScript(`window.app && window.app.${code}; true;`), []);
-  const load = useCallback((id: string, from: number) => {
+  const load = useCallback((id: string, from: number, play: boolean) => {
     if (!VIDEO_ID.test(id)) return;
     left.current = id === current.current.videoId ? '' : current.current.videoId;
     current.current = { videoId: id, start: seconds(from) };
-    run(`load(${JSON.stringify(id)}, ${seconds(from)})`);
+    run(`load(${JSON.stringify(id)}, ${seconds(from)}, ${play === true})`);
   }, [run]);
   useImperativeHandle(ref, () => ({
     play: () => run('play()'),
     pause: () => run('pause()'),
     seek: (to) => run(`seek(${seconds(to)})`),
+    rate: (to) => run(`rate(${Number(to) || 1})`),
     load,
   }), [run, load]);
 

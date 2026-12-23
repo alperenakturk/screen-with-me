@@ -39,8 +39,10 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
   const report = () => {
     if (!player) return;
     const named = /[?&]v=([\\w-]{11})(?:&|#|$)/.exec(player.getVideoUrl() || '');
-    send({ t: 'state', video: named ? named[1] : wanted, state: player.getPlayerState(), time: Math.max(0, player.getCurrentTime() || 0), duration: Math.max(0, player.getDuration() || 0), rate: player.getPlaybackRate() || 1, at: Date.now() });
+    send({ t: 'state', video: named ? named[1] : wanted, state: player.getPlayerState(), time: Math.max(0, player.getCurrentTime() || 0), duration: Math.max(0, player.getDuration() || 0), rate: player.getPlaybackRate() || 1, loaded: Math.min(1, Math.max(0, player.getVideoLoadedFraction() || 0)), at: Date.now() });
   };
+  // Without "play" it only gets the video ready: the room is paused, or starts it in a moment.
+  const show = ({ play, ...video }) => (play ? player.loadVideoById(video) : player.cueVideoById(video));
   window.onYouTubeIframeAPIReady = () => {
     const made = new YT.Player('player', {
       host: 'https://www.youtube-nocookie.com',
@@ -52,7 +54,7 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
         onReady: () => {
           player = made;
           send({ t: 'ready' });
-          if (early) player.loadVideoById(early);
+          if (early) show(early);
           report();
         },
         onStateChange: report,
@@ -62,16 +64,18 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
       },
     });
   };
-  setInterval(() => { if (player && player.getPlayerState() === 1) report(); }, 250);
+  let quarter = 0;
+  setInterval(() => { if (player && (player.getPlayerState() === 1 || ++quarter % 4 === 0)) report(); }, 250);
   window.app = {
     play: () => player && player.playVideo(),
     pause: () => player && player.pauseVideo(),
     seek: (seconds) => { if (player) { player.seekTo(seconds, true); report(); } },
+    rate: (rate) => player && player.setPlaybackRate(rate),
     // Asked for before YouTube is ready, the newest one is kept until it is.
-    load: (id, startSeconds) => {
+    load: (id, startSeconds, play) => {
       wanted = id;
-      early = { videoId: id, startSeconds };
-      if (player) player.loadVideoById(early);
+      early = { videoId: id, startSeconds, play };
+      if (player) show(early);
     },
   };
 })();

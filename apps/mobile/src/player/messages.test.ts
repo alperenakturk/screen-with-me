@@ -5,7 +5,7 @@ const KEY = '0123456789abcdef0123456789abcdef';
 const ORIGIN = 'https://com.moviemigo.devclient';
 let clock = 1_000_000;
 let gate: MessageGate;
-const state = { t: 'state', video: 'aqz-KE-bpKQ', state: 1, time: 12.5, duration: 60, rate: 1, at: clock };
+const state = { t: 'state', video: 'aqz-KE-bpKQ', state: 1, time: 12.5, duration: 60, rate: 1, loaded: 0.5, at: clock };
 const text = (message: object, key: unknown = KEY) => JSON.stringify({ key, ...message });
 
 beforeEach(() => { clock = 1_000_000; gate = createMessageGate({ key: KEY, origin: ORIGIN, now: () => clock }); });
@@ -36,7 +36,7 @@ describe('messages from the player\'s page', () => {
   });
 
   it('refuses numbers that make no sense', () => {
-    for (const wrong of [{ time: -1 }, { time: 2e9 }, { time: '3' }, { time: null }, { duration: -1 }, { duration: 1e12 }, { video: 'short' }, { video: null }, { video: 'aqz-KE-bpKQ"' }, { rate: 0 }, { rate: 99 }, { state: 4 }, { state: 1.5 }, { state: '1' }, { at: clock - 61_000 }, { at: clock + 61_000 }, { at: null }])
+    for (const wrong of [{ time: -1 }, { time: 2e9 }, { time: '3' }, { time: null }, { duration: -1 }, { duration: 1e12 }, { video: 'short' }, { video: null }, { video: 'aqz-KE-bpKQ"' }, { rate: 0 }, { rate: 99 }, { loaded: -0.1 }, { loaded: 1.1 }, { loaded: null }, { state: 4 }, { state: 1.5 }, { state: '1' }, { at: clock - 61_000 }, { at: clock + 61_000 }, { at: null }])
       expect(gate.read(text({ ...state, ...wrong }), ORIGIN), JSON.stringify(wrong)).toBeNull();
     // JSON has no NaN; a page can still write a number that overflows.
     expect(gate.read(text(state).replace('12.5', '1e999'), ORIGIN)).toBeNull();
