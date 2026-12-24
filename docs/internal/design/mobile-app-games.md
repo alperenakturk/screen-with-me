@@ -15,13 +15,13 @@ Everything the site's tables do, on the same servers: a phone, a tablet and a br
 | Moment | What happens |
 |---|---|
 | Find | "Play" beside "Watch" in the room's **Add** sheet **(my call)**. One list: open tables first, then every game with its picture. The six boards stand there one by one; the site's "Classics, then a shelf" is one step more than a thumb needs |
-| Start | A tap on a game opens its card: how it is played in two or three pictures, then "Open a table" and, for boards, "Play against Stub". No other question before the game |
+| Start | A tap on a game opens its card: how it is played in three or four lines, then "Play with friends" and, for boards, "Play the computer" (Stub). No other question before the game |
 | Hear of it | Everyone in the room gets a small ticket above the chat: "Sam opened chess · Sit down". It stays while the table is open and says what is going on: "Sam and Alex are playing · Watch" |
 | Join | One tap. The server gives a free seat to whoever comes first; with both seats taken you watch, and "Sit down" appears when one gets free |
 | Look away | **"Back to the room" does not give up a board game.** The table stays connected, the ticket above the chat says "Your turn" (with one tick of the phone), a tap goes back. Draw & Guess and Quiz run against the clock: there the same button asks first |
 | Leave | "Leave the table" in the table's menu. In a running game it asks once and says what happens: "Your seat stays free for you until somebody sits down" |
 | Lock the phone | The line closes; the seat is tied to this phone's id for the room, so coming back means sitting in the same place |
-| End | A ticket with the result, Stub happy or sorry, "Play again" and "Another game". Boards count wins on the ticket |
+| End | A ticket with the result, Stub happy or sorry, "Play again" and "Change game" (the six boards change at the same table, nobody has to leave). Boards count wins beside the name |
 
 One person, one table at a time. Four tables per room, as on the site.
 
@@ -33,14 +33,14 @@ thumbnail.
 | Window | Boards | Draw & Guess, Quiz |
 |---|---|---|
 | Phone | The video rests. "Keep the video" in the table's menu puts it back above the board where the board keeps its size (from about 800 points of height) | The video rests: with the keyboard or the four answers there is no room for 200 points of it, and a film's sound against the clock helps nobody |
-| Tablet, foldable | It stays above or beside the board | It rests, "Keep the video" where it fits |
+| Tablet, foldable | It stays above or beside the board | Quiz: it stays where it fits. Draw & Guess: it rests, because the keyboard would take its place at every guess and YouTube would start again |
 
 Rests = this phone takes YouTube's page away; the room plays on for the others and nobody waits for this phone. Back in the room the video is at the room's second. **Why resting is the start on a phone (my call):** the board gets the whole
 width, which is the difference between 37 and 48 points a square on a small phone; and who opens a game has chosen the game. The choice is remembered.
 
 - **Voice goes on** untouched. **The light still means one thing: talking.** So whose turn it is is never shown with light or a gold ring; the player's plate turns cream and says "Your turn" / "Sam's turn".
 - **Chat:** the bottom strip known from Shorts: the last message (a tap opens the chat as a sheet over the game), the microphone when voice comes. In Draw & Guess the guesses are the game's own and stay apart from the chat.
-- **Reactions** to a move are the table's eight emojis, from the menu under a face.
+- **Reactions** to a move are the table's eight emojis, in one row under the board. The row gives way before the board does.
 
 ## 4. Touch: how each game works on glass
 
@@ -90,7 +90,7 @@ height (a phone lying down) the board stands left and everything else in a colum
 ## 6. Look
 
 Night ground, cream words, gold for the one thing to do. **Every table is a tray lifted from the dark**, not a green felt and a brown board: squares in two violets, pieces in cream and in amber on ink, so the board belongs to this app and the pieces have 3:1 against both
-squares. Two sides: **cream** (with a small star) and **amber** (with a ring), the two ends of the light. The last move is a thin cream corner mark. Pieces are drawn by us (`react-native-svg`), because phones show chess letters as emoji.
+squares. Two sides: **cream** (with a small star) and **amber** (with a ring), the two ends of the light. The last move is a cream outline on both of its squares; in backgammon a ring on the checkers that came and a dashed one where they left. Pieces are drawn by us (`react-native-svg`), because phones show chess letters as emoji.
 
 ## 7. Parts
 
@@ -101,13 +101,15 @@ squares. Two sides: **cream** (with a small star) and **amber** (with a ring), t
 | `match/`, `draw/`, `quiz/` … `store.ts` | The server's messages in, one readable state out; no React and no phone inside. Beside it the rules of touch for that game |
 | `desk.ts` | The table I am at, held outside the screens, so going back to the room does not leave it; what the ticket above the chat says |
 | `table-layout.ts`, `touch/aim.ts` | Places, and what a finger means |
+| `hall.tsx`, `table-row.tsx`, `table-place.tsx` | All games; the row above the chat; the table's screen with the room's chat and video around it |
 | `*.tsx` | Screens, made of the app's own pieces in `src/ui` |
-| `texts/en.ts`, `texts/tr.ts` | Words, equal keys tested |
-| `dev/` and `src/app/dev-games.tsx` | A development-only way in with fake people; no other build contains it |
+| `texts/common.ts`, `<game>/words.ts` | Words, equal keys tested |
 
 A table's id for this phone is the room's own id of the phone (`identity.ts`), so tables of two rooms cannot be compared, and the server keeps the seat after a restart.
 
-**Two small hooks the room gives** (built by the app's session): the "Play" choice with the hall in it and the ticket above the chat; and showing the table's screen instead of the room's, taking YouTube's page away when `video` is `null`.
+**Two small hooks the room gives:** the hall in a sheet with the row above the chat; and the table's screen instead of the room's, taking YouTube's page away when the place of the video is `null`.
+
+No page with fake people in the app (planned at first): the server is the site's, so the second player for a try is the site in a browser.
 
 ## 8. Steps and state
 
@@ -115,14 +117,16 @@ Each step is its own pull request with tests, pictures at three sizes and a fres
 
 | Step | State |
 |---|---|
-| 1. This page, connection, clock, layout, aim, desk | in progress |
-| 2. Match frame, tic-tac-toe, Four in a Row, Stub, result ticket, hall | |
-| 3. Draw & Guess | |
-| 4. Quiz | |
-| 5. Reversi, draughts, chess, backgammon | |
-| 6. Five Frames Duel, Sea Battle | if time is left |
+| 1. This page, connection, clock, layout, aim, desk | done |
+| 2. Match frame, tic-tac-toe, Four in a Row, Stub, result ticket, hall | done |
+| 3. Draw & Guess | done |
+| 4. Quiz (classic and tournament) | done |
+| 5. Reversi, draughts, chess, backgammon | done |
+| 6. The way in from the room's screen | open: about thirty lines in `room-screen.tsx`, with the app's session |
+| 7. Haptics, and a try on a real phone | open: `feel.ts` waits for `expo-haptics` |
+| 8. Five Frames Duel, Sea Battle | not started |
 
-**Checked how:** unit tests for every store, rule of touch and rectangle; `npm run room` also plays each game with two fake phones against a real local server; the screens themselves are played in a browser by two fake users (react-native-web, kept out of the
+**Checked how:** unit tests for every store, rule of touch and rectangle; `test/games.check.ts` (`npm run room`) opens a table in a room, sits two phones at it and plays every game against a real local server; the screens themselves are played in a browser by two fake users (react-native-web, kept out of the
 repository) and photographed. What only a real phone can show (haptics, smoothness of drawing, a wet thumb) stays on the owner's list.
 
 ## 9. Questions for the owner
@@ -134,3 +138,7 @@ repository) and photographed. What only a real phone can show (haptics, smoothne
 | Last Heart in the app? | Leave it out until the store's age rating is decided |
 | Snack Bar and Window Garden in the app? | Leave them out; they live beside a video on a computer |
 | Boards in our night colours, or wood and felt like the site? | Night colours |
+
+## 10. A wish for the server (nothing changed there)
+
+The room only knows that somebody opened "classics", not which board. If the table told the room its board, the row above the chat could say "Sam opened chess" instead of naming the board games as a whole.
