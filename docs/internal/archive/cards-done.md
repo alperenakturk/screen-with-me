@@ -4681,5 +4681,5 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Tests: `film-tab.mjs`, `ext-review.mjs`, `mixed.mjs` (old and new extension with the same settings); a new check that a film page's content
   script world reads no `site:` key.
 - Owner's pick: none needed. Best before the first store users, since it moves saved data; not a reason to hold the submission.
-- Done: PRLINK. The settings live in the extension's own IndexedDB; a real update from the live build kept all 44 test settings (1.5 MB one
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1102. The settings live in the extension's own IndexedDB; a real update from the live build kept all 44 test settings (1.5 MB one
   included). Found on the way: `prev-extension.mjs` cut the git history of a full clone (`--depth=1`); it no longer does.
