@@ -8,9 +8,12 @@
     `<svg viewBox="0 0 390 693" width="390" height="693"><rect width="390" height="693" fill="#ffd9a0"/><path d="M0 380h390v313H0z" fill="#4f9d7a"/><path d="M150 693L186 380h18l36 313z" fill="#e8dcc0"/><g transform="translate(130 400)"><circle cx="30" cy="110" r="30" fill="none" stroke="#140d33" stroke-width="7"/><circle cx="112" cy="110" r="30" fill="none" stroke="#140d33" stroke-width="7"/><path d="M30 110L58 60h40L72 110H30M98 60l14 50M58 60l14 50" fill="none" stroke="#e2563f" stroke-width="7" stroke-linejoin="round"/><circle cx="76" cy="-26" r="20" fill="#8a5a3c"/><path d="M70 0q-20 26-10 58h24l14-22 16 16" fill="none" stroke="#3a5bbf" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></g><circle cx="70" cy="150" r="34" fill="#fff6e8"/></svg>`,
   ];
   const says = ['Sam geçti', 'Alex geçti', 'Sen geçtin'];
-  const H = 693, TOP = 47;
+  const H = 693, TOP = 47, GAP = 44;
+  // The night between two tickets of the roll: a dashed line, a notch at each end, and who moved.
+  const seam = (who) => `<svg style="position:absolute;left:0;top:0" width="390" height="${GAP}"><path d="M0 0h390v${GAP}H0z" fill="#08061a"/><path d="M22 ${GAP / 2}H${195 - who.length * 5 - 12}M${195 + who.length * 5 + 12} ${GAP / 2}H368" stroke="#ff9b45" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round"/><circle cx="0" cy="${GAP / 2}" r="9" fill="#ff9b45"/><circle cx="390" cy="${GAP / 2}" r="9" fill="#ff9b45"/></svg><b style="position:absolute;left:0;right:0;top:0;line-height:${GAP}px;text-align:center;font-size:17px;color:var(--cream)">${who}</b>`;
 
   function pager(kind) {
+    const span = kind === 'roll' ? H + GAP : H;
     demo(`short-${kind}`, (el, api) => {
       let now = 0, busy = false, who = 0;
       el.innerHTML = `<div class="p dark"><div data-view style="left:0;top:${TOP}px;width:390px;height:${H}px;overflow:hidden;background:#000"></div>${black}
@@ -19,35 +22,46 @@
       const view = el.querySelector('[data-view]'), strip = el.querySelector('[data-strip]');
       const card = (n, y = 0) => { const d = document.createElement('div'); d.className = 'abs'; d.style.cssText = `left:0;top:0;width:390px;height:${H}px;will-change:transform,opacity;transform:translateY(${y}px)`; d.innerHTML = pictures[(n + 30) % 3]; return d; };
       let page = card(0); view.append(page);
-      let other = null, side = 0;
+      let other = null, side = 0, gap = null, mover = says[2];
+      const next = el.querySelector('[data-next]');
+      const clean = () => { other?.remove(); gap?.remove(); other = gap = null; side = 0; };
       const place = (d) => { // d: how far the finger has pulled, up is negative
         const dir = d < 0 ? 1 : -1;
-        if (!other || side !== dir) { other?.remove(); side = dir; other = card(now + dir, dir * H); if (kind === 'deck') view.prepend(other); else view.append(other); }
-        const k = Math.min(1, Math.abs(d) / H);
-        if (kind === 'page') { page.style.transform = `translateY(${d}px)`; other.style.transform = `translateY(${d + side * H}px)`; }
-        if (kind === 'deck') { page.style.transform = `translateY(${d}px) rotate(${d / 90}deg)`; other.style.transform = `scale(${0.9 + 0.1 * k})`; other.style.opacity = String(0.45 + 0.55 * k); }
-        if (kind === 'light') { page.style.opacity = String(1 - k * 1.6); page.style.transform = 'none'; other.style.transform = 'none'; other.style.clipPath = `polygon(50% 100%,50% 100%,${50 + k * 160}% ${100 - k * 220}%,${50 - k * 160}% ${100 - k * 220}%)`; }
+        if (kind === 'cut') { page.style.transform = `translateY(${36 * Math.tanh(d / 220)}px)`; const full = Math.min(1, Math.abs(d) / 110); next.style.background = `linear-gradient(0deg,var(--gold) ${full * 100}%,var(--raise) ${full * 100}%)`; next.style.color = full > 0.6 ? 'var(--ink)' : 'var(--cream)'; return; }
+        if (!other || side !== dir) {
+          clean(); side = dir; other = card(now + dir, dir * span); view.append(other);
+          if (kind === 'roll') { gap = document.createElement('div'); gap.className = 'abs'; gap.style.cssText = `left:0;top:0;width:390px;height:${GAP}px`; gap.innerHTML = seam(mover); view.append(gap); }
+        }
+        const k = Math.min(1, Math.abs(d) / span);
+        if (kind === 'page' || kind === 'roll') { page.style.transform = `translateY(${d}px)`; other.style.transform = `translateY(${d + side * span}px)`; }
+        if (gap) gap.style.transform = `translateY(${d + (side > 0 ? H : -GAP)}px)`;
+        if (kind === 'light') { page.style.opacity = String(1 - k * 0.75); page.style.transform = 'none'; other.style.transform = 'none'; const a = k * 1.62, dx = 300 * Math.sin(a), y = 100 - 300 * Math.cos(a); other.style.clipPath = `polygon(50% 104%,${50 - dx}% ${y}%,50% -200%,${50 + dx}% ${y}%)`; }
       };
       const settle = (from, dir, person) => {
-        busy = true; if (!other || side !== dir) place(dir > 0 ? -1 : 1);
-        const goal = dir * -H, t0 = performance.now(), ms = api.calm ? 1 : kind === 'light' ? 520 : 340;
+        const swap = () => {
+          now += dir; page.remove(); page = other || card(now); if (!page.isConnected) view.append(page); gap?.remove(); other = gap = null; side = 0;
+          page.style.transform = 'none'; page.style.opacity = '1'; page.style.clipPath = 'none'; busy = false; mover = says[2];
+          el.querySelector('[data-who]').textContent = person; el.querySelector('[data-sub]').textContent = 'herkeste';
+        };
+        if (kind === 'cut') { next.style.background = 'var(--raise)'; next.style.color = 'var(--cream)'; swap(); if (!api.calm) el.querySelector('[data-who]').animate([{ transform: 'translateY(12px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180 }); return; }
+        busy = true; mover = person; if (gap) gap.innerHTML = seam(person); if (!other || side !== dir) place(dir > 0 ? -1 : 1);
+        const goal = dir * -span, t0 = performance.now(), ms = api.calm ? 1 : kind === 'light' ? 520 : kind === 'roll' ? 620 : 340;
         const end = api.frame((t) => {
           const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3;
           place(from + (goal - from) * e);
           if (k < 1) return;
-          end(); now += dir; page.remove(); page = other; other = null; side = 0; page.style.cssText += ';transform:none;opacity:1;clip-path:none;'; busy = false;
-          el.querySelector('[data-who]').textContent = person; el.querySelector('[data-sub]').textContent = 'herkeste';
+          end(); swap();
         });
       };
-      const back = (from) => { busy = true; const t0 = performance.now(); const end = api.frame((t) => { const k = Math.min(1, (t - t0) / 200); place(from * (1 - k) || -0.01); if (k === 1) { end(); other?.remove(); other = null; side = 0; page.style.transform = 'none'; page.style.opacity = '1'; busy = false; } }); };
+      const back = (from) => { busy = true; const t0 = performance.now(); const end = api.frame((t) => { const k = Math.min(1, (t - t0) / 200); place(from * (1 - k) || -0.01); if (k === 1) { end(); clean(); page.style.transform = 'none'; page.style.opacity = '1'; busy = false; } }); };
       let start = null, pulled = 0, touched = 0;
       strip.addEventListener('pointerdown', (e) => { if (busy || e.target.closest('[data-next]')) return; start = api.point(e).y; pulled = 0; touched = performance.now(); strip.setPointerCapture(e.pointerId); });
       strip.addEventListener('pointermove', (e) => { if (start === null) return; pulled = (api.point(e).y - start) * 2.6; if (Math.abs(pulled) > 4) place(Math.max(-H, Math.min(H, pulled))); });
-      const up = () => { if (start === null) return; start = null; touched = performance.now(); if (Math.abs(pulled) > 110) settle(pulled, pulled < 0 ? 1 : -1, says[2]); else if (other) back(pulled); };
+      const up = () => { if (start === null) return; start = null; touched = performance.now(); if (Math.abs(pulled) > 110) settle(pulled, pulled < 0 ? 1 : -1, says[2]); else if (other || kind === 'cut') back(pulled); };
       strip.addEventListener('pointerup', up); strip.addEventListener('pointercancel', up);
       el.querySelector('[data-next]').addEventListener('click', () => { if (busy) return; touched = performance.now(); settle(0, 1, says[2]); });
       api.every(3200, () => { if (!busy && start === null && performance.now() - touched > 6000) settle(0, 1, says[who++ % 2]); });
     });
   }
-  ['page', 'deck', 'light'].forEach(pager);
+  ['roll', 'page', 'cut', 'light'].forEach(pager);
 })();

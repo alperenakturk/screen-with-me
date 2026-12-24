@@ -15,7 +15,7 @@ window.MM = window.MM || {};
   /** Every demo is drawn in the points of a phone (390 wide); the stage makes it as large as the card. */
   function stage(demoId, height) {
     const box = make('div', 'q-stage'), inner = make('div', 'q-in');
-    box.append(inner);
+    box.append(inner); box.addEventListener('dragstart', (e) => e.preventDefault());
     let stop = null, live = false;
     const fit = () => { const k = box.clientWidth / 390; inner.style.cssText = `width:390px;height:${height}px;transform:scale(${k})`; box.style.height = `${height * k}px`; };
     const start = () => {

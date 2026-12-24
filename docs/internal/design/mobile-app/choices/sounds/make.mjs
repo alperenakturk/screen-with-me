@@ -12,8 +12,8 @@ const TAU = Math.PI * 2;
 
 // Notes (equal temperament, A4 = 440). All three sets stay in F, the key of the website's intro and sounds, because a
 // phone and a computer often play in the same living room.
-const [F3, C4, E4, F4, G4, A4, C5, D5, E5, F5, G5, A5, C6, E6] =
-  [-16, -9, -5, -4, -2, 0, 3, 5, 7, 8, 10, 12, 15, 19].map((n) => 440 * 2 ** (n / 12));
+const [F3, C4, E4, F4, A4, C5, D5, E5, F5, G5, A5, C6, E6] =
+  [-16, -9, -5, -4, 0, 3, 5, 7, 8, 10, 12, 15, 19].map((n) => 440 * 2 ** (n / 12));
 
 /**
  * Wanted loudness of each event (LUFS-like, see `loudness`), the same plan for every set so that the choice is about
@@ -28,7 +28,6 @@ const LOUD = {
 
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const smooth = (u) => { const v = clamp(u); return v * v * (3 - 2 * v); };
-const lerp = (a, b, u) => a + (b - a) * u;
 /** From a to b in equal musical steps. */
 const slide = (a, b, u) => a * (b / a) ** clamp(u);
 /** A hill: 0 at the start, 1 at `top` (0 to 1), 0 at the end. */
