@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../../../..');
-const dist = path.join(here, 'dist');
+const dist = process.env.DIST || path.join(here, 'dist');
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(path.join(dist, 'img'), { recursive: true });
 

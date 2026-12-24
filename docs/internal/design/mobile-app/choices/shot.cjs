@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const [out, ...rest] = process.argv.slice(2);
 const flag = (n, d) => (rest.find((a) => a.startsWith(`--${n}=`)) || `--${n}=${d}`).split('=')[1];
 const ids = rest.filter((a) => !a.startsWith('--'));
-const dist = path.join(__dirname, 'dist');
+const dist = process.env.DIST || path.join(__dirname, 'dist');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const server = http.createServer((req, res) => {
   const file = path.join(dist, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
