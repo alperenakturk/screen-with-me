@@ -57,6 +57,15 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - State (24 Dec 2026): part A live (#1079: "away" on the server and in the site's People, faces in `/info`). Part B, the app's room: the engine under the screens is in, the screens follow in their own PR.
 - Owner's pick: none open for this step.
 
+### APP4. The table games in the phone and tablet app (owner, 24 Dec 2026; 🎮 Game Studio, own session)
+- Why: the owner wants our games inside the app, as screens made for a phone and a tablet, with solutions of their own instead of the site's page.
+- What: `design/mobile-app-games.md`: a shared base (connection, layout, touch, hall, ticket above the chat), then Draw & Guess, Quiz, tic-tac-toe, Four in a Row, reversi,
+  draughts, chess, backgammon, playing against Stub; Five Frames Duel and Sea Battle after that. Last Heart, Snack Bar and Window Garden stay out until he decides. No server change.
+- Done when: each finished game is played by two fake users against a real server through the app's screens; the room can open, join and leave a table; pictures of three sizes looked at by a fresh reviewer.
+- Tests: unit tests of every store, touch rule and rectangle; `npm run room` plays each game against a local server; the development-only games page takes the place of the Test Lab hook.
+- State (24 Dec 2026): started; the state of each step stands in the design page, §8.
+- Owner's pick: the questions of the design page, §9.
+
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
 - Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can
   give (Android APKs / emulator, Chrome, other browsers installed locally, the extension in a test browser).
