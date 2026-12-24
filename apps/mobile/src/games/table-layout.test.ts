@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Rect } from '../layout/room-layout.ts';
-import { boardNeeds, boardPlaces, tableFrame, type BoardShape, type TableWindow } from './table-layout.ts';
+import { boardNeeds, boardPlaces, overPlaces, tableFrame, type BoardShape, type TableWindow } from './table-layout.ts';
 
 const touch = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const inside = (a: Rect, b: Rect) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
@@ -68,6 +68,17 @@ describe('a board and its people', () => {
         for (const b of all.slice(i + 1)) expect(touch(a, b), name).toBe(false);
         if (height >= 480 || width > height) expect(inside(a, stage), name).toBe(true);
       });
+    }
+  });
+
+  it('the ticket at the end covers neither the board nor the people', () => {
+    for (let width = 320; width <= 1400; width += 29) for (let height = 560; height <= 1400; height += 31) for (const shape of [EIGHT, THREE]) {
+      const { stage } = at(phone(width, height), shape);
+      const { places: p, ticket } = overPlaces(stage, shape, 160);
+      const name = JSON.stringify({ width, height, stage, p, ticket });
+      expect(p.cell, name).toBeGreaterThan(0);
+      expect(ticket.h >= 160 && inside(ticket, stage), name).toBe(true);
+      for (const other of [p.board, p.other, p.mine]) expect(touch(ticket, other), name).toBe(false);
     }
   });
 
