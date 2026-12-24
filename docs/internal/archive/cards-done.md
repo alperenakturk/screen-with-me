@@ -4680,7 +4680,7 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   next video started meanwhile. Test Lab `endcard.show` says `waiting`.
 - Tests: harness `end-card` (new checks, red on the code before it), `qa6`.
 - Owner's pick: yes (24 Dec, "fix them now").
-- Done: PULL_LINK.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1101.
 
 ### CI17. The checks that failed now and then (owner, 24 Dec 2026; 🔨 Developer)
 - Why: 16 test jobs failed since 21 Dec on code that was fine. Each failure's log was read, and the suspects ran in a loop on GitHub's own machines.
@@ -4699,7 +4699,7 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   35 full runs; Glowbeam never opens a fresh board, so the card's guess does not hold). A test that hangs now ends after 6 silent minutes and names its last
   line (`scripts/harness/quiet-limit.cjs`), and `classics-switch` prints what the table said.
 - Tests: `quiet-limit.test.cjs`, `ci-workflow.test.mjs`; every changed harness at normal and at slowed speed.
-- Done: PULL_LINK.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1101.
 
 ### Test: phone-sideways checks its own wait for the video (CI, 22 Dec 2026; lane A)
 - Severity: test flake (first seen in PR #1065, CI run 50937801147, iPhone 13 EN: "sideways with a video: no note",
@@ -4709,7 +4709,7 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Done when: the wait is a check of its own (`the friend's test video reaches Alex's room`) with a longer limit, and
   a `watching: false` failure prints which of `watching()`'s conditions failed (no item, another tab, player error,
   a game, a dialog); the harness passes 10 times in a row locally.
-- Done: PULL_LINK (CI17).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1101 (CI17).
 
 ### Test: classics-switch waits for a board before Glowbeam moves (CI, 22 Dec 2026; Game Studio)
 - Severity: test flake (PR #1066, e2e: "backgammon on the table" after "backgammon → xox"; the switch itself is
@@ -4719,4 +4719,4 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Done when: `onBoard()` accepts a fresh game Glowbeam has opened (no winner, at most Glowbeam's first move), or
   the bot waits for the person's first move after a switch if that is the intended rule (Game Studio decides); the
   file passes 10 times in a row locally.
-- Closed by CI17: PULL_LINK (its guess was wrong; the test prints the evidence if it ever fails again).
+- Closed by CI17: https://github.com/alperenakturk/screen-with-me/pull/1101 (its guess was wrong; the test prints the evidence if it ever fails again).
