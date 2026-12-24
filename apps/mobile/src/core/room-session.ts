@@ -7,6 +7,7 @@ import {
 import { SyncEngine } from '@swm/shared/sync-engine';
 import { createBridge, type Bridge, type PlayerView } from '../player/bridge.ts';
 import type { PlayerMessage } from '../player/messages.ts';
+import type { RoomBlocks } from './blocks.ts';
 import { createRoomStore, type RoomStore } from './room-store.ts';
 
 /** The part of `RoomConnection` the session uses, so a test can play the server. */
@@ -23,6 +24,8 @@ export interface RoomSessionOptions {
   prev?: string;
   /** I have just made this room: the name it gets. It is saved at once. */
   create?: string;
+  /** Whom this phone leaves out in this room. */
+  blocks?: RoomBlocks;
   /** Who I am in the room now, to be kept for the next start. */
   onSeat(memberId: string): void;
   /** In voice the line stays open while the phone is locked. */
@@ -76,7 +79,7 @@ const REFUSED = [2, 100, 101, 150];
 
 export function createRoomSession(options: RoomSessionOptions): RoomSession {
   const clock = new ServerClock();
-  const store = createRoomStore(() => clock.now());
+  const store = createRoomStore(() => clock.now(), options.blocks);
   const { inVoice = () => false } = options;
   let { create } = options;
   let page = false;
@@ -97,7 +100,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   let broken = false;
   let backAt = -Infinity;
   /** What I said and the room has not shown yet. */
-  let pending: string[] = [];
+  let pending: { text: string; to: string | null }[] = [];
   let busy = 0;
   let busyTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -223,9 +226,10 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         }
         {
           // The line died with something I had said on it: what the room does not know was not said.
-          const lost = pending.filter((text) => !message.chat.some((m) => (m.by.id === message.you || m.by.id === seat) && m.text === cleanChatText(text)));
+          // Whether a private word arrived nobody can tell; it is not said twice.
+          const lost = pending.filter(({ text, to }) => to === null && !message.chat.some((m) => (m.by.id === message.you || m.by.id === seat) && m.text === cleanChatText(text)));
           pending = [];
-          if (lost.length) store.unsent(lost.join(' '));
+          if (lost.length) store.unsent(lost.map(({ text }) => text).join(' '));
         }
         break;
       case 'chat':
@@ -235,8 +239,9 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         follow(message.state);
         break;
       case 'error': {
-        const text = message.code === 'rate_limited' ? pending.shift() : undefined;
-        if (text !== undefined) store.unsent(text);
+        const secret = pending.find(({ to }) => to !== null);
+        const back = message.code === 'rate_limited' ? pending[0] : message.code === 'private_gone' ? secret : undefined;
+        if (back) { pending = pending.filter((one) => one !== back); store.unsent(back.text, back.to); }
         if (message.code === 'not_host' || message.code === 'rate_limited') undo();
         if (message.code === 'join_busy') {
           line.close();
@@ -260,7 +265,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     engine,
     send(message) {
       if (gone || !line.send(message)) return false;
-      if (message.t === 'chat' && message.to === undefined) pending.push(message.text);
+      if (message.t === 'chat') pending.push({ text: message.text, to: message.to ?? null });
       return true;
     },
     first,
@@ -348,6 +353,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       if (gone) return;
       gone = true;
       stop();
+      store.close();
       engine.destroy();
       bridge.destroy();
       line.close(LEFT_CLOSE_CODE);

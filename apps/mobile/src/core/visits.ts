@@ -1,4 +1,5 @@
 import type { Desk, Who } from '../games/desk.ts';
+import type { Blocks } from './blocks.ts';
 import type { SavedRooms } from './saved-rooms.ts';
 import type { Profile } from './profile.ts';
 import type { RoomSession, RoomSessionOptions } from './room-session.ts';
@@ -17,6 +18,7 @@ export interface Visits {
 export interface VisitsOptions {
   origin: string;
   rooms: SavedRooms;
+  blocks: Blocks;
   /** This phone's id for a room (identity.ts). */
   cid(roomId: string): Promise<string>;
   session(options: RoomSessionOptions): RoomSession;
@@ -31,7 +33,7 @@ export function noteOf(state: RoomState): { name: string | null; face?: NonNulla
   return { name: state.settings.name ?? null, ...(friend?.avatar ? { face: friend.avatar } : {}) };
 }
 
-export function createVisits({ origin, rooms, cid, session, desk, now }: VisitsOptions): Visits {
+export function createVisits({ origin, rooms, blocks, cid, session, desk, now }: VisitsOptions): Visits {
   let visit: Visit | null = null;
   let unwatch = () => {};
   /** Moves on with every `enter` and `leave`: a slower one before it must not win. */
@@ -83,7 +85,7 @@ export function createVisits({ origin, rooms, cid, session, desk, now }: VisitsO
         going = null;
         const prev = saved(roomId)?.me;
         const made = session({
-          origin, roomId, name: who.name, avatar: who.avatar, cid: id, onSeat: () => {},
+          origin, roomId, name: who.name, avatar: who.avatar, cid: id, blocks: blocks.room(roomId), onSeat: () => {},
           ...(prev ? { prev } : {}), ...(create === undefined ? {} : { create }),
         });
         visit = { roomId, session: made, desk: desk(made, { name: who.name, avatar: who.avatar, cid: id }) };

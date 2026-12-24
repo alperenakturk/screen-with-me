@@ -22,6 +22,12 @@ const icons = {
   hourglass: 'M7 4h10M7 20h10M8 4c0 5 8 6 8 16M16 4c0 5-8 6-8 16',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   x: 'M6 6l12 12M18 6L6 18',
+  more: 'M9 5l7 7-7 7',
+  lock: 'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3',
+  hide: 'M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM4 4l16 16',
+  flag: 'M6 21V4h11l-2 4 2 4H6',
+  out: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9',
+  crown: 'M4 18V8l4.500 4L12 6l3.500 6L20 8v10z',
   gear: `${circle(12, 12, 6.3)}${circle(12, 12, 2.3)}`,
 } as const;
 /** The gear's teeth are drawn with a thicker pen. */

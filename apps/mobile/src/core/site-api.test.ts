@@ -1,3 +1,4 @@
+import type { Report } from '@swm/shared/feedback';
 import { describe, expect, it, vi } from 'vitest';
 import { createSiteApi } from './site-api.ts';
 
@@ -74,4 +75,38 @@ it('leaves Shorts out of a search for videos', async () => {
   const answer = async () => ({ ok: true, text: async () => JSON.stringify({ items: [{ ...item, id: 'aaaaaaaaaaa', short: true }, { ...item, id: 'bbbbbbbbbbb' }] }) });
   const found = await createSiteApi(ORIGIN, answer).search('ice', { short: false, language: 'en' });
   expect('items' in found && found.items.map((i) => i.id)).toEqual(['bbbbbbbbbbb']);
+});
+
+describe('send', () => {
+  const report: Report = { kind: 'report', reason: 'abuse', room: 'friday123', name: 'Alex', lines: ['x'] };
+  const says = (status: number, body: unknown) => async () => ({ ok: status < 300, status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
+
+  it('goes to our server as our own site, everything in the body', async () => {
+    const fetch = vi.fn(says(200, { ok: true }));
+    expect(await createSiteApi(ORIGIN, fetch).send(report)).toBe('sent');
+    const [address, init] = fetch.mock.calls[0] as unknown as [string, { method: string; headers: Record<string, string>; body: string }];
+    expect(address).toBe(`${ORIGIN}/api/feedback`);
+    expect(init).toMatchObject({ method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json' } });
+    expect(JSON.parse(init.body)).toEqual(report);
+  });
+
+  it('knows why not', async () => {
+    const why = async (status: number, body: unknown) => createSiteApi(ORIGIN, says(status, body)).send(report);
+    expect(await why(429, { error: 'busy' })).toBe('busy');
+    expect(await why(200, { error: 'off' })).toBe('off');
+    for (const [status, body] of [[502, { error: 'failed' }], [400, { error: 'bad' }], [403, 'Forbidden origin'], [200, '<html>'], [200, 'null'], [200, {}]] as const) expect(await why(status, body), String(status)).toBe('failed');
+    expect(await createSiteApi(ORIGIN, async () => { throw new Error('offline'); }).send(report)).toBe('failed');
+  });
+
+  it('waits longer than for other questions, because the server asks somebody else too, but not for ever', async () => {
+    vi.useFakeTimers();
+    try {
+      let done: string | null = null;
+      void createSiteApi(ORIGIN, () => new Promise(() => {})).send(report).then((result) => { done = result; });
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(done).toBeNull();
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(done).toBe('failed');
+    } finally { vi.useRealTimers(); }
+  });
 });

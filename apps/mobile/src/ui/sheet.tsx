@@ -15,6 +15,12 @@ const FAST = 900;
 
 export interface SheetProps {
   title: string;
+  /** Quiet words under the title. */
+  note?: string | undefined;
+  /** Before the title: a face, or the way back to the step before. */
+  lead?: ReactNode;
+  /** Beside the X: what stands at the lower edge while nobody types. */
+  action?: ReactNode;
   place: Rect;
   /** It fills the window: the ground of a page, no round corners, nothing to pull. */
   whole?: boolean;
@@ -29,7 +35,7 @@ export interface SheetProps {
 }
 
 /** Opens under the video (on a tablet beside it), so the film can still be seen. A swipe on its head or the X closes it. */
-export function Sheet({ title, place, whole, floating, safe, onClose, foot, children }: SheetProps) {
+export function Sheet({ title, note, lead, action, place, whole, floating, safe, onClose, foot, children }: SheetProps) {
   const still = useReducedMotion();
   const [from] = useState(Math.min(place.h, 360));
   const down = useSharedValue(still ? 0 : from);
@@ -49,8 +55,13 @@ export function Sheet({ title, place, whole, floating, safe, onClose, foot, chil
         <GestureDetector gesture={pull}>
           <View>
             {!whole && <View style={styles.handle} />}
-            <View style={styles.head}>
-              <Words kind="name" header max={1.4} lines={2} style={styles.title}>{title}</Words>
+            <View style={[styles.head, lead !== undefined && styles.led]}>
+              {lead}
+              <View style={styles.titles}>
+                <Words kind="name" header max={1.4} lines={2} style={styles.title}>{title}</Words>
+                {!!note && <Words kind="small" tone="soft" lines={1} max={1.4}>{note}</Words>}
+              </View>
+              {action}
               <Round icon="x" look="bare" label={t('close')} onPress={onClose} />
             </View>
           </View>
@@ -71,7 +82,9 @@ const styles = StyleSheet.create({
   whole: { backgroundColor: color.night },
   handle: { position: 'absolute', top: 8, alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: color.line },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 22, paddingRight: 10, paddingTop: 14, minHeight: 62, gap: 8 },
-  title: { flex: 1, fontFamily: font.title, fontSize: 21, lineHeight: 26 },
+  led: { paddingLeft: 14, gap: 12 },
+  titles: { flex: 1 },
+  title: { fontFamily: font.title, fontSize: 21, lineHeight: 26 },
   body: { flex: 1 },
   foot: { paddingTop: 14, paddingHorizontal: 22, gap: 10 },
   raised: { backgroundColor: color.raise, borderTopLeftRadius: 28, borderTopRightRadius: 28 },

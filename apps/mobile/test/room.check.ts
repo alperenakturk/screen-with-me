@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it as test } from 'vitest';
 import { RoomConnection } from '@swm/shared/connection';
 import { ServerClock } from '@swm/shared/clock';
 import { expectedPosition, type ClientMessage, type ServerMessage } from '@swm/shared/protocol';
+import { createBlocks } from '../src/core/blocks.ts';
 import { createRoomSession, type RoomSession, type RoomSessionOptions } from '../src/core/room-session.ts';
 import type { RoomState } from '../src/core/room-store.ts';
 import { FakePage } from './fake-page.ts';
@@ -112,6 +113,47 @@ describe('phones in a room', () => {
     kim.session.leave();
     await until('Kim is gone at once', () => alex.room.members.length === 2, 2000);
     expect(alex.lines().at(-1)).toBe('left Kim');
+  });
+
+  it('a private word reaches one person, a block hides everything, whoever is removed stays out', async () => {
+    const id = `app${random()}`;
+    const kept = new Map<string, string>();
+    const blocks = createBlocks({ get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v), clear: () => kept.clear() }).room(id);
+    const alex = phone(id, 'Alex', { blocks });
+    await inside(alex);
+    const kim = phone(id, 'Kim');
+    const sam = site(id, 'Sam');
+    await inside(kim);
+    await until('Sam is in', () => alex.room.members.length === 3);
+    const samHere = () => alex.room.members.find((m) => m.name === 'Sam')!;
+
+    alex.session.send({ t: 'chat', text: 'only you, Sam', to: samHere().id });
+    await until('Sam has it, and Alex sees their own words', () => sam.got.some((m) => m.t === 'chat' && m.message.text === 'only you, Sam') && alex.lines().includes('Alex: only you, Sam'));
+    sam.send({ t: 'chat', text: 'hello all' });
+    await until('hello', () => alex.lines().includes('Sam: hello all') && kim.lines().includes('Sam: hello all'));
+    expect(kim.lines()).not.toContain('Alex: only you, Sam');
+
+    blocks.add(samHere());
+    expect(alex.lines()).not.toContain('Sam: hello all');
+    sam.send({ t: 'chat', text: 'and now?' });
+    sam.send({ t: 'react', emoji: '😂' });
+    sam.send({ t: 'rename', name: 'Nobody' } as ClientMessage);
+    await until('Kim sees Nobody', () => kim.room.members.some((m) => m.name === 'Nobody') && kim.lines().includes('Sam: and now?'));
+    sam.send({ t: 'chat', text: 'me again' });
+    await until('Kim hears Nobody', () => kim.lines().includes('Nobody: me again'));
+    kim.session.send({ t: 'chat', text: 'after that' });
+    await until('Alex hears Kim', () => alex.lines().includes('Kim: after that'));
+    expect(alex.lines().filter((l) => /and now|me again/.test(l))).toEqual([]);
+    expect([alex.room.reactions, kim.room.reactions.length]).toEqual([[], 1]);
+
+    // Whoever is not host cannot remove anybody.
+    kim.session.send({ t: 'kick', id: alex.seat });
+    await until('the room says no', () => kim.room.notice?.code === 'not_host');
+    alex.session.send({ t: 'kick', id: kim.seat });
+    await until('Kim is out', () => kim.room.place === 'ended' && kim.room.ended === 'removed');
+    await until('the others read it', () => alex.lines().includes('removed Kim'));
+    const again = phone(id, 'Kim', { cid: kim.cid });
+    await until('and stays out', () => again.room.place === 'ended' && again.room.ended === 'removed');
   });
 
   it('watching: phones and the website stay together through play, pause, a jump and the next video', async () => {

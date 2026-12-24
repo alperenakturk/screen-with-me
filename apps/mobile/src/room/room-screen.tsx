@@ -1,6 +1,6 @@
-import { isShortMedia } from '@swm/shared/protocol';
+import { isShortMedia, type Member } from '@swm/shared/protocol';
 import { friendlyRoomName } from '@swm/shared/room-id';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,14 +25,16 @@ import { Composer } from './composer.tsx';
 import { Faces } from './faces.tsx';
 import { NoticeBar } from './notice-bar.tsx';
 import { noticeOf } from './notice.ts';
-import { everyone, inList } from './people.ts';
+import { everyone, inList, presentOf } from './people.ts';
 import { at } from './place.ts';
 import { About } from './sheets/about.tsx';
 import { Find } from './sheets/find.tsx';
 import { Games } from './sheets/games.tsx';
 import { copyLink, Invite, shareTicket } from './sheets/invite.tsx';
 import { People } from './sheets/people.tsx';
+import { Person } from './sheets/person.tsx';
 import { Queue } from './sheets/queue.tsx';
+import { Report } from './sheets/report.tsx';
 import type { SheetName, SheetPart } from './sheets/types.ts';
 import { queueLabel, TopBar } from './top-bar.tsx';
 import { useAway, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
@@ -40,7 +42,7 @@ import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { mayOf, noWords } from './words.ts';
 
-const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, games: Games };
+const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, games: Games };
 
 /** Nobody else is here: the way to change that stands where the chat would be. */
 function Alone({ place, scale, saved, roomId, onSay }: { place: Rect; scale: number; saved: boolean; roomId: string; onSay(words: string): void }) {
@@ -72,6 +74,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const [toast, say] = useToast();
   const [opened, setOpen] = useState<SheetName | null>(null);
   const [start, setStart] = useState<Shared>();
+  const [who, setWho] = useState<Member>();
+  /** The message field writes to this person only. */
+  const [to, setTo] = useState<Member | null>(null);
   const draft = useRef('');
   const keyboard = useKeyboard();
   const insets = useSafeAreaInsets();
@@ -99,6 +104,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     say(sayGame(`news.${news.what}`));
   }, [news, say]);
   const people = useMemo(() => everyone(members, me), [members, me]);
+  const show = useCallback((name: SheetName, about?: Member) => { Keyboard.dismiss(); setStart(undefined); setWho(about); setOpen(name); }, []);
+  const person = useCallback((about: Member) => show('person', about), [show]);
   const code = no?.code;
   const key = no?.key;
   // What was said before this screen stood is old.
@@ -169,7 +176,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const seen = whole || game ? null : chat;
   const chatAt = seen ?? (open ? withRow(roomLayout({ ...input, sheet: false, keyboard: 0 })).chat : null);
 
-  const show = (name: SheetName) => { Keyboard.dismiss(); setStart(undefined); setOpen(name); };
+  const reader = to && presentOf(members, to);
+  const secret = to && { id: reader?.id ?? to.id, name: (reader ?? to).name, gone: reader === null };
   const close = () => { Keyboard.dismiss(); setOpen(null); };
   const add = () => show('find');
   // Beside a Short: the two buttons under each other, with a word under each where there is room.
@@ -185,7 +193,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const lift = over ? end - Math.min(end, over.y + over.h) + 96 : near ? end - near.y + 10 : 0;
 
   const chatIn = ({ w, h }: Rect, ground: string) => (
-    <Chat state={state} dim={lost} width={w} height={h} scale={fontScale} ground={ground} onOlder={(number) => session.send({ t: 'chat-older', page: number })} />
+    <Chat {...(game ? {} : { onPerson: person })} state={state} dim={lost} width={w} height={h} scale={fontScale} ground={ground} onOlder={(number) => session.send({ t: 'chat-older', page: number })} />
   );
   const fieldIn = ({ w, h }: Rect, look: 'raise' | 'night') => (
     <Composer
@@ -196,8 +204,10 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       off={lost}
       mayReact={may.react}
       draft={draft}
-      unsent={state.unsent}
-      onSay={(text) => session.send({ t: 'chat', text })}
+      unsent={state.unsent && state.unsent.to === (secret?.id ?? null) ? state.unsent : null}
+      to={secret}
+      onAll={() => setTo(null)}
+      onSay={(text) => session.send({ t: 'chat', text, ...(secret ? { to: secret.id } : {}) })}
       onReact={(emoji) => session.send({ t: 'react', emoji })}
     />
   );
@@ -292,8 +302,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       {!whole && !game && composer && <View key="composer" style={at(composer)}>{fieldIn(composer, layout.panel && !apart ? 'night' : 'raise')}</View>}
       {Open && over && (
         <Open
-          key={open + (start?.key ?? '')}
-          start={start}
+          key={open + (start?.key ?? '') + (who?.id ?? '')}
+          {...(start ? { start } : {})}
+          {...(who ? { who } : {})}
           session={session}
           desk={desk}
           state={state}
@@ -304,6 +315,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           safe={keyboard > 0 ? 0 : Math.max(0, over.y + over.h - (height - insets.bottom))}
           onClose={close}
           onOpen={show}
+          onWrite={(about) => { setTo(about); setOpen(null); }}
           onSay={say}
         />
       )}

@@ -1,35 +1,36 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { t } from '../../texts/index.ts';
 import { Face } from '../../ui/face.tsx';
+import { Row, Rows } from '../../ui/row.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
-import { Words } from '../../ui/words.tsx';
 import { everyone } from '../people.ts';
 import { stateWords } from '../words.ts';
 import type { SheetPart } from './types.ts';
 
-/** Everybody who is here and what they are busy with. */
-export function People({ state, place, whole, floating, safe, onClose }: SheetPart) {
-  const { members, me, waiting } = state;
+/** Everybody who is here and what they are busy with; a tap on somebody shows what can be done. */
+export function People({ state, place, whole, floating, safe, onClose, onOpen }: SheetPart) {
+  const { members, me, waiting, blocked } = state;
+  const people = everyone(members, me);
   return (
-    <Sheet title={t('people.title')} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
+    <Sheet title={t(people.length === 1 ? 'people.count.one' : 'people.count', { n: people.length })} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
       <ScrollView contentContainerStyle={[styles.list, { paddingBottom: safe + 16 }]}>
-        {everyone(members, me).map((m) => {
-          const words = stateWords(m, state);
-          return (
-            <View key={m.id} accessible accessibilityLabel={[m.id === me ? t('room.you') : m.name, words].filter(Boolean).join(', ')} style={styles.row}>
-              <Face avatar={m.avatar} name={m.name} size={44} badge={m.away ? 'moon' : waiting.includes(m.id) || m.ad ? 'hourglass' : null} {...(m.away ? { dim: true } : {})} />
-              <Words kind="strong" lines={1} style={styles.name}>{m.id === me ? t('people.you', { name: m.name }) : m.name}</Words>
-              <Words kind="small" tone="soft">{words}</Words>
-            </View>
-          );
-        })}
+        <Rows>
+          {people.map((m) => (
+            <Row
+              key={m.id}
+              lead={<Face avatar={m.avatar} name={m.name} size={44} badge={m.away ? 'moon' : waiting.includes(m.id) || m.ad ? 'hourglass' : null} dim={m.away === true || blocked.includes(m.id)} />}
+              title={m.id === me ? t('people.you', { name: m.name }) : m.name}
+              end={stateWords(m, state)}
+              more
+              onPress={m.id === me ? undefined : () => onOpen('person', m)}
+            />
+          ))}
+        </Rows>
       </ScrollView>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 22, gap: 4 },
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  name: { flex: 1 },
+  list: { paddingHorizontal: 22 },
 });

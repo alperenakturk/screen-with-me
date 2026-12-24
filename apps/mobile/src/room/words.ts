@@ -33,14 +33,17 @@ export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string 
 }
 
 /** What somebody is busy with, for the list of people. */
-export function stateWords(member: Member, { waiting, hostId }: Pick<RoomState, 'waiting' | 'hostId'>): string {
-  const all: TextKey[] = [];
+export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<RoomState, 'waiting' | 'hostId' | 'blocked'>): string {
+  const all: TextKey[] = blocked.includes(member.id) ? ['people.blocked'] : [];
   if (member.id === hostId || (member.away && member.owner)) all.push('people.host');
   if (member.away) all.push('people.away');
   else if (member.ad) all.push('people.ad');
   else if (waiting.includes(member.id)) all.push('people.waiting');
   return all.map((key) => t(key)).join(', ');
 }
+
+/** Whoever stands in for a host whose phone is locked never removes them; the server refuses it too. */
+export const mayRemove = (member: Member): boolean => member.owner !== true;
 
 /** Who may do what here; the server decides, this only spares people a "no". */
 export function mayOf({ settings, hostId, me }: Pick<RoomState, 'settings' | 'hostId' | 'me'>): { steer: boolean; queue: boolean; host: boolean; react: boolean } {

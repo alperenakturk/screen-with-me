@@ -1,7 +1,7 @@
 import type { Member } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import { createRoomStore, type RoomState } from '../core/room-store.ts';
-import { aroundLight, everyone, inList, rowOf, whoActed } from './people.ts';
+import { aroundLight, everyone, inList, presentOf, rowOf, whoActed } from './people.ts';
 
 const m = (id: string, over: Partial<Member> = {}): Member => ({ id, name: id.toUpperCase(), avatar: 'robot', ...over });
 const names = (list: readonly Member[]) => list.map((x) => x.id).join('');
@@ -13,6 +13,15 @@ describe('people', () => {
     expect(names(everyone([m('a', { pk: '1' }), m('b', { pk: '1' })], 'b'))).toBe('b');
     // Without keys (an old server) name and face decide.
     expect(names(everyone([m('a', { name: 'Sam' }), m('b', { name: 'Sam' }), m('c', { name: 'Sam', avatar: 'chef' })], null))).toBe('ac');
+  });
+
+  it('finds somebody again who came back, and nobody in the place of whoever left', () => {
+    const members = [m('a', { pk: '1' }), m('tv', { pk: '2', tv: true }), m('b2', { pk: '2', name: 'New' })];
+    expect(presentOf(members, m('a', { pk: '1' }))?.id).toBe('a');
+    expect(presentOf(members, m('b', { pk: '2' }))?.id).toBe('b2');
+    expect(presentOf(members, m('b2', { pk: 'before the new name' }))?.id).toBe('b2');
+    expect(presentOf(members, m('c', { pk: '3' }))).toBeNull();
+    expect(presentOf([members[1]!], m('b', { pk: '2' }))).toBeNull();
   });
 
   it('small row: light first, me last, the rest as a number', () => {
@@ -49,6 +58,14 @@ describe('who is in the light', () => {
     expect(whoActed(before, room({ reactions: [{ key: 1, by: 'b', emoji: '😂' }] }))).toBe('b');
     expect(whoActed(before, room({ last: { action: 'pause', by: m('b') } }))).toBe('b');
     expect(whoActed(before, before)).toBeNull();
+  });
+
+  it('nobody, when I block somebody or take it back', () => {
+    const reactions = [{ key: 1, by: 'a', emoji: '😂' }, { key: 2, by: 'b', emoji: '😂' }];
+    const before = room({ reactions, lines: [said('1', 'a')] });
+    const after = room({ blocked: ['b'], reactions: reactions.slice(0, 1), lines: [said('1', 'a')] });
+    expect(whoActed(before, after)).toBeNull();
+    expect(whoActed(after, room({ lines: [said('1', 'a'), said('2', 'b')], reactions: reactions.slice(0, 1) }))).toBeNull();
   });
 
   it('not for old messages, for what the room does by itself, or while coming in', () => {

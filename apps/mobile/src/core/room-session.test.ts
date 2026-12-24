@@ -700,6 +700,24 @@ describe('what I write', () => {
     expect(session.store.get().unsent).toBe(before);
   });
 
+  it('a private word comes back as one, never among the public ones', async () => {
+    await watching();
+    const last = () => { const u = session.store.get().unsent; return u && [u.text, u.to]; };
+    session.send({ t: 'chat', text: 'to all' });
+    session.send({ t: 'chat', text: 'only you', to: 's' });
+    line.says(heard('to all'));
+    line.says({ t: 'error', code: 'rate_limited' });
+    expect(last()).toEqual(['only you', 's']);
+    // They left: their words went nowhere, and the next "no" is about something else.
+    session.send({ t: 'chat', text: 'gone', to: 's' });
+    line.says({ t: 'error', code: 'private_gone' });
+    expect(last()).toEqual(['gone', 's']);
+    session.send({ t: 'chat', text: 'still there?', to: 's' });
+    session.send({ t: 'chat', text: 'to all again' });
+    line.says(welcome(session.store.get().playback!));
+    expect(last()).toEqual(['to all again', null]);
+  });
+
   it('comes back when the line died with it on the way', async () => {
     await watching();
     chat('it  arrived ');

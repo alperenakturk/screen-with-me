@@ -3,6 +3,7 @@ import { getRandomBytes } from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import type { System } from './core/app-config.ts';
+import { createBlocks } from './core/blocks.ts';
 import { loadIdentity } from './core/identity.ts';
 import { phoneSecret, phoneStore } from './core/phone-stores.ts';
 import { profile } from './core/profile.ts';
@@ -21,10 +22,12 @@ export const BUILD = Number((SYSTEM === 'ios' ? Constants.expoConfig?.ios?.build
 
 export const rooms = savedRooms(phoneStore);
 export const mine = profile(phoneStore);
+export const blocks = createBlocks(phoneStore);
 export const site = createSiteApi(ORIGIN, (address, init) => fetch(address, init));
 export const visits = createVisits({
   origin: ORIGIN,
   rooms,
+  blocks,
   cid: (roomId) => loadIdentity(phoneSecret, phoneStore, getRandomBytes).then((identity) => identity.roomClientId(roomId)),
   session: createRoomSession,
   desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who) }),

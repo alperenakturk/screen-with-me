@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import type { ChatReact } from '@swm/shared/protocol';
+import { personOf, type ChatReact, type Member } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { t } from '../texts/index.ts';
 import { Button } from '../ui/button.tsx';
@@ -12,15 +12,15 @@ import { lineWords } from './words.ts';
 const NONE: readonly ChatReact[] = [];
 
 /** One line. The name and what was said are one text, so a screen reader reads them as one. */
-const Line = memo(function Line({ line, me, reacts }: { line: ChatLine; me: string | null; reacts: readonly ChatReact[] }) {
+const Line = memo(function Line({ line, me, mine, reacts, onPerson }: { line: ChatLine; me: string | null; mine: boolean; reacts: readonly ChatReact[]; onPerson: ((who: Member) => void) | undefined }) {
   if (line.kind !== 'said') return <Words kind="small" tone="soft">{lineWords(line, me)}</Words>;
-  const mine = line.who.id === me;
+  const { who } = line;
   // A room's own picture emoji (`s:…`) cannot be shown yet.
   const shown = reacts.filter((r) => !r.k.startsWith('s:'));
   return (
     <View>
       <Words tone={line.deleted ? 'soft' : 'cream'}>
-        <Words kind="bold" tone="gold">{mine ? t('room.you') : line.who.name}</Words>
+        <Words kind="bold" tone="gold" {...(mine || !onPerson ? {} : { onPress: () => onPerson(who) })}>{mine ? t('room.you') : who.name}</Words>
         {line.to && <Words kind="small" tone="soft">{`  (${t('chat.private')})`}</Words>}
         {'  '}
         {line.deleted ? t('chat.deleted') : line.text}
@@ -42,11 +42,16 @@ export interface ChatProps {
   /** The phone's text size. */
   scale: number;
   onOlder(page: number): void;
+  /** A tap on somebody's name; also on that of somebody who has left. */
+  onPerson?(who: Member): void;
 }
 
 /** The newest line stands at the lower edge; who reads older ones is not pulled away when a new one comes. */
-export function Chat({ state, dim, ground, width, height, scale, onOlder }: ChatProps) {
-  const { lines, me, reacts, older } = state;
+export function Chat({ state, dim, ground, width, height, scale, onOlder, onPerson }: ChatProps) {
+  const { lines, me, members, reacts, older } = state;
+  // What I wrote before I left and came back has an older id of mine.
+  const self = members.find((m) => m.id === me);
+  const mine = (line: ChatLine) => line.kind === 'said' && (line.who.id === me || (self?.pk !== undefined && personOf(line.who) === personOf(self)));
   // A line and a half, so no sliced letters are seen; less where there are only a few lines.
   const fade = Math.round(Math.min(38 * Math.max(1, scale), height * 0.3));
   const newest = useMemo(() => [...lines].reverse(), [lines]);
@@ -56,7 +61,7 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder }: Chat
         inverted
         data={newest}
         keyExtractor={(line) => line.id}
-        renderItem={({ item }) => <Line line={item} me={me} reacts={reacts.get(item.id) ?? NONE} />}
+        renderItem={({ item }) => <Line line={item} me={me} mine={mine(item)} reacts={reacts.get(item.id) ?? NONE} onPerson={onPerson} />}
         ItemSeparatorComponent={Gap}
         ListFooterComponent={older === null ? undefined : <Button small look="bare" label={t('chat.older')} onPress={() => onOlder(older)} />}
         maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 60 }}

@@ -1,6 +1,7 @@
 import type { Member, ServerMessage } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Desk, Who } from '../games/desk.ts';
+import { createBlocks } from './blocks.ts';
 import type { RoomSession, RoomSessionOptions } from './room-session.ts';
 import { createRoomStore } from './room-store.ts';
 import { savedRooms } from './saved-rooms.ts';
@@ -16,12 +17,14 @@ const welcome = (members: Member[], name?: string) => ({
 
 function setup(cid: (id: string) => Promise<string> = (id) => Promise.resolve(`cid-${id}`)) {
   const kept = new Map<string, string>();
-  const rooms = savedRooms({ get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v), clear: () => kept.clear() });
+  const plain = { get: (k: string) => kept.get(k) ?? null, set: (k: string, v: string) => void kept.set(k, v), clear: () => kept.clear() };
+  const rooms = savedRooms(plain);
+  const blocks = createBlocks(plain);
   const made: { options: RoomSessionOptions; session: RoomSession; left: boolean }[] = [];
   const desks: { room: RoomSession; who: Who; closed: 'before the room' | 'after the room' | null }[] = [];
   let time = 1000;
   const visits = createVisits({
-    origin: 'https://site', rooms, cid, now: () => ++time,
+    origin: 'https://site', rooms, blocks, cid, now: () => ++time,
     session(options) {
       const entry = { options, left: false, session: { store: createRoomStore(() => 0), leave: () => { entry.left = true; } } as unknown as RoomSession };
       made.push(entry);
@@ -33,7 +36,7 @@ function setup(cid: (id: string) => Promise<string> = (id) => Promise.resolve(`c
       return { close: () => { entry.closed = made.find((m) => m.session === room)!.left ? 'after the room' : 'before the room'; } } as Desk;
     },
   });
-  return { rooms, made, desks, visits };
+  return { rooms, blocks, made, desks, visits };
 }
 
 describe('visits', () => {
@@ -61,6 +64,14 @@ describe('visits', () => {
     expect(rooms.list()[0]!.me).toBeUndefined();
     await visits.enter('friday123', kim);
     expect(made[1]!.options.prev).toBeUndefined();
+  });
+
+  it('brings along whom I blocked in this room', async () => {
+    const { blocks, made, visits } = setup();
+    blocks.room('friday123').add(sam);
+    await visits.enter('friday123', kim);
+    await visits.enter('other12345', kim);
+    expect(made.map((m) => m.options.blocks!.has(sam))).toEqual([true, false]);
   });
 
   it('is in one room at a time, and twice the same tap is one visit', async () => {
