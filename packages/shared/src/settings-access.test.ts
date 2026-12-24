@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { guestMay, SETTING_ACCESS } from './settings-access.ts';
+import { guestMay, sameSettings, SETTING_ACCESS } from './settings-access.ts';
 import { parseClientMessage } from './protocol.ts';
+
+describe('S9-4: a settings message that changes nothing', () => {
+  it('is told from one that does', () => {
+    expect(sameSettings({ waitForAll: true, loop: true }, { loop: true, waitForAll: true })).toBe(true);
+    expect(sameSettings({ waitForAll: true, loop: true }, { waitForAll: true })).toBe(false);
+    expect(sameSettings({ waitForAll: true, startsAt: 5 }, { waitForAll: true, startsAt: 6 })).toBe(false);
+  });
+
+  it('"never set" is not "off": turning off what is on by default is a change', () => {
+    expect(sameSettings({ waitForAll: true, autoNext: false }, { waitForAll: true })).toBe(false);
+    expect(sameSettings({ waitForAll: true }, { waitForAll: true, countdown: false })).toBe(false);
+  });
+});
 
 describe('who may change a room setting (card ROOM2)', () => {
   it('lets a guest switch loop unless the host turned "Everyone can use loop" off', () => {

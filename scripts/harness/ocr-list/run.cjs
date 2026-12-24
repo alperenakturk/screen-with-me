@@ -1,7 +1,7 @@
 // Card MUS5: "📷 Songs from a screenshot". On the built site with its real security headers (wrangler dev serves
 // _headers): each sample screenshot (samples/*.png, made-up songs drawn like music apps; make-samples.cjs) picked with
 // the source menu's 📷 (card MUS6) gives ≥ 90 % of its songs exactly right, one line per song, read on the device: no request leaves our own address
-// and no CSP error (the room's and /ocr/*'s 'wasm-unsafe-eval'). Also: a second screenshot adds its lines below,
+// and no CSP error (only /ocr/*'s own policy has 'wasm-unsafe-eval', W9-3). Also: a second screenshot adds its lines below,
 // "Add" hands the lines to MUS3's song list (they join the queue as songs to find), only 📷 or a picture pasted / dropped
 // into the link box starts the reader (MUS6; a picture pasted elsewhere does not), no 📷 button in the add-box row, a photo with no
 // song list says "No song list found in this picture" and adds nothing, Esc closes the box, it fits a phone without a

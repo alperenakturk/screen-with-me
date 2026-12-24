@@ -7,7 +7,7 @@ import { QUIZ_ID_PATTERN } from '@swm/shared/games/quiz';
 import { ROOM_ID_PATTERN, TV_CODE } from '@swm/shared/protocol';
 import { wipeRoom } from './wipe.ts';
 import { MOVE_CODE } from '@swm/shared/move';
-import { IP_HEADER, ROOM_HEADER } from './ip.ts';
+import { IP_HEADER, ROOM_HEADER, withoutInternalHeaders } from './ip.ts';
 import { sendFeedback } from './feedback.ts';
 import { labCheck } from './lab-check.ts';
 import { labServer } from './lab.ts';
@@ -106,13 +106,10 @@ async function connect(request: Request, url: URL, env: Env, stub: DurableObject
     if (!SID_PATTERN.test(url.searchParams.get('sid') ?? '')) return new Response('Bad session', { status: 400 });
     if (env.FALLBACK_LIMIT && !(await env.FALLBACK_LIMIT.limit({ key: await ipKey(request, env) })).success) return new Response('Too many requests', { status: 429 });
     forwarded = new Request(request);
-    forwarded.headers.delete(IP_HEADER);
-    forwarded.headers.delete(LEASE_HEADER);
   }
   if (forwarded instanceof Response) return forwarded;
   // The room learns its own id (it hands it to a TV it pairs); never from the client.
   if (roomId) forwarded.headers.set(ROOM_HEADER, roomId);
-  else forwarded.headers.delete(ROOM_HEADER);
   return stubFetch(stub, forwarded);
 }
 
@@ -123,7 +120,6 @@ async function connect(request: Request, url: URL, env: Env, stub: DurableObject
  * reached lets the session through (hotspot users must not lose the room because of a counter).
  */
 async function takeFallbackLease(forwarded: Request, url: URL, env: Env): Promise<Response | null> {
-  forwarded.headers.delete(LEASE_HEADER);
   const ip = forwarded.headers.get(IP_HEADER);
   const unpaced = env.SWM_LOCAL_UNPACED === '1' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
   if (!ip || unpaced || !env.FBGATE) return null;
@@ -152,7 +148,7 @@ export default {
       if (path.startsWith('/api/') && path !== '/api/lab/meter') meterWorker(routeOf(path));
     }
     try {
-      response = await route(request, env);
+      response = await route(withoutInternalHeaders(request), env);
     } catch (error) {
       // ERR1: a JSON answer and one structured log line instead of Cloudflare's HTML error page.
       logError('route failed', error, { route: routeOf(new URL(request.url).pathname) });
@@ -309,10 +305,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (env.ROOM_INFO_LIMIT && !(await env.ROOM_INFO_LIMIT.limit({ key: await ipKey(request, env) })).success) {
         return new Response('Too many requests', { status: 429 });
       }
-      // CF-12: only the Worker sets the internal headers; a client's own copies never reach the room.
-      const clean = new Request(request);
-      for (const name of [...clean.headers.keys()]) if (name.toLowerCase().startsWith('x-swm-')) clean.headers.delete(name);
-      return stubFetch(env.ROOMS.get(env.ROOMS.idFromName(info[1]!)), clean);
+      return stubFetch(env.ROOMS.get(env.ROOMS.idFromName(info[1]!)), request);
     }
 
     const match = url.pathname.match(/^\/api\/rooms\/([^/]+)\/ws$/);

@@ -3003,6 +3003,11 @@ html.shell .footer {
   display: none !important;
 }
 
+/* W9-1: a film page could lay a decoy over these; they take no click until ui/shell-visible.ts watches them. */
+html.shell:not(.guarded) :is(#voice-join, #voice-cam, #voice-mic, #fs-play, #dock-play) {
+  pointer-events: none;
+}
+
 html.shell .brand {
   cursor: pointer;
 }

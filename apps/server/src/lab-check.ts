@@ -1,14 +1,22 @@
 // Card LABLOCK: `POST /api/lab/check` with `{code}` or `{pass}` says whether this browser may open the 🐞 Test Lab.
 // Only our own pages ask (Origin), every ask counts against `ROOM_INFO_LIMIT` per address (`lab:` key), the body is
 // read capped. The code lives only in the Worker secret `LAB_CODE`; without it (and without `SWM_LAB_OPEN`) the lab is
-// shut. A local test server (`wrangler dev --var SWM_LAB_OPEN:1`) accepts any code, so the harnesses need no secret.
+// shut. A local test server (`wrangler dev --var SWM_LAB_OPEN:1` AND a localhost address, as in `lab.ts`) accepts any code,
+// so the harnesses need no secret.
 import { LAB_BODY_MAX, labCodeMatches, labPassValid, makeLabPass } from '@swm/shared/lab-pass';
 import { readCapped } from './fallback.ts';
 
 const answer = (body: { ok: boolean; pass?: string; error?: string }, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
-export async function labCheck(request: Request, url: URL, env: Env, ipKey: () => Promise<string>): Promise<Response> {
+/** The part of `Env` used here (spelled out so the shared unit tests type-check it too). */
+interface LabEnv {
+  SWM_LAB_OPEN?: string;
+  LAB_CODE?: string;
+  ROOM_INFO_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+}
+
+export async function labCheck(request: Request, url: URL, env: LabEnv, ipKey: () => Promise<string>): Promise<Response> {
   if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
   const origin = request.headers.get('Origin');
   let own = false;
@@ -32,7 +40,8 @@ export async function labCheck(request: Request, url: URL, env: Env, ipKey: () =
   } catch {
     return answer({ ok: false }, 400);
   }
-  if (env.SWM_LAB_OPEN === '1') return answer({ ok: true });
+  // S9-7: the address too, like the other lab switches: a value left in the dashboard never opens the live lab.
+  if (env.SWM_LAB_OPEN === '1' && /^(localhost|127\.0\.0\.1)$/.test(url.hostname)) return answer({ ok: true });
   const secret = env.LAB_CODE;
   if (await labPassValid(body?.pass, secret)) return answer({ ok: true });
   if (await labCodeMatches(body?.code, secret)) return answer({ ok: true, pass: await makeLabPass(secret!) });
