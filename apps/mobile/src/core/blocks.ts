@@ -12,8 +12,8 @@ export interface RoomBlocks {
   has(who: Member): boolean;
   add(who: Member): void;
   remove(who: Member): void;
-  /** Everybody who is in the room now: remembers new keys of people who are blocked. */
-  meet(members: readonly Member[]): void;
+  /** Everybody the room knows of, those who are there and those who wrote something: remembers new keys of people who are blocked. */
+  meet(people: readonly Member[]): void;
   subscribe(listener: () => void): () => void;
 }
 
@@ -89,14 +89,19 @@ export function createBlocks(plain: PlainStore, now: () => number = Date.now): B
         save(rest);
         tell(room);
       },
-      meet(members) {
-        if (!all.some((one) => one.room === room)) return;
+      meet(people) {
+        const here = all.filter((one) => one.room === room);
+        if (!here.length) return;
+        const met = [...new Map(people.map((who) => { const keys = keysOf(who); return [keys.join(' '), keys] as const; })).values()];
         let next = all;
-        for (const who of members) {
-          const keys = keysOf(who);
-          const mine = next.find((one) => one.room === room && one.keys.some((key) => keys.includes(key)));
-          const fresh = mine ? keys.filter((key) => !mine.keys.includes(key)) : [];
-          if (mine && fresh.length) next = next.map((one) => (one === mine ? { ...one, keys: cut([...one.keys, ...fresh]) } : one));
+        for (const one of here) {
+          const known = new Set(one.keys);
+          // One key leads to the next, in whatever order the people stand.
+          for (let before = 0; before !== known.size;) {
+            before = known.size;
+            for (const keys of met) if (keys.some((key) => known.has(key))) for (const key of keys) known.add(key);
+          }
+          if (known.size > one.keys.length) next = next.map((x) => (x === one ? { ...one, keys: cut([...known]) } : x));
         }
         if (next !== all) save(next);
       },

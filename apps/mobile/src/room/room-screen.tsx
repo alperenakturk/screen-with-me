@@ -25,6 +25,7 @@ import { Words } from '../ui/words.tsx';
 import { Chat } from './chat.tsx';
 import { Composer } from './composer.tsx';
 import { Faces } from './faces.tsx';
+import { createDraft } from './draft.ts';
 import { doorWords, NoticeBar } from './notice-bar.tsx';
 import { noticeOf } from './notice.ts';
 import { everyone, inList, presentOf } from './people.ts';
@@ -82,7 +83,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const [to, setTo] = useState<Member | null>(null);
   /** No other page of the app lies on it. */
   const onTop = useIsFocused();
-  const draft = useRef('');
+  const [draft] = useState(createDraft);
   const keyboard = useKeyboard();
   const insets = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
@@ -185,6 +186,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
 
   const reader = to && presentOf(members, to);
   const secret = to && { id: reader?.id ?? to.id, name: (reader ?? to).name, gone: reader === null };
+  const write = (about: Member | null) => { draft.turn(about?.id ?? null); setTo(about); };
   const close = () => { Keyboard.dismiss(); setOpen(null); };
   const add = () => show('find');
   // Beside a Short: the two buttons under each other, with a word under each where there is room.
@@ -204,6 +206,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   );
   const fieldIn = ({ w, h }: Rect, look: 'raise' | 'night') => (
     <Composer
+      key={to?.id ?? 'all'}
       look={look}
       size={h}
       width={w}
@@ -213,7 +216,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       draft={draft}
       unsent={state.unsent && state.unsent.to === (secret?.id ?? null) ? state.unsent : null}
       to={secret}
-      onAll={() => setTo(null)}
+      onAll={() => write(null)}
       onSay={(text) => session.send({ t: 'chat', text, ...(secret ? { to: secret.id } : {}) })}
       onReact={(emoji) => session.send({ t: 'react', emoji })}
     />
@@ -322,7 +325,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           safe={keyboard > 0 ? 0 : Math.max(0, over.y + over.h - (height - insets.bottom))}
           onClose={close}
           onOpen={show}
-          onWrite={(about) => { setTo(about); setOpen(null); }}
+          onWrite={(about) => { write(about); setOpen(null); }}
           onSay={say}
         />
       )}

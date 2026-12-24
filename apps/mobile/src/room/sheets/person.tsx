@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import type { Member } from '@swm/shared/protocol';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { blocks } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { ask } from '../../ui/ask.ts';
@@ -12,27 +13,41 @@ import { presentOf } from '../people.ts';
 import { mayOf, mayRemove, stateWords } from '../words.ts';
 import type { SheetPart } from './types.ts';
 
+type Say = SheetPart['onSay'];
+
+/** Where they are now, not when the question came up: the server is silent about somebody who is no longer there. */
+function onNow(session: SheetPart['session'], who: Member, act: (id: string) => void, say: Say, mayBeAway: boolean): void {
+  const now = presentOf(session.store.get().members, who);
+  if (now && (mayBeAway || !now.away)) act(now.id); else say(t('person.left', { name: who.name }));
+}
+
+/** Asks once more, then takes this person out. */
+export function askRemove(session: SheetPart['session'], who: Member, after: () => void, say: Say): void {
+  ask(t('person.remove.ask', { name: who.name }), t('person.remove.body'), {
+    text: t('person.remove.yes'), style: 'destructive', onPress: () => { onNow(session, who, (id) => { session.send({ t: 'kick', id }); }, say, true); after(); },
+  });
+}
+
 /** What can be done about one person. Somebody who has left can still be blocked and reported. */
-export function Person({ who, session, state, roomId, place, whole, floating, safe, onClose, onOpen, onWrite }: SheetPart) {
+export function Person({ who, session, state, roomId, place, whole, floating, safe, onClose, onOpen, onWrite, onSay }: SheetPart) {
+  // Beside the button there is no room left for large letters.
+  const large = useWindowDimensions().fontScale > 1.3;
   if (!who) return null;
   const here = presentOf(state.members, who);
   const person = here ?? who;
   const { name } = person;
   const mine = blocks.room(roomId);
   const blocked = mine.has(person);
-  const remove = () => ask(t('person.remove.ask', { name }), t('person.remove.body'), {
-    text: t('person.remove.yes'), style: 'destructive', onPress: () => { if (here) session.send({ t: 'kick', id: here.id }); onClose(); },
-  });
   const handOver = () => ask(t('person.host.ask', { name }), t('person.host.body', { name }), {
-    text: t('person.host'), onPress: () => { if (here) session.send({ t: 'make-host', id: here.id }); onClose(); },
+    text: t('person.host'), onPress: () => { onNow(session, person, (id) => { session.send({ t: 'make-host', id }); }, onSay, false); onClose(); },
   });
   const { host } = mayOf(state);
   return (
     <Sheet title={name} note={here ? stateWords(here, state) : t('person.gone')} lead={<Face avatar={person.avatar} name={name} size={48} />} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: safe + 16 }]}>
         {blocked && (
-          <View style={styles.done}>
-            <Words kind="small" live style={styles.words}>{t('person.blocked', { name })}</Words>
+          <View style={[styles.done, large && styles.under]}>
+            <Words kind="small" live style={!large && styles.words}>{t('person.blocked', { name })}</Words>
             <Button small look="raise" label={t('person.undo')} say={t('person.undo.say', { name })} onPress={() => mine.remove(person)} />
           </View>
         )}
@@ -41,7 +56,7 @@ export function Person({ who, session, state, roomId, place, whole, floating, sa
           {!blocked && <Row icon="hide" title={t('person.block')} body={t('person.block.body', { name })} onPress={() => mine.add(person)} />}
           <Row icon="flag" strong more title={t('person.report')} onPress={() => onOpen('report', person)} />
           {here && host && state.owner && !here.away && !blocked && <Row icon="crown" title={t('person.host')} onPress={handOver} />}
-          {here && host && mayRemove(here) && <Row icon="out" title={t('person.remove')} onPress={remove} />}
+          {here && host && mayRemove(here) && <Row icon="out" title={t('person.remove')} onPress={() => askRemove(session, here, onClose, onSay)} />}
         </Rows>
       </ScrollView>
     </Sheet>
@@ -52,4 +67,5 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 22 },
   done: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color.night, borderRadius: 20, paddingLeft: 16, paddingRight: 8, paddingVertical: 8, marginTop: 6, marginBottom: 6 },
   words: { flex: 1 },
+  under: { flexDirection: 'column', alignItems: 'stretch', paddingRight: 16, paddingVertical: 12 },
 });

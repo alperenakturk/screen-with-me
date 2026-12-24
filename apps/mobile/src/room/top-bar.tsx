@@ -1,5 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { t } from '../texts/index.ts';
+import { titleSize } from '../ui/fit.ts';
 import { Icon, type IconName } from '../ui/icon.tsx';
 import { font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
@@ -36,11 +38,15 @@ export interface TopBarProps {
 export const queueLabel = (n: number) => (n > 0 ? t('room.queue.n', { n }) : t('room.queue'));
 
 export function TopBar({ name, queue, wide, narrow, short, off, mayAdd, onLeave, onAbout, onAdd, onQueue, onInvite }: TopBarProps) {
+  const { fontScale } = useWindowDimensions();
+  const [room, setRoom] = useState(Infinity);
+  // Measured here: Android would make a long name as small as it takes (`least` of words.tsx).
+  const fontSize = titleSize(name, room / Math.min(fontScale, NAME_MAX), { most: wide ? 22 : narrow ? 17 : 19, least: 14, lines: 1 });
   return (
     <View style={styles.bar}>
       <Word label={t('room.leave')} icon="back" bare={narrow} onPress={onLeave} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${t('room.settings')}`} onPress={onAbout} style={({ pressed }) => [styles.name, pressed && styles.faint]}>
-        <Words header max={1.3} lines={1} least={0.8} style={[styles.title, wide && styles.big, narrow && styles.little, short && styles.right]}>{name}</Words>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${t('room.settings')}`} onPress={onAbout} onLayout={(event) => setRoom(event.nativeEvent.layout.width - NAME_GAP - NAME_END - (wide ? BIG_GAP : 0))} style={({ pressed }) => [styles.name, pressed && styles.faint]}>
+        <Words header max={NAME_MAX} lines={1} style={[styles.title, { fontSize }, wide && styles.big, short && styles.right]}>{name}</Words>
       </Pressable>
       {wide && mayAdd && <Word label={t('room.add')} icon="plus" onPress={onAdd} disabled={off} />}
       {!short && <Word label={queueLabel(queue)} onPress={onQueue} disabled={off} />}
@@ -51,15 +57,17 @@ export function TopBar({ name, queue, wide, narrow, short, off, mayAdd, onLeave,
 
 /** Without it "Leave" and the name read as one sentence. */
 const NAME_GAP = 9;
+const NAME_END = 4;
+const BIG_GAP = 6;
+const NAME_MAX = 1.3;
 
 const styles = StyleSheet.create({
   bar: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 4, paddingRight: 6 },
   word: { height: '100%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9 },
   letters: { fontSize: 16, lineHeight: 22 },
-  name: { flex: 1, height: '100%', justifyContent: 'center', paddingLeft: NAME_GAP, paddingRight: 4 },
-  title: { fontFamily: font.title, fontSize: 19, lineHeight: 26 },
-  big: { fontSize: 22, lineHeight: 30, paddingLeft: 6 },
-  little: { fontSize: 17, lineHeight: 24 },
+  name: { flex: 1, height: '100%', justifyContent: 'center', paddingLeft: NAME_GAP, paddingRight: NAME_END },
+  title: { fontFamily: font.title, lineHeight: 26 },
+  big: { lineHeight: 30, paddingLeft: BIG_GAP },
   right: { textAlign: 'right' },
   faint: { opacity: 0.45 },
 });

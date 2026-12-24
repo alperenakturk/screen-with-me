@@ -21,8 +21,9 @@ export default function Blocked() {
               key={`${one.room} ${one.keys[0]}`}
               title={one.name}
               body={t('blocked.room', { room: roomOf(one.room) })}
+              end={t('blocked.yes')}
               lead={<Face avatar={one.avatar} name={one.name} size={40} />}
-              onPress={() => ask(t('blocked.ask', { name: one.name }), t('blocked.ask.body', { name: one.name }), { text: t('blocked.yes'), onPress: () => blocks.remove(one) })}
+              onPress={() => ask(t('blocked.ask', { name: one.name }), t('blocked.ask.body', { room: roomOf(one.room) }), { text: t('blocked.yes'), onPress: () => blocks.remove(one) })}
             />
           ))}
         </Group>

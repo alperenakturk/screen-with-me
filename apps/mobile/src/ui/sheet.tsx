@@ -26,6 +26,8 @@ export interface SheetProps {
   whole?: boolean;
   /** It stands free inside the window (a tablet), so its lower corners are round too. */
   floating?: boolean;
+  /** At work: it cannot be closed for a moment, or what it is doing would end without a word. */
+  held?: boolean;
   /** Free at the lower edge for the phone's own bar. */
   safe: number;
   onClose(): void;
@@ -35,13 +37,13 @@ export interface SheetProps {
 }
 
 /** Opens under the video (on a tablet beside it), so the film can still be seen. A swipe on its head or the X closes it. */
-export function Sheet({ title, note, lead, action, place, whole, floating, safe, onClose, foot, children }: SheetProps) {
+export function Sheet({ title, note, lead, action, place, whole, floating, held = false, safe, onClose, foot, children }: SheetProps) {
   const still = useReducedMotion();
   const [from] = useState(Math.min(place.h, 360));
   const down = useSharedValue(still ? 0 : from);
   useEffect(() => { down.value = withTiming(0, { duration: 220 }); }, [down]);
   const pull = Gesture.Pan()
-    .enabled(!whole)
+    .enabled(!whole && !held)
     .activeOffsetY(8)
     .onChange((event) => { down.value = Math.max(0, event.translationY); })
     .onEnd((event) => {
@@ -62,7 +64,7 @@ export function Sheet({ title, note, lead, action, place, whole, floating, safe,
                 {!!note && <Words kind="small" tone="soft" lines={1} max={1.4}>{note}</Words>}
               </View>
               {action}
-              <Round icon="x" look="bare" label={t('close')} onPress={onClose} />
+              <Round icon="x" look="bare" label={t('close')} disabled={held} onPress={onClose} />
             </View>
           </View>
         </GestureDetector>
@@ -81,7 +83,7 @@ const styles = StyleSheet.create({
   floating: { borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   whole: { backgroundColor: color.night },
   handle: { position: 'absolute', top: 8, alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: color.line },
-  head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 22, paddingRight: 10, paddingTop: 14, minHeight: 62, gap: 8 },
+  head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 22, paddingRight: 10, paddingTop: 16, paddingBottom: 4, minHeight: 62, gap: 8 },
   led: { paddingLeft: 14, gap: 12 },
   titles: { flex: 1 },
   title: { fontFamily: font.title, fontSize: 21, lineHeight: 26 },

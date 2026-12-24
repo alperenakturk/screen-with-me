@@ -35,7 +35,7 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay }: NoticeBar
       return line(doorWords(notice), (
         <>
           <Button small look="raise" label={t('say.door.no')} say={`${t('say.door', { name })}. ${t('say.door.no')}`} onPress={() => answer(false)} />
-          <Button small label={t('say.door.yes')} onPress={() => answer(true)} />
+          <Button small label={t('say.door.yes')} say={`${t('say.door', { name })}. ${t('say.door.yes')}`} onPress={() => answer(true)} />
         </>
       ));
     }

@@ -18,6 +18,18 @@ describe('savedRooms', () => {
     expect(list.filter((r) => r.id === 'room10')).toHaveLength(1);
   });
 
+  it('a room of mine does not fall out behind twenty others', () => {
+    const plain = plainStore();
+    const rooms = savedRooms(plain);
+    rooms.seen({ id: 'mine0', name: null, at: 1, mine: true });
+    for (let i = 0; i < 25; i++) rooms.seen({ id: `room${i}`, name: null, at: 10 + i });
+    const list = savedRooms(plain).list();
+    expect([list.length, list.at(-1)!.id, list[0]!.id]).toEqual([20, 'mine0', 'room24']);
+    // Even so the list ends somewhere.
+    for (let i = 0; i < 60; i++) rooms.seen({ id: `mine${i}`, name: null, at: 100 + i, mine: true });
+    expect([rooms.list().length, rooms.list()[0]!.id]).toEqual([40, 'mine59']);
+  });
+
   it('keeps which rooms are mine; wiped, nothing comes back', () => {
     const plain = plainStore();
     const rooms = savedRooms(plain);

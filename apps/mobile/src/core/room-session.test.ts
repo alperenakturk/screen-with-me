@@ -746,6 +746,8 @@ describe('what I write', () => {
     session.send({ t: 'chat', text: 'to all again' });
     line.says(welcome(session.store.get().playback!));
     expect(last()).toEqual(['to all again', null]);
+    // Whether it arrived nobody can tell; that much is said.
+    expect(session.store.get().notice?.code).toBe('private_unsure');
   });
 
   it('comes back when the line died with it on the way', async () => {

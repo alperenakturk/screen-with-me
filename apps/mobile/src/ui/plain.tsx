@@ -1,7 +1,7 @@
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Children, Fragment, useEffect, type ReactNode } from 'react';
-import { Appearance, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useColorScheme, View, type TextInputProps } from 'react-native';
+import { Appearance, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useColorScheme, useWindowDimensions, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../texts/index.ts';
 import { useKeyboard } from './keyboard.ts';
@@ -89,6 +89,9 @@ export interface ItemProps {
 
 export function Item({ title, body, lead, end, chosen, look: tone, disabled = false, say, onPress }: ItemProps) {
   const look = useLook();
+  // Beside two lines of large letters there is no room left for it.
+  const under = useWindowDimensions().fontScale > 1.3 && !!body;
+  const last = !!end && <Text style={[styles.text, !under && styles.end, { color: look.soft }]}>{end}</Text>;
   return (
     <Pressable
       accessibilityRole={chosen === undefined ? 'button' : 'radio'}
@@ -103,8 +106,9 @@ export function Item({ title, body, lead, end, chosen, look: tone, disabled = fa
       <View style={styles.words}>
         <Text style={[styles.text, { color: tone ? look[tone] : look.text }, IOS && tone && styles.middle]}>{title}</Text>
         {body && <Text style={[styles.small, { color: look.soft }]}>{body}</Text>}
+        {under && last}
       </View>
-      {!!end && <Text style={[styles.text, styles.end, { color: look.soft }]}>{end}</Text>}
+      {!under && last}
       {chosen === true && <View style={[styles.tick, { borderColor: look.press }]} />}
       {IOS && chosen === undefined && !tone && <View style={[styles.arrow, styles.more, { borderColor: look.soft }]} />}
     </Pressable>

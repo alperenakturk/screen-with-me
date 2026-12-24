@@ -131,7 +131,10 @@ describe('identity', () => {
   it('forgetting still empties the rest when the key store fails, and says so', async () => {
     const [secret, plain] = [secretStore(KEY), plainStore({ installed: '1', rooms: '[]' })];
     secret.remove.mockRejectedValueOnce(new Error('locked'));
-    await expect(forgetPhone(secret, plain)).rejects.toThrow('locked');
+    const lists = [{ clear: vi.fn() }, { clear: vi.fn() }];
+    await expect(forgetPhone(secret, plain, lists)).rejects.toThrow('locked');
     expect(plain.data.size).toBe(0);
+    // What stays in memory would write itself back with the next room.
+    for (const list of lists) expect(list.clear).toHaveBeenCalledTimes(1);
   });
 });

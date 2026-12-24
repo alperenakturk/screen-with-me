@@ -1,8 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Alert, Linking } from 'react-native';
-import { deleteMine, leaveAll, reachRooms, toMe } from '../go.ts';
-import { blocks, chooseLanguage, mine, ORIGIN, rooms, useLanguage, visits } from '../phone.ts';
+import { goHome, toMe } from '../go.ts';
+import { blocks, chooseLanguage, deletion, mine, ORIGIN, rooms, useLanguage, visits } from '../phone.ts';
 import { LANGUAGES, t } from '../texts/index.ts';
 import { ask } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
@@ -15,35 +15,30 @@ export default function Settings() {
   const [inRoom, setInRoom] = useState(() => visits.current() !== null);
   useFocusEffect(useCallback(() => { setMe(mine.get()); setInRoom(visits.current() !== null); }, []));
   const blocked = useSyncExternalStore(blocks.subscribe, blocks.list);
-  const [busy, setBusy] = useState(false);
-  const gone = useRef(false);
-  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
+  const busy = useSyncExternalStore(deletion.subscribe, deletion.busy);
+  // Deleting leaves the room; the way back then goes to the first screen, not into a room that is over.
+  const goBack = () => { if (visits.current()) router.back(); else goHome(); };
 
   const page = (file: string) => void Linking.openURL(`${ORIGIN}/${file}?lang=${language}`).catch(() => {});
 
-  const wipe = () => deleteMine().catch(() => {
-    setBusy(false);
-    Alert.alert(t('delete.not'), t('delete.not.body'));
-  });
-  const start = async () => {
-    setBusy(true);
-    leaveAll();
+  const start = async (kept: number) => {
     setInRoom(false);
-    const failed = await reachRooms();
-    if (failed === 0) return wipe();
-    ask(
-      t(failed === 1 ? 'delete.left.one' : 'delete.left', { n: failed }), t('delete.left.body'),
-      { text: t('delete.anyway'), style: 'destructive', onPress: () => void wipe() }, { text: t('delete.later'), onPress: () => setBusy(false) },
-    );
+    const end = await deletion.start((failed) => new Promise((resolve) => ask(
+      t(failed === 1 ? 'delete.left.one' : 'delete.left', { n: failed }),
+      [t(failed === 1 ? 'delete.left.one.body' : 'delete.left.body'), kept > failed && t('delete.left.rest')].filter(Boolean).join('\n\n'),
+      { text: t('delete.anyway'), style: 'destructive', onPress: () => resolve(true) }, { text: t('delete.later'), onPress: () => resolve(false) },
+    )));
+    if (end === 'done') { goHome(); Alert.alert(t('delete.done')); }
+    if (end === 'kept') Alert.alert(t('delete.not'), t('delete.not.body'));
   };
   const mayDelete = () => {
     const kept = rooms.list().filter((room) => room.mine).length;
     const body = [t('delete.body'), kept > 0 && t(kept === 1 ? 'delete.rooms.one' : 'delete.rooms', { n: kept }), t('delete.stays'), inRoom && t('delete.leave')].filter(Boolean).join('\n\n');
-    ask(t('delete.ask'), body, { text: t('delete.yes'), style: 'destructive', onPress: () => void start() });
+    ask(t('delete.ask'), body, { text: t('delete.yes'), style: 'destructive', onPress: () => void start(kept) });
   };
 
   return (
-    <PlainPage title={t('settings.title')} back={t(inRoom ? 'back' : 'settings.home')} onBack={() => router.back()}>
+    <PlainPage title={t('settings.title')} back={t(inRoom ? 'back' : 'settings.home')} onBack={goBack}>
       <Group>
         <Item
           title={me?.name ?? t('me.edit')}

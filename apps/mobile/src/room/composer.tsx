@@ -1,7 +1,8 @@
 import { CHAT_MAX_LENGTH, REACTION_PAGES, type Reaction } from '@swm/shared/protocol';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { RoomState } from '../core/room-store.ts';
+import type { Draft } from './draft.ts';
 import { t } from '../texts/index.ts';
 import { Round } from '../ui/button.tsx';
 import { Field, type Input } from '../ui/field.tsx';
@@ -18,8 +19,7 @@ export interface ComposerProps {
   /** No line to the room for a while. */
   off: boolean;
   mayReact: boolean;
-  /** What was typed lives longer than this field: a sheet may take its place for a while. */
-  draft: RefObject<string>;
+  draft: Draft;
   /** Sent, but the room did not take it: it comes back, unless something new stands here already. */
   unsent: RoomState['unsent'];
   /** Only this person gets what is written. `gone`: they have left; nothing can be sent until `onAll`, so a private word never goes to everybody. */
@@ -32,16 +32,11 @@ export interface ComposerProps {
 
 const FOCUS_MS = 150;
 
-/** The message field, and in its place the reactions while somebody chooses one. */
+/** The message field, one for each reader (`key`), and in its place the reactions while somebody chooses one. */
 export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, to, onAll, onSay, onReact }: ComposerProps) {
-  const [text, setText] = useState(() => draft.current);
-  const write = (next: string) => { draft.current = next; setText(next); };
-  const [seen, setSeen] = useState(unsent?.key);
-  useEffect(() => {
-    if (!unsent || unsent.key === seen) return;
-    setSeen(unsent.key);
-    if (!draft.current.trim()) { draft.current = unsent.text; setText(unsent.text); }
-  }, [unsent, seen, draft]);
+  const [text, setText] = useState(draft.text);
+  const write = (next: string) => { draft.write(next); setText(next); };
+  useEffect(() => { if (unsent && draft.back(unsent)) setText(unsent.text); }, [unsent, draft]);
   const [choosing, setChoosing] = useState(false);
   const field = useRef<Input>(null);
   const alone = to?.id;

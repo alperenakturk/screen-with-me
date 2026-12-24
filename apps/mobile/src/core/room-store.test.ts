@@ -263,6 +263,24 @@ describe('people I blocked', () => {
     expect(store.get().blocked).toEqual(['s']);
   });
 
+  it('learns from the messages too who is who', () => {
+    const [first, second] = [{ ...sam, pk: 'p1' }, { ...sam, name: 'Nobody', pk: 'p2' }];
+    const blocks = setup();
+    blocks.add(first);
+    // My phone was away meanwhile; only the messages connect the two.
+    store.receive(welcome({ members: [alex, { ...second, id: 's9' }], chat: [said('7', second, 'seven', 7), said('8', { ...second, id: 's9' }, 'eight', 8)] }));
+    store.receive({ t: 'reaction', emoji: '😂', by: { ...second, id: 's9' } });
+    expect([kinds(), store.get().reactions, store.get().blocked]).toEqual([[], [], ['s9']]);
+    // Blocked only now: what is already there counts as well, in whatever order it stands.
+    const late = createBlocks(plain()).room('friday123');
+    store = createRoomStore(() => time++, late);
+    store.receive(welcome({ members: [alex, second], chat: [said('1', { ...first, id: 'o' }, 'one', 1), said('2', first, 'two', 2), said('3', second, 'three', 3), said('4', kim, 'four', 4)] }));
+    late.add(second);
+    expect(kinds()).toEqual(['four']);
+    store.receive({ t: 'chat-older', page: 0, messages: [said('0', { id: 'o', name: 'Zed', pk: 'p0' }, 'zero', 0)] });
+    expect(kinds()).toEqual(['four']);
+  });
+
   it('tells the screens at once, gives them the same lines while nothing changed, and is quiet once closed', () => {
     const blocks = setup();
     const heard = vi.fn();

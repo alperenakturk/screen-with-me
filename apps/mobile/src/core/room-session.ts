@@ -230,8 +230,9 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         }
         {
           // The line died with something I had said on it: what the room does not know was not said.
-          // Whether a private word arrived nobody can tell; it is not said twice.
+          // Whether a private word arrived nobody can tell; it is not sent twice.
           const lost = pending.filter(({ text, to }) => to === null && !message.chat.some((m) => (m.by.id === message.you || m.by.id === seat) && m.text === cleanChatText(text)));
+          if (pending.some(({ to }) => to !== null)) store.unsure();
           pending = [];
           if (lost.length) store.unsent(lost.map(({ text }) => text).join(' '));
         }

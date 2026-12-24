@@ -1,6 +1,6 @@
 import { REPORT_LINES, REPORT_NAME_MAX, REPORT_NOTE_MAX, validateReport } from '@swm/shared/feedback';
 import { describe, expect, it } from 'vitest';
-import { DANGER, REASONS, reportOf } from './report.ts';
+import { DANGER, noteMax, REASONS, reportOf } from './report.ts';
 
 const base = { room: 'friday123', name: 'Alex', lines: ['one', 'two'], note: '' };
 
@@ -25,6 +25,11 @@ describe('reportOf', () => {
     expect(report.note!.startsWith('SOMEONE IS IN DANGER\nx')).toBe(true);
     expect([report.name.length, report.lines.length, report.lines.at(-1)![0]]).toEqual([REPORT_NAME_MAX, REPORT_LINES, '8']);
     expect(validateReport(report)).toEqual(report);
+  });
+
+  it('says how long a note may be, so the end of it is never lost', () => {
+    for (const reason of REASONS) expect(reportOf({ ...base, reason, note: `${'x'.repeat(noteMax(reason) - 3)}end` }).note!.endsWith('xend'), reason).toBe(true);
+    expect([noteMax('abuse'), noteMax('danger') < REPORT_NOTE_MAX]).toEqual([REPORT_NOTE_MAX, true]);
   });
 
   it('leaves out empty lines and has a name in any case', () => {

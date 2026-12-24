@@ -21,7 +21,7 @@ export function Toggle({ title, body, value, disabled = false, onChange }: Toggl
         {body && <Words kind="small" tone="soft">{body}</Words>}
       </View>
       <View pointerEvents="none" style={disabled && styles.off} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Switch value={value} disabled={disabled} trackColor={{ true: color.gold, false: color.line }} thumbColor={value ? color.ink : color.cream} ios_backgroundColor={color.line} />
+        <Switch value={value} disabled={disabled} trackColor={{ true: color.gold, false: color.line }} thumbColor={color.cream} ios_backgroundColor={color.line} />
       </View>
     </Pressable>
   );

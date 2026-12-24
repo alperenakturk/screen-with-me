@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { storedAppConfig, type Part, type System } from './core/app-config.ts';
 import { createBlocks } from './core/blocks.ts';
+import { createDeletion } from './core/deletion.ts';
 import { forgetRooms, letGo } from './core/forget.ts';
 import { forgetPhone, loadIdentity } from './core/identity.ts';
 import { phoneSecret, phoneStore } from './core/phone-stores.ts';
@@ -13,7 +14,10 @@ import { savedRooms } from './core/saved-rooms.ts';
 import { createSiteApi } from './core/site-api.ts';
 import { createVisits } from './core/visits.ts';
 import { createDesk } from './games/desk.ts';
+import { setHand } from './games/feel.ts';
 import { sitAt } from './games/sit.ts';
+import { onHand } from './hand.ts';
+import { clearTraces } from './native.ts';
 import { getLanguage, onLanguage, setLanguage, type Language } from './texts/index.ts';
 
 /** The one place where the app's logic meets this phone. The screens take from here, the logic never does. */
@@ -39,6 +43,8 @@ export const visits = createVisits({
   now: Date.now,
 });
 
+setHand(onHand);
+
 const LANGUAGE = 'language';
 setLanguage(phoneStore.get(LANGUAGE) === 'tr' ? 'tr' : 'en');
 export function chooseLanguage(language: Language): void {
@@ -46,19 +52,22 @@ export function chooseLanguage(language: Language): void {
   try { phoneStore.set(LANGUAGE, language); } catch { /* A full phone: it counts until the app is closed. */ }
 }
 /** The rooms I host are no longer kept; how many could not be reached. */
-export async function letGoOfMyRooms(): Promise<number> {
+async function letGoOfMyRooms(): Promise<number> {
   const who = mine.get();
   if (!who) return 0;
   const failed = await forgetRooms(rooms.list().filter((room) => room.mine).map((room) => room.id), async (id) => letGo(id, { ...who, origin: ORIGIN, cid: await cid(id) }));
   return failed.length;
 }
 /** Everything on this phone goes, only the language stays. Throws when the key store kept its secret. */
-export async function forgetPhoneData(): Promise<void> {
-  await forgetPhone(phoneSecret, phoneStore);
-  rooms.clear();
-  blocks.clear();
-  chooseLanguage(getLanguage());
+async function forgetPhoneData(): Promise<void> {
+  try {
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks]);
+    await clearTraces();
+  } finally {
+    chooseLanguage(getLanguage());
+  }
 }
+export const deletion = createDeletion({ leave: () => visits.leave(), reach: letGoOfMyRooms, wipe: forgetPhoneData });
 
 /** Every screen that shows words calls it, so all of them change at once. */
 export const useLanguage = (): Language => useSyncExternalStore(onLanguage, getLanguage);

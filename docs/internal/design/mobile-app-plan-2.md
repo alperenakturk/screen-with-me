@@ -44,49 +44,49 @@ _24 Dec 2026, card APP6. For whoever builds it: task by task, test first, tick t
 - `createBlocks(plain): Blocks` = `{ list(): readonly Blocked[]; room(roomId): RoomBlocks; remove(entry): void; subscribe(f): () => void }`; `Blocked = { room; name; avatar: Avatar | null; at; keys }`, at most 200, newest first, broken storage = empty
 - `RoomBlocks = { has(who: Member): boolean; add(who): void; remove(who): void; meet(members): void; subscribe(f): () => void }`. `keys` = person key(s) and member id(s); `meet` learns a new one when an old one matches.
 - `createRoomStore(now, blocks?)`: `RoomState.blocked: readonly string[]` (member ids here), `linesBy(who, count): string[]` (also of blocked people); `close()`.
-- [ ] Tests first (review focus 1, 2; two rooms do not share a block; a full phone), then the code.
+- [x] Tests first (review focus 1, 2; two rooms do not share a block; a full phone), then the code.
 
 ### Task 2: The report
 **Files:** create `src/core/report.ts` + test; modify `src/core/site-api.ts` + test.
 **Interfaces:** `REASONS: readonly Reason[]` in the drawing's order; `reportOf({ reason, room, name, lines, note }): Report`; `SiteApi.send(message: Report | Feedback): Promise<'sent' | 'busy' | 'off' | 'failed'>` with our own `Origin`, waiting 20 s (the server itself waits 8 s for the place reports go to).
-- [ ] What `reportOf` makes passes the server's own `validateReport` unchanged, with the longest name, note and lines; the two danger reasons carry their name in the note.
-- [ ] 429 = `busy`, `{error:'off'}` = `off`, anything else = `failed`; never throws.
+- [x] What `reportOf` makes passes the server's own `validateReport` unchanged, with the longest name, note and lines; the two danger reasons carry their name in the note.
+- [x] 429 = `busy`, `{error:'off'}` = `off`, anything else = `failed`; never throws.
 
 ### Task 3: Menu, report, private message
 **Files:** create `src/room/sheets/{person,report}.tsx`, `src/ui/row.tsx`; modify `src/ui/{sheet,icon}.tsx`, `src/room/{chat,composer,room-screen}.tsx`, `sheets/{people,types}.ts(x)`, `src/texts/*`.
-- [ ] People: "8 in the room", rows with state words and "›"; blocked people marked. My own row leads to the settings once they are there (task 5).
-- [ ] Person: face and name in the head; "Message privately", "Block for me" (at once, with "Undo" in its place), "Report", "Remove from the room" (asks once more).
-- [ ] Report in two steps and "Report sent", as drawn; while typing the send button stands in the title line; on failure the words stay and an e-mail address is offered.
-- [ ] `npm run room`: a private word from a phone reaches only that person; a block hides chat and reactions; a removed person cannot come back.
+- [x] People: "8 in the room", rows with state words and "›"; blocked people marked. My own row leads to the settings once they are there (task 5).
+- [x] Person: face and name in the head; "Message privately", "Block for me" (at once, with "Undo" in its place), "Report", "Remove from the room" (asks once more).
+- [x] Report in two steps and "Report sent", as drawn; while typing the send button stands in the title line; on failure the words stay and an e-mail address is offered.
+- [x] `npm run room`: a private word from a phone reaches only that person; a block hides chat and reactions; a removed person cannot come back.
 
 ## Part B: the host
 
 ### Task 4: Rules, the removed, handing over
 **Files:** modify `src/core/room-store.ts` (`bans`), `sheets/about.tsx`, `sheets/person.tsx`; create `sheets/removed.tsx`.
-- [ ] "This room" for the host: "Only the host controls", "Ask before letting people in", "Lock the queue", "Removed people" with their number and "Let back in". Name and "Keep this room" only for the real host.
-- [ ] "Make host" with a question that says what changes.
-- [ ] The door: a second person waiting is said ("Alex and 2 more are at the door"); "No" can be undone under "Removed people".
-- [ ] `npm run room`: each rule, a guest is refused, unban lets back in, handing over.
+- [x] "This room" for the host: "Only the host controls", "Ask before letting people in", "Lock the queue", "Removed people" with their number and "Let back in". Name and "Keep this room" only for the real host.
+- [x] "Make host" with a question that says what changes.
+- [x] The door: a second person waiting is said ("Alex and 2 more are at the door"); "No" can be undone under "Removed people".
+- [x] `npm run room`: each rule, a guest is refused, unban lets back in, handing over.
 
 ## Part C: settings
 
 ### Task 5: The plain page
 **Files:** create `src/app/settings.tsx`, `src/app/blocked.tsx`, `src/app/help.tsx`, `src/ui/plain/*` (list rows in the phone's own look, light and dark); modify `src/app/index.tsx`, `src/go.ts`.
-- [ ] As drawn (`phone-12`): face and name, language, "People I blocked", privacy and terms, help and report a problem, "Delete my Moviemigo data". Opens from the first screen and from my own row in a room; the room stays open behind it.
-- [ ] Help: something broke / an idea / something else, a text, an optional e-mail address; sends app version and system only when switched on.
+- [x] As drawn (`phone-12`): face and name, language, "People I blocked", privacy and terms, help and report a problem, "Delete my Moviemigo data". Opens from the first screen and from my own row in a room; the room stays open behind it.
+- [x] Help: something broke / an idea / something else, a text, an optional e-mail address; sends app version and system only when switched on.
 
 ### Task 6: Delete my data, parts switched off
 **Files:** create `src/core/forget.ts` + test; modify `saved-rooms.ts` (`mine`), `visits.ts`, `app-config.ts` use in `find.tsx`.
-- [ ] `forgetRooms(rooms, open): Promise<{ failed: number }>`: for each room of mine connect as present, wait until the room says it is mine, `settings saved:false`, wait for the room's answer, leave; 8 s a room, three at a time.
-- [ ] The question says what goes, what stays (what was written in other people's rooms) and how many rooms could not be reached. Afterwards the app begins like new.
-- [ ] `search` switched off in `app-config.json`: Find takes links only and says so.
+- [x] `forgetRooms(rooms, open): Promise<{ failed: number }>`: for each room of mine connect as present, wait until the room says it is mine, `settings saved:false`, wait for the room's answer, leave; 8 s a room, three at a time.
+- [x] The question says what goes, what stays (what was written in other people's rooms) and how many rooms could not be reached. Afterwards the app begins like new.
+- [x] `search` switched off in `app-config.json`: Find takes links only and says so.
 
 ## Part D: the build
 
 ### Task 7: Small things
-- [ ] The player tells a touch (`pressed()`, card SYNC3) once that card is on `main`.
-- [ ] CI's Android job: downloads that fail are tried again; the cache is filled from `main`.
-- [ ] Touch feedback for the games (`setHand`), if the package is clean and the phone needs no question for it.
-- [ ] The signing key can come from outside the repository. The key itself is the owner's step.
-- [ ] A release build on the emulator writes no room link, name or chat line to the system log.
-- [ ] `architecture/mobile.md`, the external-tester list ticked with evidence, pictures looked at by a fresh reviewer.
+- [x] The player tells a touch (`pressed()`, card SYNC3) once that card is on `main`.
+- [x] CI's Android job: downloads that fail are tried again; the cache is filled from `main`.
+- [x] Touch feedback for the games (`setHand`), if the package is clean and the phone needs no question for it.
+- [x] The signing key can come from outside the repository. The key itself is the owner's step.
+- [x] A release build on the emulator writes no room link, name or chat line to the system log.
+- [x] `architecture/mobile.md`, the external-tester list ticked with evidence, pictures looked at by a fresh reviewer.

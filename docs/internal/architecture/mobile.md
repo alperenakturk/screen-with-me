@@ -2,7 +2,7 @@
 
 What is built, how it works, how to build and test it. Why it looks and behaves this way: `../design/mobile-app-spec.md`
 (approved 23 Dec 2026), the pictures `../design/mobile-app/`, the research `../research/mobile-app.md`.
-State: step 1 "Room" (card APP3): the way in, the room and its sheets stand and were tried on an Android emulator (phone,
+State: steps 1 "Room" (card APP3) and 2 "Safety" (card APP6): the way in, the room, its sheets and the settings stand and were tried on an Android emulator (phone,
 smallest phone, tablet both ways, letters at 200 %, both languages) against a local server with real YouTube. **Never tried:**
 a real phone, an iPhone (written and bundled, never compiled; needs a Mac), 30 minutes together, YouTube's own Share button
 (only what an app sends when it shares).
@@ -10,19 +10,19 @@ a real phone, an iPhone (written and bundled, never compiled; needs a Mac), 30 m
 ## Where things are
 | Part | File | Notes |
 |---|---|---|
-| Pages | `src/app/` | `index.tsx` first screen, `join.tsx`, `ticket.tsx`, `me.tsx` (name, face, language), `room.tsx`; `dev.tsx` diagnostics; `+native-intent.ts`: an address that opens the app always leads to the first screen, never into a room |
+| Pages | `src/app/` | `index.tsx` first screen, `join.tsx`, `ticket.tsx`, `me.tsx` (name, face, language), `room.tsx`, `settings.tsx`, `blocked.tsx`, `help.tsx`; `dev.tsx` diagnostics; `+native-intent.ts`: an address that opens the app always leads to the first screen, never into a room |
 | Ways | `src/go.ts`, `src/phone.ts`, `src/core/visits.ts` | See "The screens" |
 | Room's screen | `src/room/`, `src/room/sheets/` | See "The screens" |
 | Our part inside the phone | `modules/phone/`, `src/native.ts` | Android: takes what another app shares. iPhone: keeps the store out of backups (**never compiled**) |
-| Pieces | `src/ui/` | Buttons, faces, fields, sheets, the ticket, the light, the mascot. `fit.ts` knows the real widths of the title font: a name breaks between words only |
+| Pieces | `src/ui/` | `plain.tsx` the settings' plain rows, `ask.ts` the phone's own question. Buttons, faces, fields, sheets, the ticket, the light, the mascot. `fit.ts` knows the real widths of the title font: a name breaks between words only |
 | Look | `src/ui/theme.ts` | The only place for colours, fonts, sizes; `theme.test.ts` holds text to 4.5:1 |
 | Texts | `src/texts/` | `en.ts` (keys), `tr.ts`; the test compares keys and `{placeholders}` |
 | Places | `src/layout/room-layout.ts` | One function gives every rectangle of a room for any window; the test runs it over thousands of windows: nothing touches the video, the player is never under 200 × 200. Typing in a low window: first faces and buttons go, then `apart` says that the message field opens on a page of its own. Smallest window looked at: 260 × 320 |
 | Identity | `src/core/identity.ts` | One secret in the phone's key store; per room `HMAC-SHA256(secret, "room:" + id)`, first 32 characters = the room's `cid` (`../research/mobile-app/login-backend.md` §4a). One answer for as long as the app runs. A key store that cannot be read gives an identity for now and writes nothing; after five such starts in a row a new lasting one |
 | Off switches | `src/core/app-config.ts` | Reads `/app-config.json` of the site: `min` = oldest build that may be used, one for `android` and one for `ios` (CI refuses a number above `app.config.ts`), `off` = parts switched off. No answer or a strange one = the last good one |
 | Links | `src/core/links.ts` | What somebody typed or pasted: our room (only our own address, other sites have `/r/…` too), a YouTube video, another page, or words to search for |
-| Remembered | `src/core/saved-rooms.ts`, `profile.ts` | At most 20 rooms with who I was there; name and face. Never sent anywhere |
-| Questions to our server | `src/core/site-api.ts` | Who is in a room (`/info`), YouTube search. Answers are checked and copied, 8 seconds at most |
+| Remembered | `src/core/saved-rooms.ts`, `profile.ts`, `blocks.ts` | At most 20 rooms with who I was there and whether the room is mine (mine go last, 40 at most: deleting has to know them); name and face; at most 200 blocked people. Never sent anywhere |
+| Questions to our server | `src/core/site-api.ts` | Who is in a room (`/info`), YouTube search. Answers are checked and copied, 8 seconds at most. `send`: a report or a message to us, 20 seconds |
 | Room | `src/core/room-store.ts`, `room-session.ts` | See "The room" |
 | Player | `src/player/` | `page.ts` our page around YouTube's player; `messages.ts` what it may tell the app; `bridge.ts` makes it look like a player to the shared engine; `addresses.ts` where it may go; `youtube-view.tsx` the only file that opens web pages |
 | Phone's own storage | `src/core/phone-stores.ts` | Behind the small interfaces of `stores.ts`, so the logic is tested without a phone |
@@ -63,6 +63,8 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   engine lets go first, then the player is paused. Without voice the line closes
   with `AWAY_CLOSE_CODE`; the server keeps the seat ten minutes. The seat's id is kept with the room (`onSeat`) and
   brought along as `prev` after a restart of the app.
+- **A pause pressed right after somebody's jump** (card SYNC3): the view around the page tells when a finger went down on it (`touched`), so the engine can
+  tell such a pause from YouTube's own noise. Not from the page's `userActivation`: an iPhone may count our own commands as a tap.
 - **Checked against a real server:** `npm run room` (`test/room.check.ts`; address in `ROOM_SERVER`): phones with a stand-in
   for YouTube's page and a friend on the website, in eight real rooms at once, about 25 seconds.
 
@@ -91,6 +93,37 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **Votes:** the server tells how many, never whose. Mine are remembered for the visit (`session.vote`).
 - An old build (`app-config.ts` `mustUpdate`) sees only "please update".
 
+## People, safety, the host (step 2)
+Nothing here needed a change of the server.
+- **"Block for me"** (`blocks.ts`) counts in one room and stays on this phone; nobody is told. **The store leaves blocked people out**
+  (`RoomState.blocked`): their lines, private words, reactions and the light. The person stays in the list, dimmed and marked
+  "Blocked". Whom a person is now it learns from the list of people and from who wrote what. "Unblock" brings back what they wrote meanwhile. A new screen that shows somebody's words asks the store, never the messages.
+- **A person's menu** (`sheets/person.tsx`) opens from the list and from a name in the chat, there also for somebody who has left (block and
+  report only). It shows what may be done now: the buttons follow when the host changes or the person goes. "Remove" and "Make host" look the person up
+  again at the press, because the server says nothing about somebody who is no longer there.
+- **A report** (`report.ts`) is what the site sends: room, name, that person's last five lines, reason, note. The server knows four reasons; "A child may be
+  at risk" and "Someone is in danger" go as `other` with that sentence in English first in the note. What was typed stays until it is sent, and the sheet
+  cannot be closed on the way (`held`); if we cannot be reached, our e-mail address stands there. At the end the host can remove that person, a guest can leave.
+- **A private word never becomes a public one:** `draft.ts` keeps one text for everybody and one for the reader; the X brings the public one back and
+  drops the other. If the reader leaves, sending is closed until the X is pressed; a word that was refused or whose reader has gone comes back as private
+  (`unsent.to`). When the line died with one on it, that is said (`private_unsure`), not sent twice.
+- **The host:** rules in `sheets/about.tsx`, "Removed people" in `sheets/removed.tsx` (the server sends the list only to the host). Name, "Keep this
+  room" and "Make host" only for the real host, not for who stands in.
+- **What cannot be taken back asks first**, with the phone's own dialog (`ask.ts`; Android writes its buttons in capitals by the phone's language, so
+  we do it by the app's: "SİL", not "SIL").
+
+## Settings and "Delete my Moviemigo data"
+- Plain rows in the phone's own colours and font, light or dark (`plain` in `theme.ts`); the rest of the app is always dark. From the first screen
+  or my own row in a room.
+- **The room stays open behind any other page, its YouTube page does not:** YouTube must not play where nobody sees it. Back in the room the
+  video comes at the room's second, and nothing goes to the others.
+- **Another name** counts for new rooms and for the one that is open, not for the others I was in.
+- **Delete** (`deletion.ts` the order, `forget.ts` the rooms, `phone.ts` the phone): runs once and goes on when its page is closed. Leave the room, go into every room of mine and stop keeping it (the server deletes it a day after
+  everybody has left), then clear the phone with its secret the pictures of videos and what YouTube's page left in the app (`clearTraces` in `modules/phone`). The store's
+  file is written anew, because deleted entries stay in its free pages. Rooms that did not
+  answer are counted and said before anything on the phone goes; the others are let go of already, and the question says that too. The language stays.
+- `search` switched off in `app-config.json`: Find takes links only and says so.
+
 ## "Share" from another app (Android)
 `ShareActivity` (its own page without a picture, open to every app) takes one text of at most 2000 letters, keeps it in memory and
 opens the app the normal way. So the phone never remembers a shared text as the reason the app runs, and no old link comes back.
@@ -116,7 +149,7 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
 - **A move shows at once** (`ahead`) and is taken back if the server refuses it.
 - **Five Frames Duel** (`duel/`): `duel-store.ts` keeps the letters of the row being written; a guess on its way (`sent`) holds the keys until the table has judged or refused it, and the state
   says after a broken line whether it had arrived. `duel-layout.ts` has the places, the key rows of both languages and `boardsGrid` (every board beside each other).
-- **`feel.ts`**: `setHand()` gives it the phone's haptics; without it nothing is felt. "Reduce motion" through `still.ts`.
+- **`feel.ts`**: `src/hand.ts` gives it the phone's touch feedback (`expo-haptics`; on Android only the call that needs no permission). "Reduce motion" through `still.ts`.
 - Checks: `npm test`; `npm run room` plays every game with two phones on a real server (`test/games.check.ts`).
 
 ## The player's walls
@@ -146,10 +179,10 @@ node scripts/android.mjs dev --abi x86_64     # with the diagnostics page; check
   `app.config.ts` or `plugins/`. On Windows the build runs on a free drive letter and shortens C++ names (260 character limit).
 - `npm ci` before building after `plugins/safe-webview.js` was changed.
 - Packages: exact versions, at least a week old, no install scripts (`.npmrc`).
-- The build is signed with the public debug key: good for trying, **not for giving to anybody**. The real key comes with
-  step 2 (first file for friends) and never enters the repository.
+- Without a key the build is signed with the public test key: good for trying, **not for giving to anybody**. With `MOVIEMIGO_KEY_FILE`,
+  `MOVIEMIGO_KEY_PASSWORD` (and `MOVIEMIGO_KEY_NAME`) in the environment it gets that key; a file inside the repository is refused. The real key is not made yet.
 - CI: job `mobile` (types, tests, name and address checks, both bundles, the room check; also when the server changes) and, when the app itself changed, `mobile-apk`
-  (builds and looks into the finished file). A change only in `apps/mobile` neither tests nor releases the site.
+  (builds and looks into the finished file; a failed download is tried once more; only the nightly run on `main` keeps what Gradle fetched). A change only in `apps/mobile` neither tests nor releases the site.
 
 ## Diagnostics instead of Test Lab
 A development build (`APP_VARIANT=development`) has a "Diagnostics" line on the first screen: the player with its messages,
@@ -165,4 +198,4 @@ room's, YouTube's last report (`src/dev/room-facts.tsx`). Every other build does
 - `com.moviemigo.devclient` is a stand-in; the owner picks the final app id before the first public file (spec §14). Then change it in
   `app.config.ts`, `scripts/check-apk.mjs` and `src/app/dev.tsx`. The last word must not be a real internet ending.
 - A web link that opens the app at its ticket, "Share" on the iPhone, the room's other rules for the host (only on the site
-  so far), pictures and games of the site (the chat says where to see them), voice, Shorts full screen, cameras.
+  so far), own names for the two danger reasons on the server, blocked people's guesses in the games, pictures and games of the site (the chat says where to see them), voice, Shorts full screen, cameras.

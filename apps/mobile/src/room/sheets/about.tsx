@@ -12,12 +12,16 @@ import { Words } from '../../ui/words.tsx';
 import { mayOf } from '../words.ts';
 import type { SheetPart } from './types.ts';
 
+/** A long name shows its beginning until somebody writes in it. */
+const START = { start: 0, end: 0 };
+
 /** The room's name, whether it stays, and the host's rules. A guest sees them as they are, so they know why something does not go. */
 export function About({ session, state, roomId, place, whole, floating, safe, onClose, onOpen, onSay }: SheetPart) {
   const { settings, owner, bans } = state;
   const { host } = mayOf(state);
   const now = settings.name ?? friendlyRoomName(roomId, getLanguage());
   const [name, setName] = useState(now);
+  const [writing, setWriting] = useState(false);
   const clean = cleanRoomName(name);
   const save = () => {
     if (!clean || clean === now) return;
@@ -31,7 +35,7 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
         <Words kind="smallStrong" style={styles.label}>{t('about.name')}</Words>
         {owner ? (
           <View style={styles.row}>
-            <Field label={t('about.name')} look="night" value={name} onChangeText={setName} onSubmitEditing={save} maxLength={ROOM_NAME_MAX} returnKeyType="done" style={styles.field} />
+            <Field label={t('about.name')} look="night" value={name} onChangeText={setName} {...(writing ? {} : { selection: START })} onFocus={() => setWriting(true)} onBlur={() => setWriting(false)} onSubmitEditing={save} maxLength={ROOM_NAME_MAX} returnKeyType="done" style={styles.field} />
             <Button small label={t('about.save')} disabled={!clean || clean === now} onPress={save} />
           </View>
         ) : <Words kind="strong">{now}</Words>}

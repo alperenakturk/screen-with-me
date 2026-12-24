@@ -10,6 +10,9 @@ export const DANGER: readonly Reason[] = ['child', 'danger'];
 const SAID: Partial<Record<Reason, string>> = { child: 'A CHILD MAY BE AT RISK', danger: 'SOMEONE IS IN DANGER' };
 const nameOf = (reason: Reason): ReportReason => (reason === 'child' || reason === 'danger' ? 'other' : reason);
 
+/** So long the note may be: where a line of ours stands in front of it, a little less. */
+export const noteMax = (reason: Reason): number => REPORT_NOTE_MAX - (SAID[reason] ? SAID[reason].length + 1 : 0);
+
 export interface ReportParts { reason: Reason; room: string; name: string; lines: readonly string[]; note: string }
 
 /** The report as it goes out: what the room saw anyway, and the note. Never an id of this phone or of the person. */

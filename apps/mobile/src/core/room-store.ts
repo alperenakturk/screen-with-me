@@ -67,8 +67,8 @@ export interface RoomState {
   /** The newest reactions; `key` tells two of the same kind apart. */
   reactions: readonly { key: number; by: string; emoji: string }[];
   player: PlayerState;
-  /** The server's last "no"; `key` changes each time, so the same one can be shown again. */
-  notice: { key: number; code: ErrorCode } | null;
+  /** The server's last "no"; `key` changes each time, so the same one can be shown again. `private_unsure`: the line died with a private word on it. */
+  notice: { key: number; code: ErrorCode | 'private_unsure' } | null;
   /** What I wrote and the room did not take: it belongs back in the field. `to`: it was for this person only. */
   unsent: { key: number; text: string; to: string | null } | null;
 }
@@ -79,6 +79,8 @@ export interface RoomStore {
   link(link: LinkState): void;
   player(part: Partial<PlayerState>): void;
   unsent(text: string, to?: string | null): void;
+  /** Nobody can tell whether a private word arrived. */
+  unsure(): void;
   /** What somebody said last, oldest first, also when they are blocked: for a report. */
   linesBy(who: Member, count: number): string[];
   subscribe(listener: () => void): () => void;
@@ -131,13 +133,19 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       blocked: blocked.join() === view.blocked.join() ? view.blocked : blocked,
     };
   }
+  /** Somebody blocked may have a new name or place since; the list of people and who wrote what tell. */
+  function meet() {
+    blocks?.meet([...state.members, ...state.lines.flatMap((l) => (l.kind === 'said' ? [l.who] : []))]);
+    sifted = null;
+  }
   const change = (part: Partial<RoomState>) => {
     state = { ...state, ...part };
+    if (part.members || part.lines) meet();
     view = sift();
     for (const listener of [...listeners]) listener();
   };
   const unwatch = blocks?.subscribe(() => {
-    sifted = null;
+    meet();
     const gone = state.members.filter(hides).map((m) => m.id);
     change({ reactions: state.reactions.filter((r) => !gone.includes(r.by)) });
   });
@@ -151,19 +159,12 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
   const hostOf = (members: Member[], hostId: string | null, ownerAway: boolean) =>
     members.find((m) => m.away && (m.owner || (ownerAway && m.id === hostTold)))?.id ?? hostId;
 
-  /** Somebody blocked may have a new name or place since. */
-  function meet(members: Member[]) {
-    blocks?.meet(members);
-    sifted = null;
-  }
-
   function people(members: Member[], hostId: string | null, ownerAway: boolean): Partial<RoomState> {
     const before = new Set(state.members.map((m) => m.id));
     const after = new Set(members.map((m) => m.id));
     const lines: ChatLine[] = [];
     for (const m of members) if (!before.has(m.id) && m.id !== state.me) lines.push(line('came', m));
     for (const m of state.members) if (!after.has(m.id) && !removed.delete(m.id)) lines.push(line('left', m));
-    meet(members);
     const host = hostOf(members, hostId, ownerAway);
     const who = members.find((m) => m.id === host);
     if (host !== hostTold && hostTold !== null && who) lines.push(line('host', who));
@@ -184,7 +185,6 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
     switch (m.t) {
       case 'welcome': {
         hostTold = hostOf(m.members, m.hostId, false);
-        meet(m.members);
         // The room sends its history again, but neither private messages nor our own small lines.
         const kept = state.lines.filter((l) => l.kind !== 'said' || l.to !== null);
         const lines = [...m.chat.map(said), ...kept].sort((a, b) => a.at - b.at).slice(-LINES_MAX);
@@ -252,6 +252,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       if (next.blocked !== state.player.blocked || next.problem !== state.player.problem || next.over !== state.player.over || next.page !== state.player.page) change({ player: next });
     },
     unsent(text, to = null) { change({ unsent: { key: ++count, text, to } }); },
+    unsure() { change({ notice: { key: ++count, code: 'private_unsure' } }); },
     linesBy(who, count) {
       const theirs = state.lines.filter((l) => l.kind === 'said' && !l.deleted && (l.who.id === who.id || personOf(l.who) === personOf(who)));
       return theirs.slice(-count).map((l) => (l.kind !== 'said' ? '' : l.picture ? `${PICTURE} ${l.text}`.trim() : l.text));

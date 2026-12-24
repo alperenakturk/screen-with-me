@@ -21,7 +21,7 @@ const Line = memo(function Line({ line, me, mine, reacts, onPerson }: { line: Ch
     <View>
       <Words tone={line.deleted ? 'soft' : 'cream'}>
         <Words kind="bold" tone="gold" {...(mine || !onPerson ? {} : { onPress: () => onPerson(who) })}>{mine ? t('room.you') : who.name}</Words>
-        {line.to && <Words kind="small" tone="soft">{`  (${t('chat.private')})`}</Words>}
+        {line.to && <Words kind="small" tone="soft">{`  (${mine ? t('chat.private.mine', { name: line.to.name }) : t('chat.private')})`}</Words>}
         {'  '}
         {line.deleted ? t('chat.deleted') : line.text}
         {line.picture && <Words tone="soft">{`${line.text ? ' ' : ''}${t('chat.picture')}`}</Words>}

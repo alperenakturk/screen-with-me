@@ -1,14 +1,16 @@
-import type { ErrorCode, Member } from '@swm/shared/protocol';
+import type { Member } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { t, type TextKey } from '../texts/index.ts';
 
+type Said = NonNullable<RoomState['notice']>['code'];
+
 /** What the room's "no" means for a person. What nobody asked for (`null`) is not said. */
-const NO: Partial<Record<ErrorCode, TextKey | null>> = {
+const NO: Partial<Record<Said, TextKey | null>> = {
   // The session asks again by itself.
   join_busy: null, not_joined: null,
-  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film',
+  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film', private_unsure: 'no.unsure',
 };
-export function noWords(code: ErrorCode): string | null {
+export function noWords(code: Said): string | null {
   const key = NO[code];
   return key === null ? null : t(key ?? 'no.other');
 }
