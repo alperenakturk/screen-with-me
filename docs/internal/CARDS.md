@@ -80,7 +80,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
   draughts, chess, backgammon, playing against Stub; Five Frames Duel and Sea Battle after that. Last Heart, Snack Bar and Window Garden stay out until he decides. No server change.
 - Done when: each finished game is played by two fake users against a real server through the app's screens; the room can open, join and leave a table; pictures of three sizes looked at by a fresh reviewer.
 - Tests: unit tests of every store, touch rule and rectangle; `npm run room` plays each game against a local server (instead of a Test Lab hook: the server is the site's, so the site in a browser is the second player).
-- State (24 Dec 2026): the hall, six boards, Draw & Guess and Quiz are built and played by two phones on a real server; the room shows an open table and goes to it and back; open: the button that opens the hall (owner's question), haptics, a real phone. Step by step: the design page, §8.
+- State (24 Dec 2026): the hall, six boards, Draw & Guess, Quiz and Five Frames Duel are built and played by two phones on a real server; the room shows an open table and goes to it and back; open: the button that opens the hall (owner's question), haptics, a real phone. Step by step: the design page, §8.
 - Owner's pick: the questions of the design page, §9.
 
 ### SYNC3. A pause pressed right after someone else's jump counts on YouTube (24 Dec 2026; 🔨 Developer lane B)

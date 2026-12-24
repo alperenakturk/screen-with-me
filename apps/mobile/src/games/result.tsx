@@ -17,7 +17,7 @@ export function Result({ place, title, line, pose, foot }: { place: Rect; title:
       <TicketTop width={w} height={TOP} whole={RESULT_HEIGHT}>
         <View style={styles.top}>
           <View style={styles.words}>
-            <Words kind="title" tone="ink" lines={2} least={0.7} max={1.2} live>{title}</Words>
+            <Words kind="title" tone="ink" lines={2} least={0.7} max={1.2} live style={title.length > 13 && styles.long}>{title}</Words>
             <Words kind="smallStrong" tone="ink" lines={2} max={1.3}>{line}</Words>
           </View>
           <Stub pose={pose} size={72} />
@@ -31,5 +31,7 @@ export function Result({ place, title, line, pose, foot }: { place: Rect; title:
 const styles = StyleSheet.create({
   top: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 26, paddingRight: 18, gap: 8 },
   words: { flex: 1, gap: 2 },
+  // Two lines of it have to stand over the line below.
+  long: { fontSize: 23, lineHeight: 27 },
   foot: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 22 },
 });
