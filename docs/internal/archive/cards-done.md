@@ -4587,4 +4587,74 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   busy Snack Bar: the measure ran between a longer number and the next paint, when the game had not refitted yet.
 - Done when: the lab's drop takes effect at once (unit test, 10 of 10 tries at 2.3 s); a finding of the sweep is measured again a few frames later (a
   button really cut off still fails 40 of 40).
-- Done: branch `claude/sweep-two-reds`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1090.
+
+### SYNC3. A pause pressed right after someone else's jump counts on YouTube (24 Dec 2026; 🔨 Developer lane B)
+- Why: after our own seek the engine swallows the player's first "paused" for a second, because YouTube says it by itself while it jumps. A person's
+  own pause in that second goes with it: the video plays on, for them and for the room. Found while building SYNC2; older than it.
+- Do: measure what the real player says after a seek (how often "paused", for how long, on a slow line too), then let a pause that lasts count.
+  A false pause stops everyone, so the player's own noise must never become one.
+- Done when: a pause pressed 0.2-0.9 s after another person's jump stops the room; jumps alone never pause anybody (real YouTube, many jumps).
+- Tests: scenarios in `sync-engine.test.ts`; two headless browsers with the real YouTube. Test Lab: the existing `video.*` commands reach it.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1091.
+
+### Security: room server tidy-ups from review 9 (S9-2, S9-4, S9-6, S9-7, S9-9; lane A)
+- Severity: low / info (`docs/internal/security-review-9.md`)
+- Why: a few small server gaps:
+  - a room's `/info` can store a row in an object that has no alarm to delete it;
+  - guest-allowed settings write and broadcast even when nothing changed;
+  - client `X-SWM-*` headers are stripped on one path, not on all of them;
+  - `SWM_LAB_OPEN` is not tied to localhost like the other lab switches;
+  - a replaced connection runs `onLeave` twice.
+- Done when:
+  - `/info` writes nothing to an empty object, or it schedules the alarm;
+  - a settings message that changes nothing writes and sends nothing;
+  - every Worker → object path drops client `X-SWM-*` headers;
+  - `SWM_LAB_OPEN` works only on localhost;
+  - `onLeave` runs once.
+- Tests: e2e (settings no-op sends nothing; `/info` on a fresh id leaves no row on the lab server); unit for the
+  header strip. Test Lab: none (server only).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1092. S9-9 was already closed by #1079 (`shut()` in `join`). The no-op settings check is in `quota.mjs` part 10, the `/info` one in part 9.
+
+### Security: room page hardening from review 9 (W9-1, W9-3, W9-4, W9-5; lane A)
+- Severity: low / info
+- Why:
+  - the hidden-click guard of the room layer (`ui/shell-visible.ts`) fails open if its chunk does not load;
+  - the whole room page carries `'wasm-unsafe-eval'` that only the OCR worker needs;
+  - the R8-16 / R8-17 headers have no regression test;
+  - a `/r/<id>#back` link skips the join card for a returning visitor.
+- Done when:
+  - the guard fails closed (buttons inert until it is loaded) and counts unobserved buttons as hidden;
+  - `'wasm-unsafe-eval'` only on the worker's own policy;
+  - `scripts/e2e/preview.mjs` asserts the headers;
+  - `#back` is honoured only for a room this browser was in.
+- Tests: `hostile.mjs` guard part, the preview e2e, the room harness. Test Lab: `polish` / existing hooks.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1092. W9-5 (`#back`) stays as it is on purpose: info level, the room's door still applies, and it would need new stored data.
+
+### Security: extension tidy-ups from review 9 (E9-2, E9-5, E9-6, E9-7, E9-9, EXT-ID; lane B)
+- Severity: low / info
+- Why:
+  - the overlay's inner site frame gets the same "is it ours" check as the outer frame (SEC9-2);
+  - while a room is open, tabs that are not film tabs still connect briefly before going quiet;
+  - the film page can see a few room-view marks on `<html>`;
+  - `shell.js` need not be web-accessible;
+  - content scripts can read `chrome.storage.local` (the site settings, browser id included).
+- Done when:
+  - shell.ts reloads a re-navigated inner frame at once and reports repeats (like `HIJACK_LIMIT`);
+  - non-film tabs read the local `swm-live` flag before connecting;
+  - the `<html>` marks carry nothing about the room's layout;
+  - `web_accessible_resources` lists only `shell.html`;
+  - the site settings move behind the background (not readable by content scripts).
+- Tests: `hostile.mjs` (new inner-frame part), `film-tab.mjs`, the CI local film pages.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1094 (E9-2 by the extension's own `frame-src`, E9-5, E9-7). E9-6 stays: the overlay is in the film page, which can always see it.
+  E9-9 is its own card in `cards-proposed.md`; EXT-ID waits for the store id (`CARDS.md`).
+
+### EXT-FIX3. One site bridge per page (24 Dec 2026; 🔨 Developer lane B)
+- Why: found while running the extension tests several at a time: with one extension on, a room sometimes said "Two Moviemigo extensions are on",
+  hid "Go to the film" and asked the person to remove one. A page of ours that was loading while the extension went in got the bridge twice
+  (the manifest's and the install step's).
+- Done when: a page has one bridge however the install falls; a first install still reaches the open tabs without a reload; two really different
+  extensions are still found.
+- Tests: `ext-review.mjs` part F (3 answers without the fix, 1 with it), `two-ext.mjs`.
+- Done: branch `claude/one-bridge-per-page`.

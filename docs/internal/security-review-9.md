@@ -23,31 +23,31 @@ No High findings. **Two Medium findings, both fixed with tests before this repor
 |---|---------|----------|------|-----|
 | S9-1 | Queue changes were paced only per connection. One person with several connections or browser ids could make the room send everyone the whole queue (up to ~239 KB) several times a second, with a storage write each time (the rest of R8-2) | Medium | `apps/server/src/room.ts` | SEC9-1: `queueEditLimit` (per browser key) and `queueEditIpLimit` (per IP hash) on add / remove / move / songs / song / vote. e2e `vote-flood.mjs` part 3 |
 | E9-1 | A film page could navigate the overlay iframe itself (a parent may navigate its child frames, even cross-origin) and show its own page in our place. The SEC7-2 / SEC8-7 guards then kept the lookalike on top, and nothing reloaded the real layer | Medium | `apps/extension/src/content.ts` | SEC9-2: after every load of the overlay frame, our shell.html must join within 5 s (`shell-bound` from the background), or the overlay is loaded again. After 3 times in a minute the layer is closed in that tab. Harness `hostile.mjs` part `hijack` |
-| S9-2 | `GET /api/rooms/<id>/info` writes an `origin` row into a fresh Room object and sets no alarm, so that object's storage is never deleted | Low | `room.ts` (info) | card |
+| S9-2 | `GET /api/rooms/<id>/info` writes an `origin` row into a fresh Room object and sets no alarm, so that object's storage is never deleted | Low | `room.ts` (info) | fixed (#1092) |
 | S9-3 | A wipe (P-LEGAL-D) left a running recap show and a few other in-memory fields | Low | `room.ts` `forgetEverything` | fixed (#1065, e2e `room-wipe.mjs`) |
-| S9-4 | Guest-allowed settings (ROOM2) write storage, set the alarm and broadcast even when nothing changes | Low | `room.ts`, `settings-access.ts` | card |
+| S9-4 | Guest-allowed settings (ROOM2) write storage, set the alarm and broadcast even when nothing changes | Low | `room.ts`, `settings-access.ts` | fixed (#1092) |
 | S9-5 | Chat reaction counts are not tied to the people in the room | Info | `chat-react.ts` | noted |
-| S9-6 | The WebSocket and fallback paths strip only some client `X-SWM-*` headers (the `/info` path strips all) | Info | `index.ts` | card |
-| S9-7 | `SWM_LAB_OPEN` is not tied to localhost like the other lab switches; `keep_vars` keeps a dashboard value across deploys (it is set nowhere today) | Info | `lab-check.ts` | card |
+| S9-6 | The WebSocket and fallback paths strip only some client `X-SWM-*` headers (the `/info` path strips all) | Info | `index.ts` | fixed (#1092) |
+| S9-7 | `SWM_LAB_OPEN` is not tied to localhost like the other lab switches; `keep_vars` keeps a dashboard value across deploys (it is set nowhere today) | Info | `lab-check.ts` | fixed (#1092) |
 | S9-8 | `/r/*` now runs the Worker (OG1): a billed request per room page load. Headers and `?lang` are sound | Info | `wrangler.jsonc`, `index.ts` | noted |
-| S9-9 | The `replaced` (4005) close runs `onLeave` a second time with the reused member id and resets that connection's own limiters | Info | `room.ts` | card |
+| S9-9 | The `replaced` (4005) close runs `onLeave` a second time with the reused member id and resets that connection's own limiters | Info | `room.ts` | fixed (#1079) |
 | G9-1 | Quiz `qid` is still in `state` during the question (card SEC8-11 listed it as done). The public bank also finds the entry by its text | Low | `quiz.ts` | card |
 | G9-2 | The Duel's daily first word can be worked out ahead of time | Low | `duel.ts`, `five-frames.ts` | card |
 | G9-3 | Draw's undo / redo limit is per connection, not per person | Low | `draw.ts` | card |
 | G9-4 | Table ids are bearer tokens: someone kicked from the room keeps playing and keeps the watcher view | Info | `index.ts` | noted (as review 8) |
 | G9-5 | Sea Battle and Duel have no turn timer for a connected player who stalls | Info | `sea.ts`, `duel.ts` | card |
 | G9-6 | No e2e for SEC8-1's `isGone` drop in the game objects | Info | game objects | card |
-| W9-1 | The hidden-click guard (`shell-visible.ts`) should fail closed | Low | `ui/shell-visible.ts` | card |
+| W9-1 | The hidden-click guard (`shell-visible.ts`) should fail closed | Low | `ui/shell-visible.ts` | fixed (#1092) |
 | W9-2 | `isShell` still accepts any `chrome-extension://` parent (now needs a token) | Low | `storage.ts` | as R8-14 |
-| W9-3 | The whole room page gets `'wasm-unsafe-eval'`, though the OCR worker has its own policy | Info | `_headers` | card |
-| W9-4 | No regression test for the R8-16 / R8-17 headers | Info | `_headers` | card |
-| W9-5 | A `/r/<id>#back` link skips the join card for a visitor with a saved name (the door still applies) | Info | `room.ts` | card |
-| E9-2 | The overlay's inner site frame needs the same "is it ours" check as the outer frame (SEC9-2) | Low | `shell.ts` | card |
+| W9-3 | The whole room page gets `'wasm-unsafe-eval'`, though the OCR worker has its own policy | Info | `_headers` | fixed (#1092) |
+| W9-4 | No regression test for the R8-16 / R8-17 headers | Info | `_headers` | fixed (#1092) |
+| W9-5 | A `/r/<id>#back` link skips the join card for a visitor with a saved name (the door still applies) | Info | `room.ts` | left on purpose (`archive/cards-done.md`) |
+| E9-2 | The overlay's inner site frame needs the same "is it ours" check as the outer frame (SEC9-2) | Low | `shell.ts` | fixed (#1094) |
 | E9-3 | A film page or an ad frame inside it can drive room playback (script `pause()` / seek / end) | Low | `content.ts` | noted (inherent) |
 | E9-4 | The store's permission justifications and reviewer note did not match the code in places (§2) | Low | `docs/internal/web-store.md` | fixed with this report |
-| E9-5 | While any room is live, every frame of every tab connects and scans briefly before hearing `idle` | Info | `content.ts` | card |
+| E9-5 | While any room is live, every frame of every tab connects and scans briefly before hearing `idle` | Info | `content.ts` | fixed (#1094) |
 | E9-6 | The film page can observe room view: ducking timing, DOM marks, hole geometry | Info | `content.ts`, `focus.ts` | noted |
-| E9-7 | `shell.js` in `web_accessible_resources` is not needed | Info | `build.mjs` | card |
+| E9-7 | `shell.js` in `web_accessible_resources` is not needed | Info | `build.mjs` | fixed (#1094) |
 | E9-9 | Any content script can read `chrome.storage.local`, including `site:cid` | Info | `store.ts` | as R8-22 |
 | E9-10 | Fullscreen messages are not `isTrusted`-checked (harmless) | Info | `content.ts` | noted |
 | D9-1 | GitHub security alert for the Vite development server (8.3.5) | Low (development only) | `apps/web/package.json` | fixed: Vite ~8.3.7 (#1066) |
@@ -60,7 +60,7 @@ No High findings. **Two Medium findings, both fixed with tests before this repor
 | R8-1 closed socket acts | **Closed** | `room.ts` `shut()`, `readyState` / `closed` drop; e2e `closed-ghost.mjs` (run locally). Game objects: `isGone` (no e2e: G9-6) |
 | R8-2 vote amplification | **Closed by SEC9-1** (it was only partly closed: a no-op vote was dropped, but moves / adds / removes and many browser ids still amplified) | e2e `vote-flood.mjs` parts 1 and 3 |
 | R8-3 `__proto__` ids | **Closed** | `CLIENT_ID` deny-list, `person-key.ts`; `proto-ids.test.ts`, e2e `proto-cid.mjs` |
-| R8-4 overlay sent to another room | **Closed** (data); the display part is E9-2 | `shell.ts` token + ping / pong; `hostile.mjs` part `shell` |
+| R8-4 overlay sent to another room | **Closed** (the display part was E9-2, #1094) | `shell.ts` token + ping / pong; `hostile.mjs` part `shell` |
 | R8-5 fake keys | **Closed** | `isTrusted` everywhere; `hostile.mjs` part `keys` |
 | R8-6 alias open redirect | **Closed** | `alias-target.ts`, `domain-move.ts`; `alias-target.test.ts` |
 | R8-7 overlay address leak | **Closed** | no `src`, one-time nonce; `hostile.mjs` part `shell` |
@@ -72,8 +72,8 @@ No High findings. **Two Medium findings, both fixed with tests before this repor
 | R8-13 heal debounce | not re-checked in this pass | |
 | R8-14 any extension parent | **Partly**: a token is now needed; not pinned to our id until the store id exists | `storage.ts` |
 | R8-15 move merge | **Closed** | `move-device.ts`, `move.ts`; `move.test.ts` |
-| R8-16 YouTube script host | **Closed** (no regression test: W9-4) | `_headers` |
-| R8-17 static pages framed | **Closed** (no regression test: W9-4) | `_headers` |
+| R8-16 YouTube script host | **Closed** (e2e `preview.mjs`, W9-4) | `_headers` |
+| R8-17 static pages framed | **Closed** (e2e `preview.mjs`, W9-4) | `_headers` |
 | R8-18 stuck Sea / Duel seats | **Closed** for players who leave (G9-5 for one who stalls) | e2e `game-seats.mjs` |
 | R8-19 Stub on a bare timer | **Closed** | `botAt` from the alarm |
 | R8-20 Duel wins inherited | **Closed** | e2e `game-seats.mjs` |

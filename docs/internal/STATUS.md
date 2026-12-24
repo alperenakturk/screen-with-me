@@ -26,8 +26,8 @@ The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from 
   English in English" = card OG1 (a Turkish room's link previews in Turkish). Lawyer / owner items L1–L12: #1050 body.
 - [ ] SEC9 (owner, 22 Dec: last check before the store): red nights fixed (#1063), review 9 + fixes (#1064, #1066),
   wipe + privacy text (#1065), date-sweep harnesses (#1067); `security-review-9.md`, low cards in `cards-proposed.md`,
-  lawyer questions in `security-review-legal-2.md` §7. Left: his 10 hand tests (voice, camera, phone, Edge, Brave) to
-  the board; the lawyer. Live 24 Dec: 0.9.97.338.
+  lawyer questions in `security-review-legal-2.md` §7. 24 Dec: the low cards of the server, the room page and the
+  extension done (#1092, #1094); the games' wait for his idle-turn time. Left: his 10 hand tests on the board; the lawyer.
 - [ ] Planner: store submission (STORE2) is not submitted and not rushed (owner, 26–27 Nov); before it: new store
   screenshots for the tab model, re-read `web-store.md` (listing + permission justifications), the Edge / Brave hand test (D 36).
 - [x] CI11's pair-signal refill (L2, 2 → 6/s, burst 40) checked 18 Dec: review 8 (§1 voice signalling) already covers
