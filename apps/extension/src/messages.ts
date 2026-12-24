@@ -9,7 +9,7 @@
 
 import type { EmbedControl, EmbedReply, EmbedRequest, EmbedStatus } from '@swm/shared/embed';
 import type { ClientMessage, PlaybackState } from '@swm/shared/protocol';
-import type { AltVoice, AltVoiceCommand, FilmBlocked, FilmCamSignal, Rect, ShellLayout } from '@swm/shared/shell';
+import type { AltVoice, AltVoiceCommand, FilmBlocked, FilmCamSignal, Rect, ShellLayout, StoreEntries } from '@swm/shared/shell';
 
 /** Çerçevelerin "bir sekmede oda var mı" diye baktığı yer (chrome.storage.session): kabuklu sekmeler. */
 export const SESSIONS_KEY = 'sessions';
@@ -18,6 +18,8 @@ export const SESSIONS_KEY = 'sessions';
  * which tab asked to go, which tab opened or was sent where (host only), and a room tab that left our site.
  */
 export const TRAIL_KEY = 'trail';
+/** Card E9-9: 'tr' or 'en', the only one of the site's settings in `chrome.storage.local` (written by `store.ts`). */
+export const LANG_KEY = 'swm-lang';
 
 /** Film çerçevesi ⇄ arka plan. */
 export const PORT_NAME = 'swm';
@@ -150,5 +152,8 @@ export interface SiteGoMessage {
   /** SEC8-7: the film origin's cover mark (`cover-key.ts`; only content scripts can make it). */
   cover?: string;
 }
+
+/** Card E9-9: the site's settings, asked of the background by the site bridge and shell.html (`store-client.ts`). */
+export type StoreMessage = { type: 'store-get' } | { type: 'store-put'; entries: StoreEntries };
 
 export type { Rect };

@@ -1,0 +1,1 @@
+- The extension keeps your saved settings (name, avatar, saved rooms) in a place of its own that no website's page can reach. Everything you saved moves over by itself.
