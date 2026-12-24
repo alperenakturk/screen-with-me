@@ -57,7 +57,8 @@ async function two(): Promise<[Phone, Phone]> {
 }
 /** Sam sees the table Alex has opened and joins it. */
 async function join(alex: Phone, sam: Phone) {
-  await until('Alex sits', () => alex.desk.get().front);
+  // The table gives its first seat to whoever says hello first, so Alex has to be at it, not only on its screen.
+  await until('Alex sits', () => alex.desk.get().front && alex.desk.get().table!.session.store.get().me !== null);
   await until('Sam hears of it', () => sam.room.tables.some((t) => t.id === alex.desk.get().table!.id));
   sam.desk.join(sam.room.tables.at(-1)!);
   await until('the room says who is at the table', () => peopleAt(alex.room.members, alex.desk.get().table!.id).length === 2);
