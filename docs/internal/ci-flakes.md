@@ -229,5 +229,9 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
   CPU throttling). seaPlay waits for my seat, then tries until one deadline; a failure prints every try, the table's
   state and its sockets. The corner tap's failure (the next tap "shot the cell" at once, as if this tap fired) now
   prints the zoom right after the tap and later, the aim, whether the cell was shot and the phone-layout query.
+- **games-more · pwa "pausing lets the screen sleep again"** (#1104, once, 24 Dec 2026). The harness pressed pause as soon
+  as the wake lock was asked for; the lock follows the room's state, a moment before the player starts, and a pause on a
+  player that is not playing yet does nothing (reproduced: 1 of 4 with a video that loads 0.7 s late, 0 of 8 when it
+  waits). It now waits until the video plays.
 - **games-more · snackBusy ".htp-open under path"**: every failure (≈15 runs, 25 Nov) predates #744 (SB5, 20:03 UTC);
   none since, and it passes locally with CI's fonts. No further change.
