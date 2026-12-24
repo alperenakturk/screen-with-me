@@ -97,7 +97,8 @@ function connect(): void {
     // Arka plan Chrome tarafından kapatıldıysa yeniden bağlanmak onu uyandırır (oda sürüyorsa).
     setTimeout(() => void checkSessions(), 1000);
   });
-  startScanning();
+  // E9-5 (review 9): no look at the page yet: the background answers at once, and only a film tab's frames look for
+  // videos (`onMessage`). A room anywhere makes the frames of every tab connect: a film tab may land on any site.
 }
 
 function send(message: FrameMessage): void {
@@ -932,6 +933,8 @@ addEventListener(
 );
 
 function onMessage(message: BackgroundMessage): void {
+  // E9-5: anything but `idle` means this tab has a room's film.
+  if (message.type !== 'idle') startScanning();
   switch (message.type) {
     case 'activate':
       clock.set(message.offset, message.synced);

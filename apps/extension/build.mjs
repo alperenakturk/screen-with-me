@@ -66,7 +66,11 @@ const manifest = {
   // Film sayfasının üstüne açılan oda katmanı (kabuk): içinde sitenin oda sayfası çalışır.
   // use_dynamic_url (card STORE3 / SEC6-3): a page can't probe chrome-extension://<id>/shell.html to learn the
   // extension is installed; content.ts gets the per-session address from chrome.runtime.getURL.
-  web_accessible_resources: [{ resources: ['shell.html', 'shell.js'], matches: ['<all_urls>'], use_dynamic_url: true }],
+  // Only the overlay's page: it loads its own shell.js, a web page can't (E9-7).
+  web_accessible_resources: [{ resources: ['shell.html'], matches: ['<all_urls>'], use_dynamic_url: true }],
+  // E9-2 (review 9): the overlay's page may show nothing but our room pages, whoever navigates its frame: a film page can
+  // send that nested frame anywhere, and Chrome checks this policy then too.
+  content_security_policy: { extension_pages: `script-src 'self'; object-src 'self'; frame-src ${SITE_URL}/r/` },
   background: { service_worker: 'background.js', type: 'module' },
   action: {
     default_popup: 'popup.html',
