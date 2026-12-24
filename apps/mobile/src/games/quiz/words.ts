@@ -54,7 +54,5 @@ export const say = words({
 });
 
 export const topicName = (topic: QuizTopic): string => say(`cat.${topic}`);
-/** "1st" and "4th" in English, "4." in Turkish. */
-export const ordinal = (n: number): string => (getLanguage() === 'tr' ? `${n}.` : ['1st', '2nd', '3rd'][n - 1] ?? `${n}th`);
 /** Points, written like every other number: "1,032". */
 export const points = (n: number): string => show(n, getLanguage());

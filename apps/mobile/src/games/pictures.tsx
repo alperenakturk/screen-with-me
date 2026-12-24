@@ -17,6 +17,15 @@ const disc = (x: number, y: number, r: number, cream: boolean, key?: string) => 
 const squares = (cols: number, rows: number, side: number, x0 = 0, y0 = 0) =>
   Array.from({ length: cols * rows }, (_, i) => { const c = i % cols; const r = Math.floor(i / cols); return <Box key={i} x={x0 + c * side} y={y0 + r * side} width={side} height={side} fill={(c + r) % 2 ? board.dark : board.light} />; });
 
+/** A square of the word games: in place, in the word, not in it. */
+const tile = (x: number, y: number, mark: '+' | '~' | '-', key: number) => (
+  <G key={key}>
+    <Box x={x} y={y} width={25} height={25} rx={6} fill={mark === '+' ? color.gold : mark === '~' ? board.hole : board.dark} stroke={mark === '~' ? color.amber : 'none'} strokeWidth={3} />
+    {mark === '+' && <Path d={`M${x + 7} ${y + 13}l4 4 7.5-8.5`} fill="none" stroke={color.ink} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />}
+    {mark === '~' && <Circle cx={x + 12.5} cy={y + 12.5} r={3.6} fill={color.amber} />}
+  </G>
+);
+
 /** A close look at each game: a corner of its board, two or three pieces in the middle of something. */
 const PICTURES: Record<Pick, () => ReactNode> = {
   xox: () => (
@@ -54,6 +63,14 @@ const PICTURES: Record<Pick, () => ReactNode> = {
       <G transform="translate(104 34) rotate(38)"><Path d="M0 0h13v44H0z" fill={color.gold} /><Path d="M0 44h13L6.5 58z" fill={color.cream} /><Path d="M4.4 53.4h4.2L6.5 58z" fill={color.ink} /><Box y={-9} width={13} height={9} rx={3} fill={color.amber} /></G>
     </>
   ),
+  duel: () => (
+    <>
+      {([['+', 'W'], ['-', ''], ['~', 'R'], ['-', ''], ['+', 'D']] as const).map(([mark], i) => tile(10 + i * 28.5, 12, mark, i))}
+      {([['+', 'W'], ['+', 'O'], ['+', 'R'], ['~', 'D'], ['-', '']] as const).map(([mark], i) => tile(10 + i * 28.5, 40, mark, i + 5))}
+      {[0, 1, 2, 3, 4].map((i) => <Box key={i} x={11 + i * 28.5} y={69} width={24} height={24} rx={6} fill="none" stroke={board.line} strokeWidth={2} />)}
+      <Path d={`M19 76l3.6 10 3.4-8 3.4 8 3.6-10`} transform="translate(-3 0)" fill="none" stroke={board.x} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
   quiz: () => (
     <>
       <Box x={14} y={14} width={96} height={7} rx={3.5} fill={color.gold} /><Box x={114} y={14} width={32} height={7} rx={3.5} fill={board.dark} />
@@ -74,4 +91,4 @@ export function GamePicture({ game, width }: { game: Pick; width: number }) {
   );
 }
 /** A table says only its kind: all boards share one. */
-export const pictureOf = (kind: RoomGameKind): Pick => (kind === 'draw' || kind === 'quiz' || kind === 'xox' || kind === 'four' ? kind : 'chess');
+export const pictureOf = (kind: RoomGameKind): Pick => (kind in PICTURES ? (kind as Pick) : 'chess');

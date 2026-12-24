@@ -1,21 +1,27 @@
 import { DRAW_MAX_PLAYERS } from '@swm/shared/games/draw';
+import { DUEL_MAX_SEATS } from '@swm/shared/games/duel';
 import type { BotLevel, GameKind } from '@swm/shared/games/protocol';
 import { QUIZ_MAX_PLAYERS } from '@swm/shared/games/quiz';
 import type { Avatar, ClientMessage, Member, RoomGame, RoomGameKind } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
 import type { DrawSession } from './draw/draw-session.ts';
+import type { DuelSession } from './duel/duel-session.ts';
 import type { MatchSession } from './match/match-session.ts';
 import type { QuizSession } from './quiz/quiz-session.ts';
 
-/** What somebody can pick: a board (they all share one kind of table), Draw & Guess, Quiz. */
-export type Pick = GameKind | 'draw' | 'quiz';
+/** What somebody can pick: a board (they all share one kind of table), or a game with a table of its own. */
+export type Pick = GameKind | OwnTable;
+type OwnTable = 'draw' | 'quiz' | 'duel';
+const OWN: readonly string[] = ['draw', 'quiz', 'duel'] satisfies OwnTable[];
+export const isBoard = (game: Pick): game is GameKind => !OWN.includes(game);
 export interface Start { game: Pick; bot?: BotLevel }
 
 /** The table I am at. It lives here, outside the screens: going back to the room does not get me up from it. */
 export type Table = { readonly id: string; readonly kind: RoomGameKind } & (
   | { readonly what: 'match'; readonly session: MatchSession }
   | { readonly what: 'draw'; readonly session: DrawSession }
-  | { readonly what: 'quiz'; readonly session: QuizSession });
+  | { readonly what: 'quiz'; readonly session: QuizSession }
+  | { readonly what: 'duel'; readonly session: DuelSession });
 
 export interface DeskState {
   table: Table | null;
@@ -56,11 +62,12 @@ export interface DeskOptions {
 }
 
 /** Kinds of tables this app can show. The others stay on the website. */
-export const PLAYED: readonly RoomGameKind[] = ['classics', 'xox', 'four', 'draw', 'quiz'];
+export const PLAYED: readonly RoomGameKind[] = ['classics', 'xox', 'four', 'draw', 'quiz', 'duel'];
 export const canSit = (table: RoomGame): boolean => PLAYED.includes(table.kind);
+const SEATS: Partial<Record<RoomGameKind, number>> = { draw: DRAW_MAX_PLAYERS, quiz: QUIZ_MAX_PLAYERS, duel: DUEL_MAX_SEATS };
 /** Everybody who can play there is there already: whoever comes now watches. */
-export const isFull = (table: RoomGame, people: readonly Member[]): boolean => people.length >= (table.kind === 'draw' ? DRAW_MAX_PLAYERS : table.kind === 'quiz' ? QUIZ_MAX_PLAYERS : 2);
-export const tableKind = (game: Pick): RoomGameKind => (game === 'draw' || game === 'quiz' ? game : 'classics');
+export const isFull = (table: RoomGame, people: readonly Member[]): boolean => people.length >= (SEATS[table.kind] ?? 2);
+export const tableKind = (game: Pick): RoomGameKind => (isBoard(game) ? 'classics' : game);
 export const peopleAt = (members: readonly Member[], table: string): Member[] => members.filter((m) => m.table === table);
 
 /** A table the room does not answer for within this time is not coming. */

@@ -5,7 +5,11 @@ import type { Avatar } from '@swm/shared/protocol';
 import { createRoomSession } from '../src/core/room-session.ts';
 import type { RoomState } from '../src/core/room-store.ts';
 import { createDesk, peopleAt, type Desk } from '../src/games/desk.ts';
+import { decodeWords, score } from '@swm/shared/games/five-frames';
+import * as ENGLISH from '@swm/shared/games/words/en';
 import type { DrawSession } from '../src/games/draw/draw-session.ts';
+import type { DuelSession } from '../src/games/duel/duel-session.ts';
+import { mayType, myself, rivals } from '../src/games/duel/duel-store.ts';
 import type { MatchSession } from '../src/games/match/match-session.ts';
 import { canPlay } from '../src/games/match/match-store.ts';
 import { myTurn } from '../src/games/my-turn.ts';
@@ -32,7 +36,7 @@ async function until(what: string, ready: () => unknown, ms = 8000) {
   }
 }
 
-interface Phone { readonly room: RoomState; desk: Desk; leave(): void; match(): MatchSession; draw(): DrawSession; quiz(): QuizSession }
+interface Phone { readonly room: RoomState; desk: Desk; leave(): void; match(): MatchSession; draw(): DrawSession; quiz(): QuizSession; duel(): DuelSession }
 
 function phone(roomId: string, name: string, avatar: Avatar): Phone {
   const cid = `app${name}${random()}${random()}`.slice(0, 32);
@@ -44,7 +48,7 @@ function phone(roomId: string, name: string, avatar: Avatar): Phone {
     return table.session as T;
   };
   ends.push(() => { desk.close(); session.leave(); });
-  return { get room() { return session.store.get(); }, desk, leave: () => session.leave(), match: () => at('match'), draw: () => at('draw'), quiz: () => at('quiz') };
+  return { get room() { return session.store.get(); }, desk, leave: () => session.leave(), match: () => at('match'), draw: () => at('draw'), quiz: () => at('quiz'), duel: () => at('duel') };
 }
 
 async function two(): Promise<[Phone, Phone]> {
@@ -171,6 +175,49 @@ describe('two phones at a table', () => {
     const players = both.map((p) => p.store.get().table!.players.map((player) => [player.name, player.score]));
     await until('the same points', () => both[1]!.store.get().table!.phase === 'over');
     expect(players[0]).toEqual(both[1]!.store.get().table!.players.map((player) => [player.name, player.score]));
+  });
+
+  it('Five Frames Duel: marks lead to the word, nobody sees the other\'s letters', async () => {
+    const [alex, sam] = await two();
+    alex.desk.start({ game: 'duel' });
+    await join(alex, sam);
+    const both = [alex.duel(), sam.duel()];
+    await until('both sit', () => both.every((p) => p.store.get().table?.players.filter(Boolean).length === 2));
+    // The game asks for words in the phone's language and for time; one ready person is not enough.
+    both[0]!.set({ time: 60, level: 'easy' });
+    await until('Sam sees what Alex has chosen', () => both[1]!.store.get().table!.time === 60 && both[1]!.store.get().table!.level === 'easy');
+    both[0]!.ready(true);
+    await until('Sam sees that Alex is ready', () => rivals(both[1]!.store.get())[0]!.ready);
+    expect(both[0]!.store.get().table!.phase).toBe('wait');
+    both[1]!.ready(true);
+    await until('it begins for both', () => both.every((p) => mayType(p.store.get())));
+    expect(both[0]!.left()).toBeGreaterThan(55_000);
+    const write = async (p: DuelSession, word: string) => {
+      const rows = myself(p.store.get())!.marks.length;
+      for (const letter of word) p.type(letter);
+      p.enter();
+      await until(`${word} is judged`, () => p.store.get().table!.phase === 'over' || myself(p.store.get())!.marks.length > rows);
+    };
+    for (const letter of 'qqqqq') both[0]!.type(letter);
+    both[0]!.enter();
+    await until('no such word', () => both[0]!.store.get().no?.code === 'unknown');
+    for (let i = 0; i < 5; i++) both[0]!.back();
+    await write(both[1]!, 'crane');
+    await until('Alex sees Sam\'s marks', () => rivals(both[0]!.store.get())[0]!.marks.length === 1);
+    expect(rivals(both[0]!.store.get())[0]!.words).toBeUndefined();
+    let words = decodeWords(ENGLISH.WORDS, ENGLISH.ANSWERS).answers;
+    for (let turn = 0; turn < 7 && both[0]!.store.get().table!.phase === 'play'; turn++) {
+      const word = turn === 0 ? 'slate' : words[Math.floor(words.length / 2)]!;
+      await write(both[0]!, word);
+      const seen = myself(both[0]!.store.get())!.marks.at(-1)!.join();
+      words = words.filter((w) => score(word, w).join() === seen);
+    }
+    await until('the end for both', () => both.every((p) => p.store.get().table!.phase === 'over'), 70_000);
+    const [a, s] = both.map((p) => p.store.get().table!);
+    expect([a!.answer, a!.winner, a!.match]).toEqual([s!.answer, s!.winner, s!.match]);
+    expect(rivals(both[0]!.store.get())[0]!.words).toEqual(['crane']);
+    for (const p of both) p.again();
+    await until('a new game with empty boards', () => both.every((p) => mayType(p.store.get()) && p.store.get().table!.round === 2 && myself(p.store.get())!.marks.length === 0));
   });
 
   it('the opener leaves the room: whoever stays keeps the table', async () => {

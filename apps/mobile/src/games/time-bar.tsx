@@ -16,6 +16,9 @@ const FIGURE = 62;
 const BAR = 6;
 const LAST = 5;
 
+/** "2:58" where minutes are played for. */
+const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
 /** Whole seconds until `endsAt`; asks the table's clock four times a second. */
 function useSeconds(left: () => number, endsAt: number | null): number {
   const [seconds, setSeconds] = useState(() => Math.ceil(left() / 1000));
@@ -75,7 +78,7 @@ export function TimeBar({ place, title, left, endsAt, total, still, waiting, nex
       </View>
       {!next && (
         <View style={[styles.figure, last && styles.last]} accessible={figures} accessibilityRole="timer" accessibilityLabel={say('seconds', { n: seconds })}>
-          {figures && <Words kind={last ? 'name' : 'bold'} tone={last ? 'ink' : 'cream'} center lines={1} max={1.1} style={styles.digits}>{say('s', { n: seconds })}</Words>}
+          {figures && <Words kind={last ? 'name' : 'bold'} tone={last ? 'ink' : 'cream'} center lines={1} max={1.1} style={styles.digits}>{total > 120_000 && !last ? clock(seconds) : say('s', { n: seconds })}</Words>}
         </View>
       )}
       {waiting && seconds === LAST && <Words live style={styles.said}>{say('last', { n: LAST })}</Words>}

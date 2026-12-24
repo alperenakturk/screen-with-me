@@ -1,20 +1,18 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { GAME_KINDS } from '@swm/shared/games/protocol';
 import type { Member, RoomGame } from '@swm/shared/protocol';
 import { Button, Round } from '../ui/button.tsx';
 import { FaceRow } from '../ui/face.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { useBack } from './back.ts';
-import { canSit, isFull, peopleAt, type Pick, type Start } from './desk.ts';
+import { canSit, isBoard, isFull, peopleAt, type Pick, type Start } from './desk.ts';
 import { boards } from './match/boards.tsx';
 import { GamePicture, pictureOf } from './pictures.tsx';
 import { How } from './table-screen.tsx';
 import { say, tableName } from './texts/common.ts';
 
-const GAMES: readonly Pick[] = ['draw', 'quiz', 'chess', 'dama', 'backgammon', 'four', 'reversi', 'xox'];
-const isBoard = (game: Pick) => (GAME_KINDS as readonly string[]).includes(game);
+const GAMES: readonly Pick[] = ['draw', 'quiz', 'duel', 'chess', 'dama', 'backgammon', 'four', 'reversi', 'xox'];
 const GAP = 12;
 /** Below this (the chat's column on a tablet) three names no longer stand beside each other. */
 const NARROW = 350;
@@ -73,8 +71,7 @@ function Open({ table, people, narrow, onJoin }: { table: RoomGame; people: read
 /** One game: what it looks like, how it is played, and the two ways to begin. */
 function Card({ game, width, busy, onStart, onBack }: { game: Pick; width: number; busy: boolean; onStart(start: Start): void; onBack(): void }) {
   const wide = Math.min(width - 2 * SIDE, 460);
-  const board = boards[game as keyof typeof boards];
-  const how = board ? board.how() : [1, 2, 3].map((n) => say(`how.${game as 'draw' | 'quiz'}.${n as 1 | 2 | 3}`));
+  const how = isBoard(game) ? boards[game]!.how() : ([1, 2, 3] as const).map((n) => say(`how.${game}.${n}`));
   return (
     <View style={styles.fill}>
       <ScrollView contentContainerStyle={styles.card}>
