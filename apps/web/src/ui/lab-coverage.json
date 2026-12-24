@@ -63,7 +63,7 @@
     },
     "extension": {
       "title": { "en": "The extension (its own code)", "tr": "Eklentinin kendi kodu" },
-      "files": ["apps/extension/src/background.ts", "apps/extension/src/config.ts", "apps/extension/src/content.ts", "apps/extension/src/cover-key.ts", "apps/extension/src/focus.ts", "apps/extension/src/fullscreen-guard.ts", "apps/extension/src/i18n.ts", "apps/extension/src/messages.ts", "apps/extension/src/picker.ts", "apps/extension/src/popup.ts", "apps/extension/src/shell.ts", "apps/extension/src/site-bridge.ts", "apps/extension/src/start-card.ts", "apps/extension/src/store.ts"],
+      "files": ["apps/extension/src/background.ts", "apps/extension/src/config.ts", "apps/extension/src/content.ts", "apps/extension/src/cover-key.ts", "apps/extension/src/focus.ts", "apps/extension/src/fullscreen-guard.ts", "apps/extension/src/i18n.ts", "apps/extension/src/messages.ts", "apps/extension/src/picker.ts", "apps/extension/src/popup.ts", "apps/extension/src/shell.ts", "apps/extension/src/site-bridge.ts", "apps/extension/src/start-card.ts", "apps/extension/src/store.ts", "apps/extension/src/store-client.ts"],
       "hooks": ["ext-kind", "film-noext", "media"],
       "gap": { "en": "The lab only stands in for the extension on the room page (🧩 Pretend the extension is installed); the real extension is tested with the embed harness and by hand.", "tr": "Pano eklentinin yerini yalnızca oda sayfasında tutar (🧩 Eklenti kuruluymuş gibi yap); gerçek eklenti embed testiyle ve elle denenir." }
     },
