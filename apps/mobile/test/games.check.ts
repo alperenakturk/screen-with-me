@@ -5,6 +5,7 @@ import type { Avatar } from '@swm/shared/protocol';
 import { createRoomSession } from '../src/core/room-session.ts';
 import type { RoomState } from '../src/core/room-store.ts';
 import { createDesk, peopleAt, type Desk } from '../src/games/desk.ts';
+import { botShot } from '@swm/shared/games/sea';
 import { decodeWords, score } from '@swm/shared/games/five-frames';
 import * as ENGLISH from '@swm/shared/games/words/en';
 import type { DrawSession } from '../src/games/draw/draw-session.ts';
@@ -15,6 +16,9 @@ import { canPlay } from '../src/games/match/match-store.ts';
 import { myTurn } from '../src/games/my-turn.ts';
 import type { QuizSession } from '../src/games/quiz/quiz-session.ts';
 import { canAnswer } from '../src/games/quiz/quiz-store.ts';
+import type { SeaSession } from '../src/games/sea/sea-session.ts';
+import { canShoot, mayFire, shipsOf } from '../src/games/sea/sea-store.ts';
+import { stepped } from '../src/games/sea/touch.ts';
 import { sitAt } from '../src/games/sit.ts';
 
 /**
@@ -36,7 +40,7 @@ async function until(what: string, ready: () => unknown, ms = 8000) {
   }
 }
 
-interface Phone { readonly room: RoomState; desk: Desk; leave(): void; match(): MatchSession; draw(): DrawSession; quiz(): QuizSession; duel(): DuelSession }
+interface Phone { readonly room: RoomState; desk: Desk; leave(): void; match(): MatchSession; draw(): DrawSession; quiz(): QuizSession; duel(): DuelSession; sea(): SeaSession }
 
 function phone(roomId: string, name: string, avatar: Avatar): Phone {
   const cid = `app${name}${random()}${random()}`.slice(0, 32);
@@ -48,7 +52,7 @@ function phone(roomId: string, name: string, avatar: Avatar): Phone {
     return table.session as T;
   };
   ends.push(() => { desk.close(); session.leave(); });
-  return { get room() { return session.store.get(); }, desk, leave: () => session.leave(), match: () => at('match'), draw: () => at('draw'), quiz: () => at('quiz'), duel: () => at('duel') };
+  return { get room() { return session.store.get(); }, desk, leave: () => session.leave(), match: () => at('match'), draw: () => at('draw'), quiz: () => at('quiz'), duel: () => at('duel'), sea: () => at('sea') };
 }
 
 async function two(): Promise<[Phone, Phone]> {
@@ -218,6 +222,65 @@ describe('two phones at a table', () => {
     expect(rivals(both[0]!.store.get())[0]!.words).toEqual(['crane']);
     for (const p of both) p.again();
     await until('a new game with empty boards', () => both.every((p) => mayType(p.store.get()) && p.store.get().table!.round === 2 && myself(p.store.get())!.marks.length === 0));
+  });
+
+  it('Sea Battle: my ships stand where I put them, nobody sees them, and both see every shot', async () => {
+    const [alex, sam] = await two();
+    alex.desk.start({ game: 'sea' });
+    await join(alex, sam);
+    const [a, s] = [alex.sea(), sam.sea()];
+    const both = [a, s];
+    await until('both place their ships', () => both.every((p) => p.store.get().fleet !== null && p.store.get().table!.players.filter(Boolean).length === 2));
+    // The last ship one square on, whichever way has room.
+    const { rules, places } = a.store.get().table!;
+    const moved = ([[0, 1], [0, -1], [1, 0], [-1, 0]] as const).map(([down, right]) => stepped(rules, places!, 4, down, right)).find((fleet) => fleet !== null)!;
+    a.place(moved);
+    expect(a.store.get().fleet).toEqual(moved);
+    await until('the table says so too', () => !a.store.get().moved);
+    expect(a.store.get().table!.places).toEqual(moved);
+    a.ready(true);
+    await until('Sam sees that Alex is ready', () => s.store.get().table!.players[0]!.ready);
+    s.ready(true);
+    await until('it begins for both', () => both.every((p) => p.store.get().table!.phase === 'play'));
+    expect(shipsOf(a.store.get(), 0).map((ship) => ship.cells[0])).toEqual(moved.map((place) => place.at));
+    for (const [i, p] of both.entries()) expect(p.store.get().table!.seas[1 - i]!.ships).toBeUndefined();
+    let shots = 0;
+    while (a.store.get().table!.phase === 'play') {
+      await until(`somebody can shoot (after ${shots})`, () => both.some((p) => mayFire(p.store.get())) || a.store.get().table!.phase === 'over');
+      const i = both.findIndex((p) => mayFire(p.store.get()));
+      if (i < 0) break;
+      const cell = botShot(rules, both[i]!.store.get().table!.seas[1 - i]!, 2);
+      expect(canShoot(both[i]!.store.get()).has(cell)).toBe(true);
+      expect(both[i]!.fire(cell)).toBe(true);
+      expect(both[i]!.fire(cell)).toBe(false);
+      await until('both see it', () => both.every((p) => p.store.get().table!.seas[1 - i]!.shots.some(([c]) => c === cell)));
+      if (++shots > 200) throw new Error('more shots than two seas have squares');
+      // The table takes eight messages a second from one person.
+      await sleep(130);
+    }
+    await until('the end for both', () => both.every((p) => p.store.get().table!.phase === 'over'));
+    const [x, y] = both.map((p) => p.store.get().table!);
+    expect(x!.winner).toBe(y!.winner);
+    expect(x!.players[1 - x!.winner!]!.left).toBe(0);
+    expect(x!.seas.every((one) => one.ships?.length === 5)).toBe(true);
+    s.again();
+    await until('new ships to place', () => both.every((p) => p.store.get().table!.phase === 'place' && p.store.get().fleet !== null));
+  });
+
+  it('Sea Battle against Stub: it sits down, is ready and shoots back', async () => {
+    const id = `play${random()}`;
+    const alex = phone(id, 'Alex', 'astronaut');
+    await until('Alex is in', () => alex.room.place === 'in');
+    alex.desk.start({ game: 'sea', bot: 1 });
+    await until('Stub sits', () => alex.desk.get().table?.what === 'sea' && alex.sea().store.get().table?.players[1]?.bot === 1);
+    const a = alex.sea();
+    a.ready(true);
+    await until('it begins', () => a.store.get().table!.phase === 'play');
+    for (let i = 0; i < 40 && a.store.get().table!.seas[0]!.shots.length === 0; i++) {
+      await until('my turn, or Stub has shot', () => mayFire(a.store.get()) || a.store.get().table!.seas[0]!.shots.length > 0);
+      if (mayFire(a.store.get())) a.fire([...canShoot(a.store.get())][0]!);
+    }
+    expect(a.store.get().table!.seas[0]!.shots.length).toBeGreaterThan(0);
   });
 
   it('the opener leaves the room: whoever stays keeps the table', async () => {
