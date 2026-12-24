@@ -3,7 +3,7 @@ import type { QuizClientMessage, QuizPlayer, QuizServerMessage } from '@swm/shar
 import { decodeSeen } from '@swm/shared/games/quiz';
 import type { Line, LineOptions } from '../line.ts';
 import { createQuiz, type QuizOptions } from './quiz-session.ts';
-import { answersOf, canAnswer, guessesOf, isHost, mayJoke, momentOf, playing, standing } from './quiz-store.ts';
+import { comesNext, answersOf, canAnswer, guessesOf, isHost, mayJoke, momentOf, playing, standing } from './quiz-store.ts';
 
 type State = Extract<QuizServerMessage, { t: 'state' }>;
 const player = (id: string, name: string, part: Partial<QuizPlayer> = {}): QuizPlayer => ({ id, name, score: 0, answered: false, streak: 0, joker: false, online: true, ...part });
@@ -204,5 +204,14 @@ describe('a quiz', () => {
     says(asked({ endsAt: 14_000 }));
     says(asked({ n: 4, qid: 7 }));
     expect(kept).toEqual([[42], [42, 7]]);
+  });
+});
+
+describe('after a reveal', () => {
+  it('says what comes: a question, a topic, the final or the result', () => {
+    const next = (part: object) => comesNext({ n: 3, total: 10, ...part } as never);
+    expect([next({}), next({ n: 10 })]).toEqual(['question', 'result']);
+    const cup = { round: 1, rounds: 4, total: 14 };
+    expect([next({ ...cup, n: 2 }), next(cup), next({ ...cup, round: 3, n: 9 }), next({ ...cup, round: 4, n: 12, finale: true }), next({ ...cup, round: 4, n: 14, finale: true })]).toEqual(['question', 'topic', 'final', 'question', 'result']);
   });
 });

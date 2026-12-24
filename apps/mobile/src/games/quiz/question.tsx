@@ -6,16 +6,17 @@ import { Icon } from '../../ui/icon.tsx';
 import { color, font } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { feel } from '../feel.ts';
+import { TimeBar } from '../time-bar.tsx';
 import { Answers } from './answers.tsx';
 import { Appear } from './appear.tsx';
 import { Guesses, MyGuess, NumberPad } from './guess.tsx';
 import { DoubleNow, Jokers } from './jokers.tsx';
+import { asksYear } from './number-pad.ts';
 import { nameOf, names, People } from './people.tsx';
 import { askSize, type QuizPlaces } from './quiz-layout.ts';
 import type { QuizSession } from './quiz-session.ts';
-import { answersOf, canAnswer, guessesOf, mayJoke, myself, type QuizState, type QuizTable } from './quiz-store.ts';
-import { Timer } from './timer.tsx';
-import { say, topicName } from './words.ts';
+import { answersOf, canAnswer, comesNext, guessesOf, mayJoke, myself, type QuizState, type QuizTable } from './quiz-store.ts';
+import { points, say, topicName } from './words.ts';
 
 export interface PartProps {
   session: QuizSession;
@@ -48,8 +49,8 @@ export function Question({ session, state, table, places, still, scale }: PartPr
   const can = canAnswer(state);
   return (
     <>
-      <People place={places.people} players={players} me={state.me} column={places.form === 'side'} reveal={shown} />
-      <Timer place={places.head} title={headOf(table)} left={session.left} endsAt={endsAt} total={shown ? QUIZ_REVEAL_MS : quizAnswerMs(guess)} still={still} waiting={can} quiet={shown} />
+      <People place={places.people} players={players} me={state.me} reveal={shown} />
+      <TimeBar place={places.head} title={headOf(table)} left={session.left} endsAt={endsAt} total={shown ? QUIZ_REVEAL_MS : quizAnswerMs(guess)} still={still} waiting={can} next={shown ? (time) => say(`next.${comesNext(table)}`, { time }) : undefined} />
       <Appear key={n} still={still} style={[at(places.ask), styles.ask]}>
         <Words header live max={1} style={[styles.question, sizeOf(question, places.ask, scale)]}>{question}</Words>
       </Appear>
@@ -90,7 +91,7 @@ function Outcome({ place, me, right }: { place: Rect; me: QuizPlayer | null; rig
     <View style={[at(place), styles.outcome]}>
       <Icon name={good ? 'check' : me?.answered ? 'x' : 'hourglass'} size={26} tint={good ? color.gold : color.soft} />
       <Words kind="name" live lines={1} max={1.1}>{outcome(me, right)}</Words>
-      {good && <View style={styles.points}><Words kind="bold" tone="ink" max={1.1}>{say('points', { n: me.gained ?? 0 })}</Words></View>}
+      {good && <View style={styles.points}><Words kind="bold" tone="ink" max={1.1}>{say('points', { n: points(me.gained ?? 0) })}</Words></View>}
     </View>
   );
 }
@@ -98,15 +99,16 @@ function Outcome({ place, me, right }: { place: Rect; me: QuizPlayer | null; rig
 function guessTitle(me: QuizPlayer | null, players: readonly QuizPlayer[]): string {
   if (me?.guess === undefined) return say('late');
   if (!me.gained) return say('guess.none');
-  return players.filter((p) => (p.gained ?? 0) > 0).length > 1 ? say('guess.tied', { place: me.rank ?? 1 }) : say('guess.best');
+  return players.filter((p) => (p.gained ?? 0) > 0).length > 1 ? say('guess.tied', { place: me.rank ?? 1 }) : say('guess.you');
 }
 
 /** A question whose answer is a number. */
 function Guess({ session, state, table, places }: PartProps) {
   const me = myself(state);
-  if (table.phase === 'reveal' && table.value !== undefined) return <Guesses place={places.pad} value={table.value} guesses={guessesOf(state)} me={state.me} title={guessTitle(me, table.players)} />;
-  if (!me?.answered && state.mine?.n !== table.n) return <NumberPad key={table.n} place={places.pad} can={canAnswer(state)} onGuess={(value) => { if (session.guess(value)) feel('land'); }} />;
-  return <MyGuess place={places.pad} value={state.mine?.num} line={waitingFor(table.players, state.me)} />;
+  const year = asksYear(table.question ?? '');
+  if (table.phase === 'reveal' && table.value !== undefined) return <Guesses place={places.pad} year={year} value={table.value} guesses={guessesOf(state)} me={state.me} title={guessTitle(me, table.players)} />;
+  if (!me?.answered && state.mine?.n !== table.n) return <NumberPad key={table.n} place={places.pad} year={year} can={canAnswer(state)} onGuess={(value) => { if (session.guess(value)) feel('land'); }} />;
+  return <MyGuess place={places.pad} year={year} value={state.mine?.num} line={waitingFor(table.players, state.me)} />;
 }
 
 const styles = StyleSheet.create({

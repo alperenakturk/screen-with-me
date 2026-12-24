@@ -149,8 +149,10 @@ function Arrived({ by, still, children }: { by: { x: number; y: number } | null;
 function Promotion({ cell, place, side, onPick, onCancel }: { cell: number; place: BoardProps['places']['board']; side: 'X' | 'O'; onPick(what: (typeof PROMOTIONS)[number]): void; onCancel(): void }) {
   const size = Math.max(56, Math.min(cell * 1.6, 96));
   return (
-    <Pressable style={[at(place), styles.veil]} onPress={onCancel} accessibilityLabel={say('promote')}>
-      <View style={styles.choice} accessibilityViewIsModal>
+    <View style={[at(place), styles.veil]} accessibilityViewIsModal>
+      {/* Beside the choice, not around it: a screen reader takes everything inside a button for one thing. */}
+      <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityRole="button" accessibilityLabel={say('promote.back')} />
+      <View style={styles.choice}>
         <Words kind="bold" center>{say('promote')}</Words>
         <View style={styles.row}>
           {PROMOTIONS.map((what) => (
@@ -160,7 +162,7 @@ function Promotion({ cell, place, side, onPick, onCancel }: { cell: number; plac
           ))}
         </View>
       </View>
-    </Pressable>
+    </View>
   );
 }
 

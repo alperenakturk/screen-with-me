@@ -4,10 +4,10 @@ import { at } from '../../room/place.ts';
 import { color, font } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { feel } from '../feel.ts';
+import { TimeBar } from '../time-bar.tsx';
 import { nameOf, names, People } from './people.tsx';
 import type { PartProps } from './question.tsx';
 import type { QuizTable } from './quiz-store.ts';
-import { Timer } from './timer.tsx';
 import { say, topicName } from './words.ts';
 
 /** Who won the round that has just ended; nothing before the first. */
@@ -25,8 +25,8 @@ export function Pick({ session, state, table, places, still }: PartProps) {
   const height = Math.min(92, (places.answers.h - 16) / 3);
   return (
     <>
-      <People place={places.people} players={table.players} me={state.me} column={places.form === 'side'} reveal={false} />
-      <Timer place={places.head} title={say('head.round', { n: table.round ?? 1, total: table.rounds ?? 1 })} left={session.left} endsAt={table.endsAt} total={QUIZ_PICK_MS} still={still} waiting={mine} />
+      <People place={places.people} players={table.players} me={state.me} reveal={false} />
+      <TimeBar place={places.head} title={say('head.round', { n: table.round ?? 1, total: table.rounds ?? 1 })} left={session.left} endsAt={table.endsAt} total={QUIZ_PICK_MS} still={still} waiting={mine} />
       <View style={[at(places.ask), styles.ask]}>
         {before && <Words kind="strong" tone="gold" lines={2} max={1.2}>{before}</Words>}
         <Words header live max={1.1} style={styles.title}>{mine ? say('pick.mine') : say('pick.other', { name: picker?.name ?? '' })}</Words>

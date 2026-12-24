@@ -4,7 +4,7 @@ import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, font } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { nameOf } from './people.tsx';
 import type { QuizSession } from './quiz-session.ts';
@@ -22,8 +22,9 @@ export function Lobby({ stage, session, state, table, onTopic }: { stage: Rect; 
   const here = table.players.filter((p) => p.online).length;
   const people = (
     <View style={styles.people}>
-      <Seats players={table.players} me={state.me} size={stage.h > 600 && table.players.length <= 4 ? 72 : 54} />
-      <Words kind="small" tone="soft" center live max={1.3}>{ready ? say('here', { n: here }) : say('lobby.two')}</Words>
+      <Words header center max={1.1} style={styles.line}>{say('lobby.line')}</Words>
+      <Seats players={table.players} me={state.me} size={stage.h > 600 && table.players.length < 4 ? 72 : table.players.length > 4 && stage.h < 660 ? 40 : 48} />
+      <Words kind="small" tone="soft" center live max={1.3}>{!ready ? say('lobby.two') : here >= QUIZ_MAX_PLAYERS ? say('full') : say('here', { n: here })}</Words>
     </View>
   );
   const start = host
@@ -57,6 +58,7 @@ const styles = StyleSheet.create({
   lying: { flexDirection: 'row', gap: 24, alignItems: 'center' },
   half: { flex: 1, gap: 14 },
   people: { gap: 10, alignItems: 'center' },
+  line: { fontFamily: font.title, fontSize: 21, lineHeight: 26, maxWidth: 340, marginBottom: 6 },
   seats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 8 },
   seat: { width: 86, alignItems: 'center', gap: 5 },
   empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: color.line },

@@ -10,7 +10,7 @@ import { say as sayTable } from '../texts/common.ts';
 import { nameOf, names } from './people.tsx';
 import type { QuizSession } from './quiz-session.ts';
 import { enough, isHost, standing, type QuizState, type QuizTable } from './quiz-store.ts';
-import { say } from './words.ts';
+import { ordinal, points, say } from './words.ts';
 
 const GAP = 14;
 
@@ -34,19 +34,19 @@ export function Over({ stage, session, state, table, onChange }: { stage: Rect; 
     <>
       <Result
         place={{ x, y: top, w, h: RESULT_HEIGHT }} title={title} pose={won ? 'happy' : 'sorry'}
-        line={mine ? (won ? say('over.first', { points: mine.player.score }) : say('over.place', { n: mine.place, points: mine.player.score })) : ''}
+        line={mine ? (won ? say('over.first', { points: points(mine.player.score) }) : say('over.place', { n: ordinal(mine.place), points: points(mine.player.score) })) : ''}
         foot={isHost(state)
           ? <><Button small look="ink" label={sayTable('again')} disabled={!enough(state)} onPress={session.start} style={styles.grow} /><Button small look="cream" label={say('over.set')} onPress={onChange} /></>
           : <Words kind="smallStrong" tone="ink" center>{say('over.wait', { name: starter?.name ?? '' })}</Words>}
       />
       <View style={[at(beside ? { x: x + w + 20, y: stage.y + Math.max(0, (stage.h - list) / 2), w, h: list } : { x, y: top + RESULT_HEIGHT + GAP, w, h: list }), styles.list]}>
         {places.map(({ player, place }) => (
-          <View key={player.id} style={[styles.row, { height: row }, player.id === state.me && styles.mine]} accessible accessibilityLabel={`${say('rank', { n: place })} ${nameOf(player, state.me)}, ${say('over.points', { n: player.score })}`}>
+          <View key={player.id} style={[styles.row, { height: row }, player.id === state.me && styles.mine]} accessible accessibilityLabel={`${ordinal(place)} ${nameOf(player, state.me)}, ${say('over.points', { n: points(player.score) })}`}>
             <Words kind="name" tone={place === 1 ? 'gold' : 'soft'} center max={1.1} style={styles.place}>{place}</Words>
             <Face avatar={player.avatar} name={player.name} size={Math.min(42, row - 8)} dim={!player.online} />
             <Words kind="bold" lines={1} max={1.2} style={styles.grow}>{nameOf(player, state.me)}</Words>
             {trophies && <Words kind="small" tone="soft" max={1.2}>{player.wins === 1 ? say('over.win') : say('over.wins', { n: player.wins ?? 0 })}</Words>}
-            <Words kind="bold" max={1.2} style={styles.score}>{player.score}</Words>
+            <Words kind="bold" max={1.2} style={styles.score}>{points(player.score)}</Words>
           </View>
         ))}
       </View>

@@ -92,7 +92,7 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
       {children(frame)}
       {strip && around.strip?.(strip)}
       {panel && around.panel?.(panel)}
-      {link !== 'open' && <LineCard link={link} stage={stage} onRetry={onRetry} onLeave={around.onLeave} />}
+      {link !== 'open' && <LineCard link={link} stage={stage} over={strip ?? undefined} onRetry={onRetry} onLeave={around.onLeave} />}
       {over && <Pressable accessibilityElementsHidden importantForAccessibility="no" onPress={close} style={[at(floating ? stage : { x: 0, y: video ? video.y + video.h : 0, w: width, h: height }), styles.dim, floating && styles.loose]} />}
       {over === 'menu' && (
         <Sheet title={title} place={low(rows * 66 + 14)} floating={floating} safe={insets.bottom} onClose={close}>
@@ -118,12 +118,14 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
 }
 
 /** No line to the table: the game stays to be seen, one card says what is going on. */
-function LineCard({ link, stage, onRetry, onLeave }: { link: LineState; stage: Rect; onRetry(): void; onLeave(): void }) {
+function LineCard({ link, stage, over, onRetry, onLeave }: { link: LineState; stage: Rect; /** On a phone: the chat's row, which the card may cover. */ over?: Rect; onRetry(): void; onLeave(): void }) {
   const final = FINAL.includes(link);
   const words = link === 'connecting' ? 'line.connecting' : link === 'outdated' ? 'line.outdated' : link === 'full' ? 'line.full' : link === 'other' ? 'line.other' : link === 'closed' ? 'line.gone' : 'line.lost';
   const w = Math.min(stage.w, 360);
+  const { height } = useWindowDimensions();
+  const place = over ? { bottom: height - over.y - over.h, left: over.x + (over.w - w) / 2 } : { top: stage.y + 8, left: stage.x + (stage.w - w) / 2 };
   return (
-    <View style={[styles.card, { left: stage.x + (stage.w - w) / 2, top: stage.y + 8, width: w }]}>
+    <View style={[styles.card, place, { width: w }]}>
       <Words kind="strong" live style={styles.fill}>{say(words)}</Words>
       {final ? <Button small label={say('back')} onPress={onLeave} /> : link !== 'connecting' && <Button small look="cream" label={say('line.now')} onPress={onRetry} />}
     </View>

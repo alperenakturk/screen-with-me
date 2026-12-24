@@ -1,4 +1,4 @@
-import { tournamentOrder, type QuizErrorCode, type QuizJoker, type QuizPlayer, type QuizServerMessage } from '@swm/shared/games/quiz';
+import { QUIZ_ROUND_QUESTIONS, tournamentOrder, type QuizErrorCode, type QuizJoker, type QuizPlayer, type QuizServerMessage } from '@swm/shared/games/quiz';
 import type { LineState } from '../line.ts';
 
 export type QuizTable = Extract<QuizServerMessage, { t: 'state' }>;
@@ -98,6 +98,13 @@ export function standing({ table }: QuizState): { player: QuizPlayer; place: num
     places.push({ player, place: before && equal(before.player, player) ? before.place : places.length + 1 });
   }
   return places;
+}
+
+/** What the table goes on with after this reveal. */
+export function comesNext({ n, total, round = 0, rounds = 0, finale }: QuizTable): 'question' | 'topic' | 'final' | 'result' {
+  if (n >= total) return 'result';
+  if (!rounds || finale || n % QUIZ_ROUND_QUESTIONS !== 0) return 'question';
+  return round === rounds - 1 ? 'final' : 'topic';
 }
 
 /** What a new state means for the hand and the ear. */

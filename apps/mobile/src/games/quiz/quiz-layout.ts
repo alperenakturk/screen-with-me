@@ -4,8 +4,8 @@ import { between, rect, type TableNeeds } from '../table-layout.ts';
 
 /** Where everything of a question stands. It does not move between question, answer and reveal, so no thumb misses. */
 export interface QuizPlaces {
-  /** `up`: people over the question. `side`: people in a column of their own. `lying`: the question left, the answers right. */
-  form: 'up' | 'side' | 'lying';
+  /** `up`: everything under each other. `lying`: the question left, the answers right. */
+  form: 'up' | 'lying';
   people: Rect;
   /** Which question, the beam and the seconds. */
   head: Rect;
@@ -19,19 +19,26 @@ export interface QuizPlaces {
 }
 
 const GAP = 10;
-const PEOPLE = 62;
 const HEAD = 48;
 const LOW = 12;
 /** Four answers of 56 with their gaps. */
 const LEAST = 4 * 56 + 3 * 8;
 /** Longer lines than this nobody reads against the clock. */
-const WIDEST = 620;
+const WIDEST = 680;
 
 /** The least and the wished stage, for `tableFrame`. */
 export const quizNeeds = (big: boolean): Omit<TableNeeds, 'keep'> => ({ least: { w: 300, h: big ? 610 : 560 }, want: 760 });
 
-/** `wide`: a tablet that lies: its people stand beside the question. */
-export function quizPlaces(whole: Rect, button: number, wide = false): QuizPlaces {
+/** Up to four people in a row, more only where each keeps the whole name and four digits. */
+export function peopleGrid(count: number, width: number): { columns: number; row: number; gap: number; face: number; height: number } {
+  const rows = Math.max(1, Math.ceil(count / Math.max(4, Math.floor(width / 104))));
+  const row = rows > 1 ? 38 : 46;
+  const gap = 6;
+  return { columns: Math.max(1, Math.ceil(count / rows)), row, gap, face: row - 8, height: rows * row + (rows - 1) * gap };
+}
+
+/** `people`: how many play. */
+export function quizPlaces(whole: Rect, button: number, people = 4): QuizPlaces {
   // Under the last answer comes the chat's strip or the phone's own edge: a thumb in a hurry must not hit those.
   const stage = { ...whole, h: whole.h - LOW };
   const lying = stage.h < 560 && stage.w > stage.h;
@@ -40,32 +47,29 @@ export function quizPlaces(whole: Rect, button: number, wide = false): QuizPlace
     const left = stage.w - right - 16;
     const x = stage.x + left + 16;
     const answers = between(stage.h - button - GAP, 0, 4 * 72 + 24);
-    const people = Math.min(PEOPLE, Math.floor(stage.h * 0.22));
+    const { height } = peopleGrid(people, left);
     return {
       form: 'lying',
       head: rect(stage.x, stage.y, left, HEAD),
-      ask: rect(stage.x, stage.y + HEAD + GAP, left, stage.h - HEAD - people - 2 * GAP),
-      people: rect(stage.x, stage.y + stage.h - people, left, people),
+      ask: rect(stage.x, stage.y + HEAD + GAP, left, stage.h - HEAD - height - 2 * GAP),
+      people: rect(stage.x, stage.y + stage.h - height, left, height),
       jokers: rect(x, stage.y, right, button),
       answers: rect(x, stage.y + button + GAP, right, answers),
       pad: rect(x, stage.y, right, stage.h),
     };
   }
-  const side = wide && stage.w >= 640;
-  const column = side ? between(stage.w * 0.3, 190, 260) : 0;
-  const w = Math.min(WIDEST, stage.w - (side ? column + 24 : 0));
-  const x = side ? stage.x + (stage.w - column - 24 - w) / 2 : stage.x + (stage.w - w) / 2;
-  const top = side ? 0 : PEOPLE + GAP;
-  const y = stage.y + top;
-  const h = stage.h - top;
-  const answers = between(Math.floor(h * 0.46), LEAST, 4 * 76 + 24);
+  const w = Math.min(WIDEST, stage.w);
+  const x = stage.x + (stage.w - w) / 2;
+  const high = peopleGrid(people, w).height;
+  const head = stage.y + high + GAP;
+  const ask = head + HEAD + GAP;
+  const answers = between(Math.floor((stage.h - high - GAP) * 0.46), LEAST, 4 * 76 + 24);
   const low = stage.y + stage.h - answers;
   const jokers = low - GAP - button;
-  const ask = y + HEAD + GAP;
   return {
-    form: side ? 'side' : 'up',
-    people: side ? rect(x + w + 24, stage.y, column, stage.h) : rect(x, stage.y, w, PEOPLE),
-    head: rect(x, y, w, HEAD),
+    form: 'up',
+    people: rect(x, stage.y, w, high),
+    head: rect(x, head, w, HEAD),
     ask: rect(x, ask, w, jokers - GAP - ask),
     jokers: rect(x, jokers, w, button),
     answers: rect(x, low, w, answers),

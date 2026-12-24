@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { press, show, valueOf, type Key } from './number-pad.ts';
+import { asksYear, press, show, valueOf, type Key } from './number-pad.ts';
 
 const type = (...keys: Key[]) => keys.reduce(press, '');
 
@@ -22,6 +22,7 @@ describe('the number keys', () => {
     expect(valueOf(Array.from({ length: 20 }, () => '9' as Key).reduce(press, ''))).toBe(999_999_999_999);
   });
   it('is written as each language writes it, a year stays whole', () => {
-    expect([show('1760000', 'en'), show('1760000', 'tr'), show(1889, 'en'), show(9.58, 'tr'), show('-3.', 'en'), show(-40, 'tr')]).toEqual(['1,760,000', '1.760.000', '1889', '9,58', '−3.', '−40']);
+    expect(['In which year was the first PlayStation sold?', 'Roma\'daki Kolezyum hangi yılda açıldı?', 'How many hours are in a leap year?', 'Bir artık yılda kaç saat vardır?'].map(asksYear)).toEqual([true, true, false, false]);
+    expect([show('1760000', 'en'), show('1760000', 'tr'), show(1889, 'en', true), show(4096, 'en'), show(4096, 'tr'), show(9.58, 'tr'), show('-3.', 'en'), show(-40, 'tr')]).toEqual(['1,760,000', '1.760.000', '1889', '4,096', '4.096', '9,58', '−3.', '−40']);
   });
 });

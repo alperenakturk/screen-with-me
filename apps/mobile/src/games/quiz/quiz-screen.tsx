@@ -48,12 +48,12 @@ export function QuizScreen({ session, around }: { session: QuizSession; around: 
   // Beside the clock a phone has no 200 points left for a film.
   const phone = width < 600 || height < 480;
 
-  const part = ({ kind, stage, button }: TableFrame) => {
+  const part = ({ stage, button }: TableFrame) => {
     if (!table) return null;
     if (phase === 'lobby' || (phase === 'over' && setup)) return <Lobby {...{ stage, session, state, table }} onTopic={() => setTopics(true)} />;
     if (phase === 'over') return <Over {...{ stage, session, state, table }} onChange={() => setSetup(true)} />;
     const Part = phase === 'pick' ? Pick : Question;
-    return <Part {...{ session, state, table, still }} places={quizPlaces(stage, button, kind === 'wide')} scale={fontScale} />;
+    return <Part {...{ session, state, table, still }} places={quizPlaces(stage, button, table.players.length)} scale={fontScale} />;
   };
   const sheet = (stage: Rect): Rect => { const w = Math.min(stage.w, 460); return { x: stage.x + (stage.w - w) / 2, y: stage.y, w, h: Math.min(stage.h, 640) }; };
 

@@ -26,12 +26,15 @@ export function valueOf(typed: string): number | null {
 const marks = { en: { group: ',', point: '.' }, tr: { group: '.', point: ',' } } as const;
 export const pointOf = (language: 'en' | 'tr'): string => marks[language].point;
 
-/** "1,760,000" and "-3.5" in English, "1.760.000" and "-3,5" in Turkish. A year stays whole: "1889". */
-export function show(typed: string | number, language: 'en' | 'tr'): string {
+/** The bank asks for years in these words; their digits are never parted. */
+export const asksYear = (question: string): boolean => /\b(what|which) year\b|hangi yıl|kaç yılında/i.test(question);
+
+/** "1,760,000" and "-3.5" in English, "1.760.000" and "-3,5" in Turkish; a year stays whole: "1889". */
+export function show(typed: string | number, language: 'en' | 'tr', year = false): string {
   const text = String(typed);
   const minus = text.startsWith('-');
   const [whole = '', decimals] = text.replace('-', '').split('.');
   const { group, point } = marks[language];
-  const grouped = whole.length > 4 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole;
+  const grouped = !year || whole.length > 4 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole;
   return `${minus ? '−' : ''}${grouped}${decimals === undefined ? '' : point + decimals}`;
 }
