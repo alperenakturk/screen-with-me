@@ -1,3 +1,4 @@
+import { ROLL } from '@swm/shared/games/backgammon';
 import { TABLE_CLOCK_EVERY } from '@swm/shared/keepalive';
 import { GAME_PROTOCOL_VERSION, GAME_RULES, type BotLevel, type GameClientMessage, type GameEmoji, type GameKind, type GameServerMessage } from '@swm/shared/games/protocol';
 import type { Avatar } from '@swm/shared/protocol';
@@ -65,7 +66,8 @@ export function createMatch(options: MatchOptions): MatchSession {
       const state = store.get();
       const side = sideOf(state);
       if (!canPlay(state) || !side || !state.game) return false;
-      if (state.kind === 'backgammon') return line.send({ t: 'move', cell: move });
+      // Only the table rolls dice.
+      if (state.kind === 'backgammon' && move === ROLL) return line.send({ t: 'move', cell: move });
       const next = GAME_RULES[state.kind].play(state.game, side, move);
       if (!next || !line.send({ t: 'move', cell: move })) return false;
       store.ahead(next);

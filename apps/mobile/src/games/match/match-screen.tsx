@@ -82,7 +82,7 @@ export function MatchScreen({ session, around, onOther }: { session: MatchSessio
     const turn = game !== null && game.winner === null && game.turn === who && !empty;
     const count = game && table.count?.(game, who);
     const mine = who === side;
-    const line = !person ? say('turn.wait') : !person.online && !person.bot ? say('away') : turn ? say(mine ? 'turn.mine' : 'turn.other') : score[who] > 0 ? say('wins', { n: score[who] }) : undefined;
+    const line = !person ? say('turn.wait') : !person.online && !person.bot ? say('away') : game && table.line?.(game, mine, turn) !== undefined ? table.line(game, mine, turn) : turn ? say(mine ? 'turn.mine' : 'turn.other') : score[who] > 0 ? say('wins', { n: score[who] }) : undefined;
     const emoji = emojiOf(person);
     return (
       <Plate
@@ -99,7 +99,7 @@ export function MatchScreen({ session, around, onOther }: { session: MatchSessio
 
   return (
     <TableScreen
-      title={sayTable(kind)} around={around} link={state.link} onRetry={session.retry} running={running} needs={(width) => boardNeeds(shape, width)} how={<How lines={[...table.how(), table.aim()]} />}
+      title={sayTable(kind)} around={around} link={state.link} onRetry={session.retry} running={running} needs={(width) => boardNeeds(shape, width, table.square)} how={<How lines={[...table.how(), table.aim()]} />}
       menu={[
         ...(side !== null ? [{ label: sayTable('menu.other'), onPress: onOther }] : []),
         ...(bot && side ? [{ label: say(bot.bot === 1 ? 'bot.harder' : 'bot.easier'), onPress: () => session.bot(bot.bot === 1 ? 2 : 1) }, { label: say('bot.leave'), onPress: () => session.bot(0) }] : []),
@@ -133,6 +133,7 @@ export function MatchScreen({ session, around, onOther }: { session: MatchSessio
                   {seat !== null ? <Button small label={say('seat.take')} onPress={session.sit} />
                       : side === null ? <Words kind="small" tone="soft" center>{say('watching')}</Words>
                         : empty ? <Button small look="outline" label={say('bot.sit')} onPress={() => session.bot(1)} />
+                          : game && table.row?.shows(game, canPlay(state)) ? <table.row.Row game={game} can={canPlay(state)} still={still} height={button} onMove={session.play} />
                           : !state.started ? <Words kind="small" tone="soft" center lines={2} max={1.4}>{table.aim()}</Words>
                             : !bot && <Emojis width={places.actions.w} button={button} onPick={session.react} />}
                 </View>

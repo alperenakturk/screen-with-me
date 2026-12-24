@@ -31,6 +31,7 @@ export interface PlateProps {
 
 /** One player at the table. */
 export function Plate({ place, name, avatar, stub, line, turn, dim, empty, sign, end, live }: PlateProps) {
+  if (place.h === 0) return null;
   const face = Math.min(place.h - 10, 56);
   const tone = turn ? 'ink' : 'cream';
   return (

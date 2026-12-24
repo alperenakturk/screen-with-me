@@ -9,6 +9,7 @@ import { board } from '../look.ts';
 import type { BoardProps } from './boards.tsx';
 import { Disc, Sign } from './pieces.tsx';
 import { landing, moveAt, movesOf, placeName, singleShape, turned, type SingleKind } from './single.ts';
+import { Chequer, SaidPlaces } from './squares.tsx';
 import { say } from './words.ts';
 
 const sideName = (kind: SingleKind, side: Mark) => say(side === 'X' ? (kind === 'xox' ? 'x.xox' : 'x') : kind === 'xox' ? 'o.xox' : 'o');
@@ -77,19 +78,14 @@ export function SingleBoard({ kind, game, side, can, places, still, onMove }: Bo
 /** For a screen reader every square (in Four in a Row every column) is a button; a double tap plays it. */
 function Squares({ kind, game, moves, cell, box, onMove }: { kind: SingleKind; game: BoardState; moves: readonly number[]; cell: number; box(id: number): object; onMove(move: number): void }) {
   const { cols, rows, rim } = singleShape[kind];
-  const button = (id: number, label: string, style: object) => (
-    <View
-      key={id} accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !moves.includes(id) }}
-      accessibilityActions={moves.includes(id) ? [{ name: 'activate' }] : []} onAccessibilityAction={() => onMove(id)} style={style} pointerEvents="none"
-    />
-  );
-  if (kind === 'four') {
-    return Array.from({ length: cols }, (_, c) => {
-      const left = dropRow(game.board, c) + 1;
-      return button(c, left ? say('column', { n: c + 1, left }) : say('column.full', { n: c + 1 }), { position: 'absolute', left: rim + c * cell, top: 0, width: cell, height: rows * cell });
-    });
-  }
-  return game.board.map((who, id) => button(id, say('square', { place: placeName(cols, rows, id), what: who ? sideName(kind, who) : say(moves.includes(id) ? 'can' : 'empty') }), box(id)));
+  const label = (id: number) => {
+    if (kind !== 'four') return say('square', { place: placeName(cols, rows, id), what: game.board[id] ? sideName(kind, game.board[id]!) : say(moves.includes(id) ? 'can' : 'empty') });
+    const left = dropRow(game.board, id) + 1;
+    return left ? say('column', { n: id + 1, left }) : say('column.full', { n: id + 1 });
+  };
+  const ids = Array.from({ length: kind === 'four' ? cols : cols * rows }, (_, id) => id);
+  const style = (id: number) => (kind === 'four' ? { position: 'absolute' as const, left: rim + id * cell, top: 0, width: cell, height: rows * cell } : box(id));
+  return <SaidPlaces places={ids.map((id) => ({ id, label: label(id), style: style(id), can: moves.includes(id) }))} onPress={onMove} />;
 }
 
 function Under({ kind, cell }: { kind: SingleKind; cell: number }) {
@@ -97,14 +93,13 @@ function Under({ kind, cell }: { kind: SingleKind; cell: number }) {
   const w = cols * cell + 2 * rim;
   const h = rows * cell + 2 * rim;
   if (kind === 'four') return <View pointerEvents="none" style={{ position: 'absolute', left: rim, right: rim, top: rim + cell, bottom: rim, backgroundColor: board.hole, borderRadius: 18 }} />;
-  const gap = kind === 'xox' ? 5 : 1;
+  if (kind === 'reversi') return <Chequer shape={singleShape.reversi} cell={cell} />;
   return (
     <Svg width={w} height={h} style={StyleSheet.absoluteFill} accessible={false}>
-      <Box width={w} height={h} rx={kind === 'xox' ? 26 : 14} fill={kind === 'xox' ? board.hole : board.tray} />
+      <Box width={w} height={h} rx={26} fill={board.hole} />
       {Array.from({ length: cols * rows }, (_, id) => (
         <Box
-          key={id} x={rim + (id % cols) * cell + gap} y={rim + Math.floor(id / cols) * cell + gap} width={cell - 2 * gap} height={cell - 2 * gap} rx={kind === 'xox' ? 18 : 5}
-          fill={(id + Math.floor(id / cols)) % 2 && kind !== 'xox' ? board.dark : kind === 'xox' ? board.dark : board.light}
+          key={id} x={rim + (id % cols) * cell + 5} y={rim + Math.floor(id / cols) * cell + 5} width={cell - 10} height={cell - 10} rx={18} fill={board.dark}
         />
       ))}
     </Svg>

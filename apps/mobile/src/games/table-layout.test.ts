@@ -72,11 +72,11 @@ describe('a board and its people', () => {
   });
 
   it('the ticket at the end covers neither the board nor the people', () => {
-    for (let width = 320; width <= 1400; width += 29) for (let height = 560; height <= 1400; height += 31) for (const shape of [EIGHT, THREE]) {
+    for (let width = 320; width <= 1400; width += 29) for (let height = width >= 640 ? 375 : 560; height <= 1400; height += 31) for (const shape of [EIGHT, THREE]) {
       const { stage } = at(phone(width, height), shape);
       const { places: p, ticket } = overPlaces(stage, shape, 160);
       const name = JSON.stringify({ width, height, stage, p, ticket });
-      expect(p.cell, name).toBeGreaterThan(0);
+      expect(p.cell, name).toBeGreaterThan(14);
       expect(ticket.h >= 160 && inside(ticket, stage), name).toBe(true);
       for (const other of [p.board, p.other, p.mine]) expect(touch(ticket, other), name).toBe(false);
     }

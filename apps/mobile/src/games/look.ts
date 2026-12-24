@@ -14,6 +14,8 @@ export const board = {
   line: '#8d7fd0',
   x: color.cream,
   xEdge: '#b9a375',
+  /** The outline of a cream piece whose form matters (chess, a crown). */
+  xInk: '#5a4310',
   o: '#160f38',
   oEdge: color.amber,
   /** Where a piece may go, and the last move. */
@@ -23,5 +25,5 @@ export const board = {
 /** Drawn on its ground, at least 3:1. */
 export const boardPairs: readonly (readonly [keyof typeof board, keyof typeof board])[] = [
   ['x', 'light'], ['x', 'dark'], ['x', 'tray'], ['x', 'hole'], ['oEdge', 'light'], ['oEdge', 'dark'], ['oEdge', 'tray'], ['oEdge', 'hole'], ['oEdge', 'o'],
-  ['mark', 'light'], ['mark', 'dark'], ['line', 'hole'],
+  ['xInk', 'x'], ['mark', 'light'], ['mark', 'dark'], ['line', 'hole'],
 ];

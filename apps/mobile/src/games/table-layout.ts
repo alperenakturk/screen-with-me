@@ -131,6 +131,8 @@ export interface BoardPlaces {
 
 const PLATE = 48;
 const PLATE_MAX = 76;
+/** The narrowest column a face, a name and "Your turn" fit in. */
+const PEOPLE_MIN = 180;
 
 /** The least and the wished stage of a board, for `tableFrame`. `square`: the smallest side of a square that can be played. */
 export function boardNeeds(shape: BoardShape, width: number, square = 40): Omit<TableNeeds, 'keep'> {
@@ -144,7 +146,7 @@ export function boardPlaces(stage: Rect, shape: BoardShape, button = PLATE, upri
   const { cols, rows, rim, most } = shape;
   const size = (w: number, h: number) => between(Math.floor(Math.min((w - 2 * rim) / cols, (h - 2 * rim) / rows)), 1, most);
   const under = size(stage.w, stage.h - 2 * PLATE - button - 3 * GAP);
-  const beside = size(stage.w - 196, stage.h);
+  const beside = size(stage.w - 16 - between(stage.w * 0.36, PEOPLE_MIN, 280), stage.h);
   if (beside > under && !upright) {
     // A low, wide place: the board left, the people right of it.
     const cell = beside;
@@ -178,10 +180,14 @@ export function boardPlaces(stage: Rect, shape: BoardShape, button = PLATE, upri
 /** The end of a game: the ticket has a place of its own, so the finished board stays to be seen, a little smaller where it must. */
 export function overPlaces(stage: Rect, shape: BoardShape, height: number, button = PLATE): { places: BoardPlaces; ticket: Rect } {
   const running = boardPlaces(stage, shape, button);
-  const beside = running.mine.x >= running.board.x + running.board.w;
-  if (beside && running.mine.y - running.other.y - running.other.h - 2 * GAP >= height) {
-    const y = running.other.y + running.other.h + GAP;
-    return { places: running, ticket: rect(running.other.x, y, running.other.w, running.mine.y - GAP - y) };
+  if (running.mine.x >= running.board.x + running.board.w) {
+    if (stage.h >= 2 * PLATE + height + 2 * GAP) {
+      const places = boardPlaces(stage, shape, height);
+      return { places, ticket: places.actions };
+    }
+    // Too low for the people and the ticket: the ticket says who won.
+    const none = { ...running.other, h: 0 };
+    return { places: { ...running, other: none, mine: none, actions: none }, ticket: rect(none.x, stage.y + (stage.h - height) / 2, none.w, height) };
   }
   const places = boardPlaces({ ...stage, h: stage.h - height - GAP }, shape, 0, true);
   const low = Math.max(places.mine.y + places.mine.h, places.board.y + places.board.h) + GAP;
