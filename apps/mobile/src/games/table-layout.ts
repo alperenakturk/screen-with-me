@@ -1,0 +1,175 @@
+import { VIDEO_MIN, type Rect } from '../layout/room-layout.ts';
+
+/**
+ * Where everything stands while a table is open. Like the room's layout: the window's size decides, no screen does its
+ * own arithmetic, and nothing of ours ever touches the video. The video is whole or it is not there
+ * (docs/internal/design/mobile-app-games.md §3).
+ */
+export interface TableWindow {
+  width: number;
+  height: number;
+  insets: { top: number; right: number; bottom: number; left: number };
+  /** Height the open keyboard covers; 0 = closed. */
+  keyboard: number;
+  /** The phone's text size; 1 = normal. */
+  textScale: number;
+}
+
+export interface TableNeeds {
+  /** The smallest place the game can be played on. With less, the video is not offered. */
+  least: { w: number; h: number };
+  /** The height the game would like to have; what is over goes to the video and the chat. */
+  want: number;
+  /** The person wants the video to stay. */
+  keep: boolean;
+}
+
+export interface TableFrame {
+  kind: 'phone' | 'lying' | 'tall' | 'wide';
+  /** Height (and least width) of a button. */
+  button: number;
+  /** Back to the room, the game's name, the menu. */
+  top: Rect;
+  /** The game. */
+  stage: Rect;
+  video: Rect | null;
+  /** There is room for the video: the menu offers it. */
+  canKeep: boolean;
+  /** The last message of the chat in one row. */
+  strip: Rect | null;
+  /** The whole chat beside the game. */
+  panel: Rect | null;
+}
+
+const TABLET_WIDTH = 600;
+const LYING_HEIGHT = 480;
+/** The narrowest column that can hold a video 200 high. */
+const VIDEO_COLUMN = Math.ceil((VIDEO_MIN * 16) / 9);
+const PANEL_MIN = 220;
+const GAP = 8;
+
+export const rect = (x: number, y: number, w: number, h: number): Rect => ({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+export const between = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+
+export function tableFrame(window: TableWindow, needs: TableNeeds): TableFrame {
+  const { insets, keyboard } = window;
+  const width = window.width - insets.left - insets.right;
+  const big = window.textScale >= 1.3;
+  const button = big ? 56 : 48;
+  const typing = keyboard > 0;
+  const lying = window.height < LYING_HEIGHT;
+  const tablet = !lying && width >= TABLET_WIDTH;
+  const kind = lying ? 'lying' : !tablet ? 'phone' : width > window.height ? 'wide' : 'tall';
+  const margin = tablet ? 20 : 12;
+  const top = rect(insets.left + (tablet ? margin - 12 : 0), insets.top, width - (tablet ? 2 * margin - 24 : 0), button);
+  const y = top.y + top.h + (tablet ? GAP : 4);
+  const floor = window.height - (typing ? keyboard + GAP : insets.bottom + (tablet ? margin : 4));
+  const x = insets.left + margin;
+  const w = width - 2 * margin;
+  const base = { kind, button, top, strip: null, panel: null, video: null, canKeep: false } as const;
+
+  if (lying || typing) return { ...base, stage: rect(x, y, w, floor - y) };
+
+  if (kind === 'wide') {
+    const column = between(w * 0.33, VIDEO_COLUMN, 420);
+    const left = w - column - margin;
+    const canKeep = left >= needs.least.w && floor - y >= needs.least.h;
+    if (!canKeep) return { ...base, stage: rect(x, y, w, floor - y) };
+    const side = x + left + margin;
+    const high = Math.max(VIDEO_MIN, Math.floor((column * 9) / 16));
+    const from = needs.keep ? y + high + margin : y;
+    return {
+      ...base, canKeep: floor - y >= high, stage: rect(x, y, left, floor - y), video: needs.keep && floor - y >= high ? rect(side, y, column, high) : null,
+      panel: floor - from >= PANEL_MIN ? rect(side, from, column, floor - from) : null,
+    };
+  }
+
+  const strip = big ? 60 : 52;
+  // The video is as wide as the window and gives way first, down to YouTube's smallest; then the strip goes.
+  const widest = Math.floor((width * 9) / 16);
+  const fits = (height: number) => width >= VIDEO_COLUMN && floor - y - GAP - height >= needs.least.h;
+  const canKeep = w >= needs.least.w && fits(Math.max(VIDEO_MIN, Math.min(widest, VIDEO_MIN)));
+  let from = y;
+  let video: Rect | null = null;
+  if (needs.keep && canKeep) {
+    const high = between(floor - strip - GAP - needs.want - GAP - y, VIDEO_MIN, Math.max(VIDEO_MIN, widest));
+    const wide = Math.min(width, Math.ceil((high * 16) / 9));
+    video = rect(insets.left + (width - wide) / 2, y, wide, high);
+    from = y + high + GAP;
+  }
+  const rest = floor - from;
+  if (tablet && rest - needs.want - margin >= PANEL_MIN) {
+    const stage = rect(x, from, w, needs.want);
+    return { ...base, canKeep, video, stage, panel: rect(x, from + needs.want + margin, w, floor - from - needs.want - margin) };
+  }
+  const withStrip = rest - strip - GAP >= needs.least.h;
+  return {
+    ...base, canKeep, video, stage: rect(x, from, w, rest - (withStrip ? strip + GAP : 0)),
+    strip: withStrip ? rect(x, floor - strip, w, strip) : null,
+  };
+}
+
+export interface BoardShape {
+  cols: number;
+  rows: number;
+  /** The tray's edge around the squares. */
+  rim: number;
+  /** The biggest square worth having. */
+  most: number;
+}
+
+export interface BoardPlaces {
+  board: Rect;
+  /** Side of a square, a whole number. */
+  cell: number;
+  /** The plates of the two players: the other one, me. */
+  other: Rect;
+  mine: Rect;
+  /** The row of buttons (roll, play again); on a phone it stands under my plate. */
+  actions: Rect;
+}
+
+const PLATE = 48;
+const PLATE_MAX = 76;
+
+/** The least and the wished stage of a board, for `tableFrame`. `square`: the smallest side of a square that can be played. */
+export function boardNeeds(shape: BoardShape, width: number, square = 40): Omit<TableNeeds, 'keep'> {
+  const around = 2 * PLATE + PLATE + 3 * GAP + 2 * shape.rim;
+  const cell = between(Math.floor((width - 24 - 2 * shape.rim) / shape.cols), square, shape.most);
+  return { least: { w: shape.cols * square + 2 * shape.rim, h: shape.rows * square + around }, want: shape.rows * cell + around + 24 };
+}
+
+export function boardPlaces(stage: Rect, shape: BoardShape, button = PLATE): BoardPlaces {
+  const { cols, rows, rim, most } = shape;
+  const size = (w: number, h: number) => between(Math.floor(Math.min((w - 2 * rim) / cols, (h - 2 * rim) / rows)), 1, most);
+  const under = size(stage.w, stage.h - 2 * PLATE - button - 3 * GAP);
+  const beside = size(stage.w - 196, stage.h);
+  if (beside > under) {
+    // A low, wide place: the board left, the people right of it.
+    const cell = beside;
+    const w = cols * cell + 2 * rim;
+    const h = rows * cell + 2 * rim;
+    const column = Math.min(320, stage.w - w - 16);
+    const left = stage.x + (stage.w - w - 16 - column) / 2;
+    const board = rect(left, stage.y + (stage.h - h) / 2, w, h);
+    const side = board.x + board.w + 16;
+    // The people stand from the board's upper edge to its lower one, or over the whole height beside a very low board.
+    const high = Math.max(h, Math.min(stage.h, 2 * PLATE + button + 2 * GAP));
+    const plate = Math.floor(between((high - button - 2 * GAP) / 2, PLATE, PLATE_MAX));
+    const first = Math.round(stage.y + (stage.h - high) / 2);
+    const other = rect(side, first, column, plate);
+    const mine = rect(side, first + high - plate, column, plate);
+    return { board, cell, other, mine, actions: rect(side, (other.y + plate + mine.y - button) / 2, column, button) };
+  }
+  const cell = under;
+  const w = cols * cell + 2 * rim;
+  const h = rows * cell + 2 * rim;
+  const plate = Math.floor(between((stage.h - h - button - 3 * GAP) / 2, PLATE, PLATE_MAX));
+  const all = h + 2 * plate + button + 3 * GAP;
+  const y = stage.y + Math.max(0, Math.floor((stage.h - all) / 2));
+  const wide = Math.min(stage.w, Math.max(w, 340));
+  const x = stage.x + (stage.w - wide) / 2;
+  const board = rect(stage.x + (stage.w - w) / 2, y + plate + GAP, w, h);
+  const mine = rect(x, board.y + h + GAP, wide, plate);
+  return { board, cell, other: rect(x, y, wide, plate), mine, actions: rect(x, mine.y + plate + GAP, wide, button) };
+}

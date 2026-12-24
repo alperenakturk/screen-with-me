@@ -220,8 +220,8 @@ Show him the same three phone screens per direction (home, Short, Short with cha
 
 **What other apps do with chat** (their App Store pictures, 23 Dec 2026, looked at one by one): Hearo, Wever, Teleparty, Turtle, Watch Together, Sync Player and Twitch all put the
 video on top and the chat right under it; Hearo and Watch Together show it with the keyboard open too. Instagram's comments come up from below and cover the lower half of the reel. We take Instagram's movement and the
-others' place: the panel comes up from below, the video moves up and shrinks, nothing covers it. Most rivals are black or purple with service logos on the first screen; night plus one
-warm light looks like none of them.
+others' place: the panel comes up from below, the video moves up and shrinks, nothing covers it. Most rivals are black or purple with service logos on the first screen. Night blue with warm gold and tickets
+exist elsewhere too (corrected 24 Dec after a wider study); what is ours is a light that behaves and a ticket that is really torn (`research/mobile-app/app-ideas.md`).
 
 ## 10. First designs (23 Dec 2026)
 
