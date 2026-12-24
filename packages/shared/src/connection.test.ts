@@ -223,6 +223,37 @@ class HangingSocket extends FakeSocket {
   }
 }
 
+describe('RoomConnection.labDrop (the Test Lab\'s "drop the connection")', () => {
+  // The fake socket sends no close event on `close()`: what a browser does while the network is down.
+  it('counts as dropped at once and comes back after the down time', async () => {
+    const statuses: string[] = [];
+    const conn = new RoomConnection({
+      serverUrl: 'http://test',
+      roomId: 'abc123',
+      name: 'Alex',
+      clock: new ServerClock(() => Date.now()),
+      onMessage: () => {},
+      onStatus: (s) => statuses.push(s),
+    });
+    conn.connect();
+    await vi.advanceTimersByTimeAsync(5);
+    expect(statuses.at(-1)).toBe('open');
+    conn.labDrop(2_000);
+    expect(statuses.at(-1)).toBe('reconnecting');
+    await vi.advanceTimersByTimeAsync(1_900);
+    expect(FakeSocket.all).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(FakeSocket.all).toHaveLength(2);
+    expect(statuses.at(-1)).toBe('open');
+    // The old connection's own late close event changes nothing.
+    FakeSocket.all[0]!.closeWith(4000);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(FakeSocket.all).toHaveLength(2);
+    expect(statuses.at(-1)).toBe('open');
+    conn.close();
+  });
+});
+
 describe('RoomConnection open timeout', () => {
   it('gives up on a socket that never opens, tries the HTTP fallback, retries and counts the failures', async () => {
     vi.stubGlobal('WebSocket', HangingSocket);

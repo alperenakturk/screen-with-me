@@ -234,6 +234,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `sync-engine.test.ts` "card SYNC2", `youtube-player.test.ts`, the app's `bridge.test.ts`. The stand-in player
   (`fake-youtube.cjs`) rounds the same way. Real YouTube in headless Chromium stops with error 5 about 43 s after the
   start (also without any speed change), so long runs need the stand-in or a person's browser.
+  **Card SYNC3, 24 Dec 2026: a pause pressed right after someone else's jump.** After our own seek the engine takes a
+  `seekNoise` player's first play and first pause of the next second for the player's own. A person's press in that second
+  went with it: the video played on, for them and the room. Now the browser is asked (`PlayerAdapter.pressed`,
+  `navigator.userActivation`: a press inside YouTube's frame counts for the page around it, measured with mouse and
+  keys; `pauseVideo()` does not). A play / pause the room does not have counts when nobody had pressed anything at our
+  seek (`calmSeek`) and somebody has now; it then takes the usual way (`PAUSE_DEBOUNCE_MS`, so dragging the bar is
+  still no pause).
+  - **Everything else stays noise**, on purpose: a false pause stops the whole room. So a person who had pressed
+    something in the last seconds before the jump (Chrome remembers a press for about 5 s) still has to press again,
+    and so does everyone in a browser without `userActivation` and in the app (its `bridge.ts` tells no presses yet).
+  - Measured on the real embed: about 25 jumps while playing brought "buffering" and "playing", never "paused". Adverts and
+    jumps far past the loaded part could not be measured (headless YouTube stops loading).
+  - Two headless browsers, real YouTube, a real click on Sam's player 0.6 and 0.85 s after Alex's jump: before, both
+    played on; now both stop. Five jumps with nobody pressing: nobody stops. At 0.35 s YouTube itself ignored the click.
+  Scenarios: `sync-engine.test.ts` "card SYNC3". No Test Lab command: one run by script counts as a press.
 - **The muted start when the browser refuses sound (card AP1, 23 Nov 2026; owner: "why doesn't it start by itself,
   does he really have to press?"):** browsers let a page play with sound only once the person has clicked, tapped or
   pressed a key in it (Chrome's autoplay policy; a muted video is always allowed). Before this card every refusal

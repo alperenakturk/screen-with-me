@@ -23,6 +23,12 @@ export interface PlayerAdapter {
    */
   readonly seekNoise?: boolean;
   /**
+   * Card SYNC3: did somebody press a button or a key on the page, this player included, in the last few seconds? Only
+   * the browser can say so for a player in a frame of its own. It tells a person's pause right after our seek from the
+   * player's `seekNoise`. Unset: every play / pause in that second counts as noise.
+   */
+  pressed?(): boolean;
+  /**
    * Card QA6 (2): a player that takes our commands late and flaps while it loads (SoundCloud's widget says "pause",
    * "play" and an old position on its own after a track opens and after our seek). For this many ms after it is
    * attached and after each of our seeks (not our play / pause), its play / pause events and its jumps that land near

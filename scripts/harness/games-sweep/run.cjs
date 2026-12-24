@@ -289,9 +289,27 @@ function measure({ mayScroll, minTarget, whole }) {
   };
 }
 
+/**
+ * `measure`, asked again a few frames later when it found something. A game that writes a longer number refits before the
+ * next paint; a measure in between saw an overflow nobody ever sees (the busy Snack Bar's head going onto two lines,
+ * the date sweep of 24 Dec 2026). A real overflow is still there the second time.
+ */
+async function look(page, options) {
+  const first = await page.evaluate(measure, options);
+  if (first.missing || !Object.values(first).some((v) => Array.isArray(v) && v !== first.stage && v.length)) return first;
+  await page.evaluate(() => new Promise((done) => {
+    // wait-ok: a limit, not a wait: a page that draws no frames must not hang the sweep
+    setTimeout(done, 2000);
+    let left = 4;
+    const next = () => (--left ? requestAnimationFrame(next) : done());
+    requestAnimationFrame(next);
+  }));
+  return page.evaluate(measure, options);
+}
+
 /** Runs `measure` and reports its findings under `label`. */
 async function judge(page, label, phone) {
-  const m = await page.evaluate(measure, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24 });
+  const m = await look(page, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24 });
   if (m.missing) return check(false, `${label}: the game window shows`), null;
   check(m.scrollers.length === 0, `${label}: no scrollbar inside (${m.stage.join('×')})`, m.scrollers.join(' | '));
   check(m.small.length === 0, `${label}: no text under 13 px`, m.small.join(' | '));
@@ -652,7 +670,7 @@ async function windowPasses(page, label, g, phone) {
         // SNACK-CI: the Snack Bar says whether it fits at its own size and what is tall (read in CI's log on a failure).
         // SNACK-CI: the Snack Bar says whether it fits at its own size and what is tall (read in CI's log on a failure).
         if (g.solo === 'snack') console.log(`fit  ${label}: ${(await run('snack.fit').catch((e) => ({ text: String(e) }))).text}`);
-        const m = await page.evaluate(measure, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24, whole: !!g.whole });
+        const m = await look(page, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24, whole: !!g.whole });
         await page.screenshot({ path: path.join(SHOTS, `${size}-${lang}-${game}.png`) });
         // PROBE='<js expression>' prints what it returns on each page (a look at sizes while fixing a layout).
         if (process.env.PROBE) console.log(`probe ${label}:`, JSON.stringify(await page.evaluate(process.env.PROBE).catch((e) => String(e))));
@@ -720,7 +738,7 @@ async function windowPasses(page, label, g, phone) {
               // (the podium with the settings and Play again).
               await page.waitForFunction(() => !!document.querySelector('#game-stage .gr-card .gr-see'), null, { timeout: 5000, polling: 100 }).catch(() => {});
               await settle(page);
-              const card = await page.evaluate(measure, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24 });
+              const card = await look(page, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24 });
               await page.screenshot({ path: path.join(SHOTS, `${size}-${lang}-${game}-card.png`) });
               const inCard = (list) => list.filter((x) => /^\.?(gr-|btn)|\.gr-|"/.test(x) && !/game-setting|game-chip|game-podium|muted\.small/.test(x));
               check(inCard(card.small).length === 0, `${label} result card: no text under 13 px`, card.small.join(' | '));
@@ -730,7 +748,7 @@ async function windowPasses(page, label, g, phone) {
             }
             if (!seen.has(at) && step > 0) {
               if (phase === 'over') await settle(page);
-              const m2 = await page.evaluate(measure, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24 });
+              const m2 = await look(page, { mayScroll: MAY_SCROLL, minTarget: phone ? 44 : 24 });
               const tag = `${label} ${phase === 'over' ? 'podium' : `${phase} ${kind === 'guess' ? 'number' : `${kind} answers`}`} (${at.split(':')[2]})`;
               await page.screenshot({ path: path.join(SHOTS, `${size}-${lang}-${game}-${step}.png`) });
               if (process.env.PROBE_LONG) console.log(`probe ${at}:`, JSON.stringify(await page.evaluate(process.env.PROBE_LONG).catch((e) => String(e))));

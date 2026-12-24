@@ -29,6 +29,7 @@ class FakePlayer implements PlayerAdapter {
   getDuration = () => 600;
   canPlayThrough?: () => boolean;
   prime?: () => Promise<void>;
+  pressed?: () => boolean;
   isPaused = () => this.paused;
   isEnded = () => this.ended;
   getRate = () => this.rate;
@@ -1726,6 +1727,88 @@ class YouTubeLike extends FakePlayer {
     this.emit('ratechange');
   }
 }
+
+describe("card SYNC3: a pause pressed right after someone else's jump (YouTube)", () => {
+  /** What the browser says: somebody pressed on the page, its player included, in the last seconds. */
+  let pressed: boolean;
+  const jump = (over: Partial<PlaybackState> = {}) => engine.receive(state({ position: 300, updatedAt: Date.now(), ...over }));
+  const kinds = () => sent.map((m) => m.t);
+
+  beforeEach(async () => {
+    pressed = false;
+    player.seekNoise = true;
+    player.pressed = () => pressed;
+    engine.receive(state());
+    engine.attach(player);
+    await run(2000);
+    sent = [];
+  });
+
+  it.each([100, 400, 800])('counts when it comes %i ms after the jump', async (ms) => {
+    jump();
+    await run(ms);
+    pressed = true;
+    player.pause();
+    await run(500);
+    expect(kinds()).toEqual(['pause']);
+    await run(3000);
+    expect(player.paused).toBe(true);
+    expect(kinds()).toEqual(['pause']);
+  });
+
+  it("the player's own pause after a jump stops nobody (an advert, a slow line): it plays on", async () => {
+    jump();
+    await run(100);
+    player.pause();
+    await run(3000);
+    expect(sent).toEqual([]);
+    expect(player.paused).toBe(false);
+  });
+
+  it('a press from before the jump proves nothing: as before, the pause is taken for noise', async () => {
+    pressed = true;
+    jump();
+    await run(100);
+    player.pause();
+    await run(3000);
+    expect(sent).toEqual([]);
+    expect(player.paused).toBe(false);
+  });
+
+  it('dragging the bar right after the jump (pause, play) is no pause', async () => {
+    jump();
+    await run(200);
+    pressed = true;
+    player.pause();
+    await run(100);
+    void player.play();
+    await run(1500);
+    expect(kinds()).not.toContain('pause');
+  });
+
+  it('a play pressed right after a jump in a paused room counts too', async () => {
+    engine.receive(state({ paused: true, position: 20, updatedAt: Date.now() }));
+    await run(2000);
+    sent = [];
+    jump({ paused: true });
+    await run(300);
+    pressed = true;
+    void player.play();
+    await run(500);
+    expect(kinds()).toEqual(['play']);
+    expect(player.paused).toBe(false);
+  });
+
+  it("the room's own pause after the jump is not sent back", async () => {
+    jump();
+    await run(100);
+    pressed = true;
+    jump({ paused: true, position: 300.1 });
+    await run(1500);
+    expect(sent).toEqual([]);
+    expect(player.paused).toBe(true);
+  });
+});
 
 describe('card SYNC2: a player that may take a step of 5 % (YouTube)', () => {
   let tube: YouTubeLike;

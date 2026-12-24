@@ -180,6 +180,8 @@ export class SyncEngine {
   private ownSeek: { from: number; to: number; wall: number } | null = null;
   /** Verdiğimiz komutlar yüzünden beklenen olaylar. */
   private expected: Record<PlayerEvent, number> = { play: 0, pause: 0, ratechange: 0 };
+  /** SYNC3: nobody had pressed anything lately when we last sought, so a press the browser tells of came after it. */
+  private calmSeek = false;
   private lastSample: { wall: number; time: number; playing: boolean } | null = null;
   private driftCooldownUntil = 0;
   private nudgeRate: number | null = null;
@@ -615,7 +617,8 @@ export class SyncEngine {
     // Bizim komutumuzun beklenen sonucu mu? Öyleyse yok say.
     if (this.wallNow() < this.programmaticUntil && this.expected[event] > 0) {
       this.expected[event]--;
-      return;
+      // SYNC3: a play / pause the room does not have, after a press that came after our seek, is the person's.
+      if (event !== (state.paused ? 'play' : 'pause') || !this.calmSeek || !player.pressed?.()) return;
     }
     // QA6 (2): a slow player still settling after it opened or after our command: its play / pause is not the person's.
     // The tick keeps it to the room (a widget that started on its own is paused again, one that paused plays on).
@@ -981,6 +984,8 @@ export class SyncEngine {
     const wall = this.wallNow();
     if (wall >= this.programmaticUntil) this.expected = { play: 0, pause: 0, ratechange: 0 };
     this.programmaticUntil = wall + PROGRAMMATIC_WINDOW_MS;
+    // Its answer may still be on its way when the room changes again: only a seek alone leaves no doubt.
+    if (kind === 'play' || kind === 'pause') this.calmSeek = false;
     if (kind === 'play') this.expected.play++;
     else if (kind === 'pause') this.expected.pause++;
     else if (kind === 'rate') this.expected.ratechange++;
@@ -991,6 +996,7 @@ export class SyncEngine {
       const settle = this.player?.settleMs;
       if (settle) this.noiseUntil = Math.max(this.noiseUntil, wall + settle);
       // YouTube sararken kendiliğinden "oynuyor/durdu" diyebilir.
+      this.calmSeek = this.player?.pressed?.() === false;
       if (this.player?.seekNoise) {
         this.expected.play++;
         this.expected.pause++;
