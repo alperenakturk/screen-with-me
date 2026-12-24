@@ -1,9 +1,9 @@
 import { friendlyRoomName } from '@swm/shared/room-id';
 import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
-import { Alert } from 'react-native';
 import { blocks, rooms, useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
+import { ask } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
 import { Group, Item, PlainPage, PlainWords } from '../ui/plain.tsx';
 
@@ -22,10 +22,7 @@ export default function Blocked() {
               title={one.name}
               body={t('blocked.room', { room: roomOf(one.room) })}
               lead={<Face avatar={one.avatar} name={one.name} size={40} />}
-              onPress={() => Alert.alert(t('blocked.ask', { name: one.name }), t('blocked.ask.body', { name: one.name }), [
-                { text: t('cancel'), style: 'cancel' },
-                { text: t('blocked.yes'), onPress: () => blocks.remove(one) },
-              ], { cancelable: true })}
+              onPress={() => ask(t('blocked.ask', { name: one.name }), t('blocked.ask.body', { name: one.name }), { text: t('blocked.yes'), onPress: () => blocks.remove(one) })}
             />
           ))}
         </Group>

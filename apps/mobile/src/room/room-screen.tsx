@@ -2,7 +2,7 @@ import { isShortMedia, type Member } from '@swm/shared/protocol';
 import { friendlyRoomName } from '@swm/shared/room-id';
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Alert, BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Shared } from '../core/shared-link.ts';
@@ -16,6 +16,7 @@ import { goHome, shared } from '../go.ts';
 import { roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 import { useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
+import { ask } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Ground, groundAt } from '../ui/ground.tsx';
 import { useKeyboard } from '../ui/keyboard.ts';
@@ -136,9 +137,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     setOpen('find');
   }, [sent, place, session, desk, say]);
 
-  const ask = () => Alert.alert(t('room.leave.ask'), undefined, [{ text: t('room.stay'), style: 'cancel' }, { text: t('room.leave'), style: 'destructive', onPress: goHome }], { cancelable: true });
+  const mayLeave = () => ask(t('room.leave.ask'), undefined, { text: t('room.leave'), style: 'destructive', onPress: goHome }, { text: t('room.stay') });
   const back = useRef(() => {});
-  useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else ask(); }; });
+  useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else mayLeave(); }; });
   useEffect(() => {
     if (!onTop) return;
     const watching = BackHandler.addEventListener('hardwareBackPress', () => { back.current(); return true; });

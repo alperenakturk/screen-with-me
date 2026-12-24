@@ -45,6 +45,7 @@ export function PlainPage({ title, back, onBack, children }: PlainPageProps) {
         <View style={styles.column}>
           <Pressable accessibilityRole="button" accessibilityLabel={IOS ? back : t('back')} onPress={onBack} style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
             <View style={[styles.arrow, { borderColor: IOS ? look.press : look.text }]} />
+            {!IOS && <View style={[styles.shaft, { backgroundColor: look.text }]} />}
             {IOS && <Text style={[styles.text, { color: look.press }]}>{back}</Text>}
           </Pressable>
           <Text accessibilityRole="header" style={[styles.title, { color: look.text }]}>{title}</Text>
@@ -154,6 +155,7 @@ const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 620, gap: IOS ? 22 : 12 },
   back: { minHeight: 48, minWidth: 48, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 },
   arrow: { width: 12, height: 12, borderLeftWidth: 2.5, borderBottomWidth: 2.5, transform: [{ rotate: '45deg' }], marginLeft: 6 },
+  shaft: { position: 'absolute', left: 6, width: 18, height: 2.5 },
   more: { width: 8, height: 8, borderLeftWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '225deg' }], marginLeft: 0 },
   title: { fontSize: 33, lineHeight: 40, fontWeight: IOS ? '700' : '400', marginLeft: 4, marginTop: IOS ? -14 : 0 },
   group: { gap: 8 },

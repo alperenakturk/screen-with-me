@@ -30,6 +30,8 @@ export interface ComposerProps {
   onReact(emoji: Reaction): void;
 }
 
+const FOCUS_MS = 150;
+
 /** The message field, and in its place the reactions while somebody chooses one. */
 export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, to, onAll, onSay, onReact }: ComposerProps) {
   const [text, setText] = useState(() => draft.current);
@@ -43,7 +45,12 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
   const [choosing, setChoosing] = useState(false);
   const field = useRef<Input>(null);
   const alone = to?.id;
-  useEffect(() => { if (alone !== undefined) field.current?.focus(); }, [alone]);
+  useEffect(() => {
+    if (alone === undefined) return;
+    // Android shows no keyboard for a field that has only just come up.
+    const timer = setTimeout(() => field.current?.focus(), FOCUS_MS);
+    return () => clearTimeout(timer);
+  }, [alone]);
   if (off) return <View style={styles.off}><Words tone="soft" max={1.4} lines={1}>{t('chat.off')}</Words></View>;
   const say = () => { if (!to?.gone && text.trim() && onSay(text.trim())) write(''); };
   if (choosing && mayReact && !to) {

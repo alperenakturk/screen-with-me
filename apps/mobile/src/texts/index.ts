@@ -3,6 +3,8 @@ import { tr } from './tr.ts';
 
 export type TextKey = keyof typeof en;
 export type Language = 'en' | 'tr';
+/** Each in its own words. */
+export const LANGUAGES: readonly (readonly [Language, string])[] = [['en', 'English'], ['tr', 'Türkçe']];
 export const tables: Record<Language, Record<TextKey, string>> = { en, tr };
 
 /** English on every phone, as on the site; Turkish is chosen in the settings. */

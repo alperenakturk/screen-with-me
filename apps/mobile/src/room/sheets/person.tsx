@@ -1,6 +1,7 @@
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { blocks } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
+import { ask } from '../../ui/ask.ts';
 import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Row, Rows } from '../../ui/row.tsx';
@@ -19,14 +20,12 @@ export function Person({ who, session, state, roomId, place, whole, floating, sa
   const { name } = person;
   const mine = blocks.room(roomId);
   const blocked = mine.has(person);
-  const remove = () => Alert.alert(t('person.remove.ask', { name }), t('person.remove.body'), [
-    { text: t('cancel'), style: 'cancel' },
-    { text: t('person.remove.yes'), style: 'destructive', onPress: () => { if (here) session.send({ t: 'kick', id: here.id }); onClose(); } },
-  ], { cancelable: true });
-  const handOver = () => Alert.alert(t('person.host.ask', { name }), t('person.host.body', { name }), [
-    { text: t('cancel'), style: 'cancel' },
-    { text: t('person.host'), onPress: () => { if (here) session.send({ t: 'make-host', id: here.id }); onClose(); } },
-  ], { cancelable: true });
+  const remove = () => ask(t('person.remove.ask', { name }), t('person.remove.body'), {
+    text: t('person.remove.yes'), style: 'destructive', onPress: () => { if (here) session.send({ t: 'kick', id: here.id }); onClose(); },
+  });
+  const handOver = () => ask(t('person.host.ask', { name }), t('person.host.body', { name }), {
+    text: t('person.host'), onPress: () => { if (here) session.send({ t: 'make-host', id: here.id }); onClose(); },
+  });
   const { host } = mayOf(state);
   return (
     <Sheet title={name} note={here ? stateWords(here, state) : t('person.gone')} lead={<Face avatar={person.avatar} name={name} size={48} />} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
@@ -51,6 +50,6 @@ export function Person({ who, session, state, roomId, place, whole, floating, sa
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 22 },
-  done: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color.night, borderRadius: 20, paddingLeft: 16, paddingRight: 8, paddingVertical: 8, marginBottom: 6 },
+  done: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color.night, borderRadius: 20, paddingLeft: 16, paddingRight: 8, paddingVertical: 8, marginTop: 6, marginBottom: 6 },
   words: { flex: 1 },
 });

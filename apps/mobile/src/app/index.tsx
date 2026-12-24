@@ -2,7 +2,7 @@ import { friendlyRoomName } from '@swm/shared/room-id';
 import Constants from 'expo-constants';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedRoom } from '../core/saved-rooms.ts';
 import type { RoomInfo } from '../core/site-api.ts';
@@ -11,6 +11,7 @@ import { goIn, shared, toJoin, toSettings } from '../go.ts';
 import { takeSharedText } from '../native.ts';
 import { mine, rooms, site, useLanguage, visits } from '../phone.ts';
 import { getLanguage, t } from '../texts/index.ts';
+import { ask } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Face, FaceRow } from '../ui/face.tsx';
 import { FirstLight, lightReach } from '../ui/first-light.tsx';
@@ -43,10 +44,9 @@ function useHome() {
     const back = AppState.addEventListener('change', look);
     return () => { here = false; clearInterval(again); back.remove(); };
   }, []));
-  const forget = (room: SavedRoom) => Alert.alert(t('home.forget', { room: nameOf(room) }), t('home.forget.body'), [
-    { text: t('cancel'), style: 'cancel' },
-    { text: t('home.forget.yes'), style: 'destructive', onPress: () => { rooms.forget(room.id); setList(rooms.list()); } },
-  ], { cancelable: true });
+  const forget = (room: SavedRoom) => ask(t('home.forget', { room: nameOf(room) }), t('home.forget.body'), {
+    text: t('home.forget.yes'), style: 'destructive', onPress: () => { rooms.forget(room.id); setList(rooms.list()); },
+  });
   // What was said of another room is not said of this one.
   const info = answer && answer.id === list[0]?.id ? answer.info : undefined;
   return { list, info, forget };

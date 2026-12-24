@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { Alert, Linking } from 'react-native';
 import { deleteMine, leaveAll, reachRooms, toMe } from '../go.ts';
 import { blocks, chooseLanguage, mine, ORIGIN, rooms, useLanguage, visits } from '../phone.ts';
-import { t } from '../texts/index.ts';
+import { LANGUAGES, t } from '../texts/index.ts';
+import { ask } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
 import { Group, Item, PlainPage } from '../ui/plain.tsx';
 
@@ -19,11 +20,6 @@ export default function Settings() {
   useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
 
   const page = (file: string) => void Linking.openURL(`${ORIGIN}/${file}?lang=${language}`).catch(() => {});
-  const choose = () => Alert.alert(t('me.language'), undefined, [
-    { text: 'English', onPress: () => chooseLanguage('en') },
-    { text: 'Türkçe', onPress: () => chooseLanguage('tr') },
-    { text: t('cancel'), style: 'cancel' },
-  ], { cancelable: true });
 
   const wipe = () => deleteMine().catch(() => {
     setBusy(false);
@@ -35,18 +31,15 @@ export default function Settings() {
     setInRoom(false);
     const failed = await reachRooms();
     if (failed === 0) return wipe();
-    Alert.alert(t(failed === 1 ? 'delete.left.one' : 'delete.left', { n: failed }), t('delete.left.body'), [
-      { text: t('delete.later'), style: 'cancel', onPress: () => setBusy(false) },
-      { text: t('delete.anyway'), style: 'destructive', onPress: () => void wipe() },
-    ]);
+    ask(
+      t(failed === 1 ? 'delete.left.one' : 'delete.left', { n: failed }), t('delete.left.body'),
+      { text: t('delete.anyway'), style: 'destructive', onPress: () => void wipe() }, { text: t('delete.later'), onPress: () => setBusy(false) },
+    );
   };
-  const ask = () => {
+  const mayDelete = () => {
     const kept = rooms.list().filter((room) => room.mine).length;
     const body = [t('delete.body'), kept > 0 && t(kept === 1 ? 'delete.rooms.one' : 'delete.rooms', { n: kept }), t('delete.stays'), inRoom && t('delete.leave')].filter(Boolean).join('\n\n');
-    Alert.alert(t('delete.ask'), body, [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('delete.yes'), style: 'destructive', onPress: () => void start() },
-    ], { cancelable: true });
+    ask(t('delete.ask'), body, { text: t('delete.yes'), style: 'destructive', onPress: () => void start() });
   };
 
   return (
@@ -59,8 +52,8 @@ export default function Settings() {
           onPress={toMe}
         />
       </Group>
-      <Group>
-        <Item title={t('me.language')} end={language === 'tr' ? 'Türkçe' : 'English'} onPress={choose} />
+      <Group title={t('me.language')}>
+        {LANGUAGES.map(([code, name]) => <Item key={code} title={name} chosen={code === language} onPress={() => chooseLanguage(code)} />)}
       </Group>
       <Group>
         <Item title={t('blocked.title')} end={blocked.length ? String(blocked.length) : ''} onPress={() => router.navigate('/blocked')} />
@@ -69,7 +62,7 @@ export default function Settings() {
         <Item title={t('help.title')} onPress={() => router.navigate('/help')} />
       </Group>
       <Group>
-        <Item title={t(busy ? 'delete.busy' : 'delete.title')} look="danger" disabled={busy} onPress={ask} />
+        <Item title={t(busy ? 'delete.busy' : 'delete.title')} look="danger" disabled={busy} onPress={mayDelete} />
       </Group>
     </PlainPage>
   );

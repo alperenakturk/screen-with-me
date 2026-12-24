@@ -3,6 +3,7 @@ import { RoomConnection } from '@swm/shared/connection';
 import { ServerClock } from '@swm/shared/clock';
 import { expectedPosition, type ClientMessage, type ServerMessage } from '@swm/shared/protocol';
 import { createBlocks } from '../src/core/blocks.ts';
+import { letGo } from '../src/core/forget.ts';
 import { createRoomSession, type RoomSession, type RoomSessionOptions } from '../src/core/room-session.ts';
 import type { RoomState } from '../src/core/room-store.ts';
 import { FakePage } from './fake-page.ts';
@@ -200,6 +201,21 @@ describe('phones in a room', () => {
     expect([alex.room.owner, alex.room.hostId]).toEqual([false, kim.seat]);
     kim.session.send({ t: 'knock-answer', id: kim.room.knocks[0]!.id, allow: true });
     await inside(later);
+  });
+
+  it('"delete my data" stops keeping the rooms I host, and touches nobody else\'s', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex', { create: 'Cozy Couch' });
+    await until('the room is kept', () => alex.room.settings.saved === true);
+    const kim = phone(id, 'Kim');
+    await inside(kim);
+    kim.session.leave();
+    expect(await letGo(id, { origin: SERVER, cid: kim.cid, name: 'Kim', avatar: 'fairy' })).toBe(true);
+    expect(alex.room.settings.saved).toBe(true);
+    const sam = site(id, 'Sam');
+    alex.session.leave();
+    expect(await letGo(id, { origin: SERVER, cid: alex.cid, name: 'Alex', avatar: 'chef' })).toBe(true);
+    await until('Sam hears it', () => sam.got.some((m) => m.t === 'settings' && m.settings.saved === false));
   });
 
   it('watching: phones and the website stay together through play, pause, a jump and the next video', async () => {

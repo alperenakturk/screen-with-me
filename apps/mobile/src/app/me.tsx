@@ -5,7 +5,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getGoal, goIn } from '../go.ts';
 import { chooseLanguage, mine, ORIGIN, useLanguage, visits } from '../phone.ts';
-import { t, type Language } from '../texts/index.ts';
+import { LANGUAGES, t } from '../texts/index.ts';
 import { Beam } from '../ui/beam.tsx';
 import { Button } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
@@ -15,7 +15,6 @@ import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
 const FACES = AVATAR_GRID.filter(isAvatar);
-const LANGUAGES: readonly (readonly [Language, string])[] = [['en', 'English'], ['tr', 'Türkçe']];
 
 /** Name and face. On the way into the first room it asks "Who is coming in?"; later it opens from the settings. */
 export default function Me() {
