@@ -101,6 +101,8 @@ const CHAT_KEEP = 200;
  * where the space between them is shorter (13 px text stays ≥ 11 px).
  */
 const SQUEEZE = 0.85;
+/** GL5: a side game's window under this share of its design width lays the game out at its own size (`snug`). */
+const SNUG = 0.98;
 /** PROP: the most the video's place scales a game up, and the free window's head + border its `size` includes. */
 const MAX_STAGE = 2.2;
 const CHROME_W = 2;
@@ -608,6 +610,14 @@ export function createGameStage(opts: StageOptions) {
     const info = sizeOf(kind);
     return isSoloKind(kind) ? info.minSize : info.size;
   }
+  /**
+   * GL10: the width of a side game's window in a low space. In its own shape (`shaped`) it came out thin, with an empty
+   * band beside it (an upright tablet beside the chat, a 900 × 560 window). Under its readable width the game is `snug`
+   * anyway (`refit`: it lays out at the box, whatever its shape), so it takes the width there is, up to where that ends.
+   */
+  function lowWidth(kind: Kind, shaped: number, there: number): number {
+    return Math.max(shaped, Math.min(there, Math.ceil(frameDesign(kind)[0] * SNUG) - 1));
+  }
   function zoomRange(kind: Kind): { low: number; high: number } {
     const { size, minSize, maxSize } = sizeOf(kind);
     return { low: Math.max(minSize[0] / size[0], minSize[1] / size[1]), high: Math.min(maxSize[0] / size[0], maxSize[1] / size[1]) };
@@ -849,7 +859,7 @@ export function createGameStage(opts: StageOptions) {
       const beside = home.top < theater.getBoundingClientRect().bottom;
       // GL5: a column narrower than the game's smallest readable width (an upright 768 tablet's, ≈ 296 px) keeps its whole
       // height: the game lays out at its own size there (`refit`'s `snug`), so the height is room, not a band.
-      const snug = home.width < frameDesign(kind)[0] * 0.98;
+      const snug = home.width < frameDesign(kind)[0] * SNUG;
       if (snug) {
         // (as it is)
       } else if (home.height > tall) {
@@ -857,7 +867,7 @@ export function createGameStage(opts: StageOptions) {
         if (beside) home.top += home.height - tall;
         home.height = tall;
       } else {
-        const width = Math.round((home.height * dw) / dh);
+        const width = lowWidth(kind, Math.round((home.height * dw) / dh), home.width);
         home.left += home.width - width;
         home.width = width;
       }
@@ -920,7 +930,8 @@ export function createGameStage(opts: StageOptions) {
     // 2. Below it, smaller in its own shape. A table keeps its smallest readable size (a readable game over the card
     //    beats an unreadable one: games-youtube's remembered Sea Battle frame at 1024 × 640); a side game (the owner's
     //    Five Frames over "Join voice") is fitted below the card, a little smaller if it must. Never moved over the video.
-    const width = Math.round((box.width * room) / box.height);
+    const shaped = Math.round((box.width * room) / box.height);
+    const width = isSoloKind(kind) ? lowWidth(kind, shaped, Math.round(box.width)) : shaped;
     if (!isSoloKind(kind) && width < sizeOf(kind).minSize[0]) return;
     stage.style.left = `${Math.round(box.right - width)}px`;
     stage.style.top = `${top}px`;
@@ -1221,8 +1232,8 @@ export function createGameStage(opts: StageOptions) {
     // text at 12 px): a window smaller than its design lays the game out at its own size instead (its layout reflows to
     // the box, like the video's place), shrunk only if something still would not fit.
     // (Side games only, whose design is their smallest readable size: a table's frame may be dragged down to its
-    // `minSize` and stays scaled, GW5; 0.98 leaves the rounding of a window at exactly its smallest size alone.)
-    const snug = !!win && win < 0.98 && isSoloKind(kind);
+    // `minSize` and stays scaled, GW5; `SNUG` leaves the rounding of a window at exactly its smallest size alone.)
+    const snug = !!win && win < SNUG && isSoloKind(kind);
     if (snug) win = 0;
     if (stage.classList.contains('snug') !== snug) stage.classList.toggle('snug', snug);
     head.style.zoom = win ? String(win) : '';

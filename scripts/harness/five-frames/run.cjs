@@ -5,11 +5,13 @@
 // spoiler-free share line, the result survives a reload, Turkish has its own alphabet; FW1: a category (countries) with
 // its hint, a country name as a guess, its own share line; FW2: the level (Hard's own word, kept across a reload).
 //
-//   npm run dev, then: node scripts/harness/five-frames/run.cjs [site]
+//   npm run build · wrangler dev, then: node scripts/harness/five-frames/run.cjs [site]
 const { chromium, devices } = require('playwright');
 
 const SITE = process.argv[2] ?? 'http://localhost:5173';
-const ROOT = require('path').resolve(__dirname, '../../..');
+const { join, resolve } = require('node:path');
+const { pathToFileURL } = require('node:url');
+const ROOT = resolve(__dirname, '../../..');
 const room = 'ff' + Math.random().toString(36).slice(2, 8);
 let failed = 0;
 const check = (cond, label, detail = '') => {
@@ -64,20 +66,23 @@ const fits = (page) =>
     if (st.width < 100 || st.right > innerWidth + 1 || st.bottom > innerHeight + 1 || st.left < -1 || st.top < -1) out.push(`window ${JSON.stringify(st)}`);
     return out;
   });
-// Today's answer and a wrong guess, worked out with the game's own rules and list (dev server modules).
-const solve = (page, lang) =>
-  page.evaluate(async ([root, lang]) => {
-    const rules = await import(`/@fs${root}/packages/shared/src/games/five-frames.ts`);
-    const { WORDS, ANSWERS, BANDS } = await import(`/@fs${root}/packages/shared/src/games/words/${lang}.ts`);
-    const chars = Array.from(WORDS);
-    const words = [];
-    for (let i = 0; i < chars.length; i += 5) words.push(chars.slice(i, i + 5).join(''));
-    const answers = ANSWERS.split(',').map((n) => words[parseInt(n, 36)]);
-    // FW2: a new player plays Medium words.
-    const answer = rules.levelAnswer(rules.dayNumber(), answers, BANDS, lang, 'medium');
-    const wrong = words.find((w) => w !== answer && new Set(w).size === 5 && rules.score(w, answer).some((m) => m !== 'miss')) ?? words.find((w) => w !== answer);
-    return { answer, wrong, marks: rules.score(wrong, answer), day: rules.dayNumber() };
-  }, [ROOT, lang]);
+// Today's answer and a wrong guess, worked out here with the game's own rules and list (Node reads the .ts files).
+const source = (path) => import(pathToFileURL(join(ROOT, 'packages/shared/src/games', path)).href);
+/** Today by the page's own clock (the date sweep moves it). */
+const today = async (page, rules) => rules.dayNumber(new Date(await page.evaluate(() => Date.now())));
+const solve = async (page, lang) => {
+  const rules = await source('five-frames.ts');
+  const { WORDS, ANSWERS, BANDS } = await source(`words/${lang}.ts`);
+  const chars = Array.from(WORDS);
+  const words = [];
+  for (let i = 0; i < chars.length; i += 5) words.push(chars.slice(i, i + 5).join(''));
+  const answers = ANSWERS.split(',').map((n) => words[parseInt(n, 36)]);
+  // FW2: a new player plays Medium words.
+  const day = await today(page, rules);
+  const answer = rules.levelAnswer(day, answers, BANDS, lang, 'medium');
+  const wrong = words.find((w) => w !== answer && new Set(w).size === 5 && rules.score(w, answer).some((m) => m !== 'miss')) ?? words.find((w) => w !== answer);
+  return { answer, wrong, marks: rules.score(wrong, answer), day };
+};
 const tap = (page, word) => page.evaluate(async (w) => {
   for (const c of Array.from(w)) document.querySelector(`#game-stage .ff-key[data-key="${c}"]`).click();
   document.querySelector('#game-stage .ff-key[data-key="Enter"]').click();
@@ -96,7 +101,9 @@ const resultLook = (page) =>
     const b = document.querySelector('#game-stage .ff-share');
     const res = document.querySelector('#game-stage .ff-result').getBoundingClientRect();
     const last = document.querySelector('#game-stage .ff-msg-next')?.getBoundingClientRect();
-    const tray = document.querySelector('#game-stage .ff-tray')?.getBoundingClientRect();
+    // (A low window folds the letter tray away once the word is found.)
+    const letters = document.querySelector('#game-stage .ff-tray');
+    const tray = letters?.offsetHeight ? letters.getBoundingClientRect() : null;
     // Nothing of the two lines sticks out of the result row, and the row stays clear of the letter tray.
     const inside = !!last && last.bottom <= res.bottom + 0.5 && (!tray || res.bottom <= tray.top + 0.5);
     return { lines, inside, box: [Math.round(res.height), Math.round(last?.bottom ?? 0), Math.round(res.bottom), Math.round(tray?.top ?? 0)], shareW: b?.getBoundingClientRect().width ?? 0, copied: !!b?.classList.contains('copied') };
@@ -217,13 +224,11 @@ async function checkResult(page, label, unit) {
   check((await fits(alex)).length === 0, 'fits a 900×560 window', (await fits(alex)).join('; '));
 
   // FW1: a category. Today's country, worked out with the game's rules; a country name is a guess only in the category.
-  const country = await alex.evaluate(async ([root]) => {
-    const rules = await import(`/@fs${root}/packages/shared/src/games/five-frames.ts`);
-    const { CATEGORIES, CATEGORY_BANDS } = await import(`/@fs${root}/packages/shared/src/games/words/en.ts`);
-    const list = rules.decodeCategories(CATEGORIES).countries;
-    const answer = rules.categoryAnswer(rules.dayNumber(), list, 'en', 'countries', 'medium', CATEGORY_BANDS.countries);
-    return { answer, other: list.find((w) => w !== answer && !['spain', 'italy', 'india', 'egypt', 'chile', 'nepal'].includes(w)) };
-  }, [ROOT]);
+  const rules = await source('five-frames.ts');
+  const en5 = await source('words/en.ts');
+  const countries = rules.decodeCategories(en5.CATEGORIES).countries;
+  const todays = rules.categoryAnswer(await today(alex, rules), countries, 'en', 'countries', 'medium', en5.CATEGORY_BANDS.countries);
+  const country = { answer: todays, other: countries.find((w) => w !== todays && !['spain', 'italy', 'india', 'egypt', 'chile', 'nepal'].includes(w)) };
   await alex.evaluate(() => { localStorage.setItem('fiveFrames:lang', 'en'); localStorage.setItem('lang', 'en'); });
   await alex.reload();
   await until(() => alex.evaluate(() => !!document.querySelector('#game-btn')));
@@ -256,12 +261,8 @@ async function checkResult(page, label, unit) {
   check(await alex.evaluate(() => !document.querySelector('#game-stage .ff-row.done') && !document.querySelector('#game-stage .ff-streak').hidden), 'back to the daily word: its own board (not the category\'s) and the streak');
 
   // FW2: the level. Hard has its own word of the day (known and rare words); the choice survives a reload.
-  const hard = await alex.evaluate(async ([root]) => {
-    const rules = await import(`/@fs${root}/packages/shared/src/games/five-frames.ts`);
-    const { WORDS, ANSWERS, BANDS } = await import(`/@fs${root}/packages/shared/src/games/words/en.ts`);
-    const { answers } = rules.decodeWords(WORDS, ANSWERS);
-    return { answer: rules.levelAnswer(rules.dayNumber(), answers, BANDS, 'en', 'hard'), easy: rules.levelWords(answers, BANDS, 'easy') };
-  }, [ROOT]);
+  const { answers } = rules.decodeWords(en5.WORDS, en5.ANSWERS);
+  const hard = { answer: rules.levelAnswer(await today(alex, rules), answers, en5.BANDS, 'en', 'hard'), easy: rules.levelWords(answers, en5.BANDS, 'easy') };
   check(!hard.easy.includes(hard.answer), `level: Hard's word (${hard.answer}) is no Easy word`);
   await alex.selectOption('#game-stage .ff-level', 'hard');
   await alex.waitForTimeout(300);
