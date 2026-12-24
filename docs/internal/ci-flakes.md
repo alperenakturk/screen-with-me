@@ -229,6 +229,8 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
   CPU throttling). seaPlay waits for my seat, then tries until one deadline; a failure prints every try, the table's
   state and its sockets. The corner tap's failure (the next tap "shot the cell" at once, as if this tap fired) now
   prints the zoom right after the tap and later, the aim, whether the cell was shot and the phone-layout query.
+- **e2e cancelled at 20 minutes** (#1104, 25 Dec 2026): the job had grown to 18.3–20.2 min of its 20. The players, the
+  video's start time and the muted start (≈ 3 min) went back to `site` (13 min).
 - **games-more · pwa "pausing lets the screen sleep again"** (#1104, once, 24 Dec 2026). The harness pressed pause as soon
   as the wake lock was asked for; the lock follows the room's state, a moment before the player starts, and a pause on a
   player that is not playing yet does nothing (reproduced: 1 of 4 with a video that loads 0.7 s late, 0 of 8 when it
