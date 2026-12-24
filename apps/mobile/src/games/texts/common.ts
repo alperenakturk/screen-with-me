@@ -11,7 +11,12 @@ export const say = words({
     'leave.title': 'Leave the table?', 'leave.seat': 'Your seat stays free for you until somebody sits down.', 'leave.yes': 'Leave', 'leave.no': 'Stay',
     'line.connecting': 'Going to the table…', 'line.lost': 'Connection lost. Trying again', 'line.now': 'Try now', 'line.outdated': 'Please update the app to play here.',
     'line.full': 'This table is full.', 'line.other': 'Another game is on this table.', 'line.gone': 'This table was closed.',
-    'again': 'Play again', 'won': 'You won', 'lost': '{name} won', 'drawn': 'A draw', 'chat.none': 'No messages yet', 'chat.open': 'Open the chat',
+    'again': 'Play again', 'won': 'You won', 'lost': '{name} won', 'drawn': 'A draw', 'chat.none': 'No messages yet', 'chat.open': 'Open the chat', 'chat': 'Chat',
+    'people.draw': '2 to 8 people', 'people.quiz': '2 to 8 people', 'people.xox': '2, or against Stub', 'people.four': '2, or against Stub', 'people.reversi': '2, or against Stub', 'people.dama': '2, or against Stub', 'people.chess': '2, or against Stub', 'people.backgammon': '2, or against Stub',
+    'join': 'Join', 'website': 'On the website only', 'open.table': 'Open a table', 'opening': 'Opening…', 'other.games': 'Other games', 'open.by': '{name} opened a table', 'open.play': '{names} are playing', 'open.more': '{n} more',
+    'row.turn': 'Your turn', 'row.waits': 'Your seat is kept', 'row.play': 'Play', 'row.back': 'Go back', 'news.closed': 'The table was closed', 'news.full': 'Four tables are open already', 'news.own': 'Others are still at the table you opened', 'news.failed': 'The table could not be opened',
+    'how.draw.1': 'One draws a word, the others guess it by typing.', 'how.draw.2': 'The sooner you guess, the more points. The one who draws gets points for every right guess.', 'how.draw.3': 'Two fingers on the paper take back the last line.',
+    'how.quiz.1': 'Everybody answers the same question before the light runs out.', 'how.quiz.2': 'Right and fast gives the most points.', 'how.quiz.3': 'Three jokers, each once: two wrong answers gone, double points, a second try.',
   },
   tr: {
     'xox': 'XOX', 'four': 'Dört Taş', 'reversi': 'Reversi', 'dama': 'Dama', 'chess': 'Satranç', 'backgammon': 'Tavla',
@@ -21,7 +26,12 @@ export const say = words({
     'leave.title': 'Masadan kalkıyor musun?', 'leave.seat': 'Biri oturana kadar koltuğun sana ayrılı kalır.', 'leave.yes': 'Kalk', 'leave.no': 'Kal',
     'line.connecting': 'Masaya gidiliyor…', 'line.lost': 'Bağlantı koptu. Yeniden deneniyor', 'line.now': 'Şimdi dene', 'line.outdated': 'Burada oynamak için uygulamayı güncelle.',
     'line.full': 'Bu masa dolu.', 'line.other': 'Bu masada başka bir oyun var.', 'line.gone': 'Bu masa kapatıldı.',
-    'again': 'Yeniden oyna', 'won': 'Kazandın', 'lost': '{name} kazandı', 'drawn': 'Berabere', 'chat.none': 'Henüz mesaj yok', 'chat.open': 'Sohbeti aç',
+    'again': 'Yeniden oyna', 'won': 'Kazandın', 'lost': '{name} kazandı', 'drawn': 'Berabere', 'chat.none': 'Henüz mesaj yok', 'chat.open': 'Sohbeti aç', 'chat': 'Sohbet',
+    'people.draw': '2–8 kişi', 'people.quiz': '2–8 kişi', 'people.xox': '2 kişi ya da Stub’a karşı', 'people.four': '2 kişi ya da Stub’a karşı', 'people.reversi': '2 kişi ya da Stub’a karşı', 'people.dama': '2 kişi ya da Stub’a karşı', 'people.chess': '2 kişi ya da Stub’a karşı', 'people.backgammon': '2 kişi ya da Stub’a karşı',
+    'join': 'Katıl', 'website': 'Yalnızca sitede', 'open.table': 'Masa aç', 'opening': 'Açılıyor…', 'other.games': 'Diğer oyunlar', 'open.by': 'Masayı açan: {name}', 'open.play': 'Oynayanlar: {names}', 'open.more': '{n} masa daha',
+    'row.turn': 'Sıra sende', 'row.waits': 'Koltuğun duruyor', 'row.play': 'Oyna', 'row.back': 'Dön', 'news.closed': 'Masa kapatıldı', 'news.full': 'Zaten dört masa açık', 'news.own': 'Açtığın masada hâlâ oynayanlar var', 'news.failed': 'Masa açılamadı',
+    'how.draw.1': 'Biri kelimeyi çizer, diğerleri yazarak tahmin eder.', 'how.draw.2': 'Ne kadar erken bilirsen o kadar çok puan. Çizen de her doğru tahminden puan alır.', 'how.draw.3': 'Kâğıda iki parmakla dokununca son çizgi geri alınır.',
+    'how.quiz.1': 'Herkes aynı soruyu ışık bitmeden cevaplar.', 'how.quiz.2': 'En çok puanı doğru ve hızlı cevap getirir.', 'how.quiz.3': 'Üç joker, her biri bir kez: iki yanlış gider, puan ikiye katlanır, ikinci hak.',
   },
 });
 

@@ -37,21 +37,24 @@ const SHAPES: Record<PieceKind, { body: string; line?: string; dots?: readonly (
   k: { body: 'M20 13.4c3.6-3.9 11.6-2.9 11.6 3.3 0 5.1-4.6 7.6-5.4 12.8H13.8c-.8-5.2-5.4-7.7-5.4-12.8 0-6.2 8-7.2 11.6-3.3z', line: 'M20 13.4v9.4M20 3.4v8.2M16.4 7h7.2' },
 };
 
-export function ChessPiece({ kind, side, size, ghost }: { kind: PieceKind; side: Mark; size: number; ghost?: boolean }) {
+/** The drawing alone, for a picture that holds more than one. */
+export function ChessDrawing({ kind, side }: { kind: PieceKind; side: Mark }) {
   const { body, line, dots = [] } = SHAPES[kind];
   const [fill, edge] = side === 'X' ? [board.x, board.xInk] : [board.o, board.oEdge];
   return (
-    <Svg width={size} height={size} viewBox="0 0 40 40" opacity={ghost ? 0.45 : 1} accessible={false}>
-      <G stroke={edge} strokeWidth={1.7} strokeLinejoin="round" strokeLinecap="round">
-        {dots.map(([x, y, r]) => kind === 'q' && <Circle key={x} cx={x} cy={y} r={r} fill={fill} />)}
-        <Path d={body} fill={fill} />
-        <Path d={FOOT} fill={fill} />
-        {line && <Path d={line} fill="none" strokeWidth={kind === 'k' ? 2.2 : 1.7} />}
-        {kind === 'n' && dots.map(([x, y, r]) => <Circle key={x} cx={x} cy={y} r={r} fill={edge} stroke="none" />)}
-      </G>
-    </Svg>
+    <G stroke={edge} strokeWidth={1.7} strokeLinejoin="round" strokeLinecap="round">
+      {dots.map(([x, y, r]) => kind === 'q' && <Circle key={x} cx={x} cy={y} r={r} fill={fill} />)}
+      <Path d={body} fill={fill} />
+      <Path d={FOOT} fill={fill} />
+      {line && <Path d={line} fill="none" strokeWidth={kind === 'k' ? 2.2 : 1.7} />}
+      {kind === 'n' && dots.map(([x, y, r]) => <Circle key={x} cx={x} cy={y} r={r} fill={edge} stroke="none" />)}
+    </G>
   );
 }
+
+export const ChessPiece = ({ kind, side, size, ghost }: { kind: PieceKind; side: Mark; size: number; ghost?: boolean }) => (
+  <Svg width={size} height={size} viewBox="0 0 40 40" opacity={ghost ? 0.45 : 1} accessible={false}><ChessDrawing kind={kind} side={side} /></Svg>
+);
 
 const CROWN = 'M6.6 15.6L5.6 8.4l3.6 2.8L12 6.6l2.8 4.6 3.6-2.8-1 7.2z';
 /** Draughts: the disc of its side, a king with a crown. */

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Rect } from '../layout/room-layout.ts';
 import { at } from '../room/place.ts';
@@ -50,6 +50,8 @@ export interface TableScreenProps {
   children(frame: TableFrame): ReactNode;
 }
 
+/** The sheet's title row. */
+const HEAD = 62;
 type Over = 'menu' | 'how' | 'leave' | null;
 const FINAL: readonly LineState[] = ['outdated', 'full', 'other', 'closed'];
 
@@ -67,6 +69,12 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
     ? { x: 0, y: video ? video.y + video.h : top.y, w: width, h: height - (video ? video.y + video.h : top.y) }
     : { x: stage.x + Math.max(0, (stage.w - 460) / 2), y: stage.y, w: Math.min(460, stage.w), h: Math.min(stage.h, 520) };
   const floating = frame.kind === 'tall' || frame.kind === 'wide';
+  /** On a phone a short sheet stays low, under the thumb, with the board above it. */
+  const low = (h: number): Rect => {
+    const high = Math.min(sheet.h, Math.round(HEAD + h * Math.min(fontScale, 1.4) + insets.bottom));
+    return floating ? { ...sheet, h: high } : { ...sheet, y: sheet.y + sheet.h - high, h: high };
+  };
+  const rows = menu.length + 2 + (!alone && frame.canKeep && around.video !== undefined ? 1 : 0);
 
   return (
     <Ground>
@@ -85,20 +93,21 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
       {strip && around.strip?.(strip)}
       {panel && around.panel?.(panel)}
       {link !== 'open' && <LineCard link={link} stage={stage} onRetry={onRetry} onLeave={around.onLeave} />}
+      {over && <Pressable accessibilityElementsHidden importantForAccessibility="no" onPress={close} style={[at(floating ? stage : { x: 0, y: video ? video.y + video.h : 0, w: width, h: height }), styles.dim]} />}
       {over === 'menu' && (
-        <Sheet title={title} place={sheet} floating={floating} safe={insets.bottom} onClose={close}>
-          <View style={styles.menu}>
+        <Sheet title={title} place={low(rows * 66 + 14)} floating={floating} safe={insets.bottom} onClose={close}>
+          <ScrollView contentContainerStyle={styles.menu}>
             {line(say('menu.how'), () => setOver('how'))}
             {menu.map((item) => line(item.label, item.onPress))}
             {!alone && frame.canKeep && around.video !== undefined && line(say(around.keep ? 'menu.rest' : 'menu.keep'), () => around.onKeep(!around.keep))}
             {line(say('menu.leave'), () => (running ? setOver('leave') : around.onLeave()))}
-          </View>
+          </ScrollView>
         </Sheet>
       )}
-      {over === 'how' && <Sheet title={say('menu.how')} place={sheet} floating={floating} safe={insets.bottom} onClose={close}>{how}</Sheet>}
+      {over === 'how' && <Sheet title={say('menu.how')} place={low(420)} floating={floating} safe={insets.bottom} onClose={close}><ScrollView>{how}</ScrollView></Sheet>}
       {over === 'leave' && (
         <Sheet
-          title={say('leave.title')} place={sheet} floating={floating} safe={insets.bottom} onClose={close}
+          title={say('leave.title')} place={low(220)} floating={floating} safe={insets.bottom} onClose={close}
           foot={<><Button label={say('leave.no')} onPress={close} /><Button label={say('leave.yes')} look="bare" onPress={around.onLeave} /></>}
         >
           <Words tone="soft" style={styles.words}>{say('leave.seat')}</Words>
@@ -122,9 +131,9 @@ function LineCard({ link, stage, onRetry, onLeave }: { link: LineState; stage: R
 }
 
 /** How a game is played: a few numbered lines. */
-export function How({ lines }: { lines: readonly string[] }) {
+export function How({ lines, flat }: { lines: readonly string[]; /** Without the sheet's own margin. */ flat?: boolean }) {
   return (
-    <View style={styles.how}>
+    <View style={[styles.how, flat && styles.flat]}>
       {lines.map((text, i) => (
         <View key={text} style={styles.step}>
           <View style={styles.number}><Words kind="bold" tone="ink" max={1.2}>{i + 1}</Words></View>
@@ -142,11 +151,13 @@ const styles = StyleSheet.create({
   more: { flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: color.cream },
   pressed: { opacity: 0.6 },
-  menu: { gap: 10, paddingHorizontal: 22, paddingTop: 4 },
+  menu: { gap: 10, paddingHorizontal: 22, paddingTop: 4, paddingBottom: 8 },
+  dim: { backgroundColor: color.night, opacity: 0.6 },
   words: { paddingHorizontal: 22 },
   card: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, paddingLeft: 18, borderRadius: 24, backgroundColor: color.raise, borderWidth: 2, borderColor: color.line },
   fill: { flex: 1 },
   how: { gap: 16, paddingHorizontal: 22 },
+  flat: { paddingHorizontal: 0 },
   step: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   number: { width: 30, height: 30, borderRadius: 15, backgroundColor: color.gold, alignItems: 'center', justifyContent: 'center' },
 });

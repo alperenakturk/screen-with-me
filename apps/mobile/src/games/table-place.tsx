@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GAME_KINDS, type GameKind } from '@swm/shared/games/protocol';
+import type { RoomState } from '../core/room-store.ts';
+import type { Rect } from '../layout/room-layout.ts';
+import { at } from '../room/place.ts';
+import { Face } from '../ui/face.tsx';
+import { Sheet } from '../ui/sheet.tsx';
+import { color } from '../ui/theme.ts';
+import { Words } from '../ui/words.tsx';
+import type { Desk, Table } from './desk.ts';
+import { DrawScreen } from './draw/draw-screen.tsx';
+import { feel } from './feel.ts';
+import { MatchScreen } from './match/match-screen.tsx';
+import { myTurn } from './my-turn.ts';
+import { GamePicture } from './pictures.tsx';
+import { QuizScreen } from './quiz/quiz-screen.tsx';
+import { say } from './texts/common.ts';
+import type { Around } from './table-screen.tsx';
+
+/** A sheet's title row. */
+const HEAD = 62;
+
+export interface TablePlaceProps {
+  desk: Desk;
+  table: Table;
+  /** The room, for the last message. */
+  room: Pick<RoomState, 'lines' | 'me'>;
+  /** The height the open keyboard covers. */
+  keyboard: number;
+  keep: boolean;
+  onKeep(keep: boolean): void;
+  /** Where the video goes while the table is open; `null`: it rests, YouTube's page is taken away. Never anything of ours over it. */
+  onVideo(place: Rect | null): void;
+  /** The room's own chat with its field, filling the place it gets. */
+  chat(place: Rect): ReactNode;
+}
+
+/** The table I am at, over the whole window. The room stands behind it and gives it the video and the chat. */
+export function TablePlace({ desk, table, room, keyboard, keep, onKeep, onVideo, chat }: TablePlaceProps) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [over, setOver] = useState<'chat' | 'boards' | null>(null);
+  /** Where the video stands, as the frame said while it was last drawn. */
+  const [video, setVideo] = useState<Rect | null>(null);
+  const place = useRef<Rect | null>(null);
+  place.current = null;
+  // The frame says where the video goes while it is drawn; the room hears it once per change.
+  useEffect(() => {
+    if (JSON.stringify(place.current) === JSON.stringify(video)) return;
+    setVideo(place.current);
+    onVideo(place.current);
+  });
+  useEffect(() => () => onVideo(null), [onVideo]);
+
+  const around: Around = {
+    onBack: desk.back, onLeave: desk.leave, keep, onKeep,
+    video: (where) => { place.current = where; return null; },
+    strip: (where) => <Strip place={where} room={room} onPress={() => setOver('chat')} />,
+    panel: (where) => <View style={[at(where), styles.panel]}>{chat({ ...where, x: 0, y: 0 })}</View>,
+  };
+  const sheet = overVideo(video, { x: insets.left, y: insets.top + 48, w: width - insets.left - insets.right, h: height - keyboard - insets.top - 48 });
+  const free = sheet.h - HEAD - (keyboard ? 0 : insets.bottom);
+  return (
+    <>
+      {table.what === 'draw' ? <DrawScreen session={table.session} around={around} />
+        : table.what === 'quiz' ? <QuizScreen session={table.session} around={around} />
+          : <MatchScreen session={table.session} around={around} onOther={() => setOver('boards')} />}
+      {over === 'chat' && <Sheet title={say('chat')} place={sheet} safe={0} onClose={() => setOver(null)}>{chat({ x: 0, y: 0, w: sheet.w, h: free })}</Sheet>}
+      {over === 'boards' && table.what === 'match' && (
+        <Sheet title={say('menu.other')} place={sheet} safe={insets.bottom} onClose={() => setOver(null)}>
+          <Shelf now={table.session.store.get().kind} width={sheet.w} onPick={(kind) => { setOver(null); table.session.change(kind, true); }} />
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+/** What is left of `all` for a sheet: below the video, or beside it where the video stands in a column. */
+function overVideo(video: Rect | null, all: Rect): Rect {
+  if (!video) return all;
+  if (video.x > all.x + all.w / 2) return { ...all, w: video.x - 12 - all.x };
+  const y = video.y + video.h;
+  return { ...all, y, h: all.y + all.h - y };
+}
+
+/** The six boards of a table; a tap puts another one on it. */
+export function Shelf({ now, width, onPick }: { now: GameKind; width: number; onPick(kind: GameKind): void }) {
+  const columns = width >= 560 ? 3 : 2;
+  const tile = (Math.min(width, 760) - 44 - 12 * (columns - 1)) / columns;
+  return (
+    <ScrollView contentContainerStyle={styles.shelf}>
+      {GAME_KINDS.map((kind) => (
+        <Pressable key={kind} accessibilityRole="button" accessibilityLabel={say(kind)} accessibilityState={{ selected: kind === now }} onPress={() => onPick(kind)} style={({ pressed }) => [{ width: tile }, pressed && styles.pressed]}>
+          <View style={[styles.picture, kind === now && styles.now]}><GamePicture game={kind} width={tile - (kind === now ? 6 : 0)} /></View>
+          <Words kind="bold" lines={1} max={1.4}>{say(kind)}</Words>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+/** The chat in one row while a game is played: who wrote last, and what. */
+function Strip({ place, room, onPress }: { place: Rect; room: TablePlaceProps['room']; onPress(): void }) {
+  const last = room.lines.findLast((line) => line.kind === 'said');
+  const words = last?.kind === 'said' ? last : null;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={words ? `${say('chat.open')}. ${words.who.name}: ${words.text}` : say('chat.open')} onPress={onPress} style={({ pressed }) => [at(place), styles.strip, pressed && styles.pressed]}>
+      {words && <Face avatar={words.who.avatar} name={words.who.name} size={Math.min(34, place.h - 12)} />}
+      <Words kind="small" lines={1} max={1.3} tone={words ? 'cream' : 'soft'} style={styles.fill}>{words ? <><Words kind="smallStrong" max={1.3}>{words.who.name} </Words>{words.text}</> : say('chat.none')}</Words>
+    </Pressable>
+  );
+}
+
+/** One tick of the phone when a table I have left for a moment waits for me. */
+export function useCalled(desk: Desk): void {
+  const { table, front } = useSyncExternalStore(desk.subscribe, desk.get);
+  useEffect(() => {
+    if (!table || front) return;
+    let before = myTurn(table).turn;
+    return table.session.store.subscribe(() => {
+      const { turn } = myTurn(table);
+      if (turn && !before) feel('turn');
+      before = turn;
+    });
+  }, [table, front]);
+}
+
+const styles = StyleSheet.create({
+  panel: { borderRadius: 26, overflow: 'hidden', backgroundColor: color.raise },
+  shelf: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, rowGap: 16, paddingHorizontal: 22, paddingBottom: 16, alignSelf: 'center', width: '100%', maxWidth: 760 },
+  picture: { borderRadius: 18, overflow: 'hidden', marginBottom: 5 },
+  now: { borderWidth: 3, borderColor: color.cream },
+  pressed: { opacity: 0.7 },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 10, paddingRight: 18, borderRadius: 26, backgroundColor: color.raise },
+  fill: { flex: 1 },
+});
