@@ -196,11 +196,11 @@ room's, YouTube's last report (`src/dev/room-facts.tsx`). Every other build does
 `check-apk.mjs` looks. It also names every part other apps may open: the app, "Share", Android's profile installer.
 
 ## Not decided or not done
-- **Before the first iPhone build:** the iPhone part of `safe-webview.js` has never been compiled. Still without a wall there:
+- **Before the first iPhone build:** the iPhone parts of `safe-webview.js` and `modules/phone` (`clearTraces`) have never been compiled. Still without a wall there:
   the file picker (`runOpenPanelWith`, only from iOS 18.4) and the place (never give that build a location text). To try:
   the hostile page as a whole, a "click" made by a script (`a.click()`), whether YouTube accepts our address (error 153).
 - **On the first iPhone build, look:** does the folder `Documents/SQLite` carry the mark "not in backups" (`modules/phone/ios`)?
 - `com.moviemigo.devclient` is a stand-in; the owner picks the final app id before the first public file (spec §14). Then change it in
   `app.config.ts`, `scripts/check-apk.mjs` and `src/app/dev.tsx`. The last word must not be a real internet ending.
 - A web link that opens the app at its ticket, "Share" on the iPhone, the room's other rules for the host (only on the site
-  so far), own names for the two danger reasons on the server, blocked people's guesses in the games, pictures and games of the site (the chat says where to see them), voice, Shorts full screen, cameras.
+  so far), own names for the two danger reasons on the server, pictures and games of the site (the chat says where to see them), voice, Shorts full screen, cameras.

@@ -250,15 +250,17 @@ Skip apkleaks (2.6.3, Oct 2024: stale, MobSF covers it). (Versions S45 [READ].) 
 ## Lists for the owner
 
 ### MUST before the first external tester
+State on 24 Dec 2026 (card APP6), evidence in `../../architecture/mobile.md`: ✔ 2, 4, 5, 6, 8, 9. **Open: 1** (owner), the MobSF look in **3** (a download: owner's yes), the IP note in **7** (comes
+with voice; without voice friends see no address).
 1. App id chosen (last word not a real internet ending); two-factor on every account; keys in KeePass.
-2. Own YouTube wrapper with the section 3 settings, **mic and camera refused inside it on Android**, and tests for hostile messages and look-alike addresses.
-3. Room connection outside the web view; no secret in the bundle (checked with MobSF).
-4. Keys in Keychain / Keystore; backups off for keys and rooms; no room links in logs.
-5. `.npmrc` waiting time + no install scripts; lock file; dev server not open to Wi-Fi.
-6. Minimum version + kill switch working on the server.
-7. "Join this room?" screen, mic and camera off until tapped, note that friends see your IP address.
-8. Report, block, kick.
-9. Test Lab compiled out of tester builds that go outside.
+2. ✔ Own YouTube wrapper with the section 3 settings, **mic and camera refused inside it on Android**, and tests for hostile messages and look-alike addresses.
+3. ✔ Room connection outside the web view; ✔ no secret in the bundle (`check-apk.mjs` on every build); open: the same look with MobSF.
+4. ✔ Keys in Keychain / Keystore; backups off for keys and rooms; no room links in logs (release build, whole system log of a visit searched for name, room, chat line and address).
+5. ✔ `.npmrc` waiting time + no install scripts; lock file; dev server not open to Wi-Fi.
+6. ✔ Minimum version + kill switch working on the server.
+7. ✔ "Join this room?" screen, no mic or camera in the app yet; open: note that friends see your IP address.
+8. ✔ Report, block, kick.
+9. ✔ Test Lab compiled out of tester builds that go outside.
 
 ### MUST before public release
 1. Own domain and verified links on both systems, tested with the Play signing fingerprint.

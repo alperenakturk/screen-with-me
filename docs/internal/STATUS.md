@@ -6,7 +6,7 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
-- [ ] APP1 (owner, 23 Dec 2026, own session; `CARDS.md`): phone + tablet app. Spec approved; step 0 (#1078) and "away" (#1079) live; APP3's screens in, its 30-minute run open; next step 2. He connects his phones for the proof.
+- [ ] APP1 (owner, 23 Dec 2026, own session; `CARDS.md`): phone + tablet app. Spec approved; step 0 (#1078) and "away" (#1079) live; APP3's screens in, its 30-minute run open; step 2 "Safety" (APP6) built; next step 3 "Voice". He connects his phones.
 - [ ] NIGHT2 (17 Dec 2026, card in `CARDS.md`, report `docs/internal/qa/night-17dec.md`): left: the owner's hand
   tests on the board (18 Dec: only what needs a person is left on it). gl5t, FC2, VOL1 done (archive/cards-done.md).
   His picks 17 Dec: a room left alone keeps pausing with ▶ Resume (idle3); Five Frames' picker stays on its own row
