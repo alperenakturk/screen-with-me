@@ -109,7 +109,7 @@ _24 Dec 2026, card APP3. For whoever builds it: task by task, test first, tick t
 
 - [x] `reference.md` (host handover, held seats, a room left empty, feed, `/info`), `changelog/next/claude-room-away.md`, spec §6.3 / §7 with the additions above, card, spec check (`check-docs`, `check-lab-coverage`).
 - [x] Pictures of People at 1366, 1920, tablet and phone, looked at by a fresh reviewer; one fresh reviewer for the code and its safety.
-- [x] Pull request, green CI, merged, main's live run looked at once.
+- [x] Pull request (#1079), green CI, merged, main's live run looked at once (0.9.97.336, green on the first attempt).
 
 ---
 
