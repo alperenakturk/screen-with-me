@@ -119,7 +119,7 @@ Nothing here needed a change of the server.
   video comes at the room's second, and nothing goes to the others.
 - **Another name** counts for new rooms and for the one that is open, not for the others I was in.
 - **Delete** (`deletion.ts` the order, `forget.ts` the rooms, `phone.ts` the phone): runs once and goes on when its page is closed. Leave the room, go into every room of mine and stop keeping it (the server deletes it a day after
-  everybody has left), then clear the phone with its secret the pictures of videos and what YouTube's page left in the app (`clearTraces` in `modules/phone`). The store's
+  everybody has left), then clear the phone with its secret, the pictures of videos and what YouTube's page left in the app (`clearTraces` in `modules/phone`). The store's
   file is written anew, because deleted entries stay in its free pages. Rooms that did not
   answer are counted and said before anything on the phone goes; the others are let go of already, and the question says that too. The language stays.
 - `search` switched off in `app-config.json`: Find takes links only and says so.
@@ -133,13 +133,15 @@ leads to its ticket, inside a room only to the hint to leave first; other sites 
 We did not take `expo-sharing` for this: it hands the old text back when the phone rebuilds a closed app (read in 58.0.24).
 
 ## The table games
-`src/games/`, design and choices in `design/mobile-app-games.md`. Six boards (one `classics` table), Draw & Guess, Quiz and Five Frames Duel, the site's server unchanged.
+`src/games/`, design and choices in `design/mobile-app-games.md`. Six boards (one `classics` table), Draw & Guess, Quiz, Five Frames Duel and Sea Battle, the site's server unchanged.
 - **In the room:** `visits.ts` makes the desk with the session and closes it first. `room-screen.tsx` puts `TableRow` where `rowPlace` says (taken from the chat; not while somebody writes) and, while `front`,
   `TablePlace` over the window. The player keeps its one place in the tree and lies above the table: the table's frame calls `onVideo` in a layout effect (a place, `null` = rests, `undefined` = the room's own
   place counts again), so nothing is painted in between and a kept video is never loaded again. A page that was taken away comes back at the room's second and sends nothing (`test/room.check.ts`).
 - **Android's back button** (`back.ts`, `useBack`): the last thing opened closes first: a table's menu or sheet, the table, the room's sheet, then "leave the room?".
 - **`desk.ts`** (`createDesk({ room, sit })`) is the one table this phone is at. It lives beside the room's session, outside the screens: going back to the room keeps
   the line and the seat, `front` says whether the table or the room is on the screen, `news` why a table went away. `sit.ts` makes the session of a kind of table.
+  `silent` (`silent.ts`) has the names under which a table may know the people this phone has blocked (the room's `blocked`): a table has ids of its own and keeps the name
+  somebody sat down with. Draw & Guess leaves out what they write (`heard`), on the screen and for a screen reader; that they knew the word stays, the points come from it.
 - **`line.ts`** is the connection (`openSocket`, hello, keepalive, comes back by itself). Each game has a `*-store.ts` (messages in, one state out, no React), a
   `*-session.ts` (what the screen may do) and a `*-layout.ts` or shape (rectangles, whole numbers).
 - **`table-screen.tsx`** is the frame of every table: way back, name, menu, rules, leaving, "Connection lost" (over the chat's row on a phone, never over a name).
@@ -149,6 +151,9 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
 - **A move shows at once** (`ahead`) and is taken back if the server refuses it.
 - **Five Frames Duel** (`duel/`): `duel-store.ts` keeps the letters of the row being written; a guess on its way (`sent`) holds the keys until the table has judged or refused it, and the state
   says after a broken line whether it had arrived. `duel-layout.ts` has the places, the key rows of both languages and `boardsGrid` (every board beside each other).
+- **Sea Battle** (`sea/`): `sea-store.ts` keeps my fleet as I put it (`moved`) until the table says the same, and decides which sea is shown (`seaShown`), whose I shoot at (`targetOf`) and how long the last one stays (`holdFor`).
+  `touch.ts` has the finger's rules without a screen: which ship, where it lands, how it turns, which square, where the glass stands. `sea-layout.ts`: one sea or two. The aim goes to the others only with three or more
+  people, at most every 160 ms (the table takes eight messages a second from one person). The view that takes the finger is the sea itself; its drawing is `pointerEvents="none"`, because a drawing that goes away under a finger takes the touch along.
 - **`feel.ts`**: `src/hand.ts` gives it the phone's touch feedback (`expo-haptics`; on Android only the call that needs no permission). "Reduce motion" through `still.ts`.
 - Checks: `npm test`; `npm run room` plays every game with two phones on a real server (`test/games.check.ts`).
 

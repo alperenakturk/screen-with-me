@@ -196,3 +196,30 @@ export function overPlaces(stage: Rect, shape: BoardShape, height: number, butto
   const spare = Math.max(0, Math.floor((stage.y + stage.h - low - height) / 2));
   return { places, ticket: rect(stage.x, low + Math.min(spare, 24), stage.w, height) };
 }
+
+const BETWEEN = 14;
+/** `n` boards, each under a head `head` high, from the top, in as many columns as make them largest. `cell`: side of a square; `h`: all together. */
+export function gridOf(n: number, place: Rect, { cols, rows: high, rim, most }: BoardShape, head: number): { cell: number; h: number; places: Rect[] } {
+  /** Between two columns: more than between two squares, or two boards run into one. */
+  const beside = between(place.w * 0.05, BETWEEN, 40);
+  const sizes = Array.from({ length: Math.max(1, n) }, (_, i) => {
+    const columns = i + 1;
+    const rows = Math.ceil(n / columns);
+    const w = (place.w - (columns - 1) * beside) / columns;
+    const h = (place.h - (rows - 1) * BETWEEN) / rows - head;
+    return { columns, rows, w, cell: between(Math.floor(Math.min((w - 2 * rim) / cols, (h - 2 * rim) / high)), 1, most) };
+  });
+  const { columns, rows, w, cell } = sizes.reduce((best, one) => (one.cell > best.cell ? one : best));
+  const tall = head + cell * high + 2 * rim;
+  // A name needs more width than small squares; no more than there is.
+  const wide = Math.min(w, Math.max(cell * cols + 2 * rim, 150));
+  return {
+    cell, h: rows * tall + (rows - 1) * BETWEEN,
+    places: Array.from({ length: n }, (_, i) => {
+      const row = Math.floor(i / columns);
+      const here = Math.min(columns, n - row * columns);
+      const left = place.x + (place.w - here * wide - (here - 1) * beside) / 2;
+      return { x: Math.round(left + (i % columns) * (wide + beside)), y: Math.floor(place.y + row * (tall + BETWEEN)), w: Math.floor(wide), h: tall };
+    }),
+  };
+}

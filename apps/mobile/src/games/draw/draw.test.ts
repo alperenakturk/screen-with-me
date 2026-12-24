@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { maskWord, type DrawClientMessage, type DrawPlayer, type DrawServerMessage, type Stroke } from '@swm/shared/games/draw';
 import type { Line, LineOptions } from '../line.ts';
 import { createDraw } from './draw-session.ts';
-import { drawing, feelOf, mayGuess, nextDrawer, playing, standing } from './draw-store.ts';
+import { drawing, feelOf, heard, mayGuess, nextDrawer, playing, standing } from './draw-store.ts';
 
 const player = (id: string, name: string, part: Partial<DrawPlayer> = {}): DrawPlayer => ({ id, name, score: 0, guessed: false, online: true, ...part });
 type State = Extract<DrawServerMessage, { t: 'state' }>;
@@ -141,6 +141,17 @@ describe('a table of Draw & Guess', () => {
     says(theirs());
     cut();
     expect(session.guess('house')).toBe(false);
+  });
+
+  it('what somebody I blocked writes is left out; that they knew the word stays, and so do my own words', () => {
+    const { says, open, get } = draw();
+    open(theirs({ players: [player('a', 'Alex'), player('s', 'Sam'), player('r', 'Robin')] }));
+    says({ t: 'guess', from: 's', name: 'Sam', text: 'rude' }, { t: 'guess', from: 'r', name: 'Robin', text: 'boat' }, { t: 'guess', from: 'a', name: 'Alex', text: 'barn' }, { t: 'correct', from: 's', name: 'Sam', points: 200, rank: 1 });
+    const lines = (names: string[]) => heard(get().talk, new Set(names)).filter((l) => l.kind !== 'drew').map((l) => [l.kind, l.name]);
+    expect(lines([])).toHaveLength(4);
+    expect(lines(['Sam'])).toEqual([['guess', 'Robin'], ['guess', 'Alex'], ['right', 'Sam']]);
+    // Somebody blocked has my name.
+    expect(lines(['Alex'])).toHaveLength(4);
   });
 
   it('my right guess tells me the word, though the table does not', () => {
