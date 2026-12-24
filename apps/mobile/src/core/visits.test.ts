@@ -1,0 +1,93 @@
+import type { Member, ServerMessage } from '@swm/shared/protocol';
+import { describe, expect, it } from 'vitest';
+import type { RoomSession, RoomSessionOptions } from './room-session.ts';
+import { createRoomStore } from './room-store.ts';
+import { savedRooms } from './saved-rooms.ts';
+import { createVisits } from './visits.ts';
+
+const me: Member = { id: 'm1', name: 'Kim', avatar: 'fairy' };
+const sam: Member = { id: 's1', name: 'Sam', avatar: 'detective' };
+const kim = { name: 'Kim', avatar: 'fairy' } as const;
+const welcome = (members: Member[], name?: string) => ({
+  t: 'welcome', you: 'm1', members, hostId: 'm1', chat: [], queue: [], state: { item: null, paused: true, position: 0, rate: 1, updatedAt: 0 },
+  settings: { waitForAll: true, ...(name ? { name } : {}) },
+}) as unknown as ServerMessage;
+
+function setup(cid: (id: string) => Promise<string> = (id) => Promise.resolve(`cid-${id}`)) {
+  const kept = new Map<string, string>();
+  const rooms = savedRooms({ get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v), clear: () => kept.clear() });
+  const made: { options: RoomSessionOptions; session: RoomSession; left: boolean }[] = [];
+  let time = 1000;
+  const visits = createVisits({
+    origin: 'https://site', rooms, cid, now: () => ++time,
+    session(options) {
+      const entry = { options, left: false, session: { store: createRoomStore(() => 0), leave: () => { entry.left = true; } } as unknown as RoomSession };
+      made.push(entry);
+      return entry.session;
+    },
+  });
+  return { rooms, made, visits };
+}
+
+describe('visits', () => {
+  it('keeps the room for the first screen once we are in: name, a friend\'s face, who I was', async () => {
+    const { rooms, made, visits } = setup();
+    await visits.enter('friday123', kim);
+    expect(rooms.list()).toEqual([]);
+    made[0]!.session.store.receive(welcome([me, sam], 'Friday crew'));
+    expect(rooms.list()).toMatchObject([{ id: 'friday123', name: 'Friday crew', me: 'm1', face: 'detective' }]);
+    // The friend goes; the face stays.
+    made[0]!.session.store.receive({ t: 'members', members: [me], hostId: 'm1' } as unknown as ServerMessage);
+    expect(rooms.list()[0]!.face).toBe('detective');
+  });
+
+  it('gives the seat back after the app was closed, but not after leaving', async () => {
+    const { rooms, made, visits } = setup();
+    rooms.seen({ id: 'friday123', name: null, at: 5, me: 'old' });
+    await visits.enter('friday123', kim);
+    expect(made[0]!.options.prev).toBe('old');
+    made[0]!.session.store.receive(welcome([me]));
+    visits.leave();
+    expect(made[0]!.left).toBe(true);
+    expect(visits.current()).toBeNull();
+    expect(rooms.list()).toHaveLength(1);
+    expect(rooms.list()[0]!.me).toBeUndefined();
+    await visits.enter('friday123', kim);
+    expect(made[1]!.options.prev).toBeUndefined();
+  });
+
+  it('is in one room at a time, and twice the same tap is one visit', async () => {
+    const { made, visits } = setup();
+    const taps = [visits.enter('friday123', kim, 'Cozy Couch'), visits.enter('friday123', kim, 'Cozy Couch')];
+    const first = await taps[0];
+    expect(await taps[1]).toBe(first);
+    expect(await visits.enter('friday123', kim)).toBe(first);
+    expect(made[0]!.options).toMatchObject({ create: 'Cozy Couch', cid: 'cid-friday123', name: 'Kim' });
+    await visits.enter('other12345', kim);
+    expect(made[0]!.left).toBe(true);
+    expect(visits.current()!.roomId).toBe('other12345');
+  });
+
+  it('a slow phone: only the last tap counts while the id is being read', async () => {
+    const waiting: (() => void)[] = [];
+    const { made, visits } = setup((id) => new Promise((done) => waiting.push(() => done(`cid-${id}`))));
+    const taps = [visits.enter('friday123', kim), visits.enter('friday123', kim), visits.enter('other12345', kim)];
+    while (waiting.length) waiting.pop()!();
+    expect((await Promise.all(taps)).map((v) => v?.roomId)).toEqual([undefined, undefined, 'other12345']);
+    expect(made).toHaveLength(1);
+    const late = visits.enter('friday123', kim);
+    visits.leave();
+    waiting.pop()!();
+    expect(await late).toBeNull();
+    expect(visits.current()).toBeNull();
+    expect(made).toHaveLength(1);
+  });
+
+  it('forgets a room that removed me', async () => {
+    const { rooms, made, visits } = setup();
+    await visits.enter('friday123', kim);
+    made[0]!.session.store.receive(welcome([me]));
+    made[0]!.session.store.receive({ t: 'error', code: 'kicked' } as ServerMessage);
+    expect(rooms.list()).toEqual([]);
+  });
+});

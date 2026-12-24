@@ -49,12 +49,14 @@ function run(options = good) {
   const YT = { Player: function (_: string, config: { videoId: string; events: typeof events }) { events = config.events; player.url = `https://www.youtube.com/watch?t=12&v=${config.videoId}`; return player; } };
   new Function('window', 'YT', 'location', 'setInterval', script)(window, YT, { origin: 'https://com.moviemigo.devclient' }, (f: () => void) => { tick = f; });
   window.onYouTubeIframeAPIReady();
-  return { window, player, sent, ready: () => events.onReady!(), change: (data = player.state) => { player.state = data; events.onStateChange!({ data }); }, tick: () => tick() };
+  let nr = 0;
+  const tell = (name: string, ...given: unknown[]) => window.app[name](++nr, ...given);
+  return { tell, player, sent, ready: () => events.onReady!(), change: (data = player.state) => { player.state = data; events.onStateChange!({ data }); }, tick: () => tick() };
 }
 
 it('a video asked for before YouTube is ready is not lost', () => {
   const page = run();
-  page.window.app.load('M7lc1UVf-VE', 30, true);
+  page.tell('load', 'M7lc1UVf-VE', 30, true);
   expect(page.player.loadVideoById).not.toHaveBeenCalled();
   page.ready();
   expect(page.player.loadVideoById).toHaveBeenCalledWith({ videoId: 'M7lc1UVf-VE', startSeconds: 30 });
@@ -67,7 +69,7 @@ it('every state says which video it is about, as YouTube names it', () => {
   const page = run();
   page.ready();
   page.player.time = 50;
-  page.window.app.load('M7lc1UVf-VE', 0, true);
+  page.tell('load', 'M7lc1UVf-VE', 0, true);
   page.change();
   expect(page.sent.at(-1)).toMatchObject({ t: 'state', video: 'aqz-KE-bpKQ', time: 50 });
   page.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
@@ -79,7 +81,7 @@ it('every state says which video it is about, as YouTube names it', () => {
 it('a paused room gets the next video ready without starting it', () => {
   const page = run();
   page.ready();
-  page.window.app.load('M7lc1UVf-VE', 30, false);
+  page.tell('load', 'M7lc1UVf-VE', 30, false);
   expect(page.player.cueVideoById).toHaveBeenCalledWith({ videoId: 'M7lc1UVf-VE', startSeconds: 30 });
   expect(page.player.loadVideoById).not.toHaveBeenCalled();
 });
@@ -89,18 +91,18 @@ it('a video that waits, or is over, waits on at a new place instead of starting 
     const page = run();
     page.ready();
     page.change(state);
-    page.window.app.seek(70);
+    page.tell('seek', 70);
     expect(page.player.cueVideoById).toHaveBeenCalledWith({ videoId: 'aqz-KE-bpKQ', startSeconds: 70 });
     expect(page.player.seekTo).not.toHaveBeenCalled();
-    page.window.app.play();
-    page.window.app.seek(80);
+    page.tell('play');
+    page.tell('seek', 80);
     expect(page.player.seekTo).toHaveBeenCalledWith(80, true);
   }
   for (const state of [1, 2, 3]) {
     const page = run();
     page.ready();
     page.change(state);
-    page.window.app.seek(70);
+    page.tell('seek', 70);
     expect(page.player.seekTo).toHaveBeenCalledWith(70, true);
     expect(page.player.cueVideoById).not.toHaveBeenCalled();
   }
@@ -108,8 +110,8 @@ it('a video that waits, or is over, waits on at a new place instead of starting 
 
 it('a pause before YouTube is ready is not forgotten', () => {
   const page = run();
-  page.window.app.load('M7lc1UVf-VE', 30, true);
-  page.window.app.pause();
+  page.tell('load', 'M7lc1UVf-VE', 30, true);
+  page.tell('pause');
   page.ready();
   expect(page.player.loadVideoById).not.toHaveBeenCalled();
   expect(page.player.cueVideoById).toHaveBeenCalledWith({ videoId: 'M7lc1UVf-VE', startSeconds: 30 });
@@ -119,12 +121,12 @@ it('counts what it was told, and says nothing between a new video and YouTube\'s
   const page = run();
   page.ready();
   expect(page.sent.at(-1)).toMatchObject({ t: 'state', done: 0 });
-  page.window.app.play();
-  page.window.app.rate(2);
+  page.tell('play');
+  page.tell('rate', 2);
   page.change(1);
   expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 1, done: 2 });
   const before = page.sent.length;
-  page.window.app.load('aqz-KE-bpKQ', 0, false);
+  page.tell('load', 'aqz-KE-bpKQ', 0, false);
   page.tick();
   expect(page.sent).toHaveLength(before);
   page.change(5);

@@ -1,0 +1,62 @@
+import type { Member } from '@swm/shared/protocol';
+import { describe, expect, it } from 'vitest';
+import { createRoomStore, type RoomState } from '../core/room-store.ts';
+import { aroundLight, everyone, inList, rowOf, whoActed } from './people.ts';
+
+const m = (id: string, over: Partial<Member> = {}): Member => ({ id, name: id.toUpperCase(), avatar: 'robot', ...over });
+const names = (list: readonly Member[]) => list.map((x) => x.id).join('');
+
+describe('people', () => {
+  it('counts a person once, whatever they have open', () => {
+    expect(names(everyone([m('a', { pk: '1' }), m('b', { pk: '1', tv: true }), m('c', { pk: '2', away: true }), m('d', { pk: '2' })], null))).toBe('ad');
+    // My own connection is me, not my other tab.
+    expect(names(everyone([m('a', { pk: '1' }), m('b', { pk: '1' })], 'b'))).toBe('b');
+    // Without keys (an old server) name and face decide.
+    expect(names(everyone([m('a', { name: 'Sam' }), m('b', { name: 'Sam' }), m('c', { name: 'Sam', avatar: 'chef' })], null))).toBe('ac');
+  });
+
+  it('small row: light first, me last, the rest as a number', () => {
+    const people = [m('a'), m('b'), m('c'), m('d')];
+    expect(rowOf(people, 'a', 'c', 4)).toMatchObject({ more: 0 });
+    expect(names(rowOf(people, 'a', 'c', 4).shown)).toBe('cbda');
+    const few = rowOf(people, 'a', 'c', 3);
+    expect([names(few.shown), few.more]).toEqual(['cb', 2]);
+    expect(rowOf(people, 'a', null, 0).shown).toHaveLength(1);
+  });
+
+  it('the light finds a person also through their second tab or their TV', () => {
+    const members = [m('a', { pk: '1' }), m('tab', { pk: '1' }), m('b', { pk: '2' }), m('tv', { pk: '2', tv: true })];
+    const people = everyone(members, 'a');
+    expect(['a', 'tab', 'tv', 'gone', null].map((id) => inList(people, members, id))).toEqual(['a', 'a', 'b', null, null]);
+  });
+
+  it('big faces: the light in the middle, me on the right', () => {
+    const people = [m('me'), m('a'), m('b')];
+    expect(names(aroundLight(people, 'me', 'b'))).toBe('abme');
+    expect(names(aroundLight(people, 'me', 'me'))).toBe('ameb');
+    expect(names(aroundLight(people, 'me', null))).toBe('abme');
+    expect(names(aroundLight([m('me'), m('a')], 'me', 'me'))).toBe('mea');
+  });
+});
+
+describe('who is in the light', () => {
+  const room = (over: Partial<RoomState> = {}): RoomState => ({ ...createRoomStore(() => 0).get(), place: 'in', members: [m('a'), m('b')], ...over });
+  const said = (id: string, who: string) => ({ kind: 'said' as const, id, at: 1, who: m(who), text: 'hi', picture: false, deleted: false, to: null });
+
+  it('whoever wrote, reacted or steered last', () => {
+    const before = room();
+    expect(whoActed(before, room({ lines: [said('1', 'a')] }))).toBe('a');
+    expect(whoActed(before, room({ reactions: [{ key: 1, by: 'b', emoji: '😂' }] }))).toBe('b');
+    expect(whoActed(before, room({ last: { action: 'pause', by: m('b') } }))).toBe('b');
+    expect(whoActed(before, before)).toBeNull();
+  });
+
+  it('not for old messages, for what the room does by itself, or while coming in', () => {
+    const lines = [said('2', 'a')];
+    expect(whoActed(room({ lines }), room({ lines: [said('1', 'b'), ...lines] }))).toBeNull();
+    expect(whoActed(room(), room({ last: { action: 'next', by: null } }))).toBeNull();
+    expect(whoActed(room({ place: 'joining' }), room({ lines }))).toBeNull();
+    // The room sends its history again after a lost line.
+    expect(whoActed(room({ lines }), room({ lines: [{ ...lines[0]! }] }))).toBeNull();
+  });
+});

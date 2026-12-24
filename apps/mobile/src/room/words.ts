@@ -1,0 +1,49 @@
+import type { ErrorCode, Member } from '@swm/shared/protocol';
+import type { ChatLine, RoomState } from '../core/room-store.ts';
+import { t, type TextKey } from '../texts/index.ts';
+
+/** What the room's "no" means for a person. What nobody asked for (`null`) is not said. */
+const NO: Partial<Record<ErrorCode, TextKey | null>> = {
+  // The session asks again by itself.
+  join_busy: null, not_joined: null,
+  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film',
+};
+export function noWords(code: ErrorCode): string | null {
+  const key = NO[code];
+  return key === null ? null : t(key ?? 'no.other');
+}
+
+/** 65 → "1:05", 3700 → "1:01:40". */
+export function timeWords(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  const [h, m, s] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60];
+  const two = (n: number) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}
+
+/** A small line between the messages. */
+export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string | null): string {
+  if (line.kind === 'opened') {
+    const key = !line.who ? 'chat.opened.next' : line.who.id === me ? 'chat.opened.you' : 'chat.opened';
+    const name = line.who?.name ?? '';
+    return line.title ? t(key, { name, title: line.title }) : t(`${key}.some`, { name });
+  }
+  if (line.kind === 'host' && line.who.id === me) return t('chat.host.you');
+  return t(`chat.${line.kind}`, { name: line.who.name });
+}
+
+/** What somebody is busy with, for the list of people. */
+export function stateWords(member: Member, { waiting, hostId }: Pick<RoomState, 'waiting' | 'hostId'>): string {
+  const all: TextKey[] = [];
+  if (member.id === hostId || (member.away && member.owner)) all.push('people.host');
+  if (member.away) all.push('people.away');
+  else if (member.ad) all.push('people.ad');
+  else if (waiting.includes(member.id)) all.push('people.waiting');
+  return all.map((key) => t(key)).join(', ');
+}
+
+/** Who may do what here; the server decides, this only spares people a "no". */
+export function mayOf({ settings, hostId, me }: Pick<RoomState, 'settings' | 'hostId' | 'me'>): { steer: boolean; queue: boolean; host: boolean; react: boolean } {
+  const host = me !== null && hostId === me;
+  return { host, steer: host || settings.hostOnly !== true, queue: host || settings.lockQueue !== true, react: settings.noReactions !== true };
+}

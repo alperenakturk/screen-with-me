@@ -1,5 +1,6 @@
-// Builds the Android file from nothing: `node scripts/android.mjs release|dev [--abi arm64-v8a|x86_64] [--no-prebuild]`.
-//   release: what other people get. dev: the same, plus the diagnostics page (APP_VARIANT=development).
+// Builds the Android file from nothing: `node scripts/android.mjs release|dev|debug [--abi arm64-v8a|x86_64] [--no-prebuild]`.
+//   release: what other people get. dev: the same, plus the diagnostics page (APP_VARIANT=development). debug: dev, but its
+//   code comes live from `npm start` on this computer (`adb reverse tcp:8081 tcp:8081`), so a change shows at once.
 // The folder `android/` is made new by Expo from app.config.ts and is never edited by hand.
 // On Windows everything runs on a free drive letter that points at the repository (see short-drive.cjs); this script
 // removes only the letter it made. Needs Java 17 and the Android SDK (ANDROID_HOME, else the usual folder).
@@ -12,8 +13,8 @@ import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2);
 const variant = args[0];
 const abi = args.includes('--abi') ? args[args.indexOf('--abi') + 1] : 'arm64-v8a';
-if (!['release', 'dev'].includes(variant) || !['arm64-v8a', 'x86_64'].includes(abi)) {
-  console.error('usage: node scripts/android.mjs release|dev [--abi arm64-v8a|x86_64] [--no-prebuild]');
+if (!['release', 'dev', 'debug'].includes(variant) || !['arm64-v8a', 'x86_64'].includes(abi)) {
+  console.error('usage: node scripts/android.mjs release|dev|debug [--abi arm64-v8a|x86_64] [--no-prebuild]');
   process.exit(2);
 }
 
@@ -23,8 +24,8 @@ const env = {
   ...process.env,
   CI: '1',
   EXPO_NO_TELEMETRY: '1',
-  NODE_ENV: 'production',
-  APP_VARIANT: variant === 'dev' ? 'development' : 'release',
+  NODE_ENV: variant === 'debug' ? 'development' : 'production',
+  APP_VARIANT: variant === 'release' ? 'release' : 'development',
 };
 env.ANDROID_HOME ||= windows ? join(process.env.LOCALAPPDATA ?? '', 'Android', 'Sdk') : join(homedir(), 'Android', 'Sdk');
 if (!existsSync(env.ANDROID_HOME)) { console.error('No Android SDK there: set ANDROID_HOME'); process.exit(1); }
@@ -53,11 +54,12 @@ const run = (command, params, cwd) => {
 try {
   if (!args.includes('--no-prebuild')) run(process.execPath, [join(app, 'node_modules', 'expo', 'bin', 'cli'), 'prebuild', '--platform', 'android', '--no-install', '--clean'], app);
   const android = join(app, 'android');
-  run(windows ? join(android, 'gradlew.bat') : join(android, 'gradlew'), ['assembleRelease', `-PreactNativeArchitectures=${abi}`, '--console=plain', '--max-workers=6',
+  run(windows ? join(android, 'gradlew.bat') : join(android, 'gradlew'), [variant === 'debug' ? 'assembleDebug' : 'assembleRelease', `-PreactNativeArchitectures=${abi}`, '--console=plain', '--max-workers=6',
     ...(windows ? ['--init-script', join(app, 'scripts', 'windows.init.gradle')] : [])], android);
   const out = join(app, '.bundle', `moviemigo-${variant}-${abi}.apk`);
   mkdirSync(join(app, '.bundle'), { recursive: true });
-  copyFileSync(join(android, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'), out);
+  const kind = variant === 'debug' ? 'debug' : 'release';
+  copyFileSync(join(android, 'app', 'build', 'outputs', 'apk', kind, `app-${kind}.apk`), out);
   console.log(`✓ ${join('apps', 'mobile', '.bundle', `moviemigo-${variant}-${abi}.apk`)} ${(statSync(out).size / 1e6).toFixed(1)} MB`);
 } catch (error) {
   console.error(error.message);

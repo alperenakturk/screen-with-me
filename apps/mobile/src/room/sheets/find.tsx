@@ -1,0 +1,204 @@
+import type { Media } from '@swm/shared/protocol';
+import type { SearchError, SearchResult } from '@swm/shared/youtube-search';
+import * as Clipboard from 'expo-clipboard';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
+import { readLink } from '../../core/links.ts';
+import { ORIGIN, site } from '../../phone.ts';
+import { getLanguage, t, type TextKey } from '../../texts/index.ts';
+import { Button } from '../../ui/button.tsx';
+import { FaceRow } from '../../ui/face.tsx';
+import { Field, type Input } from '../../ui/field.tsx';
+import { Sheet } from '../../ui/sheet.tsx';
+import { color } from '../../ui/theme.ts';
+import { Words } from '../../ui/words.tsx';
+import { everyone } from '../people.ts';
+import { thumbnail } from '../pictures.ts';
+import { mayOf, timeWords } from '../words.ts';
+import type { SheetPart } from './types.ts';
+
+interface Choice { id: string; short: boolean; title: string | null }
+interface Results { words: string; short: boolean; items: readonly SearchResult[]; next: string | null }
+
+const WHY: Record<SearchError, TextKey> = { quota: 'find.quota', off: 'find.failed', busy: 'find.busy', failed: 'find.failed' };
+const forWords = (n: number) => (n <= 1 ? t('find.for.one') : n === 2 ? t('find.for.two') : t('find.for.many', { n }));
+
+/** One field for words and links. Searching costs the site a part of its day, so it starts only when somebody asks for it. */
+export function Find({ session, state, place, whole, floating, safe, start, onClose, onSay }: SheetPart) {
+  const may = mayOf(state);
+  const people = everyone(state.members, state.me);
+  const sent = start?.found;
+  const [text, setText] = useState(start?.text ?? '');
+  const [short, setShort] = useState(state.playback?.item?.media.kind === 'youtube' && state.playback.item.media.short === true);
+  const [results, setResults] = useState<Results | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [why, setWhy] = useState<TextKey | null>(sent?.kind === 'room' ? 'find.room' : sent?.kind === 'other' ? 'find.other' : null);
+  const [choice, setChoice] = useState<Choice | null>(sent?.kind === 'video' ? { id: sent.id, short: sent.short, title: null } : null);
+  const field = useRef<Input>(null);
+  /** Only the newest question's answer counts, and none after the sheet is closed. */
+  const turn = useRef(0);
+  useEffect(() => () => { turn.current++; }, []);
+
+  async function search(words: string, shorts: boolean, more?: Results) {
+    const mine = ++turn.current;
+    setBusy(true);
+    setWhy(null);
+    if (!more) { setResults(null); setChoice(null); }
+    const answer = await site.search(words, { short: shorts, language: getLanguage(), ...(more?.next ? { page: more.next } : {}) });
+    if (mine !== turn.current) return;
+    setBusy(false);
+    if ('error' in answer) return setWhy(WHY[answer.error]);
+    const known = new Set(more?.items.map((item) => item.id));
+    const items = [...(more?.items ?? []), ...answer.items.filter((item) => !known.has(item.id))];
+    if (items.length === 0) return setWhy('find.none');
+    setResults({ words, short: shorts, items, next: answer.next ?? null });
+  }
+  function look(typed: string) {
+    const found = readLink(typed, ORIGIN);
+    if (!found) return;
+    field.current?.blur();
+    if (found.kind === 'words') return void search(found.text, short);
+    turn.current++;
+    setBusy(false);
+    setResults(null);
+    setChoice(found.kind === 'video' ? { id: found.id, short: found.short, title: null } : null);
+    setWhy(found.kind === 'video' ? null : found.kind === 'room' ? 'find.room' : 'find.other');
+  }
+  async function paste() {
+    const copied = await Clipboard.getStringAsync().catch(() => '');
+    const found = readLink(copied, ORIGIN);
+    // Whatever else was copied is nobody's business: it is not shown and not searched for.
+    if (!found || found.kind === 'words') return setWhy('find.clipboard');
+    setText(copied.trim());
+    look(copied);
+  }
+  const kind = (shorts: boolean) => {
+    setShort(shorts);
+    if (results && results.short !== shorts) void search(results.words, shorts);
+  };
+  const media = ({ id, short: s }: Choice): Media => ({ kind: 'youtube', id, ...(s ? { short: true } : {}) });
+  const send = (t_: 'load' | 'enqueue') => {
+    if (!choice) return;
+    if (!session.send({ t: t_, media: media(choice), ...(choice.title ? { title: choice.title } : {}) })) return onSay(t('no.other'));
+    if (t_ === 'load') return onClose();
+    onSay(t('find.added'));
+    setChoice(null);
+  };
+
+  const columns = place.w >= 560 ? 4 : 2;
+  const gap = 14;
+  const wide = Math.min(place.w, 860) - 44;
+  const tile = (wide - gap * (columns - 1)) / columns;
+  const tall = results?.short === true;
+  /** A link needs no search: its video is shown in the place of the results. */
+  const linked = choice !== null && results === null;
+  const big = Math.min(wide, 480);
+  const chip = (shorts: boolean, label: string) => <Button key={label} small look={short === shorts ? 'cream' : 'outline'} label={label} selected={short === shorts} onPress={() => kind(shorts)} />;
+  return (
+    <Sheet
+      title={t('find.title')}
+      place={place}
+      whole={whole}
+      floating={floating}
+      safe={safe}
+      onClose={onClose}
+      foot={choice && (
+        <>
+          <View style={styles.chosen}>
+            <FaceRow people={people.slice(0, 3)} size={34} edge={color.raise} />
+            <View style={styles.grow}>
+              <Words kind="smallStrong" lines={1} live>{choice.title ?? t('find.link')}</Words>
+              <Words kind="small" tone="soft" lines={1}>{forWords(people.length)}</Words>
+            </View>
+          </View>
+          <View style={styles.row}>
+            {may.steer && <Button small label={t('find.now')} onPress={() => send('load')} style={styles.grow} />}
+            {may.queue && <Button small look={may.steer ? 'outline' : 'gold'} label={t('find.queue')} onPress={() => send('enqueue')} style={styles.grow} />}
+          </View>
+        </>
+      )}
+    >
+      <View style={[styles.top, { width: wide }]}>
+        <Field
+          ref={field}
+          icon="search"
+          outline
+          label={t('find.field')}
+          placeholder={t('find.field')}
+          look={whole ? 'raise' : 'night'}
+          value={text}
+          onChangeText={(next) => { setText(next); if (linked) setChoice(null); }}
+          onSubmitEditing={() => look(text)}
+          returnKeyType="search"
+          autoCorrect={false}
+          autoCapitalize="none"
+          maxLength={2000}
+          autoFocus={whole && !start}
+        />
+        <View style={[styles.row, styles.wrap]}>
+          {!linked && chip(true, t('find.shorts'))}
+          {!linked && chip(false, t('find.videos'))}
+          <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />
+        </View>
+      </View>
+      <FlatList
+        key={columns}
+        data={results?.items ?? []}
+        numColumns={columns}
+        keyExtractor={(item) => item.id}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        style={styles.list}
+        contentContainerStyle={[styles.tiles, { width: wide, paddingBottom: (choice ? 0 : safe) + 16 }]}
+        columnWrapperStyle={{ gap }}
+        extraData={choice?.id}
+        ListHeaderComponent={why
+          ? <Words tone="soft" live>{t(why)}</Words>
+          : linked ? <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, { width: big, height: Math.round((big * 9) / 16) }]} fadeDuration={0} /> : undefined}
+        ListFooterComponent={busy
+          ? <ActivityIndicator color={color.gold} size="large" style={styles.busy} />
+          : results?.next ? <Button small look="bare" label={t('find.more')} onPress={() => void search(results.words, results.short, results)} /> : undefined}
+        renderItem={({ item }) => {
+          const chosen = item.id === choice?.id;
+          return (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${item.title}. ${item.channel}`}
+              accessibilityState={{ selected: chosen }}
+              onPress={() => { field.current?.blur(); setChoice({ id: item.id, short: tall, title: item.title }); }}
+              style={({ pressed }) => [{ width: tile }, pressed && styles.pressed]}
+            >
+              <View style={[styles.picture, { height: Math.round(tall ? tile * 0.96 : (tile * 9) / 16) }]}>
+                <Image source={{ uri: thumbnail(item.id) }} style={StyleSheet.absoluteFill} fadeDuration={0} />
+                {(item.live || item.duration !== null) && (
+                  <View style={styles.time}><Words kind="smallest" max={1.2}>{item.live ? t('find.live') : timeWords(item.duration!)}</Words></View>
+                )}
+                {chosen && <View style={styles.ring} />}
+              </View>
+              <Words kind="smallStrong" lines={2} max={1.4} style={styles.title}>{item.title}</Words>
+              <Words kind="smallest" tone="soft" lines={1} max={1.4}>{item.channel}</Words>
+            </Pressable>
+          );
+        }}
+      />
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { alignSelf: 'center', gap: 12, paddingBottom: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  wrap: { flexWrap: 'wrap' },
+  paste: { marginLeft: 'auto', paddingRight: 4 },
+  list: { flex: 1 },
+  tiles: { alignSelf: 'center', gap: 14 },
+  busy: { marginTop: 24 },
+  picture: { borderRadius: 16, overflow: 'hidden', backgroundColor: color.night },
+  linked: { alignSelf: 'center' },
+  ring: { ...StyleSheet.absoluteFill, borderWidth: 4, borderColor: color.gold, borderRadius: 16 },
+  time: { position: 'absolute', right: 6, bottom: 6, backgroundColor: color.night, borderRadius: 8, paddingHorizontal: 6 },
+  title: { marginTop: 6 },
+  chosen: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  grow: { flex: 1 },
+  pressed: { opacity: 0.7 },
+});

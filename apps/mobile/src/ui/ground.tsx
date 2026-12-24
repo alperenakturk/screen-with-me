@@ -1,24 +1,34 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { color } from './theme.ts';
 
-/** The dark room every screen of ours stands in. */
-export function Ground({ children }: { children: ReactNode }) {
+/** The dark room every screen of ours stands in. `room`: darker, because a video plays in it. */
+export function Ground({ room, children }: { room?: boolean; children: ReactNode }) {
+  // In numbers: a drawing at "100%" keeps its old size when a tablet is turned.
+  const { width, height } = useWindowDimensions();
   return (
     <View style={styles.ground}>
-      <Svg style={StyleSheet.absoluteFill} accessible={false}>
+      <Svg width={width} height={height} style={styles.behind} accessible={false}>
         <Defs>
-          <LinearGradient id="ground" x1="0" y1="0" x2="0.45" y2="0.8">
-            <Stop offset="0" stopColor={color.top} />
+          <LinearGradient id="ground" x1="0" y1="0" x2={room ? '0' : '0.45'} y2={room ? '1' : '0.8'}>
+            <Stop offset="0" stopColor={room ? color.dim : color.top} />
+            <Stop offset={room ? '0.46' : '0'} stopColor={room ? color.glow : color.top} />
             <Stop offset="1" stopColor={color.night} />
           </LinearGradient>
         </Defs>
-        <Rect width="100%" height="100%" fill="url(#ground)" />
+        <Rect width={width} height={height} fill="url(#ground)" />
       </Svg>
       {children}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ ground: { flex: 1, backgroundColor: color.night } });
+/** The colour of a room's ground at a height (0 = top, 1 = bottom), for what fades into it. */
+export function groundAt(share: number): string {
+  const [from, to, part] = share < 0.46 ? [color.dim, color.glow, share / 0.46] : [color.glow, color.night, (share - 0.46) / 0.54];
+  const mix = (i: number) => Math.round(parseInt(from.slice(i, i + 2), 16) * (1 - part) + parseInt(to.slice(i, i + 2), 16) * part);
+  return `rgb(${mix(1)}, ${mix(3)}, ${mix(5)})`;
+}
+
+const styles = StyleSheet.create({ ground: { flex: 1, backgroundColor: color.night }, behind: { position: 'absolute' } });

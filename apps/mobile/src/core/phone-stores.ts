@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import Storage from 'expo-sqlite/kv-store';
+import { keepOutOfBackups } from '../native.ts';
 import type { PlainStore, SecretStore } from './stores.ts';
 
 const KEY = 'identity';
@@ -13,7 +14,8 @@ export const phoneSecret: SecretStore = {
   remove: () => SecureStore.deleteItemAsync(KEY, OPTIONS),
 };
 
-/** The app's own folder. Android leaves it out of every backup (plugins/with-no-backup.js); iPhone does not yet, so no room may be kept here before it does. */
+keepOutOfBackups();
+/** The app's own folder. No phone copies it into a backup or to another phone (src/native.ts). */
 export const phoneStore: PlainStore = {
   get: (key) => Storage.getItemSync(key),
   set: (key, value) => Storage.setItemSync(key, value),

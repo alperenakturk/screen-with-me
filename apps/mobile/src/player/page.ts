@@ -93,8 +93,8 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
       if (player) show(early);
     },
   };
-  // Counted and answered, so the app can tell a word from before its last command.
-  window.app = Object.fromEntries(Object.entries(commands).map(([name, run]) => [name, (...given) => { done++; run(...given); report(); }]));
+  // Each has its number and is answered with it, so the app can tell a word from before its last command.
+  window.app = Object.fromEntries(Object.entries(commands).map(([name, run]) => [name, (nr, ...given) => { done = nr; run(...given); report(); }]));
 })();
 </script>
 <script nonce="${key}" src="https://www.youtube.com/iframe_api"></script>

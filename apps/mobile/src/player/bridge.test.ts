@@ -166,7 +166,7 @@ describe('the time', () => {
   it('never runs past the end', async () => {
     page.jump(599.9);
     line = false;
-    await later(1000);
+    await later(1200);
     expect(bridge.getTime()).toBe(600);
   });
 });
@@ -180,6 +180,75 @@ describe('commands', () => {
     page.rate(1.5);
     expect(heard.events).toEqual(['play', 'pause', 'ratechange']);
     expect(bridge.isPaused()).toBe(true);
+  });
+
+  it('a busy phone: a word from before our last command is nobody\'s pause, however late it comes', async () => {
+    const said = (part: Parameters<typeof state>[0]) => bridge.message(state(part));
+    page.ready();
+    void bridge.play();
+    bridge.pause();
+    await later(3000);
+    heard.events = [];
+    // The room goes on, but the page is so busy that it has not even heard of it when it says once more how it stands.
+    line = false;
+    void bridge.play();
+    await later(1200);
+    said({ state: 3, done: 2 });
+    said({ state: 2, done: 2 });
+    await later(400);
+    said({ state: 2, done: 2 });
+    expect(heard.events).toEqual([]);
+    said({ state: 1, done: 3 });
+    said({ state: 2, done: 3 });
+    expect(heard.events).toEqual(['pause']);
+  });
+
+  it('a busy phone: the page has heard our play, but the video still stands: nobody\'s pause either', async () => {
+    const said = (part: Parameters<typeof state>[0]) => bridge.message(state(part));
+    page.ready();
+    void bridge.play();
+    bridge.pause();
+    await later(3000);
+    line = false;
+    said({ state: 3, done: 2 });
+    heard.events = [];
+    void bridge.play();
+    await later(900);
+    said({ state: 2, done: 3 });
+    said({ state: 3, done: 3 });
+    expect([heard.events, bridge.isPaused()]).toEqual([[], false]);
+    said({ state: 2, done: 3 });
+    expect([heard.events, bridge.isPaused()]).toEqual([['pause'], true]);
+  });
+
+  it('a busy phone: our own pause counts as ours from when the page did it', async () => {
+    const said = (part: Parameters<typeof state>[0]) => bridge.message(state(part));
+    page.ready();
+    void bridge.play();
+    await later(3000);
+    line = false;
+    bridge.pause();
+    void bridge.play();
+    heard.events = [];
+    await later(2500);
+    said({ state: 3, done: 3 });
+    await later(300);
+    said({ state: 2, done: 3 });
+    said({ state: 3, done: 3 });
+    expect([heard.events, bridge.isPaused()]).toEqual([[], false]);
+  });
+
+  it('a command that never arrived does not make the page deaf: soon a person counts again', async () => {
+    page.ready();
+    void bridge.play();
+    await later(3000);
+    line = false;
+    void bridge.play();
+    await later(4500);
+    heard.events = [];
+    bridge.message(state({ state: 1, done: 1 }));
+    bridge.message(state({ state: 2, done: 1 }));
+    expect(heard.events).toEqual(['pause']);
   });
 
   it('loading counts as what was asked for last', async () => {
@@ -207,12 +276,13 @@ describe('commands', () => {
   });
 
   it('sends a play that got lost once more, and only once', async () => {
-    const real = page.play.bind(page);
-    let calls = 0;
-    page.play = () => { if (++calls > 1) real(); };
+    page.drops = 1;
     const asked = bridge.play();
     await later(1200);
-    expect([calls, await asked]).toEqual([2, 'ok']);
+    expect([page.asked.play, page.state]).toEqual([2, 1]);
+    expect(await asked).toBe('ok');
+    await later(3000);
+    expect(page.asked.play).toBe(2);
   });
 
   it('gives no answer for ever: after five seconds it is ok', async () => {

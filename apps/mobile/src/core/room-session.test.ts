@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomConnectionOptions } from '@swm/shared/connection';
 import type { ClientMessage, Member, PlaybackState, QueueItem, ServerMessage } from '@swm/shared/protocol';
+import { WaitTracker } from '@swm/shared/waiting';
 import { FakePage } from '../../test/fake-page.ts';
 import { createRoomSession, type Line, type RoomSession, type RoomSessionOptions } from './room-session.ts';
 
@@ -45,11 +46,30 @@ function start(extra: Partial<RoomSessionOptions> = {}, synced = true) {
   if (synced) line.options.clock.addSample(Date.now(), Date.now());
 }
 /** The screen puts YouTube's page up, as it does when a video is on. */
-function screen(how: Partial<Pick<FakePage, 'delay' | 'there' | 'back' | 'inner' | 'readySaysZero'>> = {}, { videoId, start: at } = session.first()!) {
+function screen(how: Partial<Pick<FakePage, 'delay' | 'there' | 'back' | 'inner' | 'loading' | 'readySaysZero'>> = {}, { videoId, start: at } = session.first()!) {
   // A page speaks to the session it was made for, also when its last word comes late.
   const mine = session;
   page = Object.assign(new FakePage((m) => mine.message(m), videoId, at), how);
   session.view(page, videoId, at);
+}
+/** A room that waits for whoever still loads, as the server does. */
+function waitsFor(phone: FakeLine) {
+  const waits = new WaitTracker();
+  const present = new Set(['a', 's']);
+  let state = session.store.get().playback!;
+  const says = (action: 'play' | 'pause' | 'seek', patch: Partial<PlaybackState>) => {
+    state = { ...state, position: state.position + (state.paused ? 0 : (Date.now() - state.updatedAt) / 1000), ...patch, updatedAt: Date.now() };
+    phone.says({ t: 'state', state, action, by: { id: 'system', name: 'Moviemigo' } });
+  };
+  const decide = () => {
+    const what = waits.decide(Date.now(), true, !state.paused, present);
+    if (what.kind === 'start') says('pause', { paused: true });
+    if (what.kind === 'resume') says('play', { paused: false });
+  };
+  const send = phone.send.bind(phone);
+  phone.send = (m) => { if (m.t === 'ready') { waits.setReady('a', m.ready); setTimeout(decide, 60); } return send(m); };
+  const timer = setInterval(decide, 500);
+  return { says, stop: () => clearInterval(timer) };
 }
 /** In the room, watching along since ten seconds. */
 async function watching(extra?: Partial<RoomSessionOptions>, how?: Parameters<typeof screen>[0]) {
@@ -240,7 +260,9 @@ describe('a phone that is slower than the room never moves the room', () => {
   });
 });
 
-it.each(Array.from({ length: 200 }, (_, i) => i + 1))('whatever the others do and however slow it is, a phone nobody touches never moves the room (%i)', async (seed) => {
+// Every second phone is so busy that a command needs seconds to reach the page. Tried with 35,000 of them (24 Dec 2026).
+it.each(Array.from({ length: 600 }, (_, i) => i + 1))('whatever the others do and however slow it is, a phone nobody touches never moves the room (%i)', async (seed) => {
+  const busy = seed % 2 === 0;
   let random = seed * 7919;
   const pick = (n: number) => { random = (random * 48271) % 2147483647; return random % n; };
   const did: string[] = [];
@@ -248,7 +270,8 @@ it.each(Array.from({ length: 200 }, (_, i) => i + 1))('whatever the others do an
   start({ inVoice: () => voice });
   let now = playing(item('i1'), pick(3000) / 10, pick(2) === 1);
   line.says(welcome(now));
-  screen({ there: pick(250), back: pick(200), inner: pick(120), delay: pick(2) * pick(2500), readySaysZero: pick(2) === 1 });
+  screen({ there: busy ? 500 + pick(2500) : pick(250), back: pick(busy ? 900 : 200), inner: pick(busy ? 600 : 120), delay: pick(2) * pick(2500), readySaysZero: pick(2) === 1 });
+  page.loading = pick(3) === 0 ? pick(6000) : 0;
   page.length = 100_000;
   await later(pick(7000));
   page.ready();
@@ -264,20 +287,23 @@ it.each(Array.from({ length: 200 }, (_, i) => i + 1))('whatever the others do an
     did.push(`${what}${away ? ' away' : ''} ${now.paused ? 'paused' : 'playing'} ${Math.round(now.position)}`);
     if (back && !voice) line.says(welcome(now));
     else if (what < 3 && line.open) line.says({ t: 'state', state: now, action: 'seek', by: sam });
-    if (what === 4) { page.close(); session.view(null); const how = { there: page.there, back: page.back, inner: page.inner, delay: page.delay, readySaysZero: page.readySaysZero }; if (session.first()) { screen(how); page.length = 100_000; await later(pick(6000)); page.ready(); } }
+    if (what === 4) { page.close(); session.view(null); const how = { there: page.there, back: page.back, inner: page.inner, delay: page.delay, loading: page.loading, readySaysZero: page.readySaysZero }; if (session.first()) { screen(how); page.length = 100_000; await later(pick(6000)); page.ready(); } }
     await later([30, 200, 900, 4000, 12_000][pick(5)]!);
     expect(line.kinds(), did.join(', ')).toEqual([]);
   }
   if (away) { session.away(false); if (!voice) line.says(welcome(now)); }
   if (session.store.get().player.problem) session.again();
-  await later(25_000);
-  const end = { is: [page.video, page.state === 1], shouldBe: [(now.item!.media as { id: string }).id, !now.paused] };
-  expect(end.is, did.join(', ')).toEqual(end.shouldBe);
-  if (!now.paused) expect(Math.abs(page.time - roomTime()), did.join(', ')).toBeLessThan(1.1);
+  await later(busy ? 45_000 : 25_000);
   expect(line.kinds()).toEqual([]);
+  // A page that needs three seconds and more for every word is given up, and the screen says so.
+  if (busy && session.store.get().player.problem === 'stuck') return;
+  const end = { is: [page.video, page.state === 1 || (page.loading > 0 && page.state === 3)], shouldBe: [(now.item!.media as { id: string }).id, !now.paused] };
+  expect(end.is, did.join(', ')).toEqual(end.shouldBe);
+  // A page that hears of every jump seconds late, or loads for seconds after it, cannot be brought closer.
+  if (!now.paused && !busy && !page.loading) expect(Math.abs(page.time - roomTime()), did.join(', ')).toBeLessThan(1.1);
 });
 
-it.each([[0, 0, 0], [60, 40, 30], [250, 200, 120]])('and what its person does always gets there, once (%i, %i, %i ms)', async (there, back, inner) => {
+it.each([[0, 0, 0], [60, 40, 30], [250, 200, 120], [500, 300, 200]])('and what its person does always gets there, once (%i, %i, %i ms)', async (there, back, inner) => {
   await watching({}, { there, back, inner, delay: 300 });
   const says = (action: 'play' | 'pause' | 'seek') => line.says({ t: 'state', state: playing(item('i1'), page.time, page.state !== 1), action, by: alex });
   for (let i = 0; i < 4; i++) {
@@ -303,6 +329,36 @@ it.each([[0, 0, 0], [60, 40, 30], [250, 200, 120]])('and what its person does al
     expect([page.state, line.kinds()]).toEqual([1, ['pause', 'seek', 'play']]);
     line.sent = [];
   }
+});
+
+describe('a slow line', () => {
+  it.each([600, 1000, 1500, 2500])('a room that waits for nobody: with %i ms after each jump the phone still catches up, and then leaves the video alone', async (loading) => {
+    await watching({}, { there: 60, back: 40, inner: 30 });
+    page.loading = loading;
+    line.says({ t: 'state', state: playing(item('i1'), 300), action: 'seek', by: sam });
+    await later(20_000);
+    page.asked.seek = 0;
+    await later(30_000);
+    expect([page.state, page.asked.seek, line.kinds()]).toEqual([1, 0, []]);
+    expect(Math.abs(page.time - roomTime())).toBeLessThan(1.1);
+  });
+
+  it.each([1000, 2500, 5000, 8000])('YouTube needs %i ms after a jump: it gets the time, the room waits, and all is well', async (loading) => {
+    for (const how of [{}, { there: 60, back: 40, inner: 30 }, { there: 400, back: 300, inner: 100 }]) {
+      await watching({}, how);
+      page.loading = loading;
+      const server = waitsFor(line);
+      page.asked.seek = 0;
+      server.says('seek', { position: 300 });
+      await later(loading + 9000);
+      expect([page.state, page.asked.seek <= 4], `${JSON.stringify(how)} ${page.asked.seek} jumps, page at ${page.time}, room at ${roomTime()}`).toEqual([1, true]);
+      expect(Math.abs(page.time - roomTime())).toBeLessThan(1.1);
+      expect(line.kinds()).toEqual([]);
+      server.stop();
+      session.leave();
+      page.close();
+    }
+  });
 });
 
 describe('watching along', () => {
@@ -483,6 +539,21 @@ describe('watching along', () => {
   });
 });
 
+describe('votes for the queue', () => {
+  it('remembers my own, takes one back on the second tap, and nothing while the line is down', async () => {
+    await watching();
+    const votes = () => line.sent.filter((m) => m.t === 'vote');
+    expect([...session.vote('q1')]).toEqual(['q1']);
+    expect([...session.vote('q2')]).toEqual(['q1', 'q2']);
+    expect([...session.vote('q1')]).toEqual(['q2']);
+    expect(votes()).toEqual([{ t: 'vote', id: 'q1', up: true }, { t: 'vote', id: 'q2', up: true }, { t: 'vote', id: 'q1', up: false }]);
+    line.open = false;
+    expect([...session.vote('q2')]).toEqual(['q2']);
+    expect([...session.voted()]).toEqual(['q2']);
+    expect(votes()).toHaveLength(3);
+  });
+});
+
 describe('trouble with the player', () => {
   it('a video YouTube refuses is said, holds nobody up, and the next one is fine', async () => {
     await watching();
@@ -523,6 +594,30 @@ describe('trouble with the player', () => {
     line.says({ t: 'state', state: playing(item('i1'), 90), action: 'seek', by: sam });
     await later(4000);
     expect([page.state, line.kinds()]).toEqual([2, []]);
+  });
+
+  it('a page the phone ended behind the locked screen: a new one comes with the person, and nobody reads that something broke', async () => {
+    for (const when of ['locked', 'back'] as const) {
+      await watching();
+      const { page: before } = session.store.get().player;
+      session.away(true);
+      await later(60_000);
+      if (when === 'locked') session.failed();
+      expect(session.store.get().player).toMatchObject({ problem: null, page: before });
+      session.away(false);
+      if (when === 'back') session.failed();
+      expect(session.store.get().player).toMatchObject({ problem: null, page: before + 1 });
+      line.says(welcome(playing(item('i1'), 100)));
+      session.view(null);
+      screen();
+      page.ready();
+      await later(3000);
+      expect([page.state, line.kinds()]).toEqual([1, []]);
+      expect(Math.abs(page.time - roomTime())).toBeLessThan(1);
+      session.failed();
+      expect(session.store.get().player.problem).toBe('stuck');
+      session.leave();
+    }
   });
 
   it('taps on suggestions during one long film do not add up to a broken player', async () => {
@@ -582,6 +677,35 @@ describe('trouble with the player', () => {
     await later(3000);
     expect(line.kinds()).toEqual([]);
     expect(Math.abs(page.time - roomTime())).toBeLessThan(1);
+  });
+});
+
+describe('what I write', () => {
+  const heard = (text: string, by = alex): ServerMessage => ({ t: 'chat', message: { id: text, by, text, at: Date.now() } });
+  const chat = (text: string) => session.send({ t: 'chat', text });
+  const unsent = () => session.store.get().unsent?.text;
+
+  it('comes back to the field when the room did not take it, and only that', async () => {
+    await watching();
+    for (const text of ['one', 'two', 'three']) chat(text);
+    line.says(heard('one'));
+    line.says(heard('hello', sam));
+    line.says(heard('two'));
+    expect(unsent()).toBeUndefined();
+    line.says({ t: 'error', code: 'rate_limited' });
+    expect(unsent()).toBe('three');
+    // A "no" for something else brings nothing back.
+    const { unsent: before } = session.store.get();
+    line.says({ t: 'error', code: 'rate_limited' });
+    expect(session.store.get().unsent).toBe(before);
+  });
+
+  it('comes back when the line died with it on the way', async () => {
+    await watching();
+    chat('it  arrived ');
+    chat('it did not');
+    line.says(welcome(session.store.get().playback!, { chat: [{ id: 'm1', by: alex, text: 'it arrived', at: 1 }] }));
+    expect(unsent()).toBe('it did not');
   });
 });
 

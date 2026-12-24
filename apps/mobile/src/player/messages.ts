@@ -7,7 +7,7 @@ import { MAX_SECONDS, VIDEO_ID } from './page.ts';
  */
 export type PlayerMessage =
   | { t: 'ready' }
-  /** `state` is YouTube's own number (-1 not started, 0 ended, 1 playing, 2 paused, 3 loading, 5 ready to start); `at` = `Date.now()` in the page; `loaded` = the part of the video that has arrived, 0 to 1; `video` = the one YouTube talks about, which after a change is still the old one for a moment; `done` = how many of the app's commands this page has carried out. */
+  /** `state` is YouTube's own number (-1 not started, 0 ended, 1 playing, 2 paused, 3 loading, 5 ready to start); `at` = `Date.now()` in the page; `loaded` = the part of the video that has arrived, 0 to 1; `video` = the one YouTube talks about, which after a change is still the old one for a moment; `done` = the number of the last of the app's commands this page has carried out. */
   | { t: 'state'; video: string; state: -1 | 0 | 1 | 2 | 3 | 5; time: number; duration: number; rate: number; loaded: number; at: number; done: number }
   | { t: 'error'; code: number; done: number }
   /** The phone did not let the sound start without a tap. */

@@ -21,6 +21,8 @@ export interface PlayerState {
   problem: 'refused' | 'stuck' | null;
   /** The video ended and the room does not go on by itself: somebody has to start the next one. */
   over: boolean;
+  /** Which page of YouTube's this is: a new number takes the old one away and makes another. */
+  page: number;
 }
 
 export type ChatLine =
@@ -62,6 +64,8 @@ export interface RoomState {
   player: PlayerState;
   /** The server's last "no"; `key` changes each time, so the same one can be shown again. */
   notice: { key: number; code: ErrorCode } | null;
+  /** What I wrote and the room did not take: it belongs back in the field. */
+  unsent: { key: number; text: string } | null;
 }
 
 export interface RoomStore {
@@ -69,6 +73,7 @@ export interface RoomStore {
   receive(message: ServerMessage): void;
   link(link: LinkState): void;
   player(part: Partial<PlayerState>): void;
+  unsent(text: string): void;
   subscribe(listener: () => void): () => void;
 }
 
@@ -80,8 +85,8 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], playback: null, last: null,
-  finished: false, queue: [], settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], tables: [], reactions: [], notice: null,
-  player: { blocked: false, problem: null, over: false },
+  finished: false, queue: [], settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], tables: [], reactions: [], notice: null, unsent: null,
+  player: { blocked: false, problem: null, over: false, page: 0 },
 };
 
 const said = (m: ChatMessage): ChatLine => ({
@@ -201,8 +206,9 @@ export function createRoomStore(now: () => number): RoomStore {
     link(link) { if (link !== state.link) change({ link }); },
     player(part) {
       const next = { ...state.player, ...part };
-      if (next.blocked !== state.player.blocked || next.problem !== state.player.problem || next.over !== state.player.over) change({ player: next });
+      if (next.blocked !== state.player.blocked || next.problem !== state.player.problem || next.over !== state.player.over || next.page !== state.player.page) change({ player: next });
     },
+    unsent(text) { change({ unsent: { key: ++count, text } }); },
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

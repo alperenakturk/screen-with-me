@@ -1,0 +1,26 @@
+import type { RoomState } from '../core/room-store.ts';
+
+/** The one thing said above the chat. Only the most urgent one: a second one waits until the first is done. */
+export type Notice =
+  | { kind: 'lost' }
+  | { kind: 'door'; id: string; name: string }
+  /** The phone wants a tap on the video itself before it plays with sound. */
+  | { kind: 'sound' }
+  /** `by`: `null` = nobody we know of. `mine`: I may start it again (not in a room where only the host steers). */
+  | { kind: 'paused'; by: { id: string; name: string } | null; mine: boolean }
+  /** The video ended and the room does not go on by itself. */
+  | { kind: 'over'; next: boolean };
+
+/** `lost`: the line has been gone for longer than a moment. */
+export function noticeOf(state: RoomState, lost: boolean): Notice | null {
+  const { playback, player, last, hostId, me, settings } = state;
+  if (lost) return { kind: 'lost' };
+  const knock = state.knocks[0];
+  if (knock) return { kind: 'door', id: knock.id, name: knock.name };
+  if (!playback?.item) return null;
+  if (player.over || state.finished) return { kind: 'over', next: state.queue.length > 0 };
+  if (player.blocked && !playback.paused) return { kind: 'sound' };
+  // While the room waits for somebody, their face says so.
+  if (!playback.paused || state.waiting.length > 0 || player.problem) return null;
+  return { kind: 'paused', by: last?.action === 'pause' ? last.by : null, mine: settings.hostOnly !== true || hostId === me };
+}
