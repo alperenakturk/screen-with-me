@@ -4657,4 +4657,18 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Done when: a page has one bridge however the install falls; a first install still reaches the open tabs without a reload; two really different
   extensions are still found.
 - Tests: `ext-review.mjs` part F (3 answers without the fix, 1 with it), `two-ext.mjs`.
-- Done: branch `claude/one-bridge-per-page`.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1095.
+
+### Privacy leftovers from the 22 Dec check (lane A + ops)
+- Severity: low
+- Why: `security-review-legal-2.md` §7 "Still open: developer":
+  - `breach-plan.md` is missing four secrets and the current session process;
+  - the feedback issue template and the policy word the e-mail deletion differently;
+  - `terms.html` "never published outside the room" leaves out the join screen;
+  - a room wipe does not reach its game tables.
+- Done when:
+  - the four texts are aligned (both languages, a dated change line where the policy or terms change);
+  - optionally, the wipe is passed on to the table objects.
+- Tests: the help harness (both languages); e2e `room-wipe.mjs` if the wipe reaches tables.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1097. Found on the way: the feedback form itself still promised "within 90 days". The optional wipe of game tables is left out: they
+  expire on their own and the policy says so.

@@ -56,18 +56,6 @@ owner decide whether a card here becomes Ready; then it moves back to `CARDS.md`
 - Tests: the games e2e and harnesses; Test Lab hook per game where it applies.
 - Owner's pick: the idle-turn time.
 
-### Privacy leftovers from the 22 Dec check (lane A + ops)
-- Severity: low
-- Why: `security-review-legal-2.md` §7 "Still open: developer":
-  - `breach-plan.md` is missing four secrets and the current session process;
-  - the feedback issue template and the policy word the e-mail deletion differently;
-  - `terms.html` "never published outside the room" leaves out the join screen;
-  - a room wipe does not reach its game tables.
-- Done when:
-  - the four texts are aligned (both languages, a dated change line where the policy or terms change);
-  - optionally, the wipe is passed on to the table objects.
-- Tests: the help harness (both languages); e2e `room-wipe.mjs` if the wipe reaches tables.
-
 ### Ops: wrangler's local test server dependency (npm audit, `ws` via miniflare)
 - Severity: low (development only: the live Worker runs on Cloudflare, nothing of wrangler ships)
 - Why: `npm audit` reports `ws` < 8.22.3 (memory exhaustion via automatic pong replies) through `wrangler` →

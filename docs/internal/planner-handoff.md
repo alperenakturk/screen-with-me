@@ -15,7 +15,7 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
 - **24 Dec, the site:** live is 0.9.97.339: SYNC2 (#1083), CI16 (#1090: two checks of the red date sweep are steady) and
   SYNC3 (#1091: a pause pressed right after someone else's jump on YouTube counts). Review 9's low findings are closed for
   the server and the room page (#1092) and the extension (#1094); the games' are open (`cards-proposed.md`). EXT-FIX3
-  (branch `claude/one-bridge-per-page`): one extension was sometimes taken for two right after its install.
+  (#1095): one extension was sometimes taken for two right after its install.
 - **Open with the owner (never answer these for him):**
   - his page of choices for the app, 29 questions, no answer yet (`design/mobile-app/choices/`): each answer goes into
     `STATUS.md` and `design/mobile-app.md` §9, each chosen idea gets a card; "where do the games open" goes to the games
@@ -24,7 +24,8 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   - how long a silent player may hold a turn in Sea Battle and the Duel (review 9, G9);
   - `WIPE_TOKEN`, the ten hand tests on the board, the lawyer's ten questions (`security-review-legal-2.md` §7), the
     publisher account's 2FA and verified e-mail, the Edge Partner Center account.
-- **Next step:** "Privacy leftovers" and E9-9 (`cards-proposed.md`), then GL10 and the test-flake cards.
+- **Next step:** merge #1094, #1095 and #1097 (privacy leftovers), then this file's own #1096; then E9-9 (`cards-proposed.md`), GL10
+  and the test-flake cards.
 
 ## State on 18 Dec 2026 (rename to Moviemigo + launch-ready pass, local main session)
 - **Name: Moviemigo** (owner, 18 Dec; NAME6 #1045). Repo name, live address, storage keys, extension id kept on purpose.
