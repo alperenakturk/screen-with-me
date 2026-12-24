@@ -79,7 +79,7 @@ window.MM = window.MM || {};
         } else {
           const side = make('div', 'q-side'); choices(q, side);
           if (q.demo) { if (q.why) side.append(make('p', '', q.why)); if (q.cost) side.append(make('p', '', q.cost)); }
-          for (const o of q.options) { const b = button(q, o); if (o.pick) b.append(make('span', 'q-rec', '')); side.append(b); if (o.text) side.append(make('p', 'q-text', o.text)); }
+          for (const o of q.options) { const b = button(q, o); if (o.pick) b.append(make('span', 'q-rec', 'önerim')); side.append(b); if (o.text) side.append(make('p', 'q-text', o.text)); }
           side.append(note(q));
           if (q.demo) { const solo = make('div', 'q-solo'); solo.append(stage(q.demo, q.height || 844), side); item.append(solo); } else item.append(side);
         }
