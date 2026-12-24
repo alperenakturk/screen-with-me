@@ -1,0 +1,41 @@
+import type { Member } from '@swm/shared/protocol';
+import { describe, expect, it } from 'vitest';
+import { lineWords, mayOf, noWords, stateWords, timeWords } from './words.ts';
+
+const sam: Member = { id: 'sam', name: 'Sam' };
+
+describe('the words of a room', () => {
+  it('writes a time', () => {
+    expect([-1, 0, 5.9, 65, 3700].map(timeWords)).toEqual(['0:00', '0:00', '0:05', '1:05', '1:01:40']);
+  });
+
+  it('writes the small lines, with "you" where it is me', () => {
+    const at = { id: 'l', at: 1 };
+    const opened = { ...at, kind: 'opened', item: 'i1', title: 'Night train' } as const;
+    expect([
+      lineWords({ ...at, kind: 'came', who: sam }, 'me'), lineWords({ ...at, kind: 'host', who: sam }, 'sam'), lineWords({ ...at, kind: 'host', who: sam }, 'me'),
+      lineWords({ ...opened, who: sam }, 'me'), lineWords({ ...opened, who: sam }, 'sam'), lineWords({ ...opened, who: null }, 'me'), lineWords({ ...opened, who: sam, title: null }, 'me'),
+    ]).toEqual(['Sam came in', 'You are the host now', 'Sam is the host now', 'Sam started “Night train”', 'You started “Night train”', 'Next from the queue: “Night train”', 'Sam started a video']);
+  });
+
+  it('says what somebody is busy with; a host with a locked phone is still the host', () => {
+    const room = { waiting: ['sam'], hostId: 'alex' };
+    expect(stateWords(sam, room)).toBe('Loading');
+    expect(stateWords({ ...sam, ad: true }, room)).toBe('Advert');
+    expect(stateWords({ ...sam, away: true, owner: true }, room)).toBe('Host, Away');
+    expect(stateWords({ ...sam, id: 'alex' }, room)).toBe('Host');
+    expect(stateWords(sam, { waiting: [], hostId: null })).toBe('');
+  });
+
+  it('knows who may do what', () => {
+    const settings = { waitForAll: true, hostOnly: true, lockQueue: true, noReactions: true };
+    expect(mayOf({ settings, hostId: 'sam', me: 'me' })).toEqual({ host: false, steer: false, queue: false, react: false });
+    expect(mayOf({ settings, hostId: 'me', me: 'me' })).toMatchObject({ host: true, steer: true, queue: true });
+    expect(mayOf({ settings: { waitForAll: true }, hostId: null, me: null })).toEqual({ host: false, steer: true, queue: true, react: true });
+  });
+
+  it('has a sentence for every "no", and none for what the app asks again by itself', () => {
+    expect([noWords('not_host'), noWords('queue_full'), noWords('table_own')]).toEqual(['Only the host can do that here', 'The queue is full', 'That did not work']);
+    expect(noWords('join_busy')).toBeNull();
+  });
+});

@@ -179,23 +179,24 @@ Became a part of the session: `session.away(on)`, tested there; the screen only 
 
 ### Task 5: Pieces
 **Files:** create `src/ui/{button,icon,face,ticket,light,sheet,stub,text-field}.tsx`, `src/ui/avatars.ts` (made by `scripts/avatars.mjs` from the site's drawings), `src/texts`.
-- [ ] Buttons at least 48, names for screen readers, reduced motion, text up to 200 %.
+- [x] Buttons at least 48, names for screen readers, reduced motion, text up to 200 %.
 
 ### Task 6: First use, home, ticket, waiting
 **Files:** `src/app/index.tsx`, `src/app/me.tsx`, `src/app/ticket.tsx`, `src/ui/home-*.tsx`.
-- [ ] As drawn (`phone-1`, `phone-2`, `tablet-1`): empty and with rooms; name and face; the ticket with who is inside; the door; "please update"; no network.
+- [x] As drawn (`phone-1`, `phone-2`, `tablet-1`): empty and with rooms; name and face; the ticket with who is inside; the door; "please update"; no network.
 
 ### Task 7: The room
 **Files:** `src/app/room.tsx`, `src/room/{room-screen,video-place,faces,chat,composer,tools,notices}.tsx`; `room-layout.ts` gets `sheet`.
-- [ ] As drawn (`phone-2`, `-6`, `-7`, `tablet-2`, `-4`), without microphone and camera until steps 3 and 5: alone, paused, connection lost, nothing on, second-screen card, video refused, removed.
+- [x] As drawn (`phone-2`, `-6`, `-7`, `tablet-2`, `-4`), without microphone and camera until steps 3 and 5: alone, paused, connection lost, nothing on, second-screen card, video refused, removed.
 
 ### Task 8: Queue, find, invite, room settings
 **Files:** `src/room/{queue,find,invite,room-settings}.tsx`.
-- [ ] Queue: vote, remove, play now. Find: words or link, Shorts / Videos, "Play now" and "Add to queue" only after a choice. Invite: share, copy, QR code. Host: name, "Keep this room".
+- [x] Queue: vote, remove, play now. Find: words or link, Shorts / Videos, "Play now" and "Add to queue" only after a choice. Invite: share, copy, QR code. Host: name, "Keep this room".
 
 ### Task 9: On real screens
-- [ ] Android's "Share" of a YouTube link opens Find with it (native intent stays shut for everything else).
-- [ ] The iPhone keeps the app's store out of backups.
-- [ ] Emulators: phone, small phone, tablet both ways, with a browser in the same room for 30 minutes; locked and back; text at 200 %.
-- [ ] Diagnostics shows the difference to the room's clock and the player's last reports.
-- [ ] A fresh reviewer for the code, another one who sees only pictures.
+- [x] Android's "Share" of a YouTube link (native intent stays shut for everything else). It asks on the first screen or in the room instead of opening Find. Tried on the emulator by sending what an app sends; YouTube's own button: on a real phone.
+- [ ] The iPhone keeps the app's store out of backups. Written, never compiled (needs a Mac).
+- [x] Emulators: phone, small phone, tablet both ways; locked and back; text at 200 %.
+- [ ] A browser in the same room for 30 minutes.
+- [ ] Diagnostics shows the difference to the room's clock and the player's last reports. Built ("Facts over the room"), never looked at on a screen.
+- [x] A fresh reviewer for the code, another one who sees only pictures.

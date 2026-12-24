@@ -50,7 +50,13 @@
       { id: 'half', name: 'Yarım saat sonra', pick: true }, { id: 'hour', name: 'Bir saat sonra' }, { id: 'choose', name: 'Her seferinde biz seçelim' }, { id: 'no', name: 'Bu özellik olmasın' }] },
   ]);
 
-  ask('oyunlar', 'Oyunlar', '', [
+  ask('oyunlar', 'Oyunlar', 'Bu gece satranç, tavla, dama, dörtlü, reversi, xox, çizim ve bilgi yarışması yapıldı. Resimler uygulamanın kendisinden; gri kutu videonun yeri.', [
+    { id: 'boards', title: 'Tahtalar hangi renkte olsun?', height: 918, options: [
+      { id: 'night', name: 'Gece renkleri', text: 'Uygulamanın geri kalanıyla aynı dünya. Taşlar en iyi burada ayrılıyor.', demo: 'board-night', pick: true },
+      { id: 'wood', name: 'Ahşap ve yeşil çuha', text: 'Sitedeki gibi. Bu resim hızlı bir boyama, bitmiş hâli değil.', demo: 'board-wood' }] },
+    { id: 'game-video', title: 'Telefonda tahta oyunu oynarken video ne olsun?', why: 'Hangisini seçersen seç, oyunun menüsünden değiştirilebilir. Çok küçük telefonlarda video sığmıyor.', height: 918, options: [
+      { id: 'above', name: 'Yukarıda kalsın', text: 'Tahta biraz küçülür, sıra beklerken videoya bakılır.', demo: 'board-video', pick: true },
+      { id: 'rest', name: 'Dinlensin', text: 'Tahta büyük olur, video oyundan sonra devam eder.', demo: 'board-big' }] },
     { id: 'who-sent', title: '“Bunu kim attı?” oyunu olsun mu?', why: 'Herkes gizlice birkaç Short ekler. Kimin attığını tahmin edip yüzüne dokunursun. Puan yok.', demo: 'who-sent', options: [
       { id: 'soon', name: 'Evet, ilk oyunlardan olsun', pick: true }, { id: 'later', name: 'Sonra bakarız' }, { id: 'no', name: 'Beğenmedim' }] },
   ]);
@@ -67,6 +73,15 @@
       { id: 'glow', name: 'Lamba', text: 'Karanlık odada açılan ışık gibi, uzun ve yumuşak.', demo: 'sound-glow' }] },
   ]);
 
+  ask('uygulama', 'Uygulamanın kendisi', 'Resimler dün gece uygulamadan çekildi. Yazıları İngilizce çıktı, uygulama Türkçe de var.', [
+    { id: 'first-words', title: 'İlk ekranda ne yazsın?', why: 'İngilizcesi “Pick a seat next to a friend.” Türkçesine sen karar ver. Kendi sözün varsa nota yaz.', height: 867, demo: 'app-first', options: [
+      { id: 'seat', name: '“Arkadaşının yanına otur.”', pick: true }, { id: 'slogan', name: '“Ayrı ekranlar, aynı an.”' }, { id: 'own', name: 'Kendi sözüm, nota yazdım' }] },
+    { id: 'undrawn', title: 'Daha önce görmediğin üç ekran', why: 'Açılmayan video, odadan çıkarılma ve boş oda. Alttaki düğme sıradakini gösterir.', height: 941, demo: 'app-undrawn', options: [
+      { id: 'keep', name: 'Böyle kalsın', pick: true }, { id: 'change', name: 'Değişsin, nota yazdım' }] },
+    { id: 'app-id', title: 'Uygulamanın teknik adı ne olsun?', why: 'Mağaza adresinde görünür ve sonradan hiç değişmez. Arkadaşlarına ilk kurulum dosyasını göndermeden önce gerekli. Alan adı başkasına giderse sorun çıkar, o yüzden önce moviemigo.com’u almanı öneririm.', options: [
+      { id: 'after-domain', name: 'com.moviemigo.client, alan adını alınca', pick: true }, { id: 'now', name: 'com.moviemigo.client, beklemeden' }, { id: 'other', name: 'Başka bir ad, nota yazdım' }] },
+  ]);
+
   ask('istersen', 'Vaktin varsa', 'Bunlar daha küçük. Boş bırakırsan önerimle ilerlemem, sonra yine sorarım.', [
     { id: 'small-things', many: true, title: 'Küçük kolaylıklar: hangileri olsun?', why: 'İstediğin kadar işaretle. Bizce altısı da olsun.', options: [
       { id: 'undo', name: 'Geri al', text: '“Sam 12.40’a atladı · Geri al”' },
@@ -75,6 +90,10 @@
       { id: 'minute', name: 'Bir dakika', text: 'Çay molası düğmesi. Dönünce 3-2-1 ile devam.' },
       { id: 'opens', name: 'Herkeste açılır mı?', text: 'Bağlantıya önceden bakar, açılmayacaksa söyler.' },
       { id: 'wrong', name: 'Bir şey ters', text: 'Ses ya da görüntü bozulunca tek düğme.' }] },
+    { id: 'games-place', title: 'Oyunlar odada nerede dursun?', why: 'Resim oyun listesi. Yazıları İngilizce çıktı, uygulama Türkçe de olacak.', demo: 'games-hall', options: [
+      { id: 'add', name: '“Ekle”nin içinde, “İzle”nin yanında', pick: true }, { id: 'button', name: 'Odada hep görünen ayrı bir oyun düğmesi' }] },
+    { id: 'other-games', title: 'Sitedeki öbür oyunlar uygulamaya da gelsin mi?', why: 'Last Heart poker türü. Apple, kumar oyununa benzeyen oyunlar sık oynanıyorsa uygulamaya 18 yaş sınırı koyuyor. Snack Bar ile Window Garden ise bilgisayarda videonun yanında oynanıyor, telefon için baştan çizilmeli.', options: [
+      { id: 'none', name: 'Şimdilik hiçbiri', pick: true }, { id: 'side', name: 'Sonra Snack Bar ile Window Garden' }, { id: 'last-heart', name: 'Sonra Last Heart' }, { id: 'all', name: 'Sonra üçü de' }] },
     { id: 'in-step', title: 'Arkadaşın geride kalınca nasıl görünsün?', height: 560, demo: 'in-step', options: [
       { id: 'face', name: 'Yüzü geri çekilsin, altında nedeni yazsın', pick: true }, { id: 'word', name: 'Yalnızca nedeni yazsın' }, { id: 'none', name: 'Gösterme, kendi düzelsin' }] },
     { id: 'really-sam', title: 'Tanımadığımız bir telefon odaya gelince ne olsun?', why: 'Hesap yok, herkes kendine Sam diyebilir.', height: 620, demo: 'really-sam', options: [

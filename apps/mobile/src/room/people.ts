@@ -1,0 +1,50 @@
+import { personOf, type Member } from '@swm/shared/protocol';
+import type { RoomState } from '../core/room-store.ts';
+
+/** Everybody once: a second tab and a paired TV of the same person are not another person. Somebody present counts before their away twin. */
+export function everyone(members: readonly Member[], me: string | null): Member[] {
+  const found = new Map<string, Member>();
+  const weight = (m: Member) => (m.id === me ? 4 : 0) + (m.tv ? 0 : 2) + (m.away ? 0 : 1);
+  for (const m of members) {
+    const key = personOf(m);
+    const before = found.get(key);
+    if (!before || weight(m) > weight(before)) found.set(key, m);
+  }
+  return [...found.values()].filter((m) => !m.tv);
+}
+
+export interface Row { shown: Member[]; more: number }
+
+/** Who stands beside the video: the one in the light first, me last, and how many do not fit. */
+export function rowOf(people: readonly Member[], me: string | null, lit: string | null, places: number): Row {
+  const order = (m: Member) => (m.id === lit ? 0 : m.id === me ? 3 : m.away ? 2 : 1);
+  const sorted = [...people].sort((a, b) => order(a) - order(b));
+  const shown = sorted.slice(0, Math.max(1, sorted.length > places ? places - 1 : places));
+  return { shown, more: sorted.length - shown.length };
+}
+
+/** Big faces: the one in the light in the middle, the others around, always in the same order. */
+export function aroundLight(people: readonly Member[], me: string | null, lit: string | null): Member[] {
+  const inLight = people.find((m) => m.id === lit);
+  const rest = [...people.filter((m) => m.id !== lit && m.id !== me), ...people.filter((m) => m.id !== lit && m.id === me)];
+  if (!inLight) return rest;
+  return rest.length < 2 ? [inLight, ...rest] : [rest[0]!, inLight, ...rest.slice(1)];
+}
+
+/** The person in the list behind an id: the light and a reaction may come from their second tab. */
+export function inList(people: readonly Member[], members: readonly Member[], id: string | null): string | null {
+  if (id === null || people.some((m) => m.id === id)) return id;
+  const member = members.find((m) => m.id === id);
+  return (member && people.find((m) => personOf(m) === personOf(member))?.id) ?? null;
+}
+
+/** Who did something new between two states; `null` = nobody. */
+export function whoActed(before: RoomState, after: RoomState): string | null {
+  if (before.place !== 'in' || after.place !== 'in') return null;
+  const reaction = after.reactions.at(-1);
+  if (reaction && reaction !== before.reactions.at(-1)) return reaction.by;
+  const line = after.lines.at(-1);
+  if (line?.kind === 'said' && line !== before.lines.at(-1) && !before.lines.some((l) => l.id === line.id)) return line.who.id;
+  if (after.last !== before.last && after.last?.by) return after.last.by.id;
+  return null;
+}

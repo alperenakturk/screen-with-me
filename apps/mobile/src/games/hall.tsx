@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { GAME_KINDS } from '@swm/shared/games/protocol';
+import type { Member, RoomGame } from '@swm/shared/protocol';
+import { Button, Round } from '../ui/button.tsx';
+import { FaceRow } from '../ui/face.tsx';
+import { color } from '../ui/theme.ts';
+import { Words } from '../ui/words.tsx';
+import { canSit, peopleAt, type Pick, type Start } from './desk.ts';
+import { boards } from './match/boards.tsx';
+import { GamePicture, pictureOf } from './pictures.tsx';
+import { How } from './table-screen.tsx';
+import { say, tableName } from './texts/common.ts';
+
+const GAMES: readonly Pick[] = ['draw', 'quiz', 'chess', 'dama', 'backgammon', 'four', 'reversi', 'xox'];
+const isBoard = (game: Pick) => (GAME_KINDS as readonly string[]).includes(game);
+const GAP = 12;
+const SIDE = 22;
+
+export interface HallProps {
+  tables: readonly RoomGame[];
+  members: readonly Member[];
+  /** The width it may use. */
+  width: number;
+  /** The room is being asked for a table. */
+  busy: boolean;
+  onStart(start: Start): void;
+  onJoin(table: RoomGame): void;
+}
+
+/** All games in one list: first the tables that are open, then what can be opened. One tap shows a game, the next opens it. */
+export function Hall({ tables, members, width, busy, onStart, onJoin }: HallProps) {
+  const [game, setGame] = useState<Pick | null>(null);
+  if (game) return <Card game={game} width={width} busy={busy} onStart={onStart} onBack={() => setGame(null)} />;
+  const columns = width >= 700 ? 4 : 3;
+  const tile = (Math.min(width, 900) - 2 * SIDE - GAP * (columns - 1)) / columns;
+  return (
+    <ScrollView contentContainerStyle={styles.list}>
+      {tables.map((table) => <Open key={table.id} table={table} people={peopleAt(members, table.id)} onJoin={() => onJoin(table)} />)}
+      <View style={styles.tiles}>
+        {GAMES.map((one) => (
+          <Pressable key={one} accessibilityRole="button" accessibilityLabel={`${say(one)}, ${say(`people.${one}`)}`} onPress={() => setGame(one)} style={({ pressed }) => [styles.tile, { width: tile }, pressed && styles.pressed]}>
+            <View style={styles.picture}><GamePicture game={one} width={tile} /></View>
+            <Words kind="smallStrong" lines={2} max={1.4}>{say(one)}</Words>
+            <Words kind="smallest" tone="soft" lines={1} max={1.4}>{say(`people.${one}`)}</Words>
+          </Pressable>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+/** A table somebody has opened. */
+function Open({ table, people, onJoin }: { table: RoomGame; people: readonly Member[]; onJoin(): void }) {
+  const names = people.map((p) => p.name).join(', ');
+  return (
+    <View style={styles.open}>
+      <View style={styles.small}><GamePicture game={pictureOf(table.kind)} width={84} /></View>
+      <View style={styles.fill}>
+        <Words kind="bold" lines={1} max={1.4}>{tableName(table.kind)}</Words>
+        {people.length > 0 ? <FaceRow people={people.slice(0, 5)} size={26} edge={color.night} /> : <Words kind="small" tone="soft" lines={1}>{say('open.by', { name: table.by.name })}</Words>}
+      </View>
+      {canSit(table) ? <Button small label={say('join')} say={names ? `${say('join')}: ${names}` : undefined} onPress={onJoin} /> : <Words kind="small" tone="soft" style={styles.web}>{say('website')}</Words>}
+    </View>
+  );
+}
+
+/** One game: what it looks like, how it is played, and the two ways to begin. */
+function Card({ game, width, busy, onStart, onBack }: { game: Pick; width: number; busy: boolean; onStart(start: Start): void; onBack(): void }) {
+  const wide = Math.min(width - 2 * SIDE, 460);
+  const board = boards[game as keyof typeof boards];
+  const how = board ? board.how() : [1, 2, 3].map((n) => say(`how.${game as 'draw' | 'quiz'}.${n as 1 | 2 | 3}`));
+  return (
+    <View style={styles.fill}>
+      <ScrollView contentContainerStyle={styles.card}>
+        <View style={[styles.head, { width: wide }]}>
+          <Round icon="back" look="bare" label={say('other.games')} onPress={onBack} />
+          <View style={styles.near}><GamePicture game={game} width={Math.min(148, wide * 0.36)} /></View>
+          <View style={styles.fill}>
+            <Words kind="name" header lines={2}>{say(game)}</Words>
+            <Words kind="small" tone="soft">{say(`people.${game}`)}</Words>
+          </View>
+        </View>
+        <View style={{ width: wide }}><How flat lines={how} /></View>
+      </ScrollView>
+      <View style={styles.foot}>
+        {isBoard(game) && <Button small label={say('open.bot')} look="bright" disabled={busy} onPress={() => onStart({ game, bot: 1 })} style={styles.half} />}
+        <Button small label={say(busy ? 'opening' : 'open.table')} disabled={busy} onPress={() => onStart({ game })} style={styles.half} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  list: { paddingHorizontal: SIDE, paddingBottom: 20, gap: GAP, alignSelf: 'center', width: '100%', maxWidth: 900 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, rowGap: 14 },
+  tile: { gap: 1 },
+  picture: { borderRadius: 16, overflow: 'hidden', marginBottom: 5 },
+  small: { borderRadius: 12, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14, marginLeft: -16 },
+  near: { borderRadius: 18, overflow: 'hidden' },
+  pressed: { opacity: 0.7 },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, paddingRight: 14, borderRadius: 22, backgroundColor: color.night },
+  web: { maxWidth: 110 },
+  card: { alignItems: 'center', gap: 20, paddingTop: 4, paddingHorizontal: SIDE, paddingBottom: 18 },
+  half: { flexGrow: 1, flexBasis: 150, paddingHorizontal: 10 },
+  foot: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: SIDE, paddingVertical: 12, alignSelf: 'center', width: '100%', maxWidth: 460 },
+});

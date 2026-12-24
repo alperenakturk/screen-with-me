@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameClientMessage, GamePerson, GameServerMessage } from '@swm/shared/games/protocol';
+import { ROLL } from '@swm/shared/games/backgammon';
 import { newGame, play } from '@swm/shared/games/xox';
 import type { Line, LineOptions } from '../line.ts';
 import { createMatch, type MatchOptions } from './match-session.ts';
@@ -77,7 +78,7 @@ describe('a table for two', () => {
   it('leaves the dice to the table', () => {
     const m = match({ kind: 'backgammon' });
     m.open(table({ kind: 'backgammon' }));
-    expect(m.session.play(900)).toBe(true);
+    expect(m.session.play(ROLL)).toBe(true);
     expect(m.session.store.get().ahead).toBe(false);
   });
 

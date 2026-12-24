@@ -115,13 +115,15 @@ export function YouTubeView({ videoId, start = 0, onMessage, onFailed, ref }: Yo
   }, []);
 
   useImperativeHandle(ref, () => {
-    const run = (code: string) => web.current?.injectJavaScript(`window.app && window.app.${code}; true;`);
+    // Numbered here as in bridge.ts: a command that comes before the page is there is lost, and the next ones still count right.
+    let nr = 0;
+    const run = (name: keyof PlayerView, ...given: (string | number | boolean)[]) => web.current?.injectJavaScript(`window.app && window.app.${name}(${[nr, ...given].join(', ')}); true;`);
     return {
-      play: () => run('play()'),
-      pause: () => run('pause()'),
-      seek: (to) => run(`seek(${seconds(to)})`),
-      rate: (to) => run(`rate(${Number(to) || 1})`),
-      load: (id, from, play) => { if (VIDEO_ID.test(id)) run(`load(${JSON.stringify(id)}, ${seconds(from)}, ${play === true})`); },
+      play: () => { nr++; run('play'); },
+      pause: () => { nr++; run('pause'); },
+      seek: (to) => { nr++; run('seek', seconds(to)); },
+      rate: (to) => { nr++; run('rate', Number(to) || 1); },
+      load: (id, from, play) => { nr++; if (VIDEO_ID.test(id)) run('load', JSON.stringify(id), seconds(from), play === true); },
     };
   }, []);
 

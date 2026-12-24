@@ -6,3 +6,5 @@ node_modules/
 /android/
 /ios/
 expo-env.d.ts
+# What Gradle builds of our own native part
+/modules/*/android/build/

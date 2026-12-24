@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
+import type { RoomSession } from '../core/room-session.ts';
+import type { RoomState } from '../core/room-store.ts';
+import { whoActed } from './people.ts';
+
+/** So long the line may be gone before it is worth a word. */
+const LOST_MS = 2000;
+/** Coming in takes longer than coming back. */
+const COMING_MS = 5000;
+/** So long the light stays on whoever did something. */
+const LIGHT_MS = 6000;
+const TOAST_MS = 3500;
+export const REACTION_MS = 2200;
+export type Reaction = RoomState['reactions'][number];
+
+export const useRoom = (session: RoomSession): RoomState => useSyncExternalStore(session.store.subscribe, session.store.get);
+
+/** Tells the room when the phone is locked or shows another app. The iPhone's "inactive" (control centre, a call coming in) still counts as here. */
+export function useAway(session: RoomSession): boolean {
+  const [here, setHere] = useState(AppState.currentState !== 'background');
+  useEffect(() => {
+    // The phone may have built the screens anew while the app was out of sight: nobody told this one of the way back.
+    session.away(AppState.currentState === 'background');
+    const watching = AppState.addEventListener('change', (next) => {
+      if (next !== 'background' && next !== 'active') return;
+      setHere(next === 'active');
+      session.away(next === 'background');
+    });
+    return () => watching.remove();
+  }, [session]);
+  return here;
+}
+
+export function useLost(state: RoomState, here: boolean): boolean {
+  const off = here && state.place !== 'ended' && state.link !== 'open';
+  const wait = state.place === 'in' ? LOST_MS : COMING_MS;
+  const [lost, setLost] = useState(false);
+  useEffect(() => {
+    if (!off) return;
+    const timer = setTimeout(() => setLost(true), wait);
+    return () => { clearTimeout(timer); setLost(false); };
+  }, [off, wait]);
+  return off && lost;
+}
+
+/** The id of whoever did something last, for a few seconds. */
+export function useLight(session: RoomSession): string | null {
+  const [lit, setLit] = useState<string | null>(null);
+  useEffect(() => {
+    let before = session.store.get();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = session.store.subscribe(() => {
+      const after = session.store.get();
+      const who = whoActed(before, after);
+      before = after;
+      if (!who) return;
+      setLit(who);
+      clearTimeout(timer);
+      timer = setTimeout(() => setLit(null), LIGHT_MS);
+    });
+    return () => { stop(); clearTimeout(timer); };
+  }, [session]);
+  return lit;
+}
+
+/** The newest reaction of each sender, for as long as it is to be seen. */
+export function useReactions(session: RoomSession): ReadonlyMap<string, Reaction> {
+  const [shown, setShown] = useState<ReadonlyMap<string, Reaction>>(new Map());
+  useEffect(() => {
+    let last = session.store.get().reactions.at(-1)?.key ?? 0;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const stop = session.store.subscribe(() => {
+      const fresh = session.store.get().reactions.filter((r) => r.key > last);
+      if (fresh.length === 0) return;
+      last = fresh.at(-1)!.key;
+      setShown((before) => new Map([...before, ...fresh.map((r) => [r.by, r] as const)]));
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        setShown((before) => new Map([...before].filter(([, r]) => !fresh.includes(r))));
+      }, REACTION_MS);
+      timers.add(timer);
+    });
+    return () => { stop(); for (const timer of timers) clearTimeout(timer); };
+  }, [session]);
+  return shown;
+}
+
+/** One short sentence that goes by itself. */
+export function useToast(): [string | null, (words: string) => void] {
+  const [words, setWords] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const say = useCallback((next: string) => {
+    clearTimeout(timer.current);
+    setWords(next);
+    timer.current = setTimeout(() => setWords(null), TOAST_MS);
+  }, []);
+  return [words, say];
+}
+
+/** `now` once a second, for a time that runs on the screen. */
+export function useSecond(running: boolean): void {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+}

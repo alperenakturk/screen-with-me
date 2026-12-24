@@ -14,8 +14,12 @@ export class FakePage implements PlayerView {
   length = 600;
   /** The phone does not let the sound start without a tap. */
   refuseSound = false;
+  /** YouTube forgets this many plays, as it sometimes does right after it got ready. */
+  drops = 0;
   /** How long YouTube loads before the picture moves. */
   delay = 0;
+  /** How long YouTube loads after a jump; meanwhile it says "loading" and the old time, and another jump begins it anew. */
+  loading = 0;
   /** How long a command needs to get here, and a report to get back. */
   there = 0;
   back = 0;
@@ -30,6 +34,7 @@ export class FakePage implements PlayerView {
   private ticks = 0;
   private up = false;
   private done = 0;
+  private nr = 0;
   private quietUntil = 0;
   private plays = false;
   private closed = false;
@@ -77,9 +82,13 @@ export class FakePage implements PlayerView {
     this.report();
   }
   jump(to: number): void { this.base = to; this.since = Date.now(); this.report(); }
+  /** A jump that has not come through yet goes to here. */
+  private target: number | null = null;
+  private land(state: State): void { if (this.target !== null) { this.become(3); this.base = this.target; this.target = null; } this.become(state); }
 
   private then(run: () => void, quiet = false): void {
-    const command = () => { this.done++; if (!this.up) return; if (quiet) this.quietUntil = Date.now() + 1000; if (this.inner) setTimeout(() => { if (!this.closed) run(); }, this.inner); else run(); this.report(); };
+    const nr = ++this.nr;
+    const command = () => { this.done = nr; if (!this.up) return; if (quiet) this.quietUntil = Date.now() + 1000; if (this.inner) setTimeout(() => { if (!this.closed) run(); }, this.inner); else run(); this.report(); };
     if (this.there) setTimeout(command, this.there); else command();
   }
   private begin(): void {
@@ -87,13 +96,15 @@ export class FakePage implements PlayerView {
     if (this.state === 1) return;
     if (this.state === 0) this.base = 0;
     clearTimeout(this.starting);
-    if (!this.delay) return this.become(1);
+    const wait = this.delay || (this.target === null ? 0 : this.loading);
+    if (!wait) return this.become(1);
     this.become(3);
-    this.starting = setTimeout(() => this.become(1), this.delay);
+    this.starting = setTimeout(() => this.land(1), wait);
   }
   private open(id: string, start: number, play: boolean): void {
     this.quietUntil = 0;
     clearTimeout(this.starting);
+    this.target = null;
     this.video = id;
     this.base = start;
     this.state = 5;
@@ -101,17 +112,22 @@ export class FakePage implements PlayerView {
     if (play) this.begin(); else this.report();
   }
 
-  play(): void { this.asked.play++; this.then(() => { this.plays = true; this.begin(); }); }
+  play(): void { this.asked.play++; this.then(() => { this.plays = true; if (this.drops > 0) this.drops--; else this.begin(); }); }
   pause(): void {
     this.asked.pause++;
     if (this.early) this.early[2] = false;
-    this.then(() => { this.plays = false; clearTimeout(this.starting); if (this.state === 1 || this.state === 3) this.become(2); });
+    this.then(() => { this.plays = false; clearTimeout(this.starting); if (this.state === 1 || this.state === 3) this.land(2); });
   }
   seek(to: number): void {
     this.asked.seek++;
     this.then(() => {
       const still = this.state !== 1 && this.state !== 2 && this.state !== 3;
-      if (still) this.open(this.video, to, this.plays); else this.jump(to);
+      if (still) return this.open(this.video, to, this.plays);
+      if (!this.loading || this.state === 2) return this.jump(to);
+      this.become(3);
+      this.target = to;
+      clearTimeout(this.starting);
+      this.starting = setTimeout(() => this.land(1), this.loading);
     });
   }
   rate(rate: number): void { this.then(() => { this.base = this.time; this.since = Date.now(); this.rateNow = rate; this.report(); }); }

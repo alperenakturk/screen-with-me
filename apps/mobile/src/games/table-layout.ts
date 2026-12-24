@@ -61,8 +61,9 @@ export function tableFrame(window: TableWindow, needs: TableNeeds): TableFrame {
   const tablet = !lying && width >= TABLET_WIDTH;
   const kind = lying ? 'lying' : !tablet ? 'phone' : width > window.height ? 'wide' : 'tall';
   const margin = tablet ? 20 : 12;
-  const top = rect(insets.left + (tablet ? margin - 12 : 0), insets.top, width - (tablet ? 2 * margin - 24 : 0), button);
-  const y = top.y + top.h + (tablet ? GAP : 4);
+  // On a lying phone every point counts while somebody types: the row with the way back is gone until the keyboard is.
+  const top = rect(insets.left + (tablet ? margin - 12 : 0), insets.top, width - (tablet ? 2 * margin - 24 : 0), lying && typing ? 0 : button);
+  const y = lying && typing ? insets.top + 4 : top.y + top.h + (tablet ? GAP : 4);
   const floor = window.height - (typing ? keyboard + GAP : insets.bottom + (tablet ? margin : 4));
   const x = insets.left + margin;
   const w = width - 2 * margin;
@@ -131,6 +132,8 @@ export interface BoardPlaces {
 
 const PLATE = 48;
 const PLATE_MAX = 76;
+/** The narrowest column a face, a name and "Your turn" fit in. */
+const PEOPLE_MIN = 180;
 
 /** The least and the wished stage of a board, for `tableFrame`. `square`: the smallest side of a square that can be played. */
 export function boardNeeds(shape: BoardShape, width: number, square = 40): Omit<TableNeeds, 'keep'> {
@@ -139,12 +142,13 @@ export function boardNeeds(shape: BoardShape, width: number, square = 40): Omit<
   return { least: { w: shape.cols * square + 2 * shape.rim, h: shape.rows * square + around }, want: shape.rows * cell + around + 24 };
 }
 
-export function boardPlaces(stage: Rect, shape: BoardShape, button = PLATE): BoardPlaces {
+/** `upright`: the people above and below the board, whatever the stage's form. */
+export function boardPlaces(stage: Rect, shape: BoardShape, button = PLATE, upright = false): BoardPlaces {
   const { cols, rows, rim, most } = shape;
   const size = (w: number, h: number) => between(Math.floor(Math.min((w - 2 * rim) / cols, (h - 2 * rim) / rows)), 1, most);
   const under = size(stage.w, stage.h - 2 * PLATE - button - 3 * GAP);
-  const beside = size(stage.w - 196, stage.h);
-  if (beside > under) {
+  const beside = size(stage.w - 16 - between(stage.w * 0.36, PEOPLE_MIN, 280), stage.h);
+  if (beside > under && !upright) {
     // A low, wide place: the board left, the people right of it.
     const cell = beside;
     const w = cols * cell + 2 * rim;
@@ -172,4 +176,23 @@ export function boardPlaces(stage: Rect, shape: BoardShape, button = PLATE): Boa
   const board = rect(stage.x + (stage.w - w) / 2, y + plate + GAP, w, h);
   const mine = rect(x, board.y + h + GAP, wide, plate);
   return { board, cell, other: rect(x, y, wide, plate), mine, actions: rect(x, mine.y + plate + GAP, wide, button) };
+}
+
+/** The end of a game: the ticket has a place of its own, so the finished board stays to be seen, a little smaller where it must. */
+export function overPlaces(stage: Rect, shape: BoardShape, height: number, button = PLATE): { places: BoardPlaces; ticket: Rect } {
+  const running = boardPlaces(stage, shape, button);
+  if (running.mine.x >= running.board.x + running.board.w) {
+    if (stage.h >= 2 * PLATE + height + 2 * GAP) {
+      const places = boardPlaces(stage, shape, height);
+      return { places, ticket: places.actions };
+    }
+    // Too low for the people and the ticket: the ticket says who won.
+    const none = { ...running.other, h: 0 };
+    return { places: { ...running, other: none, mine: none, actions: none }, ticket: rect(none.x, stage.y + (stage.h - height) / 2, none.w, height) };
+  }
+  const places = boardPlaces({ ...stage, h: stage.h - height - GAP }, shape, 0, true);
+  const low = Math.max(places.mine.y + places.mine.h, places.board.y + places.board.h) + GAP;
+  // What is left over goes above and below, so the ticket never hangs far from the board.
+  const spare = Math.max(0, Math.floor((stage.y + stage.h - low - height) / 2));
+  return { places, ticket: rect(stage.x, low + Math.min(spare, 24), stage.w, height) };
 }

@@ -1,0 +1,165 @@
+import type { BotLevel, GameKind } from '@swm/shared/games/protocol';
+import type { Avatar, ClientMessage, Member, RoomGame, RoomGameKind } from '@swm/shared/protocol';
+import type { RoomState } from '../core/room-store.ts';
+import type { DrawSession } from './draw/draw-session.ts';
+import type { MatchSession } from './match/match-session.ts';
+import type { QuizSession } from './quiz/quiz-session.ts';
+
+/** What somebody can pick: a board (they all share one kind of table), Draw & Guess, Quiz. */
+export type Pick = GameKind | 'draw' | 'quiz';
+export interface Start { game: Pick; bot?: BotLevel }
+
+/** The table I am at. It lives here, outside the screens: going back to the room does not get me up from it. */
+export type Table = { readonly id: string; readonly kind: RoomGameKind } & (
+  | { readonly what: 'match'; readonly session: MatchSession }
+  | { readonly what: 'draw'; readonly session: DrawSession }
+  | { readonly what: 'quiz'; readonly session: QuizSession });
+
+export interface DeskState {
+  table: Table | null;
+  /** The table fills the window; else the room does and the game waits behind it. */
+  front: boolean;
+  /** The room has been asked for a table and has not answered yet. */
+  opening: boolean;
+  /** A table I was at is gone, or the room did not give me one; `key` changes each time. */
+  news: { key: number; what: 'closed' | 'full' | 'own' | 'failed' } | null;
+}
+
+export interface Desk {
+  get(): DeskState;
+  subscribe(listener: () => void): () => void;
+  start(start: Start): void;
+  join(table: RoomGame): void;
+  /** Back to the room; the game goes on behind it. */
+  back(): void;
+  front(): void;
+  /** Gets up. A table I opened and nobody else is at is cleared away. */
+  leave(): void;
+  /** The phone is locked, or back. */
+  away(on: boolean): void;
+  /** The room itself was left. */
+  close(): void;
+}
+
+export interface Who { name: string; avatar: Avatar; cid: string }
+/** The part of the room's session the desk uses. */
+export interface Room {
+  store: { get(): RoomState; subscribe(listener: () => void): () => void };
+  send(message: ClientMessage): boolean;
+}
+export interface DeskOptions {
+  room: Room;
+  /** Sits down at a table; `begin`: I have just opened it. */
+  sit(table: RoomGame, begin?: Start): Table;
+}
+
+/** Kinds of tables this app can show. The others stay on the website. */
+export const PLAYED: readonly RoomGameKind[] = ['classics', 'xox', 'four', 'draw', 'quiz'];
+export const canSit = (table: RoomGame): boolean => PLAYED.includes(table.kind);
+export const tableKind = (game: Pick): RoomGameKind => (game === 'draw' || game === 'quiz' ? game : 'classics');
+export const peopleAt = (members: readonly Member[], table: string): Member[] => members.filter((m) => m.table === table);
+
+/** A table the room does not answer for within this time is not coming. */
+const OPEN_MS = 6000;
+const NO: Partial<Record<string, 'full' | 'own'>> = { tables_full: 'full', table_own: 'own' };
+
+export function createDesk({ room, sit }: DeskOptions): Desk {
+  let state: DeskState = { table: null, front: false, opening: false, news: null };
+  let wanted: { start: Start; known: ReadonlySet<string>; notice: number | undefined; timer: ReturnType<typeof setTimeout> } | null = null;
+  let news = 0;
+  /** The room knows where I sit; said again after every new connection. */
+  let said: string | null = null;
+  let up = false;
+  const listeners = new Set<() => void>();
+  const change = (part: Partial<DeskState>) => {
+    state = { ...state, ...part };
+    for (const listener of [...listeners]) listener();
+  };
+  const tell = (what: NonNullable<DeskState['news']>['what']) => ({ news: { key: ++news, what } });
+
+  function say(at: string | null) {
+    if (at !== said && room.send({ t: 'at', table: at })) said = at;
+  }
+  function stopWaiting() {
+    if (wanted) clearTimeout(wanted.timer);
+    wanted = null;
+  }
+  function take(table: RoomGame, begin?: Start) {
+    stopWaiting();
+    if (state.table?.id === table.id) return change({ front: true, opening: false });
+    getUp();
+    const next = sit(table, begin);
+    change({ table: next, front: true, opening: false, news: null });
+    say(table.id);
+  }
+  /** Leaves the chair without a word to the screens. */
+  function getUp() {
+    const { table } = state;
+    if (!table) return;
+    table.session.leave();
+    const { me, members, tables } = room.store.get();
+    const mine = tables.find((t) => t.id === table.id)?.by.id === me;
+    const alone = !members.some((m) => m.id !== me && m.table === table.id);
+    if (mine && alone) room.send({ t: 'table', close: table.id });
+    say(null);
+    state = { ...state, table: null, front: false };
+  }
+
+  function look() {
+    const { link, place, me, tables, notice } = room.store.get();
+    const now = link === 'open' && place === 'in';
+    if (now && !up) said = null;
+    up = now;
+    if (place === 'ended') return close();
+    if (!now) return;
+    if (wanted) {
+      const mine = tables.find((t) => t.by.id === me && !wanted!.known.has(t.id));
+      if (mine) return take(mine, wanted.start);
+      if (notice && notice.key !== wanted.notice) {
+        const no = NO[notice.code];
+        if (no) { stopWaiting(); change({ opening: false, ...tell(no) }); }
+      }
+    }
+    if (!state.table) return;
+    if (tables.some((t) => t.id === state.table!.id)) return say(state.table.id);
+    // Closed by whoever opened it, or by the host.
+    state.table.session.leave();
+    said = null;
+    change({ table: null, front: false, ...tell('closed') });
+  }
+  const unwatch = room.store.subscribe(look);
+
+  function close() {
+    stopWaiting();
+    unwatch();
+    if (!state.table) return;
+    state.table.session.leave();
+    change({ table: null, front: false, opening: false });
+  }
+
+  return {
+    get: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    start(start) {
+      if (wanted) return;
+      if (state.table) { getUp(); change({}); }
+      const { tables, notice } = room.store.get();
+      const timer = setTimeout(() => { wanted = null; change({ opening: false, ...tell('failed') }); }, OPEN_MS);
+      wanted = { start, known: new Set(tables.map((t) => t.id)), notice: notice?.key, timer };
+      if (!room.send({ t: 'table', open: tableKind(start.game) })) {
+        stopWaiting();
+        return change(tell('failed'));
+      }
+      change({ opening: true, news: null });
+    },
+    join: (table) => take(table),
+    back: () => change({ front: false }),
+    front: () => { if (state.table) change({ front: true }); },
+    leave() { getUp(); change({}); },
+    away: (on) => state.table?.session.away(on),
+    close,
+  };
+}

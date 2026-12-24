@@ -21,7 +21,7 @@ const config: ExpoConfig = {
   // Needed by the framework. An address with it opens the first screen, never a room (src/app/+native-intent.ts).
   scheme: 'moviemigo',
   icon: './assets/icon.png',
-  userInterfaceStyle: 'automatic',
+  userInterfaceStyle: 'dark',
   backgroundColor: '#08061a',
   ios: { bundleIdentifier: APP_ID, buildNumber: '1', supportsTablet: true },
   android: {
@@ -69,7 +69,8 @@ const config: ExpoConfig = {
     ],
     './plugins/with-no-backup.js',
   ],
-  extra: { origin: site.origin, appId: APP_ID, development },
+  // A development build may live on a server on this computer (APP_ORIGIN=http://localhost:8787, with `adb reverse`).
+  extra: { origin: (development && process.env.APP_ORIGIN) || site.origin, appId: APP_ID, development },
 };
 
 export default config;

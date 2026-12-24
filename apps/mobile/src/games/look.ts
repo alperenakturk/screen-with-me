@@ -1,0 +1,29 @@
+import { color } from '../ui/theme.ts';
+
+/**
+ * The look of the boards (docs/internal/design/mobile-app-games.md §6): a tray lifted from the dark, two violets, and two
+ * sides that are the two ends of the light. X is cream and solid, O is night with an amber edge: apart in brightness and in
+ * shape, not only in colour. look.test.ts holds the pieces to 3:1 on every square.
+ */
+export const board = {
+  tray: '#3b2d7a',
+  /** The two squares, and the empty hole of Four in a Row. */
+  light: '#5a4aa3',
+  dark: '#33276a',
+  hole: '#120c2e',
+  line: '#8d7fd0',
+  x: color.cream,
+  xEdge: '#b9a375',
+  /** The outline of a cream piece whose form matters (chess, a crown). */
+  xInk: '#5a4310',
+  o: '#160f38',
+  oEdge: color.amber,
+  /** Where a piece may go, and the last move. */
+  mark: color.gold,
+} as const;
+
+/** Drawn on its ground, at least 3:1. */
+export const boardPairs: readonly (readonly [keyof typeof board, keyof typeof board])[] = [
+  ['x', 'light'], ['x', 'dark'], ['x', 'tray'], ['x', 'hole'], ['oEdge', 'light'], ['oEdge', 'dark'], ['oEdge', 'tray'], ['oEdge', 'hole'], ['oEdge', 'o'],
+  ['xInk', 'x'], ['mark', 'light'], ['mark', 'dark'], ['line', 'hole'],
+];
