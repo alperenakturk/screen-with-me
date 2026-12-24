@@ -188,7 +188,7 @@ ${names.map((n, i) => `<div data-name style="left:${X[i] - 20}px;top:510px;width
 
   /* 3 — Whisper */
   demo('whisper', (el, api) => {
-    const Z = 76, me = { x: 195, y: 562 }, friends = [['Alex', 68, 430], ['Sam', 195, 430], ['Max', 322, 430]], WITH = { Alex: 'Alex’le', Sam: 'Sam’le', Max: 'Max’le' };
+    const Z = 76, me = { x: 195, y: 562 }, friends = [['Alex', 68, 430], ['Sam', 195, 430], ['Max', 322, 430]];
     const spot = (x, y) => `left:${x - Z / 2}px;top:${y - Z / 2}px;width:${Z}px;height:${Z}px;transition:transform .45s cubic-bezier(.3,1.3,.5,1),opacity .3s`;
     el.innerHTML = `<div class="p tg" style="height:700px;background:var(--night)">${CSS}<div class="p dark" style="left:0;top:0;height:632px;border-radius:0 0 30px 30px">${sb}${topbar()}${catGlass()}
 <div data-say role="status" class="row" style="left:12px;right:12px;top:330px;height:30px;gap:9px;justify-content:center;font-weight:700;font-size:18px;white-space:nowrap"></div>
@@ -198,22 +198,22 @@ ${friends.map(([n, x, y]) => `<b data-tag="${n}" style="left:${x - 50}px;top:${y
 <div data-words style="top:540px;white-space:nowrap;font-weight:700;font-size:18px;line-height:1.3;opacity:0;transition:opacity .25s;color:var(--gold)">“Bak, şimdi düşecek”</div>${dot(195, 452)}</div>
 <div style="left:16px;right:16px;bottom:8px">${switcher('view', 'Alex olarak bak')}</div></div>`;
     const one = (k) => el.querySelector(`[data-${k}]`), root = el.firstChild, dots = [...one('dots').children], mine = one('me'), finger = one('dot'), view = one('view');
-    const plan = steps(api), self = steps(api); let line = null, alex = false, to = null;
+    const plan = steps(api), self = steps(api); let line = null, alex = false, to = null, small = false;
     const tell = () => {
-      const text = !to ? (alex ? 'Alex böyle görüyor' : 'Birine basılı tut ve fısılda') : alex ? (to === 'Alex' ? 'Alex seni duyuyor' : `${WITH[to]} fısıldaşıyorsun, Alex duymuyor`) : `Yalnızca ${to} duyuyor`;
+      const text = !to ? (alex ? 'Alex böyle görüyor' : 'Birine basılı tut ve fısılda') : alex ? (to === 'Alex' ? 'Alex seni duyuyor' : `Sen ve ${to} fısıldaşıyor, Alex duymuyor`) : `Yalnızca ${to} duyuyor`;
       const box = one('say'); box.innerHTML = to ? ic(alex && to !== 'Alex' ? 'soundoff' : 'sound', 'color:var(--gold)') : ''; box.append(text); box.style.fontSize = text.length > 34 ? '16px' : '18px';
       one('room').textContent = alex ? 'Alex’in telefonu' : 'Cuma ekibi'; one('room').style.color = alex ? 'var(--gold)' : '';
       const hears = to && (!alex || to === 'Alex'); one('dots').style.opacity = hears ? '1' : '0'; one('words').style.opacity = hears ? '1' : '0';
     };
     function lean(n) {
       // You come up beside the friend's ear and both heads tilt together.
-      to = n; const [, x, y] = friends.find((f) => f[0] === n), side = n === 'Max' ? -1 : 1, tilt = api.calm ? 0 : side;
-      const friend = { x: x - side * 6, y: y + 6 }, mouth = { x: friend.x + side * 70, y: friend.y + 74 };
-      mine.style.transform = `translate(${mouth.x - me.x}px,${mouth.y - me.y}px) rotate(${tilt * -15}deg)`; one('mine').style.opacity = '0';
+      to = n; const [, x, y] = friends.find((f) => f[0] === n), side = n === 'Max' ? -1 : 1, tilt = api.calm || small ? 0 : side;
+      const friend = small ? { x, y } : { x: x - side * 6, y: y + 6 }, mouth = small ? me : { x: friend.x + side * 70, y: friend.y + 74 };
+      mine.style.transform = `translate(${mouth.x - me.x}px,${mouth.y - me.y}px) rotate(${tilt * -15}deg)`; one('mine').style.opacity = small ? '1' : '0';
       const other = el.querySelector(`[data-to="${n}"]`); other.style.transform = `translate(${friend.x - x}px,${friend.y - y}px) rotate(${tilt * 13}deg)`;
       friends.forEach(([f]) => { const near = f === n, b = el.querySelector(`[data-to="${f}"]`); b.style.opacity = near || (alex && f === 'Alex') ? '1' : '.6'; b.querySelector('[data-deaf]').style.opacity = near ? '0' : '1'; });
-      const far = Math.hypot(70, 74); line = { x1: mouth.x, y1: mouth.y, x2: friend.x, y2: friend.y, ux: (-side * 70) / far, uy: -74 / far };
-      const words = one('words'); words.style.left = n === 'Alex' ? '196px' : '18px'; words.style.width = '180px'; words.style.textAlign = n === 'Alex' ? 'left' : 'right';
+      const dx = friend.x - mouth.x, dy = friend.y - mouth.y, far = Math.hypot(dx, dy); line = { x1: mouth.x, y1: mouth.y, x2: friend.x, y2: friend.y, ux: dx / far, uy: dy / far };
+      const words = one('words'); words.style.left = n === 'Alex' ? '196px' : '18px'; words.style.width = small ? '150px' : '180px'; words.style.whiteSpace = small ? 'normal' : 'nowrap'; words.style.top = small ? '500px' : '540px'; if (small && n !== 'Max') words.style.left = '222px'; words.style.textAlign = n === 'Alex' || (small && n === 'Sam') ? 'left' : 'right';
       root.classList.add('tg-quiet'); mine.querySelector('.tg-p').dataset.mood = 'grin'; tell();
       plan.at(1300, () => { const p = other.querySelector('.tg-p'); if (p) p.dataset.mood = 'laugh'; });
     }
@@ -223,6 +223,7 @@ ${friends.map(([n, x, y]) => `<b data-tag="${n}" style="left:${x - 50}px;top:${y
     const alone = (ms) => self.at(ms, () => show(4600, () => alone(6500)));
     friends.forEach(([n]) => hold(el.querySelector(`[data-to="${n}"]`), () => { self.stop(); touch(false); if (to) apart(); lean(n); }, () => { apart(); alone(10000); }));
     view.addEventListener('click', () => { alex = view.getAttribute('aria-checked') !== 'true'; view.setAttribute('aria-checked', String(alex)); self.stop(); touch(false); if (to) apart(); tell(); self.at(350, () => show(5200, () => alone(5000))); });
+    api.answer((a) => { const now = a === 'small'; if (now === small) return; self.stop(); touch(false); if (to) apart(); small = now; show(4200, () => alone(6000)); });
     const cat = one('paw'), glass = one('glass');
     api.frame((now) => {
       const t = api.calm ? 0.4 : (now / 1000) % 3.2, push = t < 1.1 ? Math.sin((t / 1.1) * Math.PI) : 0;
@@ -293,11 +294,10 @@ ${friends.map(([n, x, y]) => `<b data-tag="${n}" style="left:${x - 50}px;top:${y
   demo('their-face', (el, api) => {
     const W = 336, L = 27, H = Math.round((W * 16) / 9), TOP = 28, SW = 204, k = SW / W, SH = Math.round(H * k), LONG = 7600, JOKE = 4300;
     const markY = Math.round((SH * JOKE) / LONG);
-    el.innerHTML = `<div class="p tg" style="height:700px;background:#07051a">${CSS}<div class="p dark" style="left:${L}px;top:0;width:${W}px;height:700px;border-radius:26px;box-shadow:0 0 0 4px #312a55">
-<div class="row" style="left:0;right:0;top:0;height:${TOP}px;justify-content:center"><span style="width:84px;height:16px;border-radius:9px;background:#000"></span></div>
+    el.innerHTML = `<div class="p tg" style="height:700px;background:#07051a">${CSS}<div class="p dark" style="left:${L}px;top:0;width:${W}px;height:700px;border-radius:26px">
 <div data-side style="left:${16 + SW + 18}px;top:${TOP + 4}px;width:86px;height:${SH}px;opacity:0;transition:opacity .3s"><div class="abs" style="left:0;top:0;width:6px;height:100%;border-radius:3px;background:var(--raise);overflow:hidden"><i data-fill class="abs" style="inset:0;background:var(--soft);transform-origin:50% 0;transform:scaleY(0)"></i></div><i class="abs" style="left:-6px;top:${markY - 9}px;width:18px;height:18px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px #150f33"></i><b class="abs" style="left:21px;top:${markY - 20}px;font-size:16px;line-height:1.2;color:var(--gold)">Şaka<br>burada</b></div>
 <div data-tile style="left:12px;right:12px;top:${TOP + 4 + SH + 14}px;bottom:76px;border-radius:26px;overflow:hidden;background:radial-gradient(circle at 50% 38%,#8fb0bc,#3b5563 72%);opacity:0;transform:scale(.16);transform-origin:26px 260px;transition:transform .5s cubic-bezier(.3,1.15,.4,1),opacity .25s;pointer-events:none"><div data-big class="abs" style="left:32px;top:-14px">${person('Sam', 248, { bare: 1 })}</div><b class="abs" style="left:12px;bottom:12px;background:var(--night);border-radius:15px;padding:4px 13px;font-size:16px">Sam</b></div>
-<div data-short style="left:0;top:${TOP}px;width:${W}px;height:${H}px;transform-origin:0 0;transition:transform .5s cubic-bezier(.3,1,.4,1)">${tall(0, 0, W).replace('<svg style="', '<svg class="abs" style="')}</div>
+<div data-short style="left:0;top:${TOP}px;width:${W}px;height:${H}px;transform-origin:0 0;transition:transform .5s cubic-bezier(.3,1,.4,1)">${tall(0, 0, W).replace('<svg style="', '<svg class="abs" style="').replace('Six scoops, one cone', 'Altı top, tek külah').replace('Ice cream lab', 'Dondurma atölyesi')}</div>
 <div class="row" style="left:12px;right:12px;bottom:12px;height:52px;gap:10px"><span data-little style="flex:none;transition:opacity .2s">${person('Sam', 48)}</span><button data-go class="tg-main" style="position:relative;flex:1;padding:0;font-size:18px"><span data-text>Yüzünü göreyim</span><span class="tg-call w"></span></button>${round('mic', 1, 52)}</div></div>${dot(L + 172, 662)}</div>`;
     const one = (n) => el.querySelector(`[data-${n}]`), root = el.firstChild, short = one('short'), tile = one('tile'), side = one('side'), finger = one('dot'), go = one('go');
     const sams = [...el.querySelectorAll('.tg-p')], big = one('big').querySelector('svg'), head = big.querySelector('.head'), body = big.querySelector('.body'), hat = big.querySelector('.hat'), little = one('little').querySelector('.head');

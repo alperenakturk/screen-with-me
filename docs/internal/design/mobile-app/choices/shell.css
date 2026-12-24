@@ -48,9 +48,13 @@ body{margin:0;background:var(--page);color:var(--cream);font:400 17px/1.5 B,syst
  .q-cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;margin:0 -16px;padding:0 16px 10px;scrollbar-width:thin}
  .q-cards>.q-card{flex:0 0 min(300px,80vw);scroll-snap-align:center}
  .q-solo{grid-template-columns:minmax(0,1fr);gap:18px}.q-solo .q-stage{max-width:340px;width:100%;margin:0 auto}
- .q-saved{display:none}
+ .q-saved{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* A drag inside a demo never selects its words or picks up its pictures. */
 .q-stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .q-stage img{-webkit-user-drag:none}
+.q-when{display:inline-block;margin:0 0 10px;padding:5px 12px;border-radius:14px;background:var(--raise);color:var(--cream);font-size:15px}
+.q-more{display:block;font-weight:500;font-size:15px;line-height:1.35;margin-top:3px;opacity:.85}
+.q-item>.q-side{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));max-width:1000px}
+.q-item>.q-side .q-note{grid-column:1/-1}

@@ -143,6 +143,8 @@ ${edge(460)}<div class="big" data-x="cap" style="left:22px;right:22px;top:478px;
       if (state === 'alone' || state === 'late' || state === 'play') { tL += dt / 1000; if (state === 'play') tR = tL; }
       for (const [d, t] of [['L', tL], ['R', tR]]) if (now[d]) { now[d](api.calm ? 0 : t, Math.min(1, t / 60)); $(`${d}time`).textContent = clock(t); }
     });
+    let shown = 'wait';
+    api.answer((a) => { const now = a === 'now' ? 'now' : 'wait'; if (now === shown) return; shown = now; reset(); pick(picks[0]); if (now === 'now') s.then(800, alone); });
     s.auto(3200, () => { const was = state; main(); return was === 'pick' ? 3600 : was === 'play' ? 3200 : was === 'wait' ? 10500 : 1500; });
     return s.clear;
   });
@@ -211,16 +213,17 @@ ${['Alex', 'Sam', 'Kim'].map((p, i) => `<div data-x="${p}" style="left:${XS[i] -
 ${edge(478)}
 <div class="row" style="left:12px;right:12px;top:492px;gap:8px">${[['slow', 'Sam’in interneti yavaş'], ['ad', 'Sam’e reklam çıktı'], ['lock', 'Sam telefonu kilitledi']].map(([k, t]) => `<button class="bt r" data-x="${k}" style="flex:1 1 0;min-width:0;height:58px;border-radius:18px;padding:0 4px;font-size:14.500px;line-height:1.2"><span>${t}</span></button>`).join('')}</div>`);
     const { $ } = s, play = player($('film')), sam = $('Sam');
-    let t = 0, p = 0, busy = false;
-    const pose = (k) => { p = k; sam.style.transform = `translateY(${mix(0, BACK - FRONT, k) - Math.sin(Math.PI * k) * 26}px) scale(${mix(1, 0.72, k)})`; sam.style.zIndex = k > 0.5 ? '2' : '4'; sam.style.opacity = String(mix(1, 0.72, k)); };
+    let t = 0, p = 0, busy = false, mode = 'face';
+    const pose = (k) => { if (mode !== 'face') k = 0; p = k; sam.style.transform = `translateY(${mix(0, BACK - FRONT, k) - Math.sin(Math.PI * k) * 26}px) scale(${mix(1, 0.72, k)})`; sam.style.zIndex = k > 0.5 ? '2' : '4'; sam.style.opacity = String(mix(1, 0.72, k)); };
     const go = (why) => {
       s.clear(); busy = true; const from = p, [word, wait, sign] = WHY[why];
       ['slow', 'ad', 'lock'].forEach((b) => { const on = b === why; $(b).classList.toggle('c', on); $(b).classList.toggle('r', !on); $(b).classList.remove('call'); });
-      $('word').textContent = word; s.show('word', 1); $('why').innerHTML = sign; s.show('why', 0); s.then(420, () => s.show('why', 1));
-      s.run(620, (k) => pose(mix(from, 1, ease(k))), () => s.then(wait, () => { s.say('word', 'yetişiyor'); s.show('why', 0); s.then(700, () => s.run(1000, (k) => pose(1 - ease(k)), () => { s.say('word', 'yanınızda'); s.then(1100, () => { s.show('word', 0); $(why).classList.replace('c', 'r'); busy = false; }); })); }));
+      $('word').textContent = mode === 'none' ? '' : word; s.show('word', 1); $('why').innerHTML = sign; s.show('why', 0); if (mode === 'face') s.then(420, () => s.show('why', 1));
+      s.run(620, (k) => pose(mix(from, 1, ease(k))), () => s.then(wait, () => { s.say('word', mode === 'none' ? '' : 'yetişiyor'); s.show('why', 0); s.then(700, () => s.run(1000, (k) => pose(1 - ease(k)), () => { s.say('word', mode === 'none' ? '' : 'yanınızda'); s.then(1100, () => { s.show('word', 0); $(why).classList.replace('c', 'r'); busy = false; }); })); }));
     };
     Object.keys(WHY).forEach((k) => s.on(k, () => go(k))); $('slow').classList.add('call'); pose(0);
     api.frame((_, dt) => { t += dt / 1000; play(api.calm ? 0 : t, 0.3 + ((t / 300) % 0.6)); });
+    api.answer((a) => { const now = a === 'word' || a === 'none' ? a : 'face'; if (now === mode) return; mode = now; pose(0); go('slow'); });
     let turn = 0;
     s.auto(2600, () => { if (busy) return 800; go(Object.keys(WHY)[turn++ % 3]); return 9000; });
     return s.clear;
@@ -256,7 +259,7 @@ ${edge(478)}<div class="big" data-x="cap" style="left:22px;right:22px;top:500px;
       if (mine === null || !his) return; busy = true;
       s.then(720, () => {
         if (mine && SAM[i]) { match(); return; }
-        for (const d of ['L', 'R']) { top[d].style.transition = api.calm ? 'none' : 'transform .5s cubic-bezier(.5,0,.8,.4),opacity .5s'; top[d].style.transform = 'perspective(700px) translateY(260px) rotateY(180deg) scale(.3)'; top[d].style.opacity = '0'; }
+        for (const d of ['L', 'R']) { top[d].style.transition = api.calm ? 'none' : 'transform .5s cubic-bezier(.5,0,.8,.4),opacity 0s .48s'; top[d].style.transform = 'perspective(700px) translateY(260px) rotateY(180deg) scale(.3)'; top[d].style.opacity = '0'; }
         s.then(380, () => { const m = $(`m${i}`); m.style.border = '0'; m.style.overflow = 'hidden'; m.innerHTML = backside(46, 62); pop(api, m); i++; if (i > 5) { none(); return; } s.say('cap', 'Bu olmadı, sıradaki kart.'); $('sub').textContent = 'Kim hayır dedi? İkiniz de bilmezsiniz.'; next(); });
       });
     };
@@ -302,9 +305,9 @@ ${['Sam', 'Alex', 'Sen'].map((p, i) => `<b data-x="nm${i}" class="fd" style="lef
 <div data-x="ask1" class="bub off fd" style="right:14px;top:226px">Selam! Cuma ne izledik?</div><div data-x="ask2" class="bub off fd" style="left:152px;top:267px">Balonu. Telefonum yeni!</div>
 <div data-x="t1" class="big" style="left:22px;right:22px;top:410px"></div><div data-x="t2" class="m" style="left:22px;right:22px;top:440px;font-size:16px"></div>
 <div data-x="two" class="row fd off" style="left:18px;right:18px;top:471px;gap:8px"><button class="bt c" data-x="hi" style="flex:1">Selam ver</button><button class="bt o" data-x="wait" style="flex:1;border-color:var(--cream)">Beklesin</button></div>
-${edge(536)}<div class="row" style="left:14px;right:14px;top:551px;gap:8px"><button class="bt g call" data-x="known" style="flex:1 1 0;height:58px;padding:0 6px;font-size:16px;border-radius:20px">Cuma’nın Sam’i<br>geliyor</button><button class="bt g" data-x="other" style="flex:1 1 0;height:58px;padding:0 6px;font-size:16px;border-radius:20px">Başka bir Sam<br>geliyor</button></div>`);
+${edge(536)}<div class="row" style="left:14px;right:14px;top:551px;gap:8px"><button class="bt g call" data-x="known" style="flex:1 1 0;height:58px;padding:0 6px;font-size:16px;border-radius:20px">Bizim Sam<br>geliyor</button><button class="bt g" data-x="other" style="flex:1 1 0;height:58px;padding:0 6px;font-size:16px;border-radius:20px">Başka bir Sam<br>geliyor</button></div>`);
     const { $ } = s, sam = $('Sam'), play = player($('film'));
-    let state = 'shut', x = DOOR, t = 0;
+    let state = 'shut', x = DOOR, t = 0, mode = 'label';
     const door = (deg) => { $('leaf').style.transform = `perspective(620px) rotateY(${-deg}deg)`; };
     const tag = (cx, y) => { $('tag').style.transform = `translate(${cx - 56}px,${y}px)`; };
     const stand = (cx, hop = 0) => { x = cx; sam.style.transform = `translate(${cx - z / 2}px,${-hop}px)`; tag(cx, FEET - z - 33); };
@@ -317,7 +320,8 @@ ${edge(536)}<div class="row" style="left:14px;right:14px;top:551px;gap:8px"><but
       s.then(650, () => walk(() => s.then(2200, () => { door(0); s.show('glow', 0); s.show('warm', 0); })));
     }); state = 'known'; };
     const other = () => { knock(() => {
-      s.then(200, () => s.show('Sam', 1)); s.show('peep', 0); door(104); say('Bu telefon ilk kez geliyor', 'Sam yeni telefon almış da olabilir.');
+      if (mode === 'door') { state = 'new'; hold(); return; }
+      s.then(200, () => s.show('Sam', 1)); s.show('peep', 0); door(104); say('Bu telefon ilk kez geliyor', mode === 'host' ? 'Bu yazıyı yalnızca oda yöneticisi görür.' : 'Sam yeni telefon almış da olabilir.');
       s.then(500, () => { state = 'new'; s.show('tag', 1); $('hi').textContent = 'Selam ver'; $('wait').textContent = 'Beklesin'; s.show('two', 1); });
     }); state = 'known'; };
     const enter = () => { state = 'in'; s.show('two', 0); s.show('peep', 0); door(104); s.then(200, () => s.show('Sam', 1)); stand(DOOR); s.show('ask1', 0); s.show('ask2', 0); say('İçeri aldınız', '“İlk kez geliyor” yazısı yanında kalır.'); s.then(450, () => walk(() => s.then(900, () => door(0)))); };
@@ -332,6 +336,7 @@ ${edge(536)}<div class="row" style="left:14px;right:14px;top:551px;gap:8px"><but
     };
     s.on('known', known); s.on('other', other); s.on('hi', hi); s.on('wait', hold); shut(); $('known').classList.add('call'); say('Kapı çalacak. Kim gelsin?', 'İkisinin de adı Sam, yüzü de aynı.');
     api.frame((_, dt) => { t += dt / 1000; play(api.calm ? 0 : t, 0.3 + ((t / 400) % 0.6)); });
+    api.answer((a) => { const now = a === 'door' || a === 'host' ? a : 'label'; if (now === mode) return; mode = now; other(); });
     let turn = 0;
     s.auto(3200, () => { if (state === 'new') { hi(); return 9500; } if (state === 'held') { hi(); return 6000; } if (turn++ % 2) { other(); return 5200; } known(); return 7600; });
     return s.clear;

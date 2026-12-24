@@ -30,3 +30,4 @@ Working demos of the app for the owner, who picks by trying. Card APP5. Not prod
 - Move with `transform` and `opacity`; short, springy, never nervous. With `api.calm` (reduced motion) show the end state or a plain fade.
 - Pointer events, not mouse events; `touch-action:none` only on the thing that is dragged, so that the page still scrolls. Everything that can be dragged also has a button.
 - No libraries, no outside files, no sound unless the owner presses something. One closure per file, no globals. Text from anywhere else never goes into `innerHTML`.
+- When a question has one demo and several answers, the demo plays the pressed answer: `api.answer((id) => …)` is called now and at each change (`null`: none).

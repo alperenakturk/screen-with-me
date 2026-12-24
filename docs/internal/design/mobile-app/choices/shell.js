@@ -2,7 +2,7 @@
 window.MM = window.MM || {};
 (() => {
   const groups = [], byId = new Map(), demos = new Map();
-  const answers = {};
+  const answers = {}, heard = new Map();
   const KEY = 'app-choices-2';
   const $ = (id) => document.getElementById(id);
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -13,7 +13,7 @@ window.MM = window.MM || {};
   const ask = (id, title, text, questions) => groups.push({ id, title, text, questions });
 
   /** Every demo is drawn in the points of a phone (390 wide); the stage makes it as large as the card. */
-  function stage(demoId, height) {
+  function stage(demoId, height, q) {
     const box = make('div', 'q-stage'), inner = make('div', 'q-in');
     box.append(inner); box.addEventListener('dragstart', (e) => e.preventDefault());
     let stop = null, live = false;
@@ -23,6 +23,8 @@ window.MM = window.MM || {};
       const timers = new Set(), frames = new Set();
       const api = {
         calm, height,
+        /** Calls fn with the id of the answer he has pressed (null: none), now and at each change. */
+        answer: (fn) => { const tell = () => fn(answers[q?.id]?.choice || null); tell(); const set = heard.get(q?.id) || new Set(); heard.set(q?.id, set); set.add(tell); frames.add(() => set.delete(tell)); },
         /** Timers that end with the demo. */
         after: (ms, fn) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; },
         every: (ms, fn) => { const t = setInterval(fn, ms); timers.add(t); return t; },
@@ -43,14 +45,14 @@ window.MM = window.MM || {};
   }
 
   function choices(q, holder) {
-    holder.setAttribute('role', 'radiogroup');
+    holder.setAttribute('role', q.many ? 'group' : 'radiogroup');
     holder.setAttribute('aria-label', q.title);
   }
   function button(q, option) {
     const b = make('button', 'q-btn', option.button || (q.options.some((o) => o.demo) ? 'Bunu seç' : option.name));
-    b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.q = q.id; b.dataset.o = option.id;
+    b.type = 'button'; b.setAttribute('role', q.many ? 'checkbox' : 'radio'); b.dataset.q = q.id; b.dataset.o = option.id;
     b.setAttribute('aria-label', option.name);
-    b.addEventListener('click', () => choose(q, answers[q.id]?.choice === option.id ? null : option.id));
+    b.addEventListener('click', () => choose(q, option.id));
     return b;
   }
   function note(q) {
@@ -66,22 +68,22 @@ window.MM = window.MM || {};
       const s = make('section', 'q-group'); s.id = g.id; s.append(make('h2', '', g.title)); if (g.text) s.append(make('p', '', g.text));
       for (const q of g.questions) {
         byId.set(q.id, q);
-        const item = make('div', 'q-item'); item.id = `q-${q.id}`; item.append(make('h3', '', q.title));
+        const item = make('div', 'q-item'); item.id = `q-${q.id}`; item.append(make('h3', '', q.title)); if (q.when) item.append(make('p', 'q-when', q.when));
         const pictured = q.options.some((o) => o.demo);
         if (q.why && (pictured || !q.demo)) item.append(make('p', 'q-why', q.why));
         if (pictured) {
           const cards = make('div', 'q-cards'); cards.style.setProperty('--n', q.options.length); choices(q, cards);
           for (const o of q.options) {
-            const c = make('div', 'q-card'); c.append(stage(o.demo, o.height || q.height || 844));
+            const c = make('div', 'q-card'); c.append(stage(o.demo, o.height || q.height || 844, q));
             const name = make('div', 'q-name', o.name); if (o.pick) name.append(make('span', 'q-rec', 'önerim')); c.append(name, make('p', 'q-text', o.text || ''), button(q, o)); cards.append(c);
           }
           item.append(cards, note(q));
         } else {
           const side = make('div', 'q-side'); choices(q, side);
           if (q.demo) { if (q.why) side.append(make('p', '', q.why)); if (q.cost) side.append(make('p', '', q.cost)); }
-          for (const o of q.options) { const b = button(q, o); if (o.pick) b.append(make('span', 'q-rec', 'önerim')); side.append(b); if (o.text) side.append(make('p', 'q-text', o.text)); }
+          for (const o of q.options) { const b = button(q, o); if (o.pick) b.append(make('span', 'q-rec', 'önerim')); if (q.many && o.text) b.append(make('span', 'q-more', o.text)); side.append(b); if (!q.many && o.text) side.append(make('p', 'q-text', o.text)); }
           side.append(note(q));
-          if (q.demo) { const solo = make('div', 'q-solo'); solo.append(stage(q.demo, q.height || 844), side); item.append(solo); } else item.append(side);
+          if (q.demo) { const solo = make('div', 'q-solo'); solo.append(stage(q.demo, q.height || 844, q), side); item.append(solo); } else item.append(side);
         }
         s.append(item);
       }
@@ -93,7 +95,7 @@ window.MM = window.MM || {};
     let done = 0;
     for (const [id] of byId) {
       const mine = answers[id]; if (mine?.choice) done++;
-      document.querySelectorAll(`[data-q="${id}"]`).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.o === mine?.choice)));
+      document.querySelectorAll(`[data-q="${id}"]`).forEach((b) => b.setAttribute('aria-checked', String(list(id).includes(b.dataset.o))));
       const n = $(`note-${id}`); if (n && document.activeElement !== n) n.value = mine?.note || '';
     }
     $('count').textContent = `${done} / ${byId.size} seçildi`;
@@ -113,11 +115,16 @@ window.MM = window.MM || {};
   }
   function save(q, change) {
     const now = { ...(answers[q.id] || {}), ...change };
-    const picked = q.options.find((o) => o.id === now.choice);
-    answers[q.id] = { choice: now.choice || null, choiceName: picked?.name || null, note: now.note || '', question: q.title, at: new Date().toISOString() };
-    queue.set(q.id, { ...answers[q.id] }); local(); paint(); flush();
+    const picked = q.options.filter((o) => (now.choice || '').split(',').includes(o.id)).map((o) => o.name).join(', ');
+    answers[q.id] = { choice: now.choice || null, choiceName: picked || null, note: now.note || '', question: q.title, at: new Date().toISOString() };
+    queue.set(q.id, { ...answers[q.id] }); local(); paint(); flush(); heard.get(q.id)?.forEach((tell) => tell());
   }
-  const choose = (q, id) => save(q, { choice: id });
+  const list = (id) => (answers[id]?.choice || '').split(',').filter(Boolean);
+  const choose = (q, id) => {
+    if (!q.many) { save(q, { choice: answers[q.id]?.choice === id ? null : id }); return; }
+    const now = new Set(list(q.id)); if (!now.delete(id)) now.add(id);
+    save(q, { choice: q.options.map((o) => o.id).filter((o) => now.has(o)).join(',') || null });
+  };
 
   async function start() {
     draw();

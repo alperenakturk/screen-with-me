@@ -22,15 +22,15 @@
     el.innerHTML = `<div class="p dark" style="height:640px"><div style="left:16px;right:16px;top:16px;height:132px;border-radius:22px;background:var(--raise);padding:16px 18px;display:grid;align-content:space-between">
 <div data-now style="font:700 21px/1.2 T;min-height:50px;text-wrap:balance">Bir akşamı baştan sona dinle</div><button data-all class="b cream" style="border:0;font:700 17px B;height:48px;cursor:pointer;display:flex;gap:8px;justify-content:center;align-items:center">${ic('play', 'width:20px;height:20px')}<span>Akşamı çal</span></button></div>
 <div style="left:16px;right:16px;top:162px;display:grid;grid-template-columns:1fr 1fr;gap:9px">${EVENTS.map(([id, name]) => `<button data-id="${id}" class="row" style="border:0;height:68px;border-radius:18px;background:#1c1442;color:var(--cream);font:600 16.5px/1.2 B;text-align:left;padding:0 12px;gap:11px;cursor:pointer"><span style="width:34px;height:34px;border-radius:50%;background:var(--raise);color:var(--cream);display:grid;place-items:center;flex:none">${ic('play', 'width:17px;height:17px')}</span>${name}</button>`).join('')}</div></div>`;
-    const now = el.querySelector('[data-now]'), all = el.querySelector('[data-all]'), text = all.querySelector('span');
+    const now = el.querySelector('[data-now]'), all = el.querySelector('[data-all]'), text = all.querySelector('span'), sign = all.querySelector('svg');
     const light = (id) => { const b = el.querySelector(`[data-id="${id}"]`); b.style.background = 'var(--gold)'; b.style.color = 'var(--ink)'; api.after(420, () => { b.style.background = '#1c1442'; b.style.color = 'var(--cream)'; }); };
     const fail = () => { now.textContent = 'Ses açılamadı. Bir daha dokun.'; };
     let steps = [];
-    const stop = () => { steps.forEach(api.cancel); steps = []; text.textContent = 'Akşamı çal'; now.textContent = 'Bir akşamı baştan sona dinle'; if (playing === stop) playing = null; };
+    const stop = () => { steps.forEach(api.cancel); steps = []; text.textContent = 'Akşamı çal'; sign.style.visibility = ''; now.textContent = 'Bir akşamı baştan sona dinle'; if (playing === stop) playing = null; };
     el.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => { light(b.dataset.id); sound(set, b.dataset.id).catch(fail); }));
     all.addEventListener('click', () => {
       if (steps.length) { stop(); return; }
-      playing?.(); playing = stop; text.textContent = 'Durdur';
+      playing?.(); playing = stop; text.textContent = 'Durdur'; sign.style.visibility = 'hidden';
       steps = EVENING.map(([at, id, line]) => api.after(at + 150, () => { now.textContent = line; light(id); sound(set, id).catch(fail); }));
       steps.push(api.after(15600, stop));
     });

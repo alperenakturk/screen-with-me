@@ -113,7 +113,6 @@ ${[['Alex', 36, 68], ['Sam', 151, 88], ['Sen', 286, 68]].map(([n, x, z]) => `<di
         last = film.at; now();
       });
       film.again = () => marks.splice(0).forEach((m) => { if (m.at < 0.4) marks.push(m); else m.node.remove(); });
-      api.after(2800, () => { if (!open) show(marks[0]); });
       return (person, what) => {
         const at = film.at; if (api.calm) { add(at, person, what); return; }
         const [x, y] = AT[person], fly = make(emoji(30, `left:${x - 21}px;top:${y - 18}px;pointer-events:none`), what); box.append(fly);
@@ -205,7 +204,7 @@ ${keyboard.replace('<div style="', '<div data-keys class="abs" style="cursor:poi
     let mode = 'room', n = 0, words = '';
     const see = (next) => {
       mode = next; const typing = mode === 'type';
-      layers.forEach((l) => { const on = l.dataset.layer === mode; l.style.opacity = on ? '1' : '0'; l.style.visibility = on ? 'visible' : 'hidden'; });
+      layers.forEach((l) => { const on = l.dataset.layer === mode; l.style.opacity = on ? '1' : '0'; l.style.pointerEvents = on ? '' : 'none'; l.inert = !on; /* never visibility: the lines were sometimes not painted again */ });
       $('film').style.transform = typing ? 'translateY(-48px)' : 'none';
       $('low').style.opacity = typing ? '0' : '1'; ask.style.visibility = typing ? 'hidden' : 'visible';
       const kb = $('kb'); kb.style.transform = typing ? 'none' : 'translateY(306px)'; kb.style.opacity = typing ? '1' : '0'; kb.style.visibility = typing ? 'visible' : 'hidden'; kb.style.pointerEvents = typing ? 'auto' : 'none';
