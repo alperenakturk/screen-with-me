@@ -15,12 +15,12 @@
       { id: 'torch', name: 'Gerçek fener', text: 'Yumuşak ışık. Büyük ekranda da küçük şeritte de aynı durur.', demo: 'light-torch', pick: true },
       { id: 'paper', name: 'Kesme kâğıt', text: 'Bugünkü hâlinin temizi. Keskin ve güçlü, ama küçük yerde bozulur.', demo: 'light-paper' },
       { id: 'spill', name: 'Filmden taşan ışık', text: 'Işık filmin alt kenarından damlar.', demo: 'light-spill' }] },
-    { id: 'silence', title: 'Kimse konuşmazken oda nasıl dursun?', why: 'Film akşamının çoğu böyle geçer.', height: 560, options: [
+    { id: 'silence', title: 'Kimse konuşmazken oda nasıl dursun?', why: 'Film akşamının çoğu böyle geçer. Burada bekleme kısaltıldı, “Konuş” sessizliği bozar.', height: 560, options: [
       { id: 'wait', name: 'Işık kenarda bekler', text: 'Filmin altında ince bir çizgi olur, biri konuşunca ona iner.', demo: 'silence-wait', pick: true },
       { id: 'film', name: 'Filmin rengi vurur', text: 'Oda karanlık, yüzlere filmin rengi düşer.', demo: 'silence-film' },
       { id: 'small', name: 'Yüzler küçülür', text: 'On saniye sessizlikte sohbete yer açılır.', demo: 'silence-small' }] },
-    { id: 'light-words', title: 'Işık, mesaj yazanın üstüne de düşsün mü?', why: 'İlk sürümde sesli konuşma yok. Bu olmazsa ışık hiç gezmez.', height: 700, demo: 'light-words', options: [
-      { id: 'yes', name: 'Evet, üç saniye düşsün', pick: true }, { id: 'quiet', name: 'Yalnızca kimse sesli konuşmuyorsa' }, { id: 'no', name: 'Hayır, ışık sesin olsun' }] },
+    { id: 'light-words', title: 'Işık, mesaj yazanın üstüne de düşsün mü?', why: 'İlk sürümde sesli konuşma yok. Bu olmazsa ışık hiç gezmez. Biri sesli konuşuyorsa ışık hep onda kalır.', height: 700, demo: 'light-words', options: [
+      { id: 'yes', name: 'Evet, üç saniye düşsün', pick: true }, { id: 'no', name: 'Hayır, ışık yalnızca sesle konuşanın olsun' }] },
     { id: 'reactions', title: 'Tepkiler nerede görünsün?', why: 'Videonun üstüne hiçbir şey koyamayız, YouTube yasaklıyor.', height: 560, options: [
       { id: 'face', name: 'Yüzüne konar', text: 'Kim güldüyse emoji onun yüzünde durur.', demo: 'react-face', pick: true },
       { id: 'scraps', name: 'Kâğıt parçaları uçar', text: 'Daha şenlikli, daha kalabalık.', demo: 'react-scraps' },
