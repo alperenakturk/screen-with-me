@@ -1,0 +1,36 @@
+import { words } from '../texts/index.ts';
+
+export const say = words({
+  en: {
+    'pick': 'Pick a word to draw', 'pick.other': '{name} is choosing a word', 'pick.soon': 'You guess next: the sooner, the more points.', 'draw.this': 'Draw this',
+    'time': '{n} s', 'time.soon': 'Last {n} s', 'time.said': '{n} seconds left', 'letters': '{n} letters', 'letters.said': 'The word: {letters}', 'letter.hidden': 'hidden',
+    'paper.mine': 'Your paper', 'paper.other': 'What {name} is drawing', 'guess': 'Type your guess', 'send': 'Send', 'close': 'nearly!', 'close.said': 'Very close!',
+    'knew': 'You knew it!', 'line.knew': '{name} knew it', 'line.you': 'You knew it', 'line.drew': '{name} is drawing', 'line.mine': 'You are drawing', 'line.word': 'The word was {word}', 'points': '+{n}', 'points.all': '{n} points',
+    'word.was': 'The word was', 'nobody': 'Nobody guessed it.', 'everybody': 'Everybody guessed it!', 'drew': 'drew', 'draws': 'is drawing', 'knows': 'knows it',
+    'size': 'Pen {n}', 'size.0': 'very thin', 'size.1': 'thin', 'size.2': 'medium', 'size.3': 'thick', 'size.4': 'very thick', 'bucket': 'Paint bucket: fills an area', 'undo': 'Undo', 'redo': 'Redo', 'clear': 'Clear the paper', 'clear.ask': 'Clear it all?', 'clear.yes': 'Clear', 'clear.no': 'Keep',
+    'eraser': 'Eraser', 'color': 'Colour: {name}',
+    'c0': 'black', 'c1': 'white', 'c2': 'red', 'c3': 'orange', 'c4': 'yellow', 'c5': 'green', 'c6': 'blue', 'c7': 'purple', 'c8': 'brown', 'c9': 'pink', 'c10': 'grey', 'c11': 'dark grey', 'c12': 'skin', 'c13': 'dark red', 'c14': 'light yellow', 'c15': 'light green', 'c16': 'dark green', 'c17': 'light blue', 'c18': 'dark blue', 'c19': 'lilac',
+    'start': 'Start the game', 'need.two': 'One more person is needed. The others see this table in the room and sit down with one tap.', 'ready': '{n} people at the table', 'host.waits': '{name} starts the game', 'host.again': '{name} can start another round', 'seat.free': 'Free seat',
+    'set.lang': 'Words in', 'set.topic': 'Theme', 'set.end': 'The game ends', 'lang.en': 'English', 'lang.tr': 'Turkish',
+    'mix': 'Mixed', 'animals': 'Animals', 'food': 'Food & drink', 'home': 'Objects at home', 'places': 'Places', 'transport': 'Transport', 'nature': 'Nature', 'jobs': 'Jobs', 'sports': 'Sports and games', 'things': 'Things', 'cinema': 'Movies & stories', 'fantasy': 'Fairy tales', 'actions': 'Actions', 'kids': 'Kids (easy)',
+    'end.1': 'After 1 round', 'end.rounds': 'After {n} rounds', 'end.target': 'First to {n} points',
+    'won.line': 'The best artist in the room.', 'lost.line': 'Lovely drawings. One more?', 'tie': 'A tie at the top', 'why.target': '{n} points reached.', 'why.turns': 'Nobody reached {n} points.', 'reset': 'Back to the start',
+    'how.1': 'On your turn pick one of three words. Only you see it.', 'how.2': 'You have 80 seconds to draw it. No letters, no numbers! Two fingers at once take the last line back.', 'how.3': 'The others type what they see. The sooner they know it, the more points they get, and you get some for each of them.',
+  },
+  tr: {
+    'pick': 'Çizeceğin kelimeyi seç', 'pick.other': '{name} kelime seçiyor', 'pick.soon': 'Birazdan sen tahmin edeceksin: ne kadar erken, o kadar çok puan.', 'draw.this': 'Bunu çiz',
+    'time': '{n} sn', 'time.soon': 'Son {n} sn', 'time.said': '{n} saniye kaldı', 'letters': '{n} harf', 'letters.said': 'Kelime: {letters}', 'letter.hidden': 'gizli',
+    'paper.mine': 'Senin kâğıdın', 'paper.other': '{name} bunu çiziyor', 'guess': 'Tahminini yaz', 'send': 'Gönder', 'close': 'çok yakın!', 'close.said': 'Çok yaklaştın!',
+    'knew': 'Bildin!', 'line.knew': '{name} bildi', 'line.you': 'Bildin', 'line.drew': '{name} çiziyor', 'line.mine': 'Sen çiziyorsun', 'line.word': 'Kelime: {word}', 'points': '+{n}', 'points.all': '{n} puan',
+    'word.was': 'Kelime buydu', 'nobody': 'Kimse bilemedi.', 'everybody': 'Herkes bildi!', 'drew': 'çizdi', 'draws': 'çiziyor', 'knows': 'biliyor',
+    'size': 'Kalem: {n}', 'size.0': 'çok ince', 'size.1': 'ince', 'size.2': 'orta', 'size.3': 'kalın', 'size.4': 'çok kalın', 'bucket': 'Boya kovası: bir alanı doldurur', 'undo': 'Geri al', 'redo': 'Yinele', 'clear': 'Kâğıdı temizle', 'clear.ask': 'Hepsi silinsin mi?', 'clear.yes': 'Sil', 'clear.no': 'Kalsın',
+    'eraser': 'Silgi', 'color': 'Renk: {name}',
+    'c0': 'siyah', 'c1': 'beyaz', 'c2': 'kırmızı', 'c3': 'turuncu', 'c4': 'sarı', 'c5': 'yeşil', 'c6': 'mavi', 'c7': 'mor', 'c8': 'kahverengi', 'c9': 'pembe', 'c10': 'gri', 'c11': 'koyu gri', 'c12': 'ten rengi', 'c13': 'koyu kırmızı', 'c14': 'açık sarı', 'c15': 'açık yeşil', 'c16': 'koyu yeşil', 'c17': 'açık mavi', 'c18': 'lacivert', 'c19': 'lila',
+    'start': 'Oyunu başlat', 'need.two': 'Bir kişi daha gerek. Diğerleri bu masayı odada görür, tek dokunuşla oturur.', 'ready': 'Masada {n} kişi var', 'host.waits': 'Oyunu {name} başlatacak', 'host.again': 'Yeni oyunu {name} başlatabilir', 'seat.free': 'Boş yer',
+    'set.lang': 'Kelimeler', 'set.topic': 'Tema', 'set.end': 'Oyun biter', 'lang.en': 'İngilizce', 'lang.tr': 'Türkçe',
+    'mix': 'Karışık', 'animals': 'Hayvanlar', 'food': 'Yiyecek ve içecek', 'home': 'Evdeki eşyalar', 'places': 'Yerler', 'transport': 'Taşıtlar', 'nature': 'Doğa', 'jobs': 'Meslekler', 'sports': 'Spor ve oyun', 'things': 'Eşyalar', 'cinema': 'Sinema ve hikâyeler', 'fantasy': 'Masal', 'actions': 'Hareketler', 'kids': 'Çocuklar (kolay)',
+    'end.1': '1 tur sonra', 'end.rounds': '{n} tur sonra', 'end.target': '{n} puana ilk ulaşan',
+    'won.line': 'Odanın en iyi ressamı.', 'lost.line': 'Çizimler harikaydı. Bir daha?', 'tie': 'Zirvede eşitlik', 'why.target': '{n} puana ulaşıldı.', 'why.turns': 'Kimse {n} puana ulaşamadı.', 'reset': 'Başa dön',
+    'how.1': 'Sıra sende olunca üç kelimeden birini seç. Onu yalnız sen görürsün.', 'how.2': 'Çizmek için 80 saniyen var. Harf yok, rakam yok! İki parmakla aynı anda dokununca son çizgi geri alınır.', 'how.3': 'Diğerleri gördüğünü yazar. Ne kadar erken bilirlerse o kadar çok puan alırlar; her bilen için sen de puan alırsın.',
+  },
+});
