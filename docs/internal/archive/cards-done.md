@@ -4671,7 +4671,7 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - 25 Dec 2026: the cause. It was no race in the voice code: "Join voice" pressed within a moment of coming back in the film tab's
   room layer did nothing, because the guard of hidden clicks (SEC8-7) still had its answer from while the button was hidden, and
   it said "Something on the film page is covering Moviemigo". `film-tab` and `hostile` now press at that very moment.
-- Done: PRLINK (the guard for a missing push run: #1055).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1104 (the guard for a missing push run: #1055).
 
 ### Ops: wrangler's local test server dependency (npm audit, `ws` via miniflare)
 - Severity: low (development only: the live Worker runs on Cloudflare, nothing of wrangler ships)

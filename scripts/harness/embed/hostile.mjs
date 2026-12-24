@@ -367,6 +367,8 @@ if (part('guard')) {
       // moment it is back, it waits and counts once, without the "something is covering" note. While it is hidden, nothing.
       const back = await overlayInfo.evaluate(`(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        // wait-ok: the watcher looks again after 100 ms or more, and nothing in the page says when it did
+        const looked = () => wait(600);
         const button = document.createElement('button');
         button.id = 'dock-play';
         button.textContent = 'x';
@@ -375,10 +377,10 @@ if (part('guard')) {
         button.addEventListener('click', () => presses++);
         document.body.append(button);
         dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
-        await wait(600);
+        await looked();
         button.hidden = true;
         button.style.display = 'none';
-        await wait(600);
+        await looked();
         document.querySelector('.hint-bubble')?.remove();
         button.hidden = false;
         button.style.display = '';
@@ -389,13 +391,13 @@ if (part('guard')) {
         const note = !!document.querySelector('.hint-bubble');
         // Pressed the moment it is back and hidden again before the answer: that press never goes off later.
         button.style.display = 'none';
-        await wait(400);
+        await looked();
         button.style.display = '';
         button.click();
         button.style.display = 'none';
-        await wait(400);
+        await looked();
         button.style.display = '';
-        await wait(600);
+        await looked();
         button.remove();
         return atOnce + ',' + presses + ',' + note;
       })()`);
