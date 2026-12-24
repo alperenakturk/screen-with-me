@@ -3,7 +3,7 @@ window.MM = window.MM || {};
 (() => {
   const groups = [], byId = new Map(), demos = new Map();
   const answers = {};
-  const KEY = 'app-choices-1';
+  const KEY = 'app-choices-2';
   const $ = (id) => document.getElementById(id);
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -132,8 +132,11 @@ window.MM = window.MM || {};
     try {
       db = await window.claude?.use?.('db');
       if (!db) return;
+      let first = true;
       db.collection('answers').onSnapshot((snap) => {
         for (const d of snap.docs) if (byId.has(d.id) && !queue.has(d.id)) { const v = d.data(); if (!answers[d.id] || (v.at || '') >= (answers[d.id].at || '')) answers[d.id] = { ...v }; }
+        // What was chosen while nothing could be saved goes up once the server has answered.
+        if (first && !snap.metadata?.fromCache) { first = false; const there = new Set(snap.docs.map((d) => d.id)); for (const id of byId.keys()) if (answers[id] && !there.has(id) && !queue.has(id)) queue.set(id, { ...answers[id] }); flush(); }
         local(); paint();
       }, (error) => console.error(error));
       flush();
