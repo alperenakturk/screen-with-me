@@ -4,6 +4,20 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 25 Dec 2026 (local main session, night)
+- **Five pull requests from the owner's "yes, fix them" and "go on with all the work" (24 Dec), tried together: they merge without
+  a conflict.** #1101 EC2 + CI17 ("Video ended" over Settings, the shaky checks), #1102 E9-9 (the extension keeps the site's
+  settings in its own database, behind its background), #1103 wrangler 4.177.0 (`npm audit`: 0), #1104 CI14 (the "Join voice"
+  press right after the film page comes back; the `e2e` job was at its 20 min limit, three site checks moved to `site`),
+  #1105 GL10 (side games). Merge them in this order once green, then check the deploy and the live version.
+- After #1101 and #1104 are in: delete the two finished cards that touch their lines, GL10 in `CARDS.md` and "Ops: wrangler's
+  local test server dependency" in `cards-proposed.md` (both are already in `archive/cards-done.md`).
+- In the owner's main checkout `scripts/harness/garden/garden-*.png` show as modified (a harness wrote over them); #1105
+  takes them out of git, so `git pull` stops there until they are restored (`git checkout -- scripts/harness/garden`).
+- After #1102 is live the owner updates the extension in his Chrome once; his settings move over by themselves.
+- **Next step:** Ready holds only what waits for the domain or the owner (NAME6, YTQ1); without him: EXT-SHADOW (`CARDS.md`
+  Proposed) and the low cards of `cards-proposed.md`. The open questions to him are under 24 Dec.
+
 ## State on 24 Dec 2026 (local main session)
 - **Name, domain, store:** the product is Moviemigo (NAME6). The owner has not bought `moviemigo.com` yet; after it:
   `custom-domain.md` steps, contact e-mails, `check-yt-audit.mjs`, YTQ1, new store shots, then the submission (only the

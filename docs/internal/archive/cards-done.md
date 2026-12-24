@@ -4574,6 +4574,51 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Owner's pick: none needed (spec approved).
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1078 (one pull request instead of three). Not checked: iPhone (never compiled), real phones.
 
+### Ops: wrangler's local test server dependency (npm audit, `ws` via miniflare)
+- Severity: low (development only: the live Worker runs on Cloudflare, nothing of wrangler ships)
+- Why: `npm audit` reports `ws` < 8.22.3 (memory exhaustion via automatic pong replies) through `wrangler` →
+  `miniflare`.
+- Done when: wrangler moves to a release whose miniflare uses a fixed `ws` (or an `overrides` entry), and CI's
+  server-backed jobs stay green.
+- Tests: the full CI.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1103 (wrangler 4.177.0, `ws` 8.23.1; `npm audit`: 0).
+
+### Security: the site's settings out of the content scripts' reach (review 9, E9-9; lane B)
+- Severity: info (as R8-22): only a broken-into page process could use it.
+- Why: a content script on any page can read `chrome.storage.local`, where the site's settings live (name, saved rooms, the browser id `site:cid`).
+- Done when: the settings are kept where only the extension's own pages and its background read them, the site bridge asks the
+  background (only for our own site), and everybody's saved settings move over once without a loss.
+- Tests: `film-tab.mjs`, `ext-review.mjs`, `mixed.mjs` (old and new extension with the same settings); a new check that a film page's content
+  script world reads no `site:` key.
+- Owner's pick: none needed. Best before the first store users, since it moves saved data; not a reason to hold the submission.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1102. The settings live in the extension's own IndexedDB; a real update from the live build kept all 44 test settings (1.5 MB one
+  included). Found on the way: `prev-extension.mjs` cut the git history of a full clone (`--depth=1`); it no longer does.
+
+### GL10. Side games first-look leftovers and old game harnesses (GL9, 2 Dec 2026; Game Studio)
+- Why: empty bands below the side games at desktop and on a phone; Five Frames' cells off-centre (phone, laptop,
+  desktop); the upright tablet's free window leaves an empty band on its left; Snack Bar on the upright tablet sits at a
+  thin 0.005 margin in `snack-special`; old harnesses not in CI fail: `snack-bar` ("On the side" tab, badge wall),
+  `garden` (796 × 460 wide-low), `side-games-polish` (1920 opens at 1.25, Five Frames' first cards), `five-frames`
+  (needs Vite dev).
+- Done when: each fixed or answered with a reason; the old harnesses pass and join the games job, or are deleted with a
+  reason in the reference; first look.
+- Owner's pick: none needed (owner's rule 28 Nov: no big empty spaces).
+- Checked 18 Dec 2026 (local, built main): `garden` still fails "a wide, low window: the sill beside the pot's card" (the
+  sill goes under it at 796 × 460); `snack-bar` fails two: one stand row with an empty band under "+3 more" in the
+  smallest free window (900 × 560; GL11 lets a snug window go down to one stand, so the check or the reserve is out of
+  date), and the badge wall with decorations clipped (grid 241 × 162 in 240 × 137: 41 badges in nine columns, a fixed
+  30 px glyph in a ~26 px cell). `garden` writes its screenshots over the tracked `scripts/harness/garden/*.png`.
+- Done: 25 Dec 2026 (https://github.com/alperenakturk/screen-with-me/pull/1105). Fixed: no empty band under Snack Bar on a computer or a phone, or beside
+  a side game on an upright tablet (the window takes the column's width); "+N more" turns through every stand; the badge
+  wall is whole in the smallest window with 24 px badges; Window Garden's name, lines and button no longer meet in a low
+  window; the How-to-play card's words stay readable there (`snack-special` failed on them locally). Answered: Five Frames'
+  cells were already centred at every size; the 796 × 460 check looked at a place a side game never plays in (its own
+  window only, since 0.9.97.114), an upright tablet part replaces it. Harnesses: `garden`, `five-frames` (works out the
+  day's word itself, no Vite) in CI games, `snack-bar` in game-windows; `side-games-polish` was already back (CI13). Their
+  pictures are no longer tracked in git. First look (15 findings): fixed the squashed tickets on an upright tablet, the
+  first stand hidden at 1366 × 657, the day's "×2" cut beside a long name, the decorations' cut names, the game showing
+  through the badge wall and the popcorn machine under the ▶ pill; the rest answered in the PR.
+
 ### SYNC2. YouTube in step to about a tenth of a second (24 Dec 2026; 🔨 Developer lane B)
 - Why: small gaps were closed only for our own `<video>` players; on YouTube two people stayed up to a second apart for the whole video.
 - Done when: a late guest or a jump ends within 0.3 s in 10 s and 0.1 s when steady, nobody pressing anything, and the room never hears of the speed step; a player that refuses the step behaves as before. Test Lab `video.drift` with -0.4 on YouTube.
