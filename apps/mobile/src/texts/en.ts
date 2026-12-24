@@ -153,6 +153,10 @@ export const en = {
   'queue.note': 'The video with the most votes plays first.',
   'queue.locked': 'Only the host changes the queue here. You can vote.',
 
+  'shared.pick': 'Which room is this video for? Pick one.',
+  'shared.first': 'Open a room for this video.',
+  'shared.none': 'There is no YouTube link in what you shared.',
+
   'find.title': 'What are we watching?',
   'find.field': 'Search YouTube, or paste a link',
   'find.shorts': 'Shorts',

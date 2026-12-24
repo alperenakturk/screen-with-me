@@ -1,6 +1,7 @@
 import { friendlyRoomName, newRoomId } from '@swm/shared/room-id';
 import { router } from 'expo-router';
-import { mine, visits } from './phone.ts';
+import { createSharedLinks } from './core/shared-link.ts';
+import { mine, ORIGIN, visits } from './phone.ts';
 import { getLanguage } from './texts/index.ts';
 
 /** Where the next tap leads. Kept here and never in a page's address: a room's id opens the room, and addresses end up in logs. */
@@ -15,6 +16,13 @@ export function toTicket(room: string): void {
   goal = { room };
   router.navigate('/ticket');
 }
+
+/** What other apps share with us (Android's "Share"). The ticket of an invite stands on top of whatever page was open. */
+export const shared = createSharedLinks({
+  origin: ORIGIN,
+  inRoom: () => visits.current() !== null,
+  ticket: (room) => { goal = { room }; router.push('/ticket'); },
+});
 
 export function toMe(): void {
   goal = null;

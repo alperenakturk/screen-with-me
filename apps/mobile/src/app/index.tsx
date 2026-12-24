@@ -1,13 +1,14 @@
 import { friendlyRoomName } from '@swm/shared/room-id';
 import Constants from 'expo-constants';
 import { Link, router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Alert, AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedRoom } from '../core/saved-rooms.ts';
 import type { RoomInfo } from '../core/site-api.ts';
 import { others, thereWords } from '../core/who.ts';
-import { goIn, toJoin, toMe } from '../go.ts';
+import { goIn, shared, toJoin, toMe } from '../go.ts';
+import { takeSharedText } from '../native.ts';
 import { mine, rooms, site, useLanguage, visits } from '../phone.ts';
 import { getLanguage, t } from '../texts/index.ts';
 import { Button, Round } from '../ui/button.tsx';
@@ -15,6 +16,7 @@ import { Face, FaceRow } from '../ui/face.tsx';
 import { FirstLight, lightReach } from '../ui/first-light.tsx';
 import { titleSize } from '../ui/fit.ts';
 import { Ground } from '../ui/ground.tsx';
+import { SharedCard } from '../ui/shared-card.tsx';
 import { Stub } from '../ui/stub.tsx';
 import { color, font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
@@ -50,10 +52,22 @@ function useHome() {
   return { list, info, forget };
 }
 
+/** This screen lies under every other page, so it is the one that asks the phone for what another app has shared. */
+function useSharedText() {
+  useEffect(() => {
+    const look = () => shared.arrived(takeSharedText());
+    look();
+    const back = AppState.addEventListener('change', (next) => { if (next === 'active') look(); });
+    return () => back.remove();
+  }, []);
+  return useSyncExternalStore(shared.subscribe, shared.get);
+}
+
 /** The first screen: the last room stands in the light. Before the first room the light says what this is. */
 export default function Home() {
   useLanguage();
   const { list, info, forget } = useHome();
+  const waiting = useSharedText();
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [last, ...more] = list;
@@ -66,9 +80,11 @@ export default function Home() {
   const scale = wide && !low ? Math.min(1.93, width / 610) : 1;
   const left = Math.max(insets.left + 196, width * 0.52);
   const room = Math.min(width - insets.right - left - 16, 560);
-  // Dark words can only be read on the light. What does not fit into it (large text, a low window) stands under it, in cream.
-  const under = fontScale > 1.15 || low;
+  // Dark words can only be read on the light. What does not fit into it (large text, a low or narrow window) stands under it, in cream.
+  const under = fontScale > 1.15 || low || room < 130;
   const lying = wide && !low && width > height;
+  // A shared video needs its place too.
+  const beside = lying || (under && !low && waiting !== null);
   const share = low ? 0.42 : under ? 0.32 : lying ? 0.45 : wide ? 0.4 : last ? 0.38 : 0.44;
   const middle = Math.round(insets.top + inner * share);
   const open = Math.min((under ? 150 : last ? 242 : 300) * (wide && !low ? 1.2 : 1), middle - insets.top - 56);
@@ -93,12 +109,12 @@ export default function Home() {
     </Pressable>
   ) : words;
   const faces = (tone: 'ink' | 'cream') => !!info?.people.length && <FaceRow people={info.people} size={face} edge={tone === 'ink' ? '#ffb552' : color.night} />;
-  const back = (tone: 'ink' | 'cream') => last && <Button small label={t('home.back')} look={tone === 'ink' ? 'ink' : 'gold'} onPress={() => void goIn({ room: last.id })} style={!lying && styles.start} />;
+  const back = (tone: 'ink' | 'cream') => last && <Button small label={t('home.back')} look={tone === 'ink' ? 'ink' : 'gold'} onPress={() => void goIn({ room: last.id })} style={!beside && styles.start} />;
   const detail = (tone: 'ink' | 'cream') => (last ? (
     <>
-      {lying ? <View style={styles.beside}>{faces(tone)}{back(tone)}</View> : faces(tone)}
+      {beside ? <View style={styles.beside}>{faces(tone)}{back(tone)}</View> : faces(tone)}
       {there && <Words kind="bold" tone={tone} live style={styles.there}>{there}</Words>}
-      {!lying && back(tone)}
+      {!beside && back(tone)}
     </>
   ) : <Words kind="strong" tone={tone} style={styles.body}>{t('first.body')}</Words>);
   const buttons = last ? (
@@ -113,11 +129,28 @@ export default function Home() {
     </>
   );
 
+  const rows = more.map((one) => (
+    <Pressable
+      key={one.id}
+      accessibilityRole="button"
+      accessibilityActions={[{ name: 'delete', label: t('home.forget.yes') }]}
+      onAccessibilityAction={() => forget(one)}
+      onPress={() => void goIn({ room: one.id })}
+      onLongPress={() => forget(one)}
+      style={({ pressed }) => [styles.room, pressed && styles.pressed]}
+    >
+      <Face avatar={one.face} name={nameOf(one)} size={40} />
+      <Words lines={1} style={wide ? undefined : styles.grow}>{nameOf(one)}</Words>
+    </Pressable>
+  ));
+  const card = waiting && <SharedCard shared={waiting} first={!last} onClose={shared.clear} />;
+  const below = under && <View style={low ? styles.beside : styles.below}>{detail('cream')}</View>;
+
   return (
     <Ground>
       <FirstLight width={width} height={height} middle={middle} open={open} scale={scale} />
       <View style={[styles.light, { top: middle - reach, height: 2 * reach, left, width: room }]}>
-        {!last && !under && <Stub pose="happy" size={Math.round(104 * scale)} />}
+        {!last && !under && <Stub pose="happy" size={Math.round(Math.min(104 * scale, 0.9 * reach))} />}
         {heading}
         {!under && detail('ink')}
       </View>
@@ -128,28 +161,19 @@ export default function Home() {
       </View>
 
       <View style={[styles.lower, { top: middle + (under ? open * 0.55 + 8 : open + 10), bottom: insets.bottom + 18, left: insets.left + 22, right: insets.right + 22 }]}>
-        {under && <View style={low ? styles.beside : styles.below}>{detail('cream')}</View>}
+        {wide && (low ? <View style={styles.beside}>{below}{card && <View style={styles.grow}>{card}</View>}</View> : <>{below}{card}</>)}
         <View style={wide ? styles.wide : styles.tall}>
+          {/* On a phone everything between the light and the buttons moves together, so nothing is ever cut off. */}
           <ScrollView
             horizontal={wide}
             style={styles.list}
             contentContainerStyle={wide ? styles.rowList : styles.columnList}
             showsHorizontalScrollIndicator={false}
           >
-            {more.map((one) => (
-              <Pressable
-                key={one.id}
-                accessibilityRole="button"
-                accessibilityActions={[{ name: 'delete', label: t('home.forget.yes') }]}
-                onAccessibilityAction={() => forget(one)}
-                onPress={() => void goIn({ room: one.id })}
-                onLongPress={() => forget(one)}
-                style={({ pressed }) => [styles.room, pressed && styles.pressed]}
-              >
-                <Face avatar={one.face} name={nameOf(one)} size={40} />
-                <Words lines={1} style={wide ? undefined : styles.grow}>{nameOf(one)}</Words>
-              </Pressable>
-            ))}
+            {!wide && below}
+            {!wide && <View style={styles.grow} />}
+            {!wide && card && <View style={styles.apart}>{card}</View>}
+            {rows}
           </ScrollView>
           <View style={[styles.buttons, (last || wide) && styles.row]}>{buttons}</View>
         </View>
@@ -172,9 +196,10 @@ const styles = StyleSheet.create({
   below: { gap: 10 },
   beside: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   tall: { flex: 1, gap: 12 },
-  wide: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 24 },
+  wide: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', gap: 24 },
   list: { flex: 1 },
-  columnList: { flexGrow: 1, justifyContent: 'flex-end', gap: 4 },
+  apart: { marginVertical: 8 },
+  columnList: { flexGrow: 1, gap: 4 },
   rowList: { gap: 28, paddingHorizontal: 4 },
   room: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   grow: { flex: 1 },

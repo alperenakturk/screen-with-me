@@ -4,6 +4,8 @@
 export const PERMISSIONS = ['android.permission.INTERNET'];
 /** For the hostile page: it must fail although the app itself may use them. */
 const DEV_PERMISSIONS = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.CAMERA', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'];
+/** What another app may start: the app itself, "Share" (modules/phone), and Android's own part that only the system's tools may call. */
+export const doors = (appId) => [`${appId}.MainActivity`, 'com.moviemigo.phone.ShareActivity', 'androidx.profileinstaller.ProfileInstallReceiver'];
 /** Stands in every page of src/dev, so its absence shows that a file has no test tools. */
 export const DEV_MARK = 'HOSTILE PAGE';
 /** One word for each wall of plugins/safe-webview.js, as it stands in the finished code; and what stood there before. */
@@ -24,6 +26,11 @@ export function problems({ manifest, permissions, backupRules, code, script, all
   const own = `${appId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`;
   const allowed = [...PERMISSIONS, own, ...(dev ? DEV_PERMISSIONS : [])];
   for (const p of permissions) say(!allowed.includes(p), `asks for ${p}`);
+
+  for (const [, , lines] of manifest.matchAll(/E: (activity|activity-alias|service|receiver|provider) [^\n]*\n((?:\s+A: [^\n]*\n?)*)/g)) {
+    const name = /:name\(0x[0-9a-f]+\)="([^"]+)"/.exec(lines)?.[1];
+    say(/:exported\(0x[0-9a-f]+\)=true/.test(lines) && !doors(appId).includes(name), `other apps can open ${name}`);
+  }
 
   say(!new RegExp(`package="${appId.replaceAll('.', '\\.')}"`).test(manifest), `is not ${appId}`);
   say(attribute('debuggable') === 'true', 'is debuggable');

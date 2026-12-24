@@ -1,5 +1,6 @@
 import type { RoomSession } from '../../core/room-session.ts';
 import type { RoomState } from '../../core/room-store.ts';
+import type { Shared } from '../../core/shared-link.ts';
 import type { Rect } from '../../layout/room-layout.ts';
 
 export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people';
@@ -13,6 +14,8 @@ export interface SheetPart {
   whole: boolean;
   floating: boolean;
   safe: number;
+  /** A link or words another app shared: Find begins with it. */
+  start?: Shared;
   onClose(): void;
   /** From one sheet to another. */
   onOpen(name: SheetName): void;

@@ -1,11 +1,13 @@
 import { isShortMedia } from '@swm/shared/protocol';
 import { friendlyRoomName } from '@swm/shared/room-id';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Shared } from '../core/shared-link.ts';
 import type { Visit } from '../core/visits.ts';
-import { goHome } from '../go.ts';
+import { RoomFacts } from '../dev/room-facts.tsx';
+import { goHome, shared } from '../go.ts';
 import { roomLayout, toastPlace, type LayoutInput, type Rect } from '../layout/room-layout.ts';
 import { useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
@@ -64,6 +66,7 @@ export function RoomScreen({ visit: { session, roomId } }: { visit: Visit }) {
   const reacted = useReactions(session);
   const [toast, say] = useToast();
   const [open, setOpen] = useState<SheetName | null>(null);
+  const [start, setStart] = useState<Shared>();
   const draft = useRef('');
   const keyboard = useKeyboard();
   const insets = useSafeAreaInsets();
@@ -81,6 +84,18 @@ export function RoomScreen({ visit: { session, roomId } }: { visit: Visit }) {
     const words = noWords(code);
     if (words) say(words);
   }, [code, key, say]);
+
+  // A video from another app's "Share": the page where it can be put on opens with it, nothing starts by itself.
+  const sent = useSyncExternalStore(shared.subscribe, shared.get);
+  useEffect(() => {
+    if (!sent || place !== 'in') return;
+    shared.clear();
+    const { steer, queue } = mayOf(session.store.get());
+    if (!steer && !queue) return say(t('no.host'));
+    Keyboard.dismiss();
+    setStart(sent);
+    setOpen('find');
+  }, [sent, place, session, say]);
 
   const ask = () => Alert.alert(t('room.leave.ask'), undefined, [{ text: t('room.stay'), style: 'cancel' }, { text: t('room.leave'), style: 'destructive', onPress: goHome }], { cancelable: true });
   const back = useRef(() => {});
@@ -118,7 +133,7 @@ export function RoomScreen({ visit: { session, roomId } }: { visit: Visit }) {
   const seen = whole ? null : chat;
   const chatAt = seen ?? (open ? roomLayout({ ...input, sheet: false, keyboard: 0 }).chat : null);
 
-  const show = (name: SheetName) => { Keyboard.dismiss(); setOpen(name); };
+  const show = (name: SheetName) => { Keyboard.dismiss(); setStart(undefined); setOpen(name); };
   const close = () => { Keyboard.dismiss(); setOpen(null); };
   const add = () => show('find');
   // Beside a Short: the two buttons under each other, with a word under each where there is room.
@@ -215,7 +230,8 @@ export function RoomScreen({ visit: { session, roomId } }: { visit: Visit }) {
       )}
       {Open && over && (
         <Open
-          key={open}
+          key={open + (start?.key ?? '')}
+          start={start}
           session={session}
           state={state}
           roomId={roomId}
@@ -236,6 +252,7 @@ export function RoomScreen({ visit: { session, roomId } }: { visit: Visit }) {
           <View style={{ height: lift, flexShrink: 1 }} />
         </View>
       )}
+      {RoomFacts && <RoomFacts session={session} />}
     </Ground>
   );
 }

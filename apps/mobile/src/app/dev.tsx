@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { greedyPage, hostilePage } from '../dev/hostile-page.ts';
+import { factsOn, showFacts } from '../dev/room-facts.tsx';
 import { createMessageGate, type PlayerMessage } from '../player/messages.ts';
 import type { PlayerView } from '../player/bridge.ts';
 import { LockedPage, YouTubeView } from '../player/youtube-view.tsx';
@@ -19,6 +20,7 @@ export default function Diagnostics() {
   const [failure, setFailure] = useState('none');
   const [accepted, setAccepted] = useState(0);
   const [arrived, setArrived] = useState(0);
+  const [facts, setFacts] = useState(factsOn);
   const gate = useMemo(() => createMessageGate({ key: '0'.repeat(32), origin: 'https://com.moviemigo.devclient', now: Date.now }), []);
 
   const button = (label: string, onPress: () => void) => (
@@ -41,6 +43,7 @@ export default function Diagnostics() {
         {button('Video', () => { setFailure('none'); setShow('video'); })}
         {button('Hostile page', () => { setFailure('none'); setShow('hostile'); })}
         {button('Greedy page', () => { setFailure('none'); setShow('greedy'); })}
+        {show === 'nothing' && button(`Facts over the room: ${facts ? 'on' : 'off'}`, () => { showFacts(!facts); setFacts(!facts); })}
         {show === 'nothing' && (['tr', 'en'] as const).map((language) => button(`First screen, ${language}`, () => { setLanguage(language); router.replace('/'); }))}
         {show === 'video' && [
           button('Play', () => player.current?.play()),

@@ -12,6 +12,7 @@ a real phone, an iPhone (written and bundled, never compiled; needs a Mac).
 | Pages | `src/app/` | `index.tsx` first screen, `join.tsx`, `ticket.tsx`, `me.tsx` (name, face, language), `room.tsx`; `dev.tsx` diagnostics; `+native-intent.ts`: an address that opens the app always leads to the first screen, never into a room |
 | Ways | `src/go.ts`, `src/phone.ts`, `src/core/visits.ts` | See "The screens" |
 | Room's screen | `src/room/`, `src/room/sheets/` | See "The screens" |
+| Our part inside the phone | `modules/phone/`, `src/native.ts` | Android: takes what another app shares. iPhone: keeps the store out of backups (**never compiled**) |
 | Pieces | `src/ui/` | Buttons, faces, fields, sheets, the ticket, the light, the mascot. `fit.ts` knows the real widths of the title font: a name breaks between words only |
 | Look | `src/ui/theme.ts` | The only place for colours, fonts, sizes; `theme.test.ts` holds text to 4.5:1 |
 | Texts | `src/texts/` | `en.ts` (keys), `tr.ts`; the test compares keys and `{placeholders}` |
@@ -34,12 +35,22 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **Bridge** (`bridge.ts`): the page reports four times a second while it plays, once a second otherwise. Between two reports
   the clock runs on here, at most 1.5 s. After `load` the engine gets the player when the page first speaks of the new
   video, after 4 s at the latest; a page that was silent while it played is such a fresh start too.
-- **A phone nobody touches never moves the room**, however slow it is. What the page says is a person's doing only if it is not
-  ours: (1) the page counts our commands and says the count (`done`), so a word from before our last command counts for
-  nothing; (2) a "playing" we asked for stays ours however late it comes, and a "paused" for two seconds; (3) a video that
-  only stands ready has the time we gave it, not the one YouTube reports; (4) `page.ts` never sends a jump to a video that
-  stands ready or is over, because YouTube would start it. `room-session.test.ts` plays 200 random evenings against it
-  (slow commands, slow answers, locks, videos twice in a row); a new rule for the player is tried there first.
+- **A phone nobody touches never moves the room**, however slow it is. Each command to the page carries a number, and the page
+  answers with the number of the last one it has carried out (`done`). From that the bridge knows whose doing a word is:
+  - A word from before our last command counts for nothing. After four seconds it counts all the same: that command got lost.
+  - A "playing" we asked for stays ours however late it comes. A "paused" is ours for two seconds from when the page has done it,
+    and always while our play has not begun to load.
+  - What we asked for counts as done until the page says it: the time is where we sent the video, "playing" is what we wanted.
+  - One jump at a time: "loading" at the old time is YouTube on its way (up to 10 s). Another jump close by would only begin the
+    loading anew, so it is dropped; the engine asks again once the page is there. Meanwhile the room hears "not ready" and waits.
+  - Where the video is after a silence, or after a jump that ended somewhere else, is a fresh start for the engine, not a jump.
+  - A video that only stands ready has the time we gave it. `page.ts` never sends a jump to one that stands ready or is over,
+    because YouTube would start it.
+- **A phone that lags jumps ahead:** when its jumps come half a second late or more, the next one goes that much further (at most
+  3 s). Else a phone that needs a second and a half for each jump would jump every three seconds for ever.
+- `room-session.test.ts` plays 600 random evenings against all this: slow commands, slow answers, long loading, locks, videos twice
+  in a row; in every second one the phone is so busy that a command needs up to three seconds. A new rule for the player is tried
+  there first, with a few thousand more. Of 13,000 (24 Dec 2026) one of the very busy ones still sent a needless jump.
 - **Which video is up** is decided in one place (`settle`), called after every change of room, page or visibility. A video that
   does not start is asked for twice more, then `player.problem` says "stuck"; so does a page that failed (`session.failed`).
   YouTube's refusals (2, 100, 101, 150) say "refused". Then nobody waits for this phone, and the screen takes the page away:
@@ -79,6 +90,14 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **Votes:** the server tells how many, never whose. Mine are remembered for the visit (`session.vote`).
 - An old build (`app-config.ts` `mustUpdate`) sees only "please update".
 
+## "Share" from another app (Android)
+`ShareActivity` (its own page without a picture, open to every app) takes one text of at most 2000 letters, keeps it in memory and
+opens the app the normal way. So the phone never remembers a shared text as the reason the app runs, and no old link comes back.
+The first screen asks for it when it appears and whenever the app comes forward; `shared-link.ts` decides, a tap does the rest:
+a video waits on a card ("Which room is this video for?") until a room is entered, and in a room Find opens with it; an invite
+leads to its ticket, inside a room only to the hint to leave first; other sites and plain words say why nothing happens.
+We did not take `expo-sharing` for this: it hands the old text back when the phone rebuilds a closed app (read in 58.0.24).
+
 ## The player's walls
 The web view is treated as a stranger, because adverts and redirects run in it.
 1. The page is ours, inside the app, with a content policy: scripts only ours and YouTube's, frames only YouTube's player.
@@ -113,14 +132,16 @@ node scripts/android.mjs dev --abi x86_64     # with the diagnostics page; check
 
 ## Diagnostics instead of Test Lab
 A development build (`APP_VARIANT=development`) has a "Diagnostics" line on the first screen: the player with its messages,
-the hostile page, both languages. Every other build does not contain it (`metro.config.js`); `check-apk.mjs` looks.
+the hostile page, both languages, and "Facts over the room": this phone's clock against the server's, the video's second against the
+room's, YouTube's last report (`src/dev/room-facts.tsx`). Every other build does not contain them (`metro.config.js`);
+`check-apk.mjs` looks. It also names every part other apps may open: the app, "Share", Android's profile installer.
 
 ## Not decided or not done
 - **Before the first iPhone build:** the iPhone part of `safe-webview.js` has never been compiled. Still without a wall there:
   the file picker (`runOpenPanelWith`, only from iOS 18.4) and the place (never give that build a location text). To try:
   the hostile page as a whole, a "click" made by a script (`a.click()`), whether YouTube accepts our address (error 153).
-- **Before rooms are saved (step 1):** the app's own store must be left out of iPhone backups (`Documents/SQLite`); Android does it.
+- **On the first iPhone build, look:** does the folder `Documents/SQLite` carry the mark "not in backups" (`modules/phone/ios`)?
 - `com.moviemigo.devclient` is a stand-in; the owner picks the final app id before the first public file (spec §14). Then change it in
   `app.config.ts`, `scripts/check-apk.mjs` and `src/app/dev.tsx`. The last word must not be a real internet ending.
-- A web link that opens the app at its ticket, YouTube's "Share" into Find, the room's other rules for the host (only on the site
+- A web link that opens the app at its ticket, "Share" on the iPhone, the room's other rules for the host (only on the site
   so far), pictures and games of the site (the chat says where to see them), voice, Shorts full screen, cameras.

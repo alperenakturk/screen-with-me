@@ -24,15 +24,16 @@ const WHY: Record<SearchError, TextKey> = { quota: 'find.quota', off: 'find.fail
 const forWords = (n: number) => (n <= 1 ? t('find.for.one') : n === 2 ? t('find.for.two') : t('find.for.many', { n }));
 
 /** One field for words and links. Searching costs the site a part of its day, so it starts only when somebody asks for it. */
-export function Find({ session, state, place, whole, floating, safe, onClose, onSay }: SheetPart) {
+export function Find({ session, state, place, whole, floating, safe, start, onClose, onSay }: SheetPart) {
   const may = mayOf(state);
   const people = everyone(state.members, state.me);
-  const [text, setText] = useState('');
+  const sent = start?.found;
+  const [text, setText] = useState(start?.text ?? '');
   const [short, setShort] = useState(state.playback?.item?.media.kind === 'youtube' && state.playback.item.media.short === true);
   const [results, setResults] = useState<Results | null>(null);
   const [busy, setBusy] = useState(false);
-  const [why, setWhy] = useState<TextKey | null>(null);
-  const [choice, setChoice] = useState<Choice | null>(null);
+  const [why, setWhy] = useState<TextKey | null>(sent?.kind === 'room' ? 'find.room' : sent?.kind === 'other' ? 'find.other' : null);
+  const [choice, setChoice] = useState<Choice | null>(sent?.kind === 'video' ? { id: sent.id, short: sent.short, title: null } : null);
   const field = useRef<Input>(null);
   /** Only the newest question's answer counts, and none after the sheet is closed. */
   const turn = useRef(0);
@@ -132,7 +133,7 @@ export function Find({ session, state, place, whole, floating, safe, onClose, on
           autoCorrect={false}
           autoCapitalize="none"
           maxLength={2000}
-          autoFocus={whole}
+          autoFocus={whole && !start}
         />
         <View style={[styles.row, styles.wrap]}>
           {!linked && chip(true, t('find.shorts'))}

@@ -154,6 +154,10 @@ export const tr: Record<TextKey, string> = {
   'queue.note': 'En çok oy alan video önce oynar.',
   'queue.locked': 'Bu odada sırayı sadece yönetici değiştirir. Sen oy verebilirsin.',
 
+  'shared.pick': 'Bu video hangi odaya? Birini seç.',
+  'shared.first': 'Bu video için bir oda aç.',
+  'shared.none': 'Paylaştığın şeyde YouTube linki yok.',
+
   'find.title': 'Ne izliyoruz?',
   'find.field': 'YouTube’da ara ya da link yapıştır',
   'find.shorts': 'Shorts',

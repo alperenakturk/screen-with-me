@@ -5,7 +5,7 @@ import {
   type Avatar, type ClientMessage, type PlaybackState, type ServerMessage,
 } from '@swm/shared/protocol';
 import { SyncEngine } from '@swm/shared/sync-engine';
-import { createBridge, type PlayerView } from '../player/bridge.ts';
+import { createBridge, type Bridge, type PlayerView } from '../player/bridge.ts';
 import type { PlayerMessage } from '../player/messages.ts';
 import { createRoomStore, type RoomStore } from './room-store.ts';
 
@@ -47,6 +47,8 @@ export interface RoomSession {
   pause(): void;
   next(): void;
   position(): number;
+  /** For the diagnostics page: the room's clock against this phone's (ms), and what YouTube's page said last. */
+  facts(): { offset: number; rtt: number | null; player: number | null; report: Bridge['last'] };
   /** The videos I voted for since I came in: the server tells how many votes there are, never whose. */
   voted(): ReadonlySet<string>;
   /** Votes, or takes my vote back; what I voted for then. */
@@ -302,6 +304,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       const { playback } = store.get();
       return playback ? at(playback) : 0;
     },
+    facts: () => ({ offset: clock.offsetMs, rtt: clock.rtt, player: page ? bridge.getTime() : null, report: bridge.last }),
     voted: () => voted,
     vote(id) {
       const up = !voted.has(id);

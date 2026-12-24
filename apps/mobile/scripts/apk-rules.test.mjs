@@ -28,6 +28,13 @@ it('finds every single thing that must not be', () => {
   ]) expect(problems({ ...good, ...bad }).length, JSON.stringify(bad).slice(0, 80)).toBeGreaterThan(0);
 });
 
+it('lets other apps open only the doors somebody decided', () => {
+  const part = (kind, name, open) => `\n  E: ${kind} (line=9)\n    A: x:name(0x01010003)="${name}" (Raw: "${name}")\n    A: x:exported(0x01010010)=${open}\n      E: intent-filter (line=10)`;
+  const check = (...parts) => problems({ ...good, manifest: good.manifest + parts.join('') });
+  expect(check(part('activity', 'com.moviemigo.devclient.MainActivity', true), part('activity', 'com.moviemigo.phone.ShareActivity', true), part('provider', 'other.Files', false))).toEqual([]);
+  for (const kind of ['activity', 'activity-alias', 'service', 'receiver', 'provider']) expect(check(part('activity', 'a.B', false), part(kind, 'other.Door', true))).toEqual(['other apps can open other.Door']);
+});
+
 it('a development build may ask for more, and must hold the diagnostics page', () => {
   expect(problems({ ...good, dev: true, script: DEV_MARK, permissions: ['android.permission.CAMERA'] })).toEqual([]);
   expect(problems({ ...good, dev: true })).toHaveLength(1);
