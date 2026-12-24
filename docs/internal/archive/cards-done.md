@@ -4672,14 +4672,3 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Tests: the help harness (both languages); e2e `room-wipe.mjs` if the wipe reaches tables.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1097. Found on the way: the feedback form itself still promised "within 90 days". The optional wipe of game tables is left out: they
   expire on their own and the policy says so.
-
-### Security: the site's settings out of the content scripts' reach (review 9, E9-9; lane B)
-- Severity: info (as R8-22): only a broken-into page process could use it.
-- Why: a content script on any page can read `chrome.storage.local`, where the site's settings live (name, saved rooms, the browser id `site:cid`).
-- Done when: the settings are kept where only the extension's own pages and its background read them, the site bridge asks the
-  background (only for our own site), and everybody's saved settings move over once without a loss.
-- Tests: `film-tab.mjs`, `ext-review.mjs`, `mixed.mjs` (old and new extension with the same settings); a new check that a film page's content
-  script world reads no `site:` key.
-- Owner's pick: none needed. Best before the first store users, since it moves saved data; not a reason to hold the submission.
-- Done: https://github.com/alperenakturk/screen-with-me/pull/1102. The settings live in the extension's own IndexedDB; a real update from the live build kept all 44 test settings (1.5 MB one
-  included). Found on the way: `prev-extension.mjs` cut the git history of a full clone (`--depth=1`); it no longer does.

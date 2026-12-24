@@ -290,3 +290,11 @@ fix for tonight.
 - Done when: no `new Response(JSON.stringify(` left in `apps/server/src`; Test Lab: none (server headers only).
 - Tests: e2e `links`, `search`, `feedback`, `quota`; an e2e header check on one `/api/*` answer.
 
+### Security: the site's settings out of the content scripts' reach (review 9, E9-9; lane B)
+- Severity: info (as R8-22): only a broken-into page process could use it.
+- Why: a content script on any page can read `chrome.storage.local`, where the site's settings live (name, saved rooms, the browser id `site:cid`).
+- Done when: the settings are kept where only the extension's own pages and its background read them, the site bridge asks the
+  background (only for our own site), and everybody's saved settings move over once without a loss.
+- Tests: `film-tab.mjs`, `ext-review.mjs`, `mixed.mjs` (old and new extension with the same settings); a new check that a film page's content
+  script world reads no `site:` key.
+- Owner's pick: none needed. Best before the first store users, since it moves saved data; not a reason to hold the submission.
