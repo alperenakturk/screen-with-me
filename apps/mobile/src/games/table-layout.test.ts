@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { backgammonShape } from './match/backgammon.ts';
+import { pairShape } from './match/pair.ts';
 import type { Rect } from '../layout/room-layout.ts';
-import { boardNeeds, boardPlaces, tableFrame, type BoardShape, type TableWindow } from './table-layout.ts';
+import { boardNeeds, boardPlaces, overPlaces, tableFrame, type BoardShape, type TableWindow } from './table-layout.ts';
 
 const touch = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const inside = (a: Rect, b: Rect) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
@@ -43,12 +45,28 @@ describe('the frame around a table', () => {
     expect(at(small, EIGHT, true)).toMatchObject({ video: null, canKeep: false });
   });
 
+  it('the video can stay above chess and backgammon on the iPhones most people have', () => {
+    for (const [height, top] of [[844, 47], [852, 59]] as const) {
+      for (const [shape, square] of [[pairShape, 38], [backgammonShape, 24]] as const) {
+        const window = phone(390, height, { insets: { top, bottom: 34, left: 0, right: 0 } });
+        const frame = tableFrame(window, { ...boardNeeds(shape, 390, square), keep: true });
+        expect(frame.video).toMatchObject({ h: 200 });
+        expect(boardPlaces(frame.stage, shape, frame.button).cell).toBeGreaterThanOrEqual(square);
+      }
+    }
+  });
+
   it('a lying tablet has the video and the chat beside the board', () => {
     const f = at(phone(1180, 820, { insets: { top: 24, bottom: 20, left: 0, right: 0 } }), EIGHT, true);
     expect(f.kind).toBe('wide');
     expect(f.video!.x).toBe(f.panel!.x);
     expect(f.video!.x).toBeGreaterThan(f.stage.x + f.stage.w);
     expect(boardPlaces(f.stage, EIGHT).cell).toBeGreaterThanOrEqual(60);
+  });
+
+  it('a lying phone gives everything to the game while somebody types', () => {
+    const lying = at({ width: 844, height: 390, insets: { top: 0, bottom: 21, left: 47, right: 47 }, keyboard: 200, textScale: 1 }, EIGHT);
+    expect([lying.top.h, lying.stage.y, lying.stage.h]).toEqual([0, 4, 390 - 200 - 8 - 4]);
   });
 
   it('while the keyboard is open only the game stays', () => {
@@ -68,6 +86,17 @@ describe('a board and its people', () => {
         for (const b of all.slice(i + 1)) expect(touch(a, b), name).toBe(false);
         if (height >= 480 || width > height) expect(inside(a, stage), name).toBe(true);
       });
+    }
+  });
+
+  it('the ticket at the end covers neither the board nor the people', () => {
+    for (let width = 320; width <= 1400; width += 29) for (let height = width >= 640 ? 375 : 560; height <= 1400; height += 31) for (const shape of [EIGHT, THREE]) {
+      const { stage } = at(phone(width, height), shape);
+      const { places: p, ticket } = overPlaces(stage, shape, 160);
+      const name = JSON.stringify({ width, height, stage, p, ticket });
+      expect(p.cell, name).toBeGreaterThan(14);
+      expect(ticket.h >= 160 && inside(ticket, stage), name).toBe(true);
+      for (const other of [p.board, p.other, p.mine]) expect(touch(ticket, other), name).toBe(false);
     }
   });
 

@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ClientMessage, Member, RoomGame } from '@swm/shared/protocol';
+import type { RoomState } from '../core/room-store.ts';
+import { createDesk, type Start, type Table } from './desk.ts';
+
+const person = (id: string, table?: string) => ({ id, name: id, ...(table ? { table } : {}) }) as Member;
+const alex = person('Alex');
+const sam = person('Sam');
+const game = (id: string, by = sam, kind: RoomGame['kind'] = 'classics'): RoomGame => ({ id, by, kind, at: 1 });
+
+function desk() {
+  let state = { link: 'open', place: 'in', me: 'Alex', members: [alex, sam], tables: [], notice: null } as unknown as RoomState;
+  const listeners = new Set<() => void>();
+  const sent: ClientMessage[] = [];
+  const sat: { id: string; begin?: Start; left: number; away: boolean[] }[] = [];
+  let up = true;
+  const it = createDesk({
+    room: { store: { get: () => state, subscribe: (l) => { listeners.add(l); return () => void listeners.delete(l); } }, send: (m) => { if (up) sent.push(m); return up; } },
+    sit: (table, begin) => {
+      const seat = { id: table.id, ...(begin ? { begin } : {}), left: 0, away: [] as boolean[] };
+      sat.push(seat);
+      return { id: table.id, kind: table.kind, what: 'match', session: { leave: () => { seat.left++; }, away: (on: boolean) => seat.away.push(on) } } as unknown as Table;
+    },
+  });
+  const room = (part: Partial<RoomState>) => { state = { ...state, ...part }; for (const l of [...listeners]) l(); };
+  return { it, room, sent, sat, cut: (off = true) => { up = !off; } };
+}
+
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); });
+
+describe('the table I am at', () => {
+  it('opening: asks the room, sits down at the table it gives me, tells the room where I am', () => {
+    const d = desk();
+    d.room({ tables: [game('old')] });
+    d.it.start({ game: 'chess', bot: 1 });
+    expect([d.sent, d.it.get().opening]).toEqual([[{ t: 'table', open: 'classics' }], true]);
+    d.room({ tables: [game('old'), game('sams')] });
+    expect(d.sat).toEqual([]);
+    d.room({ tables: [game('old'), game('sams'), game('mine', alex)] });
+    expect(d.sat).toMatchObject([{ id: 'mine', begin: { game: 'chess', bot: 1 } }]);
+    expect(d.it.get()).toMatchObject({ front: true, opening: false, table: { id: 'mine' } });
+    expect(d.sent.at(-1)).toEqual({ t: 'at', table: 'mine' });
+  });
+
+  it('a room that says no, says nothing or cannot be reached is told apart', () => {
+    const d = desk();
+    d.it.start({ game: 'xox' });
+    d.room({ notice: { key: 1, code: 'tables_full' } });
+    expect(d.it.get()).toMatchObject({ opening: false, news: { what: 'full' } });
+    d.it.start({ game: 'quiz' });
+    expect(d.sent.at(-1)).toEqual({ t: 'table', open: 'quiz' });
+    vi.advanceTimersByTime(6000);
+    expect(d.it.get().news).toMatchObject({ what: 'failed' });
+    d.cut();
+    d.it.start({ game: 'xox' });
+    expect(d.it.get()).toMatchObject({ opening: false, news: { what: 'failed' } });
+  });
+
+  it('going back to the room keeps my seat', () => {
+    const d = desk();
+    d.room({ tables: [game('a')] });
+    d.it.join(game('a'));
+    d.it.back();
+    expect(d.it.get()).toMatchObject({ front: false, table: { id: 'a' } });
+    expect(d.sat[0]!.left).toBe(0);
+    d.it.front();
+    expect(d.it.get().front).toBe(true);
+  });
+
+  it('getting up clears away a table of mine only when nobody else is at it', () => {
+    const d = desk();
+    d.room({ tables: [game('mine', alex)], members: [person('Alex', 'mine'), person('Sam', 'mine')] });
+    d.it.join(game('mine', alex));
+    d.it.leave();
+    expect(d.sent.at(-1)).toEqual({ t: 'at', table: null });
+    expect(d.sent.some((m) => m.t === 'table')).toBe(false);
+    d.room({ members: [alex, sam] });
+    d.it.join(game('mine', alex));
+    d.it.leave();
+    expect(d.sent.slice(-2)).toEqual([{ t: 'table', close: 'mine' }, { t: 'at', table: null }]);
+    expect(d.it.get().table).toBeNull();
+  });
+
+  it('a table that is closed sends me back and says so', () => {
+    const d = desk();
+    d.room({ tables: [game('a')] });
+    d.it.join(game('a'));
+    d.room({ tables: [] });
+    expect(d.it.get()).toMatchObject({ table: null, front: false, news: { what: 'closed' } });
+    expect(d.sat[0]!.left).toBe(1);
+  });
+
+  it('after a new connection the room hears again where I am', () => {
+    const d = desk();
+    d.room({ tables: [game('a')] });
+    d.it.join(game('a'));
+    d.room({ link: 'reconnecting' });
+    d.sent.length = 0;
+    d.room({ link: 'open' });
+    d.room({ lines: [] });
+    expect(d.sent).toEqual([{ t: 'at', table: 'a' }]);
+  });
+
+  it('leaving the room leaves the table', () => {
+    const d = desk();
+    d.room({ tables: [game('a')] });
+    d.it.join(game('a'));
+    d.it.away(true);
+    d.room({ place: 'ended' });
+    expect(d.sat[0]).toMatchObject({ left: 1, away: [true] });
+    d.room({ place: 'in', tables: [] });
+    expect(d.it.get().table).toBeNull();
+  });
+});

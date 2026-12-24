@@ -99,6 +99,20 @@ a video waits on a card ("Which room is this video for?") until a room is entere
 leads to its ticket, inside a room only to the hint to leave first; other sites and plain words say why nothing happens.
 We did not take `expo-sharing` for this: it hands the old text back when the phone rebuilds a closed app (read in 58.0.24).
 
+## The table games
+`src/games/`, design and choices in `design/mobile-app-games.md`. Six boards (one `classics` table), Draw & Guess and Quiz, the site's server unchanged.
+- **`desk.ts`** (`createDesk({ room, sit })`) is the one table this phone is at. It lives beside the room's session, outside the screens: going back to the room keeps
+  the line and the seat, `front` says whether the table or the room is on the screen, `news` why a table went away. `sit.ts` makes the session of a kind of table.
+- **`line.ts`** is the connection (`openSocket`, hello, keepalive, comes back by itself). Each game has a `*-store.ts` (messages in, one state out, no React), a
+  `*-session.ts` (what the screen may do) and a `*-layout.ts` or shape (rectangles, whole numbers).
+- **`table-screen.tsx`** is the frame of every table: way back, name, menu, rules, leaving, "Connection lost" (over the chat's row on a phone, never over a name).
+  `table-layout.ts` says where the game, the video, the chat's row or panel stand; the video is whole and at least 200 x 200, or `null` and then YouTube's page is taken away.
+- **Boards:** `match/boards.tsx` is the list (shape, rules, pieces); `single-board.tsx` (tap), `pair-board.tsx` (from–to, tap or drag), `backgammon-board.tsx` (upright on a
+  phone, lying where that gives larger squares). `touch/aim.ts` finds what a finger means: the nearest place that can be played.
+- **A move shows at once** (`ahead`) and is taken back if the server refuses it.
+- **`feel.ts`**: `setHand()` gives it the phone's haptics; without it nothing is felt. "Reduce motion" through `still.ts`.
+- Checks: `npm test`; `npm run room` plays every game with two phones on a real server (`test/games.check.ts`).
+
 ## The player's walls
 The web view is treated as a stranger, because adverts and redirects run in it.
 1. The page is ours, inside the app, with a content policy: scripts only ours and YouTube's, frames only YouTube's player.
