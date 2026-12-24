@@ -19,6 +19,7 @@ const server = http.createServer((req, res) => {
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.addStyleTag({ content: '.q-top{position:static!important}' }); await page.waitForTimeout(700);
     fs.mkdirSync(out, { recursive: true });
+    const asked = new Set(); page.on('request', (r) => asked.add(new URL(r.url()).pathname));
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (wide > 0) errors.push(`page scrolls sideways by ${wide}`);
     if (!ids.length) await page.screenshot({ path: path.join(out, 'top.png') });
@@ -27,6 +28,7 @@ const server = http.createServer((req, res) => {
       await item.scrollIntoViewIfNeeded(); await page.waitForTimeout(+flag('wait', 900));
       await item.screenshot({ path: path.join(out, `${id}.png`) });
     }
+    if (process.env.ASKED) fs.writeFileSync(process.env.ASKED, [...asked].join('\n'));
     console.log('questions', await page.locator('.q-item').count());
   } catch (error) { errors.push(String(error.message).split('\n')[0]); } finally { await browser.close(); server.close(); }
   console.log(errors.length ? errors.join('\n') : 'no errors');
