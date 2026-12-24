@@ -1,0 +1,1 @@
+- YouTube: if you press pause just after someone else jumps to another part of the video, the pause now counts. Before, it was sometimes ignored and the video played on.

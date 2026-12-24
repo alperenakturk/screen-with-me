@@ -134,6 +134,9 @@ export async function createYouTubePlayer(
       // (`isLive`); at the live edge the time is past the length, which says so too.
       mayNudge: () => state() === YT.PlayerState.PLAYING && !videoData()?.isLive && player.getCurrentTime() < player.getDuration(),
       seekNoise: true,
+      // Card SYNC3: a press inside YouTube's frame counts for the page around it (measured: mouse and keys yes, YouTube's
+      // own pause no). It lasts about 5 s in Chrome.
+      pressed: () => navigator.userActivation?.isActive === true,
       getTime: () => player.getCurrentTime(),
       getDuration: () => player.getDuration() || 0,
       isPaused: () => {
