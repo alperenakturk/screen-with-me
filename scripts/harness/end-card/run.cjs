@@ -1,6 +1,7 @@
 // Card EC1: the "Video ended / ▶ Start next / Close" card is a centered dialog over the room view (not a note in the
 // chat), on a computer, a phone and a tablet, English and Turkish. It opens through the Test Lab (`endcard.show`)
 // while a video file plays, and closes with Esc, a click outside, Close, "Start next" and when the next video starts.
+// With another dialog open (Settings) it waits until that one is closed, and never comes if the room moved on meanwhile.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LAB_SERVER:1)
 //   NODE_PATH=$(npm root -g) node scripts/harness/end-card/run.cjs [http://localhost:8787] [http://localhost:5300/video.webm] [out-dir]
 const { chromium, devices } = require('playwright');
@@ -99,6 +100,38 @@ const check = (ok, label, extra = '') => {
     await open();
     await page.click('.end-next');
     check(!(await isOpen()), `${label}: "Start next" closes it`);
+    // EC2: another dialog is open (Settings; a phone's settings are its Me tab, so the invite there): the card waits for
+    // it instead of covering it and taking its focus.
+    const [other, button] = label === 'phone' ? ['the invite window', '#invite-btn'] : ['Settings', '#settings-open'];
+    const OTHER = '.dialog-backdrop:not([hidden]):not(.end-backdrop)';
+    const otherOpen = () => page.evaluate((s) => !!document.querySelector(s), OTHER);
+    const openOther = async () => {
+      await page.evaluate((s) => document.querySelector(s).click(), button);
+      await page.waitForSelector(OTHER, { timeout: 5000 });
+    };
+    await openOther();
+    const told = await lab('endcard.show');
+    // wait-ok: proves that nothing opens over the other dialog meanwhile (the card itself takes a few milliseconds).
+    await page.waitForTimeout(1200);
+    const held = await page.evaluate((s) => {
+      const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      return { card: !!document.querySelector('.end-backdrop'), onTop: !!top?.closest(s) };
+    }, OTHER);
+    check(!held.card && held.onTop, `${label}: ${other} is open: the card waits, ${other} stays on top`, JSON.stringify(held));
+    check(/"waiting":true/.test(await lab('endcard.show')), `${label}: endcard.show says the card waits`, told);
+    await page.keyboard.press('Escape');
+    const came = await page.waitForSelector('.end-backdrop .end-dialog', { timeout: 5000 }).then(() => true).catch(() => false);
+    check(came && !(await otherOpen()) && (await page.evaluate(() => document.activeElement?.classList.contains('end-next') ?? false)), `${label}: ${other} closed: the card comes, with the focus on "Start next"`);
+    await page.keyboard.press('Escape');
+    // The room moves on while it waits: closing the other dialog brings no old card.
+    await openOther();
+    await lab('endcard.show');
+    await play(`${VIDEO}?meanwhile`);
+    await page.waitForFunction(() => /meanwhile/.test(document.querySelector('#player video')?.currentSrc ?? ''), null, { timeout: 8000 }).catch(() => {});
+    await page.keyboard.press('Escape');
+    // wait-ok: proves that no late card comes (it would open within half a second of the other dialog closing).
+    await page.waitForTimeout(1200);
+    check(!(await isOpen()) && !(await otherOpen()), `${label}: the next video started meanwhile: no late card`);
     // Someone else starts the next video: the card goes away by itself.
     await open();
     await play(`${VIDEO}?second`);

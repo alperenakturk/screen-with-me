@@ -527,15 +527,21 @@ export function closeOffer(): void {
 const offerShown = (): boolean => !!offerCard?.isConnected;
 
 /** room.ts's Test Lab commands: `film.rate` / `rate.filmEnded` (the host only), `rate.fill`, `film.rate.state`. */
-export function labRun(id: string, lab: { host: boolean; start: () => void; offer: () => void; button: boolean }, arg?: string): string {
+export async function labRun(id: string, lab: { host: boolean; start: () => void; offer: () => void; button: boolean }, arg?: string): Promise<string> {
   if (id === 'film.rate.state') return JSON.stringify({ button: lab.button, offer: offerShown(), ...rateState() });
   if (id === 'rate.fill') return labFill();
   if (id === 'rate.tie') return labTie();
   if (id === 'rate.demo') return labDemo(arg?.trim() || '4');
   if (!lab.host) return 'not host';
-  if (id === 'film.rate') lab.start();
-  else lab.offer();
-  return id === 'film.rate' ? 'asked' : 'offered';
+  if (id === 'film.rate') {
+    lab.start();
+    // "asked" once the questions are here: on a slow connection they came after `rate.fill` and its Undo, so nothing
+    // closed them and they lay over the room for every command after it (CI's lab sweep, 23 Dec 2026).
+    for (let i = 0; i < 100 && !(poll && !poll.results && view); i++) await new Promise((done) => setTimeout(done, 100));
+    return poll && !poll.results && view ? 'asked' : 'asked, but no questions came in 10 s';
+  }
+  lab.offer();
+  return 'offered';
 }
 
 /**

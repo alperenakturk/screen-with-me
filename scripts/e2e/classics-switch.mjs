@@ -55,8 +55,17 @@ ok(await until(() => alex.state.seats[1]?.bot === 1), 'Glowbeam sits');
 
 /** Puts `kind` on the table with a fresh game (ending whatever runs). */
 async function onBoard(kind) {
+  const from = alex.inbox.length;
   alex.send({ t: 'switch', game: kind, end: true });
-  return until(() => alex.state.kind === kind && !alex.state.started && alex.state.chosen === true);
+  const there = await until(() => alex.state.kind === kind && !alex.state.started && alex.state.chosen === true);
+  // CI17: this failed once ("backgammon on the table", 22 Dec 2026) and never again in some 35 full runs: what the
+  // table says now and everything it said since the switch, for the next time.
+  if (!there) {
+    const { kind: now, started, chosen, game } = alex.state;
+    console.log('     the table:', JSON.stringify({ now, started, chosen, turn: game.turn, winner: game.winner, socket: alex.ws.readyState }));
+    console.log('     since the switch:', alex.inbox.slice(from).map((m) => (m.t === 'state' ? `state ${m.kind} started ${m.started} chosen ${m.chosen}` : JSON.stringify(m))).join(' | ') || 'nothing');
+  }
+  return there;
 }
 /** Starts a game on the board on the table: my first move (Glowbeam may answer). */
 async function start() {

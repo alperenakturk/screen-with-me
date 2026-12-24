@@ -40,12 +40,20 @@ async function enter(ctx, { lang = 'en', seen = true, extra = {} } = {}) {
 const open = (page, kind) =>
   page.evaluate(async (kind) => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    // Each step waits for what it presses: the games hall is a lazy chunk, and a fixed 200 ms pressed nothing on a
+    // slow runner (no game opened: scale 1, an empty title; CI, 23 Dec 2026).
+    const there = async (selector) => {
+      for (let i = 0; i < 300; i++) {
+        const node = document.querySelector(selector);
+        if (node) return node;
+        await sleep(50);
+      }
+      throw new Error(`${kind}: ${selector} never came`);
+    };
     document.getElementById('game-btn').click();
-    await sleep(200);
-    document.querySelector('#game-menu [data-tab="side"]')?.click();
-    await sleep(100);
-    document.querySelector(`#game-menu [data-solo="${kind}"]`)?.click();
-    for (let i = 0; i < 60 && !document.querySelector('#game-stage .sb, #game-stage .wg, #game-stage .ff .ff-key'); i++) await sleep(100);
+    (await there('#game-menu [data-tab="side"]')).click();
+    (await there(`#game-menu [data-solo="${kind}"]`)).click();
+    await there('#game-stage .sb, #game-stage .wg, #game-stage .ff .ff-key');
     await sleep(900);
   }, kind);
 const measure = (page) =>

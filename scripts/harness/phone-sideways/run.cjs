@@ -8,10 +8,13 @@
 // The Test Lab's `phone.turnNote` says the same as the page.
 //
 //   built site on wrangler dev (CI):  npm run build && (cd apps/server && npx wrangler dev --port 8787 --var SWM_LAB_SERVER:1)
-//                                     node scripts/harness/phone-sideways/run.cjs http://localhost:8787
+//                                     node scripts/harness/phone-sideways/run.cjs http://localhost:8787 [http://localhost:5300/video.webm]
+// The video must outlast one device's steps: the sync test (12 s) ended meanwhile on a slow runner, and its "Video ended"
+// card covered the page.
 const { chromium, devices } = require('playwright');
 
 const SITE = process.argv[2] || 'http://localhost:8787';
+const VIDEO = process.argv[3] || 'http://localhost:5300/video.webm';
 let fails = 0;
 const check = (ok, label, extra = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${!ok && extra ? ` → ${typeof extra === 'string' ? extra : JSON.stringify(extra)}` : ''}`);
@@ -81,7 +84,24 @@ async function enter(page, room, name, { tips = false, lang = 'en' } = {}) {
   await page.fill('#name', name);
   await page.click('#name-form button.primary');
   await page.waitForSelector('.room');
+  // Before the connection is open nothing this person does reaches the room (it is not kept for later).
+  await page.waitForSelector('.room-title-dot[data-status="open"]', { state: 'attached', timeout: 20000 });
 }
+
+/** Why the page would not count as "watching" (turn-note.ts `watching()`), for a failure's own line. */
+const whyNot = (page) =>
+  page.evaluate(() => {
+    const html = document.documentElement;
+    const seen = (n) => !!n && n.getClientRects().length > 0;
+    return {
+      item: !!document.querySelector('.room.has-item'),
+      tab: html.dataset.phTab ?? 'room',
+      phoneRoom: html.classList.contains('ph-room'),
+      playerError: document.getElementById('player-error')?.hidden === false ? document.getElementById('player-error').textContent.trim().slice(0, 80) : null,
+      game: seen(document.querySelector('#game-stage:not([hidden])')) || seen(document.querySelector('#game-menu:not([hidden])')),
+      dialogs: [...document.querySelectorAll('[aria-modal="true"], .dialog-backdrop:not([hidden])')].filter((n) => n.id !== 'turn-note' && seen(n)).map((n) => n.id || n.className),
+    };
+  });
 
 const DEVICES = [
   ['Galaxy S5', devices['Galaxy S5']],
@@ -140,8 +160,12 @@ const DEVICES = [
     const page = await ctx.newPage();
     await enter(page, room, 'Alex', { tips: true, lang });
     if (label === 'Galaxy S5') check(!(await until(() => tipShown(page), 3000)), 'phone: no first-time tip');
-    await fp.evaluate(() => document.querySelector('#sync-test')?.click());
-    await until(() => page.evaluate(() => !!document.querySelector('.room.has-item')));
+    await fp.evaluate((url) => {
+      const input = document.getElementById('media-input');
+      input.value = url;
+      input.form.requestSubmit(input.form.querySelector('button[value=load]'));
+    }, VIDEO);
+    check(!!(await until(() => page.evaluate(() => !!document.querySelector('.room.has-item')), 20000)), `${label}: the friend's video reaches Alex's room`, await whyNot(page));
     await turn(page, side);
     const watch = await note(page);
     const fs = await page.evaluate(() => {
@@ -149,7 +173,7 @@ const DEVICES = [
       const r = b?.getBoundingClientRect();
       return !!r && r.width > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.ph-turn-fs') === b;
     });
-    check(!watch.shown && !watch.inert && watch.lab?.watching === true, `${label} sideways with a video: no note`, watch);
+    check(!watch.shown && !watch.inert && watch.lab?.watching === true, `${label} sideways with a video: no note`, { ...watch, why: await whyNot(page) });
     check(fs, `${label} sideways with a video: "Watch fullscreen" shows and takes a tap`);
     await page.click('#ph-side-chat');
     await wait(500);

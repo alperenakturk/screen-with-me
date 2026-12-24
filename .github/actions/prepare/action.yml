@@ -59,16 +59,23 @@ runs:
         # Not `install --with-deps`: an unreachable apt mirror must not fail the job (scripts/ci-playwright.sh).
         bash scripts/ci-playwright.sh
 
-    # Card CI3, the nightly date sweep only (SWM_TEST_DAYS set by the workflow): every later node process loads the
-    # preload that moves the browser pages' clock. Here, after the checkout, so the file exists.
-    # GitHub refuses NODE_OPTIONS in $GITHUB_ENV: that step only logged an error and stayed green, so the nights of
-    # mid-Dec 2026 ran on the real date. Every later bash step sources BASH_ENV, which exports it for its node processes.
+    # Card CI17: every later node process loads the preload that ends a test which hangs and names its last line
+    # (quiet-limit.cjs; a step with a longer silence of its own sets SWM_QUIET_MIN). Here, after the checkout, so the
+    # file exists. GitHub refuses NODE_OPTIONS in $GITHUB_ENV: that step only logged an error and stayed green, so the
+    # nights of mid-Dec 2026 ran on the real date. Every later bash step sources BASH_ENV, which exports it.
+    - name: End a test that hangs
+      shell: bash
+      run: |
+        printf 'export NODE_OPTIONS="--require %s/scripts/harness/quiet-limit.cjs"\n' "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/node-hooks.sh"
+        echo "BASH_ENV=$RUNNER_TEMP/node-hooks.sh" >> "$GITHUB_ENV"
+
+    # Card CI3, the nightly date sweep only (SWM_TEST_DAYS set by the workflow): the preload that moves the browser
+    # pages' clock comes on top.
     - name: Move the pages' clock (date sweep)
       if: env.SWM_TEST_DAYS != ''
       shell: bash
       run: |
-        printf 'export NODE_OPTIONS="--require %s/scripts/harness/forced-date.cjs"\n' "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/date-sweep.sh"
-        echo "BASH_ENV=$RUNNER_TEMP/date-sweep.sh" >> "$GITHUB_ENV"
+        printf 'export NODE_OPTIONS="$NODE_OPTIONS --require %s/scripts/harness/forced-date.cjs"\n' "$GITHUB_WORKSPACE" >> "$RUNNER_TEMP/node-hooks.sh"
 
     # A sweep that silently runs on today's date tests nothing: fail here instead (the shift is never 0 in a sweep).
     - name: Check the pages' clock is moved (date sweep)

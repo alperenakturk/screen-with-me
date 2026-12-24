@@ -5,13 +5,20 @@ import { loadChunk } from './lazy.ts';
 import '../i18n-more.ts';
 
 const AUTO_CLOSE_MS = 60_000;
+/** Another dialog the person is in (Settings, the invite, feedback, a question, the recap). */
+const OTHER_DIALOG = '.dialog-backdrop:not([hidden]), .recap-backdrop, dialog[open]';
+const LOOK_AGAIN_MS = 300;
 
 /** What is showing now (the Test Lab reads it). */
 let shown: { kind: 'dialog' | 'last' | 'shorts'; title: string; close: () => void } | null = null;
 
+/** The dialog is due, but waits for another one to close (the Test Lab reads it). */
+let waiting = false;
+
 /** The card closes itself when the room moves on (someone else started the next video). */
 export function closeNextCard(): void {
   opening++;
+  waiting = false;
   shown?.close();
 }
 
@@ -24,6 +31,10 @@ export function closeNextCard(): void {
  * title is plain text (two lines at most), the link only a small ↗ beside it. It only ever appears after the video
  * ended, as a page dialog, never as a layer on the YouTube player. The Shorts view keeps its own small card in its
  * notes corner (card BH12), placed by room.ts `placeNotices` (`.end-card`).
+ *
+ * Card EC2: it never opens over another dialog. A video that ended while someone was in Settings (or writing feedback)
+ * covered it, took the focus to "▶ Start next" (the next key press started a video) and one Esc closed both. It waits
+ * until that dialog is closed, and does not come at all if the room moved on meanwhile.
  */
 export function showNextCard(container: HTMLElement, title: string, url: string | null, startNext: () => void, last = false): void {
   closeNextCard();
@@ -34,7 +45,11 @@ export function showNextCard(container: HTMLElement, title: string, url: string 
   // The dialog and its styles come with a small chunk (the room page's JS and CSS budget): it opens once that is in.
   // A newer card or the next video in between cancels it (`opening`).
   const mine = ++opening;
-  void styles().then((chunk) => {
+  void styles().then(async (chunk) => {
+    while (chunk && mine === opening && document.querySelector(OTHER_DIALOG)) {
+      waiting = true;
+      await new Promise((done) => setTimeout(done, LOOK_AGAIN_MS));
+    }
     if (mine !== opening || !chunk) return;
     closeNextCard();
     const close = chunk.openDialog(title, url, startNext, () => {
@@ -76,6 +91,7 @@ function shortsCard(container: HTMLElement, title: string, url: string | null, s
 
 /** Test Lab `endcard.show` (registered by room.ts, which loads this chunk on the command's first run); arg "last". */
 export function labShow(arg = ''): string {
+  if (waiting) return JSON.stringify({ waiting: true });
   if (shown) return JSON.stringify({ open: shown.kind, title: shown.title, focus: document.activeElement?.className ?? null });
   const wrap = document.querySelector<HTMLElement>('.player-wrap') ?? document.body;
   // QA6 (1): "last" opens the end-of-queue card ("Nothing else in the queue", "↻ Watch again").
