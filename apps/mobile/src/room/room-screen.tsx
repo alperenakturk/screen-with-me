@@ -1,5 +1,6 @@
 import { isShortMedia, type Member } from '@swm/shared/protocol';
 import { friendlyRoomName } from '@swm/shared/room-id';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -78,6 +79,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const [who, setWho] = useState<Member>();
   /** The message field writes to this person only. */
   const [to, setTo] = useState<Member | null>(null);
+  /** No other page of the app lies on it. */
+  const onTop = useIsFocused();
   const draft = useRef('');
   const keyboard = useKeyboard();
   const insets = useSafeAreaInsets();
@@ -137,9 +140,10 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const back = useRef(() => {});
   useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else ask(); }; });
   useEffect(() => {
+    if (!onTop) return;
     const watching = BackHandler.addEventListener('hardwareBackPress', () => { back.current(); return true; });
     return () => watching.remove();
-  }, []);
+  }, [onTop]);
 
   if (place !== 'in') return <Waiting state={state} session={session} lost={lost} onHome={goHome} />;
 
@@ -172,7 +176,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const composer = apart ? { x: page.x + 16, y: floor, w: page.w - 32, h: 52 } : layout.composer;
   const chat = apart ? { x: page.x + 24, y: page.y + 8, w: page.w - 48, h: floor - page.y - 18 } : places.chat;
   const bare = apart || whole || game !== null;
-  const player = game ? (videoAt === undefined ? layout.video : videoAt) : bare ? null : layout.video;
+  // YouTube's player never plays where nobody can see it: behind another page there is none.
+  const player = !onTop ? null : game ? (videoAt === undefined ? layout.video : videoAt) : bare ? null : layout.video;
   // Under a sheet the chat stays where it is, unseen, so whoever reads older lines finds them again.
   const seen = whole || game ? null : chat;
   const chatAt = seen ?? (open ? withRow(roomLayout({ ...input, sheet: false, keyboard: 0 })).chat : null);

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomConnectionOptions } from '@swm/shared/connection';
-import type { ClientMessage, Member, PlaybackState, QueueItem, ServerMessage } from '@swm/shared/protocol';
+import type { Avatar, ClientMessage, Member, PlaybackState, QueueItem, ServerMessage } from '@swm/shared/protocol';
 import { WaitTracker } from '@swm/shared/waiting';
 import { FakePage } from '../../test/fake-page.ts';
 import { createRoomSession, type Line, type RoomSession, type RoomSessionOptions } from './room-session.ts';
@@ -23,6 +23,7 @@ class FakeLine implements Line {
   close(code = 1000) { this.did.push(`close:${code}`); this.open = false; this.options.onStatus?.('closed'); }
   reconnect() { this.did.push('reconnect'); this.open = true; this.options.onStatus?.('open'); }
   setAway(on: boolean) { this.did.push(`away:${on}`); }
+  setIdentity(name: string, avatar?: Avatar) { this.did.push(`now:${name}:${avatar}`); }
   send(m: ClientMessage) { if (this.open) this.sent.push(m); return this.open; }
   says(m: ServerMessage) { this.options.onMessage(m); }
   kinds() { return this.sent.map((m) => m.t).filter((t) => t !== 'ready'); }
@@ -724,6 +725,17 @@ describe('what I write', () => {
     chat('it did not');
     line.says(welcome(session.store.get().playback!, { chat: [{ id: 'm1', by: alex, text: 'it arrived', at: 1 }] }));
     expect(unsent()).toBe('it did not');
+  });
+});
+
+describe('another name', () => {
+  it('is said to the room and kept for every later line, also while there is none', async () => {
+    await watching();
+    session.rename('Kim', 'fairy');
+    expect(line.sent.at(-1)).toEqual({ t: 'rename', name: 'Kim', avatar: 'fairy' });
+    line.open = false;
+    session.rename('Kimberly', 'fairy');
+    expect(line.did.slice(-2)).toEqual(['now:Kim:fairy', 'now:Kimberly:fairy']);
   });
 });
 

@@ -18,6 +18,17 @@ describe('savedRooms', () => {
     expect(list.filter((r) => r.id === 'room10')).toHaveLength(1);
   });
 
+  it('keeps which rooms are mine; wiped, nothing comes back', () => {
+    const plain = plainStore();
+    const rooms = savedRooms(plain);
+    rooms.seen({ id: 'one1', name: null, at: 1, mine: true });
+    rooms.seen({ id: 'two2', name: null, at: 2 });
+    expect(savedRooms(plain).list().map((r) => r.mine)).toEqual([undefined, true]);
+    plain.data.clear();
+    rooms.clear();
+    expect([rooms.list(), savedRooms(plain).list()]).toEqual([[], []]);
+  });
+
   it('forgets one', () => {
     const rooms = savedRooms(plainStore());
     rooms.seen({ id: 'one1', name: null, at: 1 });
@@ -32,7 +43,7 @@ describe('savedRooms', () => {
       plain.data.set('rooms', text);
       expect(savedRooms(plain).list(), text).toEqual([]);
     }
-    plain.data.set('rooms', '[{"id":"good1","at":5,"name":7,"me":{},"face":"nobody","extra":1}]');
+    plain.data.set('rooms', '[{"id":"good1","at":5,"name":7,"me":{},"face":"nobody","mine":"yes","extra":1}]');
     expect(savedRooms(plain).list()).toEqual([{ id: 'good1', at: 5, name: null }]);
     const broken = { get: () => { throw new Error('x'); }, set: () => { throw new Error('x'); }, clear: () => {} };
     const rooms = savedRooms(broken);

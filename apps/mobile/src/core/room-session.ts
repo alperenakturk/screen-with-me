@@ -11,7 +11,7 @@ import type { RoomBlocks } from './blocks.ts';
 import { createRoomStore, type RoomStore } from './room-store.ts';
 
 /** The part of `RoomConnection` the session uses, so a test can play the server. */
-export type Line = Pick<RoomConnection, 'connect' | 'close' | 'reconnect' | 'send' | 'setAway'>;
+export type Line = Pick<RoomConnection, 'connect' | 'close' | 'reconnect' | 'send' | 'setAway' | 'setIdentity'>;
 
 export interface RoomSessionOptions {
   origin: string;
@@ -60,6 +60,8 @@ export interface RoomSession {
   failed(): void;
   /** "Try again" after a problem with the video. */
   again(): void;
+  /** Another name or face from now on, also after the line was away. */
+  rename(name: string, avatar: Avatar): void;
   /** The app went out of sight, or is back. */
   away(on: boolean): void;
   /** "Try again" while there is no line to the room. */
@@ -327,6 +329,11 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       shown = null;
       store.player({ problem: null });
       settle();
+    },
+    rename(name, avatar) {
+      if (gone) return;
+      line.setIdentity(name, avatar);
+      line.send({ t: 'rename', name, avatar });
     },
     away(on) {
       if (gone || hidden === on) return;

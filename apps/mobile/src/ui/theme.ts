@@ -26,6 +26,19 @@ export const color = {
   white: '#ffffff',
 } as const;
 
+/** The settings look like the phone's own, light and dark (`phone-12`). `press`: what can be tapped inside a text. */
+export interface PlainColors { ground: string; card: string; line: string; text: string; soft: string; press: string; danger: string }
+export const plain: Readonly<Record<'ios' | 'android', Readonly<Record<'light' | 'dark', PlainColors>>>> = {
+  ios: {
+    dark: { ground: '#000000', card: '#1c1c1e', line: '#38383a', text: '#ffffff', soft: '#98989f', press: '#ffc65a', danger: '#ff6961' },
+    light: { ground: '#f2f2f7', card: '#ffffff', line: '#e2e2e6', text: '#000000', soft: '#6c6c70', press: '#8f5400', danger: '#c4271b' },
+  },
+  android: {
+    dark: { ground: '#141218', card: '#211f26', line: '#938f99', text: '#e6e0e9', soft: '#cac4d0', press: '#ffc65a', danger: '#ffb4ab' },
+    light: { ground: '#f3edf7', card: '#ffffff', line: '#79747e', text: '#1d1b20', soft: '#49454f', press: '#7d5200', danger: '#b3261e' },
+  },
+};
+
 /** The names are the fonts' own (PostScript) names and the names of the files: Android and iPhone both find them. */
 export const font = {
   title: 'BricolageGrotesque-ExtraBold',

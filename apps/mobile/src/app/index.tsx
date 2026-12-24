@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedRoom } from '../core/saved-rooms.ts';
 import type { RoomInfo } from '../core/site-api.ts';
 import { others, thereWords } from '../core/who.ts';
-import { goIn, shared, toJoin, toMe } from '../go.ts';
+import { goIn, shared, toJoin, toSettings } from '../go.ts';
 import { takeSharedText } from '../native.ts';
 import { mine, rooms, site, useLanguage, visits } from '../phone.ts';
 import { getLanguage, t } from '../texts/index.ts';
@@ -164,7 +164,7 @@ export default function Home() {
 
       <View style={[styles.top, { top: insets.top + 6, left: insets.left + 26, right: insets.right + 12 }]}>
         <Words kind="name" header max={1.4}>Moviemigo</Words>
-        <Round icon="gear" label={t('home.settings')} look="bare" onPress={toMe} />
+        <Round icon="gear" label={t('home.settings')} look="bare" onPress={toSettings} />
       </View>
 
       <View style={[styles.lower, { top: middle + (under ? clear : open + 10), bottom: insets.bottom + 18, left: insets.left + 22, right: insets.right + 22 }]}>

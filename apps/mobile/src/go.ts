@@ -1,7 +1,7 @@
 import { friendlyRoomName, newRoomId } from '@swm/shared/room-id';
 import { router } from 'expo-router';
 import { createSharedLinks } from './core/shared-link.ts';
-import { mine, ORIGIN, visits } from './phone.ts';
+import { forgetPhoneData, letGoOfMyRooms, mine, ORIGIN, visits } from './phone.ts';
 import { getLanguage } from './texts/index.ts';
 
 /** Where the next tap leads. Kept here and never in a page's address: a room's id opens the room, and addresses end up in logs. */
@@ -30,6 +30,7 @@ export function toMe(): void {
 }
 
 export const toJoin = (): void => router.navigate('/join');
+export const toSettings = (): void => router.navigate('/settings');
 
 /** Goes into a room, or makes one. Only ever called by a tap. Without a name and a face it asks for them first. */
 export async function goIn(to: Goal): Promise<void> {
@@ -50,6 +51,17 @@ export async function goIn(to: Goal): Promise<void> {
   } finally {
     setTimeout(() => { going = false; }, AGAIN_MS);
   }
+}
+
+/** "Delete my Moviemigo data", in three steps, so the page can ask in between: out of the room, my rooms, this phone. */
+export const leaveAll = (): void => visits.leave();
+/** How many of the rooms I keep could not be reached. */
+export const reachRooms = (): Promise<number> => letGoOfMyRooms();
+/** Throws when the phone kept something. Afterwards the app stands at its beginning. */
+export async function deleteMine(): Promise<void> {
+  await forgetPhoneData();
+  goal = null;
+  router.dismissTo('/');
 }
 
 export function goHome(): void {

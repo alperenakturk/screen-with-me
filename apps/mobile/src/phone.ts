@@ -2,9 +2,10 @@ import Constants from 'expo-constants';
 import { getRandomBytes } from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
-import type { System } from './core/app-config.ts';
+import { storedAppConfig, type Part, type System } from './core/app-config.ts';
 import { createBlocks } from './core/blocks.ts';
-import { loadIdentity } from './core/identity.ts';
+import { forgetRooms, letGo } from './core/forget.ts';
+import { forgetPhone, loadIdentity } from './core/identity.ts';
 import { phoneSecret, phoneStore } from './core/phone-stores.ts';
 import { profile } from './core/profile.ts';
 import { createRoomSession } from './core/room-session.ts';
@@ -24,11 +25,15 @@ export const rooms = savedRooms(phoneStore);
 export const mine = profile(phoneStore);
 export const blocks = createBlocks(phoneStore);
 export const site = createSiteApi(ORIGIN, (address, init) => fetch(address, init));
+/** This phone's id for a room. */
+const cid = (roomId: string) => loadIdentity(phoneSecret, phoneStore, getRandomBytes).then((identity) => identity.roomClientId(roomId));
+/** We have switched it off from the site, because it broke. */
+export const isOff = (part: Part): boolean => storedAppConfig(phoneStore).off.includes(part);
 export const visits = createVisits({
   origin: ORIGIN,
   rooms,
   blocks,
-  cid: (roomId) => loadIdentity(phoneSecret, phoneStore, getRandomBytes).then((identity) => identity.roomClientId(roomId)),
+  cid,
   session: createRoomSession,
   desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who) }),
   now: Date.now,
@@ -40,5 +45,20 @@ export function chooseLanguage(language: Language): void {
   setLanguage(language);
   try { phoneStore.set(LANGUAGE, language); } catch { /* A full phone: it counts until the app is closed. */ }
 }
+/** The rooms I host are no longer kept; how many could not be reached. */
+export async function letGoOfMyRooms(): Promise<number> {
+  const who = mine.get();
+  if (!who) return 0;
+  const failed = await forgetRooms(rooms.list().filter((room) => room.mine).map((room) => room.id), async (id) => letGo(id, { ...who, origin: ORIGIN, cid: await cid(id) }));
+  return failed.length;
+}
+/** Everything on this phone goes, only the language stays. Throws when the key store kept its secret. */
+export async function forgetPhoneData(): Promise<void> {
+  await forgetPhone(phoneSecret, phoneStore);
+  rooms.clear();
+  blocks.clear();
+  chooseLanguage(getLanguage());
+}
+
 /** Every screen that shows words calls it, so all of them change at once. */
 export const useLanguage = (): Language => useSyncExternalStore(onLanguage, getLanguage);

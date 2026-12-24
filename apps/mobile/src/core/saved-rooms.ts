@@ -11,6 +11,8 @@ export interface SavedRoom {
   me?: string;
   /** Somebody else's face, for the list on the first screen. */
   face?: Avatar;
+  /** I was its host when I was last in it. */
+  mine?: true;
 }
 
 export interface SavedRooms {
@@ -18,6 +20,8 @@ export interface SavedRooms {
   list(): SavedRoom[];
   seen(room: SavedRoom): void;
   forget(id: string): void;
+  /** The phone has been wiped. */
+  clear(): void;
 }
 
 const KEY = 'rooms';
@@ -30,12 +34,13 @@ function read(plain: PlainStore): SavedRoom[] {
   if (!Array.isArray(data)) return [];
   return data.flatMap((raw: unknown): SavedRoom[] => {
     if (typeof raw !== 'object' || raw === null) return [];
-    const { id, name, at, me, face } = raw as Record<string, unknown>;
+    const { id, name, at, me, face, mine } = raw as Record<string, unknown>;
     if (typeof id !== 'string' || !ROOM_ID_PATTERN.test(id) || typeof at !== 'number' || !Number.isFinite(at)) return [];
     return [{
       id, at, name: cleanRoomName(name),
       ...(typeof me === 'string' && MEMBER_ID.test(me) ? { me } : {}),
       ...(isAvatar(face) ? { face } : {}),
+      ...(mine === true ? { mine } : {}),
     }];
   }).slice(0, MOST);
 }
@@ -51,5 +56,6 @@ export function savedRooms(plain: PlainStore): SavedRooms {
     list: () => rooms,
     seen: (room) => keep([room, ...rooms.filter((r) => r.id !== room.id)].sort((a, b) => b.at - a.at).slice(0, MOST)),
     forget: (id) => keep(rooms.filter((r) => r.id !== id)),
+    clear() { rooms = []; },
   };
 }

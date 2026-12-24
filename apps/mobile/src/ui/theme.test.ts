@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { color, font, pairs } from './theme.ts';
+import { color, font, pairs, plain } from './theme.ts';
 
 const light = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -36,6 +36,14 @@ function readFont(file: string): { has(char: string): boolean; name: string } {
 describe('theme', () => {
   it('keeps every text readable on its ground (4.5:1)', () => {
     for (const [text, ground] of pairs) expect(contrast(color[text], color[ground]), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the settings readable too, light and dark', () => {
+    for (const looks of Object.values(plain)) {
+      for (const look of Object.values(looks)) {
+        for (const text of ['text', 'soft', 'press', 'danger'] as const) for (const ground of ['ground', 'card'] as const) expect(contrast(look[text], look[ground]), `${look[text]} on ${look[ground]}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
   it('has a file for every font, named as the font names itself, with the Turkish letters', () => {

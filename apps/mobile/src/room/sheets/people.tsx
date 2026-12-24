@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet } from 'react-native';
+import { toSettings } from '../../go.ts';
 import { t } from '../../texts/index.ts';
 import { Face } from '../../ui/face.tsx';
 import { Row, Rows } from '../../ui/row.tsx';
@@ -7,7 +8,7 @@ import { everyone } from '../people.ts';
 import { stateWords } from '../words.ts';
 import type { SheetPart } from './types.ts';
 
-/** Everybody who is here and what they are busy with; a tap on somebody shows what can be done. */
+/** Everybody who is here and what they are busy with; a tap on somebody shows what can be done, on me the settings. */
 export function People({ state, place, whole, floating, safe, onClose, onOpen }: SheetPart) {
   const { members, me, waiting, blocked } = state;
   const people = everyone(members, me);
@@ -22,7 +23,7 @@ export function People({ state, place, whole, floating, safe, onClose, onOpen }:
               title={m.id === me ? t('people.you', { name: m.name }) : m.name}
               end={stateWords(m, state)}
               more
-              onPress={m.id === me ? undefined : () => onOpen('person', m)}
+              onPress={m.id === me ? toSettings : () => onOpen('person', m)}
             />
           ))}
         </Rows>
