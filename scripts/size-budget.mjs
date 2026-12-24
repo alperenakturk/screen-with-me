@@ -85,7 +85,9 @@ const assets = join(dist, 'assets');
 // Night 17 Dec 2026: the night's bug fixes (the microphone's reasons, the phone's mic button, one row per person,
 // arrow-key seeks adding up, the Vimeo sound pill, the tablet chat beside a docked video) took main just past 148.0 kB;
 // 148 → 149. JS1's way (cold paths into lazy chunks) is the way back down.
-const BUDGET = { js: 149, css: 38, entryCss: 12 };
+// Card SYNC2 (24 Dec 2026): the 5 % steps that keep YouTube together live in the sync engine, which runs from the first
+// frame and cannot load later: +0.6 kB on a main that was full (149.0 kB), 149.6 kB; 149 → 150.
+const BUDGET = { js: 150, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

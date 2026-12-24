@@ -30,6 +30,10 @@ export function roomRows(room: DebugRoom | null): [LabText, LabText][] {
           : { en: `playing at ${at} s ×${s.rate}`, tr: `${at}. sn'de oynuyor ×${s.rate}` },
     ],
     [{ en: 'Connections in the room', tr: 'Odadaki bağlantılar' }, String(f.connections)],
+    [
+      { en: 'Small speed steps on YouTube (my video only)', tr: "YouTube'da küçük hız adımları (yalnız benim videom)" },
+      room?.stepRefused ? { en: `${room.steps ?? 0}, this player does not take them`, tr: `${room.steps ?? 0}, bu oynatıcı kabul etmiyor` } : String(room?.steps ?? 0),
+    ],
     // QA5 (4): my own seeks the player took late (SoundCloud), never sent to the room as "X seeked to …"; QA6 (2): and
     // its own play / pause while it settled after a track opened.
     [{ en: 'My seeks the player took late · its own noise (not sent)', tr: 'Oynatıcının geç uyguladığı sarmalarım · kendi olayları (gönderilmedi)' }, `${room?.lateSeeks ?? 0} · ${room?.settleNoise ?? 0}`],

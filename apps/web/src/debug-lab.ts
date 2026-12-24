@@ -23,6 +23,9 @@ export interface DebugRoom {
   lab?: RoomLab;
   /** Card DL: the room's own status lines, as data (the lab's chunk words them: ui/lab-texts.ts `roomRows`). */
   facts?: RoomFacts;
+  /** Card SYNC2: small speed steps so far, and whether this player refuses them. */
+  steps?: number;
+  stepRefused?: boolean;
   lateSeeks?: number;
   settleNoise?: number;
 }

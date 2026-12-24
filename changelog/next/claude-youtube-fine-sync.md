@@ -1,0 +1,1 @@
+- YouTube videos now stay together much more closely. If your video lands a few tenths of a second away from the others after joining or jumping, it runs 5 % faster or slower for a few seconds until it is back in step, without a jump. Before, that small gap stayed for the whole video.

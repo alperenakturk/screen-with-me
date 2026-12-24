@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServerClock } from './clock.ts';
 import type { PlayerAdapter, PlayerEvent } from './player.ts';
 import type { ClientMessage, PlaybackState } from './protocol.ts';
-import { SHORT_LEAD_MS } from './protocol.ts';
+import { expectedPosition, SHORT_LEAD_MS } from './protocol.ts';
 import { SyncEngine } from './sync-engine.ts';
 import { createTwitchControl, TWITCH_CMD, type TwitchControl } from './twitch-player.ts';
 
@@ -1694,5 +1694,277 @@ describe('tab-model review S1: a pause right after my play is not lost to the ec
     player.emit('pause');
     await run(300);
     expect(sent.slice(before).some((m) => m.t === 'pause')).toBe(true);
+  });
+});
+
+/**
+ * YouTube as measured on 24 Dec 2026 (the real embed, muted headless Chromium and Chrome): a speed is rounded down to
+ * the next 0.05, the event comes 2-3 ms later (none when nothing changes), and leaving 1 loses 25 ms.
+ */
+class YouTubeLike extends FakePlayer {
+  override seekNoise = true;
+  /** What it rounds to: 0.05 as measured, 0.25 as YouTube's own list of speeds says. */
+  step = 0.05;
+  answerMs = 3;
+  lossSeconds = 0.025;
+  live = false;
+  asked: number[] = [];
+  /** How far off the time it tells is, at most. */
+  noise = 0;
+  mayNudge = () => !this.live && !this.paused;
+  override getTime = () => this.time + (Math.random() * 2 - 1) * this.noise;
+  override setRate = (rate: number) => {
+    this.asked.push(rate);
+    const next = Math.round(Math.floor(rate / this.step + 1e-6) * this.step * 100) / 100;
+    setTimeout(() => this.become(next), this.answerMs);
+  };
+  /** Its speed changes: our command arrives, or somebody uses YouTube's own menu. */
+  become(rate: number): void {
+    if (rate === this.rate) return;
+    if (this.rate === 1) this.time -= this.lossSeconds;
+    this.rate = rate;
+    this.emit('ratechange');
+  }
+}
+
+describe('card SYNC2: a player that may take a step of 5 % (YouTube)', () => {
+  let tube: YouTubeLike;
+  /** Seconds ahead of the room (+) or behind it (-). */
+  const gap = () => tube.time - expectedPosition(engine.getState()!, Date.now());
+  async function until(happened: () => boolean): Promise<void> {
+    for (let i = 0; i < 200 && !happened(); i++) await run(50);
+    expect(happened()).toBe(true);
+  }
+  const rates = () => sent.filter((m) => m.t === 'rate');
+
+  /** In step for three seconds, then off by `seconds`, the way a player lands after a jump. */
+  async function off(seconds: number, options: Partial<YouTubeLike> = {}): Promise<void> {
+    player = tube = Object.assign(new YouTubeLike(), options);
+    engine.receive(state());
+    engine.attach(tube);
+    await run(3000);
+    tube.time += seconds - gap();
+  }
+
+  it('closes a small gap behind the room without a jump, and nobody in the room hears of it', async () => {
+    await off(-0.45);
+    await run(6000);
+    expect(Math.abs(gap())).toBeLessThan(0.3);
+    await run(6000);
+    expect(Math.abs(gap())).toBeLessThan(0.03);
+    expect(tube.asked).toEqual([1.05, 1]);
+    expect(tube.rate).toBe(1);
+    expect(sent).toEqual([]);
+    expect(engine.syncStats().jumps).toBe(0);
+  });
+
+  it('slows down when it is ahead', async () => {
+    await off(0.3);
+    await run(10_000);
+    expect(Math.abs(gap())).toBeLessThan(0.03);
+    expect(tube.asked).toEqual([0.95, 1]);
+    expect(sent).toEqual([]);
+  });
+
+  it('a player that stays at 1 is asked once and then left alone, as before', async () => {
+    await off(-0.45, { step: 0.25 });
+    await run(120_000);
+    expect(tube.asked).toEqual([1.05, 1]);
+    expect(gap()).toBeCloseTo(-0.45, 1);
+    expect(sent).toEqual([]);
+    // The next video in the same player: it has already said no.
+    engine.receive(state({ item: { ...state().item!, id: 'item2' }, position: tube.time + 0.4 }));
+    engine.attach(tube);
+    await run(20_000);
+    expect(tube.asked).toEqual([1.05, 1]);
+  });
+
+  it('a player that rounds 0.95 to 0.75 is back at 1 at once', async () => {
+    await off(0.3, { step: 0.25 });
+    await until(() => tube.asked.length > 0);
+    await run(50);
+    expect(tube.rate).toBe(1);
+    await run(60_000);
+    expect(tube.asked).toEqual([0.95, 1]);
+    expect(sent).toEqual([]);
+  });
+
+  it('a step taken late still closes the gap', async () => {
+    await off(-0.3, { answerMs: 1200 });
+    await run(15_000);
+    expect(Math.abs(gap())).toBeLessThan(0.08);
+    expect(tube.rate).toBe(1);
+    expect(sent).toEqual([]);
+  });
+
+  it('a step taken after we gave up on it never becomes the speed of the room', async () => {
+    await off(-0.3, { answerMs: 3500 });
+    await run(60_000);
+    expect(tube.rate).toBe(1);
+    expect(tube.asked.filter((rate) => rate !== 1)).toEqual([1.05]);
+    expect(sent).toEqual([]);
+  });
+
+  it('a speed somebody picks during a step goes to the room once, and there are no steps at that speed', async () => {
+    await off(-0.45);
+    await until(() => tube.rate === 1.05);
+    await run(100); // still within the second after our own command
+    tube.become(1.5);
+    await run(20_000);
+    expect(rates()).toHaveLength(1);
+    expect(rates()[0]).toMatchObject({ rate: 1.5 });
+    expect(tube.rate).toBe(1.5);
+    expect(tube.asked).toEqual([1.05]);
+  });
+
+  it('"Normal" picked in the menu during a step is no news for the room', async () => {
+    await off(-0.45);
+    await until(() => tube.rate === 1.05);
+    await run(300);
+    tube.become(1);
+    await run(30_000);
+    expect(sent).toEqual([]);
+    expect(tube.rate).toBe(1);
+  });
+
+  it('a pause and a jump during a step are heard as ever, and end it', async () => {
+    await off(-0.45);
+    await run(2500);
+    expect(tube.rate).toBe(1.05);
+    tube.pause();
+    await run(600);
+    expect(tube.rate).toBe(1);
+    expect(sent.map((m) => m.t)).toEqual(['pause']);
+
+    sent = [];
+    await off(-0.45);
+    await run(2500);
+    expect(tube.rate).toBe(1.05);
+    tube.seek(120);
+    await run(600);
+    expect(tube.rate).toBe(1);
+    expect(sent.map((m) => m.t)).toEqual(['seek']);
+  });
+
+  it('a room that pauses, jumps or changes its speed during a step ends it', async () => {
+    for (const news of [{ paused: true, position: 3 }, { position: 200 }, { rate: 1.5, position: 5 }]) {
+      await off(-0.45);
+      await run(2500);
+      expect(tube.rate).toBe(1.05);
+      engine.receive(state(news));
+      await run(50);
+      expect(tube.rate).toBe(news.rate ?? 1);
+    }
+    expect(sent).toEqual([]);
+  });
+
+  it('stands still around the goal: ten minutes of small errors in both clocks', async () => {
+    let shake = 0;
+    clock = new ServerClock(() => Date.now() + shake);
+    clock.addSample(Date.now(), Date.now());
+    engine.destroy();
+    engine = new SyncEngine({ clock, send: (m) => (m.t === 'ready' ? undefined : sent.push(m)), wallNow: () => Date.now() });
+    await off(-0.4, { noise: 0.008 });
+    await run(15_000);
+    tube.asked = [];
+    for (let i = 0; i < 60; i++) {
+      shake = i % 2 ? 15 : -15;
+      await run(10_000);
+    }
+    expect(tube.asked.length).toBeLessThanOrEqual(2);
+    expect(Math.abs(gap())).toBeLessThan(0.08);
+    expect(sent).toEqual([]);
+  });
+
+  it('follows a player whose clock runs a little slow, a few short steps an hour', async () => {
+    await off(0);
+    const tick = tube.tick.bind(tube);
+    tube.tick = (seconds) => tick(seconds * 0.9999); // 0.36 s an hour
+    for (let i = 0; i < 60; i++) {
+      await run(60_000);
+      expect(Math.abs(gap())).toBeLessThan(0.1);
+    }
+    expect(tube.asked.length).toBeGreaterThan(0);
+    expect(tube.asked.length).toBeLessThanOrEqual(16);
+  });
+
+  it('buffering or an advert ends a step at once, and none begins before the video runs evenly again', async () => {
+    await off(-0.2);
+    await run(2200);
+    expect(tube.rate).toBe(1.05);
+    tube.stalled = true;
+    await run(600);
+    expect(tube.rate).toBe(1);
+    expect(tube.asked).toEqual([1.05, 1]);
+    tube.stalled = false;
+    await run(4000);
+    expect(tube.asked).toEqual([1.05, 1]);
+    // It does come back for the rest, without a jump.
+    await run(25_000);
+    expect(tube.asked).toEqual([1.05, 1, 1.05, 1]);
+    expect(engine.syncStats().jumps).toBe(0);
+    expect(Math.abs(gap())).toBeLessThan(0.03);
+    expect(tube.rate).toBe(1);
+    expect(sent).toEqual([]);
+  });
+
+  it('a speed of 1.05 picked by hand after a step is over goes to the room', async () => {
+    await off(-0.3);
+    await run(15_000);
+    expect(tube.asked).toEqual([1.05, 1]);
+    tube.become(1.05);
+    await run(1000);
+    expect(rates()).toHaveLength(1);
+    expect(rates()[0]).toMatchObject({ rate: 1.05 });
+  });
+
+  it('never steps on a live stream, on a TV, or in a room at another speed', async () => {
+    await off(-0.45, { live: true });
+    await run(20_000);
+    expect(tube.asked).toEqual([]);
+
+    engine.receive(state({ rate: 1.25 }));
+    player = tube = new YouTubeLike();
+    engine.attach(tube);
+    await run(3000);
+    tube.asked = [];
+    tube.time -= 0.45;
+    await run(20_000);
+    expect(tube.asked).toEqual([]);
+
+    engine.destroy();
+    engine = new SyncEngine({ clock, send: (m) => sent.push(m), wallNow: () => Date.now(), relaxed: true });
+    await off(-0.45);
+    await run(20_000);
+    expect(tube.asked).toEqual([]);
+  });
+
+  it('never steps in a tab whose timers hardly run', async () => {
+    await off(-0.45);
+    for (let i = 0; i < 10; i++) {
+      // A minute passes without a tick (Chrome does this to a silent hidden tab), then one tick comes.
+      vi.setSystemTime(Date.now() + 59_500);
+      tube.time += 59.5;
+      await run(500);
+    }
+    expect(tube.asked).toEqual([]);
+  });
+
+  it('a player that takes the step but does not get nearer is left alone for good', async () => {
+    await off(-0.45);
+    const tick = tube.tick.bind(tube);
+    tube.tick = (seconds) => tick(seconds / tube.rate);
+    await run(180_000);
+    expect(tube.asked).toEqual([1.05, 1]);
+    expect(sent).toEqual([]);
+  });
+
+  it('leaves the player at the speed of the room when it lets go of it', async () => {
+    await off(-0.45);
+    await run(2500);
+    expect(tube.rate).toBe(1.05);
+    engine.detach();
+    await run(100);
+    expect(tube.rate).toBe(1);
   });
 });

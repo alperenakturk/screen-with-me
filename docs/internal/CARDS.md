@@ -75,6 +75,13 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - State (24 Dec 2026): started; the state of each step stands in the design page, §8.
 - Owner's pick: the questions of the design page, §9.
 
+### SYNC2. YouTube in step to about a tenth of a second (24 Dec 2026; 🔨 Developer lane B)
+- Why: small gaps were closed only for our own `<video>` players; on YouTube two people stayed up to a second apart for the whole video.
+- Done when: a late guest or a jump ends within 0.3 s in 10 s and 0.1 s when steady, nobody pressing anything, and the room never hears of the speed step; a player that refuses the step behaves as before. Test Lab `video.drift` with -0.4 on YouTube.
+- Tests: `sync-engine.test.ts`, `youtube-player.test.ts`, the app's `bridge.test.ts`; two headless browsers with the real YouTube. Still open: a real phone, a video with adverts, music by ear.
+- State: built, its PR waits for the coordinator's decision (numbers in the PR; measurements: reference "Card SYNC2").
+- Owner's pick: none needed.
+
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
 - Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can
   give (Android APKs / emulator, Chrome, other browsers installed locally, the extension in a test browser).

@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ServerClock } from '@swm/shared/clock';
+import { expectedPosition, type ClientMessage, type PlaybackState } from '@swm/shared/protocol';
+import { SyncEngine } from '@swm/shared/sync-engine';
 import { FakePage } from '../../test/fake-page.ts';
 import { createBridge, type Bridge } from './bridge.ts';
 import type { PlayerMessage } from './messages.ts';
@@ -231,5 +234,58 @@ describe('commands', () => {
     bridge.view(null);
     expect(() => { void bridge.play(); bridge.pause(); bridge.seek(3); bridge.setRate(2); bridge.show(B, 0, true); }).not.toThrow();
     expect(page.asked).toEqual({ play: 0, pause: 0, seek: 0, load: 0 });
+  });
+});
+
+describe('small speed steps (card SYNC2)', () => {
+  it('may be tried only while a video plays that is not live', () => {
+    page.ready();
+    expect(bridge.mayNudge!()).toBe(false);
+    for (const [now, may] of [[1, true], [2, false], [3, false], [0, false]] as const) {
+      page.become(now);
+      expect(bridge.mayNudge!()).toBe(may);
+    }
+    // A live channel counts from its start, and at its newest second the time is past the length.
+    bridge.message(state({ time: 604, duration: 600 }));
+    expect(bridge.mayNudge!()).toBe(false);
+    bridge.message(state({ time: 12_721_205, duration: 12_724_800 }));
+    expect(bridge.mayNudge!()).toBe(false);
+  });
+
+  /** A phone 0.4 s behind the room for `ms`, with a player that rounds speeds down to `step`: the gap left, and what the page was told. */
+  async function behind(step: number, ms: number) {
+    const told: number[] = [];
+    const rate = page.rate.bind(page);
+    page.rate = (wanted) => { told.push(wanted); rate(Math.floor(wanted / step + 1e-6) * step); };
+    page.there = page.back = 60;
+    page.ready();
+    await later(100);
+    const sent: ClientMessage[] = [];
+    const clock = new ServerClock(() => Date.now());
+    clock.addSample(Date.now(), Date.now());
+    const engine = new SyncEngine({ clock, send: (m) => sent.push(m), wallNow: () => Date.now(), fastStart: true });
+    const room: PlaybackState = { item: { id: 'a', media: { kind: 'youtube', id: A }, title: null, by: 'Alex' }, paused: false, position: 12, rate: 1, updatedAt: Date.now() };
+    engine.receive(room);
+    engine.attach(bridge);
+    await later(400);
+    page.jump(expectedPosition(room, Date.now()) - 0.4);
+    await later(ms);
+    const gap = page.time - expectedPosition(room, Date.now());
+    engine.destroy();
+    return { gap, told, sent };
+  }
+
+  it('a phone that landed behind the room comes into step, and the room hears nothing', async () => {
+    const { gap, told, sent } = await behind(0.05, 14_000);
+    expect(Math.abs(gap)).toBeLessThan(0.06);
+    expect(told).toEqual([1.05, 1]);
+    expect(sent).toEqual([]);
+  });
+
+  it('a phone whose player knows only steps of 0.25 stays as it was, asked once', async () => {
+    const { gap, told, sent } = await behind(0.25, 60_000);
+    expect(gap).toBeCloseTo(-0.4, 1);
+    expect(told).toEqual([1.05, 1]);
+    expect(sent).toEqual([]);
   });
 });

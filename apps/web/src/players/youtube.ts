@@ -125,10 +125,14 @@ export async function createYouTubePlayer(
     let captionsOn = false;
     /** Not part of the typed API, but stable for years: which modules (captions) this video offers. */
     const options = () => ((player as unknown as { getOptions?: () => string[] }).getOptions?.() ?? []) as string[];
+    const videoData = () => (player as unknown as { getVideoData?: () => { isLive?: boolean } | undefined }).getVideoData?.();
     const modules = player as unknown as { loadModule?: (name: string) => void; unloadModule?: (name: string) => void };
 
     const adapter: PlayerAdapter = {
       fineRate: false,
+      // Card SYNC2: a live stream has nothing ahead to hurry to. Which video is live is not in YouTube's documents
+      // (`isLive`); at the live edge the time is past the length, which says so too.
+      mayNudge: () => state() === YT.PlayerState.PLAYING && !videoData()?.isLive && player.getCurrentTime() < player.getDuration(),
       seekNoise: true,
       getTime: () => player.getCurrentTime(),
       getDuration: () => player.getDuration() || 0,

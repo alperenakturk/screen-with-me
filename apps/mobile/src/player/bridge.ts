@@ -39,6 +39,8 @@ const SILENT_MS = 1500;
 const OLD_MS = 1000;
 /** After this long a command the page has not counted is lost: the page was not there yet. */
 const LOST_MS = 1000;
+/** YouTube takes no longer video than this (12 hours), so a longer one is a live channel, which counts from its start. */
+const LONGEST_S = 12 * 3600;
 /** A new video gets this long to say its first word; the one before may still speak meanwhile. */
 const OPEN_MS = 4000;
 const PLAY_MS = 5000;
@@ -132,6 +134,8 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
 
   return {
     fineRate: false,
+    // Not on a live stream: at its newest second the time is past the length it began with.
+    mayNudge: () => report?.state === 1 && report.time < report.duration && report.duration <= LONGEST_S,
     seekNoise: true,
     view(next: PlayerView | null, videoId: string = '', at: number = 0) {
       page = next;

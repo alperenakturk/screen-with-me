@@ -7,9 +7,15 @@ export interface PlayerAdapter {
   /**
    * Oynatma hızı küçük adımlarla (örn. 1.05x) ayarlanabiliyor mu?
    * Öyleyse küçük kaymalar sıçramadan, hafifçe hızlanıp yavaşlayarak düzeltilir.
-   * YouTube sadece 0.25'lik adımlara izin verdiği için false.
    */
   readonly fineRate: boolean;
+  /**
+   * Card SYNC2: not `fineRate`, but a 5 % step may be tried now. YouTube's list of speeds has only steps of 0.25, yet the
+   * player rounds any speed down to 0.05 (measured on the real embed, 24 Dec 2026; YouTube does not promise it). So the
+   * engine asks, reads back what the player really does and leaves small gaps alone if that is anything else. False
+   * while the step makes no sense: a live stream, a video that is loading.
+   */
+  mayNudge?(): boolean;
   /**
    * Biz sardığımızda oynatıcı kendiliğinden "oynuyor/durdu" olayları da yollar mı?
    * (YouTube yollar; tarayıcının <video>'su yollamaz.) Öyleyse sarmadan hemen
