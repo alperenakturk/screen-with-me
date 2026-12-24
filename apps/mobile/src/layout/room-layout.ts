@@ -18,6 +18,14 @@ export interface LayoutInput {
   /** People in the room, you included. */
   people: number;
   view: View;
+  /** Microphone and camera: how many of the two buttons this version has. */
+  voice: 0 | 1 | 2;
+  /** Something to say above the chat: one line with a button, or a card that takes the faces' place. */
+  notice: 'none' | 'line' | 'card';
+  /** Nobody else is here: the invitation stands where buttons and chat would be. */
+  alone: boolean;
+  /** A sheet is open (queue, find, invite …); the open keyboard belongs to it. */
+  sheet: boolean;
 }
 
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -35,12 +43,18 @@ export interface RoomLayout {
   faceArea: Rect | null;
   /** Microphone, camera, add; with a Short also previous and next. */
   tools: Rect | null;
+  /** Queue and invite, where large letters leave them no room in the top line. */
+  links: Rect | null;
   /** Under a full-width Short: faces, "Next", microphone in one row. */
   strip: Rect | null;
   /** The raised sheet behind chat and message field. */
   panel: Rect | null;
   chat: Rect | null;
   composer: Rect | null;
+  notice: Rect | null;
+  alone: Rect | null;
+  /** Where queue, find and the others open: under the video, on a tablet over the chat. Whatever it covers is `null` while one is open. */
+  sheet: Rect | null;
   /** Somebody types and the field does not fit under the video: it opens on a page of its own, over nothing; this is the room without a keyboard. */
   apart: boolean;
 }
@@ -55,6 +69,10 @@ const USABLE_HEIGHT = 392;
 const LINE = 24;
 /** Three people have room for big faces; from four on, the chat matters more. */
 const BIG_FACES_MAX = 3;
+/** Under the video of a lying tablet, big faces need this much. */
+const BIG_FACES_REST = 200;
+/** So much of a sheet should stay to be seen while somebody types into it; the video gives way down to its minimum. */
+const SHEET_GOOD = 200;
 
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
 const between = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -68,31 +86,48 @@ interface Frame {
   top: number;
   /** The lowest line anything may reach. */
   floor: number;
+  /** Where a sheet ends: the window's edge, or the keyboard. */
+  end: number;
   typing: boolean;
+  /** What is typed goes into a sheet. */
+  sheet: boolean;
   bigText: boolean;
+  scale: number;
   /** Typing in a low window: without faces and buttons. */
   bare: boolean;
   line: number;
   button: number;
   field: number;
   people: number;
+  voice: number;
+  notice: LayoutInput['notice'];
+  alone: boolean;
 }
 
 type Placed = Omit<RoomLayout, 'kind' | 'button' | 'apart'>;
-const EMPTY = { top: null, faceArea: null, tools: null, strip: null, panel: null, chat: null, composer: null } as const;
+const EMPTY = { top: null, faceArea: null, tools: null, links: null, strip: null, panel: null, chat: null, composer: null, notice: null, alone: null, sheet: null } as const;
+
+/** One line of words and a button beside it; in a narrow place the button stands under the words. */
+const lineHeight = (f: Frame, w: number) => (w >= 330 * f.scale ? f.button : f.button + 28 * f.scale);
+/** A card: a title, two or three lines (about 640 points of words), a row of buttons. */
+const cardHeight = (f: Frame, w: number) => 45 + f.button + f.scale * (26 + LINE * Math.ceil((640 * f.scale) / (w - 40)));
+const noticeHeight = (f: Frame, w: number) => (f.notice === 'card' ? cardHeight(f, w) : lineHeight(f, w));
+const sheetOrNot = (f: Frame, sheet: Rect) => (sheet.h >= f.field + 24 ? sheet : null);
 
 const touch = (a: Rect, b: Rect) => a.x < right(b) && b.x < right(a) && a.y < bottom(b) && b.y < bottom(a);
 /** Nothing on anything else, nothing without a size, nothing above the window's usable part (the field is placed from below). */
 function fits(l: RoomLayout, top: number): boolean {
-  const all = [l.top, l.video, l.faceArea, l.tools, l.strip, l.chat, l.composer].filter((r) => r !== null);
+  const all = [l.top, l.video, l.faceArea, l.tools, l.links, l.strip, l.notice, l.alone, l.chat, l.composer].filter((r) => r !== null);
   return all.every((a, i) => a.w > 0 && a.h > 0 && a.y >= top && all.slice(i + 1).every((b) => !touch(a, b))) && !(l.panel && touch(l.panel, l.video));
 }
 
 export function roomLayout(input: LayoutInput): RoomLayout {
   const full = place(input, false);
+  if (input.keyboard <= 0) return full;
+  const field = (l: RoomLayout) => (input.sheet ? l.sheet : l.composer);
   // A phone has no message field beside a Short.
-  if (input.keyboard <= 0 || (input.view === 'short' && !full.composer)) return full;
-  if (full.composer) for (const l of [full, place(input, true)]) if (fits(l, input.insets.top)) return l;
+  if (input.view === 'short' && !input.sheet && !full.composer) return full;
+  if (field(full)) for (const l of [full, place(input, true)]) if (field(l) && fits(l, input.insets.top)) return l;
   return { ...place({ ...input, keyboard: 0 }, false), apart: true };
 }
 
@@ -105,7 +140,10 @@ function place(input: LayoutInput, bare: boolean): RoomLayout {
   const button = bigText ? 56 : 48;
   const frame = (margin: number): Frame => ({
     width, typing, bigText, bare, button, line: LINE * Math.max(1, input.textScale), top: insets.top, field: bigText ? 62 : 52, people: input.people,
-    floor: height - (typing ? keyboard + 8 : insets.bottom + margin),
+    floor: height - (typing ? keyboard + 8 : insets.bottom + margin), end: height - (typing ? keyboard : 0), sheet: input.sheet,
+    scale: Math.max(1, input.textScale), voice: input.voice,
+    // While typing every point goes to the chat.
+    notice: typing ? 'none' : input.notice, alone: input.alone && !typing,
   });
 
   let kind: RoomLayout['kind'];
@@ -122,10 +160,18 @@ function place(input: LayoutInput, bare: boolean): RoomLayout {
   }
 
   if (bare) placed = { ...placed, faces: 'none', faceArea: null, tools: null };
+  if (input.sheet && placed.sheet) {
+    const under = (r: Rect | null) => (r && touch(r, placed.sheet!) ? null : r);
+    placed = {
+      ...placed, faces: under(placed.faceArea) ? placed.faces : 'none', faceArea: under(placed.faceArea), tools: under(placed.tools), links: under(placed.links), strip: under(placed.strip),
+      notice: under(placed.notice), alone: under(placed.alone), chat: under(placed.chat), composer: under(placed.composer),
+    };
+  }
   const move = (r: Rect | null) => (r ? { ...r, x: r.x + insets.left } : null);
   return {
     kind, button, faces: placed.faces, faceSize: placed.faceSize, video: move(placed.video)!, top: move(placed.top), faceArea: move(placed.faceArea),
-    tools: move(placed.tools), strip: move(placed.strip), panel: move(placed.panel), chat: move(placed.chat), composer: move(placed.composer),
+    tools: move(placed.tools), links: move(placed.links), strip: move(placed.strip), panel: move(placed.panel), chat: move(placed.chat), composer: move(placed.composer),
+    notice: move(placed.notice), alone: move(placed.alone), sheet: move(placed.sheet),
     apart: false,
   };
 }
@@ -144,25 +190,61 @@ function phoneRoom(f: Frame): Placed {
   const composer = rect(16, f.floor - f.field, f.width - 32, f.field);
   const row = Math.max(52, f.button);
   const chatGap = f.typing ? 10 : 18;
-  // The video gives way (down to YouTube's minimum) before the chat loses its last lines.
-  const h = between((f.width * 9) / 16, VIDEO_MIN, Math.max(VIDEO_MIN, composer.y - y - 13 - row - 16 - 60 - chatGap));
+  // The video gives way (down to YouTube's minimum) before the chat loses its last lines. A notice never changes its size.
+  const last = f.sheet && f.typing ? f.end - 12 - SHEET_GOOD : composer.y - 13 - row - 16 - 60 - chatGap;
+  const h = between((f.width * 9) / 16, VIDEO_MIN, Math.max(VIDEO_MIN, last - y));
   const w = Math.min(f.width, Math.max(VIDEO_MIN, (h * 16) / 9));
   // A phone narrower than 356 points: at full width the picture would be flatter than YouTube allows.
   const video = rect((f.width - w) / 2, y, w, h);
   const below = bottom(video);
+  const base = { ...EMPTY, video, top, composer, sheet: sheetOrNot(f, rect(0, below + 12, f.width, f.end - below - 12)) };
+  const until = composer.y - chatGap;
+  const chatFor = (from: number) => chatOrNot(f, 24, from, f.width - 48, until - from);
+  const aloneFor = (from: number) => (f.alone && until - from >= f.button ? rect(22, from, f.width - 44, until - from) : null);
+  const wide = f.width - 32;
 
-  const chatFor = (from: number) => chatOrNot(f, 24, from, f.width - 48, composer.y - chatGap - from);
+  if (f.notice === 'card') {
+    const notice = rect(16, below + 16, wide, Math.min(cardHeight(f, wide), until - below - 16));
+    return { ...base, faces: 'none', faceSize: 46, notice, chat: chatFor(bottom(notice) + 16) };
+  }
+  const line = f.notice === 'line' ? lineHeight(f, wide) : 0;
+  const notice = line ? rect(16, below + 12, wide, line) : null;
   if (!f.typing && !f.bigText && f.people <= BIG_FACES_MAX && f.width >= 320) {
-    const tools = rect(16, below + 181, f.width - 32, f.button);
+    const faceArea = line ? rect(16, below + 20 + line, wide, 110) : rect(16, below, wide, 171);
+    const from = bottom(faceArea) + 10;
+    const big = { ...base, faces: 'big' as const, faceSize: line ? 68 : 88, notice, faceArea };
+    const alone = aloneFor(from);
+    if (alone) return { ...big, alone };
+    const tools = rect(16, from, wide, f.button);
     const chat = chatFor(bottom(tools) + 16);
-    if (chat && chat.h >= 96) return { ...EMPTY, faces: 'big', faceSize: 88, video, top, faceArea: rect(16, below, f.width - 32, 171), tools, chat, composer };
+    if (chat && chat.h >= 96) return { ...big, tools, chat };
   }
   // While typing only the microphone stays: the rest is one tap away, under the keyboard.
-  const buttons = f.typing ? 1 : 3;
-  const toolsWidth = buttons * f.button + (buttons - 1) * 6;
-  const faceArea = rect(16, below + 13, f.width - 32 - toolsWidth - 8, row);
-  const tools = rect(f.width - 16 - toolsWidth, below + 13 + (row - f.button) / 2, toolsWidth, f.button);
-  return { ...EMPTY, faces: 'small', faceSize: f.bigText ? 52 : 46, video, top, faceArea, tools, chat: chatFor(f.bare ? below + 10 : bottom(faceArea) + (f.typing ? 16 : 24)), composer };
+  const buttons = f.typing ? Math.min(1, f.voice) : f.voice + 1;
+  const toolsWidth = buttons ? buttons * f.button + (buttons - 1) * 6 + 8 : 0;
+  const at = below + 13 + (line ? line + 8 : 0);
+  // A low window: what there is to say goes before the faces.
+  if (line && at + row > composer.y - 8) return { ...base, faces: 'none', faceSize: 46, notice: rect(16, below + 10, wide, Math.min(line, composer.y - 18 - below)) };
+  const faceArea = rect(16, at, wide - toolsWidth, row);
+  const tools = buttons ? rect(f.width - 8 - toolsWidth, at + (row - f.button) / 2, toolsWidth - 8, f.button) : null;
+  const row2 = rect(16, bottom(faceArea) + 10, wide, f.button);
+  // Two lines of chat stay under it, or it is left out.
+  const links = f.bigText && !f.typing && until - bottom(row2) - 16 >= 2 * f.line ? row2 : null;
+  const upper = links ?? faceArea;
+  const alone = aloneFor(bottom(upper) + 16);
+  return {
+    ...base, faces: 'small', faceSize: f.bigText ? 52 : 46, notice, faceArea, tools, links, alone,
+    chat: alone ? null : chatFor(f.bare ? below + 10 : bottom(upper) + (f.typing ? 16 : 24)),
+  };
+}
+
+/** Notice, invitation or chat under each other, in the place a raised sheet has for them. */
+function talk(f: Frame, x: number, y: number, w: number, until: number): Pick<Placed, 'notice' | 'alone' | 'chat'> {
+  const h = f.notice === 'none' ? 0 : Math.min(noticeHeight(f, w), until - y);
+  const notice = h >= f.button ? rect(x, y, w, h) : null;
+  const from = notice ? bottom(notice) + 14 : y;
+  if (f.alone && until - from >= f.button) return { notice, alone: rect(x, from, w, until - from), chat: null };
+  return { notice, alone: null, chat: chatOrNot(f, x, from, w, until - from) };
 }
 
 function phoneShort(f: Frame): Placed {
@@ -189,22 +271,23 @@ function phoneShortChat(f: Frame): Placed {
   const video = rect(narrow ? 0 : (f.width - w) / 2, y, w, h);
   const side = video.x - 4;
   const panelTop = bottom(video) + 13;
+  // The sheet reaches the window's edge under the message field.
+  const panel = rect(0, panelTop, f.width, bottom(composer) - panelTop);
   const column = { x: right(video) + 4, w: f.width - right(video) - 4 };
   const half = Math.floor((h - 8) / 2);
   return {
     ...EMPTY, faces: 'column', faceSize: 50, video, top, composer,
     faceArea: narrow ? rect(column.x, y + 8, column.w, half - 4) : rect(0, y + 8, side, h - 8),
     tools: narrow ? rect(column.x, y + 8 + half + 4, column.w, half - 4) : rect(column.x, y + 8, column.w, h - 8),
-    // The sheet reaches the window's edge under the message field.
-    panel: rect(0, panelTop, f.width, bottom(composer) - panelTop),
-    chat: chatOrNot(f, 24, panelTop + 30, f.width - 48, composer.y - chatGap - panelTop - 30),
+    panel, sheet: sheetOrNot(f, rect(0, panelTop, f.width, f.end - panelTop)),
+    ...talk(f, 24, panelTop + (f.notice === 'none' ? 30 : 16), f.width - 48, composer.y - chatGap),
   };
 }
 
 /** Chat and message field inside a raised sheet. */
-function sheet(panel: Rect, f: Frame, from = panel.y + 22): Pick<Placed, 'panel' | 'chat' | 'composer'> {
+function chatPanel(panel: Rect, f: Frame, from = panel.y + 22): Pick<Placed, 'panel' | 'chat' | 'composer' | 'notice' | 'alone' | 'sheet'> {
   const composer = rect(panel.x + 16, bottom(panel) - (f.typing ? 10 : 16) - f.field, panel.w - 32, f.field);
-  return { panel, composer, chat: chatOrNot(f, panel.x + 22, from, panel.w - 44, composer.y - 14 - from) };
+  return { panel, composer, sheet: sheetOrNot(f, panel), ...talk(f, panel.x + 22, from, panel.w - 44, composer.y - 14) };
 }
 
 function tabletWide(f: Frame): Placed {
@@ -213,26 +296,30 @@ function tabletWide(f: Frame): Placed {
   const panelWidth = Math.round(between(f.width * 0.271, 260, 380));
   const panel = rect(f.width - 20 - panelWidth, y, panelWidth, f.floor - y);
   const left = panel.x - 40;
-  const h = between((left * 9) / 16, VIDEO_MIN, Math.max(VIDEO_MIN, f.floor - y - f.button - 24));
+  const full = between((left * 9) / 16, VIDEO_MIN, Math.max(VIDEO_MIN, f.floor - y - f.button - 24));
+  // A few points less video where that gives everybody a big face (1280 × 800, the most common tablet).
+  const less = f.floor - y - BIG_FACES_REST;
+  const h = less < full && less >= Math.max(VIDEO_MIN, 0.9 * full) ? less : full;
   const w = between((h * 16) / 9, VIDEO_MIN, left);
   const video = rect(20 + (left - w) / 2, y, w, h);
   const below = bottom(video);
   const rest = f.floor - below;
-  const base = { ...EMPTY, video, top, ...sheet(panel, f) };
-  if (rest >= 200) {
-    const stack = 2 * f.button + 10;
-    const toolsWidth = Math.min(152, Math.floor(left / 2) - 8);
+  const base = { ...EMPTY, video, top, ...chatPanel(panel, f) };
+  if (rest >= BIG_FACES_REST) {
+    const stack = f.voice * f.button + (f.voice - 1) * 10;
+    const toolsWidth = f.voice ? Math.min(152, Math.floor(left / 2) - 8) : 0;
+    const gap = f.voice ? 8 : 0;
     return {
       ...base, faces: 'big', faceSize: rest >= 230 && left >= 640 ? 140 : 88,
-      tools: rect(20, f.floor - stack, toolsWidth, stack),
-      faceArea: rect(20 + toolsWidth + 8, below + 8, left - toolsWidth - 8, rest - 8),
+      tools: f.voice ? rect(20, f.floor - stack, toolsWidth, stack) : null,
+      faceArea: rect(20 + toolsWidth + gap, below + 8, left - toolsWidth - gap, rest - 8),
     };
   }
-  const toolsWidth = 2 * f.button + 8;
+  const toolsWidth = f.voice * (f.button + 8) - 8;
   return {
     ...base, faces: 'small', faceSize: 48,
-    faceArea: rect(20, f.floor - f.button, left - toolsWidth - 10, f.button),
-    tools: rect(20 + left - toolsWidth, f.floor - f.button, toolsWidth, f.button),
+    faceArea: rect(20, f.floor - f.button, f.voice ? left - toolsWidth - 10 : left, f.button),
+    tools: f.voice ? rect(20 + left - toolsWidth, f.floor - f.button, toolsWidth, f.button) : null,
   };
 }
 
@@ -245,9 +332,9 @@ function tabletTall(f: Frame): Placed {
   const from = bottom(video) + 20;
   const panelWidth = Math.round(f.width * 0.573);
   const panel = rect(f.width - 20 - panelWidth, from, panelWidth, f.floor - from);
-  const tools = rect(20, f.floor - f.button, panel.x - 40, f.button);
-  const faceArea = rect(20, from, panel.x - 40, tools.y - 8 - from);
-  return { ...EMPTY, faces: faceArea.h >= 230 ? 'big' : 'column', faceSize: faceArea.h >= 230 ? 124 : 48, video, top, tools, faceArea, ...sheet(panel, f, panel.y + (f.typing ? 10 : 21)) };
+  const tools = f.voice ? rect(20, f.floor - f.button, panel.x - 40, f.button) : null;
+  const faceArea = rect(20, from, panel.x - 40, (tools ? tools.y - 8 : f.floor) - from);
+  return { ...EMPTY, faces: faceArea.h >= 230 ? 'big' : 'column', faceSize: faceArea.h >= 230 ? 124 : 48, video, top, tools, faceArea, ...chatPanel(panel, f, panel.y + (f.typing ? 10 : 21)) };
 }
 
 function tabletShort(f: Frame): Placed {
@@ -264,7 +351,7 @@ function tabletShort(f: Frame): Placed {
       ...EMPTY, faces: 'column', faceSize: 92, top, video: rect(x, y, w, room),
       faceArea: rect(40, y + 20, Math.round(x) - 80, room - buttons - 40),
       tools: rect(40, f.floor - buttons, Math.round(x) - 80, buttons),
-      ...sheet(rect(f.width - 20 - panelWidth, y, panelWidth, room), f),
+      ...chatPanel(rect(f.width - 20 - panelWidth, y, panelWidth, room), f),
     };
   }
   // Every other tablet window: the Short left, everything else in one column beside it.
@@ -273,5 +360,5 @@ function tabletShort(f: Frame): Placed {
   const panel = rect(right(video) + 20, y, f.width - right(video) - 40, room);
   const faceArea = rect(panel.x + 16, y + 10, panel.w - 32, f.button);
   const tools = rect(panel.x + 16, bottom(faceArea) + 8, panel.w - 32, f.button);
-  return { ...EMPTY, faces: 'small', faceSize: 48, top, video, faceArea, tools, ...sheet(panel, f, bottom(tools) + 10) };
+  return { ...EMPTY, faces: 'small', faceSize: 48, top, video, faceArea, tools, ...chatPanel(panel, f, bottom(tools) + 10) };
 }
