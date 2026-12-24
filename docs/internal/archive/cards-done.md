@@ -4650,31 +4650,6 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1094 (E9-2 by the extension's own `frame-src`, E9-5, E9-7). E9-6 stays: the overlay is in the film page, which can always see it.
   E9-9 is its own card in `cards-proposed.md`; EXT-ID waits for the store id (`CARDS.md`).
 
-### GL10. Side games first-look leftovers and old game harnesses (GL9, 2 Dec 2026; Game Studio)
-- Why: empty bands below the side games at desktop and on a phone; Five Frames' cells off-centre (phone, laptop,
-  desktop); the upright tablet's free window leaves an empty band on its left; Snack Bar on the upright tablet sits at a
-  thin 0.005 margin in `snack-special`; old harnesses not in CI fail: `snack-bar` ("On the side" tab, badge wall),
-  `garden` (796 × 460 wide-low), `side-games-polish` (1920 opens at 1.25, Five Frames' first cards), `five-frames`
-  (needs Vite dev).
-- Done when: each fixed or answered with a reason; the old harnesses pass and join the games job, or are deleted with a
-  reason in the reference; first look.
-- Owner's pick: none needed (owner's rule 28 Nov: no big empty spaces).
-- Checked 18 Dec 2026 (local, built main): `garden` still fails "a wide, low window: the sill beside the pot's card" (the
-  sill goes under it at 796 × 460); `snack-bar` fails two: one stand row with an empty band under "+3 more" in the
-  smallest free window (900 × 560; GL11 lets a snug window go down to one stand, so the check or the reserve is out of
-  date), and the badge wall with decorations clipped (grid 241 × 162 in 240 × 137: 41 badges in nine columns, a fixed
-  30 px glyph in a ~26 px cell). `garden` writes its screenshots over the tracked `scripts/harness/garden/*.png`.
-- Done: 25 Dec 2026 (branch `claude/gl10-side-games`). Fixed: no empty band under Snack Bar on a computer or a phone, or beside
-  a side game on an upright tablet (the window takes the column's width); "+N more" turns through every stand; the badge
-  wall is whole in the smallest window with 24 px badges; Window Garden's name, lines and button no longer meet in a low
-  window; the How-to-play card's words stay readable there (`snack-special` failed on them locally). Answered: Five Frames'
-  cells were already centred at every size; the 796 × 460 check looked at a place a side game never plays in (its own
-  window only, since 0.9.97.114), an upright tablet part replaces it. Harnesses: `garden`, `five-frames` (works out the
-  day's word itself, no Vite) in CI games, `snack-bar` in game-windows; `side-games-polish` was already back (CI13). Their
-  pictures are no longer tracked in git. First look (15 findings): fixed the squashed tickets on an upright tablet, the
-  first stand hidden at 1366 × 657, the day's "×2" cut beside a long name, the decorations' cut names, the game showing
-  through the badge wall and the popcorn machine under the ▶ pill; the rest answered in the PR.
-
 ### EXT-FIX3. One site bridge per page (24 Dec 2026; 🔨 Developer lane B)
 - Why: found while running the extension tests several at a time: with one extension on, a room sometimes said "Two Moviemigo extensions are on",
   hid "Go to the film" and asked the person to remove one. A page of ours that was loading while the extension went in got the bridge twice
