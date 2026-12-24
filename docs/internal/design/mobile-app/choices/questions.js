@@ -30,7 +30,7 @@
       { id: 'bubbles', name: 'Baloncuk', text: 'Mesajlaşma uygulamaları gibi. Tanıdık ama yer kaplar.', demo: 'chat-bubbles' },
       { id: 'list', name: 'Düz liste', text: 'En çok satır sığan bu.', demo: 'chat-list' }] },
     { id: 'icon', title: 'Telefondaki simge hangisi olsun?', height: 560, options: [
-      { id: 'logo', name: 'Bizim logo, güçlü ışıkla', text: 'Sitedekiyle aynı marka.', demo: 'icon-logo', pick: true },
+      { id: 'logo', name: 'Bizim logo, güçlü ışıkla', text: 'Sitedeki logomuz, ışığı daha geniş ve güçlü.', demo: 'icon-logo', pick: true },
       { id: 'stub', name: 'Stub’ın yüzü', text: 'Sevimli, ama bilet uygulaması sanılabilir.', demo: 'icon-stub' },
       { id: 'eyes', name: 'Karanlıkta iki göz', text: 'En çok akılda kalan, ama siteden farklı.', demo: 'icon-eyes' }] },
   ]);

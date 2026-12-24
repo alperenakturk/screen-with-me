@@ -24,7 +24,7 @@ body{margin:0;background:var(--page);color:var(--cream);font:400 17px/1.5 B,syst
 .q-item .q-why{max-width:66ch;margin:0 0 18px;color:var(--soft)}
 .q-cards{display:grid;grid-template-columns:repeat(var(--n),minmax(0,340px));gap:22px;align-items:start}
 .q-card{min-width:0}
-.q-stage{position:relative;border-radius:26px;overflow:hidden;background:#07051a}
+.q-stage{position:relative;border-radius:26px;overflow:hidden;overflow:clip;background:#07051a}
 .q-stage .q-in{transform-origin:0 0}
 .q-stage .p{box-shadow:none;border-radius:0}
 .q-name{font-weight:700;font-size:18px;margin:12px 0 2px;line-height:1.3}
