@@ -30,6 +30,15 @@ export const SETTING_ACCESS: Record<SettingKey, 'host' | 'play' | 'loop'> = {
   name: 'host',
 };
 
+/**
+ * S9-4: are these the same settings? Compared as they are: "never set" is not "off" (`autoNext` and `countdown` are on
+ * until someone turns them off).
+ */
+export function sameSettings(a: RoomSettings, b: RoomSettings): boolean {
+  const keys = [...Object.keys(a), ...Object.keys(b)] as (keyof RoomSettings)[];
+  return keys.every((key) => a[key] === b[key]);
+}
+
 /** May someone who is not the host change this setting now? */
 export function guestMay(settings: RoomSettings, key: SettingKey): boolean {
   const access = SETTING_ACCESS[key];

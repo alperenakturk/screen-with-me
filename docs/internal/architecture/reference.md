@@ -549,8 +549,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   list (`handToAddBox` → `takeSongs` in the lazy `ui/song-list.ts`, the entry a paste in the add box uses): they join
   the queue as songs still to find. A browser without
   WebAssembly / workers says "This browser can't read pictures. Try on a computer, or paste the song names."
-  **CSP:** `'wasm-unsafe-eval'` in the room's `script-src` and in `/ocr/*`'s own policy (`default-src 'none'; script-src
-  'self' 'wasm-unsafe-eval'; connect-src 'self'`: the worker runs under its response's policy); no new host. Notices:
+  **CSP:** `'wasm-unsafe-eval'` only in `/ocr/*`'s own policy (`default-src 'none'; script-src
+  'self' 'wasm-unsafe-eval'; connect-src 'self'`: the worker runs under its response's policy, so the room page needs
+  none, W9-3; e2e `preview.mjs` checks both); no new host. Notices:
   `third-party-notices.txt` (Tesseract.js, core, Tesseract, Leptonica, the worker's bundled MIT / BSD parts, tessdata).
   Test Lab `ocr-list` → `ocr.sample` (the bundled `/lab/ocr-sample.png`, nine made-up songs: lines, right n/9, ms; the
   box closes after the answer so the lab sweep gets the keys back, `ocr.sample open` keeps it) and
@@ -1093,7 +1094,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     play / pause (`#voice-join`, `#voice-cam`, `#voice-mic`, `#fs-play`, `#dock-play`) do nothing while the page's top
     layer is open or IntersectionObserver v2 (`trackVisibility`) says the button is not seen (it counts the page's
     ordinary elements over the overlay, not its top layer), unless something of our own overlaps it (`ownCover`: a note
-    bubble, a flying reaction); the button's note says the film page covers Moviemigo (`shellCovered`).
+    bubble, a flying reaction); the button's note says the film page covers Moviemigo (`shellCovered`). W9-1 (review 9), it fails
+    closed: until the chunk runs, room.css gives the same buttons `pointer-events: none` (`html.shell:not(.guarded)`, no
+    room JS), and a press on a button the observer has not spoken about yet waits for its answer (~0.1 s).
   - *Storage (SEC8-11):* `chrome.storage.session` is `TRUSTED_CONTEXTS` again (room ids, film addresses and room tabs
     are for the extension's own pages: background, popup). Frames read only `LIVE_KEY` in `chrome.storage.local`
     (`{ on, sites }`, the film sites as `siteKey` hashes; written by `persist`, cleared on browser start). `restore`
@@ -1110,7 +1113,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   in-memory records, SEC9-3 included: a running recap show, photo poses, `endedItem`, tip jar, titles, `lateRateIps`,
   `lead`, wait cooldowns) and `deleteAlarm`. The room's game tables are separate objects and expire on their own
   (24 h). Runbook: `docs/internal/breach-plan.md`; e2e `room-wipe.mjs` (the local CI server has a throwaway token and
-  lab powers: a recap show running at the wipe must be gone for a newcomer; live checks the refusals only). Nothing a closed or closing
+  lab powers: a recap show running at the wipe must be gone for a newcomer; live checks the refusals only).
+  **Only a connection makes a room store something (S9-2, review 9):** the site's origin and the room's id are written in
+  `learnAddress`, called by `admit`; when the connection ends, the empty room's alarm deletes them. `/info` on an id nobody
+  ever opened, or a fallback step with a made-up session id, writes no row (such an object has no alarm to delete it).
+  e2e `quota.mjs` part 9 (the lab meter's rows). Nothing a closed or closing
   connection sends is acted on, in the room or a game (SEC8-1, see "Kicks and the same browser").
   Ids used as keys of plain objects (`CLIENT_ID`, item ids) never take an `Object.prototype` name (`__proto__`,
   `constructor` …: the `NOT_PROTO` look-ahead in `protocol.ts`, SEC8-3); the game objects file a person with
@@ -1995,8 +2002,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `overloaded`; never an IP, id, name or text) and a 503 `{"error":"unavailable"}` (`busy` when the object is
     overloaded), never Cloudflare's HTML page. Calls to objects without a body go through `stubFetch`: tried once more
     when the error is `retryable` and not `overloaded`. The room's 12 s wait timer and the bots' timers end in
-    `.catch(logError)` (no floating promise; the alarm still covers the wait). `/api/rooms/:id/info|unsave` drops every
-    client-sent `X-SWM-*` header before the room. Test Lab: "Make one server request fail" (`limits.serverError`, local
+    `.catch(logError)` (no floating promise; the alarm still covers the wait). Every client-sent
+    `X-SWM-*` header is dropped once, before any route sees the request (`withoutInternalHeaders` in `ip.ts`, S9-6;
+    unit `server-headers.test.ts`). Test Lab: "Make one server request fail" (`limits.serverError`, local
     lab route `/api/lab/fail`). Tests: unit `server-errors.test.ts`, e2e `quota.mjs`.
   - **Logs (CF-8, LEGAL3, 18 Dec 2026):** `wrangler.jsonc` keeps Workers Logs on for our own `console.*` lines but sets
     `observability.logs.invocation_logs: false`: Cloudflare's per-request invocation logs store the request headers
@@ -3772,7 +3780,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   answers a 30-day pass `<expiry>.<HMAC(LAB_CODE)>` kept in `localStorage` `swm:labPass` (never the code); later
   `?debug=1` and every reload of a lab tab show that pass to the check first (a hand-set `swm:debug` without one is
   dropped; a new `LAB_CODE` ends old passes). No secret = shut on live; `wrangler dev --var SWM_LAB_OPEN:1` accepts any
-  code. Tests: unit `lab-pass.test.ts`, e2e `lab-check.mjs` (`LAB_CODE=<code>` with a local `--var LAB_CODE:<code>`),
+  code, on a localhost address only (S9-7, like `SWM_LAB_SERVER`). Tests: unit `lab-pass.test.ts`, e2e `lab-check.mjs` (`LAB_CODE=<code>` with a local `--var LAB_CODE:<code>`),
   harness `lab-lock` (a made-up host `lab.test` mapped to 127.0.0.1 acts as live; CI's server has a throwaway code). Off = not loaded: `debug-lab.ts` (always loaded, tiny) holds only the switch, the error recorder, the
   hook registry and a null-checked message tap; the lab itself is the lazy chunk `ui/test-lab.ts` + `test-lab.css`.
   **Hook API (for every feature, no monkey-patching):** `debugHooks.register(name, () => ({ commands?: LabCommand[],
@@ -4450,6 +4458,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   rate/load/jump (hostOnly) or enqueue/dequeue/move (lockQueue); `next` is open to everyone (auto-advance when the
   video ends). On `not_host` the client returns the player to the room state (site `engine.receive(roomState)`; in the
   extension the background re-sends state + a note). The `settings` message is partial: only present fields change.
+  One that changes nothing (`sameSettings`, S9-4) writes nothing, leaves the alarm alone and is answered to its sender
+  only. "Never set" is not "off": `autoNext` and `countdown` are on until someone turns them off.
 - **Voting:** `{t:'vote', id, up}`; voters' persistent keys stay on the server (`voters`; clients only get
   `QueueItem.votes`); the queue is ordered by votes (ties by insertion order). My votes: site `localStorage` `myVotes`.
   A vote that changes nothing writes nothing and broadcasts nothing; a real change is limited to one a second per

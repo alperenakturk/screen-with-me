@@ -11,6 +11,7 @@
 //          (R8-14) our room page framed directly by the page, with a made-up token, refuses to run.
 //   SEC8-7 (R8-9)  outside any room a page puts `#swm-cover` (old and made-up marks) in its address or the cover flag
 //                  in its sessionStorage: no cover, the address untouched (it can't tell Moviemigo is installed).
+//   W9-1           the guarded buttons take no click before their watcher runs; a new button's press waits for it.
 //          (R8-8)  a burst of style changes ending in opacity 0, wrapping the overlay in a faded element: the overlay is
 //                  back; a top-layer decoy letting clicks through: a real click on Join voice under it does nothing.
 //   SEC9-2         the page navigates the overlay frame (another site, or its own origin written into): our room page
@@ -300,6 +301,33 @@ if (part('guard')) {
       await b.sleep(1000);
       check(!!(await until(inVoice, 6000)), 'without the decoy the same click joins voice (the check is not empty)');
       await b.evaluate(`document.getElementById('voice-leave').click(); 1`);
+      // W9-1: while the watcher's chunk has not run (or never comes) the buttons take no click at all.
+      const dead = await overlayInfo.evaluate(`(() => {
+        const root = document.documentElement, join = document.getElementById('voice-join');
+        const on = root.classList.contains('guarded') ? getComputedStyle(join).pointerEvents : 'not guarded';
+        root.classList.remove('guarded');
+        const off = getComputedStyle(join).pointerEvents;
+        root.classList.add('guarded');
+        return on + ',' + off;
+      })()`);
+      check(dead === 'auto,none', 'W9-1: without the watcher the guarded buttons take no click', String(dead));
+      // W9-1: a button that has just come and that nobody has looked at: the press waits for the watcher, then counts once.
+      const late = await overlayInfo.evaluate(`(async () => {
+        const button = document.createElement('button');
+        button.id = 'dock-play';
+        button.textContent = 'x';
+        button.style.cssText = 'position:fixed;left:40px;top:40px;width:80px;height:40px;z-index:2147483647;background:#fff';
+        let presses = 0;
+        button.addEventListener('click', () => presses++);
+        document.body.append(button);
+        button.click();
+        const atOnce = presses;
+        for (let i = 0; i < 20 && !presses; i++) await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 300));
+        button.remove();
+        return atOnce + ',' + presses;
+      })()`);
+      check(late === '0,1', 'W9-1: a press on a button nobody has looked at yet waits until it is seen, then counts once', String(late));
     }
   }
 }

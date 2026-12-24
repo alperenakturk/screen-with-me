@@ -55,7 +55,7 @@ import { readMemory, rememberPlayed, sameFeed, type FeedInfo, type FeedMemoryEnt
 import { applyRoomAction, freshItem, freshRoom, initialRoom, replaceItem, setItemTitle, TITLE_MAX_AGE_MS, toFind, type RoomAction, type RoomData } from '@swm/shared/room-logic';
 import { freshSongMemory, SONG_DAY_CAP, songKey, songMemoryDue } from '@swm/shared/song-list';
 import { youtubeSong, type SongAnswer, type SongHit } from './youtube.ts';
-import { guestMay } from '@swm/shared/settings-access';
+import { guestMay, sameSettings } from '@swm/shared/settings-access';
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
 import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateEntry, type RatePerson } from '@swm/shared/film-rate';
 import { nextTake, PHOTO_AFTER_POSTER_MS, PHOTO_POSE_GAP_MS, type PhotoPose, type RecapPhoto } from '@swm/shared/recap-photo';
@@ -590,14 +590,8 @@ export class Room extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
-    // A room on a local test server (`wrangler dev`) may queue local video files and film pages (harnesses).
-    if (/^(localhost|127\.0\.0\.1)$/.test(new URL(request.url).hostname)) this.devHost = true;
-    this.lab = await labOnRequest(this.ctx.storage, this.env, request, this.lab);
-    const origin = new URL(request.url).origin;
-    if (origin !== this.origin) {
-      this.origin = origin;
-      await this.ctx.storage.put('origin', origin);
-    }
+    // S9-2: nothing is stored before the paths a connection does not take are answered. A look at a room nobody ever opened
+    // (`/info` on any id) wakes a fresh object that has no alarm to delete a row again.
     // Ana sayfadaki kayıtlı odalar listesi: oda hâlâ kayıtlı mı, adı, içeride kaç kişi var.
     if (path.endsWith('/info')) {
       // The join screen (0.9.91.20) also shows who is waiting and what is on: the names (and faces, card APP3) of up to
@@ -630,11 +624,8 @@ export class Room extends DurableObject<Env> {
     // P-LEGAL-D: a deletion request (KVKK 11 / GDPR 17) answered at once. Only the Worker calls this path, after it
     // checked the `WIPE_TOKEN` secret (`/api/admin/wipe/<room>`); no client route reaches it.
     if (path === '/__wipe' && request.method === 'POST' && request.headers.get('X-SWM-Wipe') === '1') return this.wipeNow();
-    const roomId = request.headers.get(ROOM_HEADER);
-    if (roomId && roomId !== this.roomId) {
-      this.roomId = roomId;
-      await this.ctx.storage.put('roomId', roomId);
-    }
+    // A room on a local test server (`wrangler dev`) may queue local video files and film pages (harnesses).
+    if (/^(localhost|127\.0\.0\.1)$/.test(new URL(request.url).hostname)) this.devHost = true;
     // Networks where the WebSocket never opens (phone hotspots): the same connection over plain HTTP requests.
     const polled = await this.polls.handle(request);
     if (polled) return polled;
@@ -650,6 +641,25 @@ export class Room extends DurableObject<Env> {
   /** CI's local server (`SWM_LOCAL_UNPACED` on localhost): every test runs from one address, so the per-address cap is off. */
   private unpaced(request: Request): boolean {
     return this.env.SWM_LOCAL_UNPACED === '1' && /^(localhost|127\.0\.0\.1)$/.test(new URL(request.url).hostname);
+  }
+
+  /**
+   * What the room knows of its own address: the site's origin (song search) and its id (a TV it pairs). Written for a
+   * connection only (S9-2): when it ends, the empty room's alarm deletes both. A fallback step with a made-up session
+   * id writes nothing.
+   */
+  private async learnAddress(request: Request): Promise<void> {
+    this.lab = await labOnRequest(this.ctx.storage, this.env, request, this.lab);
+    const origin = new URL(request.url).origin;
+    if (origin !== this.origin) {
+      this.origin = origin;
+      await this.ctx.storage.put('origin', origin);
+    }
+    const roomId = request.headers.get(ROOM_HEADER);
+    if (roomId && roomId !== this.roomId) {
+      this.roomId = roomId;
+      await this.ctx.storage.put('roomId', roomId);
+    }
   }
 
   /** A new connection (WebSocket or HTTP fallback): full room → closed, otherwise it waits for its hello. */
@@ -678,6 +688,7 @@ export class Room extends DurableObject<Env> {
     } else {
       const attachment: Attachment = { id: newId().slice(0, 8), name: null, openedAt: now, ...(ip ? { ip } : {}), ...(this.devHost ? { dev: true as const } : {}) };
       server.serializeAttachment(attachment);
+      await this.learnAddress(request);
       await this.freezeIfLongEmpty();
       this.statsTick(true);
       this.emptyBefore = this.emptySince ?? this.emptyBefore;
@@ -1392,21 +1403,22 @@ export class Room extends DurableObject<Env> {
         if (message.liveHostOnly !== undefined) next.liveHostOnly = message.liveHostOnly;
         if (message.feedHostOnly !== undefined) next.feedHostOnly = message.feedHostOnly;
         if (message.countdown !== undefined) next.countdown = message.countdown;
-        if (message.knock !== undefined) {
-          next.knock = message.knock;
-          // Everyone in the room now may come back without knocking.
-          if (message.knock) for (const a of this.joined()) await this.admit24h(keyOf(a));
-        }
+        if (message.knock !== undefined) next.knock = message.knock;
         if (message.reactionGap !== undefined) next.reactionGap = message.reactionGap;
         if (message.name !== undefined) next.name = message.name;
+        if (message.startsAt === null) delete next.startsAt;
+        // Geçmişte ya da 30 günden ileride plan olmaz.
+        else if (message.startsAt !== undefined && message.startsAt > Date.now() && message.startsAt < Date.now() + 30 * 86_400_000) next.startsAt = message.startsAt;
+        // S9-4: nothing changed, so nothing is written, the alarm stays and nobody else hears of it. The sender still gets
+        // the settings as they are (a refused start time, a switch their page showed wrong).
+        if (sameSettings(next, this.settings)) return this.sendTo(ws, { t: 'settings', settings: this.settings });
+        // Everyone in the room now may come back without knocking.
+        if (message.knock) for (const a of this.joined()) await this.admit24h(keyOf(a));
         // Kayıt kapanınca hatırlananlar da silinir.
         if (message.saved === false && Object.keys(this.history).length) {
           this.history = {};
           await this.ctx.storage.delete('history');
         }
-        if (message.startsAt === null) delete next.startsAt;
-        // Geçmişte ya da 30 günden ileride plan olmaz.
-        else if (message.startsAt !== undefined && message.startsAt > Date.now() && message.startsAt < Date.now() + 30 * 86_400_000) next.startsAt = message.startsAt;
         this.settings = next;
         await this.ctx.storage.put('settings', this.settings);
         this.broadcast({ t: 'settings', settings: this.settings });
@@ -1601,6 +1613,9 @@ export class Room extends DurableObject<Env> {
     this.counted = null;
     this.personSalt = null;
     this.admitted = {};
+    // S9-2: the next connection writes them again (kept in memory they would stay out of the storage).
+    this.origin = '';
+    this.roomId = null;
     // SEC9-3 (review 9): the recap show (names and per-person stats), its photo and the other session records in memory.
     this.recapShow = null;
     this.recapAsks.clear();
@@ -1637,7 +1652,6 @@ export class Room extends DurableObject<Env> {
       }
     }
     await this.forgetEverything(Date.now());
-    this.roomId = null;
     await this.ctx.storage.deleteAlarm();
     return Response.json({ wiped: true, closed });
   }

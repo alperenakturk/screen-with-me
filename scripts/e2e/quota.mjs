@@ -195,18 +195,61 @@ if (local && process.env.LAB_SERVER === '1') {
 if (local && process.env.LAB_SERVER === '1') {
   const http = base.replace(/^ws/, 'http');
   const rows = async () => (await (await fetch(`${http}/api/lab/meter?reset=1`)).json()).room?.rows ?? 0;
+  /**
+   * The rows `act` writes. The meter counts every room of the server, and a room that has just emptied (an earlier file's
+   * too) still writes a few rows some 10 s later: up to three tries, and the quietest counts. What `act` itself writes is
+   * there every time.
+   */
+  const rowsOf = async (act) => {
+    let least = Infinity;
+    for (let i = 0; i < 3 && least; i++) {
+      await rows();
+      await act();
+      least = Math.min(least, await rows());
+    }
+    return least;
+  };
   const robin = await join('Robin', 'quotaRobin0001');
   await sleep(500); // wait-ok: the join's own writes land before the meter is read
+  const readyRows = await rowsOf(async () => {
+    for (let i = 0; i < 5; i++) robin.send({ t: 'ready', ready: true });
+    robin.send({ t: 'ping', c: 1 });
+    await robin.wait((m) => m.t === 'pong', 'pong after ready');
+  });
+  ok(readyRows === 0, `a "ready" that changes nothing writes no row (${readyRows})`);
   await rows();
-  for (let i = 0; i < 5; i++) robin.send({ t: 'ready', ready: true });
-  robin.send({ t: 'ping', c: 1 });
-  await robin.wait((m) => m.t === 'pong', 'pong after ready');
-  ok((await rows()) === 0, 'a "ready" that changes nothing writes no row');
   robin.ws.close();
   await alex.wait((m) => m.t === 'members' && !m.members.some((x) => x.name === 'Robin'), 'Robin gone', 15000);
   // Card QA27a: the leave holds the seat 10 s (one 'seats' row) and lets it go (one more); nothing else is written.
   const leaveRows = await rows();
   ok(leaveRows <= 2, `a person leaving while nobody is waited for writes only the held seat (${leaveRows} rows)`);
+
+  // 9. Review 9 (S9-2): a look at a room nobody ever opened, and a fallback step with a made-up session, store nothing.
+  const nobody = () => 'nobody' + Math.random().toString(36).slice(2, 8);
+  let look, made;
+  const lookRows = await rowsOf(async () => (look = await (await fetch(`${http}/api/rooms/${nobody()}/info`)).json()));
+  ok(look.saved === false && look.count === 0 && lookRows === 0, `a look at a room nobody opened: "nobody here", and no row written (${lookRows})`);
+  const madeRows = await rowsOf(async () => (made = (await fetch(`${http}/api/rooms/${nobody()}/ws?http=poll&sid=${'ab'.repeat(16)}`)).status));
+  ok(made === 410 && madeRows === 0, `a made-up fallback session is unknown (${made}), and no row written (${madeRows})`);
+
+  // 10. Review 9 (S9-4): the same setting again writes nothing and tells nobody else; the sender still gets an answer.
+  const lee = await join('Lee', 'quotaLee000001');
+  lee.send({ t: 'settings', autoNext: false });
+  await alex.wait((m) => m.t === 'settings' && m.settings.autoNext === false, 'autoNext off');
+  await lee.wait((m) => m.t === 'settings', 'own echo');
+  ok(true, 'a guest turns "Play the next one by itself" off for everyone');
+  await sleep(500); // wait-ok: the join's own writes land before the meter is read
+  const sameRows = await rowsOf(async () => {
+    for (let i = 0; i < 3; i++) lee.send({ t: 'settings', autoNext: false });
+    await lee.wait((m) => m.t === 'settings', 'answer to a repeated setting');
+    lee.send({ t: 'ping', c: 2 });
+    await lee.wait((m) => m.t === 'pong', 'pong after the settings');
+    alex.send({ t: 'ping', c: 3 });
+    await alex.wait((m) => m.t === 'pong', 'pong for the other person');
+  });
+  ok(sameRows === 0, `the same setting again and again writes no row (${sameRows})`);
+  ok(!alex.inbox.some((m) => m.t === 'settings'), 'and the others hear nothing of it');
+  lee.ws.close();
 } else {
   console.log('    (storage rows are checked on a local lab server)');
 }
