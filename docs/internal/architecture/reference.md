@@ -278,7 +278,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`mutedForTv` → `gesture(false)`: only the pill goes). A new player ends the muted state (`attach`).
   **Test Lab** `player.autoplay`: `engineMuted` + `soundPill` in its report; the argument `refuse-sound` /
   `refuse-all` makes the engine act as the browser's rule until the next gesture (`labRefuseAutoplay`, any player
-  kind), `block` is still the old one-off refusal. **Harness** `scripts/harness/autoplay/run.cjs` (CI job `e2e`,
+  kind), `block` is still the old one-off refusal. **Harness** `scripts/harness/autoplay/run.cjs` (CI job `site`,
   "Muted start when the browser refuses sound"; the test file needs an **audio track** — `scripts/ci-test-video.sh
   sound` — and the **full** Chromium, because the headless shell ignores the rule; it also checks the stand itself
   first). Playwright's own `page.evaluate` runs **with** a user gesture, which would unlock the page: the harness
