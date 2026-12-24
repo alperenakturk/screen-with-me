@@ -10,6 +10,8 @@ import { createRoomSession } from './core/room-session.ts';
 import { savedRooms } from './core/saved-rooms.ts';
 import { createSiteApi } from './core/site-api.ts';
 import { createVisits } from './core/visits.ts';
+import { createDesk } from './games/desk.ts';
+import { sitAt } from './games/sit.ts';
 import { getLanguage, onLanguage, setLanguage, type Language } from './texts/index.ts';
 
 /** The one place where the app's logic meets this phone. The screens take from here, the logic never does. */
@@ -25,6 +27,7 @@ export const visits = createVisits({
   rooms,
   cid: (roomId) => loadIdentity(phoneSecret, phoneStore, getRandomBytes).then((identity) => identity.roomClientId(roomId)),
   session: createRoomSession,
+  desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who) }),
   now: Date.now,
 });
 

@@ -4,6 +4,7 @@ import { PROMOTIONS, type PieceKind } from '@swm/shared/games/chess';
 import { at } from '../../room/place.ts';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
+import { useBack } from '../back.ts';
 import { feel } from '../feel.ts';
 import { board } from '../look.ts';
 import { EMPTY, lift, press, slide, type Grip, type Hold } from '../touch/hold.ts';
@@ -148,6 +149,7 @@ function Arrived({ by, still, children }: { by: { x: number; y: number } | null;
 /** What the pawn becomes: four large pieces over the board, the way back is a tap beside them. */
 function Promotion({ cell, place, side, onPick, onCancel }: { cell: number; place: BoardProps['places']['board']; side: 'X' | 'O'; onPick(what: (typeof PROMOTIONS)[number]): void; onCancel(): void }) {
   const size = Math.max(56, Math.min(cell * 1.6, 96));
+  useBack(true, onCancel);
   return (
     <View style={[at(place), styles.veil]} accessibilityViewIsModal>
       {/* Beside the choice, not around it: a screen reader takes everything inside a button for one thing. */}

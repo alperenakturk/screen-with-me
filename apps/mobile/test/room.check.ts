@@ -35,6 +35,8 @@ interface Phone {
   page: FakePage | null;
   seat: string;
   cid: string;
+  /** A game's table takes the place of the video: YouTube's page goes, and comes back new. */
+  rest(on: boolean): void;
   /** Seconds between this phone's video and where the room is. */
   readonly gap: number;
   lines(): string[];
@@ -45,6 +47,7 @@ function phone(roomId: string, name: string, { up = 500, ...how }: { up?: number
   const cid = extra.cid ?? `app${name}${random()}${random()}`.slice(0, 32);
   const p = { page: null as FakePage | null, seat: '', cid } as Phone;
   let clock!: ServerClock;
+  let resting = false;
   const session = createRoomSession({
     origin: SERVER, roomId, name, avatar: 'chef', cid, onSeat: (id) => { p.seat = id; },
     connect: (options) => { clock = options.clock; return new RoomConnection(options); }, ...extra,
@@ -54,15 +57,17 @@ function phone(roomId: string, name: string, { up = 500, ...how }: { up?: number
   Object.defineProperty(p, 'gap', { get: () => Math.abs((p.page?.time ?? NaN) - expectedPosition(session.store.get().playback!, clock.now())) });
   p.lines = () => p.room.lines.map((l) => (l.kind === 'said' ? `${l.who.name}: ${l.text}` : `${l.kind} ${l.who?.name ?? ''}`.trim()));
   // The screen: YouTube's page stands as long as a YouTube video is on. It needs half a second to load, or `up`.
-  session.store.subscribe(() => {
-    const first = session.store.get().place === 'in' ? session.first() : null;
+  const look = () => {
+    const first = session.store.get().place === 'in' && !resting ? session.first() : null;
     if (first && !p.page) {
       const page = Object.assign(new FakePage((m) => session.message(m), first.videoId, first.start), { delay, there, back, inner });
       p.page = page;
       session.view(page, first.videoId, first.start);
       setTimeout(() => page.ready(), up);
     } else if (!first && p.page) { p.page.close(); p.page = null; session.view(null); }
-  });
+  };
+  session.store.subscribe(look);
+  p.rest = (on) => { resting = on; look(); };
   ends.push(() => { p.page?.close(); session.leave(); });
   return p;
 }
@@ -212,6 +217,37 @@ describe('phones in a room', () => {
     await sleep(1500);
     expect([alex.seat, kim.room.members.length, kim.page!.state, kim.lines()]).toEqual([seat, 2, 1, ['opened Kim']]);
   });
+
+  it('a game takes the video away: the room plays on, and the phone comes back to where it is without moving it', async () => {
+    const id = `app${random()}`;
+    const sam = site(id, 'Sam');
+    await until('Sam is in', () => sam.id());
+    const alex = phone(id, 'Alex');
+    const kim = phone(id, 'Kim');
+    await Promise.all([inside(alex), inside(kim)]);
+    sam.send({ t: 'load', media: youtube(A) });
+    await until('it plays', () => [alex, kim].every((p) => p.page?.state === 1 && p.gap < 1), 12_000);
+    const before = sam.saw();
+    alex.rest(true);
+    expect(alex.page).toBeNull();
+    await sleep(3000);
+    expect([kim.page!.state, kim.gap < 1, kim.room.playback!.paused, kim.room.waiting]).toEqual([1, true, false, []]);
+    // Once more in a hurry: there and back again before the page is even up.
+    for (const on of [false, true, false]) { alex.rest(on); await sleep(200); }
+    await until('Alex is with the room again', () => alex.page?.state === 1 && alex.gap < 1);
+    // Somebody pauses meanwhile: the page comes back standing still.
+    alex.rest(true);
+    const { position, updatedAt } = sam.last('state')!.state;
+    sam.send({ t: 'pause', position: position + (Date.now() - updatedAt) / 1000, at: Date.now() });
+    await until('Kim stands', () => kim.page!.state === 2);
+    const stands = kim.room.playback!.position;
+    alex.rest(false);
+    await until('Alex has the page', () => alex.page);
+    await sleep(2500);
+    expect([alex.page!.state === 1, kim.room.playback!.paused, kim.room.playback!.position]).toEqual([false, true, stands]);
+    // What the room heard: the pause, and nothing from the phone at the table.
+    expect(sam.saw()).toEqual([...before, 'pause by Sam']);
+  }, 30_000);
 
   it('slow phones move nobody: one comes late into a playing room, one into a paused room, one is locked for a blink', async () => {
     const id = `app${random()}`;
