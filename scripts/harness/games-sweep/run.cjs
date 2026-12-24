@@ -298,7 +298,8 @@ async function look(page, options) {
   const first = await page.evaluate(measure, options);
   if (first.missing || !Object.values(first).some((v) => Array.isArray(v) && v !== first.stage && v.length)) return first;
   await page.evaluate(() => new Promise((done) => {
-    setTimeout(done, 2000); // a page that draws no frames
+    // wait-ok: a limit, not a wait: a page that draws no frames must not hang the sweep
+    setTimeout(done, 2000);
     let left = 4;
     const next = () => (--left ? requestAnimationFrame(next) : done());
     requestAnimationFrame(next);
