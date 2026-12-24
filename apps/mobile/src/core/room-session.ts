@@ -44,6 +44,8 @@ export interface RoomSession {
   view(view: PlayerView, videoId: string, start: number): void;
   view(view: null): void;
   message(message: PlayerMessage): void;
+  /** A finger went down on the player: a pause right after somebody's jump may be this person's. */
+  touched(): void;
   /** "Play for everyone". */
   play(): void;
   /** For a video that plays somewhere else: pause for everyone, the next one, and the second it is at. */
@@ -287,6 +289,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       shown = first()?.videoId === videoId ? store.get().playback!.item!.id : null;
       settle();
     },
+    touched: bridge.touched,
     message(message) {
       bridge.message(message);
       if (engine.hasStarted()) tries = 0;

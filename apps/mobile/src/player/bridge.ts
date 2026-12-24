@@ -32,6 +32,8 @@ export interface Bridge extends PlayerAdapter {
   view(view: null): void;
   show(videoId: string, start: number, play: boolean): void;
   message(message: PlayerMessage): void;
+  /** A finger went down on the player. */
+  touched(): void;
 }
 
 type Report = Extract<PlayerMessage, { t: 'state' }>;
@@ -63,6 +65,8 @@ const MAX_LEAD_S = 3;
 const THERE_S = 0.7;
 /** After words that did not count, a time this far from the one we gave last is a new start. */
 const STEP_S = 0.5;
+/** A pause this soon after a finger on the player may be that finger's (card SYNC3). */
+const TOUCH_MS = 2000;
 
 export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions): Bridge {
   let page: PlayerView | null = null;
@@ -107,6 +111,7 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
   let late = 0;
   /** A new place for a video that stands ready: given to the page together with the play that may follow at once. */
   let placed: ReturnType<typeof setTimeout> | null = null;
+  let touchedAt = -Infinity;
   let listener: ((event: PlayerEvent) => void) | null = null;
   let answer: ((result: 'ok' | 'blocked') => void) | null = null;
 
@@ -226,6 +231,9 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
     // Not on a live stream: at its newest second the time is past the length it began with.
     mayNudge: () => report?.state === 1 && report.time < report.duration && report.duration <= LONGEST_S,
     seekNoise: true,
+    // From the app's own view around the page, not the page's word: a phone may count our own commands in it as a tap.
+    pressed: () => Math.abs(now() - touchedAt) < TOUCH_MS,
+    touched() { touchedAt = now(); },
     view(next: PlayerView | null, videoId: string = '', at: number = 0) {
       page = next;
       given = counted = pauseNr = askedNr = 0;

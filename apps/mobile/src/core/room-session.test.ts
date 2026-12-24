@@ -332,6 +332,35 @@ it.each([[0, 0, 0], [60, 40, 30], [250, 200, 120], [500, 300, 200]])('and what i
   }
 });
 
+describe("a pause right after somebody else's jump (card SYNC3)", () => {
+  const jumps = (to: number) => line.says({ t: 'state', state: playing(item('i1'), to), action: 'seek', by: sam });
+
+  it.each([[0, 0, 0], [60, 40, 30], [150, 120, 80]])('counts when a finger was on the player after the jump (%i, %i, %i ms)', async (there, back, inner) => {
+    await watching({}, { there, back, inner });
+    await later(4000);
+    jumps(300);
+    await later(500);
+    session.touched();
+    page.become(2);
+    await later(1000);
+    expect(line.kinds()).toEqual(['pause']);
+    line.says({ t: 'state', state: playing(item('i1'), page.time, true), action: 'pause', by: alex });
+    await later(3000);
+    expect([page.state, line.kinds()]).toEqual([2, ['pause']]);
+  });
+
+  it.each([['nobody touched it', null], ['the finger was there before the jump', 0], ['a finger long ago', 8000]])('stops nobody when %s: it plays on', async (_, before) => {
+    await watching({});
+    await later(4000);
+    if (before !== null) { session.touched(); await later(before); }
+    jumps(300);
+    await later(300);
+    page.become(2);
+    await later(3000);
+    expect([page.state, line.kinds()]).toEqual([1, []]);
+  });
+});
+
 describe('a slow line', () => {
   it.each([600, 1000, 1500, 2500])('a room that waits for nobody: with %i ms after each jump the phone still catches up, and then leaves the video alone', async (loading) => {
     await watching({}, { there: 60, back: 40, inner: 30 });
