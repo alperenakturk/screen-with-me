@@ -43,6 +43,8 @@ export interface RoomSession {
   message(message: PlayerMessage): void;
   /** "Play for everyone". */
   play(): void;
+  /** YouTube's page did not come up, or broke: `player.problem` says so and the page goes. */
+  failed(): void;
   /** "Try again" after a problem with the video. */
   again(): void;
   /** The app went out of sight, or is back. */
@@ -72,8 +74,12 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   let shown: string | null = null;
   /** The page has it; the engine may have the player. */
   let ready = false;
+  /** The page was told to start it as soon as it is there. */
+  let starts = false;
   let attached = false;
   let tries = 0;
+  /** When the state we follow was made (server time). */
+  let followed = 0;
   let busy = 0;
   let busyTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -119,7 +125,11 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       detach();
       shown = playback!.item!.id;
       ready = false;
-      bridge.show(video.videoId, video.start, !playback!.paused && engine.holdLeft() === 0);
+      starts = !playback!.paused && engine.holdLeft() === 0;
+      bridge.show(video.videoId, video.start, starts);
+    } else if (!ready && starts && playback!.paused) {
+      starts = false;
+      bridge.pause();
     } else if (ready && !attached) {
       attached = true;
       engine.attach(bridge);
@@ -135,6 +145,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   function problem(problem: 'refused' | 'stuck') {
     store.player({ problem, blocked: false });
     detach();
+    bridge.pause();
     // Nobody waits for a video that will not come.
     line.send({ t: 'ready', ready: true });
   }
@@ -146,7 +157,9 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       tries = 0;
       store.player({ blocked: false, problem: null, over: false });
     }
-    if (!state.paused) store.player({ over: false });
+    // The same state once more (the line was away) starts nothing.
+    if (!state.paused && state.updatedAt !== followed) store.player({ over: false });
+    followed = state.updatedAt;
     engine.receive(state);
     settle();
   }
@@ -174,7 +187,12 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         options.onSeat(message.you);
         if (create !== undefined && message.owner && !message.settings?.saved) line.send({ t: 'settings', saved: true, name: create });
         create = undefined;
-        follow(message.state);
+        {
+          const before = engine.getState();
+          follow(message.state);
+          // It kept what I did while the line was down, as if the room had yet to answer. The room never heard of it.
+          if (before && engine.getState() === before) undo();
+        }
         break;
       case 'state':
         follow(message.state);
@@ -206,18 +224,31 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       page = next !== null;
       ready = false;
       detach();
-      if (!next) { shown = null; bridge.view(null); return; }
+      if (!next) {
+        shown = null;
+        bridge.view(null);
+        // The engine may have said that I am still loading. Nobody waits for a page that is gone.
+        if (!gone) line.send({ t: 'ready', ready: true });
+        return;
+      }
       bridge.view(next, videoId, start);
       // The room may have gone on while the page was being made.
       shown = first()?.videoId === videoId ? store.get().playback!.item!.id : null;
       settle();
     },
-    message: (message) => bridge.message(message),
+    message(message) {
+      bridge.message(message);
+      if (engine.hasStarted()) tries = 0;
+    },
     play() {
       const { playback, finished } = store.get();
+      if (gone || !playback?.item || !playback.paused) return;
+      const length = bridge.getDuration();
+      const over = finished || (length > 0 && playback.position >= length - 1);
       // The room first: everybody starts at the same moment, however long this phone needs to load.
-      if (!gone && playback?.item && playback.paused) line.send({ t: 'play', position: finished ? 0 : playback.position, at: clock.now() });
+      line.send({ t: 'play', position: over ? 0 : playback.position, at: clock.now() });
     },
+    failed: () => problem('stuck'),
     again() {
       tries = 0;
       shown = null;
@@ -238,7 +269,11 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       if (store.get().link === 'closed') line.connect();
       else settle();
     },
-    retry: () => { if (!gone) line.reconnect(); },
+    retry() {
+      if (gone) return;
+      clearTimeout(busyTimer);
+      line.reconnect();
+    },
     leave() {
       if (gone) return;
       gone = true;

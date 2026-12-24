@@ -40,7 +40,8 @@ interface Phone {
   lines(): string[];
 }
 
-function phone(roomId: string, name: string, extra: Partial<RoomSessionOptions> = {}): Phone {
+function phone(roomId: string, name: string, { up = 500, ...how }: { up?: number } & Partial<Pick<FakePage, 'delay' | 'there' | 'back' | 'inner'>> & Partial<RoomSessionOptions> = {}): Phone {
+  const { delay = 300, there = 30, back = 20, inner = 30, ...extra } = how;
   const cid = extra.cid ?? `app${name}${random()}${random()}`.slice(0, 32);
   const p = { page: null as FakePage | null, seat: '', cid } as Phone;
   let clock!: ServerClock;
@@ -52,15 +53,14 @@ function phone(roomId: string, name: string, extra: Partial<RoomSessionOptions> 
   Object.defineProperty(p, 'room', { get: () => session.store.get() });
   Object.defineProperty(p, 'gap', { get: () => Math.abs((p.page?.time ?? NaN) - expectedPosition(session.store.get().playback!, clock.now())) });
   p.lines = () => p.room.lines.map((l) => (l.kind === 'said' ? `${l.who.name}: ${l.text}` : `${l.kind} ${l.who?.name ?? ''}`.trim()));
-  // The screen: YouTube's page stands as long as a YouTube video is on. It needs half a second to load.
+  // The screen: YouTube's page stands as long as a YouTube video is on. It needs half a second to load, or `up`.
   session.store.subscribe(() => {
     const first = session.store.get().place === 'in' ? session.first() : null;
     if (first && !p.page) {
-      const page = new FakePage((m) => session.message(m), first.videoId, first.start);
-      page.delay = 300;
+      const page = Object.assign(new FakePage((m) => session.message(m), first.videoId, first.start), { delay, there, back, inner });
       p.page = page;
       session.view(page, first.videoId, first.start);
-      setTimeout(() => page.ready(), 500);
+      setTimeout(() => page.ready(), up);
     } else if (!first && p.page) { p.page.close(); p.page = null; session.view(null); }
   });
   ends.push(() => { p.page?.close(); session.leave(); });
@@ -75,6 +75,8 @@ function site(roomId: string, name: string) {
   ends.push(() => line.close(4100));
   return {
     got, send: (m: ClientMessage) => line.send(m),
+    /** What the room did, as this friend saw it. */
+    saw: () => got.filter((m) => m.t === 'state').map((m) => `${m.action} by ${m.by.name || 'the room'}`),
     id: () => (got.find((m) => m.t === 'welcome') as Extract<ServerMessage, { t: 'welcome' }> | undefined)?.you ?? '',
     last: <T extends ServerMessage['t']>(t: T) => got.filter((m): m is Extract<ServerMessage, { t: T }> => m.t === t).at(-1),
   };
@@ -195,7 +197,7 @@ describe('phones in a room', () => {
     const seat = alex.seat;
     alex.session.away(true);
     await until('Kim sees the moon', () => kim.room.members.some((m) => m.id === seat && m.away));
-    expect(alex.page!.state).toBe(2);
+    await until('its video stands still', () => alex.page!.state === 2, 500);
     await sleep(3000);
     expect([kim.page!.state, kim.room.playback!.paused, kim.gap < 1]).toEqual([1, false, true]);
     alex.session.away(false);
@@ -210,6 +212,29 @@ describe('phones in a room', () => {
     await sleep(1500);
     expect([alex.seat, kim.room.members.length, kim.page!.state, kim.lines()]).toEqual([seat, 2, 1, ['opened Kim']]);
   });
+
+  it('slow phones move nobody: one comes late into a playing room, one into a paused room, one is locked for a blink', async () => {
+    const id = `app${random()}`;
+    const sam = site(id, 'Sam');
+    await until('Sam is in', () => sam.id());
+    const slow = { there: 150, back: 100, inner: 60, delay: 1500 };
+    sam.send({ t: 'settings', waitForAll: false });
+    sam.send({ t: 'load', media: youtube(A) });
+    await until('it is on', () => sam.last('state'));
+    sam.send({ t: 'seek', position: 200.9, at: Date.now() });
+    const late = phone(id, 'Alex', { ...slow, up: 6000 });
+    await until('the late one is with the room', () => late.page?.state === 1 && late.gap < 1, 14_000);
+    for (const hold of [80, 200]) { late.session.away(true); await sleep(hold); late.session.away(false); await sleep(3000); }
+    await until('it is still with the room', () => late.page!.state === 1 && late.gap < 1);
+    const { position, updatedAt } = sam.last('state')!.state;
+    sam.send({ t: 'pause', position: position + (Date.now() - updatedAt) / 1000, at: Date.now() });
+    await until('paused', () => late.page!.state === 2);
+    const kim = phone(id, 'Kim', slow);
+    await until('Kim sees the video', () => kim.page);
+    await sleep(5000);
+    expect([late.page!.state, kim.page!.state, sam.last('state')!.state.paused]).toEqual([2, 5, true]);
+    expect(sam.saw()).toEqual(['load by Sam', 'seek by Sam', 'pause by Sam']);
+  }, 45_000);
 
   it('an app that was closed and opened again gets its seat and its room back', async () => {
     const id = `app${random()}`;

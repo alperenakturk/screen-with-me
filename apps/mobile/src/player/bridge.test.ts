@@ -10,7 +10,7 @@ let page: FakePage;
 /** Off: the page is still there, but its words do not arrive. */
 let line = true;
 const heard = { opened: vi.fn(), lost: vi.fn(), refused: vi.fn(), events: [] as string[] };
-const state = (part: Partial<Extract<PlayerMessage, { t: 'state' }>>): PlayerMessage => ({ t: 'state', video: A, state: 1, time: 10, duration: 600, rate: 1, loaded: 0.1, at: Date.now(), ...part });
+const state = (part: Partial<Extract<PlayerMessage, { t: 'state' }>>): PlayerMessage => ({ t: 'state', video: A, state: 1, time: 10, duration: 600, rate: 1, loaded: 0.1, at: Date.now(), done: 99, ...part });
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -91,13 +91,45 @@ describe('opening', () => {
     expect(bridge.getTime()).toBe(12);
   });
 
-  it('a video asked for while the page was still loading is asked for again', () => {
+  it('a video asked for while the page was still loading is asked for again', async () => {
     bridge.show(B, 0, true);
     // The page knew nothing of it: its script was not there yet.
     page.close();
     page = new FakePage((m) => bridge.message(m), A);
     page.ready();
+    await later(1500);
     expect(heard.lost).toHaveBeenCalledTimes(1);
+  });
+
+  it('a word from before our last command counts for nothing', async () => {
+    page.ready();
+    void bridge.play();
+    await later(3000);
+    page.there = 400;
+    page.back = 50;
+    bridge.show(A, 14, false);
+    await later(390);
+    // The page has only sent what it was doing before the command got there.
+    expect([bridge.isPaused(), bridge.getTime()]).toEqual([true, 14]);
+    await later(400);
+    expect([bridge.isPaused(), bridge.getTime(), page.state]).toEqual([true, 14, 5]);
+    expect(heard.events).toEqual([]);
+  });
+
+  it('an error about the video before is not the new one\'s', () => {
+    page.ready();
+    page.there = 100;
+    bridge.show(B, 0, true);
+    bridge.message({ t: 'error', code: 150, done: 0 });
+    expect(heard.refused).not.toHaveBeenCalled();
+    bridge.message({ t: 'error', code: 150, done: 1 });
+    expect(heard.refused).toHaveBeenCalledWith(150);
+  });
+
+  it('a live stream may run past the length it began with', async () => {
+    page.ready();
+    page.length = 100_000;
+    for (const time of [5000, 5001, 5002]) { bridge.message(state({ time, duration: 4990 })); expect(bridge.getTime()).toBe(time); }
   });
 });
 
@@ -191,7 +223,7 @@ describe('commands', () => {
   });
 
   it('passes on what YouTube refuses', () => {
-    bridge.message({ t: 'error', code: 150 });
+    bridge.message({ t: 'error', code: 150, done: 99 });
     expect(heard.refused).toHaveBeenCalledWith(150);
   });
 

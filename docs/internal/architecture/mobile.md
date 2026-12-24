@@ -28,21 +28,27 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   the chat messages itself (came, left, host, removed, who started a video; not for Shorts, not for a locked phone) and
   keeps them and the private messages over a new connection, because the room does not send those again.
 - **Bridge** (`bridge.ts`): the page reports four times a second while it plays, once a second otherwise. Between two reports
-  the clock runs on here, at most 1.5 s. Reports older than a second, or about another video, move nothing. A page that was
-  silent and comes back is a fresh start for the engine, not somebody's jump. After `load` the engine gets the player when
-  the page first speaks of the new video, after 4 s at the latest.
+  the clock runs on here, at most 1.5 s. After `load` the engine gets the player when the page first speaks of the new
+  video, after 4 s at the latest; a page that was silent while it played is such a fresh start too.
+- **A phone nobody touches never moves the room**, however slow it is. What the page says is a person's doing only if it is not
+  ours: (1) the page counts our commands and says the count (`done`), so a word from before our last command counts for
+  nothing; (2) a "playing" we asked for stays ours however late it comes, and a "paused" for two seconds; (3) a video that
+  only stands ready has the time we gave it, not the one YouTube reports; (4) `page.ts` never sends a jump to a video that
+  stands ready or is over, because YouTube would start it. `room-session.test.ts` plays 200 random evenings against it
+  (slow commands, slow answers, locks, videos twice in a row); a new rule for the player is tried there first.
 - **Which video is up** is decided in one place (`settle`), called after every change of room, page or visibility. A video that
-  does not start is asked for twice more, then `player.problem` says "stuck"; YouTube's refusals (2, 100, 101, 150) say
-  "refused". Then nobody waits for this phone.
+  does not start is asked for twice more, then `player.problem` says "stuck"; so does a page that failed (`session.failed`).
+  YouTube's refusals (2, 100, 101, 150) say "refused". Then nobody waits for this phone, and the screen takes the page away:
+  it stands only while `first()` has a video and there is no problem. "Try again" (`session.again`) means a new page.
 - **Refused by the room** (`not_host`, `rate_limited`): the engine gets the room's state **as of now**. With the state as it
   came it would take it for a late echo of the time before my change and stay where I moved it (for two seconds).
 - **"Play for everyone"** asks the room, not the own player: everybody starts together, however long this phone loads.
 - **Away and back** (`session.away`, from the phone's "background" / "active"; the iPhone's "inactive" counts as here): the
-  engine lets go first, then the player is paused, so our own pause never reaches the room. Without voice the line closes
+  engine lets go first, then the player is paused. Without voice the line closes
   with `AWAY_CLOSE_CODE`; the server keeps the seat ten minutes. The seat's id is kept with the room (`onSeat`) and
   brought along as `prev` after a restart of the app.
 - **Checked against a real server:** `npm run room` (`test/room.check.ts`; address in `ROOM_SERVER`): phones with a stand-in
-  for YouTube's page and a friend on the website, in seven real rooms at once, about 15 seconds.
+  for YouTube's page and a friend on the website, in eight real rooms at once, about 25 seconds.
 
 ## The player's walls
 The web view is treated as a stranger, because adverts and redirects run in it.

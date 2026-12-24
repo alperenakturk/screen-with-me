@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { greedyPage, hostilePage } from '../dev/hostile-page.ts';
 import { createMessageGate, type PlayerMessage } from '../player/messages.ts';
-import { LockedPage, YouTubeView, type YouTubeViewHandle } from '../player/youtube-view.tsx';
+import type { PlayerView } from '../player/bridge.ts';
+import { LockedPage, YouTubeView } from '../player/youtube-view.tsx';
 import { setLanguage } from '../texts/index.ts';
 import { color, font, size } from '../ui/theme.ts';
 
@@ -12,7 +13,7 @@ import { color, font, size } from '../ui/theme.ts';
 export default function Diagnostics() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const player = useRef<YouTubeViewHandle>(null);
+  const player = useRef<PlayerView>(null);
   const [show, setShow] = useState<'nothing' | 'video' | 'hostile' | 'greedy'>('nothing');
   const [last, setLast] = useState<PlayerMessage | null>(null);
   const [failure, setFailure] = useState('none');
@@ -26,7 +27,7 @@ export default function Diagnostics() {
   return (
     <View style={[styles.page, { paddingTop: insets.top + 8 }]}>
       <View style={{ width, height: show === 'hostile' ? 420 : Math.max(200, Math.round((width * 9) / 16)) }}>
-        {show === 'video' && <YouTubeView ref={player} videoId="aqz-KE-bpKQ" start={60} onMessage={setLast} onFailed={setFailure} />}
+        {show === 'video' && failure === 'none' && <YouTubeView ref={player} videoId="aqz-KE-bpKQ" start={60} onMessage={setLast} onFailed={setFailure} />}
         {(show === 'hostile' || show === 'greedy') && failure === 'none' && (
           <LockedPage
             key={show}
