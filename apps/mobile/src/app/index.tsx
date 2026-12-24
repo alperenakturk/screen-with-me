@@ -85,10 +85,14 @@ export default function Home() {
   const lying = wide && !low && width > height;
   // A shared video needs its place too.
   const beside = lying || (under && !low && waiting !== null);
+  // In a small lying phone the card takes the words' place; the faces say it too.
+  const wordless = low && width < 800 && waiting !== null && !!info?.people.length;
   const share = low ? 0.42 : under ? 0.32 : lying ? 0.45 : wide ? 0.4 : last ? 0.38 : 0.44;
   const middle = Math.round(insets.top + inner * share);
   const open = Math.min((under ? 150 : last ? 242 : 300) * (wide && !low ? 1.2 : 1), middle - insets.top - 56);
   const reach = lightReach(left, width, open, scale);
+  // Cream words cannot be read on the light: a whole sentence starts below its far end, a short row below the lamp.
+  const clear = Math.max(open * 0.55 + 8, low ? 65 : 0, last || waiting ? 0 : open + 8);
   const name = last ? nameOf(last) : t('first.title');
   const biggest = last ? (scale > 1 ? 54 * scale : 41) : 29 * Math.max(1, scale * 0.9);
   const face = Math.round(44 * Math.max(1, scale * 0.85));
@@ -113,7 +117,7 @@ export default function Home() {
   const detail = (tone: 'ink' | 'cream') => (last ? (
     <>
       {beside ? <View style={styles.beside}>{faces(tone)}{back(tone)}</View> : faces(tone)}
-      {there && <Words kind="bold" tone={tone} live style={styles.there}>{there}</Words>}
+      {there && !wordless && <Words kind="bold" tone={tone} live style={styles.there}>{there}</Words>}
       {!beside && back(tone)}
     </>
   ) : <Words kind="strong" tone={tone} style={styles.body}>{t('first.body')}</Words>);
@@ -144,7 +148,10 @@ export default function Home() {
     </Pressable>
   ));
   const card = waiting && <SharedCard shared={waiting} first={!last} onClose={shared.clear} />;
-  const below = under && <View style={low ? styles.beside : styles.below}>{detail('cream')}</View>;
+  // In a low window the first sentence has its place beside the buttons.
+  const aside = low && !last;
+  // Before the first room a waiting video says what to do next; on a phone there is no place for both.
+  const below = under && !aside && (last || wide || !waiting) && <View style={low ? styles.beside : styles.below}>{detail('cream')}</View>;
 
   return (
     <Ground>
@@ -160,11 +167,11 @@ export default function Home() {
         <Round icon="gear" label={t('home.settings')} look="bare" onPress={toMe} />
       </View>
 
-      <View style={[styles.lower, { top: middle + (under ? open * 0.55 + 8 : open + 10), bottom: insets.bottom + 18, left: insets.left + 22, right: insets.right + 22 }]}>
+      <View style={[styles.lower, { top: middle + (under ? clear : open + 10), bottom: insets.bottom + 18, left: insets.left + 22, right: insets.right + 22 }]}>
         {wide && (low ? <View style={styles.beside}>{below}{card && <View style={styles.grow}>{card}</View>}</View> : <>{below}{card}</>)}
         <View style={wide ? styles.wide : styles.tall}>
           {/* On a phone everything between the light and the buttons moves together, so nothing is ever cut off. */}
-          <ScrollView
+          {aside ? <View style={styles.list}>{detail('cream')}</View> : <ScrollView
             horizontal={wide}
             style={styles.list}
             contentContainerStyle={wide ? styles.rowList : styles.columnList}
@@ -174,7 +181,7 @@ export default function Home() {
             {!wide && <View style={styles.grow} />}
             {!wide && card && <View style={styles.apart}>{card}</View>}
             {rows}
-          </ScrollView>
+          </ScrollView>}
           <View style={[styles.buttons, (last || wide) && styles.row]}>{buttons}</View>
         </View>
       </View>

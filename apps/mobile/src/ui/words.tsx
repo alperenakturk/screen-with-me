@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, Text, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import { color, font, size } from './theme.ts';
 
 export type Kind = 'title' | 'name' | 'text' | 'strong' | 'bold' | 'small' | 'smallStrong' | 'smallest';
@@ -31,9 +31,12 @@ function useSaid(words: string | null) {
 /** Every text of the app goes through here, so there is one place for fonts and sizes. */
 export function Words({ kind = 'text', tone = 'cream', center, lines, least, max, header, live, onPress, style, children }: WordsProps) {
   useSaid(live && typeof children === 'string' ? children : null);
+  const { fontScale } = useWindowDimensions();
+  // On Android React Native (0.88) holds only the letters to `max`, not the space between the lines.
+  const high = Platform.OS === 'android' && max !== undefined && fontScale > max ? ((StyleSheet.flatten([styles[kind], style]) as TextStyle).lineHeight ?? 0) * (max / fontScale) : 0;
   return (
     <Text
-      style={[styles[kind], { color: color[tone] }, center && styles.center, style]}
+      style={[styles[kind], { color: color[tone] }, center && styles.center, style, high > 0 && { lineHeight: high }]}
       numberOfLines={lines}
       adjustsFontSizeToFit={least !== undefined}
       minimumFontScale={least}

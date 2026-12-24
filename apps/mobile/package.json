@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "room": "vitest run --config vitest.room.mts",
-    "bundle": "expo export --platform android --platform ios --output-dir .bundle",
+    "bundle": "expo export --platform android --platform ios --output-dir .bundle/js",
     "pictures": "node scripts/pictures.mjs",
     "icons": "node --experimental-strip-types scripts/icons.mjs",
     "android": "node scripts/android.mjs"
