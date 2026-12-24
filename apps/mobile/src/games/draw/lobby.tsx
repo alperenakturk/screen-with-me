@@ -62,9 +62,10 @@ export function Lobby({ session, state, stage, open, onOpen }: { session: DrawSe
             <Setting name={say('set.topic')} value={chosen(topics(state))} onPress={host ? () => onOpen('topic') : null} />
             <Setting name={say('set.end')} value={chosen(ends(state))} onPress={host ? () => onOpen('end') : null} />
           </View>
+          <Words kind="text" center max={1.4}>{say('about')}</Words>
           {host && <Button label={say('start')} disabled={!enough} onPress={session.start} />}
           <Words kind="small" tone="soft" center max={1.4}>
-            {!enough ? say('need.two') : host ? say('ready', { n: online(state) }) : say('host.waits', { name: playerOf(state, state.host)?.name ?? '' })}
+            {!enough ? say('need.two', { most: DRAW_MAX_PLAYERS }) : [host ? null : `${say('host.waits', { name: playerOf(state, state.host)?.name ?? '' })}.`, `${say('ready', { n: online(state), most: DRAW_MAX_PLAYERS })}.`].filter(Boolean).join('\n')}
           </Words>
         </View>
       </View>

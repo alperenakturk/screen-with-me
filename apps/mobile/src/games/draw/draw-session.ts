@@ -109,7 +109,11 @@ export function createDraw(options: DrawOptions): DrawSession {
       box.push(mark);
       if (!pumping) pump();
     },
-    guess: (text) => mayGuess(store.get()) && line.send({ t: 'guess', text }),
+    guess(text) {
+      if (!mayGuess(store.get()) || !line.send({ t: 'guess', text })) return false;
+      store.guessed(text);
+      return true;
+    },
     left() {
       const { endsAt } = store.get();
       return endsAt === null ? 0 : clock.left(endsAt);

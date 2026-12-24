@@ -9,12 +9,16 @@ import { Words } from '../../ui/words.tsx';
 import { Result, RESULT_HEIGHT } from '../result.tsx';
 import { say as sayTable } from '../texts/common.ts';
 import type { DrawSession } from './draw-session.ts';
-import { playerOf, standing, type DrawState } from './draw-store.ts';
+import { VERDICT } from './draw-layout.ts';
+import { online, playerOf, standing, type DrawState } from './draw-store.ts';
 import { ToolIcon } from './icons.tsx';
-import { PersonRow } from './parts.tsx';
+import { Next, PersonRow } from './parts.tsx';
 import { say } from './words.ts';
 
 const ROW = 52;
+const GAP = 14;
+/** What comes next, over its bar. */
+const NEXT = 42;
 
 /** Three words, one is mine to draw. */
 export function Choose({ session, state, place }: { session: DrawSession; state: DrawState; place: Rect }) {
@@ -49,57 +53,57 @@ export function Choosing({ state, place }: { state: DrawState; place: Rect }) {
   );
 }
 
-/** The turn is over: who got what for it. */
-export function Reveal({ state, place }: { state: DrawState; place: Rect }) {
+/** The turn is over: what comes next, and what everybody got for it. */
+export function Reveal({ session, state, place, still }: { session: DrawSession; state: DrawState; place: Rect; still: boolean }) {
   const guessers = state.players.filter((p) => p.id !== state.drawer && (p.online || p.gained));
-  const knew = guessers.filter((p) => p.gained);
-  const drawer = playerOf(state, state.drawer);
-  const rows = [...knew].sort((a, b) => (b.gained ?? 0) - (a.gained ?? 0));
-  if (drawer?.gained) rows.push(drawer);
-  const verdict = knew.length === 0 ? say('nobody') : knew.length === guessers.length && guessers.length > 1 ? say('everybody') : null;
-  const head = verdict ? 40 : 0;
-  const height = Math.min(ROW, Math.floor((place.h - head) / Math.max(1, rows.length)));
-  const w = Math.min(place.w, 440);
+  const knew = guessers.filter((p) => p.gained).length;
+  const verdict = knew === 0 ? say('nobody') : knew === guessers.length && knew > 1 ? say('everybody') : null;
+  const rows = [...state.players].sort((a, b) => (b.gained ?? 0) - (a.gained ?? 0));
+  const w = Math.min(place.w, 480);
+  const x = place.x + (place.w - w) / 2;
+  const height = Math.min(ROW, Math.floor((place.h - VERDICT) / rows.length));
+  const y = place.y + NEXT + (verdict ? VERDICT - NEXT : 8);
+  const spare = place.y + place.h - y - height * rows.length;
   return (
-    <View style={[at({ ...place, x: place.x + (place.w - w) / 2, w }), styles.reveal]}>
-      {verdict && <Words kind="bold" center live max={1.3} style={styles.verdict}>{verdict}</Words>}
-      {knew.length === 0 && place.h >= 170 && <Stub pose="sorry" size={Math.min(120, place.h - 60)} />}
-      <View style={styles.rows}>
-        {rows.map((p) => <PersonRow key={p.id} player={p} me={p.id === state.me} height={height} points={say('points', { n: p.gained ?? 0 })} {...(p.id === state.drawer ? { tag: say('drew') } : {})} />)}
+    <>
+      <Next session={session} state={state} place={{ x, y: place.y, w, h: NEXT }} still={still} />
+      {verdict && <View style={[at({ x, y: place.y + NEXT, w, h: VERDICT - NEXT }), styles.verdict]}><Words kind="bold" center live max={1.2}>{verdict}</Words></View>}
+      <View style={at({ x, y, w, h: height * rows.length })}>
+        {rows.map((p) => <PersonRow key={p.id} player={p} me={p.id === state.me} height={height} points={say('points', { n: p.gained ?? 0 })} total={say('points.all', { n: p.score })} {...(p.id === state.drawer ? { tag: say('drew') } : {})} />)}
       </View>
-    </View>
+      {knew === 0 && spare >= 120 && <View style={[at({ x, y: y + height * rows.length, w, h: spare }), styles.verdict]}><Stub pose="sorry" size={Math.min(110, spare - 16)} /></View>}
+    </>
   );
 }
 
-/** The end: everybody's place, and the ticket. */
+const placeWords = (n: number) => say(`place.${Math.min(8, Math.max(2, n))}` as 'place.2');
+
+/** The end: the ticket, and everybody in order. */
 export function Over({ session, state, place }: { session: DrawSession; state: DrawState; place: Rect }) {
   const list = standing(state.players);
   const first = list.filter((s) => s.place === 1);
-  const won = first.some((s) => s.player.id === state.me);
+  const mine = list.find((s) => s.player.id === state.me);
+  const won = mine?.place === 1;
   const why = state.end === 'target' ? `${say('why.target', { n: state.target })} ` : state.end === 'turns' ? `${say('why.turns', { n: state.target })} ` : '';
-  const host = state.host === state.me;
-  // On a low, wide window the ticket stands beside the names.
-  const beside = place.h < 60 + RESULT_HEIGHT + 2 * 36 || (place.w > 720 && place.w > place.h);
-  const w = Math.min(beside ? (place.w - 20) / 2 : place.w, 440);
-  const left = place.x + (place.w - (beside ? 2 * w + 20 : w)) / 2;
-  const space = beside ? place.h : place.h - RESULT_HEIGHT - 16;
-  const height = Math.min(ROW + 4, Math.floor(space / list.length));
+  const beside = place.h < 440 && place.w > place.h;
+  const w = beside ? Math.floor((place.w - 20) / 2) : Math.min(place.w, 480);
+  const x = beside ? place.x : place.x + (place.w - w) / 2;
+  const height = Math.min(58, Math.floor((beside ? place.h : place.h - RESULT_HEIGHT - GAP) / Math.max(1, list.length)));
   const high = height * list.length;
-  const y = place.y + Math.max(0, (space - high) / (beside ? 2 : 3));
+  const y = place.y + Math.max(0, (place.h - RESULT_HEIGHT - (beside ? 0 : GAP + high)) / 2);
   return (
     <>
-      <View style={at({ x: left, y, w, h: high })}>
-        {list.map(({ player, place: n }) => <PersonRow key={player.id} player={player} me={player.id === state.me} height={height} place={n} points={String(player.score)} />)}
-      </View>
       <Result
-        place={beside ? { x: left + w + 20, y: place.y, w, h: place.h } : { x: left, y: y + high + 16, w, h: RESULT_HEIGHT }}
+        place={{ x, y, w, h: RESULT_HEIGHT }} pose={won ? 'happy' : 'waiting'}
         title={first.length > 1 ? say('tie') : won ? sayTable('won') : sayTable('lost', { name: first[0]?.player.name ?? '' })}
-        line={why + say(won ? 'won.line' : 'lost.line')}
-        pose={won ? 'happy' : 'waiting'}
-        foot={host
-          ? <Button small look="ink" label={sayTable('again')} onPress={session.start} style={styles.again} />
+        line={why + (won ? say('won.line') : mine ? placeWords(mine.place) : '')}
+        foot={state.host === state.me
+          ? <Button small look="ink" label={sayTable('again')} disabled={online(state) < 2} onPress={session.start} style={styles.again} />
           : <Words kind="smallStrong" tone="ink" center max={1.3}>{say('host.again', { name: playerOf(state, state.host)?.name ?? '' })}</Words>}
       />
+      <View style={at(beside ? { x: x + w + 20, y: place.y + Math.max(0, (place.h - high) / 2), w, h: high } : { x, y: y + RESULT_HEIGHT + GAP, w, h: high })}>
+        {list.map(({ player, place: n }) => <PersonRow key={player.id} player={player} me={player.id === state.me} height={height} place={n} points={String(player.score)} />)}
+      </View>
     </>
   );
 }
@@ -112,8 +116,6 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: color.line },
   waiting: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 24 },
   pen: { position: 'absolute', right: -8, bottom: -4, width: 40, height: 40, borderRadius: 20, backgroundColor: color.cream, alignItems: 'center', justifyContent: 'center' },
-  reveal: { alignItems: 'center' },
-  verdict: { height: 40, lineHeight: 40 },
-  rows: { alignSelf: 'stretch' },
+  verdict: { alignItems: 'center', justifyContent: 'center' },
   again: { flex: 1 },
 });

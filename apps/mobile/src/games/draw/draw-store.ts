@@ -1,5 +1,6 @@
-import type {
-  DrawEnd, DrawErrorCode, DrawLang, DrawPhase, DrawPlayer, DrawRounds, DrawServerMessage, DrawTarget, DrawTopic, Stroke,
+import {
+  drawTargetEnd, normalizeGuess, type DrawEnd, type DrawErrorCode, type DrawLang, type DrawPhase, type DrawPlayer, type DrawRounds, type DrawServerMessage, type DrawTarget,
+  type DrawTopic, type Stroke,
 } from '@swm/shared/games/draw';
 import type { Feel } from '../feel.ts';
 import type { LineState } from '../line.ts';
@@ -31,6 +32,10 @@ export interface DrawState {
   letters: readonly string[];
   /** The word itself: for who draws, and for everybody when the turn is over. */
   word: string | null;
+  /** My own right guess: the table does not send me the word before the turn is over. */
+  known: string | null;
+  /** Who has drawn so far, turn by turn, as far as I was there. */
+  turns: readonly (string | null)[];
   /** The table's clock (`left` of the session turns it into time left). */
   endsAt: number | null;
   round: number;
@@ -58,6 +63,8 @@ export interface DrawStore {
   get(): DrawState;
   receive(message: DrawServerMessage): void;
   link(link: LineState): void;
+  /** My guess is on its way. */
+  guessed(text: string): void;
   /** My own mark, seen at once. */
   mark(mark: Mark): void;
   subscribe(listener: () => void): () => void;
@@ -79,6 +86,17 @@ export const online = (state: Pick<DrawState, 'players'>): number => state.playe
 export function standing(players: readonly DrawPlayer[]): { player: DrawPlayer; place: number }[] {
   const sorted = [...players].sort((a, b) => b.score - a.score);
   return sorted.map((player) => ({ player, place: sorted.findIndex((p) => p.score === player.score) + 1 }));
+}
+
+/** Who draws after this turn, by the table's own rule; 'end': the game is over then. `null`: I was not here all the time, so I cannot know. */
+export function nextDrawer(state: Pick<DrawState, 'players' | 'drawer' | 'turns' | 'round' | 'rounds' | 'target'>): DrawPlayer | 'end' | null {
+  const { players, target, rounds, round, turns } = state;
+  const from = players.findIndex((p) => p.id === state.drawer);
+  if (from < 0 || (!target && turns.length !== round)) return null;
+  if (drawTargetEnd(players.map((p) => p.score), target, round)) return 'end';
+  const drew = (p: DrawPlayer) => turns.filter((id) => id === p.id).length;
+  const order = [...players.slice(from + 1), ...players.slice(0, from + 1)];
+  return order.find((p) => p.online && (target > 0 || drew(p) < rounds)) ?? 'end';
 }
 
 /** What a new state means for the hand. */
@@ -104,8 +122,10 @@ export function createDrawStore(lang: DrawLang): DrawStore {
   let asked = 0;
   let since: Stroke[] = [];
   let count = 0;
+  /** My guesses the table has not answered yet, the oldest first. */
+  let sent: string[] = [];
   let state: DrawState = {
-    link: 'connecting', me: null, phase: 'lobby', players: [], drawer: null, letters: [], word: null, endsAt: null, round: 0, lang, rounds: 2, topic: 'mix', target: 0, end: null,
+    link: 'connecting', me: null, phase: 'lobby', players: [], drawer: null, letters: [], word: null, known: null, turns: [], endsAt: null, round: 0, lang, rounds: 2, topic: 'mix', target: 0, end: null,
     host: null, choices: [], picture: paper.picture(), mayUndo: false, mayRedo: false, talk: [], close: null, notice: null,
   };
   const listeners = new Set<() => void>();
@@ -139,6 +159,9 @@ export function createDrawStore(lang: DrawLang): DrawStore {
       topic: m.topic ?? 'mix', target: m.target ?? 0, end: m.end ?? null, host: m.host,
     };
     if (m.phase !== 'choose') next.choices = [];
+    if (m.phase !== 'draw') { next.known = null; sent = []; }
+    if (m.phase === 'lobby' || m.phase === 'over') next.turns = [];
+    else if (m.round !== before.round || before.turns.length === 0) next.turns = [...(m.round === 1 ? [] : before.turns), m.drawer];
     if (m.phase === before.phase) return next;
     const drawer = playerOf(m, m.drawer);
     const who = { name: drawer?.name ?? '', mine: m.drawer === before.me };
@@ -184,11 +207,15 @@ export function createDrawStore(lang: DrawLang): DrawStore {
         case 'clear': return change(fresh([]));
         case 'guess': {
           const mine = m.from === state.me;
+          if (mine) sent.shift();
           return change(said({ kind: 'guess', name: m.name, mine, text: m.text, ...(m.secret ? { secret: true } : {}), ...(mine && state.close?.text === m.text ? { close: true } : {}) }));
         }
-        case 'correct': return change(said({ kind: 'right', name: m.name, mine: m.from === state.me, text: '', points: m.points }));
+        case 'correct': {
+          const mine = m.from === state.me;
+          return change({ ...said({ kind: 'right', name: m.name, mine, text: '', points: m.points }), ...(mine ? { known: sent[0] ?? null } : {}) });
+        }
         case 'close': return change({ close: { key: ++count, text: m.text } });
-        case 'error': return change({ notice: { key: ++count, code: m.code } });
+        case 'error': sent.shift(); return change({ notice: { key: ++count, code: m.code } });
         // Whatever a newer table says.
         default: return;
       }
@@ -198,8 +225,10 @@ export function createDrawStore(lang: DrawLang): DrawStore {
       // A new line begins with the whole drawing; nothing asked on the old one is answered any more.
       asked = 0;
       since = [];
+      sent = [];
       change({ link });
     },
+    guessed(text) { sent.push(normalizeGuess(text, state.lang)); },
     mark(mark) {
       if ((mark.t === 'undo' && !state.mayUndo) || (mark.t === 'redo' && !state.mayRedo)) return;
       apply(mark);

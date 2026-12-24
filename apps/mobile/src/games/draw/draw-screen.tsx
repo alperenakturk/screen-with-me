@@ -11,7 +11,7 @@ import { drawing, feelOf, mayGuess, playerOf, playing, type DrawState } from './
 import { Drawing } from './drawing.tsx';
 import { Easel } from './easel.tsx';
 import { Lobby, type LobbySheet } from './lobby.tsx';
-import { Guess, Head, Knew, People, Talk } from './parts.tsx';
+import { Answer, Guess, Head, Knew, People, Talk } from './parts.tsx';
 import { Choose, Choosing, Over, Reveal } from './turn.tsx';
 import { say } from './words.ts';
 
@@ -60,8 +60,8 @@ function Turn({ session, state, stage, button }: { session: DrawSession; state: 
   const mine = state.drawer === state.me;
   if (state.phase === 'choose') {
     const w = Math.min(stage.w, stage.h < 320 ? 760 : 440);
-    const head = { x: stage.x + (stage.w - w) / 2, y: stage.y, w, h: button };
-    const rest = { ...stage, y: stage.y + button + 8, h: stage.h - button - 8 };
+    const head = { x: stage.x + (stage.w - w) / 2, y: stage.y, w, h: button + 12 };
+    const rest = { ...stage, y: stage.y + button + 20, h: stage.h - button - 20 };
     return (
       <>
         <Head session={session} state={state} place={head} still={still} title={mine ? say('pick') : ''} />
@@ -69,17 +69,17 @@ function Turn({ session, state, stage, button }: { session: DrawSession; state: 
       </>
     );
   }
-  const places = drawPlaces(stage, state.phase === 'reveal' ? 'look' : mine ? 'draw' : 'guess', button);
+  const places = drawPlaces(stage, state.phase === 'reveal' ? 'look' : mine ? 'draw' : 'guess', state.players.length, button);
   return (
     <>
-      <Head session={session} state={state} place={places.head} still={still} />
+      {places.card ? <Answer state={state} place={places.head} /> : <Head session={session} state={state} place={places.head} still={still} />}
       {drawing(state)
         ? <Easel session={session} state={state} places={places} />
         : <Drawing place={places.paper} picture={state.picture} label={say('paper.other', { name: playerOf(state, state.drawer)?.name ?? '' })} />}
       {places.people && <People state={state} place={places.people} />}
       {places.talk && <Talk talk={state.talk} place={places.talk} />}
-      {places.field && (mayGuess(state) ? <Guess session={session} state={state} place={places.field} still={still} /> : <Knew state={state} place={places.field} />)}
-      {places.card && <Reveal state={state} place={places.card} />}
+      {places.field && (mayGuess(state) ? <Guess session={session} state={state} place={places.field} still={still} head={places.head.w} silent={!places.talk} /> : <Knew place={places.field} />)}
+      {places.card && <Reveal session={session} state={state} place={places.card} still={still} />}
     </>
   );
 }

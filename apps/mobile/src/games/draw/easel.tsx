@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent, type NativeTouchEvent } from 'react-native';
-import { DRAW_COLOR_ORDER, DRAW_COLORS, DRAW_H, DRAW_SIZE_ORDER, DRAW_SIZES, DRAW_W } from '@swm/shared/games/draw';
+import { DRAW_COLOR_ORDER, DRAW_COLORS, DRAW_H, DRAW_SIZE_ORDER, DRAW_W } from '@swm/shared/games/draw';
 import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
 import { color } from '../../ui/theme.ts';
@@ -16,6 +16,8 @@ import { say } from './words.ts';
 
 const WHITE = 1;
 const ERASER_SIZE = 4;
+/** How big each pen shows itself, by `DRAW_SIZE_ORDER`: no two alike. */
+const DOTS = [3, 7, 12, 19, 27] as const;
 const TICK_MS = 25;
 const ASK_MS = 5000;
 
@@ -71,7 +73,7 @@ export function Easel({ session, state, places }: { session: DrawSession; state:
         onResponderRelease={lift}
         onResponderTerminate={() => { pen.stop(); lift(); }}
       />
-      {places.tools && <Tools place={places.tools} hand={hand} state={state} session={session} onHand={setHand} />}
+      {places.tools && places.colors && <Tools place={places.tools} size={places.colors.w / places.colors.cols} hand={hand} state={state} session={session} onHand={setHand} />}
       {places.colors && <Colors place={places.colors} hand={hand} onHand={setHand} />}
     </>
   );
@@ -79,14 +81,14 @@ export function Easel({ session, state, places }: { session: DrawSession; state:
 
 interface HandProps { hand: Hand; onHand(hand: Hand): void }
 
-function Tools({ place, hand, state, session, onHand }: HandProps & { place: NonNullable<DrawPlaces['tools']>; state: DrawState; session: DrawSession }) {
+function Tools({ place, size, hand, state, session, onHand }: HandProps & { place: NonNullable<DrawPlaces['tools']>; /** As wide as a colour, so both stand in the same columns. */ size: number; state: DrawState; session: DrawSession }) {
   const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (!asking) return;
     const timer = setTimeout(() => setAsking(false), ASK_MS);
     return () => clearTimeout(timer);
   }, [asking]);
-  const size = Math.min(place.h, 56);
+  const high = Math.min(place.h, size);
   // Where only seven fit, the three pens in the middle; the thinnest and the thickest are for more room.
   const pens = place.w >= 9 * size ? DRAW_SIZE_ORDER : DRAW_SIZE_ORDER.slice(1, 4);
   const pen = hand.kind === 'pen' && !hand.eraser;
@@ -102,7 +104,7 @@ function Tools({ place, hand, state, session, onHand }: HandProps & { place: Non
     );
   }
   const act = (name: 'undo' | 'redo' | 'bin', label: string, on: boolean, press: () => void) => (
-    <Pressable key={name} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !on }} disabled={!on} onPress={press} style={({ pressed }) => [styles.tool, { width: size, height: size }, pressed && styles.pressed, !on && styles.off]}>
+    <Pressable key={name} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !on }} disabled={!on} onPress={press} style={({ pressed }) => [styles.tool, { width: size, height: high }, pressed && styles.pressed, !on && styles.off]}>
       <ToolIcon name={name} tint={color.cream} />
     </Pressable>
   );
@@ -111,11 +113,11 @@ function Tools({ place, hand, state, session, onHand }: HandProps & { place: Non
       <View style={styles.group}>
         {pens.map((i) => {
           const on = pen && hand.size === i;
-          const dot = Math.max(4, Math.min(27, DRAW_SIZES[i] * 0.66 + 2));
+          const dot = DOTS[DRAW_SIZE_ORDER.indexOf(i)]!;
           return (
             <Pressable
               key={i} accessibilityRole="button" accessibilityLabel={say('size', { n: say(`size.${DRAW_SIZE_ORDER.indexOf(i) as 0 | 1 | 2 | 3 | 4}`) })} accessibilityState={{ selected: on }}
-              onPress={() => onHand({ ...hand, kind: 'pen', size: i, eraser: false })} style={[styles.tool, { width: size, height: size }, on && styles.on]}
+              onPress={() => onHand({ ...hand, kind: 'pen', size: i, eraser: false })} style={[styles.tool, { width: size, height: high }, on && styles.on]}
             >
               <View style={{ width: dot, height: dot, borderRadius: dot, backgroundColor: on ? color.ink : color.cream }} />
             </Pressable>
@@ -123,7 +125,7 @@ function Tools({ place, hand, state, session, onHand }: HandProps & { place: Non
         })}
         <Pressable
           accessibilityRole="button" accessibilityLabel={say('bucket')} accessibilityState={{ selected: hand.kind === 'fill' }}
-          onPress={() => onHand({ ...hand, kind: 'fill', eraser: false })} style={[styles.tool, { width: size, height: size }, hand.kind === 'fill' && !hand.eraser && styles.on]}
+          onPress={() => onHand({ ...hand, kind: 'fill', eraser: false })} style={[styles.tool, { width: size, height: high }, hand.kind === 'fill' && !hand.eraser && styles.on]}
         >
           <ToolIcon name="bucket" tint={hand.kind === 'fill' && !hand.eraser ? color.ink : color.cream} />
         </Pressable>

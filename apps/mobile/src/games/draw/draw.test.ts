@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { maskWord, type DrawClientMessage, type DrawPlayer, type DrawServerMessage, type Stroke } from '@swm/shared/games/draw';
 import type { Line, LineOptions } from '../line.ts';
 import { createDraw } from './draw-session.ts';
-import { drawing, feelOf, mayGuess, playing, standing } from './draw-store.ts';
+import { drawing, feelOf, mayGuess, nextDrawer, playing, standing } from './draw-store.ts';
 
 const player = (id: string, name: string, part: Partial<DrawPlayer> = {}): DrawPlayer => ({ id, name, score: 0, guessed: false, online: true, ...part });
 type State = Extract<DrawServerMessage, { t: 'state' }>;
@@ -141,6 +141,43 @@ describe('a table of Draw & Guess', () => {
     says(theirs());
     cut();
     expect(session.guess('house')).toBe(false);
+  });
+
+  it('my right guess tells me the word, though the table does not', () => {
+    const { session, says, open, get } = draw();
+    open(theirs({ hint: maskWord('gold coins'), players: [player('a', 'Alex'), player('s', 'Sam'), player('r', 'Robin')] }));
+    session.guess('silver');
+    session.guess(' Gold  COINS ');
+    says({ t: 'guess', from: 's', name: 'Sam', text: 'hm' }, { t: 'guess', from: 'a', name: 'Alex', text: 'silver' });
+    expect(get().known).toBeNull();
+    says({ t: 'correct', from: 'r', name: 'Robin', points: 200, rank: 1 });
+    expect(get().known).toBeNull();
+    says({ t: 'correct', from: 'a', name: 'Alex', points: 180, rank: 2 });
+    expect(get().known).toBe('gold coins');
+    says(theirs({ phase: 'reveal', word: 'gold coins' }), theirs({ phase: 'choose', round: 2 }));
+    expect(get().known).toBeNull();
+  });
+
+  it('knows who draws next, if it saw every turn', () => {
+    const { says, open, get } = draw();
+    const all = [player('a', 'Alex'), player('s', 'Sam'), player('r', 'Robin')];
+    const turn = (drawer: string, round: number, part: Partial<State> = {}) => (['choose', 'draw', 'reveal'] as const).map((phase) => mine({ phase, drawer, round, rounds: 1, players: all, ...part }));
+    const next = () => { const n = nextDrawer(get()); return n === null || n === 'end' ? n : n.name; };
+    open();
+    says(...turn('a', 1));
+    expect(next()).toBe('Sam');
+    says(...turn('a', 1, { players: [all[0]!, player('s', 'Sam', { online: false }), all[2]!] }));
+    expect(next()).toBe('Robin');
+    says(...turn('s', 2), ...turn('r', 3));
+    expect(next()).toBe('end');
+    // To a number of points the turns go round until somebody has them.
+    says(...turn('r', 3, { target: 500 }));
+    expect(next()).toBe('Alex');
+    says(...turn('r', 3, { target: 500, players: [player('a', 'Alex', { score: 510 }), ...all.slice(1)] }));
+    expect(next()).toBe('end');
+    const late = draw();
+    late.open(mine({ phase: 'draw', drawer: 's', round: 2, players: all }));
+    expect(nextDrawer(late.get())).toBeNull();
   });
 
   it('knows the time left by the table\'s clock, and asks when the table sleeps over it', () => {
