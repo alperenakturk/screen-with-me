@@ -69,7 +69,8 @@ const config: ExpoConfig = {
     ],
     './plugins/with-no-backup.js',
   ],
-  extra: { origin: site.origin, appId: APP_ID, development },
+  // A development build may live on a server on this computer (APP_ORIGIN=http://localhost:8787, with `adb reverse`).
+  extra: { origin: (development && process.env.APP_ORIGIN) || site.origin, appId: APP_ID, development },
 };
 
 export default config;
