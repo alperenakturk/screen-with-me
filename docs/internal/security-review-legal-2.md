@@ -238,7 +238,7 @@ table rows, change lines) all match the code.
   - "no list of the sites you visit" replaces "no browsing history" (the store form ticks Web history);
   - game tables keep their players' names up to 24 h after the last one leaves and are not part of a room wipe.
 
-**Still open: developer (cards)**
+**Still open: developer (cards)**: all four closed on 24 Dec (#1097; the optional table wipe left out)
 - `breach-plan.md`: the list of secrets to rotate misses `VIMEO_TOKEN`, `WIPE_TOKEN`, `LAB_CODE` and
   `TAG_TOKEN`; it still sends sessions to "the Planner" (cloud era).
 - `packages/shared/src/feedback.ts`: its issue template ("remove this address … after 90 days") and the policy (the

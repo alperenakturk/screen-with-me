@@ -1,0 +1,2 @@
+- "Send feedback" says the same as the privacy policy about your e-mail: used only to reply, deleted with your message once we have dealt with it.
+- The terms say what the join screen shows to people who have a room's link.

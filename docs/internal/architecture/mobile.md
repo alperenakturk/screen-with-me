@@ -3,8 +3,9 @@
 What is built, how it works, how to build and test it. Why it looks and behaves this way: `../design/mobile-app-spec.md`
 (approved 23 Dec 2026), the pictures `../design/mobile-app/`, the research `../research/mobile-app.md`.
 State: steps 1 "Room" (card APP3) and 2 "Safety" (card APP6): the way in, the room, its sheets and the settings stand and were tried on an Android emulator (phone,
-smallest phone, tablet both ways, letters at 200 %, both languages) against a local server with real YouTube. **Never tried:**
-a real phone, an iPhone (written and bundled, never compiled; needs a Mac), 30 minutes together, YouTube's own Share button
+smallest phone, tablet both ways, letters at 200 %, both languages) against a local server with real YouTube, and 30 minutes together with a browser
+(24 Dec 2026: 133 looks, half of them within 0.02 s of the room, after minute 7 never more than 0.6 s; before that up to 4.8 s, while YouTube sent 720p that the
+emulator could not play and the room waited for it). **Never tried:** a real phone, an iPhone (written and bundled, never compiled; needs a Mac), YouTube's own Share button
 (only what an app sends when it shares).
 
 ## Where things are
@@ -188,7 +189,10 @@ node scripts/android.mjs dev --abi x86_64     # with the diagnostics page; check
 - Without a key the build is signed with the public test key: good for trying, **not for giving to anybody**. With `MOVIEMIGO_KEY_FILE`,
   `MOVIEMIGO_KEY_PASSWORD` (and `MOVIEMIGO_KEY_NAME`) in the environment it gets that key; a file inside the repository is refused, and so is a finished file that carries the test key all the same. The real key is not made yet.
 - CI: job `mobile` (types, tests, name and address checks, both bundles, the room check; also when the server changes) and, when the app itself changed, `mobile-apk`
-  (builds and looks into the finished file; a failed download is tried once more; only the nightly run on `main` keeps what Gradle fetched). A change only in `apps/mobile` neither tests nor releases the site.
+  (builds and looks into the finished file; a failed download is tried once more; only a run on `main` keeps what Gradle fetched). A change only in `apps/mobile` neither tests nor releases the site; a change in
+  `packages/shared` runs the app's checks too. A failed app job stops its pull request; on `main` it only warns, so it never
+  holds back a release of the site.
+- The site's root `workspaces` list names its folders (`apps/web`, `apps/server`, `apps/extension`): a new site package is added there.
 
 ## Diagnostics instead of Test Lab
 A development build (`APP_VARIANT=development`) has a "Diagnostics" line on the first screen: the player with its messages,
