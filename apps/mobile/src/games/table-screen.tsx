@@ -95,7 +95,11 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
           <Words kind="bold" lines={1} max={1.3}>{say('back')}</Words>
         </Pressable>
         {around.asks && !strip && !panel
-          ? <Words kind="smallStrong" lines={2} max={1.2} live style={styles.title}>{around.asks}</Words>
+          ? (
+            <Pressable accessibilityRole="button" onPress={around.onBack} style={({ pressed }) => [styles.asks, { minHeight: frame.button }, pressed && styles.pressed]}>
+              <View style={styles.pill}><Words kind="smallStrong" tone="ink" center lines={2} max={1.1} live>{around.asks}</Words></View>
+            </Pressable>
+          )
           : <Words kind="bold" header lines={1} max={1.3} style={styles.title}>{title}</Words>}
         <Pressable accessibilityRole="button" accessibilityLabel={say('menu')} onPress={() => setOver('menu')} style={({ pressed }) => [styles.more, { width: frame.button, height: frame.button }, pressed && styles.pressed]}>
           {[0, 1, 2].map((i) => <View key={i} style={styles.dot} />)}
@@ -162,6 +166,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 8 },
   back: { flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 8, gap: 4, flexShrink: 1 },
   title: { flex: 1, textAlign: 'right' },
+  asks: { flex: 1, alignItems: 'flex-end', justifyContent: 'center' },
+  pill: { maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 4, minHeight: 34, justifyContent: 'center', borderRadius: 18, backgroundColor: color.gold },
   more: { flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: color.cream },
   pressed: { opacity: 0.6 },

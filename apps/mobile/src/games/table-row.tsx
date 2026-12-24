@@ -4,7 +4,7 @@ import type { Member, RoomGame } from '@swm/shared/protocol';
 import { Button } from '../ui/button.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
-import { canSit, peopleAt, type Desk, type DeskState, type Table } from './desk.ts';
+import { canSit, isFull, peopleAt, type Desk, type DeskState, type Table } from './desk.ts';
 import { myTurn } from './my-turn.ts';
 import { GamePicture, pictureOf } from './pictures.tsx';
 import { say, tableName } from './texts/common.ts';
@@ -12,10 +12,10 @@ import { say, tableName } from './texts/common.ts';
 /** In a narrower place the picture goes: the words and the button matter. */
 const NARROW = 300;
 
-/** The table the row speaks of when I am at none: the newest, but not one I have opened and nobody is at. */
-const newestOf = (tables: readonly RoomGame[], members: readonly Member[], me: string | null) => tables.filter((t) => t.by.id !== me || peopleAt(members, t.id).length > 0).at(-1);
+/** The tables the row speaks of when I am at none: not one I have opened and nobody is at. */
+const worthSaying = (tables: readonly RoomGame[], members: readonly Member[], me: string | null) => tables.filter((t) => t.by.id !== me || peopleAt(members, t.id).length > 0);
 /** There is something to say, so the row needs its place. */
-export const hasRow = ({ table }: Pick<DeskState, 'table'>, tables: readonly RoomGame[], members: readonly Member[], me: string | null): boolean => table !== null || newestOf(tables, members, me) !== undefined;
+export const hasRow = ({ table }: Pick<DeskState, 'table'>, tables: readonly RoomGame[], members: readonly Member[], me: string | null): boolean => table !== null || worthSaying(tables, members, me).length > 0;
 
 export interface TableRowProps {
   desk: Desk;
@@ -34,15 +34,23 @@ export function TableRow({ desk, tables, members, me, width, look, onHall }: Tab
   const shape = { night: look === 'night', narrow: width < NARROW };
   const { table } = useSyncExternalStore(desk.subscribe, desk.get);
   if (table) return <Mine table={table} shape={shape} onPress={desk.front} />;
-  const newest = newestOf(tables, members, me);
+  const open = worthSaying(tables, members, me);
+  const newest = open.at(-1);
   if (!newest) return null;
+  // Which of them, one chooses in the list: a button for the newest alone would lead to the wrong table.
+  if (open.length > 1) {
+    return (
+      <Row shape={shape} kind={newest.kind} title={say('open.more', { n: open.length })} line={[...new Set(open.map((t) => tableName(t.kind)))].join(', ')} onPress={onHall}>
+        <Button small label={say('open.all')} onPress={onHall} />
+      </Row>
+    );
+  }
   const people = peopleAt(members, newest.id);
   const names = people.slice(0, 2).map((p) => p.name).join(', ');
-  // With other tables to speak of, only the names stay: the row has one line for it.
-  const line = tables.length > 1 ? `${names || newest.by.name} · ${say('open.more', { n: tables.length })}` : people.length >= 2 ? say('open.play', { names }) : say('open.by', { name: newest.by.name });
+  const line = people.length >= 2 ? say('open.play', { names }) : say('open.by', { name: newest.by.name });
   return (
     <Row shape={shape} kind={newest.kind} title={tableName(newest.kind)} line={line} onPress={onHall}>
-      {canSit(newest) ? <Button small label={say('join')} onPress={() => desk.join(newest)} /> : <Words kind="smallest" tone="soft" style={styles.web}>{say('website')}</Words>}
+      {canSit(newest) ? <Button small label={say(isFull(newest, people) ? 'watch' : 'join')} onPress={() => desk.join(newest)} /> : <Words kind="smallest" tone="soft" style={styles.web}>{say('website')}</Words>}
     </Row>
   );
 }

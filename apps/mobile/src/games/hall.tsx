@@ -7,7 +7,7 @@ import { FaceRow } from '../ui/face.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { useBack } from './back.ts';
-import { canSit, peopleAt, type Pick, type Start } from './desk.ts';
+import { canSit, isFull, peopleAt, type Pick, type Start } from './desk.ts';
 import { boards } from './match/boards.tsx';
 import { GamePicture, pictureOf } from './pictures.tsx';
 import { How } from './table-screen.tsx';
@@ -57,6 +57,7 @@ export function Hall({ tables, members, width, busy, onStart, onJoin }: HallProp
 /** A table somebody has opened. */
 function Open({ table, people, narrow, onJoin }: { table: RoomGame; people: readonly Member[]; narrow: boolean; onJoin(): void }) {
   const names = people.map((p) => p.name).join(', ');
+  const label = say(isFull(table, people) ? 'watch' : 'join');
   return (
     <View style={styles.open}>
       {!narrow && <View style={styles.small}><GamePicture game={pictureOf(table.kind)} width={84} /></View>}
@@ -64,7 +65,7 @@ function Open({ table, people, narrow, onJoin }: { table: RoomGame; people: read
         <Words kind="bold" lines={1} max={1.4}>{tableName(table.kind)}</Words>
         {people.length > 0 ? <FaceRow people={people.slice(0, 5)} size={26} edge={color.night} /> : <Words kind="small" tone="soft" lines={1}>{say('open.by', { name: table.by.name })}</Words>}
       </View>
-      {canSit(table) ? <Button small label={say('join')} say={names ? `${say('join')}: ${names}` : undefined} onPress={onJoin} /> : <Words kind="small" tone="soft" style={styles.web}>{say('website')}</Words>}
+      {canSit(table) ? <Button small label={label} say={names ? `${label}: ${names}` : undefined} onPress={onJoin} /> : <Words kind="small" tone="soft" style={styles.web}>{say('website')}</Words>}
     </View>
   );
 }

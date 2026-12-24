@@ -1,4 +1,6 @@
+import { DRAW_MAX_PLAYERS } from '@swm/shared/games/draw';
 import type { BotLevel, GameKind } from '@swm/shared/games/protocol';
+import { QUIZ_MAX_PLAYERS } from '@swm/shared/games/quiz';
 import type { Avatar, ClientMessage, Member, RoomGame, RoomGameKind } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
 import type { DrawSession } from './draw/draw-session.ts';
@@ -56,6 +58,8 @@ export interface DeskOptions {
 /** Kinds of tables this app can show. The others stay on the website. */
 export const PLAYED: readonly RoomGameKind[] = ['classics', 'xox', 'four', 'draw', 'quiz'];
 export const canSit = (table: RoomGame): boolean => PLAYED.includes(table.kind);
+/** Everybody who can play there is there already: whoever comes now watches. */
+export const isFull = (table: RoomGame, people: readonly Member[]): boolean => people.length >= (table.kind === 'draw' ? DRAW_MAX_PLAYERS : table.kind === 'quiz' ? QUIZ_MAX_PLAYERS : 2);
 export const tableKind = (game: Pick): RoomGameKind => (game === 'draw' || game === 'quiz' ? game : 'classics');
 export const peopleAt = (members: readonly Member[], table: string): Member[] => members.filter((m) => m.table === table);
 

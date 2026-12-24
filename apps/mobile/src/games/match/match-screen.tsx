@@ -137,7 +137,7 @@ export function MatchScreen({ session, around, onOther }: { session: MatchSessio
                       : side === null ? <Words kind="small" tone="soft" center>{say('watching')}</Words>
                         : empty ? <Button small look="outline" label={say('bot.sit')} onPress={() => session.bot(1)} />
                           : game && table.row?.shows(game, canPlay(state)) ? <table.row.Row game={game} can={canPlay(state)} still={still} height={button} onMove={session.play} />
-                          : !state.started ? <Words kind="small" tone="soft" center lines={2} max={1.4}>{table.aim()}</Words>
+                          : !state.started && canPlay(state) ? <Words kind="small" tone="soft" center lines={2} max={1.4}>{table.aim()}</Words>
                             : !bot && <Emojis width={places.actions.w} button={button} onPick={session.react} />}
                 </View>
               )}

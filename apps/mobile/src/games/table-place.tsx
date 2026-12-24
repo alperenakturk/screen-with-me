@@ -113,7 +113,7 @@ function Strip({ place, room, asks, onPress }: { place: Rect; room: TablePlacePr
     return (
       <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [at(place), styles.strip, pressed && styles.pressed]}>
         <Words kind="strong" lines={1} max={1.3} live style={styles.fill}>{asks}</Words>
-        <Words kind="smallStrong" max={1.3} tone="soft">{say('chat.answer')}</Words>
+        <View style={styles.answer}><Words kind="smallStrong" max={1.3} tone="ink">{say('chat.answer')}</Words></View>
       </Pressable>
     );
   }
@@ -151,5 +151,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   // A line over it, no ground of its own: it must not look like a button of the game.
   strip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderTopWidth: 1, borderTopColor: color.line },
+  answer: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: color.gold },
   fill: { flex: 1 },
 });
