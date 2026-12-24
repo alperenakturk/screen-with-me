@@ -4673,15 +4673,6 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   it said "Something on the film page is covering Moviemigo". `film-tab` and `hostile` now press at that very moment.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1104 (the guard for a missing push run: #1055).
 
-### Ops: wrangler's local test server dependency (npm audit, `ws` via miniflare)
-- Severity: low (development only: the live Worker runs on Cloudflare, nothing of wrangler ships)
-- Why: `npm audit` reports `ws` < 8.22.3 (memory exhaustion via automatic pong replies) through `wrangler` →
-  `miniflare`.
-- Done when: wrangler moves to a release whose miniflare uses a fixed `ws` (or an `overrides` entry), and CI's
-  server-backed jobs stay green.
-- Tests: the full CI.
-- Done: https://github.com/alperenakturk/screen-with-me/pull/1103 (wrangler 4.177.0, `ws` 8.23.1; `npm audit`: 0).
-
 ### EXT-FIX3. One site bridge per page (24 Dec 2026; 🔨 Developer lane B)
 - Why: found while running the extension tests several at a time: with one extension on, a room sometimes said "Two Moviemigo extensions are on",
   hid "Go to the film" and asked the person to remove one. A page of ours that was loading while the extension went in got the bridge twice

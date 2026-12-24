@@ -56,6 +56,14 @@ owner decide whether a card here becomes Ready; then it moves back to `CARDS.md`
 - Tests: the games e2e and harnesses; Test Lab hook per game where it applies.
 - Owner's pick: the idle-turn time.
 
+### Ops: wrangler's local test server dependency (npm audit, `ws` via miniflare)
+- Severity: low (development only: the live Worker runs on Cloudflare, nothing of wrangler ships)
+- Why: `npm audit` reports `ws` < 8.22.3 (memory exhaustion via automatic pong replies) through `wrangler` →
+  `miniflare`.
+- Done when: wrangler moves to a release whose miniflare uses a fixed `ws` (or an `overrides` entry), and CI's
+  server-backed jobs stay green.
+- Tests: the full CI.
+
 ### Test: phone-sideways checks its own wait for the video (CI, 22 Dec 2026; lane A)
 - Severity: test flake (first seen in PR #1065, CI run 50937801147, iPhone 13 EN: "sideways with a video: no note",
   the lab hook said `watching: false`; not in the 60 runs before it)
