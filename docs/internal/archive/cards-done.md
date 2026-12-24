@@ -4573,3 +4573,18 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   development builds takes the place of the Test Lab hook (spec §7, §11).
 - Owner's pick: none needed (spec approved).
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1078 (one pull request instead of three). Not checked: iPhone (never compiled), real phones.
+
+### SYNC2. YouTube in step to about a tenth of a second (24 Dec 2026; 🔨 Developer lane B)
+- Why: small gaps were closed only for our own `<video>` players; on YouTube two people stayed up to a second apart for the whole video.
+- Done when: a late guest or a jump ends within 0.3 s in 10 s and 0.1 s when steady, nobody pressing anything, and the room never hears of the speed step; a player that refuses the step behaves as before. Test Lab `video.drift` with -0.4 on YouTube.
+- Tests: `sync-engine.test.ts`, `youtube-player.test.ts`, the app's `bridge.test.ts`; two headless browsers with the real YouTube. Still open: a real phone, a video with adverts, music by ear.
+- Owner's pick: none needed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1083 (0.9.97.338).
+
+### CI16. The sweep of 24 Dec: two checks that failed on what no person sees (24 Dec 2026; 🔨 Developer)
+- Why: the nightly date sweep was red on `main`. (1) `offline-reload`: the "Connection lost" card came after 30 s instead of 2 (2 of 6 tries on
+  the owner's computer): the Test Lab's drop waited for the closing handshake, which nobody answers while the network is down. (2) `games-sweep`,
+  busy Snack Bar: the measure ran between a longer number and the next paint, when the game had not refitted yet.
+- Done when: the lab's drop takes effect at once (unit test, 10 of 10 tries at 2.3 s); a finding of the sweep is measured again a few frames later (a
+  button really cut off still fails 40 of 40).
+- Done: branch `claude/sweep-two-reds`.

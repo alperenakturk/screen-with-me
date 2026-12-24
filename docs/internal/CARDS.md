@@ -55,7 +55,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
   private Artifact; the open questions of the app and games sessions on the same page.
 - Done when: the page works on a phone and a computer, his answers are read from it and written into `STATUS.md` and
   `mobile-app.md` §9; each chosen idea has a card. Nothing is built from an unanswered question. No Test Lab hook (no product code).
-- State (24 Dec 2026): ideas judged, demos being made.
+- State (24 Dec 2026): the page is ready (29 questions, #1082, #1084, #1086); it waits for his answers.
 
 ### APP3. The room: step 1 of the phone app (owner, 23 Dec 2026; 🔨 Developer, own session)
 - Why: the first step a person can use: open or join a room and watch YouTube together on phone and tablet.
@@ -75,11 +75,13 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - State (24 Dec 2026): the hall, six boards, Draw & Guess and Quiz are built and played by two phones on a real server; the room shows an open table and goes to it and back; open: the button that opens the hall (owner's question), haptics, a real phone. Step by step: the design page, §8.
 - Owner's pick: the questions of the design page, §9.
 
-### SYNC2. YouTube in step to about a tenth of a second (24 Dec 2026; 🔨 Developer lane B)
-- Why: small gaps were closed only for our own `<video>` players; on YouTube two people stayed up to a second apart for the whole video.
-- Done when: a late guest or a jump ends within 0.3 s in 10 s and 0.1 s when steady, nobody pressing anything, and the room never hears of the speed step; a player that refuses the step behaves as before. Test Lab `video.drift` with -0.4 on YouTube.
-- Tests: `sync-engine.test.ts`, `youtube-player.test.ts`, the app's `bridge.test.ts`; two headless browsers with the real YouTube. Still open: a real phone, a video with adverts, music by ear.
-- State: built, its PR waits for the coordinator's decision (numbers in the PR; measurements: reference "Card SYNC2").
+### SYNC3. A pause pressed right after someone else's jump counts on YouTube (24 Dec 2026; 🔨 Developer lane B)
+- Why: after our own seek the engine swallows the player's first "paused" for a second, because YouTube says it by itself while it jumps. A person's
+  own pause in that second goes with it: the video plays on, for them and for the room. Found while building SYNC2; older than it.
+- Do: measure what the real player says after a seek (how often "paused", for how long, on a slow line too), then let a pause that lasts count.
+  A false pause stops everyone, so the player's own noise must never become one.
+- Done when: a pause pressed 0.2-0.9 s after another person's jump stops the room; jumps alone never pause anybody (real YouTube, many jumps).
+- Tests: scenarios in `sync-engine.test.ts`; two headless browsers with the real YouTube. Test Lab: the existing `video.*` commands reach it.
 - Owner's pick: none needed.
 
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)

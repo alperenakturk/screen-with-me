@@ -139,7 +139,13 @@ export class RoomConnection {
   /** 🐞 Test Lab: the connection drops (as on a network blip) and none opens again for `downMs`. */
   labDrop(downMs: number): void {
     this.offlineUntil = Date.now() + Math.max(0, downMs);
-    this.ws?.close(4000, 'lab drop');
+    const ws = this.ws;
+    if (!ws) return;
+    const opened = ws.transport !== null;
+    ws.close(4000, 'lab drop');
+    // Gone now, not when the browser says "closed": with the network down nobody answers the closing handshake, and that
+    // event could come up to 30 s late (the lost-connection card with it).
+    this.dropped(ws, opened, 4000);
   }
 
   /** 🐞 Test Lab: every message in and out waits `ms` (0 = off). */
@@ -272,27 +278,30 @@ export class RoomConnection {
       else receive(event);
     });
 
-    ws.addEventListener('close', (event) => {
-      if (this.ws !== ws) return;
-      this.clearTimers();
-      this.ws = null;
-      if (this.stopped) return;
-      if (!opened) this.options.onFailures?.(++this.failures);
-      // The HTTP fallback found that WebSockets work again: switch over at once.
-      let delay = event.code === UPGRADE_CODE ? 0 : Math.min(MAX_RETRY_DELAY_MS, 500 * 2 ** this.retries) + Math.random() * 300;
-      if (event.code === FLOOD_CLOSE) {
-        // Closed for sending too much: never hammer the server back at once (10 s, doubled for a repeat within 2 min).
-        const now = Date.now();
-        // The window counts from when the page came back after the last flood close (its wait included).
-        const repeat = this.floodAt > 0 && now - (this.floodAt + this.floodWait) < FLOOD_WINDOW_MS;
-        this.floodWait = repeat ? Math.min(FLOOD_MAX_MS, this.floodWait * 2) : FLOOD_FIRST_MS;
-        this.floodAt = now;
-        delay = this.floodWait;
-      }
-      this.retries++;
-      this.options.onStatus?.('reconnecting');
-      this.timers.push(setTimeout(() => this.open('reconnecting'), delay));
-    });
+    ws.addEventListener('close', (event) => this.dropped(ws, opened, event.code));
+  }
+
+  /** A connection ended (counted once per connection): try again after a wait that grows. */
+  private dropped(ws: SwmSocket, opened: boolean, code: number): void {
+    if (this.ws !== ws) return;
+    this.clearTimers();
+    this.ws = null;
+    if (this.stopped) return;
+    if (!opened) this.options.onFailures?.(++this.failures);
+    // The HTTP fallback found that WebSockets work again: switch over at once.
+    let delay = code === UPGRADE_CODE ? 0 : Math.min(MAX_RETRY_DELAY_MS, 500 * 2 ** this.retries) + Math.random() * 300;
+    if (code === FLOOD_CLOSE) {
+      // Closed for sending too much: never hammer the server back at once (10 s, doubled for a repeat within 2 min).
+      const now = Date.now();
+      // The window counts from when the page came back after the last flood close (its wait included).
+      const repeat = this.floodAt > 0 && now - (this.floodAt + this.floodWait) < FLOOD_WINDOW_MS;
+      this.floodWait = repeat ? Math.min(FLOOD_MAX_MS, this.floodWait * 2) : FLOOD_FIRST_MS;
+      this.floodAt = now;
+      delay = this.floodWait;
+    }
+    this.retries++;
+    this.options.onStatus?.('reconnecting');
+    this.timers.push(setTimeout(() => this.open('reconnecting'), delay));
   }
 
   private ping(): void {
