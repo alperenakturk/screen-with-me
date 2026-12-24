@@ -107,6 +107,8 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
 - **Android's back button** (`back.ts`, `useBack`): the last thing opened closes first: a table's menu or sheet, the table, the room's sheet, then "leave the room?".
 - **`desk.ts`** (`createDesk({ room, sit })`) is the one table this phone is at. It lives beside the room's session, outside the screens: going back to the room keeps
   the line and the seat, `front` says whether the table or the room is on the screen, `news` why a table went away. `sit.ts` makes the session of a kind of table.
+  `silent` (`silent.ts`) has the names under which a table may know the people this phone has blocked (the room's `blocked`): a table has ids of its own and keeps the name
+  somebody sat down with. Draw & Guess leaves out what they write (`heard`), on the screen and for a screen reader; that they knew the word stays, the points come from it.
 - **`line.ts`** is the connection (`openSocket`, hello, keepalive, comes back by itself). Each game has a `*-store.ts` (messages in, one state out, no React), a
   `*-session.ts` (what the screen may do) and a `*-layout.ts` or shape (rectangles, whole numbers).
 - **`table-screen.tsx`** is the frame of every table: way back, name, menu, rules, leaving, "Connection lost" (over the chat's row on a phone, never over a name).

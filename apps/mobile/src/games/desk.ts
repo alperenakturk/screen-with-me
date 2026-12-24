@@ -5,6 +5,7 @@ import { QUIZ_MAX_PLAYERS } from '@swm/shared/games/quiz';
 import { SEA_MAX_SEATS } from '@swm/shared/games/sea';
 import type { Avatar, ClientMessage, Member, RoomGame, RoomGameKind } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
+import { createSilent } from './silent.ts';
 import type { DrawSession } from './draw/draw-session.ts';
 import type { DuelSession } from './duel/duel-session.ts';
 import type { MatchSession } from './match/match-session.ts';
@@ -36,6 +37,8 @@ export interface DeskState {
   opening: boolean;
   /** A table I was at is gone, or the room did not give me one; `key` changes each time. */
   news: { key: number; what: 'closed' | 'full' | 'own' | 'failed' } | null;
+  /** The names under which a table may know the people I have blocked: what they write there is left out. */
+  silent: ReadonlySet<string>;
 }
 
 export interface Desk {
@@ -57,7 +60,7 @@ export interface Desk {
 export interface Who { name: string; avatar: Avatar; cid: string }
 /** The part of the room's session the desk uses. */
 export interface Room {
-  store: { get(): RoomState; subscribe(listener: () => void): () => void };
+  store: { get(): RoomState & { blocked?: readonly string[] }; subscribe(listener: () => void): () => void };
   send(message: ClientMessage): boolean;
 }
 export interface DeskOptions {
@@ -80,7 +83,8 @@ const OPEN_MS = 6000;
 const NO: Partial<Record<string, 'full' | 'own'>> = { tables_full: 'full', table_own: 'own' };
 
 export function createDesk({ room, sit }: DeskOptions): Desk {
-  let state: DeskState = { table: null, front: false, opening: false, news: null };
+  let state: DeskState = { table: null, front: false, opening: false, news: null, silent: new Set() };
+  const silentOf = createSilent();
   let wanted: { start: Start; known: ReadonlySet<string>; notice: number | undefined; timer: ReturnType<typeof setTimeout> } | null = null;
   let news = 0;
   /** The room knows where I sit; said again after every new connection. */
@@ -122,7 +126,9 @@ export function createDesk({ room, sit }: DeskOptions): Desk {
   }
 
   function look() {
-    const { link, place, me, tables, notice } = room.store.get();
+    const { link, place, me, members, blocked, tables, notice } = room.store.get();
+    const silent = silentOf(members, blocked);
+    if ([...silent].join('\n') !== [...state.silent].join('\n')) change({ silent });
     const now = link === 'open' && place === 'in';
     if (now && !up) said = null;
     up = now;
@@ -144,6 +150,7 @@ export function createDesk({ room, sit }: DeskOptions): Desk {
     change({ table: null, front: false, ...tell('closed') });
   }
   const unwatch = room.store.subscribe(look);
+  look();
 
   function close() {
     stopWaiting();
