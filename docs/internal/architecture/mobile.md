@@ -101,6 +101,10 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
 
 ## The table games
 `src/games/`, design and choices in `design/mobile-app-games.md`. Six boards (one `classics` table), Draw & Guess and Quiz, the site's server unchanged.
+- **In the room:** `visits.ts` makes the desk with the session and closes it first. `room-screen.tsx` puts `TableRow` where `rowPlace` says (taken from the chat; not while somebody writes) and, while `front`,
+  `TablePlace` over the window. The player keeps its one place in the tree and lies above the table: the table's frame calls `onVideo` in a layout effect (a place, `null` = rests, `undefined` = the room's own
+  place counts again), so nothing is painted in between and a kept video is never loaded again. A page that was taken away comes back at the room's second and sends nothing (`test/room.check.ts`).
+- **Android's back button** (`back.ts`, `useBack`): the last thing opened closes first: a table's menu or sheet, the table, the room's sheet, then "leave the room?".
 - **`desk.ts`** (`createDesk({ room, sit })`) is the one table this phone is at. It lives beside the room's session, outside the screens: going back to the room keeps
   the line and the seat, `front` says whether the table or the room is on the screen, `news` why a table went away. `sit.ts` makes the session of a kind of table.
 - **`line.ts`** is the connection (`openSocket`, hello, keepalive, comes back by itself). Each game has a `*-store.ts` (messages in, one state out, no React), a

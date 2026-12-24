@@ -6,7 +6,8 @@ import { Button, Round } from '../ui/button.tsx';
 import { FaceRow } from '../ui/face.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
-import { canSit, peopleAt, type Pick, type Start } from './desk.ts';
+import { useBack } from './back.ts';
+import { canSit, isFull, peopleAt, type Pick, type Start } from './desk.ts';
 import { boards } from './match/boards.tsx';
 import { GamePicture, pictureOf } from './pictures.tsx';
 import { How } from './table-screen.tsx';
@@ -15,6 +16,8 @@ import { say, tableName } from './texts/common.ts';
 const GAMES: readonly Pick[] = ['draw', 'quiz', 'chess', 'dama', 'backgammon', 'four', 'reversi', 'xox'];
 const isBoard = (game: Pick) => (GAME_KINDS as readonly string[]).includes(game);
 const GAP = 12;
+/** Below this (the chat's column on a tablet) three names no longer stand beside each other. */
+const NARROW = 350;
 const SIDE = 22;
 
 export interface HallProps {
@@ -31,12 +34,13 @@ export interface HallProps {
 /** All games in one list: first the tables that are open, then what can be opened. One tap shows a game, the next opens it. */
 export function Hall({ tables, members, width, busy, onStart, onJoin }: HallProps) {
   const [game, setGame] = useState<Pick | null>(null);
+  useBack(game !== null, () => setGame(null));
   if (game) return <Card game={game} width={width} busy={busy} onStart={onStart} onBack={() => setGame(null)} />;
-  const columns = width >= 700 ? 4 : 3;
+  const columns = width >= 700 ? 4 : width >= NARROW ? 3 : 2;
   const tile = (Math.min(width, 900) - 2 * SIDE - GAP * (columns - 1)) / columns;
   return (
     <ScrollView contentContainerStyle={styles.list}>
-      {tables.map((table) => <Open key={table.id} table={table} people={peopleAt(members, table.id)} onJoin={() => onJoin(table)} />)}
+      {tables.map((table) => <Open key={table.id} table={table} people={peopleAt(members, table.id)} narrow={width < NARROW} onJoin={() => onJoin(table)} />)}
       <View style={styles.tiles}>
         {GAMES.map((one) => (
           <Pressable key={one} accessibilityRole="button" accessibilityLabel={`${say(one)}, ${say(`people.${one}`)}`} onPress={() => setGame(one)} style={({ pressed }) => [styles.tile, { width: tile }, pressed && styles.pressed]}>
@@ -51,16 +55,17 @@ export function Hall({ tables, members, width, busy, onStart, onJoin }: HallProp
 }
 
 /** A table somebody has opened. */
-function Open({ table, people, onJoin }: { table: RoomGame; people: readonly Member[]; onJoin(): void }) {
+function Open({ table, people, narrow, onJoin }: { table: RoomGame; people: readonly Member[]; narrow: boolean; onJoin(): void }) {
   const names = people.map((p) => p.name).join(', ');
+  const label = say(isFull(table, people) ? 'watch' : 'join');
   return (
     <View style={styles.open}>
-      <View style={styles.small}><GamePicture game={pictureOf(table.kind)} width={84} /></View>
+      {!narrow && <View style={styles.small}><GamePicture game={pictureOf(table.kind)} width={84} /></View>}
       <View style={styles.fill}>
         <Words kind="bold" lines={1} max={1.4}>{tableName(table.kind)}</Words>
         {people.length > 0 ? <FaceRow people={people.slice(0, 5)} size={26} edge={color.night} /> : <Words kind="small" tone="soft" lines={1}>{say('open.by', { name: table.by.name })}</Words>}
       </View>
-      {canSit(table) ? <Button small label={say('join')} say={names ? `${say('join')}: ${names}` : undefined} onPress={onJoin} /> : <Words kind="small" tone="soft" style={styles.web}>{say('website')}</Words>}
+      {canSit(table) ? <Button small label={label} say={names ? `${label}: ${names}` : undefined} onPress={onJoin} /> : <Words kind="small" tone="soft" style={styles.web}>{say('website')}</Words>}
     </View>
   );
 }
@@ -101,7 +106,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 14, marginLeft: -16 },
   near: { borderRadius: 18, overflow: 'hidden' },
   pressed: { opacity: 0.7 },
-  open: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, paddingRight: 14, borderRadius: 22, backgroundColor: color.night },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, paddingHorizontal: 14, borderRadius: 22, backgroundColor: color.night },
   web: { maxWidth: 110 },
   card: { alignItems: 'center', gap: 20, paddingTop: 4, paddingHorizontal: SIDE, paddingBottom: 18 },
   half: { flexGrow: 1, flexBasis: 150, paddingHorizontal: 10 },

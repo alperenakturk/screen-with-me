@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GAME_KINDS, type GameKind } from '@swm/shared/games/protocol';
@@ -10,6 +10,7 @@ import { Icon } from '../ui/icon.tsx';
 import { Sheet } from '../ui/sheet.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
+import { useBack } from './back.ts';
 import type { Desk, Table } from './desk.ts';
 import { DrawScreen } from './draw/draw-screen.tsx';
 import { feel } from './feel.ts';
@@ -22,6 +23,8 @@ import type { Around } from './table-screen.tsx';
 
 /** A sheet's title row. */
 const HEAD = 62;
+/** The message field with its margins, in large letters. */
+const PANEL_LEAST = 82;
 
 export interface TablePlaceProps {
   desk: Desk;
@@ -32,34 +35,35 @@ export interface TablePlaceProps {
   keyboard: number;
   keep: boolean;
   onKeep(keep: boolean): void;
-  /** Where the video goes while the table is open; `null`: it rests, YouTube's page is taken away. Never anything of ours over it. */
-  onVideo(place: Rect | null): void;
+  /**
+   * Where the video goes while the table is open; `null`: it rests, YouTube's page is taken away. `undefined`: the table is gone,
+   * the room's own place counts again. Never anything of ours over it.
+   */
+  onVideo(place: Rect | null | undefined): void;
+  /** What the room asks right now (somebody at the door): it stands in the chat's row, and the chat has the answer. */
+  asks: string | null;
   /** The room's own chat with its field, filling the place it gets. */
   chat(place: Rect): ReactNode;
 }
 
 /** The table I am at, over the whole window. The room stands behind it and gives it the video and the chat. */
-export function TablePlace({ desk, table, room, keyboard, keep, onKeep, onVideo, chat }: TablePlaceProps) {
+export function TablePlace({ desk, table, room, keyboard, keep, onKeep, onVideo, asks, chat }: TablePlaceProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [over, setOver] = useState<'chat' | 'boards' | null>(null);
-  /** Where the video stands, as the frame said while it was last drawn. */
   const [video, setVideo] = useState<Rect | null>(null);
-  const place = useRef<Rect | null>(null);
-  place.current = null;
-  // The frame says where the video goes while it is drawn; the room hears it once per change.
-  useEffect(() => {
-    if (JSON.stringify(place.current) === JSON.stringify(video)) return;
-    setVideo(place.current);
-    onVideo(place.current);
-  });
-  useEffect(() => () => onVideo(null), [onVideo]);
+  const hear = useCallback((place: Rect | null | undefined) => { setVideo(place ?? null); onVideo(place); }, [onVideo]);
+  useBack(over !== null, () => setOver(null));
 
   const around: Around = {
-    onBack: desk.back, onLeave: desk.leave, keep, onKeep,
-    video: (where) => { place.current = where; return null; },
-    strip: (where) => <Strip place={where} room={room} onPress={() => setOver('chat')} />,
-    panel: (where) => <View style={[at(where), styles.panel]}>{chat({ ...where, x: 0, y: 0 })}</View>,
+    onBack: desk.back, onLeave: desk.leave, keep, onKeep, asks,
+    onVideo: hear,
+    strip: (where) => <Strip place={where} room={room} asks={asks} onPress={() => setOver('chat')} />,
+    panel: (all) => {
+      // Somebody writes into it: its lower edge goes up to the keyboard.
+      const where = keyboard > 0 ? { ...all, h: Math.max(PANEL_LEAST, Math.min(all.h, height - keyboard - 8 - all.y)) } : all;
+      return <View style={[at(where), styles.panel]}>{chat({ ...where, x: 0, y: 0 })}</View>;
+    },
   };
   const sheet = overVideo(video, { x: insets.left, y: insets.top + 48, w: width - insets.left - insets.right, h: height - keyboard - insets.top - 48 });
   const free = sheet.h - HEAD - (keyboard ? 0 : insets.bottom);
@@ -104,7 +108,15 @@ export function Shelf({ now, width, onPick }: { now: GameKind; width: number; on
 }
 
 /** The chat in one row while a game is played: who wrote last, and what. */
-function Strip({ place, room, onPress }: { place: Rect; room: TablePlaceProps['room']; onPress(): void }) {
+function Strip({ place, room, asks, onPress }: { place: Rect; room: TablePlaceProps['room']; asks: string | null; onPress(): void }) {
+  if (asks) {
+    return (
+      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [at(place), styles.strip, pressed && styles.pressed]}>
+        <Words kind="strong" lines={1} max={1.3} live style={styles.fill}>{asks}</Words>
+        <View style={styles.answer}><Words kind="smallStrong" max={1.3} tone="ink">{say('chat.answer')}</Words></View>
+      </Pressable>
+    );
+  }
   const last = room.lines.findLast((line) => line.kind === 'said');
   const words = last?.kind === 'said' ? last : null;
   return (
@@ -139,5 +151,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   // A line over it, no ground of its own: it must not look like a button of the game.
   strip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderTopWidth: 1, borderTopColor: color.line },
+  answer: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: color.gold },
   fill: { flex: 1 },
 });

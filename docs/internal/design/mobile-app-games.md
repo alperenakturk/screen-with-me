@@ -107,7 +107,7 @@ squares. Two sides: **cream** (with a small star) and **amber** (with a ring), t
 
 A table's id for this phone is the room's own id of the phone (`identity.ts`), so tables of two rooms cannot be compared, and the server keeps the seat after a restart.
 
-**Two small hooks the room gives:** the hall in a sheet with the row above the chat; and the table's screen instead of the room's, taking YouTube's page away when the place of the video is `null`.
+**What the room gives:** the hall in a sheet (`room/sheets/games.tsx`), the row above the chat (`room-places.ts` says where), and the table's screen in place of its own. The table says where the video goes before anything is painted; at `null` YouTube's page is taken away. Somebody at the door is said at the table too: in the chat's row, or in the top line where that row has no place.
 
 No page with fake people in the app (planned at first): the server is the site's, so the second player for a try is the site in a browser.
 
@@ -122,7 +122,7 @@ Each step is its own pull request with tests, pictures at three sizes and a fres
 | 3. Draw & Guess | done |
 | 4. Quiz (classic and tournament) | done |
 | 5. Reversi, draughts, chess, backgammon | done |
-| 6. The way in from the room's screen | open: about thirty lines in `room-screen.tsx`, with the app's session |
+| 6. The room shows the games: row above the chat, table, going back and forth | done; the hall opens from the row. The button that opens it while no table is open waits for the owner's answer (§9, first question) |
 | 7. Haptics, and a try on a real phone | open: `feel.ts` waits for `expo-haptics` |
 | 8. Five Frames Duel, Sea Battle | not started |
 

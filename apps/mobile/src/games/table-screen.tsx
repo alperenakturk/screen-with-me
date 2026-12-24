@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Rect } from '../layout/room-layout.ts';
@@ -12,6 +12,7 @@ import { Words } from '../ui/words.tsx';
 import type { LineState } from './line.ts';
 import { tableFrame, type TableFrame, type TableNeeds } from './table-layout.ts';
 import { say } from './texts/common.ts';
+import { useBack } from './back.ts';
 
 /** What a table needs from the room around it. The room owns the video, the chat and the way back. */
 export interface Around {
@@ -22,12 +23,17 @@ export interface Around {
   /** The video may stay (the person's choice, remembered by the room). */
   keep: boolean;
   onKeep(keep: boolean): void;
-  /** Draws the video into its place. */
-  video?(place: Rect): ReactNode;
+  /**
+   * Where the video goes, said before anything is painted, so the room never shows the two over each other. `null`: it rests.
+   * `undefined`: the table is gone. Without this the table never offers the video.
+   */
+  onVideo?(place: Rect | null | undefined): void;
   /** The last message in one row; opens the chat. */
   strip?(place: Rect): ReactNode;
   /** The whole chat beside the game. */
   panel?(place: Rect): ReactNode;
+  /** What the room asks right now. Where neither row nor chat has a place, it stands in the top line; the way back leads to the answer. */
+  asks?: string | null;
 }
 
 export interface MenuItem { label: string; onPress(): void }
@@ -60,9 +66,14 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [over, setOver] = useState<Over>(null);
-  const frame = tableFrame({ width, height, insets, keyboard, textScale: fontScale }, { ...needs(width - insets.left - insets.right), keep: around.keep && !alone && around.video !== undefined });
+  const frame = tableFrame({ width, height, insets, keyboard, textScale: fontScale }, { ...needs(width - insets.left - insets.right), keep: around.keep && !alone && around.onVideo !== undefined });
   const { top, stage, video, strip, panel } = frame;
+  const { onVideo } = around;
+  const spot = video && `${video.x} ${video.y} ${video.w} ${video.h}`;
+  useLayoutEffect(() => { onVideo?.(spot === null ? null : video); }, [onVideo, spot]);
+  useLayoutEffect(() => () => onVideo?.(undefined), [onVideo]);
   const close = () => setOver(null);
+  useBack(over !== null, close);
   const line = (label: string, onPress: () => void) => <Button key={label} label={label} look="outline" onPress={() => { close(); onPress(); }} />;
   // A sheet of the table never touches the video: it opens over the game's own place.
   const sheet: Rect = frame.kind === 'phone' || frame.kind === 'lying'
@@ -74,7 +85,7 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
     const high = Math.min(sheet.h, Math.round(HEAD + h * Math.min(fontScale, 1.4) + insets.bottom));
     return floating ? { ...sheet, h: high } : { ...sheet, y: sheet.y + sheet.h - high, h: high };
   };
-  const rows = menu.length + 2 + (!alone && frame.canKeep && around.video !== undefined ? 1 : 0);
+  const rows = menu.length + 2 + (!alone && frame.canKeep && onVideo ? 1 : 0);
 
   return (
     <Ground>
@@ -83,12 +94,17 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
           <Icon name="back" size={24} tint={color.cream} />
           <Words kind="bold" lines={1} max={1.3}>{say('back')}</Words>
         </Pressable>
-        <Words kind="bold" header lines={1} max={1.3} style={styles.title}>{title}</Words>
+        {around.asks && !strip && !panel
+          ? (
+            <Pressable accessibilityRole="button" onPress={around.onBack} style={({ pressed }) => [styles.asks, { minHeight: frame.button }, pressed && styles.pressed]}>
+              <View style={styles.pill}><Words kind="smallStrong" tone="ink" center lines={2} max={1.1} live>{around.asks}</Words></View>
+            </Pressable>
+          )
+          : <Words kind="bold" header lines={1} max={1.3} style={styles.title}>{title}</Words>}
         <Pressable accessibilityRole="button" accessibilityLabel={say('menu')} onPress={() => setOver('menu')} style={({ pressed }) => [styles.more, { width: frame.button, height: frame.button }, pressed && styles.pressed]}>
           {[0, 1, 2].map((i) => <View key={i} style={styles.dot} />)}
         </Pressable>
       </View>}
-      {video && around.video?.(video)}
       {children(frame)}
       {strip && around.strip?.(strip)}
       {panel && around.panel?.(panel)}
@@ -99,7 +115,7 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
           <ScrollView contentContainerStyle={styles.menu}>
             {line(say('menu.how'), () => setOver('how'))}
             {menu.map((item) => line(item.label, item.onPress))}
-            {!alone && frame.canKeep && around.video !== undefined && line(say(around.keep ? 'menu.rest' : 'menu.keep'), () => around.onKeep(!around.keep))}
+            {!alone && frame.canKeep && onVideo && line(say(around.keep ? 'menu.rest' : 'menu.keep'), () => around.onKeep(!around.keep))}
             {line(say('menu.leave'), () => (running ? setOver('leave') : around.onLeave()))}
           </ScrollView>
         </Sheet>
@@ -150,6 +166,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 8 },
   back: { flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 8, gap: 4, flexShrink: 1 },
   title: { flex: 1, textAlign: 'right' },
+  asks: { flex: 1, alignItems: 'flex-end', justifyContent: 'center' },
+  pill: { maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 4, minHeight: 34, justifyContent: 'center', borderRadius: 18, backgroundColor: color.gold },
   more: { flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: color.cream },
   pressed: { opacity: 0.6 },

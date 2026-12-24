@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClientMessage, Member, RoomGame } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
-import { createDesk, type Start, type Table } from './desk.ts';
+import { createDesk, isFull, type Start, type Table } from './desk.ts';
 
 const person = (id: string, table?: string) => ({ id, name: id, ...(table ? { table } : {}) }) as Member;
 const alex = person('Alex');
@@ -28,6 +28,14 @@ function desk() {
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
+
+describe('a table seen from the room', () => {
+  it('is full with two at a board, with eight at the games for many', () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => person(`p${i}`));
+    expect([isFull(game('a'), many(1)), isFull(game('a'), many(2))]).toEqual([false, true]);
+    expect([isFull(game('a', sam, 'draw'), many(7)), isFull(game('a', sam, 'draw'), many(8)), isFull(game('a', sam, 'quiz'), many(8))]).toEqual([false, true, true]);
+  });
+});
 
 describe('the table I am at', () => {
   it('opening: asks the room, sits down at the table it gives me, tells the room where I am', () => {

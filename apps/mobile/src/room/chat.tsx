@@ -46,11 +46,10 @@ export interface ChatProps {
 
 /** The newest line stands at the lower edge; who reads older ones is not pulled away when a new one comes. */
 export function Chat({ state, dim, ground, width, height, scale, onOlder }: ChatProps) {
-  const { lines, me, reacts, older, tables, members } = state;
+  const { lines, me, reacts, older } = state;
   // A line and a half, so no sliced letters are seen; less where there are only a few lines.
   const fade = Math.round(Math.min(38 * Math.max(1, scale), height * 0.3));
   const newest = useMemo(() => [...lines].reverse(), [lines]);
-  const players = tables.length > 0 ? members.filter((m) => tables.some((table) => m.table === table.id)).map((m) => m.name) : [];
   return (
     <View style={styles.list}>
       <FlatList
@@ -59,7 +58,6 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder }: Chat
         keyExtractor={(line) => line.id}
         renderItem={({ item }) => <Line line={item} me={me} reacts={reacts.get(item.id) ?? NONE} />}
         ItemSeparatorComponent={Gap}
-        ListHeaderComponent={players.length > 0 ? <Words kind="small" tone="soft" style={styles.table}>{t('chat.table', { names: players.slice(0, 3).join(', ') })}</Words> : undefined}
         ListFooterComponent={older === null ? undefined : <Button small look="bare" label={t('chat.older')} onPress={() => onOlder(older)} />}
         maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 60 }}
         keyboardShouldPersistTaps="handled"
@@ -86,5 +84,4 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.68 },
   gap: { height: 10 },
   reacts: { marginTop: 3, fontFamily: font.strong },
-  table: { marginTop: 12 },
 });

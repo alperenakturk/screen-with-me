@@ -1,10 +1,11 @@
+import type { Desk, Who } from '../games/desk.ts';
 import type { SavedRooms } from './saved-rooms.ts';
 import type { Profile } from './profile.ts';
 import type { RoomSession, RoomSessionOptions } from './room-session.ts';
 import type { RoomState } from './room-store.ts';
 
 /** The room this phone is in. It lives outside the screens: turning the phone or opening another page changes nothing. */
-export interface Visit { readonly roomId: string; readonly session: RoomSession }
+export interface Visit { readonly roomId: string; readonly session: RoomSession; /** The games' table this phone is at. */ readonly desk: Desk }
 
 export interface Visits {
   current(): Visit | null;
@@ -19,6 +20,7 @@ export interface VisitsOptions {
   /** This phone's id for a room (identity.ts). */
   cid(roomId: string): Promise<string>;
   session(options: RoomSessionOptions): RoomSession;
+  desk(room: RoomSession, who: Who): Desk;
   now(): number;
 }
 
@@ -29,7 +31,7 @@ export function noteOf(state: RoomState): { name: string | null; face?: NonNulla
   return { name: state.settings.name ?? null, ...(friend?.avatar ? { face: friend.avatar } : {}) };
 }
 
-export function createVisits({ origin, rooms, cid, session, now }: VisitsOptions): Visits {
+export function createVisits({ origin, rooms, cid, session, desk, now }: VisitsOptions): Visits {
   let visit: Visit | null = null;
   let unwatch = () => {};
   /** Moves on with every `enter` and `leave`: a slower one before it must not win. */
@@ -61,6 +63,7 @@ export function createVisits({ origin, rooms, cid, session, now }: VisitsOptions
     if (!visit) return;
     const { roomId } = visit;
     unwatch();
+    visit.desk.close();
     visit.session.leave();
     visit = null;
     // Who leaves gives the seat back, so there is nobody to be again.
@@ -83,7 +86,7 @@ export function createVisits({ origin, rooms, cid, session, now }: VisitsOptions
           origin, roomId, name: who.name, avatar: who.avatar, cid: id, onSeat: () => {},
           ...(prev ? { prev } : {}), ...(create === undefined ? {} : { create }),
         });
-        visit = { roomId, session: made };
+        visit = { roomId, session: made, desk: desk(made, { name: who.name, avatar: who.avatar, cid: id }) };
         unwatch = watch(roomId, made);
         return visit;
       });

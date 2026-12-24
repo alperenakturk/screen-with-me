@@ -1,5 +1,6 @@
 import type { Member, ServerMessage } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
+import type { Desk, Who } from '../games/desk.ts';
 import type { RoomSession, RoomSessionOptions } from './room-session.ts';
 import { createRoomStore } from './room-store.ts';
 import { savedRooms } from './saved-rooms.ts';
@@ -17,6 +18,7 @@ function setup(cid: (id: string) => Promise<string> = (id) => Promise.resolve(`c
   const kept = new Map<string, string>();
   const rooms = savedRooms({ get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v), clear: () => kept.clear() });
   const made: { options: RoomSessionOptions; session: RoomSession; left: boolean }[] = [];
+  const desks: { room: RoomSession; who: Who; closed: 'before the room' | 'after the room' | null }[] = [];
   let time = 1000;
   const visits = createVisits({
     origin: 'https://site', rooms, cid, now: () => ++time,
@@ -25,8 +27,13 @@ function setup(cid: (id: string) => Promise<string> = (id) => Promise.resolve(`c
       made.push(entry);
       return entry.session;
     },
+    desk(room, who) {
+      const entry: (typeof desks)[number] = { room, who, closed: null };
+      desks.push(entry);
+      return { close: () => { entry.closed = made.find((m) => m.session === room)!.left ? 'after the room' : 'before the room'; } } as Desk;
+    },
   });
-  return { rooms, made, visits };
+  return { rooms, made, desks, visits };
 }
 
 describe('visits', () => {
@@ -81,6 +88,17 @@ describe('visits', () => {
     expect(await late).toBeNull();
     expect(visits.current()).toBeNull();
     expect(made).toHaveLength(1);
+  });
+
+  it('brings a place at the games\' tables along, under the same name and id, and gets up before it leaves the room', async () => {
+    const { made, desks, visits } = setup();
+    const visit = await visits.enter('friday123', kim);
+    expect(desks).toEqual([{ room: made[0]!.session, who: { ...kim, cid: 'cid-friday123' }, closed: null }]);
+    expect(visit!.desk).toBe(visits.current()!.desk);
+    await visits.enter('other12345', kim);
+    expect(desks.map((d) => d.closed)).toEqual(['before the room', null]);
+    visits.leave();
+    expect(desks[1]!.closed).toBe('before the room');
   });
 
   it('forgets a room that removed me', async () => {

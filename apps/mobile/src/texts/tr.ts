@@ -132,7 +132,6 @@ export const tr: Record<TextKey, string> = {
   'chat.opened.some': '{name} bir video açtı',
   'chat.opened.you.some': 'Bir video açtın',
   'chat.opened.next.some': 'Sıradaki video açıldı',
-  'chat.table': '{names} bir oyun açtı. Web sitesinde oynayabilirsin.',
   'chat.older': 'Eski mesajları göster',
 
   'people.title': 'Burada kim var',

@@ -131,7 +131,6 @@ export const en = {
   'chat.opened.some': '{name} started a video',
   'chat.opened.you.some': 'You started a video',
   'chat.opened.next.some': 'Next video from the queue',
-  'chat.table': '{names} opened a game. You can play it on the website.',
   'chat.older': 'Show older messages',
 
   'people.title': 'Who is here',
