@@ -87,6 +87,11 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
 <!-- Fixes: written by hand, kept by scripts/ci-flakes.mjs -->
 ## Fixes
 
+- **e2e · film-tab "the overlay joins again"** (CI14; first #934 on 2 Dec 2026, about one run in two in a cloud container on
+  6 Dec). A fault of the product, not of the test: the film tab's room layer refuses a press on a button that is not
+  really seen (SEC8-7), and right after "Join voice" came back it still went by its answer from while the button was hidden.
+  A slow computer needs longer for the next answer, so it failed there. Reproduced every time by pressing the moment the
+  button is back; the press now waits for a new answer. The harness presses at that moment on purpose.
 - **games-more · games-youtube "1366×768: in the room's fullscreen the table stays in the video's place, made big"**
   (CI14; seen once on 13 Dec in #999, then on every run of #1039 and #1041 on 17 Dec, both PRs off the games code). A
   harness race. The check opens Classics and then Sea Battle (`games.open.sea`), and it waited only for "a table

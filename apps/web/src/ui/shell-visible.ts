@@ -32,13 +32,21 @@ function ownCover(button: HTMLElement): boolean {
 export function guardHiddenClicks(note: (button: HTMLElement) => void): void {
   const guarded = () => document.documentElement.classList.add('guarded');
   const seen = new WeakMap<Element, boolean>();
-  /** W9-1: pressed before the observer said a word about them (a button that has just come, the keyboard). */
+  /** W9-1: pressed before the observer said a word about them (a button that has just come or come back, the keyboard). */
   const waiting = new Set<Element>();
   let observer: IntersectionObserver;
   try {
     observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
+          // CI14: the room itself hides the button now (Join voice while I am in voice). That says nothing about what
+          // covers it once it is back, so it counts as not looked at: a press right then waits for a new answer.
+          if (!entry.boundingClientRect.width) {
+            seen.delete(entry.target);
+            // Hidden again before the answer: the press is dropped (it must not go off when the button comes back).
+            if (!entry.target.getClientRects().length) waiting.delete(entry.target);
+            continue;
+          }
           seen.set(entry.target, (entry as IntersectionObserverEntry & { isVisible?: boolean }).isVisible !== false);
           // The press goes on now, through the same check.
           if (waiting.delete(entry.target)) (entry.target as HTMLElement).click();
@@ -69,6 +77,7 @@ export function guardHiddenClicks(note: (button: HTMLElement) => void): void {
       if (known !== undefined || pageTopLayer()) return note(button);
       // Nobody has looked at this button yet: ask, and press it when it turns out to be seen (about 0.1 s).
       waiting.add(button);
+      observer.unobserve(button);
       observer.observe(button);
     },
     true,

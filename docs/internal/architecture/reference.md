@@ -1102,7 +1102,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     ordinary elements over the overlay, not its top layer), unless something of our own overlaps it (`ownCover`: a note
     bubble, a flying reaction); the button's note says the film page covers Moviemigo (`shellCovered`). W9-1 (review 9), it fails
     closed: until the chunk runs, room.css gives the same buttons `pointer-events: none` (`html.shell:not(.guarded)`, no
-    room JS), and a press on a button the observer has not spoken about yet waits for its answer (~0.1 s).
+    room JS), and a press on a button the observer has not spoken about yet waits for its answer (~0.1 s). CI14: a button the
+    room itself hides (Join voice while I am in voice; `entry.boundingClientRect.width` 0) is forgotten, so a press the
+    moment it comes back waits too instead of being refused by the old answer; hidden again before the answer, it is dropped.
   - *Storage (SEC8-11):* `chrome.storage.session` is `TRUSTED_CONTEXTS` again (room ids, film addresses and room tabs
     are for the extension's own pages: background, popup). Frames read only `LIVE_KEY` in `chrome.storage.local`
     (`{ on, sites }`, the film sites as `siteKey` hashes; written by `persist`, cleared on browser start). `restore`

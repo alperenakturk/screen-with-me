@@ -363,6 +363,43 @@ if (part('guard')) {
         return atOnce + ',' + presses;
       })()`);
       check(late === '0,1', 'W9-1: a press on a button nobody has looked at yet waits until it is seen, then counts once', String(late));
+      // CI14: the same for a button the room itself had hidden (Join voice while I am in voice) and shows again: pressed the
+      // moment it is back, it waits and counts once, without the "something is covering" note. While it is hidden, nothing.
+      const back = await overlayInfo.evaluate(`(async () => {
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        const button = document.createElement('button');
+        button.id = 'dock-play';
+        button.textContent = 'x';
+        button.style.cssText = 'position:fixed;left:40px;top:40px;width:80px;height:40px;z-index:2147483647;background:#fff';
+        let presses = 0;
+        button.addEventListener('click', () => presses++);
+        document.body.append(button);
+        dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+        await wait(600);
+        button.hidden = true;
+        button.style.display = 'none';
+        await wait(600);
+        document.querySelector('.hint-bubble')?.remove();
+        button.hidden = false;
+        button.style.display = '';
+        button.click();
+        const atOnce = presses;
+        for (let i = 0; i < 20 && !presses; i++) await wait(100);
+        await wait(300);
+        const note = !!document.querySelector('.hint-bubble');
+        // Pressed the moment it is back and hidden again before the answer: that press never goes off later.
+        button.style.display = 'none';
+        await wait(400);
+        button.style.display = '';
+        button.click();
+        button.style.display = 'none';
+        await wait(400);
+        button.style.display = '';
+        await wait(600);
+        button.remove();
+        return atOnce + ',' + presses + ',' + note;
+      })()`);
+      check(back === '0,1,false', 'CI14: a press on a button that has just come back waits until it is seen, then counts once, with no note; hidden again at once, it is dropped', String(back));
     }
   }
 }

@@ -171,25 +171,6 @@ budget (44 bytes free), so the next room card moves code out first. YTQ1 and the
   date), and the badge wall with decorations clipped (grid 241 × 162 in 240 × 137: 41 badges in nine columns, a fixed
   30 px glyph in a ~26 px cell). `garden` writes its screenshots over the tracked `scripts/harness/garden/*.png`.
 
-### CI14. Extension voice re-join flake and a missing push run (GL9, 2 Dec 2026; lane B)
-- Why: #934's e2e failed once on "the overlay joins again" (extension voice re-join; passed on rerun); GitHub created
-  no push run of Tests for #932's merge commit (dispatched by hand after 15 min).
-- Done when: the re-join race found and fixed (cause in `docs/internal/ci-flakes.md`, never a skip); a guard that
-  notices a main merge without a Tests run (e.g. the next run or a scheduled check dispatches it).
-- Owner's pick: none needed.
-
-- 18 Dec 2026: the guard is in: `monitor.yml` job `missing-run` starts Tests on main for a commit with none (15 min).
-  The re-join race did not happen locally (4 runs, 3 at once); film-tab now prints the room tab's answer
-  (Test Lab `ext.altLayer`) when it fails. Left: the cause, from that line on its next failure.
-
-- Seen 6 Dec 2026 (lane A, MUS3; each passed on re-run): cam-call "the drawn avatar picture loads inside the window", Sea
-  Battle "a held R … sends one place", lab-video "the drift correction jumps back in step"; shorts-rail "big 2560×1440: the
-  ♾ window stays on screen" fixed in #947 (the harness waits for the drawer's slide-in).
-- Seen 6 Dec 2026 (lane B, CAM-FILM): film-tab "the overlay joins again" fails about one run in two in a cloud
-  container, on untouched `main` too (the same race as above); offline-reload "Connection lost" failed once (#972),
-  passed on re-run; site-more phone-sideways "watching" note once (#963).
-- Flake (13 Dec, #999): `games-youtube` "in the room's fullscreen the table stays in the video's place" failed once, passed on its re-run. Fixed 18 Dec (a harness race: fullscreen asked for before the Sea Battle switch landed; `ci-flakes.md` "Fixes").
-
 ### EXT-SHADOW. The overlay in a closed shadow root (EXT-REVIEW P1, 2 Dec 2026; lane B)
 - Why: ad blockers' hide rules and page CSS can hide or bend the overlay iframe; a custom element in a closed shadow
   root with no inline style is out of their reach. No visible change.
