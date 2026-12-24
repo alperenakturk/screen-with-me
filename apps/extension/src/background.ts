@@ -449,7 +449,8 @@ chrome.runtime.onConnect.addListener((port) => {
 
   void ready.then(() => {
     const shell = shells.get(tabId);
-    if (!shell) return;
+    // E9-5: said at once: the frame waits for a word before it looks for videos.
+    if (!shell) return post(port, { type: 'idle' });
     // Card EXT-FIX2: the page script runs here after all (site access granted, the tab reloaded): the note goes.
     // Card EXT-REVIEW (C5): after `ready`, or a connect that woke the worker never cleared it.
     if (frameId === 0 && shell.blocked) {

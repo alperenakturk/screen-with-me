@@ -14,6 +14,10 @@
 //   W9-1           the guarded buttons take no click before their watcher runs; a new button's press waits for it.
 //          (R8-8)  a burst of style changes ending in opacity 0, wrapping the overlay in a faded element: the overlay is
 //                  back; a top-layer decoy letting clicks through: a real click on Join voice under it does nothing.
+//   E9-5           a tab that has nothing to do with the room, with a video in it: its frames connect, hear `idle`, and never
+//                  look for a video (the background gets no message from them); the film tab's do.
+//   E9-2           the page navigates our room page's own frame inside the overlay to another site: Chrome never shows it
+//                  (the extension's own policy allows only our room pages there), and our room page comes back.
 //   SEC9-2         the page navigates the overlay frame (another site, or its own origin written into): our room page
 //                  comes back by itself; a page that keeps doing it loses the layer in that tab.
 //
@@ -31,7 +35,7 @@ const SITE = process.argv[2] ?? 'http://localhost:5173';
 const WS = process.argv[3] ?? 'ws://localhost:8787';
 const FILM = 'http://127.0.0.1:5299';
 const OUT = resolve('hostile-test');
-/** HOSTILE_ONLY=cover|keys|shell|guard|hijack runs one part (while working on it); CI runs them all. */
+/** HOSTILE_ONLY=cover|quiet|keys|shell|guard|inner|hijack runs one part (while working on it); CI runs them all. */
 const ONLY = process.env.HOSTILE_ONLY ?? '';
 const part = (name) => !ONLY || ONLY === name;
 
@@ -156,6 +160,37 @@ async function openHostile(name) {
   const overlay = ovInfo ? await b.attach(ovInfo.targetId) : null;
   const joined = overlay && (await until(() => overlay.evaluate(`document.documentElement.dataset.swmJoined === '1' && !!document.getElementById('voice-card')`), 15000));
   return joined ? { info, film, overlay } : null;
+}
+
+/** Our room page is in the film tab's overlay (again), joined. */
+const ours = (ms = 12000) =>
+  until(async () => {
+    const info = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.url.includes(`/r/${room}?shell=1`));
+    if (!info) return false;
+    const o = await b.attach(info.targetId);
+    return (await o.evaluate(`document.documentElement.dataset.swmJoined === '1'`).catch(() => false)) ? o : false;
+  }, ms);
+
+// ---- E9-5 (review 9): tabs that are not the film tab ----
+if (part('quiet')) {
+  console.log('\n— E9-5: a tab outside the room —');
+  const info = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'service_worker' && t.url.startsWith(`chrome-extension://${b.loaded.result?.id}/`)));
+  const worker = info && (await b.attach(info.targetId));
+  // What the frames say to the background, heard by one more listener there.
+  await worker?.evaluate(`globalThis.__heard = []; chrome.runtime.onConnect.addListener((port) => {
+    if (port.name !== 'swm') return;
+    const say = (what) => __heard.push(port.sender.url + ' ' + what);
+    say('connect');
+    port.onMessage.addListener((m) => say(m.type));
+  }); 1`);
+  const heard = async (url) => JSON.parse(String((await worker?.evaluate('JSON.stringify(__heard)')) ?? '[]')).filter((line) => line.startsWith(url)).map((line) => line.split(' ')[1]);
+  check(!!(await openHostile('keys')), 'the film is open in its tab');
+  check(!!(await until(async () => (await heard(`${FILM}/hostile/keys`)).includes('candidate'))), "the film tab's frame looks for a video and says what it found (the check is not empty)");
+  const OTHER = 'http://127.0.0.4:5299/film';
+  const other = await b.openTab(OTHER);
+  check(!!(await until(async () => (await heard(OTHER)).includes('connect'))), 'a tab with another film, opened while the room is on, asks whether it is in a room');
+  check(await never(async () => (await heard(OTHER)).some((what) => what !== 'connect'), 3000), 'E9-5: it hears no and says nothing about its page', JSON.stringify(await heard(OTHER)));
+  await other.close();
 }
 
 // ---- SEC8-5: fake key and mouse events ----
@@ -332,6 +367,34 @@ if (part('guard')) {
   }
 }
 
+// ---- E9-2 (review 9): the page navigates our own frame inside the overlay ----
+if (part('inner')) {
+  console.log('\n— E9-2: the page sends our room page elsewhere —');
+  const tab = await openHostile('shell');
+  check(!!tab, 'the hostile film page opens with the room layer');
+  if (tab) {
+    const targets = async () => (await b.browser('Target.getTargets')).result.targetInfos;
+    // Another site, and the film site itself (it could write whatever it likes into a page of its own). Pages that say
+    // nothing to the overlay: one that posts a message is found out at once, a quiet one stayed for 4 s.
+    for (const [what, url] of [
+      ['another site', 'http://127.0.0.2:5299/no-such-page'],
+      ['the film site', `${FILM}/no-such-page`],
+    ]) {
+      const old = (await targets()).find((t) => t.url.includes(`/r/${room}?shell=1`))?.targetId;
+      await tab.film.evaluate(`window.__attack.nav('${url}')`);
+      check(!!(await until(async () => !(await targets()).some((t) => t.targetId === old && t.url.includes('?shell=1')), 4000)), `E9-2 (${what}): the page took our room page out of its frame (the attack ran)`);
+      /** The other page's own content is in the overlay (a refused one is Chrome's error page). */
+      const there = async () => {
+        for (const t of (await targets()).filter((t) => t.type === 'iframe' && t.url === url)) if (String(await (await b.attach(t.targetId)).evaluate('location.href')).startsWith('http')) return true;
+        // (A page of the film site's own runs beside it: the film page can read it, unlike the error page.)
+        return tab.film.evaluate(`(() => { try { return window.__attack.overlay().contentWindow.frames[0].location.href.startsWith('http'); } catch { return false; } })()`);
+      };
+      check(await never(there, 2500), `E9-2 (${what}): Chrome does not show it in our place`);
+      check(!!(await ours(15000)), `E9-2 (${what}): our room page comes back by itself`);
+    }
+  }
+}
+
 // ---- SEC9-2 (review 9): the page navigates the overlay frame itself ----
 if (part('hijack')) {
   console.log('\n— SEC9-2: the page sends the overlay frame elsewhere —');
@@ -339,14 +402,6 @@ if (part('hijack')) {
   check(!!tab, 'the hostile film page opens with the room layer');
   if (tab) {
     const { film } = tab;
-    /** Our room page is in the film tab's overlay again, joined. */
-    const ours = () =>
-      until(async () => {
-        const info = (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.url.includes(`/r/${room}?shell=1`));
-        if (!info) return false;
-        const o = await b.attach(info.targetId);
-        return (await o.evaluate(`document.documentElement.dataset.swmJoined === '1'`).catch(() => false)) ? o : false;
-      }, 12000);
     const gone = async () => !(await b.browser('Target.getTargets')).result.targetInfos.some((t) => t.url.includes(`/r/${room}?shell=1`));
     // 1. Another site's page in our place.
     await film.evaluate(`window.__attack.swap('http://127.0.0.2:5299/no-such-page')`);
