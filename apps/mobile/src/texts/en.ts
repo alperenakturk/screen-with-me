@@ -315,6 +315,7 @@ export const en = {
   'no.queue': 'The queue is full',
   'no.link': 'This link cannot be opened',
   'no.gone': 'They are not here any more, so your message was not sent',
+  'no.unsent': 'Not sent: “{text}”',
   'no.unsure': 'The connection broke. Your private message may not have arrived.',
   'no.film': 'Somebody is still at a film. Everybody has to be back first.',
   'no.other': 'That did not work',

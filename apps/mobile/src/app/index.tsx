@@ -9,7 +9,7 @@ import type { RoomInfo } from '../core/site-api.ts';
 import { others, thereWords } from '../core/who.ts';
 import { goIn, shared, toJoin, toSettings } from '../go.ts';
 import { takeSharedText } from '../native.ts';
-import { mine, rooms, site, useLanguage, visits } from '../phone.ts';
+import { deletion, mine, rooms, site, useLanguage, visits } from '../phone.ts';
 import { getLanguage, t } from '../texts/index.ts';
 import { ask } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
@@ -30,6 +30,8 @@ const nameOf = (room: SavedRoom) => room.name ?? friendlyRoomName(room.id, getLa
 function useHome() {
   const [list, setList] = useState(rooms.list);
   const [answer, setAnswer] = useState<{ id: string; info: RoomInfo | null }>();
+  // "Delete my Moviemigo data" goes on when its page is closed: the end of it may find this screen open.
+  const deleting = useSyncExternalStore(deletion.subscribe, deletion.busy);
   useFocusEffect(useCallback(() => {
     let here = true;
     const look = () => {
@@ -43,7 +45,7 @@ function useHome() {
     const again = setInterval(look, ASK_MS);
     const back = AppState.addEventListener('change', look);
     return () => { here = false; clearInterval(again); back.remove(); };
-  }, []));
+  }, [deleting]));
   const forget = (room: SavedRoom) => ask(t('home.forget', { room: nameOf(room) }), t('home.forget.body'), {
     text: t('home.forget.yes'), style: 'destructive', onPress: () => { rooms.forget(room.id); setList(rooms.list()); },
   });

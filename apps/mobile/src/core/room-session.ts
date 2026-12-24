@@ -104,7 +104,9 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   let broken = false;
   let backAt = -Infinity;
   /** What I said and the room has not shown yet. */
-  let pending: { text: string; to: string | null }[] = [];
+  let pending: { text: string; to: string | null; on: number }[] = [];
+  /** Which line it is, counted: what I say on a new one before the room has answered is on its way, not lost. */
+  let lines = 0;
   let busy = 0;
   let busyTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -231,9 +233,10 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         {
           // The line died with something I had said on it: what the room does not know was not said.
           // Whether a private word arrived nobody can tell; it is not sent twice.
-          const lost = pending.filter(({ text, to }) => to === null && !message.chat.some((m) => (m.by.id === message.you || m.by.id === seat) && m.text === cleanChatText(text)));
-          if (pending.some(({ to }) => to !== null)) store.unsure();
-          pending = [];
+          const old = pending.filter(({ on }) => on !== lines);
+          const lost = old.filter(({ text, to }) => to === null && !message.chat.some((m) => (m.by.id === message.you || m.by.id === seat) && m.text === cleanChatText(text)));
+          if (old.some(({ to }) => to !== null)) store.unsure();
+          pending = pending.filter(({ on }) => on === lines);
           if (lost.length) store.unsent(lost.map(({ text }) => text).join(' '));
         }
         break;
@@ -261,7 +264,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
 
   const line = (options.connect ?? ((o) => new RoomConnection(o)))({
     serverUrl: options.origin, roomId: options.roomId, name: options.name, avatar: options.avatar, cid: options.cid, clock, onMessage,
-    onStatus: (status) => store.link(status), handover: false, ...(options.prev ? { prev: options.prev } : {}),
+    onStatus: (status) => { if (status === 'open') lines++; store.link(status); }, handover: false, ...(options.prev ? { prev: options.prev } : {}),
   });
   line.connect();
 
@@ -270,7 +273,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     engine,
     send(message) {
       if (gone || !line.send(message)) return false;
-      if (message.t === 'chat') pending.push({ text: message.text, to: message.to ?? null });
+      if (message.t === 'chat') pending.push({ text: message.text, to: message.to ?? null, on: lines });
       return true;
     },
     first,

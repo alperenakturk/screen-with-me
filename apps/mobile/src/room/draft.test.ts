@@ -19,11 +19,18 @@ describe('what stands in the message field', () => {
 
   it('gives words the room did not take back once, and never over something new', () => {
     const draft = createDraft();
-    expect(draft.back({ key: 3, text: 'lost' })).toBe(true);
+    expect(draft.back({ key: 3, text: 'lost' })).toBe('back');
     expect(draft.text()).toBe('lost');
     draft.write('');
-    expect(draft.back({ key: 3, text: 'lost' })).toBe(false);
+    expect(draft.back({ key: 3, text: 'lost' })).toBe('old');
     draft.write('new');
-    expect([draft.back({ key: 4, text: 'again' }), draft.text()]).toEqual([false, 'new']);
+    expect([draft.back({ key: 4, text: 'again' }), draft.text()]).toEqual(['taken', 'new']);
+    expect(draft.back({ key: 4, text: 'again' })).toBe('old');
+  });
+
+  it('what came back before the screens were built anew does not come back again', () => {
+    const draft = createDraft(4);
+    expect([draft.back({ key: 4, text: 'again' }), draft.text()]).toEqual(['old', '']);
+    expect(draft.back({ key: 5, text: 'lost' })).toBe('back');
   });
 });

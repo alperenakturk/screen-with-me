@@ -29,8 +29,9 @@ export const rooms = savedRooms(phoneStore);
 export const mine = profile(phoneStore);
 export const blocks = createBlocks(phoneStore);
 export const site = createSiteApi(ORIGIN, (address, init) => fetch(address, init));
+const identity = () => loadIdentity(phoneSecret, phoneStore, getRandomBytes);
 /** This phone's id for a room. */
-const cid = (roomId: string) => loadIdentity(phoneSecret, phoneStore, getRandomBytes).then((identity) => identity.roomClientId(roomId));
+const cid = async (roomId: string) => (await identity()).roomClientId(roomId);
 /** We have switched it off from the site, because it broke. */
 export const isOff = (part: Part): boolean => storedAppConfig(phoneStore).off.includes(part);
 export const visits = createVisits({
@@ -55,14 +56,16 @@ export function chooseLanguage(language: Language): void {
 async function letGoOfMyRooms(): Promise<number> {
   const who = mine.get();
   if (!who) return 0;
-  const failed = await forgetRooms(rooms.list().filter((room) => room.mine).map((room) => room.id), async (id) => letGo(id, { ...who, origin: ORIGIN, cid: await cid(id) }));
+  // Without the phone's own secret (its key store is locked) the rooms do not know me as their host.
+  const failed = await forgetRooms(rooms.list().filter((room) => room.mine).map((room) => room.id), async (id) => (await identity()).lasting && letGo(id, { ...who, origin: ORIGIN, cid: await cid(id) }));
   return failed.length;
 }
 /** Everything on this phone goes, only the language stays. Throws when the key store kept its secret. */
 async function forgetPhoneData(): Promise<void> {
   try {
-    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks]);
+    // The slow part first, so nobody can write something new between the rest and the end.
     await clearTraces();
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks]);
   } finally {
     chooseLanguage(getLanguage());
   }

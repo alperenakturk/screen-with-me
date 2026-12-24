@@ -24,10 +24,13 @@ describe('savedRooms', () => {
     rooms.seen({ id: 'mine0', name: null, at: 1, mine: true });
     for (let i = 0; i < 25; i++) rooms.seen({ id: `room${i}`, name: null, at: 10 + i });
     const list = savedRooms(plain).list();
-    expect([list.length, list.at(-1)!.id, list[0]!.id]).toEqual([20, 'mine0', 'room24']);
+    expect([list.length, list.at(-1)!.id, list[0]!.id]).toEqual([21, 'mine0', 'room24']);
     // Even so the list ends somewhere.
     for (let i = 0; i < 60; i++) rooms.seen({ id: `mine${i}`, name: null, at: 100 + i, mine: true });
     expect([rooms.list().length, rooms.list()[0]!.id]).toEqual([40, 'mine59']);
+    // The room I am in now is kept, however many are mine.
+    rooms.seen({ id: 'friend', name: null, at: 200 });
+    expect([rooms.list().length, savedRooms(plain).list()[0]!.id]).toEqual([40, 'friend']);
   });
 
   it('keeps which rooms are mine; wiped, nothing comes back', () => {

@@ -1077,7 +1077,7 @@ jobs:
             node scripts/android.mjs release --abi x86_64 --no-prebuild
           }
       - name: Keep it for the pull requests
-        if: github.event_name != 'pull_request' && steps.gradle.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |

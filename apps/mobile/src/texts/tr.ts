@@ -316,6 +316,7 @@ export const tr: Record<TextKey, string> = {
   'no.queue': 'Sıra dolu',
   'no.link': 'Bu link açılamıyor',
   'no.gone': 'Artık burada değil, mesajın gitmedi',
+  'no.unsent': 'Gitmedi: “{text}”',
   'no.unsure': 'Bağlantın koptu. Özel mesajın gitmemiş olabilir.',
   'no.film': 'Biri hâlâ filmde. Önce herkes dönmeli.',
   'no.other': 'Olmadı',

@@ -30,12 +30,9 @@ const MOST = 20;
 const MOST_MINE = 40;
 const MEMBER_ID = /^[\w-]{1,64}$/;
 
-/** Newest first; what is too much goes from the end, other people's rooms before mine. */
-function cut(rooms: SavedRoom[]): SavedRoom[] {
-  const kept = [...rooms].sort((a, b) => b.at - a.at);
-  for (let i = kept.length - 1; i >= 0 && kept.length > MOST; i--) if (!kept[i]!.mine) kept.splice(i, 1);
-  return kept.slice(0, MOST_MINE);
-}
+/** Newest first: the last twenty, and behind them only rooms of mine. */
+const cut = (rooms: SavedRoom[]): SavedRoom[] =>
+  [...rooms].sort((a, b) => b.at - a.at).filter((room, i) => i < MOST || room.mine).slice(0, MOST_MINE);
 
 function read(plain: PlainStore): SavedRoom[] {
   let data: unknown;

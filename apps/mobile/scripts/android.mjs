@@ -7,7 +7,7 @@
 // On Windows everything runs on a free drive letter that points at the repository (see short-drive.cjs); this script
 // removes only the letter it made. Needs Java 17 and the Android SDK (ANDROID_HOME, else the usual folder).
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, copyFileSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,7 +70,10 @@ try {
   const out = join(app, '.bundle', `moviemigo-${variant}-${abi}.apk`);
   mkdirSync(join(app, '.bundle'), { recursive: true });
   const kind = variant === 'debug' ? 'debug' : 'release';
-  copyFileSync(join(android, 'app', 'build', 'outputs', 'apk', kind, `app-${kind}.apk`), out);
+  const built = join(android, 'app', 'build', 'outputs', 'apk', kind, `app-${kind}.apk`);
+  // Some shells (Linux) drop variables with a dot in their name; Gradle then takes the public test key without a word.
+  if (ownKey && readFileSync(built).includes('Android Debug')) throw new Error('Signed with the public test key instead of the one given');
+  copyFileSync(built, out);
   console.log(`✓ ${join('apps', 'mobile', '.bundle', `moviemigo-${variant}-${abi}.apk`)} ${(statSync(out).size / 1e6).toFixed(1)} MB, signed with ${ownKey ? 'the key given' : 'the public test key: not for giving to anybody'}`);
 } catch (error) {
   console.error(error.message);

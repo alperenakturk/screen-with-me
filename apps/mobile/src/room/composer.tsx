@@ -20,8 +20,9 @@ export interface ComposerProps {
   off: boolean;
   mayReact: boolean;
   draft: Draft;
-  /** Sent, but the room did not take it: it comes back, unless something new stands here already. */
+  /** Sent, but the room did not take it: it comes back, or `onLost` when something new stands here already. */
   unsent: RoomState['unsent'];
+  onLost(text: string): void;
   /** Only this person gets what is written. `gone`: they have left; nothing can be sent until `onAll`, so a private word never goes to everybody. */
   to: { id: string; name: string; gone: boolean } | null;
   onAll(): void;
@@ -33,10 +34,15 @@ export interface ComposerProps {
 const FOCUS_MS = 150;
 
 /** The message field, one for each reader (`key`), and in its place the reactions while somebody chooses one. */
-export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, to, onAll, onSay, onReact }: ComposerProps) {
+export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onReact }: ComposerProps) {
   const [text, setText] = useState(draft.text);
   const write = (next: string) => { draft.write(next); setText(next); };
-  useEffect(() => { if (unsent && draft.back(unsent)) setText(unsent.text); }, [unsent, draft]);
+  useEffect(() => {
+    if (!unsent) return;
+    const what = draft.back(unsent);
+    if (what === 'back') setText(unsent.text);
+    if (what === 'taken') onLost(unsent.text);
+  }, [unsent, draft, onLost]);
   const [choosing, setChoosing] = useState(false);
   const field = useRef<Input>(null);
   const alone = to?.id;

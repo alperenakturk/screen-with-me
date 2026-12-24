@@ -83,7 +83,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const [to, setTo] = useState<Member | null>(null);
   /** No other page of the app lies on it. */
   const onTop = useIsFocused();
-  const [draft] = useState(createDraft);
+  const [draft] = useState(() => createDraft(session.store.get().unsent?.key));
+  const lostWords = useCallback((text: string) => say(t('no.unsent', { text: text.length > 60 ? `${text.slice(0, 60)}…` : text })), [say]);
   const keyboard = useKeyboard();
   const insets = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
@@ -215,6 +216,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       mayReact={may.react}
       draft={draft}
       unsent={state.unsent && state.unsent.to === (secret?.id ?? null) ? state.unsent : null}
+      onLost={lostWords}
       to={secret}
       onAll={() => write(null)}
       onSay={(text) => session.send({ t: 'chat', text, ...(secret ? { to: secret.id } : {}) })}

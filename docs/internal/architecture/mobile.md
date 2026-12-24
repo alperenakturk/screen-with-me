@@ -21,7 +21,7 @@ a real phone, an iPhone (written and bundled, never compiled; needs a Mac), 30 m
 | Identity | `src/core/identity.ts` | One secret in the phone's key store; per room `HMAC-SHA256(secret, "room:" + id)`, first 32 characters = the room's `cid` (`../research/mobile-app/login-backend.md` §4a). One answer for as long as the app runs. A key store that cannot be read gives an identity for now and writes nothing; after five such starts in a row a new lasting one |
 | Off switches | `src/core/app-config.ts` | Reads `/app-config.json` of the site: `min` = oldest build that may be used, one for `android` and one for `ios` (CI refuses a number above `app.config.ts`), `off` = parts switched off. No answer or a strange one = the last good one |
 | Links | `src/core/links.ts` | What somebody typed or pasted: our room (only our own address, other sites have `/r/…` too), a YouTube video, another page, or words to search for |
-| Remembered | `src/core/saved-rooms.ts`, `profile.ts`, `blocks.ts` | At most 20 rooms with who I was there and whether the room is mine (mine go last, 40 at most: deleting has to know them); name and face; at most 200 blocked people. Never sent anywhere |
+| Remembered | `src/core/saved-rooms.ts`, `profile.ts`, `blocks.ts` | The last 20 rooms with who I was there and whether the room is mine; behind them only rooms of mine, 40 in all (deleting has to know them); name and face; at most 200 blocked people. Never sent anywhere |
 | Questions to our server | `src/core/site-api.ts` | Who is in a room (`/info`), YouTube search. Answers are checked and copied, 8 seconds at most. `send`: a report or a message to us, 20 seconds |
 | Room | `src/core/room-store.ts`, `room-session.ts` | See "The room" |
 | Player | `src/player/` | `page.ts` our page around YouTube's player; `messages.ts` what it may tell the app; `bridge.ts` makes it look like a player to the shared engine; `addresses.ts` where it may go; `youtube-view.tsx` the only file that opens web pages |
@@ -87,7 +87,8 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page.
   The words in the message field and the place in the chat stay while a sheet is open.
 - **A message is never lost quietly:** what the server turned away (too fast) or what a dropped line swallowed comes back into the
-  empty message field (`unsent` in the store). After a reconnect the session looks for its texts in the history.
+  empty message field (`unsent` in the store), or is said ("Not sent: …") when something new stands there. After a reconnect the session looks for its
+  texts in the history; what I say on the new line before its `welcome` is on its way, not lost.
 - **Notices of the room** ("Alex came in") stand where `toastPlace` says: never on the video, never on the message field.
 - **What a person may not do is not offered** (`words.ts` `mayOf`); the server decides anyway.
 - **Votes:** the server tells how many, never whose. Mine are remembered for the visit (`session.vote`).
@@ -121,7 +122,7 @@ Nothing here needed a change of the server.
 - **Delete** (`deletion.ts` the order, `forget.ts` the rooms, `phone.ts` the phone): runs once and goes on when its page is closed. Leave the room, go into every room of mine and stop keeping it (the server deletes it a day after
   everybody has left), then clear the phone with its secret, the pictures of videos and what YouTube's page left in the app (`clearTraces` in `modules/phone`). The store's
   file is written anew, because deleted entries stay in its free pages. Rooms that did not
-  answer are counted and said before anything on the phone goes; the others are let go of already, and the question says that too. The language stays.
+  answer (or did not know me, while the key store is locked) are counted and said before anything on the phone goes; the others are let go of already, and the question says that too. The language stays.
 - `search` switched off in `app-config.json`: Find takes links only and says so.
 
 ## "Share" from another app (Android)
@@ -185,7 +186,7 @@ node scripts/android.mjs dev --abi x86_64     # with the diagnostics page; check
 - `npm ci` before building after `plugins/safe-webview.js` was changed.
 - Packages: exact versions, at least a week old, no install scripts (`.npmrc`).
 - Without a key the build is signed with the public test key: good for trying, **not for giving to anybody**. With `MOVIEMIGO_KEY_FILE`,
-  `MOVIEMIGO_KEY_PASSWORD` (and `MOVIEMIGO_KEY_NAME`) in the environment it gets that key; a file inside the repository is refused. The real key is not made yet.
+  `MOVIEMIGO_KEY_PASSWORD` (and `MOVIEMIGO_KEY_NAME`) in the environment it gets that key; a file inside the repository is refused, and so is a finished file that carries the test key all the same. The real key is not made yet.
 - CI: job `mobile` (types, tests, name and address checks, both bundles, the room check; also when the server changes) and, when the app itself changed, `mobile-apk`
   (builds and looks into the finished file; a failed download is tried once more; only the nightly run on `main` keeps what Gradle fetched). A change only in `apps/mobile` neither tests nor releases the site.
 

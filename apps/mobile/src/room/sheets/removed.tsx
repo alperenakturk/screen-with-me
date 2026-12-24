@@ -11,13 +11,15 @@ import type { SheetPart } from './types.ts';
 
 /** Whom the host took out or turned away at the door, and the way back in. */
 export function Removed({ session, state, place, whole, floating, safe, onClose, onOpen, onSay }: SheetPart) {
-  const { bans } = state;
+  const { bans, link } = state;
   const { host } = mayOf(state);
   /** Asked for; said once the room has done it. */
   const asked = useRef(new Map<string, string>());
   useEffect(() => {
+    // A new line begins with an empty list: that is nobody's way back in.
+    if (link !== 'open') return asked.current.clear();
     for (const [id, name] of asked.current) if (!bans.some((one) => one.id === id)) { asked.current.delete(id); onSay(t('removed.done', { name })); }
-  }, [bans, onSay]);
+  }, [bans, link, onSay]);
   const back = (id: string, name: string) => { if (session.send({ t: 'unban', id })) asked.current.set(id, name); };
   return (
     <Sheet title={t('removed.title')} lead={<Round icon="back" look="bare" label={t('back')} onPress={() => onOpen('about')} />} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>

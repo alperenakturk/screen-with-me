@@ -744,6 +744,7 @@ describe('what I write', () => {
     expect(last()).toEqual(['gone', 's']);
     session.send({ t: 'chat', text: 'still there?', to: 's' });
     session.send({ t: 'chat', text: 'to all again' });
+    line.reconnect();
     line.says(welcome(session.store.get().playback!));
     expect(last()).toEqual(['to all again', null]);
     // Whether it arrived nobody can tell; that much is said.
@@ -754,8 +755,27 @@ describe('what I write', () => {
     await watching();
     chat('it  arrived ');
     chat('it did not');
+    line.reconnect();
     line.says(welcome(session.store.get().playback!, { chat: [{ id: 'm1', by: alex, text: 'it arrived', at: 1 }] }));
     expect(unsent()).toBe('it did not');
+  });
+
+  it('what is written on the new line before the room has answered is not lost', async () => {
+    await watching();
+    line.reconnect();
+    chat('hello again');
+    session.send({ t: 'chat', text: 'only you', to: 's' });
+    line.says(welcome(session.store.get().playback!));
+    expect([unsent(), session.store.get().notice]).toEqual([undefined, null]);
+    line.says(heard('hello again'));
+    // It still counts as on its way: this "no" is about the private one.
+    line.says({ t: 'error', code: 'rate_limited' });
+    expect(unsent()).toBe('only you');
+    // This line dies too, before the room has answered.
+    chat('third time');
+    line.reconnect();
+    line.says(welcome(session.store.get().playback!));
+    expect(unsent()).toBe('third time');
   });
 });
 
