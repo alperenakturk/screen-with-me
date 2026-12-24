@@ -119,7 +119,7 @@ Without the app the same link opens the website in the browser, as today. **Veri
 - The app itself pauses YouTube and stops the camera when it is not visible (voice keeps the app awake, so nothing stops by itself). The sync engine is detached first; otherwise the pause could reach the whole room. Links inside the player open YouTube's app or the browser, never a page inside ours.
 
 ### 6.3 Going away and coming back
-The server does not know "away" today. It holds the seat of a dropped connection for 10 seconds, and in a one-time room a host who is gone for more than 20 seconds loses the role for good at the next join (`HOST_GRACE_MS`). A phone is locked all the
+_Server and site: built on 24 Dec 2026 (`architecture/reference.md` "Away (card APP3)"); the app's side comes with its room._ Before that the server did not know "away". It holds the seat of a dropped connection for 10 seconds, and in a one-time room a host who is gone for more than 20 seconds loses the role for good at the next join (`HOST_GRACE_MS`). A phone is locked all the
 time, so version 1 adds "away":
 
 | Situation | What happens |
@@ -137,6 +137,14 @@ time, so version 1 adds "away":
 - nobody waits for them: not when a video stalls, not at the start of a Short;
 - they do not run the Shorts feed: the server hands it to someone who is present;
 - the host can remove them although their connection is closed.
+
+**Added while building it (24 Dec 2026):**
+- a phone in voice that changes networks while locked says "still away" when it connects again, so it never takes the host role back for a moment;
+- someone who is away without voice and loses the connection keeps the ten minutes too: the closing word may never arrive from a lift. In voice a lost connection stays what it is today (10 seconds);
+- whoever stands in for an away host cannot remove them;
+- the invite ticket counts away people: sending the link from the phone's share window puts the app in the background, and the friend who opens it must still see who invites;
+- away seats have limits (never more people than a full room; per address no more than it may have connections; once the room object has slept, seats from before count for every address, so from about 12 locked phones on a later one may get the short seat, never the host), so a stranger with the link cannot fill the list with ghosts;
+- **for the app:** it keeps its member id and sends it (`prev`) with every new connection, also after it was closed and opened again; a private message to someone whose phone is locked without voice is refused, not kept, and the app says so.
 
 ### 6.4 When something goes wrong
 

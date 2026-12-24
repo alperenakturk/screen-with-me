@@ -1,0 +1,4 @@
+- When a friend's phone is locked or shows another app, People says "🌙 Away" beside them. The room doesn't wait for them, and they keep their place for ten minutes. (For the coming phone app.)
+- "Rate the film" shows the results as soon as everyone who is still in the room has answered, also when the last one leaves instead of answering.
+- A friend waiting at the door no longer keeps the video running in a room nobody is watching.
+- A host who goes away for a moment gets the room back on return; meanwhile whoever has been there longest looks after it.

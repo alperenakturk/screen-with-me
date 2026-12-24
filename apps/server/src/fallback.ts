@@ -8,7 +8,7 @@
  *   POST …/ws?http=open              → `{sid}` (a new connection; the Worker checks origin + connection limit)
  *   POST …/ws?http=send&sid=…        body: JSON array of message strings, applied in order
  *   GET  …/ws?http=poll&sid=…        held up to `HOLD_MS` until there is something to say; body: messages, one per line
- *   POST …/ws?http=close&sid=…       the client leaves
+ *   POST …/ws?http=close&sid=…       the client leaves (`&code=`: for good 4100, away 4101)
  *
  * A closed or unknown session answers `410 {code}` (the client then reconnects as it would after a WebSocket close).
  *
@@ -17,6 +17,8 @@
  * very same `webSocketMessage` — the same validation, rate limits and rules. Sessions live in memory only: while a
  * poll is held the object is awake anyway, and if the object restarts (a deploy) the client gets `410` and reconnects.
  */
+
+import { AWAY_CLOSE_CODE, LEFT_CLOSE_CODE } from '@swm/shared/protocol';
 
 /** How long a poll waits for news before answering empty (below the usual 30 s proxy / browser idle limits). */
 export const HOLD_MS = 20_000;
@@ -303,9 +305,12 @@ export class PollHub {
     if (!socket || socket.readyState !== OPEN) return gone(socket);
     socket.seen = Date.now();
     if (op === 'close') {
-      socket.markClosed(1000, 'left');
+      // Only the codes a client may give its own leave (card APP3); anything else is a page that went away.
+      const said = Number(url.searchParams.get('code'));
+      const code = said === LEFT_CLOSE_CODE || said === AWAY_CLOSE_CODE ? said : 1000;
+      socket.markClosed(code, 'left');
       this.forget(socket);
-      await this.handlers.closed(socket as unknown as WebSocket, 1000);
+      await this.handlers.closed(socket as unknown as WebSocket, code);
       return new Response(null, { status: 204 });
     }
     if (op !== 'send') return new Response('Unknown operation', { status: 400 });

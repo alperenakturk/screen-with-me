@@ -6,6 +6,7 @@ import { closeFlooder, floodGuard, limitOf } from './limits.ts';
 import { meterObject } from './meter.ts';
 import { DurableObject } from 'cloudflare:workers';
 import {
+  AWAY_CLOSE_CODE,
   MAX_PINS,
   MAX_TABLES,
   TABLE_EMPTY_MS,
@@ -147,6 +148,12 @@ const HOST_GRACE_MS = 20_000;
 const SEAT_GRACE_MS = 10_000;
 /** Close codes that may be a reload or a dropped network (never a kick, a ban or a server refusal). */
 const SEAT_HOLD_CODES = new Set([1000, 1001, 1005, 1006]);
+/** Card APP3: an away person (phone locked, another app) whose connection is closed keeps their seat this long. */
+const AWAY_SEAT_MS = 10 * 60_000;
+/** The lab's short away seat (`{t:'lab', op:'away-fast'}`), so an e2e can see one run out. */
+const LAB_AWAY_SEAT_MS = 3_000;
+/** …and after how long without a sign of life an away connection counts as dead there (instead of STALE_MS). */
+const LAB_AWAY_STALE_MS = 5_000;
 /** Yasaklı listesi en fazla bu kadar kişi tutar (en eskisi düşer). */
 const MAX_BANS = 200;
 /** Oda adına yapılan hareketler (otomatik bekleme) bu "kişi" adına duyurulur. */
@@ -186,6 +193,8 @@ interface Attachment {
   watching?: boolean;
   /** The game table this connection has open. */
   table?: string;
+  /** Card APP3: the app is out of sight (`away` message or hello): connected, but not present (see `present`). */
+  away?: true;
   /** R11: the opaque per-room person key sent to clients (`personKeyFor`), from the browser id. */
   pk?: string;
   /** R12: waiting at the door for the host (name, avatar, when, and the hello to finish joining with once let in). */
@@ -226,6 +235,8 @@ const STALE_MS = 150_000;
 const PRUNE_EVERY_MS = 20_000;
 
 type Joined = Attachment & { name: string };
+/** What a closed connection leaves: a reload's seat (SEAT_GRACE_MS) or an away person's (AWAY_SEAT_MS). */
+type SeatKind = 'reload' | 'away';
 
 /** A game table: the game, its opener's persistent key (never sent to clients) and since when nobody has it open. */
 interface Table {
@@ -255,6 +266,7 @@ function memberOf(attachment: Joined): Member {
   if (attachment.tv) member.tv = true;
   if (attachment.table) member.table = attachment.table;
   if (attachment.pk) member.pk = attachment.pk;
+  if (attachment.away) member.away = true;
   return member;
 }
 
@@ -392,6 +404,13 @@ export class Room extends DurableObject<Env> {
   private hostGoneAt: number | null = null;
   /** Card QA27a: seats held for people who just left (by keyOf), until `until`; kept in storage ('seats'). */
   private seats: Record<string, { member: Joined; until: number }> = {};
+  /** APP3: the lab shortened this room's away seats (`away-fast`; lab servers only). */
+  private labAwayFast = false;
+  /**
+   * APP3: the address (hash) each away seat came from, by person key: away seats count toward `ROOM_IP_CONNECTIONS`.
+   * Memory only, never stored: after the object slept the count starts again, `MAX_MEMBERS` still holds.
+   */
+  private readonly seatIps = new Map<string, string>();
   /** Atılanlar: kişi anahtarı (keyOf) → yasak. */
   private bans: Record<string, Ban> = {};
   private settings: RoomSettings = { waitForAll: true };
@@ -402,6 +421,13 @@ export class Room extends DurableObject<Env> {
   private waitTimer: ReturnType<typeof setTimeout> | null = null;
   /** Oda ne zamandan beri boş (24 saat sonra silinir). */
   private emptySince: number | null = null;
+  /**
+   * Card APP3: since when only away people have been connected (someone locked their phone while in voice): the room
+   * pauses itself as if it were empty (`idleSince`). Null while anyone is present, and in a room nobody is away in.
+   */
+  private awaySince: number | null = null;
+  /** APP3: since when the room was empty before somebody came to the door (a knock is nobody watching). Memory only. */
+  private emptyBefore: number | null = null;
   /** Hayalet ayıklamanın en son çalıştığı an (bkz. pruneStale). */
   private lastPrune = 0;
   /** ROOM-IDLE: when a person last really left (a close, not a silent connection dropped); in memory. */
@@ -422,6 +448,8 @@ export class Room extends DurableObject<Env> {
   private readonly commandLimit = new RateLimiter(20, 4);
   /** SEC8-2 (review 8, R8-2): a vote rewrites and sends everyone the whole queue: one a second per person. */
   private readonly voteLimit = new RateLimiter(3, 1);
+  /** Card APP3: "away" / "back" on their own limit: a burst of other commands must not swallow the one word a phone says. */
+  private readonly awayLimit = new RateLimiter(10, 1);
   /**
    * SEC9-1 (review 9): a queue change (add, remove, move, songs, vote) writes the queue and sends everyone all of it, so
    * it is paced per person (browser key) and per address (IP hash) as well as per connection. The burst fits what the
@@ -528,7 +556,9 @@ export class Room extends DurableObject<Env> {
       this.waits.restore(await ctx.storage.get<WaitSnapshot>('waits'));
       this.savedWaits = JSON.stringify(this.waits.snapshot());
       this.emptySince = (await ctx.storage.get<number>('emptySince')) ?? null;
+      this.awaySince = (await ctx.storage.get<number>('awaySince')) ?? null;
       this.labIdleFast = (await ctx.storage.get<boolean>('labIdleFast')) ?? false;
+      this.labAwayFast = (await ctx.storage.get<boolean>('labAwayFast')) ?? false;
       const pins = await ctx.storage.get<typeof this.pins>('pins');
       if (pins && Array.isArray(pins.list)) this.pins = pins;
       this.history = (await ctx.storage.get<Record<string, HistoryEntry>>('history')) ?? {};
@@ -570,11 +600,16 @@ export class Room extends DurableObject<Env> {
     }
     // Ana sayfadaki kayıtlı odalar listesi: oda hâlâ kayıtlı mı, adı, içeride kaç kişi var.
     if (path.endsWith('/info')) {
-      // The join screen (0.9.91.20) also shows who is waiting and what is on: the names of up to 3 people (one per
-      // person, TVs left out), how many people, and the playing item's title. Anyone with the link could join and see
-      // the same; nothing else (browser ids, IPs) ever leaves.
-      const people = new Map<string, string>();
-      for (const a of this.joined()) if (a.name && !a.tv && !people.has(keyOf(a))) people.set(keyOf(a), a.name);
+      // The join screen (0.9.91.20) also shows who is waiting and what is on: the names (and faces, card APP3) of up to
+      // 3 people (one per person, TVs left out), how many people, and the playing item's title. Anyone with the link
+      // could join and see the same; nothing else (browser ids, IPs) ever leaves.
+      // APP3: away people with a closed connection count: whoever sends the link from the phone's share window has just
+      // put the app in the background, and their friend must still see who is inviting.
+      // Whoever has been here longest comes first (often the one who sent the link), not the order of the connections.
+      const inside = this.inside().sort((a, b) => (a.joinedAt ?? 0) - (b.joinedAt ?? 0));
+      const people = new Map<string, Joined>();
+      for (const a of inside) if (!a.tv && !people.has(keyOf(a))) people.set(keyOf(a), a);
+      const shown = [...people.values()].slice(0, 3);
       const item = this.room.state.item;
       // SEC8-8 (review 8, R8-12): with "Ask before letting people in" on, the link alone no longer lets anyone see
       // inside: no names and no title before the door (the counts stay, as on the door's own screen).
@@ -583,9 +618,10 @@ export class Room extends DurableObject<Env> {
         saved: this.settings.saved === true,
         name: this.settings.name ?? null,
         // QA6 (4): people, not connections (two tabs of one browser are one person: "3 inside" for 2 people).
-        online: new Set(this.joined().map((a) => keyOf(a))).size,
+        online: new Set(inside.map((a) => keyOf(a))).size,
         count: people.size,
-        people: door ? [] : [...people.values()].slice(0, 3),
+        people: door ? [] : shown.map((a) => a.name),
+        faces: door ? [] : shown.map((a) => a.avatar ?? null),
         playing: door || !item ? null : (item.title ?? null),
       });
     }
@@ -644,6 +680,7 @@ export class Room extends DurableObject<Env> {
       server.serializeAttachment(attachment);
       await this.freezeIfLongEmpty();
       this.statsTick(true);
+      this.emptyBefore = this.emptySince ?? this.emptyBefore;
       await this.setEmptySince(null);
     }
   }
@@ -714,7 +751,7 @@ export class Room extends DurableObject<Env> {
     const me = memberOf(joined);
 
     // Emoji ve "odaya döndüm" kendi sınırlarıyla: emoji yağmuru kişinin oynat/durdur/sar komutlarını tüketmesin.
-    const cheap = message.t === 'react' || message.t === 'chat-react' || message.t === 'home' || message.t === 'rtc' || message.t === 'signal';
+    const cheap = message.t === 'react' || message.t === 'chat-react' || message.t === 'home' || message.t === 'rtc' || message.t === 'signal' || message.t === 'away';
     if (!cheap && !this.commandLimit.allow(me.id)) {
       this.sendTo(ws, { t: 'error', code: 'rate_limited' });
       return;
@@ -831,7 +868,7 @@ export class Room extends DurableObject<Env> {
           const keep = prev !== null && sameFeed(prev, next);
           const steered = !keep && prev !== null && prev.kind === next.kind;
           // A runner who left hands it to whoever touches it next (their tab picks it up).
-          const runner = keep && this.joined().some((a) => a.id === prev.by) ? prev.by : me.id;
+          const runner = keep && this.present().some((a) => a.id === prev.by) ? prev.by : me.id;
           this.feed = { ...next, by: runner, steers: keep || steered ? prev.steers + (steered ? 1 : 0) : 0 };
         }
         if (this.feed) await this.ctx.storage.put('feed', this.feed);
@@ -867,6 +904,12 @@ export class Room extends DurableObject<Env> {
           // ROOM-IDLE: this room pauses itself 3 s after the last person leaves (instead of IDLE_PAUSE_MS).
           this.labIdleFast = true;
           await this.ctx.storage.put('labIdleFast', true);
+          return;
+        }
+        if (message.op === 'away-fast') {
+          // APP3: this room holds an away person's seat 3 s (instead of AWAY_SEAT_MS).
+          this.labAwayFast = true;
+          await this.ctx.storage.put('labAwayFast', true);
           return;
         }
         if (message.op === 'idle-now' || message.op === 'idle-past') {
@@ -1093,10 +1136,13 @@ export class Room extends DurableObject<Env> {
         const expect: string[] = [];
         // QA6 (4): one entry per person (two tabs of one browser were listed twice: "Liked it most: Alex, Alex").
         const pids: Record<string, string> = {};
+        const listed = new Set<string>();
         for (const j of this.joined()) {
           const key = keyOf(j);
-          if (expect.includes(key)) continue;
-          expect.push(key);
+          // APP3: an away person can be picked, but nobody waits for their answer.
+          if (!j.away && !expect.includes(key)) expect.push(key);
+          if (listed.has(key)) continue;
+          listed.add(key);
           if (people.length < RATE_PEOPLE_MAX) {
             pids[key] = j.id;
             people.push(j.avatar ? { id: j.id, name: j.name, avatar: j.avatar } : { id: j.id, name: j.name });
@@ -1130,9 +1176,7 @@ export class Room extends DurableObject<Env> {
         if (!poll.expect.includes(key)) poll.expect.push(key);
         poll.pub.answered = Object.keys(poll.answers).length;
         poll.pub.waiting = poll.expect.length;
-        // Everyone still here has answered: the results come out by themselves.
-        const here = new Set(this.joined().map((j) => keyOf(j)));
-        if (poll.expect.every((k) => poll.answers[k] || !here.has(k))) poll.pub.results = tallyRate(Object.values(poll.answers), poll.pub.people);
+        this.settleRate();
         await this.saveFilmRate();
         return;
       }
@@ -1288,6 +1332,10 @@ export class Room extends DurableObject<Env> {
       case 'kick':
         await this.kick(ws, me, message.id);
         return;
+      case 'away':
+        if (!this.awayLimit.allow(me.id)) return this.sendTo(ws, { t: 'error', code: 'rate_limited' });
+        await this.setAway(ws, attachment, message.on);
+        return;
       case 'knock-answer':
         await this.answerKnock(ws, message.id, message.allow);
         return;
@@ -1426,12 +1474,25 @@ export class Room extends DurableObject<Env> {
     // SEC8-1: the room already closed it and ran its leave (`shut`).
     if ((ws.deserializeAttachment() as Attachment | null)?.closed) return;
     this.lastLeftAt = Date.now();
-    await this.onLeave(ws, SEAT_HOLD_CODES.has(code));
+    await this.onLeave(ws, this.seatFor(ws, code));
+  }
+
+  /**
+   * What a closing connection leaves behind. Card APP3: the app closes with `AWAY_CLOSE_CODE` when it goes out of sight
+   * without voice; someone who said "away" and then just drops gets the same (the closing word may never arrive from a
+   * phone in a lift). In voice a drop stays a drop: 10 seconds, then they have left.
+   */
+  private seatFor(ws: WebSocket, code: number): SeatKind | null {
+    if (code === AWAY_CLOSE_CODE) return 'away';
+    if (!SEAT_HOLD_CODES.has(code)) return null;
+    const a = ws.deserializeAttachment() as Attachment | null;
+    return a?.away && !a.voice ? 'away' : 'reload';
   }
 
   override async webSocketError(ws: WebSocket): Promise<void> {
     if ((ws.deserializeAttachment() as Attachment | null)?.closed) return;
-    await this.onLeave(ws);
+    // APP3: a lost connection of someone away keeps their seat, however the runtime reports it.
+    await this.onLeave(ws, this.seatFor(ws, 1006) === 'away' ? 'away' : null);
   }
 
   /**
@@ -1440,7 +1501,7 @@ export class Room extends DurableObject<Env> {
    * mark goes on first (a message racing in is dropped), then `close` runs, then the leave (voice, stream, waits, the
    * member list), once.
    */
-  private async shut(ws: WebSocket, close: () => void): Promise<void> {
+  private async shut(ws: WebSocket, close: () => void, seat: SeatKind | null = null): Promise<void> {
     const a = ws.deserializeAttachment() as Attachment | null;
     if (a?.closed) return;
     if (a) {
@@ -1452,7 +1513,7 @@ export class Room extends DurableObject<Env> {
     } catch {
       // Already closed.
     }
-    await this.onLeave(ws);
+    await this.onLeave(ws, seat);
   }
 
   /**
@@ -1468,6 +1529,7 @@ export class Room extends DurableObject<Env> {
     // Empty but never marked empty: the object restarted while only HTTP fallback connections (kept in memory) were
     // in (or an old version's alarm). Start counting now instead of deleting a room people were just in.
     if (this.openSockets().length === 0 && this.emptySince === null) await this.setEmptySince(now);
+    if (this.idleSince() === null && !this.someoneHere()) await this.setAwaySince(now);
     if (this.openSockets().length === 0 && this.emptySince !== null && now - this.emptySince >= this.emptyTtl()) {
       await this.forgetEverything(now);
       return;
@@ -1475,7 +1537,8 @@ export class Room extends DurableObject<Env> {
     // Card ROOM-IDLE: connections that went silent (a frozen background tab, a sleeping phone) leave from the alarm too:
     // with only those in it, a playing room never counted as empty and went on "playing" for hours (the owner came back
     // 12 hours later to a video whose place was far past its end). Then the empty room pauses itself after the grace.
-    if (this.playing() && this.openSockets().length) await this.pruneStale(now);
+    // APP3: with only away people left the check goes on in a paused room too: a dead phone would keep the room for ever.
+    if ((this.playing() || this.awaySince !== null) && this.openSockets().length) await this.pruneStale(now);
     await this.freezeIfLongEmpty();
     await this.pruneRecaps(now);
     await this.pruneSongMemory(now);
@@ -1525,12 +1588,16 @@ export class Room extends DurableObject<Env> {
     this.waits.restore({ notReady: [], cooldownUntil: [], waitingFor: [], waitingSince: null });
     this.savedWaits = JSON.stringify(this.waits.snapshot());
     this.emptySince = null;
+    this.awaySince = null;
+    this.emptyBefore = null;
     this.labIdleFast = false;
+    this.labAwayFast = false;
     this.tables = [];
     // In-memory records the next write would otherwise put back (security review 2, L8).
     this.tvTokens = {};
     this.memberIds = {};
     this.seats = {};
+    this.seatIps.clear();
     this.counted = null;
     this.personSalt = null;
     this.admitted = {};
@@ -1606,6 +1673,8 @@ export class Room extends DurableObject<Env> {
     attachment.knock = { name: hello.name, ...(hello.avatar ? { avatar: hello.avatar } : {}), at: Date.now(), hello };
     ws.serializeAttachment(attachment);
     this.sendKnocks();
+    // APP3: somebody at the door is not somebody watching: the idle clock of a room nobody is in goes on.
+    await this.settleEmpty(undefined, this.emptyBefore ?? Date.now());
     return true;
   }
 
@@ -1762,19 +1831,25 @@ export class Room extends DurableObject<Env> {
     this.lastPrune = now;
     this.closeUnjoined(now);
     let lastHeard = 0;
+    let lastPresent = 0;
     for (const ws of this.openSockets()) {
       const a = ws.deserializeAttachment() as Attachment | null;
       // QUOTA1a: "heard" = its last message or the runtime's last answer to its free keepalive.
       const heard = heardAt(this.ctx, ws, a?.seen);
-      if (!a?.name || heard === undefined || now - heard <= STALE_MS) continue;
+      if (!a?.name || heard === undefined || now - heard <= this.staleMs(a)) continue;
       lastHeard = Math.max(lastHeard, heard);
+      if (!a.away) lastPresent = Math.max(lastPresent, heard);
       // ROOM-IDLE: `shut` marks it closed first, so its late close event does not run the leave a second time.
-      await this.shut(ws, () => ws.close(4004, 'stale'));
+      // APP3: someone who said "away" and then went silent keeps the seat, like one whose connection closed (not when
+      // the silence is longer than the seat would have been).
+      await this.shut(ws, () => ws.close(4004, 'stale'), a.away && !a.voice && now - heard < AWAY_SEAT_MS ? 'away' : null);
     }
     // ROOM-IDLE: silent connections were the last ones in: the room has been empty since the last one was last heard
     // (not since now), or since the last person really left, if that was later; its video pauses where it was then.
     const since = Math.max(lastHeard, this.lastLeftAt);
     if (lastHeard && this.emptySince !== null && since < this.emptySince) await this.setEmptySince(since);
+    const left = Math.max(lastPresent, this.lastLeftAt);
+    if (lastPresent && this.awaySince !== null && left < this.awaySince) await this.setAwaySince(left);
   }
 
   /** Bir sonraki alarmı en yakın işe göre kurar (yoksa kaldırır). */
@@ -1784,8 +1859,11 @@ export class Room extends DurableObject<Env> {
     if (this.emptySince !== null) times.push(this.emptySince + this.emptyTtl());
     // ROOM-IDLE: an empty room that still plays (or has tables) pauses after the grace; a playing room with people in it
     // checks for silent connections every STALE_MS (an active room prunes on its own messages and pushes this on).
-    if (this.emptySince !== null && (this.playing() || this.tables.length)) times.push(this.emptySince + this.idleMs());
-    else if (this.emptySince === null && this.playing()) {
+    // Card APP3: a room with only away people counts as empty here (`idleSince`), and goes on checking for dead phones
+    // once it is paused (an away phone in voice whose network died would keep the room from ever being deleted).
+    const idle = this.idleSince();
+    if (idle !== null && (this.playing() || this.tables.length)) times.push(idle + this.idleMs());
+    if (this.awaySince !== null || (idle === null && this.playing())) {
       const stale = this.firstStaleAt();
       if (stale !== null) times.push(stale);
     }
@@ -1890,9 +1968,9 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Özet sayacına "şu ana kadar oynadı mı" bilgisini işler (oda durumu değişmeden önce çağrılır). */
-  private statsTick(present = this.openSockets().length > 0): void {
+  private statsTick(present = this.someoneHere()): void {
     const s = this.room.state;
-    const people = new Set(this.joined().map((a) => a.cid ?? a.id)).size;
+    const people = new Set(this.present().map((a) => a.cid ?? a.id)).size;
     this.stats.tick(Date.now(), !s.paused && s.item !== null, s.rate, present, people >= 2);
     this.tellRecapStatus();
   }
@@ -2001,28 +2079,39 @@ export class Room extends DurableObject<Env> {
    * counts as paused where it was when the last person left, marked `idle` ("▶ Continue" for whoever comes back).
    * (Kısa kopmalarda, ör. sayfa yenileme, oynamaya devam eder.)
    */
-  private async freezeIfLongEmpty(): Promise<void> {
+  private async freezeIfLongEmpty(joining?: WebSocket): Promise<void> {
     // Herkes çıkıp uzun boş kalan odada açık oyunlar da biter (dönen kişi eski oyunu bulmasın).
-    if (this.tables.length && this.emptySince !== null && Date.now() - this.emptySince >= this.idleMs()) {
-      this.tables = [];
+    // Card APP3: or with only away people in it; one still connected (in voice) hears both changes.
+    const since = this.idleSince();
+    if (since === null || Date.now() - since < this.idleMs()) return;
+    if (this.tables.length) {
+      for (const table of [...this.tables]) this.dropTable(table.game.id);
       await this.ctx.storage.put('tables', this.tables);
+      this.broadcast({ t: 'tables', tables: [] }, joining);
+      this.broadcast({ t: 'game', game: null }, joining);
     }
     const state = this.room.state;
-    if (this.emptySince === null || state.paused || !state.item || Date.now() - this.emptySince < this.idleMs()) return;
-    const position = expectedPosition(state, this.emptySince);
+    if (state.paused || !state.item) return;
+    const position = expectedPosition(state, since);
     this.room = { ...this.room, state: { ...state, paused: true, position, updatedAt: Date.now(), idle: true } };
     await this.ctx.storage.put('room', this.room);
+    this.broadcast({ t: 'state', state: this.room.state, action: 'pause', by: SYSTEM }, joining);
   }
 
   /** ROOM-IDLE: when the least recently heard connection turns stale (null: nobody in), for the alarm's check. */
   private firstStaleAt(): number | null {
-    let oldest: number | null = null;
+    let first: number | null = null;
     for (const ws of this.openSockets()) {
       const a = ws.deserializeAttachment() as Attachment | null;
       const heard = a?.name ? heardAt(this.ctx, ws, a.seen) : undefined;
-      if (heard !== undefined && (oldest === null || heard < oldest)) oldest = heard;
+      if (heard !== undefined) first = Math.min(first ?? Infinity, heard + this.staleMs(a!));
     }
-    return oldest === null ? null : Math.max(Date.now(), oldest + STALE_MS + 1000);
+    return first === null ? null : Math.max(Date.now(), first + 1000);
+  }
+
+  /** How long this connection may be silent (the lab's 5 s for an away one after `away-fast`). */
+  private staleMs(a: Attachment): number {
+    return this.labAwayFast && a.away ? LAB_AWAY_STALE_MS : STALE_MS;
   }
 
   /**
@@ -2062,6 +2151,20 @@ export class Room extends DurableObject<Env> {
     if (text === this.savedWaits) return;
     await this.ctx.storage.put('waits', snapshot);
     this.savedWaits = text;
+  }
+
+  /** ROOM-IDLE + APP3: since when nobody has been present: nobody connected, or only away people. */
+  private idleSince(): number | null {
+    return this.awaySince ?? this.emptySince;
+  }
+
+  /** Card APP3: written only when away people are the only ones left; a room without them never touches the key. */
+  private async setAwaySince(at: number | null): Promise<void> {
+    if (this.awaySince === at) return;
+    this.awaySince = at;
+    if (at === null) await this.ctx.storage.delete('awaySince');
+    else await this.ctx.storage.put('awaySince', at);
+    await this.scheduleAlarm();
   }
 
   private async setEmptySince(at: number | null): Promise<void> {
@@ -2109,6 +2212,15 @@ export class Room extends DurableObject<Env> {
       return;
     }
 
+    // APP3: the places of away people are taken (`admit` counts connections only): a newcomer finds the room full,
+    // whoever comes back to their own place or replaces their own old connection does not.
+    const own = this.seats[keyOf(attachment)]?.member.id;
+    if (this.inside().filter((a) => !attachment.cid || a.cid !== attachment.cid || (a.id !== hello.prev && a.id !== own)).length >= MAX_MEMBERS) {
+      this.sendTo(ws, { t: 'error', code: 'room_full' });
+      ws.close(4001, refusedReason(4001));
+      return;
+    }
+
     // R12: with "Ask before letting people in", a newcomer waits at the door until the host lets them in.
     if (await this.mustKnock(ws, attachment, hello)) return;
     await this.admit24h(keyOf(attachment));
@@ -2118,6 +2230,8 @@ export class Room extends DurableObject<Env> {
     attachment.joinedAt ??= Date.now();
     if (hello.avatar) attachment.avatar = hello.avatar;
     else delete attachment.avatar;
+    if (hello.away && !hello.tv) attachment.away = true;
+    else delete attachment.away;
     ws.serializeAttachment(attachment);
 
     // A reconnect replaces its previous connection right away (same browser id + the old member id): otherwise the
@@ -2126,12 +2240,9 @@ export class Room extends DurableObject<Env> {
       for (const other of this.openSockets(ws)) {
         const old = other.deserializeAttachment() as Attachment | null;
         if (old?.id !== hello.prev || old.cid !== attachment.cid) continue;
-        try {
-          other.close(4005, 'replaced');
-        } catch {
-          // Already closing.
-        }
-        await this.onLeave(other);
+        // `shut`: a dead connection often ends much later; by then its person may be away, and a second leave would
+        // take their seat and the host role (APP3).
+        await this.shut(other, () => other.close(4005, 'replaced'));
       }
       // Same browser as the one that had this id, and nobody holds it now: keep it.
       const given = Object.hasOwn(this.memberIds, hello.prev) ? this.memberIds[hello.prev] : undefined;
@@ -2146,9 +2257,14 @@ export class Room extends DurableObject<Env> {
     // Yeni gelen, aslında kopmuş birini odada görmesin.
     await this.pruneStale(Date.now());
     await this.settleHost(ws, attachment);
+    // APP3: someone present ends "only away people"; an away one coming in (a locked phone changing networks) does not.
+    if (attachment.away) await this.settleEmpty(undefined, this.emptyBefore ?? Date.now());
+    else await this.someoneBack(ws);
+    this.emptyBefore = null;
+    await this.handFeed(undefined, ws);
     // ROOM-IDLE: the room's alarm watches for silent connections while it plays, this one too (its hello came after
     // the alarm was last set, when it had no name yet and did not count).
-    if (this.playing()) await this.scheduleAlarm();
+    if (this.playing() || this.awaySince !== null) await this.scheduleAlarm();
     // Odaya ilk giren yönetici olur.
     if (this.hostKey === null) {
       this.hostKey = keyOf(attachment);
@@ -2554,7 +2670,7 @@ export class Room extends DurableObject<Env> {
       return;
     }
     let oldest: Joined | null = null;
-    for (const a of this.joined(ws)) if (!oldest || (a.joinedAt ?? 0) < (oldest.joinedAt ?? 0)) oldest = a;
+    for (const a of this.present(ws)) if (!oldest || (a.joinedAt ?? 0) < (oldest.joinedAt ?? 0)) oldest = a;
     if (oldest) await this.moveHostKey(keyOf(oldest));
     // Odada kimse yoksa ve dönen asıl yöneticiyse yönetici kalır.
     if (oldest || returned) await this.setHostGone(null);
@@ -2591,7 +2707,7 @@ export class Room extends DurableObject<Env> {
     const me = ws.deserializeAttachment() as Attachment | null;
     if (!this.isHost(ws) || !me || keyOf(me) !== this.hostKey) return this.sendTo(ws, { t: 'error', code: 'not_host' });
     const target = this.joined().find((a) => a.id === targetId);
-    if (!target || target.tv || keyOf(target) === this.hostKey) return;
+    if (!target || target.tv || target.away || keyOf(target) === this.hostKey) return;
     await this.moveHostKey(keyOf(target));
     await this.setHostGone(null);
     this.broadcast(this.membersMessage());
@@ -2607,9 +2723,13 @@ export class Room extends DurableObject<Env> {
       return;
     }
     const target = this.openSockets().find((s) => (s.deserializeAttachment() as Attachment | null)?.id === targetId);
-    if (!target || target === ws) return;
+    if (!target) return this.kickSeat(ws, me, targetId);
+    if (target === ws) return;
     const attachment = target.deserializeAttachment() as Attachment;
     if (!attachment.name) return;
+    // APP3: whoever stands in for an away host never removes them.
+    const mine = keyOf(ws.deserializeAttachment() as Attachment);
+    if (keyOf(attachment) === this.hostKey && mine !== this.hostKey) return this.sendTo(ws, { t: 'error', code: 'not_host' });
 
     // Aynı tarayıcıdan (aynı kimlik) bağlı biri: tarayıcıyı yasaklarsak yönetici de
     // giremez. Farklı isimliyse (aynı bilgisayardan ikinci kişi / test) sadece o isim
@@ -2619,12 +2739,7 @@ export class Room extends DurableObject<Env> {
 
     if (!sameName) {
       // Kalıcı yasak: yönetici listeden kaldırana kadar geri giremez.
-      const keys = Object.keys(this.bans);
-      if (keys.length >= MAX_BANS) delete this.bans[keys[0]!];
-      const ban: Ban = { id: newId(), name: attachment.name };
-      if (attachment.avatar) ban.avatar = attachment.avatar;
-      this.bans[sameBrowser ? banKey(attachment, attachment.name) : keyOf(attachment)] = ban;
-      await this.ctx.storage.put('bans', this.bans);
+      await this.ban(sameBrowser ? banKey(attachment, attachment.name) : keyOf(attachment), { ...attachment, name: attachment.name });
     }
 
     this.sendTo(target, { t: 'error', code: 'kicked' });
@@ -2641,6 +2756,30 @@ export class Room extends DurableObject<Env> {
         await this.shut(other, () => other.close(4003, 'kicked'));
       }
     }
+    this.sendBans();
+  }
+
+  private async ban(key: string, person: Joined): Promise<void> {
+    const keys = Object.keys(this.bans);
+    if (keys.length >= MAX_BANS) delete this.bans[keys[0]!];
+    const ban: Ban = { id: newId(), name: person.name };
+    if (person.avatar) ban.avatar = person.avatar;
+    this.bans[key] = ban;
+    await this.ctx.storage.put('bans', this.bans);
+  }
+
+  /** Card APP3: removes an away person whose connection is closed: the seat goes, and their return is refused. */
+  private async kickSeat(ws: WebSocket, me: Member, targetId: string): Promise<void> {
+    const entry = Object.entries(this.seats).find(([, s]) => s.member.id === targetId && s.member.away);
+    if (!entry) return;
+    const [key, seat] = entry;
+    if (key === this.hostKey) return this.sendTo(ws, { t: 'error', code: 'not_host' });
+    delete this.seats[key];
+    this.seatIps.delete(key);
+    await this.ctx.storage.put('seats', this.seats);
+    await this.ban(key, seat.member);
+    this.broadcast({ t: 'kicked', who: memberOf(seat.member), by: me });
+    this.broadcast(this.membersMessage());
     this.sendBans();
   }
 
@@ -2676,7 +2815,8 @@ export class Room extends DurableObject<Env> {
   private async evaluateWait(): Promise<void> {
     const now = Date.now();
     const state = this.room.state;
-    const joined = this.joined();
+    // APP3: nobody waits for an away person, and one present person with away ones counts as alone.
+    const joined = this.present();
     const present = new Set(joined.map((a) => a.id));
     // Tek kişiyken (aynı tarayıcının birden çok sekmesi de tek kişi) bekleme yok: kişi kendi yüklemesi
     // yüzünden odayı kendine durdurmasın. Senkron özellikleri 2+ kişiyle anlamlı.
@@ -2938,11 +3078,11 @@ export class Room extends DurableObject<Env> {
     if (!lead || lead.itemId !== itemId || state.item?.id !== itemId || state.paused) return;
     // Card VS1: alone the start only has to reach me: at once. Card VS2: so a prime that ends just before the lead-in's
     // cap still starts it now (it used to be ignored inside the last SHORT_START_MARGIN_MS: ~0.2 s lost per Short).
-    const alone = new Set(this.joined().filter((a) => !a.tv).map((a) => keyOf(a))).size < 2;
+    const alone = new Set(this.present().filter((a) => !a.tv).map((a) => keyOf(a))).size < 2;
     const margin = alone ? 0 : SHORT_START_MARGIN_MS;
     if (state.updatedAt <= now + margin) return void (this.lead = null);
     lead.primed.add(memberId);
-    if (!this.joined().filter((a) => !a.tv).every((a) => lead.primed.has(a.id))) return;
+    if (!this.present().filter((a) => !a.tv).every((a) => lead.primed.has(a.id))) return;
     this.lead = null;
     this.room = { ...this.room, state: { ...state, updatedAt: now + margin } };
     await this.ctx.storage.put('room', this.room);
@@ -2970,7 +3110,7 @@ export class Room extends DurableObject<Env> {
       return;
     }
     if (!countdownMedia(item.media)) return;
-    const people = new Set(this.joined().filter((a) => !a.tv).map((a) => keyOf(a)));
+    const people = new Set(this.present().filter((a) => !a.tv).map((a) => keyOf(a)));
     // Card VS1: alone, a silent lead-in instead: the room's clock starts when my player has loaded (primed), not while
     // it is still loading (which used to make it seek ahead and load twice).
     if (people.size < 2) {
@@ -2990,7 +3130,7 @@ export class Room extends DurableObject<Env> {
     if (!this.room.queue.some((q) => q.id === itemId)) return;
     // Only people in the room count, at most `MAX_MEMBERS` per item (security review 2, M1: the list used to grow
     // without a cap until the storage value limit froze the queue).
-    const present = new Set(this.joined().map((a) => keyOf(a)));
+    const present = new Set(this.inside().map((a) => keyOf(a)));
     const before = this.voters[itemId] ?? [];
     const list = new Set(before.filter((k) => present.has(k)));
     if (up) list.add(key);
@@ -3217,6 +3357,7 @@ export class Room extends DurableObject<Env> {
     const seat = this.seats[key];
     if (!seat) return;
     delete this.seats[key];
+    this.seatIps.delete(key);
     await this.ctx.storage.put('seats', this.seats);
     if (seat.member.id === attachment.id && seat.member.joinedAt !== undefined) {
       attachment.joinedAt = seat.member.joinedAt;
@@ -3224,16 +3365,41 @@ export class Room extends DurableObject<Env> {
     }
   }
 
-  /** Card QA27a: holds the seat of someone whose last connection just closed like a reload (see SEAT_GRACE_MS). */
-  private async holdSeat(leaving: WebSocket, attachment: Attachment): Promise<void> {
+  /**
+   * Card QA27a: holds the seat of someone whose last connection just closed like a reload (see SEAT_GRACE_MS). Card
+   * APP3: or because their app went out of sight (AWAY_SEAT_MS). Answers which seat they got.
+   */
+  private async holdSeat(leaving: WebSocket, attachment: Attachment, kind: SeatKind): Promise<SeatKind | null> {
     const key = keyOf(attachment);
-    if (!attachment.name || attachment.tv || !attachment.cid || this.bans[key]) return;
-    if (this.joined(leaving).some((a) => keyOf(a) === key)) return;
-    // What only lives with a connection (voice, a stream, a table, an ad break) is not held.
-    const { voice: _v, live: _l, watching: _w, table: _t, ad: _a, ...rest } = attachment;
-    this.seats[key] = { member: { ...rest, name: attachment.name }, until: Date.now() + SEAT_GRACE_MS };
+    if (!attachment.name || attachment.tv || !attachment.cid || this.bans[key]) return null;
+    if (this.joined(leaving).some((a) => keyOf(a) === key)) return null;
+    // What only lives with a connection (voice, a stream, a table, an ad break) is not held; the address hash never
+    // goes to storage.
+    const { voice: _v, live: _l, watching: _w, table: _t, ad: _a, ip, ...rest } = attachment;
+    const held = kind === 'away' && (key === this.hostKey || this.awaySeatFree(leaving, ip)) ? 'away' : 'reload';
+    const member: Joined = { ...rest, name: attachment.name };
+    if (held === 'away') {
+      member.away = true;
+      if (ip) this.seatIps.set(key, ip);
+    }
+    this.seats[key] = { member, until: Date.now() + (held === 'reload' ? SEAT_GRACE_MS : this.labAwayFast ? LAB_AWAY_SEAT_MS : AWAY_SEAT_MS) };
     await this.ctx.storage.put('seats', this.seats);
     await this.scheduleAlarm();
+    return held;
+  }
+
+  /**
+   * Card APP3: is there room for one more long seat? Seats and people together stay within a full room, and one address
+   * can't fill the list with people who "locked their phone" (the same limit as for open connections; a seat whose
+   * address the object forgot while it slept counts for every address). Past either, the seat is an ordinary reload's.
+   * The host's own seat is always free: losing it would cost them the room.
+   */
+  private awaySeatFree(leaving: WebSocket, ip: string | undefined): boolean {
+    if (this.joined(leaving).length + Object.keys(this.seats).length >= MAX_MEMBERS) return false;
+    if (!ip) return true;
+    const open = this.joined(leaving).filter((a) => a.ip === ip).length;
+    const seats = Object.entries(this.seats).filter(([key, s]) => s.member.away && (this.seatIps.get(key) ?? ip) === ip).length;
+    return open + seats < limitOf(this.env, 'ROOM_IP_CONNECTIONS');
   }
 
   /** Card QA27a: seats nobody came back for are let go; everyone then sees the normal leave (and host) change. */
@@ -3242,10 +3408,14 @@ export class Room extends DurableObject<Env> {
     for (const [key, seat] of Object.entries(this.seats)) {
       if (seat.until > now) continue;
       delete this.seats[key];
+      this.seatIps.delete(key);
       released = true;
+      // APP3: an away host has been gone since now, not since they locked their phone (see `settleHost`).
+      if (key === this.hostKey && this.hostGoneAt === null && !this.joined().some((a) => keyOf(a) === key)) await this.setHostGone(now);
     }
     if (!released) return;
     await this.ctx.storage.put('seats', this.seats);
+    if (this.settleRate()) await this.saveFilmRate();
     this.broadcast(this.membersMessage());
     this.sendBans();
     if (this.settings.knock || this.knockers().length) this.sendKnocks();
@@ -3259,11 +3429,115 @@ export class Room extends DurableObject<Env> {
     return people;
   }
 
-  private async onLeave(leaving: WebSocket, hold = false): Promise<void> {
+  /**
+   * Card APP3: the people who are here with their eyes on the room: connected and not away. Host, "everyone ready", the
+   * start of a Short, the feed and the idle pause ask this; `joined` (connected) and `seated` (connected or a seat
+   * held) are for the member list, voice and the like.
+   */
+  private present(except?: WebSocket): Joined[] {
+    return this.joined(except).filter((a) => !a.away);
+  }
+
+  /**
+   * Card APP3: who the room counts as its people: connected, or away with the connection closed. Someone whose page just
+   * closed (a reload's seat, 10 s) is not among them: votes and the invite ticket never counted them.
+   */
+  private inside(): Joined[] {
+    return [...this.joined(), ...Object.values(this.seats).map((s) => s.member).filter((m) => m.away)];
+  }
+
+  /** Card APP3: a connection of someone neither away nor waiting at the door (one still saying hello counts, as always). */
+  private someoneHere(except?: WebSocket): boolean {
+    return this.openSockets(except).some((s) => {
+      const a = s.deserializeAttachment() as Attachment | null;
+      return !a?.away && !(a?.knock && !a.name);
+    });
+  }
+
+  /**
+   * Card FR1: everyone still here has answered: the results come out by themselves. Asked after every answer and when
+   * someone leaves or goes away (APP3); a page that is just reloading still counts as here. True when they came out now.
+   */
+  private settleRate(leaving?: WebSocket): boolean {
+    const poll = this.liveFilmRate();
+    if (!poll || poll.pub.results || !Object.keys(poll.answers).length) return false;
+    const here = new Set(this.seated(leaving).filter((a) => !a.away).map((a) => keyOf(a)));
+    if (!here.size || poll.expect.some((k) => !poll.answers[k] && here.has(k))) return false;
+    poll.pub.results = tallyRate(Object.values(poll.answers), poll.pub.people);
+    return true;
+  }
+
+  /** Card APP3: the app went out of sight with its connection open (in voice), or is back. */
+  private async setAway(ws: WebSocket, attachment: Attachment, on: boolean): Promise<void> {
+    if ((attachment.away === true) === on || attachment.tv) return;
+    // The minutes so far count with the people who were watching until now.
+    this.statsTick();
+    if (on) {
+      attachment.away = true;
+      this.lastLeftAt = Date.now();
+      // Not `remove`: their "don't make the room wait again" stays with them.
+      this.waits.setReady(attachment.id, true);
+    } else delete attachment.away;
+    ws.serializeAttachment(attachment);
+    if (!on) await this.someoneBack();
+    await this.handFeed();
+    this.broadcast(this.membersMessage());
+    this.sendBans();
+    if (this.settings.knock || this.knockers().length) this.sendKnocks();
+    if (this.waits.waitingSince !== null) await this.evaluateWait();
+    await this.saveWaits();
+    if (this.settleRate()) await this.saveFilmRate();
+    await this.settleEmpty();
+  }
+
+  /** Card APP3: someone is present again after only away people: the room is paused where it was, if it was long. */
+  private async someoneBack(joining?: WebSocket): Promise<void> {
+    if (this.awaySince === null) return;
+    await this.freezeIfLongEmpty(joining);
+    this.statsTick(true);
+    await this.setAwaySince(null);
+  }
+
+  /** The last person present left or went away: the counters close and the idle clock starts (at `since`). */
+  private async settleEmpty(leaving?: WebSocket, since = Date.now()): Promise<void> {
+    if (this.someoneHere(leaving)) return;
+    const nobody = this.openSockets(leaving).length === 0;
+    this.statsTick(false);
+    if (this.awaySince === null) {
+      await this.saveStats(true);
+      // Kayıtlı odada son kişi çıkınca açık videonun yeri de hatırlansın.
+      const state = this.room.state;
+      if (this.settings.saved && state.item) {
+        this.remember(state.item, expectedPosition(state, since));
+        await this.ctx.storage.put('history', this.history);
+      }
+      if (!nobody) await this.setAwaySince(since);
+    }
+    if (nobody) await this.setEmptySince(Date.now());
+  }
+
+  /**
+   * Card APP3: a feed whose runner is away goes on with someone present (whoever acts as host, else the person here
+   * longest; never a TV). One who left for good is replaced by the tabs themselves (`shorts-feed.ts`).
+   */
+  private async handFeed(except?: WebSocket, joining?: WebSocket): Promise<void> {
+    const feed = this.feed;
+    if (!feed || !this.seated(except).some((a) => a.id === feed.by && a.away)) return;
+    const here = this.present(except).filter((a) => !a.tv).sort((a, b) => (a.joinedAt ?? 0) - (b.joinedAt ?? 0));
+    const host = this.hostId(except);
+    const next = here.find((a) => a.id === host) ?? here[0];
+    if (!next) return;
+    this.feed = { ...feed, by: next.id };
+    await this.ctx.storage.put('feed', this.feed);
+    // Someone joining reads it in their welcome.
+    this.broadcast({ t: 'feed', feed: this.feed }, except ?? joining);
+  }
+
+  private async onLeave(leaving: WebSocket, seat: SeatKind | null = null): Promise<void> {
     const attachment = leaving.deserializeAttachment() as Attachment | null;
-    if (hold && attachment) await this.holdSeat(leaving, attachment);
+    const held = seat && attachment ? await this.holdSeat(leaving, attachment, seat) : null;
     if (attachment) {
-      for (const limiter of [this.commandLimit, this.chatLimit, this.chatOlderLimit, this.chatDeleteLimit, this.rtcLimit, this.signalLimit, this.tvLimit]) limiter.forget(attachment.id);
+      for (const limiter of [this.commandLimit, this.chatLimit, this.chatOlderLimit, this.chatDeleteLimit, this.rtcLimit, this.signalLimit, this.tvLimit, this.awayLimit]) limiter.forget(attachment.id);
       // Kişi başı tutulanlar: aynı tarayıcının başka bağlantısı kalmadıysa unutulur.
       const key = keyOf(attachment);
       if (!this.joined(leaving).some((other) => keyOf(other) === key)) {
@@ -3281,14 +3555,16 @@ export class Room extends DurableObject<Env> {
       }
       // Yayıncı çıktı: yayın biter, izleyiciler bırakılır.
       if (attachment.live) this.clearWatchers(leaving);
-      // Yöneticinin son bağlantısı gittiyse saymaya başla (bkz. settleHost).
-      if (attachment.name && key === this.hostKey && this.hostGoneAt === null && !this.joined(leaving).some((a) => keyOf(a) === key)) {
+      // Yöneticinin son bağlantısı gittiyse saymaya başla (bkz. settleHost). APP3: an away host's 20 s start when the
+      // seat ends (`releaseSeats`).
+      if (held !== 'away' && attachment.name && key === this.hostKey && this.hostGoneAt === null && !this.joined(leaving).some((a) => keyOf(a) === key)) {
         await this.setHostGone(Date.now());
       }
     }
     // LOAD1: a connection that never joined (refused at a full room, a knocker, one that never said hello) changes
     // neither the member list nor the bans; a full room's refused reconnects used to send everyone both, each time.
     const member = !attachment || attachment.name !== null;
+    if (held === 'away') await this.handFeed(leaving);
     if (member) this.broadcast(this.membersMessage(leaving), leaving);
     // R12: a knocker gave up, or the host left (those waiting learn nobody can answer now).
     if (attachment?.knock || (attachment?.name && this.knockers(leaving).length)) this.sendKnocks(leaving);
@@ -3299,17 +3575,8 @@ export class Room extends DurableObject<Env> {
     // Beklenen kişi çıktıysa oda beklemeyi bıraksın.
     if (this.waits.waitingSince !== null) await this.evaluateWait();
     await this.saveWaits();
-    if (this.openSockets(leaving).length === 0) {
-      this.statsTick(false);
-      await this.saveStats(true);
-      // Kayıtlı odada son kişi çıkınca açık videonun yeri de hatırlansın.
-      const state = this.room.state;
-      if (this.settings.saved && state.item) {
-        this.remember(state.item, expectedPosition(state, Date.now()));
-        await this.ctx.storage.put('history', this.history);
-      }
-      await this.setEmptySince(Date.now());
-    }
+    if (this.settleRate(leaving)) await this.saveFilmRate();
+    await this.settleEmpty(leaving);
   }
 
   private openSockets(except?: WebSocket): WebSocket[] {
@@ -3327,8 +3594,9 @@ export class Room extends DurableObject<Env> {
 
   /** Şu anki yöneticinin üye ID'si: asıl yönetici odadaysa o, değilse odadaki en eski kişi. */
   private hostId(except?: WebSocket): string | null {
-    // Card QA27a: a held seat counts, so nobody else becomes acting host while the host reloads.
-    const people = this.seated(except);
+    // Card QA27a: a held seat counts, so nobody else becomes acting host while the host reloads. Card APP3: an away
+    // person never acts as host (with a seat or in voice); the real host has the role again the moment they are back.
+    const people = this.seated(except).filter((a) => !a.away);
     // Yönetici birden çok sekmeyle bağlıysa ilk bağlanan sekme 👑 gösterilir (yetki hepsinde: isHost).
     let host: Joined | null = null;
     for (const a of people) if (keyOf(a) === this.hostKey && (!host || (a.joinedAt ?? 0) < (host.joinedAt ?? 0))) host = a;
@@ -3352,8 +3620,10 @@ export class Room extends DurableObject<Env> {
   private membersMessage(except?: WebSocket): Extract<ServerMessage, { t: 'members' }> {
     const seated = this.seated(except);
     // Card HOST1: in a saved room, say when the owner is away (the host shown only acts for them until they are back).
-    const ownerAway = this.settings.saved === true && this.hostKey !== null && seated.length > 0 && !seated.some((a) => keyOf(a) === this.hostKey);
-    return { t: 'members', members: seated.map(memberOf), hostId: this.hostId(except), ...(ownerAway ? { ownerAway: true as const } : {}) };
+    const ownerAway = this.settings.saved === true && this.hostKey !== null && seated.length > 0 && !seated.some((a) => keyOf(a) === this.hostKey && !a.away);
+    // APP3: whose room it is while they are away (the stand-in's page shows no "remove" for them).
+    const rows = seated.map((a) => (a.away && keyOf(a) === this.hostKey ? { ...memberOf(a), owner: true as const } : memberOf(a)));
+    return { t: 'members', members: rows, hostId: this.hostId(except), ...(ownerAway ? { ownerAway: true as const } : {}) };
   }
 
   private broadcast(message: ServerMessage, except?: WebSocket): void {
@@ -3376,7 +3646,7 @@ export class Room extends DurableObject<Env> {
 // ClientMessage'ın tüm türlerinin yukarıda ele alındığını derleyiciye kontrol ettirir.
 type _Handled = Exclude<
   ClientMessage['t'],
-  'ping' | 'hello' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | 'song' | RoomAction['t']
+  'ping' | 'hello' | 'away' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | 'song' | RoomAction['t']
 >;
 const _exhaustive: [_Handled] extends [never] ? true : never = true;
 void _exhaustive;

@@ -917,6 +917,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** Bu odanın önceki oturum özetleri (ayarlarda listelenir). */
   let recaps: Recap[] = [];
   let hostId: string | null = null;
+  /** Card APP3: the host as the chat last told it (whoever stands in for an away host is not told). */
+  let hostTold: string | null = null;
   const kickedIds = new Set<string>();
   /** "Herkes hazır": oda kimleri bekliyor, yönetici özelliği açtı mı. */
   let waitingIds: string[] = [];
@@ -3677,7 +3679,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     queueItems: () => queue.items,
     current: () => roomState?.item ?? null,
     myId: () => myId,
-    memberIds: () => members.map((m) => m.id),
+    // APP3: an away person's page never takes a feed over (the server hands it to someone present).
+    memberIds: () => members.filter((m) => !m.away).map((m) => m.id),
     canAdd: () => !(roomSettings.lockQueue && !amHost()),
     send,
     note: (text) => flashHint(shortsOn ? feedButton : mediaInput, text, 5000),
@@ -4753,7 +4756,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card SH1 (2): a Short's short lead-in is silent (nothing of ours over the YouTube player); only a countdown
     // video shows the numbers.
     // Card VS1: alone the hold is a silent lead-in (my player loads), not a "3-2-1".
-    const people = members.filter((m) => !m.tv).length;
+    const people = members.filter((m) => !m.tv && !m.away).length;
     runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || people < 2 ? 0 : state.updatedAt - clock.now()));
   }
   /** The 3-2-1 over the video's place until `left()` (ms) reaches 0; shown over the video's place. */
@@ -5042,6 +5045,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
 
   function setMembers(next: Member[], nextHost: string | null, announce: boolean): void {
+    // APP3: a host's phone that locks and unlocks moves the role for a while; the chat tells it only once they are gone.
+    // An away stand-in keeps it only until the owner is back.
+    const host = next.find((m) => m.away && (m.owner || (ownerAway && m.id === hostTold)))?.id ?? nextHost;
     if (!announce) joinFilter.seed(next);
     else {
       membersSounds(next);
@@ -5050,10 +5056,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       for (const m of next) if (!before.has(m.id) && m.id !== myId) memberLines.joined++, addActivity(() => t('joined', { name: withAvatar(m) }));
       // Atılan kişi için ayrıca "ayrıldı" yazma ("çıkardı" satırı zaten var).
       for (const m of members) if (!after.has(m.id) && !kickedIds.has(m.id)) memberLines.left++, addActivity(() => t('left', { name: withAvatar(m) }));
-      if (nextHost !== hostId && nextHost === myId) memberLines.host++, addActivity(() => t('youAreHostNow'));
-      else if (nextHost !== hostId && hostId !== null && nextHost) {
-        const host = next.find((m) => m.id === nextHost);
-        if (host) memberLines.host++, addActivity(() => t('hostChanged', { name: withAvatar(host) }));
+      if (host !== hostTold && host === myId) memberLines.host++, addActivity(() => t('youAreHostNow'));
+      else if (host !== hostTold && hostTold !== null) {
+        const who = next.find((m) => m.id === host);
+        if (who) memberLines.host++, addActivity(() => t('hostChanged', { name: withAvatar(who) }));
       }
       // Voice join / leave go into the room activity like play / pause (owner's feedback, 0.9.88). Someone who leaves
       // the room while in voice only gets the "left" line.
@@ -5065,6 +5071,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     members = next;
     hostId = nextHost;
+    hostTold = host;
     renderMembers();
     if (!joinCard.hidden) renderFrame();
     // QA6 (5): a friend renamed while I write to them privately: the bar and the box say the new name.
@@ -5105,7 +5112,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
 
   /** Odada benden başka kimse yok: senkron düğmeleri (herkesi eşitle, senkron testi) 2+ kişiyle anlamlı. */
   function isAlone(): boolean {
-    return onePerPerson().length < 2;
+    return onePerPerson().filter((m) => !m.away).length < 2;
   }
 
   /**
@@ -5129,7 +5136,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       else {
         const [keep, other] = rank(m) > rank(seen) ? [m, seen] : [seen, m];
         const client = keep.client === 'ext' || other.client === 'ext' ? 'ext' : keep.client;
-        byPerson.set(key, { ...keep, voice: keep.voice ?? other.voice, live: keep.live ?? other.live, client });
+        const { away, ...row } = keep;
+        byPerson.set(key, { ...row, voice: keep.voice ?? other.voice, live: keep.live ?? other.live, client, ...(away && other.away ? { away } : {}) });
       }
     }
     return [...byPerson.values()];
@@ -5380,7 +5388,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const recapSec = () => {
     if (!recapStatus) return 0;
     const s = roomState;
-    const extra = s?.item && !s.paused && members.length >= 2 ? Math.max(0, (clock.now() - recapStatus.at) / 1000) : 0;
+    const extra = s?.item && !s.paused && members.filter((m) => !m.away).length >= 2 ? Math.max(0, (clock.now() - recapStatus.at) / 1000) : 0;
     return recapStatus.sec + extra;
   };
   const recapReady = () => !!recapStatus && !recapStatus.shown && !recapStage && recapSec() >= RECAP_READY_MS / 1000;

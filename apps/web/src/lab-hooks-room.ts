@@ -351,7 +351,7 @@ export const ROOM_HOOKS: Record<string, (rc: R) => LabHooks> = {
     commands: [{ id: 'room.owner', tab: 'status' as const, run: () => JSON.stringify({ owner: rc.owner, actingHost: rc.amHost(), ownerAway: rc.ownerAway, saved: rc.roomSettings.saved === true, row: savedRooms().find((r) => r.id === rc.roomId) ?? null }) }],
   }),
   'film-rate': (rc: R): LabHooks => ({
-    commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'rate.tie', 'rate.demo', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rc.rateLab(id), ...(id === 'rate.tie' || id === 'rate.demo' ? { undo: async () => (await rc.rateChunk())?.labUndoTie() } : {}) })),
+    commands: (['film.rate', 'rate.filmEnded', 'rate.fill', 'rate.tie', 'rate.demo', 'film.rate.state'] as const).map((id) => ({ id, tab: id === 'film.rate.state' ? ('status' as const) : ('screen' as const), run: rc.rateLab(id), ...(id === 'rate.tie' || id === 'rate.demo' ? { undo: async () => (await rc.rateChunk())?.labUndoTie() } : id === 'rate.fill' ? { undo: async () => (await rc.rateChunk())?.labEndRate() } : {}) })),
   }),
   'recap': (rc: R): LabHooks => ({
     commands: [

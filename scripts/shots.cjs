@@ -717,6 +717,9 @@ const SCREENS = {
     },
   },
   'kick-dialog': { what: 'Card UX7: the host presses ✕ "Remove from room" on Alex: our own centred dialog names the person and says what happens (never the browser\'s "<address> says:" box)', room: true, keepLab: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => void window.__swmLab.run('ui.kickDialog', 'Alex')); await p.waitForSelector('.confirm-dialog'); await wait(300); } },
+  // Card APP3: a friend whose phone is locked (the phone app), as the host sees it.
+  'people-away': { what: 'Card APP3: People and the faces above it with three friends, one of them away (their phone is locked): "🌙 Away" under the name, a 🌙 on the face, both faces dimmer, no 👑 button on that row', room: true, keepLab: true, after: async (p) => { await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await p.evaluate(() => window.__swmLab.run('friends.add3')); await p.waitForFunction(() => document.querySelectorAll('#members .person').length >= 4, null, { timeout: 15000 }); await p.evaluate(() => { document.querySelector('.tab[data-tab="people"]')?.click(); return window.__swmLab.run('friends.away', '1 60'); }); await p.waitForSelector('#members .person.away', { state: 'attached' }); await wait(400); } },
+  'people-away-sheet': { what: 'Card APP3, the phone\'s People sheet (a tap on the faces opens it) with three friends, one away: "🌙 Away" under the name, the face dimmer, no 👑 button on that row', room: true, keepLab: true, sizes: ['phone', 'phone-small'], after: async (p) => { await SCREENS['people-away'].after(p); await p.click('#voice-people'); await p.waitForSelector('#members .person.away .where-away', { state: 'visible' }); await wait(500); } },
   'camera-refused': { what: 'Card CAM2: 📷 pressed and the browser refused the camera: a message next to the 📷 says why and how to allow it', room: true, after: (p) => camera(p, 'blocked') },
   ...Object.fromEntries(
     ['me', 'view', 'room', 'rules', 'schedule', 'sound', 'about'].map((sec) => [
@@ -730,7 +733,8 @@ const SCREEN_FOR = [
   [/^docs\/|\.md$|^\.github\/|^scripts\/(?!shots)/, []],
   [/^apps\/web\/src\/ui\/chat\.ts$/, ['chat-delete', 'room']],
   [/^apps\/web\/src\/ui\/(ptt-key|talk-window)/, ['sound-settings', 'together', 'room']],
-  [/^apps\/web\/src\/ui\/(confirm|people)\.ts$/, ['kick-dialog']],
+  [/^apps\/web\/src\/ui\/(people|presence)\.ts$/, ['people-away', 'people-away-sheet', 'kick-dialog']],
+  [/^apps\/web\/src\/ui\/confirm\.ts$/, ['kick-dialog']],
   [/^apps\/web\/src\/ui\/(live|stream-card)/, ['stream-offered', 'stream-watching', 'stream-mine', 'stream-full', 'stream-nosound', 'stream-host', 'together', 'room']],
   [/^apps\/web\/src\/ui\/(voice|cam-)/, ['together', 'sound-settings', 'camera-on', 'camera-frame-1', 'camera-frame-2', 'camera-frame-3', 'camera-frame-4', 'camera-frame-5', 'camera-frame-6', 'camera-menu', 'camera-1', 'camera-2', 'camera-3', 'camera-4', 'camera-5', 'camera-6', 'camera-pin', 'camera-strip', 'camera-hover', 'camera-grid', 'camera-refused', 'room']],
   [/^apps\/web\/src\/ui\/together-compact/, ['together', 'together-compact', 'room']],

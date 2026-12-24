@@ -119,6 +119,15 @@ describe('parseClientMessage', () => {
   it('accepts rename, kick and a valid client id', () => {
     expect(parse({ t: 'hello', v: 3, name: 'Ali', cid: 'abcd1234efgh' })).toEqual({ t: 'hello', v: 3, name: 'Ali', cid: 'abcd1234efgh' });
     expect(parse({ t: 'hello', v: 3, name: 'Ali', cid: 'x' })).toEqual({ t: 'hello', v: 3, name: 'Ali' });
+    // APP3: a phone connecting again with its screen locked says so; anything but `true` is nothing.
+    expect(parse({ t: 'hello', v: 3, name: 'Alex', away: true })).toEqual({ t: 'hello', v: 3, name: 'Alex', away: true });
+    expect(parse({ t: 'hello', v: 3, name: 'Alex', away: 'yes' })).toEqual({ t: 'hello', v: 3, name: 'Alex' });
+    expect(parse({ t: 'hello', v: 3, name: 'Alex', away: false })).toEqual({ t: 'hello', v: 3, name: 'Alex' });
+    expect(parse({ t: 'away', on: true, until: 5 })).toEqual({ t: 'away', on: true });
+    expect(parse({ t: 'away', on: false })).toEqual({ t: 'away', on: false });
+    expect(parse({ t: 'away', on: 1 })).toBeNull();
+    expect(parse({ t: 'away' })).toBeNull();
+    expect(parse({ t: 'lab', op: 'away-fast' })).toEqual({ t: 'lab', op: 'away-fast' });
     expect(parse({ t: 'rename', name: ' Veli ', avatar: 'dwarf' })).toEqual({ t: 'rename', name: 'Veli', avatar: 'dwarf' });
     expect(parse({ t: 'rename', name: '' })).toBeNull();
     expect(parse({ t: 'kick', id: 'abc12345' })).toEqual({ t: 'kick', id: 'abc12345' });

@@ -333,6 +333,13 @@ export interface Member {
   tv?: boolean;
   /** The game table (its id) this person has open, playing or watching (the games hub shows who is where). */
   table?: string;
+  /**
+   * Card APP3: away: their phone is locked or shows another app. They keep their place (a closed connection for
+   * `AWAY_SEAT_MS` on the server), but never act as host and nobody waits for them. Optional, old clients ignore it.
+   */
+  away?: true;
+  /** Card APP3: only with `away`: the room is theirs (the role waits for them; whoever stands in can't remove them). */
+  owner?: true;
   /** Owner's test round 1, R11: an opaque per-room person key (from the browser id, never the id itself). Two people
    * with the same name and avatar differ here; the same person's tabs (and paired TV) share it. Old servers send none. */
   pk?: string;
@@ -507,6 +514,11 @@ export interface BanEntry {
 /** Oda adına yapılan (kişiden gelmeyen) hareketlerin "yapanı". */
 export const SYSTEM_MEMBER_ID = 'system';
 
+/** Card QA27a: a connection closed with this code left for good (no held seat on the server). */
+export const LEFT_CLOSE_CODE = 4100;
+/** Card APP3: closed because the app went out of sight (phone locked, another app): the seat waits ten minutes. */
+export const AWAY_CLOSE_CODE = 4101;
+
 export interface ChatMessage {
   id: string;
   /** May be empty when the message is only an image. */
@@ -557,7 +569,10 @@ export type ClientMessage =
    */
   /** `prev`: my member id on the connection this one replaces (reconnect): the server drops that one at once. */
   /** `tv`: the link token a TV got when a phone paired it (the TV joins as that person's second device). */
-  | { t: 'hello'; v: number; name: string; avatar?: Avatar; cid?: string; client?: ClientKind; prev?: string; tv?: string }
+  /** `away`: this connection opens while the app is out of sight (a locked phone in voice changed networks). */
+  | { t: 'hello'; v: number; name: string; avatar?: Avatar; cid?: string; client?: ClientKind; prev?: string; tv?: string; away?: true }
+  /** Card APP3: the app went out of sight (`on`) or is back. Only the phone app sends it. */
+  | { t: 'away'; on: boolean }
   /** Pair a TV that shows this code (`TV_CODE`) to me: the TV joins this room as my second device. */
   | { t: 'tv-link'; code: string }
   /** Between a person's phone / computer and their paired TV (the server relays it only within the same person). */
@@ -634,7 +649,8 @@ export type ClientMessage =
   /** `age-songs` (YT-SONG30): the room's song memory turns 31 days old and the room's alarm runs (it must forget it). */
   /** `idle-*` (card ROOM-IDLE): `idle-fast` this room's idle grace becomes 3 s; `idle-now` the room pauses as if everyone
    * had left (`idle`); `idle-past` a playing room's place moves 12 hours on (a room left playing). */
-  | { t: 'lab'; op: 'tipjar' | 'age-images' | 'chat-fill' | 'recap-gap' | 'recap-together' | 'recap-photo' | 'song-cap' | 'age-songs' | 'idle-fast' | 'idle-now' | 'idle-past' }
+  /** `away-fast` (card APP3): this room holds an away person's seat 3 s instead of ten minutes. */
+  | { t: 'lab'; op: 'tipjar' | 'age-images' | 'chat-fill' | 'recap-gap' | 'recap-together' | 'recap-photo' | 'song-cap' | 'age-songs' | 'idle-fast' | 'idle-now' | 'idle-past' | 'away-fast' }
   /** Window Garden: a cutting of a bloomed plant for someone in the room (side games 2, pick 8). */
   | { t: 'gift'; to: string; plant: string }
   /** Sesli sohbete katıl / ayrıl / mikrofonu aç-kapa. `track`: yayın hazır olunca adı. */
@@ -1269,8 +1285,11 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       if (m.client === 'web' || m.client === 'ext') hello.client = m.client;
       if (isItemId(m.prev)) hello.prev = m.prev;
       if (typeof m.tv === 'string' && TV_TOKEN.test(m.tv)) hello.tv = m.tv;
+      if (m.away === true) hello.away = true;
       return hello;
     }
+    case 'away':
+      return typeof m.on === 'boolean' ? { t: 'away', on: m.on } : null;
     case 'tv-link':
       return typeof m.code === 'string' && TV_CODE.test(m.code) ? { t: 'tv-link', code: m.code } : null;
     case 'tv': {
@@ -1380,7 +1399,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case 'feed-played':
       return { t: 'feed-played' };
     case 'lab':
-      return m.op === 'tipjar' || m.op === 'age-images' || m.op === 'chat-fill' || m.op === 'recap-gap' || m.op === 'recap-together' || m.op === 'recap-photo' || m.op === 'song-cap' || m.op === 'age-songs' || m.op === 'idle-fast' || m.op === 'idle-now' || m.op === 'idle-past' ? { t: 'lab', op: m.op } : null;
+      return m.op === 'tipjar' || m.op === 'age-images' || m.op === 'chat-fill' || m.op === 'recap-gap' || m.op === 'recap-together' || m.op === 'recap-photo' || m.op === 'song-cap' || m.op === 'age-songs' || m.op === 'idle-fast' || m.op === 'idle-now' || m.op === 'idle-past' || m.op === 'away-fast' ? { t: 'lab', op: m.op } : null;
     case 'ping':
       return isTimestamp(m.c) ? { t: 'ping', c: m.c } : null;
     case 'load':

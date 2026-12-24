@@ -6,7 +6,7 @@
 // off or the tab goes. No new server power: everything they do is a normal client message.
 import { el } from '../dom.ts';
 import { ServerClock } from '@swm/shared/clock';
-import { LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
+import { AWAY_CLOSE_CODE, LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { AVATAR_PAGES, REACTIONS, type Avatar, type Member, type PlaybackState, type ServerMessage } from '@swm/shared/protocol';
 import { debugRoom, labFail, type LabCommand, type LabText } from '../debug-lab.ts';
 import { errorText, labTr } from './lab-text.ts';
@@ -92,6 +92,7 @@ export class FakeFriend {
   /** LAB2: run once when this friend leaves for good (their voice closes). */
   readonly leaving = new Set<() => void>();
   private back: ReturnType<typeof setTimeout> | undefined;
+  private away = false;
   private stall: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -135,6 +136,8 @@ export class FakeFriend {
     }
     switch (message.t) {
       case 'welcome':
+        // Removed while "away" (see `leave`): back only to say goodbye.
+        if (this.status === 'gone') return this.conn.close(LEFT_CLOSE_CODE);
         this.voiceMode = message.voiceMode ?? 'p2p';
         this.memberId = message.you;
         this.state = message.state;
@@ -240,13 +243,31 @@ export class FakeFriend {
     }, seconds * 1000);
   }
 
+  /** Card APP3: like the phone app when the screen locks: "away", the connection closes, back after `seconds`. */
+  awayFor(seconds: number): void {
+    this.conn.setAway(true);
+    this.conn.close(AWAY_CLOSE_CODE);
+    this.away = true;
+    this.status = 'reconnecting';
+    this.changed();
+    clearTimeout(this.back);
+    this.back = setTimeout(() => {
+      if (this.status === 'gone') return;
+      this.away = false;
+      this.conn.setAway(false);
+      this.conn.connect();
+    }, seconds * 1000);
+  }
+
   leave(): void {
     for (const fn of this.leaving) fn();
     this.leaving.clear();
     clearTimeout(this.back);
     clearTimeout(this.stall);
     this.status = 'gone';
-    this.conn.close(LEFT_CLOSE_CODE);
+    // Card APP3: away with the connection closed, nothing can say "left": the seat would stay for ten minutes.
+    if (this.away) this.conn.connect();
+    else this.conn.close(LEFT_CLOSE_CODE);
   }
 }
 
@@ -352,6 +373,20 @@ export function createFriends(roomId: string | null, log: Log, labCommand: (id: 
     },
     { id: 'friends.stall', title: { en: 'A fake friend\'s video gets stuck for 5 s', tr: 'Sahte bir arkadaşın videosu 5 sn takılsın' }, help: { en: `The room pauses with "waiting for 🤖 …" and plays on when they are ready.${ONE.en}`, tr: `Oda "🤖 … bekleniyor" diye durur, hazır olunca devam eder.${ONE.tr}` }, tab: 'friends', available: needFriend, run: (arg) => pick(arg).stallFor(5) },
     { id: 'friends.bounce', title: { en: 'A fake friend leaves and comes back', tr: 'Sahte bir arkadaş çıkıp geri gelsin' }, help: { en: `Their connection drops; after 5 s they are back as the same person (not twice in the list).${ONE.en}`, tr: `Bağlantısı kopar; 5 sn sonra aynı kişi olarak geri gelir (listede iki kez görünmez).${ONE.tr}` }, tab: 'friends', available: needFriend, run: (arg) => { const f = pick(arg); f.bounce(5); return f.name; } },
+    {
+      // Card APP3: the phone app's locked screen, without a phone.
+      id: 'friends.away',
+      title: { en: "A fake friend's phone locks for 5 s", tr: 'Sahte bir arkadaşın telefonu 5 sn kilitlensin' },
+      help: { en: `People shows "🌙 Away" beside them and the chat says nothing; nobody waits for them. After 5 s they are back as the same person (a number of seconds after the friend's number changes it).${ONE.en}`, tr: `Kişiler'de yanında "🌙 Uzakta" yazar, sohbete bir şey yazılmaz; kimse onu beklemez. 5 sn sonra aynı kişi olarak döner (arkadaşın numarasından sonra yazacağın saniye bunu değiştirir).${ONE.tr}` },
+      tab: 'friends',
+      available: needFriend,
+      run: (arg) => {
+        const [n, seconds] = (arg ?? '').trim().split(/\s+/);
+        const f = pick(n);
+        f.awayFor(Math.min(60, Math.max(1, Number(seconds) || 5)));
+        return f.name;
+      },
+    },
     {
       id: 'friends.host',
       title: { en: 'Make a fake friend the host', tr: 'Sahte bir arkadaşı yönetici yap' },
