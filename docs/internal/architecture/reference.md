@@ -3602,7 +3602,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the position from the room's state); a film of ≥ 20 min within its last 10 s gives its seed once (`filmEnded`).
   Saves every 5 s, on a seed / bloom, on close and `pagehide`; one tab at a time (`windowGarden:tab`). Sounds
   `gardenPlant` / `gardenWater` / `gardenSeed` / `gardenBloom` / `gardenPick` / `gardenNew`. Gallery progress
-  "🌱 2 growing · 📖 3/8". Harness `scripts/harness/garden/run.cjs` (39 checks, CI games since GL10).
+  "🌱 2 growing · 📖 3/8". Harness `scripts/harness/garden/run.cjs` (39 checks, CI game-windows since GL10).
   **WG2 (16 Nov 2026):** nothing moves while playing: the pot's card keeps one height (the name on one line, two lines
   kept for the text, the buttons beside it, or always under it in a game box ≤ 380 px), so the sill above (`flex: 1`)
   no longer jumps when the text changes; numbers are tabular. The 🎨 page adds a window view (`GARDEN_VIEWS`: `lights`

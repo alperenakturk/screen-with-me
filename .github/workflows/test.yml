@@ -704,7 +704,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' && (github.event_name != 'push' || needs.changes.outputs.proven != 'true') && needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # ~17 min on a normal runner (25 Dec 2026: cancelled at 20 min with every step green, its setup took 220 s, not 30).
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -749,13 +750,6 @@ jobs:
       # GL6: Esc never moves a table out of the video's place (after an answer, on the page body, over ⚙️ Settings).
       - name: Esc keeps a table in the video's place
         run: node scripts/harness/games-esc/run.cjs http://localhost:8787
-
-      # Card GL10: two old harnesses brought back. Window Garden (grows only while the video plays, the album, an upright
-      # tablet's window fills its column) and Five Frames (marks, levels, a category, Turkish, the result in a low window).
-      - name: Window Garden and Five Frames
-        run: |
-          node scripts/harness/garden/run.cjs http://localhost:8787
-          node scripts/harness/five-frames/run.cjs http://localhost:8787
 
       # LH4: Last Heart's round table in the video's place (fills it, stays at its own size after the deal, the side
       # column, the bets as chips, a free window and back), laptop + upright tablet.
@@ -962,6 +956,13 @@ jobs:
       # every stand, the badge wall whole in the smallest window, decorations, the film's receipt, phones.
       - name: Snack Bar in the room
         run: node scripts/harness/snack-bar/run.cjs http://localhost:8787
+
+      # Card GL10: two old harnesses brought back. Window Garden (grows only while the video plays, the album, an upright
+      # tablet's window fills its column) and Five Frames (marks, levels, a category, Turkish, the result in a low window).
+      - name: Window Garden and Five Frames
+        run: |
+          node scripts/harness/garden/run.cjs http://localhost:8787
+          node scripts/harness/five-frames/run.cjs http://localhost:8787
 
       # Card CI3: the state matrix runs here, after the proportions (one runner instead of two; ≈ 11 min together).
       - name: Game windows in every state
