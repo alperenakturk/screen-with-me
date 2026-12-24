@@ -5479,7 +5479,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `scripts/harness/quiet-limit.cjs` into every later node process (the same `BASH_ENV` file as the date sweep): a script
     of `scripts/harness` or `scripts/e2e` that prints nothing for 6 minutes ends with an error that names its last line.
     A step that is silent for longer on purpose sets `SWM_QUIET_MIN` (`game-proportions` 12, the Test Lab sweep 8; every
-    other harness prints at least once a minute). Tests: `quiet-limit.test.cjs`, `ci-workflow.test.mjs`.
+    other harness prints at least once a minute). The servers the tests use (`SERVERS`: `video-server.mjs`,
+    `embed/film-server.mjs`) are left out: the first try ended the silent video server after 6 minutes and the tests after
+    it had no video. Tests: `quiet-limit.test.cjs` (also: no script CI starts in the background has the limit),
+    `ci-workflow.test.mjs`.
   - *Rules the flakes of CI17 taught.* The Sync test lasts 12 s and then opens "Video ended" over the page: a harness that
     clicks on for longer plays the 2-minute :5300/video.webm instead. Wait for the live connection
     (`.room-title-dot[data-status="open"]`) before a person does anything: what they press earlier never reaches the room.

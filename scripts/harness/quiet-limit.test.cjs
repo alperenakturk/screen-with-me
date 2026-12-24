@@ -36,6 +36,25 @@ test('a test that ends is not held open', () => {
   assert.equal(r.status, 0);
 });
 
+// The first try ended the test video's server after its 6 silent minutes, and the tests after it had no video (PR #1101).
+test('a server the tests use may stay silent', () => {
+  for (const server of ['scripts/harness/video-server.mjs', 'scripts/harness/embed/film-server.mjs']) {
+    const r = run(server, 'setTimeout(() => {}, 1500);');
+    assert.equal(r.status, 0, server);
+    assert.equal(r.stdout, '', server);
+  }
+});
+
+test('no script that CI starts in the background has the limit', () => {
+  const { testName } = require(HOOK);
+  const root = path.join(__dirname, '../..');
+  const files = ['.github/workflows/test.yml', '.github/actions/prepare/action.yml', 'scripts/ci-test-video.sh'];
+  const lines = files.flatMap((file) => fs.readFileSync(path.join(root, file), 'utf8').split(/\r?\n/));
+  const started = lines.filter((line) => /[^&]&\)?\s*$/.test(line)).flatMap((line) => /\bnode\b.*?\/?((?:harness|e2e)\/[\w./-]+\.[cm]?js)/.exec(line)?.[1] ?? []);
+  assert.ok(started.includes('harness/video-server.mjs') && started.includes('harness/embed/film-server.mjs'), `found: ${started}`);
+  for (const script of started) assert.equal(testName(path.join(root, 'scripts', script)), null, `${script} runs in the background: add it to SERVERS`);
+});
+
 test('any other script may stay silent', () => {
   const r = run('tools/build.cjs', 'setTimeout(() => {}, 1500);');
   assert.equal(r.status, 0);

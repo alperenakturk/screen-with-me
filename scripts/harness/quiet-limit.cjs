@@ -3,15 +3,19 @@
 // ran out, and the job took its log with it (main, 24 Dec 2026): nobody could tell which check it was.
 // A script of scripts/harness or scripts/e2e that prints nothing for SWM_QUIET_MIN minutes (6 unless its step says
 // otherwise; the longest silence of the others in a full run is about a minute) ends with an error that names its last
-// line. It does nothing in any other node process (npm, vite, wrangler).
+// line. It does nothing in any other node process (npm, vite, wrangler) or in the servers the tests use: those are
+// silent by nature and outlive many steps.
 const path = require('node:path');
 
 const DEFAULT_MIN = 6;
+/** Servers under scripts/harness that CI starts in the background. */
+const SERVERS = new Set(['video-server.mjs', 'embed/film-server.mjs']);
 
 /** The script's name when it is one of our tests ("room2/run.cjs"), else null. */
 function testName(script) {
   const at = /[\\/]scripts[\\/](?:harness|e2e)[\\/](.+)$/.exec(script ? path.resolve(script) : '');
-  return at ? at[1].replace(/\\/g, '/') : null;
+  const name = at ? at[1].replace(/\\/g, '/') : null;
+  return name && !SERVERS.has(name) ? name : null;
 }
 
 function watch(name, limitMs) {
