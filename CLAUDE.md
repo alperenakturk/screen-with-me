@@ -30,6 +30,7 @@ direct video files) + **browser extension** (any HTML5 video on any site, iframe
 | What to work on now / next / frozen, milestone gates, plan to 1.0 | `docs/internal/ROADMAP.md` "Focus" and "Milestone gates to 1.0" |
 | What each release changed (user-facing, one block per release) | `CHANGELOG.md` |
 | How every feature works: files, messages, constants, keys, tests | `docs/internal/architecture/reference.md` (to be split into area files) |
+| The phone and tablet app (`apps/mobile`: React Native, Expo; own packages, not a workspace) | `docs/internal/architecture/mobile.md`, `docs/internal/design/mobile-app.md` |
 | Old release narration, finished plans, done cards, ticked hand tests | `docs/internal/archive/` (`claude-md-history.md` = the old "Live:" line, `status-history.md`, `cards-done.md`) |
 | Design notes and picks, game design | `docs/internal/design/`, `docs/internal/design/games/` |
 | Research, vision | `docs/internal/research/`, `docs/internal/VIZYON.md`, `docs/internal/rakip-analizi.md`, `docs/internal/name-research.md` |
@@ -189,7 +190,8 @@ Each line names its section in `docs/internal/architecture/reference.md` ("ref: 
 - **Texts:** a new UI text goes into `i18n.ts` (English, `I18nKey`; lazy-only: `i18n-more.ts`) **and** `i18n-tr.ts`; a lazy
   chunk's own `TEXT` has the same EN and TR keys (`check-game-text.mjs`); Test Lab texts are `LabText` pairs. ref: Test
   Lab; archive 0.9.97.79.
-- **Every new card's "Done when" includes its Test Lab hook or scenario** (`debugHooks.register`). ref: 🐞 Test Lab.
+- **Every new card's "Done when" includes its Test Lab hook or scenario** (`debugHooks.register`); the phone app has its
+  diagnostics page in development builds instead. ref: 🐞 Test Lab.
 - **Test powers stay local:** `SWM_LAB_SERVER`, `SWM_LOCAL_UNPACED`, `SWM_LAB_OPEN` never in `wrangler.jsonc` or the
   deploy. ref: Test Lab, CI.
 - **The site's address comes only from `site.config.json`** (`check-domain.mjs`). ref: The site's address.
@@ -222,6 +224,7 @@ apps/extension    Manifest V3 extension (esbuild, build.mjs). Has NO UI or room 
                   (shelled tabs + relay), content.ts (every frame: find video, engine, overlay, hole fitting),
                   shell.ts/shell.html (overlay page: our site ?shell=1), focus.ts (video into the hole), store.ts
                   (site settings), site-bridge.ts (only on our site), popup.ts (info + one button)
+apps/mobile       The phone and tablet app (own lock file; its CI job is `mobile`)
 scripts/e2e       End-to-end tests (fake users against a real server) · scripts/harness: browser test pages
 ```
 

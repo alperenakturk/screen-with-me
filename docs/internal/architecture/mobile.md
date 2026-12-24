@@ -154,7 +154,10 @@ node scripts/android.mjs dev --abi x86_64     # with the diagnostics page; check
 - The build is signed with the public debug key: good for trying, **not for giving to anybody**. The real key comes with
   step 2 (first file for friends) and never enters the repository.
 - CI: job `mobile` (types, tests, name and address checks, both bundles, the room check; also when the server changes) and, when the app itself changed, `mobile-apk`
-  (builds and looks into the finished file). A change only in `apps/mobile` neither tests nor releases the site.
+  (builds and looks into the finished file). A change only in `apps/mobile` neither tests nor releases the site; a change in
+  `packages/shared` runs the app's checks too. A failed app job stops its pull request; on `main` it only warns, so it never
+  holds back a release of the site.
+- The site's root `workspaces` list names its folders (`apps/web`, `apps/server`, `apps/extension`): a new site package is added there.
 
 ## Diagnostics instead of Test Lab
 A development build (`APP_VARIANT=development`) has a "Diagnostics" line on the first screen: the player with its messages,

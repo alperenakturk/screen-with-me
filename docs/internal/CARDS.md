@@ -75,15 +75,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - State (24 Dec 2026): the hall, six boards, Draw & Guess, Quiz, Five Frames Duel and Sea Battle are built and played by two phones on a real server; the room shows an open table and goes to it and back; open: the button that opens the hall (owner's question), haptics, a real phone. Step by step: the design page, §8.
 - Owner's pick: the questions of the design page, §9.
 
-### SYNC3. A pause pressed right after someone else's jump counts on YouTube (24 Dec 2026; 🔨 Developer lane B)
-- Why: after our own seek the engine swallows the player's first "paused" for a second, because YouTube says it by itself while it jumps. A person's
-  own pause in that second goes with it: the video plays on, for them and for the room. Found while building SYNC2; older than it.
-- Do: measure what the real player says after a seek (how often "paused", for how long, on a slow line too), then let a pause that lasts count.
-  A false pause stops everyone, so the player's own noise must never become one.
-- Done when: a pause pressed 0.2-0.9 s after another person's jump stops the room; jumps alone never pause anybody (real YouTube, many jumps).
-- Tests: scenarios in `sync-engine.test.ts`; two headless browsers with the real YouTube. Test Lab: the existing `video.*` commands reach it.
-- Owner's pick: none needed.
-
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
 - Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can
   give (Android APKs / emulator, Chrome, other browsers installed locally, the extension in a test browser).
