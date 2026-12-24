@@ -5,11 +5,11 @@ import type { Rect } from '../../layout/room-layout.ts';
 import { Button } from '../../ui/button.tsx';
 import { Words } from '../../ui/words.tsx';
 import { Result, RESULT_HEIGHT } from '../result.tsx';
-import { say as sayTable } from '../texts/common.ts';
+import { names, say as sayTable } from '../texts/common.ts';
 import { Boards, boardsFor } from './boards.tsx';
 import type { DuelSession } from './duel-session.ts';
 import { maySet, maySit, myself, notReady, seated, type DuelState, type DuelTable } from './duel-store.ts';
-import { names, say } from './words.ts';
+import { say } from './words.ts';
 
 const GAP = 24;
 

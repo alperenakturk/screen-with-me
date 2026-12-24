@@ -6,13 +6,13 @@ import { FaceRow } from '../ui/face.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { useBack } from './back.ts';
-import { canSit, isBoard, isFull, peopleAt, type Pick, type Start } from './desk.ts';
+import { canSit, hasBot, isBoard, isFull, peopleAt, type Pick, type Start } from './desk.ts';
 import { boards } from './match/boards.tsx';
 import { GamePicture, pictureOf } from './pictures.tsx';
 import { How } from './table-screen.tsx';
 import { say, tableName } from './texts/common.ts';
 
-const GAMES: readonly Pick[] = ['draw', 'quiz', 'duel', 'chess', 'dama', 'backgammon', 'four', 'reversi', 'xox'];
+const GAMES: readonly Pick[] = ['draw', 'quiz', 'duel', 'sea', 'chess', 'dama', 'backgammon', 'four', 'reversi', 'xox'];
 const GAP = 12;
 /** Below this (the chat's column on a tablet) three names no longer stand beside each other. */
 const NARROW = 350;
@@ -86,7 +86,7 @@ function Card({ game, width, busy, onStart, onBack }: { game: Pick; width: numbe
         <View style={{ width: wide }}><How flat lines={how} /></View>
       </ScrollView>
       <View style={styles.foot}>
-        {isBoard(game) && <Button small label={say('open.bot')} look="bright" disabled={busy} onPress={() => onStart({ game, bot: 1 })} style={styles.half} />}
+        {hasBot(game) && <Button small label={say('open.bot')} look="bright" disabled={busy} onPress={() => onStart({ game, bot: 1 })} style={styles.half} />}
         <Button small label={say(busy ? 'opening' : 'open.table')} disabled={busy} onPress={() => onStart({ game })} style={styles.half} />
       </View>
     </View>

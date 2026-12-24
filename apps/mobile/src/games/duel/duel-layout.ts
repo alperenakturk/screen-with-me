@@ -1,6 +1,6 @@
 import { MAX_TRIES, WORD_LENGTH, type Lang } from '@swm/shared/games/five-frames';
 import type { Rect } from '../../layout/room-layout.ts';
-import { between, rect, type TableNeeds } from '../table-layout.ts';
+import { between, gridOf, rect, type TableNeeds } from '../table-layout.ts';
 
 /** Where everything stands while I write. */
 export interface DuelPlaces {
@@ -90,30 +90,5 @@ export function keyPlaces(place: Rect, lang: Lang): { key: string; place: Rect }
 
 /** Over each board: a name and how it stands. */
 export const BOARD_HEAD = 42;
-const BETWEEN = 14;
-
-/** `n` boards with their heads, from the top, in as many columns as make them largest; `cell`: side of a square with its gap; `h`: all together; `tries`: how many rows they show. */
-export function boardsGrid(n: number, place: Rect, tries = MAX_TRIES): { cell: number; h: number; places: Rect[] } {
-  /** Between two columns: more than between two squares, or two words run into one. */
-  const beside = between(place.w * 0.05, BETWEEN, 40);
-  const sizes = Array.from({ length: Math.max(1, n) }, (_, i) => {
-    const columns = i + 1;
-    const rows = Math.ceil(n / columns);
-    const w = (place.w - (columns - 1) * beside) / columns;
-    const h = (place.h - (rows - 1) * BETWEEN) / rows - BOARD_HEAD;
-    return { columns, rows, w, cell: between(Math.floor(Math.min(w / WORD_LENGTH, h / tries)), 1, 56) };
-  });
-  const { columns, rows, w, cell } = sizes.reduce((best, one) => (one.cell > best.cell ? one : best));
-  const high = BOARD_HEAD + cell * tries;
-  // A name needs more width than small squares; no more than there is.
-  const wide = Math.min(w, Math.max(cell * WORD_LENGTH, 150));
-  return {
-    cell, h: rows * high + (rows - 1) * BETWEEN,
-    places: Array.from({ length: n }, (_, i) => {
-      const row = Math.floor(i / columns);
-      const here = Math.min(columns, n - row * columns);
-      const left = place.x + (place.w - here * wide - (here - 1) * beside) / 2;
-      return { x: Math.round(left + (i % columns) * (wide + beside)), y: Math.floor(place.y + row * (high + BETWEEN)), w: Math.floor(wide), h: high };
-    }),
-  };
-}
+/** `n` boards with their heads; `tries`: how many rows they show. */
+export const boardsGrid = (n: number, place: Rect, tries = MAX_TRIES) => gridOf(n, place, { cols: WORD_LENGTH, rows: tries, rim: 0, most: 56 }, BOARD_HEAD);

@@ -19,6 +19,7 @@ import { MatchScreen } from './match/match-screen.tsx';
 import { myTurn } from './my-turn.ts';
 import { GamePicture } from './pictures.tsx';
 import { QuizScreen } from './quiz/quiz-screen.tsx';
+import { SeaScreen } from './sea/sea-screen.tsx';
 import { say } from './texts/common.ts';
 import type { Around } from './table-screen.tsx';
 
@@ -73,7 +74,8 @@ export function TablePlace({ desk, table, room, keyboard, keep, onKeep, onVideo,
       {table.what === 'draw' ? <DrawScreen session={table.session} around={around} />
         : table.what === 'quiz' ? <QuizScreen session={table.session} around={around} />
           : table.what === 'duel' ? <DuelScreen session={table.session} around={around} />
-            : <MatchScreen session={table.session} around={around} onOther={() => setOver('boards')} />}
+            : table.what === 'sea' ? <SeaScreen session={table.session} around={around} />
+              : <MatchScreen session={table.session} around={around} onOther={() => setOver('boards')} />}
       {over === 'chat' && <Sheet title={say('chat')} place={sheet} safe={0} onClose={() => setOver(null)}>{chat({ x: 0, y: 0, w: sheet.w, h: free })}</Sheet>}
       {over === 'boards' && table.what === 'match' && (
         <Sheet title={say('menu.other')} place={sheet} safe={insets.bottom} onClose={() => setOver(null)}>

@@ -13,6 +13,8 @@ const stageOf = (width: number, height: number, keep = false, part: Partial<Tabl
 
 describe('the places of a duel', () => {
   it('lie apart and inside on every window, for two people and for six', () => {
+    // One list for all windows: an `expect` for each of a hundred thousand pairs takes seconds.
+    const wrong: string[] = [];
     for (let width = 320; width <= 1400; width += 27) for (let height = 340; height <= 1400; height += 29) for (const textScale of [1, 1.5]) for (const keep of [false, true]) for (const others of [0, 1, 2, 5]) {
       // A phone never has the video beside this game.
       if (keep && (width < 600 || height < 480)) continue;
@@ -21,18 +23,19 @@ describe('the places of a duel', () => {
       const { stage } = stageOf(width, height, keep, { textScale });
       if (stage.h < 280) continue;
       const p = duelPlaces(stage, others);
-      const name = JSON.stringify({ width, height, others, stage, p });
+      const check = (what: string, fine: boolean) => { if (!fine) wrong.push(`${what} ${JSON.stringify({ width, height, others, stage, p })}`); };
       const all = [...(others ? [p.others] : []), p.head, p.board, p.note, p.keys];
       all.forEach((a, i) => {
-        expect(a.w > 0 && a.h > 0 && inside(a, a === p.keys ? { ...stage, x: stage.x - KEYS_OVER, w: stage.w + 2 * KEYS_OVER } : stage), name).toBe(true);
-        for (const b of all.slice(i + 1)) expect(touch(a, b), name).toBe(false);
+        check(`${i} inside`, a.w > 0 && a.h > 0 && inside(a, a === p.keys ? { ...stage, x: stage.x - KEYS_OVER, w: stage.w + 2 * KEYS_OVER } : stage));
+        all.forEach((b, k) => { if (k > i) check(`${i} apart from ${k}`, !touch(a, b)); });
       });
-      expect(p.board, name).toMatchObject({ w: p.cell * 5, h: p.cell * 7 });
-      expect(p.cell, name).toBeGreaterThanOrEqual(height < 640 ? 25 : 30);
-      expect(p.keys.h / 3, name).toBeGreaterThanOrEqual(44);
-      for (const b of [p.watch.head, p.watch.boards]) expect(inside(b, stage), name).toBe(true);
-      expect(touch(p.watch.head, p.watch.boards), name).toBe(false);
+      check('five by seven squares', p.board.w === p.cell * 5 && p.board.h === p.cell * 7);
+      check('squares large enough', p.cell >= (height < 640 ? 25 : 30));
+      check('keys high enough', p.keys.h / 3 >= 44);
+      check('watching: inside', inside(p.watch.head, stage) && inside(p.watch.boards, stage));
+      check('watching: apart', !touch(p.watch.head, p.watch.boards));
     }
+    expect(wrong.slice(0, 3)).toEqual([]);
   });
 
   it('a small phone has squares of 38 and more, an ordinary one keeps the chat\'s row too', () => {
