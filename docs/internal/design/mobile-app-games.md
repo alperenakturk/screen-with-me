@@ -131,11 +131,13 @@ repository) and photographed. What only a real phone can show (haptics, smoothne
 
 ## 9. Questions for the owner
 
+On the owner's page of choices since 24 Dec 2026, with pictures.
+
 | Question | Recommendation |
 |---|---|
 | Where do games live in the room? | "Play" beside "Watch" in the Add sheet, and the ticket above the chat |
 | Does the video rest or stay above the board on a phone? | Boards: it stays where it fits (waiting for the other's move is when one looks up at the film), and the menu puts it away. Draw & Guess and Quiz: it rests. Built today: it rests at first in all of them; changing that is one word in the room's screen |
-| Last Heart in the app? | Leave it out until the store's age rating is decided |
+| Last Heart in the app? | Leave it out until the store's age rating is decided. Apple's table (developer.apple.com, "Age ratings values and definitions", read by the main session on 24 Dec 2026) puts frequent simulated gambling at 18+ and infrequent at 13+; Google Play's rule is not looked up yet |
 | Snack Bar and Window Garden in the app? | Leave them out; they live beside a video on a computer |
 | Boards in our night colours, or wood and felt like the site? | Night colours |
 
