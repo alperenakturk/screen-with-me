@@ -1,0 +1,95 @@
+import type { SavedRooms } from './saved-rooms.ts';
+import type { Profile } from './profile.ts';
+import type { RoomSession, RoomSessionOptions } from './room-session.ts';
+import type { RoomState } from './room-store.ts';
+
+/** The room this phone is in. It lives outside the screens: turning the phone or opening another page changes nothing. */
+export interface Visit { readonly roomId: string; readonly session: RoomSession }
+
+export interface Visits {
+  current(): Visit | null;
+  /** Goes in; another room is left first. `create`: I have just made this room, with this name. `null`: something else was tapped meanwhile. */
+  enter(roomId: string, who: Profile, create?: string): Promise<Visit | null>;
+  leave(): void;
+}
+
+export interface VisitsOptions {
+  origin: string;
+  rooms: SavedRooms;
+  /** This phone's id for a room (identity.ts). */
+  cid(roomId: string): Promise<string>;
+  session(options: RoomSessionOptions): RoomSession;
+  now(): number;
+}
+
+/** What the list on the first screen shows of a room; `null` = we are not (or no longer) in it. */
+export function noteOf(state: RoomState): { name: string | null; face?: NonNullable<RoomState['members'][number]['avatar']> } | null {
+  if (state.place !== 'in') return null;
+  const friend = state.members.find((m) => m.id !== state.me && !m.tv && m.avatar);
+  return { name: state.settings.name ?? null, ...(friend?.avatar ? { face: friend.avatar } : {}) };
+}
+
+export function createVisits({ origin, rooms, cid, session, now }: VisitsOptions): Visits {
+  let visit: Visit | null = null;
+  let unwatch = () => {};
+  /** Moves on with every `enter` and `leave`: a slower one before it must not win. */
+  let turn = 0;
+  let going: { roomId: string; arrived: Promise<Visit | null> } | null = null;
+
+  const saved = (roomId: string) => rooms.list().find((r) => r.id === roomId);
+
+  function watch(roomId: string, { store }: RoomSession) {
+    let last = '';
+    return store.subscribe(() => {
+      const state = store.get();
+      if (state.place === 'ended' && state.ended === 'removed') return rooms.forget(roomId);
+      const note = noteOf(state);
+      if (!note || !state.me) return;
+      const before = saved(roomId);
+      // A friend's face stays in the list after they have gone.
+      const face = note.face ?? before?.face;
+      const next = JSON.stringify([note.name, face, state.me]);
+      if (next === last) return;
+      last = next;
+      rooms.seen({ id: roomId, name: note.name, at: now(), me: state.me, ...(face ? { face } : {}) });
+    });
+  }
+
+  function leave() {
+    turn++;
+    going = null;
+    if (!visit) return;
+    const { roomId } = visit;
+    unwatch();
+    visit.session.leave();
+    visit = null;
+    // Who leaves gives the seat back, so there is nobody to be again.
+    const room = saved(roomId);
+    if (room) { const { me: _, ...rest } = room; rooms.seen({ ...rest, at: now() }); }
+  }
+
+  return {
+    current: () => visit,
+    enter(roomId, who, create) {
+      if (visit?.roomId === roomId && visit.session.store.get().place !== 'ended') return Promise.resolve(visit);
+      if (going?.roomId === roomId) return going.arrived;
+      leave();
+      const mine = turn;
+      const arrived = cid(roomId).then((id) => {
+        if (mine !== turn) return null;
+        going = null;
+        const prev = saved(roomId)?.me;
+        const made = session({
+          origin, roomId, name: who.name, avatar: who.avatar, cid: id, onSeat: () => {},
+          ...(prev ? { prev } : {}), ...(create === undefined ? {} : { create }),
+        });
+        visit = { roomId, session: made };
+        unwatch = watch(roomId, made);
+        return visit;
+      });
+      going = { roomId, arrived };
+      return arrived;
+    },
+    leave,
+  };
+}

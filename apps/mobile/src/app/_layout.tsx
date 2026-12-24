@@ -1,14 +1,43 @@
+import '../dev-quiet.ts';
 import '../core/phone-random.ts';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { Appearance, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { loadAppConfig, mustUpdate, storedAppConfig } from '../core/app-config.ts';
+import { phoneStore } from '../core/phone-stores.ts';
+import { BUILD, ORIGIN, SYSTEM } from '../phone.ts';
 import { color } from '../ui/theme.ts';
+import { UpdatePage } from '../ui/update-page.tsx';
+
+// The phone's own questions and menus are dark like the rest, whatever the phone is set to.
+Appearance.setColorScheme('dark');
+
+/** What the site last said about old builds counts at once, its new answer when it comes. */
+function useTooOld(): boolean {
+  const [config, setConfig] = useState(() => storedAppConfig(phoneStore));
+  useEffect(() => {
+    void loadAppConfig(() => fetch(`${ORIGIN}/app-config.json`).then((answer) => answer.text()), phoneStore).then(setConfig);
+  }, []);
+  return mustUpdate(config, SYSTEM, BUILD);
+}
 
 export default function Layout() {
+  const old = useTooOld();
   return (
-    <SafeAreaProvider>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.night } }} />
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={styles.all}>
+      <SafeAreaProvider>
+        <StatusBar style="light" />
+        {old ? <UpdatePage /> : (
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.night } }}>
+            <Stack.Screen name="room" options={{ gestureEnabled: false }} />
+          </Stack>
+        )}
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({ all: { flex: 1 } });

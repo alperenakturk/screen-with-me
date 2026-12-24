@@ -1,47 +1,176 @@
+import { friendlyRoomName } from '@swm/shared/room-id';
 import Constants from 'expo-constants';
-import { Link } from 'expo-router';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Link, router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { t } from '../texts/index.ts';
+import type { SavedRoom } from '../core/saved-rooms.ts';
+import type { RoomInfo } from '../core/site-api.ts';
+import { others, thereWords } from '../core/who.ts';
+import { goIn, toMe } from '../go.ts';
+import { mine, rooms, site, useLanguage, visits } from '../phone.ts';
+import { getLanguage, t } from '../texts/index.ts';
+import { Button, Round } from '../ui/button.tsx';
+import { Face, FaceRow } from '../ui/face.tsx';
 import { FirstLight, lightReach } from '../ui/first-light.tsx';
+import { titleSize } from '../ui/fit.ts';
 import { Ground } from '../ui/ground.tsx';
-import { color, font, size } from '../ui/theme.ts';
+import { Stub } from '../ui/stub.tsx';
+import { color, font } from '../ui/theme.ts';
+import { Words } from '../ui/words.tsx';
 
-/** The first screen. Step 0 shows its light and its words; rooms and buttons come with step 1. */
-export default function First() {
+/** Who is in the last room is asked again this often while the first screen is looked at. */
+const ASK_MS = 20_000;
+const nameOf = (room: SavedRoom) => room.name ?? friendlyRoomName(room.id, getLanguage());
+
+/** The saved rooms, and who is in the newest of them. `undefined`: not asked yet; `null`: no answer. */
+function useHome() {
+  const [list, setList] = useState(rooms.list);
+  const [info, setInfo] = useState<RoomInfo | null | undefined>(undefined);
+  useFocusEffect(useCallback(() => {
+    let here = true;
+    const look = () => {
+      const now = rooms.list();
+      setList(now);
+      const [last] = now;
+      if (!last || AppState.currentState !== 'active') return;
+      void site.info(last.id).then((answer) => { if (here) setInfo(answer && others(answer, last, mine.get()?.name ?? null)); });
+    };
+    look();
+    const again = setInterval(look, ASK_MS);
+    const back = AppState.addEventListener('change', look);
+    return () => { here = false; clearInterval(again); back.remove(); };
+  }, []));
+  const forget = (room: SavedRoom) => Alert.alert(t('home.forget', { room: nameOf(room) }), t('home.forget.body'), [
+    { text: t('cancel'), style: 'cancel' },
+    { text: t('home.forget.yes'), style: 'destructive', onPress: () => { rooms.forget(room.id); setInfo(undefined); setList(rooms.list()); } },
+  ], { cancelable: true });
+  return { list, info, forget };
+}
+
+/** The first screen: the last room stands in the light. Before the first room the light says what this is. */
+export default function Home() {
+  useLanguage();
+  const { list, info, forget } = useHome();
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const at = (share: number) => Math.round(insets.top + (height - insets.top - insets.bottom) * share);
-  const left = Math.max(196, width * 0.52);
-  // The longest word of the title (Turkish) needs a little over six times the letter size.
-  const title = Math.min(size.title, Math.max(16, Math.min(360, width - left - 16) / 6.3));
-  // Dark words can only be read on the light. Where the sentence does not fit into it (large text, a low window), the
-  // light becomes smaller and the sentence stands under it, in cream.
-  let middle = at(0.44);
-  let open = Math.min(300, middle - 60);
-  const under = fontScale > 1.15 || lightReach(left, width, open) < 130;
-  if (under) { middle = at(0.36); open = Math.min(150, middle - 60); }
+  const [last, ...more] = list;
+  // The phone may build all screens anew (another text size, a foldable opened): whoever was in a room is in it still.
+  useEffect(() => { if (visits.current()) router.push('/room'); }, []);
+
+  const inner = height - insets.top - insets.bottom;
+  const low = inner < 480;
+  const wide = width >= 600;
+  const scale = wide && !low ? Math.min(1.93, width / 610) : 1;
+  const left = Math.max(insets.left + 196, width * 0.52);
+  const room = Math.min(width - insets.right - left - 16, 560);
+  // Dark words can only be read on the light. What does not fit into it (large text, a low window) stands under it, in cream.
+  const under = fontScale > 1.15 || low;
+  const lying = wide && !low && width > height;
+  const share = low ? 0.42 : under ? 0.32 : lying ? 0.45 : wide ? 0.4 : last ? 0.38 : 0.44;
+  const middle = Math.round(insets.top + inner * share);
+  const open = Math.min((under ? 150 : last ? 242 : 300) * (wide && !low ? 1.2 : 1), middle - insets.top - 56);
+  const reach = lightReach(left, width, open, scale);
+  const name = last ? nameOf(last) : t('first.title');
+  const biggest = last ? (scale > 1 ? 54 * scale : 41) : 29 * Math.max(1, scale * 0.9);
+  const face = Math.round(44 * Math.max(1, scale * 0.85));
+  // Under the name: faces, who is there, the way in. The place is kept before we know who is there.
+  const rest = lying ? Math.max(face, 48) + 38 : face + (wide ? 38 : 58) + 57;
+  const title = titleSize(name, room, { most: Math.round(under ? Math.min(biggest, 34) : biggest), least: 15, lines: last ? (under ? 2 : 3) : 4, ...(last && !under ? { high: (lying ? 1.88 : 2.1) * reach - rest } : {}) });
+  const there = info === undefined ? null : info === null ? t('home.offline') : thereWords(info, t);
+
+  const heading = (
+    <Words header max={1} style={{ color: color.ink, fontFamily: font.title, fontSize: title, lineHeight: Math.round(title * 1.02), letterSpacing: -title / 80 }}>{name}</Words>
+  );
+  const faces = (tone: 'ink' | 'cream') => !!info?.people.length && <FaceRow people={info.people} size={face} edge={tone === 'ink' ? '#ffb552' : color.night} />;
+  const back = (tone: 'ink' | 'cream') => last && <Button small label={t('home.back')} look={tone === 'ink' ? 'ink' : 'gold'} onPress={() => void goIn({ room: last.id })} style={!lying && styles.start} />;
+  const detail = (tone: 'ink' | 'cream') => (last ? (
+    <>
+      {lying ? <View style={styles.beside}>{faces(tone)}{back(tone)}</View> : faces(tone)}
+      {there && <Words kind="bold" tone={tone} live style={styles.there}>{there}</Words>}
+      {!lying && back(tone)}
+    </>
+  ) : <Words kind="strong" tone={tone} style={styles.body}>{t('first.body')}</Words>);
+  const buttons = last ? (
+    <>
+      <Button label={t('home.new')} look="bright" onPress={() => void goIn('new')} style={!wide && styles.half} />
+      <Button label={t('home.join')} look="outline" onPress={() => router.push('/join')} style={!wide && styles.half} />
+    </>
+  ) : (
+    <>
+      <Button label={t('first.open')} onPress={() => void goIn('new')} />
+      <Button label={t('home.join')} look="outline" onPress={() => router.push('/join')} />
+    </>
+  );
+
   return (
     <Ground>
-      <FirstLight width={width} height={height} middle={middle} open={open} />
-      <Text style={[styles.name, { top: insets.top + 16 }]} accessibilityRole="header">Moviemigo</Text>
-      <View style={[styles.words, { top: middle - (under ? 62 : 74), left }]}>
-        <Text style={[styles.title, { fontSize: title, lineHeight: title * 1.07 }]} maxFontSizeMultiplier={1}>{t('first.title')}</Text>
-        {!under && <Text style={styles.body}>{t('first.body')}</Text>}
+      <FirstLight width={width} height={height} middle={middle} open={open} scale={scale} />
+      <View style={[styles.light, { top: middle - reach, height: 2 * reach, left, width: room }]}>
+        {!last && !under && <Stub pose="happy" size={Math.round(104 * scale)} />}
+        {heading}
+        {!under && detail('ink')}
       </View>
-      {under && <Text style={[styles.body, styles.below, { top: middle + open + 12 }]}>{t('first.body')}</Text>}
+
+      <View style={[styles.top, { top: insets.top + 6, left: insets.left + 26, right: insets.right + 12 }]}>
+        <Words kind="name" header max={1.4}>Moviemigo</Words>
+        <Round icon="gear" label={t('home.settings')} look="bare" onPress={toMe} />
+      </View>
+
+      <View style={[styles.lower, { top: middle + (under ? open * 0.55 + 8 : open + 10), bottom: insets.bottom + 18, left: insets.left + 22, right: insets.right + 22 }]}>
+        {under && <View style={low ? styles.beside : styles.below}>{detail('cream')}</View>}
+        <View style={wide ? styles.wide : styles.tall}>
+          <ScrollView
+            horizontal={wide}
+            style={styles.list}
+            contentContainerStyle={wide ? styles.rowList : styles.columnList}
+            showsHorizontalScrollIndicator={false}
+          >
+            {more.map((one) => (
+              <Pressable
+                key={one.id}
+                accessibilityRole="button"
+                accessibilityActions={[{ name: 'delete', label: t('home.forget.yes') }]}
+                onAccessibilityAction={() => forget(one)}
+                onPress={() => void goIn({ room: one.id })}
+                onLongPress={() => forget(one)}
+                style={({ pressed }) => [styles.room, pressed && styles.pressed]}
+              >
+                <Face avatar={one.face} name={nameOf(one)} size={40} />
+                <Words lines={1} style={wide ? undefined : styles.grow}>{nameOf(one)}</Words>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <View style={[styles.buttons, (last || wide) && styles.row]}>{buttons}</View>
+        </View>
+      </View>
+
       {Constants.expoConfig?.extra?.development === true && (
-        <Link href={'/dev' as '/'} style={[styles.dev, { bottom: insets.bottom + 12 }]}>Diagnostics</Link>
+        <Link href={'/dev' as '/'} style={[styles.dev, { top: insets.top + 18, right: insets.right + 66 }]}>Diagnostics</Link>
       )}
     </Ground>
   );
 }
 
 const styles = StyleSheet.create({
-  name: { position: 'absolute', left: 26, color: color.cream, fontFamily: font.title, fontSize: size.name },
-  words: { position: 'absolute', right: 16, maxWidth: 360, gap: 10 },
-  title: { color: color.ink, fontFamily: font.title },
-  body: { color: color.ink, fontFamily: font.strong, fontSize: 16, lineHeight: 21 },
-  below: { position: 'absolute', left: 26, right: 26, color: color.cream },
-  dev: { position: 'absolute', left: 26, padding: 14, color: color.soft, fontFamily: font.text, fontSize: size.text },
+  top: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  light: { position: 'absolute', justifyContent: 'center', gap: 9 },
+  there: { fontSize: 15, lineHeight: 20 },
+  body: { fontSize: 16, lineHeight: 21 },
+  start: { alignSelf: 'flex-start' },
+  lower: { position: 'absolute', gap: 14, justifyContent: 'flex-end' },
+  below: { gap: 10 },
+  beside: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  tall: { flex: 1, gap: 12 },
+  wide: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 24 },
+  list: { flex: 1 },
+  columnList: { flexGrow: 1, justifyContent: 'flex-end', gap: 4 },
+  rowList: { gap: 28, paddingHorizontal: 4 },
+  room: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
+  grow: { flex: 1 },
+  buttons: { gap: 12 },
+  row: { flexDirection: 'row' },
+  half: { flex: 1, paddingHorizontal: 8 },
+  pressed: { opacity: 0.7 },
+  dev: { position: 'absolute', color: color.soft, fontFamily: font.text, fontSize: 14 },
 });
