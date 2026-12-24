@@ -6,11 +6,11 @@ import { Face } from '../../ui/face.tsx';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Result, RESULT_HEIGHT } from '../result.tsx';
-import { say as sayTable } from '../texts/common.ts';
+import { ordinal, say as sayTable } from '../texts/common.ts';
 import { nameOf, names } from './people.tsx';
 import type { QuizSession } from './quiz-session.ts';
 import { enough, isHost, standing, type QuizState, type QuizTable } from './quiz-store.ts';
-import { ordinal, points, say } from './words.ts';
+import { points, say } from './words.ts';
 
 const GAP = 14;
 

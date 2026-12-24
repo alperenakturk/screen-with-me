@@ -66,6 +66,8 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [over, setOver] = useState<Over>(null);
+  /** Height of the rules, once they have been laid out. */
+  const [long, setLong] = useState<number | null>(null);
   const frame = tableFrame({ width, height, insets, keyboard, textScale: fontScale }, { ...needs(width - insets.left - insets.right), keep: around.keep && !alone && around.onVideo !== undefined });
   const { top, stage, video, strip, panel } = frame;
   const { onVideo } = around;
@@ -81,8 +83,8 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
     : { x: stage.x + Math.max(0, (stage.w - 460) / 2), y: stage.y, w: Math.min(460, stage.w), h: Math.min(stage.h, 520) };
   const floating = frame.kind === 'tall' || frame.kind === 'wide';
   /** On a phone a short sheet stays low, under the thumb, with the board above it. */
-  const low = (h: number): Rect => {
-    const high = Math.min(sheet.h, Math.round(HEAD + h * Math.min(fontScale, 1.4) + insets.bottom));
+  const low = (h: number, scale = Math.min(fontScale, 1.4)): Rect => {
+    const high = Math.min(sheet.h, Math.round(HEAD + h * scale + insets.bottom));
     return floating ? { ...sheet, h: high } : { ...sheet, y: sheet.y + sheet.h - high, h: high };
   };
   const rows = menu.length + 2 + (!alone && frame.canKeep && onVideo ? 1 : 0);
@@ -120,7 +122,7 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
           </ScrollView>
         </Sheet>
       )}
-      {over === 'how' && <Sheet title={say('menu.how')} place={low(420)} floating={floating} safe={insets.bottom} onClose={close}><ScrollView>{how}</ScrollView></Sheet>}
+      {over === 'how' && <Sheet title={say('menu.how')} place={long === null ? low(420) : low(long, 1)} floating={floating} safe={insets.bottom} onClose={close}><ScrollView onContentSizeChange={(_, h) => setLong(h)}>{how}</ScrollView></Sheet>}
       {over === 'leave' && (
         <Sheet
           title={say('leave.title')} place={low(220)} floating={floating} safe={insets.bottom} onClose={close}
@@ -177,8 +179,8 @@ const styles = StyleSheet.create({
   words: { paddingHorizontal: 22 },
   card: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, paddingLeft: 18, borderRadius: 24, backgroundColor: color.raise, borderWidth: 2, borderColor: color.line },
   fill: { flex: 1 },
-  how: { gap: 16, paddingHorizontal: 22 },
-  flat: { paddingHorizontal: 0 },
+  how: { gap: 16, paddingHorizontal: 22, paddingBottom: 18 },
+  flat: { paddingHorizontal: 0, paddingBottom: 0 },
   step: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   number: { width: 30, height: 30, borderRadius: 15, backgroundColor: color.gold, alignItems: 'center', justifyContent: 'center' },
 });

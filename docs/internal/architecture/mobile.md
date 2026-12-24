@@ -100,7 +100,7 @@ leads to its ticket, inside a room only to the hint to leave first; other sites 
 We did not take `expo-sharing` for this: it hands the old text back when the phone rebuilds a closed app (read in 58.0.24).
 
 ## The table games
-`src/games/`, design and choices in `design/mobile-app-games.md`. Six boards (one `classics` table), Draw & Guess and Quiz, the site's server unchanged.
+`src/games/`, design and choices in `design/mobile-app-games.md`. Six boards (one `classics` table), Draw & Guess, Quiz and Five Frames Duel, the site's server unchanged.
 - **In the room:** `visits.ts` makes the desk with the session and closes it first. `room-screen.tsx` puts `TableRow` where `rowPlace` says (taken from the chat; not while somebody writes) and, while `front`,
   `TablePlace` over the window. The player keeps its one place in the tree and lies above the table: the table's frame calls `onVideo` in a layout effect (a place, `null` = rests, `undefined` = the room's own
   place counts again), so nothing is painted in between and a kept video is never loaded again. A page that was taken away comes back at the room's second and sends nothing (`test/room.check.ts`).
@@ -114,6 +114,8 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
 - **Boards:** `match/boards.tsx` is the list (shape, rules, pieces); `single-board.tsx` (tap), `pair-board.tsx` (from–to, tap or drag), `backgammon-board.tsx` (upright on a
   phone, lying where that gives larger squares). `touch/aim.ts` finds what a finger means: the nearest place that can be played.
 - **A move shows at once** (`ahead`) and is taken back if the server refuses it.
+- **Five Frames Duel** (`duel/`): `duel-store.ts` keeps the letters of the row being written; a guess on its way (`sent`) holds the keys until the table has judged or refused it, and the state
+  says after a broken line whether it had arrived. `duel-layout.ts` has the places, the key rows of both languages and `boardsGrid` (every board beside each other).
 - **`feel.ts`**: `setHand()` gives it the phone's haptics; without it nothing is felt. "Reduce motion" through `still.ts`.
 - Checks: `npm test`; `npm run room` plays every game with two phones on a real server (`test/games.check.ts`).
 

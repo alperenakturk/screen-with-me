@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import type { QuizPlayer } from '@swm/shared/games/quiz';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
@@ -9,6 +8,7 @@ import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
+import { Erase } from '../erase.tsx';
 import { feel } from '../feel.ts';
 import { pointOf, press, show, valueOf, type Key, type Unit } from './number-pad.ts';
 import { nameOf } from './people.tsx';
@@ -18,9 +18,6 @@ const ROWS: readonly (readonly Key[])[] = [['1', '2', '3', 'back'], ['4', '5', '
 const GAP = 7;
 const SHOWN = 48;
 const HOW = 20;
-
-/** The delete key's own shape: "<" already means "back" at the top of the screen. */
-const Erase = () => <Svg width={28} height={28} viewBox="0 0 24 24" fill="none" stroke={color.cream} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" accessible={false}><Path d="M9 5.5h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9L3 12zM11.5 9.5l5 5M16.5 9.5l-5 5" /></Svg>;
 
 /** Our own number keys: they stay where the answers stand, and the question stays where it is. */
 export function NumberPad({ place, can, unit, onGuess }: { place: Rect; can: boolean; unit: Unit; onGuess(value: number): void }) {
