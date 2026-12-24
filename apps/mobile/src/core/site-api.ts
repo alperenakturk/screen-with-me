@@ -1,3 +1,4 @@
+import type { Feedback, Report } from '@swm/shared/feedback';
 import { cleanName, cleanRoomName, cleanText, isAvatar, ROOM_ID_PATTERN, type Avatar } from '@swm/shared/protocol';
 import { FEED_RESULTS, parseSearchAnswer, SEARCH_RESULTS, type SearchAnswer } from '@swm/shared/youtube-search';
 import type { Language } from '../texts/index.ts';
@@ -16,22 +17,34 @@ export type Fetch = (address: string, init?: { method: string; headers: Record<s
 
 export interface SearchOptions { short: boolean; language: Language; page?: string }
 
+/** `busy`: too many in one hour. `off`: the server takes none at the moment. */
+export type Sent = 'sent' | 'busy' | 'off' | 'failed';
+
 export interface SiteApi {
   /** `null` = no answer, or a strange one. An empty room answers with a count of 0. */
   info(roomId: string): Promise<RoomInfo | null>;
   search(words: string, options: SearchOptions): Promise<SearchAnswer>;
+  /** A report about a person, or a word to us. */
+  send(message: Report | Feedback): Promise<Sent>;
 }
 
 const WAIT_MS = 8000;
+/** The server passes a message on before it answers, and may itself wait 8 seconds for that. */
+const SEND_MS = 20_000;
 const PEOPLE = 3;
 
-/** Two questions to our own server. Its answers are checked and copied like a stranger's. */
+/** What we ask our own server. Its answers are checked and copied like a stranger's. */
 export function createSiteApi(origin: string, fetch: Fetch): SiteApi {
-  async function ask(...request: Parameters<Fetch>): Promise<unknown> {
+  /** The answer's text, read as JSON; `null` when there is none in time or it is something else. */
+  async function talk(wait: number, ...request: Parameters<Fetch>): Promise<{ ok: boolean; data: unknown } | null> {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('late')), WAIT_MS); });
-    const asked = fetch(...request).then(async (answer) => (answer.ok ? (JSON.parse(await answer.text()) as unknown) : null));
+    const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('late')), wait); });
+    const asked = fetch(...request).then(async (answer) => ({ ok: answer.ok, data: JSON.parse(await answer.text()) as unknown }));
     try { return await Promise.race([asked, late]); } catch { return null; } finally { clearTimeout(timer); }
+  }
+  async function ask(...request: Parameters<Fetch>): Promise<unknown> {
+    const answer = await talk(WAIT_MS, ...request);
+    return answer?.ok ? answer.data : null;
   }
 
   return {
@@ -60,6 +73,15 @@ export function createSiteApi(origin: string, fetch: Fetch): SiteApi {
       const answer = parseSearchAnswer(data, short ? FEED_RESULTS : SEARCH_RESULTS);
       // A search for videos brings Shorts too; they have their own list.
       return 'error' in answer || short ? answer : { ...answer, items: answer.items.filter((item) => !item.short) };
+    },
+
+    async send(message) {
+      // The server takes messages from our own pages only and knows them by this line; a web page's browser writes it itself.
+      const headers = { 'Content-Type': 'application/json', Origin: origin };
+      const answer = await talk(SEND_MS, `${origin}/api/feedback`, { method: 'POST', headers, body: JSON.stringify(message) });
+      const { ok, error } = (answer?.data ?? {}) as { ok?: unknown; error?: unknown };
+      if (answer?.ok && ok === true) return 'sent';
+      return error === 'busy' || error === 'off' ? error : 'failed';
     },
   };
 }

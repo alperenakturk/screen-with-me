@@ -2,15 +2,16 @@ import { friendlyRoomName } from '@swm/shared/room-id';
 import Constants from 'expo-constants';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedRoom } from '../core/saved-rooms.ts';
 import type { RoomInfo } from '../core/site-api.ts';
 import { others, thereWords } from '../core/who.ts';
-import { goIn, shared, toJoin, toMe } from '../go.ts';
+import { goIn, shared, toJoin, toSettings } from '../go.ts';
 import { takeSharedText } from '../native.ts';
-import { mine, rooms, site, useLanguage, visits } from '../phone.ts';
+import { deletion, mine, rooms, site, useLanguage, visits } from '../phone.ts';
 import { getLanguage, t } from '../texts/index.ts';
+import { ask } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Face, FaceRow } from '../ui/face.tsx';
 import { FirstLight, lightReach } from '../ui/first-light.tsx';
@@ -29,6 +30,8 @@ const nameOf = (room: SavedRoom) => room.name ?? friendlyRoomName(room.id, getLa
 function useHome() {
   const [list, setList] = useState(rooms.list);
   const [answer, setAnswer] = useState<{ id: string; info: RoomInfo | null }>();
+  // "Delete my Moviemigo data" goes on when its page is closed: the end of it may find this screen open.
+  const deleting = useSyncExternalStore(deletion.subscribe, deletion.busy);
   useFocusEffect(useCallback(() => {
     let here = true;
     const look = () => {
@@ -42,11 +45,10 @@ function useHome() {
     const again = setInterval(look, ASK_MS);
     const back = AppState.addEventListener('change', look);
     return () => { here = false; clearInterval(again); back.remove(); };
-  }, []));
-  const forget = (room: SavedRoom) => Alert.alert(t('home.forget', { room: nameOf(room) }), t('home.forget.body'), [
-    { text: t('cancel'), style: 'cancel' },
-    { text: t('home.forget.yes'), style: 'destructive', onPress: () => { rooms.forget(room.id); setList(rooms.list()); } },
-  ], { cancelable: true });
+  }, [deleting]));
+  const forget = (room: SavedRoom) => ask(t('home.forget', { room: nameOf(room) }), t('home.forget.body'), {
+    text: t('home.forget.yes'), style: 'destructive', onPress: () => { rooms.forget(room.id); setList(rooms.list()); },
+  });
   // What was said of another room is not said of this one.
   const info = answer && answer.id === list[0]?.id ? answer.info : undefined;
   return { list, info, forget };
@@ -164,7 +166,7 @@ export default function Home() {
 
       <View style={[styles.top, { top: insets.top + 6, left: insets.left + 26, right: insets.right + 12 }]}>
         <Words kind="name" header max={1.4}>Moviemigo</Words>
-        <Round icon="gear" label={t('home.settings')} look="bare" onPress={toMe} />
+        <Round icon="gear" label={t('home.settings')} look="bare" onPress={toSettings} />
       </View>
 
       <View style={[styles.lower, { top: middle + (under ? clear : open + 10), bottom: insets.bottom + 18, left: insets.left + 22, right: insets.right + 22 }]}>

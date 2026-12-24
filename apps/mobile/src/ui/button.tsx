@@ -13,6 +13,8 @@ export interface ButtonProps {
   icon?: IconName;
   onPress(): void;
   disabled?: boolean;
+  /** At work: it cannot be pressed, but its words are news and stay readable. */
+  busy?: boolean;
   /** 48 high instead of 54. */
   small?: boolean;
   /** Said instead of the label, where the label alone is not clear. */
@@ -21,14 +23,14 @@ export interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function Button({ label, look = 'gold', icon, onPress, disabled, small, say, selected, style }: ButtonProps) {
+export function Button({ label, look = 'gold', icon, onPress, disabled, busy, small, say, selected, style }: ButtonProps) {
   const tone = dark(look) ? 'ink' : look === 'bare' ? 'soft' : 'cream';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={say ?? label}
-      accessibilityState={{ disabled: disabled === true, ...(selected === undefined ? {} : { selected }) }}
-      disabled={disabled}
+      accessibilityState={{ disabled: disabled === true || busy === true, busy: busy === true, ...(selected === undefined ? {} : { selected }) }}
+      disabled={disabled || busy}
       onPress={onPress}
       style={({ pressed }) => [styles.button, small && styles.small, icon !== undefined && styles.withIcon, styles[look], pressed && styles.pressed, disabled && styles.off, style]}
     >

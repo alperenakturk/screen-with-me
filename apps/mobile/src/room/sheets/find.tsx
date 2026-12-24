@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
 import { readLink } from '../../core/links.ts';
-import { ORIGIN, site } from '../../phone.ts';
+import { isOff, ORIGIN, site } from '../../phone.ts';
 import { getLanguage, t, type TextKey } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
 import { FaceRow } from '../../ui/face.tsx';
@@ -27,6 +27,7 @@ const forWords = (n: number) => (n <= 1 ? t('find.for.one') : n === 2 ? t('find.
 export function Find({ session, state, place, whole, floating, safe, start, onClose, onSay }: SheetPart) {
   const may = mayOf(state);
   const people = everyone(state.members, state.me);
+  const [links] = useState(() => isOff('search'));
   const sent = start?.found;
   const [text, setText] = useState(start?.text ?? '');
   const [short, setShort] = useState(state.playback?.item?.media.kind === 'youtube' && state.playback.item.media.short === true);
@@ -57,7 +58,7 @@ export function Find({ session, state, place, whole, floating, safe, start, onCl
     const found = readLink(typed, ORIGIN);
     if (!found) return;
     field.current?.blur();
-    if (found.kind === 'words') return void search(found.text, short);
+    if (found.kind === 'words') return links ? setWhy('find.links') : void search(found.text, short);
     turn.current++;
     setBusy(false);
     setResults(null);
@@ -123,8 +124,8 @@ export function Find({ session, state, place, whole, floating, safe, start, onCl
           ref={field}
           icon="search"
           outline
-          label={t('find.field')}
-          placeholder={t('find.field')}
+          label={t(links ? 'find.field.links' : 'find.field')}
+          placeholder={t(links ? 'find.field.links' : 'find.field')}
           look={whole ? 'raise' : 'night'}
           value={text}
           onChangeText={(next) => { setText(next); if (linked) setChoice(null); }}
@@ -136,8 +137,8 @@ export function Find({ session, state, place, whole, floating, safe, start, onCl
           autoFocus={whole && !start}
         />
         <View style={[styles.row, styles.wrap]}>
-          {!linked && chip(true, t('find.shorts'))}
-          {!linked && chip(false, t('find.videos'))}
+          {!linked && !links && chip(true, t('find.shorts'))}
+          {!linked && !links && chip(false, t('find.videos'))}
           <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />
         </View>
       </View>

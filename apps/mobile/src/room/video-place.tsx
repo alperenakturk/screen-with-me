@@ -22,7 +22,7 @@ function Player({ session }: { session: RoomSession }) {
     session.view(view.current, first.videoId, first.start);
     return () => session.view(null);
   }, [session, first]);
-  return first && <YouTubeView ref={view} videoId={first.videoId} start={first.start} onMessage={session.message} onFailed={session.failed} />;
+  return first && <YouTubeView ref={view} videoId={first.videoId} start={first.start} onMessage={session.message} onTouched={session.touched} onFailed={session.failed} />;
 }
 
 export interface VideoPlaceProps {

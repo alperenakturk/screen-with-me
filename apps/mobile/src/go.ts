@@ -30,6 +30,7 @@ export function toMe(): void {
 }
 
 export const toJoin = (): void => router.navigate('/join');
+export const toSettings = (): void => router.navigate('/settings');
 
 /** Goes into a room, or makes one. Only ever called by a tap. Without a name and a face it asks for them first. */
 export async function goIn(to: Goal): Promise<void> {
@@ -54,5 +55,6 @@ export async function goIn(to: Goal): Promise<void> {
 
 export function goHome(): void {
   visits.leave();
+  goal = null;
   router.dismissTo('/');
 }

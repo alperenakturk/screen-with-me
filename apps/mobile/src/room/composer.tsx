@@ -1,10 +1,12 @@
 import { CHAT_MAX_LENGTH, REACTION_PAGES, type Reaction } from '@swm/shared/protocol';
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { RoomState } from '../core/room-store.ts';
+import type { Draft } from './draft.ts';
 import { t } from '../texts/index.ts';
 import { Round } from '../ui/button.tsx';
-import { Field } from '../ui/field.tsx';
+import { Field, type Input } from '../ui/field.tsx';
+import { Icon } from '../ui/icon.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
@@ -17,29 +19,42 @@ export interface ComposerProps {
   /** No line to the room for a while. */
   off: boolean;
   mayReact: boolean;
-  /** What was typed lives longer than this field: a sheet may take its place for a while. */
-  draft: RefObject<string>;
-  /** Sent, but the room did not take it: it comes back, unless something new stands here already. */
+  draft: Draft;
+  /** Sent, but the room did not take it: it comes back, or `onLost` when something new stands here already. */
   unsent: RoomState['unsent'];
+  onLost(text: string): void;
+  /** Only this person gets what is written. `gone`: they have left; nothing can be sent until `onAll`, so a private word never goes to everybody. */
+  to: { id: string; name: string; gone: boolean } | null;
+  onAll(): void;
   /** `false`: it did not go, so the words stay. */
   onSay(text: string): boolean;
   onReact(emoji: Reaction): void;
 }
 
-/** The message field, and in its place the reactions while somebody chooses one. */
-export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onSay, onReact }: ComposerProps) {
-  const [text, setText] = useState(() => draft.current);
-  const write = (next: string) => { draft.current = next; setText(next); };
-  const [seen, setSeen] = useState(unsent?.key);
+const FOCUS_MS = 150;
+
+/** The message field, one for each reader (`key`), and in its place the reactions while somebody chooses one. */
+export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onReact }: ComposerProps) {
+  const [text, setText] = useState(draft.text);
+  const write = (next: string) => { draft.write(next); setText(next); };
   useEffect(() => {
-    if (!unsent || unsent.key === seen) return;
-    setSeen(unsent.key);
-    if (!draft.current.trim()) { draft.current = unsent.text; setText(unsent.text); }
-  }, [unsent, seen, draft]);
+    if (!unsent) return;
+    const what = draft.back(unsent);
+    if (what === 'back') setText(unsent.text);
+    if (what === 'taken') onLost(unsent.text);
+  }, [unsent, draft, onLost]);
   const [choosing, setChoosing] = useState(false);
+  const field = useRef<Input>(null);
+  const alone = to?.id;
+  useEffect(() => {
+    if (alone === undefined) return;
+    // Android shows no keyboard for a field that has only just come up.
+    const timer = setTimeout(() => field.current?.focus(), FOCUS_MS);
+    return () => clearTimeout(timer);
+  }, [alone]);
   if (off) return <View style={styles.off}><Words tone="soft" max={1.4} lines={1}>{t('chat.off')}</Words></View>;
-  const say = () => { if (text.trim() && onSay(text.trim())) write(''); };
-  if (choosing && mayReact) {
+  const say = () => { if (!to?.gone && text.trim() && onSay(text.trim())) write(''); };
+  if (choosing && mayReact && !to) {
     const row = REACTION_PAGES[0];
     // On the smallest phones the drawings become smaller instead of lying over each other.
     const letter = Math.min(25, Math.floor((width - size - 21) / row.length) - 5);
@@ -56,12 +71,20 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
       </View>
     );
   }
-  const send = typing || text.trim() !== '' || !mayReact;
+  // A reaction is for everybody.
+  const send = typing || text.trim() !== '' || !mayReact || to !== null;
   return (
     <View style={styles.row}>
-      <Field
-        label={t('chat.field')}
-        placeholder={t('chat.field')}
+      {to && (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${t('chat.to', { name: to.name })}. ${t('chat.to.stop')}`} onPress={onAll} style={({ pressed }) => [styles.to, { height: size, borderRadius: size / 2, maxWidth: width * 0.36 }, pressed && styles.dim]}>
+          <Words kind="smallStrong" tone="ink" lines={1} max={1.3} style={styles.name}>{to.name}</Words>
+          <Icon name="x" size={18} tint={color.ink} />
+        </Pressable>
+      )}
+      {to?.gone ? <View style={styles.gone}><Words kind="small" tone="soft" lines={2} max={1.3} live>{t('chat.to.gone', { name: to.name })}</Words></View> : <Field
+        ref={field}
+        label={to ? t('chat.to', { name: to.name }) : t('chat.field')}
+        placeholder={to ? t('chat.to.short') : t('chat.field')}
         look={look}
         value={text}
         onChangeText={write}
@@ -70,8 +93,8 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
         returnKeyType="send"
         maxLength={CHAT_MAX_LENGTH}
         style={[styles.field, { minHeight: size, maxHeight: size, borderRadius: size / 2 }]}
-      />
-      {send
+      />}
+      {to?.gone ? null : send
         ? <Round icon="send" size={size} look="gold" label={t('chat.send')} disabled={!text.trim()} onPress={say} />
         : <Round icon="smile" size={size} look={look} label={t('chat.react')} onPress={() => setChoosing(true)} />}
     </View>
@@ -81,6 +104,10 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
 const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row', gap: 9 },
   field: { flex: 1 },
+  to: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 14, paddingRight: 10, backgroundColor: color.cream },
+  name: { flexShrink: 1 },
+  gone: { flex: 1, justifyContent: 'center' },
+  dim: { opacity: 0.7 },
   off: { flex: 1, borderRadius: 26, borderWidth: 2, borderStyle: 'dashed', borderColor: color.line, justifyContent: 'center', paddingHorizontal: 20 },
   reactions: { flex: 1, flexDirection: 'row', paddingHorizontal: 6 },
   emoji: { flex: 1, alignItems: 'center', justifyContent: 'center' },

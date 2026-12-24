@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage, t, tables, type TextKey } from './index.ts';
 
-const gaps = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+/** Which ones, not how often: Turkish says "ona" where English says the name again. */
+const gaps = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort();
 
 describe('texts', () => {
   afterEach(() => setLanguage('en'));

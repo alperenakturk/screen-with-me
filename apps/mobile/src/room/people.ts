@@ -31,6 +31,12 @@ export function aroundLight(people: readonly Member[], me: string | null, lit: s
   return rest.length < 2 ? [inLight, ...rest] : [rest[0]!, inLight, ...rest.slice(1)];
 }
 
+/** Where somebody is in the room now, whatever place or tab they were met in; `null` = they have left. */
+export function presentOf(members: readonly Member[], who: Member): Member | null {
+  const people = members.filter((m) => !m.tv);
+  return people.find((m) => m.id === who.id) ?? people.find((m) => personOf(m) === personOf(who)) ?? null;
+}
+
 /** The person in the list behind an id: the light and a reaction may come from their second tab. */
 export function inList(people: readonly Member[], members: readonly Member[], id: string | null): string | null {
   if (id === null || people.some((m) => m.id === id)) return id;
@@ -41,8 +47,10 @@ export function inList(people: readonly Member[], members: readonly Member[], id
 /** Who did something new between two states; `null` = nobody. */
 export function whoActed(before: RoomState, after: RoomState): string | null {
   if (before.place !== 'in' || after.place !== 'in') return null;
+  // Blocking somebody, or taking it back, changes what is there, but nobody did anything.
+  if (after.blocked !== before.blocked) return null;
   const reaction = after.reactions.at(-1);
-  if (reaction && reaction !== before.reactions.at(-1)) return reaction.by;
+  if (reaction && reaction.key > (before.reactions.at(-1)?.key ?? 0)) return reaction.by;
   const line = after.lines.at(-1);
   if (line?.kind === 'said' && line !== before.lines.at(-1) && !before.lines.some((l) => l.id === line.id)) return line.who.id;
   if (after.last !== before.last && after.last?.by) return after.last.by.id;

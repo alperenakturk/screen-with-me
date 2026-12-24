@@ -89,6 +89,8 @@ export interface YouTubeViewProps {
   videoId: string;
   start?: number;
   onMessage(message: PlayerMessage): void;
+  /** A finger went down on the player. YouTube gets it all the same: this only watches. */
+  onTouched?(): void;
   /** It is broken and stays so: take it away, say so, and make a new one when the person wants to try again. */
   onFailed(reason: PlayerFailure): void;
   ref?: Ref<PlayerView>;
@@ -98,7 +100,7 @@ const newKey = () => Array.from(getRandomBytes(16), (b) => b.toString(16).padSta
 const seconds = (value: number) => (Number.isFinite(value) && value > 0 ? Math.min(value, MAX_SECONDS) : 0);
 
 /** YouTube's player. Fills its parent, which must be at least 200 × 200 (room-layout.ts sees to it). */
-export function YouTubeView({ videoId, start = 0, onMessage, onFailed, ref }: YouTubeViewProps) {
+export function YouTubeView({ videoId, start = 0, onMessage, onTouched, onFailed, ref }: YouTubeViewProps) {
   const web = useRef<WebView<object>>(null);
   const callbacks = useRef({ onMessage, onFailed });
   useEffect(() => { callbacks.current = { onMessage, onFailed }; });
@@ -128,17 +130,19 @@ export function YouTubeView({ videoId, start = 0, onMessage, onFailed, ref }: Yo
   }, []);
 
   return (
-    <LockedPage
-      ref={web}
-      html={html}
-      onFailed={(reason) => { clearTimeout(waiting.current); callbacks.current.onFailed(reason); }}
-      onData={(data, from) => {
-        const message = gate.read(data, from);
-        if (!message) return;
-        if (message.t === 'ready') clearTimeout(waiting.current);
-        callbacks.current.onMessage(message);
-      }}
-    />
+    <View style={styles.web} onTouchStart={onTouched}>
+      <LockedPage
+        ref={web}
+        html={html}
+        onFailed={(reason) => { clearTimeout(waiting.current); callbacks.current.onFailed(reason); }}
+        onData={(data, from) => {
+          const message = gate.read(data, from);
+          if (!message) return;
+          if (message.t === 'ready') clearTimeout(waiting.current);
+          callbacks.current.onMessage(message);
+        }}
+      />
+    </View>
   );
 }
 

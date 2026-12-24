@@ -10,7 +10,7 @@ export interface WordsProps {
   center?: boolean;
   /** Cut off with "…" after so many lines. */
   lines?: number;
-  /** Before it is cut off, the letters may become smaller, down to this share. */
+  /** Before it is cut off, the letters may become smaller, down to this share. Android (React Native 0.88) hears no limit and goes on until it fits. */
   least?: number;
   /** How far the phone's text size may enlarge it; only where the place cannot grow. */
   max?: number;

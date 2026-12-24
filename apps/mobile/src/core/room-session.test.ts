@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomConnectionOptions } from '@swm/shared/connection';
-import type { ClientMessage, Member, PlaybackState, QueueItem, ServerMessage } from '@swm/shared/protocol';
+import type { Avatar, ClientMessage, Member, PlaybackState, QueueItem, ServerMessage } from '@swm/shared/protocol';
 import { WaitTracker } from '@swm/shared/waiting';
 import { FakePage } from '../../test/fake-page.ts';
 import { createRoomSession, type Line, type RoomSession, type RoomSessionOptions } from './room-session.ts';
@@ -23,6 +23,7 @@ class FakeLine implements Line {
   close(code = 1000) { this.did.push(`close:${code}`); this.open = false; this.options.onStatus?.('closed'); }
   reconnect() { this.did.push('reconnect'); this.open = true; this.options.onStatus?.('open'); }
   setAway(on: boolean) { this.did.push(`away:${on}`); }
+  setIdentity(name: string, avatar?: Avatar) { this.did.push(`now:${name}:${avatar}`); }
   send(m: ClientMessage) { if (this.open) this.sent.push(m); return this.open; }
   says(m: ServerMessage) { this.options.onMessage(m); }
   kinds() { return this.sent.map((m) => m.t).filter((t) => t !== 'ready'); }
@@ -329,6 +330,35 @@ it.each([[0, 0, 0], [60, 40, 30], [250, 200, 120], [500, 300, 200]])('and what i
     expect([page.state, line.kinds()]).toEqual([1, ['pause', 'seek', 'play']]);
     line.sent = [];
   }
+});
+
+describe("a pause right after somebody else's jump (card SYNC3)", () => {
+  const jumps = (to: number) => line.says({ t: 'state', state: playing(item('i1'), to), action: 'seek', by: sam });
+
+  it.each([[0, 0, 0], [60, 40, 30], [150, 120, 80]])('counts when a finger was on the player after the jump (%i, %i, %i ms)', async (there, back, inner) => {
+    await watching({}, { there, back, inner });
+    await later(4000);
+    jumps(300);
+    await later(500);
+    session.touched();
+    page.become(2);
+    await later(1000);
+    expect(line.kinds()).toEqual(['pause']);
+    line.says({ t: 'state', state: playing(item('i1'), page.time, true), action: 'pause', by: alex });
+    await later(3000);
+    expect([page.state, line.kinds()]).toEqual([2, ['pause']]);
+  });
+
+  it.each([['nobody touched it', null], ['the finger was there before the jump', 0], ['a finger long ago', 8000]])('stops nobody when %s: it plays on', async (_, before) => {
+    await watching({});
+    await later(4000);
+    if (before !== null) { session.touched(); await later(before); }
+    jumps(300);
+    await later(300);
+    page.become(2);
+    await later(3000);
+    expect([page.state, line.kinds()]).toEqual([1, []]);
+  });
 });
 
 describe('a slow line', () => {
@@ -700,12 +730,63 @@ describe('what I write', () => {
     expect(session.store.get().unsent).toBe(before);
   });
 
+  it('a private word comes back as one, never among the public ones', async () => {
+    await watching();
+    const last = () => { const u = session.store.get().unsent; return u && [u.text, u.to]; };
+    session.send({ t: 'chat', text: 'to all' });
+    session.send({ t: 'chat', text: 'only you', to: 's' });
+    line.says(heard('to all'));
+    line.says({ t: 'error', code: 'rate_limited' });
+    expect(last()).toEqual(['only you', 's']);
+    // They left: their words went nowhere, and the next "no" is about something else.
+    session.send({ t: 'chat', text: 'gone', to: 's' });
+    line.says({ t: 'error', code: 'private_gone' });
+    expect(last()).toEqual(['gone', 's']);
+    session.send({ t: 'chat', text: 'still there?', to: 's' });
+    session.send({ t: 'chat', text: 'to all again' });
+    line.reconnect();
+    line.says(welcome(session.store.get().playback!));
+    expect(last()).toEqual(['to all again', null]);
+    // Whether it arrived nobody can tell; that much is said.
+    expect(session.store.get().notice?.code).toBe('private_unsure');
+  });
+
   it('comes back when the line died with it on the way', async () => {
     await watching();
     chat('it  arrived ');
     chat('it did not');
+    line.reconnect();
     line.says(welcome(session.store.get().playback!, { chat: [{ id: 'm1', by: alex, text: 'it arrived', at: 1 }] }));
     expect(unsent()).toBe('it did not');
+  });
+
+  it('what is written on the new line before the room has answered is not lost', async () => {
+    await watching();
+    line.reconnect();
+    chat('hello again');
+    session.send({ t: 'chat', text: 'only you', to: 's' });
+    line.says(welcome(session.store.get().playback!));
+    expect([unsent(), session.store.get().notice]).toEqual([undefined, null]);
+    line.says(heard('hello again'));
+    // It still counts as on its way: this "no" is about the private one.
+    line.says({ t: 'error', code: 'rate_limited' });
+    expect(unsent()).toBe('only you');
+    // This line dies too, before the room has answered.
+    chat('third time');
+    line.reconnect();
+    line.says(welcome(session.store.get().playback!));
+    expect(unsent()).toBe('third time');
+  });
+});
+
+describe('another name', () => {
+  it('is said to the room and kept for every later line, also while there is none', async () => {
+    await watching();
+    session.rename('Kim', 'fairy');
+    expect(line.sent.at(-1)).toEqual({ t: 'rename', name: 'Kim', avatar: 'fairy' });
+    line.open = false;
+    session.rename('Kimberly', 'fairy');
+    expect(line.did.slice(-2)).toEqual(['now:Kim:fairy', 'now:Kimberly:fairy']);
   });
 });
 

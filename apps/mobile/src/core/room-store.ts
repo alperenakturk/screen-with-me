@@ -1,8 +1,9 @@
 import {
-  isShortMedia, SYSTEM_MEMBER_ID,
-  type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type PlaybackAction, type PlaybackState, type QueueItem,
+  isShortMedia, personOf, SYSTEM_MEMBER_ID,
+  type BanEntry, type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type PlaybackAction, type PlaybackState, type QueueItem,
   type RoomGame, type RoomSettings, type ServerMessage,
 } from '@swm/shared/protocol';
+import type { RoomBlocks } from './blocks.ts';
 
 /**
  * One room as the screens see it. The server's messages go in, one readable state comes out; nothing here knows a phone
@@ -43,6 +44,8 @@ export interface RoomState {
   /** Who acts as host now. */
   hostId: string | null;
   members: readonly Member[];
+  /** Who of them is blocked on this phone. What they write and send is in none of the lists here. */
+  blocked: readonly string[];
   playback: PlaybackState | null;
   /** The last thing done to the video and by whom (`null` = by the room itself). Unknown right after coming in. */
   last: { action: PlaybackAction; by: Member | null } | null;
@@ -58,14 +61,16 @@ export interface RoomState {
   reacts: ReadonlyMap<string, readonly ChatReact[]>;
   /** People at the door; only the host gets them. */
   knocks: readonly KnockEntry[];
+  /** Whom the host took out, and who may not come back until they are let in again; only the host gets them. */
+  bans: readonly BanEntry[];
   tables: readonly RoomGame[];
   /** The newest reactions; `key` tells two of the same kind apart. */
   reactions: readonly { key: number; by: string; emoji: string }[];
   player: PlayerState;
-  /** The server's last "no"; `key` changes each time, so the same one can be shown again. */
-  notice: { key: number; code: ErrorCode } | null;
-  /** What I wrote and the room did not take: it belongs back in the field. */
-  unsent: { key: number; text: string } | null;
+  /** The server's last "no"; `key` changes each time, so the same one can be shown again. `private_unsure`: the line died with a private word on it. */
+  notice: { key: number; code: ErrorCode | 'private_unsure' } | null;
+  /** What I wrote and the room did not take: it belongs back in the field. `to`: it was for this person only. */
+  unsent: { key: number; text: string; to: string | null } | null;
 }
 
 export interface RoomStore {
@@ -73,19 +78,25 @@ export interface RoomStore {
   receive(message: ServerMessage): void;
   link(link: LinkState): void;
   player(part: Partial<PlayerState>): void;
-  unsent(text: string): void;
+  unsent(text: string, to?: string | null): void;
+  /** Nobody can tell whether a private word arrived. */
+  unsure(): void;
+  /** What somebody said last, oldest first, also when they are blocked: for a report. */
+  linesBy(who: Member, count: number): string[];
   subscribe(listener: () => void): () => void;
+  /** The room is over for this phone. */
+  close(): void;
 }
 
 const LINES_MAX = 1000;
 const REACTIONS_MAX = 12;
-/** Stands for a room's own picture emoji, which this app does not show yet. */
+/** Stands for a room's own picture emoji and for a picture somebody sent, which this app does not show yet. */
 const PICTURE = '🖼️';
 const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_full: 'full', room_ip_full: 'full', knock_busy: 'full', version: 'outdated' };
 
 const START: RoomState = {
-  link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], playback: null, last: null,
-  finished: false, queue: [], settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], tables: [], reactions: [], notice: null, unsent: null,
+  link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
+  finished: false, queue: [], settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
   player: { blocked: false, problem: null, over: false, page: 0 },
 };
 
@@ -94,19 +105,50 @@ const said = (m: ChatMessage): ChatLine => ({
 });
 const person = (by: Member) => (by.id === SYSTEM_MEMBER_ID ? null : by);
 
-/** `now`: the server's time, so our small lines stand in the right place between the messages. */
-export function createRoomStore(now: () => number): RoomStore {
+/**
+ * `now`: the server's time, so our small lines stand in the right place between the messages. `blocks`: whom this phone
+ * leaves out. It happens here and not on the screens, so none of them can forget it.
+ */
+export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomStore {
   let state = START;
+  /** What the screens get: the same without the people I blocked. */
+  let view = START;
   let count = 0;
   /** Whom the chat last called host. A host whose phone locks stays it here until they are really gone (as on the site). */
   let hostTold: string | null = null;
   const removed = new Set<string>();
   const listeners = new Set<() => void>();
 
+  const hides = (who: Member) => blocks?.has(who) === true;
+  /** From which lines the ones to see were taken; `null`: a block changed since. */
+  let sifted: readonly ChatLine[] | null = null;
+  function sift(): RoomState {
+    if (!blocks) return state;
+    const blocked = state.members.filter(hides).map((m) => m.id);
+    const lines = sifted === state.lines ? view.lines : state.lines.filter((l) => l.kind !== 'said' || !hides(l.who));
+    sifted = state.lines;
+    return {
+      ...state,
+      lines: lines.length === state.lines.length ? state.lines : lines,
+      blocked: blocked.join() === view.blocked.join() ? view.blocked : blocked,
+    };
+  }
+  /** Somebody blocked may have a new name or place since; the list of people and who wrote what tell. */
+  function meet() {
+    blocks?.meet([...state.members, ...state.lines.flatMap((l) => (l.kind === 'said' ? [l.who] : []))]);
+    sifted = null;
+  }
   const change = (part: Partial<RoomState>) => {
     state = { ...state, ...part };
+    if (part.members || part.lines) meet();
+    view = sift();
     for (const listener of [...listeners]) listener();
   };
+  const unwatch = blocks?.subscribe(() => {
+    meet();
+    const gone = state.members.filter(hides).map((m) => m.id);
+    change({ reactions: state.reactions.filter((r) => !gone.includes(r.by)) });
+  });
   const line = (kind: 'came' | 'left' | 'host' | 'removed', who: Member): ChatLine => ({ kind, id: `line-${++count}`, at: now(), who });
   const withLines = (more: ChatLine[]): Partial<RoomState> => {
     if (!more.length) return {};
@@ -148,7 +190,7 @@ export function createRoomStore(now: () => number): RoomStore {
         const lines = [...m.chat.map(said), ...kept].sort((a, b) => a.at - b.at).slice(-LINES_MAX);
         return {
           place: 'in', me: m.you, owner: m.owner === true, hostId: m.hostId, members: m.members, playback: m.state, last: null, finished: false, queue: m.queue,
-          settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, older: m.chatMore ?? null, knocks: [], tables: m.tables ?? (m.game ? [m.game] : []),
+          settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, older: m.chatMore ?? null, knocks: [], bans: [], tables: m.tables ?? (m.game ? [m.game] : []),
         };
       }
       case 'knock-wait': return { place: 'door', hostHere: m.hostHere };
@@ -174,6 +216,7 @@ export function createRoomStore(now: () => number): RoomStore {
       case 'settings': return { settings: m.settings };
       case 'waiting': return { waiting: m.ids };
       case 'knocks': return { knocks: m.list };
+      case 'bans': return { bans: m.bans };
       case 'tables': return { tables: m.tables };
       case 'chat': return state.lines.some((l) => l.id === m.message.id) ? null : withLines([said(m.message)]);
       case 'chat-deleted': return { lines: state.lines.map((l) => (l.id === m.message.id ? { ...said(m.message), at: l.at } : l)) };
@@ -186,7 +229,7 @@ export function createRoomStore(now: () => number): RoomStore {
         for (const { id, r } of m.list) { if (r.length) reacts.set(id, r); else reacts.delete(id); }
         return { reacts };
       }
-      case 'reaction': return { reactions: [...state.reactions, { key: ++count, by: m.by.id, emoji: m.emoji ?? PICTURE }].slice(-REACTIONS_MAX) };
+      case 'reaction': return hides(m.by) ? null : { reactions: [...state.reactions, { key: ++count, by: m.by.id, emoji: m.emoji ?? PICTURE }].slice(-REACTIONS_MAX) };
       case 'error': {
         const ended = ENDINGS[m.code];
         return ended ? { place: 'ended', ended } : { notice: { key: ++count, code: m.code } };
@@ -197,7 +240,7 @@ export function createRoomStore(now: () => number): RoomStore {
   }
 
   return {
-    get: () => state,
+    get: () => view,
     receive(message) {
       if (state.place === 'ended') return;
       const part = read(message);
@@ -208,10 +251,16 @@ export function createRoomStore(now: () => number): RoomStore {
       const next = { ...state.player, ...part };
       if (next.blocked !== state.player.blocked || next.problem !== state.player.problem || next.over !== state.player.over || next.page !== state.player.page) change({ player: next });
     },
-    unsent(text) { change({ unsent: { key: ++count, text } }); },
+    unsent(text, to = null) { change({ unsent: { key: ++count, text, to } }); },
+    unsure() { change({ notice: { key: ++count, code: 'private_unsure' } }); },
+    linesBy(who, count) {
+      const theirs = state.lines.filter((l) => l.kind === 'said' && !l.deleted && (l.who.id === who.id || personOf(l.who) === personOf(who)));
+      return theirs.slice(-count).map((l) => (l.kind !== 'said' ? '' : l.picture ? `${PICTURE} ${l.text}`.trim() : l.text));
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
+    close: () => unwatch?.(),
   };
 }

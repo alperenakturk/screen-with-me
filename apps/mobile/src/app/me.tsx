@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getGoal, goIn } from '../go.ts';
-import { chooseLanguage, mine, ORIGIN, useLanguage } from '../phone.ts';
-import { t, type Language } from '../texts/index.ts';
+import { chooseLanguage, mine, ORIGIN, useLanguage, visits } from '../phone.ts';
+import { LANGUAGES, t } from '../texts/index.ts';
 import { Beam } from '../ui/beam.tsx';
 import { Button } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
@@ -15,9 +15,8 @@ import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
 const FACES = AVATAR_GRID.filter(isAvatar);
-const LANGUAGES: readonly (readonly [Language, string])[] = [['en', 'English'], ['tr', 'Türkçe']];
 
-/** Name and face. On the way into the first room it asks "Who is coming in?"; later it opens from the first screen. */
+/** Name and face. On the way into the first room it asks "Who is coming in?"; later it opens from the settings. */
 export default function Me() {
   const language = useLanguage();
   const { width } = useWindowDimensions();
@@ -29,7 +28,9 @@ export default function Me() {
   const [avatar, setAvatar] = useState(first);
   const page = (file: string) => void Linking.openURL(`${ORIGIN}/${file}?lang=${language}`).catch(() => {});
   const done = () => {
-    if (!mine.set(name, avatar)) return;
+    const who = mine.set(name, avatar);
+    if (!who) return;
+    visits.rename(who);
     if (goal) void goIn(goal); else router.back();
   };
   // The face of the start stands first, so it is seen in the row.
@@ -71,17 +72,17 @@ export default function Me() {
         returnKeyType="done"
         style={styles.name}
       />
-      <Words kind="smallest" tone="soft" center>
-        {t(goal ? 'me.terms' : 'me.terms.read')}
+      {goal && <Words kind="smallest" tone="soft" center>
+        {t('me.terms')}
         <Words kind="smallest" tone="soft" style={styles.link} onPress={() => page('terms.html')}>{t('me.terms.link')}</Words>
         {t('me.terms.and')}
         <Words kind="smallest" tone="soft" style={styles.link} onPress={() => page('privacy.html')}>{t('me.privacy.link')}</Words>
-        {t(goal ? 'me.terms.end' : 'me.terms.read.end')}
-      </Words>
-      <Words kind="smallStrong" center style={styles.language}>{t('me.language')}</Words>
-      <View style={styles.languages} accessibilityRole="radiogroup" accessibilityLabel={t('me.language')}>
+        {t('me.terms.end')}
+      </Words>}
+      {goal && <Words kind="smallStrong" center style={styles.language}>{t('me.language')}</Words>}
+      {goal && <View style={styles.languages} accessibilityRole="radiogroup" accessibilityLabel={t('me.language')}>
         {LANGUAGES.map(([code, word]) => <Button key={code} small look={code === language ? 'raise' : 'bare'} label={word} selected={code === language} onPress={() => chooseLanguage(code)} />)}
-      </View>
+      </View>}
     </Page>
   );
 }

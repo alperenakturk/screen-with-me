@@ -81,12 +81,16 @@ async function load(secret: SecretStore, plain: PlainStore, random: (n: number) 
   }
 }
 
-/** "Delete my Moviemigo data", the phone's part. Throws if the key store kept the secret: then it is not done. */
-export async function forgetPhone(secret: SecretStore, plain: PlainStore): Promise<void> {
+/**
+ * "Delete my Moviemigo data", the phone's part. `lists`: what the running app still knows of it. Throws if the key store
+ * kept the secret: then it is not done.
+ */
+export async function forgetPhone(secret: SecretStore, plain: PlainStore, lists: readonly { clear(): void }[] = []): Promise<void> {
   known.delete(secret);
   try {
     await secret.remove();
   } finally {
     plain.clear();
+    for (const list of lists) list.clear();
   }
 }

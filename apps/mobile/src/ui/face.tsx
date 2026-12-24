@@ -48,7 +48,7 @@ export function FaceRow({ people, size, edge }: { people: readonly { name: strin
 }
 
 const styles = StyleSheet.create({
-  face: { flex: 1, overflow: 'hidden', backgroundColor: color.raise, alignItems: 'center', justifyContent: 'center' },
+  face: { flex: 1, overflow: 'hidden', backgroundColor: color.line, alignItems: 'center', justifyContent: 'center' },
   picture: { width: '100%', height: '100%' },
   dim: { opacity: 0.68 },
   badge: { position: 'absolute', right: -4, bottom: -2, backgroundColor: color.night, alignItems: 'center', justifyContent: 'center' },

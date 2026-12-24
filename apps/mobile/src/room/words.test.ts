@@ -1,6 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
-import { lineWords, mayOf, noWords, stateWords, timeWords } from './words.ts';
+import { lineWords, mayOf, mayRemove, noWords, stateWords, timeWords } from './words.ts';
 
 const sam: Member = { id: 'sam', name: 'Sam' };
 
@@ -18,13 +18,18 @@ describe('the words of a room', () => {
     ]).toEqual(['Sam came in', 'You are the host now', 'Sam is the host now', 'Sam started “Night train”', 'You started “Night train”', 'Next from the queue: “Night train”', 'Sam started a video']);
   });
 
+  it('offers no "remove" for the host whose place I hold', () => {
+    expect([mayRemove(sam), mayRemove({ ...sam, away: true }), mayRemove({ ...sam, away: true, owner: true })]).toEqual([true, true, false]);
+  });
+
   it('says what somebody is busy with; a host with a locked phone is still the host', () => {
-    const room = { waiting: ['sam'], hostId: 'alex' };
+    const room = { waiting: ['sam'], hostId: 'alex', blocked: [] };
     expect(stateWords(sam, room)).toBe('Loading');
     expect(stateWords({ ...sam, ad: true }, room)).toBe('Advert');
     expect(stateWords({ ...sam, away: true, owner: true }, room)).toBe('Host, Away');
     expect(stateWords({ ...sam, id: 'alex' }, room)).toBe('Host');
-    expect(stateWords(sam, { waiting: [], hostId: null })).toBe('');
+    expect(stateWords(sam, { waiting: [], hostId: null, blocked: [] })).toBe('');
+    expect(stateWords({ ...sam, away: true }, { ...room, blocked: [sam.id] })).toBe('Blocked, Away');
   });
 
   it('knows who may do what', () => {

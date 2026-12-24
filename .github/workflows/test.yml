@@ -1057,16 +1057,33 @@ jobs:
           cache: npm
           cache-dependency-path: apps/mobile/package-lock.json
       - run: npm ci
-      - name: Cache Gradle
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      # Only main's nightly run keeps what Gradle fetched (1.4 GB): a pull request's copy serves nobody else, and a few of
+      # them fill the 10 GB the repository has for every job's cache.
+      - name: Take what Gradle fetched before
+        id: gradle
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/app.config.ts') }}
           restore-keys: gradle-
+      # Gradle's servers sometimes say "not there" for a moment (24 Dec 2026): the second try goes on where the first stopped.
       - name: Build the release file (one processor type)
-        run: node scripts/android.mjs release --abi x86_64
+        run: |
+          node scripts/android.mjs release --abi x86_64 || {
+            echo "::warning::The Android build stopped; trying once more."
+            sleep 30
+            node scripts/android.mjs release --abi x86_64 --no-prebuild
+          }
+      - name: Keep it for the pull requests
+        if: github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.cache-primary-key }}
       - name: Look into the finished file (permissions, backups, test tools, secrets, web page walls)
         run: node scripts/check-apk.mjs .bundle/moviemigo-release-x86_64.apk
 

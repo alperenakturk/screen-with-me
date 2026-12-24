@@ -1,13 +1,15 @@
 // Builds the Android file from nothing: `node scripts/android.mjs release|dev|debug [--abi arm64-v8a|x86_64] [--no-prebuild]`.
 //   release: what other people get. dev: the same, plus the diagnostics page (APP_VARIANT=development). debug: dev, but its
 //   code comes live from `npm start` on this computer (`adb reverse tcp:8081 tcp:8081`), so a change shows at once.
+// release is signed with the key named by MOVIEMIGO_KEY_FILE (outside the repository), MOVIEMIGO_KEY_PASSWORD and
+//   MOVIEMIGO_KEY_NAME (else "moviemigo"). Without them it gets the public test key: good for trying, never for giving away.
 // The folder `android/` is made new by Expo from app.config.ts and is never edited by hand.
 // On Windows everything runs on a free drive letter that points at the repository (see short-drive.cjs); this script
 // removes only the letter it made. Needs Java 17 and the Android SDK (ANDROID_HOME, else the usual folder).
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, copyFileSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
@@ -29,6 +31,15 @@ const env = {
 };
 env.ANDROID_HOME ||= windows ? join(process.env.LOCALAPPDATA ?? '', 'Android', 'Sdk') : join(homedir(), 'Android', 'Sdk');
 if (!existsSync(env.ANDROID_HOME)) { console.error('No Android SDK there: set ANDROID_HOME'); process.exit(1); }
+
+const ownKey = variant === 'release' && env.MOVIEMIGO_KEY_FILE;
+if (ownKey) {
+  const key = resolve(ownKey);
+  if (!existsSync(key) || !env.MOVIEMIGO_KEY_PASSWORD) { console.error('MOVIEMIGO_KEY_FILE: no such file, or MOVIEMIGO_KEY_PASSWORD is missing'); process.exit(1); }
+  if (!relative(root, key).startsWith('..') && !isAbsolute(relative(root, key))) { console.error('The key lies inside the repository, which is public. Keep it somewhere else.'); process.exit(1); }
+  // Handed to Gradle in the environment: on the command line every program on the computer could read the password.
+  for (const [name, value] of Object.entries({ 'store.file': key, 'store.password': env.MOVIEMIGO_KEY_PASSWORD, 'key.alias': env.MOVIEMIGO_KEY_NAME || 'moviemigo', 'key.password': env.MOVIEMIGO_KEY_PASSWORD })) env[`ORG_GRADLE_PROJECT_android.injected.signing.${name}`] = value;
+}
 
 let drive = null;
 let home = root;
@@ -59,8 +70,11 @@ try {
   const out = join(app, '.bundle', `moviemigo-${variant}-${abi}.apk`);
   mkdirSync(join(app, '.bundle'), { recursive: true });
   const kind = variant === 'debug' ? 'debug' : 'release';
-  copyFileSync(join(android, 'app', 'build', 'outputs', 'apk', kind, `app-${kind}.apk`), out);
-  console.log(`✓ ${join('apps', 'mobile', '.bundle', `moviemigo-${variant}-${abi}.apk`)} ${(statSync(out).size / 1e6).toFixed(1)} MB`);
+  const built = join(android, 'app', 'build', 'outputs', 'apk', kind, `app-${kind}.apk`);
+  // Some shells (Linux) drop variables with a dot in their name; Gradle then takes the public test key without a word.
+  if (ownKey && readFileSync(built).includes('Android Debug')) throw new Error('Signed with the public test key instead of the one given');
+  copyFileSync(built, out);
+  console.log(`✓ ${join('apps', 'mobile', '.bundle', `moviemigo-${variant}-${abi}.apk`)} ${(statSync(out).size / 1e6).toFixed(1)} MB, signed with ${ownKey ? 'the key given' : 'the public test key: not for giving to anybody'}`);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

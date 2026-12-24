@@ -1,14 +1,16 @@
-import type { ErrorCode, Member } from '@swm/shared/protocol';
+import type { Member } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { t, type TextKey } from '../texts/index.ts';
 
+type Said = NonNullable<RoomState['notice']>['code'];
+
 /** What the room's "no" means for a person. What nobody asked for (`null`) is not said. */
-const NO: Partial<Record<ErrorCode, TextKey | null>> = {
+const NO: Partial<Record<Said, TextKey | null>> = {
   // The session asks again by itself.
   join_busy: null, not_joined: null,
-  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film',
+  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film', private_unsure: 'no.unsure',
 };
-export function noWords(code: ErrorCode): string | null {
+export function noWords(code: Said): string | null {
   const key = NO[code];
   return key === null ? null : t(key ?? 'no.other');
 }
@@ -33,14 +35,17 @@ export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string 
 }
 
 /** What somebody is busy with, for the list of people. */
-export function stateWords(member: Member, { waiting, hostId }: Pick<RoomState, 'waiting' | 'hostId'>): string {
-  const all: TextKey[] = [];
+export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<RoomState, 'waiting' | 'hostId' | 'blocked'>): string {
+  const all: TextKey[] = blocked.includes(member.id) ? ['people.blocked'] : [];
   if (member.id === hostId || (member.away && member.owner)) all.push('people.host');
   if (member.away) all.push('people.away');
   else if (member.ad) all.push('people.ad');
   else if (waiting.includes(member.id)) all.push('people.waiting');
   return all.map((key) => t(key)).join(', ');
 }
+
+/** Whoever stands in for a host whose phone is locked never removes them; the server refuses it too. */
+export const mayRemove = (member: Member): boolean => member.owner !== true;
 
 /** Who may do what here; the server decides, this only spares people a "no". */
 export function mayOf({ settings, hostId, me }: Pick<RoomState, 'settings' | 'hostId' | 'me'>): { steer: boolean; queue: boolean; host: boolean; react: boolean } {

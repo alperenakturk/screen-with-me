@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Member, PlaybackState, QueueItem, ServerMessage } from '@swm/shared/protocol';
+import { createBlocks } from './blocks.ts';
 import { createRoomStore, type RoomStore } from './room-store.ts';
 
 const alex: Member = { id: 'a', name: 'Alex', avatar: 'chef' };
@@ -69,6 +70,14 @@ describe('people', () => {
     expect(kinds()).toEqual(['left:Alex', 'host:Sam']);
     store.receive({ t: 'members', members: [{ ...sam, away: true }, kim, alex], hostId: 'a' });
     expect(kinds().slice(2)).toEqual(['came:Alex', 'host:Alex']);
+  });
+
+  it('knows whom the host removed, until another host has the list', () => {
+    expect(store.get().bans).toEqual([]);
+    store.receive({ t: 'bans', bans: [{ id: 'b1', name: 'Pat', avatar: 'chef' }] });
+    expect(store.get().bans).toEqual([{ id: 'b1', name: 'Pat', avatar: 'chef' }]);
+    store.receive(welcome());
+    expect(store.get().bans).toEqual([]);
   });
 
   it('says removed, not left, about somebody the host removed', () => {
@@ -202,5 +211,99 @@ describe('the rest', () => {
     stop();
     store.receive({ t: 'chat', message: said('2', sam, 'hi') });
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('people I blocked', () => {
+  const plain = () => { const data = new Map<string, string>(); return { get: (k: string) => data.get(k) ?? null, set: (k: string, v: string) => void data.set(k, v), clear: () => data.clear() }; };
+  const setup = () => {
+    const blocks = createBlocks(plain()).room('friday123');
+    store = createRoomStore(() => time++, blocks);
+    store.receive(welcome({ members: [alex, sam, kim], chat: [said('1', sam, 'one', 1), said('2', kim, 'two', 2)] }));
+    return blocks;
+  };
+
+  it('leaves out what they write and send, but not what they do in the room', () => {
+    const blocks = setup();
+    blocks.add(sam);
+    expect(kinds()).toEqual(['two']);
+    expect(store.get().blocked).toEqual(['s']);
+    store.receive({ t: 'chat', message: said('3', sam, 'three', 3) });
+    store.receive({ t: 'chat', message: { ...said('4', sam, 'only you', 4), to: alex } });
+    store.receive({ t: 'chat', message: { ...said('5', alex, 'I to them', 5), to: sam } });
+    store.receive({ t: 'reaction', emoji: '😂', by: sam });
+    store.receive({ t: 'reaction', emoji: '😂', by: kim });
+    expect(kinds()).toEqual(['two', 'I to them']);
+    expect(store.get().reactions.map((r) => r.by)).toEqual(['k']);
+    store.receive({ t: 'state', state: at(item('v', 'A film')), action: 'load', by: sam });
+    store.receive({ t: 'members', members: [alex, kim], hostId: 'a' });
+    expect(kinds().slice(2)).toEqual(['opened:Sam', 'left:Sam']);
+    expect(store.get().blocked).toEqual([]);
+  });
+
+  it('brings their words back with "Undo", but no old reaction', () => {
+    const blocks = setup();
+    store.receive({ t: 'reaction', emoji: '😂', by: sam });
+    blocks.add(sam);
+    expect(store.get().reactions).toEqual([]);
+    store.receive({ t: 'chat', message: said('3', sam, 'three', 3) });
+    store.receive({ t: 'reaction', emoji: '❤️', by: sam });
+    blocks.remove(sam);
+    expect(kinds()).toEqual(['one', 'two', 'three']);
+    expect([store.get().reactions, store.get().blocked]).toEqual([[], []]);
+  });
+
+  it('keeps them out under a new name, and in older messages', () => {
+    const blocks = setup();
+    blocks.add({ ...sam, pk: 'p1' });
+    store.receive({ t: 'members', members: [alex, kim, { ...sam, name: 'Nobody', pk: 'p2' }], hostId: 'a' });
+    store.receive({ t: 'chat', message: said('6', { id: 's9', name: 'Nobody', pk: 'p2' }, 'me again', 6) });
+    store.receive({ t: 'chat-older', page: 0, messages: [said('0', { id: 'old', name: 'Sam', pk: 'p1' }, 'long ago', 0)] });
+    expect(kinds()).toEqual(['two']);
+    expect(store.get().blocked).toEqual(['s']);
+  });
+
+  it('learns from the messages too who is who', () => {
+    const [first, second] = [{ ...sam, pk: 'p1' }, { ...sam, name: 'Nobody', pk: 'p2' }];
+    const blocks = setup();
+    blocks.add(first);
+    // My phone was away meanwhile; only the messages connect the two.
+    store.receive(welcome({ members: [alex, { ...second, id: 's9' }], chat: [said('7', second, 'seven', 7), said('8', { ...second, id: 's9' }, 'eight', 8)] }));
+    store.receive({ t: 'reaction', emoji: '😂', by: { ...second, id: 's9' } });
+    expect([kinds(), store.get().reactions, store.get().blocked]).toEqual([[], [], ['s9']]);
+    // Blocked only now: what is already there counts as well, in whatever order it stands.
+    const late = createBlocks(plain()).room('friday123');
+    store = createRoomStore(() => time++, late);
+    store.receive(welcome({ members: [alex, second], chat: [said('1', { ...first, id: 'o' }, 'one', 1), said('2', first, 'two', 2), said('3', second, 'three', 3), said('4', kim, 'four', 4)] }));
+    late.add(second);
+    expect(kinds()).toEqual(['four']);
+    store.receive({ t: 'chat-older', page: 0, messages: [said('0', { id: 'o', name: 'Zed', pk: 'p0' }, 'zero', 0)] });
+    expect(kinds()).toEqual(['four']);
+  });
+
+  it('tells the screens at once, gives them the same lines while nothing changed, and is quiet once closed', () => {
+    const blocks = setup();
+    const heard = vi.fn();
+    store.subscribe(heard);
+    blocks.add(sam);
+    expect(heard).toHaveBeenCalledTimes(1);
+    const { lines, blocked } = store.get();
+    store.link('open');
+    expect(store.get().lines).toBe(lines);
+    expect(store.get().blocked).toBe(blocked);
+    store.close();
+    blocks.remove(sam);
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('knows what somebody said last, blocked or not, for a report', () => {
+    const blocks = setup();
+    store.receive({ t: 'chat', message: { ...said('3', sam, '', 3), image: 'x' } as never });
+    store.receive({ t: 'chat', message: { ...said('4', sam, 'gone', 4), deleted: { by: sam } } as never });
+    store.receive({ t: 'chat', message: { ...said('5', sam, 'only you', 5), to: alex } });
+    blocks.add(sam);
+    expect(store.linesBy(sam, 5)).toEqual(['one', '🖼️', 'only you']);
+    expect(store.linesBy(sam, 1)).toEqual(['only you']);
+    expect(store.linesBy(alex, 5)).toEqual([]);
   });
 });

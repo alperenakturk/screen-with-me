@@ -9,3 +9,10 @@ version = '1.0.0'
 android {
   namespace 'com.moviemigo.phone'
 }
+
+dependencies {
+  // For the pictures' store (Fresco), which React Native brings along.
+  implementation 'com.facebook.react:react-android'
+  // The one react-native-webview brings along, no second copy.
+  implementation 'androidx.webkit:webkit:1.14.0'
+}

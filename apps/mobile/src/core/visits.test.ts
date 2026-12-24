@@ -1,6 +1,7 @@
 import type { Member, ServerMessage } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Desk, Who } from '../games/desk.ts';
+import { createBlocks } from './blocks.ts';
 import type { RoomSession, RoomSessionOptions } from './room-session.ts';
 import { createRoomStore } from './room-store.ts';
 import { savedRooms } from './saved-rooms.ts';
@@ -9,21 +10,24 @@ import { createVisits } from './visits.ts';
 const me: Member = { id: 'm1', name: 'Kim', avatar: 'fairy' };
 const sam: Member = { id: 's1', name: 'Sam', avatar: 'detective' };
 const kim = { name: 'Kim', avatar: 'fairy' } as const;
-const welcome = (members: Member[], name?: string) => ({
-  t: 'welcome', you: 'm1', members, hostId: 'm1', chat: [], queue: [], state: { item: null, paused: true, position: 0, rate: 1, updatedAt: 0 },
+const welcome = (members: Member[], name?: string, owner = false) => ({
+  t: 'welcome', you: 'm1', owner, members, hostId: 'm1', chat: [], queue: [], state: { item: null, paused: true, position: 0, rate: 1, updatedAt: 0 },
   settings: { waitForAll: true, ...(name ? { name } : {}) },
 }) as unknown as ServerMessage;
 
 function setup(cid: (id: string) => Promise<string> = (id) => Promise.resolve(`cid-${id}`)) {
   const kept = new Map<string, string>();
-  const rooms = savedRooms({ get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v), clear: () => kept.clear() });
-  const made: { options: RoomSessionOptions; session: RoomSession; left: boolean }[] = [];
+  const plain = { get: (k: string) => kept.get(k) ?? null, set: (k: string, v: string) => void kept.set(k, v), clear: () => kept.clear() };
+  const rooms = savedRooms(plain);
+  const blocks = createBlocks(plain);
+  const made: { options: RoomSessionOptions; session: RoomSession; left: boolean; names: string[] }[] = [];
   const desks: { room: RoomSession; who: Who; closed: 'before the room' | 'after the room' | null }[] = [];
   let time = 1000;
   const visits = createVisits({
-    origin: 'https://site', rooms, cid, now: () => ++time,
+    origin: 'https://site', rooms, blocks, cid, now: () => ++time,
     session(options) {
-      const entry = { options, left: false, session: { store: createRoomStore(() => 0), leave: () => { entry.left = true; } } as unknown as RoomSession };
+      const names: string[] = [];
+      const entry = { options, left: false, names, session: { store: createRoomStore(() => 0), leave: () => { entry.left = true; }, rename: (name: string) => void names.push(name) } as unknown as RoomSession };
       made.push(entry);
       return entry.session;
     },
@@ -33,7 +37,7 @@ function setup(cid: (id: string) => Promise<string> = (id) => Promise.resolve(`c
       return { close: () => { entry.closed = made.find((m) => m.session === room)!.left ? 'after the room' : 'before the room'; } } as Desk;
     },
   });
-  return { rooms, made, desks, visits };
+  return { rooms, blocks, made, desks, visits };
 }
 
 describe('visits', () => {
@@ -61,6 +65,14 @@ describe('visits', () => {
     expect(rooms.list()[0]!.me).toBeUndefined();
     await visits.enter('friday123', kim);
     expect(made[1]!.options.prev).toBeUndefined();
+  });
+
+  it('brings along whom I blocked in this room', async () => {
+    const { blocks, made, visits } = setup();
+    blocks.room('friday123').add(sam);
+    await visits.enter('friday123', kim);
+    await visits.enter('other12345', kim);
+    expect(made.map((m) => m.options.blocks!.has(sam))).toEqual([true, false]);
   });
 
   it('is in one room at a time, and twice the same tap is one visit', async () => {
@@ -99,6 +111,28 @@ describe('visits', () => {
     expect(desks.map((d) => d.closed)).toEqual(['before the room', null]);
     visits.leave();
     expect(desks[1]!.closed).toBe('before the room');
+  });
+
+  it('remembers which rooms I host, until I hand one over', async () => {
+    const { rooms, made, visits } = setup();
+    await visits.enter('friday123', kim);
+    made[0]!.session.store.receive(welcome([me], 'Friday crew', true));
+    visits.leave();
+    expect(rooms.list()).toMatchObject([{ id: 'friday123', mine: true }]);
+    await visits.enter('friday123', kim);
+    made[1]!.session.store.receive(welcome([me], 'Friday crew', true));
+    made[1]!.session.store.receive({ t: 'owner', value: false } as ServerMessage);
+    expect(rooms.list()[0]!.mine).toBeUndefined();
+  });
+
+  it('tells the room I am in, and later tables, of another name', async () => {
+    const { made, desks, visits } = setup();
+    visits.rename({ name: 'Nobody', avatar: 'chef' });
+    await visits.enter('friday123', kim);
+    visits.rename({ name: 'Kimberly', avatar: 'chef' });
+    expect(made[0]!.names).toEqual(['Kimberly']);
+    expect(desks[0]!.who).toEqual({ name: 'Kimberly', avatar: 'chef', cid: 'cid-friday123' });
+    expect(kim.name).toBe('Kim');
   });
 
   it('forgets a room that removed me', async () => {

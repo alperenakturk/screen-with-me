@@ -1,4 +1,5 @@
 import type { Desk, Who } from '../games/desk.ts';
+import type { Blocks } from './blocks.ts';
 import type { SavedRooms } from './saved-rooms.ts';
 import type { Profile } from './profile.ts';
 import type { RoomSession, RoomSessionOptions } from './room-session.ts';
@@ -12,11 +13,14 @@ export interface Visits {
   /** Goes in; another room is left first. `create`: I have just made this room, with this name. `null`: something else was tapped meanwhile. */
   enter(roomId: string, who: Profile, create?: string): Promise<Visit | null>;
   leave(): void;
+  /** My name or face changed: the room I am in hears of it, and so does every later table. */
+  rename(who: Profile): void;
 }
 
 export interface VisitsOptions {
   origin: string;
   rooms: SavedRooms;
+  blocks: Blocks;
   /** This phone's id for a room (identity.ts). */
   cid(roomId: string): Promise<string>;
   session(options: RoomSessionOptions): RoomSession;
@@ -31,8 +35,9 @@ export function noteOf(state: RoomState): { name: string | null; face?: NonNulla
   return { name: state.settings.name ?? null, ...(friend?.avatar ? { face: friend.avatar } : {}) };
 }
 
-export function createVisits({ origin, rooms, cid, session, desk, now }: VisitsOptions): Visits {
+export function createVisits({ origin, rooms, blocks, cid, session, desk, now }: VisitsOptions): Visits {
   let visit: Visit | null = null;
+  let seat: Who | null = null;
   let unwatch = () => {};
   /** Moves on with every `enter` and `leave`: a slower one before it must not win. */
   let turn = 0;
@@ -50,10 +55,10 @@ export function createVisits({ origin, rooms, cid, session, desk, now }: VisitsO
       const before = saved(roomId);
       // A friend's face stays in the list after they have gone.
       const face = note.face ?? before?.face;
-      const next = JSON.stringify([note.name, face, state.me]);
+      const next = JSON.stringify([note.name, face, state.me, state.owner]);
       if (next === last) return;
       last = next;
-      rooms.seen({ id: roomId, name: note.name, at: now(), me: state.me, ...(face ? { face } : {}) });
+      rooms.seen({ id: roomId, name: note.name, at: now(), me: state.me, ...(face ? { face } : {}), ...(state.owner ? { mine: true } : {}) });
     });
   }
 
@@ -83,10 +88,11 @@ export function createVisits({ origin, rooms, cid, session, desk, now }: VisitsO
         going = null;
         const prev = saved(roomId)?.me;
         const made = session({
-          origin, roomId, name: who.name, avatar: who.avatar, cid: id, onSeat: () => {},
+          origin, roomId, name: who.name, avatar: who.avatar, cid: id, blocks: blocks.room(roomId), onSeat: () => {},
           ...(prev ? { prev } : {}), ...(create === undefined ? {} : { create }),
         });
-        visit = { roomId, session: made, desk: desk(made, { name: who.name, avatar: who.avatar, cid: id }) };
+        seat = { name: who.name, avatar: who.avatar, cid: id };
+        visit = { roomId, session: made, desk: desk(made, seat) };
         unwatch = watch(roomId, made);
         return visit;
       });
@@ -94,5 +100,10 @@ export function createVisits({ origin, rooms, cid, session, desk, now }: VisitsO
       return arrived;
     },
     leave,
+    rename({ name, avatar }) {
+      if (!visit || !seat) return;
+      Object.assign(seat, { name, avatar });
+      visit.session.rename(name, avatar);
+    },
   };
 }

@@ -2,6 +2,8 @@ import { afterAll, describe, expect, it as test } from 'vitest';
 import { RoomConnection } from '@swm/shared/connection';
 import { ServerClock } from '@swm/shared/clock';
 import { expectedPosition, type ClientMessage, type ServerMessage } from '@swm/shared/protocol';
+import { createBlocks } from '../src/core/blocks.ts';
+import { letGo } from '../src/core/forget.ts';
 import { createRoomSession, type RoomSession, type RoomSessionOptions } from '../src/core/room-session.ts';
 import type { RoomState } from '../src/core/room-store.ts';
 import { FakePage } from './fake-page.ts';
@@ -112,6 +114,108 @@ describe('phones in a room', () => {
     kim.session.leave();
     await until('Kim is gone at once', () => alex.room.members.length === 2, 2000);
     expect(alex.lines().at(-1)).toBe('left Kim');
+  });
+
+  it('a private word reaches one person, a block hides everything, whoever is removed stays out', async () => {
+    const id = `app${random()}`;
+    const kept = new Map<string, string>();
+    const blocks = createBlocks({ get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v), clear: () => kept.clear() }).room(id);
+    const alex = phone(id, 'Alex', { blocks });
+    await inside(alex);
+    const kim = phone(id, 'Kim');
+    const sam = site(id, 'Sam');
+    await inside(kim);
+    await until('Sam is in', () => alex.room.members.length === 3);
+    const samHere = () => alex.room.members.find((m) => m.name === 'Sam')!;
+
+    alex.session.send({ t: 'chat', text: 'only you, Sam', to: samHere().id });
+    await until('Sam has it, and Alex sees their own words', () => sam.got.some((m) => m.t === 'chat' && m.message.text === 'only you, Sam') && alex.lines().includes('Alex: only you, Sam'));
+    sam.send({ t: 'chat', text: 'hello all' });
+    await until('hello', () => alex.lines().includes('Sam: hello all') && kim.lines().includes('Sam: hello all'));
+    expect(kim.lines()).not.toContain('Alex: only you, Sam');
+
+    blocks.add(samHere());
+    expect(alex.lines()).not.toContain('Sam: hello all');
+    sam.send({ t: 'chat', text: 'and now?' });
+    sam.send({ t: 'react', emoji: '😂' });
+    sam.send({ t: 'rename', name: 'Nobody' } as ClientMessage);
+    await until('Kim sees Nobody', () => kim.room.members.some((m) => m.name === 'Nobody') && kim.lines().includes('Sam: and now?'));
+    sam.send({ t: 'chat', text: 'me again' });
+    await until('Kim hears Nobody', () => kim.lines().includes('Nobody: me again'));
+    kim.session.send({ t: 'chat', text: 'after that' });
+    await until('Alex hears Kim', () => alex.lines().includes('Kim: after that'));
+    expect(alex.lines().filter((l) => /and now|me again/.test(l))).toEqual([]);
+    expect([alex.room.reactions, kim.room.reactions.length]).toEqual([[], 1]);
+
+    // Whoever is not host cannot remove anybody.
+    kim.session.send({ t: 'kick', id: alex.seat });
+    await until('the room says no', () => kim.room.notice?.code === 'not_host');
+    alex.session.send({ t: 'kick', id: kim.seat });
+    await until('Kim is out', () => kim.room.place === 'ended' && kim.room.ended === 'removed');
+    await until('the others read it', () => alex.lines().includes('removed Kim'));
+    const again = phone(id, 'Kim', { cid: kim.cid });
+    await until('and stays out', () => again.room.place === 'ended' && again.room.ended === 'removed');
+  });
+
+  it('the host\'s rules: who steers, the queue, the door, who comes back, handing over', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex');
+    await inside(alex);
+    const kim = phone(id, 'Kim');
+    await inside(kim);
+    const refused = async (what: string, act: () => void) => {
+      const before = kim.room.notice?.key;
+      act();
+      await until(`no: ${what}`, () => kim.room.notice?.key !== before && kim.room.notice?.code === 'not_host');
+    };
+
+    alex.session.send({ t: 'settings', hostOnly: true, lockQueue: true });
+    await until('Kim reads the rules', () => kim.room.settings.hostOnly === true && kim.room.settings.lockQueue === true);
+    await refused('a video', () => kim.session.send({ t: 'load', media: youtube(A) }));
+    await refused('the queue', () => kim.session.send({ t: 'enqueue', media: youtube(A) }));
+    await refused('the rules', () => kim.session.send({ t: 'settings', hostOnly: false }));
+
+    alex.session.send({ t: 'settings', knock: true });
+    await until('the door is shut', () => alex.room.settings.knock === true);
+    const max = phone(id, 'Max');
+    await until('Max waits', () => max.room.place === 'door' && alex.room.knocks.length === 1);
+    const pat = phone(id, 'Pat');
+    await until('Pat too', () => pat.room.place === 'door' && alex.room.knocks.length === 2);
+    expect([alex.room.knocks.map((k) => k.name), kim.room.knocks, kim.room.bans]).toEqual([['Max', 'Pat'], [], []]);
+    alex.session.send({ t: 'knock-answer', id: alex.room.knocks[0]!.id, allow: false });
+    await until('Max is turned away', () => max.room.place === 'ended' && max.room.ended === 'removed' && alex.room.bans.length === 1);
+    alex.session.send({ t: 'knock-answer', id: alex.room.knocks[0]!.id, allow: true });
+    await inside(pat);
+
+    const early = phone(id, 'Max', { cid: max.cid });
+    await until('not without a word', () => early.room.place === 'ended');
+    alex.session.send({ t: 'unban', id: alex.room.bans[0]!.id });
+    await until('nobody is out', () => alex.room.bans.length === 0);
+    const later = phone(id, 'Max', { cid: max.cid });
+    await until('Max may knock again', () => later.room.place === 'door' && alex.room.knocks.length === 1);
+
+    alex.session.send({ t: 'kick', id: pat.seat });
+    await until('Pat is out', () => alex.room.bans.length === 1);
+    alex.session.send({ t: 'make-host', id: kim.seat });
+    await until('Kim is host, with everything that belongs to it', () => kim.room.owner && kim.room.hostId === kim.seat && kim.room.bans.length === 1 && kim.room.knocks.length === 1);
+    expect([alex.room.owner, alex.room.hostId]).toEqual([false, kim.seat]);
+    kim.session.send({ t: 'knock-answer', id: kim.room.knocks[0]!.id, allow: true });
+    await inside(later);
+  });
+
+  it('"delete my data" stops keeping the rooms I host, and touches nobody else\'s', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex', { create: 'Cozy Couch' });
+    await until('the room is kept', () => alex.room.settings.saved === true);
+    const kim = phone(id, 'Kim');
+    await inside(kim);
+    kim.session.leave();
+    expect(await letGo(id, { origin: SERVER, cid: kim.cid, name: 'Kim', avatar: 'fairy' })).toBe(true);
+    expect(alex.room.settings.saved).toBe(true);
+    const sam = site(id, 'Sam');
+    alex.session.leave();
+    expect(await letGo(id, { origin: SERVER, cid: alex.cid, name: 'Alex', avatar: 'chef' })).toBe(true);
+    await until('Sam hears it', () => sam.got.some((m) => m.t === 'settings' && m.settings.saved === false));
   });
 
   it('watching: phones and the website stay together through play, pause, a jump and the next video', async () => {
