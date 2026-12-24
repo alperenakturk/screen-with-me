@@ -1266,7 +1266,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   stale `shells` entry then gets a new tab instead). A film site's own script can't move the room tab: the film tab is
   opened by the background (`chrome.tabs.create`), so it has no `window.opener` to the room.
   Harness `scripts/harness/embed/two-ext.mjs` (the v0.9.97.245 in-place build + this one, both load orders; e2e job
-  "Two extensions on at once"). **EXT-FIX2 (1 Dec 2026), a film tab Chrome keeps Moviemigo off:** on a managed Chrome
+  "Two extensions on at once"). **EXT-FIX3 (24 Dec 2026), one bridge per page:** a page of ours that was loading while the
+  extension went in got the bridge twice (the manifest's own and the one `onInstalled` adds to open tabs), so the room
+  took one extension for two. `addBridge` asks the page first (`swmBridge` in the bridge's own world, `BridgeWorld`) and
+  adds it only to that same document. `ext-review.mjs` part F. **EXT-FIX2 (1 Dec 2026), a film tab Chrome keeps Moviemigo off:** on a managed Chrome
   ("Your browser is managed by your organization") a policy (`ExtensionSettings` → `runtime_blocked_hosts`) keeps every
   extension off a site, and Chrome's own site access ("on click", "on specific sites") does the same: the film tab
   opened as the plain film page while the room said it played there and the popup said "the room is open over the film

@@ -25,6 +25,10 @@ export const PORT_NAME = 'swm';
 export const SHELL_PORT_NAME = 'swm-shell';
 /** Cards ALT1 / ALT3: our site's room tab (site-bridge) ⇄ background. */
 export const BRIDGE_PORT_NAME = 'swm-bridge';
+/** The site bridge's own world in the page: it says there that it runs and still belongs to the extension. */
+export interface BridgeWorld {
+  swmBridge?: () => boolean;
+}
 /** Çerçeve → arka plan */
 export type FrameMessage =
   /** SEC8-7: the top frame put its overlay back (the page removed or wrapped it): a fresh nonce for the new shell.html. */

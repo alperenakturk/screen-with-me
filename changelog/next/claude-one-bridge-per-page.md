@@ -1,0 +1,1 @@
+- Right after you install the extension, the room no longer says "Two Moviemigo extensions are on" when there is only one.
