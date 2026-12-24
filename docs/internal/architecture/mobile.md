@@ -4,7 +4,8 @@ What is built, how it works, how to build and test it. Why it looks and behaves 
 (approved 23 Dec 2026), the pictures `../design/mobile-app/`, the research `../research/mobile-app.md`.
 State: step 1 "Room" (card APP3): the way in, the room and its sheets stand and were tried on an Android emulator (phone,
 smallest phone, tablet both ways, letters at 200 %, both languages) against a local server with real YouTube. **Never tried:**
-a real phone, an iPhone (written and bundled, never compiled; needs a Mac).
+a real phone, an iPhone (written and bundled, never compiled; needs a Mac), 30 minutes together, YouTube's own Share button
+(only what an app sends when it shares).
 
 ## Where things are
 | Part | File | Notes |

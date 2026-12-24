@@ -194,8 +194,9 @@ Became a part of the session: `session.away(on)`, tested there; the screen only 
 - [x] Queue: vote, remove, play now. Find: words or link, Shorts / Videos, "Play now" and "Add to queue" only after a choice. Invite: share, copy, QR code. Host: name, "Keep this room".
 
 ### Task 9: On real screens
-- [ ] Android's "Share" of a YouTube link opens Find with it (native intent stays shut for everything else).
-- [ ] The iPhone keeps the app's store out of backups.
-- [ ] Emulators: phone, small phone, tablet both ways, with a browser in the same room for 30 minutes; locked and back; text at 200 %.
-- [ ] Diagnostics shows the difference to the room's clock and the player's last reports.
+- [x] Android's "Share" of a YouTube link (native intent stays shut for everything else). It asks on the first screen or in the room instead of opening Find. Tried on the emulator by sending what an app sends; YouTube's own button: on a real phone.
+- [ ] The iPhone keeps the app's store out of backups. Written, never compiled (needs a Mac).
+- [x] Emulators: phone, small phone, tablet both ways; locked and back; text at 200 %.
+- [ ] A browser in the same room for 30 minutes.
+- [ ] Diagnostics shows the difference to the room's clock and the player's last reports. Built ("Facts over the room"), never looked at on a screen.
 - [x] A fresh reviewer for the code, another one who sees only pictures.

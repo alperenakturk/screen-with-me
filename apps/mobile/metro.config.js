@@ -12,7 +12,7 @@ if (process.env.APP_VARIANT !== 'development') {
   // The room names one of them, so that one is empty instead of missing.
   const { resolveRequest } = config.resolver;
   config.resolver.resolveRequest = (context, name, platform) => (name.endsWith('/dev/room-facts.tsx') ? { type: 'empty' } : (resolveRequest ?? context.resolveRequest)(context, name, platform));
-  config.resolver.blockList = [...[config.resolver.blockList ?? []].flat(), new RegExp(`^${ours}[\\\\/](dev[\\\\/].*|app[\\\\/]dev\\.tsx)$`)];
+  config.resolver.blockList = [...[config.resolver.blockList ?? []].flat(), new RegExp(`^${ours}[\\\\/]((games[\\\\/])?dev[\\\\/].*|app[\\\\/]dev(-[^\\\\/]*)?\\.tsx)$`)];
 }
 
 module.exports = config;
