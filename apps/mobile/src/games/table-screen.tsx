@@ -78,7 +78,7 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
 
   return (
     <Ground>
-      <View style={[at(top), styles.top]} pointerEvents="box-none">
+      {top.h > 0 && <View style={[at(top), styles.top]} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel={say('back')} onPress={around.onBack} style={({ pressed }) => [styles.back, { minHeight: frame.button }, pressed && styles.pressed]}>
           <Icon name="back" size={24} tint={color.cream} />
           <Words kind="bold" lines={1} max={1.3}>{say('back')}</Words>
@@ -87,13 +87,13 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
         <Pressable accessibilityRole="button" accessibilityLabel={say('menu')} onPress={() => setOver('menu')} style={({ pressed }) => [styles.more, { width: frame.button, height: frame.button }, pressed && styles.pressed]}>
           {[0, 1, 2].map((i) => <View key={i} style={styles.dot} />)}
         </Pressable>
-      </View>
+      </View>}
       {video && around.video?.(video)}
       {children(frame)}
       {strip && around.strip?.(strip)}
       {panel && around.panel?.(panel)}
       {link !== 'open' && <LineCard link={link} stage={stage} onRetry={onRetry} onLeave={around.onLeave} />}
-      {over && <Pressable accessibilityElementsHidden importantForAccessibility="no" onPress={close} style={[at(floating ? stage : { x: 0, y: video ? video.y + video.h : 0, w: width, h: height }), styles.dim]} />}
+      {over && <Pressable accessibilityElementsHidden importantForAccessibility="no" onPress={close} style={[at(floating ? stage : { x: 0, y: video ? video.y + video.h : 0, w: width, h: height }), styles.dim, floating && styles.loose]} />}
       {over === 'menu' && (
         <Sheet title={title} place={low(rows * 66 + 14)} floating={floating} safe={insets.bottom} onClose={close}>
           <ScrollView contentContainerStyle={styles.menu}>
@@ -153,6 +153,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   menu: { gap: 10, paddingHorizontal: 22, paddingTop: 4, paddingBottom: 8 },
   dim: { backgroundColor: color.night, opacity: 0.6 },
+  loose: { borderRadius: 24 },
   words: { paddingHorizontal: 22 },
   card: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, paddingLeft: 18, borderRadius: 24, backgroundColor: color.raise, borderWidth: 2, borderColor: color.line },
   fill: { flex: 1 },

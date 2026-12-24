@@ -8,7 +8,6 @@ import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { canSit, peopleAt, type Pick, type Start } from './desk.ts';
 import { boards } from './match/boards.tsx';
-import { say as sayBoard } from './match/words.ts';
 import { GamePicture, pictureOf } from './pictures.tsx';
 import { How } from './table-screen.tsx';
 import { say, tableName } from './texts/common.ts';
@@ -33,7 +32,7 @@ export interface HallProps {
 export function Hall({ tables, members, width, busy, onStart, onJoin }: HallProps) {
   const [game, setGame] = useState<Pick | null>(null);
   if (game) return <Card game={game} width={width} busy={busy} onStart={onStart} onBack={() => setGame(null)} />;
-  const columns = width >= 700 ? 4 : width >= 520 ? 3 : 2;
+  const columns = width >= 700 ? 4 : 3;
   const tile = (Math.min(width, 900) - 2 * SIDE - GAP * (columns - 1)) / columns;
   return (
     <ScrollView contentContainerStyle={styles.list}>
@@ -42,7 +41,7 @@ export function Hall({ tables, members, width, busy, onStart, onJoin }: HallProp
         {GAMES.map((one) => (
           <Pressable key={one} accessibilityRole="button" accessibilityLabel={`${say(one)}, ${say(`people.${one}`)}`} onPress={() => setGame(one)} style={({ pressed }) => [styles.tile, { width: tile }, pressed && styles.pressed]}>
             <View style={styles.picture}><GamePicture game={one} width={tile} /></View>
-            <Words kind="bold" lines={1} max={1.4}>{say(one)}</Words>
+            <Words kind="smallStrong" lines={2} max={1.4}>{say(one)}</Words>
             <Words kind="smallest" tone="soft" lines={1} max={1.4}>{say(`people.${one}`)}</Words>
           </Pressable>
         ))}
@@ -70,7 +69,7 @@ function Open({ table, people, onJoin }: { table: RoomGame; people: readonly Mem
 function Card({ game, width, busy, onStart, onBack }: { game: Pick; width: number; busy: boolean; onStart(start: Start): void; onBack(): void }) {
   const wide = Math.min(width - 2 * SIDE, 460);
   const board = boards[game as keyof typeof boards];
-  const how = board ? [...board.how(), board.aim()] : [1, 2, 3].map((n) => say(`how.${game as 'draw' | 'quiz'}.${n as 1 | 2 | 3}`));
+  const how = board ? board.how() : [1, 2, 3].map((n) => say(`how.${game as 'draw' | 'quiz'}.${n as 1 | 2 | 3}`));
   return (
     <View style={styles.fill}>
       <ScrollView contentContainerStyle={styles.card}>
@@ -85,8 +84,8 @@ function Card({ game, width, busy, onStart, onBack }: { game: Pick; width: numbe
         <View style={{ width: wide }}><How flat lines={how} /></View>
       </ScrollView>
       <View style={styles.foot}>
-        {isBoard(game) && <Button label={sayBoard('bot.sit')} look="bright" disabled={busy} onPress={() => onStart({ game, bot: 1 })} style={styles.half} />}
-        <Button label={say(busy ? 'opening' : 'open.table')} disabled={busy} onPress={() => onStart({ game })} style={styles.half} />
+        {isBoard(game) && <Button small label={say('open.bot')} look="bright" disabled={busy} onPress={() => onStart({ game, bot: 1 })} style={styles.half} />}
+        <Button small label={say(busy ? 'opening' : 'open.table')} disabled={busy} onPress={() => onStart({ game })} style={styles.half} />
       </View>
     </View>
   );
@@ -95,9 +94,9 @@ function Card({ game, width, busy, onStart, onBack }: { game: Pick; width: numbe
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   list: { paddingHorizontal: SIDE, paddingBottom: 20, gap: GAP, alignSelf: 'center', width: '100%', maxWidth: 900 },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, rowGap: 18 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, rowGap: 14 },
   tile: { gap: 1 },
-  picture: { borderRadius: 18, overflow: 'hidden', marginBottom: 6 },
+  picture: { borderRadius: 16, overflow: 'hidden', marginBottom: 5 },
   small: { borderRadius: 12, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14, marginLeft: -16 },
   near: { borderRadius: 18, overflow: 'hidden' },

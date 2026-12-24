@@ -51,6 +51,11 @@ describe('the frame around a table', () => {
     expect(boardPlaces(f.stage, EIGHT).cell).toBeGreaterThanOrEqual(60);
   });
 
+  it('a lying phone gives everything to the game while somebody types', () => {
+    const lying = at({ width: 844, height: 390, insets: { top: 0, bottom: 21, left: 47, right: 47 }, keyboard: 200, textScale: 1 }, EIGHT);
+    expect([lying.top.h, lying.stage.y, lying.stage.h]).toEqual([0, 4, 390 - 200 - 8 - 4]);
+  });
+
   it('while the keyboard is open only the game stays', () => {
     expect(at(phone(390, 844, { keyboard: 336 }), EIGHT, true)).toMatchObject({ video: null, strip: null, panel: null });
   });

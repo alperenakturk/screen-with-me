@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, type GestureResponderEvent } from 'react-native';
-import Svg, { Circle, Path, Rect as Box } from 'react-native-svg';
+import Svg, { Path, Rect as Box } from 'react-native-svg';
 import type { BoardState, Mark } from '@swm/shared/games/board';
 import { dropRow } from '@swm/shared/games/four';
 import { at } from '../../room/place.ts';
@@ -25,6 +25,8 @@ export function SingleBoard({ kind, game, side, can, places, still, onMove }: Bo
   const moves = can ? movesOf(kind, game) : [];
   const flips = pressed !== null && side ? turned(kind, game, side, pressed) : [];
   const spot = pressed === null ? null : landing(kind, game, pressed);
+  /** In Four in a Row my disc waits over the board; a finger takes it along. */
+  const above = kind === 'four' && can && side ? pressed ?? 3 : null;
 
   const follow = (event: GestureResponderEvent) => {
     const { pageX, pageY } = event.nativeEvent;
@@ -56,8 +58,8 @@ export function SingleBoard({ kind, game, side, can, places, still, onMove }: Bo
     >
       <Under kind={kind} cell={cell} />
       {kind === 'reversi' && pressed === null && moves.map((id) => <View key={`m${id}`} pointerEvents="none" style={box(id)}><View style={[styles.dot, { width: cell * 0.26, height: cell * 0.26, borderRadius: cell }]} /></View>)}
-      {kind === 'four' && pressed !== null && side && (
-        <View pointerEvents="none" style={{ position: 'absolute', left: rim + pressed * cell, top: 0, width: cell, height: cell + rim, alignItems: 'center', justifyContent: 'center' }}><Disc side={side} size={size} /></View>
+      {above !== null && side && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: rim + above * cell, top: 0, width: cell, height: cell + rim, alignItems: 'center', justifyContent: 'center' }}><Disc side={side} size={size} /></View>
       )}
       {game.board.map((who, id) => who && (
         <View key={id} pointerEvents="none" style={box(id)}>
@@ -67,9 +69,11 @@ export function SingleBoard({ kind, game, side, can, places, still, onMove }: Bo
         </View>
       ))}
       {kind === 'four' && <Holes cell={cell} />}
-      {spot !== null && side && <View pointerEvents="none" style={box(spot)}><Piece side={side} size={size} ghost /></View>}
-      {game.last !== undefined && game.winner === null && <View pointerEvents="none" style={[box(game.last), styles.corner]}><View style={styles.lastMark} /></View>}
-      {game.line && <Line ids={game.line} cols={cols} rows={rows - hangs} cell={cell} rim={rim} hangs={hangs} />}
+      {spot !== null && side && <View pointerEvents="none" style={box(spot)}><Piece side={side} size={size} ghost={kind !== 'reversi'} />{kind === 'reversi' && <View style={[styles.placing, { width: size + 6, height: size + 6, borderRadius: size }]} />}</View>}
+      {game.last !== undefined && game.winner === null && (kind === 'reversi'
+        ? <View pointerEvents="none" style={box(game.last)}><View style={[styles.last, { width: cell - 2, height: cell - 2 }]} /></View>
+        : <View pointerEvents="none" style={[box(game.last), styles.corner]}><View style={styles.lastMark} /></View>)}
+      {game.line?.map((id) => <View key={`w${id}`} pointerEvents="none" style={box(id)}><View style={[styles.won, kind === 'xox' ? { width: cell - 8, height: cell - 8, borderRadius: 19 } : { width: cell * 0.94, height: cell * 0.94, borderRadius: cell }]} /></View>)}
       <Squares kind={kind} game={game} moves={moves} cell={cell} box={box} onMove={onMove} />
     </View>
   );
@@ -126,22 +130,8 @@ function Holes({ cell }: { cell: number }) {
   );
 }
 
-/** The line that won. */
-function Line({ ids, cols, rows, cell, rim, hangs }: { ids: readonly number[]; cols: number; rows: number; cell: number; rim: number; hangs: number }) {
-  const middle = (id: number) => ({ x: rim + ((id % cols) + 0.5) * cell, y: rim + (Math.floor(id / cols) + hangs + 0.5) * cell });
-  const a = middle(ids[0]!);
-  const b = middle(ids[ids.length - 1]!);
-  return (
-    <Svg pointerEvents="none" width={cols * cell + 2 * rim} height={(rows + hangs) * cell + 2 * rim} style={StyleSheet.absoluteFill} accessible={false}>
-      <Path d={`M${a.x} ${a.y}L${b.x} ${b.y}`} stroke={board.hole} strokeWidth={13} strokeLinecap="round" />
-      <Path d={`M${a.x} ${a.y}L${b.x} ${b.y}`} stroke={board.mark} strokeWidth={7} strokeLinecap="round" />
-      {[a, b].map((p, i) => <Circle key={i} cx={p.x} cy={p.y} r={8} fill={board.mark} />)}
-    </Svg>
-  );
-}
-
 /** A piece comes down: it falls (`from` above its place), grows, or turns over. */
-function Landed({ from, still, flip, children }: { from: number; still: boolean; flip: boolean; children: React.ReactNode }) {
+function Landed({ from, still, flip, children }: { from: number; still: boolean; flip: boolean; children: ReactNode }) {
   const [way] = useState(() => new Animated.Value(still ? 1 : 0));
   useEffect(() => {
     if (still) { way.setValue(1); return; }
@@ -155,6 +145,9 @@ function Landed({ from, still, flip, children }: { from: number; still: boolean;
 
 const styles = StyleSheet.create({
   dot: { backgroundColor: board.mark },
+  last: { borderRadius: 5, borderWidth: 2.5, borderColor: 'rgba(255,243,214,0.85)' },
+  placing: { position: 'absolute', borderWidth: 3, borderColor: board.mark },
+  won: { borderWidth: 4.5, borderColor: board.mark },
   corner: { alignItems: 'flex-end', justifyContent: 'flex-start' },
   lastMark: { width: 9, height: 9, borderRadius: 5, margin: 5, backgroundColor: board.mark, borderWidth: 1.5, borderColor: board.hole },
 });

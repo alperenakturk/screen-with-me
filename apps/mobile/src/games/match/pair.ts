@@ -44,5 +44,12 @@ export const kindAt = (kind: PairKind, game: BoardState, square: number): PieceK
 /** The king in check. */
 export const checked = (kind: PairKind, game: BoardState): number | null =>
   (kind === 'chess' && (game as ChessState).check ? game.board.findIndex((who, i) => who === game.turn && (game as ChessState).kinds[i] === 'k') : null);
+/** The square the piece on `after.last` came from: the only one its side has left. */
+export function leftFrom(before: BoardState, after: BoardState): number | null {
+  const who = after.last === undefined ? null : after.board[after.last];
+  if (!who) return null;
+  const left = before.board.flatMap((was, i) => (was === who && after.board[i] === null ? [i] : []));
+  return left.length === 1 ? left[0]! : null;
+}
 /** Where the last move came from (draughts does not say). */
 export const cameFrom = (kind: PairKind, game: BoardState): number | null => (kind === 'chess' ? (game as ChessState).from ?? null : null);

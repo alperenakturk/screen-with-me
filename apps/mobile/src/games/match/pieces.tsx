@@ -27,6 +27,7 @@ export function Sign({ side, size, ghost }: { side: Mark; size: number; ghost?: 
 }
 
 const FOOT = 'M10.5 31h19a2 2 0 0 1 2 2v2.4h-23V33a2 2 0 0 1 2-2z';
+const CROSS = 'M20 3.4v8.2M16.4 7h7.2';
 /** Our own chess pieces on a field of 40: phones would show the letters of a chess font as emoji. */
 const SHAPES: Record<PieceKind, { body: string; line?: string; dots?: readonly (readonly [number, number, number])[] }> = {
   p: { body: 'M20 7.2a5.6 5.6 0 0 1 3.4 10.1c.5 5.6 2 8.6 5.1 12.2h-17c3.1-3.6 4.6-6.6 5.1-12.2A5.6 5.6 0 0 1 20 7.2z', line: 'M15.4 18.4h9.2' },
@@ -34,7 +35,7 @@ const SHAPES: Record<PieceKind, { body: string; line?: string; dots?: readonly (
   n: { body: 'M12 29.5c0-7.4 5.8-8.6 6.2-13.2-1.9 1-3.2 3.3-5.7 3.5-2.3.2-3.8-2-2.9-4.1l2.7-5.2c.8-1.6 2.3-2.7 4.1-3l.6-3.4 3.7 3.1C27 8.6 30.6 14 30.4 21c-.1 3.4-.7 5.8-1.4 8.5z', line: 'M24.6 12.6c1.7 2.4 2.5 5 2.4 8.4', dots: [[16.6, 12, 1.35]] },
   b: { body: 'M20 4a2.4 2.4 0 0 1 1.5 4.3c4.7 3.3 6.7 6.6 6.7 10.2 0 3-1.8 5.2-4 6.4l1.4 4.6H14.4l1.4-4.6c-2.2-1.2-4-3.4-4-6.4 0-3.6 2-6.9 6.7-10.2A2.4 2.4 0 0 1 20 4z', line: 'M20 13v7M16.5 16.5h7' },
   q: { body: 'M8.4 11.2l5.2 6.3 1.7-9.9L20 15.8l4.7-8.2 1.7 9.9 5.2-6.3-3.4 18.3H11.8z', line: 'M12.6 24.6h14.8', dots: [[8.4, 10, 2], [15.2, 6.6, 2], [24.8, 6.6, 2], [31.6, 10, 2]] },
-  k: { body: 'M20 13.4c3.6-3.9 11.6-2.9 11.6 3.3 0 5.1-4.6 7.6-5.4 12.8H13.8c-.8-5.2-5.4-7.7-5.4-12.8 0-6.2 8-7.2 11.6-3.3z', line: 'M20 13.4v9.4M20 3.4v8.2M16.4 7h7.2' },
+  k: { body: 'M20 13.4c3.6-3.9 11.6-2.9 11.6 3.3 0 5.1-4.6 7.6-5.4 12.8H13.8c-.8-5.2-5.4-7.7-5.4-12.8 0-6.2 8-7.2 11.6-3.3z', line: CROSS },
 };
 
 /** The drawing alone, for a picture that holds more than one. */
@@ -46,7 +47,8 @@ export function ChessDrawing({ kind, side }: { kind: PieceKind; side: Mark }) {
       {dots.map(([x, y, r]) => kind === 'q' && <Circle key={x} cx={x} cy={y} r={r} fill={fill} />)}
       <Path d={body} fill={fill} />
       <Path d={FOOT} fill={fill} />
-      {line && <Path d={line} fill="none" strokeWidth={kind === 'k' ? 2.2 : 1.7} />}
+      {line && <Path d={line} fill="none" strokeWidth={kind === 'k' ? (side === 'X' ? 4.6 : 2.2) : 1.7} />}
+      {kind === 'k' && side === 'X' && <Path d={CROSS} fill="none" stroke={fill} strokeWidth={2} />}
       {kind === 'n' && dots.map(([x, y, r]) => <Circle key={x} cx={x} cy={y} r={r} fill={edge} stroke="none" />)}
     </G>
   );

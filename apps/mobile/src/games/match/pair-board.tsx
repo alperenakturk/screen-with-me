@@ -8,7 +8,7 @@ import { feel } from '../feel.ts';
 import { board } from '../look.ts';
 import { EMPTY, lift, press, slide, type Grip, type Hold } from '../touch/hold.ts';
 import type { BoardProps } from './boards.tsx';
-import { cameFrom, chained, checked, encode, kindAt, mustTake, pairMoves, pairShape, promotes, seen, squareAt, type PairKind } from './pair.ts';
+import { cameFrom, chained, checked, encode, kindAt, leftFrom, mustTake, pairMoves, pairShape, promotes, seen, squareAt, type PairKind } from './pair.ts';
 import { ChessPiece, Man } from './pieces.tsx';
 import { placeName } from './single.ts';
 import { Chequer, SaidPlaces } from './squares.tsx';
@@ -16,7 +16,7 @@ import { say } from './words.ts';
 
 /** How much larger a piece is under the finger, and how far above it. */
 const LIFTED = 1.5;
-const ABOVE = 0.85;
+const ABOVE = 0.45;
 
 /** Draughts and chess: tap a piece and a square, or drag the piece. Mine always stand at the bottom. */
 export function PairBoard({ kind, game, bottom, can, places, still, onMove }: BoardProps & { kind: PairKind }) {
@@ -36,7 +36,7 @@ export function PairBoard({ kind, game, bottom, can, places, still, onMove }: Bo
   const goals = hold.picked === null ? [] : moves.get(hold.picked) ?? [];
   const duty = can && mustTake(kind, game);
   const inCheck = checked(kind, game);
-  const from = cameFrom(kind, game);
+  const from = useFrom(kind, game);
 
   const box = (square: number) => {
     const id = seen(square, bottom);
@@ -122,6 +122,13 @@ export function PairBoard({ kind, game, bottom, can, places, still, onMove }: Bo
   );
 }
 
+/** Where the last move began; draughts does not say it, so the board before this one is asked. */
+function useFrom(kind: PairKind, game: BoardProps['game']): number | null {
+  const seen = useRef({ game, from: null as number | null });
+  if (String(seen.current.game.board) !== String(game.board)) seen.current = { game, from: leftFrom(seen.current.game, game) };
+  return cameFrom(kind, game) ?? seen.current.from;
+}
+
 /** How far a piece came, in points on the screen. */
 function travelled(from: number, to: number, bottom: BoardProps['bottom'], cell: number) {
   const [a, b] = [seen(from, bottom), seen(to, bottom)];
@@ -158,13 +165,13 @@ function Promotion({ cell, place, side, onPick, onCancel }: { cell: number; plac
 }
 
 const styles = StyleSheet.create({
-  last: { borderRadius: 5, borderWidth: 2.5, borderColor: 'rgba(255,243,214,0.55)' },
+  last: { borderRadius: 5, borderWidth: 2.5, borderColor: 'rgba(255,243,214,0.85)' },
   picked: { borderRadius: 5, backgroundColor: 'rgba(255,198,90,0.5)' },
   check: { borderRadius: 5, backgroundColor: 'rgba(255,155,69,0.62)', borderWidth: 2.5, borderColor: color.cream },
   duty: { borderWidth: 2.5, borderColor: board.mark },
   goal: { backgroundColor: board.mark, borderWidth: 1.5, borderColor: board.hole },
   take: { borderWidth: 4, borderColor: board.mark },
-  over: { borderRadius: 5, borderWidth: 3.5, borderColor: board.mark },
+  over: { borderRadius: 5, borderWidth: 3.5, borderColor: board.mark, backgroundColor: 'rgba(255,198,90,0.45)' },
   gone: { opacity: 0.25 },
   veil: { backgroundColor: 'rgba(8,6,26,0.72)', alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
   choice: { gap: 14, padding: 16, borderRadius: 24, backgroundColor: color.raise },

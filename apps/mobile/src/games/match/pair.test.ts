@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { CHESS, newGame as newChess, type ChessState } from '@swm/shared/games/chess';
 import { DAMA, newGame as newDama } from '@swm/shared/games/dama';
-import { checked, encode, pairMoves, promotes, seen, squareAt } from './pair.ts';
+import type { BoardState } from '@swm/shared/games/board';
+import { checked, encode, leftFrom, pairMoves, promotes, seen, squareAt } from './pair.ts';
+
+describe('the last move of draughts', () => {
+  it('is seen from the board before it, also over a piece that is taken', () => {
+    const board = (marks: Record<number, 'X' | 'O'>, last?: number) => ({ board: Array.from({ length: 64 }, (_, i) => marks[i] ?? null), last }) as unknown as BoardState;
+    expect(leftFrom(board({ 40: 'X', 32: 'O', 0: 'X' }), board({ 24: 'X', 0: 'X' }, 24))).toBe(40);
+    expect(leftFrom(board({ 40: 'X' }), board({ 40: 'X' }, 40))).toBeNull();
+  });
+});
 
 describe('draughts and chess under a finger', () => {
   it('every move offered is one the rules take', () => {

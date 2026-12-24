@@ -61,8 +61,9 @@ export function tableFrame(window: TableWindow, needs: TableNeeds): TableFrame {
   const tablet = !lying && width >= TABLET_WIDTH;
   const kind = lying ? 'lying' : !tablet ? 'phone' : width > window.height ? 'wide' : 'tall';
   const margin = tablet ? 20 : 12;
-  const top = rect(insets.left + (tablet ? margin - 12 : 0), insets.top, width - (tablet ? 2 * margin - 24 : 0), button);
-  const y = top.y + top.h + (tablet ? GAP : 4);
+  // On a lying phone every point counts while somebody types: the row with the way back is gone until the keyboard is.
+  const top = rect(insets.left + (tablet ? margin - 12 : 0), insets.top, width - (tablet ? 2 * margin - 24 : 0), lying && typing ? 0 : button);
+  const y = lying && typing ? insets.top + 4 : top.y + top.h + (tablet ? GAP : 4);
   const floor = window.height - (typing ? keyboard + GAP : insets.bottom + (tablet ? margin : 4));
   const x = insets.left + margin;
   const w = width - 2 * margin;

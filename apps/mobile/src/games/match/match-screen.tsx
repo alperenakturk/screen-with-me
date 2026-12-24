@@ -74,7 +74,7 @@ export function MatchScreen({ session, around, onOther }: { session: MatchSessio
   const empty = seats.some((s) => s === null);
   const said = useSaid(state);
   if (!table) return null;
-  const { shape, Board } = table;
+  const { Board, Extra } = table;
   const running = side !== null && state.started && game?.winner === null && !bot;
 
   const plate = (who: Mark, place: { x: number; y: number; w: number; h: number }) => {
@@ -82,7 +82,7 @@ export function MatchScreen({ session, around, onOther }: { session: MatchSessio
     const turn = game !== null && game.winner === null && game.turn === who && !empty;
     const count = game && table.count?.(game, who);
     const mine = who === side;
-    const line = !person ? say('turn.wait') : !person.online && !person.bot ? say('away') : game && table.line?.(game, mine, turn) !== undefined ? table.line(game, mine, turn) : turn ? say(mine ? 'turn.mine' : 'turn.other') : score[who] > 0 ? say('wins', { n: score[who] }) : undefined;
+    const line = !person ? say('turn.wait') : !person.online && !person.bot ? say('away') : game && table.line?.(game, mine, turn) !== undefined ? table.line(game, mine, turn) : turn ? say(mine ? 'turn.mine' : 'turn.other') : score[who] > 0 ? say('wins', { n: score[who] }) : person.bot ? say('bot') : undefined;
     const emoji = emojiOf(person);
     return (
       <Plate
@@ -91,7 +91,8 @@ export function MatchScreen({ session, around, onOther }: { session: MatchSessio
         sign={<table.Sign side={who} />}
         end={<>
           {emoji && <Words style={styles.emoji} max={1.2}>{emoji}</Words>}
-          {count && <View accessible accessibilityLabel={count.long}><Words kind="name" tone={turn ? 'ink' : 'cream'} max={1.2}>{count.short}</Words></View>}
+          {game && Extra && <Extra game={game} side={who} />}
+          {count && <View accessible accessibilityLabel={count.long}><Words kind={count.small ? 'smallStrong' : 'name'} tone={turn ? 'ink' : 'cream'} max={1.2}>{count.short}</Words></View>}
         </>}
       />
     );
@@ -99,13 +100,15 @@ export function MatchScreen({ session, around, onOther }: { session: MatchSessio
 
   return (
     <TableScreen
-      title={sayTable(kind)} around={around} link={state.link} onRetry={session.retry} running={running} needs={(width) => boardNeeds(shape, width, table.square)} how={<How lines={[...table.how(), table.aim()]} />}
+      title={sayTable(kind)} around={around} link={state.link} onRetry={session.retry} running={running} needs={(width) => boardNeeds(table.shape, width, table.square)} how={<How lines={table.how()} />}
       menu={[
         ...(side !== null ? [{ label: sayTable('menu.other'), onPress: onOther }] : []),
         ...(bot && side ? [{ label: say(bot.bot === 1 ? 'bot.harder' : 'bot.easier'), onPress: () => session.bot(bot.bot === 1 ? 2 : 1) }, { label: say('bot.leave'), onPress: () => session.bot(0) }] : []),
       ]}
     >
       {({ stage, button }) => {
+        const { wide } = table;
+        const shape = wide && boardPlaces(stage, wide, button).cell > boardPlaces(stage, table.shape, button).cell ? wide : table.shape;
         const end = over && game ? overPlaces(stage, shape, RESULT_HEIGHT, button) : null;
         const places = end?.places ?? boardPlaces(stage, shape, button);
         const winner = game?.winner ?? null;
@@ -113,7 +116,7 @@ export function MatchScreen({ session, around, onOther }: { session: MatchSessio
         return (
           <>
             {plate(top, places.other)}
-            {game && <Board key={kind} game={game} side={side} bottom={bottom} can={canPlay(state)} places={places} still={still} onMove={(move) => { if (session.play(move)) feel('land'); }} />}
+            {game && <View pointerEvents={empty ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, empty && styles.waits]}><Board key={kind} game={game} side={side} bottom={bottom} can={canPlay(state)} places={places} still={still} onMove={(move) => { if (session.play(move)) feel('land'); }} /></View>}
             {plate(bottom, places.mine)}
             {said && <Words live style={styles.said}>{said}</Words>}
             {end && winner && game
@@ -122,7 +125,7 @@ export function MatchScreen({ session, around, onOther }: { session: MatchSessio
                   place={end.ticket}
                   title={winner === 'draw' ? sayTable('drawn') : winner === side ? sayTable('won') : sayTable('lost', { name: personOn(state, winner)?.name ?? '' })}
                   line={`${table.end(game)}${score.X + score.O > 1 ? ` ${say('score', { x: score[bottom], o: score[top] })}` : ''}`}
-                  pose={winner === 'draw' || side === null ? 'waiting' : winner === side ? 'happy' : 'sorry'}
+                  pose={winner === 'draw' ? 'waiting' : winner === side || side === null || personOn(state, winner)?.bot ? 'happy' : 'sorry'}
                   foot={side
                     ? <><Button small look="ink" label={sayTable('again')} onPress={session.again} style={styles.grow} />{end.ticket.w > 300 && <Button small look="cream" label={sayTable('menu.other')} onPress={onOther} />}</>
                     : <Words kind="smallStrong" tone="ink">{say('watching')}</Words>}
@@ -170,7 +173,8 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 0 },
   pick: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 28, lineHeight: 36 },
-  quiet: { fontSize: 23, lineHeight: 32, opacity: 0.85 },
+  quiet: { fontSize: 23, lineHeight: 40 },
+  waits: { opacity: 0.45 },
   pressed: { transform: [{ scale: 1.3 }] },
   grow: { flex: 1 },
   said: { position: 'absolute', width: 1, height: 1, opacity: 0 },

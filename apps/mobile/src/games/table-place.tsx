@@ -6,6 +6,7 @@ import type { RoomState } from '../core/room-store.ts';
 import type { Rect } from '../layout/room-layout.ts';
 import { at } from '../room/place.ts';
 import { Face } from '../ui/face.tsx';
+import { Icon } from '../ui/icon.tsx';
 import { Sheet } from '../ui/sheet.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
@@ -107,8 +108,8 @@ function Strip({ place, room, onPress }: { place: Rect; room: TablePlaceProps['r
   const words = last?.kind === 'said' ? last : null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={words ? `${say('chat.open')}. ${words.who.name}: ${words.text}` : say('chat.open')} onPress={onPress} style={({ pressed }) => [at(place), styles.strip, pressed && styles.pressed]}>
-      {words && <Face avatar={words.who.avatar} name={words.who.name} size={Math.min(34, place.h - 12)} />}
-      <Words kind="small" lines={1} max={1.3} tone={words ? 'cream' : 'soft'} style={styles.fill}>{words ? <><Words kind="smallStrong" max={1.3}>{words.who.name} </Words>{words.text}</> : say('chat.none')}</Words>
+      {words ? <Face avatar={words.who.avatar} name={words.who.name} size={28} /> : <Icon name="smile" size={22} tint={color.soft} />}
+      <Words kind="small" lines={1} max={1.3} tone={words ? 'cream' : 'soft'} style={styles.fill}>{words ? <><Words kind="smallStrong" max={1.3} tone="soft">{words.who.name}: </Words>{words.text}</> : say('chat.none')}</Words>
     </Pressable>
   );
 }
@@ -133,6 +134,7 @@ const styles = StyleSheet.create({
   picture: { borderRadius: 18, overflow: 'hidden', marginBottom: 5 },
   now: { borderWidth: 3, borderColor: color.cream },
   pressed: { opacity: 0.7 },
-  strip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 10, paddingRight: 18, borderRadius: 26, backgroundColor: color.raise },
+  // A line over it, no ground of its own: it must not look like a button of the game.
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderTopWidth: 1, borderTopColor: color.line },
   fill: { flex: 1 },
 });
