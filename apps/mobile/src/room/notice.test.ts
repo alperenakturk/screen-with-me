@@ -45,6 +45,7 @@ describe('what is said above the chat', () => {
   it('a lost line comes before everything, somebody at the door before the video', () => {
     const knocks = [{ id: 'k', name: 'Max' }];
     expect(noticeOf(room({ knocks }), true)).toEqual({ kind: 'lost' });
-    expect(noticeOf(room({ knocks }), false)).toEqual({ kind: 'door', id: 'k', name: 'Max' });
+    expect(noticeOf(room({ knocks }), false)).toEqual({ kind: 'door', id: 'k', name: 'Max', more: 0 });
+    expect(noticeOf(room({ knocks: [...knocks, { id: 'p', name: 'Pat' }] }), false)).toMatchObject({ id: 'k', more: 1 });
   });
 });

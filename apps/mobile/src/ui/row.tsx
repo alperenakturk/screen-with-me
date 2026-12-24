@@ -14,6 +14,8 @@ export interface RowProps {
   strong?: boolean;
   /** Quiet words at the end. */
   end?: string;
+  /** A button of its own at the end; then the line itself is not one. */
+  action?: ReactNode;
   /** Another page or step opens. */
   more?: boolean;
   /** Said instead of title, body and end. */
@@ -22,7 +24,7 @@ export interface RowProps {
 }
 
 /** One line of a list in a sheet: what can be done, or who is here. */
-export function Row({ title, icon, lead, body, strong, end, more, say, onPress }: RowProps) {
+export function Row({ title, icon, lead, body, strong, end, action, more, say, onPress }: RowProps) {
   const inside = (
     <>
       {icon && <Icon name={icon} />}
@@ -35,6 +37,7 @@ export function Row({ title, icon, lead, body, strong, end, more, say, onPress }
       {more && onPress && <Icon name="more" size={20} tint={color.soft} />}
     </>
   );
+  if (action) return <View style={styles.row}>{inside}{action}</View>;
   const label = say ?? [title, body, end].filter(Boolean).join(', ');
   if (!onPress) return <View accessible accessibilityLabel={label} style={styles.row}>{inside}</View>;
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>{inside}</Pressable>;

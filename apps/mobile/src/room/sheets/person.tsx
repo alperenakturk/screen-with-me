@@ -23,6 +23,11 @@ export function Person({ who, session, state, roomId, place, whole, floating, sa
     { text: t('cancel'), style: 'cancel' },
     { text: t('person.remove.yes'), style: 'destructive', onPress: () => { if (here) session.send({ t: 'kick', id: here.id }); onClose(); } },
   ], { cancelable: true });
+  const handOver = () => Alert.alert(t('person.host.ask', { name }), t('person.host.body', { name }), [
+    { text: t('cancel'), style: 'cancel' },
+    { text: t('person.host'), onPress: () => { if (here) session.send({ t: 'make-host', id: here.id }); onClose(); } },
+  ], { cancelable: true });
+  const { host } = mayOf(state);
   return (
     <Sheet title={name} note={here ? stateWords(here, state) : t('person.gone')} lead={<Face avatar={person.avatar} name={name} size={48} />} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: safe + 16 }]}>
@@ -36,7 +41,8 @@ export function Person({ who, session, state, roomId, place, whole, floating, sa
           {here && !blocked && <Row icon="lock" title={t('person.message')} onPress={() => onWrite(here)} />}
           {!blocked && <Row icon="hide" title={t('person.block')} body={t('person.block.body', { name })} onPress={() => mine.add(person)} />}
           <Row icon="flag" strong more title={t('person.report')} onPress={() => onOpen('report', person)} />
-          {here && mayOf(state).host && mayRemove(here) && <Row icon="out" title={t('person.remove')} onPress={remove} />}
+          {here && host && state.owner && !here.away && !blocked && <Row icon="crown" title={t('person.host')} onPress={handOver} />}
+          {here && host && mayRemove(here) && <Row icon="out" title={t('person.remove')} onPress={remove} />}
         </Rows>
       </ScrollView>
     </Sheet>

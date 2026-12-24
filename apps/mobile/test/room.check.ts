@@ -156,6 +156,52 @@ describe('phones in a room', () => {
     await until('and stays out', () => again.room.place === 'ended' && again.room.ended === 'removed');
   });
 
+  it('the host\'s rules: who steers, the queue, the door, who comes back, handing over', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex');
+    await inside(alex);
+    const kim = phone(id, 'Kim');
+    await inside(kim);
+    const refused = async (what: string, act: () => void) => {
+      const before = kim.room.notice?.key;
+      act();
+      await until(`no: ${what}`, () => kim.room.notice?.key !== before && kim.room.notice?.code === 'not_host');
+    };
+
+    alex.session.send({ t: 'settings', hostOnly: true, lockQueue: true });
+    await until('Kim reads the rules', () => kim.room.settings.hostOnly === true && kim.room.settings.lockQueue === true);
+    await refused('a video', () => kim.session.send({ t: 'load', media: youtube(A) }));
+    await refused('the queue', () => kim.session.send({ t: 'enqueue', media: youtube(A) }));
+    await refused('the rules', () => kim.session.send({ t: 'settings', hostOnly: false }));
+
+    alex.session.send({ t: 'settings', knock: true });
+    await until('the door is shut', () => alex.room.settings.knock === true);
+    const max = phone(id, 'Max');
+    await until('Max waits', () => max.room.place === 'door' && alex.room.knocks.length === 1);
+    const pat = phone(id, 'Pat');
+    await until('Pat too', () => pat.room.place === 'door' && alex.room.knocks.length === 2);
+    expect([alex.room.knocks.map((k) => k.name), kim.room.knocks, kim.room.bans]).toEqual([['Max', 'Pat'], [], []]);
+    alex.session.send({ t: 'knock-answer', id: alex.room.knocks[0]!.id, allow: false });
+    await until('Max is turned away', () => max.room.place === 'ended' && max.room.ended === 'removed' && alex.room.bans.length === 1);
+    alex.session.send({ t: 'knock-answer', id: alex.room.knocks[0]!.id, allow: true });
+    await inside(pat);
+
+    const early = phone(id, 'Max', { cid: max.cid });
+    await until('not without a word', () => early.room.place === 'ended');
+    alex.session.send({ t: 'unban', id: alex.room.bans[0]!.id });
+    await until('nobody is out', () => alex.room.bans.length === 0);
+    const later = phone(id, 'Max', { cid: max.cid });
+    await until('Max may knock again', () => later.room.place === 'door' && alex.room.knocks.length === 1);
+
+    alex.session.send({ t: 'kick', id: pat.seat });
+    await until('Pat is out', () => alex.room.bans.length === 1);
+    alex.session.send({ t: 'make-host', id: kim.seat });
+    await until('Kim is host, with everything that belongs to it', () => kim.room.owner && kim.room.hostId === kim.seat && kim.room.bans.length === 1 && kim.room.knocks.length === 1);
+    expect([alex.room.owner, alex.room.hostId]).toEqual([false, kim.seat]);
+    kim.session.send({ t: 'knock-answer', id: kim.room.knocks[0]!.id, allow: true });
+    await inside(later);
+  });
+
   it('watching: phones and the website stay together through play, pause, a jump and the next video', async () => {
     const id = `app${random()}`;
     const alex = phone(id, 'Alex');

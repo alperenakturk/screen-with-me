@@ -1,6 +1,6 @@
 import {
   isShortMedia, personOf, SYSTEM_MEMBER_ID,
-  type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type PlaybackAction, type PlaybackState, type QueueItem,
+  type BanEntry, type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type PlaybackAction, type PlaybackState, type QueueItem,
   type RoomGame, type RoomSettings, type ServerMessage,
 } from '@swm/shared/protocol';
 import type { RoomBlocks } from './blocks.ts';
@@ -61,6 +61,8 @@ export interface RoomState {
   reacts: ReadonlyMap<string, readonly ChatReact[]>;
   /** People at the door; only the host gets them. */
   knocks: readonly KnockEntry[];
+  /** Whom the host took out, and who may not come back until they are let in again; only the host gets them. */
+  bans: readonly BanEntry[];
   tables: readonly RoomGame[];
   /** The newest reactions; `key` tells two of the same kind apart. */
   reactions: readonly { key: number; by: string; emoji: string }[];
@@ -92,7 +94,7 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
-  finished: false, queue: [], settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], tables: [], reactions: [], notice: null, unsent: null,
+  finished: false, queue: [], settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
   player: { blocked: false, problem: null, over: false, page: 0 },
 };
 
@@ -188,7 +190,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
         const lines = [...m.chat.map(said), ...kept].sort((a, b) => a.at - b.at).slice(-LINES_MAX);
         return {
           place: 'in', me: m.you, owner: m.owner === true, hostId: m.hostId, members: m.members, playback: m.state, last: null, finished: false, queue: m.queue,
-          settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, older: m.chatMore ?? null, knocks: [], tables: m.tables ?? (m.game ? [m.game] : []),
+          settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, older: m.chatMore ?? null, knocks: [], bans: [], tables: m.tables ?? (m.game ? [m.game] : []),
         };
       }
       case 'knock-wait': return { place: 'door', hostHere: m.hostHere };
@@ -214,6 +216,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       case 'settings': return { settings: m.settings };
       case 'waiting': return { waiting: m.ids };
       case 'knocks': return { knocks: m.list };
+      case 'bans': return { bans: m.bans };
       case 'tables': return { tables: m.tables };
       case 'chat': return state.lines.some((l) => l.id === m.message.id) ? null : withLines([said(m.message)]);
       case 'chat-deleted': return { lines: state.lines.map((l) => (l.id === m.message.id ? { ...said(m.message), at: l.at } : l)) };

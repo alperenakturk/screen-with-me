@@ -3,7 +3,8 @@ import type { RoomState } from '../core/room-store.ts';
 /** The one thing said above the chat. Only the most urgent one: a second one waits until the first is done. */
 export type Notice =
   | { kind: 'lost' }
-  | { kind: 'door'; id: string; name: string }
+  /** `more`: how many others stand behind them. */
+  | { kind: 'door'; id: string; name: string; more: number }
   /** The phone wants a tap on the video itself before it plays with sound. */
   | { kind: 'sound' }
   /** `by`: `null` = nobody we know of. `mine`: I may start it again (not in a room where only the host steers). */
@@ -16,7 +17,7 @@ export function noticeOf(state: RoomState, lost: boolean): Notice | null {
   const { playback, player, last, hostId, me, settings } = state;
   if (lost) return { kind: 'lost' };
   const knock = state.knocks[0];
-  if (knock) return { kind: 'door', id: knock.id, name: knock.name };
+  if (knock) return { kind: 'door', id: knock.id, name: knock.name, more: state.knocks.length - 1 };
   if (!playback?.item) return null;
   if (player.over || state.finished) return { kind: 'over', next: state.queue.length > 0 };
   if (player.blocked && !playback.paused) return { kind: 'sound' };

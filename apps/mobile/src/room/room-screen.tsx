@@ -23,7 +23,7 @@ import { Words } from '../ui/words.tsx';
 import { Chat } from './chat.tsx';
 import { Composer } from './composer.tsx';
 import { Faces } from './faces.tsx';
-import { NoticeBar } from './notice-bar.tsx';
+import { doorWords, NoticeBar } from './notice-bar.tsx';
 import { noticeOf } from './notice.ts';
 import { everyone, inList, presentOf } from './people.ts';
 import { at } from './place.ts';
@@ -34,6 +34,7 @@ import { copyLink, Invite, shareTicket } from './sheets/invite.tsx';
 import { People } from './sheets/people.tsx';
 import { Person } from './sheets/person.tsx';
 import { Queue } from './sheets/queue.tsx';
+import { Removed } from './sheets/removed.tsx';
 import { Report } from './sheets/report.tsx';
 import type { SheetName, SheetPart } from './sheets/types.ts';
 import { queueLabel, TopBar } from './top-bar.tsx';
@@ -42,7 +43,7 @@ import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { mayOf, noWords } from './words.ts';
 
-const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, games: Games };
+const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games };
 
 /** Nobody else is here: the way to change that stands where the chat would be. */
 function Alone({ place, scale, saved, roomId, onSay }: { place: Rect; scale: number; saved: boolean; roomId: string; onSay(words: string): void }) {
@@ -213,7 +214,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   );
   const door = notice?.kind === 'door' ? notice : null;
   const noticeIn = (r: Rect, what: NonNullable<typeof notice>) => (
-    <View style={at(r)}><NoticeBar notice={what} me={me} session={session} wide={r.w >= 330 * Math.max(1, fontScale)} onAdd={mayAdd ? add : null} /></View>
+    <View style={at(r)}><NoticeBar notice={what} me={me} session={session} wide={r.w >= 330 * Math.max(1, fontScale)} onAdd={mayAdd ? add : null} onSay={say} /></View>
   );
   /** The chat as a table shows it: whoever stands at the door can be answered there too. */
   const chatAtTable = (r: Rect) => {
@@ -240,7 +241,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           keep={keep}
           onKeep={setKeep}
           onVideo={setVideoAt}
-          asks={door && t('say.door', { name: door.name })}
+          asks={door && doorWords(door)}
           chat={chatAtTable}
         />
       )}

@@ -28,6 +28,6 @@ export function Toggle({ title, body, value, disabled = false, onChange }: Toggl
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  row: { minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
   words: { flex: 1 },
 });

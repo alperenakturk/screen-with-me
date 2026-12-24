@@ -5,7 +5,7 @@ import type { Shared } from '../../core/shared-link.ts';
 import type { Desk } from '../../games/desk.ts';
 import type { Rect } from '../../layout/room-layout.ts';
 
-export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'games';
+export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games';
 
 /** What every sheet of a room gets. */
 export interface SheetPart {

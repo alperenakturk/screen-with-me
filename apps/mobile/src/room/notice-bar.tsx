@@ -6,10 +6,13 @@ import { color, font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import type { Notice } from './notice.ts';
 
-export interface NoticeBarProps { notice: Notice; me: string | null; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null }
+export interface NoticeBarProps { notice: Notice; me: string | null; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null; onSay(words: string): void }
+
+/** Who stands at the door. */
+export const doorWords = ({ name, more }: { name: string; more: number }) => t(more > 0 ? 'say.door.more' : 'say.door', { name, n: more });
 
 /** The one thing to say right now, between video and faces, with what can be done about it. */
-export function NoticeBar({ notice, me, session, wide, onAdd }: NoticeBarProps) {
+export function NoticeBar({ notice, me, session, wide, onAdd, onSay }: NoticeBarProps) {
   if (notice.kind === 'lost') {
     return (
       <View style={styles.card}>
@@ -27,10 +30,11 @@ export function NoticeBar({ notice, me, session, wide, onAdd }: NoticeBarProps) 
   );
   switch (notice.kind) {
     case 'door': {
-      const answer = (allow: boolean) => session.send({ t: 'knock-answer', id: notice.id, allow });
-      return line(t('say.door', { name: notice.name }), (
+      const { name } = notice;
+      const answer = (allow: boolean) => { if (session.send({ t: 'knock-answer', id: notice.id, allow }) && !allow) onSay(t('say.door.refused', { name })); };
+      return line(doorWords(notice), (
         <>
-          <Button small look="raise" label={t('say.door.no')} say={`${t('say.door', { name: notice.name })}. ${t('say.door.no')}`} onPress={() => answer(false)} />
+          <Button small look="raise" label={t('say.door.no')} say={`${t('say.door', { name })}. ${t('say.door.no')}`} onPress={() => answer(false)} />
           <Button small label={t('say.door.yes')} onPress={() => answer(true)} />
         </>
       ));

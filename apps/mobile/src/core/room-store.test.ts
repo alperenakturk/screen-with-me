@@ -72,6 +72,14 @@ describe('people', () => {
     expect(kinds().slice(2)).toEqual(['came:Alex', 'host:Alex']);
   });
 
+  it('knows whom the host removed, until another host has the list', () => {
+    expect(store.get().bans).toEqual([]);
+    store.receive({ t: 'bans', bans: [{ id: 'b1', name: 'Pat', avatar: 'chef' }] });
+    expect(store.get().bans).toEqual([{ id: 'b1', name: 'Pat', avatar: 'chef' }]);
+    store.receive(welcome());
+    expect(store.get().bans).toEqual([]);
+  });
+
   it('says removed, not left, about somebody the host removed', () => {
     store.receive({ t: 'kicked', who: sam, by: alex });
     store.receive({ t: 'members', members: [alex], hostId: 'a' });
