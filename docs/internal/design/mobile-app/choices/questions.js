@@ -5,9 +5,9 @@
 
   ask('ses', 'Ses', 'Telefonun sesini aç. Üç takımda da aynı 12 ses var. “Akşamı çal” onları küçük bir film akşamında sırayla çalar.', [
     { id: 'sound', title: 'Hangi ses takımı?', height: 640, options: [
-      { id: 'foyer', name: 'Sinema fuayesi', text: 'Bilet, koltuk, makara: gerçek eşya sesleri.', demo: 'sound-foyer' },
-      { id: 'wood', name: 'Tahta ve keçe', text: 'Kısa, yumuşak, kulağı yormaz.', demo: 'sound-wood', pick: true },
-      { id: 'glow', name: 'Işık', text: 'Sıcak, uzayan, hayal gibi.', demo: 'sound-glow' }] },
+      { id: 'foyer', name: 'Sinema fuayesi', text: 'Bilet delinir, zil çalar, perde açılır.', demo: 'sound-foyer' },
+      { id: 'wood', name: 'Tahta ve keçe', text: 'Kısa ve kuru. En sessizi, filmi en az bölen.', demo: 'sound-wood', pick: true },
+      { id: 'glow', name: 'Lamba', text: 'Karanlık odada açılan ışık gibi, uzun ve yumuşak.', demo: 'sound-glow' }] },
   ]);
 
   ask('gorunum', 'Görünüm', 'Onayladığın oda duruyor. Bunlar onun içindeki seçimler. Düğmelere bas, farkı gör.', [
@@ -71,6 +71,8 @@
       { id: 'start', name: '3-2-1 ile hemen başlasın', pick: true }, { id: 'show', name: 'Önce göstersin, biri başlatsın' }, { id: 'queue', name: 'Sıraya eklensin' }, { id: 'no', name: 'Bu özellik olmasın' }] },
     { id: 'really-sam', title: 'Bu gerçekten Sam mi?', why: 'Hesap yok, herkes kendine Sam diyebilir. Kayıtlı odaya tanımadığımız bir telefon gelince ne olsun?', height: 620, demo: 'really-sam', options: [
       { id: 'label', name: 'Girsin, yanında “ilk kez geliyor” yazsın', pick: true }, { id: 'door', name: 'Kapıda beklesin, biz alalım' }, { id: 'host', name: 'Yalnızca oda yöneticisi görsün' }] },
+    { id: 'small-things', title: 'Küçük kolaylıklar, hepsi birden', why: 'Geri al: “Sam 12.40’a atladı · Geri al”. Bunu Alex seçti: video başlarken adı büyük yazar. Herkese bir renk: sohbette isimler karışmaz. Bir dakika: çay molası, dönünce 3-2-1. Herkeste açılır mı: bağlantıya önceden bakar. Bir şey ters: ses ya da görüntü bozulunca tek düğme.', options: [
+      { id: 'all', name: 'Hepsi olsun', pick: true }, { id: 'some', name: 'Bir kısmı, nota yazıyorum' }, { id: 'none', name: 'Şimdilik hiçbiri' }] },
   ]);
 
   ask('oyunlar', 'Oyunlar', '', [
