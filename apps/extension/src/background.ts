@@ -23,6 +23,7 @@ import {
   SHELL_PORT_NAME,
   TRAIL_KEY,
   type BackgroundMessage,
+  type BridgeWorld,
   type FrameMessage,
   type ShellPortMessage,
   type ShellPortReply,
@@ -1100,8 +1101,13 @@ async function checkOpened(tabId: number, url: string): Promise<void> {
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason !== 'install') return;
   void chrome.tabs.query({ url: sitePatterns() }).then((tabs) => {
-    for (const tab of tabs) {
-      if (tab.id !== undefined) void chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['site-bridge.js'] }).catch(() => {});
-    }
+    for (const tab of tabs) if (tab.id !== undefined) void addBridge(tab.id).catch(() => {});
   });
 });
+
+/** Card EXT-FIX3: a page that was loading while the extension went in has its bridge already (the manifest's own). */
+async function addBridge(tabId: number): Promise<void> {
+  const [page] = await chrome.scripting.executeScript({ target: { tabId }, func: () => (globalThis as BridgeWorld).swmBridge?.() === true });
+  // The same document as asked: a page loaded since then brings its own.
+  if (page?.result === false) await chrome.scripting.executeScript({ target: { tabId, documentIds: [page.documentId] }, files: ['site-bridge.js'] });
+}

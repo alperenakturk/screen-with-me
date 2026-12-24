@@ -6,7 +6,9 @@
 //  B) the room tab closed while the worker was stopped: the film tab's room layer goes;
 //  C) after the room left the film page (a new item), a restart doesn't play the old film again;
 //  D) two "go" messages at once open one film tab, not two;
-//  E) after a restart the overlay reconnects (its nonce is new) and the room still drives the film.
+//  E) after a restart the overlay reconnects (its nonce is new) and the room still drives the film;
+//  F) our site's page has one site bridge, also when it was loading while the extension went in (card EXT-FIX3).
+// `REVIEW_ONLY=A,F` runs only these parts.
 //
 //   FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs
 //   node scripts/harness/embed/ext-review.mjs [site] [server-ws]
@@ -35,6 +37,9 @@ async function until(fn, ms = 12000) {
   }
   return null;
 }
+
+/** `REVIEW_ONLY=F` runs one part alone. */
+const part = (name) => !process.env.REVIEW_ONLY || process.env.REVIEW_ONLY.split(',').includes(name);
 
 /** Builds the extension (development) and points it at SITE. */
 function buildExt() {
@@ -86,7 +91,8 @@ async function inExtension(b, expression) {
   const id = b.loaded.result?.id;
   const created = await b.browser('Target.createTarget', { url: `chrome-extension://${id}/popup.html`, background: true });
   const page = await b.attach(created.result.targetId);
-  await until(() => page.evaluate(`document.readyState === 'complete'`), 5000);
+  // The tab starts on an empty page that is "complete" too, without the extension's storage: a busy computer read that.
+  await until(() => page.evaluate(`location.protocol === 'chrome-extension:' && document.readyState === 'complete'`), 10000);
   const value = await page.evaluate(expression);
   await b.browser('Target.closeTarget', { targetId: created.result.targetId });
   return value;
@@ -108,7 +114,10 @@ async function start(ext, label, go = true) {
   check(!!(await until(() => b.evaluate(`document.documentElement.dataset.swmJoined === '1'`))), `${label}: Alex is in the room`);
   const sam = await fakeUser(room, 'Sam');
   sam.send({ t: 'load', media: { kind: 'page', url: `${FILM}/film` } });
-  check(!!(await until(() => b.evaluate(`!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`))), `${label}: the room shows "Go to the film"`);
+  const offered = !!(await until(() => b.evaluate(`!document.getElementById('external').hidden && !document.getElementById('external-go').hidden`)));
+  // What the room showed instead, for the log.
+  const shown = offered ? '' : await b.evaluate(`JSON.stringify({ url: location.href, joined: document.documentElement.dataset.swmJoined, ext: document.documentElement.dataset.swmExtension, external: document.getElementById('external')?.hidden, go: document.getElementById('external-go')?.hidden, text: document.body.innerText.slice(0, 300) })`);
+  check(offered, `${label}: the room shows "Go to the film"`, String(shown));
   let film = null;
   if (go) {
     await b.evaluate(`document.getElementById('external-go').click(); 1`);
@@ -123,8 +132,8 @@ async function start(ext, label, go = true) {
 const ext = buildExt();
 
 // ---- A) A film tab that went to our site while the worker was stopped ----
-console.log('\n— A) A film tab goes to our site while the background is stopped —');
-{
+if (part('A')) {
+  console.log('\n— A) A film tab goes to our site while the background is stopped —');
   const { b, room, sam, film } = await start(ext, 'A');
   if (film) {
     check(await stopWorker(b), 'the background is stopped');
@@ -149,8 +158,8 @@ console.log('\n— A) A film tab goes to our site while the background is stoppe
 }
 
 // ---- B) The room tab closed while the worker was stopped ----
-console.log('\n— B) The room tab closes while the background is stopped —');
-{
+if (part('B')) {
+  console.log('\n— B) The room tab closes while the background is stopped —');
   const { b, room, sam, film } = await start(ext, 'B');
   if (film) {
     const roomTab = (await pages(b)).find((t) => t.url.includes(`/r/${room}`) && !t.url.includes('shell=1'));
@@ -166,8 +175,8 @@ console.log('\n— B) The room tab closes while the background is stopped —');
 }
 
 // ---- C) The room left the film page; a restart must not play the old film again ----
-console.log('\n— C) After the room left the film, a restart keeps the old film paused —');
-{
+if (part('C')) {
+  console.log('\n— C) After the room left the film, a restart keeps the old film paused —');
   const { b, room, sam, film } = await start(ext, 'C');
   if (film) {
     const tab = await b.attach(film.targetId);
@@ -189,8 +198,8 @@ console.log('\n— C) After the room left the film, a restart keeps the old film
 }
 
 // ---- D) Two "go" at once ----
-console.log('\n— D) Two "go" messages at once open one film tab —');
-{
+if (part('D')) {
+  console.log('\n— D) Two "go" messages at once open one film tab —');
   const { b, sam } = await start(ext, 'D', false);
   // The room id comes from the page's own address and the film address is a fixed literal (no value built into code).
   await b.evaluate(`(() => { const roomId = location.pathname.split('/')[2]; for (let i = 0; i < 2; i++) window.postMessage({ source: 'screenwithme-site', type: 'go', roomId, url: 'http://127.0.0.1:5299/film' }, location.origin); return 1; })()`);
@@ -203,8 +212,8 @@ console.log('\n— D) Two "go" messages at once open one film tab —');
 }
 
 // ---- E) A restart while the film plays: the overlay reconnects and the room still drives the film ----
-console.log('\n— E) A restart while the film plays —');
-{
+if (part('E')) {
+  console.log('\n— E) A restart while the film plays —');
   const { b, room, sam, film } = await start(ext, 'E');
   if (film) {
     const tab = await b.attach(film.targetId);
@@ -224,6 +233,44 @@ console.log('\n— E) A restart while the film plays —');
     check((steps.match(/background start/g) ?? []).length >= 3, 'the trail shows the restarts', steps.slice(-400));
   }
   sam.close();
+  b.close();
+}
+
+// ---- F) One site bridge per page (card EXT-FIX3) ----
+if (part('F')) {
+  console.log('\n— F) One site bridge per page, also right after the install —');
+  const b = await launch({ ext, width: 1280, height: 860, out: OUT });
+  check(!b.loaded.error, 'F: the extension loads', JSON.stringify(b.loaded.error));
+  /** How many bridges answer the site here (two: the room says "Two Moviemigo extensions are on"). */
+  const bridges = () => b.evaluate(`new Promise((done) => {
+    let n = 0;
+    const on = (e) => { if (e.source === window && e.data?.source === 'screenwithme-extension' && e.data.type === 'store') n++; };
+    addEventListener('message', on);
+    window.postMessage({ source: 'screenwithme-site', type: 'store-hello' }, location.origin);
+    setTimeout(() => { removeEventListener('message', on); done(n); }, 800);
+  })`);
+  await b.navigate(`${SITE}/`);
+  await until(() => b.evaluate(`!!document.documentElement.dataset.swmExtension`), 8000);
+  // (The first counts may hold the answer to the site's own hello too; a second bridge would stay in every count.)
+  check(!!(await until(async () => (await bridges()) === 1, 8000)), 'a page opened with the extension on has one bridge', String(await bridges()));
+  // Chrome's "installed" event may come after a page took the bridge by itself (seen on a busy computer).
+  const id = b.loaded.result?.id;
+  const info = await until(async () => (await b.browser('Target.getTargets')).result.targetInfos.find((t) => t.type === 'service_worker' && t.url.startsWith(`chrome-extension://${id}/`)));
+  const said = await (await b.attach(info.targetId)).evaluate(`(chrome.runtime.onInstalled.dispatch({ reason: 'install' }), 'said')`);
+  // wait-ok: a second bridge would be there within this time
+  await b.sleep(1500);
+  const after = await bridges();
+  check(said === 'said' && after === 1, 'the "installed" event brings no second one', `${said}, ${after}`);
+  // The page stays open, the extension goes and is installed again: its old bridge is dead there, the new one answers.
+  await b.browser('Extensions.uninstall', { id });
+  check((await bridges()) === 0, 'without the extension nothing answers');
+  const again = await b.browser('Extensions.loadUnpacked', { path: ext });
+  check(!again.error && !!(await until(async () => (await bridges()) === 1, 6000)), 'installed again: the open page gets a bridge that works', JSON.stringify(again.error));
+  await b.browser('Extensions.uninstall', { id });
+  await b.navigate(`${SITE}/`);
+  check((await bridges()) === 0, 'a page opened without the extension has none');
+  await b.browser('Extensions.loadUnpacked', { path: ext });
+  check(!!(await until(async () => (await bridges()) === 1, 6000)), 'a first install: the open page gets its bridge without a reload');
   b.close();
 }
 

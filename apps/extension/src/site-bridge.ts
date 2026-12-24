@@ -9,8 +9,13 @@ import { coverMark } from './cover-key.ts';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, EXT_SOURCE, SHELL_VERSION, SITE_SOURCE, type ExtToSite, type StoreEntries } from '@swm/shared/shell';
 import { cleanFilmCamSignal } from '@swm/shared/film-cam';
 import { EXT_KIND } from './config.ts';
-import { BRIDGE_PORT_NAME, type ShellPortMessage, type ShellPortReply, type SiteGoMessage } from './messages.ts';
+import { BRIDGE_PORT_NAME, type BridgeWorld, type ShellPortMessage, type ShellPortReply, type SiteGoMessage } from './messages.ts';
 import { fromStore, mergeStore, readStore } from './store.ts';
+
+// Card EXT-FIX3: the background asks this before it adds the bridge to an open tab: a second one in the same page would
+// answer the site twice, and the room says "Two Moviemigo extensions are on". False once this copy is cut off from its
+// extension (removed and installed again).
+(globalThis as BridgeWorld).swmBridge = () => !!chrome.runtime?.id;
 
 document.documentElement.dataset.swmExtension = chrome.runtime.getManifest().version;
 document.documentElement.dataset.swmShell = SHELL_VERSION;
