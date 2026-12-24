@@ -21,7 +21,7 @@ const config: ExpoConfig = {
   // Needed by the framework. An address with it opens the first screen, never a room (src/app/+native-intent.ts).
   scheme: 'moviemigo',
   icon: './assets/icon.png',
-  userInterfaceStyle: 'automatic',
+  userInterfaceStyle: 'dark',
   backgroundColor: '#08061a',
   ios: { bundleIdentifier: APP_ID, buildNumber: '1', supportsTablet: true },
   android: {

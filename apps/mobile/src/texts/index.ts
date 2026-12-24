@@ -7,7 +7,16 @@ export const tables: Record<Language, Record<TextKey, string>> = { en, tr };
 
 /** English on every phone, as on the site; Turkish is chosen in the settings. */
 let language: Language = 'en';
-export const setLanguage = (next: Language): void => { language = next; };
+const listeners = new Set<() => void>();
+export const getLanguage = (): Language => language;
+export function setLanguage(next: Language): void {
+  language = next;
+  for (const listener of [...listeners]) listener();
+}
+export function onLanguage(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
 
 /** The words for `key`; `{name}` in them becomes `values.name`. */
 export function t(key: TextKey, values: Record<string, string | number> = {}): string {

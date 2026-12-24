@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
+import { color, font, size } from './theme.ts';
+
+export type Kind = 'title' | 'name' | 'text' | 'strong' | 'bold' | 'small' | 'smallStrong' | 'smallest';
+
+export interface WordsProps {
+  kind?: Kind;
+  tone?: 'cream' | 'soft' | 'gold' | 'ink';
+  center?: boolean;
+  /** Cut off with "…" after so many lines. */
+  lines?: number;
+  /** How far the phone's text size may enlarge it; only where the place cannot grow. */
+  max?: number;
+  header?: boolean;
+  /** Read out when it appears or changes. */
+  live?: boolean;
+  /** A link in the middle of a sentence. */
+  onPress?(): void;
+  style?: StyleProp<TextStyle>;
+  children: ReactNode;
+}
+
+/** Every text of the app goes through here, so there is one place for fonts and sizes. */
+export function Words({ kind = 'text', tone = 'cream', center, lines, max, header, live, onPress, style, children }: WordsProps) {
+  return (
+    <Text
+      style={[styles[kind], { color: color[tone] }, center && styles.center, style]}
+      numberOfLines={lines}
+      maxFontSizeMultiplier={max}
+      onPress={onPress}
+      accessibilityRole={header ? 'header' : onPress ? 'link' : undefined}
+      accessibilityLiveRegion={live ? 'polite' : undefined}
+    >
+      {children}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { textAlign: 'center' },
+  title: { fontFamily: font.title, fontSize: size.title, lineHeight: 32 },
+  name: { fontFamily: font.title, fontSize: size.name, lineHeight: 28 },
+  text: { fontFamily: font.text, fontSize: size.text, lineHeight: 24 },
+  strong: { fontFamily: font.strong, fontSize: size.text, lineHeight: 24 },
+  bold: { fontFamily: font.bold, fontSize: size.text, lineHeight: 24 },
+  small: { fontFamily: font.text, fontSize: size.small, lineHeight: 21 },
+  smallStrong: { fontFamily: font.strong, fontSize: size.small, lineHeight: 20 },
+  smallest: { fontFamily: font.text, fontSize: size.smallest, lineHeight: 19 },
+});

@@ -1,0 +1,75 @@
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Icon, type IconName } from './icon.tsx';
+import { color } from './theme.ts';
+import { Words } from './words.tsx';
+
+/** `gold`: the one thing to do here. `bright`, `outline`: the other way. `bare`: words only. */
+export type Look = 'gold' | 'cream' | 'ink' | 'night' | 'raise' | 'bright' | 'outline' | 'bare';
+const dark = (look: Look) => look === 'gold' || look === 'cream';
+
+export interface ButtonProps {
+  label: string;
+  look?: Look;
+  icon?: IconName;
+  onPress(): void;
+  disabled?: boolean;
+  /** 48 high instead of 54. */
+  small?: boolean;
+  /** Said instead of the label, where the label alone is not clear. */
+  say?: string;
+  selected?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Button({ label, look = 'gold', icon, onPress, disabled, small, say, selected, style }: ButtonProps) {
+  const tone = dark(look) ? 'ink' : look === 'bare' ? 'soft' : 'cream';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={say ?? label}
+      accessibilityState={{ disabled: disabled === true, ...(selected === undefined ? {} : { selected }) }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.button, small && styles.small, icon !== undefined && styles.withIcon, styles[look], pressed && styles.pressed, disabled && styles.off, style]}
+    >
+      {icon && <Icon name={icon} size={22} tint={color[tone]} />}
+      <Words kind="bold" tone={tone} center lines={2} max={1.6} style={small ? styles.smallWords : undefined}>{label}</Words>
+    </Pressable>
+  );
+}
+
+export interface RoundProps { icon: IconName; label: string; onPress(): void; look?: 'raise' | 'cream' | 'gold' | 'night' | 'bare'; size?: number; disabled?: boolean }
+
+/** A round button with a drawing only; `label` is what a screen reader says. */
+export function Round({ icon, label, onPress, look = 'raise', size = 48, disabled }: RoundProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled === true }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.round, { width: size, height: size, borderRadius: size / 2 }, look !== 'bare' && styles[look], pressed && styles.pressed, disabled && styles.off]}
+    >
+      <View pointerEvents="none"><Icon name={icon} tint={dark(look) ? color.ink : color.cream} /></View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: { minHeight: 54, borderRadius: 27, paddingHorizontal: 22, paddingVertical: 6, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' },
+  small: { minHeight: 48, borderRadius: 24, paddingHorizontal: 18 },
+  smallWords: { fontSize: 16, lineHeight: 21 },
+  withIcon: { paddingLeft: 14 },
+  round: { alignItems: 'center', justifyContent: 'center' },
+  gold: { backgroundColor: color.gold },
+  cream: { backgroundColor: color.cream },
+  ink: { backgroundColor: color.ink },
+  night: { backgroundColor: color.night },
+  raise: { backgroundColor: color.raise },
+  bright: { borderWidth: 2, borderColor: color.cream },
+  outline: { borderWidth: 2, borderColor: color.line },
+  bare: {},
+  pressed: { opacity: 0.7 },
+  off: { opacity: 0.45 },
+});

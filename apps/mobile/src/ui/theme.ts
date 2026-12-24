@@ -6,6 +6,9 @@ export const color = {
   /** The ground runs from `top` (upper left) to `night`. */
   top: '#22174f',
   night: '#08061a',
+  /** In a room it runs from `dim` through `glow`, just below the video, to `night`. */
+  dim: '#0b0820',
+  glow: '#1b1242',
   /** Fields, sheets, quiet buttons. */
   raise: '#2a1f59',
   line: '#7467a8',
@@ -17,6 +20,8 @@ export const color = {
   amber: '#ff9b45',
   /** Text on the light. */
   ink: '#140d33',
+  /** The dotted line of the ticket. */
+  perforation: '#8a4a12',
   /** The triangle of the logo. */
   white: '#ffffff',
 } as const;
