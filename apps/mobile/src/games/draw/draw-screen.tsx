@@ -7,7 +7,7 @@ import { How, TableScreen, type Around } from '../table-screen.tsx';
 import { say as sayTable } from '../texts/common.ts';
 import { drawPlaces } from './draw-layout.ts';
 import type { DrawSession } from './draw-session.ts';
-import { drawing, feelOf, mayGuess, playerOf, playing, type DrawState } from './draw-store.ts';
+import { drawing, feelOf, heard, mayGuess, playerOf, playing, type DrawState } from './draw-store.ts';
 import { Drawing } from './drawing.tsx';
 import { Easel } from './easel.tsx';
 import { Lobby, type LobbySheet } from './lobby.tsx';
@@ -31,8 +31,10 @@ function useFeel(session: DrawSession) {
   }, [session]);
 }
 
+const NOBODY: ReadonlySet<string> = new Set();
+
 /** Draw & Guess. The video rests here on every window: a keyboard, a paper and a clock leave it no place of its own. */
-export function DrawScreen({ session, around, keyboard: given }: { session: DrawSession; around: Around; /** Instead of the phone's own (the preview). */ keyboard?: number }) {
+export function DrawScreen({ session, around, silent = NOBODY, keyboard: given }: { session: DrawSession; around: Around; /** Names of people I have blocked. */ silent?: ReadonlySet<string>; /** Instead of the phone's own (the preview). */ keyboard?: number }) {
   const state = useSyncExternalStore(session.store.subscribe, session.store.get);
   const real = useKeyboard();
   const typing = mayGuess(state);
@@ -50,12 +52,12 @@ export function DrawScreen({ session, around, keyboard: given }: { session: Draw
       {({ stage, button }) => (state.me === null ? null
         : state.phase === 'lobby' ? <Lobby session={session} state={state} stage={stage} open={sheet} onOpen={setSheet} />
           : state.phase === 'over' ? <Over session={session} state={state} place={stage} />
-            : <Turn session={session} state={state} stage={stage} button={button} />)}
+            : <Turn session={session} state={state} silent={silent} stage={stage} button={button} />)}
     </TableScreen>
   );
 }
 
-function Turn({ session, state, stage, button }: { session: DrawSession; state: DrawState; stage: Rect; button: number }) {
+function Turn({ session, state, silent, stage, button }: { session: DrawSession; state: DrawState; silent: ReadonlySet<string>; stage: Rect; button: number }) {
   const still = useStill();
   const mine = state.drawer === state.me;
   if (state.phase === 'choose') {
@@ -77,7 +79,7 @@ function Turn({ session, state, stage, button }: { session: DrawSession; state: 
         ? <Easel session={session} state={state} places={places} />
         : <Drawing place={places.paper} picture={state.picture} label={say('paper.other', { name: playerOf(state, state.drawer)?.name ?? '' })} />}
       {places.people && <People state={state} place={places.people} />}
-      {places.talk && <Talk talk={state.talk} place={places.talk} />}
+      {places.talk && <Talk talk={heard(state.talk, silent)} place={places.talk} />}
       {places.field && (mayGuess(state) ? <Guess session={session} state={state} place={places.field} still={still} head={places.head.w} silent={!places.talk} /> : <Knew place={places.field} />)}
       {places.card && <Reveal session={session} state={state} place={places.card} still={still} />}
     </>

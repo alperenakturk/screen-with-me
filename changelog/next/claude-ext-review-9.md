@@ -1,0 +1,2 @@
+- The extension leaves your other tabs alone while a room is open: it looks for a video only in the film's own tab.
+- A film page can no longer put its own page inside the room's layer.

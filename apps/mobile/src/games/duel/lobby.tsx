@@ -8,9 +8,10 @@ import { color, font } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Choice, choices } from '../choice.tsx';
 import { Seats } from '../seats.tsx';
+import { names } from '../texts/common.ts';
 import type { DuelSession } from './duel-session.ts';
 import { maySet, maySit, myself, notReady, seated, type DuelState, type DuelTable } from './duel-store.ts';
-import { names, say } from './words.ts';
+import { say } from './words.ts';
 
 /** "English · Medium · Best of 3 · 3 min". */
 export const summary = ({ lang, level, bestOf, time, hard }: DuelTable): string =>

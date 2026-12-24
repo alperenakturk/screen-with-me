@@ -993,8 +993,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (`readyState` 0) is ignored. 1×, no countdown, no "ended". `.search-head` wraps on a narrow phone. Privacy policy
   line (EN + TR). Test Lab `player.radio` (the stream open or not). Harness: `players/run.cjs` (stations stubbed, a WAV
   as the stream: plays for both, pause closes it for the other, play reopens it).
-- **Extension rules:** does nothing while not in a room (frames check `storage.session` `sessions`; sleeps if there is
-  no shelled tab). The background picks the best video (based on the frames' scores). The extension has no UI of its
+- **Extension rules:** does nothing while not in a room (frames check `LIVE_KEY`). While some tab has a room's film, every
+  tab's frames ask the background once (a film tab may land on any site); only the film tab's look for a video, the
+  others hear `idle` and sleep without a look at their page (E9-5, `hostile.mjs` part `quiet`). The background picks the best video (based on the frames' scores). The extension has no UI of its
   own; the only things it adds to a page are the overlay iframe and, when autoplay is blocked, the "İzlemeye başla"
   card (closed shadow DOM). **Which frames (card NIGHT1):** `content.js` runs in every frame (`all_frames`), also
   in frames a page builds itself: `match_about_blank` (about:blank + `document.write`, `srcdoc`) and
@@ -1056,6 +1057,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `BIND_MS` (5 s) for it (`expectBind`); without it the frame does not hold our shell.html, so `loadShell` + `shell-again`
     load ours again. `HIJACK_LIMIT` (3) misses in a minute remove the layer for that room in that tab (`refusedRoom`,
     until a reload). Harness `hostile.mjs` part `hijack`.
+  - *Our own frame inside it (E9-2, review 9):* the manifest's `content_security_policy` has `frame-src <site>/r/`, so Chrome
+    itself refuses any other address in shell.html's frame, whoever navigates it: a film page that sends our room page's
+    frame elsewhere gets Chrome's "blocked" page there, never its own, and `reopenSite` brings ours back after 4 s.
+    Harness `hostile.mjs` part `inner`. (Tried and dropped: hiding the frame on our page's `pagehide`; that message is
+    lost now and then when another site's page replaces ours.)
   - *No address in the page:* the overlay iframe has no `src`; `loadShell` sends its (blank) frame to
     `chrome.runtime.getURL('shell.html')` with `contentWindow.location.replace`, so the per-session address is in no
     attribute or timing entry (the film site can't frame a copy or recognise Moviemigo by it). The content script never
@@ -1221,7 +1227,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ALT2) and the host's ⭐ (FR1), Enter opens the rail's message box, the same message bubble, the same film box (shots
   `ext-fs-test-g-film.png` / `-g-site.png`). Chrome ignores an Esc sent by test tools, so `exitFullscreen()` stands
   in for it.
-  `web_accessible_resources` has `use_dynamic_url: true`: no site can probe `chrome-extension://<id>/shell.html`;
+  `web_accessible_resources` lists only `shell.html` (its own `shell.js` needs no listing, E9-7) and has
+  `use_dynamic_url: true`: no site can probe `chrome-extension://<id>/shell.html`;
   `content.ts` gets the per-session address from `chrome.runtime.getURL`, and the background accepts the shell port
   by path (`isShellPage`: `chrome-extension:` + `/shell.html`), since the dynamic host is not the extension id. On the main site,
   "Şimdi aç" + a film link first asks with a short explanation. Test: `scripts/harness/embed/run.mjs`.
@@ -1266,7 +1273,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   stale `shells` entry then gets a new tab instead). A film site's own script can't move the room tab: the film tab is
   opened by the background (`chrome.tabs.create`), so it has no `window.opener` to the room.
   Harness `scripts/harness/embed/two-ext.mjs` (the v0.9.97.245 in-place build + this one, both load orders; e2e job
-  "Two extensions on at once"). **EXT-FIX2 (1 Dec 2026), a film tab Chrome keeps Moviemigo off:** on a managed Chrome
+  "Two extensions on at once"). **EXT-FIX3 (24 Dec 2026), one bridge per page:** a page of ours that was loading while the
+  extension went in got the bridge twice (the manifest's own and the one `onInstalled` adds to open tabs), so the room
+  took one extension for two. `addBridge` asks the page first (`swmBridge` in the bridge's own world, `BridgeWorld`) and
+  adds it only to that same document. `ext-review.mjs` part F. **EXT-FIX2 (1 Dec 2026), a film tab Chrome keeps Moviemigo off:** on a managed Chrome
   ("Your browser is managed by your organization") a policy (`ExtensionSettings` → `runtime_blocked_hosts`) keeps every
   extension off a site, and Chrome's own site access ("on click", "on specific sites") does the same: the film tab
   opened as the plain film page while the room said it played there and the popup said "the room is open over the film

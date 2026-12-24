@@ -22,7 +22,7 @@ function desk() {
       return { id: table.id, kind: table.kind, what: 'match', session: { leave: () => { seat.left++; }, away: (on: boolean) => seat.away.push(on) } } as unknown as Table;
     },
   });
-  const room = (part: Partial<RoomState>) => { state = { ...state, ...part }; for (const l of [...listeners]) l(); };
+  const room = (part: Partial<RoomState> & { blocked?: readonly string[] }) => { state = { ...state, ...part }; for (const l of [...listeners]) l(); };
   return { it, room, sent, sat, cut: (off = true) => { up = !off; } };
 }
 
@@ -34,6 +34,48 @@ describe('a table seen from the room', () => {
     const many = (n: number) => Array.from({ length: n }, (_, i) => person(`p${i}`));
     expect([isFull(game('a'), many(1)), isFull(game('a'), many(2))]).toEqual([false, true]);
     expect([isFull(game('a', sam, 'draw'), many(7)), isFull(game('a', sam, 'draw'), many(8)), isFull(game('a', sam, 'quiz'), many(8))]).toEqual([false, true, true]);
+  });
+});
+
+describe('whom I have blocked, by the names a table knows them by', () => {
+  const zoe = person('Zoe');
+  const called = (name: string) => ({ ...sam, name }) as Member;
+  const silent = (d: ReturnType<typeof desk>) => [...d.it.get().silent].sort();
+
+  it('nobody, until I block somebody; nobody again when I undo it', () => {
+    const d = desk();
+    expect(silent(d)).toEqual([]);
+    d.room({ blocked: ['Sam'] });
+    expect(silent(d)).toEqual(['Sam']);
+    d.room({ blocked: [] });
+    expect(silent(d)).toEqual([]);
+  });
+
+  it('a new name in the room: the table still says the old one', () => {
+    const d = desk();
+    d.room({ members: [alex, called('Robin')] });
+    d.room({ blocked: ['Sam'] });
+    expect(silent(d)).toEqual(['Robin', 'Sam']);
+    d.room({ members: [alex, called('Casey')] });
+    expect(silent(d)).toEqual(['Casey', 'Robin', 'Sam']);
+  });
+
+  it('somebody blocked who has left the room stays silent, until somebody I see has that name', () => {
+    const d = desk();
+    d.room({ blocked: ['Sam'] });
+    d.room({ members: [alex, zoe], blocked: [] });
+    expect(silent(d)).toEqual(['Sam']);
+    d.room({ members: [alex, zoe, { ...sam, id: 'new' } as Member] });
+    expect(silent(d)).toEqual([]);
+  });
+
+  it('the screens hear of it, and only when it changes', () => {
+    const d = desk();
+    let told = 0;
+    d.it.subscribe(() => { told++; });
+    d.room({ blocked: ['Sam'] });
+    d.room({ blocked: ['Sam'], members: [alex, sam] });
+    expect(told).toBe(1);
   });
 });
 

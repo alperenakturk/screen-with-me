@@ -5,6 +5,7 @@ import { color } from '../ui/theme.ts';
 import { board } from './look.ts';
 import { ChessDrawing } from './match/pieces.tsx';
 import type { Pick } from './desk.ts';
+import { Water } from './sea/drawing.tsx';
 
 const W = 160;
 const H = 104;
@@ -70,6 +71,12 @@ const PICTURES: Record<Pick, () => ReactNode> = {
       {[0, 1, 2, 3, 4].map((i) => <Box key={i} x={11 + i * 28.5} y={69} width={24} height={24} rx={6} fill="none" stroke={board.line} strokeWidth={2} />)}
       <Path d={`M19 76l3.6 10 3.4-8 3.4 8 3.6-10`} transform="translate(-3 0)" fill="none" stroke={board.x} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
     </>
+  ),
+  // The lower right of a sea: one ship sunk, one hit, two shots in the water.
+  sea: () => (
+    <G transform="translate(-52 -20)">
+      <Water cell={36} shots={[[12, 1], [13, 1], [14, 0], [31, 1], [23, 0]]} ships={[{ cells: [12, 13], sunk: true }, { cells: [31, 32, 33, 34], sunk: false }]} />
+    </G>
   ),
   quiz: () => (
     <>

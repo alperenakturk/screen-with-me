@@ -32,14 +32,14 @@ thumbnail.
 
 | Window | Boards | Draw & Guess, Quiz, Five Frames Duel |
 |---|---|---|
-| Phone | The video rests. "Keep the video" in the table's menu puts it back above the board, at YouTube's smallest height, where the board still has squares of 38 (backgammon: points of 24): from an iPhone of 390 x 844 on | The video rests: with the keyboard or the four answers there is no room for 200 points of it, and a film's sound against the clock helps nobody. The duel's seven rows and its keys take the whole height too |
+| Phone | The video rests. "Keep the video" in the table's menu puts it back above the board, at YouTube's smallest height, where the board still has squares of 38 (backgammon: points of 24; Sea Battle: squares of 27, aimed at through the glass): from an iPhone of 390 x 844 on | The video rests: with the keyboard or the four answers there is no room for 200 points of it, and a film's sound against the clock helps nobody. The duel's seven rows and its keys take the whole height too |
 | Tablet, foldable | It stays above or beside the board | Quiz and the duel: it stays where it fits. Draw & Guess: it rests, because the keyboard would take its place at every guess and YouTube would start again |
 
 Rests = this phone takes YouTube's page away; the room plays on for the others and nobody waits for this phone. Back in the room the video is at the room's second. **Why resting is the start on a phone (my call):** the board gets the whole
 width, which is the difference between 37 and 48 points a square on a small phone; and who opens a game has chosen the game. The choice is remembered.
 
 - **Voice goes on** untouched. **The light still means one thing: talking.** So whose turn it is is never shown with light or a gold ring; the player's plate turns cream and says "Your turn" / "Sam's turn".
-- **Chat:** the bottom strip known from Shorts: the last message (a tap opens the chat as a sheet over the game), the microphone when voice comes. In Draw & Guess the guesses are the game's own and stay apart from the chat.
+- **Chat:** the bottom strip known from Shorts: the last message (a tap opens the chat as a sheet over the game), the microphone when voice comes. In Draw & Guess the guesses are the game's own and stay apart from the chat; what somebody I have blocked writes there is left out.
 - **Reactions** to a move are the table's eight emojis, in one row under the board. The row gives way before the board does.
 
 ## 4. Touch: how each game works on glass
@@ -63,7 +63,8 @@ A finger covers what it touches and cannot hover. Three ideas, used everywhere, 
 | Draughts, chess | You always sit at the bottom. In check the king's square says "check" in words. Promotion: four large pieces in a row above the board |
 | Backgammon | On a phone held upright the board is **turned: two columns of twelve points, your home at the bottom right**, so a point is 30 high and half the board wide; the site's lying board would give 26 x 26 |
 | Five Frames Duel | Our own letter keys (QWERTY, or the Turkish Q rows without q, w and x), no system keyboard, so nothing jumps and each key wears the best mark its letter has had. A key counts when the finger comes down, every finger for itself, so two quick thumbs lose no letter; the gap between two keys belongs to them. Marks: gold with a check, an amber ring with a dot, dark with a cross. One rival's newest row stands large beside their small board, two to five rivals stand narrow in a row. Who has found the word, has no tries left or only watches sees everybody's board side by side, the same picture as at the end |
-| Sea Battle | One sea at a time, theirs while you shoot, yours while they do. Pressing enlarges the water around the finger |
+| Sea Battle, placing | A ship follows the finger, a dashed outline shows where it lands (the nearest place the rules allow, never more than two squares away; over another ship the line says "Ships cannot touch each other"), a tap turns it. "Shuffle" lays out a new fleet, "Ready" waits for the others and can be taken back |
+| Sea Battle, shooting | A phone shows one sea at a time: theirs while you shoot, yours while they do; the sea just shot at stays 0.9 s after a miss. A tablet shows theirs large and yours beside it; the one being shot at has a bright edge, the other steps back. **Pressing opens a glass** above the finger (beside it in the upper rows) with the square's name and the water around it; slide to another square, lift to fire, slide off the sea to take it back. The glass never leaves the game's part of the screen, so it never lies on the video. Marks by shape: a ring is a miss, a burst a hit, crosses on a dark hull a sunk ship, a dot a square that must be empty. With three to six people the names are buttons while you shoot: a tap chooses whose sea |
 
 **Haptics** (one switch, off with the phone's own setting): a light tick on a new square, a firmer one when a piece lands, a double one when it becomes your turn, a win. On Android only through the view (`performAndroidHapticsAsync`), so
 the app still asks for no vibrate permission.
@@ -125,7 +126,7 @@ Each step is its own pull request with tests, pictures at three sizes and a fres
 | 6. The room shows the games: row above the chat, table, going back and forth | done; the hall opens from the row. The button that opens it while no table is open waits for the owner's answer (§9, first question) |
 | 7. Haptics, and a try on a real phone | open: `feel.ts` waits for `expo-haptics` |
 | 8. Five Frames Duel | done |
-| 9. Sea Battle | not started |
+| 9. Sea Battle | done |
 
 **Checked how:** unit tests for every store, rule of touch and rectangle; `test/games.check.ts` (`npm run room`) opens a table in a room, sits two phones at it and plays every game against a real local server; the screens themselves are played in a browser by two fake users (react-native-web, kept out of the
 repository) and photographed. What only a real phone can show (haptics, smoothness of drawing, a wet thumb) stays on the owner's list.

@@ -100,13 +100,15 @@ leads to its ticket, inside a room only to the hint to leave first; other sites 
 We did not take `expo-sharing` for this: it hands the old text back when the phone rebuilds a closed app (read in 58.0.24).
 
 ## The table games
-`src/games/`, design and choices in `design/mobile-app-games.md`. Six boards (one `classics` table), Draw & Guess, Quiz and Five Frames Duel, the site's server unchanged.
+`src/games/`, design and choices in `design/mobile-app-games.md`. Six boards (one `classics` table), Draw & Guess, Quiz, Five Frames Duel and Sea Battle, the site's server unchanged.
 - **In the room:** `visits.ts` makes the desk with the session and closes it first. `room-screen.tsx` puts `TableRow` where `rowPlace` says (taken from the chat; not while somebody writes) and, while `front`,
   `TablePlace` over the window. The player keeps its one place in the tree and lies above the table: the table's frame calls `onVideo` in a layout effect (a place, `null` = rests, `undefined` = the room's own
   place counts again), so nothing is painted in between and a kept video is never loaded again. A page that was taken away comes back at the room's second and sends nothing (`test/room.check.ts`).
 - **Android's back button** (`back.ts`, `useBack`): the last thing opened closes first: a table's menu or sheet, the table, the room's sheet, then "leave the room?".
 - **`desk.ts`** (`createDesk({ room, sit })`) is the one table this phone is at. It lives beside the room's session, outside the screens: going back to the room keeps
   the line and the seat, `front` says whether the table or the room is on the screen, `news` why a table went away. `sit.ts` makes the session of a kind of table.
+  `silent` (`silent.ts`) has the names under which a table may know the people this phone has blocked (the room's `blocked`): a table has ids of its own and keeps the name
+  somebody sat down with. Draw & Guess leaves out what they write (`heard`), on the screen and for a screen reader; that they knew the word stays, the points come from it.
 - **`line.ts`** is the connection (`openSocket`, hello, keepalive, comes back by itself). Each game has a `*-store.ts` (messages in, one state out, no React), a
   `*-session.ts` (what the screen may do) and a `*-layout.ts` or shape (rectangles, whole numbers).
 - **`table-screen.tsx`** is the frame of every table: way back, name, menu, rules, leaving, "Connection lost" (over the chat's row on a phone, never over a name).
@@ -116,6 +118,9 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
 - **A move shows at once** (`ahead`) and is taken back if the server refuses it.
 - **Five Frames Duel** (`duel/`): `duel-store.ts` keeps the letters of the row being written; a guess on its way (`sent`) holds the keys until the table has judged or refused it, and the state
   says after a broken line whether it had arrived. `duel-layout.ts` has the places, the key rows of both languages and `boardsGrid` (every board beside each other).
+- **Sea Battle** (`sea/`): `sea-store.ts` keeps my fleet as I put it (`moved`) until the table says the same, and decides which sea is shown (`seaShown`), whose I shoot at (`targetOf`) and how long the last one stays (`holdFor`).
+  `touch.ts` has the finger's rules without a screen: which ship, where it lands, how it turns, which square, where the glass stands. `sea-layout.ts`: one sea or two. The aim goes to the others only with three or more
+  people, at most every 160 ms (the table takes eight messages a second from one person). The view that takes the finger is the sea itself; its drawing is `pointerEvents="none"`, because a drawing that goes away under a finger takes the touch along.
 - **`feel.ts`**: `setHand()` gives it the phone's haptics; without it nothing is felt. "Reduce motion" through `still.ts`.
 - Checks: `npm test`; `npm run room` plays every game with two phones on a real server (`test/games.check.ts`).
 
