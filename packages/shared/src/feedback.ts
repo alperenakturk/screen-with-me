@@ -92,7 +92,7 @@ export function neutralise(text: string): string {
 export function buildIssue(feedback: Feedback, now = new Date()): { title: string; body: string; labels: string[] } {
   const first = neutralise(feedback.text.split('\n')[0]!.slice(0, 70)).replace(/[`*_[\]<>]/g, '');
   const lines = [`**Feedback from the site** · ${KIND_LABEL[feedback.kind]}`, '', '```text', neutralise(feedback.text), '```'];
-  if (feedback.email) lines.push('', `Reply to: \`${feedback.email}\` (remove this address when the issue is closed, at the latest after 90 days)`);
+  if (feedback.email) lines.push('', `Reply to: \`${feedback.email}\` (delete this whole issue once it is answered or dealt with, closing it is not enough: privacy.html#feedback)`);
   if (feedback.info) {
     lines.push('', '<details><summary>Technical info (attached by the sender)</summary>', '', '```text');
     for (const [key, value] of Object.entries(feedback.info)) lines.push(`${key}: ${neutralise(String(value))}`);
@@ -153,6 +153,6 @@ export function buildReportIssue(report: Report, now = new Date()): { title: str
   const lines = [`**Report from a room** · ${REASON_LABEL[report.reason]}`, '', `Room: \`${report.room}\``, '', 'Reported person (shown name):', ...fence(report.name)];
   lines.push('', `Their last chat lines (${report.lines.length}):`, ...fence(report.lines.length ? report.lines.join('\n') : '(none)'));
   if (report.note) lines.push('', 'Note from the reporter:', ...fence(report.note));
-  lines.push('', `_Sent ${now.toISOString().slice(0, 16).replace('T', ' ')} UTC through the room's 🚩 Report. Handle within 72 hours (terms.html#abuse); delete this issue within 90 days._`);
+  lines.push('', `_Sent ${now.toISOString().slice(0, 16).replace('T', ' ')} UTC through the room's 🚩 Report. Handle within 72 hours (terms.html#abuse); then delete this whole issue, closing it is not enough (privacy.html#feedback)._`);
   return { title: `Report: ${report.reason} in room ${report.room}`, body: lines.join('\n'), labels: ['report', `report:${report.reason}`] };
 }

@@ -41,6 +41,9 @@ describe('feedback', () => {
     expect(issue.body).toContain('browser: Chrome 130');
     const bare = buildIssue({ kind: 'idea', text: 'Just text here' });
     expect(bare.body).not.toContain('Reply to');
+    // The privacy policy promises a deletion by hand, no number of days: whoever reads the issue is told the same.
+    expect(issue.body).toContain('delete this whole issue');
+    expect(issue.body).not.toMatch(/\d+ days/);
     expect(bare.body).not.toContain('Technical info');
   });
 
