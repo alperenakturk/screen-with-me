@@ -73,6 +73,15 @@
       { id: 'glow', name: 'Lamba', text: 'Karanlık odada açılan ışık gibi, uzun ve yumuşak.', demo: 'sound-glow' }] },
   ]);
 
+  ask('uygulama', 'Uygulamanın kendisi', 'Resimler dün gece uygulamadan çekildi. Yazıları İngilizce çıktı, uygulama Türkçe de var.', [
+    { id: 'first-words', title: 'İlk ekranda ne yazsın?', why: 'İngilizcesi “Pick a seat next to a friend.” Türkçesine sen karar ver. Kendi sözün varsa nota yaz.', height: 867, demo: 'app-first', options: [
+      { id: 'seat', name: '“Arkadaşının yanına otur.”', pick: true }, { id: 'slogan', name: '“Ayrı ekranlar, aynı an.”' }, { id: 'own', name: 'Kendi sözüm, nota yazdım' }] },
+    { id: 'undrawn', title: 'Daha önce görmediğin üç ekran', why: 'Açılmayan video, odadan çıkarılma ve boş oda. Alttaki düğme sıradakini gösterir.', height: 941, demo: 'app-undrawn', options: [
+      { id: 'keep', name: 'Böyle kalsın', pick: true }, { id: 'change', name: 'Değişsin, nota yazdım' }] },
+    { id: 'app-id', title: 'Uygulamanın teknik adı ne olsun?', why: 'Mağaza adresinde görünür ve sonradan hiç değişmez. Arkadaşlarına ilk kurulum dosyasını göndermeden önce gerekli. Alan adı başkasına giderse sorun çıkar, o yüzden önce moviemigo.com’u almanı öneririm.', options: [
+      { id: 'after-domain', name: 'com.moviemigo.client, alan adını alınca', pick: true }, { id: 'now', name: 'com.moviemigo.client, beklemeden' }, { id: 'other', name: 'Başka bir ad, nota yazdım' }] },
+  ]);
+
   ask('istersen', 'Vaktin varsa', 'Bunlar daha küçük. Boş bırakırsan önerimle ilerlemem, sonra yine sorarım.', [
     { id: 'small-things', many: true, title: 'Küçük kolaylıklar: hangileri olsun?', why: 'İstediğin kadar işaretle. Bizce altısı da olsun.', options: [
       { id: 'undo', name: 'Geri al', text: '“Sam 12.40’a atladı · Geri al”' },
