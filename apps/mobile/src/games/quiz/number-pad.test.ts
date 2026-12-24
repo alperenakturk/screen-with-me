@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksYear, press, show, valueOf, type Key } from './number-pad.ts';
+import { press, show, unitOf, valueOf, type Key } from './number-pad.ts';
 
 const type = (...keys: Key[]) => keys.reduce(press, '');
 
@@ -21,8 +21,9 @@ describe('the number keys', () => {
   it('stops at what the table takes', () => {
     expect(valueOf(Array.from({ length: 20 }, () => '9' as Key).reduce(press, ''))).toBe(999_999_999_999);
   });
-  it('is written as each language writes it, a year stays whole', () => {
-    expect(['In which year was the first PlayStation sold?', 'Roma\'daki Kolezyum hangi yılda açıldı?', 'How many hours are in a leap year?', 'Bir artık yılda kaç saat vardır?'].map(asksYear)).toEqual([true, true, false, false]);
-    expect([show('1760000', 'en'), show('1760000', 'tr'), show(1889, 'en', true), show(4096, 'en'), show(4096, 'tr'), show(9.58, 'tr'), show('-3.', 'en'), show(-40, 'tr')]).toEqual(['1,760,000', '1.760.000', '1889', '4,096', '4.096', '9,58', '−3.', '−40']);
+  it('is written as each language writes it, a year stays whole and millions are said', () => {
+    expect(['In which year was the first PlayStation sold?', 'Roma\'daki Kolezyum hangi yılda açıldı?', 'How many hours are in a leap year?', 'Bir artık yılda kaç saat vardır?', 'About how many million people lived in Gabon in 2023?', 'Gabon\'un 2023 yılındaki nüfusu yaklaşık kaç milyondu?'].map(unitOf)).toEqual(['year', 'year', null, null, 'million', 'million']);
+    expect([show(2.3, 'en', 'million'), show(2.3, 'tr', 'million')]).toEqual(['2.3 million', '2,3 milyon']);
+    expect([show('1760000', 'en'), show('1760000', 'tr'), show(1889, 'en', 'year'), show(4096, 'en'), show(4096, 'tr'), show(9.58, 'tr'), show('-3.', 'en'), show(-40, 'tr')]).toEqual(['1,760,000', '1.760.000', '1889', '4,096', '4.096', '9,58', '−3.', '−40']);
   });
 });

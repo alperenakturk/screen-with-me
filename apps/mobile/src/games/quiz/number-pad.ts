@@ -26,15 +26,17 @@ export function valueOf(typed: string): number | null {
 const marks = { en: { group: ',', point: '.' }, tr: { group: '.', point: ',' } } as const;
 export const pointOf = (language: 'en' | 'tr'): string => marks[language].point;
 
-/** The bank asks for years in these words; their digits are never parted. */
-export const asksYear = (question: string): boolean => /\b(what|which) year\b|hangi yıl|kaç yılında/i.test(question);
+/** What the number counts, as far as it changes how it is written: a year's digits are never parted, millions are said behind it. */
+export type Unit = 'year' | 'million' | null;
+/** The bank asks in these words. */
+export const unitOf = (question: string): Unit => (/\b(what|which) year\b|hangi yıl|kaç yılında/i.test(question) ? 'year' : /how many million|kaç milyon/i.test(question) ? 'million' : null);
 
-/** "1,760,000" and "-3.5" in English, "1.760.000" and "-3,5" in Turkish; a year stays whole: "1889". */
-export function show(typed: string | number, language: 'en' | 'tr', year = false): string {
+/** "1,760,000" and "-3.5" in English, "1.760.000" and "-3,5" in Turkish; a year stays whole: "1889"; "5.9 million". */
+export function show(typed: string | number, language: 'en' | 'tr', unit: Unit = null): string {
   const text = String(typed);
   const minus = text.startsWith('-');
   const [whole = '', decimals] = text.replace('-', '').split('.');
   const { group, point } = marks[language];
-  const grouped = !year || whole.length > 4 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole;
-  return `${minus ? '−' : ''}${grouped}${decimals === undefined ? '' : point + decimals}`;
+  const grouped = unit !== 'year' || whole.length > 4 ? whole.replace(/\B(?=(\d{3})+$)/g, group) : whole;
+  return `${minus ? '−' : ''}${grouped}${decimals === undefined ? '' : point + decimals}${unit === 'million' ? (language === 'tr' ? ' milyon' : ' million') : ''}`;
 }

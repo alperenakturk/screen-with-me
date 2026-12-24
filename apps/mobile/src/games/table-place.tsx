@@ -98,6 +98,7 @@ export function Shelf({ now, width, onPick }: { now: GameKind; width: number; on
           <Words kind="bold" lines={1} max={1.4}>{say(kind)}</Words>
         </Pressable>
       ))}
+      <Words kind="small" tone="soft" style={styles.more}>{say('shelf.more')}</Words>
     </ScrollView>
   );
 }
@@ -110,6 +111,7 @@ function Strip({ place, room, onPress }: { place: Rect; room: TablePlaceProps['r
     <Pressable accessibilityRole="button" accessibilityLabel={words ? `${say('chat.open')}. ${words.who.name}: ${words.text}` : say('chat.open')} onPress={onPress} style={({ pressed }) => [at(place), styles.strip, pressed && styles.pressed]}>
       {words ? <Face avatar={words.who.avatar} name={words.who.name} size={28} /> : <Icon name="smile" size={22} tint={color.soft} />}
       <Words kind="small" lines={1} max={1.3} tone={words ? 'cream' : 'soft'} style={styles.fill}>{words ? <><Words kind="smallStrong" max={1.3} tone="soft">{words.who.name}: </Words>{words.text}</> : say('chat.none')}</Words>
+      {words && <Words kind="smallStrong" max={1.3} tone="soft">{say('chat.write')}</Words>}
     </Pressable>
   );
 }
@@ -131,6 +133,7 @@ export function useCalled(desk: Desk): void {
 const styles = StyleSheet.create({
   panel: { borderRadius: 26, overflow: 'hidden', backgroundColor: color.raise },
   shelf: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, rowGap: 16, paddingHorizontal: 22, paddingBottom: 16, alignSelf: 'center', width: '100%', maxWidth: 760 },
+  more: { width: '100%' },
   picture: { borderRadius: 18, overflow: 'hidden', marginBottom: 5 },
   now: { borderWidth: 3, borderColor: color.cream },
   pressed: { opacity: 0.7 },

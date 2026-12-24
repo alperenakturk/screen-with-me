@@ -136,7 +136,7 @@ function Line({ line }: { line: TalkLine }) {
   if (line.kind === 'guess') {
     return (
       <View style={styles.line}>
-        <Words kind="small" lines={1} max={1.2} style={styles.shrink}><Words kind="smallStrong" tone="soft" max={1.2}>{line.mine ? sayTable('you') : line.name}  </Words>{line.text}</Words>
+        <Words kind="small" lines={1} max={1.2} style={styles.shrink}><Words kind="smallStrong" tone="soft" max={1.2}>{line.mine ? sayTable('you') : line.name}: </Words>{line.text}</Words>
         {line.close && <Words kind="smallStrong" tone="gold" max={1.2} lines={1}>{say('close')}</Words>}
       </View>
     );

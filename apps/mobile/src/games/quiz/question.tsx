@@ -11,7 +11,7 @@ import { Answers } from './answers.tsx';
 import { Appear } from './appear.tsx';
 import { Guesses, MyGuess, NumberPad } from './guess.tsx';
 import { DoubleNow, Jokers } from './jokers.tsx';
-import { asksYear } from './number-pad.ts';
+import { unitOf } from './number-pad.ts';
 import { nameOf, names, People } from './people.tsx';
 import { askSize, type QuizPlaces } from './quiz-layout.ts';
 import type { QuizSession } from './quiz-session.ts';
@@ -105,10 +105,10 @@ function guessTitle(me: QuizPlayer | null, players: readonly QuizPlayer[]): stri
 /** A question whose answer is a number. */
 function Guess({ session, state, table, places }: PartProps) {
   const me = myself(state);
-  const year = asksYear(table.question ?? '');
-  if (table.phase === 'reveal' && table.value !== undefined) return <Guesses place={places.pad} year={year} value={table.value} guesses={guessesOf(state)} me={state.me} title={guessTitle(me, table.players)} />;
-  if (!me?.answered && state.mine?.n !== table.n) return <NumberPad key={table.n} place={places.pad} year={year} can={canAnswer(state)} onGuess={(value) => { if (session.guess(value)) feel('land'); }} />;
-  return <MyGuess place={places.pad} year={year} value={state.mine?.num} line={waitingFor(table.players, state.me)} />;
+  const unit = unitOf(table.question ?? '');
+  if (table.phase === 'reveal' && table.value !== undefined) return <Guesses place={places.pad} unit={unit} value={table.value} guesses={guessesOf(state)} me={state.me} title={guessTitle(me, table.players)} />;
+  if (!me?.answered && state.mine?.n !== table.n) return <NumberPad key={table.n} place={places.pad} unit={unit} can={canAnswer(state)} onGuess={(value) => { if (session.guess(value)) feel('land'); }} />;
+  return <MyGuess place={places.pad} unit={unit} value={state.mine?.num} line={waitingFor(table.players, state.me)} />;
 }
 
 const styles = StyleSheet.create({
